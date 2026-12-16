@@ -7,8 +7,8 @@ Ende jedes Titels folgt und was die Taste **Top Menu** bewirkt.
 
 ## Starten und beenden
 
-Drücken Sie **F5** oder klicken Sie auf **Simulation** auf der Registerkarte **Ansicht** oder in der
-Statusleiste. Der Editor hört auf zu bearbeiten: Das angezeigte Menü wird zum Fernsehbild, seine
+Drücken Sie **F5** oder klicken Sie oben im Fenster oder in der Statusleiste auf **Simulation**. Der
+Editor hört auf zu bearbeiten: Das angezeigte Menü wird zum Fernsehbild, seine
 Standardschaltfläche ist hervorgehoben. Drücken Sie **Pos1**, um wie die Disc beim Hauptmenü zu beginnen.
 Drücken Sie erneut **F5** oder klicken Sie auf **Bearbeiten**, um zum Bearbeiten zurückzukehren.
 
@@ -52,7 +52,8 @@ Eine gute Probe vor jeder Disc:
    richtige Sprache.
 4. Das Ende jedes Titels führt an einen sinnvollen Ort (meist zurück zu einem Menü).
 5. **Pos1** (Top Menu) holt das Hauptmenü aus einem Titel und aus jedem Menü zurück.
-6. Die Texte sind lesbar und bleiben in den Sicherheitsbereichen (**Ansicht › Sicherheitsbereiche**).
+6. Die Texte sind lesbar und bleiben in den Sicherheitsbereichen (**Ansicht › Sicherheitsbereiche**, in der
+   Statusleiste).
 
 Die Simulation spielt weder die Videos noch die Musik der Menüs noch die Untertitel, und sie kann nicht
 sagen, wie sich ein bestimmter Player verhält. Die gebrannte Disc auf Ihrem Player anzusehen bleibt die

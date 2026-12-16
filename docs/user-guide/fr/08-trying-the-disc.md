@@ -7,7 +7,7 @@ ce que fait la touche **Top Menu**.
 
 ## Lancer et arrêter
 
-Appuyez sur **F5**, ou cliquez sur **Simulation** dans l'onglet **Affichage** ou dans la barre d'état.
+Appuyez sur **F5**, ou cliquez sur **Simulation** en haut de la fenêtre ou dans la barre d'état.
 L'éditeur cesse d'éditer : le menu affiché devient un écran de téléviseur, son bouton par défaut en
 surbrillance. Appuyez sur **Début** pour partir du menu principal, comme le fait le disque. Appuyez de
 nouveau sur **F5**, ou cliquez sur **Édition**, pour revenir à l'édition.
@@ -51,7 +51,8 @@ Un bon essai, avant chaque disque :
 3. Chaque bouton fait ce que dit son libellé : le bon titre, le bon chapitre, la bonne langue.
 4. La fin de chaque titre mène quelque part de sensé (en général, retour à un menu).
 5. **Début** (Top Menu) ramène le menu principal depuis un titre et depuis chaque menu.
-6. Les textes sont lisibles et restent dans les zones de sécurité (**Affichage › Zones de sécurité**).
+6. Les textes sont lisibles et restent dans les zones de sécurité (**Affichage › Zones de sécurité**, dans
+   la barre d'état).
 
 La simulation ne joue ni les vidéos, ni la musique des menus, ni les sous-titres, et elle ne peut pas dire
 comment se comportera tel ou tel lecteur. Regarder le disque gravé sur votre lecteur reste l'essai

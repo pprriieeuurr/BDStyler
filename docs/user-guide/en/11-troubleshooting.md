@@ -19,37 +19,40 @@ BDStyler, once.
 
 ### ffmpeg cannot be found, or has no libx264
 
-The videos are marked **?** and the **Compile disc** dialog says that ffmpeg cannot be found. Install
-ffmpeg, then set its folder in **File › Preferences** and click **Check**: both lines must start with ✓
-and say **with libx264**. See [Installing ffmpeg](02-installing.md#installing-ffmpeg). After that, select
-each title and use **Titles › Analyze again**.
+The videos show **? not analyzed** (a gray dot in the left pane) and the **Compile disc** dialog says that
+ffmpeg cannot be found. Install ffmpeg, then set its folder in **File › Preferences** and click **Check**:
+both lines must start with ✓ and say **with libx264**. See
+[Installing ffmpeg](02-installing.md#installing-ffmpeg). After that, select each title and click **Analyze
+again** on the **Title** tab.
 
 ### The interface is in the wrong language
 
 **File › Preferences › Interface language**, then start BDStyler again.
 
-### The ribbon has disappeared
+### A panel has disappeared
 
-Press **Ctrl+F1**: it was collapsed.
+Click **View**, at the bottom of the window, and tick **Menus and titles pane**, **Layers pane** or
+**Properties pane**.
 
 ## Videos and projects
 
 ### A video is not analyzed
 
-The title is marked **?**: ffprobe could not read the file, or ffmpeg was not found (see
-[above](#ffmpeg-cannot-be-found-or-has-no-libx264)). The status bar said why when the video was added.
+The title shows **? not analyzed** (a gray dot): ffprobe could not read the file, or ffmpeg was not found
+(see [above](#ffmpeg-cannot-be-found-or-has-no-libx264)). The status bar said why when the video was added.
 Check that the file opens in a video player such as VLC. If it does, re-save it with a video converter
-(MP4 with H.264 video is the safest), then choose the converted file with **Titles › Choose the video**.
-If it does not, the file is damaged.
+(MP4 with H.264 video is the safest), then choose the converted file with **Replace the video…** (on the
+**Title** tab, or right-click the title). If it does not, the file is damaged.
 
 ### A video has no video track
 
-The title is marked **✗**: the file holds sound only, or no picture that BDStyler can use. Choose
-another file with **Titles › Choose the video**.
+The title shows **✗ no video track** (a red dot): the file holds sound only, or no picture that BDStyler
+can use. Choose another file with **Replace the video…**.
 
 ### A video is marked ↻ (needs conversion)
 
-That is normal: it will be converted to the Blu-ray format when the disc is made. Nothing to do.
+That is normal (an amber dot in the left pane): the video will be converted to the Blu-ray format when the
+disc is made. Nothing to do.
 
 ### Files are missing when a project opens
 
@@ -136,7 +139,7 @@ Open the tray, take the burned disc out, put the next one in, and close the tray
 
 ### The player does not read the disc at all
 
-* Check the disc: **Disc › Diagnose**, choosing the burner's drive with **Folder…**.
+* Check the disc: **File › Diagnose a disc**, choosing the burner's drive with **Folder…**.
 * Try the disc in another player, or in a computer.
 * Some players do not read BD-R "LTH" discs, or BD-RE discs: try an ordinary BD-R.
 * Clean the disc, and check that the player is up to date (its manufacturer offers updates).
@@ -144,11 +147,11 @@ Open the tray, take the burned disc out, put the next one in, and close the tray
 ### The menu appears without buttons
 
 Discs made by BDStyler before version 0.11.0 drew no buttons on some players: compile the project again
-with BDStyler 1.0. If a disc of 1.0 does this, please report it.
+with a current version. If a disc made by BDStyler 1.0 or later does this, please report it.
 
 ### The wrong language or subtitles play
 
-A menu button chooses a track by its **number**: check, in the **Title** pane of each title, that the
+A menu button chooses a track by its **number**: check, on the **Title** tab of each title, that the
 tracks are in the same order everywhere. See [Buttons](07-buttons.md#the-language-you-choose-is-remembered).
 
 ### The screen goes black when the music of a menu starts again
@@ -177,23 +180,23 @@ the journal.
 
 ## Getting help
 
-The **Help** tab gathers:
+**File › Help** shows the version of BDStyler and gathers:
 
-* **Documentation** (**F1**): the page of BDStyler on GitHub, whose **Documentation** section leads to this
-  guide.
-* **Latest version**: the page of the newest release. Compare it with **About BDStyler**: your problem may
+* **Online documentation** (**F1**): the page of BDStyler on GitHub, whose **Documentation** section leads
+  to this guide.
+* **Latest version online**: the page of the newest release. Compare it with your version: your problem may
   already be fixed.
-* **Report a problem**: the page where problems are reported, with a form to fill in. It needs a free
+* **Report a problem…**: the page where problems are reported, with a form to fill in. It needs a free
   GitHub account.
-* **Log folder**: the folder of the journal, `bdstyler.log` (what BDStyler did: the projects opened and
-  saved, the steps of each compilation, every unexpected error) and `crash.log` (what could be said when
-  BDStyler stopped for good).
+* **Open the log folder**: the folder of the journal, `bdstyler.log` (what BDStyler did: the projects
+  opened and saved, the steps of each compilation, every unexpected error) and `crash.log` (what could be
+  said when BDStyler stopped for good).
 
 A useful report says:
 
 1. what you did, what you expected, and what happened instead;
-2. the version of BDStyler (**About BDStyler**) and your system;
-3. for a disc that a player refuses: the make and model of the player, and what **Disc › Diagnose**
+2. the version of BDStyler (**File › Help**) and your system;
+3. for a disc that a player refuses: the make and model of the player, and what **File › Diagnose a disc**
    says about the disc;
 4. the journal, if it helps.
 

@@ -5,8 +5,8 @@ le spectateur trouvera dans chacun : chapitres, bandes-son et sous-titres.
 
 ## Ajouter des vidéos
 
-* **Accueil › Ajouter des vidéos** (aussi dans les onglets **Insertion** et **Titres**), puis choisissez
-  un ou plusieurs fichiers.
+* Cliquez sur **Ajouter vidéos** dans la barre d'outils (ou sur le bouton au-dessus de la liste des
+  titres, à gauche), puis choisissez un ou plusieurs fichiers.
 * Ou faites glisser les fichiers depuis votre gestionnaire de fichiers et déposez-les sur la fenêtre.
 
 BDStyler accepte les fichiers vidéo habituels : `.mkv`, `.mp4`, `.mov`, `.avi`, `.m2ts`, `.mts`, `.ts`,
@@ -20,45 +20,52 @@ vidéos en trop deviennent de nouveaux titres, en fin de liste.
 
 ### Remplir ou remplacer une vidéo
 
-* Double-cliquez sur un emplacement dans le volet de gauche, ou sélectionnez un titre et cliquez sur
-  **Titres › Choisir la vidéo**.
-* Pour un titre qui a déjà une vidéo, la même commande la remplace. Le titre garde son nom, ce qui le
-  suit et les boutons qui y mènent.
+* Double-cliquez sur un emplacement dans le volet de gauche, ou sélectionnez-le et cliquez sur **Choisir
+  la vidéo…** dans l'onglet **Titre**, à droite (ou faites un clic droit sur l'emplacement).
+* Pour un titre qui a déjà une vidéo, le bouton indique **Remplacer la vidéo…**. Le titre garde son nom,
+  ce qui le suit et les boutons qui y mènent.
 
 ### Retirer ce qui ne sert pas
 
-* **Titres › Retirer les emplacements vides** retire chaque titre encore sans vidéo, et les boutons qui y
-  menaient. Ce qui venait après est raccordé : dans une série de six épisodes dont vous avez rempli
-  quatre, l'épisode 4 revient alors au menu au lieu d'enchaîner sur un épisode 5 vide.
-* **Titres › Supprimer** supprime le titre sélectionné. Les boutons qui y menaient restent sans
-  destination : leur action se lit **Lire un titre (introuvable)** dans le volet **Propriétés**, et ils ne
-  feraient rien sur le disque. Donnez-leur une autre action, ou supprimez-les aussi.
+* **Retirer les emplacements vides**, un bouton au-dessus de la liste des titres qui s'affiche tant que
+  certains sont vides, retire chaque titre encore sans vidéo, et les boutons qui y menaient. Ce qui venait
+  après est raccordé : dans une série de six épisodes dont vous avez rempli quatre, l'épisode 4 revient
+  alors au menu au lieu d'enchaîner sur un épisode 5 vide.
+* **Supprimer**, dans le menu d'un clic droit sur un titre (ou la touche **Suppr**), supprime ce titre.
+  Les boutons qui y menaient restent sans destination : leur action se lit **Lire un titre
+  (introuvable)** dans l'onglet **Propriétés**, et ils ne feraient rien sur le disque. Donnez-leur une
+  autre action, ou supprimez-les aussi.
 
 ## L'analyse d'une vidéo
 
 Quand une vidéo est ajoutée, BDStyler la lit avec ffprobe : sa durée, son image, ses bandes-son, ses
-sous-titres et ses chapitres. Le titre affiche alors l'un de ces symboles, dans le volet de gauche :
+sous-titres et ses chapitres. Le résultat s'affiche comme un point de couleur devant le titre, dans le volet
+de gauche, et en mots à côté d'**Analyse** dans l'onglet **Titre** :
 
-* **○ vidéo à choisir** : un emplacement d'un modèle, encore sans vidéo.
-* **✓ conforme** : l'image et le son suivent déjà les règles du Blu-ray.
-* **↻ à convertir** : la vidéo sera convertie à la fabrication du disque. C'est normal pour presque
-  toutes les vidéos : les téléphones, les caméras et Internet utilisent d'autres formats que le Blu-ray.
-* **✗ aucune piste vidéo** : le fichier ne contient pas d'image, un fichier de son par exemple.
-* **? non analysé** : ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable. Le titre est ajouté
-  quand même, et la barre d'état dit ce qui n'a pas marché.
+* **○ vidéo à choisir** (point gris ; ambre pour l'emplacement à remplir ensuite) : un emplacement d'un
+  modèle, encore sans vidéo.
+* **✓ conforme** (point vert) : l'image et le son suivent déjà les règles du Blu-ray.
+* **↻ à convertir** (point ambre) : la vidéo sera convertie à la fabrication du disque. C'est normal pour
+  presque toutes les vidéos : les téléphones, les caméras et Internet utilisent d'autres formats que le
+  Blu-ray.
+* **✗ aucune piste vidéo** (point rouge) : le fichier ne contient pas d'image, un fichier de son par
+  exemple.
+* **? non analysé** (point gris) : ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable. Le titre
+  est ajouté quand même, et la barre d'état dit ce qui n'a pas marché.
 
-Survolez le titre pour lire le détail, ou utilisez **Titres › Rapport d'analyse** pour le rapport complet
-de chaque piste. Pour une vidéo qui n'est pas à la cadence du disque, le rapport dit aussi ce qui est fait
-de ses images (**Cadence : …**, juste sous la ligne de la vidéo), et pour une vidéo faite de demi-images,
-si elle sera désentrelacée (**Désentrelacement : …**). **Titres › Analyser à nouveau** relit le fichier,
-après que vous l'avez remplacé ou que vous avez réparé ffmpeg.
+Survolez le titre pour lire le détail, ou cliquez sur **Rapport…** dans l'onglet **Titre** (**Rapport
+d'analyse…** dans le menu du clic droit sur le titre) pour le rapport complet de chaque piste. Pour une
+vidéo qui n'est pas à la cadence du disque, le rapport dit aussi ce qui est fait de ses images
+(**Cadence : …**, juste sous la ligne de la vidéo), et pour une vidéo faite de demi-images, si elle sera
+désentrelacée (**Désentrelacement : …**). **Analyser à nouveau** relit le fichier, après que vous l'avez
+remplacé ou que vous avez réparé ffmpeg.
 
-## Le volet Titre
+## L'onglet Titre
 
-Sélectionnez un titre dans le volet de gauche : le volet de droite montre tout ce qui le concerne. Chaque
-changement s'annule avec **Ctrl+Z**.
+Sélectionnez un titre dans le volet de gauche : l'onglet **Titre** du volet Propriétés, à droite, montre
+tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement s'annule avec **Ctrl+Z**.
 
-![Le volet Titre : le nom, le fichier et son analyse, ce qui se passe à la fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
+![L'onglet Titre : le nom, le fichier et son analyse, ce qui se passe à la fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
 
 ### Nom, fichier et analyse
 
@@ -336,9 +343,8 @@ voulez garder. Trois choses à savoir :
   disposition d'une piste DTS, la profondeur et la fréquence d'une piste LPCM) est dans son **infobulle** :
   pointez la cellule.
 
-Le choix se fait piste par piste, et c'est une étape de la liste d'annulation (menu **Édition**). Il est
-gardé dans le projet, et **Analyser à nouveau** le garde tant que les pistes du titre sont encore dans le
-fichier.
+Le choix se fait piste par piste, et **Annuler** le reprend comme tout autre changement. Il est gardé dans
+le projet, et **Analyser à nouveau** le garde tant que les pistes du titre sont encore dans le fichier.
 
 #### Le volume du disque
 
@@ -410,7 +416,7 @@ les marque **Non gravée**.
   ligne de la vidéo). Une vidéo à exactement deux fois la cadence du disque (50 sur un disque à 25, 60 sur
   un disque à 29,97) perd simplement une image sur deux, régulièrement (si son analyse a été faite par une
   version antérieure à la 1.3.0, les vérifications disent à la place que le choix est laissé au
-  convertisseur et peut être irrégulier, et demandent d'employer **Titres › Analyser à nouveau**). Le
+  convertisseur et peut être irrégulier, et demandent d'employer **Analyser à nouveau**). Le
   [guide avancé](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) (en anglais) donne
   les détails.
 * **Disques 720p (expérimental)** : **Format vidéo** dans la boîte **Compiler le disque**

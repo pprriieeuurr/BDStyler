@@ -5,7 +5,8 @@ viewer will find in each one: chapters, soundtracks and subtitles.
 
 ## Adding videos
 
-* **Home › Add videos** (also in the **Insert** and **Titles** tabs), then choose one or several files.
+* Click **Add videos** in the toolbar (or the button above the list of titles, on the left), then choose
+  one or several files.
 * Or drag the files from your file manager and drop them on the window.
 
 BDStyler accepts the usual video files: `.mkv`, `.mp4`, `.mov`, `.avi`, `.m2ts`, `.mts`, `.ts`, `.m4v`,
@@ -18,44 +19,48 @@ of the list.
 
 ### Filling or replacing one video
 
-* Double-click a slot in the left pane, or select a title and click **Titles › Choose the video**.
-* For a title that already has a video, the same command replaces it. The title keeps its name, what
-  follows it and the buttons that lead to it.
+* Double-click a slot in the left pane, or select it and click **Choose the video…** on the **Title** tab
+  on the right (or right-click the slot).
+* For a title that already has a video, the button reads **Replace the video…**. The title keeps its name,
+  what follows it and the buttons that lead to it.
 
 ### Removing what you do not need
 
-* **Titles › Remove the empty slots** takes out every title still without a video, and the buttons that
-  led to them. What came after them is joined up: in a series of six episodes where you filled four,
-  episode 4 then goes back to the menu instead of going on to an empty episode 5.
-* **Titles › Delete** removes the selected title. Buttons that led to it are left without a
-  destination: their action reads **Play a title (not found)** in the **Properties** pane, and they would
-  do nothing on the disc. Give them another action, or delete them too.
+* **Remove the empty slots**, a button above the list of titles that shows while some are empty, takes out
+  every title still without a video, and the buttons that led to them. What came after them is joined up:
+  in a series of six episodes where you filled four, episode 4 then goes back to the menu instead of going
+  on to an empty episode 5.
+* **Delete**, in the menu of a right-click on a title (or the **Del** key), removes that title. Buttons that
+  led to it are left without a destination: their action reads **Play a title (not found)** in the
+  **Properties** tab, and they would do nothing on the disc. Give them another action, or delete them too.
 
 ## The analysis of a video
 
 When a video is added, BDStyler reads it with ffprobe: its length, picture, soundtracks, subtitles and
-chapters. The title then shows one of these symbols, in the left pane:
+chapters. The result shows as a colored dot before the title, in the left pane, and in words next to
+**Analysis** on the **Title** tab:
 
-* **○ video to choose**: a slot of a template, still without a video.
-* **✓ compliant**: the picture and the sound already follow the Blu-ray rules.
-* **↻ needs conversion**: the video will be converted when the disc is made. This is normal for almost
-  every video: phones, cameras and the internet use other formats than Blu-ray.
-* **✗ no video track**: the file holds no picture, a sound file for example.
-* **? not analyzed**: ffprobe could not read the file, or ffmpeg was not found. The title is added all
-  the same, and the status bar says what went wrong.
+* **○ video to choose** (gray dot; amber for the slot to fill next): a slot of a template, still without a
+  video.
+* **✓ compliant** (green dot): the picture and the sound already follow the Blu-ray rules.
+* **↻ needs conversion** (amber dot): the video will be converted when the disc is made. This is normal for
+  almost every video: phones, cameras and the internet use other formats than Blu-ray.
+* **✗ no video track** (red dot): the file holds no picture, a sound file for example.
+* **? not analyzed** (gray dot): ffprobe could not read the file, or ffmpeg was not found. The title is
+  added all the same, and the status bar says what went wrong.
 
-Hover over the title to read the detail, or use **Titles › Analysis report** for the full report of
-each track. For a video that is not at the frame rate of the disc, the report also says what is done to
-its frames (**Frame rate: …**, right under the line of the video), and for a video made of half-pictures
-whether it will be deinterlaced (**Deinterlacing: …**). **Titles › Analyze again** reads the file once
-more, after you replaced it or fixed ffmpeg.
+Point at the title to read the detail, or click **Report…** on the **Title** tab (**Analysis report…** in the
+right-click menu of the title) for the full report of each track. For a video that is not at the frame rate
+of the disc, the report also says what is done to its frames (**Frame rate: …**, right under the line of the
+video), and for a video made of half-pictures whether it will be deinterlaced (**Deinterlacing: …**).
+**Analyze again** reads the file once more, after you replaced it or fixed ffmpeg.
 
-## The Title pane
+## The Title tab
 
-Select a title in the left pane: the right pane shows everything about it. Every change can be undone
-with **Ctrl+Z**.
+Select a title in the left pane: the **Title** tab of the Properties pane, on the right, shows everything
+about it, in sections that you can fold. Every change can be undone with **Ctrl+Z**.
 
-![The Title pane: the name, the file and its analysis, what happens at the end, the chapters, and the audio and subtitle tracks](../../images/title-panel.png)
+![The Title tab: the name, the file and its analysis, what happens at the end, the chapters, and the audio and subtitle tracks](../../images/title-panel.png)
 
 ### Name, file and analysis
 
@@ -64,7 +69,7 @@ with **Ctrl+Z**.
 * **File**: the video, with **Choose the video…** (or **Replace the video…**).
 * **Analysis**: the result of the analysis, with **Analyze again** and **Report…**.
 
-### Play
+### Playback
 
 * **At the end**: what the player does when the title ends:
   * **Back to main menu** (the usual choice);
@@ -316,8 +321,8 @@ and play it on your own player before you burn a disc you want to keep. Three th
   copy, *3 · LPCM 5.1* for a lossless sound written as LPCM. What the cell leaves out (the arrangement of a
   DTS track, the depth and the rate of an LPCM track) is in its **tip**: point at the cell.
 
-The choice is made track by track, and it is one step of the undo list (**Edit** menu). It is remembered
-in the project, and **Analyze again** keeps it as long as the tracks of the title are still in the file.
+The choice is made track by track, and **Undo** takes it back like any other change. It is remembered in
+the project, and **Analyze again** keeps it as long as the tracks of the title are still in the file.
 
 #### The volume of the disc
 
@@ -383,7 +388,7 @@ subtitles made for another picture size. The table marks them **Not burned**.
   rate: …**, right under the line of the video). A video at exactly twice the rate of the disc (50 on a
   25 disc, 60 on a 29.97 disc) simply loses every other frame, evenly (if its analysis was made by a
   release before 1.3.0, the checks say instead that the choice is left to the converter and can be
-  uneven, and ask you to use **Titles › Analyze again**). The
+  uneven, and ask you to use **Analyze again**). The
   [advanced guide](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) has the details.
 * **720p discs (experimental)**: **Video format** in the **Compile disc** dialog
   ([Making the disc](09-making-the-disc.md#encoding)) can make the disc 1280 × 720, progressive, at
@@ -392,11 +397,11 @@ subtitles made for another picture size. The table marks them **Not burned**.
   a disc you depend on. Your videos are scaled to 1280 × 720, and a video at 25 or 29.97 goes at 50 or
   59.94 with each picture shown twice, so that nothing is dropped. There is no native 1080i on such a
   disc, and a video can be copied without re-encoding only if it is already 1280 × 720, progressive, at the
-  rate of the disc ([Copy without re-encoding](#play), experimental too). Choosing the format also converts
+  rate of the disc ([Copy without re-encoding](#playback), experimental too). Choosing the format also converts
   the **menus** (see [Menus](06-menus.md)). The
   [advanced guide](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) has the details.
 * **Interlaced videos** (old camcorders, TV recordings) are deinterlaced while they are converted, when
-  the analysis recognizes them; the **Deinterlacing** choice of the title ([above](#play)) can turn this
+  the analysis recognizes them; the **Deinterlacing** choice of the title ([above](#playback)) can turn this
   off or force it. A project made before BDStyler 1.3.0 that holds such a video comes out
   differently now (without the combs): choose **Do not deinterlace** to get the old picture back. The
   [advanced guide](../../advanced-guide/02-video-and-audio.md#interlaced-videos) gives the details.

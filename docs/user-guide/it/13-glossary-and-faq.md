@@ -10,7 +10,8 @@
 * **AC-3** (Dolby Digital): il formato audio che BDStyler dà alle tracce audio che converte, letto da
   tutti i lettori Blu-ray, in stereo o in 5.1.
 * **Analisi**: ciò che BDStyler scopre di un video quando viene aggiunto: durata, immagine, audio,
-  sottotitoli, capitoli. È indicata con ✓, ↻, ✗, ? o ○.
+  sottotitoli, capitoli. È indicata con un pallino colorato nel riquadro di sinistra, e con ✓, ↻, ✗, ? o ○
+  nella scheda **Titolo**.
 * **Attivato**: l'aspetto di un pulsante nel momento in cui si preme **OK**.
 * **Azione**: ciò che fa un pulsante quando lo spettatore lo conferma: riprodurre un titolo, mostrare un
   menu, scegliere una traccia audio…
@@ -48,13 +49,12 @@
   guide](06-menus.md#righelli-e-guide).
 * **H.264**: il formato video dei dischi creati da BDStyler, convertito da x264.
 * **Immagine ISO**: un unico file che contiene un intero disco, pronto da masterizzare.
-* **Indicatore delle dimensioni**: il testo e la barra, nella barra di stato e sopra i titoli, che dicono
-  quanto può riempirsi il disco. Vedi [L'indicatore delle
-  dimensioni](04-the-window.md#lindicatore-delle-dimensioni).
+* **Indicatore delle dimensioni**: il testo e la barra, nella barra degli strumenti, che dicono quanto può
+  riempirsi il disco. Vedi [L'indicatore delle dimensioni](04-the-window.md#lindicatore-delle-dimensioni).
 * **Interlacciato**: un vecchio modo di registrare, per mezze immagini, usato dalle vecchie videocamere e
   dalla televisione. I bordi in movimento mostrano sottili righe (un «pettine») quando le mezze immagini
   vengono mostrate come immagini intere. BDStyler **deinterlaccia** un video così quando lo converte:
-  vedi [Video e titoli](05-videos-and-titles.md#riproduci). Una scelta sperimentale scrive invece un vero
+  vedi [Video e titoli](05-videos-and-titles.md#riproduzione). Una scelta sperimentale scrive invece un vero
   1080i, fatto di mezze immagini (mantenute dal video, o costruite a partire da un video progressivo al
   doppio della frequenza del disco; riprodotto in parte su un solo lettore per quelle mantenute, non ancora provato su un lettore per quelle costruite).
 * **libbluray**: una libreria libera che legge i dischi Blu-ray, usata da VLC e dalla diagnostica di
@@ -124,7 +124,7 @@ alla fine; l'**indicatore delle dimensioni** mostra la stima mentre lavori. Con 
 qualità si adatta perché tutto stia sul disco, e le verifiche ti avvisano quando l'immagine ne
 risentirebbe.
 
-### Perché l'indicatore delle dimensioni è tratteggiato, ambra o «Dimensione sconosciuta»?
+### Perché l'indicatore delle dimensioni è tratteggiato, ambra o senza una dimensione?
 
 * **Tratteggiato** (e «≤»): la dimensione è il massimo che il disco può occupare, perché BDStyler non può
   sapere prima della conversione quanto spazio occupa un video a qualità costante. Conta ogni film alla
@@ -136,7 +136,7 @@ risentirebbe.
   quasi al limite della capacità, quindi tieni un po' di margine. Un video adattato a un disco che
   riempie occupa circa il 97 % del disco, quindi appare ambra: è previsto.
 * **Rosso**: nemmeno un BD-50 potrebbe contenerlo.
-* **Dimensione sconosciuta**: un video non è stato analizzato, la musica di un menu non ha una durata
+* **— al posto della dimensione**: un video non è stato analizzato, la musica di un menu non ha una durata
   nota, oppure il progetto non si può ancora compilare. Passa il mouse sull'indicatore: il suggerimento
   dice quale.
 
@@ -153,7 +153,7 @@ copie](10-burning.md#masterizzare-più-copie).
 ### Come verifico un disco masterizzato tempo fa?
 
 Apri la finestra **Masterizza il disco** con la stessa immagine ISO (**File › Masterizza un'immagine
-ISO…**), inserisci il disco nel masterizzatore e fai clic su **Verifica un disco**: il disco viene letto e
+ISO**), inserisci il disco nel masterizzatore e fai clic su **Verifica un disco**: il disco viene letto e
 confrontato con l'immagine, e non viene scritto nulla. Un disco masterizzato da una cartella del disco,
 senza un'immagine ISO, non si può verificare più tardi. Vedi [Verificare un
 disco](10-burning.md#verificare-un-disco).
@@ -170,8 +170,8 @@ Sì: parti dal modello **Riproduzione diretta**. Il film inizia appena il disco 
 
 ### Posso scegliere il nome del disco?
 
-In BDStyler 1.0 su un computer, il disco si chiama `BDSTYLER` e l'interfaccia non ha ancora
-un'impostazione per questo. L'editor Android ce l'ha (**Etichetta del volume**), e la
+Su un computer, il disco si chiama `BDSTYLER` (lo mostra **File › Informazioni**) e la finestra non ha
+ancora un'impostazione per questo. L'editor Android ce l'ha (**Etichetta del volume**), e la
 [guida avanzata](../../advanced-guide/06-files-and-settings.md#settings-the-interface-does-not-show-yet)
 (in inglese) spiega come cambiarlo nel file del progetto.
 
@@ -235,7 +235,7 @@ su un lettore. Vedi [il volume del disco](05-videos-and-titles.md#il-volume-del-
 
 ### BDStyler ha bisogno di una connessione a internet?
 
-No. I comandi della scheda **Aiuto** aprono pagine nel tuo browser, e questo è tutto.
+No. I comandi di **Aiuto** aprono pagine nel tuo browser, e questo è tutto.
 
 ### I miei video sono in 4K o a 60 fotogrammi al secondo: posso usarli?
 
@@ -248,6 +248,6 @@ mantiene solo due su cinque, in modo irregolare, su un disco a 23,976. Un disco 
 come 1080i, che è stato riprodotto in parte su un solo lettore
 (è partito e il film è stato riprodotto; nient'altro è stato verificato); la scelta sperimentale **1080i nativo** di un
 titolo può mantenere lì tutto il movimento di un video a 50 o 60 immagini al secondo (vedi [Video e
-titoli](05-videos-and-titles.md#riproduci)).
+titoli](05-videos-and-titles.md#riproduzione)).
 
 Torna all'[indice](README.md).

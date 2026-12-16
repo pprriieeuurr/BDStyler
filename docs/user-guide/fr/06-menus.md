@@ -6,21 +6,22 @@ les boutons, qui ont [leur propre chapitre](07-buttons.md).
 
 ## Gérer les menus
 
-* **Accueil › Nouveau menu** ajoute un menu vide.
-* **Accueil › Renommer** et **Accueil › Supprimer** agissent sur le menu affiché dans l'éditeur (aussi
-  dans **Création › Menu**, et d'un clic droit sur un menu dans le volet de gauche).
-* **Accueil › Menu principal** fait du menu affiché le **menu principal** : celui que le disque montre
-  à son démarrage, celui que ramène la touche **Top Menu** de la télécommande, et celui où mène « retour
-  au menu principal ». Le menu principal a un ★ dans le volet de gauche. Un disque en a toujours un : le
-  premier menu, sauf si vous en choisissez un autre.
+* **Nouveau menu**, dans la barre d'outils (ou le bouton **+** et la carte **Nouveau menu** des menus, dans
+  le volet de gauche), ajoute un menu vide.
+* Un clic droit sur un menu dans le volet de gauche permet de l'**Ouvrir**, de le **Renommer…** ou de le
+  **Supprimer** (**F2** et **Suppr** renomment et suppriment le menu sélectionné).
+* **Définir comme menu principal**, dans le même menu du clic droit, en fait le **menu principal** : celui
+  que le disque montre à son démarrage, celui que ramène la touche **Top Menu** de la télécommande, et celui
+  où mène « retour au menu principal ». Le menu principal a un ★ dans le volet de gauche. Un disque en a
+  toujours un : le premier menu, sauf si vous en choisissez un autre.
 
 Un disque peut avoir autant de menus que vous voulez : un pour les chapitres, un pour les langues, un pour
 les bonus… Des boutons mènent de l'un à l'autre.
 
 ## Les propriétés d'un menu
 
-Cliquez sur une partie vide du menu (ou appuyez sur **Échap**) : le volet **Propriétés** montre le menu
-lui-même.
+Cliquez sur une partie vide du menu (ou appuyez sur **Échap**) : l'onglet **Propriétés** du volet de droite
+montre le menu lui-même, en sections : **Menu**, **Fond**, **Musique** et **Informations**.
 
 * **Nom** : le nom du menu dans BDStyler. Le spectateur ne le voit pas.
 * **Résolution** : la taille du menu, qui est **la taille du disque** : 1920 × 1080 sur un disque normal,
@@ -36,11 +37,13 @@ lui-même.
 * **Bouton par défaut** : le bouton en surbrillance quand le menu apparaît ; **(premier bouton)** veut
   dire le premier bouton du menu.
 * **Fond** et **Musique** : voir ci-dessous.
+* **Informations** : le nombre d'éléments et de boutons du menu, le modèle du projet, et la
+  [vérification Blu-ray](04-the-window.md#le-volet-propriétés).
 
 ## Le fond
 
-**Création › Couleur de fond** et **Création › Image de fond**, ou le groupe **Fond** des propriétés du
-menu, où **Type** propose :
+Le fond se règle dans la section **Fond** des propriétés du menu (ou cliquez sur la ligne **Fond** en bas de
+la [liste des calques](#les-calques)), où **Type** propose :
 
 * **Couleur unie** : une seule couleur pour tout le menu.
 * **Image fixe** : une image (PNG, JPEG, BMP, GIF, WebP ou TIFF), avec un **Ajustement** :
@@ -54,7 +57,7 @@ Meilleur résultat : une image de 1920 × 1080 pixels, ou plus grande, dans la f
 
 ## La musique
 
-Un menu peut jouer une musique tant qu'il est affiché. Dans le groupe **Musique** des propriétés du menu,
+Un menu peut jouer une musique tant qu'il est affiché. Dans la section **Musique** des propriétés du menu,
 **Choisir…** prend un fichier son (MP3, M4A, AAC, FLAC, OGG, Opus, WAV, WMA, AC-3, MKA) ; **Retirer**
 l'enlève ; un menu sans musique est silencieux.
 
@@ -69,7 +72,7 @@ durer au moins cinq minutes.
 
 ## Ajouter des éléments
 
-L'onglet **Insertion** (ou le groupe **Insérer** de l'onglet **Accueil**) ajoute :
+Le groupe **Ajouter** de la barre d'outils ajoute :
 
 | Élément | Ce que c'est | Raccourci |
 |---|---|---|
@@ -79,7 +82,8 @@ L'onglet **Insertion** (ou le groupe **Insérer** de l'onglet **Accueil**) ajout
 | **Bouton** | quelque chose que le spectateur peut valider : voir [Les boutons](07-buttons.md) | **B** |
 
 Le nouvel élément apparaît au milieu de la partie du menu que vous voyez, sélectionné : ses propriétés
-sont à droite.
+sont à droite. Vous pouvez aussi faire glisser une image depuis votre gestionnaire de fichiers et la déposer
+sur le menu : elle devient une image.
 
 ## Sélectionner, déplacer, redimensionner
 
@@ -90,16 +94,16 @@ sont à droite.
   pixel, **Maj**+flèches de dix.
 * **Faites glisser une poignée** (les petits carrés autour de la sélection) pour la redimensionner.
 * **Suppr** supprime la sélection.
-* **Double-cliquez** sur un élément pour aller à son champ principal dans le volet **Propriétés** (le
+* **Double-cliquez** sur un élément pour aller à son champ principal dans l'onglet **Propriétés** (le
   texte d'un texte, le libellé d'un bouton). Sur un élément d'un [groupe](#grouper), cela le sort aussi de son groupe.
 
 ### Positions exactes
 
-Le premier groupe des propriétés, qui porte le nom de la sorte d'élément (**Texte**, **Image**,
-**Forme** ou **Bouton**), donne la position (**X**, **Y** : le coin supérieur gauche, en pixels, depuis
-le coin supérieur gauche du menu) et la taille (**Largeur**, **Hauteur**) de l'élément. Tapez les
-nombres pour une mise en page exacte. Le menu mesure 1920 × 1080 pixels (1280 × 720 sur un disque 720p :
-la taille du menu est celle du disque).
+La section **Position** de l'onglet **Propriétés** donne la position (**X**, **Y** : le coin supérieur
+gauche, en pixels, depuis le coin supérieur gauche du menu) et la taille (**↔** largeur, **↕** hauteur) de
+l'élément. Tapez les nombres pour une mise en page exacte. Le menu mesure 1920 × 1080 pixels (1280 × 720 sur
+un disque 720p : la taille du menu est celle du disque). La section au-dessus, qui porte le nom de la sorte
+d'élément (**Texte**, **Image**, **Forme** ou **Bouton**), contient son **Nom**, qui n'est que pour vous.
 
 ### Visible et verrouillé
 
@@ -117,7 +121,7 @@ l'élément.
 
 ### Aligner et répartir
 
-**Accueil › Aligner** ouvre la liste :
+**Aligner**, dans la barre d'outils (ou dans le menu du clic droit), ouvre la liste :
 
 * **Aligner à gauche**, **Centrer horizontalement**, **Aligner à droite** ;
 * **Aligner en haut**, **Centrer verticalement**, **Aligner en bas** ;
@@ -129,7 +133,9 @@ horizontalement** le place au milieu de l'écran.
 
 ### Empiler
 
-Les éléments sont posés les uns sur les autres, le dernier ajouté au-dessus. Pour changer cela :
+Les éléments sont posés les uns sur les autres, le dernier ajouté au-dessus. Pour changer cela, utilisez les
+boutons **Premier plan**, **Arrière-plan**, **Avancer** et **Reculer** de la barre d'outils, ou le menu du
+clic droit :
 
 | Commande | Raccourci |
 |---|---|
@@ -143,9 +149,8 @@ pile.
 
 ### Grouper
 
-Sélectionnez deux éléments ou plus et appuyez sur **Ctrl+G** (**Accueil › Organiser › Grouper**,
-**Édition › Grouper** dans l'interface classique, ou clic droit) pour en faire un **groupe**. Les éléments
-d'un groupe sont traités comme un seul :
+Sélectionnez deux éléments ou plus et appuyez sur **Ctrl+G** (le bouton **Grouper** de la barre d'outils,
+ou clic droit) pour en faire un **groupe**. Les éléments d'un groupe sont traités comme un seul :
 
 * un clic sur l'un d'eux, ou un cadre tracé en travers de l'un d'eux, sélectionne tout le groupe ;
   **Ctrl**+clic sur l'un d'eux ajoute tout le groupe à la sélection, ou l'en retire ;
@@ -174,16 +179,14 @@ gravés.
 
 ### Grille, magnétisme et zones de sécurité
 
-Dans l'onglet **Affichage** :
+Avec le bouton **Affichage**, en bas de la fenêtre :
 
 * **Grille** (**Ctrl+'**) dessine une grille sur le menu, pour aligner à l'œil. Quand vous réduisez le zoom au
   point que ses lignes seraient plus proches que 6 pixels de l'écran, elles ne sont pas dessinées, mais la
   grille fonctionne toujours.
-* **Pas de la grille** (**Affichage › Pas de la grille** dans l'interface classique, **Affichage ›
-  Repères et grille** dans la moderne) est l'écart entre deux lignes de la grille, et le pas du
-  magnétisme : **5**, **10** (la valeur de départ), **20** ou **40** pixels du menu. Il s'applique à
-  chaque menu ouvert et est retenu pour les suivants et pour les prochaines sessions (c'est une
-  préférence, non une partie du projet).
+* **Pas de la grille** est l'écart entre deux lignes de la grille, et le pas du magnétisme : **5**, **10**
+  (la valeur de départ), **20** ou **40** pixels du menu. Il s'applique à chaque menu ouvert et est retenu
+  pour les suivants et pour les prochaines sessions (c'est une préférence, non une partie du projet).
 * **Magnétisme** : pendant que vous déplacez ou redimensionnez un élément, il est attiré par ce qui est
   sur le menu, et par la grille là où rien n'est proche (ci-dessous).
 * **Zones de sécurité** : deux cadres. Certains téléviseurs coupent les bords de l'image : gardez les
@@ -224,9 +227,8 @@ Rien de tout cela n'est gravé : ce sont seulement des aides dans l'éditeur.
 
 ### Règles et repères
 
-**Affichage › Règles et repères** (**Ctrl+R** ; dans l'interface moderne, une case à cocher du groupe
-**Afficher** de l'onglet **Affichage**) montre une **règle** en haut et une à gauche du menu. Elles sont
-graduées en pixels du menu, avec un nombre de temps en temps qui dépend du zoom (tous les 100 pixels à
+**Affichage › Règles et repères** (**Ctrl+R**) montre une **règle** en haut et une à gauche du menu. Elles
+sont graduées en pixels du menu, avec un nombre de temps en temps qui dépend du zoom (tous les 100 pixels à
 50 %, tous les 50 à 100 %…), et une marque sur chacune suit la souris. La partie plus claire d'une règle
 est le menu. Les règles s'appliquent à chaque menu ouvert, aussi aux menus que vous ouvrirez plus tard ;
 elles ne sont pas retenues pour la session suivante (elles démarrent cachées) et elles disparaissent
@@ -252,8 +254,7 @@ Un **repère** est une ligne en travers de tout le menu que vous posez à la mai
   pour qu'un repère le long du bord d'un élément ne lui prenne pas ses poignées.
 * **Enlever un repère** : tirez-le de nouveau sur une règle, ou hors du menu, et relâchez.
 * **Effacer les repères** (**Affichage › Effacer les repères**) enlève tous les repères du menu où vous
-  êtes. La commande est grisée tant que ce menu n'a pas de repère, pendant la simulation, et tant que la
-  vue **Fichier** de l'interface moderne est ouverte.
+  êtes. La commande est grisée tant que ce menu n'a pas de repère et pendant la simulation.
 
 Chaque repère fait, déplacé, enlevé ou effacé est une étape d'**Annuler** à part. Tant que les règles sont
 cachées, les repères ne sont ni dessinés ni gérés et n'attirent rien ; afficher de nouveau les règles les
@@ -268,14 +269,15 @@ les modifier.
 ## Les calques
 
 La **liste des calques** montre les éléments du menu ouvert dans une seule liste, celui du dessus en
-haut : elle se lit comme la pile des éléments du menu, de l'avant vers l'arrière. Dans l'interface
-moderne, elle est sous les menus et les titres ; affichez-la ou cachez-la avec **Affichage › Volets ›
-Calques**. Dans l'interface classique, c'est le panneau **Calques** sous l'arbre du projet (**Affichage ›
-Calques**). Elle suit le menu de l'onglet où vous êtes.
+haut : elle se lit comme la pile des éléments du menu, de l'avant vers l'arrière. Elle est dans le volet de
+gauche, sous les menus et les titres ; affichez-la ou cachez-la avec **Affichage › Volet des calques**. Elle
+suit le menu affiché dans l'éditeur.
 
 Chaque ligne a le symbole de la sorte d'élément (bouton, texte, image ou forme), son nom, un **œil** et un
 **cadenas**. Un élément qui n'a pas de nom à lui s'appelle d'après ce qu'il montre : le libellé d'un
-bouton, la première ligne d'un texte, le fichier d'une image, la forme d'une forme.
+bouton, la première ligne d'un texte, le fichier d'une image, la forme d'une forme. Le bouton en entonnoir
+au-dessus de la liste ne garde que les lignes dont le nom ou le genre contient ce que vous tapez (**Échap**
+ferme le champ). La dernière ligne, **Fond**, ouvre les [réglages du fond](#le-fond).
 
 * **Sélectionner** : cliquez sur une ligne pour sélectionner l'élément sur le menu ; **Ctrl**+clic ajoute
   une ligne à la sélection ou l'en retire, **Maj**+clic sélectionne les lignes entre deux clics. La
@@ -306,9 +308,8 @@ déplacent entre eux et les éléments d'un groupe restent dans celui-ci : dépo
 éléments d'un groupe, ou un élément d'un groupe en dehors de lui, est refusé (le trait ne s'affiche pas).
 **Grouper** et **Dissocier** sont les moyens de changer qui est dans un groupe.
 
-La liste n'est pas disponible (elle est grisée) pendant la simulation, et tant que la vue **Fichier** de
-l'interface moderne est ouverte. Les calques ne sont qu'une aide de l'éditeur : ce qui est gravé, c'est le
-menu tel que la liste le donne.
+La liste n'est pas disponible (elle est grisée) pendant la simulation. Les calques ne sont qu'une aide de
+l'éditeur : ce qui est gravé, c'est le menu tel que la liste le donne.
 
 ## Copier, coller, dupliquer
 
@@ -320,7 +321,7 @@ menu tel que la liste le donne.
 
 ## Les textes
 
-Les propriétés d'un texte :
+Un texte a son **Contenu** dans l'onglet **Propriétés**, et son allure dans l'onglet **Style** :
 
 * **Contenu** : le texte lui-même ; **Entrée** commence une nouvelle ligne.
 * **Police**, **Taille**, **Gras**, **Italique**.
@@ -334,10 +335,14 @@ police en montre une autre.
 
 ## Les images
 
-* **Fichier** : l'image, avec **Parcourir**. Les images avec transparence (PNG) la gardent.
+Les deux sont dans l'onglet **Propriétés** :
+
+* **Fichier** : l'image, avec le bouton **…** pour la choisir. Les images avec transparence (PNG) la gardent.
 * **Ajustement** : **Remplir (rogner)**, **Contenir** ou **Étirer**, comme pour le fond.
 
 ## Les formes
+
+**Type** et **Rotation** sont dans l'onglet **Propriétés**, le reste dans l'onglet **Style** :
 
 * **Type** : l'une des quinze formes.
 * **Remplissage** : la couleur de l'intérieur, avec son opacité : un rectangle sombre à demi transparent
@@ -348,8 +353,9 @@ police en montre une autre.
 
 ## Les couleurs de tout le projet
 
-**Création › Palette de couleurs** liste chaque couleur qu'utilisent les menus, chacune avec ce qu'elle
-peint, et un aperçu d'un menu.
+**Palette de couleurs…**, dans l'onglet **Style** quand rien n'est sélectionné (cliquez sur une partie vide
+du menu), liste chaque couleur qu'utilisent les menus, chacune avec ce qu'elle peint, et un aperçu d'un
+menu. Taper « palette » dans la [recherche de commande](04-the-window.md#la-barre-de-titre) l'ouvre aussi.
 
 ![La palette de couleurs d'une série : les trois coloris de son modèle, chaque couleur des menus avec ce qu'elle peint, et le menu principal dans ces couleurs](../../images/color-palette.png)
 

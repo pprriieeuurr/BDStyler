@@ -6,9 +6,9 @@ the videos.
 
 ## BDStyler's templates
 
-They are offered on the **Home** and **New** pages of the **File** view (in the classic interface, when
-BDStyler starts and by **File › New project…**). Their texts are in the language of the interface. Each
-one has three **color schemes**; the first one is its usual look.
+They are offered on the **Home** and **New** pages of the **File** view, which the **File** button opens.
+Their texts are in the language of the interface. Each one has three **color schemes**; the first one is
+its usual look.
 
 | Template | Menus (buttons) | Titles | Color schemes |
 |---|---|---|---|
@@ -30,7 +30,7 @@ background —: no picture to carry along, and everything stays editable.
 
 ## Slots
 
-A slot is a title without its video, shown **○ video to choose** in the list of titles.
+A slot is a title without its video, shown with **(to choose)** after its name in the list of titles.
 
 * Videos added to the project fill the free slots first, in the order of the project, then become new
   titles. **Choose the video…** on a slot gives it one in particular.
@@ -38,8 +38,9 @@ A slot is a title without its video, shown **○ video to choose** in the list o
   tracks and chapters come from the video.
 * A template whose menu has chapter buttons needs that many chapters: a video without chapters gets that
   many, spread evenly over its length. The chapters of a video are never replaced.
-* A slot left empty stops the compilation. **Titles › Remove the empty slots** removes them, with the
-  buttons that lead to them, in one step that **Ctrl+Z** undoes: the titles that went on to a removed one
+* A slot left empty stops the compilation. **Remove the empty slots** (the button of the **TITLES &
+  VIDEOS** heading in the side panel) removes them, with the buttons that lead to them, in one step that
+  **Ctrl+Z** undoes: the titles that went on to a removed one
   go on to what followed it, the disc starts on the main menu if it started a removed title, and the
   navigation of the menus that lost buttons is computed again.
 * The simulation plays a slot as a movie of a single chapter.
@@ -48,7 +49,7 @@ A slot is a title without its video, shown **○ video to choose** in the list o
 
 A project made from a template remembers where each color of the template is used (`coloring` in the
 project file: the template, its color schemes, and for each color the items and the fields it paints).
-**Design › Color palette** uses it:
+**Color palette…** (in the **Style** tab, with nothing selected on the menu) uses it:
 
 * changing a color changes it everywhere it is used, each item keeping its opacity;
 * **Color schemes** repaints every menu in another scheme of the template; an item that you painted
@@ -56,10 +57,10 @@ project file: the template, its color schemes, and for each color the items and 
 
 ## Your own templates
 
-**Save as template…** (in the **File** view, or **File › Save as template…**) keeps the menus of the
-project as a template of your own, with a name and a description. It is offered on the **Home** and
-**New** pages next to BDStyler's templates, as **Your template**, with **Export…**, **Rename…** and
-**Delete…**. **Import a template…** adds one that someone gave you.
+**Save as template** (in the **File** view) keeps the menus of the project as a template of your own, with
+a name and a description. It comes before BDStyler's templates, after **Empty project**, on the **New**
+page (and on **Home**, which shows the first ones of that list). Choose it on **New** to **Export…**,
+**Rename…** or **Delete…** it; **Import a template…**, on the same page, adds one that someone gave you.
 
 What a template keeps:
 
@@ -89,7 +90,7 @@ assets/music1.mp3
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "1.3.1",
+  "app_version": "2.0.0b1",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
   "schema_version": 5,

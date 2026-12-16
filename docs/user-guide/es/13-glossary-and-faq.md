@@ -13,7 +13,8 @@
   elegir una pista de sonido…
 * **Activado**: el aspecto de un botón en el momento en que se pulsa **OK**.
 * **Análisis**: lo que BDStyler averigua de un vídeo cuando se añade: duración, imagen, sonido,
-  subtítulos, capítulos. Se indica con ✓, ↻, ✗, ? u ○.
+  subtítulos, capítulos. Se indica con un punto de color en el panel izquierdo, y con ✓, ↻, ✗, ? u ○ en la
+  pestaña **Título**.
 * **BD-25**, **BD-50**: Blu-ray vírgenes de 25 GB (una capa) y de 50 GB (dos capas).
 * **BD-R**: un Blu-ray que se escribe una vez. **BD-RE**: uno que se puede borrar y volver a escribir.
 * **BDMV**: la carpeta que contiene un disco Blu-ray: sus vídeos, sus menús y sus listas de reproducción.
@@ -39,7 +40,7 @@
 * **Entrelazado**: una forma antigua de grabar, por medias imágenes, que usaban las videocámaras antiguas
   y la televisión. Los bordes en movimiento muestran finas rayas (un «peine») cuando las medias imágenes
   se muestran como imágenes completas. BDStyler **desentrelaza** un vídeo así cuando lo convierte:
-  consulta [Vídeos y títulos](05-videos-and-titles.md#reproducir). Una opción experimental escribe en
+  consulta [Vídeos y títulos](05-videos-and-titles.md#reproducción). Una opción experimental escribe en
   cambio 1080i real, hecho de medias imágenes (conservadas del vídeo, o construidas a partir de un vídeo
   progresivo al doble de la velocidad del disco; probado solo en parte en un único reproductor para las conservadas, todavía no probado en un reproductor para las construidas).
 * **ffmpeg**, **ffprobe**: los programas libres que BDStyler usa para leer y convertir los vídeos.
@@ -66,8 +67,8 @@
   dice la altura de sus picos. La casilla **Normalizar el volumen** de la ventana **Compilar el disco**
   lleva todo sonido que BDStyler codifica a -23 LUFS (el nivel que EBU R128 recomienda para un programa).
   Consulta [Crear el disco](09-making-the-disc.md#codificación).
-* **Medidor de tamaño**: el texto y la barra, en la barra de estado y encima de los títulos, que dicen
-  hasta qué punto puede llenarse el disco. Consulta [El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño).
+* **Medidor de tamaño**: el texto y la barra, en la barra de herramientas, que dicen hasta qué punto puede
+  llenarse el disco. Consulta [El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño).
 * **Menú**: una pantalla del disco con botones.
 * **Menú principal**: el menú que se muestra al iniciar el disco y cuando el espectador pulsa **Top
   Menu**.
@@ -122,7 +123,7 @@ Depende de los vídeos. Con **Calidad estándar**, BDStyler estima el tamaño an
 final; el **medidor de tamaño** muestra la estimación mientras trabajas. Con **Ajustado al disco**, la
 calidad se adapta para que todo quepa, y las comprobaciones te avisan cuando la imagen se resentiría.
 
-### ¿Por qué el medidor de tamaño está rayado, en ámbar o en «Tamaño desconocido»?
+### ¿Por qué el medidor de tamaño está rayado, en ámbar o sin tamaño?
 
 * **Rayado** (y «≤»): el tamaño es lo máximo que puede ocupar el disco, ya que BDStyler no puede saber
   antes de la conversión cuánto espacio ocupa un vídeo de calidad constante. Cuenta cada película a la
@@ -134,7 +135,7 @@ calidad se adapta para que todo quepa, y las comprobaciones te avisan cuando la 
   capacidad, así que deja algo de margen. Un vídeo ajustado a un disco que llena ocupa cerca del 97 % de
   él, así que se lee en ámbar: es lo esperado.
 * **Rojo**: ni siquiera un BD-50 podría contenerlo.
-* **Tamaño desconocido**: un vídeo no se ha analizado, la música de un menú no tiene una duración
+* **— en lugar del tamaño**: un vídeo no se ha analizado, la música de un menú no tiene una duración
   conocida, o el proyecto todavía no se puede compilar. Pasa el ratón por el medidor: su información
   emergente dice cuál.
 
@@ -149,7 +150,7 @@ el mismo otra vez). Consulta [Grabar varias copias](10-burning.md#grabar-varias-
 
 ### ¿Cómo compruebo un disco que grabé hace tiempo?
 
-Abre la ventana **Grabar el disco** con la misma imagen ISO (**Archivo › Grabar una imagen ISO…**), pon el
+Abre la ventana **Grabar el disco** con la misma imagen ISO (**Archivo › Grabar una imagen ISO**), pon el
 disco en la grabadora y haz clic en **Comprobar un disco**: el disco se lee y se compara con la imagen, y
 no se escribe nada. Un disco grabado a partir de una carpeta del disco, sin imagen ISO, no se puede
 comprobar más tarde. Consulta [Comprobar un disco](10-burning.md#comprobar-un-disco).
@@ -166,8 +167,8 @@ y la tecla **Top Menu** muestra su menú.
 
 ### ¿Puedo elegir el nombre del disco?
 
-En BDStyler 1.0 en un ordenador, el disco se llama `BDSTYLER` y la interfaz todavía no tiene ningún
-ajuste para ello. El editor de Android sí lo tiene (**Etiqueta del volumen**), y la
+En un ordenador, el disco se llama `BDSTYLER` (**Archivo › Información** lo muestra) y la ventana todavía no
+tiene ningún ajuste para ello. El editor de Android sí lo tiene (**Etiqueta del volumen**), y la
 [guía avanzada](../../advanced-guide/06-files-and-settings.md#settings-the-interface-does-not-show-yet)
 (en inglés) explica cómo cambiarlo en el archivo del proyecto.
 
@@ -232,7 +233,7 @@ reproductor. Consulta [el volumen del disco](05-videos-and-titles.md#el-volumen-
 
 ### ¿BDStyler necesita conexión a internet?
 
-No. Los comandos de la pestaña **Ayuda** abren páginas en tu navegador, y eso es todo.
+No. Los comandos de **Ayuda** abren páginas en tu navegador, y eso es todo.
 
 ### Mis vídeos están en 4K o a 60 imágenes por segundo: ¿puedo usarlos?
 
@@ -245,6 +246,6 @@ conserva dos de cada cinco, de forma desigual, en un disco a 23,976. Un disco a 
 1080i, que se ha probado solo en parte en un único reproductor
 (arrancó y la película se reprodujo; nada más se comprobó); la opción experimental **1080i nativo** de un
 título puede conservar allí todo el movimiento de un vídeo a 50 o 60 imágenes por segundo (consulta
-[Vídeos y títulos](05-videos-and-titles.md#reproducir)).
+[Vídeos y títulos](05-videos-and-titles.md#reproducción)).
 
 Volver al [contenido](README.md).

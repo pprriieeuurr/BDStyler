@@ -4,12 +4,14 @@ Un botón es lo que hace interactivo un menú: el espectador lo resalta con las 
 distancia y lo valida con **OK**. Cada botón tiene un **aspecto** (en tres estados), una o varias
 **acciones** y unos **vecinos** (el botón al que lleva cada flecha).
 
-Añade uno con **Inicio › Botón** (o **B**). Sus propiedades llenan el panel derecho.
+Añade uno con **Botón**, en la barra de herramientas (o **B**). Sus propiedades llenan el panel derecho: su
+etiqueta y sus acciones en la pestaña **Propiedades**, su aspecto en la pestaña **Estilo** y las flechas en
+la pestaña **Navegación**.
 
 ## La etiqueta y la fuente
 
-* **Etiqueta**: el texto escrito en el botón, como «Reproducir» o «Capítulo 3».
-* **Fuente**, **Tamaño**, **Negrita**, **Cursiva**: como en un texto.
+* **Etiqueta** (pestaña **Propiedades**): el texto escrito en el botón, como «Reproducir» o «Capítulo 3».
+* **Fuente**, **Tamaño**, **Negrita**, **Cursiva** (pestaña **Estilo**): como en un texto.
 
 ## El aspecto, en tres estados
 
@@ -19,15 +21,15 @@ Un botón se dibuja tres veces, porque el espectador debe ver dónde está el re
 * **Seleccionado**: el botón resaltado por las flechas;
 * **Activado**: el botón en el momento en que se pulsa **OK**, antes de que ocurra su acción.
 
-El grupo **Apariencia (3 estados)** tiene una pestaña por estado, con:
+La sección **Apariencia (3 estados)** de la pestaña **Estilo** tiene una pestaña por estado, con:
 
 * **Fondo**: el color del interior del botón (totalmente transparente para un botón hecho solo de texto);
 * **Borde** y **Grosor**: el marco que lo rodea;
 * **Texto**: el color de la etiqueta.
 
 **Radio de las esquinas** redondea las esquinas, para los tres estados. Para ver todos los botones del
-menú en un estado, usa **Vista › Estado de los botones** (**Normal**, **Seleccionado**, **Activado**) en
-la interfaz moderna, o los tres estados del menú **Ver** en la clásica.
+menú en un estado, usa **Ver**, abajo en la ventana: **Estado normal**, **Estado seleccionado** o **Estado
+activado**.
 
 > [!TIP]
 > Haz que el estado **Seleccionado** destaque claramente: otro color de fondo, o un borde grueso. En un
@@ -35,8 +37,8 @@ la interfaz moderna, o los tres estados del menú **Ver** en la clásica.
 
 ## Lo que hace un botón: sus acciones
 
-El grupo **Acciones al validar** enumera lo que ocurre cuando el espectador pulsa **OK**. **Añadir una
-acción** añade una; para cada acción, elige su tipo:
+La sección **Acciones al validar** de la pestaña **Propiedades** enumera lo que ocurre cuando el espectador
+pulsa **OK**. El botón **+** (**Añadir una acción**) añade una; para cada acción, elige su tipo:
 
 | Acción | Hace | Ajustes |
 |---|---|---|
@@ -53,7 +55,8 @@ subtítulos. El orden de la lista no importa para los ajustes, pero:
 
 * un botón hace **un solo salto**: solo se conserva el primer **Reproducir** o **Ir a**, y las
   comprobaciones lo dicen si hay más;
-* los números de las pistas son los de la columna **En el disco** del [panel Título](05-videos-and-titles.md#pistas-de-audio).
+* los números de las pistas son los de la columna **En el disco** de la [pestaña
+  Título](05-videos-and-titles.md#pistas-de-audio).
 
 **Subir**, **Bajar** y **Eliminar la acción** reordenan y quitan acciones. BDStyler resume las acciones de
 un botón en una frase, como «Elegir la pista de audio 2 y luego Reproducir el título «Película»».
@@ -75,28 +78,27 @@ reproduce su primera pista de audio, y sus propios subtítulos **Al inicio**. As
 En un reproductor, las flechas del mando van de un botón al siguiente. Para cada botón y cada flecha,
 BDStyler guarda el botón al que lleva.
 
-* **Diseño › Navegación automática** (o **Calcular la navegación del menú** en las propiedades de un
-  botón) las calcula todas a partir de la posición de los botones: ↓ va al botón más cercano por debajo,
-  y así sucesivamente. Vuelve a ejecutarla después de mover botones.
-* Para cambiar una a mano, el grupo **Navegación** de un botón tiene una lista por dirección (**Arriba**,
+* **Calcular la navegación del menú**, en la pestaña **Navegación** de un botón (o del menú, sin nada
+  seleccionado), las calcula todas a partir de la posición de los botones: ↓ va al botón más cercano por
+  debajo, y así sucesivamente. Vuelve a ejecutarlo después de mover botones.
+* Para cambiar una a mano, la pestaña **Navegación** de un botón tiene una lista por dirección (**Arriba**,
   **Abajo**, **Izquierda**, **Derecha**); **(ninguno)** significa que esa flecha no hace nada.
 * **Seleccionado al abrir el menú** convierte este botón en el que está resaltado cuando aparece el menú
   (el **Botón predeterminado** del menú).
 
-**Enlaces de navegación** dibuja flechas entre los botones, y **Números de los botones** los numera
-(**Ver › Enlaces de navegación** y **Ver › Números de los botones** en la interfaz clásica, dos casillas
-del grupo **Mostrar** de la pestaña **Vista** en la moderna), para comprobar los caminos de un vistazo.
-La mejor comprobación es la [simulación](08-trying-the-disc.md): ve a todas partes con las flechas.
+**Ver › Enlaces de navegación** dibuja flechas entre los botones, y **Ver › Números de los botones** los
+numera, para comprobar los caminos de un vistazo. La mejor comprobación es la
+[simulación](08-trying-the-disc.md): ve a todas partes con las flechas.
 
 Las comprobaciones de la ventana **Compilar el disco** te avisan de un botón al que no llega ninguna
 flecha.
 
 ## Las miniaturas de vídeo
 
-El grupo **Miniatura de vídeo** puede reservar la parte superior de un botón para una imagen de un título
-(**Título de origen**, **Momento**). En BDStyler 1.0, esa zona muestra un símbolo de
+La sección **Miniatura de vídeo** de la pestaña **Propiedades** puede reservar la parte superior de un
+botón para una imagen de un título (**Título de origen**, **Momento**). Hoy esa zona muestra un símbolo de
 reproducción, en el editor y en el disco: tomar la imagen del vídeo está previsto para una versión
-posterior. Para tener una imagen real hoy, captura un fotograma de tu vídeo con un reproductor de vídeo,
+posterior. Para tener una imagen real ahora, captura un fotograma de tu vídeo con un reproductor de vídeo,
 guárdalo como archivo PNG o JPEG y añádelo como **Imagen** bajo el botón.
 
 Ya puedes elegir el **momento** sobre la imagen en lugar de escribirlo: **Elegir en la imagen…**, bajo el
@@ -109,7 +111,7 @@ información emergente, hasta que el botón tiene un título de origen cuyo víd
 ## Los botones ocultos
 
 Un botón cuya casilla **Visible** está desmarcada no se muestra ni se graba. Las flechas de los demás
-botones que llevaban a él dejan entonces de hacer nada: vuelve a ejecutar **Diseño › Navegación
-automática**. Las comprobaciones enumeran cada botón oculto, por si alguno se ocultó por error.
+botones que llevaban a él dejan entonces de hacer nada: vuelve a hacer clic en **Calcular la navegación del
+menú**. Las comprobaciones enumeran cada botón oculto, por si alguno se ocultó por error.
 
 Siguiente: [Probar el disco en la pantalla](08-trying-the-disc.md).

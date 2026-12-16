@@ -10,8 +10,8 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.3.1 writes them in the same way, but for the menus with music (last line) and the PGS tracks
-that come from a video (see the Panasonic):
+BDStyler 1.3.1 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS
+tracks that come from a video (see the Panasonic):
 
 | What | Result |
 |---|---|
@@ -86,7 +86,7 @@ run macOS 15, and **no macOS 13 or 14 has started them yet**: the build only che
 application asks for a newer system. On Android, the quick disc was tried on one phone; the project editor has not been
 used on a phone yet ([Android in depth](11-android.md)).
 
-## What BDStyler 1.0 does not do
+## What BDStyler does not do
 
 **The disc**
 
@@ -94,7 +94,7 @@ used on a phone yet ([Android in depth](11-android.md)).
   only** (the checklist has not been run; 720p at 23.976 and at 59.94 was never tried on a player), in 720
   lines: a 720p disc (1280 × 720, progressive at 23.976, 50 or 59.94 frames a second) is written by the command line with
   `--video-format 720`, from a project whose `video_format` is `"720"`, or with **Video format** in the
-  **Compile disc** dialog of the windows (and the **Disc** tab of the Android editor), and
+  **Compile disc** dialog on a computer (and the **Disc** tab of the Android editor), and
   such a disc has no pop-up menu, no video background and no native 1080i, and it copies a video without
   re-encoding only if the video is already 1280 × 720 progressive at the rate of the disc
   ([720p discs](02-video-and-audio.md#720p-discs-experimental)). No DVD-quality disc, no Ultra HD (4K), no 3D.
@@ -236,6 +236,8 @@ used on a phone yet ([Android in depth](11-android.md)).
   copy and paste between menus.
 
 ## Known problems of 1.3.1
+
+BDStyler 2.0 makes the same discs, so these are its problems too.
 
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.

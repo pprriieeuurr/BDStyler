@@ -4,9 +4,9 @@
 formato Blu-ray, vengono disegnati i menu e i sottotitoli, e vengono scritti i file del disco, che poi
 vengono riuniti in un'immagine ISO pronta da masterizzare. Non viene ancora masterizzato niente.
 
-Apri la finestra **Compila il disco** con **Home › Compila**, **Disco › Compila** o **Ctrl+Maiusc+B**.
-Prima salva il progetto: BDStyler salva una copia delle tue modifiche prima di compilare, ma un progetto
-salvato è più sicuro.
+Apri la finestra **Compila il disco** con **Compila** nella barra degli strumenti, **File › Compila il
+disco** o **Ctrl+Maiusc+B**. Prima salva il progetto: BDStyler salva una copia delle tue modifiche prima
+di compilare, ma un progetto salvato è più sicuro.
 
 ![La finestra Compila il disco una volta scritto il disco: le verifiche, il registro e i pulsanti che aprono la cartella, diagnosticano o masterizzano il disco](../../images/compile-dialog.png)
 
@@ -102,7 +102,7 @@ Queste impostazioni vengono salvate con il progetto.
   masterizzare mai una bozza**: BDStyler non la propone per la masterizzazione.
 
 Non serve aprire questa finestra per vedere che effetto hanno le impostazioni **Disco** e **Video** sulla
-dimensione, né per cambiarle: l'**indicatore delle dimensioni** della finestra principale mostra, mentre
+dimensione, né per cambiarle: l'**indicatore delle dimensioni** della barra degli strumenti mostra, mentre
 modifichi, il massimo spazio che il disco può occupare, e il suo menu sceglie il disco e la qualità dei
 video, nelle stesse impostazioni del progetto. Conta ogni video alla sua velocità massima, quindi è un
 limite superiore, mai una promessa, e diventa ambra oltre il 90 % del disco ([L'indicatore delle
@@ -132,10 +132,10 @@ Gli errori che più probabilmente incontrerai, e che cosa fare:
 
 | Errore | Che cosa fare |
 |---|---|
-| Un titolo non ha video | riempi lo slot, oppure **Titoli › Rimuovi gli slot vuoti** |
+| Un titolo non ha video | riempi lo slot, oppure fai clic su **Rimuovi gli slot vuoti** sopra i titoli |
 | Un menu non ha nessun pulsante | aggiungi un pulsante: un menu di un disco ne ha bisogno di almeno uno |
 | Un elemento esce dalla cornice del menu | rimettilo dentro la cornice del menu (la dimensione del disco) |
-| Un menu non ha la dimensione del disco | seleziona il menu, poi **Converti al formato del disco** nel riquadro Proprietà (oppure cambia il formato video nella finestra Compila, che converte ogni menu) |
+| Un menu non ha la dimensione del disco | fai clic su una parte vuota del menu, poi **Converti al formato del disco** nella scheda **Proprietà** (oppure cambia il formato video nella finestra Compila, che converte ogni menu) |
 | Manca un file (video, sottotitoli, musica) | rimettilo al suo posto, oppure sceglilo di nuovo |
 | ffmpeg non viene trovato | vedi [Installare ffmpeg](02-installing.md#installare-ffmpeg) |
 
@@ -175,9 +175,9 @@ scritto, e poi lo apre con **libbluray**, la libreria usata da molti lettori e d
 la include). Falla prima di masterizzare: un minuto ora può salvare un disco.
 
 * Dopo una compilazione: **Diagnostica il disco**, che confronta il disco con il progetto.
-* Per qualsiasi cartella di un disco o immagine ISO: **Disco › Diagnostica** (o **File › Diagnostica un
-  disco**). Scegli il disco con **Cartella…** o **Immagine ISO…**; seleziona **Confronta con il progetto
-  aperto** per verificarlo rispetto al progetto che hai aperto. Poi fai clic su **Diagnostica**.
+* Per qualsiasi cartella di un disco o immagine ISO: **File › Diagnostica un disco**. Scegli il disco con
+  **Cartella…** o **Immagine ISO…**; seleziona **Confronta con il progetto aperto** per verificarlo rispetto
+  al progetto che hai aperto. Poi fai clic su **Diagnostica**.
 
 ![La diagnostica di un disco: ciò che contiene, le verifiche dei giudici indipendenti e ciò che libbluray ne fa](../../images/diagnosis.png)
 

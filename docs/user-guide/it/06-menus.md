@@ -6,20 +6,22 @@ hanno [un capitolo a sé](07-buttons.md).
 
 ## Gestire i menu
 
-* **Home › Nuovo menu** aggiunge un menu vuoto.
-* **Home › Rinomina** e **Home › Elimina** agiscono sul menu mostrato dall'editor (anche in
-  **Progettazione › Menu**, e con un clic destro su un menu nel riquadro di sinistra).
-* **Home › Menu principale** rende il menu mostrato il **menu principale**: quello che il disco mostra
-  all'avvio, quello che il tasto **Top Menu** del telecomando mostra di nuovo e a cui porta «torna al menu
-  principale». Il menu principale ha una ★ nel riquadro di sinistra. Un disco ne ha sempre uno: il primo
-  menu, a meno che tu non ne scelga un altro.
+* **Nuovo menu**, nella barra degli strumenti (oppure il pulsante **+** e la miniatura **Nuovo menu**
+  nell'elenco dei menu, a sinistra), aggiunge un menu vuoto.
+* Fai clic destro su un menu nel riquadro di sinistra: **Apri**, **Rinomina…** ed **Elimina** agiscono su
+  di esso (**F2** e **Canc** rinominano ed eliminano il menu selezionato).
+* **Imposta come menu principale**, nello stesso menu del clic destro, lo rende il **menu principale**:
+  quello che il disco mostra all'avvio, quello che il tasto **Top Menu** del telecomando mostra di nuovo e a
+  cui porta «torna al menu principale». Il menu principale ha una ★ nel riquadro di sinistra. Un disco ne
+  ha sempre uno: il primo menu, a meno che tu non ne scelga un altro.
 
 Un disco può avere tutti i menu che vuoi: uno per i capitoli, uno per le lingue, uno per gli extra… I
 pulsanti portano dall'uno all'altro.
 
 ## Le proprietà di un menu
 
-Fai clic su una parte vuota del menu (o premi **Esc**): il riquadro **Proprietà** mostra il menu stesso.
+Fai clic su una parte vuota del menu (o premi **Esc**): la scheda **Proprietà** del riquadro di destra
+mostra il menu stesso, in sezioni: **Menu**, **Sfondo**, **Musica** e **Informazioni**.
 
 * **Nome**: il nome del menu in BDStyler. Lo spettatore non lo vede.
 * **Risoluzione**: la dimensione del menu, che è **la dimensione del disco**: 1920 × 1080 su un disco
@@ -35,11 +37,13 @@ Fai clic su una parte vuota del menu (o premi **Esc**): il riquadro **Proprietà
 * **Pulsante predefinito**: il pulsante evidenziato quando compare il menu; **(primo pulsante)**
   significa il primo pulsante del menu.
 * **Sfondo** e **Musica**: vedi sotto.
+* **Informazioni**: quanti elementi e quanti pulsanti contiene il menu, il modello del progetto e la
+  [verifica Blu-ray](04-the-window.md#il-riquadro-proprietà).
 
 ## Lo sfondo
 
-**Progettazione › Colore di sfondo** e **Progettazione › Immagine di sfondo**, oppure il gruppo
-**Sfondo** delle proprietà del menu, dove **Tipo** offre:
+Lo sfondo è nella sezione **Sfondo** delle proprietà del menu (oppure fai clic sulla riga **Sfondo** in
+fondo all'[elenco dei livelli](#livelli)), dove **Tipo** offre:
 
 * **Tinta unita**: un solo colore per tutto il menu.
 * **Immagine fissa**: un'immagine (PNG, JPEG, BMP, GIF, WebP o TIFF), con un **Adattamento**:
@@ -54,7 +58,7 @@ Risultato migliore: un'immagine di 1920 × 1080 pixel, o più grande, con la for
 
 ## La musica
 
-Un menu può riprodurre musica mentre viene mostrato. Nel gruppo **Musica** delle proprietà del menu,
+Un menu può riprodurre musica mentre viene mostrato. Nella sezione **Musica** delle proprietà del menu,
 **Scegli…** prende un file audio (MP3, M4A, AAC, FLAC, OGG, Opus, WAV, WMA, AC-3, MKA); **Rimuovi** lo
 toglie; un menu senza musica è silenzioso.
 
@@ -69,7 +73,7 @@ durare almeno cinque minuti.
 
 ## Aggiungere elementi
 
-La scheda **Inserisci** (o il gruppo **Inserisci** di **Home**) aggiunge:
+I pulsanti del gruppo **Aggiungi** della barra degli strumenti aggiungono:
 
 | Elemento | Che cos'è | Scorciatoia |
 |---|---|---|
@@ -79,7 +83,8 @@ La scheda **Inserisci** (o il gruppo **Inserisci** di **Home**) aggiunge:
 | **Pulsante** | qualcosa che lo spettatore può confermare: vedi [I pulsanti](07-buttons.md) | **B** |
 
 Il nuovo elemento compare al centro della parte del menu che vedi, selezionato: le sue proprietà sono a
-destra.
+destra. Puoi anche trascinare un'immagine dal tuo gestore di file e rilasciarla sul menu: diventa
+un'immagine del menu.
 
 ## Selezionare, spostare, ridimensionare
 
@@ -90,17 +95,18 @@ destra.
   **Maiusc**+frecce di dieci.
 * **Trascina una maniglia** (i quadratini intorno alla selezione) per ridimensionarlo.
 * **Canc** elimina la selezione.
-* **Fai doppio clic** su un elemento per andare al suo campo principale nel riquadro **Proprietà** (il
+* **Fai doppio clic** su un elemento per andare al suo campo principale nella scheda **Proprietà** (il
   testo di un testo, l'etichetta di un pulsante). Su un elemento di un [gruppo](#raggruppare), lo estrae
   anche dal suo gruppo.
 
 ### Posizioni esatte
 
-Il primo gruppo delle proprietà, che porta il nome del tipo di elemento (**Testo**, **Immagine**,
-**Forma** o **Pulsante**), dà la posizione (**X**, **Y**: l'angolo in alto a sinistra, in pixel, a
-partire dall'angolo in alto a sinistra del menu) e la dimensione (**Larghezza**, **Altezza**)
-dell'elemento. Digita i numeri per una composizione esatta. Il menu misura 1920 × 1080 pixel (1280 × 720
-su un disco 720p: la dimensione del menu è la dimensione del disco).
+La sezione **Posizione** della scheda **Proprietà** dà la posizione (**X**, **Y**: l'angolo in alto a
+sinistra, in pixel, a partire dall'angolo in alto a sinistra del menu) e la dimensione (**↔** larghezza,
+**↕** altezza) dell'elemento. Digita i numeri per una composizione esatta. Il menu misura 1920 × 1080
+pixel (1280 × 720 su un disco 720p: la dimensione del menu è la dimensione del disco). La sezione qui
+sopra, che porta il nome del tipo di elemento (**Testo**, **Immagine**, **Forma** o **Pulsante**),
+contiene il suo **Nome**, che serve solo a te.
 
 ### Visibile e bloccato
 
@@ -118,7 +124,7 @@ l'elemento.
 
 ### Allineare e distribuire
 
-**Home › Allinea** apre l'elenco:
+**Allinea**, nella barra degli strumenti (o nel menu che si apre con il clic destro), apre l'elenco:
 
 * **Allinea a sinistra**, **Centra orizzontalmente**, **Allinea a destra**;
 * **Allinea in alto**, **Centra verticalmente**, **Allinea in basso**;
@@ -130,7 +136,9 @@ orizzontalmente** lo mette al centro dello schermo.
 
 ### Impilare
 
-Gli elementi stanno uno sopra l'altro, l'ultimo aggiunto in cima. Per cambiarlo:
+Gli elementi stanno uno sopra l'altro, l'ultimo aggiunto in cima. Per cambiarlo, usa i pulsanti **Primo
+piano**, **Secondo piano**, **Avanti** e **Indietro** della barra degli strumenti, oppure il menu che si
+apre con il clic destro, che ne riporta i nomi completi:
 
 | Comando | Scorciatoia |
 |---|---|
@@ -143,9 +151,8 @@ Puoi anche trascinare una riga dell'[elenco dei livelli](#livelli) nel punto del
 
 ### Raggruppare
 
-Seleziona due o più elementi e premi **Ctrl+G** (**Home › Disponi › Raggruppa**, **Modifica › Raggruppa**
-nell'interfaccia classica, oppure clic destro) per farne un **gruppo**. Gli elementi di un gruppo vengono
-trattati come uno solo:
+Seleziona due o più elementi e premi **Ctrl+G** (il pulsante **Raggruppa** della barra degli strumenti,
+oppure clic destro) per farne un **gruppo**. Gli elementi di un gruppo vengono trattati come uno solo:
 
 * un clic su uno di essi, o un rettangolo tracciato attraverso uno di essi, seleziona tutto il gruppo;
   **Ctrl**+clic su uno di essi aggiunge tutto il gruppo alla selezione, o lo toglie;
@@ -173,16 +180,14 @@ I gruppi vengono salvati nel file del progetto e non fanno nulla sul disco: non 
 
 ### Griglia, magnetismo e zone di sicurezza
 
-Nella scheda **Visualizza**:
+Con il pulsante **Visualizza**, in basso nella finestra:
 
 * **Griglia** (**Ctrl+'**) disegna una griglia sul menu, per allineare a occhio. Quando riduci lo zoom
   al punto che le sue linee sarebbero più vicine di 6 pixel dello schermo, non vengono disegnate, ma la
   griglia funziona ancora.
-* **Passo della griglia** (**Visualizza › Passo della griglia** nell'interfaccia classica, **Visualizza ›
-  Guide e griglia** in quella moderna) è la distanza tra due linee della griglia, e il passo del
-  magnetismo: **5**, **10** (il valore iniziale), **20** o **40** pixel del menu. Vale per tutti i menu
-  aperti e viene ricordato per i successivi e per le sessioni future (è una preferenza, non fa parte del
-  progetto).
+* **Passo della griglia** è la distanza tra due linee della griglia, e il passo del magnetismo: **5**,
+  **10** (il valore iniziale), **20** o **40** pixel del menu. Vale per tutti i menu aperti e viene
+  ricordato per i successivi e per le sessioni future (è una preferenza, non fa parte del progetto).
 * **Magnetismo**: mentre sposti o ridimensioni un elemento, viene attirato da ciò che c'è sul menu, e
   dalla griglia dove non c'è nulla di vicino (qui sotto).
 * **Zone di sicurezza**: due cornici. Alcuni televisori tagliano i bordi dell'immagine: tieni i pulsanti
@@ -222,13 +227,12 @@ Niente di tutto questo viene masterizzato: ti aiutano solo nell'editor.
 
 ### Righelli e guide
 
-**Visualizza › Righelli e guide** (**Ctrl+R**; nell'interfaccia moderna una casella del gruppo **Mostra**
-della scheda **Visualizza**) mostra un **righello** lungo il bordo superiore e uno lungo il bordo sinistro
-del menu. Sono graduati in pixel del menu, con un numero ogni tanto a seconda dello zoom (ogni 100 pixel al
-50 %, ogni 50 al 100 %…), e un segno su ciascuno segue il mouse. La parte più chiara di un righello è il
-menu. I righelli valgono per tutti i menu aperti, anche per quelli che aprirai dopo; non vengono ricordati
-per la sessione successiva (partono nascosti) e scompaiono durante la **simulazione**, che esegue il menu,
-e tornano con essa.
+**Visualizza › Righelli e guide** (**Ctrl+R**) mostra un **righello** lungo il bordo superiore e uno lungo
+il bordo sinistro del menu. Sono graduati in pixel del menu, con un numero ogni tanto a seconda dello zoom
+(ogni 100 pixel al 50 %, ogni 50 al 100 %…), e un segno su ciascuno segue il mouse. La parte più chiara di
+un righello è il menu. I righelli valgono per tutti i menu aperti, anche per quelli che aprirai dopo; non
+vengono ricordati per la sessione successiva (partono nascosti) e scompaiono durante la **simulazione**,
+che esegue il menu, e tornano con essa.
 
 Una **guida** è una linea attraverso tutto il menu che posi a mano per allineare le cose: è disegnata in
 ciano sopra il menu e attira gli elementi che sposti (vedi [sopra](#griglia-magnetismo-e-zone-di-sicurezza)).
@@ -248,8 +252,7 @@ Ce ne sono di due tipi, **orizzontali** e **verticali**, quante ne vuoi in ogni 
   il bordo di un elemento non gli tolga le maniglie.
 * **Togliere una guida**: trascinala di nuovo su un righello, o fuori dal menu, e rilascia.
 * **Cancella guide** (**Visualizza › Cancella guide**) toglie tutte le guide del menu in cui ti trovi. È
-  disattivato quando quel menu non ha guide, durante la simulazione e mentre è aperta la vista **File**
-  dell'interfaccia moderna.
+  disattivato quando quel menu non ha guide e durante la simulazione.
 
 Ogni guida creata, spostata, tolta o cancellata è un passo di **Annulla** a sé. Finché i righelli sono
 nascosti, le guide non vengono né disegnate né gestite e non attirano nulla; mostrare di nuovo i righelli
@@ -263,14 +266,15 @@ Android](../../advanced-guide/11-android.md) le conserva nel progetto, senza mos
 ## Livelli
 
 L'**elenco dei livelli** mostra gli elementi del menu aperto in un unico elenco, quello davanti in alto:
-si legge come la pila degli elementi sul menu, dal davanti al fondo. Nell'interfaccia moderna sta sotto i
-menu e i titoli; mostralo o nascondilo con **Visualizza › Riquadri › Livelli**. Nell'interfaccia classica è
-il riquadro **Livelli** sotto l'albero del progetto (**Visualizza › Livelli**). Segue il menu della scheda
-in cui ti trovi.
+si legge come la pila degli elementi sul menu, dal davanti al fondo. Sta nel riquadro di sinistra, sotto i
+menu e i titoli; mostralo o nascondilo con **Visualizza › Riquadro dei livelli**. Segue il menu mostrato
+nell'editor.
 
 Ogni riga ha il simbolo del tipo di elemento (pulsante, testo, immagine o forma), il suo nome, un
 **occhio** e un **lucchetto**. Un elemento che non ha un nome suo viene chiamato con ciò che mostra:
-l'etichetta di un pulsante, la prima riga di un testo, il file di un'immagine, la forma di una forma.
+l'etichetta di un pulsante, la prima riga di un testo, il file di un'immagine, la forma di una forma. Il
+pulsante a forma di imbuto sopra l'elenco tiene solo le righe il cui nome o tipo contiene ciò che digiti
+(**Esc** chiude il campo). L'ultima riga, **Sfondo**, apre le [impostazioni dello sfondo](#lo-sfondo).
 
 * **Selezionare**: fai clic su una riga per selezionare l'elemento sul menu; **Ctrl**+clic aggiunge una
   riga alla selezione o la toglie, **Maiusc**+clic seleziona le righe tra due clic. Anche la selezione del
@@ -299,9 +303,8 @@ tra loro e gli elementi di un gruppo restano nel gruppo: rilasciare un elemento 
 un elemento di un gruppo fuori da esso, viene rifiutato (la linea non compare). **Raggruppa** e **Separa**
 sono i modi per cambiare chi sta in un gruppo.
 
-L'elenco non è disponibile (è disattivato) durante la simulazione e mentre è aperta la vista **File**
-dell'interfaccia moderna. I livelli sono solo un aiuto dell'editor: ciò che viene masterizzato è il menu
-come lo dà l'elenco.
+L'elenco non è disponibile (è disattivato) durante la simulazione. I livelli sono solo un aiuto
+dell'editor: ciò che viene masterizzato è il menu come lo dà l'elenco.
 
 ## Copiare, incollare, duplicare
 
@@ -313,7 +316,7 @@ come lo dà l'elenco.
 
 ## I testi
 
-Le proprietà di un testo:
+Un testo ha il suo **Contenuto** nella scheda **Proprietà** e il suo aspetto nella scheda **Stile**:
 
 * **Contenuto**: il testo stesso; **Invio** inizia una nuova riga.
 * **Carattere**, **Dimensione**, **Grassetto**, **Corsivo**.
@@ -327,10 +330,15 @@ non ha il carattere ne mostra un altro.
 
 ## Le immagini
 
-* **File**: l'immagine, con **Sfoglia**. Le immagini con trasparenza (PNG) la mantengono.
+Entrambe sono nella scheda **Proprietà**:
+
+* **File**: l'immagine, con il pulsante **…** per sfogliare. Le immagini con trasparenza (PNG) la
+  mantengono.
 * **Adattamento**: **Riempi (ritaglia)**, **Adatta** o **Allunga**, come per lo sfondo.
 
 ## Le forme
+
+**Tipo** e **Rotazione** sono nella scheda **Proprietà**, il resto nella scheda **Stile**:
 
 * **Tipo**: una delle quindici forme.
 * **Riempimento**: il colore dell'interno, con la sua opacità: un rettangolo scuro semitrasparente dietro
@@ -341,8 +349,10 @@ non ha il carattere ne mostra un altro.
 
 ## I colori di tutto il progetto
 
-**Progettazione › Tavolozza dei colori** elenca ogni colore usato dai menu, ciascuno con ciò che dipinge,
-e un'anteprima di un menu.
+**Tavolozza dei colori…**, nella scheda **Stile** quando non c'è niente di selezionato (fai clic su una
+parte vuota del menu), elenca ogni colore usato dai menu, ciascuno con ciò che dipinge, e un'anteprima di
+un menu. La apre anche la [ricerca dei comandi](04-the-window.md#la-barra-del-titolo), digitando
+«tavolozza».
 
 ![La tavolozza dei colori di una serie: le tre combinazioni di colori del suo modello, ogni colore dei menu con ciò che dipinge, e il menu principale con quei colori](../../images/color-palette.png)
 

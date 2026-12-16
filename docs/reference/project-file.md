@@ -200,7 +200,7 @@ Every element has a `kind` — `"text"`, `"image"`, `"shape"` or `"button"` — 
 | `style` | [button style](#button-style) | | how it looks in its three states |
 | `navigation` | `{"up", "down", "left", "right"}` | all `null` | the id of the button that each arrow of the remote goes to, in the same menu; `null`: the arrow does nothing |
 | `actions` | list of [actions](#action) | `[]` | what it does when activated: track choices, then one destination (only the first destination is kept) |
-| `thumbnail_title_id` | id or `null` | `null` | a title whose picture the button shows; BDStyler 1.0 draws a play sign in its place |
+| `thumbnail_title_id` | id or `null` | `null` | a title whose picture the button shows; BDStyler draws a play sign in its place |
 | `thumbnail_time_ms` | integer | `0` | the moment of that title to show |
 
 #### button style
@@ -252,7 +252,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 {
   "format": "bdstyler-project",
   "schema_version": 5,
-  "app_version": "1.3.1",
+  "app_version": "2.0.0b1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",

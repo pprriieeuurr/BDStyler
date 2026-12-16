@@ -21,10 +21,10 @@ before the clip is made (one more read of the video, for all its PGS tracks at o
 it writes the tracks it draws: one segment per packet, each with the time at which a player must decode it
 and the time at which its effect shows, and a picture too large for one packet split in several.
 
-What cannot go on the disc yet is listed in the **Title** pane as **Not burned**: picture subtitles from
-DVDs (VobSub) and from television (DVB), PGS tracks made for another picture size, and subtitle files in
-another format than SRT (convert an `.ass` or `.vtt` file to SRT first, for instance with
-`ffmpeg -i film.ass film.srt`).
+What cannot go on the disc yet stays listed in the **Title** tab, without a number in the **On disc**
+column (**—**, or **ignored** for a ticked track): picture subtitles from DVDs (VobSub) and from
+television (DVB), PGS tracks made for another picture size, and subtitle files in another format than SRT
+(convert an `.ass` or `.vtt` file to SRT first, for instance with `ffmpeg -i film.ass film.srt`).
 
 A title holds **32 subtitle tracks** at most. Their number on the disc is their row in the **On disc**
 column; their language is the three-letter code of the **Language** column.

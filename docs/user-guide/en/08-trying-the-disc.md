@@ -6,7 +6,7 @@ button does, what follows the end of each title, and what the **Top Menu** key d
 
 ## Starting and stopping
 
-Press **F5**, or click **Simulation** in the **View** tab or in the status bar. The editor stops editing:
+Press **F5**, or click **Simulation** at the top of the window or in the status bar. The editor stops editing:
 the menu shown becomes a television screen, its default button highlighted. Press **Home** to start from
 the main menu, as the disc does. Press **F5** again, or click **Edit**, to go back to editing.
 
@@ -47,7 +47,7 @@ A good test, before every disc:
 3. Each button does what its label says: the right title, the right chapter, the right language.
 4. The end of each title leads somewhere sensible (usually back to a menu).
 5. **Home** (Top Menu) brings back the main menu from a title and from every menu.
-6. The texts are readable and stay inside the safe areas (**View › Safe areas**).
+6. The texts are readable and stay inside the safe areas (**View › Safe areas**, in the status bar).
 
 The simulation does not play the videos, the music of the menus or the subtitles, and it cannot tell how
 a given player will behave. Watching the burned disc on your player remains the final test.

@@ -161,8 +161,7 @@ box of the dialog (**Eject the disc at the end**). What the dialog adds is the r
 disc that has been looked at and holds something (`NOT_BLANK`, a closed BD-R, or `OVERWRITABLE`, a BD-RE
 that is not empty); a `BLANK`, `NO_DISC`, `NOT_READY` or unsupported disc, and the `UNKNOWN` of macOS, each
 give their own text in the tooltip of the grey button. While a check runs the dialog is **busy** like for a
-burn: `is_running()` is true, so the windows do not quit or change interface under it, and no look at the
-drive starts. A stop, or closing the dialog, stops the check at once and without a question: unlike a
+burn: `is_running()` is true, so the window does not quit under it, and no look at the drive starts. A stop, or closing the dialog, stops the check at once and without a question: unlike a
 burn, nothing is lost. It saves none of the remembered choices (burner, speed, ejection) that a burn saves.
 
 This was tried on the simulated drive only, not on a real burner.

@@ -5,16 +5,17 @@ vacaciones, un concierto…) y te gustaría un **disco Blu-ray** que lea un repr
 diseñado por ti. No hace falta saber cómo funciona un Blu-ray por dentro: la guía explica cada palabra la
 primera vez que aparece, y el [glosario](13-glossary-and-faq.md#glosario) las reúne todas.
 
-La guía sigue **BDStyler 1.0** y su **interfaz moderna**, la que se abre al iniciarlo. Si has elegido la
-interfaz clásica en las Preferencias, los mismos comandos están en sus menús:
-[la ventana](04-the-window.md#la-interfaz-clásica) indica dónde.
+La guía sigue **BDStyler 2.0**, cuya ventana es nueva e igual en Windows, Linux y macOS
+([la ventana](04-the-window.md) muestra sus partes). La versión 2.0 es una beta: crea los mismos discos que
+la versión 1.3, pero su nueva interfaz todavía se está probando
+([cómo conseguirla](02-installing.md#descargar-bdstyler)).
 
 Esta traducción sigue la [versión inglesa](../en/README.md), que es la de referencia. Las capturas de
 pantalla muestran la interfaz en inglés; los nombres de los botones y menús se dan aquí tal como BDStyler
 los muestra en español.
 
 > [!IMPORTANT]
-> BDStyler 1.0 es joven. Sus discos los comprueban programas independientes, pero **hasta ahora solo dos
+> BDStyler es joven. Sus discos los comprueban programas independientes, pero **hasta ahora solo dos
 > reproductores de salón los han leído** (un LG BD350 y un Panasonic DP-UB150). Antes de grabar un disco importante, lee
 > [lo que se ha probado](../../advanced-guide/10-compatibility-and-limits.md) (en inglés) y, si puedes,
 > prueba primero con un [disco regrabable](10-burning.md#qué-disco-comprar).
@@ -25,7 +26,7 @@ los muestra en español.
    conviene conocer.
 2. [Instalar BDStyler](02-installing.md): Windows, macOS, Linux y ffmpeg, que BDStyler necesita.
 3. [Tu primer disco, paso a paso](03-first-disc.md): de tus vídeos a un disco grabado, de una sola vez.
-4. [La ventana](04-the-window.md): cada pestaña, panel y botón de la interfaz.
+4. [La ventana](04-the-window.md): la barra de herramientas, los paneles, la vista Archivo y cada botón.
 5. [Vídeos y títulos](05-videos-and-titles.md): añadir vídeos, capítulos, pistas de audio, subtítulos.
 6. [Los menús](06-menus.md): fondos, textos, imágenes, formas, música, colores, composición.
 7. [Los botones](07-buttons.md): lo que hace un botón, su aspecto y cómo pasa el mando a distancia de uno
@@ -50,8 +51,8 @@ los muestra en español.
 ## Convenciones
 
 * Las palabras en **negrita** son lo que ves en la pantalla: un botón, una pestaña, un menú, un campo.
-* **Inicio › Compilar** quiere decir: la pestaña **Inicio** de la cinta y luego su botón **Compilar**.
-  **Archivo › Preferencias** quiere decir: haz clic en **Archivo** (la primera pestaña, a la izquierda de
-  la cinta) y luego en **Preferencias**.
+* **Archivo › Preferencias** quiere decir: haz clic en **Archivo**, arriba en la ventana, y luego en
+  **Preferencias**, en la lista de la izquierda de la [vista Archivo](04-the-window.md#la-vista-archivo).
+  **Ver › Cuadrícula** quiere decir: haz clic en **Ver**, abajo en la ventana, y luego en **Cuadrícula**.
 * Los atajos de teclado se escriben para Windows y Linux (**Ctrl+S**). En un Mac, usa **Cmd** (⌘) donde
   pone **Ctrl**.

@@ -77,7 +77,7 @@ signed.
   from the **Direct play** template, plays its first movie. **Top Menu**, the key of the remote, shows
   the main menu; on a disc without a menu, it plays the first movie.
 
-The menus are *always-on* menus, each in a title of its own. BDStyler 1.0 makes no *pop-up* menu, the
+The menus are *always-on* menus, each in a title of its own. BDStyler makes no *pop-up* menu, the
 kind that some discs show over a movie: the **Pop-up Menu** key of a remote has nothing to show on its
 discs.
 
@@ -85,7 +85,7 @@ discs.
 
 Each clip carries its streams under fixed identifiers (PID): the video at `0x1011`, the sound tracks from
 `0x1100` (track 1) on, the subtitle tracks from `0x1200` on, the buttons of a menu at `0x1400`. Track *n*
-of a title is the *n*-th row of the **On disc** column of its **Title** pane.
+of a title is the *n*-th row of the **On disc** column of its **Title** tab.
 
 ### The video format
 
@@ -159,8 +159,8 @@ chosen last (PSR 10). This correction, made in 1.0.0, has not been played on tha
 * When the **Compile disc** dialog opens, BDStyler bounds the size of the disc: every movie at the peak
   rate of the video. It says whether the disc chosen holds that for sure, and warns when the output
   folders may lack room (a disc folder and its image add up on the same drive). Once the folder is
-  written, its real size is compared with the disc chosen, and with a BD-50. The size gauge of the main
-  window shows the same bound as you edit
+  written, its real size is compared with the disc chosen, and with a BD-50. The size gauge of the
+  toolbar shows the same bound as you edit
   ([What the size gauge counts](02-video-and-audio.md#what-the-size-gauge-counts)).
 * Once written, the image is read back block by block and its SHA-256 computed. A burn then compares the
   disc with the image itself ([The burning engine](09-burning-engine.md)).

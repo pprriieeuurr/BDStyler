@@ -10,7 +10,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 {
   "format": "bdstyler-project",
   "schema_version": 5,
-  "app_version": "1.3.1",
+  "app_version": "2.0.0b1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -30,8 +30,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 5 is the current one. An older project is brought up to date when it
-  opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and
+* **Versions**: `schema_version` 5 is the current one, in 2.0 as in 1.3: a project saved by 2.0 opens in
+  1.3. An older project is brought up to date when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and
   the video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the
   guides of the menus and the groups of their elements (a project that had none has none), schema 4 to 5
   adds the deinterlacing of each title (`auto`, what a title without the choice does). A project
@@ -105,8 +105,9 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
   "tools_dir": "C:/Tools/ffmpeg/bin",
   "language": "en",
   "recent_projects": ["C:/Movies/Summer Holiday/Summer Holiday.bdstyler"],
-  "interface": "modern",
+  "interface": null,
   "accent": "blue",
+  "system_title_bar": false,
   "burn_drive": "D:",
   "burn_speed": null,
   "burn_eject": true,
@@ -119,16 +120,18 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 | `tools_dir` | the folder of ffmpeg and ffprobe; `null`: those found in the `PATH` |
 | `language` | `en`, `fr`, `de`, `es` or `it`; `null`: the language of the system. Taken into account at the next start |
 | `recent_projects` | the last ten projects opened or saved, the most recent first |
-| `interface` | `modern` (the ribbon) or `legacy` (the classic interface); `null`: `modern` |
-| `accent` | the main color of the modern interface: `blue`, `teal`, `green`, `purple`, `pink`, `red`, `orange`, `graphite`, or a color `#rrggbb`; `null`: `blue` |
+| `interface` | the interface chosen in BDStyler 1.x, `modern` or `legacy`, or `null`: BDStyler 2.0 has a single interface; it keeps the value as it found it, for a 1.x version that shares the preferences |
+| `accent` | the main color of the interface: `blue`, `teal`, `green`, `purple`, `pink`, `red`, `orange`, `graphite`, or a color `#rrggbb`; `null`: `blue` |
+| `system_title_bar` | `true` keeps the title bar of Windows instead of the one that BDStyler draws (other systems always keep theirs); `false` by default. Taken into account at the next start |
 | `burn_drive` | the burner of the last burn, by its location (`D:`, `/dev/sr0`) or, when it has none, by its name; `null`: none yet. The burn window preselects it when it is still there |
 | `burn_speed` | the speed asked for the last burn, in thousands of bytes per second (`17984` is 4×); `null`: automatic. Kept even when a disc does not offer it |
 | `burn_eject` | whether the tray opens at the end of a burn; `true` by default |
-| `grid_step` | the step of the grid of the menu editor, which is also the step its snapping falls back on: `5`, `10`, `20` or `40` pixels of the menu; `10` by default. Chosen in **View › Grid step** |
+| `grid_step` | the step of the grid of the menu editor, which is also the step its snapping falls back on: `5`, `10`, `20` or `40` pixels of the menu; `10` by default. Chosen with the **View** button of the status bar, **Grid step** |
 
-BDStyler writes this file itself: **Preferences** sets the ffmpeg folder, the interface, its main color
-and the language, the recent projects follow your work, and the burn window saves its burner, its speed
-and its ejection when a burn starts. The file is written atomically at each change; a file that is
+BDStyler writes this file itself: **Preferences** sets the ffmpeg folder, the main color, the title bar
+(on Windows) and the language, the **View** button of the status bar sets the main color and the grid step
+too, the recent projects follow your work, and the burn window saves its burner, its speed and its ejection
+when a burn starts. The file is written atomically at each change; a file that is
 missing, unreadable or partly wrong never stops BDStyler: what cannot be read takes its default value (a
 `burn_speed` that is not a whole number above zero is the automatic speed, a `burn_eject` that is not
 `true` or `false` is `true`, a `grid_step` that is none of 5, 10, 20 and 40 (a text, `20.5`, `true`) is 10).
@@ -157,7 +160,8 @@ error. It grows to one megabyte, then becomes `bdstyler.log.1`, and so on up to 
 library, for instance).
 
 The journal stays on the computer: **BDStyler never sends anything anywhere**. It contains the names of
-your files and folders: read it before you attach it to a report. **Help › Log folder** opens its folder.
+your files and folders: read it before you attach it to a report. **Open the log folder**, on the **Help**
+page of the **File** view, opens its folder.
 
 ### Recovery copies
 

@@ -16,7 +16,8 @@
   Menü zeigen, eine Tonspur wählen …
 * **Aktiviert**: das Aussehen einer Schaltfläche in dem Moment, in dem **OK** gedrückt wird.
 * **Analyse**: was BDStyler über ein Video erfährt, wenn es hinzugefügt wird: Länge, Bild, Ton,
-  Untertitel, Kapitel. Angezeigt durch ✓, ↻, ✗, ? oder ○.
+  Untertitel, Kapitel. Angezeigt durch einen farbigen Punkt im linken Bereich und durch ✓, ↻, ✗, ? oder ○ auf
+  der Registerkarte **Titel**.
 * **Ausgewählt**: das Aussehen der Schaltfläche, die die Pfeiltasten hervorgehoben haben.
 * **BD-25**, **BD-50**: leere Blu-ray-Discs mit 25 GB (eine Schicht) und 50 GB (zwei Schichten).
 * **BD-R**: eine einmal beschreibbare Blu-ray. **BD-RE**: eine, die gelöscht und neu beschrieben werden
@@ -42,8 +43,8 @@
 * **Farbvariante**: einer der drei Farbsätze einer Vorlage.
 * **ffmpeg**, **ffprobe**: die freien Programme, mit denen BDStyler Videos liest und umwandelt.
 * **Full HD**: ein Bild mit 1920 × 1080 Pixeln.
-* **Größenanzeige**: der Text mit Balken, in der Statusleiste und über den Titeln, der sagt, wie voll die
-  Disc werden darf. Siehe [Die Größenanzeige](04-the-window.md#die-größenanzeige).
+* **Größenanzeige**: der Text mit Balken, in der Werkzeugleiste, der sagt, wie voll die Disc werden darf.
+  Siehe [Die Größenanzeige](04-the-window.md#die-größenanzeige).
 * **H.264**: das Videoformat der Discs, die BDStyler erstellt, umgewandelt mit x264.
 * **Hauptmenü**: das Menü, das beim Start der Disc erscheint und wenn der Zuschauer **Top Menu** drückt.
 * **Hilfslinie**: eine Linie quer über ein Menü, die Sie aus einem Lineal ziehen, um Elemente auszurichten:
@@ -52,7 +53,7 @@
 * **Interlaced** (Zeilensprung): eine alte Art zu filmen, in Halbbildern, von alten Camcordern und im
   Fernsehen verwendet. Bewegte Kanten zeigen feine Streifen (einen „Kamm“), wenn die Halbbilder als
   ganze Bilder gezeigt werden. BDStyler führt bei einem solchen Video beim Umwandeln ein
-  **Deinterlacing** durch: siehe [Videos und Titel](05-videos-and-titles.md#abspielen). Eine
+  **Deinterlacing** durch: siehe [Videos und Titel](05-videos-and-titles.md#wiedergabe). Eine
   experimentelle Wahl schreibt stattdessen echtes 1080i, aus Halbbildern (aus dem Video behalten oder aus
   einem progressiven Video mit doppelt so hoher Bildrate wie die Disc gebildet; für die behaltenen
   teilweise auf einem Player abgespielt, für die gebildeten noch auf keinem Player ausprobiert).
@@ -125,7 +126,7 @@ misst sie am Ende; die **Größenanzeige** zeigt die Schätzung schon während d
 angepasst** passt sich die Qualität an, damit alles passt, und die Prüfungen warnen Sie, wenn das Bild
 darunter leiden würde.
 
-### Warum ist die Größenanzeige schraffiert, bernsteinfarben oder „Größe unbekannt“?
+### Warum ist die Größenanzeige schraffiert, bernsteinfarben oder ohne Größe?
 
 * **Schraffiert** (und „≤“): Die Größe ist das Höchste, was die Disc belegen darf, denn BDStyler kann vor
   der Umwandlung nicht wissen, wie viel Platz ein Video mit gleichbleibender Qualität braucht. Es rechnet
@@ -137,9 +138,9 @@ darunter leiden würde.
   gebrannt, lassen Sie also etwas Spielraum. Ein an eine Disc angepasstes Video, das sie füllt, belegt etwa
   97 % von ihr, erscheint also bernsteinfarben: Das ist zu erwarten.
 * **Rot**: Selbst eine BD-50 fasst es vielleicht nicht.
-* **Größe unbekannt**: Ein Video wurde nicht analysiert, die Musik eines Menüs hat keine bekannte Länge,
-  oder das Projekt kann noch nicht kompiliert werden. Zeigen Sie mit der Maus auf die Anzeige: Ihr Tooltip
-  sagt, was es ist.
+* **— anstelle der Größe**: Ein Video wurde nicht analysiert, die Musik eines Menüs hat keine bekannte
+  Länge, oder das Projekt kann noch nicht kompiliert werden. Zeigen Sie mit der Maus auf die Anzeige: Ihr
+  Tooltip sagt, was es ist.
 
 [Die Größenanzeige](04-the-window.md#die-größenanzeige) sagt mehr.
 
@@ -153,7 +154,7 @@ herausnehmen und wieder einlegen, zählt als andere Disc: Legen Sie nicht diesel
 
 ### Wie überprüfe ich eine Disc, die ich vor einiger Zeit gebrannt habe?
 
-Öffnen Sie das Fenster **Disc brennen** mit demselben ISO-Abbild (**Datei › ISO-Abbild brennen…**), legen
+Öffnen Sie das Fenster **Disc brennen** mit demselben ISO-Abbild (**Datei › ISO-Abbild brennen**), legen
 Sie die Disc in den Brenner und klicken Sie auf **Disc überprüfen**: Die Disc wird gelesen und mit dem
 Abbild verglichen, und es wird nichts geschrieben. Eine aus einem Disc-Ordner ohne ISO-Abbild gebrannte
 Disc lässt sich später nicht überprüfen. Siehe [Eine Disc überprüfen](10-burning.md#eine-disc-überprüfen).
@@ -170,8 +171,8 @@ und die Taste **Top Menu** zeigt sein Menü.
 
 ### Kann ich den Namen der Disc wählen?
 
-In BDStyler 1.0 auf einem Computer heißt die Disc `BDSTYLER`, und die Oberfläche hat dafür noch keine
-Einstellung. Der Android-Editor hat eine (**Datenträgerbezeichnung**), und das
+Auf einem Computer heißt die Disc `BDSTYLER` (**Datei › Informationen** zeigt es), und das Fenster hat dafür
+noch keine Einstellung. Der Android-Editor hat eine (**Datenträgerbezeichnung**), und das
 [Handbuch für Fortgeschrittene](../../advanced-guide/06-files-and-settings.md#settings-the-interface-does-not-show-yet)
 (auf Englisch) erklärt, wie Sie ihn in der Projektdatei ändern.
 
@@ -237,7 +238,7 @@ noch nicht auf einem Player ausprobiert. Siehe [die Lautstärke der Disc](05-vid
 
 ### Braucht BDStyler eine Internetverbindung?
 
-Nein. Die Befehle der Registerkarte **Hilfe** öffnen Seiten in Ihrem Browser, das ist alles.
+Nein. Die Befehle unter **Hilfe** öffnen Seiten in Ihrem Browser, das ist alles.
 
 ### Meine Videos sind in 4K oder haben 60 Bilder pro Sekunde: Kann ich sie verwenden?
 
@@ -250,6 +251,6 @@ einer 23,976-Disc nur zwei von fünf behält, ungleichmäßig. Eine Disc mit 25 
 geschrieben, was teilweise auf einem Player abgespielt wurde (sie startete und der Film lief; mehr wurde
 nicht geprüft); die experimentelle Wahl **Natives 1080i** eines
 Titels kann dort die ganze Bewegung eines Videos mit 50 oder 60 Bildern pro Sekunde behalten (siehe
-[Videos und Titel](05-videos-and-titles.md#abspielen)).
+[Videos und Titel](05-videos-and-titles.md#wiedergabe)).
 
 Zurück zum [Inhalt](README.md).

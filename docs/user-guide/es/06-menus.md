@@ -6,20 +6,22 @@ tienen [su propio capítulo](07-buttons.md).
 
 ## Gestionar los menús
 
-* **Inicio › Nuevo menú** añade un menú vacío.
-* **Inicio › Renombrar** e **Inicio › Eliminar** actúan sobre el menú que muestra el editor (también en
-  **Diseño › Menú**, y con un clic derecho sobre un menú en el panel izquierdo).
-* **Inicio › Menú principal** convierte el menú mostrado en el **menú principal**: el que el disco
-  muestra al iniciarse, el que vuelve a mostrar la tecla **Top Menu** del mando y al que lleva «volver al
-  menú principal». El menú principal lleva una ★ en el panel izquierdo. Un disco siempre tiene uno: el
-  primer menú, salvo que elijas otro.
+* **Nuevo menú**, en la barra de herramientas (o el botón **+** y la tarjeta **Nuevo menú** de los menús,
+  en el panel izquierdo), añade un menú vacío.
+* Haz clic derecho en un menú del panel izquierdo para **Abrir**, **Renombrar…** o **Eliminar** ese menú
+  (**F2** y **Supr** renombran y eliminan el menú seleccionado).
+* **Establecer como menú principal**, en ese mismo menú del clic derecho, lo convierte en el **menú
+  principal**: el que el disco muestra al iniciarse, el que vuelve a mostrar la tecla **Top Menu** del mando
+  y al que lleva «volver al menú principal». El menú principal lleva una ★ en el panel izquierdo. Un disco
+  siempre tiene uno: el primer menú, salvo que elijas otro.
 
 Un disco puede tener todos los menús que quieras: uno para los capítulos, otro para los idiomas, otro para
 los extras… Los botones llevan de uno a otro.
 
 ## Las propiedades de un menú
 
-Haz clic en una parte vacía del menú (o pulsa **Esc**): el panel **Propiedades** muestra el propio menú.
+Haz clic en una parte vacía del menú (o pulsa **Esc**): la pestaña **Propiedades** del panel derecho
+muestra el propio menú, en secciones: **Menú**, **Fondo**, **Música** e **Información**.
 
 * **Nombre**: el nombre del menú en BDStyler. El espectador no lo ve.
 * **Resolución**: el tamaño del menú, que es **el tamaño del disco**: 1920 × 1080 en un disco normal,
@@ -34,11 +36,13 @@ Haz clic en una parte vacía del menú (o pulsa **Esc**): el panel **Propiedades
 * **Botón predeterminado**: el botón resaltado cuando aparece el menú; **(primer botón)** significa el
   primer botón del menú.
 * **Fondo** y **Música**: ver más abajo.
+* **Información**: cuántos elementos y botones tiene el menú, la plantilla del proyecto y la
+  [comprobación Blu-ray](04-the-window.md#el-panel-propiedades).
 
 ## El fondo
 
-**Diseño › Color de fondo** y **Diseño › Imagen de fondo**, o el grupo **Fondo** de las propiedades del
-menú, donde **Tipo** ofrece:
+El fondo está en la sección **Fondo** de las propiedades del menú (o haz clic en la fila **Fondo**, al pie
+de la [lista de capas](#capas)), donde **Tipo** ofrece:
 
 * **Color liso**: un solo color para todo el menú.
 * **Imagen fija**: una imagen (PNG, JPEG, BMP, GIF, WebP o TIFF), con un **Ajuste**:
@@ -53,7 +57,7 @@ Mejor resultado: una imagen de 1920 × 1080 píxeles, o más grande, con la form
 
 ## La música
 
-Un menú puede reproducir música mientras se muestra. En el grupo **Música** de las propiedades del menú,
+Un menú puede reproducir música mientras se muestra. En la sección **Música** de las propiedades del menú,
 **Elegir…** toma un archivo de sonido (MP3, M4A, AAC, FLAC, OGG, Opus, WAV, WMA, AC-3, MKA); **Quitar**
 lo retira; un menú sin música es silencioso.
 
@@ -68,7 +72,7 @@ menos cinco minutos.
 
 ## Añadir elementos
 
-La pestaña **Insertar** (o el grupo **Insertar** de **Inicio**) añade:
+Los botones del grupo **Añadir** de la barra de herramientas añaden:
 
 | Elemento | Qué es | Atajo |
 |---|---|---|
@@ -78,7 +82,8 @@ La pestaña **Insertar** (o el grupo **Insertar** de **Inicio**) añade:
 | **Botón** | algo que el espectador puede validar: consulta [Los botones](07-buttons.md) | **B** |
 
 El elemento nuevo aparece en el centro de la parte del menú que ves, seleccionado: sus propiedades están a
-la derecha.
+la derecha. También puedes arrastrar una imagen desde tu gestor de archivos y soltarla sobre el menú: se
+convierte en una imagen del menú.
 
 ## Seleccionar, mover, cambiar el tamaño
 
@@ -89,16 +94,16 @@ la derecha.
   **Mayús**+flechas diez.
 * **Arrastra un tirador** (los cuadritos alrededor de la selección) para cambiar su tamaño.
 * **Supr** elimina la selección.
-* **Haz doble clic** en un elemento para ir a su campo principal en el panel **Propiedades** (el texto de
+* **Haz doble clic** en un elemento para ir a su campo principal en la pestaña **Propiedades** (el texto de
   un texto, la etiqueta de un botón). En un elemento de un [grupo](#agrupar), también lo saca de su grupo.
 
 ### Posiciones exactas
 
-El primer grupo de las propiedades, que lleva el nombre de la clase de elemento (**Texto**, **Imagen**,
-**Forma** o **Botón**), da la posición (**X**, **Y**: la esquina superior izquierda, en píxeles, desde la
-esquina superior izquierda del menú) y el tamaño (**Ancho**, **Alto**) del elemento. Escribe los números
-para una composición exacta. El menú mide 1920 × 1080 píxeles (1280 × 720 en un disco 720p: el tamaño
-del menú es el del disco).
+La sección **Posición** de la pestaña **Propiedades** da la posición (**X**, **Y**: la esquina superior
+izquierda, en píxeles, desde la esquina superior izquierda del menú) y el tamaño (**↔** ancho, **↕** alto)
+del elemento. Escribe los números para una composición exacta. El menú mide 1920 × 1080 píxeles (1280 × 720
+en un disco 720p: el tamaño del menú es el del disco). La sección de encima, que lleva el nombre de la clase
+de elemento (**Texto**, **Imagen**, **Forma** o **Botón**), contiene su **Nombre**, que es solo para ti.
 
 ### Visible y bloqueado
 
@@ -115,7 +120,7 @@ El ojo y el candado de la [lista de capas](#capas) hacen lo mismo, sin seleccion
 
 ### Alinear y distribuir
 
-**Inicio › Alinear** abre la lista:
+**Alinear**, en la barra de herramientas (o en el menú del clic derecho), abre la lista:
 
 * **Alinear a la izquierda**, **Centrar horizontalmente**, **Alinear a la derecha**;
 * **Alinear arriba**, **Centrar verticalmente**, **Alinear abajo**;
@@ -127,7 +132,9 @@ horizontalmente** lo pone en el centro de la pantalla.
 
 ### Apilar
 
-Los elementos están unos encima de otros, el último añadido arriba. Para cambiarlo:
+Los elementos están unos encima de otros, el último añadido arriba. Para cambiarlo, usa los botones **Al
+frente**, **Al fondo**, **Adelante** y **Atrás** de la barra de herramientas, o el menú del clic derecho,
+que da sus nombres completos:
 
 | Comando | Atajo |
 |---|---|
@@ -140,9 +147,8 @@ También puedes arrastrar una fila de la [lista de capas](#capas) al lugar que q
 
 ### Agrupar
 
-Selecciona dos elementos o más y pulsa **Ctrl+G** (**Inicio › Organizar › Agrupar**, **Edición ›
-Agrupar** en la interfaz clásica, o clic derecho) para hacer de ellos un **grupo**. Los elementos de un
-grupo se tratan como uno solo:
+Selecciona dos elementos o más y pulsa **Ctrl+G** (o el botón **Agrupar** de la barra de herramientas, o
+clic derecho) para hacer de ellos un **grupo**. Los elementos de un grupo se tratan como uno solo:
 
 * un clic en uno de ellos, o un marco dibujado sobre uno de ellos, selecciona todo el grupo; **Ctrl**+clic
   en uno de ellos añade todo el grupo a la selección, o lo quita de ella;
@@ -170,16 +176,15 @@ Los grupos se guardan en el archivo del proyecto y no hacen nada en el disco: no
 
 ### Cuadrícula, magnetismo y zonas seguras
 
-En la pestaña **Vista**:
+Con el botón **Ver**, abajo en la ventana:
 
 * **Cuadrícula** (**Ctrl+'**) dibuja una cuadrícula sobre el menú, para alinear a ojo. Cuando alejas el
   zoom tanto que sus líneas quedarían a menos de 6 píxeles de la pantalla, no se dibujan, pero la
   cuadrícula sigue funcionando.
-* **Paso de la cuadrícula** (**Ver › Paso de la cuadrícula** en la interfaz clásica, **Vista › Guías y
-  cuadrícula** en la moderna) es la separación entre dos líneas de la cuadrícula, y el paso del
-  magnetismo: **5**, **10** (el valor inicial), **20** o **40** píxeles del menú. Se aplica a todos los
-  menús abiertos y se recuerda para los siguientes y para las próximas sesiones (es una preferencia, no
-  forma parte del proyecto).
+* **Paso de la cuadrícula** es la separación entre dos líneas de la cuadrícula, y el paso del magnetismo:
+  **5**, **10** (el valor inicial), **20** o **40** píxeles del menú. Se aplica a todos los menús abiertos y
+  se recuerda para los siguientes y para las próximas sesiones (es una preferencia, no forma parte del
+  proyecto).
 * **Magnetismo**: mientras mueves o redimensionas un elemento, lo atrae lo que hay en el menú, y la
   cuadrícula donde no hay nada cerca (más abajo).
 * **Zonas seguras**: dos marcos. Algunos televisores cortan los bordes de la imagen: mantén los botones
@@ -219,13 +224,12 @@ Nada de esto se graba: solo te ayudan en el editor.
 
 ### Reglas y guías
 
-**Ver › Reglas y guías** (**Ctrl+R**; en la interfaz moderna, una casilla del grupo **Mostrar** de la
-pestaña **Vista**) muestra una **regla** a lo largo de la parte de arriba y otra a la izquierda del menú.
-Están graduadas en píxeles del menú, con un número de vez en cuando que depende del zoom (cada 100
-píxeles al 50 %, cada 50 al 100 %…), y una marca en cada una sigue al ratón. La parte más clara de una
-regla es el menú. Las reglas se aplican a todos los menús abiertos, también a los que abras después; no
-se recuerdan para la próxima sesión (empiezan ocultas) y desaparecen durante la **simulación**, que
-reproduce el menú, y vuelven con ella.
+**Ver › Reglas y guías** (**Ctrl+R**) muestra una **regla** a lo largo de la parte de arriba y otra a la
+izquierda del menú. Están graduadas en píxeles del menú, con un número de vez en cuando que depende del
+zoom (cada 100 píxeles al 50 %, cada 50 al 100 %…), y una marca en cada una sigue al ratón. La parte más
+clara de una regla es el menú. Las reglas se aplican a todos los menús abiertos, también a los que abras
+después; no se recuerdan para la próxima sesión (empiezan ocultas) y desaparecen durante la
+**simulación**, que reproduce el menú, y vuelven con ella.
 
 Una **guía** es una línea que cruza todo el menú y que colocas a mano para alinear cosas: se dibuja en
 cian sobre el menú, y atrae a los elementos que mueves (consulta [más
@@ -245,9 +249,8 @@ como quieras en cada menú.
   excepción es el **tirador de tamaño** de un elemento seleccionado: conserva el ratón, para que una guía
   a lo largo del borde de un elemento no le quite sus tiradores.
 * **Quitar una guía**: arrástrala de vuelta a una regla, o fuera del menú, y suéltala.
-* **Borrar guías** (**Ver › Borrar guías** en la interfaz clásica, **Vista › Guías y cuadrícula** en la
-  moderna) quita todas las guías del menú en que estás. Está atenuado mientras ese menú no tiene guías,
-  durante la simulación y mientras está abierta la vista **Archivo** de la interfaz moderna.
+* **Borrar guías** (**Ver › Borrar guías**) quita todas las guías del menú en que estás. Está atenuado
+  mientras ese menú no tiene guías y durante la simulación.
 
 Cada guía hecha, movida, quitada o borrada es un paso de **Deshacer** propio. Mientras las reglas están
 ocultas, las guías ni se dibujan ni se manejan y no atraen nada; al mostrar de nuevo las reglas, vuelven.
@@ -261,14 +264,15 @@ Android](../../advanced-guide/11-android.md) las conserva en el proyecto, sin mo
 ## Capas
 
 La **lista de capas** muestra los elementos del menú abierto en una sola lista, el que está delante
-arriba: se lee como la pila de elementos del menú, de delante hacia atrás. En la interfaz moderna está
-bajo los menús y los títulos; muéstrala u ocúltala en **Vista › Paneles › Capas**. En la interfaz clásica
-es el panel **Capas** bajo el árbol del proyecto (**Ver › Capas**). Sigue el menú de la pestaña en que
-estás.
+arriba: se lee como la pila de elementos del menú, de delante hacia atrás. Está en el panel izquierdo, bajo
+los menús y los títulos; muéstrala u ocúltala con **Ver › Panel de capas**. Sigue el menú que muestra el
+editor.
 
 Cada fila tiene el símbolo de la clase de elemento (botón, texto, imagen o forma), su nombre, un **ojo** y
 un **candado**. Un elemento que no tiene nombre propio se llama como lo que muestra: la etiqueta de un
-botón, la primera línea de un texto, el archivo de una imagen, la forma de una forma.
+botón, la primera línea de un texto, el archivo de una imagen, la forma de una forma. El botón del embudo,
+encima de la lista, deja solo las filas cuyo nombre o tipo contiene lo que escribes (**Esc** cierra el
+campo). La última fila, **Fondo**, abre los [ajustes del fondo](#el-fondo).
 
 * **Seleccionar**: haz clic en una fila para seleccionar el elemento en el menú; **Ctrl**+clic añade una
   fila a la selección o la quita, **Mayús**+clic selecciona las filas entre dos clics. La selección del
@@ -298,9 +302,8 @@ de un grupo se quedan en él: soltar un elemento entre los elementos de un grupo
 fuera de él, se rechaza (la línea no se muestra). **Agrupar** y **Desagrupar** son las maneras de cambiar
 quién está en un grupo.
 
-La lista no está disponible (está atenuada) durante la simulación y mientras está abierta la vista
-**Archivo** de la interfaz moderna. Las capas son solo una ayuda del editor: lo que se graba es el menú
-tal como lo da la lista.
+La lista no está disponible (está atenuada) durante la simulación. Las capas son solo una ayuda del editor:
+lo que se graba es el menú tal como lo da la lista.
 
 ## Copiar, pegar, duplicar
 
@@ -312,7 +315,7 @@ tal como lo da la lista.
 
 ## Los textos
 
-Las propiedades de un texto:
+Un texto tiene su **Contenido** en la pestaña **Propiedades** y su aspecto en la pestaña **Estilo**:
 
 * **Contenido**: el texto en sí; **Intro** empieza una línea nueva.
 * **Fuente**, **Tamaño**, **Negrita**, **Cursiva**.
@@ -326,10 +329,15 @@ muestra otra.
 
 ## Las imágenes
 
-* **Archivo**: la imagen, con **Examinar**. Las imágenes con transparencia (PNG) la conservan.
+Los dos están en la pestaña **Propiedades**:
+
+* **Archivo**: la imagen, con el botón **…** para buscarla. Las imágenes con transparencia (PNG) la
+  conservan.
 * **Ajuste**: **Rellenar (recortar)**, **Ajustar dentro** o **Estirar**, como en el fondo.
 
 ## Las formas
+
+**Tipo** y **Rotación** están en la pestaña **Propiedades**, y el resto en la pestaña **Estilo**:
 
 * **Tipo**: una de las quince formas.
 * **Relleno**: el color del interior, con su opacidad: un rectángulo oscuro semitransparente detrás de un
@@ -340,8 +348,9 @@ muestra otra.
 
 ## Los colores de todo el proyecto
 
-**Diseño › Paleta de colores** enumera cada color que usan los menús, cada uno con lo que pinta, y una
-vista previa de un menú.
+**Paleta de colores…**, en la pestaña **Estilo** cuando no hay nada seleccionado (haz clic en una parte
+vacía del menú), enumera cada color que usan los menús, cada uno con lo que pinta, y una vista previa de un
+menú. Escribir «paleta» en la [búsqueda de comandos](04-the-window.md#la-barra-de-título) también la abre.
 
 ![La paleta de colores de una serie: las tres combinaciones de colores de su plantilla, cada color de los menús con lo que pinta, y el menú principal con esos colores](../../images/color-palette.png)
 

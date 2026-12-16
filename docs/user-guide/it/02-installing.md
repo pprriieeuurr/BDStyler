@@ -18,8 +18,16 @@ scarica il file adatto al tuo computer:
 | Linux Arm64: Ubuntu 24.04, Debian 13 o successivi | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 | Android 8 o successivo (arm64) | `BDStyler-<version>-android-arm64.apk` | vedi [BDStyler su Android](12-android.md) |
 
-`<version>` è il numero della versione, come `1.0.0`. Non sai quale Windows hai? Apri **Impostazioni ›
-Sistema › Informazioni**: «Tipo sistema» indica «processore basato su x64» o «processore basato su ARM».
+`<version>` è il numero della versione, come `1.0.0` o `2.0.0b1` (che il nome del pacchetto Debian scrive
+`2.0.0.b1`). Non sai quale Windows hai? Apri **Impostazioni › Sistema › Informazioni**: «Tipo sistema»
+indica «processore basato su x64» o «processore basato su ARM».
+
+> [!NOTE]
+> **La versione 2.0, di cui questa guida descrive la finestra, è una beta.** Il collegamento qui sopra porta
+> ancora all'ultima versione della serie 1, e così fa la pagina che **Ultima versione online** apre. Per
+> provare la 2.0, prendila da [tutte le versioni](https://github.com/pprriieeuurr/BDStyler/releases), dove è
+> contrassegnata **Pre-release**. Installata sopra una versione 1, la sostituisce e ne conserva le
+> preferenze; un progetto salvato con essa si apre ancora nella versione 1.3.
 
 > [!TIP]
 > `SHA256SUMS.txt`, nello stesso elenco, riporta un'impronta di ogni file. Verificarla è facoltativo;
@@ -120,25 +128,26 @@ Lasciare il campo vuoto significa: usare il ffmpeg del PATH.
 
 ## Il primo avvio
 
-Al primo avvio, BDStyler mostra la sua vista **File**: una pagina **Home** con i modelli e, più avanti, i
-tuoi progetti recenti. [Il tuo primo disco](03-first-disc.md) parte da lì.
+Al primo avvio, BDStyler mostra la sua [vista File](04-the-window.md#la-vista-file): una pagina **Home**
+con i primi modelli e, più avanti, i tuoi progetti recenti. [Il tuo primo disco](03-first-disc.md) parte
+da lì.
 
 Le **Preferenze** (**File › Preferenze**) contengono anche:
 
-* **Interfaccia**: l'interfaccia moderna (una barra multifunzione, come nelle suite per ufficio;
-  predefinita) o l'interfaccia classica (una barra dei menu e barre degli strumenti). Il cambio avviene
-  subito, senza chiudere il progetto.
-* **Colore principale**: il colore dell'interfaccia moderna; ne vengono proposti otto, e **Altro colore
-  principale…** in **Visualizza › Colore principale** ne accetta qualsiasi altro.
+* **Colore principale**: il colore della finestra di BDStyler, mai quello del tuo disco; ne vengono
+  proposti otto, e **Altro…** ne accetta qualsiasi altro. Lo cambia anche **Visualizza › Colore
+  principale**, in basso nella finestra.
+* **Usa la barra del titolo del sistema** (solo su Windows): mantiene la barra del titolo di Windows al
+  posto di quella che disegna BDStyler. Si applica dal successivo avvio di BDStyler.
 * **Lingua dell'interfaccia**: **Automatica (lingua del sistema)**, inglese, francese, tedesco, spagnolo o
   italiano. La nuova lingua si applica al successivo avvio di BDStyler.
 
 ## Aggiornare e disinstallare
 
-**Aggiornare**: **Aiuto › Ultima versione** apre la pagina della versione più recente; confronta il suo
-numero con quello di **Aiuto › Informazioni su BDStyler**. BDStyler non controlla mai da solo, perché non
-va mai in rete. Installa la nuova versione sopra la vecchia: le tue preferenze, i tuoi modelli e i tuoi
-progetti restano.
+**Aggiornare**: **Ultima versione online**, nella pagina **Aiuto** della vista File, apre la pagina della
+versione più recente; confronta il suo numero con la versione scritta in quella pagina **Aiuto**. BDStyler
+non controlla mai da solo, perché non va mai in rete. Installa la nuova versione sopra la vecchia: le tue
+preferenze, i tuoi modelli e i tuoi progetti restano.
 
 **Disinstallare**: come qualsiasi programma del tuo sistema (su Windows: **Impostazioni › App**).
 BDStyler conserva le sue preferenze, il suo registro e i tuoi modelli in una cartella sua, che la

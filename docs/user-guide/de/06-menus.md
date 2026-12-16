@@ -6,21 +6,23 @@ außer den Schaltflächen, die [ein eigenes Kapitel](07-buttons.md) haben.
 
 ## Menüs verwalten
 
-* **Start › Neues Menü** fügt ein leeres Menü hinzu.
-* **Start › Umbenennen** und **Start › Löschen** wirken auf das Menü im Editor (auch unter **Entwurf ›
-  Menü** und mit einem Rechtsklick auf ein Menü im linken Bereich).
-* **Start › Hauptmenü** macht das angezeigte Menü zum **Hauptmenü**: dem Menü, das die Disc beim Start
-  zeigt, das die Taste **Top Menu** der Fernbedienung zurückholt und zu dem „Zurück zum Hauptmenü“
-  führt. Das Hauptmenü hat im linken Bereich einen ★. Eine Disc hat immer eines: das erste Menü, außer
-  Sie wählen ein anderes.
+* **Neues Menü** in der Werkzeugleiste (oder die Schaltfläche **+** und die Karte **Neues Menü** bei den
+  Menüs, im linken Bereich) fügt ein leeres Menü hinzu.
+* Mit einem Rechtsklick auf ein Menü im linken Bereich können Sie es **Öffnen**, **Umbenennen…** oder
+  **Löschen** (**F2** und **Entf** benennen das ausgewählte um oder löschen es).
+* **Als Hauptmenü festlegen**, im selben Rechtsklickmenü, macht es zum **Hauptmenü**: dem Menü, das die
+  Disc beim Start zeigt, das die Taste **Top Menu** der Fernbedienung zurückholt und zu dem „Zurück zum
+  Hauptmenü“ führt. Das Hauptmenü hat im linken Bereich einen ★. Eine Disc hat immer eines: das erste Menü,
+  außer Sie wählen ein anderes.
 
 Eine Disc kann beliebig viele Menüs haben: eines für die Kapitel, eines für die Sprachen, eines für die
 Extras … Schaltflächen führen von einem zum anderen.
 
 ## Die Eigenschaften eines Menüs
 
-Klicken Sie auf einen leeren Teil des Menüs (oder drücken Sie **Esc**): Der Bereich **Eigenschaften**
-zeigt das Menü selbst.
+Klicken Sie auf einen leeren Teil des Menüs (oder drücken Sie **Esc**): Die Registerkarte
+**Eigenschaften** des rechten Bereichs zeigt das Menü selbst, in Abschnitten: **Menü**, **Hintergrund**,
+**Musik** und **Informationen**.
 
 * **Name**: der Name des Menüs in BDStyler. Der Zuschauer sieht ihn nicht.
 * **Auflösung**: die Größe des Menüs, die **die Größe der Disc** ist: 1920 × 1080 bei einer normalen Disc,
@@ -36,11 +38,13 @@ zeigt das Menü selbst.
 * **Standardschaltfläche**: die Schaltfläche, die hervorgehoben ist, wenn das Menü erscheint; **(erste
   Schaltfläche)** bedeutet die erste Schaltfläche des Menüs.
 * **Hintergrund** und **Musik**: siehe unten.
+* **Informationen**: wie viele Elemente und Schaltflächen das Menü enthält, die Vorlage des Projekts und die
+  [Blu-ray-Prüfung](04-the-window.md#der-bereich-eigenschaften).
 
 ## Der Hintergrund
 
-**Entwurf › Hintergrundfarbe** und **Entwurf › Hintergrundbild**, oder die Gruppe **Hintergrund** in den
-Eigenschaften des Menüs, wo **Typ** anbietet:
+Der Hintergrund steht im Abschnitt **Hintergrund** der Eigenschaften des Menüs (oder klicken Sie auf die
+Zeile **Hintergrund** am Ende der [Ebenenliste](#ebenen)), wo **Typ** anbietet:
 
 * **Einfarbig**: eine Farbe für das ganze Menü.
 * **Standbild**: ein Bild (PNG, JPEG, BMP, GIF, WebP oder TIFF), mit einer **Skalierung**:
@@ -56,7 +60,7 @@ Bestes Ergebnis: ein Bild mit 1920 × 1080 Pixeln oder größer im Format 16:9.
 
 ## Musik
 
-Ein Menü kann Musik spielen, solange es angezeigt wird. In der Gruppe **Musik** der Eigenschaften des
+Ein Menü kann Musik spielen, solange es angezeigt wird. Im Abschnitt **Musik** der Eigenschaften des
 Menüs wählt **Auswählen…** eine Tondatei (MP3, M4A, AAC, FLAC, OGG, Opus, WAV, WMA, AC-3, MKA);
 **Entfernen** nimmt sie wieder weg; ein Menü ohne Musik ist stumm.
 
@@ -71,7 +75,7 @@ wiederholt, damit sie mindestens fünf Minuten dauert.
 
 ## Elemente hinzufügen
 
-Die Registerkarte **Einfügen** (oder die Gruppe **Einfügen** auf **Start**) fügt hinzu:
+Die Schaltflächen unter **Hinzufügen** in der Werkzeugleiste fügen hinzu:
 
 | Element | Was es ist | Taste |
 |---|---|---|
@@ -81,7 +85,8 @@ Die Registerkarte **Einfügen** (oder die Gruppe **Einfügen** auf **Start**) f�
 | **Schaltfläche** | etwas, das der Zuschauer bestätigen kann: siehe [Schaltflächen](07-buttons.md) | **B** |
 
 Das neue Element erscheint in der Mitte des sichtbaren Teils des Menüs, ausgewählt: Seine Eigenschaften
-stehen rechts.
+stehen rechts. Sie können auch ein Bild aus Ihrem Dateimanager auf das Menü ziehen: Es wird zu einem Bild
+des Menüs.
 
 ## Auswählen, verschieben, Größe ändern
 
@@ -92,17 +97,18 @@ stehen rechts.
   einen Pixel, **Umschalt**+Pfeiltasten um zehn.
 * **Ziehen Sie einen Griff** (die kleinen Quadrate um die Auswahl), um die Größe zu ändern.
 * **Entf** löscht die Auswahl.
-* **Doppelklicken** Sie auf ein Element, um zu seinem Hauptfeld im Bereich **Eigenschaften** zu springen
-  (dem Text eines Textes, der Beschriftung einer Schaltfläche). Bei einem Element einer
+* **Doppelklicken** Sie auf ein Element, um zu seinem Hauptfeld auf der Registerkarte **Eigenschaften** zu
+  springen (dem Text eines Textes, der Beschriftung einer Schaltfläche). Bei einem Element einer
   [Gruppe](#gruppieren) holt es dieses Element außerdem aus seiner Gruppe heraus.
 
 ### Genaue Positionen
 
-Die erste Gruppe der Eigenschaften, die nach der Art des Elements benannt ist (**Text**, **Bild**,
-**Form** oder **Schaltfläche**), gibt die Position (**X**, **Y**: die linke obere Ecke, in Pixeln, von
-der linken oberen Ecke des Menüs aus) und die Größe (**Breite**, **Höhe**) des Elements an. Geben Sie
-Zahlen für ein genaues Layout ein. Das Menü misst 1920 × 1080 Pixel (1280 × 720 bei einer 720p-Disc: Die
-Größe des Menüs ist die Größe der Disc).
+Der Abschnitt **Position** der Registerkarte **Eigenschaften** gibt die Position (**X**, **Y**: die linke
+obere Ecke, in Pixeln, von der linken oberen Ecke des Menüs aus) und die Größe (**↔** Breite, **↕** Höhe)
+des Elements an. Geben Sie Zahlen für ein genaues Layout ein. Das Menü misst 1920 × 1080 Pixel
+(1280 × 720 bei einer 720p-Disc: Die Größe des Menüs ist die Größe der Disc). Der Abschnitt darüber, nach
+der Art des Elements benannt (**Text**, **Bild**, **Form** oder **Schaltfläche**), enthält seinen
+**Name**, der nur für Sie ist.
 
 ### Sichtbar und gesperrt
 
@@ -119,7 +125,7 @@ Das Auge und das Schloss der [Ebenenliste](#ebenen) tun dasselbe, ohne das Eleme
 
 ### Ausrichten und verteilen
 
-**Start › Ausrichten** öffnet die Liste:
+**Ausrichten** in der Werkzeugleiste (oder im Rechtsklickmenü) öffnet die Liste:
 
 * **Links ausrichten**, **Horizontal zentrieren**, **Rechts ausrichten**;
 * **Oben ausrichten**, **Vertikal zentrieren**, **Unten ausrichten**;
@@ -131,7 +137,9 @@ Die Ausrichtungen gelten für die ganze Auswahl. Ein einzelnes Element richtet s
 
 ### Stapelreihenfolge
 
-Elemente liegen übereinander, das zuletzt hinzugefügte obenauf. Um das zu ändern:
+Elemente liegen übereinander, das zuletzt hinzugefügte obenauf. Um das zu ändern, verwenden Sie die
+Schaltflächen **Nach vorn**, **Nach hinten**, **Vor** und **Zurück** der Werkzeugleiste oder das
+Rechtsklickmenü, das ihre vollen Namen nennt:
 
 | Befehl | Tastenkombination |
 |---|---|
@@ -144,9 +152,9 @@ Sie können auch eine Zeile der [Ebenenliste](#ebenen) an die gewünschte Stelle
 
 ### Gruppieren
 
-Wählen Sie zwei oder mehr Elemente aus und drücken Sie **Strg+G** (**Start › Anordnen › Gruppieren**,
-**Bearbeiten › Gruppieren** in der klassischen Oberfläche, oder per Rechtsklick), um sie zu einer
-**Gruppe** zu machen. Die Elemente einer Gruppe werden wie eines behandelt:
+Wählen Sie zwei oder mehr Elemente aus und drücken Sie **Strg+G** (die Schaltfläche **Gruppieren** der
+Werkzeugleiste oder per Rechtsklick), um sie zu einer **Gruppe** zu machen. Die Elemente einer Gruppe
+werden wie eines behandelt:
 
 * Ein Klick auf eines von ihnen oder ein Rahmen, den Sie über eines ziehen, wählt die ganze Gruppe aus;
   **Strg**+Klick auf eines von ihnen fügt die ganze Gruppe der Auswahl hinzu oder nimmt sie heraus;
@@ -175,16 +183,15 @@ gebrannt.
 
 ### Raster, Einrasten und Sicherheitsbereiche
 
-Auf der Registerkarte **Ansicht**:
+Mit der Schaltfläche **Ansicht** unten im Fenster:
 
 * **Raster** (**Strg+'**) zeichnet ein Raster über das Menü, um nach Augenmaß auszurichten. Wenn Sie so
   weit herauszoomen, dass seine Linien weniger als 6 Bildschirmpixel auseinanderliegen würden, werden
   sie nicht gezeichnet, aber das Raster wirkt weiterhin.
-* **Rasterweite** (**Ansicht › Rasterweite** in der klassischen Oberfläche, **Ansicht › Hilfslinien und
-  Raster** in der modernen) ist der Abstand zwischen zwei Rasterlinien und die Schrittweite des
-  Einrastens: **5**, **10** (der Anfangswert), **20** oder **40** Pixel des Menüs. Sie gilt für jedes
-  geöffnete Menü und wird für die nächsten Menüs und die nächsten Sitzungen gespeichert (sie ist eine
-  Einstellung, kein Teil des Projekts).
+* **Rasterweite** ist der Abstand zwischen zwei Rasterlinien und die Schrittweite des Einrastens: **5**,
+  **10** (der Anfangswert), **20** oder **40** Pixel des Menüs. Sie gilt für jedes geöffnete Menü und wird
+  für die nächsten Menüs und die nächsten Sitzungen gespeichert (sie ist eine Einstellung, kein Teil des
+  Projekts).
 * **Einrasten**: Während Sie ein Element verschieben oder seine Größe ändern, wird es von dem angezogen,
   was auf dem Menü liegt, und vom Raster, wo nichts in der Nähe ist (siehe unten).
 * **Sicherheitsbereiche**: zwei Rahmen. Manche Fernseher schneiden die Bildränder ab: Halten Sie
@@ -225,8 +232,7 @@ Nichts davon wird gebrannt: Es hilft Ihnen nur im Editor.
 
 ### Lineale und Hilfslinien
 
-**Ansicht › Lineale und Hilfslinien** (**Strg+R**; in der modernen Oberfläche ein Kontrollkästchen der
-Gruppe **Anzeigen** der Registerkarte **Ansicht**) zeigt ein **Lineal** am oberen und eines am linken Rand
+**Ansicht › Lineale und Hilfslinien** (**Strg+R**) zeigt ein **Lineal** am oberen und eines am linken Rand
 des Menüs. Sie sind in Pixeln des Menüs eingeteilt, mit einer Zahl in Abständen, die vom Zoom abhängen
 (alle 100 Pixel bei 50 %, alle 50 bei 100 % …), und auf jedem folgt eine Marke der Maus. Der hellere Teil
 eines Lineals ist das Menü. Die Lineale gelten für jedes geöffnete Menü, auch für die Menüs, die Sie
@@ -254,8 +260,7 @@ auszurichten: Sie wird in Cyan über das Menü gezeichnet und zieht die Elemente
 * **Eine Hilfslinie entfernen**: Ziehen Sie sie zurück auf ein Lineal oder aus dem Menü hinaus und lassen
   Sie los.
 * **Hilfslinien löschen** (**Ansicht › Hilfslinien löschen**) entfernt jede Hilfslinie des Menüs, in dem
-  Sie sind. Es ist ausgegraut, solange dieses Menü keine Hilfslinie hat, während der Simulation und
-  solange die Ansicht **Datei** der modernen Oberfläche geöffnet ist.
+  Sie sind. Es ist ausgegraut, solange dieses Menü keine Hilfslinie hat und während der Simulation.
 
 Jede erzeugte, verschobene, entfernte oder gelöschte Hilfslinie ist ein eigener Schritt von
 **Rückgängig**. Solange die Lineale ausgeblendet sind, werden die Hilfslinien weder gezeichnet noch
@@ -271,15 +276,16 @@ anzuzeigen oder zu bearbeiten.
 ## Ebenen
 
 Die **Ebenenliste** zeigt die Elemente des geöffneten Menüs in einer Liste, das vorderste oben: Sie
-liest sich wie der Stapel der Elemente auf dem Menü, von vorn nach hinten. In der modernen Oberfläche
-steht sie unter den Menüs und Titeln; zeigen oder verbergen Sie sie mit **Ansicht › Bereiche › Ebenen**.
-In der klassischen Oberfläche ist sie der Bereich **Ebenen** unter dem Projektbaum (**Ansicht ›
-Ebenen**). Sie folgt dem Menü der Registerkarte, in der Sie sind.
+liest sich wie der Stapel der Elemente auf dem Menü, von vorn nach hinten. Sie steht im linken Bereich,
+unter den Menüs und den Titeln; zeigen oder verbergen Sie sie mit **Ansicht › Ebenenbereich**. Sie folgt
+dem Menü, das im Editor gezeigt wird.
 
 Jede Zeile hat das Symbol der Art des Elements (Schaltfläche, Text, Bild oder Form), seinen Namen, ein
 **Auge** und ein **Schloss**. Ein Element ohne eigenen Namen wird nach dem benannt, was es zeigt: die
 Beschriftung einer Schaltfläche, die erste Zeile eines Textes, die Datei eines Bildes, die Art einer
-Form.
+Form. Die Schaltfläche mit dem Trichter über der Liste behält nur die Zeilen, deren Name oder Art das
+enthält, was Sie eingeben (**Esc** schließt das Feld). Die letzte Zeile, **Hintergrund**, öffnet die
+[Einstellungen des Hintergrunds](#der-hintergrund).
 
 * **Auswählen**: Klicken Sie auf eine Zeile, um das Element im Menü auszuwählen; **Strg**+Klick fügt eine
   Zeile der Auswahl hinzu oder nimmt sie heraus, **Umschalt**+Klick wählt die Zeilen zwischen zwei Klicks
@@ -312,9 +318,8 @@ die Elemente einer Gruppe zu legen oder ein Element einer Gruppe außerhalb von 
 Linie erscheint nicht). **Gruppieren** und **Gruppierung aufheben** sind die Wege, zu ändern, wer in
 einer Gruppe ist.
 
-Die Liste ist während der Simulation nicht verfügbar (sie ist ausgegraut), ebenso solange die Ansicht
-**Datei** der modernen Oberfläche geöffnet ist. Ebenen sind nur eine Hilfe des Editors: Gebrannt wird das
-Menü so, wie die Liste es angibt.
+Die Liste ist während der Simulation nicht verfügbar (sie ist ausgegraut). Ebenen sind nur eine Hilfe des
+Editors: Gebrannt wird das Menü so, wie die Liste es angibt.
 
 ## Kopieren, einfügen, duplizieren
 
@@ -327,7 +332,8 @@ Menü so, wie die Liste es angibt.
 
 ## Texte
 
-Die Eigenschaften eines Textes:
+Ein Text hat seinen **Inhalt** auf der Registerkarte **Eigenschaften** und sein Aussehen auf der
+Registerkarte **Stil**:
 
 * **Inhalt**: der Text selbst; die **Eingabetaste** beginnt eine neue Zeile.
 * **Schriftart**, **Größe**, **Fett**, **Kursiv**.
@@ -341,10 +347,15 @@ Schriftart geöffnet wird, zeigt jedoch eine andere.
 
 ## Bilder
 
-* **Datei**: das Bild, mit **Durchsuchen**. Bilder mit Transparenz (PNG) behalten sie.
+Beides steht auf der Registerkarte **Eigenschaften**:
+
+* **Datei**: das Bild, mit der Schaltfläche **…** zum Durchsuchen. Bilder mit Transparenz (PNG) behalten sie.
 * **Skalierung**: **Füllen (beschneiden)**, **Einpassen** oder **Strecken**, wie beim Hintergrund.
 
 ## Formen
+
+**Typ** und **Drehung** stehen auf der Registerkarte **Eigenschaften**, der Rest auf der Registerkarte
+**Stil**:
 
 * **Typ**: eine der fünfzehn Formen.
 * **Füllung**: die Farbe innen, mit ihrer Deckkraft: Ein halbtransparentes dunkles Rechteck hinter einem
@@ -356,8 +367,10 @@ Schriftart geöffnet wird, zeigt jedoch eine andere.
 
 ## Die Farben des ganzen Projekts
 
-**Entwurf › Farbpalette** listet jede Farbe, die die Menüs verwenden, jeweils mit dem, was sie färbt, und
-eine Vorschau eines Menüs.
+**Farbpalette…**, auf der Registerkarte **Stil**, wenn nichts ausgewählt ist (klicken Sie auf einen leeren
+Teil des Menüs), listet jede Farbe, die die Menüs verwenden, jeweils mit dem, was sie färbt, und eine
+Vorschau eines Menüs. Wenn Sie „Palette“ in die [Befehlssuche](04-the-window.md#die-titelleiste) eingeben,
+öffnet sie sich ebenfalls.
 
 ![Die Farbpalette einer Serie: die drei Farbvarianten ihrer Vorlage, jede Farbe der Menüs mit dem, was sie färbt, und das Hauptmenü in diesen Farben](../../images/color-palette.png)
 

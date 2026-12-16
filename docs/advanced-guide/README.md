@@ -2,12 +2,13 @@
 
 This guide is for readers who want to know exactly what BDStyler puts on a disc and why, and to drive it
 beyond its windows: the encoding, the menus as a player sees them, the checks, the burning engine, the
-files that BDStyler reads and writes, the command line, and the limits of version 1.0. It assumes the
+files that BDStyler reads and writes, the command line, and the limits of what it does. It assumes the
 [user guide](../user-guide/en/README.md), which walks through the interface step by step, and does not
 repeat it.
 
-Everything here describes **BDStyler 1.3.1**. When a behavior comes from a trial on real hardware, the
-guide says so and names the hardware; when nothing was tried, it says that too.
+Everything here describes **BDStyler 2.0** (its first beta, 2.0.0b1), whose discs are those of 1.3.1. When
+a behavior comes from a trial on real hardware, the guide says so and names the hardware; when nothing was
+tried, it says that too.
 
 ## Contents
 
@@ -29,7 +30,7 @@ guide says so and names the hardware; when nothing was tried, it says that too.
 9. [The burning engine](09-burning-engine.md): how BDStyler burns a BD-R or a BD-RE on Windows, Linux
    and macOS.
 10. [Compatibility and limits](10-compatibility-and-limits.md): what was tried, on what, and what
-    BDStyler 1.0 does not do.
+    BDStyler does not do.
 11. [Android in depth](11-android.md): the application, its files and its limits.
 
 The [reference](../reference/README.md) lists every command, keyboard shortcut and message of the checks,

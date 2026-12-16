@@ -5,13 +5,13 @@ concert…) and you would like a **Blu-ray disc** that a living-room player read
 designed. You do not need to know how a Blu-ray works inside: the guide explains each word the first
 time it comes up, and the [glossary](13-glossary-and-faq.md#glossary) gathers them all.
 
-The guide follows **BDStyler 1.0** and its **modern interface**, the one BDStyler opens with. If you
-chose the classic one in the Preferences, the same commands are in its menus:
-[the window](04-the-window.md#the-classic-interface) shows where.
+The guide follows **BDStyler 2.0**, whose window is new and the same on Windows, Linux and macOS
+([the window](04-the-window.md) shows its parts). Version 2.0 is a beta: it makes the same discs as version
+1.3, but its new interface is still being tried ([how to get it](02-installing.md#downloading-bdstyler)).
 
 > [!IMPORTANT]
-> BDStyler 1.0 is young. Its discs are checked by independent software, but **only two set-top players
-> have played them so far** (an LG BD350 and a Panasonic DP-UB150). Before you burn a disc that matters, read
+> BDStyler is young. Its discs are checked by independent software, but **only two set-top players have
+> played them so far** (an LG BD350 and a Panasonic DP-UB150). Before you burn a disc that matters, read
 > [what has been tried](../../advanced-guide/10-compatibility-and-limits.md), and try a
 > [rewritable disc](10-burning.md#which-disc-to-buy) first if you can.
 
@@ -20,7 +20,7 @@ chose the classic one in the Preferences, the same commands are in its menus:
 1. [What BDStyler does](01-what-bdstyler-does.md): a disc with menus, what you need, the words to know.
 2. [Installing BDStyler](02-installing.md): Windows, macOS, Linux, and ffmpeg, which BDStyler needs.
 3. [Your first disc, step by step](03-first-disc.md): from your videos to a burned disc in one sitting.
-4. [The window](04-the-window.md): every tab, pane and button of the interface.
+4. [The window](04-the-window.md): the toolbar, the panes, the File view and every button.
 5. [Videos and titles](05-videos-and-titles.md): adding videos, chapters, audio tracks, subtitles.
 6. [Menus](06-menus.md): backgrounds, texts, pictures, shapes, music, colors, arranging things.
 7. [Buttons](07-buttons.md): what a button does, how it looks, and how the remote moves between them.
@@ -42,7 +42,8 @@ chose the classic one in the Preferences, the same commands are in its menus:
 ## Conventions
 
 * **Bold** words are what you see on the screen: a button, a tab, a menu, a field.
-* **Home › Compile** means: the **Home** tab of the ribbon, then its **Compile** button. **File ›
-  Preferences** means: click **File** (the first tab, on the left of the ribbon), then **Preferences**.
+* **File › Preferences** means: click **File**, at the top of the window, then **Preferences** in the list on
+  the left of the [File view](04-the-window.md#the-file-view). **View › Grid** means: click **View**, at the
+  bottom of the window, then **Grid**.
 * Keyboard shortcuts are written for Windows and Linux (**Ctrl+S**). On a Mac, use **Cmd** where they
   say **Ctrl**.

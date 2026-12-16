@@ -61,8 +61,8 @@ alone, one operation each, and undone by going back to a copy made before.
   on this phone** looks for them by their names.
 * **Recovery**: while a project has unsaved changes, a copy is kept in the storage of the application, from
   which they come back (**Resume**) if Android stops the application.
-* **The Disc tab** shows two settings that the desktop interface does not show yet: the **Volume label** and
-  **When the disc starts**
+* **The Disc tab** shows two settings that the desktop interface has no field for yet: the **Volume label**
+  and **When the disc starts**
   ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)). The frame rate,
   the video format and the **AC-3 bit rate** are in the **Compile disc** dialog of the computer too.
 * **Video format (720p, experimental)**: the Python engine of the editor already does what the **Compile
@@ -87,7 +87,7 @@ alone, one operation each, and undone by going back to a copy made before.
 * **The sound of each audio track and the AC-3 bit rate (#7, experimental)**: under the language of each audio
   track, the **Titles** tab has a **Sound on the disc** choice with the two values of the computer, in the
   same words (**Converted to AC-3 if needed**, **Original sound (experimental)**), what the track becomes on
-  the disc (the text of the **On disc** column, in full: the desktop pane is narrow and abbreviates it), the reason when the original sound cannot be kept, and, when
+  the disc (the text of the **On disc** column, in full: the inspector of the computer is narrow and abbreviates it), the reason when the original sound cannot be kept, and, when
   it is asked for, a note that nothing of it has been tried on a player. The choice is not offered for a track
   that is not ticked. `set_audio` takes an `audio_mode` (`auto` or `keep`; another value is refused and changes
   nothing) next to `enabled` and `language`, and `choices` lists the modes (`audio_modes`) and the rates

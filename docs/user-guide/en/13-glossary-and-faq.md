@@ -16,7 +16,7 @@
   soundtrack…
 * **Activated**: the look of a button at the moment **OK** is pressed.
 * **Analysis**: what BDStyler learns about a video when it is added: length, picture, sound, subtitles,
-  chapters. Shown by ✓, ↻, ✗, ? or ○.
+  chapters. Shown by a colored dot in the left pane, and by ✓, ↻, ✗, ? or ○ on the **Title** tab.
 * **Audio track**: one soundtrack of a title (a language, a commentary).
 * **BD-25**, **BD-50**: blank Blu-ray discs of 25 GB (one layer) and 50 GB (two layers).
 * **BD-R**: a Blu-ray disc written once. **BD-RE**: one that can be erased and written again.
@@ -49,7 +49,7 @@
 * **H.264**: the video format of the discs that BDStyler makes, converted by x264.
 * **Interlaced**: an old way of filming, by half-pictures, used by old camcorders and television. Moving
   edges show thin stripes (a "comb") when the half-pictures are shown as whole ones. BDStyler
-  **deinterlaces** such a video when it converts it: see [Videos and titles](05-videos-and-titles.md#play).
+  **deinterlaces** such a video when it converts it: see [Videos and titles](05-videos-and-titles.md#playback).
   An experimental choice writes real 1080i instead, made of half-pictures (kept from the video, or built
   from a progressive video at twice the rate of the disc; played in part on one player for the kept ones, not tried on a player yet for the built ones).
 * **ISO image**: a single file that holds a whole disc, ready to burn.
@@ -74,8 +74,8 @@
 * **Safe areas**: the parts of the picture that every television shows; their edges may be cut off.
 * **Selected**: the look of the button that the arrows have highlighted.
 * **Simulation**: the mode of the editor that behaves like a player, the keyboard being the remote.
-* **Size gauge**: the text and bar, in the status bar and above the titles, that tell how full the disc
-  may get. See [The size gauge](04-the-window.md#the-size-gauge).
+* **Size gauge**: the text and bar, in the toolbar, that tell how full the disc may get. See
+  [The size gauge](04-the-window.md#the-size-gauge).
 * **Slot**: a title of a template that waits for its video.
 * **SRT**: the most common subtitle file format, a text file with times.
 * **Subtitle track**: one set of subtitles of a title.
@@ -112,7 +112,7 @@ It depends on the videos. With **Standard quality**, BDStyler estimates the size
 measures it at the end; the **size gauge** shows the estimate as you work. With **Fitted to the disc**,
 the quality adapts so that everything fits, and the checks warn you when the picture would suffer.
 
-### Why is the size gauge hatched, amber, or "Size unknown"?
+### Why is the size gauge hatched, amber, or without a size?
 
 * **Hatched** (and "≤"): the size is the most the disc may take, since BDStyler cannot know before the
   conversion how much room a video at constant quality takes. It counts every movie at the highest rate
@@ -122,8 +122,8 @@ the quality adapts so that everything fits, and the checks warn you when the pic
   BD-50 would. No disc filled close to its capacity has been burned yet, so keep some margin. A video
   fitted to a disc that it fills takes about 97 % of it, so it reads amber: that is expected.
 * **Red**: even a BD-50 may not hold it.
-* **Size unknown**: a video has not been analyzed, a menu's music has no known length, or the project
-  cannot be compiled yet. Hover the gauge: its tooltip says which.
+* **— in place of the size**: a video has not been analyzed, a menu's music has no known length, or the
+  project cannot be compiled yet. Point at the gauge: its tooltip says which.
 
 [The size gauge](04-the-window.md#the-size-gauge) says more.
 
@@ -136,7 +136,7 @@ disc: do not put the same one back). See [Burning several copies](10-burning.md#
 
 ### How do I check a disc that I burned a while ago?
 
-Open the **Burn the disc** dialog with the same ISO image (**File › Burn an ISO image…**), put the disc in
+Open the **Burn the disc** dialog with the same ISO image (**File › Burn an ISO image**), put the disc in
 the burner and click **Verify a disc**: the disc is read and compared with the image, and nothing is
 written. A disc burned from a disc folder, without an ISO image, cannot be checked later. See [Checking a
 disc](10-burning.md#checking-a-disc).
@@ -153,8 +153,8 @@ Yes: start from the **Direct play** template. The film starts as soon as the dis
 
 ### Can I choose the name of the disc?
 
-In BDStyler 1.0 on a computer, the disc is named `BDSTYLER` and the interface has no setting for it yet.
-The Android editor has one (**Volume label**), and the
+On a computer, the disc is named `BDSTYLER` (**File › Info** shows it) and the window has no setting for it
+yet. The Android editor has one (**Volume label**), and the
 [advanced guide](../../advanced-guide/06-files-and-settings.md#settings-the-interface-does-not-show-yet)
 explains how to change it in the project file.
 
@@ -226,6 +226,6 @@ original. For videos at 30 or 60 frames per second (or 25 or 50), choose **Frame
 the **Compile disc** dialog, which suggests the rate that suits your videos: a video at 60 then keeps one
 picture in two on a 29.97 disc, evenly, where it keeps only two in five, unevenly, on a 23.976 disc. A disc at 25 or 29.97 is written as 1080i, which was played in part on one player
 (it started and the movie played; nothing else was checked); the experimental **Native 1080i** choice of a title can keep all the motion of a
-video at 50 or 60 pictures a second there (see [Videos and titles](05-videos-and-titles.md#play)).
+video at 50 or 60 pictures a second there (see [Videos and titles](05-videos-and-titles.md#playback)).
 
 Back to the [contents](README.md).

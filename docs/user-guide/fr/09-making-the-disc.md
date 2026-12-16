@@ -4,9 +4,9 @@
 format Blu-ray, les menus sont dessinés, les sous-titres aussi, et les fichiers du disque sont écrits,
 puis réunis dans une image ISO prête à graver. Rien n'est encore gravé.
 
-Ouvrez la boîte **Compiler le disque** avec **Accueil › Compiler**, **Disque › Compiler** ou
-**Ctrl+Maj+B**. Enregistrez d'abord votre projet : BDStyler garde une copie de vos modifications avant de
-compiler, mais un projet enregistré est plus sûr.
+Ouvrez la boîte **Compiler le disque** avec **Compiler** dans la barre d'outils, **Fichier › Compiler le
+disque** ou **Ctrl+Maj+B**. Enregistrez d'abord votre projet : BDStyler garde une copie de vos
+modifications avant de compiler, mais un projet enregistré est plus sûr.
 
 ![La boîte Compiler le disque une fois le disque écrit : les vérifications, le journal, et les boutons qui ouvrent le dossier, diagnostiquent ou gravent le disque](../../images/compile-dialog.png)
 
@@ -101,7 +101,7 @@ Ces réglages sont enregistrés avec le projet.
   un brouillon** : BDStyler ne le propose pas à la gravure.
 
 Vous n'avez pas besoin d'ouvrir cette boîte pour voir ce que les réglages **Disque** et **Vidéo** font à
-la taille, ni pour les changer : la **jauge de taille** de la fenêtre principale montre, pendant que vous
+la taille, ni pour les changer : la **jauge de taille** de la barre d'outils montre, pendant que vous
 éditez, la place maximale que le disque peut prendre, et son menu choisit le disque et la qualité de la
 vidéo, dans les mêmes réglages du projet. Elle compte chaque vidéo à son débit le plus élevé : c'est donc
 une borne supérieure, jamais une promesse, et elle passe à l'ambre au-delà de 90 % du disque
@@ -132,10 +132,10 @@ Les erreurs que vous rencontrerez le plus souvent, et que faire :
 
 | Erreur | Que faire |
 |---|---|
-| Un titre n'a pas de vidéo | remplissez l'emplacement, ou **Titres › Retirer les emplacements vides** |
+| Un titre n'a pas de vidéo | remplissez l'emplacement, ou cliquez sur **Retirer les emplacements vides** au-dessus des titres |
 | Un menu n'a pas de bouton | ajoutez un bouton : un menu de disque en demande au moins un |
 | Un élément dépasse du cadre du menu | ramenez-le dans le cadre du menu (la taille du disque) |
-| Un menu n'est pas à la taille du disque | sélectionnez le menu, puis **Convertir au format du disque** dans le volet **Propriétés** (ou changez le format vidéo dans la boîte **Compiler le disque**, ce qui convertit tous les menus) |
+| Un menu n'est pas à la taille du disque | cliquez sur une partie vide du menu, puis sur **Convertir au format du disque** dans l'onglet **Propriétés** (ou changez le format vidéo dans la boîte **Compiler le disque**, ce qui convertit tous les menus) |
 | Un fichier manque (vidéo, sous-titres, musique) | remettez-le en place, ou choisissez-le à nouveau |
 | ffmpeg est introuvable | voir [Installer ffmpeg](02-installing.md#installer-ffmpeg) |
 
@@ -174,10 +174,9 @@ l'a écrit, puis l'ouvre avec **libbluray**, la bibliothèque qu'utilisent de no
 votre ffprobe l'inclut). Faites-le avant de graver : une minute maintenant peut sauver un disque.
 
 * Après une compilation : **Diagnostiquer le disque**, qui compare le disque au projet.
-* Pour n'importe quel dossier de disque ou image ISO : **Disque › Diagnostiquer** (ou **Fichier ›
-  Diagnostiquer un disque**). Choisissez le disque avec **Dossier…** ou **Image ISO…** ; cochez
-  **Comparer au projet ouvert** pour le vérifier par rapport au projet ouvert. Cliquez ensuite sur
-  **Diagnostiquer**.
+* Pour n'importe quel dossier de disque ou image ISO : **Fichier › Diagnostiquer un disque**. Choisissez le
+  disque avec **Dossier…** ou **Image ISO…** ; cochez **Comparer au projet ouvert** pour le vérifier par
+  rapport au projet ouvert. Cliquez ensuite sur **Diagnostiquer**.
 
 ![Le diagnostic d'un disque : ce qu'il contient, les vérifications des juges indépendants, et ce qu'en fait libbluray](../../images/diagnosis.png)
 

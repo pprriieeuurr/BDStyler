@@ -4,9 +4,9 @@
 formato Blu-ray, se dibujan los menús y los subtítulos, y se escriben los archivos del disco, que después
 se reúnen en una imagen ISO lista para grabar. Todavía no se graba nada.
 
-Abre la ventana **Compilar el disco** con **Inicio › Compilar**, **Disco › Compilar** o
-**Ctrl+Mayús+B**. Guarda antes tu proyecto: BDStyler guarda una copia de tus cambios antes de compilar,
-pero un proyecto guardado es más seguro.
+Abre la ventana **Compilar el disco** con **Compilar** en la barra de herramientas, **Archivo › Compilar el
+disco** o **Ctrl+Mayús+B**. Guarda antes tu proyecto: BDStyler guarda una copia de tus cambios antes de
+compilar, pero un proyecto guardado es más seguro.
 
 ![La ventana Compilar el disco una vez escrito el disco: las comprobaciones, el registro y los botones que abren la carpeta, diagnostican o graban el disco](../../images/compile-dialog.png)
 
@@ -101,7 +101,7 @@ Estos ajustes se guardan con el proyecto.
   nunca un borrador**: BDStyler no lo ofrece para grabar.
 
 No hace falta abrir esta ventana para ver lo que los ajustes **Disco** y **Vídeo** hacen con el tamaño,
-ni para cambiarlos: el **medidor de tamaño** de la ventana principal muestra, mientras editas, lo máximo
+ni para cambiarlos: el **medidor de tamaño** de la barra de herramientas muestra, mientras editas, lo máximo
 que puede ocupar el disco, y su menú elige el disco y la calidad del vídeo, en los mismos ajustes del
 proyecto. Cuenta cada vídeo a su velocidad más alta, así que es un máximo, nunca una promesa, y se vuelve
 ámbar a partir del 90 % del disco ([El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño)). Está
@@ -131,10 +131,10 @@ Los errores que más probablemente encontrarás, y qué hacer:
 
 | Error | Qué hacer |
 |---|---|
-| Un título no tiene vídeo | llena el hueco, o **Títulos › Quitar los huecos vacíos** |
+| Un título no tiene vídeo | llena el hueco, o haz clic en **Quitar los huecos vacíos** encima de los títulos |
 | Un menú no tiene ningún botón | añade un botón: un menú de disco necesita al menos uno |
 | Un elemento se sale del marco del menú | vuelve a meterlo en el marco del menú (el tamaño del disco) |
-| Un menú no tiene el tamaño del disco | selecciona el menú y haz clic en **Convertir al formato del disco** en el panel **Propiedades** (o cambia el formato de vídeo en la ventana Compilar, que convierte todos los menús) |
+| Un menú no tiene el tamaño del disco | haz clic en una parte vacía del menú y luego en **Convertir al formato del disco** en la pestaña **Propiedades** (o cambia el formato de vídeo en la ventana Compilar, que convierte todos los menús) |
 | Falta un archivo (vídeo, subtítulos, música) | vuelve a ponerlo en su sitio, o elígelo de nuevo |
 | No se encuentra ffmpeg | consulta [Instalar ffmpeg](02-installing.md#instalar-ffmpeg) |
 
@@ -173,9 +173,9 @@ que lo escribió, y después lo abre con **libbluray**, la biblioteca que usan m
 (si tu ffprobe la incluye). Hazlo antes de grabar: un minuto ahora puede salvar un disco.
 
 * Después de una compilación: **Diagnosticar el disco**, que compara el disco con el proyecto.
-* Para cualquier carpeta de disco o imagen ISO: **Disco › Diagnosticar** (o **Archivo › Diagnosticar un
-  disco**). Elige el disco con **Carpeta…** o **Imagen ISO…**; marca **Comparar con el proyecto abierto**
-  para comprobarlo con el proyecto que tienes abierto. Después haz clic en **Diagnosticar**.
+* Para cualquier carpeta de disco o imagen ISO: **Archivo › Diagnosticar un disco**. Elige el disco con
+  **Carpeta…** o **Imagen ISO…**; marca **Comparar con el proyecto abierto** para comprobarlo con el
+  proyecto que tienes abierto. Después haz clic en **Diagnosticar**.
 
 ![El diagnóstico de un disco: lo que contiene, las comprobaciones de los jueces independientes y lo que hace libbluray con él](../../images/diagnosis.png)
 

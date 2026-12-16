@@ -6,16 +6,17 @@ Wohnzimmer abspielt, mit einem Menü, das Sie selbst gestaltet haben. Sie müsse
 Blu-ray innen funktioniert: Das Handbuch erklärt jeden Begriff, wenn er zum ersten Mal vorkommt, und das
 [Glossar](13-glossary-and-faq.md#glossar) fasst alle zusammen.
 
-Das Handbuch beschreibt **BDStyler 1.0** und seine **moderne Oberfläche**, die beim Start erscheint.
-Wenn Sie in den Einstellungen die klassische Oberfläche gewählt haben, finden Sie dieselben Befehle in
-ihren Menüs: [Das Fenster](04-the-window.md#die-klassische-oberfläche) sagt, wo.
+Das Handbuch beschreibt **BDStyler 2.0**, dessen Fenster neu ist und unter Windows, Linux und macOS gleich
+ist ([Das Fenster](04-the-window.md) zeigt seine Teile). Version 2.0 ist eine Beta: Sie erstellt dieselben
+Discs wie Version 1.3, aber ihre neue Oberfläche wird noch erprobt ([wie Sie sie
+bekommen](02-installing.md#bdstyler-herunterladen)).
 
 Diese Übersetzung folgt der [englischen Fassung](../en/README.md), die maßgeblich ist. Die Bildschirmfotos
 zeigen die englische Oberfläche; die Namen der Schaltflächen und Menüs stehen hier so, wie BDStyler sie
 auf Deutsch anzeigt.
 
 > [!IMPORTANT]
-> BDStyler 1.0 ist jung. Seine Discs werden von unabhängiger Software geprüft, aber **bisher haben sie nur
+> BDStyler ist jung. Seine Discs werden von unabhängiger Software geprüft, aber **bisher haben sie nur
 > zwei Player abgespielt** (ein LG BD350 und ein Panasonic DP-UB150). Bevor Sie eine Disc brennen, auf die es ankommt, lesen
 > Sie, [was ausprobiert wurde](../../advanced-guide/10-compatibility-and-limits.md) (auf Englisch), und
 > probieren Sie wenn möglich zuerst eine [wiederbeschreibbare Disc](10-burning.md#welche-disc-kaufen)
@@ -28,8 +29,8 @@ auf Deutsch anzeigt.
 2. [BDStyler installieren](02-installing.md): Windows, macOS, Linux und ffmpeg, das BDStyler braucht.
 3. [Ihre erste Disc, Schritt für Schritt](03-first-disc.md): von Ihren Videos zur gebrannten Disc, in
    einem Durchgang.
-4. [Das Fenster](04-the-window.md): jede Registerkarte, jeder Bereich und jede Schaltfläche der
-   Oberfläche.
+4. [Das Fenster](04-the-window.md): die Werkzeugleiste, die Bereiche, die Ansicht Datei und jede
+   Schaltfläche.
 5. [Videos und Titel](05-videos-and-titles.md): Videos hinzufügen, Kapitel, Tonspuren, Untertitel.
 6. [Menüs](06-menus.md): Hintergründe, Texte, Bilder, Formen, Musik, Farben, Layout.
 7. [Schaltflächen](07-buttons.md): was eine Schaltfläche tut, wie sie aussieht und wie die
@@ -57,8 +58,8 @@ auf Deutsch anzeigt.
 
 * **Fett** geschriebene Wörter sehen Sie so auf dem Bildschirm: eine Schaltfläche, eine Registerkarte,
   ein Menü, ein Feld.
-* **Start › Kompilieren** bedeutet: die Registerkarte **Start** des Menübands, dann ihre Schaltfläche
-  **Kompilieren**. **Datei › Einstellungen** bedeutet: Klicken Sie auf **Datei** (die erste
-  Registerkarte, links im Menüband), dann auf **Einstellungen**.
+* **Datei › Einstellungen** bedeutet: Klicken Sie auf **Datei** oben im Fenster, dann auf **Einstellungen**
+  in der Liste links der [Ansicht Datei](04-the-window.md#die-ansicht-datei). **Ansicht › Raster** bedeutet:
+  Klicken Sie auf **Ansicht** unten im Fenster, dann auf **Raster**.
 * Tastenkombinationen sind für Windows und Linux angegeben (**Strg+S**). Auf einem Mac verwenden Sie
   **Cmd** (⌘), wo **Strg** steht.

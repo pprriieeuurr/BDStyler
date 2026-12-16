@@ -96,9 +96,10 @@ In practice:
 Each button records, for each arrow of the remote, the button it leads to (`navigation` in the project
 file), or none: that arrow then does nothing.
 
-**Design › Automatic navigation** computes them from the positions of the buttons, as DVDStyler does: for
-each arrow, among the buttons whose center lies on that side of the button's center, it takes the one that
-minimizes *the distance in that direction + 2 × the sideways offset*: a well-aligned button wins over a
+**Compute the menu navigation** (in the **Navigation** tab, or **Automatic button navigation** in the
+search) computes them from the positions of the buttons, as DVDStyler does: for each arrow, among the
+buttons whose center lies on that side of the button's center, it takes the one that minimizes *the
+distance in that direction + 2 × the sideways offset*: a well-aligned button wins over a
 slightly closer one that is offset. On a tie, the first button of the list wins. A side without any button
 stays empty: no wrap-around from the last button to the first, which you can add by hand.
 
@@ -159,10 +160,11 @@ clip of five minutes and the kept selection answer both; they wait to be played 
 
 ## Main menu, First Play and Top Menu
 
-* **Home › Main menu** (the main menu of the project, `top_menu_id`) makes a menu the first one on the disc,
-  the one that **Top Menu** shows, and the one that **(main menu)** means.
+* **Set as main menu** (on a right-click on a menu in the side panel) makes a menu the main menu of the
+  project (`top_menu_id`): the first one on the disc, the one that **Top Menu** shows, and the one that
+  **(main menu)** means.
 * **When the disc starts** (`first_play`) shows the main menu, or plays the first movie for a project made
-  from the **Direct play** template. The desktop interface of BDStyler 1.0 does not show this setting; the
+  from the **Direct play** template. The desktop interface of BDStyler does not show this setting; the
   **Disc** tab on Android does, and so does the project file
   ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)).
 * A disc without any menu must start on a movie: with the start left on the main menu, the checks stop on

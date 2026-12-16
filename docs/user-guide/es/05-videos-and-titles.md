@@ -5,8 +5,8 @@ espectador encontrará en cada uno: capítulos, pistas de sonido y subtítulos.
 
 ## Añadir vídeos
 
-* **Inicio › Añadir vídeos** (también en las pestañas **Insertar** y **Títulos**) y luego elige uno o
-  varios archivos.
+* Haz clic en **Añadir vídeos** en la barra de herramientas (o en el botón que hay encima de la lista de
+  títulos, a la izquierda) y elige uno o varios archivos.
 * O arrastra los archivos desde tu gestor de archivos y suéltalos en la ventana.
 
 BDStyler acepta los archivos de vídeo habituales: `.mkv`, `.mp4`, `.mov`, `.avi`, `.m2ts`, `.mts`, `.ts`,
@@ -20,45 +20,51 @@ convierten en títulos nuevos, al final de la lista.
 
 ### Asignar o sustituir un vídeo
 
-* Haz doble clic en un hueco del panel izquierdo, o selecciona un título y haz clic en **Títulos › Elegir
-  el vídeo**.
-* En un título que ya tiene vídeo, el mismo comando lo sustituye. El título conserva su nombre, lo que
-  viene después y los botones que llevan a él.
+* Haz doble clic en un hueco del panel izquierdo, o selecciónalo y haz clic en **Elegir el vídeo…** en la
+  pestaña **Título**, a la derecha (o haz clic derecho en el hueco).
+* En un título que ya tiene vídeo, el botón pone **Sustituir el vídeo…**. El título conserva su nombre, lo
+  que viene después y los botones que llevan a él.
 
 ### Quitar lo que no necesitas
 
-* **Títulos › Quitar los huecos vacíos** quita cada título que todavía no tiene vídeo, y los botones que
-  llevaban a él. Lo que venía después se vuelve a enlazar: en una serie de seis episodios de los que has
-  llenado cuatro, el episodio 4 vuelve entonces al menú en lugar de pasar a un episodio 5 vacío.
-* **Títulos › Eliminar** elimina el título seleccionado. Los botones que llevaban a él se quedan sin
-  destino: su acción se lee **Reproducir un título (no encontrado)** en el panel **Propiedades**, y en el
-  disco no harían nada. Dales otra acción, o elimínalos también.
+* **Quitar los huecos vacíos**, un botón encima de la lista de títulos que aparece mientras haya alguno
+  vacío, quita cada título que todavía no tiene vídeo, y los botones que llevaban a él. Lo que venía después
+  se vuelve a enlazar: en una serie de seis episodios de los que has llenado cuatro, el episodio 4 vuelve
+  entonces al menú en lugar de pasar a un episodio 5 vacío.
+* **Eliminar**, en el menú que abre un clic derecho sobre un título (o la tecla **Supr**), elimina ese
+  título. Los botones que llevaban a él se quedan sin destino: su acción se lee **Reproducir un título (no
+  encontrado)** en la pestaña **Propiedades**, y en el disco no harían nada. Dales otra acción, o
+  elimínalos también.
 
 ## El análisis de un vídeo
 
 Cuando se añade un vídeo, BDStyler lo lee con ffprobe: su duración, su imagen, sus pistas de sonido, sus
-subtítulos y sus capítulos. Entonces el título muestra uno de estos símbolos en el panel izquierdo:
+subtítulos y sus capítulos. El resultado se muestra con un punto de color delante del título, en el panel
+izquierdo, y con palabras junto a **Análisis** en la pestaña **Título**:
 
-* **○ vídeo por elegir**: un hueco de una plantilla, todavía sin vídeo.
-* **✓ conforme**: la imagen y el sonido ya siguen las reglas del Blu-ray.
-* **↻ por convertir**: el vídeo se convertirá al crear el disco. Es lo normal en casi todos los vídeos:
-  los teléfonos, las cámaras e internet usan otros formatos distintos del Blu-ray.
-* **✗ ninguna pista de vídeo**: el archivo no contiene imagen, por ejemplo un archivo de sonido.
-* **? sin analizar**: ffprobe no ha podido leer el archivo, o no se encuentra ffmpeg. El título se añade
-  igualmente, y la barra de estado dice qué ha fallado.
+* **○ vídeo por elegir** (punto gris; ámbar en el próximo hueco que toca llenar): un hueco de una
+  plantilla, todavía sin vídeo.
+* **✓ conforme** (punto verde): la imagen y el sonido ya siguen las reglas del Blu-ray.
+* **↻ por convertir** (punto ámbar): el vídeo se convertirá al crear el disco. Es lo normal en casi todos
+  los vídeos: los teléfonos, las cámaras e internet usan otros formatos distintos del Blu-ray.
+* **✗ ninguna pista de vídeo** (punto rojo): el archivo no contiene imagen, por ejemplo un archivo de
+  sonido.
+* **? sin analizar** (punto gris): ffprobe no ha podido leer el archivo, o no se encuentra ffmpeg. El
+  título se añade igualmente, y la barra de estado dice qué ha fallado.
 
-Pasa el ratón por encima del título para leer el detalle, o usa **Títulos › Informe de análisis** para el
-informe completo de cada pista. Para un vídeo que no está a la velocidad de imagen del disco, el informe
-dice además qué se hace con sus imágenes (**Fotogramas: …**, justo bajo la línea del vídeo), y para un
-vídeo hecho de medias imágenes (campos), si se desentrelazará (**Desentrelazado: …**). **Títulos › Volver
-a analizar** vuelve a leer el archivo, después de sustituirlo o de reparar ffmpeg.
+Señala el título para leer el detalle, o haz clic en **Informe…** en la pestaña **Título** (**Informe de
+análisis…** en el menú que abre un clic derecho sobre el título) para ver el informe completo de cada pista.
+Para un vídeo que no está a la velocidad de imagen del disco, el informe dice además qué se hace con sus
+imágenes (**Fotogramas: …**, justo bajo la línea del vídeo), y para un vídeo hecho de medias imágenes
+(campos), si se desentrelazará (**Desentrelazado: …**). **Volver a analizar** vuelve a leer el archivo,
+después de sustituirlo o de reparar ffmpeg.
 
-## El panel Título
+## La pestaña Título
 
-Selecciona un título en el panel izquierdo: el panel derecho muestra todo lo que le afecta. Cada cambio se
-deshace con **Ctrl+Z**.
+Selecciona un título en el panel izquierdo: la pestaña **Título** del panel Propiedades, a la derecha,
+muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se deshace con **Ctrl+Z**.
 
-![El panel Título: el nombre, el archivo y su análisis, lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
+![La pestaña Título: el nombre, el archivo y su análisis, lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
 
 ### Nombre, archivo y análisis
 
@@ -67,7 +73,7 @@ deshace con **Ctrl+Z**.
 * **Archivo**: el vídeo, con **Elegir el vídeo…** (o **Sustituir el vídeo…**).
 * **Análisis**: el resultado del análisis, con **Volver a analizar** e **Informe…**.
 
-### Reproducir
+### Reproducción
 
 * **Al final**: lo que hace el reproductor cuando termina el título:
   * **Volver al menú principal** (la opción habitual);
@@ -336,8 +342,8 @@ conservar. Tres cosas que conviene saber:
   disposición de una pista DTS, la profundidad y la frecuencia de una pista LPCM) está en su **información
   emergente**: señala la celda.
 
-La elección se hace pista por pista, y es un paso de la lista de deshacer (menú **Edición**). Se recuerda
-en el proyecto, y **Volver a analizar** la conserva mientras las pistas del título sigan estando en el
+La elección se hace pista por pista, y **Deshacer** la revierte como cualquier otro cambio. Se recuerda en
+el proyecto, y **Volver a analizar** la conserva mientras las pistas del título sigan estando en el
 archivo.
 
 #### El volumen del disco
@@ -411,7 +417,7 @@ como **No grabada**.
   la velocidad del disco (50 en un disco a 25, 60 en un disco a 29,97) pierde simplemente una imagen de
   cada dos, de forma regular (si su análisis lo hizo una versión anterior a la 1.3.0, las comprobaciones
   dicen en cambio que la elección queda en manos del conversor y puede ser desigual, y te piden usar
-  **Títulos › Volver a analizar**). La [guía avanzada](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc)
+  **Volver a analizar**). La [guía avanzada](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc)
   (en inglés) da los detalles.
 * **Discos 720p (experimental)**: **Formato de vídeo** en la ventana **Compilar el disco**
   ([Crear el disco](09-making-the-disc.md#codificación)) puede hacer que el disco sea de 1280 × 720,
@@ -420,13 +426,13 @@ como **No grabada**.
   probado en un reproductor**: quédate con 1080 para un disco del que dependes. Tus vídeos se escalan a 1280 × 720, y un
   vídeo a 25 o 29,97 pasa a 50 o 59,94 con cada imagen mostrada dos veces, de modo que no se descarta
   nada. En un disco así no hay 1080i nativo, y un vídeo solo se puede copiar sin recodificar si ya es de
-  1280 × 720, progresivo, a la velocidad del disco ([Copiar sin recodificar](#reproducir), también
+  1280 × 720, progresivo, a la velocidad del disco ([Copiar sin recodificar](#reproducción), también
   experimental). Elegir el formato también convierte los **menús** (consulta [Los menús](06-menus.md)).
   La [guía avanzada](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) (en inglés) da los
   detalles.
 * **Vídeos entrelazados** (videocámaras antiguas, grabaciones de televisión): se desentrelazan al
   convertirse, cuando el análisis los reconoce; la opción **Desentrelazado** del título
-  ([arriba](#reproducir)) puede desactivarlo o forzarlo. Un proyecto hecho antes de BDStyler 1.3.0 que
+  ([arriba](#reproducción)) puede desactivarlo o forzarlo. Un proyecto hecho antes de BDStyler 1.3.0 que
   contiene un vídeo así sale ahora de otra forma (sin las rayas): elige **No desentrelazar** para recuperar
   la imagen antigua. La [guía avanzada](../../advanced-guide/02-video-and-audio.md#interlaced-videos) (en
   inglés) da los detalles.

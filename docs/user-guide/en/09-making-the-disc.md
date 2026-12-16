@@ -4,8 +4,9 @@
 Blu-ray format, the menus are drawn, the subtitles are drawn, and the files of the disc are written,
 then packed into an ISO image ready to burn. Nothing is burned yet.
 
-Open the **Compile disc** dialog with **Home › Compile**, **Disc › Compile** or **Ctrl+Shift+B**. Save
-your project first: BDStyler keeps a copy of your changes before compiling, but a saved project is safer.
+Open the **Compile disc** dialog with **Compile** in the toolbar, **File › Compile disc** or
+**Ctrl+Shift+B**. Save your project first: BDStyler keeps a copy of your changes before compiling, but a
+saved project is safer.
 
 ![The Compile disc dialog once the disc is written: the checks, the log, and the buttons that open the folder, diagnose or burn the disc](../../images/compile-dialog.png)
 
@@ -93,7 +94,7 @@ These settings are saved with the project.
   it for burning.
 
 You do not have to open this dialog to see what the **Disc** and **Video** settings do to the size, or to
-change them: the **size gauge** of the main window shows, as you edit, the most room the disc may take, and
+change them: the **size gauge** of the toolbar shows, as you edit, the most room the disc may take, and
 its menu chooses the disc and the video quality, in the same project settings. It counts every video at
 its highest rate, so it is an upper bound, never a promise, and it turns amber past 90 % of the disc
 ([The size gauge](04-the-window.md#the-size-gauge)). It is greyed out while this dialog is open. The
@@ -120,10 +121,10 @@ The errors you are most likely to meet, and what to do:
 
 | Error | What to do |
 |---|---|
-| A title has no video | fill the slot, or **Titles › Remove the empty slots** |
+| A title has no video | fill the slot, or click **Remove the empty slots** above the titles |
 | A menu has no button | add a button: a disc menu needs at least one |
 | An item goes beyond the frame of the menu | move it back inside the frame of the menu (the size of the disc) |
-| A menu is not the size of the disc | select the menu, then **Convert to the disc format** in the Properties pane (or change the video format in the Compile window, which converts every menu) |
+| A menu is not the size of the disc | click an empty part of the menu, then **Convert to the disc format** on the **Properties** tab (or change the video format in the Compile window, which converts every menu) |
 | A file is missing (video, subtitles, music) | put it back, or choose it again |
 | ffmpeg cannot be found | see [Installing ffmpeg](02-installing.md#installing-ffmpeg) |
 
@@ -160,9 +161,9 @@ wrote it, then opens it with **libbluray**, the library that many players and VL
 includes it). Do it before burning: a minute now can save a disc.
 
 * After a compilation: **Diagnose the disc**, which compares the disc with the project.
-* For any disc folder or ISO image: **Disc › Diagnose** (or **File › Diagnose a disc**). Choose the
-  disc with **Folder…** or **ISO image…**; tick **Compare with the open project** to check it against
-  the project you have open. Then click **Diagnose**.
+* For any disc folder or ISO image: **File › Diagnose a disc**. Choose the disc with **Folder…** or
+  **ISO image…**; tick **Compare with the open project** to check it against the project you have open.
+  Then click **Diagnose**.
 
 ![The diagnosis of a disc: what it holds, the checks of the independent judges, and what libbluray makes of it](../../images/diagnosis.png)
 

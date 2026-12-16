@@ -1,10 +1,10 @@
 # BDStyler reference
 
-Lists to look things up in, for BDStyler 1.0. To learn how to use BDStyler, read the
+Lists to look things up in, for BDStyler 2.0. To learn how to use BDStyler, read the
 [user guide](../user-guide/README.md); to know how it works, the [advanced guide](../advanced-guide/README.md).
 
-* [Commands](commands.md): every command of the computer application, where it is in the modern and in the
-  classic interface, and its keyboard shortcut; the keys of the menu editor and of the simulation.
+* [Commands](commands.md): every command of the computer application, where it is in the window, and its
+  keyboard shortcut; the keys of the menu editor and of the simulation.
 * [Checks](checks.md): every message of the checks made before a compilation, error or warning, and what to
   do about it.
 * [The project file](project-file.md): every field of a `.bdstyler` file, its type, its default value and

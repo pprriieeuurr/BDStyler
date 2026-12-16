@@ -1,156 +1,132 @@
 # 4. La ventana
 
-![La ventana de BDStyler: la cinta arriba, los menús y los títulos a la izquierda, un menú en edición en el centro y las propiedades del botón seleccionado a la derecha](../../images/main-window.png)
+![La ventana de BDStyler: la barra de título y la barra de herramientas arriba, los menús, los títulos y las capas a la izquierda, un menú en edición en el centro y las propiedades del botón seleccionado a la derecha](../../images/main-window.png)
 
-De arriba abajo y de izquierda a derecha, la ventana contiene:
+BDStyler tiene una sola ventana, la misma en Windows, Linux y macOS (novedad de la versión 2.0, que
+sustituye a las dos interfaces de la versión 1). De arriba abajo y de izquierda a derecha, contiene:
 
-1. el **encabezado**, en el color principal: guardar, deshacer y rehacer, el nombre del proyecto y si
-   está guardado, y el cuadro **Buscar un comando**;
-2. la **cinta**: pestañas de comandos, agrupados por tarea;
-3. el panel **Menús y títulos**, a la izquierda, con el **medidor de tamaño** encima de los títulos y,
-   debajo de ellos, la **lista de capas**: los elementos del menú abierto, el que está delante arriba;
+1. la **barra de título**: el nombre del proyecto y si está guardado, el botón **Archivo**, guardar,
+   deshacer y rehacer, el conmutador **Edición** / **Simulación** y el cuadro de **búsqueda de comandos**;
+2. la **barra de herramientas**: añadir elementos, vídeos y menús, organizar la selección, ver hasta qué
+   punto puede llenarse el disco, compilar y grabar;
+3. el **panel de menús y títulos**, a la izquierda: los menús en imágenes, los títulos y la **lista de
+   capas** del menú abierto;
 4. el **editor**, en el centro: el menú en el que trabajas, tal como lo mostrará el televisor;
-5. el panel **Propiedades** o **Título**, a la derecha;
-6. la **barra de estado**, abajo: mensajes, el **medidor de tamaño**, los botones de edición y de
-   simulación, y el zoom.
+5. el **panel Propiedades**, a la derecha, con sus cuatro pestañas: **Propiedades**, **Título**,
+   **Navegación** y **Estilo**;
+6. la **barra de estado**, abajo: qué hacer a continuación, el botón **Ver** y el zoom.
 
-## El encabezado
+Los proyectos, las plantillas y los discos tienen además una vista propia que ocupa toda la ventana: la
+[vista Archivo](#la-vista-archivo).
 
+## La barra de título
+
+* El nombre del proyecto y, debajo, **Guardado**, **Cambios sin guardar** o **Aún sin guardar**.
+* **Archivo** abre la [vista Archivo](#la-vista-archivo).
 * **Guardar** (el icono del disquete, **Ctrl+S**), **Deshacer** (**Ctrl+Z**) y **Rehacer** (**Ctrl+Y**;
   **Ctrl+Mayús+Z** en Linux).
-* El nombre del proyecto, seguido de una indicación de cambios sin guardar.
+* **Edición** y **Simulación**: probar el disco en la pantalla y volver a editar (**F5**; consulta
+  [Probar el disco](08-trying-the-disc.md)).
 * **Buscar un comando** (**Alt+Q**): escribe unas letras de lo que quieres hacer («grabar», «paleta»,
-  «cuadrícula») y pulsa **Intro**. Así se encuentra cualquier comando de la cinta.
+  «cuadrícula») y pulsa **Intro**. Así se encuentran casi todos los comandos de BDStyler.
 
-## La cinta
+En Windows, BDStyler dibuja él mismo esta barra, con los botones que minimizan, maximizan y cierran la
+ventana: arrastra la ventana por una parte vacía de la barra. Si prefieres la barra de título de Windows,
+marca **Usar la barra de título del sistema** en **Archivo › Preferencias** y vuelve a iniciar BDStyler. En
+Linux y macOS, la barra de título del sistema está encima de esta. En un Mac, los comandos están además en
+la barra de menús, en la parte superior de la pantalla.
 
-La cinta tiene ocho pestañas. Cuando la ventana es estrecha, un grupo se pliega en un solo botón que lo
-abre. **Ctrl+F1** oculta la cinta para dejar más sitio al menú; vuelve a pulsarlo para recuperarla. El
-cambio de pestaña está animado, salvo que tu sistema desactive las animaciones.
-
-### Archivo
-
-**Archivo** abre la vista **Archivo**, que ocupa toda la ventana (pulsa **Esc**, o haz clic en **Volver
-al proyecto**, para volver). Sus páginas:
-
-* **Inicio**: las plantillas, para empezar un proyecto con un clic, y tus proyectos recientes.
-* **Nuevo**: todas las plantillas, con lo que contienen y sus combinaciones de colores; **Crear el
-  proyecto** lo crea. **Importar una plantilla…** añade una plantilla que alguien te ha dado (un archivo
-  `.bdtemplate`).
-* **Abrir**: tus proyectos recientes (diez como máximo) y **Abrir un proyecto…**.
-* **Información**: el proyecto de un vistazo: su **Ubicación**, su **Estado**, su **Tipo de disco**, su
-  **Nombre del volumen**, su número de **Menús** y de **Títulos**, y **Abrir la carpeta del proyecto**.
-* **Ayuda**: los enlaces de ayuda, como en la pestaña **Ayuda**.
-
-A la izquierda, bajo las páginas, están los comandos **Guardar**, **Guardar como**, **Guardar como
-plantilla**, **Compilar el disco**, **Grabar una imagen ISO**, **Grabar una carpeta de disco**, **Diagnosticar un disco**,
-**Preferencias** y **Salir**.
-
-### Inicio
-
-Los comandos de todos los días:
+## La barra de herramientas
 
 | Grupo | Comandos |
 |---|---|
-| **Portapapeles** | **Pegar**, **Cortar**, **Copiar**, **Duplicar** |
-| **Menús** | **Nuevo menú**, **Renombrar**, **Eliminar**, **Menú principal** (convierte el menú abierto en el menú principal) |
-| **Insertar** | **Texto**, **Imagen**, **Forma** (con la lista de formas), **Botón** |
-| **Organizar** | **Alinear** (una lista de alineaciones), **Traer al frente**, **Enviar al fondo**, **Traer adelante**, **Enviar atrás**, **Agrupar**, **Desagrupar** |
-| **Edición** | **Seleccionar todo**, **Eliminar** |
-| **Vídeos** | **Añadir vídeos** |
-| **Disco** | **Compilar** |
+| **Añadir** | **Texto**, **Imagen**, **Forma** (elige una en la lista), **Botón** |
+| **Medios y menús** | **Añadir vídeos**, **Nuevo menú** |
+| **Organizar** | **Alinear** (una lista para alinear o distribuir por igual), **Al frente**, **Al fondo**, **Adelante**, **Atrás** (el [apilamiento](06-menus.md#apilar) de los elementos), **Agrupar**, **Desagrupar** |
 
-### Insertar
-
-**Elementos** (**Texto**, **Imagen**, **Forma**, **Botón**), **Menús** (**Nuevo menú**) y **Vídeos**
-(**Añadir vídeos**): todo lo que añade algo al proyecto.
-
-### Diseño
-
-| Grupo | Comandos |
-|---|---|
-| **Fondo** | **Color de fondo**, **Imagen de fondo** |
-| **Colores** | **Paleta de colores**: cambiar un color en todas partes, o pasar a otra combinación de colores de la plantilla |
-| **Navegación** | **Navegación automática**: calcula a qué botón llevan las flechas del mando a distancia |
-| **Menú** | **Renombrar**, **Eliminar**, **Menú principal** |
-
-### Títulos
-
-| Grupo | Comandos |
-|---|---|
-| **Vídeos** | **Añadir vídeos**, **Quitar los huecos vacíos** (los títulos todavía sin vídeo y los botones que llevan a ellos) |
-| **Título seleccionado** | **Elegir el vídeo**, **Volver a analizar**, **Informe de análisis**, **Renombrar**, **Eliminar** |
-
-### Disco
-
-| Grupo | Comandos |
-|---|---|
-| **Creación** | **Compilar** (**Ctrl+Mayús+B**), **Grabar una imagen**, **Grabar una carpeta** |
-| **Comprobación** | **Diagnosticar** |
-| **Ajustes** | **Preferencias** |
-
-### Vista
-
-| Grupo | Comandos |
-|---|---|
-| **Modos** | **Edición**, **Simulación** (**F5**) |
-| **Mostrar** | **Cuadrícula** (**Ctrl+'**), **Magnetismo**, **Zonas seguras**, **Enlaces de navegación**, **Números de los botones**, **Reglas y guías** (**Ctrl+R**) |
-| **Guías y cuadrícula** | **Borrar guías**, **Paso de la cuadrícula**: 5, 10, 20 o 40 píxeles |
-| **Estado de los botones** | **Normal**, **Seleccionado**, **Activado**: muestra todos los botones del menú en ese estado |
-| **Zoom** | **Ajustar** (**Ctrl+0**), **Acercar**, **Alejar**, **100 %** (**Ctrl+1**) |
-| **Paneles** | **Menús y títulos**, **Capas**, **Propiedades**, **Contraer la cinta** (**Ctrl+F1**) |
-| **Interfaz** | **Color principal**, **Interfaz clásica (legacy)** |
-
-### Ayuda
-
-**Documentación** (**F1** en Windows y Linux), **Última versión**, **Informar de un problema**, **Carpeta
-del registro**, **Acerca de BDStyler** y **Acerca de Qt**. Consulta [Cuando algo va
-mal](11-troubleshooting.md#obtener-ayuda).
+A la derecha están el [medidor de tamaño](#el-medidor-de-tamaño), **Compilar** (**Ctrl+Mayús+B**) y
+**Grabar**, que permite grabar una imagen ISO o una carpeta de disco ([Grabar](10-burning.md)). Pasa el
+ratón por un botón para leer su nombre y su atajo de teclado. En una ventana estrecha, los botones conservan
+solo su icono y los comandos de **Organizar** se reúnen en un solo botón; el medidor se queda.
 
 ## El panel de menús y títulos
 
-A la izquierda aparecen primero los **menús**, en imágenes numeradas: haz clic en uno para abrirlo en el
-editor. El menú principal lleva una ★ delante de su nombre. Debajo, los **títulos**: cada uno con su
-símbolo (✓, ↻, ✗, ? u ○, explicados en [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)),
-su duración y su número de capítulos. Haz clic en un título para ver el panel **Título** a la derecha; haz
-doble clic en un hueco (un título sin vídeo) para elegir su vídeo.
+El panel de la izquierda tiene tres partes, una debajo de otra; arrastra la línea que separa dos de ellas
+para dar más sitio a una.
 
-Encima de los títulos, el **medidor de tamaño** dice hasta qué punto puede llenarse el disco
-([más abajo](#el-medidor-de-tamaño)).
+* **Menús**: cada menú en una pequeña imagen numerada; el menú principal lleva una ★ delante de su nombre.
+  Haz clic en uno para abrirlo en el editor; el botón **+**, o la tarjeta **Nuevo menú**, añaden otro. Haz
+  clic derecho en un menú para abrirlo, renombrarlo o eliminarlo, o para establecerlo como menú principal.
+* **Títulos y vídeos**: una línea por título, con un punto de color (explicado en
+  [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)), su duración y su número de
+  capítulos; un hueco sin vídeo pone **(por elegir)**. Haz clic en un título para ver la pestaña **Título**
+  a la derecha; haz doble clic en un hueco para elegir su vídeo; haz clic derecho en un título para ver sus
+  comandos. El botón de encima de la lista añade vídeos.
+* **Capas**: una fila por cada elemento del menú abierto, el que está delante arriba, con un ojo para
+  ocultarlo y un candado para protegerlo, y después una fila para el **Fondo** del menú. El botón del embudo
+  filtra las filas. La [sección Capas de Los menús](06-menus.md#capas) lo cuenta todo.
 
-Debajo de los títulos, la **lista de capas** tiene una fila por cada elemento del menú abierto, el que
-está delante arriba, con un ojo para ocultarlo y un candado para protegerlo. Haz clic en una fila para
-seleccionar el elemento en el editor, haz doble clic en su nombre para renombrarlo, arrástrala para
-cambiar su lugar en la pila. La [sección Capas de Los menús](06-menus.md#capas) lo cuenta todo.
-**Vista › Paneles › Capas** la muestra o la oculta; los separadores entre las tres partes del panel se
-pueden arrastrar.
+El botón **Ver** de la barra de estado muestra u oculta el panel entero (**Panel de menús y títulos**) o
+solo las capas (**Panel de capas**).
 
 ## El editor
 
 El menú se muestra al tamaño de un menú Blu-ray, 1920 × 1080 píxeles (1280 × 720 en un disco 720p, un
-formato experimental), reducido o ampliado para caber en la ventana: el zoom cambia la vista, nunca el menú. Haz clic en un elemento para seleccionarlo;
-**Ctrl**+clic selecciona varios; arrastra sobre una parte vacía del menú para seleccionar todo lo que
-quede dentro de un rectángulo. Un clic derecho abre los comandos que se aplican a lo que hay bajo el
-ratón. [Los menús](06-menus.md) explican todo lo que puedes hacer aquí.
+formato experimental), reducido o ampliado para caber en la ventana: el zoom cambia la vista, nunca el menú.
+Haz clic en un elemento para seleccionarlo; **Ctrl**+clic selecciona varios; arrastra sobre una parte vacía
+del menú para seleccionar todo lo que quede dentro de un rectángulo. Un clic derecho abre los comandos que
+se aplican a lo que hay bajo el ratón. [Los menús](06-menus.md) explican todo lo que puedes hacer aquí.
+También puedes arrastrar archivos desde tu gestor de archivos a la ventana: los vídeos se convierten en
+títulos, y una imagen soltada sobre el menú pasa a ser una imagen del menú.
 
-## El panel derecho
+## El panel Propiedades
 
-* **Propiedades**, cuando el editor está activo: las propiedades del elemento seleccionado (un texto,
-  una imagen, una forma, un botón), o del propio menú cuando no hay nada seleccionado.
-* **Título**, cuando hay un título seleccionado en el panel izquierdo.
+El panel de la derecha muestra aquello en lo que estás trabajando, en cuatro pestañas:
+
+* **Propiedades**: el elemento seleccionado (su texto o su etiqueta, su posición y su tamaño, lo que hace un
+  botón); sin nada seleccionado, el propio menú: su nombre, su fondo y su música, y una breve sección
+  **Información**.
+* **Título**: el título seleccionado en el panel izquierdo ([Vídeos y
+  títulos](05-videos-and-titles.md#la-pestaña-título)).
+* **Navegación**: adónde llevan las flechas del mando desde el botón seleccionado
+  ([Los botones](07-buttons.md#pasar-de-un-botón-a-otro-la-navegación)).
+* **Estilo**: las fuentes, los colores y los contornos, y el aspecto de un botón; sin nada seleccionado, los
+  colores del proyecto.
+
+Cada pestaña está formada por secciones: haz clic en el encabezado de una para plegarla, y otra vez para
+abrirla. Al hacer clic en un título del panel izquierdo se abre la pestaña **Título**; al seleccionar un
+elemento del menú vuelven sus **Propiedades**.
+
+La sección **Información** de un menú dice además si el disco se puede crear: **Comprobación Blu-ray:
+listo** o **Comprobación Blu-ray: por corregir**, y **Detalles ›** enumera lo que hay que corregir y los
+avisos.
 
 ## La barra de estado
 
-A la izquierda, mensajes: lo que acaba de hacer un comando, lo que hace la simulación. A la derecha: el
-**medidor de tamaño**, los botones **Edición** y **Simulación** y, después, el zoom: **−**, un control
-deslizante, **+** y el botón que ajusta el menú a la ventana.
+A la izquierda, lo que toca hacer a continuación (por ejemplo **Plantilla «Película» • 1 hueco de vídeo por
+llenar • Arrastra y suelta tus vídeos**), sustituido un momento por los mensajes: lo que acaba de hacer un
+comando, o lo que ha hecho una tecla en la simulación. Más a la derecha, qué menú está abierto (**Menú 1 de
+2**), cuántos elementos hay seleccionados y dónde está el ratón sobre el menú. Después, el botón **Ver**,
+**Edición**, el zoom (**−**, un control deslizante, **+**, el porcentaje y el botón que ajusta el menú a la
+ventana, **Ctrl+0**) y **Simulación**.
+
+**Ver** abre las opciones del editor:
+
+* **Cuadrícula** (**Ctrl+'**), **Magnetismo**, **Zonas seguras**, **Enlaces de navegación**, **Números de
+  los botones**, **Reglas y guías** (**Ctrl+R**), **Borrar guías** y **Paso de la cuadrícula**: ayudas para
+  colocar las cosas, que nunca se graban ([Los menús](06-menus.md#cuadrícula-magnetismo-y-zonas-seguras));
+* **Estado normal**, **Estado seleccionado**, **Estado activado**: muestran todos los botones del menú en
+  ese estado;
+* **100 %** (**Ctrl+1**): el menú a tamaño completo;
+* **Panel de menús y títulos**, **Panel de capas**, **Panel de propiedades**: mostrarlos u ocultarlos;
+* **Color principal**: el color de las ventanas de BDStyler (nunca el de tu disco).
 
 ## El medidor de tamaño
 
-El medidor de tamaño te dice, mientras trabajas, hasta qué punto puede llenarse el disco, sin abrir la
-ventana **Compilar el disco**. Lo encuentras dos veces, siempre con lo mismo: en la barra de estado y
-encima de la lista de títulos (en la interfaz clásica, encima del árbol del proyecto). Dice, por ejemplo,
-**≤ 18,4 GB / BD-25**: el disco puede ocupar *hasta* 18,4 GB, en un BD-25. Sigue lo que haces un momento
+El **medidor de tamaño**, en la barra de herramientas, te dice, mientras trabajas, hasta qué punto puede
+llenarse el disco, sin abrir la ventana **Compilar el disco**. Dice, por ejemplo, **Disco: BD-25 (1080p)**
+y, a la derecha, **≤ 18,4 GB / 25,0 GB**, encima de una barra: en un BD-25, con vídeo en 1080p (u otro
+formato del disco), el disco puede ocupar *hasta* 18,4 GB de sus 25 GB. Sigue lo que haces un momento
 después de tu último cambio: añadir o eliminar un título, analizar un vídeo, elegir una música para un
 menú, cambiar el disco o el vídeo.
 
@@ -161,14 +137,15 @@ menú, cambiar el disco o el vídeo.
   BD-25. Por eso el texto dice **≤** y la barra está **rayada**. Con **Ajustado al disco**, los vídeos se
   convierten a la velocidad media calculada para llenar el disco: el tamaño mostrado es el del disco así
   calculado, y la barra es lisa.
-* **El color** dice qué parte del disco es. **Verde**: hasta el 90 % de su espacio. **Ámbar**: por encima
-  del 90 % (todavía no se ha grabado ningún disco lleno casi hasta su capacidad: consulta
+* **El color** de la barra dice qué parte del disco es. El **color principal** de BDStyler (azul, salvo que
+  hayas elegido otro): hasta el 90 % de su espacio. **Ámbar**: por encima del 90 % (todavía no se ha
+  grabado ningún disco lleno casi hasta su capacidad: consulta
   [Compatibilidad y límites](../../advanced-guide/10-compatibility-and-limits.md#burning); deja algo de
-  margen), o más de lo que contiene el disco elegido pero menos de lo que contendría un BD-50. **Rojo**: ni siquiera
-  un BD-50 podría contenerlo. Un vídeo ajustado a un disco que llena ocupa cerca del 97 % de él, así que
-  se lee en ámbar.
-* **Tamaño desconocido**, con una barra vacía: BDStyler todavía no tiene ninguna cifra. Pasa el ratón por
-  el medidor para ver por qué: un título no se ha analizado (**Volver a analizar**), no se conoce la
+  margen), o más de lo que contiene el disco elegido pero menos de lo que contendría un BD-50. **Rojo**: ni
+  siquiera un BD-50 podría contenerlo. Un vídeo ajustado a un disco que llena ocupa cerca del 97 % de él,
+  así que se lee en ámbar.
+* **—** en lugar del tamaño, con una barra vacía: BDStyler todavía no tiene ninguna cifra. Pasa el ratón
+  por el medidor para ver por qué: un título no se ha analizado (**Volver a analizar**), no se conoce la
   duración de la música de un menú, o el proyecto todavía no se puede compilar (un título sin vídeo, un
   menú sin botones…): la información emergente da el primer problema.
 * **La información emergente** dice todo esto con palabras: el tamaño, cómo se convertirán los vídeos,
@@ -183,39 +160,29 @@ cambia al instante. Cada elección es un paso que **Deshacer** revierte. El medi
 motivo en su información emergente, mientras la ventana **Compilar el disco** está abierta: cierra la
 ventana para cambiar el disco.
 
-En una ventana estrecha, o en un idioma de palabras largas, la barra de estado no tiene sitio para el
-medidor junto a los botones de vista y el zoom: sale de la barra en lugar de apretarlos, y vuelve cuando
-ensanchas la ventana. El que está encima de los títulos dice lo mismo mientras tanto. También se aparta
-mientras la barra de estado muestra un mensaje que cortaría, como las teclas de la simulación, y vuelve
-cuando el mensaje desaparece.
-
 El medidor cuenta un disco tal como se escribirá de verdad, no uno en **Modo borrador**.
 
-## La interfaz clásica
+## La vista Archivo
 
-![La interfaz clásica con el mismo proyecto: una barra de menús, barras de herramientas, el árbol del proyecto a la izquierda, el menú en una pestaña y las propiedades a la derecha](../../images/legacy-window.png)
+**Archivo**, en la barra de título, abre la **vista Archivo**, que ocupa toda la ventana; la flecha de
+arriba a la izquierda, o **Esc**, te devuelve al proyecto. BDStyler se abre en su página **Inicio** cuando
+arranca sin ningún proyecto que abrir. La lista de la izquierda contiene:
 
-BDStyler también ofrece la ventana de sus versiones anteriores: una barra de menús, barras de
-herramientas y paneles laterales (el árbol del proyecto, las capas, las propiedades, el título). El
-[medidor de tamaño](#el-medidor-de-tamaño) está encima del árbol del proyecto y en la barra de estado.
-Elígela con **Vista › Interfaz clásica (legacy)**, o en **Archivo › Preferencias**; vuelve con **Ver ›
-Interfaz moderna**. El cambio es inmediato: el proyecto sigue abierto con sus cambios sin guardar y su historial de deshacer.
+* **Inicio**: las primeras plantillas, para empezar un proyecto nuevo con un clic, y tus proyectos
+  recientes.
+* **Nuevo** (**Ctrl+N**): todas las plantillas, con lo que contienen y sus combinaciones de colores; elige
+  una y haz clic en **Crear el proyecto**. El cuadro de arriba busca entre las plantillas. **Importar una
+  plantilla…** añade una plantilla que alguien te ha dado (un archivo `.bdtemplate`); tus propias
+  plantillas se pueden exportar, renombrar y eliminar aquí.
+* **Abrir**: **Abrir un proyecto…** y tus proyectos recientes (diez como máximo).
+* bajo **Proyecto y disco**: **Información** (el proyecto abierto y el disco que generará: ubicación,
+  estado, tipo de disco, nombre del volumen, menús, títulos…, y **Abrir la carpeta del proyecto**),
+  **Guardar**, **Guardar como**, **Guardar como plantilla**, **Compilar el disco**, **Grabar una imagen
+  ISO**, **Grabar una carpeta de disco** y **Diagnosticar un disco**.
+* abajo: **Preferencias**, **Ayuda** (la versión de BDStyler y los enlaces de ayuda: consulta
+  [Obtener ayuda](11-troubleshooting.md#obtener-ayuda)) y **Salir**.
 
-Cada comando existe en las dos interfaces. En la clásica:
-
-| Menú | Contiene |
-|---|---|
-| **Archivo** | **Nuevo proyecto…**, **Abrir…**, **Proyectos recientes**, **Guardar**, **Guardar como…**, **Guardar como plantilla…**, **Compilar el disco…**, **Diagnosticar un disco…**, **Grabar una imagen ISO…**, **Grabar una carpeta de disco…**, **Salir** |
-| **Edición** | **Deshacer**, **Rehacer**, **Cortar**, **Copiar**, **Pegar**, **Duplicar**, **Eliminar**, **Seleccionar todo**, **Alinear**, **Agrupar**, **Desagrupar**, los cuatro comandos de apilamiento, **Preferencias…** |
-| **Menú** | **Nuevo menú**, **Renombrar el menú…**, **Eliminar el menú**, **Establecer como menú principal**, **Añadir** (texto, imagen, forma, botón), **Fondo** (color, imagen), **Paleta de colores…**, **Navegación automática de los botones** |
-| **Títulos** | **Añadir vídeos…**, **Quitar los huecos vacíos** |
-| **Ver** | el zoom, **Cuadrícula**, **Magnetismo**, **Zonas seguras**, **Enlaces de navegación**, **Números de los botones**, **Reglas y guías**, **Borrar guías**, **Paso de la cuadrícula**, los tres estados de los botones, **Modo simulación (mando a distancia)**, los paneles, **Interfaz moderna** |
-| **Ayuda** | **Documentación en línea**, **Última versión en línea**, **Informar de un problema…**, **Abrir la carpeta del registro**, **Acerca de BDStyler**, **Acerca de Qt** |
-
-Los comandos de un título (elegir su vídeo, volver a analizarlo, renombrarlo, eliminarlo) están en el menú
-que se abre con un clic derecho sobre el título en el árbol del proyecto.
-
-La [referencia de comandos](../../reference/commands.md) (en inglés) enumera cada comando con su lugar en
-las dos interfaces y su atajo.
+La [referencia de comandos](../../reference/commands.md) (en inglés) enumera cada comando con su lugar y su
+atajo de teclado.
 
 Siguiente: [Vídeos y títulos](05-videos-and-titles.md).

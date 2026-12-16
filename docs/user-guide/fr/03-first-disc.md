@@ -15,38 +15,41 @@ détaillent chaque étape.
 
 ## 1. Partir d'un modèle
 
-Lancez BDStyler. Sa vue **Fichier** s'ouvre sur la page **Accueil**, qui montre les modèles.
+Lancez BDStyler. Sa [vue Fichier](04-the-window.md#la-vue-fichier) s'ouvre sur la page **Accueil**, qui
+montre les premiers modèles et vos projets récents.
 
 ![La page Nouveau de la vue Fichier : le projet vide et les onze modèles, dont l'un est sélectionné avec ses trois coloris](../../images/start-page.png)
 
 * Cliquez sur **Film** dans la page **Accueil** : le projet est créé tout de suite, dans les couleurs
   habituelles du modèle.
-* Ou ouvrez la page **Nouveau** : elle montre chaque modèle avec ce qu'il contient, et ses **coloris**
-  (trois par modèle). Choisissez-en un, puis cliquez sur **Créer le projet**.
+* Ou cliquez sur **Tous les modèles** pour ouvrir la page **Nouveau** : elle montre chaque modèle avec ce
+  qu'il contient, et ses **coloris** (trois par modèle). Choisissez-en un, puis cliquez sur **Créer le
+  projet**.
 
-La fenêtre montre maintenant le projet. À gauche, le **volet des menus et des titres** liste les deux
-menus du modèle (**Menu principal** et **Chapitres**) et son titre, **Film**, qui n'a pas encore de
-vidéo : c'est un **emplacement**, qui en attend une. Au milieu, le menu principal est ouvert dans
-l'éditeur.
+La fenêtre montre maintenant le projet. À gauche, le **volet des menus et des titres** montre les deux
+menus du modèle (**Menu principal** et **Chapitres**) en petites images et, en dessous, son titre,
+**Film**, qui n'a pas encore de vidéo : il indique **(à choisir)** et c'est un **emplacement**, qui en
+attend une. Au milieu, le menu principal est ouvert dans l'éditeur.
 
 ## 2. Ajouter votre vidéo
 
 Au choix :
 
-* **Accueil › Ajouter des vidéos**, puis choisissez votre fichier ;
+* cliquez sur **Ajouter vidéos** dans la barre d'outils, puis choisissez votre fichier ;
 * faites glisser le fichier vidéo depuis votre gestionnaire de fichiers et déposez-le sur la fenêtre ;
 * double-cliquez sur l'emplacement **Film** dans le volet de gauche, puis choisissez le fichier.
 
 BDStyler **analyse** la vidéo aussitôt : sa durée, son image, ses bandes-son, ses sous-titres et ses
-chapitres. Le titre affiche ensuite un symbole :
+chapitres. Le titre affiche ensuite un point de couleur dans le volet de gauche, et le résultat en mots
+dans l'onglet **Titre**, à droite :
 
-| Symbole | Signification |
-|---|---|
-| ○ | **vidéo à choisir** : un emplacement qui attend encore sa vidéo |
-| ✓ | **conforme** : la vidéo peut aller telle quelle sur le disque |
-| ↻ | **à convertir** : la vidéo sera convertie au format Blu-ray à la fabrication du disque (le cas courant : rien à faire) |
-| ✗ | **aucune piste vidéo** : le fichier ne contient aucune image utilisable par BDStyler : voir [Quand quelque chose ne va pas](11-troubleshooting.md#une-vidéo-na-pas-de-piste-vidéo) |
-| ? | **non analysé** : ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable : voir [Quand quelque chose ne va pas](11-troubleshooting.md#une-vidéo-nest-pas-analysée) |
+| Point | En mots | Signification |
+|---|---|---|
+| gris | ○ **vidéo à choisir** | un emplacement qui attend encore sa vidéo (ambre pour le prochain à remplir) |
+| vert | ✓ **conforme** | la vidéo peut aller telle quelle sur le disque |
+| ambre | ↻ **à convertir** | la vidéo sera convertie au format Blu-ray à la fabrication du disque (le cas courant : rien à faire) |
+| rouge | ✗ **aucune piste vidéo** | le fichier ne contient aucune image utilisable par BDStyler : voir [Quand quelque chose ne va pas](11-troubleshooting.md#une-vidéo-na-pas-de-piste-vidéo) |
+| gris | ? **non analysé** | ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable : voir [Quand quelque chose ne va pas](11-troubleshooting.md#une-vidéo-nest-pas-analysée) |
 
 Le menu **Chapitres** du modèle a six boutons de chapitres. Si votre vidéo n'a pas de chapitres à elle,
 BDStyler en crée six, répartis régulièrement sur sa durée, pour que chaque bouton mène quelque part. Vous
@@ -54,9 +57,10 @@ les placerez mieux à l'étape 5.
 
 ## 3. Enregistrer le projet
 
-Appuyez sur **Ctrl+S** (ou cliquez sur l'icône de disquette en haut à gauche). Choisissez le dossier de
-votre vidéo et un nom, comme `Notre film.bdstyler`. Désormais, **Ctrl+S** enregistre en une touche. Le
-nom du projet, en haut de la fenêtre, indique si tout est enregistré.
+Appuyez sur **Ctrl+S** (ou cliquez sur l'icône de disquette en haut de la fenêtre). Choisissez le dossier
+de votre vidéo et un nom, comme `Notre film.bdstyler`. Désormais, **Ctrl+S** enregistre en une touche.
+Sous le nom du projet, en haut, **Enregistré** ou **Modifications non enregistrées** indique si tout est
+enregistré.
 
 > [!TIP]
 > Si BDStyler ou l'ordinateur s'arrête avant que vous ayez enregistré, BDStyler vous rend votre travail au
@@ -66,7 +70,7 @@ nom du projet, en haut de la fenêtre, indique si tout est enregistré.
 
 Le menu principal affiche **TITRE DU FILM** et **Sous-titre, année ou réalisateur**.
 
-1. Double-cliquez sur **TITRE DU FILM** : à droite, le volet **Propriétés** montre le texte, son curseur
+1. Double-cliquez sur **TITRE DU FILM** : à droite, l'onglet **Propriétés** montre le texte, son curseur
    dans le champ **Contenu**. Tapez le titre de votre film.
 2. Faites de même avec la ligne en dessous, ou supprimez-la : cliquez dessus une fois, puis appuyez sur
    **Suppr**.
@@ -76,15 +80,16 @@ Le menu principal affiche **TITRE DU FILM** et **Sous-titre, année ou réalisat
 Tout peut être annulé : **Ctrl+Z** annule, **Ctrl+Y** rétablit (**Ctrl+Maj+Z** sous Linux), autant de pas
 en arrière que vous voulez.
 
-Si vous le souhaitez, donnez au menu une photo pour fond : **Création › Image de fond**, puis choisissez
-une image (JPEG ou PNG). Elle remplit le menu ; [Les menus](06-menus.md#le-fond) expliquent les autres
-choix.
+Si vous le souhaitez, donnez au menu une photo pour fond : cliquez sur la ligne **Fond** en bas des
+[calques](06-menus.md#les-calques), choisissez **Image fixe** comme **Type**, puis prenez une image (JPEG
+ou PNG) avec le bouton **…**. Elle remplit le menu ; [Les menus](06-menus.md#le-fond) expliquent les
+autres choix.
 
 ## 5. Placer les chapitres
 
-Cliquez sur le titre **Film** dans le volet de gauche : le volet de droite devient le volet **Titre**.
+Cliquez sur le titre **Film** dans le volet de gauche : le volet de droite montre l'onglet **Titre**.
 
-![Le volet Titre d'une vidéo : ce qui la suit, ses chapitres, et ses pistes audio et de sous-titres avec ce que chacune devient sur le disque](../../images/title-panel.png)
+![L'onglet Titre d'une vidéo : ce qui la suit, ses chapitres, et ses pistes audio et de sous-titres avec ce que chacune devient sur le disque](../../images/title-panel.png)
 
 Sous **Chapitres**, chaque ligne est un chapitre avec son instant de début (heures, minutes, secondes et
 millisecondes, comme `00:12:30.000`). Cliquez sur un instant pour le changer. Les six boutons du menu
@@ -96,8 +101,8 @@ de « Chapitre 2 ».
 
 ## 6. Essayer le disque
 
-Appuyez sur **F5** (ou **Affichage › Simulation**) : l'éditeur se comporte maintenant comme un lecteur.
-Le clavier est la télécommande :
+Appuyez sur **F5** (ou cliquez sur **Simulation** en haut de la fenêtre) : l'éditeur se comporte
+maintenant comme un lecteur. Le clavier est la télécommande :
 
 | Touche | Touche de la télécommande |
 |---|---|
@@ -115,8 +120,8 @@ disque](08-trying-the-disc.md) en dit plus.
 
 ## 7. Fabriquer le disque
 
-Cliquez sur **Accueil › Compiler** (ou appuyez sur **Ctrl+Maj+B**). La boîte **Compiler le disque**
-s'ouvre :
+Cliquez sur **Compiler** dans la barre d'outils (ou appuyez sur **Ctrl+Maj+B**). La boîte **Compiler le
+disque** s'ouvre :
 
 ![La boîte Compiler le disque une fois le disque écrit : les vérifications, le journal, et les boutons qui ouvrent le dossier, diagnostiquent ou gravent le disque](../../images/compile-dialog.png)
 

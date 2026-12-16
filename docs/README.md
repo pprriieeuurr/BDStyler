@@ -16,7 +16,8 @@ player, and assumes nothing. It is written in every language of the application:
 | Español | [Guía del usuario de BDStyler](user-guide/es/README.md) |
 | Italiano | [Guida dell'utente di BDStyler](user-guide/it/README.md) |
 
-In BDStyler, **Help › Documentation** (**F1**) opens the page of the project, which leads here.
+In BDStyler, **File** › **Help** › **Online documentation** (**F1**) opens the page of the project, which
+leads here.
 
 ## For experienced users
 

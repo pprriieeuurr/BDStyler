@@ -35,9 +35,9 @@ Any Blu-ray burner (a "BD-RE drive", internal or USB) should do; a DVD burner ca
 
 ## The Burn the disc dialog
 
-Open it with **Burn the disc…** at the end of a compilation, with **Disc › Burn an image**, or with **File ›
-Burn an ISO image…** to burn an image made earlier. To burn a disc folder instead of an image, see
-[Burning a folder](#burning-a-folder).
+Open it with **Burn the disc…** at the end of a compilation, or with **Burn** in the toolbar (**Burn an ISO
+image…**) or **File › Burn an ISO image** to burn an image made earlier. To burn a disc folder instead of an
+image, see [Burning a folder](#burning-a-folder).
 
 ![The Burn the disc dialog while it writes: the burner and its blank BD-R, the speed, the verification and the ejection, the progress and the log](../../images/burn-dialog.png)
 
@@ -200,10 +200,9 @@ it, has been tried on the simulated burner only.
 ## Burning a folder
 
 A disc folder, the one that holds `BDMV` (the folder of a compilation, or any disc folder made another way),
-can be burned without its ISO image: **File › Burn a disc folder…** asks for the folder, **Disc › Burn a
-folder** does the same in the ribbon, and **Burn the disc…** at the end of a compilation that made no ISO
-image burns the disc folder it has just written. A folder that holds no `BDMV` is refused, and the dialog
-says so.
+can be burned without its ISO image: **Burn** in the toolbar (**Burn a disc folder…**) or **File › Burn a
+disc folder** asks for the folder, and **Burn the disc…** at the end of a compilation that made no ISO image
+burns the disc folder it has just written. A folder that holds no `BDMV` is refused, and the dialog says so.
 
 The dialog is the same, with **Folder:** in place of **Image:** and the size of the folder. Behind it,
 BDStyler does one thing more:

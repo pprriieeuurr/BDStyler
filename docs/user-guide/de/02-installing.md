@@ -18,9 +18,17 @@ unter **Assets** die Datei herunter, die zu Ihrem Computer passt:
 | Linux Arm64: Ubuntu 24.04, Debian 13 oder neuer | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 | Android 8 oder neuer (arm64) | `BDStyler-<version>-android-arm64.apk` | siehe [BDStyler unter Android](12-android.md) |
 
-`<version>` ist die Versionsnummer, etwa `1.0.0`. Sie wissen nicht, welches Windows Sie haben? Öffnen Sie
-**Einstellungen › System › Info**: „Systemtyp“ zeigt „x64-basierter Prozessor“ oder „ARM-basierter
-Prozessor“.
+`<version>` ist die Versionsnummer, etwa `1.0.0` oder `2.0.0b1` (im Namen des Debian-Pakets steht dann
+`2.0.0.b1`). Sie wissen nicht, welches Windows Sie haben? Öffnen Sie **Einstellungen › System › Info**:
+„Systemtyp“ zeigt „x64-basierter Prozessor“ oder „ARM-basierter Prozessor“.
+
+> [!NOTE]
+> **Version 2.0, deren Fenster dieses Handbuch beschreibt, ist eine Beta.** Die oben genannte neueste Version
+> ist noch die letzte Version 1, und das gilt auch für die Seite, die **Neueste Version online** öffnet. Um
+> 2.0 auszuprobieren, holen Sie sie aus [allen
+> Versionen](https://github.com/pprriieeuurr/BDStyler/releases), wo sie als **Pre-release** gekennzeichnet
+> ist. Über eine Version 1 installiert, ersetzt sie diese und behält deren Einstellungen; ein Projekt, das
+> sie speichert, lässt sich weiterhin mit Version 1.3 öffnen.
 
 > [!TIP]
 > `SHA256SUMS.txt` in derselben Liste nennt eine Prüfsumme jeder Datei. Sie zu prüfen ist freiwillig; es
@@ -123,25 +131,25 @@ Ein leeres Feld bedeutet: das ffmpeg aus dem PATH verwenden.
 
 ## Der erste Start
 
-Beim ersten Start zeigt BDStyler seine Ansicht **Datei**: eine Seite **Start** mit den Vorlagen und
-später Ihren letzten Projekten. [Ihre erste Disc](03-first-disc.md) beginnt dort.
+Beim ersten Start zeigt BDStyler seine [Ansicht Datei](04-the-window.md#die-ansicht-datei): eine Seite
+**Start** mit den ersten Vorlagen und später Ihren letzten Projekten. [Ihre erste Disc](03-first-disc.md)
+beginnt dort.
 
 Die **Einstellungen** (**Datei › Einstellungen**) enthalten außerdem:
 
-* **Oberfläche**: die moderne Oberfläche (ein Menüband wie in Office-Programmen, die Voreinstellung)
-  oder die klassische Oberfläche (eine Menüleiste und Symbolleisten). Der Wechsel geschieht sofort, ohne
-  Ihr Projekt zu schließen.
-* **Akzentfarbe**: die Farbe der modernen Oberfläche; acht stehen zur Wahl, und **Andere Akzentfarbe…**
-  unter **Ansicht › Akzentfarbe** nimmt jede andere an.
+* **Akzentfarbe**: die Farbe des Fensters von BDStyler selbst, nie Ihrer Disc: Acht stehen zur Wahl, und
+  **Andere…** nimmt jede Farbe an. **Ansicht › Akzentfarbe** unten im Fenster ändert sie ebenfalls.
+* **Titelleiste des Systems verwenden** (nur Windows): behält die Titelleiste von Windows statt der, die
+  BDStyler zeichnet. Das gilt ab dem nächsten Start von BDStyler.
 * **Sprache der Oberfläche**: **Automatisch (Systemsprache)**, Englisch, Französisch, Deutsch, Spanisch
   oder Italienisch. Die neue Sprache gilt ab dem nächsten Start von BDStyler.
 
 ## Aktualisieren und deinstallieren
 
-**Aktualisieren**: **Hilfe › Neueste Version** öffnet die Seite der neuesten Version; vergleichen Sie
-ihre Nummer mit der unter **Hilfe › Über BDStyler**. BDStyler prüft das nie von selbst, weil es nie ins
-Netz geht. Installieren Sie die neue Version über die alte: Ihre Einstellungen, Vorlagen und Projekte
-bleiben erhalten.
+**Aktualisieren**: **Neueste Version online** auf der Seite **Hilfe** der Ansicht Datei öffnet die Seite
+der neuesten Version; vergleichen Sie ihre Nummer mit der Version, die auf dieser Seite **Hilfe** steht.
+BDStyler prüft das nie von selbst, weil es nie ins Netz geht. Installieren Sie die neue Version über die
+alte: Ihre Einstellungen, Vorlagen und Projekte bleiben erhalten.
 
 **Deinstallieren**: wie jedes Programm Ihres Systems (unter Windows: **Einstellungen › Apps**). BDStyler
 bewahrt seine Einstellungen, sein Protokoll und Ihre Vorlagen in einem eigenen Ordner auf, den die

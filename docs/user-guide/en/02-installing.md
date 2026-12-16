@@ -18,8 +18,16 @@ Open the [latest release](https://github.com/pprriieeuurr/BDStyler/releases/late
 | Linux Arm64: Ubuntu 24.04, Debian 13 or newer | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 | Android 8 or newer (arm64) | `BDStyler-<version>-android-arm64.apk` | see [BDStyler on Android](12-android.md) |
 
-`<version>` is the number of the release, such as `1.0.0`. Not sure which Windows you have? Open
-**Settings › System › About**: "System type" says "x64-based processor" or "ARM-based processor".
+`<version>` is the number of the release, such as `1.0.0` or `2.0.0b1` (which the name of the Debian package
+writes `2.0.0.b1`). Not sure which Windows you have? Open **Settings › System › About**: "System type" says
+"x64-based processor" or "ARM-based processor".
+
+> [!NOTE]
+> **Version 2.0, whose window this guide describes, is a beta.** The latest release above is still the last
+> version 1, and so is the page that **Latest version online** opens. To try 2.0, take it from
+> [all the releases](https://github.com/pprriieeuurr/BDStyler/releases), where it is marked **Pre-release**.
+> Installed over a version 1, it replaces it and keeps its preferences; a project it saves still opens in
+> version 1.3.
 
 > [!TIP]
 > `SHA256SUMS.txt`, in the same list, gives a fingerprint of each file. Checking it is optional; it proves
@@ -117,23 +125,24 @@ Leaving the field empty means: use the ffmpeg of the PATH.
 
 ## The first start
 
-At its first start BDStyler shows its **File** view: a **Home** page with the templates and, later, your
-recent projects. [Your first disc](03-first-disc.md) starts from there.
+At its first start BDStyler shows its [File view](04-the-window.md#the-file-view): a **Home** page with the
+first templates and, later, your recent projects. [Your first disc](03-first-disc.md) starts from there.
 
 The **Preferences** (**File › Preferences**) also hold:
 
-* **Interface**: the modern interface (a ribbon, as in office suites, the default) or the classic one
-  (a menu bar and toolbars). The change happens at once, without closing your project.
-* **Main color**: the color of the modern interface; eight are offered, and **Other main color…** in
-  **View › Main color** takes any color.
+* **Main color**: the color of BDStyler's own window, never of your disc: eight are offered, and **Other…**
+  takes any color. **View › Main color**, at the bottom of the window, changes it too.
+* **Use the system title bar** (Windows only): keeps the title bar of Windows instead of the one that
+  BDStyler draws. It is used from the next start of BDStyler.
 * **Interface language**: **Automatic (system language)**, English, French, German, Spanish or Italian.
   The new language is used from the next start of BDStyler.
 
 ## Updating and uninstalling
 
-**Updating**: **Help › Latest version** opens the page of the newest release; compare its number with the
-one in **Help › About BDStyler**. BDStyler never checks by itself, because it never goes on the network.
-Install the new version over the old one: your preferences, templates and projects stay.
+**Updating**: **Latest version online**, on the **Help** page of the File view, opens the page of the newest
+release; compare its number with the version written on that **Help** page. BDStyler never checks by
+itself, because it never goes on the network. Install the new version over the old one: your preferences,
+templates and projects stay.
 
 **Uninstalling**: as for any program of your system (on Windows: **Settings › Apps**). BDStyler keeps its
 preferences, journal and your templates in a folder of its own, which uninstalling leaves in place:

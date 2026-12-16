@@ -11,7 +11,7 @@ that page, and [Download](#download) says which one to take.
 draw the menus with the mouse, set chapters, audio tracks and subtitles, then compile a `BDMV/` folder and
 an ISO image, and burn it on a BD-R or a BD-RE.
 
-![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
+![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
 > **Version 1.3.1.** The whole pipeline works and its output is read back by independent software
@@ -57,12 +57,15 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
 
 ## Features
 
-* **Two interfaces**: by default the **modern** one, laid out like an office suite — a ribbon of tabs, the
-  menus as thumbnails beside the titles, a **File** view with the templates and recent projects, a search of
-  commands (`Alt+Q`), in the main color of your choice —; or the **legacy** one, the window of the earlier
-  versions, with its menu bar, toolbars and panels. Choose in the Preferences, or switch with one command
-  (**View** tab or menu): the window changes at once, the open project, its unsaved changes and its undo
-  history untouched.
+* **One interface**, new in 2.0 in place of the two of 1.x, the same on Windows, Linux and macOS: dark, in
+  the main color of your choice. At the top, the **File** button (the templates, the recent projects, and
+  the project and its disc), saving, undo and redo, the **Edit** / **Simulation** switch and a search of
+  commands (`Alt+Q`); under them, a toolbar that adds elements, videos and menus, arranges the selection,
+  shows how full the disc is, compiles it and burns it. On the left, the menus as thumbnails, the titles
+  and the layers of the menu; on the right, the **Properties**, **Title**, **Navigation** and **Style**
+  tabs; at the bottom, the **View** button (grid, safe areas, rulers, panes, main color…) and the zoom. On
+  Windows, BDStyler draws its own title bar (a preference gives the one of the system back); on macOS, the
+  commands are also in the menu bar at the top of the screen.
 * **Ready-made templates** at startup (and with **File → New**): a movie and its chapters, a
   movie and its extras, a series whose episodes follow one another, a collection of memories, a disc that
   starts the movie right away, a concert cut into songs, a wedding, a birthday, a trip, a match, a show —
@@ -70,11 +73,11 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   already lead to **video slots**: add your videos and they fill the slots in the order of their names
   (“Episode 2” before “Episode 10”), without touching the menus; a chapter menu gets its chapters, spread
   over a video that has none. Unused slots go away in one click, with their buttons.
-* **Colors that can change at any time**: the **color palette** (**Design** tab, **Menu** menu in the
-  legacy interface) lists the colors that the menus show, each one with what it paints; change one and it
-  changes everywhere it is used. A project made from a template switches between its three colorings,
-  previewed, whenever you like.
-* **Your own templates**: **Save as template** (**File** view or menu) keeps the menus of your project,
+* **Colors that can change at any time**: the **color palette** (**Style** tab, with nothing selected in the
+  menu) lists the colors that the menus show, each one with what it paints; change one and it changes
+  everywhere it is used. A project made from a template switches between its three colorings, previewed,
+  whenever you like.
+* **Your own templates**: **Save as template** (**File** view) keeps the menus of your project,
   with their images and music, and its titles as video slots to fill. Your templates are offered with the
   others, can be renamed or deleted, and are shared as `.bdtemplate` files: **Export…** writes one,
   **Import a template…** (or a drop on the window, or a double click where BDStyler is installed) adds one
@@ -134,11 +137,12 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   larger files) or **fitted to the disc**, an average rate computed to fill it, with a warning below the
   6 Mbit/s advised for high definition. Before starting, the most room the disc may take is compared with
   the free space and with the disc chosen; once written, its real size is checked against it, and an ISO
-  image is not started without room for it. A **size gauge** in the status bar and above the list of the
-  titles, in both interfaces, shows as you edit the most room the disc may take (“≤ 18.4 GB / BD-25”): an
-  upper bound, hatched until the video is fitted to the disc, amber past 90 % of the disc — no disc filled
-  close to its capacity has been burned yet —, with the sentences of the checks in its tooltip. Its menu
-  chooses the disc and the quality of the video (one undo step), except while the Compile dialog is open.
+  image is not started without room for it. A **size gauge** on the toolbar shows as you edit the most room
+  the disc may take, against what the disc chosen holds (“≤ 18.4 GB / 25.0 GB”): an upper bound, hatched
+  until the video is fitted to the disc, amber past 90 % of the disc — no disc filled close to its capacity
+  has been burned yet —, with the sentences of the checks in its tooltip. Its menu chooses the disc and the
+  quality of the video (one undo step), except while the Compile dialog is open. The properties of a menu
+  also say whether the project can be compiled as it is (**Blu-ray check**), and if not, what to fix.
   A draft mode encodes quickly for trials (the disc is **not compliant**), whatever the encoding chosen.
   A compliant H.264 video can instead be **copied without re-encoding**, title by title, if it is in a
   format of the disc (1080p at 23.976, also in 1440×1080 with 4:3 pixels; 1080i at 25 or 29.97 on a disc at
@@ -152,26 +156,27 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   opened by libbluray if ffprobe embeds it. The report says what the disc holds, what was verified and
   what is wrong; it does not prove that a player plays the disc.
 * **Burn the disc**: BDStyler burns the ISO image of a compiled disc itself, on a blank **BD-R** or on a
-  rewritable **BD-RE**. The **Burn the disc…** button of a successful compilation — or **File → Burn an ISO
-  image** for any image — opens a dialog that names the burners of the machine, says what the chosen one
-  holds (a disc to burn and its size, what a BD-RE already holds, or why that disc cannot be burned) and
-  offers the speeds of the drive for it; **Automatic** goes up to 2× and no faster, the careful choice. A
-  new BD-RE is formatted first, once, with spare areas for defective blocks; one that holds something is
-  erased only once you agreed. The image is written, a BD-R is closed, then the disc is **read again in
-  full and compared with the image, byte for byte**, and ejected. The dialog shows the progress, the speed
-  and a log; **Stop the burn** stops it: a BD-R whose writing has begun is then lost, a BD-RE can be burned
-  again. With “Burn the disc at the end of the compilation” ticked before, the burn starts by itself as
-  soon as the disc is compiled, if a disc to burn is in the drive (after your agreement if it would be
-  erased). A draft is not offered for burning. **File → Burn a disc folder…** (and the **Burn the disc…**
-  button of a compilation that made no ISO image) burns a disc folder, the one that holds `BDMV`: BDStyler
-  first writes the ISO image of the folder, as a temporary file as big as what the disc holds (the disk needs
-  that room, and the pass takes a while before the drive starts), burns it and **erases it**, whatever
-  the end. That image is what the disc is compared with, not the folder; the burn of a folder has been
-  tried on the simulated drive only. The dialog's **Copies** box burns the same image on several discs in a
-  row (the burner ejects each disc and the burn resumes by itself once another disc is put in: the disc
-  that was just burned, put back at once, is not taken for it), and **Verify a disc** reads a disc that was
-  burned before and compares it with the ISO image, writing nothing — both tried on the simulated drive
-  only, like `bdstyler-cli burn --copies` and `--verify-only`. On Windows and Linux, BDStyler commands the drive itself
+  rewritable **BD-RE**. The **Burn the disc…** button of a successful compilation — or, for any image,
+  **File → Burn an ISO image**, also in the menu of the toolbar's **Burn** button — opens a dialog that
+  names the burners of the machine, says what the chosen one holds (a disc to burn and its size, what a
+  BD-RE already holds, or why that disc cannot be burned) and offers the speeds of the drive for it;
+  **Automatic** goes up to 2× and no faster, the careful choice. A new BD-RE is formatted first, once, with
+  spare areas for defective blocks; one that holds something is erased only once you agreed. The image is
+  written, a BD-R is closed, then the disc is **read again in full and compared with the image, byte for
+  byte**, and ejected. The dialog shows the progress, the speed and a log; **Stop the burn** stops it: a
+  BD-R whose writing has begun is then lost, a BD-RE can be burned again. With “Burn the disc at the end of
+  the compilation” ticked before, the burn starts by itself as soon as the disc is compiled, if a disc to
+  burn is in the drive (after your agreement if it would be erased). A draft is not offered for burning.
+  **File → Burn a disc folder…** (and the **Burn the disc…** button of a compilation that made no ISO image)
+  burns a disc folder, the one that holds `BDMV`: BDStyler first writes the ISO image of the folder, as a
+  temporary file as big as what the disc holds (the disk needs that room, and the pass takes a while before
+  the drive starts), burns it and **erases it**, whatever the end. That image is what the disc is compared
+  with, not the folder; the burn of a folder has been tried on the simulated drive only. The dialog's
+  **Copies** box burns the same image on several discs in a row (the burner ejects each disc and the burn
+  resumes by itself once another disc is put in: the disc that was just burned, put back at once, is not
+  taken for it), and **Verify a disc** reads a disc that was burned before and compares it with the ISO
+  image, writing nothing — both tried on the simulated drive only, like `bdstyler-cli burn --copies` and
+  `--verify-only`. On Windows and Linux, BDStyler commands the drive itself
   (SCSI commands: nothing else to install; on Linux, a disc that the desktop mounted is unmounted first);
   on macOS it starts `hdiutil` and follows it, which erases a BD-RE only with
   `bdstyler-cli burn --overwrite`. **What has been tried**: on Windows, with one burner (an
@@ -302,41 +307,33 @@ where the same commands use `.venv/bin/python`.
 
 ## Usage
 
-The steps below follow the modern interface. The legacy one holds the same commands in its menus (**File**,
-**Edit**, **Menu**, **Titles**, **View**, **Help**), with the Preferences in **Edit**.
-
-<details>
-<summary>The legacy interface, chosen in the Preferences</summary>
-
-![The legacy interface on the same project: menu bar, toolbars, the project tree on the left, the menu in a tab and the properties on the right](docs/images/legacy-window.png)
-
-</details>
-
-1. **At startup** (or **File → New**), pick a template (one of BDStyler's, in its colors, or one of
-   yours) or the empty project, then **Add videos** (**Home** or **Titles** tab, or drop the files on the
-   window): the videos fill the free slots of the template first, in the order of their names, then become
-   new titles, each one analyzed right away (tracks, chapters, compliance). Double-click a free slot in
-   the left pane to choose its video alone; **Titles → Remove the empty slots** takes out the slots left
-   over and the buttons that lead to them.
+1. **At startup** (or with **File → New**), pick a template (one of BDStyler's, in its colors, or one of
+   yours) or the empty project, then **Add videos** (on the toolbar, or drop the files on the window): the
+   videos fill the free slots of the template first, in the order of their names, then become new titles,
+   each one analyzed right away (tracks, chapters, compliance). Double-click a free slot in the list of the
+   titles, on the left, to choose its video alone; **Remove the empty slots**, above that list, takes out
+   the slots left over and the buttons that lead to them.
 
    ![The templates in the File view: an empty project and eleven templates, the “Series” one selected with what it holds and its three colorings, and the button that imports a template](docs/images/start-page.png)
 
-2. Select a title in the left pane: the **Title** pane on the right sets its chapters, audio tracks and
-   subtitles.
+2. Click a title in the list on the left: the **Title** tab on the right sets its chapters, audio tracks
+   and subtitles.
 
    <details>
-   <summary>The Title panel of a video with four chapters, two audio tracks and two subtitle tracks</summary>
+   <summary>The Title tab of a video with four chapters, two audio tracks and two subtitle tracks</summary>
 
-   ![The Title panel of “Day 1”: what follows it, its four chapters, and its audio and subtitle tracks with what becomes of each on the disc](docs/images/title-panel.png)
+   ![The Title tab of “Day 1”: what follows it, its four chapters, and its audio and subtitle tracks with what becomes of each on the disc](docs/images/title-panel.png)
 
    </details>
 
-3. Compose the main menu: add a text, an image, a shape (**Shape** lists them) or a button (**Insert**
-   tab), set its background and change its colors (**Design** tab), then, in the **Properties** pane, the
-   appearance, navigation and action of each button. **Simulation** (status bar, **View** tab, or F5) lets
-   you try the disc with the remote control: arrows and Enter in the menus, Home for the Top Menu, Page Up
-   and Page Down for the chapters of a movie, End for its end. A movie shows over the menu with its
-   chapters and its tracks, and the status bar says what each key did.
+3. Compose the main menu: add a text, an image, a shape (**Shape** lists them) or a button from the
+   toolbar, and set the background of the menu (the **Background** row under the layers). For each button,
+   the tabs on the right set what it does (**Properties**), how it looks in its three states (**Style**) and
+   where the remote-control arrows lead from it (**Navigation**). With nothing selected, **Style** shows the
+   colors of the menus. **Simulation** (the switch at the top, or F5) lets you try the disc with the remote
+   control: arrows and Enter in the menus, Home for the Top Menu, Page Up and Page Down for the chapters of
+   a movie, End for its end. A movie shows over the menu with its chapters and its tracks, and the status
+   bar says what each key did.
 
    <details>
    <summary>The color palette: change a color everywhere, or switch to another coloring of the template</summary>
@@ -347,9 +344,9 @@ The steps below follow the modern interface. The legacy one holds the same comma
 
    ![The simulation mode: the first title started from the menu and stopped at its second chapter, with the chapters, the tracks chosen and the keys of the remote control](docs/images/simulation.png)
 
-4. **Compile** (**Home** or **Disc** tab): the disc folder and the ISO image are suggested next to the
-   project. Once the disc is written, **Diagnose the disc** reads it back and compares it with the project
-   (**Disc → Diagnose** does it for any disc folder or ISO image).
+4. **Compile** (the button of the toolbar, or `Ctrl+Shift+B`): the disc folder and the ISO image are
+   suggested next to the project. Once the disc is written, **Diagnose the disc** reads it back and
+   compares it with the project (**File → Diagnose a disc** does it for any disc folder or ISO image).
 
    ![The Compile disc dialog once the disc is written: the checks, the log, and the buttons to open the folder, diagnose or burn the disc](docs/images/compile-dialog.png)
 
@@ -366,21 +363,21 @@ The steps below follow the modern interface. The legacy one holds the same comma
 
 ## Getting help
 
-The **Help** tab (menu in the legacy interface) leads to this page (**Documentation**, F1 on Windows and
-Linux), to the newest release (**Latest version**: compare it with the version of **About BDStyler**;
-BDStyler itself never goes on the network), and to the page where a problem is reported (**Report a
-problem**).
+**File → Help** shows the version of BDStyler that you have, and leads to this page (**Online
+documentation**, F1 on Windows and Linux), to the newest release (**Latest version online**: compare its
+version with yours; BDStyler itself never goes on the network), and to the page where a problem is
+reported (**Report a problem…**).
 
 * **A project that was not saved**: if BDStyler or the computer stopped while a project had unsaved
   changes, start BDStyler again: it offers the copy it had put aside. **Recover** reopens the project as
   it was, without touching its file — save it to keep it —, **Later** asks again at the next start.
 * **An unexpected error**: the dialog that says so shows what happened; **Copy details** puts it on the
   clipboard, for a report.
-* **The journal**: **Help → Log folder** (**Open the log folder** in the legacy menu) shows
-  `bdstyler.log` (what BDStyler did: the projects opened and saved, the steps of each compilation, every
-  unexpected error; older files are numbered `.1` to `.3`) and `crash.log` (what Python could still say if the program died for good). These files
-  stay on your computer: **nothing is ever sent**. They name the files and folders you worked on: read
-  them before attaching them to a report.
+* **The journal**: **File → Help → Open the log folder** shows `bdstyler.log` (what BDStyler did: the
+  projects opened and saved, the steps of each compilation, every unexpected error; older files are
+  numbered `.1` to `.3`) and `crash.log` (what Python could still say if the program died for good). These
+  files stay on your computer: **nothing is ever sent**. They name the files and folders you worked on:
+  read them before attaching them to a report.
 
 A useful report says what you did, what you expected and what happened, with the version of BDStyler, your
 system and, for a disc that a player refuses, the make and model of the player and what

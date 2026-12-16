@@ -16,37 +16,41 @@ volle). Die folgenden Kapitel beschreiben jeden Schritt genauer.
 
 ## 1. Mit einer Vorlage beginnen
 
-Starten Sie BDStyler. Seine Ansicht **Datei** öffnet sich auf der Seite **Start**, die die Vorlagen zeigt.
+Starten Sie BDStyler. Seine [Ansicht Datei](04-the-window.md#die-ansicht-datei) öffnet sich auf der Seite
+**Start**, die die ersten Vorlagen und Ihre letzten Projekte zeigt.
 
 ![Die Seite Neu der Ansicht Datei: das leere Projekt und die elf Vorlagen, von denen eine mit ihren drei Farbvarianten ausgewählt ist](../../images/start-page.png)
 
 * Klicken Sie auf der Seite **Start** auf **Film**: Das Projekt wird sofort angelegt, in den üblichen
   Farben der Vorlage.
-* Oder öffnen Sie die Seite **Neu**: Sie zeigt jede Vorlage mit ihrem Inhalt und ihren
-  **Farbvarianten** (drei je Vorlage). Wählen Sie eine und klicken Sie auf **Projekt anlegen**.
+* Oder klicken Sie auf **Alle Vorlagen**, um die Seite **Neu** zu öffnen: Sie zeigt jede Vorlage mit ihrem
+  Inhalt und ihren **Farbvarianten** (drei je Vorlage). Wählen Sie eine und klicken Sie auf **Projekt
+  anlegen**.
 
-Das Fenster zeigt jetzt das Projekt. Links listet der Bereich **Menüs und Titel** die beiden Menüs der
-Vorlage (**Hauptmenü** und **Kapitel**) und ihren Titel **Film**, der noch kein Video hat: Er ist ein
-**Platzhalter**, der auf eines wartet. In der Mitte ist das Hauptmenü im Editor geöffnet.
+Das Fenster zeigt jetzt das Projekt. Links zeigt der Bereich **Menüs und Titel** die beiden Menüs der
+Vorlage (**Hauptmenü** und **Kapitel**) als kleine Bilder und darunter ihren Titel **Film**, der noch kein
+Video hat: Er zeigt **(auszuwählen)** und ist ein **Platzhalter**, der auf eines wartet. In der Mitte ist das
+Hauptmenü im Editor geöffnet.
 
 ## 2. Ihr Video hinzufügen
 
 Wahlweise:
 
-* **Start › Videos hinzufügen**, dann Ihre Datei wählen;
+* klicken Sie in der Werkzeugleiste auf **Videos hinzufügen** und wählen Sie dann Ihre Datei;
 * ziehen Sie die Videodatei aus Ihrem Dateimanager und legen Sie sie im Fenster ab;
 * doppelklicken Sie im linken Bereich auf den Platzhalter **Film** und wählen Sie die Datei.
 
 BDStyler **analysiert** das Video sofort: seine Länge, sein Bild, seine Tonspuren, seine Untertitel und
-seine Kapitel. Der Titel zeigt danach ein Symbol:
+seine Kapitel. Der Titel zeigt danach im linken Bereich einen farbigen Punkt und auf der Registerkarte
+**Titel** rechts das Ergebnis in Worten:
 
-| Symbol | Bedeutung |
-|---|---|
-| ○ | **Video noch auszuwählen**: ein Platzhalter, der noch auf sein Video wartet |
-| ✓ | **konform**: Das Video kann unverändert auf die Disc |
-| ↻ | **zu konvertieren**: Das Video wird beim Erstellen der Disc ins Blu-ray-Format umgewandelt (der übliche Fall: nichts zu tun) |
-| ✗ | **keine Videospur**: Die Datei enthält kein Bild, das BDStyler verwenden kann: siehe [Wenn etwas schiefgeht](11-troubleshooting.md#ein-video-hat-keine-videospur) |
-| ? | **nicht analysiert**: ffprobe konnte die Datei nicht lesen, oder ffmpeg wurde nicht gefunden: siehe [Wenn etwas schiefgeht](11-troubleshooting.md#ein-video-ist-nicht-analysiert) |
+| Punkt | In Worten | Bedeutung |
+|---|---|---|
+| grau | ○ **Video noch auszuwählen** | ein Platzhalter, der noch auf sein Video wartet (bernsteinfarben beim nächsten, den Sie füllen sollen) |
+| grün | ✓ **konform** | das Video kann unverändert auf die Disc |
+| bernsteinfarben | ↻ **zu konvertieren** | das Video wird beim Erstellen der Disc ins Blu-ray-Format umgewandelt (der übliche Fall: nichts zu tun) |
+| rot | ✗ **keine Videospur** | die Datei enthält kein Bild, das BDStyler verwenden kann: siehe [Wenn etwas schiefgeht](11-troubleshooting.md#ein-video-hat-keine-videospur) |
+| grau | ? **nicht analysiert** | ffprobe konnte die Datei nicht lesen, oder ffmpeg wurde nicht gefunden: siehe [Wenn etwas schiefgeht](11-troubleshooting.md#ein-video-ist-nicht-analysiert) |
 
 Das Menü **Kapitel** der Vorlage hat sechs Kapitelschaltflächen. Wenn Ihr Video keine eigenen Kapitel
 hat, legt BDStyler sechs an, gleichmäßig über seine Länge verteilt, damit jede Schaltfläche irgendwohin
@@ -54,9 +58,10 @@ führt. In Schritt 5 setzen Sie sie besser.
 
 ## 3. Das Projekt speichern
 
-Drücken Sie **Strg+S** (oder klicken Sie oben links auf das Diskettensymbol). Wählen Sie den Ordner Ihres
-Videos und einen Namen, etwa `Unser Film.bdstyler`. Von nun an speichert **Strg+S** mit einem
-Tastendruck. Der Projektname oben im Fenster zeigt, ob alles gespeichert ist.
+Drücken Sie **Strg+S** (oder klicken Sie oben im Fenster auf das Diskettensymbol). Wählen Sie den Ordner
+Ihres Videos und einen Namen, etwa `Unser Film.bdstyler`. Von nun an speichert **Strg+S** mit einem
+Tastendruck. Unter dem Namen des Projekts, oben, zeigt **Gespeichert** oder **Nicht gespeicherte
+Änderungen**, ob alles gespeichert ist.
 
 > [!TIP]
 > Wenn BDStyler oder der Computer stoppt, bevor Sie gespeichert haben, gibt Ihnen BDStyler Ihre Arbeit
@@ -66,8 +71,8 @@ Tastendruck. Der Projektname oben im Fenster zeigt, ob alles gespeichert ist.
 
 Das Hauptmenü zeigt **FILMTITEL** und **Slogan, Jahr oder Regie**.
 
-1. Doppelklicken Sie auf **FILMTITEL**: Rechts zeigt der Bereich **Eigenschaften** den Text, der Cursor
-   steht im Feld **Inhalt**. Geben Sie den Titel Ihres Films ein.
+1. Doppelklicken Sie auf **FILMTITEL**: Rechts zeigt die Registerkarte **Eigenschaften** den Text, der
+   Cursor steht im Feld **Inhalt**. Geben Sie den Titel Ihres Films ein.
 2. Verfahren Sie mit der Zeile darunter genauso, oder löschen Sie sie: einmal anklicken, dann **Entf**
    drücken.
 3. Um ein Element zu verschieben, ziehen Sie es mit der Maus; um seine Größe zu ändern, ziehen Sie eines
@@ -76,15 +81,16 @@ Das Hauptmenü zeigt **FILMTITEL** und **Slogan, Jahr oder Regie**.
 Alles lässt sich rückgängig machen: **Strg+Z** macht rückgängig, **Strg+Y** stellt wieder her
 (**Strg+Umschalt+Z** unter Linux), so viele Schritte zurück, wie Sie möchten.
 
-Wenn Sie möchten, geben Sie dem Menü ein Foto als Hintergrund: **Entwurf › Hintergrundbild**, dann ein
-Bild wählen (JPEG oder PNG). Es füllt das Menü; [Menüs](06-menus.md#der-hintergrund) erklärt die anderen
-Möglichkeiten.
+Wenn Sie möchten, geben Sie dem Menü ein Foto als Hintergrund: Klicken Sie unten in den
+[Ebenen](06-menus.md#ebenen) auf die Zeile **Hintergrund**, stellen Sie **Typ** auf **Standbild** und
+wählen Sie mit der Schaltfläche **…** ein Bild (JPEG oder PNG). Es füllt das Menü;
+[Menüs](06-menus.md#der-hintergrund) erklärt die anderen Möglichkeiten.
 
 ## 5. Die Kapitel setzen
 
-Klicken Sie im linken Bereich auf den Titel **Film**: Der rechte Bereich wird zum Bereich **Titel**.
+Klicken Sie im linken Bereich auf den Titel **Film**: Der rechte Bereich zeigt die Registerkarte **Titel**.
 
-![Der Bereich Titel eines Videos: was danach kommt, seine Kapitel sowie seine Ton- und Untertitelspuren mit dem, was jede auf der Disc wird](../../images/title-panel.png)
+![Die Registerkarte Titel eines Videos: was danach kommt, seine Kapitel sowie seine Ton- und Untertitelspuren mit dem, was jede auf der Disc wird](../../images/title-panel.png)
 
 Unter **Kapitel** ist jede Zeile ein Kapitel mit seinem Startzeitpunkt (Stunden, Minuten, Sekunden und
 Millisekunden, etwa `00:12:30.000`). Klicken Sie auf einen Zeitpunkt, um ihn zu ändern. Die sechs
@@ -96,8 +102,8 @@ ein, etwa „Die Trauung“ statt „Kapitel 2“.
 
 ## 6. Die Disc ausprobieren
 
-Drücken Sie **F5** (oder **Ansicht › Simulation**): Der Editor verhält sich jetzt wie ein Player. Die
-Tastatur ist die Fernbedienung:
+Drücken Sie **F5** (oder klicken Sie oben im Fenster auf **Simulation**): Der Editor verhält sich jetzt wie
+ein Player. Die Tastatur ist die Fernbedienung:
 
 | Taste | Taste der Fernbedienung |
 |---|---|
@@ -115,8 +121,8 @@ und ob **Zurück** zurückführt. Drücken Sie erneut **F5**, um zum Bearbeiten 
 
 ## 7. Die Disc erstellen
 
-Klicken Sie auf **Start › Kompilieren** (oder drücken Sie **Strg+Umschalt+B**). Das Fenster **Disc
-kompilieren** öffnet sich:
+Klicken Sie in der Werkzeugleiste auf **Kompilieren** (oder drücken Sie **Strg+Umschalt+B**). Das Fenster
+**Disc kompilieren** öffnet sich:
 
 ![Das Fenster Disc kompilieren, nachdem die Disc geschrieben wurde: die Prüfungen, das Protokoll und die Schaltflächen, die den Ordner öffnen, die Disc diagnostizieren oder brennen](../../images/compile-dialog.png)
 

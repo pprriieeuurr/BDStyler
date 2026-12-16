@@ -24,10 +24,11 @@ An **error** (✗) blocks the compilation; a **warning** (⚠) does not, but say
 expect. Each message names the title, the menu or the button concerned. The
 [reference](../reference/checks.md) lists every check with its message and what to do.
 
-The list of titles marks some problems as you work: a video not analyzed (**?**), a file without a video
-track (**✗**), a slot still waiting for its video (**○**). And the
-[simulation](../user-guide/en/08-trying-the-disc.md) plays the disc as its commands will: the best way to
-check the navigation and the tracks before compiling.
+The titles of the side panel show some problems as you work: the dot before each one is green for a video
+that meets the Blu-ray rules, amber for one that does not (it will be converted), red for a file without a
+video track and grey for one not analyzed yet, and a slot still waiting for its video says **(to choose)**.
+The tooltip of a title says it in words. And the [simulation](../user-guide/en/08-trying-the-disc.md) plays
+the disc as its commands will: the best way to check the navigation and the tracks before compiling.
 
 ## While the disc is made
 
@@ -42,8 +43,8 @@ check the navigation and the tracks before compiling.
 
 ## After: Diagnose a disc
 
-**Disc › Diagnose** (or **File › Diagnose a disc…**, **Diagnose the disc** at the end of a compilation, and
-`bdstyler-cli inspect`) reads a finished disc back.
+**Diagnose a disc** in the **File** view (or with **Search for a command**, **Alt+Q**), **Diagnose the
+disc** at the end of a compilation, and `bdstyler-cli inspect` read a finished disc back.
 
 ### The judges
 

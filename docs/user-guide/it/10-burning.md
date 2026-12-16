@@ -36,10 +36,10 @@ masterizzatore DVD non può masterizzare Blu-ray.
 
 ## La finestra Masterizza il disco
 
-Aprila con **Masterizza il disco…** alla fine di una compilazione, con **Disco › Masterizza
-un'immagine**, oppure con **File › Masterizza un'immagine ISO…** per masterizzare un'immagine fatta in
-precedenza. Per masterizzare una cartella del disco invece di un'immagine, vedi [Masterizzare una
-cartella](#masterizzare-una-cartella).
+Aprila con **Masterizza il disco…** alla fine di una compilazione, oppure con **Masterizza** nella barra
+degli strumenti (**Masterizza un'immagine ISO…**) o con **File › Masterizza un'immagine ISO** per
+masterizzare un'immagine fatta in precedenza. Per masterizzare una cartella del disco invece di
+un'immagine, vedi [Masterizzare una cartella](#masterizzare-una-cartella).
 
 ![La finestra Masterizza il disco durante la scrittura: il masterizzatore e il suo BD-R vergine, la velocità, la verifica e l'espulsione, l'avanzamento e il registro](../../images/burn-dialog.png)
 
@@ -217,11 +217,11 @@ questa, è stata provata solo sul masterizzatore simulato.
 ## Masterizzare una cartella
 
 Una cartella del disco, quella che contiene `BDMV` (la cartella di una compilazione, o qualsiasi cartella
-del disco fatta in un altro modo), si può masterizzare senza la sua immagine ISO: **File › Masterizza una
-cartella del disco…** chiede la cartella, **Disco › Masterizza una cartella** fa lo stesso nella barra
-multifunzione, e **Masterizza il disco…** alla fine di una compilazione che non ha creato un'immagine ISO
-masterizza la cartella del disco appena scritta. Una cartella che non contiene `BDMV` viene rifiutata, e la
-finestra lo dice.
+del disco fatta in un altro modo), si può masterizzare senza la sua immagine ISO: **Masterizza** nella
+barra degli strumenti (**Masterizza una cartella del disco…**) o **File › Masterizza una cartella del
+disco** chiede la cartella, e **Masterizza il disco…** alla fine di una compilazione che non ha creato
+un'immagine ISO masterizza la cartella del disco appena scritta. Una cartella che non contiene `BDMV` viene
+rifiutata, e la finestra lo dice.
 
 La finestra è la stessa, con **Cartella:** al posto di **Immagine:** e la dimensione della cartella. Dietro
 le quinte, BDStyler fa una cosa in più:

@@ -7,10 +7,10 @@ lleva cada flecha, qué hace cada botón, qué viene después del final de cada 
 
 ## Iniciar y detener
 
-Pulsa **F5**, o haz clic en **Simulación** en la pestaña **Vista** o en la barra de estado. El editor deja
-de editar: el menú mostrado se convierte en una pantalla de televisor, con su botón predeterminado
-resaltado. Pulsa **Inicio** para empezar por el menú principal, como hace el disco. Pulsa **F5** otra vez,
-o haz clic en **Edición**, para volver a la edición.
+Pulsa **F5**, o haz clic en **Simulación** arriba en la ventana o en la barra de estado. El editor deja de
+editar: el menú mostrado se convierte en una pantalla de televisor, con su botón predeterminado resaltado.
+Pulsa **Inicio** para empezar por el menú principal, como hace el disco. Pulsa **F5** otra vez, o haz clic
+en **Edición**, para volver a la edición.
 
 ## Las teclas
 
@@ -49,8 +49,8 @@ Una buena prueba, antes de cada disco:
 3. Cada botón hace lo que dice su etiqueta: el título correcto, el capítulo correcto, el idioma correcto.
 4. El final de cada título lleva a algún sitio con sentido (normalmente, de vuelta a un menú).
 5. **Inicio** (Top Menu) vuelve al menú principal desde un título y desde cada menú.
-6. Los textos se leen bien y se quedan dentro de las zonas seguras (**Ver › Zonas seguras** en la
-   interfaz clásica, **Vista › Mostrar › Zonas seguras** en la moderna).
+6. Los textos se leen bien y se quedan dentro de las zonas seguras (**Ver › Zonas seguras**, en la barra de
+   estado).
 
 La simulación no reproduce los vídeos, ni la música de los menús, ni los subtítulos, y no puede saber cómo
 se comportará un reproductor concreto. Ver el disco grabado en tu reproductor sigue siendo la prueba

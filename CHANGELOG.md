@@ -5,10 +5,42 @@ to an earlier version (1.1.2, 1.0.1) is at the place of its number. Since 1.0, a
 the fixes of the later ones for one month after the version that follows it
 ([SECURITY](SECURITY.md#supported-versions)). The notes of a release, with its downloads, are on its
 page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versions follow
-`major.minor.patch`, a version ending in `rc` being a release candidate. Before 1.0.0, BDStyler was
-**pre-alpha**: a minor release could change what a project file holds (older projects are migrated when
-they are opened). No compatibility with set-top players is promised (see the warning of the
-[README](README.md)).
+`major.minor.patch`, a version ending in `b` being a beta and one ending in `rc` a release candidate.
+Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a project file holds (older
+projects are migrated when they are opened). No compatibility with set-top players is promised (see the
+warning of the [README](README.md)).
+
+## 2.0.0b1 — 2026-12-13
+
+The first beta of 2.0: **a new interface**, the same on Windows, Linux and macOS, which replaces both
+interfaces of 1.x, the modern one (the ribbon) and the classic one (the menu bar). What is written on a
+disc does not change: 2.0.0b1 makes the disc 1.3.1 makes. The Android application keeps its own screens.
+It is a beta, to try and to report what is missing or wrong: 1.3.1 stays the latest stable version. Its
+installers replace a 1.x version, and it shares its preferences; the project files are the same, so a
+project saved by 2.0.0b1 opens in 1.3.
+
+### Changed
+
+* **One window**, dark on every system: a title bar with the **File** button, saving, undo and redo, the
+  **Edit** / **Simulation** switch and the search of commands (Alt+Q); a toolbar that adds elements,
+  videos and menus, arranges the selection, shows how full the disc is and compiles and burns it; on the
+  left the menus (as pictures), the titles and the layers; on the right the **Properties**, **Title**,
+  **Navigation** and **Style** tabs; at the bottom the **View** menu and the zoom.
+* **The File view** holds what the backstage and the *New project* dialog held: the templates and their
+  color schemes, the recent projects, and the project and its disc (information, save, compile, burn,
+  diagnose).
+* **On Windows, BDStyler draws its own title bar**; a preference gives the one of the system back.
+* The dialogs (compile, burn, diagnosis, preferences, color palette…) have the look of the new interface.
+
+### Added
+
+* **The Blu-ray check of the project** under the properties: ready, or what to fix before compiling.
+* **A filter of the layers**, and a row for the background of the menu.
+
+### Removed
+
+* The ribbon and the classic interface, with its menu bar, toolbars, dock panels and tabs of menus, and
+  the choice between the two in the preferences (the one a 1.x version made is kept for it).
 
 ## 1.3.1 — 2026-12-12
 

@@ -36,9 +36,9 @@ no puede grabar Blu-ray.
 
 ## La ventana Grabar el disco
 
-Ábrela con **Grabar el disco…** al final de una compilación, con **Disco › Grabar una imagen**, o con
-**Archivo › Grabar una imagen ISO…** para grabar una imagen hecha antes. Para grabar una carpeta del disco
-en lugar de una imagen, consulta [Grabar una carpeta](#grabar-una-carpeta).
+Ábrela con **Grabar el disco…** al final de una compilación, o con **Grabar** en la barra de herramientas
+(**Grabar una imagen ISO…**) o **Archivo › Grabar una imagen ISO** para grabar una imagen hecha antes. Para
+grabar una carpeta del disco en lugar de una imagen, consulta [Grabar una carpeta](#grabar-una-carpeta).
 
 ![La ventana Grabar el disco durante la escritura: la grabadora y su BD-R virgen, la velocidad, la comprobación y la expulsión, el avance y el registro](../../images/burn-dialog.png)
 
@@ -210,10 +210,10 @@ como ella, se ha probado solo con la grabadora simulada.
 ## Grabar una carpeta
 
 Una carpeta del disco, la que contiene `BDMV` (la carpeta de una compilación, o cualquier carpeta de disco
-hecha de otra manera), se puede grabar sin su imagen ISO: **Archivo › Grabar una carpeta de disco…** pide
-la carpeta, **Disco › Grabar una carpeta** hace lo mismo en la cinta, y **Grabar el disco…** al final de
-una compilación que no ha hecho ninguna imagen ISO graba la carpeta del disco que acaba de escribir. Una
-carpeta que no contiene `BDMV` se rechaza, y la ventana lo dice.
+hecha de otra manera), se puede grabar sin su imagen ISO: **Grabar** en la barra de herramientas (**Grabar
+una carpeta de disco…**) o **Archivo › Grabar una carpeta de disco** pide la carpeta, y **Grabar el
+disco…** al final de una compilación que no ha hecho ninguna imagen ISO graba la carpeta del disco que
+acaba de escribir. Una carpeta que no contiene `BDMV` se rechaza, y la ventana lo dice.
 
 La ventana es la misma, con **Carpeta:** en lugar de **Imagen:** y el tamaño de la carpeta. Detrás,
 BDStyler hace una cosa más:

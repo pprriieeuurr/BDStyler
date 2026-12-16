@@ -5,17 +5,19 @@ un concerto…) e vorresti un **disco Blu-ray** che un lettore da salotto legga,
 te. Non serve sapere come funziona un Blu-ray all'interno: la guida spiega ogni parola la prima volta che
 compare, e il [glossario](13-glossary-and-faq.md#glossario) le raccoglie tutte.
 
-La guida segue **BDStyler 1.0** e la sua **interfaccia moderna**, quella che si apre all'avvio. Se nelle
-Preferenze hai scelto l'interfaccia classica, gli stessi comandi sono nei suoi menu:
-[la finestra](04-the-window.md#linterfaccia-classica) indica dove.
+La guida segue **BDStyler 2.0**, la cui finestra è nuova ed è la stessa su Windows, Linux e macOS
+([la finestra](04-the-window.md) ne mostra le parti). La versione 2.0 è una beta: crea gli stessi dischi
+della versione 1.3, ma la nuova interfaccia è ancora in prova ([come
+ottenerla](02-installing.md#scaricare-bdstyler)).
 
 Questa traduzione segue la [versione inglese](../en/README.md), che fa fede. Le schermate mostrano
 l'interfaccia in inglese; i nomi dei pulsanti e dei menu sono riportati qui come BDStyler li mostra in
 italiano.
 
 > [!IMPORTANT]
-> BDStyler 1.0 è giovane. I suoi dischi vengono verificati da programmi indipendenti, ma **finora solo due
-> lettori da salotto li hanno letti** (un LG BD350 e un Panasonic DP-UB150). Prima di masterizzare un disco importante, leggi
+> BDStyler è giovane. I suoi dischi vengono verificati da programmi indipendenti, ma **finora solo due
+> lettori da salotto li hanno letti** (un LG BD350 e un Panasonic DP-UB150). Prima di masterizzare un disco
+> importante, leggi
 > [che cosa è stato provato](../../advanced-guide/10-compatibility-and-limits.md) (in inglese) e, se puoi,
 > prova prima un [disco riscrivibile](10-burning.md#quale-disco-comprare).
 
@@ -26,7 +28,7 @@ italiano.
 2. [Installare BDStyler](02-installing.md): Windows, macOS, Linux e ffmpeg, di cui BDStyler ha bisogno.
 3. [Il tuo primo disco, passo dopo passo](03-first-disc.md): dai tuoi video a un disco masterizzato, in
    una volta sola.
-4. [La finestra](04-the-window.md): ogni scheda, riquadro e pulsante dell'interfaccia.
+4. [La finestra](04-the-window.md): la barra degli strumenti, i riquadri, la vista File e ogni pulsante.
 5. [Video e titoli](05-videos-and-titles.md): aggiungere video, capitoli, tracce audio, sottotitoli.
 6. [I menu](06-menus.md): sfondi, testi, immagini, forme, musica, colori, impaginazione.
 7. [I pulsanti](07-buttons.md): che cosa fa un pulsante, il suo aspetto e come il telecomando passa
@@ -51,8 +53,8 @@ italiano.
 ## Convenzioni
 
 * Le parole in **grassetto** sono ciò che vedi sullo schermo: un pulsante, una scheda, un menu, un campo.
-* **Home › Compila** significa: la scheda **Home** della barra multifunzione, poi il suo pulsante
-  **Compila**. **File › Preferenze** significa: fai clic su **File** (la prima scheda, a sinistra della
-  barra multifunzione), poi su **Preferenze**.
+* **File › Preferenze** significa: fai clic su **File**, in alto nella finestra, poi su **Preferenze**
+  nell'elenco a sinistra della [vista File](04-the-window.md#la-vista-file). **Visualizza › Griglia**
+  significa: fai clic su **Visualizza**, in basso nella finestra, poi su **Griglia**.
 * Le scorciatoie da tastiera sono scritte per Windows e Linux (**Ctrl+S**). Su un Mac, usa **Cmd** (⌘)
   dove c'è scritto **Ctrl**.

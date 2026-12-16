@@ -18,9 +18,16 @@ Ouvrez la [dernière version](https://github.com/pprriieeuurr/BDStyler/releases/
 | Linux Arm64 : Ubuntu 24.04, Debian 13 ou plus récent | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 | Android 8 ou plus récent (arm64) | `BDStyler-<version>-android-arm64.apk` | voir [BDStyler sur Android](12-android.md) |
 
-`<version>` est le numéro de la version, comme `1.0.0`. Vous ne savez pas quel Windows vous avez ? Ouvrez
-**Paramètres › Système › Informations système** : « Type du système » indique « processeur x64 » ou
-« processeur ARM ».
+`<version>` est le numéro de la version, comme `1.0.0` ou `2.0.0b1` (que le nom du paquet Debian écrit
+`2.0.0.b1`). Vous ne savez pas quel Windows vous avez ? Ouvrez **Paramètres › Système › Informations
+système** : « Type du système » indique « processeur x64 » ou « processeur ARM ».
+
+> [!NOTE]
+> **La version 2.0, dont ce guide décrit la fenêtre, est une bêta.** La dernière version ci-dessus est
+> encore la dernière version 1, et c'est aussi la page qu'ouvre **Dernière version en ligne**. Pour essayer
+> la 2.0, prenez-la parmi [toutes les versions](https://github.com/pprriieeuurr/BDStyler/releases), où elle
+> est marquée **Pre-release**. Installée par-dessus une version 1, elle la remplace et garde ses
+> préférences ; un projet qu'elle enregistre s'ouvre encore dans la version 1.3.
 
 > [!TIP]
 > `SHA256SUMS.txt`, dans la même liste, donne une empreinte de chaque fichier. La vérifier est
@@ -123,25 +130,26 @@ Laisser le champ vide veut dire : utiliser le ffmpeg du PATH.
 
 ## Le premier lancement
 
-À son premier lancement, BDStyler affiche sa vue **Fichier** : une page **Accueil** avec les modèles et,
-plus tard, vos projets récents. [Votre premier disque](03-first-disc.md) part de là.
+À son premier lancement, BDStyler affiche sa [vue Fichier](04-the-window.md#la-vue-fichier) : une page
+**Accueil** avec les premiers modèles et, plus tard, vos projets récents.
+[Votre premier disque](03-first-disc.md) part de là.
 
 Les **Préférences** (**Fichier › Préférences**) contiennent aussi :
 
-* **Interface** : l'interface moderne (un ruban, comme dans les suites bureautiques, par défaut) ou
-  l'interface classique (une barre de menus et des barres d'outils). Le changement a lieu tout de suite,
-  sans fermer votre projet.
-* **Couleur principale** : la couleur de l'interface moderne ; huit sont proposées, et **Autre couleur
-  principale…** dans **Affichage › Couleur principale** en accepte n'importe quelle autre.
+* **Couleur principale** : la couleur de la fenêtre de BDStyler elle-même, jamais de votre disque : huit
+  sont proposées, et **Autre…** accepte n'importe quelle couleur. **Affichage › Couleur principale**, en
+  bas de la fenêtre, la change aussi.
+* **Utiliser la barre de titre du système** (Windows seulement) : garde la barre de titre de Windows au
+  lieu de celle que dessine BDStyler. Elle est utilisée à partir du prochain lancement de BDStyler.
 * **Langue de l'interface** : **Automatique (langue du système)**, anglais, français, allemand, espagnol
   ou italien. La nouvelle langue s'applique au lancement suivant de BDStyler.
 
 ## Mettre à jour et désinstaller
 
-**Mettre à jour** : **Aide › Dernière version** ouvre la page de la version la plus récente ; comparez
-son numéro avec celui d'**Aide › À propos de BDStyler**. BDStyler ne vérifie jamais tout seul, car il ne
-va jamais sur le réseau. Installez la nouvelle version par-dessus l'ancienne : vos préférences, vos
-modèles et vos projets restent.
+**Mettre à jour** : **Dernière version en ligne**, sur la page **Aide** de la vue Fichier, ouvre la page
+de la version la plus récente ; comparez son numéro avec la version écrite sur cette page **Aide**.
+BDStyler ne vérifie jamais tout seul, car il ne va jamais sur le réseau. Installez la nouvelle version
+par-dessus l'ancienne : vos préférences, vos modèles et vos projets restent.
 
 **Désinstaller** : comme n'importe quel programme de votre système (sous Windows : **Paramètres ›
 Applications**). BDStyler garde ses préférences, son journal et vos modèles dans un dossier à lui, que la

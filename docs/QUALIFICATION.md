@@ -228,8 +228,8 @@ been tried on one.
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
-  **File → Burn an ISO image…** (or `bdstyler-cli burn out\qualification\BDSTYLER_ESSAI.iso`, with
-  `--overwrite` for a BD-RE that already holds something). BDStyler burns the disc itself: keep the
+  **Burn → Burn an ISO image…** in the toolbar (or `bdstyler-cli burn out\qualification\BDSTYLER_ESSAI.iso`,
+  with `--overwrite` for a BD-RE that already holds something). BDStyler burns the disc itself: keep the
   automatic speed (2× at most) and the verification, which reads the whole disc again and compares it with
   the image. Tried on Windows with one burner (below); on Linux and on macOS, no disc has been burned yet.
 * With another tool, if the burn of BDStyler fails on your drive: on Windows, right-click
@@ -311,7 +311,7 @@ for a disc that the drive has not seen yet: no loading of 10 min, and the messag
 **Not tried on a real burner** (they are covered by tests on the simulated drive only, and none of them
 changes the image that is burned):
 
-* Burning from a disc folder (**File → Burn a disc folder…**, `bdstyler-cli burn DISC`): BDStyler turns the
+* Burning from a disc folder (**Burn → Burn a disc folder…**, `bdstyler-cli burn DISC`): BDStyler turns the
   folder into a temporary ISO image, burns it, reads the disc back against *that image*, then erases it.
   No disc has been burned from a folder on a real burner, and the result is not tried on a player yet. The
   images of one folder made at different times differ (they carry the time they were made, to the

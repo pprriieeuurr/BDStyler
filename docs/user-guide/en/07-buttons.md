@@ -4,12 +4,13 @@ A button is what makes a menu interactive: the viewer highlights it with the arr
 control and activates it with **OK**. Each button has a **look** (in three states), one or more
 **actions**, and **neighbors** (which button each arrow goes to).
 
-Add one with **Home › Button** (or **B**). Its properties fill the right pane.
+Add one with **Button**, in the toolbar (or **B**). Its properties fill the right pane: its label and its
+actions on the **Properties** tab, its looks on the **Style** tab, the arrows on the **Navigation** tab.
 
 ## The label and the font
 
-* **Label**: the text written on the button, such as "Play" or "Chapter 3".
-* **Font**, **Size**, **Bold**, **Italic**: as for a text.
+* **Label** (**Properties** tab): the text written on the button, such as "Play" or "Chapter 3".
+* **Font**, **Size**, **Bold**, **Italic** (**Style** tab): as for a text.
 
 ## The look, in three states
 
@@ -19,14 +20,14 @@ A button is drawn three times, because the viewer must see where the highlight i
 * **Selected**: the button highlighted by the arrows;
 * **Activated**: the button at the moment **OK** is pressed, before its action happens.
 
-The **Appearance (3 states)** group has a tab for each state, with:
+The **Appearance (3 states)** section of the **Style** tab has a tab for each state, with:
 
 * **Background**: the color inside the button (fully transparent for a text-only button);
 * **Border** and **Thickness**: the frame around it;
 * **Text**: the color of the label.
 
 **Corner radius** rounds the corners, for all three states. To see every button of the menu in a state,
-use **View › Button state** (**Normal**, **Selected**, **Activated**).
+use **View**, at the bottom of the window: **Normal state**, **Selected state** or **Activated state**.
 
 > [!TIP]
 > Make the **Selected** state stand out clearly: a different background color, or a thick border. On a
@@ -34,8 +35,8 @@ use **View › Button state** (**Normal**, **Selected**, **Activated**).
 
 ## What a button does: its actions
 
-The **Actions on activation** group lists what happens when the viewer presses **OK**. **Add an action**
-adds one; for each action, choose its kind:
+The **Actions on activation** section of the **Properties** tab lists what happens when the viewer presses
+**OK**. The **+** button (**Add an action**) adds one; for each action, choose its kind:
 
 | Action | Does | Settings |
 |---|---|---|
@@ -52,7 +53,7 @@ does not matter for the settings, but:
 
 * a button makes **one jump**: only the first **Play** or **Go to** is kept, and the checks say so if
   there are more;
-* the track numbers are those of the **On disc** column of the [Title pane](05-videos-and-titles.md#audio-tracks).
+* the track numbers are those of the **On disc** column of the [Title tab](05-videos-and-titles.md#audio-tracks).
 
 **Move up**, **Move down** and **Delete action** reorder and remove actions. BDStyler sums the actions
 of a button up in one sentence, such as "Choose audio track 2 then Play title "Film"".
@@ -73,11 +74,11 @@ and the whole disc follows.
 On a player, the arrows of the remote go from one button to the next. For each button and each arrow,
 BDStyler records the button it leads to.
 
-* **Design › Automatic navigation** (or **Compute the menu navigation** in a button's properties)
-  computes them all from the positions of the buttons: ↓ goes to the nearest button below, and so on.
-  Run it again after you move buttons.
-* To change one by hand, the **Navigation** group of a button has a list for each direction (up, down,
-  left, right); **(none)** means that this arrow does nothing.
+* **Compute the menu navigation**, on the **Navigation** tab of a button (or of the menu, with nothing
+  selected), computes them all from the positions of the buttons: ↓ goes to the nearest button below, and
+  so on. Run it again after you move buttons.
+* To change one by hand, the **Navigation** tab of a button has a list for each direction (**Up**, **Down**,
+  **Left**, **Right**); **(none)** means that this arrow does nothing.
 * **Selected when the menu opens** makes this button the one highlighted when the menu appears (the
   **Default button** of the menu).
 
@@ -89,9 +90,9 @@ The checks of the **Compile disc** dialog warn you about a button that no arrow 
 
 ## Video thumbnails
 
-The **Video thumbnail** group can reserve the top of a button for a picture of a title (**Source title**,
-**Time**). In BDStyler 1.0, that area shows a play sign, in the editor and on the disc: taking
-the picture from the video is planned for a later version. For a real picture today, take a still of
+The **Video thumbnail** section of the **Properties** tab can reserve the top of a button for a picture of
+a title (**Source title**, **Time**). Today that area shows a play sign, in the editor and on the disc:
+taking the picture from the video is planned for a later version. For a real picture now, take a still of
 your video with a video player, save it as a PNG or JPEG file, and add it as an **Image** under the button.
 
 You can already choose the **time** on the picture instead of typing it: **Choose on the picture…**, under
@@ -104,7 +105,7 @@ a source title whose video has been analyzed.
 ## Hidden buttons
 
 A button whose **Visible** box is unticked is neither shown nor burned. The arrows of the other buttons
-that led to it then do nothing: run **Design › Automatic navigation** again. The checks list every
+that led to it then do nothing: click **Compute the menu navigation** again. The checks list every
 hidden button, in case one was hidden by mistake.
 
 Next: [Trying your disc on the screen](08-trying-the-disc.md).

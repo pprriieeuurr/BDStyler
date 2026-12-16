@@ -37,9 +37,10 @@ Blu-rays brennen.
 
 ## Das Fenster Disc brennen
 
-Öffnen Sie es mit **Disc brennen…** am Ende einer Kompilierung, mit **Disc › Abbild brennen** oder mit
-**Datei › ISO-Abbild brennen…**, um ein früher erstelltes Abbild zu brennen. Wie Sie einen Disc-Ordner statt
-eines Abbilds brennen, steht unter [Einen Ordner brennen](#einen-ordner-brennen).
+Öffnen Sie es mit **Disc brennen…** am Ende einer Kompilierung oder, um ein früher erstelltes Abbild zu
+brennen, mit **Brennen** in der Werkzeugleiste (**ISO-Abbild brennen…**) oder mit **Datei › ISO-Abbild
+brennen**. Wie Sie einen Disc-Ordner statt eines Abbilds brennen, steht unter [Einen Ordner
+brennen](#einen-ordner-brennen).
 
 ![Das Fenster Disc brennen beim Schreiben: der Brenner und seine leere BD-R, die Geschwindigkeit, die Überprüfung und das Auswerfen, der Fortschritt und das Protokoll](../../images/burn-dialog.png)
 
@@ -219,10 +220,10 @@ Englisch) und wurde wie sie nur mit dem simulierten Brenner ausprobiert.
 ## Einen Ordner brennen
 
 Ein Disc-Ordner, der `BDMV` enthält (der Ordner einer Kompilierung oder jeder auf andere Weise
-erstellte Disc-Ordner), lässt sich ohne sein ISO-Abbild brennen: **Datei › Disc-Ordner brennen…** fragt
-nach dem Ordner, **Disc › Ordner brennen** tut dasselbe im Menüband, und **Disc brennen…** am Ende einer
-Kompilierung, die kein ISO-Abbild erstellt hat, brennt den Disc-Ordner, den sie gerade geschrieben hat.
-Ein Ordner ohne `BDMV` wird abgelehnt, und das Fenster sagt es.
+erstellte Disc-Ordner), lässt sich ohne sein ISO-Abbild brennen: **Brennen** in der Werkzeugleiste
+(**Disc-Ordner brennen…**) oder **Datei › Disc-Ordner brennen** fragt nach dem Ordner, und **Disc brennen…**
+am Ende einer Kompilierung, die kein ISO-Abbild erstellt hat, brennt den Disc-Ordner, den sie gerade
+geschrieben hat. Ein Ordner ohne `BDMV` wird abgelehnt, und das Fenster sagt es.
 
 Das Fenster ist dasselbe, mit **Ordner:** statt **Abbild:** und der Größe des Ordners. Dahinter tut BDStyler
 eine Sache mehr:

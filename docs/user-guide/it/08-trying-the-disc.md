@@ -7,7 +7,7 @@ ogni freccia, che cosa fa ogni pulsante, che cosa viene dopo la fine di ogni tit
 
 ## Avviare e fermare
 
-Premi **F5**, oppure fai clic su **Simulazione** nella scheda **Visualizza** o nella barra di stato.
+Premi **F5**, oppure fai clic su **Simulazione** in alto nella finestra o nella barra di stato.
 L'editor smette di modificare: il menu mostrato diventa uno schermo televisivo, con il suo pulsante
 predefinito evidenziato. Premi **Home** per partire dal menu principale, come fa il disco. Premi di nuovo
 **F5**, oppure fai clic su **Modifica**, per tornare alla modifica.
@@ -51,7 +51,8 @@ Una buona prova, prima di ogni disco:
    giusta.
 4. La fine di ogni titolo porta da qualche parte di sensato (di solito, di nuovo a un menu).
 5. **Home** (Top Menu) torna al menu principale da un titolo e da ogni menu.
-6. I testi si leggono bene e restano dentro le zone di sicurezza (**Visualizza › Zone di sicurezza**).
+6. I testi si leggono bene e restano dentro le zone di sicurezza (**Visualizza › Zone di sicurezza**, nella
+   barra di stato).
 
 La simulazione non riproduce i video, né la musica dei menu, né i sottotitoli, e non può sapere come si
 comporterà un lettore particolare. Guardare il disco masterizzato sul tuo lettore resta la prova finale.

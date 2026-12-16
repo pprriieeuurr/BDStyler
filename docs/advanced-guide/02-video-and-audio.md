@@ -118,7 +118,7 @@ burn one, and its report says so.
 
 ### What the size gauge counts
 
-The **size gauge** of the main window ([The window](../user-guide/en/04-the-window.md#the-size-gauge))
+The **size gauge** of the toolbar ([The window](../user-guide/en/04-the-window.md#the-size-gauge))
 shows the most that the disc may take, as the **Size** line of the **Compile disc** dialog counts it
 ([Checks](../reference/checks.md#the-size-gauge)). It is the same arithmetic, `BdmvkitWriter.size_bound` and
 `video_rates`, asked by `core.pipeline.disc_usage` from the plan alone: no ffmpeg, no video file and no
@@ -135,8 +135,8 @@ picture is looked at, so it can follow every edit.
 * **Fitted to the disc**: the video of each movie is at the average rate computed for the lengths of the
   analysis ([above](#fitted-to-the-disc)), and the number is the disc so filled, about 97 % of its room (the
   3 % reserve is kept aside), less when the 40 Mbit/s peak caps the rate (a short film). The bar is solid.
-  While a length is not known, the gauge reads "Size unknown"; when nothing is left for the picture after
-  the sound, the subtitles and the menus, the bar is red and the tooltip says so.
+  While a length is not known, the gauge shows no size ("— / 25.0 GB" on a BD-25); when nothing is left
+  for the picture after the sound, the subtitles and the menus, the bar is red and the tooltip says so.
 * **The sound** counts at the rate it will have: the AC-3 bit rate of the disc for what is converted,
   the rate of its samples for LPCM, the bound of its kind for a copied DTS. A DTS-HD Master Audio track
   is an upper bound (up to 24.5 Mbit/s, or 1.5 times the rate of its file), so a disc that holds such a
@@ -185,8 +185,8 @@ A new project is at **23.976**. To change it:
 * **on a computer**, the **Compile disc** dialog has a **Frame rate** list in its **Encoding** group, with
   the three rates above. The choice is saved with the project, it is one step for **Ctrl+Z** (the dialog is
   modal: close it to undo), and the checks of the dialog are made again at once, so that the warnings
-  about the converted videos follow the rate. The **Information** page of the **File** view of the modern
-  interface shows it too. Under the list, BDStyler says which rate suits the videos when it is not the one
+  about the converted videos follow the rate. The **Info** page of the **File** view shows it too. Under
+  the list, BDStyler says which rate suits the videos when it is not the one
   chosen, with a button to take it: for each analysed video the frame rate of a disc closest to its own
   (a video above 40 frames per second counting as half its rate as many times as it takes: 50 or 60 fps
   as 25 or 30, 100 fps as 25), then the rate of most of the length of the videos wins (the first video's on
@@ -290,10 +290,10 @@ interlaced is not told to be analyzed again, since the average would change noth
 
 The conversion is told in three places, in the same words (they come from one table,
 `bdmv/rate_conversion.py`): the warning of the plan (the checks of the **Compile disc** dialog, `validate`),
-the report of the analysis of the video (its tooltip in the project tree, **Titles › Analysis report**),
-which has a **Frame rate** line right under the line of the video, and the Android editor, which shows that
-report too. A video at the rate of the disc has none, and neither has a video that is copied as it is (a
-copy is possible only at the rate of the disc).
+the report of the analysis of the video (its tooltip in the list of titles, and **Report…** in the
+**Title** tab), which has a **Frame rate** line right under the line of the video, and the Android editor,
+which shows that report too. A video at the rate of the disc has none, and neither has a video that is
+copied as it is (a copy is possible only at the rate of the disc).
 
 What is not done:
 
@@ -360,8 +360,8 @@ What it does not do:
   disc is marked as interlaced at 25 and 29.97 frames per second only to satisfy the format
   ([above](#the-frame-rate-of-the-disc)). Real 1080i is the fourth choice, below.
 
-The report of the analysis of a video (its tooltip in the project tree, **Titles › Analysis report**) has
-a **Deinterlacing** line that says which case the title is in, and the
+The report of the analysis of a video (its tooltip in the list of titles, **Report…** in the **Title**
+tab) has a **Deinterlacing** line that says which case the title is in, and the
 [checks](08-checks-and-diagnosis.md) list it among the warnings of the plan. The qualification disc has a
 title for it (`--interlaced`, [QUALIFICATION.md](../QUALIFICATION.md)); an interlaced source, deinterlaced onto
 a disc at 23.976, was played in part on one player (a Panasonic DP-UB150, 2026-12-11: the disc started and the
@@ -395,7 +395,7 @@ warnings of the plan (`title.fields_unavailable`, [checks](../reference/checks.m
 * its colours are **4:2:0** (a 4:2:2 file, from a professional camera, is not kept as fields);
 * the analysis calls the video interlaced **and** knows which field comes first (`tff` or `bff`, from the
   field order that `ffprobe` reports). A project analysed before this choice existed has no field order:
-  **Titles › Analyze again**, the plan says so.
+  **Analyze again** in the **Title** tab, the plan says so.
 
 When all of that holds, the title is encoded with its fields, the first one being the one the analysis found
 (the plan says which): x264 gets `tff=1:pic-struct=1` or `bff=1:pic-struct=1` in place of the
@@ -473,7 +473,7 @@ What it does not do:
 A disc has **one video format** for its movies, its menus and its subtitles: **1080** (1920 × 1080,
 everything above) or **720p** (1280 × 720), the `video_format` of its settings in
 [the project file](../reference/project-file.md): the **Video format** list of the **Compile disc** dialog
-of the windows (above **Frame rate**; the **Disc** tab of the Android editor has it too), or `--video-format 720` of the
+on a computer (above **Frame rate**; the **Disc** tab of the Android editor has it too), or `--video-format 720` of the
 [command line](07-command-line.md#another-video-format-for-one-command-experimental) for one command. The
 720p format is **experimental**: a 720p disc at 50 fps was played in part on one player (a Panasonic
 DP-UB150, 2026-12-11: the disc started and the movie played with its subtitles, with no delay; the checklist
@@ -614,7 +614,7 @@ after its check (…); it was re-encoded”). A file from a camera or from telev
 makes such a file follow every rule (a buffer model announced, four slices in each picture…): the reasons say which.
 Copied videos are made first; with **Fitted to the disc**, the other movies share what they leave.
 
-**Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is always encoded.
+**Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`): the video is always encoded.
 
 **Played by a player**: only a copied video in 1080p at 23.976. The bonus of the qualification disc passed G1 to
 G3 on the LG BD350 (December 2026), smooth to its end, its second chapter found at once, fast forward and
@@ -626,7 +626,7 @@ qualification disc makes one for each row (`--copy FORMAT`,
 
 ## Detecting chapters in the picture and the sound
 
-**Detect**, in the chapter editor of the **Title** pane, finds chapters in the video itself: where a black
+**Detect**, in the chapter editor of the **Title** tab, finds chapters in the video itself: where a black
 picture or a silence ends, or where the scene changes. The user guide says how to use it
 ([Detecting chapters from the picture and the sound](../user-guide/en/05-videos-and-titles.md#detecting-chapters-from-the-picture-and-the-sound)).
 This section says what it does.
@@ -778,7 +778,7 @@ application does not offer the detection yet.
 
 ### What becomes of each track
 
-Each audio track of a title has a **sound** setting (**Sound of the selected track** in the title panel,
+Each audio track of a title has a **sound** setting (**Sound of the selected track** in the **Title** tab,
 `audio_mode` in the project file): **Converted to AC-3 if needed** (`auto`, the default) or **Original
 sound (experimental)** (`keep`). With the default, which is what BDStyler has always done:
 
@@ -832,7 +832,7 @@ checks and in the import report, and the track says in the **On disc** column wh
 * **E-AC-3 is never copied**, and neither is TrueHD as such: they are allowed on a Blu-ray as secondary
   tracks or as an addition to an AC-3 core, not as the main track that BDStyler writes. TrueHD becomes
   LPCM, E-AC-3 becomes AC-3. FLAC, ALAC, AAC, Opus, MP3 and the rest are not Blu-ray formats.
-* A track that cannot be kept keeps the wish in the project (`audio_mode` stays `keep`): the title panel
+* A track that cannot be kept keeps the wish in the project (`audio_mode` stays `keep`): the **Title** tab
   and the import report say why it is encoded. Analysing the file again keeps the wish of every track as
   long as all the tracks that were chosen are still in the file; if one is gone, the choices are made
   again from the default.
@@ -873,7 +873,7 @@ reason. A disc with only AC-3 tracks keeps the limit it always had, 40 Mbit/s.
 
 When **Fitted to the disc** leaves a picture below 6 Mbit/s on average, the warning of the checks (see
 [the checks](../reference/checks.md)) adds, if the movie that gets the least picture keeps a sound that is
-not AC-3, how much room that sound takes and that its tracks can go back to AC-3 in the title panel.
+not AC-3, how much room that sound takes and that its tracks can go back to AC-3 in the **Title** tab.
 
 #### The AC-3 bit rate
 

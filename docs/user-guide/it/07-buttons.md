@@ -4,12 +4,14 @@ Un pulsante è ciò che rende interattivo un menu: lo spettatore lo evidenzia co
 e lo conferma con **OK**. Ogni pulsante ha un **aspetto** (in tre stati), una o più **azioni** e dei
 **vicini** (il pulsante a cui porta ogni freccia).
 
-Aggiungine uno con **Home › Pulsante** (o **B**). Le sue proprietà riempiono il riquadro di destra.
+Aggiungine uno con **Pulsante**, nella barra degli strumenti (o **B**). Le sue proprietà riempiono il
+riquadro di destra: l'etichetta e le azioni nella scheda **Proprietà**, l'aspetto nella scheda **Stile**,
+le frecce nella scheda **Navigazione**.
 
 ## L'etichetta e il carattere
 
-* **Etichetta**: il testo scritto sul pulsante, come «Riproduci» o «Capitolo 3».
-* **Carattere**, **Dimensione**, **Grassetto**, **Corsivo**: come per un testo.
+* **Etichetta** (scheda **Proprietà**): il testo scritto sul pulsante, come «Riproduci» o «Capitolo 3».
+* **Carattere**, **Dimensione**, **Grassetto**, **Corsivo** (scheda **Stile**): come per un testo.
 
 ## L'aspetto, in tre stati
 
@@ -19,7 +21,7 @@ Un pulsante viene disegnato tre volte, perché lo spettatore deve vedere dov'è 
 * **Selezionato**: il pulsante evidenziato dalle frecce;
 * **Attivato**: il pulsante nel momento in cui si preme **OK**, prima che avvenga la sua azione.
 
-Il gruppo **Aspetto (3 stati)** ha una scheda per stato, con:
+La sezione **Aspetto (3 stati)** della scheda **Stile** ha una scheda per ogni stato, con:
 
 * **Sfondo**: il colore dell'interno del pulsante (completamente trasparente per un pulsante fatto solo
   di testo);
@@ -27,7 +29,8 @@ Il gruppo **Aspetto (3 stati)** ha una scheda per stato, con:
 * **Testo**: il colore dell'etichetta.
 
 **Raggio degli angoli** arrotonda gli angoli, per i tre stati. Per vedere tutti i pulsanti del menu in
-uno stato, usa **Visualizza › Stato dei pulsanti** (**Normale**, **Selezionato**, **Attivato**).
+uno stato, usa **Visualizza**, in basso nella finestra: **Stato normale**, **Stato selezionato** o **Stato
+attivato**.
 
 > [!TIP]
 > Fai in modo che lo stato **Selezionato** si distingua chiaramente: un altro colore di sfondo, o un bordo
@@ -35,8 +38,8 @@ uno stato, usa **Visualizza › Stato dei pulsanti** (**Normale**, **Selezionato
 
 ## Che cosa fa un pulsante: le sue azioni
 
-Il gruppo **Azioni alla conferma** elenca ciò che succede quando lo spettatore preme **OK**. **Aggiungi
-un'azione** ne aggiunge una; per ogni azione, scegli il tipo:
+La sezione **Azioni alla conferma** della scheda **Proprietà** elenca ciò che succede quando lo spettatore
+preme **OK**. Il pulsante **+** (**Aggiungi un'azione**) ne aggiunge una; per ogni azione, scegli il tipo:
 
 | Azione | Fa | Impostazioni |
 |---|---|---|
@@ -53,7 +56,7 @@ L'ordine dell'elenco non conta per le impostazioni, ma:
 
 * un pulsante fa **un solo salto**: viene tenuto solo il primo **Riproduci** o **Vai a**, e le verifiche
   lo segnalano se ce ne sono altri;
-* i numeri delle tracce sono quelli della colonna **Sul disco** del [riquadro
+* i numeri delle tracce sono quelli della colonna **Sul disco** della [scheda
   Titolo](05-videos-and-titles.md#tracce-audio).
 
 **Sposta su**, **Sposta giù** ed **Elimina l'azione** riordinano e tolgono le azioni. BDStyler riassume le
@@ -76,10 +79,10 @@ l'ha riproduce la sua prima traccia audio, e i suoi sottotitoli **All'avvio**. C
 Su un lettore, le frecce del telecomando vanno da un pulsante al successivo. Per ogni pulsante e ogni
 freccia, BDStyler memorizza il pulsante a cui porta.
 
-* **Progettazione › Navigazione automatica** (o **Calcola la navigazione del menu** nelle proprietà di un
-  pulsante) le calcola tutte a partire dalla posizione dei pulsanti: ↓ va al pulsante più vicino sotto, e
-  così via. Rieseguila dopo aver spostato dei pulsanti.
-* Per cambiarne una a mano, il gruppo **Navigazione** di un pulsante ha un elenco per direzione (**Su**,
+* **Calcola la navigazione del menu**, nella scheda **Navigazione** di un pulsante (o del menu, quando non
+  c'è niente di selezionato), le calcola tutte a partire dalla posizione dei pulsanti: ↓ va al pulsante più
+  vicino sotto, e così via. Rieseguila dopo aver spostato dei pulsanti.
+* Per cambiarne una a mano, la scheda **Navigazione** di un pulsante ha un elenco per direzione (**Su**,
   **Giù**, **Sinistra**, **Destra**); **(nessuno)** significa che quella freccia non fa niente.
 * **Selezionato all'apertura del menu** rende questo pulsante quello evidenziato quando compare il menu
   (il **Pulsante predefinito** del menu).
@@ -92,10 +95,10 @@ Le verifiche della finestra **Compila il disco** ti avvisano di un pulsante che 
 
 ## Le miniature video
 
-Il gruppo **Miniatura video** può riservare la parte alta di un pulsante a un'immagine di un titolo
-(**Titolo di origine**, **Istante**). In BDStyler 1.0, quella zona mostra un simbolo di
+La sezione **Miniatura video** della scheda **Proprietà** può riservare la parte alta di un pulsante a
+un'immagine di un titolo (**Titolo di origine**, **Istante**). Oggi quella zona mostra un simbolo di
 riproduzione, nell'editor e sul disco: prendere l'immagine dal video è previsto per una versione
-successiva. Per avere oggi un'immagine vera, cattura un fotogramma del tuo video con un lettore video,
+successiva. Per avere subito un'immagine vera, cattura un fotogramma del tuo video con un lettore video,
 salvalo come file PNG o JPEG e aggiungilo come **Immagine** sotto il pulsante.
 
 Puoi già scegliere l'**istante** sull'immagine invece di digitarlo: **Scegli sull'immagine…**, sotto
@@ -108,8 +111,8 @@ il pulsante non ha un titolo di origine il cui video è stato analizzato.
 ## I pulsanti nascosti
 
 Un pulsante la cui casella **Visibile** è deselezionata non viene mostrato né masterizzato. Le frecce
-degli altri pulsanti che portavano a esso smettono allora di fare qualcosa: riesegui **Progettazione ›
-Navigazione automatica**. Le verifiche elencano ogni pulsante nascosto, nel caso uno sia stato nascosto
+degli altri pulsanti che portavano a esso smettono allora di fare qualcosa: fai di nuovo clic su **Calcola
+la navigazione del menu**. Le verifiche elencano ogni pulsante nascosto, nel caso uno sia stato nascosto
 per errore.
 
 Avanti: [Provare il disco sullo schermo](08-trying-the-disc.md).

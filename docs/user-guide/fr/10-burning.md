@@ -36,9 +36,9 @@ DVD ne peut pas graver de Blu-ray.
 
 ## La boîte Graver le disque
 
-Ouvrez-la avec **Graver le disque…** à la fin d'une compilation, avec **Disque › Graver une image**, ou
-avec **Fichier › Graver une image ISO…** pour graver une image faite auparavant. Pour graver un dossier
-de disque plutôt qu'une image, voir [Graver un dossier](#graver-un-dossier).
+Ouvrez-la avec **Graver le disque…** à la fin d'une compilation, ou avec **Graver** dans la barre d'outils
+(**Graver une image ISO…**) ou **Fichier › Graver une image ISO** pour graver une image faite auparavant.
+Pour graver un dossier de disque plutôt qu'une image, voir [Graver un dossier](#graver-un-dossier).
 
 ![La boîte Graver le disque pendant l'écriture : le graveur et son BD-R vierge, la vitesse, la vérification et l'éjection, l'avancement et le journal](../../images/burn-dialog.png)
 
@@ -215,9 +215,9 @@ anglais) et, comme elle, elle n'a été essayée que sur le graveur simulé.
 ## Graver un dossier
 
 Un dossier de disque, celui qui contient `BDMV` (le dossier d'une compilation, ou tout dossier de disque
-fait autrement), peut être gravé sans son image ISO : **Fichier › Graver un dossier de disque…** demande
-le dossier, **Disque › Graver un dossier** fait de même dans le ruban, et **Graver le disque…** à la fin
-d'une compilation qui n'a pas fait d'image ISO grave le dossier du disque qu'elle vient d'écrire. Un
+fait autrement), peut être gravé sans son image ISO : **Graver** dans la barre d'outils (**Graver un dossier
+de disque…**) ou **Fichier › Graver un dossier de disque** demande le dossier, et **Graver le disque…** à la
+fin d'une compilation qui n'a pas fait d'image ISO grave le dossier du disque qu'elle vient d'écrire. Un
 dossier qui ne contient pas `BDMV` est refusé, et la boîte le dit.
 
 La boîte est la même, avec **Dossier :** à la place de **Image :** et la taille du dossier. Derrière,

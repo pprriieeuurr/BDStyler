@@ -1,153 +1,126 @@
 # 4. The window
 
-![The BDStyler window: the ribbon at the top, the menus and titles on the left, a menu being edited in the middle, and the properties of the selected button on the right](../../images/main-window.png)
+![The BDStyler window: the title bar and the toolbar at the top, the menus, titles and layers on the left, a menu being edited in the middle, and the properties of the selected button on the right](../../images/main-window.png)
 
-From top to bottom and from left to right, the window holds:
+BDStyler has one window, the same on Windows, Linux and macOS (new in version 2.0, which replaces the two
+interfaces of version 1). From top to bottom and from left to right, it holds:
 
-1. the **header**, in the main color: save, undo and redo, the name of the project and whether it is
-   saved, and the **command search** box;
-2. the **ribbon**: tabs of commands, grouped by task;
-3. the **menus and titles pane**, on the left, with the **size gauge** above the titles, and under them
-   the **layers list**: the items of the open menu, the one in front at the top;
+1. the **title bar**: the name of the project and whether it is saved, the **File** button, save, undo and
+   redo, the **Edit** / **Simulation** switch and the **command search** box;
+2. the **toolbar**: add items, videos and menus, arrange the selection, see how full the disc may get,
+   compile and burn;
+3. the **menus and titles pane**, on the left: the menus as pictures, the titles, and the **layers list** of
+   the open menu;
 4. the **editor**, in the middle: the menu you are working on, as the television will show it;
-5. the **Properties** or **Title** pane, on the right;
-6. the **status bar**, at the bottom: messages, the **size gauge**, the editing and simulation buttons,
-   and the zoom.
+5. the **Properties pane**, on the right, with its four tabs: **Properties**, **Title**, **Navigation** and
+   **Style**;
+6. the **status bar**, at the bottom: what to do next, the **View** button and the zoom.
 
-## The header
+Projects, templates and discs also have a view of their own that takes the whole window, the
+[File view](#the-file-view).
 
+## The title bar
+
+* The name of the project, with **Saved**, **Unsaved changes** or **Not saved yet** under it.
+* **File** opens the [File view](#the-file-view).
 * **Save** (the disk icon, **Ctrl+S**), **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**; **Ctrl+Shift+Z**
   on Linux).
-* The name of the project, followed by whether it has unsaved changes.
+* **Edit** and **Simulation**: try the disc on the screen, then go back to editing (**F5**; see
+  [Trying your disc](08-trying-the-disc.md)).
 * **Search for a command** (**Alt+Q**): type a few letters of what you want to do ("burn", "palette",
-  "grid") and press **Enter**. Every command of the ribbon can be found this way.
+  "grid") and press **Enter**. Nearly every command of BDStyler can be found this way.
 
-## The ribbon
+On Windows, BDStyler draws this bar itself, with the buttons that minimize, maximize and close the window:
+drag the window by an empty part of the bar. If you prefer the title bar of Windows, tick **Use the system
+title bar** in **File › Preferences**, then start BDStyler again. On Linux and macOS, the title bar of the
+system is above this one. On a Mac, the commands are also in the menu bar at the top of the screen.
 
-The ribbon has eight tabs. When the window is narrow, a group folds into a single button that opens it.
-**Ctrl+F1** hides the ribbon to leave more room for the menu; press it again to bring it back. A change
-of tab is animated, unless your system turns animations off.
-
-### File
-
-**File** opens the **File view**, which takes the whole window (press **Esc**, or click **Back to the
-project**, to come back). Its pages:
-
-* **Home**: the templates, to start a new project in one click, and your recent projects.
-* **New**: every template, with what it holds and its color schemes; **Create the project** makes it.
-  **Import a template…** adds a template that someone gave you (a `.bdtemplate` file).
-* **Open**: your recent projects (ten at most) and **Open a project…**.
-* **Info**: the project at a glance: its **Location**, its **Status**, its **Disc type**, its **Volume
-  name**, how many **Menus** and **Titles** it has, and **Open the project folder**.
-* **Help**: the help links, as in the **Help** tab.
-
-On the left, under the pages, are the commands **Save**, **Save as**, **Save as template**, **Compile
-disc**, **Burn an ISO image**, **Burn a disc folder**, **Diagnose a disc**, **Preferences** and **Quit**.
-
-### Home
-
-The commands of every day:
+## The toolbar
 
 | Group | Commands |
 |---|---|
-| **Clipboard** | **Paste**, **Cut**, **Copy**, **Duplicate** |
-| **Menus** | **New menu**, **Rename**, **Delete**, **Main menu** (makes the open menu the main menu) |
-| **Insert** | **Text**, **Image**, **Shape** (with the list of shapes), **Button** |
-| **Arrange** | **Align** (a list of alignments), **Bring to front**, **Send to back**, **Bring forward**, **Send backward**, **Group**, **Ungroup** |
-| **Edit** | **Select all**, **Delete** |
-| **Videos** | **Add videos** |
-| **Disc** | **Compile** |
+| **Add** | **Text**, **Image**, **Shape** (choose one in the list), **Button** |
+| **Media & menus** | **Add videos**, **New menu** |
+| **Arrange** | **Align** (a list of alignments and of even spacing), **Front**, **Back**, **Forward**, **Backward** (the [stacking](06-menus.md#stacking) of the items), **Group**, **Ungroup** |
 
-### Insert
-
-**Items** (**Text**, **Image**, **Shape**, **Button**), **Menus** (**New menu**) and **Videos** (**Add
-videos**): everything that adds something to the project.
-
-### Design
-
-| Group | Commands |
-|---|---|
-| **Background** | **Background color**, **Background image** |
-| **Colors** | **Color palette**: change a color everywhere, or switch to another color scheme of the template |
-| **Navigation** | **Automatic navigation**: computes which button the remote's arrows go to |
-| **Menu** | **Rename**, **Delete**, **Main menu** |
-
-### Titles
-
-| Group | Commands |
-|---|---|
-| **Videos** | **Add videos**, **Remove the empty slots** (the titles still without a video, and the buttons that lead to them) |
-| **Selected title** | **Choose the video**, **Analyze again**, **Analysis report**, **Rename**, **Delete** |
-
-### Disc
-
-| Group | Commands |
-|---|---|
-| **Production** | **Compile** (**Ctrl+Shift+B**), **Burn an image**, **Burn a folder** |
-| **Check** | **Diagnose** |
-| **Settings** | **Preferences** |
-
-### View
-
-| Group | Commands |
-|---|---|
-| **Modes** | **Edit**, **Simulation** (**F5**) |
-| **Show** | **Grid** (**Ctrl+'**), **Snapping**, **Safe areas**, **Navigation links**, **Button numbers**, **Rulers and guides** (**Ctrl+R**) |
-| **Guides and grid** | **Clear guides**, **Grid step**: 5, 10, 20 or 40 pixels |
-| **Button state** | **Normal**, **Selected**, **Activated**: shows every button of the menu in that state |
-| **Zoom** | **Fit** (**Ctrl+0**), **Zoom in**, **Zoom out**, **100%** (**Ctrl+1**) |
-| **Panes** | **Menus and titles**, **Layers**, **Properties**, **Collapse the ribbon** (**Ctrl+F1**) |
-| **Interface** | **Main color**, **Classic interface (legacy)** |
-
-### Help
-
-**Documentation** (**F1** on Windows and Linux), **Latest version**, **Report a problem**, **Log folder**,
-**About BDStyler** and **About Qt**. See [When something goes wrong](11-troubleshooting.md#getting-help).
+On the right are the [size gauge](#the-size-gauge), **Compile** (**Ctrl+Shift+B**) and **Burn**, which
+offers to burn an ISO image or a disc folder ([Burning](10-burning.md)). Point at a button to read its name
+and its keyboard shortcut. In a narrow window, buttons keep only their icon and the **Arrange** commands
+gather in one button; the gauge stays.
 
 ## The menus and titles pane
 
-On the left, the **menus** come first, as numbered pictures: click one to open it in the editor. The main
-menu has a ★ before its name. Below them, the **titles**: each one with its symbol (✓, ↻, ✗, ? or ○, explained in
-[Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)), its length and its number of
-chapters. Click a title to see the **Title** pane on the right; double-click a slot (a title without a
-video) to choose its video.
+The pane on the left has three parts, one under the other; drag the line between two of them to give one
+more room.
 
-Above the titles, the **size gauge** says how full the disc may get
-([below](#the-size-gauge)).
+* **Menus**: each menu as a small numbered picture, the main menu with a ★ before its name. Click one to
+  open it in the editor; the **+** button, or the **New menu** card, adds one. Right-click a menu to open,
+  rename or delete it, or to set it as the main menu.
+* **Titles & videos**: one line per title, with a colored dot (explained in
+  [Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)), its length and its number of
+  chapters; a slot without a video says **(to choose)**. Click a title to see the **Title** tab on the
+  right; double-click a slot to choose its video; right-click a title for its commands. The button above
+  the list adds videos.
+* **Layers**: one row for each item of the open menu, the one in front at the top, with an eye to hide it
+  and a lock to protect it, then a row for the **Background** of the menu. The funnel button filters the
+  rows. The [Layers section of Menus](06-menus.md#layers) tells everything about it.
 
-Under the titles, the **layers list** has one row for each item of the open menu, the one in front at
-the top, with an eye to hide it and a lock to protect it. Click a row to select the item in the editor,
-double-click its name to rename it, drag it to change its place in the stack. The
-[Layers section of Menus](06-menus.md#layers) tells everything about it. **View › Panes › Layers** shows
-or hides it; the dividers between the three parts of the pane can be dragged.
+The **View** button of the status bar shows or hides the whole pane (**Menus and titles pane**) or only the
+layers (**Layers pane**).
 
 ## The editor
 
 The menu is shown at the size of a Blu-ray menu, 1920 × 1080 pixels (1280 × 720 on a 720p disc, an
-experimental format), reduced or enlarged to fit the
-window: the zoom changes the view, never the menu. Click an item to select it; **Ctrl**+click selects
-several; drag on an empty part of the menu to select everything in a rectangle. A right-click opens the
-commands that apply to what is under the mouse. [Menus](06-menus.md) explains everything you can do here.
+experimental format), reduced or enlarged to fit the window: the zoom changes the view, never the menu.
+Click an item to select it; **Ctrl**+click selects several; drag on an empty part of the menu to select
+everything in a rectangle. A right-click opens the commands that apply to what is under the mouse.
+[Menus](06-menus.md) explains everything you can do here. You can also drag files from your file manager
+onto the window: videos become titles, and a picture dropped on the menu becomes an image of the menu.
 
-## The right pane
+## The Properties pane
 
-* **Properties**, when the editor has the focus: the properties of the selected item (a text, a picture,
-  a shape, a button), or of the menu itself when nothing is selected.
-* **Title**, when a title is selected in the left pane.
+The pane on the right shows what you are working on, in four tabs:
+
+* **Properties**: the selected item (its text or label, its position and size, what a button does); with
+  nothing selected, the menu itself: its name, background and music, and a short **Info** section.
+* **Title**: the title selected in the left pane ([Videos and titles](05-videos-and-titles.md#the-title-tab)).
+* **Navigation**: where the arrows of the remote lead from the selected button
+  ([Buttons](07-buttons.md#moving-between-buttons-navigation)).
+* **Style**: fonts, colors and outlines, and the look of a button; with nothing selected, the colors of the
+  project.
+
+Each tab is made of sections: click the heading of one to fold it away, and again to open it. Clicking a
+title in the left pane opens the **Title** tab; selecting an item on the menu brings back its
+**Properties**.
+
+The **Info** section of a menu also says whether the disc can be made: **Blu-ray check: ready** or
+**Blu-ray check: needs fixing**, and **Details ›** lists what to fix and the warnings.
 
 ## The status bar
 
-On the left, messages: what a command just did, what the simulation is doing. On the right: the **size
-gauge**, the **Edit** and **Simulation** buttons, then the zoom: **−**, a slider, **+** and the button that
-fits the menu to the window.
+On the left, what to do next (for example **Template “Movie” • 1 video slot to fill • Drag and drop your
+videos**), replaced for a moment by messages: what a command just did, or what a key did in the simulation.
+Further right, which menu is open (**Menu 1 of 2**), how many items are selected and where the mouse is on
+the menu. Then the **View** button, **Edit**, the zoom (**−**, a slider, **+**, the percentage and the
+button that fits the menu to the window, **Ctrl+0**) and **Simulation**.
+
+**View** opens the options of the editor:
+
+* **Grid** (**Ctrl+'**), **Snapping**, **Safe areas**, **Navigation links**, **Button numbers**, **Rulers
+  and guides** (**Ctrl+R**), **Clear guides** and **Grid step**: aids to place things, never burned
+  ([Menus](06-menus.md#grid-snapping-and-safe-areas));
+* **Normal state**, **Selected state**, **Activated state**: show every button of the menu in that state;
+* **100%** (**Ctrl+1**): the menu at full size;
+* **Menus and titles pane**, **Layers pane**, **Properties pane**: show or hide them;
+* **Main color**: the color of BDStyler's own windows (never of your disc).
 
 ## The size gauge
 
-The size gauge tells you, as you work, how full the disc may get, without opening the **Compile disc**
-dialog. You find it twice, always showing the same thing: in the status bar, and above the list of titles
-(in the classic interface, above the project tree). It reads, for example, **≤ 18.4 GB / BD-25**: the
-disc may take *up to* 18.4 GB, on a BD-25. It follows what you do a moment after your last change: adding
-or deleting a title, analyzing a video, choosing a music for a menu, changing the disc or the video.
+The **size gauge**, in the toolbar, tells you as you work how full the disc may get, without opening the
+**Compile disc** dialog. It reads, for example, **Disc: BD-25 (1080p)** and, on the right, **≤ 18.4 GB /
+25.0 GB**, above a bar: on a BD-25, with video in 1080p (or another format of the disc), the disc may take
+*up to* 18.4 GB of its 25 GB. It follows what you do a moment after your last change: adding or deleting a
+title, analyzing a video, choosing a music for a menu, changing the disc or the video.
 
 * **The size is an upper bound, never a promise.** Before the videos are converted, BDStyler cannot know
   how much room they will take. At **Standard quality** and **High quality** it counts every movie at the
@@ -156,15 +129,16 @@ or deleting a title, analyzing a video, choosing a music for a menu, changing th
   says **≤** and the bar is **hatched**. With **Fitted to the disc**, the videos are converted at the
   average rate that is computed to fill the disc: the size shown is that of the disc so computed, and the
   bar is solid.
-* **The color** says how much of the disc that is. **Green**: up to 90 % of its room. **Amber**: above
-  90 % — no disc filled close to its capacity has been burned yet (see
+* **The color** of the bar says how much of the disc that is. The **main color** of BDStyler (blue unless
+  you chose another): up to 90 % of its room. **Amber**: above 90 % — no disc filled close to its capacity
+  has been burned yet (see
   [Compatibility and limits](../../advanced-guide/10-compatibility-and-limits.md#burning)), so keep some
   margin —, or more than the disc chosen holds but less than a BD-50 would. **Red**: even a BD-50 may not
   hold it. A video fitted to a disc that it fills takes about 97 % of it, so it reads amber.
-* **Size unknown**, with an empty bar: BDStyler has no number yet. Hover the gauge to see why: a title
-  has not been analyzed (**Analyze again**), the length of a menu's music is not known, or the project
-  cannot be compiled yet (a title without a video, a menu without a button…): the tooltip gives the first
-  problem.
+* **—** in place of the size, with an empty bar: BDStyler has no number yet. Point at the gauge to see why:
+  a title has not been analyzed (**Analyze again**), the length of a menu's music is not known, or the
+  project cannot be compiled yet (a title without a video, a menu without a button…): the tooltip gives the
+  first problem.
 * **The tooltip** says all this in words: the size, how the videos will be converted, what **Fitted to
   the disc** would give when the size may be too much (its average rate), a warning when that rate is
   too low for high definition, and the caution about a nearly full disc. The first lines are those of the
@@ -175,38 +149,27 @@ or deleting a title, analyzing a video, choosing a music for a menu, changing th
 changes at once. Each choice is one step that **Undo** takes back. The gauge is greyed out, with the
 reason in its tooltip, while the **Compile disc** dialog is open: close the dialog to change the disc.
 
-In a narrow window, or in a language with long words, the status bar has no room for the gauge beside the
-view buttons and the zoom: it leaves the bar rather than squeeze them, and comes back when you widen the
-window. The one above the titles says the same meanwhile. It also steps aside while the status bar shows a
-message that it would cut, such as the keys of the simulation, and is back when the message goes.
-
 The gauge counts a disc as it will really be written, not a **Draft mode** one.
 
-## The classic interface
+## The File view
 
-![The classic interface on the same project: a menu bar, toolbars, the project tree on the left, the menu in a tab and the properties on the right](../../images/legacy-window.png)
+**File**, in the title bar, opens the **File view**, which takes the whole window; the arrow at the top left,
+or **Esc**, brings the project back. BDStyler opens on its **Home** page when it starts without a project to
+open. The list on the left holds:
 
-BDStyler also offers the window of its earlier versions: a menu bar, toolbars, and side panels (the
-project tree, the layers, the properties, the title). The [size gauge](#the-size-gauge) is above the project tree and
-in the status bar. Choose it with **View › Classic interface (legacy)**, or in
-**File › Preferences**; come back with **View › Modern interface**. The change happens at once: the
-project stays open with its unsaved changes and its undo history.
+* **Home**: the first templates, to start a new project in one click, and your recent projects.
+* **New** (**Ctrl+N**): every template, with what it holds and its color schemes; choose one, then click
+  **Create the project**. The box at the top searches the templates. **Import a template…** adds a template
+  that someone gave you (a `.bdtemplate` file); your own templates can be exported, renamed and deleted
+  here.
+* **Open**: **Open a project…** and your recent projects (ten at most).
+* under **Project & disc**: **Info** (the open project and the disc it will make: location, status, disc
+  type, volume name, menus, titles…, and **Open the project folder**), **Save**, **Save as**, **Save as
+  template**, **Compile disc**, **Burn an ISO image**, **Burn a disc folder** and **Diagnose a disc**.
+* at the bottom: **Preferences**, **Help** (the version of BDStyler and the help links: see
+  [Getting help](11-troubleshooting.md#getting-help)) and **Quit**.
 
-Every command exists in both interfaces. In the classic one:
-
-| Menu | Holds |
-|---|---|
-| **File** | **New project…**, **Open…**, **Recent projects**, **Save**, **Save as…**, **Save as template…**, **Compile disc…**, **Diagnose a disc…**, **Burn an ISO image…**, **Burn a disc folder…**, **Quit** |
-| **Edit** | **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Select all**, **Align**, **Group**, **Ungroup**, the four stacking commands, **Preferences…** |
-| **Menu** | **New menu**, **Rename menu…**, **Delete menu**, **Set as main menu**, **Add** (text, image, shape, button), **Background** (color, image), **Color palette…**, **Automatic button navigation** |
-| **Titles** | **Add videos…**, **Remove the empty slots** |
-| **View** | the zoom, **Grid**, **Snapping**, **Safe areas**, **Navigation links**, **Button numbers**, **Rulers and guides**, **Clear guides**, **Grid step**, the three button states, **Simulation mode (remote control)**, the panels, **Modern interface** |
-| **Help** | **Online documentation**, **Latest version online**, **Report a problem…**, **Open the log folder**, **About BDStyler**, **About Qt** |
-
-The commands of a single title (choose its video, analyze it again, rename it, delete it) are in the
-menu that opens with a right-click on the title in the project tree.
-
-The [reference of commands](../../reference/commands.md) lists every command with its place in both
-interfaces and its shortcut.
+The [reference of commands](../../reference/commands.md) lists every command with its place and its
+shortcut.
 
 Next: [Videos and titles](05-videos-and-titles.md).

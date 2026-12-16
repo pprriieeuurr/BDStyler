@@ -6,19 +6,22 @@ have [their own chapter](07-buttons.md).
 
 ## Managing the menus
 
-* **Home › New menu** adds an empty menu.
-* **Home › Rename** and **Home › Delete** act on the menu shown in the editor (also in **Design ›
-  Menu**, and with a right-click on a menu in the left pane).
-* **Home › Main menu** makes the menu shown the **main menu**: the one the disc shows when it starts,
-  the one the **Top Menu** key of the remote brings back, and the one "back to main menu" leads to. The
-  main menu has a ★ in the left pane. A disc always has one: the first menu, unless you choose another.
+* **New menu**, in the toolbar (or the **+** button and the **New menu** card of the menus, in the left
+  pane), adds an empty menu.
+* Right-click a menu in the left pane to **Open**, **Rename…** or **Delete** it (**F2** and **Del** rename
+  and delete the selected one).
+* **Set as main menu**, in the same right-click menu, makes it the **main menu**: the one the disc shows
+  when it starts, the one the **Top Menu** key of the remote brings back, and the one "back to main menu"
+  leads to. The main menu has a ★ in the left pane. A disc always has one: the first menu, unless you
+  choose another.
 
 A disc can have as many menus as you like: one for the chapters, one for the languages, one for the
 extras… Buttons lead from one to the other.
 
 ## The properties of a menu
 
-Click an empty part of the menu (or press **Esc**): the **Properties** pane shows the menu itself.
+Click an empty part of the menu (or press **Esc**): the **Properties** tab of the right pane shows the menu
+itself, in sections: **Menu**, **Background**, **Music** and **Info**.
 
 * **Name**: the name of the menu in BDStyler. The viewer does not see it.
 * **Resolution**: the size of the menu, which is **the size of the disc**: 1920 × 1080 on a normal disc,
@@ -33,11 +36,13 @@ Click an empty part of the menu (or press **Esc**): the **Properties** pane show
 * **Default button**: the button highlighted when the menu appears; **(first button)** means the first
   button of the menu.
 * **Background** and **Music**: see below.
+* **Info**: how many items and buttons the menu holds, the template of the project, and the
+  [Blu-ray check](04-the-window.md#the-properties-pane).
 
 ## The background
 
-**Design › Background color** and **Design › Background image**, or the **Background** group of the
-menu's properties, where **Type** offers:
+The background is in the **Background** section of the menu's properties (or click the **Background** row
+at the bottom of the [layers list](#layers)), where **Type** offers:
 
 * **Solid color**: one color for the whole menu.
 * **Still image**: a picture (PNG, JPEG, BMP, GIF, WebP or TIFF), with a **Scaling**:
@@ -52,7 +57,7 @@ Best results: a picture of 1920 × 1080 pixels, or larger in the 16:9 shape.
 
 ## Music
 
-A menu can play music while it is shown. In the **Music** group of the menu's properties, **Choose…**
+A menu can play music while it is shown. In the **Music** section of the menu's properties, **Choose…**
 picks a sound file (MP3, M4A, AAC, FLAC, OGG, Opus, WAV, WMA, AC-3, MKA); **Remove** takes it away; a
 menu without music is silent.
 
@@ -67,7 +72,7 @@ that it lasts at least five minutes.
 
 ## Adding items
 
-The **Insert** tab (or the **Insert** group of **Home**) adds:
+The **Add** buttons of the toolbar add:
 
 | Item | What it is | Shortcut |
 |---|---|---|
@@ -77,7 +82,7 @@ The **Insert** tab (or the **Insert** group of **Home**) adds:
 | **Button** | something the viewer can activate: see [Buttons](07-buttons.md) | **B** |
 
 The new item appears in the middle of the part of the menu you see, selected: its properties are on
-the right.
+the right. You can also drag a picture from your file manager and drop it on the menu: it becomes an image.
 
 ## Selecting, moving, resizing
 
@@ -87,16 +92,16 @@ the right.
 * **Drag** a selected item to move it. The **arrow keys** move it by one pixel, **Shift**+arrows by ten.
 * **Drag a handle** (the small squares around the selection) to resize it.
 * **Delete** removes the selection.
-* **Double-click** an item to jump to its main field in the **Properties** pane (the text of a text, the
+* **Double-click** an item to jump to its main field in the **Properties** tab (the text of a text, the
   label of a button). On an item of a [group](#grouping), it also picks that item out of its group.
 
 ### Exact positions
 
-The first group of the properties, named after the kind of item (**Text**, **Image**, **Shape** or
-**Button**), gives the position (**X**, **Y**: the top left corner, in pixels, from the top left corner
-of the menu) and the size (**Width**, **Height**) of the item. Type the numbers for an exact layout. The
-menu measures 1920 × 1080 pixels (1280 × 720 on a 720p disc: the size of the menu is the size of the
-disc).
+The **Position** section of the **Properties** tab gives the position (**X**, **Y**: the top left corner, in
+pixels, from the top left corner of the menu) and the size (**↔** width, **↕** height) of the item. Type the
+numbers for an exact layout. The menu measures 1920 × 1080 pixels (1280 × 720 on a 720p disc: the size of
+the menu is the size of the disc). The section above, named after the kind of item (**Text**, **Image**,
+**Shape** or **Button**), holds its **Name**, which is only for you.
 
 ### Visible and locked
 
@@ -111,7 +116,7 @@ The eye and the lock of the [layers list](#layers) do the same, without selectin
 
 ### Aligning and distributing
 
-**Home › Align** opens the list:
+**Align**, in the toolbar (or in the right-click menu), opens the list:
 
 * **Align left**, **Center horizontally**, **Align right**;
 * **Align top**, **Center vertically**, **Align bottom**;
@@ -123,7 +128,8 @@ horizontally** puts it in the middle of the screen.
 
 ### Stacking
 
-Items lie on top of one another, the last added on top. To change that:
+Items lie on top of one another, the last added on top. To change that, use the **Front**, **Back**,
+**Forward** and **Backward** buttons of the toolbar, or the right-click menu, which gives their full names:
 
 | Command | Shortcut |
 |---|---|
@@ -136,8 +142,8 @@ You can also drag a row of the [layers list](#layers) to the place you want it i
 
 ### Grouping
 
-Select two items or more and press **Ctrl+G** (**Home › Arrange › Group**, **Edit › Group** in the classic
-interface, or right-click) to make them a **group**. The items of a group are handled as one:
+Select two items or more and press **Ctrl+G** (the **Group** button of the toolbar, or right-click) to
+make them a **group**. The items of a group are handled as one:
 
 * a click on one of them, or a frame drawn across one of them, selects the whole group; **Ctrl**+click on
   one of them adds the whole group to the selection, or takes it out of it;
@@ -164,13 +170,12 @@ Groups are saved in the project file, and do nothing on the disc: they are not b
 
 ### Grid, snapping and safe areas
 
-In the **View** tab:
+With the **View** button, at the bottom of the window:
 
 * **Grid** (**Ctrl+'**) draws a grid over the menu, to line things up by eye. When you zoom out so far
   that its lines would be closer than 6 pixels of the screen, they are not drawn, but the grid still
   works.
-* **Grid step** (**View › Grid step** in the classic interface, **View › Guides and grid** in the modern
-  one) is the gap between two lines of the grid, and the step of the snapping: **5**, **10** (the
+* **Grid step** is the gap between two lines of the grid, and the step of the snapping: **5**, **10** (the
   starting value), **20** or **40** pixels of the menu. It applies to every open menu and is remembered
   for the next ones and the next sessions (it is a preference, not part of the project).
 * **Snapping**: while you move or resize an item, it is attracted by what is on the menu, and by the grid
@@ -210,12 +215,11 @@ None of these are burned: they only help you in the editor.
 
 ### Rulers and guides
 
-**View › Rulers and guides** (**Ctrl+R**; in the modern interface a check box of the **Show** group of the
-**View** tab) shows a **ruler** along the top and one along the left of the menu. They are
-graduated in pixels of the menu, with a number every so often that depends on the zoom (every 100 pixels
-at 50 %, every 50 at 100 %…), and a mark on each follows the mouse. The lighter part of a ruler is the
-menu. The rulers apply to every open menu, also to the menus you open later; they are not remembered for
-the next session (they start hidden) and they go away during the **simulation**, which plays the menu,
+**View › Rulers and guides** (**Ctrl+R**) shows a **ruler** along the top and one along the left of the
+menu. They are graduated in pixels of the menu, with a number every so often that depends on the zoom (every
+100 pixels at 50 %, every 50 at 100 %…), and a mark on each follows the mouse. The lighter part of a ruler
+is the menu. The rulers apply to every open menu, also to the menus you open later; they are not remembered
+for the next session (they start hidden) and they go away during the **simulation**, which plays the menu,
 and come back with it.
 
 A **guide** is a line across the whole menu that you lay by hand to line things up: it is drawn in cyan
@@ -235,8 +239,7 @@ two kinds, **horizontal** and **vertical**, as many as you like in each menu.
   handles away.
 * **Remove a guide**: drag it back onto a ruler, or out of the menu, and release.
 * **Clear guides** (**View › Clear guides**) removes every guide of the menu you are in. It is grayed while
-  that menu has no guide, during the simulation, and while the **File** view of the modern interface is
-  open.
+  that menu has no guide and during the simulation.
 
 Every guide made, moved, removed or cleared is a step of **Undo** of its own. While the rulers are
 hidden, the guides are neither drawn nor handled and attract nothing; showing the rulers again gives them
@@ -250,13 +253,14 @@ editor](../../advanced-guide/11-android.md) keeps them in the project, without s
 ## Layers
 
 The **layers list** shows the items of the open menu in one list, the one in front at the top: it reads
-like the stack of items on the menu, from the front to the back. In the modern interface it is under the
-menus and titles; show or hide it in **View › Panes › Layers**. In the classic interface it is the
-**Layers** panel under the project tree (**View › Layers**). It follows the menu of the tab you are in.
+like the stack of items on the menu, from the front to the back. It is in the left pane, under the menus
+and the titles; show or hide it with **View › Layers pane**. It follows the menu shown in the editor.
 
 Each row has the symbol of the kind of item (button, text, image or shape), its name, an **eye** and a
 **lock**. An item that has no name of its own is called by what it shows: the label of a button, the first
-line of a text, the file of an image, the shape of a shape.
+line of a text, the file of an image, the shape of a shape. The funnel button above the list keeps only the
+rows whose name or kind holds what you type (**Esc** closes the field). The last row, **Background**, opens
+the [settings of the background](#the-background).
 
 * **Select**: click a row to select the item on the menu; **Ctrl**+click adds a row to the selection or
   takes it out, **Shift**+click selects the rows between two clicks. The selection of the menu is shown in
@@ -282,8 +286,8 @@ renamed. In the list, items move among themselves and the items of a group stay 
 between the items of a group, or an item of a group outside it, is refused (the line does not show).
 **Group** and **Ungroup** are the ways to change who is in a group.
 
-The list is not available (it is grayed) during the simulation, and while the **File** view of the modern
-interface is open. Layers are only a help of the editor: what is burned is the menu as the list gives it.
+The list is not available (it is grayed) during the simulation. Layers are only a help of the editor:
+what is burned is the menu as the list gives it.
 
 ## Copy, paste, duplicate
 
@@ -295,7 +299,7 @@ interface is open. Layers are only a help of the editor: what is burned is the m
 
 ## Texts
 
-The properties of a text:
+A text has its **Content** on the **Properties** tab, and its looks on the **Style** tab:
 
 * **Content**: the text itself; **Enter** starts a new line.
 * **Font**, **Size**, **Bold**, **Italic**.
@@ -308,10 +312,14 @@ player needs no font; but a project opened on another computer that lacks the fo
 
 ## Images
 
-* **File**: the picture, with **Browse**. Pictures with transparency (PNG) keep it.
+Both are on the **Properties** tab:
+
+* **File**: the picture, with the **…** button to browse. Pictures with transparency (PNG) keep it.
 * **Scaling**: **Fill (crop)**, **Fit inside** or **Stretch**, as for the background.
 
 ## Shapes
+
+**Type** and **Rotation** are on the **Properties** tab, the rest on the **Style** tab:
 
 * **Type**: one of the fifteen shapes.
 * **Fill**: the color inside, with its opacity: a half-transparent dark rectangle behind a text makes it
@@ -322,8 +330,9 @@ player needs no font; but a project opened on another computer that lacks the fo
 
 ## Colors of the whole project
 
-**Design › Color palette** lists every color that the menus use, each with what it paints, and a preview
-of a menu.
+**Color palette…**, on the **Style** tab when nothing is selected (click an empty part of the menu), lists
+every color that the menus use, each with what it paints, and a preview of a menu. Typing "palette" in the
+[command search](04-the-window.md#the-title-bar) opens it too.
 
 ![The color palette of a series: the three color schemes of its template, each color of the menus with what it paints, and the main menu in these colors](../../images/color-palette.png)
 

@@ -13,7 +13,8 @@
   choisir une bande-son…
 * **Activé** : l'allure d'un bouton à l'instant où **OK** est pressé.
 * **Analyse** : ce que BDStyler apprend d'une vidéo quand elle est ajoutée : durée, image, son,
-  sous-titres, chapitres. Indiquée par ✓, ↻, ✗, ? ou ○.
+  sous-titres, chapitres. Indiquée par un point de couleur dans le volet de gauche, et par ✓, ↻, ✗, ? ou ○
+  dans l'onglet **Titre**.
 * **BD-25**, **BD-50** : des Blu-ray vierges de 25 Go (une couche) et de 50 Go (deux couches).
 * **BD-R** : un Blu-ray qui s'écrit une fois. **BD-RE** : un Blu-ray qui peut être effacé et réécrit.
 * **BDMV** : le dossier qui contient un disque Blu-ray : ses vidéos, ses menus et ses listes de lecture.
@@ -57,8 +58,8 @@
 * **Graver** : écrire une image ISO sur un disque vierge. **Graveur** : le lecteur qui le fait.
 * **H.264** : le format vidéo des disques que fait BDStyler, converti par x264.
 * **Image ISO** : un seul fichier qui contient tout un disque, prêt à graver.
-* **Jauge de taille** : le texte et la barre, dans la barre d'état et au-dessus des titres, qui disent
-  jusqu'où le disque peut se remplir. Voir [La jauge de taille](04-the-window.md#la-jauge-de-taille).
+* **Jauge de taille** : le texte et la barre, dans la barre d'outils, qui disent jusqu'où le disque peut se
+  remplir. Voir [La jauge de taille](04-the-window.md#la-jauge-de-taille).
 * **libbluray** : une bibliothèque libre qui lit les disques Blu-ray, utilisée par VLC et par le
   diagnostic de BDStyler.
 * **LPCM** : le son non compressé du Blu-ray. BDStyler peut écrire un son sans perte en LPCM quand vous
@@ -128,7 +129,7 @@ Cela dépend des vidéos. En **Qualité standard**, BDStyler estime la taille av
 disque**, la qualité s'adapte pour que tout tienne, et les vérifications vous préviennent quand l'image
 en souffrirait.
 
-### Pourquoi la jauge de taille est-elle hachurée, ambre, ou « Taille inconnue » ?
+### Pourquoi la jauge de taille est-elle hachurée, ambre, ou sans taille ?
 
 * **Hachurée** (et « ≤ ») : la taille est le maximum que le disque peut prendre, car BDStyler ne peut pas
   savoir avant la conversion la place que prend une vidéo en qualité constante. Il compte chaque film au
@@ -140,8 +141,8 @@ en souffrirait.
   été gravé : gardez donc de la marge. Une vidéo ajustée à un disque qu'elle remplit en prend environ
   97 %, et se lit donc en ambre : c'est normal.
 * **Rouge** : même un BD-50 pourrait ne pas le contenir.
-* **Taille inconnue** : une vidéo n'a pas été analysée, la musique d'un menu n'a pas de durée connue, ou
-  le projet ne peut pas encore être compilé. Survolez la jauge : son infobulle dit lequel.
+* **— à la place de la taille** : une vidéo n'a pas été analysée, la musique d'un menu n'a pas de durée
+  connue, ou le projet ne peut pas encore être compilé. Survolez la jauge : son infobulle dit lequel.
 
 [La jauge de taille](04-the-window.md#la-jauge-de-taille) en dit plus.
 
@@ -154,7 +155,7 @@ disque : ne remettez pas le même). Voir [Graver plusieurs copies](10-burning.md
 
 ### Comment vérifier un disque gravé il y a un moment ?
 
-Ouvrez la boîte **Graver le disque** avec la même image ISO (**Fichier › Graver une image ISO…**), mettez
+Ouvrez la boîte **Graver le disque** avec la même image ISO (**Fichier › Graver une image ISO**), mettez
 le disque dans le graveur et cliquez sur **Vérifier un disque** : le disque est relu et comparé à l'image,
 et rien n'est écrit. Un disque gravé depuis un dossier de disque, sans image ISO, ne peut pas être vérifié
 plus tard. Voir [Vérifier un disque](10-burning.md#vérifier-un-disque).
@@ -171,8 +172,8 @@ Oui : partez du modèle **Lecture directe**. Le film démarre dès que le disque
 
 ### Puis-je choisir le nom du disque ?
 
-Dans BDStyler 1.0 sur un ordinateur, le disque s'appelle `BDSTYLER` et l'interface n'a pas encore de
-réglage pour cela. L'éditeur Android en a un (**Nom du volume**), et le
+Sur un ordinateur, le disque s'appelle `BDSTYLER` (**Fichier › Informations** le montre) et la fenêtre n'a
+pas encore de réglage pour cela. L'éditeur Android en a un (**Nom du volume**), et le
 [guide avancé](../../advanced-guide/06-files-and-settings.md#settings-the-interface-does-not-show-yet)
 (en anglais) explique comment le changer dans le fichier du projet.
 
@@ -237,7 +238,7 @@ encore été essayé sur un lecteur. Voir [le volume du disque](05-videos-and-ti
 
 ### BDStyler a-t-il besoin d'une connexion à Internet ?
 
-Non. Les commandes de l'onglet **Aide** ouvrent des pages dans votre navigateur, et c'est tout.
+Non. Les commandes de la page **Aide** ouvrent des pages dans votre navigateur, et c'est tout.
 
 ### Mes vidéos sont en 4K ou à 60 images par seconde : puis-je les utiliser ?
 

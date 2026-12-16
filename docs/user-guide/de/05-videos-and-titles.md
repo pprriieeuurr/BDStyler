@@ -5,8 +5,8 @@ was der Zuschauer in jedem findet: Kapitel, Tonspuren und Untertitel.
 
 ## Videos hinzufügen
 
-* **Start › Videos hinzufügen** (auch auf den Registerkarten **Einfügen** und **Titel**), dann eine oder
-  mehrere Dateien wählen.
+* Klicken Sie in der Werkzeugleiste auf **Videos hinzufügen** (oder auf die Schaltfläche über der Liste
+  der Titel, links) und wählen Sie eine oder mehrere Dateien.
 * Oder ziehen Sie die Dateien aus Ihrem Dateimanager und legen Sie sie im Fenster ab.
 
 BDStyler nimmt die üblichen Videodateien an: `.mkv`, `.mp4`, `.mov`, `.avi`, `.m2ts`, `.mts`, `.ts`,
@@ -19,47 +19,52 @@ Benennen Sie Ihre Dateien in der gewünschten Reihenfolge, oder füllen Sie die 
 
 ### Ein Video zuweisen oder ersetzen
 
-* Doppelklicken Sie im linken Bereich auf einen Platzhalter, oder wählen Sie einen Titel aus und klicken
-  Sie auf **Titel › Video auswählen**.
-* Bei einem Titel, der schon ein Video hat, ersetzt derselbe Befehl es. Der Titel behält seinen Namen, was
-  auf ihn folgt, und die Schaltflächen, die zu ihm führen.
+* Doppelklicken Sie im linken Bereich auf einen Platzhalter, oder wählen Sie ihn aus und klicken Sie
+  rechts auf der Registerkarte **Titel** auf **Video auswählen…** (oder klicken Sie mit der rechten
+  Maustaste auf den Platzhalter).
+* Bei einem Titel, der schon ein Video hat, heißt die Schaltfläche **Video ersetzen…**. Der Titel behält
+  seinen Namen, was auf ihn folgt, und die Schaltflächen, die zu ihm führen.
 
 ### Entfernen, was Sie nicht brauchen
 
-* **Titel › Leere Platzhalter entfernen** entfernt jeden Titel, der noch kein Video hat, und die
-  Schaltflächen, die zu ihm führten. Was danach kam, wird neu verbunden: In einer Serie mit sechs Folgen,
-  von denen Sie vier gefüllt haben, kehrt Folge 4 dann zum Menü zurück, statt zu einer leeren Folge 5
-  weiterzuspringen.
-* **Titel › Löschen** löscht den ausgewählten Titel. Die Schaltflächen, die zu ihm führten, bleiben ohne
-  Ziel: Ihre Aktion lautet im Bereich **Eigenschaften** **Einen Titel abspielen (nicht gefunden)**, und
-  auf der Disc würden sie nichts tun. Geben Sie ihnen eine andere Aktion oder löschen Sie sie ebenfalls.
+* **Leere Platzhalter entfernen**, eine Schaltfläche über der Liste der Titel, die erscheint, solange
+  manche leer sind, entfernt jeden Titel, der noch kein Video hat, und die Schaltflächen, die zu ihm
+  führten. Was danach kam, wird neu verbunden: In einer Serie mit sechs Folgen, von denen Sie vier gefüllt
+  haben, kehrt Folge 4 dann zum Menü zurück, statt zu einer leeren Folge 5 weiterzuspringen.
+* **Löschen**, im Menü eines Rechtsklicks auf einen Titel (oder die Taste **Entf**), löscht diesen Titel.
+  Die Schaltflächen, die zu ihm führten, bleiben ohne Ziel: Ihre Aktion lautet auf der Registerkarte
+  **Eigenschaften** **Einen Titel abspielen (nicht gefunden)**, und auf der Disc würden sie nichts tun.
+  Geben Sie ihnen eine andere Aktion oder löschen Sie sie ebenfalls.
 
 ## Die Analyse eines Videos
 
 Wird ein Video hinzugefügt, liest BDStyler es mit ffprobe: seine Länge, sein Bild, seine Tonspuren, seine
-Untertitel und seine Kapitel. Der Titel zeigt dann im linken Bereich eines dieser Symbole:
+Untertitel und seine Kapitel. Das Ergebnis zeigt sich als farbiger Punkt vor dem Titel, im linken Bereich,
+und in Worten neben **Analyse** auf der Registerkarte **Titel**:
 
-* **○ Video noch auszuwählen**: ein Platzhalter einer Vorlage, noch ohne Video.
-* **✓ konform**: Bild und Ton folgen schon den Blu-ray-Regeln.
-* **↻ zu konvertieren**: Das Video wird beim Erstellen der Disc umgewandelt. Das ist bei fast jedem Video
-  normal: Telefone, Kameras und das Internet verwenden andere Formate als Blu-ray.
-* **✗ keine Videospur**: Die Datei enthält kein Bild, etwa eine Tondatei.
-* **? nicht analysiert**: ffprobe konnte die Datei nicht lesen, oder ffmpeg wurde nicht gefunden. Der
-  Titel wird trotzdem hinzugefügt, und die Statusleiste sagt, was schiefging.
+* **○ Video noch auszuwählen** (grauer Punkt; bernsteinfarben beim Platzhalter, der als Nächster zu füllen
+  ist): ein Platzhalter einer Vorlage, noch ohne Video.
+* **✓ konform** (grüner Punkt): Bild und Ton folgen schon den Blu-ray-Regeln.
+* **↻ zu konvertieren** (bernsteinfarbener Punkt): Das Video wird beim Erstellen der Disc umgewandelt. Das
+  ist bei fast jedem Video normal: Telefone, Kameras und das Internet verwenden andere Formate als Blu-ray.
+* **✗ keine Videospur** (roter Punkt): Die Datei enthält kein Bild, etwa eine Tondatei.
+* **? nicht analysiert** (grauer Punkt): ffprobe konnte die Datei nicht lesen, oder ffmpeg wurde nicht
+  gefunden. Der Titel wird trotzdem hinzugefügt, und die Statusleiste sagt, was schiefging.
 
-Fahren Sie mit der Maus über den Titel, um Einzelheiten zu lesen, oder verwenden Sie **Titel ›
-Analysebericht** für den vollständigen Bericht über jede Spur. Bei einem Video, das nicht die Bildrate der
-Disc hat, sagt der Bericht auch, was mit seinen Bildern geschieht (**Bildrate: …**, direkt unter der Zeile
-des Videos), und bei einem Video aus Halbbildern, ob es deinterlaced wird (**Deinterlacing: …**).
-**Titel › Erneut analysieren** liest die Datei noch einmal, nachdem Sie sie ersetzt oder ffmpeg repariert
-haben.
+Zeigen Sie mit der Maus auf den Titel, um Einzelheiten zu lesen, oder klicken Sie auf der Registerkarte
+**Titel** auf **Bericht…** (**Analysebericht…** im Rechtsklickmenü des Titels) für den vollständigen Bericht
+über jede Spur. Bei einem Video, das nicht die Bildrate der Disc hat, sagt der Bericht auch, was mit seinen
+Bildern geschieht (**Bildrate: …**, direkt unter der Zeile des Videos), und bei einem Video aus
+Halbbildern, ob es deinterlaced wird (**Deinterlacing: …**). **Erneut analysieren** liest die Datei noch
+einmal, nachdem Sie sie ersetzt oder ffmpeg repariert haben.
 
-## Der Bereich Titel
+## Die Registerkarte Titel
 
-Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, was ihn betrifft. Jede
-Änderung lässt sich mit **Strg+Z** rückgängig machen.
+Wählen Sie im linken Bereich einen Titel aus: Die Registerkarte **Titel** des Bereichs Eigenschaften, rechts,
+zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede Änderung lässt sich mit
+**Strg+Z** rückgängig machen.
 
-![Der Bereich Titel: Name, Datei und ihre Analyse, was am Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/title-panel.png)
+![Die Registerkarte Titel: Name, Datei und ihre Analyse, was am Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/title-panel.png)
 
 ### Name, Datei und Analyse
 
@@ -68,7 +73,7 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
 * **Datei**: das Video, mit **Video auswählen…** (oder **Video ersetzen…**).
 * **Analyse**: das Ergebnis der Analyse, mit **Erneut analysieren** und **Bericht…**.
 
-### Abspielen
+### Wiedergabe
 
 * **Am Ende**: was der Player tut, wenn der Titel endet:
   * **Zurück zum Hauptmenü** (die übliche Wahl);
@@ -347,7 +352,7 @@ eigenen Player ab, bevor Sie eine Disc brennen, die Sie behalten wollen. Drei Di
   Zelle weglässt (die Anordnung einer DTS-Spur, die Tiefe und die Rate einer LPCM-Spur), steht in ihrem
   **Tooltip**: Zeigen Sie mit der Maus auf die Zelle.
 
-Die Wahl gilt Spur für Spur und ist ein Schritt der Rückgängig-Liste (Menü **Bearbeiten**). Sie wird im
+Die Wahl gilt Spur für Spur, und **Rückgängig** nimmt sie wie jede andere Änderung zurück. Sie wird im
 Projekt gespeichert, und **Erneut analysieren** behält sie, solange die Spuren des Titels noch in der
 Datei sind.
 
@@ -422,7 +427,7 @@ Blu-ray-Untertitel für eine andere Bildgröße. Die Tabelle markiert sie mit **
   doppelter Bildrate wie die Disc (50 auf einer 25-Disc, 60 auf einer 29,97-Disc) verliert einfach jedes
   zweite Bild, gleichmäßig (wurde seine Analyse von einer Version vor 1.3.0 gemacht, sagen die Prüfungen
   stattdessen, dass die Wahl dem Konverter überlassen bleibt und ungleichmäßig sein kann, und bitten Sie,
-  **Titel › Erneut analysieren** zu verwenden). Das
+  **Erneut analysieren** zu verwenden). Das
   [Handbuch für Fortgeschrittene](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc)
   (auf Englisch) hat die Einzelheiten.
 * **720p-Discs (experimentell)**: **Videoformat** im Fenster **Disc kompilieren**
@@ -434,12 +439,12 @@ Blu-ray-Untertitel für eine andere Bildgröße. Die Tabelle markiert sie mit **
   skaliert, und ein Video mit 25 oder 29,97 läuft mit 50 oder 59,94, wobei jedes Bild doppelt gezeigt
   wird, sodass nichts ausgelassen wird. Auf einer solchen Disc gibt es kein natives 1080i, und ein Video
   lässt sich nur dann ohne Neukodierung kopieren, wenn es schon 1280 × 720 hat, progressiv, mit der
-  Bildrate der Disc ([Ohne Neukodierung kopieren](#abspielen), ebenfalls experimentell). Die Wahl des
+  Bildrate der Disc ([Ohne Neukodierung kopieren](#wiedergabe), ebenfalls experimentell). Die Wahl des
   Formats wandelt auch die **Menüs** um (siehe [Menüs](06-menus.md)). Das
   [Handbuch für Fortgeschrittene](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental)
   (auf Englisch) hat die Einzelheiten.
 * **Interlaced-Videos** (Zeilensprung: alte Camcorder, Fernsehaufnahmen): Sie werden beim Umwandeln
-  deinterlaced, wenn die Analyse sie erkennt; die Wahl **Deinterlacing** des Titels ([oben](#abspielen))
+  deinterlaced, wenn die Analyse sie erkennt; die Wahl **Deinterlacing** des Titels ([oben](#wiedergabe))
   kann das ausschalten oder erzwingen. Ein Projekt, das vor BDStyler 1.3.0 erstellt wurde und ein solches
   Video enthält, sieht jetzt anders aus (ohne die Kämme): Wählen Sie **Kein Deinterlacing**, um das alte
   Bild zurückzubekommen. Das

@@ -6,16 +6,17 @@ que vous avez dessiné. Inutile de savoir comment un Blu-ray fonctionne de l'int
 explique chaque mot la première fois qu'il apparaît, et le [glossaire](13-glossary-and-faq.md#glossaire)
 les rassemble tous.
 
-Le guide suit **BDStyler 1.0** et son **interface moderne**, celle qui s'ouvre au démarrage. Si vous
-avez choisi l'interface classique dans les Préférences, les mêmes commandes sont dans ses menus :
-[la fenêtre](04-the-window.md#linterface-classique) indique où.
+Le guide suit **BDStyler 2.0**, dont la fenêtre est nouvelle et la même sous Windows, Linux et macOS
+([la fenêtre](04-the-window.md) en montre les parties). La version 2.0 est une bêta : elle fait les mêmes
+disques que la version 1.3, mais sa nouvelle interface est encore à l'essai
+([comment l'obtenir](02-installing.md#télécharger-bdstyler)).
 
 Cette traduction suit la [version anglaise](../en/README.md), qui fait référence. Les captures d'écran
 montrent l'interface en anglais ; les noms des boutons et des menus sont donnés ici tels que BDStyler les
 affiche en français.
 
 > [!IMPORTANT]
-> BDStyler 1.0 est jeune. Ses disques sont vérifiés par des logiciels indépendants, mais **deux lecteurs
+> BDStyler est jeune. Ses disques sont vérifiés par des logiciels indépendants, mais **deux lecteurs
 > de salon seulement les ont lus jusqu'ici** (un LG BD350 et un Panasonic DP-UB150). Avant de graver un disque qui compte, lisez
 > [ce qui a été essayé](../../advanced-guide/10-compatibility-and-limits.md) (en anglais), et essayez
 > d'abord un [disque réinscriptible](10-burning.md#quel-disque-acheter) si vous le pouvez.
@@ -26,7 +27,7 @@ affiche en français.
    mots à connaître.
 2. [Installer BDStyler](02-installing.md) : Windows, macOS, Linux, et ffmpeg, dont BDStyler a besoin.
 3. [Votre premier disque, pas à pas](03-first-disc.md) : de vos vidéos à un disque gravé, d'une traite.
-4. [La fenêtre](04-the-window.md) : chaque onglet, volet et bouton de l'interface.
+4. [La fenêtre](04-the-window.md) : la barre d'outils, les volets, la vue Fichier et chaque bouton.
 5. [Vidéos et titres](05-videos-and-titles.md) : ajouter des vidéos, chapitres, pistes audio,
    sous-titres.
 6. [Les menus](06-menus.md) : fonds, textes, images, formes, musique, couleurs, mise en page.
@@ -53,8 +54,8 @@ affiche en français.
 ## Conventions
 
 * Les mots en **gras** sont ce que vous voyez à l'écran : un bouton, un onglet, un menu, un champ.
-* **Accueil › Compiler** veut dire : l'onglet **Accueil** du ruban, puis son bouton **Compiler**.
-  **Fichier › Préférences** veut dire : cliquez sur **Fichier** (le premier onglet, à gauche du ruban),
-  puis sur **Préférences**.
+* **Fichier › Préférences** veut dire : cliquez sur **Fichier**, en haut de la fenêtre, puis sur
+  **Préférences** dans la liste à gauche de la [vue Fichier](04-the-window.md#la-vue-fichier).
+  **Affichage › Grille** veut dire : cliquez sur **Affichage**, en bas de la fenêtre, puis sur **Grille**.
 * Les raccourcis clavier sont écrits pour Windows et Linux (**Ctrl+S**). Sur un Mac, utilisez **Cmd** là
   où il est écrit **Ctrl**.

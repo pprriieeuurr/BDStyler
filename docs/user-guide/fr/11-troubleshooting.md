@@ -19,38 +19,41 @@ message qui concerne BDStyler, une fois.
 
 ### ffmpeg est introuvable, ou n'a pas libx264
 
-Les vidéos sont marquées **?** et la boîte **Compiler le disque** dit que ffmpeg est introuvable.
-Installez ffmpeg, puis indiquez son dossier dans **Fichier › Préférences** et cliquez sur **Vérifier** :
-les deux lignes doivent commencer par ✓ et dire **avec libx264**. Voir
-[Installer ffmpeg](02-installing.md#installer-ffmpeg). Ensuite, sélectionnez chaque titre et utilisez
-**Titres › Analyser à nouveau**.
+Les vidéos affichent **? non analysé** (un point gris dans le volet de gauche) et la boîte **Compiler le
+disque** dit que ffmpeg est introuvable. Installez ffmpeg, puis indiquez son dossier dans **Fichier ›
+Préférences** et cliquez sur **Vérifier** : les deux lignes doivent commencer par ✓ et dire **avec
+libx264**. Voir [Installer ffmpeg](02-installing.md#installer-ffmpeg). Ensuite, sélectionnez chaque titre
+et cliquez sur **Analyser à nouveau** dans l'onglet **Titre**.
 
 ### L'interface n'est pas dans la bonne langue
 
 **Fichier › Préférences › Langue de l'interface**, puis relancez BDStyler.
 
-### Le ruban a disparu
+### Un volet a disparu
 
-Appuyez sur **Ctrl+F1** : il était réduit.
+Cliquez sur **Affichage**, en bas de la fenêtre, et cochez **Volet des menus et des titres**, **Volet des
+calques** ou **Volet des propriétés**.
 
 ## Vidéos et projets
 
 ### Une vidéo n'est pas analysée
 
-Le titre est marqué **?** : ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable (voir
-[plus haut](#ffmpeg-est-introuvable-ou-na-pas-libx264)). La barre d'état a dit pourquoi quand la vidéo a
-été ajoutée. Vérifiez que le fichier s'ouvre dans un lecteur vidéo comme VLC. Si oui, réenregistrez-le
-avec un convertisseur vidéo (du MP4 avec une vidéo H.264 est le plus sûr), puis choisissez le fichier
-converti avec **Titres › Choisir la vidéo**. Si non, le fichier est abîmé.
+Le titre affiche **? non analysé** (un point gris) : ffprobe n'a pas pu lire le fichier, ou ffmpeg est
+introuvable (voir [plus haut](#ffmpeg-est-introuvable-ou-na-pas-libx264)). La barre d'état a dit pourquoi
+quand la vidéo a été ajoutée. Vérifiez que le fichier s'ouvre dans un lecteur vidéo comme VLC. Si oui,
+réenregistrez-le avec un convertisseur vidéo (du MP4 avec une vidéo H.264 est le plus sûr), puis choisissez
+le fichier converti avec **Remplacer la vidéo…** (dans l'onglet **Titre**, ou d'un clic droit sur le
+titre). Si non, le fichier est abîmé.
 
 ### Une vidéo n'a pas de piste vidéo
 
-Le titre est marqué **✗** : le fichier ne contient que du son, ou aucune image que BDStyler puisse
-utiliser. Choisissez un autre fichier avec **Titres › Choisir la vidéo**.
+Le titre affiche **✗ aucune piste vidéo** (un point rouge) : le fichier ne contient que du son, ou aucune
+image que BDStyler puisse utiliser. Choisissez un autre fichier avec **Remplacer la vidéo…**.
 
 ### Une vidéo est marquée ↻ (à convertir)
 
-C'est normal : elle sera convertie au format Blu-ray à la fabrication du disque. Rien à faire.
+C'est normal (un point ambre dans le volet de gauche) : la vidéo sera convertie au format Blu-ray à la
+fabrication du disque. Rien à faire.
 
 ### Des fichiers manquent à l'ouverture d'un projet
 
@@ -142,7 +145,7 @@ Ouvrez le tiroir, sortez le disque gravé, mettez le suivant, et refermez le tir
 
 ### Le lecteur ne lit pas du tout le disque
 
-* Vérifiez le disque : **Disque › Diagnostiquer**, en choisissant le lecteur du graveur avec
+* Vérifiez le disque : **Fichier › Diagnostiquer un disque**, en choisissant le lecteur du graveur avec
   **Dossier…**.
 * Essayez le disque dans un autre lecteur, ou dans un ordinateur.
 * Certains lecteurs ne lisent pas les BD-R « LTH », ou les BD-RE : essayez un BD-R ordinaire.
@@ -151,12 +154,12 @@ Ouvrez le tiroir, sortez le disque gravé, mettez le suivant, et refermez le tir
 ### Le menu apparaît sans boutons
 
 Les disques faits par BDStyler avant la version 0.11.0 ne dessinaient pas de boutons sur certains
-lecteurs : compilez de nouveau le projet avec BDStyler 1.0. Si un disque de la 1.0 fait cela, merci de
-le signaler.
+lecteurs : compilez de nouveau le projet avec une version actuelle. Si un disque fait par BDStyler 1.0 ou
+une version plus récente fait cela, merci de le signaler.
 
 ### Ce n'est pas la bonne langue ou les bons sous-titres
 
-Un bouton de menu choisit une piste par son **numéro** : vérifiez, dans le volet **Titre** de chaque
+Un bouton de menu choisit une piste par son **numéro** : vérifiez, dans l'onglet **Titre** de chaque
 titre, que les pistes sont partout dans le même ordre. Voir
 [Les boutons](07-buttons.md#la-langue-choisie-est-retenue).
 
@@ -187,24 +190,24 @@ journal.
 
 ## Obtenir de l'aide
 
-L'onglet **Aide** rassemble :
+**Fichier › Aide** affiche la version de BDStyler et rassemble :
 
-* **Documentation** (**F1**) : la page de BDStyler sur GitHub, dont la section **Documentation** mène à ce
-  guide.
-* **Dernière version** : la page de la version la plus récente. Comparez-la avec **À propos de
-  BDStyler** : votre problème est peut-être déjà corrigé.
-* **Signaler un problème** : la page où l'on signale les problèmes, avec un formulaire à remplir. Il faut
+* **Documentation en ligne** (**F1**) : la page de BDStyler sur GitHub, dont la section **Documentation**
+  mène à ce guide.
+* **Dernière version en ligne** : la page de la version la plus récente. Comparez-la avec votre version :
+  votre problème est peut-être déjà corrigé.
+* **Signaler un problème…** : la page où l'on signale les problèmes, avec un formulaire à remplir. Il faut
   un compte GitHub (gratuit).
-* **Dossier du journal** : le dossier du journal, `bdstyler.log` (ce qu'a fait BDStyler : les projets
-  ouverts et enregistrés, les étapes de chaque compilation, chaque erreur inattendue) et `crash.log` (ce
-  qui a pu être dit quand BDStyler s'est arrêté pour de bon).
+* **Ouvrir le dossier du journal** : le dossier du journal, `bdstyler.log` (ce qu'a fait BDStyler : les
+  projets ouverts et enregistrés, les étapes de chaque compilation, chaque erreur inattendue) et
+  `crash.log` (ce qui a pu être dit quand BDStyler s'est arrêté pour de bon).
 
 Un signalement utile dit :
 
 1. ce que vous avez fait, ce que vous attendiez, et ce qui s'est passé à la place ;
-2. la version de BDStyler (**À propos de BDStyler**) et votre système ;
+2. la version de BDStyler (**Fichier › Aide**) et votre système ;
 3. pour un disque qu'un lecteur refuse : la marque et le modèle du lecteur, et ce que dit
-   **Disque › Diagnostiquer** du disque ;
+   **Fichier › Diagnostiquer un disque** du disque ;
 4. le journal, s'il aide.
 
 Les signalements s'écrivent en anglais, mais un signalement en français vaut mieux que pas de

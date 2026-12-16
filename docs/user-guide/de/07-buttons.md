@@ -5,13 +5,15 @@ Fernbedienung hervor und bestätigt sie mit **OK**. Jede Schaltfläche hat ein *
 Zuständen), eine oder mehrere **Aktionen** und **Nachbarn** (zu welcher Schaltfläche jede Pfeiltaste
 führt).
 
-Fügen Sie eine mit **Start › Schaltfläche** (oder **B**) hinzu. Ihre Eigenschaften füllen den rechten
-Bereich.
+Fügen Sie eine mit **Schaltfläche** in der Werkzeugleiste (oder **B**) hinzu. Ihre Eigenschaften füllen den
+rechten Bereich: Beschriftung und Aktionen auf der Registerkarte **Eigenschaften**, das Aussehen auf der
+Registerkarte **Stil**, die Pfeiltasten auf der Registerkarte **Navigation**.
 
 ## Beschriftung und Schriftart
 
-* **Beschriftung**: der Text auf der Schaltfläche, etwa „Abspielen“ oder „Kapitel 3“.
-* **Schriftart**, **Größe**, **Fett**, **Kursiv**: wie bei einem Text.
+* **Beschriftung** (Registerkarte **Eigenschaften**): der Text auf der Schaltfläche, etwa „Abspielen“ oder
+  „Kapitel 3“.
+* **Schriftart**, **Größe**, **Fett**, **Kursiv** (Registerkarte **Stil**): wie bei einem Text.
 
 ## Das Aussehen, in drei Zuständen
 
@@ -22,7 +24,8 @@ Eine Schaltfläche wird dreimal gezeichnet, denn der Zuschauer muss sehen, wo di
 * **Aktiviert**: die Schaltfläche in dem Moment, in dem **OK** gedrückt wird, bevor ihre Aktion
   geschieht.
 
-Die Gruppe **Aussehen (3 Zustände)** hat für jeden Zustand eine Registerkarte mit:
+Der Abschnitt **Aussehen (3 Zustände)** der Registerkarte **Stil** hat für jeden Zustand eine Registerkarte
+mit:
 
 * **Hintergrund**: die Farbe innerhalb der Schaltfläche (ganz transparent für eine Schaltfläche, die nur
   aus Text besteht);
@@ -30,8 +33,8 @@ Die Gruppe **Aussehen (3 Zustände)** hat für jeden Zustand eine Registerkarte 
 * **Text**: die Farbe der Beschriftung.
 
 **Eckenradius** rundet die Ecken ab, für alle drei Zustände. Um alle Schaltflächen des Menüs in einem
-Zustand zu sehen, verwenden Sie **Ansicht › Zustand der Schaltflächen** (**Normal**, **Ausgewählt**,
-**Aktiviert**).
+Zustand zu sehen, verwenden Sie **Ansicht** unten im Fenster: **Normalzustand**, **Ausgewählter Zustand**
+oder **Aktivierter Zustand**.
 
 > [!TIP]
 > Lassen Sie den Zustand **Ausgewählt** deutlich hervortreten: eine andere Hintergrundfarbe oder ein
@@ -39,8 +42,9 @@ Zustand zu sehen, verwenden Sie **Ansicht › Zustand der Schaltflächen** (**No
 
 ## Was eine Schaltfläche tut: ihre Aktionen
 
-Die Gruppe **Aktionen beim Bestätigen** listet, was geschieht, wenn der Zuschauer **OK** drückt.
-**Aktion hinzufügen** fügt eine hinzu; wählen Sie für jede Aktion ihre Art:
+Der Abschnitt **Aktionen beim Bestätigen** der Registerkarte **Eigenschaften** listet, was geschieht, wenn
+der Zuschauer **OK** drückt. Die Schaltfläche **+** (**Aktion hinzufügen**) fügt eine hinzu; wählen Sie für
+jede Aktion ihre Art:
 
 | Aktion | Bewirkt | Einstellungen |
 |---|---|---|
@@ -57,7 +61,8 @@ Die Reihenfolge der Liste spielt für die Einstellungen keine Rolle, aber:
 
 * eine Schaltfläche macht **einen einzigen Sprung**: Nur das erste **Abspielen** oder **Wechseln** wird
   behalten, und die Prüfungen sagen es, wenn es mehr gibt;
-* die Spurnummern sind die der Spalte **Auf der Disc** im [Bereich Titel](05-videos-and-titles.md#tonspuren).
+* die Spurnummern sind die der Spalte **Auf der Disc** auf der
+  [Registerkarte Titel](05-videos-and-titles.md#tonspuren).
 
 **Nach oben**, **Nach unten** und **Aktion löschen** ordnen Aktionen neu und entfernen sie. BDStyler fasst
 die Aktionen einer Schaltfläche in einem Satz zusammen, etwa „Tonspur 2 wählen dann Titel „Film“
@@ -80,12 +85,13 @@ wählt einmal, und die ganze Disc folgt.
 Auf einem Player springen die Pfeiltasten der Fernbedienung von einer Schaltfläche zur nächsten. Für jede
 Schaltfläche und jede Pfeiltaste speichert BDStyler die Schaltfläche, zu der sie führt.
 
-* **Entwurf › Automatische Navigation** (oder **Navigation des Menüs berechnen** in den Eigenschaften
-  einer Schaltfläche) berechnet sie alle aus der Lage der Schaltflächen: ↓ führt zur nächsten
-  Schaltfläche darunter, und so weiter. Führen Sie sie erneut aus, nachdem Sie Schaltflächen verschoben
-  haben.
-* Um eine von Hand zu ändern, hat die Gruppe **Navigation** einer Schaltfläche eine Liste je Richtung
-  (**Oben**, **Unten**, **Links**, **Rechts**); **(keine)** bedeutet, dass diese Pfeiltaste nichts tut.
+* **Navigation des Menüs berechnen**, auf der Registerkarte **Navigation** einer Schaltfläche (oder des
+  Menüs, wenn nichts ausgewählt ist), berechnet sie alle aus der Lage der Schaltflächen: ↓ führt zur
+  nächsten Schaltfläche darunter, und so weiter. Führen Sie sie erneut aus, nachdem Sie Schaltflächen
+  verschoben haben.
+* Um eine von Hand zu ändern, hat die Registerkarte **Navigation** einer Schaltfläche eine Liste je
+  Richtung (**Oben**, **Unten**, **Links**, **Rechts**); **(keine)** bedeutet, dass diese Pfeiltaste nichts
+  tut.
 * **Beim Öffnen des Menüs ausgewählt** macht diese Schaltfläche zu der, die beim Erscheinen des Menüs
   hervorgehoben ist (die **Standardschaltfläche** des Menüs).
 
@@ -98,11 +104,11 @@ erreicht.
 
 ## Video-Miniaturen
 
-Die Gruppe **Video-Miniatur** kann den oberen Teil einer Schaltfläche für ein Bild aus einem Titel
-reservieren (**Quelltitel**, **Zeitpunkt**). In BDStyler 1.0 zeigt dieser Bereich ein
-Wiedergabesymbol, im Editor und auf der Disc: Das Bild aus dem Video zu entnehmen ist für eine spätere
-Version geplant. Für ein echtes Bild schon heute machen Sie mit einem Videoplayer ein Standbild Ihres
-Videos, speichern es als PNG- oder JPEG-Datei und fügen es als **Bild** unter der Schaltfläche ein.
+Der Abschnitt **Video-Miniatur** der Registerkarte **Eigenschaften** kann den oberen Teil einer
+Schaltfläche für ein Bild aus einem Titel reservieren (**Quelltitel**, **Zeitpunkt**). Heute zeigt dieser
+Bereich ein Wiedergabesymbol, im Editor und auf der Disc: Das Bild aus dem Video zu entnehmen ist für eine
+spätere Version geplant. Für ein echtes Bild schon jetzt machen Sie mit einem Videoplayer ein Standbild
+Ihres Videos, speichern es als PNG- oder JPEG-Datei und fügen es als **Bild** unter der Schaltfläche ein.
 
 Den **Zeitpunkt** können Sie schon jetzt auf dem Bild wählen, statt ihn einzutippen: **Auf dem Bild
 wählen…** unter dem Zeitpunkt öffnet das Bild des Quelltitels. Bewegen Sie sich darin wie bei den
@@ -114,8 +120,8 @@ dem Grund in ihrem Tooltip, bis die Schaltfläche einen Quelltitel hat, dessen V
 ## Ausgeblendete Schaltflächen
 
 Eine Schaltfläche, deren Kästchen **Sichtbar** nicht angehakt ist, wird weder gezeigt noch gebrannt. Die
-Pfeiltasten der anderen Schaltflächen, die zu ihr führten, tun dann nichts mehr: Führen Sie **Entwurf ›
-Automatische Navigation** erneut aus. Die Prüfungen listen jede ausgeblendete Schaltfläche auf, falls
-eine versehentlich ausgeblendet wurde.
+Pfeiltasten der anderen Schaltflächen, die zu ihr führten, tun dann nichts mehr: Klicken Sie erneut auf
+**Navigation des Menüs berechnen**. Die Prüfungen listen jede ausgeblendete Schaltfläche auf, falls eine
+versehentlich ausgeblendet wurde.
 
 Weiter: [Die Disc am Bildschirm ausprobieren](08-trying-the-disc.md).

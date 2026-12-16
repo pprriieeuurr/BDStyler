@@ -4,9 +4,9 @@
 Blu-ray-Format umgewandelt, die Menüs und die Untertitel gezeichnet und die Dateien der Disc geschrieben,
 dann in ein ISO-Abbild gepackt, das zum Brennen bereit ist. Noch wird nichts gebrannt.
 
-Öffnen Sie das Fenster **Disc kompilieren** mit **Start › Kompilieren**, **Disc › Kompilieren** oder
-**Strg+Umschalt+B**. Speichern Sie zuerst Ihr Projekt: BDStyler sichert Ihre Änderungen vor dem
-Kompilieren, aber ein gespeichertes Projekt ist sicherer.
+Öffnen Sie das Fenster **Disc kompilieren** mit **Kompilieren** in der Werkzeugleiste, **Datei ›
+Disc kompilieren** oder **Strg+Umschalt+B**. Speichern Sie zuerst Ihr Projekt: BDStyler sichert Ihre
+Änderungen vor dem Kompilieren, aber ein gespeichertes Projekt ist sicherer.
 
 ![Das Fenster Disc kompilieren, nachdem die Disc geschrieben wurde: die Prüfungen, das Protokoll und die Schaltflächen, die den Ordner öffnen, die Disc diagnostizieren oder brennen](../../images/compile-dialog.png)
 
@@ -104,7 +104,7 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   Entwurf**: BDStyler bietet ihn nicht zum Brennen an.
 
 Sie müssen dieses Fenster nicht öffnen, um zu sehen, was die Einstellungen **Disc** und **Video** mit der
-Größe machen, oder um sie zu ändern: Die **Größenanzeige** des Hauptfensters zeigt Ihnen schon während
+Größe machen, oder um sie zu ändern: Die **Größenanzeige** der Werkzeugleiste zeigt Ihnen schon während
 der Bearbeitung, wie viel Platz die Disc höchstens belegen darf, und ihr Menü wählt den Disc-Typ und die
 Videoqualität, in denselben Projekteinstellungen. Sie rechnet jedes Video mit seiner höchsten Rate, ist
 also eine Obergrenze, nie ein Versprechen, und wird ab 90 % der Disc bernsteinfarben ([Die
@@ -135,10 +135,10 @@ Die Fehler, denen Sie am ehesten begegnen, und was zu tun ist:
 
 | Fehler | Was tun |
 |---|---|
-| Ein Titel hat kein Video | den Platzhalter füllen, oder **Titel › Leere Platzhalter entfernen** |
+| Ein Titel hat kein Video | den Platzhalter füllen, oder über den Titeln auf **Leere Platzhalter entfernen** klicken |
 | Ein Menü hat keine Schaltfläche | eine Schaltfläche hinzufügen: Ein Disc-Menü braucht mindestens eine |
 | Ein Element ragt über den Rahmen des Menüs hinaus | es in den Rahmen des Menüs zurückschieben (die Größe der Disc) |
-| Ein Menü hat nicht die Größe der Disc | das Menü auswählen, dann im Bereich **Eigenschaften** **In das Disc-Format umwandeln** (oder das Videoformat im Fenster **Disc kompilieren** ändern, was jedes Menü umwandelt) |
+| Ein Menü hat nicht die Größe der Disc | auf einen leeren Teil des Menüs klicken, dann auf der Registerkarte **Eigenschaften** auf **In das Disc-Format umwandeln** (oder das Videoformat im Fenster **Disc kompilieren** ändern, was jedes Menü umwandelt) |
 | Eine Datei fehlt (Video, Untertitel, Musik) | sie zurücklegen oder erneut auswählen |
 | ffmpeg wird nicht gefunden | siehe [ffmpeg installieren](02-installing.md#ffmpeg-installieren) |
 
@@ -180,10 +180,9 @@ verwenden (wenn Ihr ffprobe sie enthält). Tun Sie das vor dem Brennen: Eine Min
 retten.
 
 * Nach einer Kompilierung: **Disc diagnostizieren**, das die Disc mit dem Projekt vergleicht.
-* Für jeden Disc-Ordner und jedes ISO-Abbild: **Disc › Diagnostizieren** (oder **Datei › Disc
-  diagnostizieren**). Wählen Sie die Disc mit **Ordner…** oder **ISO-Abbild…**; haken Sie **Mit dem
-  geöffneten Projekt vergleichen** an, um sie mit dem geöffneten Projekt abzugleichen. Klicken Sie dann
-  auf **Diagnostizieren**.
+* Für jeden Disc-Ordner und jedes ISO-Abbild: **Datei › Disc diagnostizieren**. Wählen Sie die Disc mit
+  **Ordner…** oder **ISO-Abbild…**; haken Sie **Mit dem geöffneten Projekt vergleichen** an, um sie mit dem
+  geöffneten Projekt abzugleichen. Klicken Sie dann auf **Diagnostizieren**.
 
 ![Die Diagnose einer Disc: was sie enthält, die Prüfungen der unabhängigen Prüfer und was libbluray daraus macht](../../images/diagnosis.png)
 
