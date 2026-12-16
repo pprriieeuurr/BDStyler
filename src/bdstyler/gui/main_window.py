@@ -30,11 +30,13 @@ from PySide6.QtWidgets import (
     QApplication,
     QColorDialog,
     QFileDialog,
+    QHBoxLayout,
     QInputDialog,
     QLabel,
     QMenu,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QSplitter,
     QStackedWidget,
     QTabWidget,
@@ -58,7 +60,7 @@ from bdstyler.core.settings import DEFAULT_GRID_STEP, SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, is_slot, natural_order
 from bdstyler.core.templates import infer_coloring
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, is_template_file
-from bdstyler.i18n import tr, trn
+from bdstyler.i18n import tr, trc, trn
 from bdstyler.models import (
     FPS_25,
     FPS_29_97,
@@ -107,10 +109,10 @@ from .shell.sidebar import Sidebar
 from .shell.status_bar import ViewButton, ZoomControls, editing_hint
 from .shell.title_bar import TitleBar, saved_state
 from .shell.toolbar import Tool, Toolbar
-from .size_gauge import SizeGauge
-from .template_dialog import StartChoice
+from .size_gauge import SizeGauge, StatusRoom
 from .template_files import TemplateFiles
 from .template_form import TemplateForm
+from .template_gallery import StartChoice
 from .title_panel import TitlePanel
 
 ZOOM_STEP = 1.25
@@ -121,6 +123,8 @@ _FRAME_ROOM = QSize(32, 64)
 _GAUGE_DELAY_MS = 200
 #: Keys of the settings of the layout (the geometry of the window is under "window/").
 _SPLITTER_KEY = "editor/splitter"
+#: Whether the user set the widths of the panels, which then stay as they are.
+_DRAGGED_KEY = "editor/splitter_dragged"
 
 
 @dataclass
@@ -233,8 +237,6 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self.resize(1440, 900)
         self._metrics = tokens.metrics_for(self.width())
         self._tabs = QTabWidget()
-        self._tabs.setTabsClosable(True)
-        self._tabs.setMovable(True)
         self._tabs.setDocumentMode(True)
         self._tabs.tabBar().hide()  # the panel on the left shows the menus
 
@@ -247,7 +249,6 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         QApplication.clipboard().dataChanged.connect(self._on_clipboard_changed)
 
         self._tabs.currentChanged.connect(self._on_tab_changed)
-        self._tabs.tabCloseRequested.connect(self._on_tab_close_requested)
         self.set_document(document if document is not None else ProjectDocument())
         if restore_state:
             self._restore_geometry()
@@ -263,12 +264,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._navigation = self._tree = navigation
         self._layers = navigation.layers_panel
         self._props = PropertiesPanel()
-        self._props.describe_several = _several_selected
         self._props.checkDetailsRequested.connect(self.show_disc_check)
         self._props.paletteRequested.connect(self._on_palette_requested)
         navigation.backgroundRequested.connect(self._show_background)
         self._title_panel = TitlePanel()
-        self._title_panel.empty_label.setText(tr("Sélectionnez un titre dans le volet de gauche."))
         self._title_panel.analyzeRequested.connect(self.reanalyze_title)
         self._title_panel.reportRequested.connect(self.show_title_report)
         self._title_panel.chooseVideoRequested.connect(self.choose_title_video)
@@ -324,8 +323,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         for widget in (self._navigation, self._canvas, self._format_pane):
             self._splitter.addWidget(widget)
         self._splitter.setStretchFactor(1, 1)
-        sides = self._metrics.sidebar_width, self._metrics.inspector_width
-        self._splitter.setSizes([sides[0], max(self.width() - sum(sides), 400), sides[1]])
+        #: Whether the widths of the panels are the user's own, kept whatever the window.
+        self._panels_dragged = False
+        self._splitter.splitterMoved.connect(self._on_splitter_moved)
+        self._size_panels(self.width())
         column.addWidget(self._splitter, 1)
 
         self._root = QStackedWidget()
@@ -357,13 +358,14 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
                 Tool(self.act_new_menu, "menu_new", tr("Nouveau menu")),
             ],
             organise=[
-                Tool(self._align_menu.menuAction(), "align_left", tr("Aligner")),
-                Tool(self.act_front, "front", tr("Premier plan")),
-                Tool(self.act_back, "back", tr("Arrière-plan")),
-                Tool(self.act_forward, "forward", tr("Avancer")),
-                Tool(self.act_backward, "backward", tr("Reculer")),
-                Tool(self.act_group, "group", tr("Grouper")),
-                Tool(self.act_ungroup, "ungroup", tr("Dissocier")),
+                # Short captions of their own: translations of the menu entries are too long.
+                Tool(self._align_menu.menuAction(), "align_left", trc("barre d'outils", "Aligner")),
+                Tool(self.act_front, "front", trc("barre d'outils", "Premier plan")),
+                Tool(self.act_back, "back", trc("barre d'outils", "Arrière-plan")),
+                Tool(self.act_forward, "forward", trc("barre d'outils", "Avancer")),
+                Tool(self.act_backward, "backward", trc("barre d'outils", "Reculer")),
+                Tool(self.act_group, "group", trc("barre d'outils", "Grouper")),
+                Tool(self.act_ungroup, "ungroup", trc("barre d'outils", "Dissocier")),
             ],
             compile_action=self.act_compile,
             burn_actions=[self.act_burn, self.act_burn_folder],
@@ -440,9 +442,18 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._selection_label = QLabel()
         self._cursor_label = QLabel()
         self._cursor_label.setMinimumWidth(70)
+        #: The selection and the place of the pointer: they leave a status bar that has no room
+        #: for them beside its buttons, or a message that they would cut.
+        self._position = QWidget()
+        # As wide as its texts, never less: what StatusRoom counts is what the bar gives it.
+        self._position.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
+        row = QHBoxLayout(self._position)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(6)
         for label in (self._selection_label, self._cursor_label):
             label.setProperty("role", "muted")
-            status.addPermanentWidget(label)
+            row.addWidget(label)
+        status.addPermanentWidget(self._position)
         view_button = ViewButton(
             [
                 [
@@ -455,7 +466,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
                 ],
                 [self.act_clear_guides, self.act_grid_step],
                 list(self.state_actions.values()),
+                [self.act_zoom_100],
                 [self.act_navigation_pane, self.act_layers, self.act_format_pane],
+                [self.act_accent],  # the list of the main colors
             ]
         )
         status.addPermanentWidget(view_button)
@@ -469,6 +482,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._zoom_label = self._zoom_controls.percent
         self._zoom_controls.zoomRequested.connect(self._zoom_to)
         status.addPermanentWidget(self._zoom_controls)
+        StatusRoom(status, self._position)
 
     def _apply_metrics(self, metrics: tokens.Metrics) -> None:
         """A wider or narrower window: the sizes that go with it."""
@@ -478,6 +492,19 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._navigation.set_metrics(metrics)
         self._format_pane.set_metrics(metrics)
         self.statusBar().setFixedHeight(metrics.status_height)
+        if not self._panels_dragged:
+            # once the window has laid out its new width
+            QTimer.singleShot(0, self, lambda: self._size_panels(self._splitter.width()))
+
+    def _size_panels(self, width: int) -> None:
+        """Gives the panels the widths that go with the size of the window (``width`` pixels in
+        all), and the rest to the menu.
+        """
+        left, right = self._metrics.sidebar_width, self._metrics.inspector_width
+        self._splitter.setSizes([left, max(width - left - right, 400), right])
+
+    def _on_splitter_moved(self, position: int, index: int) -> None:
+        self._panels_dragged = True
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -526,6 +553,14 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             self.set_accent(chosen)
 
     # ====================================================================== File view
+    @property
+    def file_view(self) -> FileView:
+        """The File view (:mod:`bdstyler.gui.shell.file_view`), which the File button shows in
+        place of the editor.
+        """
+        assert self._backstage is not None
+        return self._backstage
+
     def _backstage_open(self) -> bool:
         return self._backstage is not None and self._root.currentWidget() is self._backstage
 
@@ -798,11 +833,6 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._sync_panels()
         self._update_actions()
         self._follow_current_menu()
-
-    def _on_tab_close_requested(self, index: int) -> None:
-        widget = self._tabs.widget(index)
-        if isinstance(widget, MenuView):
-            self._discard_tab(widget.menu_scene.menu_id)  # closes the tab, not the menu
 
     def _on_tab_changed(self, _index: int) -> None:
         self._sync_panels()
@@ -1112,6 +1142,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             settings = QSettings("BDStyler", "BDStyler")
             settings.setValue("window/geometry", self.saveGeometry())
             settings.setValue(_SPLITTER_KEY, self._splitter.saveState())
+            settings.setValue(_DRAGGED_KEY, self._panels_dragged)
             for key, action in self._layout_toggles():
                 settings.setValue(key, action.isChecked())
 
@@ -1124,6 +1155,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             self._fit_the_screen()
         if isinstance(sizes, QByteArray):
             self._splitter.restoreState(sizes)
+        self._panels_dragged = bool(settings.value(_DRAGGED_KEY, False, type=bool))
         for key, action in self._layout_toggles():
             if settings.contains(key):
                 action.setChecked(bool(settings.value(key, False, type=bool)))
@@ -2134,7 +2166,7 @@ def about_text() -> str:
         "<b>BDStyler {version}</b><br>Authoring Blu-ray libre inspiré de "
         "DVDStyler.<br><br>Menus interactifs, chapitres, pistes audio et "
         "sous-titres, compilation du dossier BDMV et de l'image ISO, gravure du "
-        "disque. Disques lus par une seule platine à ce jour : aucune "
+        "disque. Disques lus par deux platines seulement à ce jour : aucune "
         "compatibilité n'est promise."
     ).format(version=__version__)
     licence = tr(
@@ -2143,14 +2175,6 @@ def about_text() -> str:
         "aucune garantie."
     )
     return f"{description}<br><br>{licence}"
-
-
-def _several_selected(count: int) -> str:
-    """The inspector of several elements at once: where their commands are."""
-    return tr(
-        "{count} éléments sélectionnés.\nUtilisez les outils « Organiser » de la barre d'outils "
-        "pour les gérer ensemble."
-    ).format(count=count)
 
 
 def _video_format_name(disc: DiscSettings) -> str:

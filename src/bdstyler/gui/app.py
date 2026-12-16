@@ -37,8 +37,9 @@ from .self_test import run_self_test
 
 _LOG = logging.getLogger(__name__)
 
-#: Delay (ms) before the start dialog on macOS: a project double-clicked in the Finder reaches
-#: the application as an event, shortly after its start, and must find no dialog in its way.
+#: Delay (ms) before the start page of the File view on macOS: a project double-clicked in the
+#: Finder reaches the application as an event, shortly after its start, and must find the
+#: window free to open it.
 _MACOS_START_DELAY_MS = 300
 
 #: ``BDStyler --self-test [REPORT.json]``: checks the application without showing it (self_test.py).
@@ -192,7 +193,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     paths = [arg for arg in remaining if not arg.startswith("-")]
     given = Path(paths[0]) if paths else None
     # A project is opened at once. A template is added to those of the user once the window is
-    # there, and the start dialog then offers it.
+    # there, and the New page then offers it.
     template = given if given is not None and is_template_file(given) else None
     if given is not None and template is None:
         window.open_project_path(given)

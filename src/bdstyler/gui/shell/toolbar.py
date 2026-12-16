@@ -38,7 +38,7 @@ from bdstyler.core.pipeline import DiscUsage
 from bdstyler.i18n import format_size, tr
 
 from ..design import icons
-from ..design.tokens import Metrics, current
+from ..design.tokens import Metrics, current, fits_color
 from ..design.widgets import label, separator
 from ..size_gauge import SizeGauge
 from .commands import plain_text, tool_tip
@@ -226,7 +226,9 @@ class DiscGauge(SizeGauge):
         if look.tone is None or look.fraction <= 0:
             return
         color = QColor(
-            {"success": colors.accent, "warning": colors.warning, "error": colors.danger}[look.tone]
+            {"success": fits_color(colors), "warning": colors.warning, "error": colors.danger}[
+                look.tone
+            ]
         )
         filled = QRectF(bar)
         filled.setWidth(max(bar.height(), bar.width() * look.fraction))
@@ -242,9 +244,9 @@ class DiscGauge(SizeGauge):
 
 
 class _Group(QWidget):
-    """Buttons side by side over their caption."""
+    """Buttons side by side over their caption; folded, one button that lists their commands."""
 
-    def __init__(self, caption: str, buttons: Sequence[QWidget]) -> None:
+    def __init__(self, caption: str, buttons: Sequence[ToolButton]) -> None:
         super().__init__()
         # As tall as the bar: the captions of the groups line up, with or without labels.
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding)
@@ -255,6 +257,21 @@ class _Group(QWidget):
         row.setSpacing(2)
         for button in buttons:
             row.addWidget(button)
+        self._buttons = list(buttons)
+        #: The commands of the group in one list, for a bar that has no room for their buttons.
+        self.folded_button = QToolButton()
+        self.folded_button.setProperty("variant", "tool")
+        self.folded_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.folded_button.setIconSize(QSize(20, 20))
+        self.folded_button.setIcon(icons.themed_icon("more", current()))
+        self.folded_button.setToolTip(caption.capitalize())
+        self.folded_button.setAccessibleName(caption.capitalize())
+        menu = QMenu(self.folded_button)
+        menu.addActions([each for button in buttons if (each := button.defaultAction())])
+        self.folded_button.setMenu(menu)
+        self.folded_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self.folded_button.hide()
+        row.addWidget(self.folded_button)
         column.addStretch(1)  # the buttons in the middle of the room over the caption
         column.addLayout(row)
         column.addStretch(1)
@@ -262,6 +279,11 @@ class _Group(QWidget):
         self.caption.setObjectName("toolbarCaption")
         self.caption.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         column.addWidget(self.caption)
+
+    def set_folded(self, folded: bool) -> None:
+        for button in self._buttons:
+            button.setVisible(not folded)
+        self.folded_button.setVisible(folded)
 
 
 class Toolbar(QWidget):
@@ -320,6 +342,9 @@ class Toolbar(QWidget):
         burn_menu.addActions(list(burn_actions))
         self.burn_button.setMenu(burn_menu)
         self.burn_button.setToolTip(tr("Graver une image ISO ou un dossier de disque"))
+        # Named for screen readers where the narrow bar leaves them their icon alone.
+        self.compile_button.setAccessibleName(tr("Compiler"))
+        self.burn_button.setAccessibleName(tr("Graver"))
         for button in (self.compile_button, self.burn_button):
             button.setMinimumHeight(36)
             button.setStyleSheet("font-weight: 600; padding: 6px 16px;")
@@ -333,7 +358,9 @@ class Toolbar(QWidget):
         self._fit()
 
     def level(self) -> int:
-        """How much the toolbar gives up to fit: 0 every label, 3 icons alone."""
+        """How much the toolbar gives up to fit: 0 every label, 3 icons alone, 4 and 5 less
+        still (see :meth:`_apply`).
+        """
         return self._level
 
     def minimumSizeHint(self) -> QSize:
@@ -346,7 +373,7 @@ class Toolbar(QWidget):
     def _fit(self) -> None:
         if not self.width():
             return
-        for level in range(4):
+        for level in range(6):
             self._apply(level)
             layout = self.layout()
             assert layout is not None
@@ -355,7 +382,8 @@ class Toolbar(QWidget):
 
     def _apply(self, level: int) -> None:
         """0: every label; 1: the arrangement as icons; 2: every command as an icon, no captions;
-        3: "Burn" as an icon too.
+        3: "Burn" as an icon too; 4: the arrangement in one list; 5: "Compile" as an icon too.
+        Nothing is ever squeezed, down to the narrowest window.
         """
         self._level = level
         for index, (group, buttons) in enumerate(self._groups):
@@ -363,8 +391,9 @@ class Toolbar(QWidget):
             for button in buttons:
                 button.set_labelled(labelled)
             group.caption.setVisible(level < 2)
+            group.set_folded(level >= 4 and index == 2)  # the arrangement, the last group
         self.burn_button.setText("" if level >= 3 else tr("Graver"))
-        self.compile_button.setText(tr("Compiler"))
+        self.compile_button.setText("" if level >= 5 else tr("Compiler"))
         # Measured at once: the layouts inside the groups keep the sizes of the former level
         # until they are told, and the bar would give up labels that fit.
         for group, _buttons in self._groups:

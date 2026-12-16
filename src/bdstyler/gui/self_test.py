@@ -49,7 +49,7 @@ from bdstyler.models import Severity, validate_project
 from .main_window import MainWindow
 from .preferences_dialog import describe_tool
 from .qt_utils import IMAGE_EXTENSIONS, QT_SOURCE_LANGUAGE, qt_translator
-from .template_dialog import TemplateDialog
+from .shell.file_view import NEW
 
 __all__ = [
     "DISC_DISTRIBUTIONS",
@@ -206,17 +206,19 @@ def check_main_window() -> Check:
 
 
 def check_templates() -> Check:
-    """The start dialog: every template is built and drawn, in each of its variants, and none of
-    these projects has an error.
+    """The New page of the File view: every template is built and drawn, in each of its variants,
+    and none of these projects has an error.
     """
     try:
-        dialog = TemplateDialog(startup=True)
-        shown = dialog.gallery.count()
+        window = MainWindow(restore_state=False)  # preferences in memory: nothing is written
+        view = window.file_view
+        view.show_page(NEW)  # draws the templates
+        shown = view.gallery.count()
         drawn = 0
-        for key in dialog.template_keys():
-            dialog.select_template(key)
-            drawn += dialog.variants.count()
-        dialog.deleteLater()
+        for row in range(shown):
+            view.gallery.setCurrentRow(row)  # shows its variants
+            drawn += view.variants.count()
+        window.deleteLater()
         invalid = []
         offered = 0
         for template in templates():
@@ -228,7 +230,7 @@ def check_templates() -> Check:
                     invalid.append(f"{template.key}/{variant or '-'}")
     except Exception as exc:  # the self-test reports the failure instead of stopping
         return Check("templates", False, f"{type(exc).__name__}: {exc}")
-    detail = f"{shown} templates in the start dialog, {drawn} variants"
+    detail = f"{shown} templates on the New page, {drawn} variants"
     if invalid:
         detail += ", invalid: " + ", ".join(invalid)
     complete = shown == len(templates()) and drawn == offered

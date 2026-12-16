@@ -17,7 +17,8 @@ from typing import Any
 import pytest
 import shiboken6
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QApplication, QDialog, QPushButton
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
@@ -206,6 +207,32 @@ def process_until(condition: Callable[[], bool], timeout: float = 10.0) -> None:
         assert time.monotonic() < deadline, "timeout exceeded"
         QApplication.processEvents()
         time.sleep(0.005)
+
+
+def rail(window: MainWindow) -> list[tuple[QPushButton, QAction]]:
+    """The command buttons of the rail of the File view, from top to bottom, each with its
+    command (the "Information" page has buttons of its own, which are not in the rail).
+    """
+    view = window._backstage
+    assert view is not None
+    return [(b, action) for b, action in view.command_buttons if view._rail.isAncestorOf(b)]
+
+
+def rail_commands(window: MainWindow) -> list[QAction]:
+    return [action for _button, action in rail(window)]
+
+
+def click_in_file_view(window: MainWindow, action: QAction) -> None:
+    """Clicks "File" in the title bar, then ``action`` in the rail of the File view, as a user
+    does: the File view closes, then the command runs.
+    """
+    window._header.file_button.click()
+    view = window._backstage
+    assert view is not None and view.isVisible()
+    (button,) = [b for b, each in rail(window) if each is action]
+    assert button.isVisible() and button.isEnabled()
+    button.click()
+    assert not view.isVisible()
 
 
 #: The combo of the dialog for each setting of the table.
@@ -616,6 +643,8 @@ class TestBurn:
         burned = fake_burner(dialog)
         dialog.burn_check.setChecked(True)
         dialog.start()
+        # the box is hidden while the compilation runs: the log says what comes next
+        assert "Le disque sera gravé à la fin de la compilation." in dialog.log_view.toPlainText()
         assert dialog.wait()
         assert burned == [tmp_path / "BDSTYLER.iso"]
         assert dialog.step_label.text().startswith(HANDED_OVER)
@@ -661,6 +690,7 @@ class TestBurn:
         assert not dialog.burn_check.isEnabled()
         dialog.start()
         assert dialog.wait()
+        assert "gravé à la fin" not in dialog.log_view.toPlainText()
         report = dialog.report
         assert report is not None and report.iso is not None  # the image exists, though
         assert dialog.burn_button.isVisible() and not dialog.burn_button.isEnabled()
@@ -1086,27 +1116,51 @@ class TestMainWindow:
         window.close()
         assert not window.isVisible()
 
-    def test_an_image_is_burned_from_the_file_menu(
+    def test_an_image_is_burned_from_the_file_view_and_the_burn_button(
         self, window: MainWindow, tmp_path: Path
     ) -> None:
-        file_menu = window.menuBar().actions()[0].menu()
-        assert file_menu is not None
-        actions = file_menu.actions()
-        assert actions[actions.index(window.act_diagnose) + 1] is window.act_burn
+        burn_button = window._toolbar.burn_button
+        burn_menu = burn_button.menu()
+        assert burn_button.isVisible() and burn_menu is not None
+        assert burn_menu.actions() == [window.act_burn, window.act_burn_folder]
+        commands = rail_commands(window)
+        assert commands[commands.index(window.act_compile) + 1] is window.act_burn
+        assert window.act_diagnose in commands
         assert window.act_burn.text() == "&Graver une image ISO…"
         image = tmp_path / "film.iso"
         burned: list[Path] = []
         window.burner.find = lambda: BURN_TOOL
         window.burner.start = lambda tool, path: burned.append(path)
         window.choose_image = lambda: None  # the file dialog is canceled
-        window.act_burn.trigger()
+        click_in_file_view(window, window.act_burn)
         assert burned == [] and window.statusBar().currentMessage() == ""
         window.choose_image = lambda: image
-        window.act_burn.trigger()
+        click_in_file_view(window, window.act_burn)
         assert burned == [image] and window.burn_dialog is None
         assert window.statusBar().currentMessage().startswith(HANDED_OVER)
+        window.act_burn.trigger()  # the same command in the list of the "Burn" button
+        assert burned == [image, image]
 
-    def test_a_disc_folder_is_burned_from_the_file_menu(
+    def test_the_menu_bar_of_macos_burns_after_the_diagnosis(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Only macOS keeps a menu bar: its File menu has the disc commands."""
+        monkeypatch.setattr(MainWindow, "_uses_system_menu_bar", lambda self: True)
+        window = MainWindow(
+            ProjectDocument(sample_project, tmp_path / "demo.bdstyler"), restore_state=False
+        )
+        file_menu = window.menuBar().actions()[0].menu()
+        assert file_menu is not None
+        actions = file_menu.actions()
+        assert actions[actions.index(window.act_compile) + 1] is window.act_diagnose
+        assert actions[actions.index(window.act_diagnose) + 1] is window.act_burn
+        assert actions[actions.index(window.act_burn) + 1] is window.act_burn_folder
+
+    def test_a_disc_folder_is_burned_from_the_file_view(
         self,
         window: MainWindow,
         burner_on: Callable[[SimulatedDrive], MmcBackend],
@@ -1114,19 +1168,17 @@ class TestMainWindow:
         iso_spy: Any,
         images_left: Callable[[Path], list[Path]],
     ) -> None:
-        file_menu = window.menuBar().actions()[0].menu()
-        assert file_menu is not None
-        actions = file_menu.actions()
-        assert actions[actions.index(window.act_burn) + 1] is window.act_burn_folder
+        commands = rail_commands(window)
+        assert commands[commands.index(window.act_burn) + 1] is window.act_burn_folder
         assert window.act_burn_folder.text() == "Graver un dossier de d&isque…"
         drive = SimulatedDrive(settle_polls=0)
         window.burn_backend = lambda: burner_on(drive)
         window.burner.find = lambda: pytest.fail("outil du système inattendu")
         window.choose_folder = lambda: None  # the folder dialog is canceled
-        window.act_burn_folder.trigger()
+        click_in_file_view(window, window.act_burn_folder)
         assert window.burn_dialog is None and window.statusBar().currentMessage() == ""
         window.choose_folder = lambda: disc_folder
-        window.act_burn_folder.trigger()
+        click_in_file_view(window, window.act_burn_folder)
         dialog = window.burn_dialog
         assert dialog is not None and dialog.isVisible() and dialog.isModal()
         assert dialog.windowTitle() == "Graver le disque — Mon disque"
@@ -1235,7 +1287,7 @@ class TestMainWindow:
         window.close()
         assert not window.isVisible()
 
-    def test_where_bdstyler_burns_itself_the_file_menu_opens_the_burn_dialog(
+    def test_where_bdstyler_burns_itself_the_file_view_opens_the_burn_dialog(
         self,
         window: MainWindow,
         burner_on: Callable[[SimulatedDrive], MmcBackend],
@@ -1247,10 +1299,10 @@ class TestMainWindow:
         window.burn_backend = lambda: burner_on(drive)
         window.burner.find = lambda: pytest.fail("outil du système inattendu")
         window.choose_image = lambda: None  # the file dialog is canceled
-        window.act_burn.trigger()
+        click_in_file_view(window, window.act_burn)
         assert window.burn_dialog is None
         window.choose_image = lambda: image
-        window.act_burn.trigger()
+        click_in_file_view(window, window.act_burn)
         dialog = window.burn_dialog
         assert dialog is not None and dialog.isVisible() and dialog.isModal()
         assert dialog.windowTitle() == "Graver le disque — film.iso"
@@ -1344,8 +1396,7 @@ class TestMainWindow:
         burner_on: Callable[[SimulatedDrive], MmcBackend],
         tmp_path: Path,
     ) -> None:
-        """A check writes nothing, but it holds the drive: the window does not quit under it, and
-        does not change interface either."""
+        """A check writes nothing, but it holds the drive: the window does not quit under it."""
         image = tmp_path / "film.iso"
         image.write_bytes(bytes(range(256)) * 8 * 300)
         drive = SimulatedDrive(
@@ -1369,10 +1420,6 @@ class TestMainWindow:
                 "Arrêtez la vérification ou attendez sa fin avant de quitter BDStyler.",
             )
         ]  # no burn is under way: the box does not speak of one
-        window.request_interface("modern" if window.INTERFACE != "modern" else "classic")
-        assert told[1:] == [
-            ("Interface", "L'interface ne peut pas changer pendant la vérification d'un disque.")
-        ]
         dialog.reject()  # a check is stopped at once
         assert dialog.wait()
         assert dialog.result_label.text().startswith("■  Vérification interrompue")

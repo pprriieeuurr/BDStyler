@@ -31,7 +31,7 @@ from .actions import WindowActions
 from .background import run_task
 from .document import ProjectDocument
 from .recovery import RecoveryChoice, RecoveryDialog, RecoveryKeeper
-from .template_dialog import StartChoice
+from .template_gallery import StartChoice
 
 __all__ = ["PROJECT_FILTER", "ProjectFiles", "is_project_file", "project_filter"]
 

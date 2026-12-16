@@ -86,7 +86,12 @@ class Inspector(QWidget):
         self.show_page(PROPERTIES)
 
     def set_metrics(self, metrics: Metrics) -> None:
-        self.setMinimumWidth(metrics.inspector_width - 44)
+        # Never narrower than its pages: an explicit minimum below theirs would let the splitter
+        # cut off their right side, scroll bar included.
+        pages = (self.properties, self.title)
+        self.setMinimumWidth(
+            max(metrics.inspector_width - 44, *(page.minimumWidth() for page in pages))
+        )
 
     @property
     def current(self) -> str:

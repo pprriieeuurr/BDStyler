@@ -12,8 +12,8 @@ import pytest
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 
+from bdstyler.gui.design.tokens import contrast
 from bdstyler.gui.frame_preview import FramePreview, _message_colour
-from bdstyler.gui.modern.theme import contrast
 from bdstyler.models import Title
 
 #: The least contrast (WCAG, AA) that text needs against its background.

@@ -1,9 +1,10 @@
-"""Fixtures of the tests that use the menu editor with a real mouse, and of its windows.
+"""Fixtures of the tests that use the menu editor with a real mouse, and of its window.
 
 * ``named_project`` is the sample project whose decor has stable identifiers, and
   ``grouped_project`` the same with its three buttons in one group;
 * ``editor_view`` shows the main menu of ``doc`` in a view at a known zoom (``ZOOM``);
-* ``legacy``, ``modern`` and ``window`` (each of the two) are shown windows on ``named_project``;
+* ``window`` is a shown window on ``named_project``, its preferences in a file of the test;
+* ``mac_window`` is the same on macOS, whose window keeps a menu bar (the others have none);
 * ``mouse`` presses, moves and releases the real mouse on that view, with menu elements or
   menu pixels as places, so that the tests of the editor need not repeat the arithmetic of the
   view's transform.
@@ -13,9 +14,9 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
-from typing import TypeVar
 
 import pytest
+import shiboken6
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
@@ -26,7 +27,6 @@ from bdstyler.gui.layers_panel import LayersPanel
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
-from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.models import Project
 
 #: The group of the three buttons of ``grouped_project``.
@@ -37,7 +37,6 @@ ZOOM = 0.5
 
 Place = str | tuple[float, float]
 NO_KEYS = Qt.KeyboardModifier.NoModifier
-W = TypeVar("W", bound=MainWindow)
 
 
 @pytest.fixture
@@ -173,7 +172,7 @@ def grouped_layers(grouped_project: Project, layers: LayersPanel) -> LayersPanel
     return layers
 
 
-def shown(window: W) -> W:
+def shown(window: MainWindow) -> MainWindow:
     """``window`` shown at 1400 × 850, whose errors and questions fail the test."""
     window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
     window.ask_save_changes = lambda: pytest.fail("asked about unsaved changes")
@@ -183,28 +182,36 @@ def shown(window: W) -> W:
     return window
 
 
-@pytest.fixture
-def legacy(qapp: QApplication, named_project: Project) -> Iterator[MainWindow]:
-    """The classic window on ``named_project``."""
-    window = shown(MainWindow(ProjectDocument(named_project), restore_state=False))
-    yield window
+def closed(window: MainWindow) -> None:
+    """``window``, shown by :func:`shown`, closed and deleted: a window left alive is restyled
+    by every later change of the main color, which gets slower with each one left.
+    """
     window.document.undo_stack.setClean()  # a test may have changed the project
     window.close()
+    shiboken6.delete(window)
+
+
+def _window_on(project: Project, folder: Path) -> Iterator[MainWindow]:
+    store = SettingsStore(folder / "settings.json", environ={"PATH": ""})
+    window = shown(MainWindow(ProjectDocument(project), restore_state=False, settings=store))
+    yield window
+    closed(window)
 
 
 @pytest.fixture
-def modern(qapp: QApplication, named_project: Project, tmp_path: Path) -> Iterator[ModernWindow]:
-    """The ribbon window on ``named_project``, its settings in a folder of the test."""
-    store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
-    window = ModernWindow(ProjectDocument(named_project), restore_state=False, settings=store)
-    shown(window)
-    yield window
-    window.document.undo_stack.setClean()
-    window.close()
+def window(qapp: QApplication, named_project: Project, tmp_path: Path) -> Iterator[MainWindow]:
+    """The window on ``named_project``, whose menu has no group."""
+    yield from _window_on(named_project, tmp_path)
 
 
-@pytest.fixture(params=["legacy", "modern"])
-def window(request: pytest.FixtureRequest) -> MainWindow:
-    """Each of the two interfaces, on a project whose menu has no group."""
-    found: MainWindow = request.getfixturevalue(request.param)
-    return found
+@pytest.fixture
+def mac_window(
+    qapp: QApplication,
+    named_project: Project,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[MainWindow]:
+    """The window as macOS has it: with the menu bar that the system shows at the top of the
+    screen (elsewhere, the window has no menu bar)."""
+    monkeypatch.setattr(MainWindow, "_uses_system_menu_bar", lambda self: True)
+    yield from _window_on(named_project, tmp_path)

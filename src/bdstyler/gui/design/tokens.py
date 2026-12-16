@@ -21,6 +21,8 @@ __all__ = [
     "Theme",
     "contrast",
     "current",
+    "fits_color",
+    "is_warm",
     "metrics_for",
     "mix",
     "set_current",
@@ -138,6 +140,19 @@ def contrast(first: str, second: str) -> float:
     """Contrast ratio of two colors (WCAG 2): 1 for the same color, 21 for black on white."""
     darker, lighter = sorted((_luminance(first), _luminance(second)))
     return (lighter + 0.05) / (darker + 0.05)
+
+
+def is_warm(color: str) -> bool:
+    """Whether ``color`` reads as an alert: a saturated red or orange, up to amber."""
+    hsl = QColor(color)
+    return hsl.hslSaturation() > 80 and not 45 <= hsl.hslHue() <= 345
+
+
+def fits_color(colors: Theme) -> str:
+    """The fill of a disc that fits: the main color, or the green of a success under a red or
+    orange one, which would read as a warning or an error there.
+    """
+    return colors.success if is_warm(colors.accent) else colors.accent
 
 
 def mix(first: str, second: str, share: float) -> str:

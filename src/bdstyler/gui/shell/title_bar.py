@@ -34,6 +34,9 @@ from .commands import CommandSearch, plain_text, tool_tip
 
 __all__ = ["ActionButton", "TitleBar", "WindowButtons", "saved_state"]
 
+#: The room of a search field beside its text: the magnifier, the padding and the border.
+_FIELD_MARGINS = 56
+
 
 def saved_state(doc: ProjectDocument) -> str:
     """Whether the changes of the project are saved, in words."""
@@ -65,6 +68,13 @@ class ActionButton(QToolButton):
         if action is not None:
             self.setToolTip(tool_tip(action))
             self.setAccessibleName(plain_text(action.text()).rstrip("…"))
+
+
+def _width_of(field: QLineEdit, width: int) -> int:
+    """``width``, or more where the placeholder of ``field``, beside its icons, would not fit."""
+    field.ensurePolished()
+    text = field.fontMetrics().horizontalAdvance(field.placeholderText())
+    return max(width, min(text + _FIELD_MARGINS, width + 50))
 
 
 class WindowButtons(QWidget):
@@ -277,9 +287,10 @@ class TitleBar(QWidget):
     def set_metrics(self, metrics: Metrics) -> None:
         self.setFixedHeight(metrics.title_height)
         self.window_buttons.set_height(metrics.title_height)
-        self.search.setFixedWidth(230 if metrics.compact else 290)
-        self.template_search.setFixedWidth(230 if metrics.compact else 290)
-        self.names_box.setMaximumWidth(200 if metrics.compact else 300)
+        width = 230 if metrics.compact else 290
+        for field in (self.search, self.template_search):
+            field.setFixedWidth(_width_of(field, width))
+        self.names_box.setMaximumWidth(260 if metrics.compact else 380)
         self.badge.setVisible(True)
 
     def _show_names(self) -> None:

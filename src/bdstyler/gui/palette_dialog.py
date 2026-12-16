@@ -48,7 +48,7 @@ from .design.tokens import current
 from .design.widgets import label, separator
 from .menu_raster import render_menu_preview
 from .qt_utils import to_qcolor
-from .template_dialog import VARIANT_SIZE, Choice, VariantPicker, preview_icon
+from .template_gallery import VARIANT_SIZE, Choice, VariantPicker, preview_icon
 
 __all__ = ["PaletteDialog", "describe_color"]
 

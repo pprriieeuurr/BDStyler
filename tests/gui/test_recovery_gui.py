@@ -26,7 +26,6 @@ from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.recovery import RecoveryChoice, RecoveryDialog, RecoveryKeeper, describe
-from bdstyler.gui.template_dialog import StartChoice
 from bdstyler.models import Project
 
 MOMENT = datetime(2026, 12, 6, 14, 3, 27)
@@ -469,7 +468,6 @@ def windows(qapp: QApplication, folder: Path) -> Iterator[Callable[..., MainWind
         doc = ProjectDocument(project, path) if project is not None else None
         window = MainWindow(doc, restore_state=False, recovery_dir=folder)
         window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
-        window.choose_start = lambda startup: pytest.fail("the start dialog was shown")
         window.ask_recovery = lambda found: pytest.fail("a recovery was offered")
         window.ask_save_changes = lambda: pytest.fail("saving the changes was asked")
         made.append(window)
@@ -485,6 +483,13 @@ def left_behind(folder: Path, project: Project, path: Path | None = None) -> Non
     """The copy of a session that ended badly, with a change its file does not have."""
     project.name = "Modifié puis perdu"
     recovery.write(folder, "dead", project, path, now=MOMENT)
+
+
+def start_page(window: MainWindow) -> bool:
+    """Whether the window shows its start page, the Home page of the File view: what startup
+    shows when there is no project to open.
+    """
+    return window._backstage_open() and window._backstage.current_page == "home"
 
 
 class TestWindow:
@@ -533,28 +538,32 @@ class TestWindow:
         change(window.document)
         assert window.recovery.save_now()
         window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard
-        window.choose_start = lambda startup: StartChoice(template=BLANK)
-        window.new_project()
+        window.new_project()  # the templates, on the New page of the File view
+        backstage = window._backstage
+        backstage.gallery.setCurrentRow(backstage.gallery.values().index(BLANK))
+        backstage.create_button.click()
+        assert not window._backstage_open() and window.document.path is None
         assert left(folder) == names(window.recovery.session)
         assert not window.recovery.save_now()
 
-    def test_without_a_copy_startup_goes_straight_to_the_start_dialog(
+    def test_without_a_copy_startup_goes_straight_to_the_start_page(
         self, windows: Callable[..., MainWindow]
     ) -> None:
         window = windows()
-        asked: list[bool] = []
-        window.choose_start = lambda startup: asked.append(startup)
         window.show_startup()
-        assert asked == [True]
+        assert start_page(window)
 
-    def test_a_project_given_at_startup_keeps_the_start_dialog_closed(
+    def test_a_project_given_at_startup_keeps_the_start_page_away(
         self, windows: Callable[..., MainWindow], sample_project: Project, tmp_path: Path
     ) -> None:
-        windows(sample_project).show_startup(start_dialog=False)  # named on the command line
-        windows(sample_project, tmp_path / "ouvert.bdstyler").show_startup()  # opened meanwhile
+        given = windows(sample_project)
+        given.show_startup(start_dialog=False)  # named on the command line
+        opened = windows(sample_project, tmp_path / "ouvert.bdstyler")
+        opened.show_startup()  # opened meanwhile
         modified = windows()
-        modified.document.mark_modified()  # videos dropped while the dialog was waiting
+        modified.document.mark_modified()  # videos dropped while the window was starting
         modified.show_startup()
+        assert not any(window._backstage_open() for window in (given, opened, modified))
 
     def test_the_changes_of_a_session_that_ended_badly_come_back(
         self,
@@ -569,7 +578,8 @@ class TestWindow:
         window = windows()
         offered: list[list[recovery.Recovery]] = []
         window.ask_recovery = lambda found: (offered.append(found), (found[0], []))[1]
-        window.show_startup()  # and no start dialog: the project is there
+        window.show_startup()
+        assert not window._backstage_open()  # no start page: the project is there
         assert [each.name for each in offered[0]] == ["Vacances.bdstyler"]
         document = window.document
         assert document.project.name == "Modifié puis perdu"
@@ -591,6 +601,7 @@ class TestWindow:
         window = windows()
         window.ask_recovery = lambda found: (found[0], [])
         window.show_startup()
+        assert not window._backstage_open()
         assert window.document.path is None and window.document.is_modified
         assert window.document.project.name == "Modifié puis perdu"
 
@@ -599,15 +610,14 @@ class TestWindow:
     ) -> None:
         left_behind(folder, sample_project)
         window = windows()
-        asked: list[bool] = []
         window.ask_recovery = lambda found: (None, [])
-        window.choose_start = lambda startup: asked.append(startup)
         window.show_startup()
-        assert asked == [True]  # nothing recovered: the start dialog, as usual
+        assert start_page(window)  # nothing recovered: the start page, as usual
         assert left(folder) == sorted(["dead.recovery.json", *names(window.recovery.session)])
         other = windows()
         other.ask_recovery = lambda found: (found[0], [])
         other.show_startup()
+        assert not other._backstage_open()
         assert other.document.project.name == "Modifié puis perdu"
 
     def test_a_copy_deleted_by_the_user_is_gone(
@@ -616,8 +626,8 @@ class TestWindow:
         left_behind(folder, sample_project)
         window = windows()
         window.ask_recovery = lambda found: (None, list(found))
-        window.choose_start = lambda startup: None
         window.show_startup()
+        assert start_page(window)
         assert left(folder) == names(window.recovery.session)
 
     def test_a_copy_that_cannot_be_opened_is_reported_and_kept(
@@ -626,7 +636,6 @@ class TestWindow:
         left_behind(folder, sample_project)
         window = windows()
         errors: list[tuple[str, str]] = []
-        asked: list[bool] = []
 
         def torn_meanwhile(found: list[recovery.Recovery]) -> RecoveryChoice:
             found[0].file.write_text('{"format": "bdstyler-recovery", "document": 5}', "utf-8")
@@ -634,12 +643,11 @@ class TestWindow:
 
         window.ask_recovery = torn_meanwhile
         window.report_error = lambda title, text: errors.append((title, text))
-        window.choose_start = lambda startup: asked.append(startup)
         window.show_startup()
         ((title, text),) = errors
         assert title == "Récupération impossible" and text.startswith("Modifié puis perdu\n\n")
         assert window.document.project.name != "Modifié puis perdu"
-        assert asked == [True]
+        assert start_page(window)
         assert "dead.recovery.json" in left(folder) and "dead.lock" not in left(folder)
 
     def test_a_copy_opened_stays_until_this_session_has_its_own(
@@ -659,6 +667,7 @@ class TestWindow:
 
         monkeypatch.setattr(recovery, "write", full)
         window.show_startup()
+        assert not window._backstage_open()
         assert window.document.project.name == "Modifié puis perdu"
         # The copy of this session could not be written: that of the dead one is still the
         # only one, and stays for the next start.
@@ -684,5 +693,6 @@ class TestWindow:
         monkeypatch.setattr(RecoveryDialog, "exec", exec_)
         window.ask_recovery = window._ask_recovery_box
         window.show_startup()
+        assert not window._backstage_open()
         assert shown == [(window, 1)]
         assert window.document.project.name == "Modifié puis perdu"

@@ -1,4 +1,4 @@
-"""The tooltip of a title shows its name as it is written, in both interfaces.
+"""The tooltip of a title shows its name as it is written, in the list of the side panel.
 
 Qt guesses whether a tooltip is rich text: a title named "<b>Film</b>" was shown in bold without
 its tags, and what followed a "<" in a name was lost.
@@ -13,7 +13,6 @@ from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.window import ModernWindow
 
 NAME = "<b>Film</b> & <suite"
 
@@ -27,19 +26,10 @@ def shown(tooltip: str) -> list[str]:
 
 def tooltip(window: MainWindow, title_id: str) -> str:
     """The tooltip of the title where the window lists the titles."""
-    if isinstance(window, ModernWindow):
-        videos = window._navigation.video_list
-        rows = [videos.item(row) for row in range(videos.count())]
-        role = Qt.ItemDataRole.UserRole
-        return next(item.toolTip() for item in rows if item.data(role) == title_id)
-    root = window._tree.topLevelItem(0)
-    assert root is not None
-    children = [root.child(row) for row in range(root.childCount())]
-    return next(
-        child.toolTip(0)
-        for child in children
-        if child.data(0, Qt.ItemDataRole.UserRole) == ("title", title_id)
-    )
+    videos = window._navigation.video_list
+    rows = [videos.item(row) for row in range(videos.count())]
+    role = Qt.ItemDataRole.UserRole
+    return next(item.toolTip() for item in rows if item.data(role) == title_id)
 
 
 def test_the_tooltip_of_a_title_shows_its_name_as_written(window: MainWindow) -> None:

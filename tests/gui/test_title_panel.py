@@ -18,6 +18,8 @@ from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.shell import sidebar
+from bdstyler.gui.shell.inspector import PROPERTIES
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -854,10 +856,28 @@ class TestWindow:
         self, window: MainWindow, doc: ProjectDocument, film: Title
     ) -> None:
         window._tree.select_title(film.id)
-        ops.add_chapter(doc, film.id, 1_200_000)  # the tree is rebuilt
-        current = window._tree.currentItem()
-        assert current is not None
-        assert current.data(0, Qt.ItemDataRole.UserRole) == ("title", film.id)
+        videos = window._tree.video_list
+        before = videos.currentItem()
+        assert before is not None and "3 chapitres" not in before.data(sidebar._DETAIL)
+        ops.add_chapter(doc, film.id, 1_200_000)  # the list is rebuilt
+        current = videos.currentItem()
+        assert current is not None and "3 chapitres" in current.data(sidebar._DETAIL)
+        assert current.data(Qt.ItemDataRole.UserRole) == film.id
+
+    def test_the_panel_dragged_to_its_narrowest_is_not_cut_off(
+        self, window: MainWindow, film: Title
+    ) -> None:
+        """The splitter does not take the panel on the right under what its pages need: their
+        right side, scroll bar included, stays in sight.
+        """
+        window.show_title(film.id)
+        window._splitter.setSizes([300, window.width(), 0])  # as far as it lets itself be
+        QApplication.processEvents()
+        pane = window._format_pane
+        assert window._title_panel.width() <= pane.width()
+        pane.show_page(PROPERTIES)
+        QApplication.processEvents()
+        assert window._props.width() <= pane.width()
 
     def test_removing_the_shown_title_clears_the_panel(
         self, window: MainWindow, doc: ProjectDocument, film: Title

@@ -153,7 +153,7 @@ class TestTemplates:
         assert view.create_button.isEnabled()
         assert view.details_title.text() == "Projet vide"
         assert view.variants.isHidden()
-        assert view.ready_label.text() == "Prêt à éditer"
+        assert view.ready_label.text() == "Prêt à modifier"
         assert view.import_button.isHidden()  # no store
 
     def test_the_new_page_fits_a_small_window(self, built: Built, qapp: QApplication) -> None:
@@ -171,7 +171,7 @@ class TestTemplates:
         view.show_page(NEW)
         view.gallery.setCurrentRow(BUILT_IN.index("travel"))
         assert view.variants.variant_keys() == ["sand", "ocean", "forest"]
-        assert view.ready_label.text().startswith("Prêt à éditer • Palette ")
+        assert view.ready_label.text().startswith("Prêt à modifier • Coloris ")
         assert "emplacements vidéo" in view.details.text()
         heard.take()
         view.create_button.click()

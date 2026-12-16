@@ -27,6 +27,7 @@ from .design import icons
 from .design.accent import ACCENT_NAMES, swatch_icon
 from .design.tokens import current
 from .painting import shape_icon
+from .shell.commands import plain_text
 
 if TYPE_CHECKING:
     from .main_window import MainWindow
@@ -377,17 +378,26 @@ class WindowActions(QMainWindow):
             ),
         )
         self.act_simulation.setIconText(tr("Simulation"))
+        # Without their access keys, as the panel toggles of the menu bar of 1.x: in the view
+        # options of the status bar they would take those of its other entries (the same for the
+        # main color, below).
         self.act_navigation_pane = a(
-            tr("Volet des &menus et des titres"),
+            plain_text(tr("Volet des &menus et des titres")),
             window._set_navigation_visible,
             checkable=True,
             checked=True,
         )
         self.act_format_pane = a(
-            tr("Volet des &propriétés"), window._set_format_visible, checkable=True, checked=True
+            plain_text(tr("Volet des &propriétés")),
+            window._set_format_visible,
+            checkable=True,
+            checked=True,
         )
         self.act_layers = a(
-            tr("Volet des &calques"), window._set_layers_visible, checkable=True, checked=True
+            plain_text(tr("Volet des &calques")),
+            window._set_layers_visible,
+            checkable=True,
+            checked=True,
         )
         self.act_search = a(
             tr("&Rechercher une commande"), window.search_commands, shortcut="Alt+Q"
@@ -451,7 +461,7 @@ class WindowActions(QMainWindow):
             tip=tr("Choisir une couleur à soi pour l'interface"),
         )
         colors.addAction(self.act_choose_accent)
-        self.act_accent = QAction(tr("&Couleur principale"), self)
+        self.act_accent = QAction(plain_text(tr("&Couleur principale")), self)
         self.act_accent.setStatusTip(tr("La couleur de l'interface, bleue à l'origine"))
         self.act_accent.setMenu(colors)
 

@@ -371,8 +371,9 @@ QScrollBar::add-page, QScrollBar::sub-page {{ background: none; }}
 #titleBar {{ background: {header}; border-bottom: 1px solid {border}; }}
 #titleName {{ font-weight: 700; font-size: 13px; }}
 #titleState {{ color: {subtle}; font-size: 11px; }}
+/* No min-height: it would replace the fixed height window_button() gives these buttons. */
 #windowButton {{
-    background: transparent; border: none; border-radius: 0; padding: 0; min-height: 0;
+    background: transparent; border: none; border-radius: 0; padding: 0;
 }}
 #windowButton:hover, #windowButton[hovered="true"] {{ background: {hover}; }}
 #windowButton:pressed {{ background: {pressed}; }}

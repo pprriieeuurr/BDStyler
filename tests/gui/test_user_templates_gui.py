@@ -1,5 +1,5 @@
-"""The templates of the user in both interfaces: saved from the project, offered with the others,
-imported, exported, renamed, deleted, and dropped on the window.
+"""The templates of the user: saved from the project, offered with the others on the New page of
+the File view, imported, exported, renamed, deleted, and dropped on the window.
 """
 
 from __future__ import annotations
@@ -13,20 +13,14 @@ from PySide6.QtGui import QDropEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
-from bdstyler.core.settings import LEGACY_INTERFACE, MODERN_INTERFACE, SettingsStore
 from bdstyler.core.templates import BLANK, build_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, write_template
 from bdstyler.gui import template_files
-from bdstyler.gui.app import create_window
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.backstage import HOME, NEW
-from bdstyler.gui.modern.window import ModernWindow
-from bdstyler.gui.template_dialog import StartChoice, TemplateDialog
+from bdstyler.gui.shell.file_view import HOME, NEW, FileView
 from bdstyler.gui.template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
 from bdstyler.models import ImageElement, Project
-
-INTERFACES = (LEGACY_INTERFACE, MODERN_INTERFACE)
 
 
 @pytest.fixture
@@ -34,10 +28,9 @@ def store(tmp_path: Path) -> TemplateStore:
     return TemplateStore(tmp_path / "config")
 
 
-def make_window(store: TemplateStore | None, interface: str, project: Project) -> MainWindow:
+def make_window(store: TemplateStore | None, project: Project) -> MainWindow:
     """A window on ``project`` that asks nothing: each question fails the test."""
-    kind = MainWindow if interface == LEGACY_INTERFACE else ModernWindow
-    window = kind(ProjectDocument(project), restore_state=False, template_store=store)
+    window = MainWindow(ProjectDocument(project), restore_state=False, template_store=store)
     window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
     window.show_information = lambda title, text: pytest.fail(f"{title}: {text}")
     window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard
@@ -48,15 +41,13 @@ def make_window(store: TemplateStore | None, interface: str, project: Project) -
     return window
 
 
-@pytest.fixture(params=INTERFACES)
-def window(qapp: QApplication, store: TemplateStore, request: pytest.FixtureRequest) -> MainWindow:
-    return make_window(store, request.param, build_template("series"))
+@pytest.fixture
+def window(qapp: QApplication, store: TemplateStore) -> MainWindow:
+    return make_window(store, build_template("series"))
 
 
 @pytest.fixture
-def modern(qapp: QApplication, store: TemplateStore) -> Iterator[ModernWindow]:
-    window = make_window(store, MODERN_INTERFACE, build_template("series"))
-    assert isinstance(window, ModernWindow)
+def shown(window: MainWindow) -> Iterator[MainWindow]:
     window.resize(1300, 800)
     window.show()
     QApplication.processEvents()
@@ -68,28 +59,44 @@ def form(name: str, description: str = "", slots: tuple[str, ...] = ()) -> Templ
     return TemplateForm(name=name, description=description, slot_names=slots)
 
 
+def new_page(window: MainWindow) -> FileView:
+    """File → New: the templates, on the New page of the File view."""
+    window.new_project()
+    view = window._backstage
+    assert window._backstage_open() and view.current_page == NEW
+    return view
+
+
+def choose(view: FileView, key: str) -> None:
+    """Chooses the card of the template ``key`` on the New page."""
+    view.gallery.setCurrentRow(view.gallery.values().index(key))
+
+
 # --------------------------------------------------------------------------- #
 # Saving the project as a template
 # --------------------------------------------------------------------------- #
 def test_the_command_needs_a_folder_for_the_templates(qapp: QApplication) -> None:
-    for interface in INTERFACES:
-        window = make_window(None, interface, build_template("movie"))
-        assert not window.act_save_template.isEnabled()
-        window.save_as_template()  # does nothing, asks nothing
-        assert window.import_template(Path("nothing.bdtemplate")) is None
+    window = make_window(None, build_template("movie"))
+    assert not window.act_save_template.isEnabled()
+    window.save_as_template()  # does nothing, asks nothing
+    assert window.import_template(Path("nothing.bdtemplate")) is None
 
 
-def test_the_command_is_in_the_file_menu(window: MainWindow) -> None:
+def test_the_command_is_in_the_file_view(window: MainWindow) -> None:
     assert window.act_save_template.isEnabled()
-    if isinstance(window, ModernWindow):
-        assert window._backstage is not None
-        commands = [action for _button, action in window._backstage.command_buttons]
-        assert window.act_save_template in commands
-    else:
-        menu = window.menuBar().actions()[0].menu()
-        assert menu is not None
-        actions = menu.actions()
-        assert actions.index(window.act_save_template) == actions.index(window.act_save_as) + 1
+    commands = [action for _button, action in window._backstage.command_buttons]
+    assert commands.index(window.act_save_template) == commands.index(window.act_save_as) + 1
+
+
+def test_the_command_is_in_the_menu_bar_of_macos(
+    qapp: QApplication, store: TemplateStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(MainWindow, "_uses_system_menu_bar", lambda self: True)
+    window = make_window(store, build_template("series"))
+    menu = window.menuBar().actions()[0].menu()
+    assert menu is not None
+    actions = menu.actions()
+    assert actions.index(window.act_save_template) == actions.index(window.act_save_as) + 1
 
 
 def test_the_project_is_saved_as_a_template(window: MainWindow, store: TemplateStore) -> None:
@@ -288,52 +295,52 @@ def test_the_files_are_chosen_with_the_filter_of_templates(
 
 
 # --------------------------------------------------------------------------- #
-# The start dialog (legacy interface)
+# The New page of the File view
 # --------------------------------------------------------------------------- #
 def test_the_templates_of_the_user_come_after_the_empty_project(
-    qapp: QApplication, store: TemplateStore
+    window: MainWindow, store: TemplateStore
 ) -> None:
     zoo = store.add(build_template("movie"), "Zoo")
     alps = store.add(build_template("series"), "Alpes", "Nos randonnées <en été>")
-    dialog = TemplateDialog(store=store)
+    view = new_page(window)
     built_in = [template.key for template in templates()]
-    assert dialog.template_keys() == [BLANK, alps.key, zoo.key, *built_in[1:]]
-    assert not dialog.import_button.isHidden()
+    assert view.gallery.values() == [BLANK, alps.key, zoo.key, *built_in[1:]]
+    assert not view.import_button.isHidden()
 
-    panel = dialog.details_panel
+    panel = view.details_panel
     assert panel.export_button.isHidden()  # the empty project
-    dialog.select_template(alps.key)
+    choose(view, alps.key)
     assert not panel.export_button.isHidden() and not panel.delete_button.isHidden()
     assert panel.variants.isHidden()
-    assert "Nos randonnées <en été>" in dialog.details.text()
-    assert "6 emplacements vidéo" in dialog.details.text()
-    item = dialog.gallery.currentItem()
+    assert "Nos randonnées <en été>" in view.details.text()
+    assert "6 emplacements vidéo" in view.details.text()
+    item = view.gallery.currentItem()
     assert item.toolTip() == "<qt>Nos randonnées &lt;en été&gt;</qt>"  # never read as HTML
-    dialog.select_template(zoo.key)
-    assert dialog.gallery.currentItem().toolTip() == "<qt>Un de vos modèles</qt>"
-    dialog.select_template("movie")
+    choose(view, zoo.key)
+    assert view.gallery.currentItem().toolTip() == "<qt>Un de vos modèles</qt>"
+    choose(view, "movie")
     assert panel.export_button.isHidden() and panel.rename_button.isHidden()
 
 
-def test_a_long_description_is_shortened(qapp: QApplication, store: TemplateStore) -> None:
+def test_a_long_description_is_shortened(window: MainWindow, store: TemplateStore) -> None:
     long = "mot " * 200
     template = store.add(Project.new(), "Bavard", long)
-    dialog = TemplateDialog(store=store)
-    dialog.select_template(template.key)
-    first = dialog.details.text().splitlines()[0]
+    view = new_page(window)
+    choose(view, template.key)
+    first = view.details.text().splitlines()[0]
     assert len(first) <= 200 and first.endswith("…")
-    assert dialog.details.toolTip().count("mot") == 200
+    assert view.details.toolTip().count("mot") == 200
 
 
 def test_without_a_folder_there_is_nothing_to_manage(qapp: QApplication) -> None:
     for store in (None, TemplateStore(None)):
-        dialog = TemplateDialog(store=store)
-        assert dialog.import_button.isHidden()
-        assert dialog.template_keys() == [template.key for template in templates()]
+        view = new_page(make_window(store, build_template("movie")))
+        assert view.import_button.isHidden()
+        assert view.gallery.values() == [template.key for template in templates()]
 
 
 def test_a_template_that_cannot_be_built_is_left_out(
-    qapp: QApplication, store: TemplateStore, monkeypatch: pytest.MonkeyPatch
+    window: MainWindow, store: TemplateStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     good = store.add(Project.new(), "Bon")
     bad = store.add(Project.new(), "Mauvais")
@@ -345,20 +352,19 @@ def test_a_template_that_cannot_be_built_is_left_out(
         return build(template, variant)
 
     monkeypatch.setattr(UserTemplate, "build", failing)
-    assert TemplateDialog(store=store).template_keys()[:2] == [BLANK, good.key]
-    assert bad.key not in TemplateDialog(store=store).template_keys()
+    view = new_page(window)
+    assert view.gallery.values()[:2] == [BLANK, good.key]
+    assert bad.key not in view.gallery.values()
+    assert bad.key not in view.home_gallery.values()
 
 
-def test_the_dialog_manages_the_templates_through_the_window(
-    qapp: QApplication,
-    store: TemplateStore,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+def test_the_new_page_manages_the_templates_through_the_window(
+    qapp: QApplication, store: TemplateStore, tmp_path: Path
 ) -> None:
     mine = store.add(build_template("movie"), "Mien")
     shared = tmp_path / "Reçu.bdtemplate"
     write_template(shared, build_template("series"), "Reçu")
-    window = make_window(store, LEGACY_INTERFACE, build_template("movie"))
+    window = make_window(store, build_template("movie"))
     window.choose_template_file = lambda: shared
     window.choose_template_destination = lambda name: (
         tmp_path / "export" / name.removesuffix(".bdtemplate")
@@ -366,24 +372,21 @@ def test_the_dialog_manages_the_templates_through_the_window(
     window.ask_template_name = lambda template: ("Renommé", "Neuf")
     window.confirm_delete_template = lambda name: name == "Renommé"
 
-    def use(dialog: TemplateDialog) -> int:
-        dialog.import_button.click()
-        received = dialog.current_template()  # the new one is chosen
-        assert received is not None and store.get(received).name == "Reçu"
-        dialog.select_template(mine.key)
-        dialog.details_panel.export_button.click()
-        assert (tmp_path / "export" / "Mien.bdtemplate").is_file()  # the extension is added
-        dialog.details_panel.rename_button.click()
-        assert dialog.current_template() == mine.key
-        assert dialog.gallery.currentItem().text() == "Renommé"
-        dialog.details_panel.delete_button.click()
-        assert mine.key not in dialog.template_keys() and dialog.current_template() == BLANK
-        dialog.select_template(received)
-        dialog.create_button.click()
-        return dialog.result()
-
-    monkeypatch.setattr(TemplateDialog, "exec", use)
-    window.new_project()
+    view = new_page(window)
+    view.import_button.click()
+    received = view.gallery.current_value()  # the new one is chosen
+    assert store.get(received).name == "Reçu"
+    choose(view, mine.key)
+    view.details_panel.export_button.click()
+    assert (tmp_path / "export" / "Mien.bdtemplate").is_file()  # the extension is added
+    view.details_panel.rename_button.click()
+    assert view.gallery.current_value() == mine.key
+    assert view.gallery.currentItem().text() == "Renommé"
+    view.details_panel.delete_button.click()
+    assert mine.key not in view.gallery.values() and view.gallery.current_value() == BLANK
+    choose(view, received)
+    view.create_button.click()
+    assert not window._backstage_open()
     assert [t.name for t in store.templates()] == ["Reçu"]
     assert [t.name for t in window.document.project.titles] == [
         t.name for t in build_template("series").titles
@@ -394,7 +397,10 @@ def test_a_project_is_made_from_a_template_of_the_user(
     window: MainWindow, store: TemplateStore
 ) -> None:
     template = store.add(build_template("movie-bonuses"), "Mes bonus")
-    window._start(StartChoice(template=template.key))  # what both choices of templates do
+    view = new_page(window)
+    choose(view, template.key)
+    view.create_button.click()
+    assert not window._backstage_open()
     project = window.document.project
     assert project.name == "Nouveau projet"
     assert len(project.menus) == len(build_template("movie-bonuses").menus)
@@ -436,25 +442,21 @@ def test_deleting_can_be_declined(window: MainWindow, store: TemplateStore) -> N
     assert [t.key for t in store.templates()] == [mine.key]
 
 
-# --------------------------------------------------------------------------- #
-# The File view (modern interface)
-# --------------------------------------------------------------------------- #
 def test_the_file_view_offers_the_templates_of_the_user(
-    modern: ModernWindow, store: TemplateStore
+    shown: MainWindow, store: TemplateStore
 ) -> None:
-    modern.open_backstage(HOME)
-    backstage = modern._backstage
-    assert backstage is not None
+    shown.open_backstage(HOME)
+    backstage = shown._backstage
     built_in = [template.key for template in templates()]
     assert backstage.gallery.values() == built_in
-    modern.close_backstage()
+    shown.close_backstage()
 
     # saved from the project: offered at once, and chosen
-    modern.ask_new_template = lambda project: form(
+    shown.ask_new_template = lambda project: form(
         "Ma série", slots=tuple(title.name for title in project.titles)
     )
-    modern.save_as_template()
-    modern.open_backstage(NEW)
+    shown.save_as_template()
+    shown.open_backstage(NEW)
     [mine] = store.templates()
     assert backstage.gallery.values() == [BLANK, mine.key, *built_in[1:]]
     assert backstage.home_gallery.values() == [BLANK, mine.key, *built_in[1:3]]
@@ -463,24 +465,23 @@ def test_the_file_view_offers_the_templates_of_the_user(
     assert not backstage.import_button.isHidden()
 
     backstage.create_button.click()
-    assert not modern._backstage_open()
-    assert [t.name for t in modern.document.project.titles] == [
+    assert not shown._backstage_open()
+    assert [t.name for t in shown.document.project.titles] == [
         t.name for t in build_template("series").titles
     ]
 
 
-def test_the_file_view_manages_the_templates(
-    modern: ModernWindow, store: TemplateStore, tmp_path: Path
+def test_deleting_the_last_template_brings_back_those_of_bdstyler(
+    shown: MainWindow, store: TemplateStore, tmp_path: Path
 ) -> None:
     shared = tmp_path / "Reçu.bdtemplate"
     write_template(shared, build_template("movie"), "Reçu")
-    modern.choose_template_file = lambda: shared
-    modern.choose_template_destination = lambda name: tmp_path / "export" / name
-    modern.ask_template_name = lambda template: ("Renommé", "")
-    modern.confirm_delete_template = lambda name: True
-    modern.open_backstage(NEW)
-    backstage = modern._backstage
-    assert backstage is not None
+    shown.choose_template_file = lambda: shared
+    shown.choose_template_destination = lambda name: tmp_path / "export" / name
+    shown.ask_template_name = lambda template: ("Renommé", "")
+    shown.confirm_delete_template = lambda name: True
+    shown.open_backstage(NEW)
+    backstage = shown._backstage
 
     backstage.import_button.click()
     [received] = store.templates()
@@ -538,6 +539,13 @@ def test_a_template_dropped_on_the_window_is_added(
     assert window.open_file(shared)
     assert [title for title, _text in said] == ["Modèle importé", "Modèle déjà présent"]
     assert len(store.templates()) == 1
+    # dropped on the File view, which gives way to the project
+    window.open_backstage(NEW)
+    window.dropEvent(dropped(shared))
+    assert not window._backstage_open()
+    QApplication.processEvents()
+    assert [title for title, _text in said][2:] == ["Modèle déjà présent"]
+    assert len(store.templates()) == 1
 
 
 def test_a_file_that_is_no_template_is_reported(
@@ -551,20 +559,3 @@ def test_a_file_that_is_no_template_is_reported(
     [(title, text)] = errors
     assert title == "Import impossible" and text.startswith("broken.bdtemplate\n\n")
     assert store.templates() == []
-
-
-# --------------------------------------------------------------------------- #
-# The application
-# --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("interface", INTERFACES)
-def test_the_windows_of_the_application_share_the_templates(
-    qapp: QApplication, store: TemplateStore, tmp_path: Path, interface: str
-) -> None:
-    window = create_window(
-        interface,
-        settings=SettingsStore(tmp_path / "settings.json"),
-        recovery_dir=None,
-        log_dir=None,
-        template_store=store,
-    )
-    assert window.template_store is store and window.act_save_template.isEnabled()

@@ -1,17 +1,16 @@
-"""Group and Ungroup in the two windows: the actions, their keys, their menus and their state."""
+"""Group and Ungroup in the window: the actions, their keys, their menus, their place in the
+toolbar and their state.
+"""
 
 from __future__ import annotations
 
-import sys
-
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QApplication, QMenu
+from PySide6.QtWidgets import QApplication, QMenu, QToolButton, QWidget
 
 from bdstyler.core.groups import groups_of
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.models import Menu
 
 from .conftest import BUTTONS
@@ -46,6 +45,15 @@ def selected(window: MainWindow) -> list[str]:
 
 def enabled(window: MainWindow) -> tuple[bool, bool]:
     return window.act_group.isEnabled(), window.act_ungroup.isEnabled()
+
+
+def organise(window: MainWindow) -> tuple[QWidget, list[QToolButton]]:
+    """The "Organise" group of the toolbar and its buttons."""
+    return next(
+        (group, buttons)
+        for group, buttons in window._toolbar._groups
+        if group.caption.text() == "ORGANISER"
+    )
 
 
 class TestEnabledState:
@@ -175,7 +183,7 @@ class TestSlots:
 
 class TestKeys:
     def test_ctrl_g_groups_and_ctrl_shift_g_ungroups(self, window: MainWindow) -> None:
-        if sys.platform == "darwin" and isinstance(window, ModernWindow):
+        if window._uses_system_menu_bar():
             pytest.skip("macOS keeps its menu bar")
         select(window, TITLE, LOGO)
         press(window, Qt.Key.Key_G, CTRL)
@@ -200,99 +208,118 @@ class TestKeys:
             assert sharing == []
 
 
-class TestLegacyMenus:
-    def entries(self, menu: QMenu) -> list[str]:
-        return [action.text() for action in menu.actions()]
-
-    def test_the_edit_menu_has_both_after_the_alignments(self, legacy: MainWindow) -> None:
+class TestMenus:
+    def test_the_edit_menu_of_macos_has_both_after_the_alignments(
+        self, mac_window: MainWindow
+    ) -> None:
         edit = next(
             action.menu()
-            for action in legacy.menuBar().actions()
+            for action in mac_window.menuBar().actions()
             if action.text() == "&Édition" and action.menu() is not None
         )
-        assert edit is not None
+        assert isinstance(edit, QMenu)
         actions = edit.actions()
-        align = actions.index(legacy._align_menu.menuAction())
-        group = actions.index(legacy.act_group)
-        assert actions[group + 1] is legacy.act_ungroup
+        align = actions.index(mac_window._align_menu.menuAction())
+        group = actions.index(mac_window.act_group)
+        assert actions[group + 1] is mac_window.act_ungroup
         assert group > align
-        assert actions.index(legacy.act_front) > group
+        assert actions.index(mac_window.act_front) > group
 
-    def test_the_context_menu_has_both(self, legacy: MainWindow) -> None:
-        view, scene = legacy.current_view(), legacy.current_scene()
+    def test_the_context_menu_has_both(self, window: MainWindow) -> None:
+        view, scene = window.current_view(), window.current_scene()
         assert view is not None and scene is not None
         item = scene.item_for(TITLE)
         assert item is not None
         pos = view.mapFromScene(item.mapToScene(item.boundingRect().center()))
-        menu = legacy.context_menu(view, pos)
+        menu = window.context_menu(view, pos)
         assert menu is not None
         actions = menu.actions()
-        assert actions.index(legacy.act_ungroup) == actions.index(legacy.act_group) + 1
-        assert actions.index(legacy.act_group) > actions.index(legacy._align_menu.menuAction())
-        assert actions.index(legacy.act_front) > actions.index(legacy.act_ungroup)
+        assert actions.index(window.act_ungroup) == actions.index(window.act_group) + 1
+        assert actions.index(window.act_group) > actions.index(window._align_menu.menuAction())
+        assert actions.index(window.act_front) > actions.index(window.act_ungroup)
 
-    def test_a_right_click_on_a_member_selects_the_whole_group(self, legacy: MainWindow) -> None:
-        select(legacy, TITLE, LOGO)
-        legacy.group_selection()
-        scene, view = legacy.current_scene(), legacy.current_view()
+    def test_a_right_click_on_a_member_selects_the_whole_group(self, window: MainWindow) -> None:
+        select(window, TITLE, LOGO)
+        window.group_selection()
+        scene, view = window.current_scene(), window.current_view()
         assert scene is not None and view is not None
         scene.clearSelection()
         item = scene.item_for(LOGO)
         assert item is not None
         pos = view.mapFromScene(item.mapToScene(item.boundingRect().center()))
-        assert legacy.context_menu(view, pos) is not None
-        assert selected(legacy) == [TITLE, LOGO]
-        assert enabled(legacy) == (False, True)
+        assert window.context_menu(view, pos) is not None
+        assert selected(window) == [TITLE, LOGO]
+        assert enabled(window) == (False, True)
 
-    def test_both_have_a_tip(self, legacy: MainWindow) -> None:
-        assert legacy.act_group.statusTip()
-        assert legacy.act_ungroup.statusTip()
+    def test_both_have_a_tip(self, window: MainWindow) -> None:
+        assert window.act_group.statusTip()
+        assert window.act_ungroup.statusTip()
 
 
-class TestModernRibbon:
-    def home_groups(self, window: ModernWindow) -> list[list[QAction]]:
-        return [group.actions_list for group in window._ribbon.page("home").groups]
-
-    def test_the_home_page_has_both_beside_the_stacking_order(self, modern: ModernWindow) -> None:
-        arrange = next(
-            actions for actions in self.home_groups(modern) if modern.act_front in actions
-        )
-        assert modern.act_group in arrange and modern.act_ungroup in arrange
-
-    def test_they_take_the_third_row_of_the_columns_of_the_stacking_order(
-        self, modern: ModernWindow
+class TestToolbar:
+    def test_the_arrangement_ends_with_both_after_the_stacking_order(
+        self, window: MainWindow
     ) -> None:
-        """No column of their own: the group of the stacking order is no wider for them."""
-        arrange = next(
-            actions for actions in self.home_groups(modern) if modern.act_front in actions
-        )
-        assert arrange == [
-            modern._align_menu.menuAction(),
-            modern.act_front,
-            modern.act_back,
-            modern.act_group,
-            modern.act_forward,
-            modern.act_backward,
-            modern.act_ungroup,
+        _group, buttons = organise(window)
+        assert [button.defaultAction() for button in buttons] == [
+            window._align_menu.menuAction(),
+            window.act_front,
+            window.act_back,
+            window.act_forward,
+            window.act_backward,
+            window.act_group,
+            window.act_ungroup,
         ]
 
-    def test_the_home_page_does_not_fold_at_the_default_width(self, modern: ModernWindow) -> None:
-        page = modern._ribbon.page("home")
-        assert not any(group.folded for group in page.groups)
+    def test_their_buttons_group_and_ungroup(self, window: MainWindow) -> None:
+        select(window, TITLE, LOGO)
+        group, ungroup = window._toolbar.buttons["Grouper"], window._toolbar.buttons["Dissocier"]
+        assert group.defaultAction() is window.act_group
+        assert ungroup.defaultAction() is window.act_ungroup
+        group.click()
+        assert len(groups_of(menu_of(window).elements)) == 1
+        ungroup.click()
+        assert groups_of(menu_of(window).elements) == {}
 
-    def test_both_have_an_icon_in_each_theme(self, modern: ModernWindow) -> None:
-        assert not modern.act_group.icon().isNull()
-        assert not modern.act_ungroup.icon().isNull()
-        assert modern.act_group.icon().cacheKey() != modern.act_ungroup.icon().cacheKey()
+    def test_the_arrangement_is_not_folded_at_the_default_width(self, window: MainWindow) -> None:
+        window.resize(1440, 900)  # the size of a new window
+        QApplication.processEvents()
+        group, buttons = organise(window)
+        assert not group.folded_button.isVisible()
+        assert all(button.isVisible() for button in buttons)
 
-    def test_the_file_view_turns_them_off(self, modern: ModernWindow) -> None:
-        select(modern, TITLE, LOGO)
-        assert enabled(modern) == (True, False)
-        modern.open_backstage()
-        assert enabled(modern) == (False, False)
-        modern.close_backstage()
-        assert enabled(modern) == (True, False)
+    @pytest.mark.parametrize("width", [1400, 1100, 800])
+    def test_both_stay_in_reach_whatever_the_width(self, window: MainWindow, width: int) -> None:
+        window.resize(width, 850)  # never narrower than the window allows
+        QApplication.processEvents()
+        toolbar = window._toolbar
+        group, _buttons = organise(window)
+        for label, action in (("Grouper", window.act_group), ("Dissocier", window.act_ungroup)):
+            button = toolbar.buttons[label]
+            # its button, or the list of the group folded into one: either way one click away
+            reached = button if button.isVisible() else group.folded_button
+            place = QRect(reached.mapTo(toolbar, QPoint(0, 0)), reached.size())
+            assert reached.isVisible() and toolbar.rect().contains(place)
+            if reached is button:
+                assert action.text().replace("&", "") in button.toolTip()  # named when an icon
+            else:
+                assert action in reached.menu().actions()
 
-    def test_they_are_among_the_commands_that_the_search_finds(self, modern: ModernWindow) -> None:
-        found = modern._searchable_commands()
-        assert modern.act_group in found and modern.act_ungroup in found
+    def test_both_have_an_icon(self, window: MainWindow) -> None:
+        assert not window.act_group.icon().isNull()
+        assert not window.act_ungroup.icon().isNull()
+        assert window.act_group.icon().cacheKey() != window.act_ungroup.icon().cacheKey()
+        group, ungroup = window._toolbar.buttons["Grouper"], window._toolbar.buttons["Dissocier"]
+        assert not group.icon().isNull() and not ungroup.icon().isNull()
+
+    def test_the_file_view_turns_them_off(self, window: MainWindow) -> None:
+        select(window, TITLE, LOGO)
+        assert enabled(window) == (True, False)
+        window.open_backstage()
+        assert enabled(window) == (False, False)
+        window.close_backstage()
+        assert enabled(window) == (True, False)
+
+    def test_they_are_among_the_commands_that_the_search_finds(self, window: MainWindow) -> None:
+        found = window._searchable_commands()
+        assert window.act_group in found and window.act_ungroup in found

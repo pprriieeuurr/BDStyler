@@ -1,18 +1,15 @@
-"""Start dialog: the gallery of templates, and at startup the projects to open again.
+"""The templates of the galleries: their cards, the details of the chosen one, and its colors.
 
-Shown when BDStyler starts without a project to open, and by File → New project. Each template
-(:mod:`bdstyler.core.templates`) shows its main menu as the screen will show it, its
-description and what it holds: video slots to fill, menus. Beside them are its variants, the
-same project in other colors. After the empty project come the templates of the user
-(:mod:`bdstyler.core.user_templates`), which can be imported, exported, renamed and deleted
-there. At startup, the recent projects and "Open a project…" come along, so that the dialog is
-the way into BDStyler.
+The New and Home pages of the File view (:mod:`bdstyler.gui.shell.file_view`) show each template
+(:mod:`bdstyler.core.templates`) as its main menu will look on the screen (:class:`CardDelegate`),
+what the chosen one holds, video slots to fill and menus (:class:`TemplateDetails`), and its
+variants, the same project in other colors (:class:`VariantPicker`). After the empty project come
+the templates of the user (:mod:`bdstyler.core.user_templates`), which can be imported, exported,
+renamed and deleted there. The palette window (:mod:`bdstyler.gui.palette_dialog`) offers the
+colors of a template with the same picker.
 
-The dialog only *chooses* and asks: :class:`StartChoice` says what was chosen, and its signals
-what is to be done with the templates of the user; the main window does it. The interface offers
-the same choice on the New page of its File view (:mod:`bdstyler.gui.shell.file_view`), with the
-widgets of this module: the cards of the galleries (:class:`CardDelegate`), what the chosen
-template holds (:class:`TemplateDetails`) and its colors (:class:`VariantPicker`).
+Nothing here acts on the project: :class:`StartChoice` says what was chosen, a template, a
+recent project or another project, and the main window does it.
 """
 
 from __future__ import annotations
@@ -48,12 +45,8 @@ from PySide6.QtGui import (
     QPolygonF,
 )
 from PySide6.QtWidgets import (
-    QAbstractItemView,
     QBoxLayout,
-    QDialog,
-    QDialogButtonBox,
     QFrame,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
     QListView,
@@ -88,7 +81,6 @@ __all__ = [
     "Offered",
     "StartChoice",
     "TemplateDetails",
-    "TemplateDialog",
     "VariantPicker",
     "caption_label",
     "describe_contents",
@@ -751,210 +743,3 @@ class TemplateDetails(QWidget):
     def _delete(self) -> None:
         if self._own:
             self.deleteRequested.emit(self._own)
-
-
-class TemplateDialog(QDialog):
-    """Gallery of the templates; at startup (``startup``), the projects to open as well. With a
-    ``store``, the templates of the user are offered too, and can be managed.
-
-    The signals ask the window to import, export, rename or delete a template of the user; it
-    has done so when they return, and the gallery is filled again.
-    """
-
-    importRequested = Signal()
-    exportRequested = Signal(str)  # key of the template
-    renameRequested = Signal(str)
-    deleteRequested = Signal(str)
-
-    def __init__(
-        self,
-        *,
-        startup: bool = False,
-        recent: Sequence[Path] = (),
-        store: TemplateStore | None = None,
-        parent: QWidget | None = None,
-    ) -> None:
-        super().__init__(parent)
-        self.setWindowTitle(tr("Bienvenue dans BDStyler") if startup else tr("Nouveau projet"))
-        self._choice: StartChoice | None = None
-        self._store = store
-        self._templates: dict[str, Offered] = {}
-
-        intro = QLabel(
-            tr(
-                "Partez d'un modèle : menus, boutons et navigation sont prêts, il ne reste qu'à "
-                "ajouter vos vidéos. Tout reste modifiable."
-            )
-        )
-        intro.setWordWrap(True)
-
-        self.gallery = QListWidget()
-        self.gallery.setViewMode(QListView.ViewMode.IconMode)
-        self.gallery.setIconSize(PREVIEW_SIZE)
-        self.gallery.setGridSize(QSize(PREVIEW_SIZE.width() + 24, PREVIEW_SIZE.height() + 46))
-        self.gallery.setResizeMode(QListView.ResizeMode.Adjust)
-        self.gallery.setMovement(QListView.Movement.Static)
-        self.gallery.setWordWrap(True)
-        self.gallery.setUniformItemSizes(True)
-        self.gallery.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        self.gallery.currentItemChanged.connect(self._show_details)
-        self.gallery.itemDoubleClicked.connect(self._choose_item)
-
-        self.import_button = QPushButton(tr("Importer un modèle…"))
-        self.import_button.setToolTip(tr("Ajouter à vos modèles celui d'un fichier reçu"))
-        self.import_button.setAutoDefault(False)
-        self.import_button.clicked.connect(self._import)
-
-        self.details_panel = TemplateDetails()
-        self.details_panel.variantChosen.connect(self._choose_template)
-        self.details_panel.exportRequested.connect(self.exportRequested)
-        self.details_panel.renameRequested.connect(self._rename)
-        self.details_panel.deleteRequested.connect(self._delete)
-        self.details_title = self.details_panel.title
-        bold = self.details_title.font()
-        bold.setBold(True)
-        self.details_title.setFont(bold)
-        self.details = self.details_panel.text
-        self.variants = self.details_panel.variants
-
-        intro_row = QHBoxLayout()
-        intro_row.addWidget(intro, 1)
-        intro_row.addWidget(self.import_button, 0, Qt.AlignmentFlag.AlignTop)
-        self.import_button.setVisible(store is not None and store.available)
-        templates_box = QVBoxLayout()
-        templates_box.addLayout(intro_row)
-        templates_box.addWidget(self.gallery, 1)
-        templates_box.addWidget(self.details_panel)
-        top = QHBoxLayout()
-        top.addLayout(templates_box, 3)
-
-        self.recent_list: QListWidget | None = None
-        if startup and recent:
-            box = QGroupBox(tr("Projets récents"))
-            box_layout = QVBoxLayout(box)
-            self.recent_list = QListWidget()
-            for path in recent:
-                entry = QListWidgetItem(path.name)
-                entry.setData(_KEY, str(path))
-                entry.setToolTip(str(path))
-                self.recent_list.addItem(entry)
-            self.recent_list.itemActivated.connect(self._choose_recent)
-            hint = QLabel(tr("Double-cliquez sur un projet pour l'ouvrir."))
-            hint.setWordWrap(True)
-            hint.setEnabled(False)
-            box_layout.addWidget(self.recent_list, 1)
-            box_layout.addWidget(hint)
-            top.addWidget(box, 1)
-
-        buttons = QDialogButtonBox()
-        self.create_button = buttons.addButton(
-            tr("Créer le projet"), QDialogButtonBox.ButtonRole.AcceptRole
-        )
-        # Named primary as well: the bold face of ":default" alone is not counted in its width.
-        self.create_button.setProperty("variant", "primary")
-        self.create_button.setDefault(True)
-        self.create_button.clicked.connect(self._choose_template)
-        self.open_button: QPushButton | None = None
-        if startup:
-            self.open_button = buttons.addButton(
-                tr("Ouvrir un projet…"), QDialogButtonBox.ButtonRole.ActionRole
-            )
-            self.open_button.clicked.connect(self._choose_browse)
-        buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
-        buttons.rejected.connect(self.reject)
-
-        layout = QVBoxLayout(self)
-        layout.addLayout(top, 1)
-        layout.addWidget(buttons)
-        self._fill()
-        self.gallery.setCurrentRow(0)
-        self.gallery.setFocus()
-        wanted = QSize(1060 if self.recent_list is not None else 820, 700)
-        screen = self.screen()
-        if screen is not None:  # a small screen keeps the whole dialog in view
-            available = screen.availableGeometry().size()
-            wanted = wanted.boundedTo(
-                QSize(available.width() * 9 // 10, available.height() * 9 // 10)
-            )
-        self.resize(wanted)
-
-    # ------------------------------------------------------------------ result
-    def choice(self) -> StartChoice | None:
-        """What was chosen, once the dialog is accepted (``None`` before, or if cancelled)."""
-        return self._choice
-
-    def template_keys(self) -> list[str]:
-        """Keys of the templates, in the order of the gallery."""
-        return [self.gallery.item(row).data(_KEY) for row in range(self.gallery.count())]
-
-    def select_template(self, key: str) -> None:
-        """Makes the template ``key`` the current one (``KeyError`` if it does not exist)."""
-        keys = self.template_keys()
-        if key not in keys:
-            raise KeyError(key)
-        self.gallery.setCurrentRow(keys.index(key))
-
-    def current_template(self) -> str | None:
-        item = self.gallery.currentItem()
-        key = item.data(_KEY) if item is not None else None
-        return key if isinstance(key, str) else None
-
-    # ------------------------------------------------------------------ templates
-    def _fill(self) -> None:
-        self.gallery.clear()
-        self._templates.clear()
-        ratio = self.devicePixelRatioF()
-        for template, project in offered_templates(self._store):
-            self._templates[template.key] = template
-            item = QListWidgetItem(preview_icon(template, project, ratio), template.name)
-            item.setData(_KEY, template.key)
-            item.setToolTip(template_tooltip(template))
-            self.gallery.addItem(item)
-
-    def reload(self) -> None:
-        """Shows the templates again, after those of the user changed: a new one is chosen, or
-        else the one that was.
-        """
-        before, current = self.template_keys(), self.current_template()
-        self._fill()
-        self.select_template(key_after_refill(before, current, self.template_keys()))
-
-    # The window acts on these signals before they return; the gallery then follows.
-    def _import(self) -> None:
-        self.importRequested.emit()
-        self.reload()
-
-    def _rename(self, key: str) -> None:
-        self.renameRequested.emit(key)
-        self.reload()
-
-    def _delete(self, key: str) -> None:
-        self.deleteRequested.emit(key)
-        self.reload()
-
-    # ------------------------------------------------------------------ choices
-    def _show_details(self, current: QListWidgetItem | None, _previous: object = None) -> None:
-        key = current.data(_KEY) if current is not None else None
-        template = self._templates.get(key) if isinstance(key, str) else None
-        self.details_panel.show_template(template)
-        self.create_button.setEnabled(template is not None)
-
-    def _choose_item(self, item: QListWidgetItem) -> None:
-        self.gallery.setCurrentItem(item)
-        self._choose_template()
-
-    def _choose_template(self, *_args: object) -> None:
-        key = self.current_template()
-        if self._choice is None and key is not None:
-            self._choice = StartChoice(template=key, variant=self.variants.current_variant())
-            self.accept()
-
-    def _choose_recent(self, item: QListWidgetItem) -> None:
-        if self._choice is None:
-            self._choice = StartChoice(path=Path(item.data(_KEY)))
-            self.accept()
-
-    def _choose_browse(self) -> None:
-        if self._choice is None:
-            self._choice = StartChoice(browse=True)
-            self.accept()

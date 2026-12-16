@@ -47,8 +47,8 @@ from bdstyler.core.user_templates import write_template
 from bdstyler.gui import app as app_module
 from bdstyler.gui.app import FileOpener, log_qt_message, main, start_journal
 from bdstyler.gui.crash import ErrorReporter
+from bdstyler.gui.design import chrome
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.models import Project
 
 
@@ -188,6 +188,7 @@ class Run:
     reporters: list[ErrorReporter]
     openers: list[FileOpener]
     told: list[str]  # the titles of what the window said in a box
+    system_title_bars: list[bool]  # what main() had asked of each window as it made it
 
 
 @pytest.fixture
@@ -199,40 +200,37 @@ def run(
 ) -> Iterator[Callable[..., tuple[int, Run]]]:
     """Runs ``main`` with these arguments, on the application of the tests: its event loop is
     a moment long, its window keeps the saved geometry of the user out of it and notes what
-    startup asks instead of opening a dialog. ``then``: what the user does with the window
-    while the loop runs. Everything ``main`` installed is taken away afterwards.
+    startup asks instead of opening a dialog. Everything ``main`` installed is taken away
+    afterwards.
     """
     write_settings(Settings(language="fr"), config / "settings.json")
     language = i18n.current_language()
     translators = len(qapp.findChildren(QTranslator))
+    # The choice of the title bar of the process, put back afterwards.
+    monkeypatch.setattr(chrome, "_system_title_bar", chrome._system_title_bar)
     windows: list[MainWindow] = []
     startups: list[bool] = []
     told: list[str] = []
+    title_bars: list[bool] = []
     runs: list[Run] = []
-    steps: list[Callable[[MainWindow], None]] = []
 
-    def quiet(base: type[MainWindow]) -> type[MainWindow]:
-        """The window ``base`` of an interface, which asks nothing and notes its startup."""
+    class Window(MainWindow):
+        """The window, which asks nothing and notes its startup."""
 
-        class Window(base):  # type: ignore[valid-type, misc]
-            def __init__(self, **options: Any) -> None:
-                super().__init__(restore_state=False, **options)
-                # No modal dialog here: it would wait for a user who is not there.
-                self.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
-                self.ask_missing_folder = lambda missing, note: None
-                self.show_information = lambda title, text: told.append(title)
-                windows.append(self)
+        def __init__(self, **options: Any) -> None:
+            title_bars.append(chrome._system_title_bar)
+            super().__init__(restore_state=False, **options)
+            # No modal dialog here: it would wait for a user who is not there.
+            self.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+            self.ask_missing_folder = lambda missing, note: None
+            self.show_information = lambda title, text: told.append(title)
+            windows.append(self)
 
-            def show_startup(self, *, start_dialog: bool = True) -> None:
-                startups.append(start_dialog)
-
-        return Window
+        def show_startup(self, *, start_dialog: bool = True) -> None:
+            startups.append(start_dialog)
 
     def loop(app: QApplication) -> int:
         QTest.qWait(app_module._MACOS_START_DELAY_MS + 200 if sys.platform == "darwin" else 50)
-        for step in steps:
-            step(windows[-1])
-            QTest.qWait(50)
         runs.append(
             Run(
                 windows[-1],
@@ -241,23 +239,19 @@ def run(
                 app.findChildren(ErrorReporter),
                 app.findChildren(FileOpener),
                 list(told),
+                list(title_bars),
             )
         )
         return 7
 
-    monkeypatch.setattr(app_module, "MainWindow", quiet(MainWindow))
-    monkeypatch.setattr(app_module, "ModernWindow", quiet(ModernWindow))
+    monkeypatch.setattr(app_module, "MainWindow", Window)
     monkeypatch.setattr(app_module, "run_event_loop", loop)
 
-    def start(*arguments: str, then: Callable[[MainWindow], None] | None = None) -> tuple[int, Run]:
-        if then is not None:
-            steps.append(then)
+    def start(*arguments: str) -> tuple[int, Run]:
         return main(["bdstyler", *arguments]), runs[-1]
 
     yield start
     for window in windows:
-        if not shiboken6.isValid(window):
-            continue  # replaced by the window of the other interface
         window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard
         window.close()
     for opener in qapp.findChildren(FileOpener):
@@ -334,6 +328,8 @@ class TestMain:
         _, seen = run()
         (reporter,) = seen.reporters
         assert seen.hooks == (reporter.handle, reporter._handle_thread)
+        assert reporter._window() is seen.window  # its dialog belongs to the window
+        assert [name for name, _ in reporter._extra] == ["Qt", "Interface language"]
         assert (sys.excepthook, threading.excepthook) == before  # given back at the end
 
     def test_the_projects_handed_by_the_system_reach_the_window(
@@ -350,38 +346,30 @@ class TestMain:
         _, seen = run("--unknown-option")
         assert seen.window.document.path is None and seen.startups == [True]
 
-    @pytest.mark.parametrize(
-        ("chosen", "opened"),
-        [
-            (None, MODERN_INTERFACE),  # the modern interface, unless chosen otherwise
-            (MODERN_INTERFACE, MODERN_INTERFACE),
-            (LEGACY_INTERFACE, LEGACY_INTERFACE),
-        ],
-    )
-    def test_the_window_is_of_the_interface_chosen_in_the_preferences(
+    @pytest.mark.parametrize("chosen", [None, MODERN_INTERFACE, LEGACY_INTERFACE])
+    def test_the_interface_chosen_in_1x_is_kept_and_the_one_window_opens(
         self,
         run: Callable[..., tuple[int, Run]],
         config: Path,
+        tmp_path: Path,
         chosen: str | None,
-        opened: str,
     ) -> None:
         write_settings(Settings(language="fr", interface=chosen), config / "settings.json")
-        _, seen = run()
-        assert opened == seen.window.INTERFACE
-        assert isinstance(seen.window, ModernWindow) == (opened == MODERN_INTERFACE)
-        assert f"INFO    bdstyler.gui.app: Interface: {opened}" in journal(config)
+        project_file = saved_project(tmp_path / "Vacances.bdstyler")
+        _, seen = run(str(project_file))  # opening a project writes the preferences again
+        assert seen.window.isVisible() and seen.window.document.path == project_file
+        settings = read_settings(config / "settings.json")
+        assert settings.recent_projects == [project_file]
+        assert settings.interface == chosen  # for 1.x, which may still be there
+        assert not any("Interface: " in line for line in journal(config))
 
-    def test_after_a_change_of_interface_the_new_window_is_the_one_of_the_application(
-        self, run: Callable[..., tuple[int, Run]], qapp: QApplication, tmp_path: Path
+    @pytest.mark.parametrize("system", [False, True])
+    def test_the_title_bar_of_the_preferences_is_chosen_before_the_window_is_made(
+        self, run: Callable[..., tuple[int, Run]], config: Path, system: bool
     ) -> None:
-        _, seen = run(then=lambda window: window.request_interface(LEGACY_INTERFACE))
-        assert seen.window.INTERFACE == LEGACY_INTERFACE and seen.window.isVisible()
-        (reporter,) = seen.reporters
-        assert ("Interface", LEGACY_INTERFACE) in reporter._extra  # what a report would say
-        project_file = saved_project(tmp_path / "Depuis le Finder.bdstyler")
-        QCoreApplication.sendEvent(qapp, QFileOpenEvent(str(project_file)))
-        qapp.processEvents()
-        assert seen.window.document.path == project_file
+        write_settings(Settings(language="fr", system_title_bar=system), config / "settings.json")
+        _, seen = run()
+        assert seen.system_title_bars == [system]
 
 
 def test_the_value_of_an_option_of_qt_is_not_a_project(tmp_path: Path) -> None:
@@ -395,9 +383,9 @@ def test_the_value_of_an_option_of_qt_is_not_a_project(tmp_path: Path) -> None:
         "from PySide6.QtTest import QTest\n"
         "from PySide6.QtWidgets import QApplication\n"
         "from bdstyler.gui import app as app_module\n"
-        "from bdstyler.gui.modern.window import ModernWindow\n"
+        "from bdstyler.gui.main_window import MainWindow\n"
         "seen = {}\n"
-        "class Window(ModernWindow):\n"
+        "class Window(MainWindow):\n"
         "    def __init__(self, **options):\n"
         "        super().__init__(restore_state=False, **options)\n"
         "        seen['window'] = self\n"
@@ -418,7 +406,7 @@ def test_the_value_of_an_option_of_qt_is_not_a_project(tmp_path: Path) -> None:
         "    out.write(f'PLATFORM {QApplication.platformName()}\\n'.encode('utf-8'))\n"
         "    window.close()\n"
         "    return 0\n"
-        "app_module.ModernWindow = Window\n"  # the interface of a new configuration
+        "app_module.MainWindow = Window\n"
         "app_module.run_event_loop = loop\n"
         "raise SystemExit(app_module.main(sys.argv))\n"
     )

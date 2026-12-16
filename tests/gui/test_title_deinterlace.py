@@ -1,5 +1,5 @@
 """The deinterlacing of a title in the "Title" panel: its list, its undo, its words in the five
-languages, the width it asks of the panel, and the two windows that hold the panel.
+languages, the width it asks of the panel, and the window that holds the panel.
 
 The model, the plan and the encoding behind the choice are tested where they are
 (``tests/bdmv``); the picture of the chapter editor that follows it: ``test_chapter_preview.py``.
@@ -8,7 +8,6 @@ The model, the plan and the encoding behind the choice are tested where they are
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
@@ -23,12 +22,10 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler import i18n
-from bdstyler.core.settings import SettingsStore
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS, deinterlace_option
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import tr
 from bdstyler.models import Deinterlace, Project, Title
@@ -282,19 +279,14 @@ class TestLanguages:
 
 
 # --------------------------------------------------------------------------- #
-# The two windows
+# The window
 # --------------------------------------------------------------------------- #
-@pytest.fixture(params=["legacy", "modern"])
-def window(
-    request: pytest.FixtureRequest, qapp: QApplication, sample_project: Project, tmp_path: Path
-) -> MainWindow:
-    """The legacy window, then the modern one (which inherits the panel), shown on the sample."""
-    document = ProjectDocument(sample_project)
-    if request.param == "legacy":
-        win: MainWindow = MainWindow(document, restore_state=False)
-    else:
-        store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
-        win = ModernWindow(document, restore_state=False, settings=store)
+@pytest.fixture
+def window(qapp: QApplication, sample_project: Project) -> MainWindow:
+    """The window, shown on the sample project: the panel is on the "Title" tab of its
+    inspector.
+    """
+    win = MainWindow(ProjectDocument(sample_project), restore_state=False)
     win.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
     win.resize(1400, 850)
     win.show()
@@ -302,14 +294,14 @@ def window(
     return win
 
 
-class TestWindows:
+class TestWindow:
     def test_a_title_shown_in_the_window_has_the_list_and_a_choice_reaches_the_project(
         self, window: MainWindow, choose_deinterlace: Choose
     ) -> None:
         film = window.document.project.titles[0]
         window.show_title(film.id)
         panel = window._title_panel
-        assert panel.title_id == film.id
+        assert panel.title_id == film.id and panel.deinterlace_combo.isVisible()
         assert texts(panel.deinterlace_combo) == [option.name for option in DEINTERLACE_OPTIONS]
         choose_deinterlace(panel, Deinterlace.OFF)
         assert film.deinterlace is Deinterlace.OFF

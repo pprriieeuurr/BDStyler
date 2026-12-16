@@ -114,7 +114,7 @@ def _hint(text: str) -> QLabel:
 
 
 class TitlePanel(QScrollArea):
-    """Properties of the title chosen in the project tree."""
+    """Properties of the title chosen in the panel on the left."""
 
     analyzeRequested = Signal(str)  # identifier of the title to analyze again
     reportRequested = Signal(str)  # identifier of the title whose analysis report to show
@@ -139,7 +139,7 @@ class TitlePanel(QScrollArea):
         outer = QVBoxLayout(host)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
-        self.empty_label = QLabel(tr("Sélectionnez un titre dans l'arbre du projet."))
+        self.empty_label = QLabel(tr("Sélectionnez un titre dans le volet de gauche."))
         self.empty_label.setWordWrap(True)
         self.empty_label.setProperty("role", "muted")
         self.empty_label.setContentsMargins(16, 16, 16, 16)

@@ -1,5 +1,5 @@
 """The "Color palette" dialog and what the window does with it: one color for another everywhere,
-the colorings of the template, one undo step, in both interfaces.
+the colorings of the template, one undo step, and the places of the window that offer it.
 """
 
 from __future__ import annotations
@@ -8,14 +8,20 @@ import weakref
 from collections.abc import Callable, Iterator
 
 import pytest
-from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMessageBox
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QToolButton,
+)
 
 from bdstyler import i18n
 from bdstyler.core.palette import apply_changes, color_uses, palette_of
 from bdstyler.core.templates import get_template, infer_coloring
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.palette_dialog import PaletteDialog, describe_color
 from bdstyler.models import Menu, Project
 
@@ -37,9 +43,9 @@ def picking(color: str | None) -> Callable[[str], str | None]:
     return lambda _rgb: color
 
 
-@pytest.fixture(params=[MainWindow, ModernWindow], ids=["legacy", "modern"])
-def window(qapp: QApplication, request: pytest.FixtureRequest) -> Iterator[MainWindow]:
-    win = request.param(ProjectDocument(series()), restore_state=False)
+@pytest.fixture
+def window(qapp: QApplication) -> Iterator[MainWindow]:
+    win = MainWindow(ProjectDocument(series()), restore_state=False)
     win.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
     win.ask_save_changes = lambda: QMessageBox.StandardButton.Discard
     win.show()
@@ -251,11 +257,46 @@ class TestWindow:
         assert not window.act_palette.isEnabled()
 
 
-def test_the_legacy_menu_bar_offers_the_palette(qapp: QApplication) -> None:
-    window = MainWindow(ProjectDocument(series()), restore_state=False)
-    try:
-        menus = [action.menu() for action in window.menuBar().actions()]
-        found = [menu for menu in menus if window.act_palette in menu.actions()]
-        assert [menu.title() for menu in found] == ["&Menu"]
-    finally:
-        window.close()
+class TestWithinReach:
+    """The window has no menu bar on Windows and Linux: where the palette is offered."""
+
+    def test_the_style_tab_of_the_inspector_offers_it(
+        self, qapp: QApplication, window: MainWindow
+    ) -> None:
+        window._format_pane.tabs["style"].click()
+        qapp.processEvents()
+        (button,) = [
+            b
+            for b in window._props.findChildren(QPushButton)
+            if b.text() == "Palette de couleurs…" and b.isVisible()
+        ]
+        swatches = [
+            s for s in window._props.findChildren(QToolButton, "paletteSwatch") if s.isVisible()
+        ]
+        assert len(swatches) == len(palette_of(window.document.project))
+        for widget in (button, swatches[0]):
+            widget.click()
+            (dialog,) = [d for d in window.findChildren(PaletteDialog) if d.isVisible()]
+            dialog.reject()
+            qapp.processEvents()
+
+    def test_the_search_for_a_command_runs_it(self, qapp: QApplication, window: MainWindow) -> None:
+        search = window._header.search
+        assert "Palette de couleurs" in search.search("palette")
+        search.run("Palette de couleurs")
+        for _ in range(3):  # run once the list of the search is closed
+            qapp.processEvents()
+        (dialog,) = [d for d in window.findChildren(PaletteDialog) if d.isVisible()]
+        dialog.reject()
+
+    def test_the_menu_bar_of_macos_has_it_in_the_menu_menu(
+        self, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(MainWindow, "_uses_system_menu_bar", lambda self: True)
+        window = MainWindow(ProjectDocument(series()), restore_state=False)
+        try:
+            menus = [action.menu() for action in window.menuBar().actions()]
+            found = [m for m in menus if m is not None and window.act_palette in m.actions()]
+            assert [menu.title() for menu in found] == ["&Menu"]
+        finally:
+            window.close()

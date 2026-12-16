@@ -75,6 +75,7 @@ class DialogHeader(QWidget):
         layout.addWidget(self.badge)
         self.title = ElidedLabel(dialog.windowTitle(), "name")
         layout.addWidget(self.title, 1)
+        layout.addStretch(0)  # keeps the extras at the right without the title beside them
         #: Widgets of the dialog at the right of the title.
         self.extras = QHBoxLayout()
         self.extras.setSpacing(8)

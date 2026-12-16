@@ -1,19 +1,20 @@
-"""The rulers and "Clear the guides" in the two windows: the commands, their keys and menus, and
-what they do to the menus that are open.
+"""The rulers and "Clear the guides" in the window: the commands, their keys, where they are (the
+view options of the status bar, the search and, on macOS, the menu bar), and what they do to the
+menus that are open.
 """
 
 from __future__ import annotations
 
 import pytest
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QPoint, QPointF, QRect, Qt
 from PySide6.QtGui import QAction
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from bdstyler import i18n
+from bdstyler.core.settings import DEFAULT_ACCENT, GRID_STEPS
 from bdstyler.gui import guide_ops
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.ribbon import ActionCheckBox, RibbonButton, RibbonGroup
-from bdstyler.gui.modern.window import ModernWindow
+from bdstyler.gui.shell.status_bar import ViewButton
 from bdstyler.models import Guide, GuideOrientation
 
 from .editor_support import press
@@ -33,6 +34,12 @@ def guides_of(window: MainWindow, menu_id: str | None = None) -> list[Guide]:
 
 def add(window: MainWindow, orientation: GuideOrientation, position: int) -> None:
     assert guide_ops.add_guide(window.document, main_menu_id(window), orientation, position)
+
+
+def view_options(window: MainWindow) -> ViewButton:
+    """The "View" button of the status bar, whose list holds the options of the view."""
+    (button,) = window.statusBar().findChildren(ViewButton)
+    return button
 
 
 def reachable(window: MainWindow) -> set[QAction]:
@@ -197,101 +204,97 @@ class TestClearTheGuides:
         assert window.act_clear_guides.isEnabled()
 
 
-class TestInTheLegacyWindow:
-    def test_both_are_in_the_view_menu_after_the_other_options(self, legacy: MainWindow) -> None:
-        entries = {entry.text(): entry.menu() for entry in legacy.menuBar().actions()}
+class TestInTheMenuBarOfMacOS:
+    def test_both_are_in_the_view_menu_after_the_other_options(
+        self, mac_window: MainWindow
+    ) -> None:
+        entries = {entry.text(): entry.menu() for entry in mac_window.menuBar().actions()}
         view_menu = next(menu for text, menu in entries.items() if "ffichage" in text)
         assert view_menu is not None
         actions = view_menu.actions()
-        assert legacy.act_rulers in actions and legacy.act_clear_guides in actions
-        assert actions.index(legacy.act_clear_guides) == actions.index(legacy.act_rulers) + 1
-        assert actions.index(legacy.act_grid_step) == actions.index(legacy.act_clear_guides) + 1
+        assert mac_window.act_rulers in actions and mac_window.act_clear_guides in actions
+        assert actions.index(mac_window.act_clear_guides) == (
+            actions.index(mac_window.act_rulers) + 1
+        )
+        assert actions.index(mac_window.act_grid_step) == (
+            actions.index(mac_window.act_clear_guides) + 1
+        )
 
-    def test_the_rulers_are_in_a_menu_that_the_bar_reaches(self, legacy: MainWindow) -> None:
-        assert {legacy.act_rulers, legacy.act_clear_guides} <= reachable(legacy)
+    def test_the_rulers_are_in_a_menu_that_the_bar_reaches(self, mac_window: MainWindow) -> None:
+        assert {mac_window.act_rulers, mac_window.act_clear_guides} <= reachable(mac_window)
 
 
-class TestInTheRibbon:
-    """The rulers are a check box among those of "Afficher", which keeps the group of the guides
-    and the grid narrow (the View tab does not fold at the default width of the window).
+class TestInTheViewOptions:
+    """The rulers are ticked in the list of the "View" button of the status bar, which also holds
+    the command that clears the guides and the step of the grid.
     """
 
-    def shown_group(self, modern: ModernWindow) -> RibbonGroup:
-        return {g.caption: g for g in modern._ribbon.page("view").groups}[i18n.tr("Afficher")]
-
-    def group(self, modern: ModernWindow) -> list[RibbonButton]:
-        groups = {g.caption: g for g in modern._ribbon.page("view").groups}
-        group = groups[i18n.tr("Repères et grille")]
-        return [b for b in group.findChildren(RibbonButton) if b.defaultAction()]
-
-    def test_the_view_tab_has_the_rulers_as_a_check_and_the_guides_as_a_button(
-        self, modern: ModernWindow
+    def test_the_list_has_the_rulers_as_a_check_and_the_guides_as_a_command(
+        self, window: MainWindow
     ) -> None:
-        group = self.shown_group(modern)
-        assert "Règles et repères" in [box.text() for box in group.findChildren(ActionCheckBox)]
-        assert modern.act_clear_guides in [b.defaultAction() for b in self.group(modern)]
+        actions = view_options(window).menu().actions()
+        assert window.act_rulers in actions and window.act_rulers.isCheckable()
+        assert window.act_clear_guides in actions and not window.act_clear_guides.isCheckable()
+        step = actions.index(window.act_grid_step)
+        assert actions[step - 1] is window.act_clear_guides
+        steps = window.act_grid_step.menu().actions()
+        assert steps == [window.grid_step_actions[n] for n in GRID_STEPS]
 
-    def test_the_view_tab_does_not_fold_at_the_default_width(self, modern: ModernWindow) -> None:
-        modern._ribbon.set_current("view")
+    @pytest.mark.parametrize("width", [800, 1000, 1280])
+    def test_the_list_stays_in_the_status_bar_whatever_the_width(
+        self, window: MainWindow, width: int
+    ) -> None:
+        window.resize(width, 700)  # never narrower than the window allows
         QApplication.processEvents()
-        page = modern._ribbon.page("view")
-        assert not any(group.folded for group in page.groups)
+        button, status = view_options(window), window.statusBar()
+        place = QRect(button.mapTo(status, QPoint(0, 0)), button.size())
+        assert button.isVisible() and status.rect().contains(place)
+        assert {window.act_rulers, window.act_clear_guides} <= set(button.menu().actions())
 
-    def test_the_clear_button_has_an_icon_in_each_theme(self, modern: ModernWindow) -> None:
-        button = next(b for b in self.group(modern) if b.defaultAction() is modern.act_clear_guides)
-        assert not button.icon().isNull()
-        assert not modern.act_clear_guides.icon().isNull()
+    def test_the_clear_command_has_an_icon_with_another_main_color_too(
+        self, window: MainWindow
+    ) -> None:
+        for accent in ("green", DEFAULT_ACCENT):
+            window.set_accent(accent)
+            assert not window.act_clear_guides.icon().isNull()
 
-    def test_the_check_box_and_the_command_follow_each_other(self, modern: ModernWindow) -> None:
-        modern._ribbon.set_current("view")
+    def test_a_tick_in_the_list_and_the_key_follow_each_other(self, window: MainWindow) -> None:
+        menu = view_options(window).menu()
+        menu.popup(view_options(window).mapToGlobal(QPoint(0, 0)))
         QApplication.processEvents()
-        group = self.shown_group(modern)
-        box = next(b for b in group.findChildren(ActionCheckBox) if b.text() == "Règles et repères")
-        assert not box.isChecked()
-        box.click()
-        view = modern.current_view()
-        assert modern.act_rulers.isChecked() and view is not None and view.rulers_visible
-        press(modern, Qt.Key.Key_R, CTRL)
-        assert not box.isChecked() and not view.rulers_visible
+        assert not window.act_rulers.isChecked()
+        QTest.mouseClick(
+            menu,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            menu.actionGeometry(window.act_rulers).center(),
+        )
+        QApplication.processEvents()
+        view = window.current_view()
+        assert window.act_rulers.isChecked() and view is not None and view.rulers_visible
+        assert not menu.isVisible()
+        press(window, Qt.Key.Key_R, CTRL)
+        assert not window.act_rulers.isChecked() and not view.rulers_visible
 
-    def test_the_search_finds_both(self, modern: ModernWindow) -> None:
-        search = modern._header.search
+    def test_the_search_finds_both(self, window: MainWindow) -> None:
+        search = window._header.search
         assert "Règles et repères" in search.search("règles")
         assert search.search("effacer les repères") == []  # nothing to clear: not offered
-        add(modern, HORIZONTAL, 500)
+        add(window, HORIZONTAL, 500)
         assert "Effacer les repères" in search.search("effacer les repères")
         search.run("Effacer les repères")
         QApplication.processEvents()
-        assert guides_of(modern) == []
+        assert guides_of(window) == []
 
     def test_the_clear_command_is_one_of_those_the_file_view_hides(
-        self, modern: ModernWindow
+        self, window: MainWindow
     ) -> None:
-        add(modern, HORIZONTAL, 500)
-        assert modern.act_clear_guides.isEnabled()
-        modern.open_backstage()
+        add(window, HORIZONTAL, 500)
+        assert window.act_clear_guides.isEnabled()
+        window.open_backstage()
         QApplication.processEvents()
-        assert not modern.act_clear_guides.isEnabled()
-        assert modern.act_rulers.isEnabled()  # a view option, not an edit
-        modern._backstage.back_button.click()
+        assert not window.act_clear_guides.isEnabled()
+        assert window.act_rulers.isEnabled()  # a view option, not an edit
+        window._header.back_button.click()
         QApplication.processEvents()
-        assert modern.act_clear_guides.isEnabled()
-
-    @pytest.mark.parametrize("width", [800, 1000, 1280])
-    def test_the_tab_fits_at_any_width_with_both_commands_in_reach(
-        self, modern: ModernWindow, width: int
-    ) -> None:
-        modern._ribbon.set_current("view")
-        modern.resize(width, 700)
-        QApplication.processEvents()
-        page = modern._ribbon.page("view")
-        assert sum(group.width() for group in page.groups) <= page.width()
-        guides = next(g for g in page.groups if g.caption == i18n.tr("Repères et grille"))
-        shown = self.shown_group(modern)
-        # in the group, or in the list of its folded button: either way one click away
-        assert modern.act_clear_guides in guides.folded_menu.actions() or any(
-            b.defaultAction() is modern.act_clear_guides for b in guides.findChildren(RibbonButton)
-        )
-        assert modern.act_rulers in shown.folded_menu.actions() or any(
-            box.text() == "Règles et repères" for box in shown.findChildren(ActionCheckBox)
-        )
+        assert window.act_clear_guides.isEnabled()

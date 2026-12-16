@@ -76,7 +76,7 @@ from ..design import icons, tokens
 from ..design.tokens import current
 from ..design.widgets import label, separator
 from ..document import ProjectDocument
-from ..template_dialog import (
+from ..template_gallery import (
     CardDelegate,
     Offered,
     TemplateDetails,
@@ -1010,9 +1010,11 @@ class FileView(QWidget):
         if not self.create_button.isEnabled():
             self.ready_label.setText("")
         elif item is None:
-            self.ready_label.setText(tr("Prêt à éditer"))
+            self.ready_label.setText(tr("Prêt à modifier"))
         else:
-            self.ready_label.setText(tr("Prêt à éditer • Palette {name}").format(name=item.text()))
+            self.ready_label.setText(
+                tr("Prêt à modifier • Coloris {name}").format(name=item.text())
+            )
 
     def _create(self, *_args: object) -> None:
         """The template of the New page, in the colors chosen there."""

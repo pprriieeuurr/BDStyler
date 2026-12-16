@@ -1,29 +1,35 @@
-"""Templates and video slots in the interface: start dialog and the variants it offers, filling,
-choosing, removing.
+"""Templates and video slots in the interface: the start page and the New page of the File view,
+with the variants they offer; filling, choosing, removing slots.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QKeySequence
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox, QTreeWidgetItem
+from PySide6.QtWidgets import (
+    QApplication,
+    QListWidget,
+    QListWidgetItem,
+    QMessageBox,
+    QPushButton,
+)
 
 from bdstyler.core import media_import
-from bdstyler.core.project_io import project_to_dict
+from bdstyler.core.project_io import project_to_dict, save_project
 from bdstyler.core.templates import BLANK, build_template, templates
 from bdstyler.gui import operations as ops
+from bdstyler.gui import project_files
+from bdstyler.gui.design.tokens import current as theme
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.menu_raster import render_menu_preview
-from bdstyler.gui.template_dialog import (
-    PREVIEW_SIZE,
-    VARIANT_SIZE,
-    StartChoice,
-    TemplateDialog,
-)
+from bdstyler.gui.shell.file_view import HOME, NEW, FileView
+from bdstyler.gui.shell.sidebar import _DETAIL, _SLOT, _SYMBOL
 from bdstyler.models import (
     FPS_23_976,
     ActionKind,
@@ -64,115 +70,192 @@ def fake_ffprobe(monkeypatch: pytest.MonkeyPatch) -> None:
 def window_on(qapp: QApplication, key: str) -> MainWindow:
     win = MainWindow(ProjectDocument(build_template(key)), restore_state=False)
     win.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
-    win.choose_start = lambda startup: pytest.fail("start dialog not expected")
+    win.ask_save_changes = lambda: pytest.fail("saving the changes was asked")
     return win
+
+
+def close(window: MainWindow) -> None:
+    """Closes a window that the test showed, its changes given up."""
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard
+    assert window.close()
 
 
 def snapshot(project: Project) -> dict[str, object]:
     return project_to_dict(project)
 
 
-def tree_items(window: MainWindow) -> list[QTreeWidgetItem]:
-    root = window._tree.topLevelItem(0)  # internal detail of the window: the titles
-    assert root is not None
-    return [root.child(row) for row in range(root.childCount())]
+def title_rows(window: MainWindow) -> list[QListWidgetItem]:
+    """The titles of the panel on the left (internal detail of the window)."""
+    listing = window._navigation.video_list
+    return [listing.item(row) for row in range(listing.count())]
 
 
-class TestStartDialog:
-    def test_every_template_is_shown_the_empty_project_first(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog()
-        assert dialog.template_keys() == [template.key for template in templates()]
-        assert dialog.current_template() == BLANK
-        icon = dialog.gallery.item(1).icon()
-        assert not icon.isNull() and icon.availableSizes()[0] == PREVIEW_SIZE
-        assert dialog.recent_list is None and dialog.open_button is None
-        assert dialog.windowTitle() == "Nouveau projet"
+def title_dot(window: MainWindow, row: int) -> str:
+    """The color of the dot that the panel draws before the title of ``row``."""
+    listing = window._navigation.video_list
+    area = listing.visualItemRect(listing.item(row))
+    shot = listing.viewport().grab().toImage()
+    ratio = shot.devicePixelRatio()
+    return shot.pixelColor(int((area.left() + 32) * ratio), int(area.center().y() * ratio)).name()
 
-    def test_the_details_say_what_the_template_holds(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog()
-        dialog.select_template("movie-bonuses")
-        assert dialog.details_title.text() == "Film et bonus"
-        text = dialog.details.text()
+
+def new_page(window: MainWindow) -> FileView:
+    """File → New: the templates, on the New page of the File view."""
+    window.act_new.trigger()
+    view = window._backstage
+    assert window._backstage_open() and view.current_page == NEW
+    return view
+
+
+def choose(view: FileView, key: str) -> None:
+    """Chooses the card of the template ``key`` on the New page."""
+    view.gallery.setCurrentRow(view.gallery.values().index(key))
+
+
+def create(view: FileView, key: str, variant: str | None = None) -> None:
+    """Creates a project from the template ``key`` on the New page, in the colors ``variant``."""
+    choose(view, key)
+    if variant is not None:
+        view.variants.select_variant(variant)
+    view.create_button.click()
+
+
+def click_item(listing: QListWidget, row: int) -> None:
+    center = listing.visualItemRect(listing.item(row)).center()
+    QTest.mouseClick(listing.viewport(), Qt.MouseButton.LeftButton, pos=center)
+
+
+@pytest.fixture
+def started(qapp: QApplication) -> Iterator[MainWindow]:
+    """The window as startup leaves it without a project to open: on the start page."""
+    window = window_on(qapp, BLANK)
+    window.resize(1280, 800)
+    window.show()
+    window.show_startup()
+    qapp.processEvents()
+    assert window._backstage_open() and window._backstage.current_page == HOME
+    yield window
+    close(window)
+
+
+class TestStartPage:
+    """The templates and recent projects of the File view, which replaces the start dialog."""
+
+    def test_it_offers_the_first_templates(self, started: MainWindow) -> None:
+        view = started._backstage
+        assert view.home_gallery.values() == [template.key for template in templates()][:4]
+        assert view.home_recent.isHidden()  # no recent project: no list
+
+    def test_a_click_on_a_template_creates_it(self, started: MainWindow) -> None:
+        view = started._backstage
+        key = view.home_gallery.values()[1]
+        click_item(view.home_gallery, 1)
+        assert not started._backstage_open()
+        assert [title.name for title in started.document.project.titles] == [
+            title.name for title in build_template(key).titles
+        ]
+
+    @pytest.mark.parametrize("by_key", [False, True])
+    def test_a_recent_project_opens_from_it(
+        self, qapp: QApplication, tmp_path: Path, by_key: bool
+    ) -> None:
+        window = window_on(qapp, BLANK)
+        targets = [tmp_path / "a.bdstyler", tmp_path / "b.bdstyler"]
+        for target in targets:
+            assert window.save_to(target)
+        window.set_document(ProjectDocument(build_template("concert")))
+        window.ask_missing_folder = lambda missing, note: None
+        window.resize(1280, 800)
+        window.show()
+        window.show_start_dialog()
+        qapp.processEvents()
+        recent = window._backstage.home_recent
+        assert recent.values() == [str(targets[1]), str(targets[0])]  # the latest first
+        if by_key:
+            recent.setCurrentRow(1)
+            QTest.keyClick(recent, Qt.Key.Key_Return)
+        else:
+            click_item(recent, 1)
+        assert window.document.path == targets[0] and not window._backstage_open()
+        close(window)
+
+    def test_a_project_of_the_computer_opens_from_it(
+        self, started: MainWindow, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        target = tmp_path / "p.bdstyler"
+        save_project(build_template("movie"), target)
+        asked: list[str] = []
+
+        def pick(parent: object, caption: str, start: str, filters: str) -> tuple[str, str]:
+            asked.append(caption)
+            return str(target), ""
+
+        monkeypatch.setattr(project_files.QFileDialog, "getOpenFileName", pick)
+        started.ask_missing_folder = lambda missing, note: None
+        (button,) = [
+            b
+            for b in started._backstage.findChildren(QPushButton)
+            if b.text() == "Ouvrir un projet…" and b.isVisible()
+        ]
+        button.click()
+        assert asked == ["Ouvrir un projet"]
+        assert started.document.path == target and not started._backstage_open()
+
+
+class TestNewPage:
+    """The New page of the File view, where the start dialog of 1.x showed the templates."""
+
+    def test_every_template_is_shown_the_empty_project_first(self, started: MainWindow) -> None:
+        view = new_page(started)
+        assert view.gallery.values() == [template.key for template in templates()]
+        assert view.gallery.current_value() == BLANK
+        icon = view.gallery.item(1).icon()
+        assert not icon.isNull() and not icon.availableSizes()[0].isEmpty()
+        assert view.variants.isHidden() and view.variants.count() == 0  # none for the empty one
+        view.create_button.click()
+        assert not started._backstage_open()
+        assert started.document.project.titles == []
+
+    def test_the_details_say_what_the_template_holds(self, started: MainWindow) -> None:
+        view = new_page(started)
+        choose(view, "movie-bonuses")
+        assert view.details_title.text() == "Film et bonus"
+        text = view.details.text()
         assert "dans un cadre élégant" in text
         assert "4 emplacements vidéo : Film ; Bonus 1 ; Bonus 2 ; Bonus 3" in text
         assert "3 menus : Menu principal ; Chapitres ; Bonus" in text
-        dialog.select_template("memories")
-        assert "8 emplacements vidéo : de « Vidéo 1 » à « Vidéo 8 »" in dialog.details.text()
-        with pytest.raises(KeyError):
-            dialog.select_template("nope")
+        choose(view, "memories")
+        assert "8 emplacements vidéo : de « Vidéo 1 » à « Vidéo 8 »" in view.details.text()
 
-    def test_create_chooses_the_current_template(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog()
-        dialog.select_template("series")
-        dialog.create_button.click()
-        assert dialog.result() == TemplateDialog.DialogCode.Accepted
-        assert dialog.choice() == StartChoice(template="series", variant="teal")
-
-    def test_a_double_click_chooses_too(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog()
-        dialog.gallery.itemDoubleClicked.emit(dialog.gallery.item(2))
-        assert dialog.choice() == StartChoice(template=dialog.template_keys()[2], variant="navy")
-
-    def test_the_empty_project_has_no_variant(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog()
-        assert dialog.variants.isHidden() and dialog.variants.count() == 0
-        dialog.create_button.click()
-        assert dialog.choice() == StartChoice(template=BLANK)
-
-    def test_the_variants_of_a_template_are_previewed_beside_it(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog()
-        dialog.select_template("movie")
-        picker = dialog.variants
+    def test_the_variants_of_a_template_are_previewed_beside_it(self, started: MainWindow) -> None:
+        view = new_page(started)
+        choose(view, "movie")
+        picker = view.variants
         assert not picker.isHidden() and picker.variant_keys() == ["red", "gold", "midnight"]
         assert [picker.item(row).text() for row in range(3)] == ["Rouge", "Or", "Bleu nuit"]
         assert picker.current_variant() == "red"
         for row, variant in enumerate(picker.variant_keys()):
             icon = picker.item(row).icon()
-            assert icon.availableSizes()[0] == VARIANT_SIZE
-            picture = icon.pixmap(VARIANT_SIZE).toImage()
+            size = icon.availableSizes()[0]
+            picture = icon.pixmap(size).toImage()
             background = build_template("movie", variant).menus[0].background.color
-            shown = picture.pixelColor(10, VARIANT_SIZE.height() // 2).name()
-            assert shown == background[:7].lower()
+            assert picture.pixelColor(10, size.height() // 2).name() == background[:7].lower()
             # the chosen one keeps its colors: no tint over it
-            chosen = icon.pixmap(VARIANT_SIZE, icon.Mode.Selected).toImage()
-            assert chosen == picture
+            assert icon.pixmap(size, icon.Mode.Selected).toImage() == picture
 
-    def test_the_chosen_variant_goes_with_the_choice(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog()
-        dialog.select_template("wedding")
-        dialog.variants.select_variant("sage")
-        dialog.create_button.click()
-        assert dialog.choice() == StartChoice(template="wedding", variant="sage")
-
-    @pytest.mark.parametrize("by_key", [False, True])
-    def test_a_variant_double_clicked_or_entered_creates(
-        self, qapp: QApplication, by_key: bool
-    ) -> None:
-        dialog = TemplateDialog()
-        dialog.select_template("concert")
-        picker = dialog.variants
-        if by_key:
-            picker.select_variant("embers")
-            QTest.keyClick(picker, Qt.Key.Key_Return)
-        else:
-            picker.itemDoubleClicked.emit(picker.item(2))
-        assert dialog.result() == TemplateDialog.DialogCode.Accepted
-        assert dialog.choice() == StartChoice(template="concert", variant="embers")
-
-    def test_another_template_starts_with_its_usual_colors(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog()
-        dialog.select_template("movie")
-        dialog.variants.select_variant("gold")
-        dialog.select_template("series")
-        assert dialog.variants.current_variant() == "teal"
+    def test_another_template_starts_with_its_usual_colors(self, started: MainWindow) -> None:
+        view = new_page(started)
+        choose(view, "movie")
+        view.variants.select_variant("gold")
+        choose(view, "series")
+        assert view.variants.current_variant() == "teal"
         with pytest.raises(KeyError):
-            dialog.variants.select_variant("gold")
+            view.variants.select_variant("gold")
 
-    def test_a_click_beside_the_variants_keeps_the_chosen_one(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog()
-        dialog.show()
-        dialog.select_template("movie")
-        picker = dialog.variants
+    def test_a_click_beside_the_variants_keeps_the_chosen_one(self, started: MainWindow) -> None:
+        view = new_page(started)
+        choose(view, "movie")
+        picker = view.variants
         picker.select_variant("gold")
         QApplication.processEvents()
         beside = QPoint(picker.viewport().width() - 1, picker.viewport().height() - 1)
@@ -184,45 +267,30 @@ class TestStartDialog:
         middle = picker.visualItemRect(chosen).center()
         QTest.mouseClick(picker.viewport(), Qt.MouseButton.LeftButton, control, middle)
         assert picker.selectedItems() == [chosen]
-        dialog.close()
 
-    def test_at_startup_the_recent_projects_and_opening_come_along(
-        self, qapp: QApplication, tmp_path: Path
+    @pytest.mark.parametrize("by_key", [False, True])
+    def test_a_variant_double_clicked_or_entered_creates(
+        self, started: MainWindow, by_key: bool
     ) -> None:
-        recent = [tmp_path / "a.bdstyler", tmp_path / "b.bdstyler"]
-        dialog = TemplateDialog(startup=True, recent=recent)
-        assert dialog.windowTitle() == "Bienvenue dans BDStyler"
-        assert dialog.recent_list is not None and dialog.recent_list.count() == 2
-        dialog.recent_list.itemActivated.emit(dialog.recent_list.item(1))
-        assert dialog.choice() == StartChoice(path=recent[1])
-        dialog.create_button.click()  # Enter goes on to the default button: the choice stays
-        assert dialog.choice() == StartChoice(path=recent[1])
-
-    def test_open_a_project(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog(startup=True)
-        assert dialog.recent_list is None  # no recent project: no list
-        assert dialog.open_button is not None
-        dialog.open_button.click()
-        assert dialog.choice() == StartChoice(browse=True)
-
-    def test_cancel_chooses_nothing(self, qapp: QApplication) -> None:
-        dialog = TemplateDialog()
-        dialog.reject()
-        assert dialog.choice() is None
+        view = new_page(started)
+        choose(view, "concert")
+        picker = view.variants
+        if by_key:
+            picker.select_variant("embers")
+            QTest.keyClick(picker, Qt.Key.Key_Return)
+        else:
+            picker.itemDoubleClicked.emit(picker.item(2))
+        assert not started._backstage_open()
+        chosen = build_template("concert", "embers").menus[0].background.color
+        assert chosen != build_template("concert").menus[0].background.color
+        assert started.document.project.menus[0].background.color == chosen
 
 
 class TestNewProject:
     def test_file_new_builds_the_chosen_template(self, qapp: QApplication) -> None:
         window = window_on(qapp, BLANK)
-        asked: list[bool] = []
-
-        def choose(startup: bool) -> StartChoice:
-            asked.append(startup)
-            return StartChoice(template="series")
-
-        window.choose_start = choose
-        window.new_project()
-        assert asked == [False]
+        create(new_page(window), "series")
+        assert not window._backstage_open()  # back to the new project
         project = window.document.project
         assert [title.name for title in project.titles][:2] == ["Épisode 1", "Épisode 2"]
         assert not window.document.is_modified
@@ -236,21 +304,24 @@ class TestNewProject:
 
     def test_the_chosen_variant_colors_the_new_project(self, qapp: QApplication) -> None:
         window = window_on(qapp, BLANK)
-        window.choose_start = lambda startup: StartChoice(template="series", variant="amber")
-        window.new_project()
+        create(new_page(window), "series", "amber")
         assert window.document.project.menus[0].background.color == "#1C1917FF"
 
     def test_cancelling_keeps_the_project(self, qapp: QApplication) -> None:
         window = window_on(qapp, "memories")
+        window.show()
+        qapp.processEvents()  # the shortcuts answer the active window
         before = window.document
-        window.choose_start = lambda startup: None
-        window.new_project()
+        view = new_page(window)
+        view.setFocus()
+        QTest.keyClick(view, Qt.Key.Key_Escape)
+        assert not window._backstage_open()
         assert window.document is before
+        close(window)
 
     def test_unsaved_changes_are_asked_about_after_the_choice(self, qapp: QApplication) -> None:
         window = window_on(qapp, "memories")
         window.document.mark_modified()
-        window.choose_start = lambda startup: StartChoice(template="movie")
         asked: list[str] = []
 
         def ask() -> QMessageBox.StandardButton:
@@ -258,21 +329,11 @@ class TestNewProject:
             return QMessageBox.StandardButton.Cancel
 
         window.ask_save_changes = ask
-        window.new_project()
+        view = new_page(window)
+        assert asked == []  # the page only shows the templates
+        create(view, "movie")
         assert asked == ["asked"]
         assert window.document.project.titles[0].name == "Vidéo 1"  # cancelled: still there
-
-    def test_the_start_dialog_can_open_a_recent_project(
-        self, qapp: QApplication, tmp_path: Path
-    ) -> None:
-        window = window_on(qapp, BLANK)
-        target = tmp_path / "p.bdstyler"
-        assert window.save_to(target)
-        window.set_document(ProjectDocument(build_template("concert")))
-        window.ask_missing_folder = lambda missing, note: None
-        window.choose_start = lambda startup: StartChoice(path=target)
-        window.show_start_dialog()
-        assert window.document.path == target
 
 
 class TestFillingSlots:
@@ -363,9 +424,11 @@ class TestRemovingSlots:
         ]
         assert project.titles[1].end_action.kind is ActionKind.JUMP_MENU
         assert [i for i in validate_project(project) if i.severity is Severity.ERROR] == []
+        keys = window.act_undo.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+        assert keys  # no Edit menu to point to: the message gives the shortcut
         assert window.statusBar().currentMessage() == (
-            "4 emplacements vides retirés, avec 4 boutons qui y menaient "
-            "(Édition → Annuler pour revenir en arrière)."
+            f"4 emplacements vides retirés, avec 4 boutons qui y menaient ({keys} pour revenir "
+            "en arrière)."
         )
         assert not window.act_remove_slots.isEnabled()
         window.document.undo_stack.undo()  # a single step
@@ -404,24 +467,40 @@ class TestRemovingSlots:
 
 
 class TestTreeAndPanel:
-    def test_slots_are_marked_in_the_tree(self, qapp: QApplication) -> None:
+    def test_slots_are_marked_in_the_list_of_titles(self, qapp: QApplication) -> None:
         window = window_on(qapp, "movie-bonuses")
         window.add_title_paths([Path("film.mkv")])
-        items = tree_items(window)
-        assert [item.text(0)[:2] for item in items] == ["✓ ", "○ ", "○ ", "○ "]
-        assert items[1].font(0).italic() and not items[0].font(0).italic()
-        assert "Emplacement libre" in items[1].toolTip(0)
-        root = window._tree.topLevelItem(0)
-        assert root is not None and root.text(0) == "Titres (4) — 3 emplacements libres"
+        window.resize(1280, 800)
+        window.show()
+        qapp.processEvents()
+        rows = title_rows(window)
+        assert [row.data(_SYMBOL) for row in rows] == ["✓", "○", "○", "○"]
+        assert [bool(row.data(_SLOT)) for row in rows] == [False, True, True, True]
+        assert rows[1].data(_DETAIL) == "(à choisir)" != rows[0].data(_DETAIL)
+        assert "Emplacement libre" in rows[1].toolTip()
+        # the dot: what is ready, then the next slot to fill, then the others
+        colors = theme()
+        assert [title_dot(window, row) for row in range(3)] == [
+            colors.success,
+            colors.warning,
+            colors.faint,
+        ]
+        sidebar = window._navigation
+        assert sidebar.titles_label.text() == "TITRES & VIDÉOS (4)"
+        assert not sidebar.slots_label.isHidden()
+        assert sidebar.slots_label.text() == "3 emplacements libres"
+        assert not sidebar.remove_slots_button.isHidden()
+        close(window)
 
     def test_a_double_click_on_a_slot_asks_for_its_video(self, qapp: QApplication) -> None:
         window = window_on(qapp, "memories")
         window.choose_video = lambda name: Path(f"{name}.mkv")
-        window._tree.itemDoubleClicked.emit(tree_items(window)[2], 0)
+        listing = window._navigation.video_list
+        listing.itemDoubleClicked.emit(listing.item(2))
         assert window.document.project.titles[2].source_path == Path("Vidéo 3.mkv")
         # a title that has its video only shows its panel
         window.choose_video = lambda name: pytest.fail("no file dialog expected")
-        window._tree.itemDoubleClicked.emit(tree_items(window)[2], 0)
+        listing.itemDoubleClicked.emit(listing.item(2))
 
     def test_the_title_panel_chooses_or_replaces_the_video(self, qapp: QApplication) -> None:
         window = window_on(qapp, "movie")

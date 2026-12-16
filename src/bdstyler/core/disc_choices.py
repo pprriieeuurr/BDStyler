@@ -175,7 +175,7 @@ KEY_OFF = "off"
 @dataclass(frozen=True, slots=True)
 class DiscToggle:
     """A field of the disc settings that is on or off, with its texts: its title (the heading of
-    the information page of the modern window, the text of the undo step of its change), the
+    the Info page of the File view, the text of the undo step of its change), the
     label of its box in the Compile dialog, and what it does, for the tooltip of the box and the
     note of the Android editor. The Android editor keeps its value as :data:`KEY_ON` and
     :data:`KEY_OFF` (its lists hold strings).

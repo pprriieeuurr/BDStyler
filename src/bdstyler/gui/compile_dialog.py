@@ -119,7 +119,7 @@ from . import links
 from .burn import Burner
 from .burn_dialog import BurnDialog
 from .design.dialog import ShellDialog
-from .design.tokens import current
+from .design.tokens import current, fits_color
 from .design.widgets import Pill, separator
 from .disc_combos import FormatChoice, RateChoice, option_combo
 from .loudness_box import LoudnessBox
@@ -734,7 +734,7 @@ class CompileDialog(ShellDialog):
             UsageLevel.TIGHT: colors.warning,
             UsageLevel.MAY_EXCEED: colors.warning,
             UsageLevel.EXCEEDS: colors.danger,
-        }.get(usage.level, colors.accent)
+        }.get(usage.level, fits_color(colors))
         text = tr("≤ {size} / {disc}").format(size=format_size(bound, 1), disc=plan.disc_type.label)
         self.estimate.show_size(
             text, usage.fraction or 0.0, color, plain_tooltip(size_outlook(bound, plan)[1])
@@ -809,6 +809,8 @@ class CompileDialog(ShellDialog):
         self._log(tr("Compilation lancée : {folder}").format(folder=settings.disc_dir))
         if settings.iso_path is not None:
             self._log(tr("Image ISO demandée : {path}").format(path=settings.iso_path))
+            if self.burn_check.isChecked() and not settings.draft:  # its box is hidden now
+                self._log(tr("Le disque sera gravé à la fin de la compilation."))
         if settings.draft:
             self._log(tr(_DRAFT_NOTE))
         else:

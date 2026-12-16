@@ -130,14 +130,21 @@ def dark_palette() -> QPalette:
 
 @pytest.fixture
 def scheme(qapp: QApplication) -> Iterator[Callable[[bool], None]]:
-    """``scheme(True)``: the application shows the dark color scheme; the one it had comes back."""
-    saved = QApplication.palette()
+    """``scheme(True)``: the application shows the dark color scheme, ``scheme(False)`` a light
+    one; what it had comes back. It starts light: a window of BDStyler of an earlier test leaves
+    the application dark, with its own style sheet.
+    """
+    saved, sheet = QApplication.palette(), qapp.styleSheet()
+    qapp.setStyleSheet("")
+    light = qapp.style().standardPalette()
 
     def use(dark: bool) -> None:
-        QApplication.setPalette(dark_palette() if dark else saved)
+        QApplication.setPalette(dark_palette() if dark else light)
 
+    use(False)
     yield use
     QApplication.setPalette(saved)
+    qapp.setStyleSheet(sheet)
 
 
 # --------------------------------------------------------------------------- #

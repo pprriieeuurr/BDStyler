@@ -13,12 +13,13 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QLabel,
+    QListWidget,
     QMessageBox,
     QPushButton,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
-    QToolBar,
     QToolButton,
 )
 
@@ -35,7 +36,8 @@ from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.properties_panel import ActionsEditor, PropertiesPanel
-from bdstyler.gui.template_dialog import StartChoice
+from bdstyler.gui.shell.file_view import HOME, NEW, OPEN
+from bdstyler.gui.shell.inspector import NAVIGATION, PROPERTIES, STYLE, TITLE
 from bdstyler.models import (
     Action,
     ActionKind,
@@ -72,11 +74,31 @@ def key(k: Qt.Key) -> QKeyEvent:
     return QKeyEvent(QEvent.Type.KeyPress, k, Qt.KeyboardModifier.NoModifier)
 
 
+def click_item(view: QListWidget, row: int) -> None:
+    """A click of the user on the item at ``row`` of a list."""
+    item = view.item(row)
+    view.scrollToItem(item)
+    QTest.mouseClick(
+        view.viewport(), Qt.MouseButton.LeftButton, pos=view.visualItemRect(item).center()
+    )
+
+
+def menu_names(window: MainWindow) -> list[str]:
+    """The names under the thumbnails of the panel on the left, without the card of a new menu."""
+    menus = window._navigation.menu_list
+    return [menus.item(row).text() for row in range(menus.count() - 1)]
+
+
 class TestStartup:
-    def test_opens_main_menu_in_a_tab(self, window: MainWindow) -> None:
-        assert window.open_menu_ids() == [window.document.project.menus[0].id]
+    def test_opens_the_main_menu_in_the_editor(self, window: MainWindow) -> None:
+        menu = window.document.project.menus[0]
+        assert window.open_menu_ids() == [menu.id]
         scene = window.current_scene()
         assert scene is not None and scene.menu().name == "Menu principal"  # type: ignore[union-attr]
+        # No tabs over the editor: the panel on the left shows the menus, that one marked.
+        assert not window._tabs.tabBar().isVisible()
+        assert window._navigation.menu_list.current_id() == menu.id
+        assert window._menu_label.text() == "Menu 1 sur 2"
 
     def test_empty_default_project(self, qapp: QApplication) -> None:
         win = MainWindow(restore_state=False)
@@ -84,9 +106,9 @@ class TestStartup:
         assert not win.document.is_modified
         assert "Nouveau projet" in win.windowTitle()
 
-    def test_all_actions_have_text_and_menus_are_populated(self, window: MainWindow) -> None:
-        titles = [a.text() for a in window.menuBar().actions()]
-        assert titles == ["&Fichier", "&Édition", "&Menu", "&Titres", "&Affichage", "A&ide"]
+    def test_all_actions_have_text_and_there_is_no_menu_bar(self, window: MainWindow) -> None:
+        # Where each command is offered instead of a menu bar: test_actions.py.
+        assert window.menuWidget() is None
         # Each action of the application must be labeled (otherwise a toolbar button would be
         # empty). We only look at ours: Qt also creates its own internal QActions.
         ours = {n: a for n, a in vars(window).items() if n.startswith("act_")}
@@ -302,59 +324,82 @@ class TestCopyPasteAndAlignment:
         assert window.context_menu(view, on_play) is None
 
 
-class TestMenusAndTabs:
-    def test_new_menu_opens_a_tab_and_removal_closes_it(self, window: MainWindow) -> None:
+class TestMenus:
+    def test_new_menu_is_shown_and_its_removal_takes_it_away(self, window: MainWindow) -> None:
         window.new_menu()
         assert len(window.open_menu_ids()) == 2
         new_id = window.open_menu_ids()[-1]
         assert window.current_scene().menu_id == new_id  # type: ignore[union-attr]
-        window.document.undo_stack.undo()  # undoes the creation: the tab disappears
+        assert len(menu_names(window)) == 3
+        assert window._navigation.menu_list.current_id() == new_id
+        window.document.undo_stack.undo()  # undoes the creation: the menu disappears
         assert new_id not in window.open_menu_ids()
+        assert len(menu_names(window)) == 2
+        assert window.current_scene() is not None  # a menu stays shown
 
-    def test_closing_a_tab_keeps_the_menu(self, window: MainWindow) -> None:
-        window.new_menu()
-        window._on_tab_close_requested(1)
-        assert len(window.open_menu_ids()) == 1
-        assert len(window.document.project.menus) == 3  # main + Chapitres + new
+    def test_removing_the_only_menu_opened_shows_the_main_menu(
+        self, window: MainWindow, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        asked: list[str] = []
 
-    def test_the_tab_of_a_menu_shows_the_ampersand_of_its_name(self, window: MainWindow) -> None:
+        def yes(_parent: object, title: str, *_args: object) -> QMessageBox.StandardButton:
+            asked.append(title)
+            return QMessageBox.StandardButton.Yes
+
+        monkeypatch.setattr(QMessageBox, "question", yes)
+        first, second = window.document.project.menus
+        menus = window._navigation.menu_list
+        assert window.open_menu_ids() == [first.id]
+        click_item(menus, 0)
+        QTest.keyClick(menus, Qt.Key.Key_Delete)  # the menu chosen in the panel, not an element
+        qapp.processEvents()
+        assert asked == ["Supprimer le menu"]
+        assert window.document.project.menus == [second]
+        scene = window.current_scene()
+        assert scene is not None and scene.menu_id == second.id  # no tab to choose it from
+        assert menus.current_id() == second.id and window._menu_label.text() == "Menu 1 sur 1"
+
+    def test_the_ampersand_of_the_name_of_a_menu_is_shown(self, window: MainWindow) -> None:
         """A tab takes "&" for the mark of an access key: "Films & bonus" lost its "&", and
-        Alt+Space (the "key" it had made) went to that tab."""
+        Alt+Space (the "key" it had made) went to that tab. The panel shows the name as it is;
+        the tabs behind the editor, hidden, keep it out of the access keys."""
         from PySide6.QtGui import QKeySequence
 
         menu = window.document.project.menus[0]
         window.document.apply_menu_field(menu.id, "name", "Films & bonus")
+        assert menu_names(window)[0] == "★ Films & bonus"
         assert window._tabs.tabText(0) == "Films && bonus"  # "&&" is how a tab writes "&"
         assert QKeySequence.mnemonic(window._tabs.tabText(0)).isEmpty()
         other = window.document.project.menus[1]  # not open yet: its tab is made with its name
         window.document.apply_menu_field(other.id, "name", "R&D")
         view = window.open_menu(other.id)
         assert view is not None
+        assert menu_names(window)[1] == "R&D"
         assert window._tabs.tabText(window._tabs.indexOf(view)) == "R&&D"
 
-    def test_renaming_updates_tab_and_tree(self, window: MainWindow) -> None:
+    def test_renaming_updates_the_panel(self, window: MainWindow) -> None:
         menu = window.document.project.menus[0]
         window.document.apply_menu_field(menu.id, "name", "Accueil")
         assert window._tabs.tabText(0) == "Accueil"
-        labels = []
-        root = window._tree.topLevelItem(1)
-        for i in range(root.childCount()):
-            labels.append(root.child(i).text(0))
-        assert "★ Accueil" in labels  # the main menu is marked
+        assert menu_names(window)[0] == "★ Accueil"  # the main menu is marked
 
-    def test_set_main_menu_and_tree_content(self, window: MainWindow) -> None:
+    def test_set_main_menu_and_panel_content(self, window: MainWindow) -> None:
         second = window.document.project.menus[1]
         window.set_main_menu(second.id)
         assert window.document.project.top_menu_id == second.id
-        tree = window._tree
-        assert tree.topLevelItem(0).text(0).startswith("Titres (2)")
-        assert tree.topLevelItem(1).text(0).startswith("Menus (2)")
+        assert menu_names(window) == ["Menu principal", "★ Chapitres"]
+        navigation = window._navigation
+        assert navigation.menus_label.text() == "MENUS (2)"
+        assert navigation.titles_label.text() == "TITRES & VIDÉOS (2)"
+        videos = navigation.video_list
+        assert [videos.item(row).text() for row in range(videos.count())] == ["Film", "Bonus"]
 
-    def test_tree_double_click_opens_menu(self, window: MainWindow) -> None:
+    def test_a_click_on_its_thumbnail_opens_a_menu(self, window: MainWindow) -> None:
         second = window.document.project.menus[1]
-        window._tree.menuActivated.emit(second.id)
+        click_item(window._navigation.menu_list, 1)
         assert window.current_scene().menu_id == second.id  # type: ignore[union-attr]
         assert len(window.open_menu_ids()) == 2
+        assert window._menu_label.text() == "Menu 2 sur 2"
 
 
 class TestFiles:
@@ -455,6 +500,29 @@ class TestViewSettings:
         assert 0.1 < view.zoom < 1.0
         assert window._zoom_label.text().endswith("%")
 
+    def test_the_panels_hidden_and_their_widths_are_kept(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        first = MainWindow(ProjectDocument(sample_project), restore_state=True)
+        first.resize(780, 560)  # within the screen of the tests, or the restored size is clipped
+        first.show()
+        qapp.processEvents()
+        first.act_layers.setChecked(False)
+        default = first._splitter.sizes()
+        first._splitter.setSizes([230, 200, 350])
+        qapp.processEvents()
+        widths = first._splitter.sizes()
+        assert widths != default
+        first.save_window_settings()
+
+        again = MainWindow(ProjectDocument(sample_project), restore_state=True)
+        again.show()
+        qapp.processEvents()
+        assert not again.act_layers.isChecked()
+        assert not again._navigation.layers_section.isVisible()
+        assert again._navigation.menus_section.isVisible()
+        assert again._splitter.sizes() == widths
+
     def test_simulation_follows_menu_jumps(self, window: MainWindow) -> None:
         window.act_simulation.setChecked(True)
         scene = window.current_scene()
@@ -489,7 +557,10 @@ class TestPlayback:
         self, window: MainWindow
     ) -> None:
         scene = self.start(window)
-        assert self.message(window).startswith("Simulation : flèches et Entrée dans les menus")
+        assert self.message(window) == (  # the keys of the remote
+            "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+            "Fin : fin du titre"
+        )
         scene.keyPressEvent(key(Qt.Key.Key_Return))  # "Lire le film", the default button
         state = scene.playback()
         assert state is not None and state.screen is Screen.MOVIE
@@ -524,15 +595,19 @@ class TestPlayback:
         chapters.keyPressEvent(key(Qt.Key.Key_Home))
         assert window.current_scene() is scene
 
-    def test_the_tab_shown_is_the_menu_the_player_shows(self, window: MainWindow) -> None:
+    def test_the_menu_chosen_in_the_panel_is_the_one_the_player_shows(
+        self, window: MainWindow
+    ) -> None:
         scene = self.start(window)
         scene.simulate_click("btn-scenes")
         chapters = window.current_scene()
         assert chapters is not None
+        assert window._navigation.menu_list.current_id() == chapters.menu_id
         chapters.simulate_click("btn-ch2")  # the film from its chapter 2, over "Chapitres"
         state = chapters.playback()
         assert state is not None and state.chapter == 2
-        window.open_menu(scene.menu_id)  # another tab: the player shows that menu
+        click_item(window._navigation.menu_list, 0)  # another menu: the player shows it
+        assert window.current_scene() is scene
         assert chapters.playback() is None
         assert self.message(window) == "Menu « Menu principal »"
         scene.keyPressEvent(key(Qt.Key.Key_PageDown))  # no movie: nothing
@@ -580,8 +655,11 @@ class TestPropertiesPanel:
         assert scene is not None
         scene.clearSelection()
         panel = window._props
+        assert window._format_pane.current == PROPERTIES
         assert panel.findChildren(type(panel.widget()))  # the form is built
-        assert any(w.text() == "Menu principal" for w in panel.findChildren(_line_edit()))
+        assert any(
+            w.text() == "Menu principal" and w.isVisible() for w in panel.findChildren(_line_edit())
+        )
 
     def test_editing_a_field_pushes_one_merged_undo_step(self, window: MainWindow) -> None:
         scene = window.current_scene()
@@ -609,7 +687,7 @@ class TestPropertiesPanel:
         panel = window._props
         spins = panel.findChildren(QSpinBox)
         x_spin = spins[0]
-        assert x_spin.value() == 160
+        assert x_spin.value() == 160 and x_spin.isVisible()
         from bdstyler.gui import operations as ops
 
         ops.nudge_elements(window.document, scene.menu_id, ["btn-play"], 5, 0)
@@ -621,11 +699,12 @@ class TestPropertiesPanel:
         scene = window.current_scene()
         assert scene is not None
         scene.select_ids(["btn-extras"])
+        window._format_pane.tabs[NAVIGATION].click()
         panel = window._props
         default_box = next(
             c for c in panel.findChildren(QCheckBox) if c.text().startswith("Sélectionné")
         )
-        assert not default_box.isChecked()
+        assert default_box.isVisible() and not default_box.isChecked()
         default_box.setChecked(True)
         assert window.document.project.menus[0].default_button_id == "btn-extras"
         default_box.setChecked(False)
@@ -742,11 +821,17 @@ class TestPropertiesPanel:
         assert menu.background.kind is BackgroundKind.VIDEO
         assert background() == video
 
-    def test_multiple_selection_shows_message(self, window: MainWindow) -> None:
+    def test_multiple_selection_shows_message(self, window: MainWindow, qapp: QApplication) -> None:
         scene = window.current_scene()
         assert scene is not None
         scene.select_ids(["btn-play", "btn-extras"])
         assert window._selection_label.text() == "2 sélectionnés"
+        qapp.processEvents()  # the new form is shown
+        shown = [w.text() for w in window._props.findChildren(QLabel) if w.isVisible()]
+        assert shown == [  # where their commands are: there is no Edit menu to go to
+            "2 éléments sélectionnés.\nUtilisez les outils « Organiser » de la barre d'outils "
+            "pour les gérer ensemble."
+        ]
 
     def test_text_element_panel_edits_text(self, window: MainWindow) -> None:
         from PySide6.QtWidgets import QPlainTextEdit
@@ -756,6 +841,7 @@ class TestPropertiesPanel:
         window.current_scene().select_ids([text.id])  # type: ignore[union-attr]
         editor = window._props.findChild(QPlainTextEdit)
         assert editor is not None and editor.toPlainText() == "Mon disque Blu-ray"
+        assert editor.isVisible()
         editor.setPlainText("Autre titre")
         assert text.text == "Autre titre"
 
@@ -767,10 +853,11 @@ class TestPropertiesPanel:
     ) -> None:
         film = with_a_thumbnail(window.document.project)
         window.show_title(film.id)
+        assert window._format_pane.current == TITLE and window._title_panel.isVisible()
         note = window._title_panel.chapters.preview.note_label
         assert note.isHidden()
         choose_encoding(window._title_panel, EncodingMode.REMUX)
-        assert not note.isHidden()
+        assert note.isVisible()
         choose_encoding(window._title_panel, EncodingMode.AUTO)
         assert note.isHidden()
 
@@ -838,16 +925,17 @@ class TestShapes:
         assert isinstance(added, ShapeElement) and added.shape is ShapeKind.RECTANGLE
 
     def test_the_toolbar_button_opens_the_list(self, window: MainWindow) -> None:
-        bar = window.findChild(QToolBar, "toolbar-éléments")
-        button = bar.widgetForAction(window.act_add_shape)
-        assert isinstance(button, QToolButton)
+        button = window._toolbar.buttons["Forme"]
+        assert button.isVisible() and button.defaultAction() is window.act_add_shape
         assert button.popupMode() == QToolButton.ToolButtonPopupMode.InstantPopup
 
     def test_no_shape_is_added_in_the_simulation(self, window: MainWindow) -> None:
         window.act_simulation.setChecked(True)
         assert not window.act_add_shape.isEnabled()
+        assert not window._toolbar.buttons["Forme"].isEnabled()
         assert not any(action.isEnabled() for action in window.shape_actions.values())
         window.act_simulation.setChecked(False)
+        assert window._toolbar.buttons["Forme"].isEnabled()
         assert all(action.isEnabled() for action in window.shape_actions.values())
 
     def test_the_rotation_and_the_corners_follow_the_shape(self, window: MainWindow) -> None:
@@ -868,6 +956,11 @@ class TestShapes:
             box.setCurrentIndex(index)
             box.activated.emit(index)
 
+        # The corners are on the "Style" tab, the shape and its rotation on "Properties".
+        window._format_pane.tabs[STYLE].click()
+        assert radius().isVisible() and not combo("Aucune").isVisible()
+        window._format_pane.tabs[PROPERTIES].click()
+        assert combo("Aucune").isVisible() and not radius().isVisible()
         assert not combo("Aucune").isEnabled() and radius().isEnabled()
         choose(combo("Rectangle"), "Étoile")
         assert shape.shape is ShapeKind.STAR
@@ -1014,41 +1107,83 @@ def test_unused_imports_for_type_checkers(qapp: QApplication) -> None:
 
 
 class TestRecentProjects:
-    def test_saving_fills_the_recent_menu_most_recent_first(
+    """The recent projects: in the File view, and in the menu bar of macOS."""
+
+    def test_saving_fills_the_recent_lists_most_recent_first(
         self, window: MainWindow, tmp_path: Path
     ) -> None:
         first, second = tmp_path / "a.bdstyler", tmp_path / "b & c.bdstyler"
         assert window.save_to(first) and window.save_to(second)
-        assert [action.text() for action in window.recent_actions()] == [
+        assert window.settings_store.settings.recent_projects == [second, first]
+        window.open_backstage(HOME)
+        for recent in (window._backstage.home_recent, window._backstage.recent_list):
+            assert recent.values() == [str(second), str(first)]
+            assert [recent.item(row).text() for row in range(recent.count())] == [
+                "b & c.bdstyler",
+                "a.bdstyler",
+            ]
+        assert [action.text() for action in window.recent_actions()] == [  # the menu of macOS
             "&1  b && c.bdstyler",
             "&2  a.bdstyler",
         ]
-        assert window.settings_store.settings.recent_projects == [second, first]
 
-    def test_a_recent_entry_opens_its_project(self, window: MainWindow, tmp_path: Path) -> None:
+    def test_a_recent_entry_opens_its_project(
+        self, window: MainWindow, qapp: QApplication, tmp_path: Path
+    ) -> None:
         target = tmp_path / "a.bdstyler"
         assert window.save_to(target)
         window.ask_missing_folder = lambda missing, note: None
-        window.choose_start = lambda startup: StartChoice(template=BLANK)
-        window.new_project()
-        assert window.document.path is None
-        window.recent_actions()[0].trigger()
+        view = window._backstage
+
+        def new_blank_project() -> None:
+            window.new_project()  # File > New: the templates
+            assert window._backstage_open() and view.current_page == NEW
+            view.gallery.setCurrentRow(view.gallery.values().index(BLANK))
+            view.create_button.click()
+            assert window.document.path is None and not window._backstage_open()
+
+        new_blank_project()
+        window.open_backstage(HOME)
+        qapp.processEvents()
+        click_item(view.home_recent, 0)
+        assert window.document.path == target and not window._backstage_open()
+
+        new_blank_project()
+        window.open_backstage(OPEN)
+        qapp.processEvents()
+        click_item(view.recent_list, 0)
+        assert window.document.path == target and not window._backstage_open()
+
+        new_blank_project()
+        window.recent_actions()[0].trigger()  # the menu of macOS
         assert window.document.path == target
 
-    def test_a_vanished_project_leaves_the_list(self, window: MainWindow, tmp_path: Path) -> None:
+    def test_a_vanished_project_leaves_the_list(
+        self, window: MainWindow, qapp: QApplication, tmp_path: Path
+    ) -> None:
         errors: list[str] = []
         window.report_error = lambda title, text: errors.append(title)
         target = tmp_path / "a.bdstyler"
         assert window.save_to(target)
-        target.unlink()
-        assert not window.open_recent(target)
+        window.open_backstage(OPEN)
+        qapp.processEvents()
+        target.unlink()  # while the File view lists it
+        click_item(window._backstage.recent_list, 0)
         assert errors == ["Projet introuvable"]
+        assert window._backstage.recent_list.values() == []
+        assert window._backstage.home_recent.values() == []
+        assert window.settings_store.settings.recent_projects == []
         assert window.recent_actions() == []
         assert not window._recent_menu.menuAction().isEnabled()
 
     def test_the_list_can_be_cleared(self, window: MainWindow, tmp_path: Path) -> None:
         assert window.save_to(tmp_path / "a.bdstyler")
-        window.act_clear_recent.trigger()
+        window.open_backstage(OPEN)
+        assert window._backstage.recent_list.count() == 1
+        window._backstage.clear_button.click()
+        assert window._backstage.recent_list.count() == 0
+        assert window._backstage.home_recent.count() == 0
+        assert window.settings_store.settings.recent_projects == []
         assert window.recent_actions() == []
 
     def test_recent_projects_are_kept_in_the_settings_file(
@@ -1129,9 +1264,16 @@ class TestMissingFiles:
 
 
 class TestPreferences:
-    def test_preferences_are_in_the_edit_menu(self, window: MainWindow) -> None:
-        edit = next(a.menu() for a in window.menuBar().actions() if a.text() == "&Édition")
-        assert window.act_preferences in edit.actions()  # type: ignore[union-attr]
-        dialog = window.edit_preferences()
-        assert isinstance(dialog, PreferencesDialog) and dialog.isVisible()
+    def test_preferences_are_in_the_file_view(self, window: MainWindow) -> None:
+        window._header.file_button.click()
+        assert window._backstage_open()
+        button = next(
+            b for b, a in window._backstage.command_buttons if a is window.act_preferences
+        )
+        assert button.isVisible() and button.isEnabled()
+        button.click()
+        assert not window._backstage_open()
+        (dialog,) = window.findChildren(PreferencesDialog)
+        assert dialog.isVisible()
         dialog.reject()
+        assert window.act_preferences in window._searchable_commands()  # and Alt+Q finds it

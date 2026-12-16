@@ -30,9 +30,11 @@ from PySide6.QtGui import (
     QFont,
     QKeyEvent,
     QPainter,
+    QPainterPath,
     QPaintEvent,
     QPen,
     QPixmap,
+    QPolygonF,
     QResizeEvent,
 )
 from PySide6.QtWidgets import (
@@ -268,6 +270,28 @@ class _MenuDelegate(QStyledItemDelegate):
         painter.restore()
 
 
+def _state_mark(symbol: str, center: QPointF) -> QPainterPath:
+    """The mark before a title, a shape for each state of its analysis (``symbol`` of
+    ``title_status``), which the color alone would not tell to everybody: a diamond (to
+    convert), a triangle (unusable), a dash (not analyzed), else a disc (ready, or a slot).
+    """
+    x, y = center.x(), center.y()
+    path = QPainterPath()
+    if symbol == "↻":
+        corners = [(x, y - 4), (x + 4, y), (x, y + 4), (x - 4, y)]
+    elif symbol == "✗":
+        corners = [(x, y - 4.5), (x + 4.5, y + 3.5), (x - 4.5, y + 3.5)]
+    elif symbol == "?":
+        path.addRect(QRectF(x - 3.5, y - 1.5, 7, 3))
+        return path
+    else:
+        path.addEllipse(center, 3, 3)
+        return path
+    path.addPolygon(QPolygonF([QPointF(*corner) for corner in corners]))
+    path.closeSubpath()
+    return path
+
+
 class _TitleDelegate(QStyledItemDelegate):
     """One line: the icon of a video, the state of the title, its name, its details."""
 
@@ -303,7 +327,9 @@ class _TitleDelegate(QStyledItemDelegate):
             dot = colors.warning if index.data(Qt.ItemDataRole.UserRole + 5) else colors.faint
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(dot or colors.faint))
-        painter.drawEllipse(QRectF(rect.left() + 29, rect.center().y() - 3, 6, 6))
+        painter.drawPath(
+            _state_mark("" if slot else symbol, QPointF(rect.left() + 32, rect.center().y()))
+        )
         left = int(rect.left()) + 42
         width = int(rect.right()) - left - 6
         name = str(index.data(Qt.ItemDataRole.DisplayRole))

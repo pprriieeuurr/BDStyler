@@ -65,8 +65,8 @@ _MIN_LETTERS = 4
 _TRACK, _HOVER, _PRESS = 45, 28, 56
 #: How much of its tone the hatched bar keeps under its hatching (the room it may take).
 _HATCH_GROUND = 70
-#: Pixels of play before a gauge that had no room comes back: it cannot come and go at the very
-#: width where it fits.
+#: Pixels of play before a widget of the status bar that had no room comes back: it cannot come
+#: and go at the very width where it fits.
 _PLAY = 2
 #: What a status bar keeps free around its message: 6 px on the left, 2 before the first widget on
 #: its right. Qt gives no way to ask for it; ``test_the_room_of_a_message_is_what_the_bar_paints``
@@ -346,31 +346,31 @@ class SizeGauge(QToolButton):
 
 
 class StatusRoom(QObject):
-    """Keeps the gauge in a status bar only while the bar has room for it, and for its message.
+    """Keeps a widget in a status bar only while the bar has room for it, and for its message.
 
-    The gauge of a status bar has a width of its own, which no text changes, so that what is
-    beside it never moves. A window that is narrow, or a language with long words, leaves no room
-    for it beside the other widgets of the bar: the layout would squeeze them, buttons included.
-    The gauge then leaves the bar (the one of the titles pane, when there is one, still says the
-    same) and comes back with the room. The window also keeps the width the bar needs without it.
+    The window gives it what its status bar can do without (the selection and the place of the
+    pointer). A window that is narrow, or a language with long words, leaves no room for it beside
+    the other widgets of the bar: the layout would squeeze them, buttons included. The widget then
+    leaves the bar and comes back with the room. The window also keeps the width the bar needs
+    without it.
 
-    The gauge is the leftmost of the widgets that stay on the right of the bar while it shows a
+    The widget is the leftmost of those that stay on the right of the bar while it shows a
     message, so it also takes room from that message: one that the bar would show whole without
-    the gauge, and that the gauge cuts, makes it leave for as long as the message lasts (the
+    the widget, and that the widget cuts, makes it leave for as long as the message lasts (the
     simulation's keys, a long status tip). Hiding it moves none of the other widgets.
 
     What the bar needs is measured when it shows no message: a status tip hides the widgets on its
-    left and would else make the gauge come and go with every button the pointer crosses. During
+    left and would else make the widget come and go with every button the pointer crosses. During
     a message the last measure is used.
     """
 
-    def __init__(self, status: QStatusBar, gauge: SizeGauge) -> None:
+    def __init__(self, status: QStatusBar, widget: QWidget) -> None:
         super().__init__(status)
         self._status = status
-        self._gauge = gauge
-        #: What the bar asks for without the gauge, as last measured with no message.
+        self._widget = widget
+        #: What the bar asks for without the widget, as last measured with no message.
         self._without: int | None = None
-        #: The bar is wide enough for the gauge (what the pixels of play are relative to).
+        #: The bar is wide enough for the widget (what the pixels of play are relative to).
         self._room = True
         status.installEventFilter(self)
         status.messageChanged.connect(self._message_changed)
@@ -386,7 +386,7 @@ class StatusRoom(QObject):
         self._decide()
 
     def fit(self) -> None:
-        """Shows the gauge if the bar has room for it beside what it holds, else hides it."""
+        """Shows the widget if the bar has room for it beside what it holds, else hides it."""
         status = self._status
         if status.isHidden():
             return
@@ -395,15 +395,15 @@ class StatusRoom(QObject):
         self._decide()
 
     def _takes(self) -> int:
-        """The width the gauge takes in the bar, the space beside it included."""
+        """The width the widget takes in the bar, the space beside it included."""
         layout = self._status.layout()
-        return self._gauge.sizeHint().width() + (layout.spacing() if layout is not None else 0)
+        return self._widget.sizeHint().width() + (layout.spacing() if layout is not None else 0)
 
     def _measure(self) -> None:
-        """What the bar asks for without the gauge; the window is never narrower than that."""
-        status, gauge = self._status, self._gauge
-        asked = status.minimumSizeHint().width()  # what the layout asks, the gauge included
-        self._without = asked - self._takes() if not gauge.isHidden() else asked
+        """What the bar asks for without the widget; the window is never narrower than that."""
+        status, widget = self._status, self._widget
+        asked = status.minimumSizeHint().width()  # what the layout asks, the widget included
+        self._without = asked - self._takes() if not widget.isHidden() else asked
         status.setMinimumWidth(self._without)
 
     def _decide(self) -> None:
@@ -413,10 +413,10 @@ class StatusRoom(QObject):
         takes = self._takes()
         if self._without is not None:
             self._room = status.width() >= self._without + takes + (0 if self._room else _PLAY)
-        self._gauge.setVisible(self._room and not self._cuts(status.currentMessage(), takes))
+        self._widget.setVisible(self._room and not self._cuts(status.currentMessage(), takes))
 
     def _cuts(self, message: str, takes: int) -> bool:
-        """Whether the gauge cuts the message, which would be whole without it."""
+        """Whether the widget cuts the message, which would be whole without it."""
         status = self._status
         if not message or not status.isVisible():
             return False
@@ -426,7 +426,7 @@ class StatusRoom(QObject):
             for each in status.findChildren(
                 QWidget, options=Qt.FindChildOption.FindDirectChildrenOnly
             )
-            if each is not self._gauge and each.isVisibleTo(status) and not each.isWindow()
+            if each is not self._widget and each.isVisibleTo(status) and not each.isWindow()
         ]
         if not others:
             return False

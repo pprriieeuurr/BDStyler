@@ -31,6 +31,7 @@
 from __future__ import annotations
 
 import gc
+import itertools
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -40,7 +41,7 @@ from typing import Any
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt
 from PySide6.QtGui import QClipboard, QColor, QGuiApplication
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton, QWidget
@@ -57,15 +58,15 @@ from bdstyler.core.chapter_detection import DetectionRequest
 from bdstyler.core.frames import Frame, FrameCache, FrameKey
 from bdstyler.core.frames import extract_for_preview as real_extract_for_preview
 from bdstyler.core.settings import SettingsStore
-from bdstyler.gui import burn_dialog, chapter_editor, frame_loader, links
+from bdstyler.gui import burn_dialog, chapter_editor, frame_loader, links, main_window
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog, DiscChoice
-from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
+from bdstyler.gui.design.accent import AccentPicker
+from bdstyler.gui.design.dialog import ShellDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_picker import FramePickerDialog
 from bdstyler.gui.frame_preview import FramePreview, PreviewState
-from bdstyler.gui.preferences_dialog import PreferencesDialog
-from bdstyler.gui.recovery import RecoveryDialog
+from bdstyler.gui.shell.file_view import FileView
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -81,25 +82,34 @@ from bdstyler.models import (
 from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, TaskContext
 
 #: Windows held by reference cycles of their own: only the cyclic garbage collector frees them
-#: (in the tests, ``MainWindow`` is never freed and ``TrackTable`` at once). Without a parent,
-#: such a window would die on whatever thread runs the collector, maybe the worker of a later
-#: test, while Qt widgets must die on their own thread: the CI of v0.7.1 crashed so once.
+#: (in the tests, ``TrackTable`` is freed at once). Without a parent, such a window would die on
+#: whatever thread runs the collector, maybe the worker of a later test, while Qt widgets must
+#: die on their own thread: the CI of v0.7.1 crashed so once.
 FREED_BY_THE_COLLECTOR = (
-    BurnDialog,
-    CompileDialog,
-    DiagnosisDialog,
-    FramePickerDialog,
+    AccentPicker,
+    FileView,
     FramePreview,
-    PreferencesDialog,
-    RecoveryDialog,
+    ShellDialog,  # every dialog of BDStyler: compile, burn, preferences, palette…
     TitlePanel,
 )
 
 
+def _working(window: QWidget) -> bool:
+    """Whether a compilation or a burn runs in ``window``, a dialog of it or itself."""
+    dialogs: list[QWidget] = [window]
+    dialogs += window.findChildren(BurnDialog)
+    dialogs += window.findChildren(CompileDialog)
+    return any(
+        isinstance(each, (BurnDialog, CompileDialog)) and each.is_running() for each in dialogs
+    )
+
+
 def delete_leftover_windows() -> None:
-    """Deletes on the main thread the windows above that a test left without a parent; a
-    compilation or a burn still running is left alone (deleting its thread would abort), and
-    ``make_dialog`` deletes its dialogs itself once their work has ended.
+    """Deletes on the main thread the windows of BDStyler and those above that a test left
+    without a parent; one in which a compilation or a burn still runs is left alone (deleting
+    its thread would abort), and ``make_dialog`` deletes its dialogs itself once their work has
+    ended. A ``MainWindow`` is never freed otherwise, and each change of the main color restyles
+    every widget there is: left alive, they made the later tests of the colors slow.
 
     Also does what the event loop would have done: deletes the widgets that were told to
     ``deleteLater`` (the inspector drops the labels of its form that way). ``processEvents``
@@ -119,10 +129,10 @@ def delete_leftover_windows() -> None:
         gc.enable()
     for widget in widgets:
         if (
-            isinstance(widget, FREED_BY_THE_COLLECTOR)
+            isinstance(widget, (main_window.MainWindow, *FREED_BY_THE_COLLECTOR))
             and shiboken6.isValid(widget)  # not deleted with a window before it
             and widget.parent() is None
-            and not (isinstance(widget, (BurnDialog, CompileDialog)) and widget.is_running())
+            and not _working(widget)
         ):
             shiboken6.delete(widget)
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
@@ -176,6 +186,30 @@ def clean_up_now() -> Callable[[], None]:
     and look at the result.
     """
     return delete_leftover_windows
+
+
+#: The folders of the preferences of the tests, numbered within a session.
+_PREFERENCES = itertools.count()
+
+
+@pytest.fixture(scope="session")
+def preferences_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return tmp_path_factory.mktemp("preferences")
+
+
+@pytest.fixture(autouse=True)
+def preferences_apart(monkeypatch: pytest.MonkeyPatch, preferences_root: Path) -> None:
+    """No test of the interface reads or writes the preferences of the person who runs it: the
+    preferences, the journal and the recovery copies go to a folder of the test, and the layout
+    of the window to a file there instead of the settings of the system.
+    """
+    folder = preferences_root / str(next(_PREFERENCES))
+    monkeypatch.setenv("BDSTYLER_CONFIG_DIR", str(folder))
+
+    def layout(*_names: str) -> QSettings:
+        return QSettings(str(folder / "layout.ini"), QSettings.Format.IniFormat)
+
+    monkeypatch.setattr(main_window, "QSettings", layout)
 
 
 @pytest.fixture(autouse=True)

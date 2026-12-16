@@ -94,7 +94,7 @@ class _Look:
 
 @dataclass(frozen=True, slots=True)
 class Template:
-    """A template of the catalog: what the start dialog shows, and how to build it."""
+    """A template of the catalog: what the File view shows, and how to build it."""
 
     key: str
     name: str

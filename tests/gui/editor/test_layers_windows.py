@@ -1,9 +1,9 @@
-"""The layers panel in the two interfaces: where it is, what it follows, when it cannot be used,
-what is kept of its place from one session to the next.
+"""The layers panel in the window: where it is, what it follows, when it cannot be used, what is
+kept of its place from one session to the next.
 
-The panel on its own is in ``test_layers_panel*.py``; here it is the windows that are tested.
-The windows of the ``legacy`` and ``modern`` fixtures are closed after the test; one that a test
-makes itself is not (a window whose project was changed asks about it before it closes).
+The panel on its own is in ``test_layers_panel*.py``; here it is the window that is tested. The
+window of the ``window`` fixture is closed after the test; one that a test makes itself is closed
+by the test (:func:`closed`).
 """
 
 from __future__ import annotations
@@ -12,21 +12,21 @@ import copy
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings, Qt
-from PySide6.QtWidgets import QApplication, QDockWidget, QMenu
+from PySide6.QtCore import QPoint, QSettings
+from PySide6.QtWidgets import QApplication, QMenu
 
+from bdstyler.core.settings import DEFAULT_ACCENT
 from bdstyler.gui import main_window as main_window_module
+from bdstyler.gui.design import tokens
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.layer_delegate import LayerColors
 from bdstyler.gui.layers_panel import LayersPanel
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern import window as window_module
-from bdstyler.gui.modern.format_pane import PROPERTIES, TITLE
-from bdstyler.gui.modern.theme import DARK, LIGHT, Theme
-from bdstyler.gui.modern.window import ModernWindow
+from bdstyler.gui.shell.inspector import PROPERTIES, TITLE
+from bdstyler.gui.shell.status_bar import ViewButton
 from bdstyler.models import Project
 
-from .conftest import BUTTONS, GROUP, shown
+from .conftest import BUTTONS, GROUP, closed, shown
 from .layers_support import CTRL, EYE, LOCK, click, selected
 
 #: The identifiers of the elements of the main menu of ``named_project``, front first.
@@ -39,17 +39,17 @@ def ids(panel: LayersPanel) -> list[str]:
     return [LayersPanel.identifier(panel.topLevelItem(i)) for i in range(panel.topLevelItemCount())]
 
 
-def dock_of(window: MainWindow, name: str) -> QDockWidget:
-    found = window.findChild(QDockWidget, name)
-    assert found is not None, name
-    return found
-
-
 def hidden_element(window: MainWindow, element_id: str) -> bool:
     """Whether the project says that the element is hidden."""
     element = window.document.project.menus[0].get_element(element_id)
     assert element is not None
     return not element.visible
+
+
+def view_options(window: MainWindow) -> ViewButton:
+    """The "View" button of the status bar, whose list holds the options of the view."""
+    (button,) = window.statusBar().findChildren(ViewButton)
+    return button
 
 
 @pytest.fixture
@@ -62,144 +62,210 @@ def kept_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> QSettings:
     def settings(*_names: str) -> QSettings:
         return QSettings(str(path), QSettings.Format.IniFormat)
 
-    monkeypatch.setattr(window_module, "QSettings", settings)
     monkeypatch.setattr(main_window_module, "QSettings", settings)
     return settings()
 
 
-class TestLegacyWindow:
-    def test_the_panel_is_a_dock_under_the_project_dock(self, legacy: MainWindow) -> None:
-        dock, project = dock_of(legacy, "dock-layers"), dock_of(legacy, "dock-project")
+class TestLayersPanel:
+    def test_the_panel_is_the_third_section_of_the_side_panel(self, window: MainWindow) -> None:
+        navigation = window._navigation
+        panel = navigation.layers_panel
+        assert window._layers is panel
+        assert navigation.isAncestorOf(panel) and panel.isVisible()
+        assert navigation.layers_label.text() == "CALQUES (6)"
+        # left of the menu being edited
+        assert navigation.mapTo(window, QPoint()).x() < window._canvas.mapTo(window, QPoint()).x()
 
-        assert dock.widget() is legacy._layers
-        assert dock.isVisible() and dock.windowTitle() == "Calques"
-        assert legacy.dockWidgetArea(dock) == Qt.DockWidgetArea.LeftDockWidgetArea
-        assert dock.geometry().top() >= project.geometry().bottom()  # under it, not beside it
+        def top(widget: object) -> int:
+            return widget.mapTo(navigation, widget.rect().topLeft()).y()  # type: ignore[attr-defined]
 
-    def test_the_panel_lists_the_menu_of_the_tab(self, legacy: MainWindow) -> None:
-        assert ids(legacy._layers) == FRONT_FIRST
+        assert top(navigation.menu_list) < top(navigation.video_list) < top(panel)
 
-    def test_the_dock_has_a_command_in_the_view_menu_that_hides_and_shows_it(
-        self, legacy: MainWindow
-    ) -> None:
-        dock = dock_of(legacy, "dock-layers")
-        toggle = dock.toggleViewAction()
-        view_menu = next(a.menu() for a in legacy.menuBar().actions() if a.text() == "&Affichage")
+    def test_the_panel_lists_the_menu_of_the_tab(self, window: MainWindow) -> None:
+        assert ids(window._layers) == FRONT_FIRST
+
+    def test_the_view_options_have_a_toggle_for_it(self, window: MainWindow) -> None:
+        assert window.act_layers.isCheckable() and window.act_layers.isChecked()
+        assert window.act_layers in view_options(window).menu().actions()
+        assert window.act_layers.text() == "Volet des calques"  # no access key in the list
+
+    def test_the_view_menu_of_macos_has_the_toggle_too(self, mac_window: MainWindow) -> None:
+        view_menu = next(
+            a.menu() for a in mac_window.menuBar().actions() if a.text() == "&Affichage"
+        )
         assert isinstance(view_menu, QMenu)
-        assert toggle in legacy._panel_actions() and toggle in view_menu.actions()
-        assert toggle.text() == "Calques" and toggle.isChecked()
+        assert mac_window.act_layers in view_menu.actions()
+        mac_window.act_layers.trigger()
+        assert not mac_window._navigation.layers_section.isVisible()
+        mac_window.act_layers.trigger()
+        assert mac_window._navigation.layers_section.isVisible()
 
-        toggle.trigger()
-        assert not dock.isVisible()
-        toggle.trigger()
-        assert dock.isVisible()
+    def test_the_toggle_hides_and_shows_the_section_and_leaves_the_other_panes(
+        self, window: MainWindow
+    ) -> None:
+        section = window._navigation.layers_section
+        assert section.isVisible()
 
-    def test_what_the_canvas_selects_the_panel_selects(self, legacy: MainWindow) -> None:
-        scene = legacy.current_scene()
+        window.act_layers.trigger()
+        QApplication.processEvents()
+        assert not section.isVisible() and not window._layers.isVisible()
+        assert window._navigation.menu_list.isVisible()  # the menus and titles stay
+        assert window._navigation.video_list.isVisible()
+
+        window.act_layers.trigger()
+        QApplication.processEvents()
+        assert section.isVisible() and window._layers.isVisible()
+
+    def test_the_toggle_of_the_side_panel_takes_the_layers_with_it(
+        self, window: MainWindow
+    ) -> None:
+        window.act_navigation_pane.trigger()
+        QApplication.processEvents()
+        assert not window._layers.isVisible()
+
+        window.act_navigation_pane.trigger()
+        QApplication.processEvents()
+        assert window._layers.isVisible()
+
+    def test_what_the_canvas_selects_the_panel_selects(self, window: MainWindow) -> None:
+        scene = window.current_scene()
         assert scene is not None
 
         scene.select_ids(["logo", "titre"])
 
-        assert selected(legacy._layers) == {"logo", "titre"}
+        assert selected(window._layers) == {"logo", "titre"}
 
-    def test_what_the_panel_selects_the_canvas_selects(self, legacy: MainWindow) -> None:
-        scene = legacy.current_scene()
+    def test_what_the_panel_selects_the_canvas_selects(self, window: MainWindow) -> None:
+        scene = window.current_scene()
         assert scene is not None
 
-        click(legacy._layers, "logo")
+        click(window._layers, "logo")
 
         assert scene.selected_ids() == ["logo"]
-        assert legacy._selection_label.text() == "1 sélectionné"  # the status bar follows too
+        assert window._selection_label.text() == "1 sélectionné"  # the status bar follows too
+
+    def test_a_selection_in_the_panel_shows_the_properties_of_the_element(
+        self, window: MainWindow
+    ) -> None:
+        window._format_pane.show_page(TITLE)
+
+        click(window._layers, "logo")
+        QApplication.processEvents()
+
+        scene = window.current_scene()
+        assert scene is not None and scene.selected_ids() == ["logo"]
+        assert window._format_pane.current == PROPERTIES  # as a click on the canvas would
 
     def test_the_eye_of_the_panel_hides_the_element_of_the_canvas_and_undo_shows_it(
-        self, legacy: MainWindow
+        self, window: MainWindow
     ) -> None:
-        scene = legacy.current_scene()
+        scene = window.current_scene()
         assert scene is not None
         item = scene.item_for("logo")
         assert item is not None and item.isVisible()
 
-        click(legacy._layers, "logo", EYE)
-        assert hidden_element(legacy, "logo") and not item.isVisible()
+        click(window._layers, "logo", EYE)
+        assert hidden_element(window, "logo") and not item.isVisible()
 
-        legacy.document.undo_stack.undo()
-        assert not hidden_element(legacy, "logo") and item.isVisible()
-        assert ids(legacy._layers) == FRONT_FIRST
+        window.document.undo_stack.undo()
+        assert not hidden_element(window, "logo") and item.isVisible()
+        assert ids(window._layers) == FRONT_FIRST
 
-    def test_the_lock_of_the_panel_locks_the_element(self, legacy: MainWindow) -> None:
-        click(legacy._layers, "logo", LOCK)
+    def test_the_eye_is_one_undo_step_named_for_what_it_does(self, window: MainWindow) -> None:
+        click(window._layers, "logo", EYE)
 
-        element = legacy.document.project.menus[0].get_element("logo")
+        assert window.document.undo_stack.undoText() == "Masquer"
+        assert hidden_element(window, "logo")
+
+    def test_the_lock_of_the_panel_locks_the_element(self, window: MainWindow) -> None:
+        click(window._layers, "logo", LOCK)
+
+        element = window.document.project.menus[0].get_element("logo")
         assert element is not None and element.locked
 
-    def test_the_panel_follows_the_tab_that_is_in_front(self, legacy: MainWindow) -> None:
-        first = legacy.document.project.menus[0]
-        other = legacy.document.project.menus[1]
+    def test_the_panel_follows_the_tab_that_is_in_front(self, window: MainWindow) -> None:
+        first = window.document.project.menus[0]
+        other = window.document.project.menus[1]
 
-        legacy.open_menu(other.id)
+        window.open_menu(other.id)
         QApplication.processEvents()
-        assert ids(legacy._layers) == [element.id for element in reversed(other.elements)]
+        assert ids(window._layers) == [element.id for element in reversed(other.elements)]
 
-        legacy.open_menu(first.id)
+        window.open_menu(first.id)
         QApplication.processEvents()
-        assert ids(legacy._layers) == FRONT_FIRST
+        assert ids(window._layers) == FRONT_FIRST
 
-    def test_each_tab_keeps_its_own_selection_in_the_panel(self, legacy: MainWindow) -> None:
-        first = legacy.current_scene()
+    def test_each_tab_keeps_its_own_selection_in_the_panel(self, window: MainWindow) -> None:
+        first = window.current_scene()
         assert first is not None
         first.select_ids(["titre"])
 
-        legacy.open_menu(legacy.document.project.menus[1].id)
+        window.open_menu(window.document.project.menus[1].id)
         QApplication.processEvents()
-        assert selected(legacy._layers) == set()
+        assert selected(window._layers) == set()
 
-        legacy.open_menu(first.menu_id)
+        window.open_menu(first.menu_id)
         QApplication.processEvents()
-        assert selected(legacy._layers) == {"titre"}
+        assert selected(window._layers) == {"titre"}
 
     def test_the_panel_is_disabled_in_the_simulation_and_enabled_again_after(
-        self, legacy: MainWindow
+        self, window: MainWindow
     ) -> None:
-        assert legacy._layers.isEnabled()
+        assert window._layers.isEnabled()
 
-        legacy.act_simulation.setChecked(True)
-        assert not legacy._layers.isEnabled()
-        assert ids(legacy._layers) == FRONT_FIRST  # disabled, not emptied
+        window.act_simulation.setChecked(True)
+        assert not window._layers.isEnabled()
+        assert ids(window._layers) == FRONT_FIRST  # disabled, not emptied
 
-        legacy.act_simulation.setChecked(False)
-        assert legacy._layers.isEnabled()
+        window.act_simulation.setChecked(False)
+        assert window._layers.isEnabled()
 
-    def test_a_click_on_a_disabled_panel_changes_nothing(self, legacy: MainWindow) -> None:
-        legacy.act_simulation.setChecked(True)
+    def test_a_click_on_a_disabled_panel_changes_nothing(self, window: MainWindow) -> None:
+        window.act_simulation.setChecked(True)
 
-        click(legacy._layers, "logo", EYE)
+        click(window._layers, "logo", EYE)
 
-        assert not hidden_element(legacy, "logo")
+        assert not hidden_element(window, "logo")
 
-    def test_the_panel_is_empty_and_disabled_when_no_tab_is_open(self, legacy: MainWindow) -> None:
-        for menu_id in legacy.open_menu_ids():
-            legacy._discard_tab(menu_id)
+    def test_the_panel_is_disabled_while_the_file_view_is_open(self, window: MainWindow) -> None:
+        window.open_backstage()
+        assert not window._layers.isEnabled()
+
+        window.close_backstage()
+        assert window._layers.isEnabled()
+
+    def test_the_file_view_over_a_simulation_gives_back_a_disabled_panel(
+        self, window: MainWindow
+    ) -> None:
+        window.act_simulation.setChecked(True)
+        window.open_backstage()
+        window.close_backstage()
+
+        assert not window._layers.isEnabled()  # the simulation is still playing
+
+    def test_the_panel_is_empty_and_disabled_when_no_tab_is_open(self, window: MainWindow) -> None:
+        for menu_id in window.open_menu_ids():
+            window._discard_tab(menu_id)
         QApplication.processEvents()
 
-        assert ids(legacy._layers) == []
-        assert not legacy._layers.isEnabled()
+        assert ids(window._layers) == []
+        assert not window._layers.isEnabled()
 
     def test_a_new_project_replaces_the_rows(
-        self, legacy: MainWindow, sample_project: Project
+        self, window: MainWindow, sample_project: Project
     ) -> None:
         other = copy.deepcopy(sample_project)
         other.menus[0].elements = other.menus[0].elements[:2]
-        legacy.set_document(ProjectDocument(other))
+        window.set_document(ProjectDocument(other))
         QApplication.processEvents()
 
-        assert ids(legacy._layers) == [e.id for e in reversed(other.menus[0].elements)]
-        assert len(ids(legacy._layers)) == 2
-        assert legacy._layers.isEnabled()
+        assert ids(window._layers) == [e.id for e in reversed(other.menus[0].elements)]
+        assert len(ids(window._layers)) == 2
+        assert window._layers.isEnabled()
 
     def test_a_group_has_a_row_and_a_click_on_it_selects_its_members(
-        self, qapp: QApplication, grouped_project: Project
+        self, grouped_project: Project, window: MainWindow
     ) -> None:
-        window = shown(MainWindow(ProjectDocument(grouped_project), restore_state=False))
         scene = window.current_scene()
         assert scene is not None
         assert window._layers.group_item(GROUP) is not None
@@ -208,160 +274,46 @@ class TestLegacyWindow:
 
         assert sorted(scene.selected_ids()) == sorted(BUTTONS)
 
-    def test_the_hidden_dock_stays_hidden_in_the_next_session(
-        self, qapp: QApplication, named_project: Project, kept_layout: QSettings
-    ) -> None:
-        first = shown(MainWindow(ProjectDocument(named_project), restore_state=True))
-        assert dock_of(first, "dock-layers").isVisible()
-        dock_of(first, "dock-layers").toggleViewAction().trigger()
-        first.save_window_settings()
-
-        again = shown(MainWindow(ProjectDocument(copy.deepcopy(named_project)), restore_state=True))
-
-        assert not dock_of(again, "dock-layers").isVisible()
-        assert dock_of(again, "dock-project").isVisible()
-
-
-class TestModernWindow:
-    def test_the_panel_is_the_third_section_of_the_navigation_pane(
-        self, modern: ModernWindow
-    ) -> None:
-        navigation = modern._navigation
-        panel = navigation.layers_panel
-        assert modern._layers is panel
-        assert navigation.isAncestorOf(panel) and panel.isVisible()
-        assert navigation.layers_label.text() == "Calques"
-
-        def top(widget: object) -> int:
-            return widget.mapTo(navigation, widget.rect().topLeft()).y()  # type: ignore[attr-defined]
-
-        assert top(navigation.menu_list) < top(navigation.video_list) < top(panel)
-
-    def test_the_panel_lists_the_menu_of_the_tab(self, modern: ModernWindow) -> None:
-        assert ids(modern._layers) == FRONT_FIRST
-
-    def test_the_ribbon_has_a_toggle_for_it(self, modern: ModernWindow) -> None:
-        assert modern.act_layers.isCheckable() and modern.act_layers.isChecked()
-        assert modern.act_layers in modern._panel_actions()
-        assert modern.act_layers.text() == "Volet des &calques"
-
-    def test_the_toggle_hides_and_shows_the_section_and_leaves_the_other_panes(
-        self, modern: ModernWindow
-    ) -> None:
-        section = modern._navigation.layers_section
-        assert section.isVisible()
-
-        modern.act_layers.trigger()
-        QApplication.processEvents()
-        assert not section.isVisible() and not modern._layers.isVisible()
-        assert modern._navigation.menu_list.isVisible()  # the menus and titles stay
-        assert modern._navigation.video_list.isVisible()
-
-        modern.act_layers.trigger()
-        QApplication.processEvents()
-        assert section.isVisible() and modern._layers.isVisible()
-
-    def test_the_toggle_of_the_navigation_pane_takes_the_layers_with_it(
-        self, modern: ModernWindow
-    ) -> None:
-        modern.act_navigation_pane.trigger()
-        QApplication.processEvents()
-        assert not modern._layers.isVisible()
-
-        modern.act_navigation_pane.trigger()
-        QApplication.processEvents()
-        assert modern._layers.isVisible()
-
-    def test_what_the_canvas_selects_the_panel_selects(self, modern: ModernWindow) -> None:
-        scene = modern.current_scene()
-        assert scene is not None
-
-        scene.select_ids(["titre"])
-
-        assert selected(modern._layers) == {"titre"}
-
-    def test_a_selection_in_the_panel_shows_the_properties_of_the_element(
-        self, modern: ModernWindow
-    ) -> None:
-        modern._format_pane.show_page(TITLE)
-
-        click(modern._layers, "logo")
-        QApplication.processEvents()
-
-        scene = modern.current_scene()
-        assert scene is not None and scene.selected_ids() == ["logo"]
-        assert modern._format_pane.current == PROPERTIES  # as a click on the canvas would
-
-    def test_the_eye_hides_the_element_and_undo_shows_it(self, modern: ModernWindow) -> None:
-        click(modern._layers, "titre", EYE)
-        assert hidden_element(modern, "titre")
-
-        modern.document.undo_stack.undo()
-        assert not hidden_element(modern, "titre")
-
-    def test_the_panel_is_disabled_in_the_simulation(self, modern: ModernWindow) -> None:
-        modern.act_simulation.setChecked(True)
-        assert not modern._layers.isEnabled()
-
-        modern.act_simulation.setChecked(False)
-        assert modern._layers.isEnabled()
-
-    def test_the_panel_is_disabled_while_the_file_view_is_open(self, modern: ModernWindow) -> None:
-        modern.open_backstage()
-        assert not modern._layers.isEnabled()
-
-        modern.close_backstage()
-        assert modern._layers.isEnabled()
-
-    def test_the_file_view_over_a_simulation_gives_back_a_disabled_panel(
-        self, modern: ModernWindow
-    ) -> None:
-        modern.act_simulation.setChecked(True)
-        modern.open_backstage()
-        modern.close_backstage()
-
-        assert not modern._layers.isEnabled()  # the simulation is still playing
-
-    def test_the_panel_follows_the_tab_that_is_in_front(self, modern: ModernWindow) -> None:
-        other = modern.document.project.menus[1]
-
-        modern.open_menu(other.id)
-        QApplication.processEvents()
-
-        assert ids(modern._layers) == [element.id for element in reversed(other.elements)]
-
-    @pytest.mark.parametrize("theme", [LIGHT, DARK], ids=["light", "dark"])
+    @pytest.mark.parametrize("accent", ["blue", "green"])
     def test_the_colors_of_the_rows_are_those_of_the_theme(
-        self, modern: ModernWindow, monkeypatch: pytest.MonkeyPatch, theme: Theme
+        self, window: MainWindow, accent: str
     ) -> None:
-        monkeypatch.setattr(window_module, "current_theme", lambda: theme)
-        modern._apply_theme()
-
-        colors = modern._layers.colors
-        assert isinstance(colors, LayerColors)
-        assert (colors.text.name(), colors.selected.name()) == (theme.text, theme.selected)
+        window.set_accent(accent)
+        try:
+            theme = tokens.current()
+            assert theme == tokens.theme(accent)
+            colors = window._layers.colors
+            assert isinstance(colors, LayerColors)
+            assert colors.text.name() == theme.text_soft
+            assert colors.selected.name() == theme.accent_soft
+            assert colors.selected_border is not None
+            assert colors.selected_border.name() == theme.accent
+        finally:
+            window.set_accent(DEFAULT_ACCENT)  # the theme of the application outlives the test
 
     def test_the_visibility_of_the_section_is_kept_for_the_next_session(
         self, qapp: QApplication, named_project: Project, kept_layout: QSettings
     ) -> None:
-        first = shown(ModernWindow(ProjectDocument(named_project), restore_state=True))
+        first = shown(MainWindow(ProjectDocument(named_project), restore_state=True))
         first.act_layers.trigger()
         first.save_window_settings()
-        assert kept_layout.value("modern/layers_pane") in (False, "false")
+        assert kept_layout.value("editor/layers_pane") in (False, "false")
 
-        again = shown(
-            ModernWindow(ProjectDocument(copy.deepcopy(named_project)), restore_state=True)
-        )
+        again = shown(MainWindow(ProjectDocument(copy.deepcopy(named_project)), restore_state=True))
         assert not again.act_layers.isChecked() and not again._navigation.layers_section.isVisible()
         assert again.act_navigation_pane.isChecked() and again.act_format_pane.isChecked()
 
-        untouched = ModernWindow(ProjectDocument(copy.deepcopy(named_project)), restore_state=False)
+        untouched = shown(
+            MainWindow(ProjectDocument(copy.deepcopy(named_project)), restore_state=False)
+        )
         assert untouched.act_layers.isChecked()
+        for window in (first, again, untouched):
+            closed(window)
 
 
 class TestGroupCommands:
     """Group and Ungroup change the rows without a change of what the canvas has selected: the
-    selected rows follow the project all the same, in both windows.
+    selected rows follow the project all the same.
     """
 
     def test_ungroup_leaves_the_rows_of_the_members_selected(
@@ -417,15 +369,3 @@ class TestGroupCommands:
             on_canvas = set(scene.selected_ids())
             on_rows = {i for i in selected(window._layers) if i not in (GROUP,)}
             assert on_canvas == set(BUTTONS) and set(BUTTONS) <= on_rows
-
-
-@pytest.mark.parametrize("kind", ["legacy", "modern"])
-def test_the_two_windows_make_the_same_change_with_the_same_undo_text(
-    request: pytest.FixtureRequest, kind: str
-) -> None:
-    window: MainWindow = request.getfixturevalue(kind)
-
-    click(window._layers, "logo", EYE)
-
-    assert window.document.undo_stack.undoText() == "Masquer"
-    assert hidden_element(window, "logo")

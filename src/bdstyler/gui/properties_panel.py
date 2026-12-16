@@ -150,11 +150,13 @@ def _restyle(widget: QWidget) -> None:
     widget.style().polish(widget)
 
 
-def align_names(root: QWidget) -> None:
-    """Gives the names of the rows of the forms under ``root`` one width, so that their fields
+def align_names(*roots: QWidget) -> None:
+    """Gives the names of the rows of the forms under ``roots`` one width, so that their fields
     line up from a section to the next."""
-    names = [label for label in root.findChildren(QLabel) if label.property(_ROW_NAME)]
-    for form in root.findChildren(QFormLayout):
+    names = [
+        label for root in roots for label in root.findChildren(QLabel) if label.property(_ROW_NAME)
+    ]
+    for form in [form for root in roots for form in root.findChildren(QFormLayout)]:
         for row in range(form.rowCount()):
             item = form.itemAt(row, QFormLayout.ItemRole.LabelRole)
             widget = item.widget() if item is not None else None
@@ -704,9 +706,11 @@ class ActionsEditor(QWidget):
 # --------------------------------------------------------------------------- #
 # Main panel
 # --------------------------------------------------------------------------- #
-def _several_in_the_edit_menu(count: int) -> str:
+def _several_selected(count: int) -> str:
+    """What several elements selected at once show: where their commands are."""
     return tr(
-        "{count} éléments sélectionnés.\nUtilisez le menu Édition pour les gérer ensemble."
+        "{count} éléments sélectionnés.\nUtilisez les outils « Organiser » de la barre d'outils "
+        "pour les gérer ensemble."
     ).format(count=count)
 
 
@@ -736,9 +740,6 @@ class PropertiesPanel(QScrollArea):
         self._disc_problem = ""
         self._show_check: Callable[[], None] | None = None  # the status of the disc, if shown
         self._background: FormSection | None = None  # of the form of a menu
-        #: What several selected elements show: how many, and where to act on them (replaced
-        #: by the modern interface, which has no Edit menu).
-        self.describe_several: Callable[[int], str] = _several_in_the_edit_menu
         self._host = QWidget()
         self._layout = QVBoxLayout(self._host)
         self._layout.setContentsMargins(0, 0, 0, 0)
@@ -777,9 +778,11 @@ class PropertiesPanel(QScrollArea):
         elif len(self._ids) == 1 and (element := self._element()) is not None:
             self._build_element_form(element)
         else:
-            self._show_message(self.describe_several(len(self._ids)))
+            self._show_message(_several_selected(len(self._ids)))
         if self._sections:
-            align_names(self._host)
+            # Each tab on its own: a long name on one would narrow the fields of the others.
+            for tab in {section.tab for section in self._sections}:
+                align_names(*(section for section in self._sections if section.tab == tab))
             nothing = QLabel()
             nothing.setWordWrap(True)
             nothing.setProperty("role", "muted")

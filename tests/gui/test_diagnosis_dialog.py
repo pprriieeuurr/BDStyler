@@ -1,5 +1,5 @@
 """The "Diagnose a disc" dialog: the disc chosen, the reading outside the interface thread, the
-report line by line, and its door in the File menu (the other one, at the end of a compilation,
+report line by line, and its door in the File view (the other one, at the end of a compilation,
 is tested in ``tests/gui/test_compile_dialog.py``).
 
 libbluray is replaced, whatever the ffmpeg of the machine; the reading and the judges are the
@@ -280,7 +280,7 @@ class TestDiagnosis:
 
 
 class TestInTheWindow:
-    def test_the_file_menu_opens_it_next_to_the_project(
+    def test_the_file_view_opens_it_next_to_the_project(
         self, qapp: QApplication, sample_project: Project, tmp_path: Path
     ) -> None:
         window = MainWindow(
@@ -289,12 +289,15 @@ class TestInTheWindow:
         window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
         window.show()
         qapp.processEvents()
-        file_menu = window.menuBar().actions()[0].menu()
-        assert file_menu is not None
-        actions = file_menu.actions()
-        assert actions[actions.index(window.act_compile) + 1] is window.act_diagnose
+        window.open_backstage()
+        commands = window._backstage.command_buttons
+        offered = [action for _button, action in commands]
+        assert offered.index(window.act_compile) < offered.index(window.act_diagnose)
         assert window.act_diagnose.text() == "&Diagnostiquer un disque…"
-        window.act_diagnose.trigger()
+        (button,) = [button for button, action in commands if action is window.act_diagnose]
+        assert button.text() == "Diagnostiquer un disque" and button.isEnabled()
+        button.click()
+        assert not window._backstage_open()  # back to the project, then the dialog
         dialog = window.diagnosis_dialog
         assert dialog is not None and dialog.isVisible() and dialog.isModal()
         assert dialog.path_edit.text() == "" and not dialog.compare_check.isChecked()

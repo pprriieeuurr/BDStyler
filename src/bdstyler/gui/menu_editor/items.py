@@ -40,7 +40,7 @@ from bdstyler.models import (
     TextElement,
 )
 
-from ..design.tokens import current
+from ..design.tokens import current, is_warm
 from ..painting import make_font, paint_button, paint_image, paint_shape, paint_text
 from .drag import Snapper
 from .geometry import HandleAnchor, edge_lines, resized_rect
@@ -391,9 +391,8 @@ class ButtonItem(ElementItem):
 def _badge_color(default: bool) -> QColor:
     if default:
         return _DEFAULT_BADGE
-    color = QColor(current().accent_strong)
-    warm = color.hslSaturation() > 80 and not 45 <= color.hslHue() <= 345
-    return _PLAIN_BADGE if warm else color
+    accent = current().accent_strong
+    return _PLAIN_BADGE if is_warm(accent) else QColor(accent)
 
 
 def badge_place(button: Button, size: QSizeF, zoom: float) -> tuple[QPointF, float]:

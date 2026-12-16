@@ -1,11 +1,12 @@
 """The interface in each language: every displayed text comes from the catalog, with no French
 left.
 
-The real windows (main window of each interface and its panels, start dialog, color palette,
-templates of the user, preferences, compilation, diagnosis) are walked through in each language
-of the catalogs, on a project with English names. In English, an accented letter, « » quotes, a
-space before a double punctuation mark or a common French word betray a text that ``tr()`` did
-not mark (or an incomplete catalog).
+The real window (title bar, toolbar, side panel, inspector, status bar, menus and context menus,
+command search, File view) and the real dialogs (color palette, templates of the user,
+preferences, compilation, burn, diagnosis, unexpected error, recovery of projects) are walked
+through in each language of the catalogs, on a project with English names. In English, an
+accented letter, « » quotes, a space before a double punctuation mark or a common French word
+betray a text that ``tr()`` did not mark (or an incomplete catalog).
 German, Spanish and Italian have accents and quotes of their own: there, a line written as in
 the source catalog gives such a text away, as does a mark that only French uses.
 """
@@ -28,7 +29,6 @@ from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
     QComboBox,
-    QDockWidget,
     QDoubleSpinBox,
     QFontComboBox,
     QGroupBox,
@@ -41,8 +41,6 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QTabBar,
     QTableWidget,
-    QToolBar,
-    QToolButton,
     QTreeWidget,
     QTreeWidgetItemIterator,
     QWidget,
@@ -69,13 +67,14 @@ from bdstyler.gui.crash import ErrorDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern import navigation
-from bdstyler.gui.modern.backstage import HELP, HOME, INFO, NEW, OPEN
-from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.palette_dialog import PaletteDialog
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
-from bdstyler.gui.template_dialog import StartChoice, TemplateDialog
+from bdstyler.gui.shell import sidebar
+from bdstyler.gui.shell.commands import plain_text
+from bdstyler.gui.shell.file_view import HELP, HOME, INFO, NEW, OPEN
+from bdstyler.gui.shell.inspector import NAVIGATION, PROPERTIES, STYLE
+from bdstyler.gui.shell.toolbar import DiscGauge
 from bdstyler.gui.template_files import template_filter
 from bdstyler.gui.template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
 from bdstyler.i18n import tr
@@ -113,6 +112,8 @@ FIELD = re.compile(r"\{[^{}]*\}")
 WORD = re.compile(r"[^\W\d_]{2,}")
 #: The letter after a single "&": the access key of a menu or of one of its entries.
 ACCESS_KEY = re.compile(r"&([^&])")
+#: The marks of a text written in rich text (a tooltip of several lines is).
+RICH = re.compile(r"<(?:qt|br|b|p|a)\b[^>]*>")
 #: The languages that have a catalog; besides English, each one is walked through like it.
 CATALOG_LANGUAGES = [
     language for language in i18n.available_languages() if language != i18n.SOURCE_LANGUAGE
@@ -214,15 +215,28 @@ def repeated_keys(texts: Sequence[str]) -> list[str]:
     return sorted({key for key in keys if keys.count(key) > 1})
 
 
+def plain(text: str) -> list[str]:
+    """``text``; a rich one (``<qt>``, ``<br>``…) line by line, without its marks."""
+    if not RICH.search(text):
+        return [text]
+    lines = re.sub(r"<[^>]*>", "\n", text).split("\n")
+    return [html.unescape(line).strip() for line in lines if line.strip()]
+
+
 def texts(root: QWidget) -> list[str]:
-    """The texts that ``root`` and its children display: labels, tooltips, menus, lists…"""
+    """The texts that ``root`` and its children display, those given to screen readers and those
+    that the gauge and the side panel paint included: labels, tooltips, menus, lists… A rich
+    text is given line by line, without its marks.
+    """
     found = [root.windowTitle()]
     if isinstance(root, QMainWindow):
         found.append(root.statusBar().currentMessage())
     for widget in [root, *root.findChildren(QWidget)]:
-        found.append(widget.toolTip())
+        found += [widget.toolTip(), widget.statusTip(), widget.accessibleName()]
         if isinstance(widget, (QLabel, QAbstractButton)):
             found.append(widget.text())
+        if isinstance(widget, DiscGauge):
+            found += [widget.title(), widget.short_title(), widget.amounts()]
         if isinstance(widget, QGroupBox):
             found.append(widget.title())
         if isinstance(widget, QLineEdit):
@@ -232,24 +246,24 @@ def texts(root: QWidget) -> list[str]:
             tip = Qt.ItemDataRole.ToolTipRole
             found += [widget.itemData(i, tip) or "" for i in range(widget.count())]
         if isinstance(widget, (QSpinBox, QDoubleSpinBox)):
-            found += [widget.prefix(), widget.suffix()]
+            found += [widget.prefix(), widget.suffix(), widget.specialValueText()]
         if isinstance(widget, QTabBar):
             for i in range(widget.count()):
                 found += [widget.tabText(i), widget.tabToolTip(i)]
-        if isinstance(widget, (QDockWidget, QToolBar)):
-            found.append(widget.windowTitle())
         if isinstance(widget, QMenu):
             found.append(widget.title())
         if isinstance(widget, QTableWidget):
             found += _table_texts(widget)
         if isinstance(widget, QListWidget):
             for i in range(widget.count()):
-                found += [widget.item(i).text(), widget.item(i).toolTip()]
+                item = widget.item(i)
+                detail = item.data(sidebar._DETAIL)  # painted after the name of a title
+                found += [item.text(), item.toolTip(), detail if isinstance(detail, str) else ""]
         if isinstance(widget, QTreeWidget):
             found += _tree_texts(widget)
     for action in root.findChildren(QAction):
         found += [action.text(), action.toolTip(), action.statusTip()]
-    return [text for text in found if text]
+    return [line for text in found if text for line in plain(text)]
 
 
 def _table_texts(table: QTableWidget) -> list[str]:
@@ -275,6 +289,34 @@ def _tree_texts(tree: QTreeWidget) -> list[str]:
             found += [item.text(column), item.toolTip(column)]
         iterator += 1
     return found
+
+
+def context_menus(window: MainWindow) -> list[QMenu]:
+    """The menus of a right click: on the menu edited and, in the side panel, on an item of each
+    list (menus, titles) and beside the items.
+    """
+    view = window.current_view()
+    assert view is not None
+    canvas = window.context_menu(view, QPoint(0, 0))
+    assert canvas is not None
+    menus = [canvas]
+    navigation = window._navigation
+    for listing in (navigation.menu_list, navigation.video_list):
+        places = [QPoint(-10, -10)]  # beside the items
+        if listing.count():
+            places.append(listing.visualItemRect(listing.item(0)).center())
+        menus += [navigation.context_menu(listing, place) for place in places]
+    return menus
+
+
+def menu_texts(menu: QMenu) -> list[str]:
+    """The entries of ``menu``, those of its submenus included."""
+    found = [menu.title()]
+    for action in menu.actions():
+        found += [action.text(), action.statusTip()]
+        if isinstance(submenu := action.menu(), QMenu):
+            found += menu_texts(submenu)
+    return [line for text in found if text for line in plain(text)]
 
 
 def movie_media(path: Path) -> MediaInfo:
@@ -346,10 +388,29 @@ def translated_project(language: str, tmp_path: Path, monkeypatch: pytest.Monkey
     return new_project(tmp_path, monkeypatch)
 
 
-def main_window_texts(qapp: QApplication, project: Project) -> list[str]:
-    """What the main window shows: the form of the menu, of each kind of item (a button with a
-    broken action among them), of a multiple selection and of the title, and the undo of a
-    duplication.
+def open_window(
+    qapp: QApplication, project: Project | None = None, **options: object
+) -> MainWindow:
+    """A window on ``project``, shown, which fails the test instead of showing an error."""
+    document = ProjectDocument(project) if project is not None else None
+    window = MainWindow(document, restore_state=False, **options)  # type: ignore[arg-type]
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.resize(1400, 850)
+    window.show()
+    qapp.processEvents()
+    return window
+
+
+def close(window: MainWindow) -> None:
+    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
+    assert window.close()
+
+
+def window_texts(qapp: QApplication, project: Project) -> list[str]:
+    """What the window shows: nothing selected, then each kind of item (a button with a broken
+    action among them) and a multiple selection, on each tab of the panel on the right; the undo
+    of a duplication, the panel of the title; the commands that the search lists; the menus of
+    a right click; the simulation; then the window as narrow as it goes.
     """
     lost = Button(
         id="btn-lost",
@@ -358,103 +419,97 @@ def main_window_texts(qapp: QApplication, project: Project) -> list[str]:
         actions=[Action(kind=ActionKind.JUMP_TITLE, title_id="gone")],  # broken reference
     )
     project.menus[0].elements.append(lost)
-    window = MainWindow(ProjectDocument(project), restore_state=False)
-    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
-    window.resize(1400, 850)
-    window.show()
-    qapp.processEvents()
-    seen = texts(window)  # form of the menu (nothing selected)
+    window = open_window(qapp, project)
+    seen: list[str] = []
+
+    def look() -> None:
+        qapp.processEvents()
+        window._layers.flush()
+        seen.extend(texts(window))
+
+    def look_at_each_tab() -> None:
+        for page in (PROPERTIES, NAVIGATION, STYLE):
+            window._format_pane.show_page(page)
+            look()
+
+    look_at_each_tab()  # nothing selected: the menu
     scene = window.current_scene()
     assert scene is not None
-    for element_id in ("band", "heading", "btn-play", "btn-lost"):  # form of each kind of item
-        scene.select_ids([element_id])
-        qapp.processEvents()
-        seen += texts(window)
-    scene.select_ids(["band", "heading"])  # multiple selection
-    qapp.processEvents()
-    seen += texts(window)
+    for ids in (["band"], ["heading"], ["btn-play"], ["btn-lost"], ["band", "heading"]):
+        scene.select_ids(ids)
+        look_at_each_tab()
     scene.select_ids(["btn-play"])
     window.duplicate_selection()  # "&Undo Duplicate"
     window.show_title(project.titles[0].id)  # panel of the title: chapters, tracks, playback
-    qapp.processEvents()
-    seen += texts(window)
-    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
-    assert window.close()
+    look()
+    seen += window._header.search.search("a")  # the commands that the search lists
+    for menu in context_menus(window):
+        seen += menu_texts(menu)
+    window.act_simulation.setChecked(True)
+    look()
+    window.act_simulation.setChecked(False)
+    window.resize(10, 700)  # as narrow as it goes: a group of the toolbar folds into a list
+    look()
+    close(window)
     return seen
 
 
-def modern_texts(window: ModernWindow) -> list[str]:
-    """:func:`texts`, with the names that the icon buttons give to a screen reader and the
-    second line of the titles in the left pane, which the pane paints itself. The labels of the
-    ribbon are read on one line, without the arrow of those that open a list.
-    """
-    labels = {
-        button.text(): " ".join(button.text().removesuffix(" ▾").split("\n"))
-        for button in window.findChildren(QToolButton)
+def window_parts() -> set[str]:
+    """One text of each part of the window, to tell that the walk reached it."""
+    return {
+        tr("AJOUTER"),  # a group of the toolbar
+        tr("ORGANISER").capitalize(),  # another, folded once the window is narrow
+        tr("Rechercher une commande (Alt+Q)"),  # the title bar
+        tr("TITRES & VIDÉOS ({count})").format(count=1),  # the side panel
+        tr("Propriétés"),  # the tabs of the panel on the right
+        tr("Affichage"),  # the status bar
+        tr(
+            "{count} éléments sélectionnés.\nUtilisez les outils « Organiser » de la barre "
+            "d'outils pour les gérer ensemble."
+        ).format(count=2),
     }
-    found = [labels.get(text, text) for text in texts(window)]
-    for widget in window.findChildren(QWidget):
-        found.append(widget.accessibleName())
-        if isinstance(widget, QListWidget):
-            for row in range(widget.count()):
-                detail = widget.item(row).data(navigation._DETAIL)
-                found.append(detail if isinstance(detail, str) else "")
-    return [text for text in found if text]
 
 
-def modern_window_texts(qapp: QApplication, project: Project) -> list[str]:
-    """What the modern window shows: its header, ribbon, panes and status bar over a button, a
-    multiple selection and a title, the commands that its search lists, then each page of its
-    File view, with a recent project and the details of each template. The paths of this
-    machine are left out.
+def file_view_texts(qapp: QApplication, project: Project) -> list[str]:
+    """What the File view shows: each page, with a recent project, what each template holds in
+    each of its colors, and the search of a template that finds none. The paths of this machine
+    are left out.
     """
-    window = ModernWindow(ProjectDocument(project), restore_state=False)
-    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
-    window.resize(1400, 850)
-    window.show()
-    qapp.processEvents()
-    seen = modern_texts(window)
-    scene = window.current_scene()
-    assert scene is not None
-    for ids in (["band", "heading"], ["btn-play"]):  # multiple selection, then a button
-        scene.select_ids(ids)
-        qapp.processEvents()
-        seen += modern_texts(window)
-    window.duplicate_selection()  # the undo of a duplication
-    window.show_title(project.titles[0].id)
-    qapp.processEvents()
-    seen += modern_texts(window)
-    seen += window._header.search.search("a")  # the commands that the search lists
+    window = open_window(qapp, project)
     recent = Path("trip.bdstyler").resolve()
     recent.write_bytes(b"")
     window.settings_store.remember(recent)
+    seen: list[str] = []
     for page in (HOME, OPEN, INFO, HELP, NEW):
         window.open_backstage(page)
         qapp.processEvents()
-        seen += modern_texts(window)
-    gallery = window._backstage.gallery
-    for row in range(gallery.count()):
-        gallery.setCurrentRow(row)
-        seen += modern_texts(window)
+        seen += texts(window)
+    backstage = window._backstage
+    assert backstage is not None
+    for row in range(backstage.gallery.count()):
+        backstage.gallery.setCurrentRow(row)
+        seen += texts(window)
+        for variant in range(backstage.variants.count()):
+            backstage.variants.setCurrentRow(variant)
+            seen.append(backstage.ready_label.text())
+    backstage.set_template_filter("zzzz")  # no template has that word
+    seen += texts(window)
+    backstage.set_template_filter("")
     window.close_backstage()
-    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
-    assert window.close()
+    close(window)
     return [text for text in seen if str(recent.parent) not in text]
 
 
-def modern_parts() -> set[str]:
-    """One text of each part of the modern window, to tell that the walk reached it."""
+def file_view_parts() -> set[str]:
+    """One text of each page of the File view, to tell that the walk reached it."""
     return {
-        tr("Presse-papiers"),  # a group of the ribbon
-        tr("Rechercher une commande (Alt+Q)"),  # the header
-        tr("Menus ({count})").format(count=1),  # the left pane
-        tr(
-            "{count} éléments sélectionnés.\nUtilisez l'onglet Accueil du ruban pour les gérer "
-            "ensemble."
-        ).format(count=2),
-        tr("Tous les modèles"),  # the Home page of the File view
-        tr("Créer le projet"),  # its New page
-        tr("Ouvrir le dossier du projet"),  # its Information page
+        tr("Commencez un nouveau disque ou reprenez un projet récent."),
+        tr("Tous les modèles"),
+        tr("Rouvrez un projet récent ou cherchez-en un sur l'ordinateur."),
+        tr("Le projet ouvert et le disque qu'il donnera."),
+        tr("La documentation, les versions et le signalement d'un problème."),
+        tr("Créer le projet"),
+        tr("Aucun modèle ne correspond à « {text} ».").format(text="zzzz"),
     }
 
 
@@ -481,8 +536,7 @@ def copy_paste_texts(project: Project) -> list[str]:
     seen += [action.text() for action in menu.actions()]
     seen += [action.statusTip() for action in window.align_actions.values()]
     seen += [action.statusTip() for action in window.distribute_actions.values()]
-    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
-    assert window.close()
+    close(window)
     return seen
 
 
@@ -510,27 +564,17 @@ def grouping_texts(project: Project) -> tuple[list[str], list[str]]:
     assert menu is not None
     entries = [action.text() for action in menu.actions()]
     seen += [*entries, window.act_group.statusTip(), window.act_ungroup.statusTip()]
-    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
-    assert window.close()
+    close(window)
     return seen, entries
 
 
-def plain(text: str) -> list[str]:
-    """The lines of a rich text tip (``<qt>`` and ``<br>``), without the marks."""
-    return [html.unescape(line) for line in re.sub(r"<[^>]*>", "\n", text).split("\n") if line]
-
-
-def layers_texts(project: Project) -> list[str]:
-    """What the layers panel says in the main window: its title, the tip of each state of an
-    eye and of a lock (an element, a group half hidden and half locked), the name of a group
-    and the tip of a hidden element, the undo of each change that it makes, and what it says
-    in the place of the rows of an empty menu, then of no menu.
+def layers_texts(qapp: QApplication, project: Project) -> list[str]:
+    """What the layers panel says in the window: its title, the tip of each state of an eye and
+    of a lock (an element, a group half hidden and half locked), the name of a group and the tip
+    of a hidden element, the undo of each change that it makes, and what it says in the place
+    of the rows of an empty menu, then of no menu.
     """
-    window = MainWindow(ProjectDocument(project), restore_state=False)
-    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
-    window.resize(1400, 850)
-    window.show()
-    QApplication.processEvents()
+    window = open_window(qapp, project)
     scene, doc = window.current_scene(), window.document
     assert scene is not None
     menu_id = scene.menu_id
@@ -540,7 +584,7 @@ def layers_texts(project: Project) -> list[str]:
 
     def look() -> None:
         window._layers.flush()
-        seen.extend(line for text in texts(window) for line in plain(text))
+        seen.extend(texts(window))
         seen.append(window.act_undo.text())
 
     look()
@@ -563,36 +607,25 @@ def layers_texts(project: Project) -> list[str]:
     for tab in window.open_menu_ids():
         window._discard_tab(tab)
     seen.append(window._layers.empty_text())
-    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
-    assert window.close()
+    close(window)
     return seen
 
 
-def modern_layers_texts(project: Project) -> list[str]:
-    """What the modern window says of the layers: the pane, its heading and the ribbon toggle."""
-    window = ModernWindow(ProjectDocument(project), restore_state=False)
-    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
-    window.resize(1400, 850)
-    window.show()
-    QApplication.processEvents()
-    layer_ops.set_flag(
-        window.document, window.document.project.menus[0].id, ["btn-play"], "visible", False
-    )
-    window._layers.flush()
-    seen = [line for text in modern_texts(window) for line in plain(text)]
-    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
-    assert window.close()
+def menu_bar_texts(qapp: QApplication, project: Project) -> list[str]:
+    """The menu bar that macOS keeps at the top of the screen (no window has one elsewhere)."""
+    window = open_window(qapp, project)
+    seen: list[str] = []
+    for action in window.menuBar().actions():
+        if isinstance(menu := action.menu(), QMenu):
+            seen += menu_texts(menu)
+    close(window)
     return seen
 
 
-def start_dialog_texts() -> list[str]:
-    """The start dialog, with the details of each template."""
-    dialog = TemplateDialog(startup=True, recent=[Path("trip.bdstyler")])
-    seen = texts(dialog)
-    for key in dialog.template_keys():
-        dialog.select_template(key)
-        seen += texts(dialog)
-    return seen
+@pytest.fixture
+def mac_menu_bar(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The windows made have the menu bar of macOS."""
+    monkeypatch.setattr(MainWindow, "_uses_system_menu_bar", lambda self: True)
 
 
 def template_texts(template: Template) -> list[str]:
@@ -610,13 +643,19 @@ def template_texts(template: Template) -> list[str]:
     return seen
 
 
-def template_window() -> MainWindow:
-    """Main window of a new project made from the "movie and extras" template, on a free slot."""
-    window = MainWindow(restore_state=False)
-    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
-    window.choose_start = lambda startup: StartChoice(template="movie-bonuses")
-    window.new_project()
+def template_window(qapp: QApplication) -> MainWindow:
+    """Window of a new project made from the "movie and extras" template, chosen on the New page
+    of the File view; on a free slot.
+    """
+    window = open_window(qapp)
+    window.new_project()  # File → New
+    backstage = window._backstage
+    assert backstage is not None and backstage.current_page == NEW
+    backstage.gallery.setCurrentRow(backstage.gallery.values().index("movie-bonuses"))
+    backstage.create_button.click()
+    assert window._backstage_open() is False
     window.show_title(window.document.project.titles[1].id)  # a free slot
+    qapp.processEvents()
     return window
 
 
@@ -715,8 +754,8 @@ def diagnosis_dialog_texts(qapp: QApplication, project: Project, folder: Path) -
 
 
 def simulation_texts(project: Project) -> list[str]:
-    """The simulation in the main window: its keys, a movie over the menu, its next chapter
-    and the stop, then a disc that cannot be made yet (a menu without a button).
+    """The simulation in the window: its keys, a movie over the menu, its next chapter and the
+    stop, then a disc that cannot be made yet (a menu without a button).
     """
     project.titles[0].end_action = Action(kind=ActionKind.NONE)
     window = MainWindow(ProjectDocument(project), restore_state=False)
@@ -730,10 +769,9 @@ def simulation_texts(project: Project) -> list[str]:
     for key in (Qt.Key.Key_PageDown, Qt.Key.Key_End):
         scene.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier))
         seen += [window.statusBar().currentMessage(), *scene.playback_texts()]
-    ops.add_menu(window.document, "Empty")  # its tab opens: the disc cannot be made any more
+    ops.add_menu(window.document, "Empty")  # it opens: the disc cannot be made any more
     seen.append(window.statusBar().currentMessage())
-    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
-    assert window.close()
+    close(window)
     return seen
 
 
@@ -803,21 +841,26 @@ def test_numbers_sizes_and_lists_follow_the_conventions_of_each_language(
 
 @pytest.mark.parametrize("interface_language", i18n.available_languages())
 def test_an_access_key_leads_to_a_single_entry_of_each_menu(
-    qapp: QApplication, interface_language: str
+    qapp: QApplication,
+    interface_language: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """In the menu bar and in each menu, the letters after "&" differ (Alt+letter, then the
-    letter, opens the menu or triggers the entry at once).
+    """In each menu of the window (its lists, the view options, the menus of a right click), the
+    letters after "&" differ: a letter then triggers its entry at once. The menu bar of macOS
+    has no access keys.
     """
     with installed(interface_language):
-        window = MainWindow(restore_state=False)
-    menus = [("menu bar", window.menuBar().actions())]
-    menus += [(menu.title(), menu.actions()) for menu in window.findChildren(QMenu)]
+        window = open_window(qapp, new_project(tmp_path, monkeypatch))
+        shown = [*context_menus(window), *window.findChildren(QMenu)]
+        menus = [(menu.title(), menu.actions()) for menu in shown]
     repeated: dict[str, list[str]] = {}
     for title, actions in menus:
-        shown = [action.text() for action in actions if action.isVisible()]
-        if keys := repeated_keys(shown):
+        entries = [action.text() for action in actions if action.isVisible()]
+        if keys := repeated_keys(entries):
             repeated[title] = keys
     assert repeated == {}
+    close(window)
 
 
 # --------------------------------------------------------------------------- English
@@ -835,11 +878,11 @@ def test_the_title_report_is_in_english(project: Project) -> None:
     assert media_import.title_status(project.titles[0])[1] == "needs conversion"
 
 
-def test_the_simulation_in_the_main_window_is_in_english(
-    qapp: QApplication, project: Project
-) -> None:
+def test_the_simulation_in_the_window_is_in_english(qapp: QApplication, project: Project) -> None:
     seen = simulation_texts(project)
-    assert seen[0].startswith("Simulation: arrows and Enter in the menus, Home for the Top Menu")
+    assert seen[0] == (
+        "F5: editing · arrows, Enter · Home: Top Menu · PgUp/PgDn: chapters · End: end of the title"
+    )
     assert {
         "“Play” → “Movie”, chapter 1",
         "Chapter 2 of 2 · 5:00",
@@ -867,19 +910,27 @@ def test_the_simulation_of_the_disc_is_in_english(project: Project) -> None:
     assert french_leftovers(seen) == []
 
 
-def test_the_main_window_is_in_english(qapp: QApplication, project: Project) -> None:
-    seen = main_window_texts(qapp, project)
+def test_the_window_is_in_english(qapp: QApplication, project: Project) -> None:
+    seen = window_texts(qapp, project)
     # The forms were indeed built (menu, button, multiple selection, title), with the
     # placeholders of the lists: no navigation neighbor, target of a broken action.
     built = {"Default button", "Content", "Source title", "Audio tracks", "&Undo Duplicate"}
     assert built | {"(none)", "(not found)"} <= set(seen)
-    assert "2 items selected.\nUse the Edit menu to manage them together." in seen
+    assert window_parts() <= set(seen)
     assert french_leftovers(seen) == []
 
 
-def test_the_modern_window_is_in_english(qapp: QApplication, project: Project) -> None:
-    seen = modern_window_texts(qapp, project)
-    assert modern_parts() <= set(seen)
+def test_the_file_view_is_in_english(qapp: QApplication, project: Project) -> None:
+    seen = file_view_texts(qapp, project)
+    assert file_view_parts() <= set(seen)
+    assert any("4 video slots: Movie; Extra 1; Extra 2; Extra 3" in text for text in seen)
+    assert french_leftovers(seen) == []
+
+
+@pytest.mark.usefixtures("mac_menu_bar")
+def test_the_menu_bar_of_macos_is_in_english(qapp: QApplication, project: Project) -> None:
+    seen = menu_bar_texts(qapp, project)
+    assert {"&Copy", "&Align", "&New menu"} <= {text.replace("Ali&gn", "&Align") for text in seen}
     assert french_leftovers(seen) == []
 
 
@@ -906,9 +957,10 @@ def test_grouping_is_in_english(qapp: QApplication, project: Project) -> None:
 
 
 def test_the_layers_are_in_english(qapp: QApplication, project: Project) -> None:
-    seen = layers_texts(project)
+    seen = layers_texts(qapp, project)
     assert {
-        "Layers",
+        "LAYERS (3)",
+        "Layers pane",  # its toggle in the view options
         "Hide",
         "Show",
         "Lock",
@@ -925,21 +977,6 @@ def test_the_layers_are_in_english(qapp: QApplication, project: Project) -> None
     assert french_leftovers(seen) == []
 
 
-def test_the_layers_of_the_modern_window_are_in_english(
-    qapp: QApplication, project: Project
-) -> None:
-    seen = modern_layers_texts(project)
-    assert {"Layers", "&Layers pane", "Show"} <= set(seen)
-    assert french_leftovers(seen) == []
-
-
-def test_the_start_dialog_is_in_english(qapp: QApplication, english: None) -> None:
-    seen = start_dialog_texts()
-    assert "Welcome to BDStyler" in seen and "Create the project" in seen
-    assert any("4 video slots: Movie; Extra 1; Extra 2; Extra 3" in text for text in seen)
-    assert french_leftovers(seen) == []
-
-
 def test_the_templates_are_in_english(qapp: QApplication, english: None) -> None:
     for template in templates():
         assert french_leftovers(template_texts(template)) == [], template.key
@@ -947,13 +984,14 @@ def test_the_templates_are_in_english(qapp: QApplication, english: None) -> None
     assert labels == ["Play", "Chapters"]
 
 
-def test_a_template_in_the_main_window_is_in_english(qapp: QApplication, english: None) -> None:
-    window = template_window()
+def test_a_template_in_the_window_is_in_english(qapp: QApplication, english: None) -> None:
+    window = template_window(qapp)
     seen = texts(window)
     message = window.statusBar().currentMessage()
     assert message.startswith("Template “Movie and extras”: 4 video slots to fill.")
-    assert "○ Extra 1" in seen and "Choose the video…" in seen
+    assert {"Extra 1", "(to choose)", "Choose the video…"} <= set(seen)
     assert french_leftovers(seen) == []
+    close(window)
 
 
 def test_the_preferences_are_in_english(qapp: QApplication, english: None, tmp_path: Path) -> None:
@@ -1035,7 +1073,7 @@ def test_the_title_report_is_translated(language: str, translated_project: Proje
     assert untranslated(lines, language) == []
 
 
-def test_the_simulation_in_the_main_window_is_translated(
+def test_the_simulation_in_the_window_is_translated(
     qapp: QApplication, language: str, translated_project: Project
 ) -> None:
     assert untranslated(simulation_texts(translated_project), language) == []
@@ -1047,22 +1085,32 @@ def test_the_simulation_of_the_disc_is_translated(
     assert untranslated(playback_texts(translated_project), language) == []
 
 
-def test_the_main_window_is_translated(
+def test_the_window_is_translated(
     qapp: QApplication, language: str, translated_project: Project
 ) -> None:
-    seen = main_window_texts(qapp, translated_project)
+    seen = window_texts(qapp, translated_project)
     built = {tr("Bouton par défaut"), tr("Contenu"), tr("Titre source"), tr("Pistes audio")}
     built |= {tr("(aucun)"), tr("(introuvable)")}
     built.add(tr("&Annuler {action}").format(action=tr("Dupliquer")))
     assert built <= set(seen)
+    assert window_parts() <= set(seen)
     assert untranslated(seen, language) == []
 
 
-def test_the_modern_window_is_translated(
+def test_the_file_view_is_translated(
     qapp: QApplication, language: str, translated_project: Project
 ) -> None:
-    seen = modern_window_texts(qapp, translated_project)
-    assert modern_parts() <= set(seen)
+    seen = file_view_texts(qapp, translated_project)
+    assert file_view_parts() <= set(seen)
+    assert untranslated(seen, language) == []
+
+
+@pytest.mark.usefixtures("mac_menu_bar")
+def test_the_menu_bar_of_macos_is_translated(
+    qapp: QApplication, language: str, translated_project: Project
+) -> None:
+    seen = menu_bar_texts(qapp, translated_project)
+    assert {tr("&Copier"), tr("Ali&gner"), tr("&Nouveau menu")} <= set(seen)
     assert untranslated(seen, language) == []
 
 
@@ -1089,9 +1137,9 @@ def test_grouping_is_translated(
 def test_the_layers_are_translated(
     qapp: QApplication, language: str, translated_project: Project
 ) -> None:
-    seen = layers_texts(translated_project)
+    seen = layers_texts(qapp, translated_project)
+    assert plain_text(tr("Volet des &calques")) in seen  # its toggle in the view options
     for source in (
-        "Calques",
         "Masquer",
         "Afficher",
         "Verrouiller",
@@ -1103,21 +1151,8 @@ def test_the_layers_are_translated(
         "Aucun menu ouvert.",
     ):
         assert tr(source) in seen, source
+    assert tr("CALQUES ({count})").format(count=3) in seen
     assert tr("Groupe ({count})").format(count=2) in seen
-    assert untranslated(seen, language) == []
-
-
-def test_the_layers_of_the_modern_window_are_translated(
-    qapp: QApplication, language: str, translated_project: Project
-) -> None:
-    seen = modern_layers_texts(translated_project)
-    assert {tr("Calques"), tr("Volet des &calques"), tr("Afficher")} <= set(seen)
-    assert untranslated(seen, language) == []
-
-
-def test_the_start_dialog_is_translated(qapp: QApplication, language: str) -> None:
-    seen = start_dialog_texts()
-    assert {tr("Bienvenue dans BDStyler"), tr("Créer le projet")} <= set(seen)
     assert untranslated(seen, language) == []
 
 
@@ -1126,10 +1161,17 @@ def test_the_templates_are_translated(qapp: QApplication, language: str) -> None
         assert untranslated(template_texts(template), language) == [], template.key
 
 
-def test_a_template_in_the_main_window_is_translated(qapp: QApplication, language: str) -> None:
-    seen = texts(template_window())
+def test_a_template_in_the_window_is_translated(qapp: QApplication, language: str) -> None:
+    window = template_window(qapp)
+    seen = texts(window)
+    seen.append(window.statusBar().currentMessage())
     assert tr("Choisir la vidéo…") in seen
-    assert untranslated(seen, language) == []
+    # The tip of a row of the layers, "kind — name", both translated: its words would look like
+    # a French line of the catalog ("{count} film" in Italian).
+    composed = f"{tr('Texte')} — {tr('Titre du film')}"
+    assert composed in seen
+    assert untranslated(seen, language, allowed=[composed]) == []
+    close(window)
 
 
 def test_the_preferences_are_translated(qapp: QApplication, language: str, tmp_path: Path) -> None:
@@ -1175,12 +1217,14 @@ def palette_texts() -> list[str]:
     """
     project = get_template("series").build()
     dialog = PaletteDialog(project, coloring=project.coloring or infer_coloring(project))
-    return texts(dialog) + [button.accessibleName() for button in dialog.color_buttons.values()]
+    return texts(dialog)
 
 
-def user_template_texts(folder: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """What the templates of the user add: the start dialog and the File view over one of them,
-    the dialogs that name it and the one that confirms its deletion, then what the window says as
+def user_template_texts(
+    qapp: QApplication, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> list[str]:
+    """What the templates of the user add: the New page of the File view over one of them, the
+    dialogs that name it and the one that confirms its deletion, then what the window says as
     one is saved, exported, deleted, imported, imported again and refused. The names that the
     user typed are in English; the folders of this machine are left out.
     """
@@ -1188,17 +1232,14 @@ def user_template_texts(folder: Path, monkeypatch: pytest.MonkeyPatch) -> list[s
     own = store.add(get_template("series").build(), "Trip")
     seen: list[str] = [template_filter()]
 
-    dialog = TemplateDialog(startup=False, store=store)
-    for key in (own.key, "movie"):
-        dialog.select_template(key)
-        seen += texts(dialog)
-
-    modern = ModernWindow(restore_state=False, template_store=store)
-    modern.open_backstage(NEW)
-    gallery = modern._backstage.gallery
-    gallery.setCurrentRow(gallery.values().index(own.key))
-    seen += modern_texts(modern)
-    assert modern.close()
+    window = open_window(qapp, get_template("series").build(), template_store=store)
+    window.open_backstage(NEW)
+    backstage = window._backstage
+    assert backstage is not None
+    backstage.gallery.setCurrentRow(backstage.gallery.values().index(own.key))
+    qapp.processEvents()
+    seen += texts(window)
+    window.close_backstage()
 
     save = SaveTemplateDialog(get_template("series").build(), taken=["Trip"])
     seen += texts(save)
@@ -1216,11 +1257,6 @@ def user_template_texts(folder: Path, monkeypatch: pytest.MonkeyPatch) -> list[s
         return 0  # no button clicked: the template stays
 
     monkeypatch.setattr(QMessageBox, "exec", shown)
-    window = MainWindow(
-        ProjectDocument(get_template("series").build()),
-        restore_state=False,
-        template_store=store,
-    )
     window.report_error = window.show_information = say
     assert not window._confirm_delete_template_box("Trip")
     window.ask_new_template = lambda project: TemplateForm(
@@ -1242,8 +1278,7 @@ def user_template_texts(folder: Path, monkeypatch: pytest.MonkeyPatch) -> list[s
     broken = folder / "notes.bdtemplate"
     broken.write_bytes(b"not a template")
     window.import_template(broken)
-    window.ask_save_changes = lambda: QMessageBox.StandardButton.Discard  # no modal dialog
-    assert window.close()
+    close(window)
     return [text.replace(str(folder), "") for text in seen if text]
 
 
@@ -1268,7 +1303,7 @@ def test_the_color_palette_is_translated(qapp: QApplication, language: str) -> N
 def test_the_templates_of_the_user_are_in_english(
     qapp: QApplication, english: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen = user_template_texts(tmp_path, monkeypatch)
+    seen = user_template_texts(qapp, tmp_path, monkeypatch)
     assert {
         "BDStyler templates (*.bdtemplate);;All files (*)",
         "Your template",
@@ -1292,7 +1327,7 @@ def test_the_templates_of_the_user_are_in_english(
 def test_the_templates_of_the_user_are_translated(
     qapp: QApplication, language: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen = user_template_texts(tmp_path, monkeypatch)
+    seen = user_template_texts(qapp, tmp_path, monkeypatch)
     wanted = {tr("Votre modèle"), tr("Exporter…"), tr("Remplacer")}
     wanted |= {tr("Modèle déjà présent"), tr("Import impossible")}
     assert wanted <= set(seen)
@@ -1330,7 +1365,7 @@ def recovery_dialog(count: int) -> RecoveryDialog:
 def test_the_error_dialog_is_in_english(qapp: QApplication, english: None) -> None:
     seen = error_dialog_texts()
     assert {"Unexpected error", "&Copy details", "Details &copied"} <= set(seen)
-    assert any("(File → Save as…)" in text for text in seen)  # the menu, as it is named
+    assert any("(File → Save as…)" in text for text in seen)  # the command, as it is named
     assert french_leftovers(seen) == []
 
 

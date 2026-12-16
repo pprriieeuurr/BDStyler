@@ -86,9 +86,9 @@ class TemplateFiles(ProjectFiles):
             self.statusBar().showMessage(
                 trn(
                     "Modèle « {name} » : {count} emplacement vidéo à remplir. Glissez vos vidéos "
-                    "dans la fenêtre, ou Titres → Ajouter des vidéos…",
+                    "dans la fenêtre, ou choisissez « Ajouter des vidéos… ».",
                     "Modèle « {name} » : {count} emplacements vidéo à remplir. Glissez vos vidéos "
-                    "dans la fenêtre, ou Titres → Ajouter des vidéos…",
+                    "dans la fenêtre, ou choisissez « Ajouter des vidéos… ».",
                     free,
                 ).format(name=template.name, count=free),
                 30000,

@@ -1,6 +1,6 @@
 """The video format of the disc in the "Compile disc" dialog: the list, the rates that follow it,
 the note about a format that is not tried yet, what the checks say, and the undo step of the
-windows (the legacy one and the modern one).
+window.
 
 The same helpers as the frame rate (``test_compile_dialog_rate.py``): the dialog is only looked
 at, never started, but for the lock of the list.
@@ -23,7 +23,6 @@ from bdstyler.core.video_format import apply_video_format
 from bdstyler.gui.compile_dialog import CompileDialog, DiscChoice, Phase
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
@@ -448,34 +447,3 @@ class TestMainWindow:
             "Disc at 1280 × 720, 2 menus converted, frame rate 50 fps."
         )
         dialog.reject()
-
-    def test_the_modern_window_does_the_same(
-        self,
-        qapp: QApplication,
-        with_videos: Callable[..., Project],
-        tmp_path: Path,
-        writers: SimpleNamespace,
-        reading: type[DialogReading],
-    ) -> None:
-        project = with_videos((FPS_25, 60_000), disc=FPS_25)
-        win = ModernWindow(
-            ProjectDocument(project, tmp_path / "demo.bdstyler"), restore_state=False
-        )
-        win.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
-        win.disc_writer = writers.refusing
-        win.show()
-        qapp.processEvents()
-        dialog = win.compile_disc()
-        pick(dialog, VideoFormat.HD_720)
-        assert win.document.undo_stack.count() == 1
-        assert {menu.resolution for menu in project.menus} == {MenuResolution.HD_720}
-        assert reading.rates(dialog) == RATES_720
-        dialog.reject()
-        win.act_undo.trigger()
-        assert (
-            project.disc.video_format is VideoFormat.HD_1080 and project.disc.frame_rate == FPS_25
-        )
-        assert {menu.resolution for menu in project.menus} == {MenuResolution.HD_1080}
-        again = win.compile_disc()
-        assert reading.rates(again) == RATES_1080 and again.rate_combo.currentText() == "25 i/s"
-        again.reject()

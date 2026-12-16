@@ -16,7 +16,6 @@ from bdstyler import i18n
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.properties_panel import PropertiesPanel
 from bdstyler.models import MenuResolution, Project, VideoFormat
 
@@ -223,17 +222,15 @@ class TestTheMinimumWidth:
         assert row.label.heightForWidth(row.label.width()) <= row.label.height()  # all shown
 
 
-@pytest.mark.parametrize("window_class", [MainWindow, ModernWindow], ids=lambda c: c.__name__)
-class TestInTheWindows:
+class TestInTheWindow:
     def test_the_button_of_the_panel_of_the_window_converts_the_menu(
         self,
         qapp: QApplication,
         sample_project: Project,
         menu_size_row: Callable[..., MenuSizeRow],
-        window_class: type[MainWindow],
     ) -> None:
         at_720(sample_project)
-        window = window_class(ProjectDocument(sample_project), restore_state=False)
+        window = MainWindow(ProjectDocument(sample_project), restore_state=False)
         window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
         window.resize(1400, 850)
         window.show()
@@ -243,6 +240,7 @@ class TestInTheWindows:
         scene.clearSelection()
         qapp.processEvents()
         panel, stack = window._props, window.document.undo_stack
+        assert panel.isVisible()  # the page of the inspector that the window shows
         row = menu_size_row(panel)
         assert (row.size, row.flagged) == ("1920 × 1080", True)
         row.convert.click()

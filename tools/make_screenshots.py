@@ -62,6 +62,7 @@ from bdstyler.core.templates import build_template
 from bdstyler.core.user_templates import TemplateStore
 from bdstyler.gui.app import create_application, install_language
 from bdstyler.gui.compile_dialog import CompileDialog, Phase
+from bdstyler.gui.design.dialog import ShellDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_loader import stop_all_jobs
 from bdstyler.gui.frame_preview import PreviewState
@@ -303,6 +304,8 @@ class Shooter:
 
     def shoot(self, widget: QWidget, name: str) -> Path:
         settle(self.app)
+        as_on_windows(widget)
+        settle(self.app)
         picture = widget.grab().toImage()
         picture.setDevicePixelRatio(1.0)  # drawn pixel for pixel, not at its (smaller) logical size
         framed = QImage(
@@ -323,6 +326,15 @@ class Shooter:
         )
         self.made.append(path)
         return path
+
+
+def as_on_windows(widget: QWidget) -> None:
+    """The title bars BDStyler draws on Windows, which the offscreen platform does without."""
+    if isinstance(widget, ShellDialog):
+        widget.header.use_as_title_bar(True)
+        widget.header.show()
+    elif isinstance(widget, MainWindow):
+        widget._header.set_custom_chrome(True)
 
 
 def load_fonts(folder: Path) -> int:

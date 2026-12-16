@@ -1,7 +1,6 @@
 """The choice that a title makes for the sound of each of its audio tracks, with its texts: one
-table, read by the title panel on the desktop (and so by the modern window, which shares it) and by
-the editor of the Android application, so that both offer the same values, in the same order, with
-the same words.
+table, read by the title panel on the desktop and by the editor of the Android application, so that
+both offer the same values, in the same order, with the same words.
 
 An :class:`AudioModeOption` holds a value of :class:`~bdstyler.models.AudioMode`, its name and the
 sentence that says what it does. The texts are French, marked with

@@ -1,5 +1,6 @@
 """The rulers and the guides speak the language of the person: the two commands, their tips, the
-undo of each gesture, and the labels of the ribbon, in each of the five languages.
+undo of each gesture, and what the list of view options and the search show, in each of the five
+languages.
 
 The texts are written out here, not looked up in the catalogs, so that a catalog that lost a
 translation, or kept the French of the source, fails these tests.
@@ -7,21 +8,18 @@ translation, or kept the French of the source, fails these tests.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import i18n
-from bdstyler.core.settings import SettingsStore
 from bdstyler.gui import guide_ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.modern.ribbon import ActionCheckBox, RibbonButton
-from bdstyler.gui.modern.window import ModernWindow
+from bdstyler.gui.shell.commands import plain_text
+from bdstyler.gui.shell.status_bar import ViewButton
 from bdstyler.models import GuideOrientation, Project
 
-from .conftest import shown
+from .conftest import closed, shown
 
 #: Per language: the rulers (text, tip), the command that clears the guides (text, tip) and the
 #: undo texts of making, moving, removing and clearing guides.
@@ -57,15 +55,15 @@ TEXTS = {
         ("Aggiungi guida", "Sposta guida", "Elimina guida", "Cancella guide"),
     ),
 }
-#: The ribbon says "Rulers and guides" in the label of the check box, without the access key.
-RIBBON_CHECK = {
+#: The list of view options and the search say "Rulers and guides", without the access key.
+RULERS_NAME = {
     "fr": "Règles et repères",
     "en": "Rulers and guides",
     "de": "Lineale und Hilfslinien",
     "es": "Reglas y guías",
     "it": "Righelli e guide",
 }
-CLEAR_BUTTON = {
+CLEAR_NAME = {
     "fr": "Effacer les repères",
     "en": "Clear guides",
     "de": "Hilfslinien löschen",
@@ -89,8 +87,7 @@ class TestTheCommands:
             assert window.act_clear_guides.text() == clear
             assert window.act_clear_guides.statusTip() == clear_tip
         finally:
-            window.document.undo_stack.setClean()
-            window.close()
+            closed(window)
 
     def test_the_undo_of_each_gesture(
         self, qapp: QApplication, named_project: Project, language: None, lang: str
@@ -112,36 +109,26 @@ class TestTheCommands:
             # and the entry of the Edit menu says the same, with the verb of the language
             assert clearing in window.act_undo.text()
         finally:
-            doc.undo_stack.setClean()
-            window.close()
+            closed(window)
 
-    def test_the_ribbon_says_it_too(
-        self,
-        qapp: QApplication,
-        named_project: Project,
-        tmp_path: Path,
-        language: None,
-        lang: str,
+    def test_the_view_options_and_the_search_say_it_too(
+        self, qapp: QApplication, named_project: Project, language: None, lang: str
     ) -> None:
         assert i18n.install(lang) == lang
-        store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
-        window = ModernWindow(ProjectDocument(named_project), restore_state=False, settings=store)
-        shown(window)
+        window = shown(MainWindow(ProjectDocument(named_project), restore_state=False))
         try:
-            window._ribbon.set_current("view")
-            QApplication.processEvents()
-            groups = {g.caption: g for g in window._ribbon.page("view").groups}
-            # the rulers are one of the check boxes of "Show"; the clear button is in its own group
-            shown_group = groups[i18n.tr("Afficher")]
-            assert RIBBON_CHECK[lang] in [
-                box.text() for box in shown_group.findChildren(ActionCheckBox)
-            ]
-            group = groups[i18n.tr("Repères et grille")]
-            buttons = [b for b in group.findChildren(RibbonButton) if b.defaultAction()]
-            assert CLEAR_BUTTON[lang] in [b.text().replace("\n", " ") for b in buttons]
+            # the two are entries of "View" in the status bar, where the rulers are ticked
+            (view_options,) = window.statusBar().findChildren(ViewButton)
+            entries = [plain_text(action.text()) for action in view_options.menu().actions()]
+            assert RULERS_NAME[lang] in entries and CLEAR_NAME[lang] in entries
+            # and the search of commands finds them by those names
+            search = window._header.search
+            assert RULERS_NAME[lang] in search.search(RULERS_NAME[lang])
+            doc, menu_id = window.document, named_project.menus[0].id
+            guide_ops.add_guide(doc, menu_id, GuideOrientation.HORIZONTAL, 500)  # to clear
+            assert CLEAR_NAME[lang] in search.search(CLEAR_NAME[lang])
         finally:
-            window.document.undo_stack.setClean()
-            window.close()
+            closed(window)
 
 
 def test_every_language_says_something_else_than_the_french_source() -> None:
