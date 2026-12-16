@@ -10,7 +10,11 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
-## Unreleased
+## 1.4.3 — 2026-12-16
+
+One fix of the progress bar of the compilation, a known problem of 1.4.1 and 1.4.2. Nothing changes in
+what is written on a disc. The 1.3, 1.2, 1.1 and 1.0 lines had the same defect and receive the fix in
+releases of their own, 1.3.3, 1.2.5, 1.1.7 and 1.0.6 ([SECURITY](SECURITY.md)).
 
 ### Fixed
 
@@ -121,6 +125,25 @@ turn it on.
   the disc declares, so a 1280×720 video at 50 pictures a second needs a 720p disc. Off by default. **No
   forced copy was tried on a player, and a player may refuse it.** An earlier version of BDStyler ignores
   the option. The Android application does not show it.
+
+## 1.3.3 — 2026-12-16
+
+The fix of the progress bar of 1.4.3, for those who stay on 1.3: the line receives the fixes of the
+later versions until 2027-01-13 ([SECURITY](SECURITY.md)). This defect was in 1.3.2 too. Nothing
+changes in what is written on a disc.
+
+### Fixed
+
+* **The bar of the progress of the compilation moves while a video whose copy was refused is encoded
+  again.** When every movie of a disc was to be copied, the copies took the whole of the 80 % of the bar
+  that the clips have, so a copy that was refused once its clip was examined (the clip is deleted and the
+  title encoded with x264, hours on a slow computer) left nothing of the bar for that encoding: it stood
+  at 80 % and the time left grew, as if the compilation were stuck. What is left of the bar is now shared
+  again when a copy is refused, from where the bar is, between what is left to do: the copies to come, the
+  encoding of that title (by its length, like the titles that are encoded from the start), and the writing
+  of the disc and the correction of the arrival times, which keep the weight they had. The bar goes on,
+  more slowly, through the encoding, never goes back and ends at 100 %. Nothing changes for a disc whose
+  copies are all taken, or whose movies are all encoded.
 
 ## 1.3.2 — 2026-12-16
 
@@ -361,6 +384,25 @@ changes above; no macOS 13 or 14 has started them yet ([README](README.md)). The
 1.3.0 has not been started on a phone either: its new choices are held by the tests of its editor, and its
 APK was built and its ffmpeg checked by the continuous integration only.
 
+## 1.2.5 — 2026-12-16
+
+The fix of the progress bar of 1.4.3, for those who stay on 1.2: the line receives the fixes of the
+later versions until 2027-01-12 ([SECURITY](SECURITY.md)). This defect was in 1.2.4 too. Nothing
+changes in what is written on a disc.
+
+### Fixed
+
+* **The bar of the progress of the compilation moves while a video whose copy was refused is encoded
+  again.** When every movie of a disc was to be copied, the copies took the whole of the 80 % of the bar
+  that the clips have, so a copy that was refused once its clip was examined (the clip is deleted and the
+  title encoded with x264, hours on a slow computer) left nothing of the bar for that encoding: it stood
+  at 80 % and the time left grew, as if the compilation were stuck. What is left of the bar is now shared
+  again when a copy is refused, from where the bar is, between what is left to do: the copies to come, the
+  encoding of that title (by its length, like the titles that are encoded from the start), and the writing
+  of the disc and the correction of the arrival times, which keep the weight they had. The bar goes on,
+  more slowly, through the encoding, never goes back and ends at 100 %. Nothing changes for a disc whose
+  copies are all taken, or whose movies are all encoded.
+
 ## 1.2.4 — 2026-12-16
 
 The fix of the menu editor of 1.4.2, for those who stay on 1.2: the line receives the fixes of the later
@@ -454,7 +496,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-142)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-143)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -599,6 +641,25 @@ Projects and discs are unchanged (schema 4, as in 1.1.0). The Windows, Linux and
 those of 1.1.1 but for the fix above. On macOS 14 and newer, the application now runs on Qt 6.11.3 instead
 of 6.12.1.
 
+## 1.1.7 — 2026-12-16
+
+The fix of the progress bar of 1.4.3, for those who stay on 1.1: the line receives the fixes of the
+later versions until 2027-01-11 ([SECURITY](SECURITY.md)). This defect was in 1.1.6 too. Nothing
+changes in what is written on a disc.
+
+### Fixed
+
+* **The bar of the progress of the compilation moves while a video whose copy was refused is encoded
+  again.** When every movie of a disc was to be copied, the copies took the whole of the 80 % of the bar
+  that the clips have, so a copy that was refused once its clip was examined (the clip is deleted and the
+  title encoded with x264, hours on a slow computer) left nothing of the bar for that encoding: it stood
+  at 80 % and the time left grew, as if the compilation were stuck. What is left of the bar is now shared
+  again when a copy is refused, from where the bar is, between what is left to do: the copies to come, the
+  encoding of that title (by its length, like the titles that are encoded from the start), and the writing
+  of the disc and the correction of the arrival times, which keep the weight they had. The bar goes on,
+  more slowly, through the encoding, never goes back and ends at 100 %. Nothing changes for a disc whose
+  copies are all taken, or whose movies are all encoded.
+
 ## 1.1.6 — 2026-12-16
 
 The fix of the menu editor of 1.4.2, for those who stay on 1.1: the line receives the fixes of the later
@@ -693,7 +754,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-142)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-143)).
 
 ## 1.1.3 — 2026-12-11
 
@@ -911,6 +972,25 @@ with simulated events only. The project file is at **schema 4** (see Changed).
 
 * **Menu editor: moving an element with Ctrl pressed, when it was not selected, moved it on the screen but
   did not keep the move**: the element went back to its place when the mouse was released.
+
+## 1.0.6 — 2026-12-16
+
+The fix of the progress bar of 1.4.3, for those who stay on 1.0: the line receives the fixes of the
+later versions until 2027-01-10 ([SECURITY](SECURITY.md)). This defect was in 1.0.5 too. Nothing
+changes in what is written on a disc.
+
+### Fixed
+
+* **The bar of the progress of the compilation moves while a video whose copy was refused is encoded
+  again.** When every movie of a disc was to be copied, the copies took the whole of the 80 % of the bar
+  that the clips have, so a copy that was refused once its clip was examined (the clip is deleted and the
+  title encoded with x264, hours on a slow computer) left nothing of the bar for that encoding: it stood
+  at 80 % and the time left grew, as if the compilation were stuck. What is left of the bar is now shared
+  again when a copy is refused, from where the bar is, between what is left to do: the copies to come, the
+  encoding of that title (by its length, like the titles that are encoded from the start), and the writing
+  of the disc and the correction of the arrival times, which keep the weight they had. The bar goes on,
+  more slowly, through the encoding, never goes back and ends at 100 %. Nothing changes for a disc whose
+  copies are all taken, or whose movies are all encoded.
 
 ## 1.0.5 — 2026-12-16
 

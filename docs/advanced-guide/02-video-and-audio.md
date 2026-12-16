@@ -644,7 +644,7 @@ length). When a copy is refused, what is left of the bar is shared again, from w
 to do: the copies to come, this encoding (by the length of the title, like any other), and the writing of the disc
 and the correction of the arrival times, which keep the weight they had. The bar goes on, more slowly, through the
 encoding and never goes back; the writing of the disc and the correction have what the encoding leaves of the last
-fifth of the bar, which is little when the encoding was most of the work. (In 1.4.1 and the versions before it, the
+fifth of the bar, which is little when the encoding was most of the work. (In 1.4.2 and the versions before it, the
 bar stood at 80 % while the title was encoded when every movie of the disc was to be copied.)
 
 **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is always encoded.
