@@ -1184,7 +1184,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
 
     def _fit_the_screen(self) -> None:
         """At the first start, a window no larger than the screen, its frame included: a laptop
-        that shows its Full HD screen at 150 % has 1280 × 752 pixels for it.
+        that shows its 1920 × 1200 screen at 150 % has 1280 × 752 pixels for it.
         """
         screen = self.screen()
         if screen is not None:

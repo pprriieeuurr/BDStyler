@@ -27,8 +27,8 @@ setting. A value that is not an enumeration has its own ``key`` (what the dialog
 editor keep of it) in place of ``value.value``: that of a frame rate is its fraction.
 
 A field that is on or off (``DiscSettings.normalize_loudness``, since 1.3.0) is not a setting but
-a :class:`DiscToggle`: a box in the dialog, a Yes or No in the information page of the modern
-window, a two-value list in the Android editor, and the title of its undo step, all from the one
+a :class:`DiscToggle`: a box in the dialog, a Yes or No in the information page of the File
+view, a two-value list in the Android editor, and the title of its undo step, all from the one
 description, in :data:`DISC_TOGGLES`. It stays out of :data:`DISC_SETTINGS`, which holds the
 lists (the tests of the dialog, of the size gauge and of the Android parity walk that table and
 expect an enumeration in each of its entries). Adding a toggle is one :class:`DiscToggle` constant,

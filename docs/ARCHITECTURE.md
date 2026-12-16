@@ -1074,7 +1074,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **12390 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **12393 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1823,7 +1823,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
 17. ✅ **One interface** (2.0, from its first beta, 2.0.0b1): the ribbon and the classic window replaced by
    one window, the same on Windows, Linux and macOS (`gui/shell/`, `gui/design/`), drawn from concept
    drawings: a title bar that BDStyler draws itself on Windows, a toolbar, the menus, titles and layers on
-   the left, an inspector with tabs on the right, a File view instead of the backstage and of the *New
-   project* dialog, and one dark theme around a main color that the user chooses. The features of the disc
+   the left, an inspector with tabs on the right, a File view instead of the File view of the ribbon and of
+   the *New project* dialog of the classic window, and one dark theme around a main color that the user chooses. The features of the disc
    are those of 1.4: what is written on a disc does not change. The Android application keeps its own
    screens. **Left**: the new window tried by the people who use BDStyler, on macOS and Linux among others.

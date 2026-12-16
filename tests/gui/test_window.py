@@ -24,6 +24,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QFrame,
     QLabel,
     QListWidget,
     QMenu,
@@ -47,6 +48,8 @@ from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.design import icons, tokens
 from bdstyler.gui.design import theme as design_theme
 from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.layer_delegate import NAME
+from bdstyler.gui.layer_rows import kind_name
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.shell.file_view import HOME, INFO, NEW, OPEN
@@ -938,6 +941,57 @@ class TestPanels:
         assert window.act_format_pane.isChecked() and window._format_pane.current == PROPERTIES
         kinds = [label for label in window._props.findChildren(QLabel) if label.text() == "Couleur"]
         assert kinds and kinds[0].isVisible()
+
+    def test_the_filter_of_the_layers_shows_the_rows_that_match_and_goes_with_escape(
+        self, window: MainWindow
+    ) -> None:
+        navigation = window._navigation
+        panel, edit = navigation.layers_panel, navigation.filter_edit
+        button = navigation.filter_button
+
+        def shown() -> list[str]:
+            items = [panel.topLevelItem(row) for row in range(panel.topLevelItemCount())]
+            return [item.text(NAME) for item in items if item is not None and not item.isHidden()]
+
+        every = shown()
+        assert len(every) > 1 and edit.isHidden() and not button.isChecked()
+        button.click()
+        assert button.isChecked() and not edit.isHidden()
+        edit.setText(kind_name(ElementKind.BUTTON).upper())  # the kind of a row, whatever the case
+        buttons = shown()
+        assert 0 < len(buttons) < len(every)
+        edit.setText("zzzz")  # no row has that
+        assert shown() == []
+        edit.setText("")
+        assert shown() == every
+        edit.setText("zzzz")
+        QTest.keyClick(edit, Qt.Key.Key_Escape)  # closes the filter, which gives every row back
+        assert edit.isHidden() and not button.isChecked() and edit.text() == ""
+        assert shown() == every
+
+    def test_the_card_of_the_blu_ray_check_says_ready_or_what_blocks_the_disc(
+        self, window: MainWindow
+    ) -> None:
+        props = window._props
+        card, status = (
+            props.findChild(QFrame, "discCheck"),
+            props.findChild(QLabel, "discCheckText"),
+        )
+        assert card is not None and status is not None
+        props.set_disc_check("")
+        assert status.text() == tr("Vérification Blu-ray : prêt")
+        assert card.property("state") == "ready" and card.toolTip() == ""
+        props.set_disc_check("Aucune vidéo sur le disque.")
+        assert status.text() == tr("Vérification Blu-ray : à corriger")
+        assert card.property("state") == "warning" and "Aucune vidéo" in card.toolTip()
+        told: list[tuple[str, str]] = []
+        window.show_information = lambda title, text: told.append((title, text))
+        button_of(
+            props, tr("Détails ›")
+        ).click()  # the window lists what keeps the disc from being made
+        [(title, text)] = told
+        assert title == tr("Vérification Blu-ray")
+        assert tr("Le disque peut être compilé.") in text or "✗" in text
 
 
 class TestStatusAndTitleBar:

@@ -7,7 +7,8 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**.
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by 2.0.0b1 has been played on a player
+yet, and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
 BDStyler 1.4.0 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS
@@ -256,6 +257,23 @@ BDStyler 2.0 makes the same discs, so these are its problems too.
   reports what libbluray could not open as a fault of the disc.
 * **Android: a border wider than a side of its element is cut at the box of the element** in the menu
   shown while it is edited. The compiled disc has the whole border, as the computer shows it.
+
+## Known limits of 2.0.0b1
+
+The new window was checked by automated tests and by pictures of it taken without a screen, in the five
+languages of the interface, from a window of 1280 × 750 pixels up to one of 1920 × 1000; **nobody has used
+it for a whole project on a real screen yet**. What was not checked, or is not as it should be:
+
+* **A window lower than 700 pixels**: a Full HD laptop screen at 150 % leaves about 670 pixels under its
+  taskbar.
+* **The title bar that BDStyler draws on Windows** was not used with the mouse (moving, resizing by the
+  edges, the Snap Layouts of Windows 11).
+* **The Windows, Linux and macOS applications** were only started by the continuous integration (the
+  window was run from its sources on Windows), no macOS older than 15 ran it ([Systems](#systems)), and
+  the menu bar at the top of the screen on macOS was not looked at.
+* **In a narrow panel**, the description of a track is cut in the tables of the **Title** tab (point at it
+  to read it whole, or widen the panel), and the resolution of a menu, in the **Properties** tab, wraps
+  onto two lines.
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.

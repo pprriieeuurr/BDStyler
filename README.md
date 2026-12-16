@@ -65,11 +65,11 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   the main color of your choice. At the top, the **File** button (the templates, the recent projects, and
   the project and its disc), saving, undo and redo, the **Edit** / **Simulation** switch and a search of
   commands (`Alt+Q`); under them, a toolbar that adds elements, videos and menus, arranges the selection,
-  shows how full the disc is, compiles it and burns it. On the left, the menus as thumbnails, the titles
-  and the layers of the menu; on the right, the **Properties**, **Title**, **Navigation** and **Style**
-  tabs; at the bottom, the **View** button (grid, safe areas, rulers, panes, main color…) and the zoom. On
-  Windows, BDStyler draws its own title bar (a preference gives the one of the system back); on macOS, the
-  commands are also in the menu bar at the top of the screen.
+  shows how full the disc may get, compiles it and burns an image or a folder. On the left, the menus as
+  thumbnails, the titles and the layers of the menu; on the right, the **Properties**, **Title**,
+  **Navigation** and **Style** tabs; at the bottom, the **View** button (grid, safe areas, rulers, panes,
+  main color…) and the zoom. On Windows, BDStyler draws its own title bar (a preference gives the one of the
+  system back); on macOS, the commands are also in the menu bar at the top of the screen.
 * **Ready-made templates** at startup (and with **File → New**): a movie and its chapters, a
   movie and its extras, a series whose episodes follow one another, a collection of memories, a disc that
   starts the movie right away, a concert cut into songs, a wedding, a birthday, a trip, a match, a show —

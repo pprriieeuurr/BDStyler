@@ -17,6 +17,7 @@ from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
+    QFontDatabase,
     QIcon,
     QPainter,
     QPainterPath,
@@ -214,7 +215,10 @@ def paint_missing(painter: QPainter, area: QRectF, message: str) -> None:
     painter.setPen(pen)
     painter.drawRect(area)
     painter.setPen(QColor(255, 255, 255, 200))
-    font = QFont()
+    # The font of the system, not the one the application was given: the interface sets its own
+    # on the whole application, and the marker is burned on the disc where a picture is missing,
+    # which is the same disc whatever the font of the window.
+    font = QFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont))
     font.setPixelSize(max(12, min(28, round(area.height() / 6))))
     painter.setFont(font)
     painter.drawText(area, message, _wrapped(Qt.AlignmentFlag.AlignCenter))
