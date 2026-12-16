@@ -237,10 +237,6 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 ## Known problems of 1.4.2
 
-* **The bar of the progress of the compilation stops at 80 %, and the time left grows, while a video whose
-  copy was refused is encoded again**, when every movie of the disc was to be copied: the message names
-  the encoding, and the bar goes on when it ends. Tick **Force the copy (at your own risk)** to keep the
-  copy, or set the title to **Automatic**, to avoid it.
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
 * **macOS 13 and 14**: the macOS applications are built for them since 1.2.0, and no Mac that old has

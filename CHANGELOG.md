@@ -10,6 +10,23 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## Unreleased
+
+### Fixed
+
+* **The bar of the progress of the compilation moves while a video whose copy was refused is encoded
+  again** (a known problem of 1.4.1 and 1.4.2). When every movie of a disc was to be copied, the copies
+  took the whole of the 80 % of the bar that the clips have, so a copy that was refused once its clip was
+  examined (the clip is deleted and the title encoded with x264, hours on a slow computer) left nothing of
+  the bar for that encoding: it stood at 80 % and the time left grew, as if the compilation were stuck.
+  What is left of the bar is now shared again when a copy is refused, from where the bar is, between what
+  is left to do: the copies to come, the encoding of that title (by its length, like the titles that are
+  encoded from the start), and the writing of the disc and the correction of the arrival times, which keep
+  the weight they had. The bar goes on, more slowly, through the encoding, never goes back and ends at
+  100 %. The message that names the encoding, and its place (said when the copy is refused, before the
+  encoding), are those of 1.4.1. Nothing changes for a disc whose copies are all taken, or whose movies
+  are all encoded.
+
 ## 1.4.2 — 2026-12-16
 
 One fix of the menu editor of the desktop application. Nothing changes in what is written on a disc, nor
