@@ -14,8 +14,10 @@ they are opened). No compatibility with set-top players is promised (see the war
 
 Fixes for the option that 1.4.0 added to force the copy of a video
 ([#30](https://github.com/pprriieeuurr/BDStyler/issues/30)), after a report that it did not work: the
-video of a 45-minute film was encoded again, which took an hour on a slow computer. Nothing changes in
-what is written on a disc for a project that does not use the option, nor in the Android application.
+video of a 45-minute film was encoded again, which took an hour on a slow computer. Nothing changes in what
+is written on a disc for a project that does not use the option. The Android application gets no control for
+it, but its list of titles and its check now say what the compilation does, and never send to the box that
+it does not have.
 
 ### Fixed
 
@@ -36,10 +38,12 @@ what is written on a disc for a project that does not use the option, nor in the
   compilation **stops** with the reason and what to do about it, instead of encoding the video: at once,
   before anything is written, when the disc cannot take the video as it is (a 1280×720 video on the
   1080 disc that a new project has, another frame rate than the disc's, a deinterlacing that is asked for,
-  a title that is not analyzed), where 1.4.0 encoded it all the same; after the clip is examined when two
-  chapters fall on the same IDR picture, when the clip does not start on an IDR picture, when ffmpeg cannot
-  copy it, or when its picture is not the size that the disc declares. Once a forced copy is written, a
-  warning lists the checks that it went without.
+  a title that is not analyzed or has no video track), where 1.4.0 encoded it all the same, and the message
+  gives the reasons of the disc (the level or the bit rate that a forced copy goes without are not among
+  them) and says which disc to choose in the compile window (“the disc must be 720p at 50 fps”); after the
+  clip is examined when two chapters fall on the same IDR picture, when the clip does not start on an IDR
+  picture, when ffmpeg cannot copy it, or when its picture is not the size that the disc declares. Once a
+  forced copy is written, a warning lists the checks that it went without.
 * **A copy that is refused when its clip is examined is announced when it happens**, in the progress of
   the compilation, before the title is encoded again (it was said at the end only), and the warning says,
   when forcing the copy would have kept it, to tick **Force the copy (at your own risk)** in the panel of
@@ -51,9 +55,12 @@ what is written on a disc for a project that does not use the option, nor in the
   of a copy, and names those that the analysis would have made; the report of the analysis says "copied
   without re-encoding, forced copy" for a video that a copy takes (level 5.1, High 10, 90 Mbit/s) where it
   said "to convert"; the list of titles shows **⚠ forced copy**, or **✗ forced copy impossible** when the
-  disc cannot take the video; and the line "Analysis" of the panel of the title follows the box at once.
-  The flag of a title that was set back to Automatic or to Always re-encode no longer changes what the
-  plan says of it.
+  disc cannot take the video; and the line "Analysis" of the panel of the title follows the box at once. The
+  warning of a forced copy also names the check of the shape of the picture that it went without (a picture
+  that is not shown as 16:9, or an anamorphic 1440×1080 video whose shape is not stated), and the report of
+  a title at which the compilation stops no longer says that its frame rate is converted or that it is
+  deinterlaced. The flag of a title that was set back to Automatic or to Always re-encode no longer changes
+  what the plan says of it.
 
 ## 1.4.0 — 2026-12-13
 

@@ -47,7 +47,7 @@ seine Kapitel. Der Titel zeigt danach ein Symbol:
 | ↻ | **zu konvertieren**: Das Video wird beim Erstellen der Disc ins Blu-ray-Format umgewandelt (der übliche Fall: nichts zu tun) |
 | ⚠ | **erzwungene Kopie**: Das Video wird kopiert, obwohl es die Prüfungen einer Kopie nicht besteht, weil Sie **Kopie erzwingen** angehakt haben (siehe [Videos und Titel](05-videos-and-titles.md#die-analyse-eines-videos)) |
 | ✗ | **keine Videospur**: Die Datei enthält kein Bild, das BDStyler verwenden kann: siehe [Wenn etwas schiefgeht](11-troubleshooting.md#ein-video-hat-keine-videospur) |
-| ✗ | **erzwungene Kopie unmöglich**: Die Disc kann dieses Video nicht so übernehmen, die Kompilierung würde abbrechen (gleiche Seite) |
+| ✗ | **erzwungene Kopie unmöglich**: Die Disc kann dieses Video nicht so übernehmen, die Kompilierung würde abbrechen (siehe [Videos und Titel](05-videos-and-titles.md#abspielen)) |
 | ? | **nicht analysiert**: ffprobe konnte die Datei nicht lesen, oder ffmpeg wurde nicht gefunden: siehe [Wenn etwas schiefgeht](11-troubleshooting.md#ein-video-ist-nicht-analysiert) |
 
 Das Menü **Kapitel** der Vorlage hat sechs Kapitelschaltflächen. Wenn Ihr Video keine eigenen Kapitel

@@ -11,8 +11,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
+from bdstyler.core import media_import
 from bdstyler.core.project_io import load_project, save_project
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
@@ -26,6 +28,7 @@ from bdstyler.models import (
     MediaInfo,
     Project,
     Title,
+    VideoFormat,
     VideoStreamInfo,
 )
 
@@ -187,8 +190,17 @@ class TestWhatTheTitleSaysOfIt:
         assert "Disponible quand la vidéo est copiée" in panel.unchecked_check.toolTip()
 
 
-def project_of_a_forced_copy(project: Project, **video: int | FrameRate) -> Title:
-    film = analyse(project.titles[0], **video)  # type: ignore[arg-type]
+def project_of_a_forced_copy(project: Project) -> Title:
+    film = analyse(project.titles[0])
+    film.copy_unchecked = True
+    return film
+
+
+def forced_720p50(project: Project) -> Title:
+    """The film as a 1280×720 video at 50 pictures a second whose copy is forced, on the sample
+    project's 1080 disc at 23.976 (issue #30): the disc cannot take it.
+    """
+    film = analyse(project.titles[0], width=1280, height=720, rate=FPS_50)
     film.copy_unchecked = True
     return film
 
@@ -221,11 +233,62 @@ class TestTheListsOfTitles:
         window.show()
         qapp.processEvents()
         videos = window._navigation.video_list
+        symbol, detail = Qt.ItemDataRole.UserRole + 3, Qt.ItemDataRole.UserRole + 2
         assert "copie forcée" in videos.item(0).toolTip()
         assert "impossible" not in videos.item(0).toolTip()
+        assert videos.item(0).data(symbol) == "⚠"
+        assert str(videos.item(0).data(detail)).startswith("copie forcée ·")
         analyse(sample_project.titles[0], width=1280, height=720, rate=FPS_50)
         window.document.projectChanged.emit()
         assert "copie forcée impossible" in videos.item(0).toolTip()
+        assert videos.item(0).data(symbol) == "✗"  # the disc is the project's: it cannot take it
+        assert str(videos.item(0).data(detail)).startswith("copie forcée impossible ·")
+
+
+class TestTheMessagesOfTheClassicWindow:
+    """What the window says after an analysis and in the report of a title is what the lists say:
+    the disc is the project's, so a forced copy that it cannot take is a ✗ there too.
+    """
+
+    def test_the_report_of_the_analysis_starts_with_the_status_of_the_disc(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        film = forced_720p50(sample_project)
+        window = MainWindow(ProjectDocument(sample_project), restore_state=False)
+        told: list[str] = []
+        window.show_information = lambda title, text: told.append(text)
+        window.show_title_report(film.id)
+        (report,) = told
+        assert report.startswith("✗ copie forcée impossible\n\n")
+        assert "il faut un disque 720p à 50 i/s" in report
+        # the same film on the disc that takes it
+        sample_project.disc.video_format = VideoFormat.HD_720
+        sample_project.disc.frame_rate = FPS_50
+        window.show_title_report(film.id)
+        assert told[1].startswith("⚠ copie forcée\n\n")
+
+    def test_the_message_after_a_new_analysis_says_it_too(
+        self, qapp: QApplication, sample_project: Project, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        film = forced_720p50(sample_project)
+        analysed = film.media
+        assert analysed is not None
+        monkeypatch.setattr(media_import, "probe_media", lambda path: analysed)
+        window = MainWindow(ProjectDocument(sample_project), restore_state=False)
+        window.reanalyze_title(film.id)
+        assert "analysé : ✗ copie forcée impossible" in window.statusBar().currentMessage()
+
+    def test_the_message_after_a_video_is_chosen_says_it_too(
+        self, qapp: QApplication, sample_project: Project, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        film = forced_720p50(sample_project)
+        analysed = film.media
+        assert analysed is not None
+        monkeypatch.setattr(media_import, "probe_media", lambda path: analysed)
+        window = MainWindow(ProjectDocument(sample_project), restore_state=False)
+        window.choose_video = lambda name: Path("autre.mkv")
+        window.choose_title_video(film.id)
+        assert "autre.mkv — ✗ copie forcée impossible" in window.statusBar().currentMessage()
 
 
 class TestInTheProjectFile:

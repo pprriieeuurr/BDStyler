@@ -46,6 +46,7 @@ from bdstyler.bdmv.plan import (
     NeighborsPlan,
     SubtitlePlan,
     SubtitleSource,
+    without_forced_copy_box,
 )
 from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError
@@ -1610,6 +1611,20 @@ class TestVideoCopy:
         ]
         messages = list(dict.fromkeys(seen))
         assert messages.index(announced[0]) < messages.index("Encodage du film 1/2 : Film")
+
+    def test_a_refusal_that_forcing_would_overcome_does_not_say_how_where_there_is_no_box(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        fake_kit.copied_video = copied_video(avc, tmp_path, slices=1)
+        with without_forced_copy_box():
+            result = self.write(copying, prepared)
+        (refused,) = result.warnings  # the refusal is said, the box is not
+        assert refused.startswith("« Film » : copie de la vidéo refusée après examen (")
 
     def test_a_refusal_that_forcing_would_not_overcome_does_not_say_so(
         self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan

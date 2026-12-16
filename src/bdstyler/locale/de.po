@@ -612,6 +612,11 @@ msgid "résolution {width}×{height} non admise"
 msgstr "Auflösung {width}×{height} nicht zulässig"
 
 #: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
+msgstr "Bitrate {rate:.1f} Mbit/s (höchstens 40 Mbit/s)"
+
+#: bdstyler/bdmv/compliance.py
 msgid "inconnue"
 msgstr "unbekannt"
 
@@ -627,11 +632,6 @@ msgstr "progressiv"
 #, python-brace-format
 msgid "cadence {rate} {scan} non admise en {width}×{height}"
 msgstr "Bildrate {rate} {scan} bei {width}×{height} nicht zulässig"
-
-#: bdstyler/bdmv/compliance.py
-#, python-brace-format
-msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
-msgstr "Bitrate {rate:.1f} Mbit/s (höchstens 40 Mbit/s)"
 
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
@@ -723,6 +723,11 @@ msgid "durée inconnue"
 msgstr "unbekannte Dauer"
 
 #: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{shape} à {rates} i/s"
+msgstr "{shape} bei {rates} fps"
+
+#: bdstyler/bdmv/copy_rules.py
 msgid "entrelacé"
 msgstr "interlaced"
 
@@ -734,11 +739,6 @@ msgstr "progressiv"
 #, python-brace-format
 msgid "(pixels {ratio})"
 msgstr "(Pixel {ratio})"
-
-#: bdstyler/bdmv/copy_rules.py
-#, python-brace-format
-msgid "{shape} à {rates} i/s"
-msgstr "{shape} bei {rates} fps"
 
 #: bdstyler/bdmv/copy_rules.py
 #, python-brace-format
@@ -1200,6 +1200,10 @@ msgstr ""
 "konformes Video, aber neu kodiert: es unverändert zu kopieren ist eine "
 "experimentelle Option des Titels."
 
+#: bdstyler/bdmv/plan.py bdstyler/core/media_import.py
+msgid "aucune piste vidéo"
+msgstr "keine Videospur"
+
 #: bdstyler/bdmv/plan.py
 msgid "désentrelacement demandé"
 msgstr "Deinterlacing angefordert"
@@ -1207,6 +1211,11 @@ msgstr "Deinterlacing angefordert"
 #: bdstyler/bdmv/plan.py
 msgid "1080i natif demandé"
 msgstr "natives 1080i angefordert"
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "il faut un disque {disc}, à régler dans la fenêtre de compilation"
+msgstr "nötig ist eine Disc mit {disc}, einzustellen im Kompilierfenster"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -3704,10 +3713,6 @@ msgid "non analysé"
 msgstr "nicht analysiert"
 
 #: bdstyler/core/media_import.py
-msgid "aucune piste vidéo"
-msgstr "keine Videospur"
-
-#: bdstyler/core/media_import.py
 msgid "copie forcée impossible"
 msgstr "erzwungene Kopie unmöglich"
 
@@ -3749,8 +3754,7 @@ msgstr ""
 #: bdstyler/core/media_import.py
 #, python-brace-format
 msgid "copie forcée impossible : {reasons} (la compilation s'arrêtera)"
-msgstr ""
-"erzwungene Kopie unmöglich: {reasons} (die Kompilierung wird angehalten)"
+msgstr "erzwungene Kopie unmöglich: {reasons} (die Kompilierung bricht ab)"
 
 #: bdstyler/core/media_import.py
 msgid ""
@@ -9169,8 +9173,7 @@ msgstr "Verfügbar, wenn das Video ohne Neukodierung kopiert wird."
 #: bdstyler/gui/title_panel.py
 msgid "Si la copie est impossible, la compilation s'arrête et dit pourquoi."
 msgstr ""
-"Ist die Kopie unmöglich, wird die Kompilierung angehalten und nennt den "
-"Grund."
+"Ist die Kopie unmöglich, bricht die Kompilierung ab und nennt den Grund."
 
 #: bdstyler/gui/title_panel.py
 msgid "Retour au menu principal"

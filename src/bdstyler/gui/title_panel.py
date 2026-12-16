@@ -379,11 +379,9 @@ class TitlePanel(QScrollArea):
         """The state of the video, as the list of titles says it: it depends on the encoding and
         on the forced copy, which this panel changes itself, and on the disc.
         """
-        disc = self._doc.project.disc if self._doc is not None else None
-        if disc is None:
-            symbol, status = title_status(title)
-        else:
-            symbol, status = title_status(title, disc.frame_rate, disc.video_format)
+        assert self._doc is not None  # a title is shown only in the context of its project
+        disc = self._doc.project.disc
+        symbol, status = title_status(title, disc.frame_rate, disc.video_format)
         details = f" · {format_timecode(title.duration_ms)}" if title.duration_ms else ""
         self.status_label.setText(f"{symbol} {status}{details}")
 

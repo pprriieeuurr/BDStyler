@@ -103,12 +103,14 @@ with **Ctrl+Z**.
     re-encoding**). Only what the disc declares still counts: H.264, the size, the scan type and the frame
     rate of one of the formats above, and a stream that starts on an IDR picture. The list of titles then
     shows **⚠ forced copy**. If the disc cannot take the video as it is (a 720p video on a 1080 disc, for
-    example), the title shows **✗ forced copy impossible** and the compilation stops at the start, saying
-    why and what to do: no video is encoded in place of the copy. The same goes when the examination of the
-    copied clip finds that it cannot be used (chapters on the same key picture, a first picture that is not
-    an IDR one). Without the box, a video that this examination refuses is encoded; the report of the
-    compilation says so, and says when ticking the box would have kept the copy. **No forced copy has been
-    tried on a player.**
+    example) or if the title asks for it to be converted (**Always deinterlace**), the title shows **✗
+    forced copy impossible** and the compilation stops at the start, saying why and what to do (when the
+    video is the format of another disc than yours, the message names the disc to choose in the compile
+    window: a 1280 × 720 video at 50 pictures a second wants a 720p disc at 50): no video is encoded in
+    place of the copy. The same goes when the examination of the copied clip finds that it cannot be used
+    (chapters on the same key picture, a first picture that is not an IDR one). Without the box, a video
+    that this examination refuses is encoded; the report of the compilation says so, and says when ticking
+    the box would have kept the copy. **No forced copy has been tried on a player.**
 * **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is
@@ -142,7 +144,8 @@ with **Ctrl+Z**.
   The picture shown above the chapters is deinterlaced, or not, as an encoding of the title would do it.
   A video copied without re-encoding goes through no filter, so it is not deinterlaced and an interlaced
   one keeps its half-pictures, whatever the picture above the chapters shows. With **Always deinterlace**,
-  BDStyler converts the video instead of copying it, and says so.
+  BDStyler converts the video instead of copying it, and says so (a title whose copy is forced stops the
+  compilation instead).
 
 ### Chapters
 

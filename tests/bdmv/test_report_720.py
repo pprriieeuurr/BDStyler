@@ -163,7 +163,10 @@ class TestTheCopyOnA720Disc:
         film = film_720(sample_project, FPS_23_976)
         film.encoding = EncodingMode.REMUX
         (line,) = lines(film, FPS_23_976, "Vidéo")
-        assert line.endswith(f"conforme — ré-encodée, copie impossible : {COPY_REASON}")
+        assert line.endswith(
+            f"conforme — ré-encodée, copie impossible : {COPY_REASON} ; il faut un disque "
+            "1080p à 23.976 i/s, à régler dans la fenêtre de compilation"
+        )
 
     def test_the_automatic_mode_says_what_it_says_on_a_1080_disc(
         self, sample_project: Project

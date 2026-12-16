@@ -30,13 +30,17 @@ from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import SettingsStore
 from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.models import (
+    FPS_23_976,
     AudioStreamInfo,
     DiscType,
+    EncodingMode,
     Guide,
     GuideOrientation,
+    MediaInfo,
     Project,
     Title,
     VideoQuality,
+    VideoStreamInfo,
 )
 from bdstyler.tasks import (
     BackendError,
@@ -172,6 +176,35 @@ class TestValidate:
         )
         assert lines[-2].startswith("Taille : ") and "BD-25" in lines[-2]
         assert lines[-1] == "Le projet peut être compilé."
+
+    def test_a_copy_that_is_refused_says_where_the_box_to_force_it_is(
+        self,
+        tools: object,
+        sample_project: Project,
+        sample_media: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """The projects that this command compiles are made in the interface, which has the box
+        « Forcer la copie » that would keep a copy refused for its level (issue #30).
+        """
+        film = sample_project.titles[0]
+        film.encoding = EncodingMode.REMUX
+        film.media = MediaInfo(
+            path=Path("demo.mkv"),
+            duration_ms=3_600_000,
+            video=VideoStreamInfo(
+                codec="h264", profile="High", level="5.1", width=1920, height=1080,
+                frame_rate=FPS_23_976, pixel_format="yuv420p",
+            ),
+        )  # fmt: skip
+        path = sample_media / "copie.bdstyler"
+        save_project(sample_project, path)
+        run("validate", path, "--json")
+        warnings = output(capsys)["warnings"]
+        assert any("copie de la vidéo impossible (niveau 5.1" in line for line in warnings)
+        assert any(
+            "cochez « Forcer la copie (à vos risques) » dans le panneau" in w for w in warnings
+        )
 
     def test_the_disc_and_the_encoding_of_the_project(
         self,

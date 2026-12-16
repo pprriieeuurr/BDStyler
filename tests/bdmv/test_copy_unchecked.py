@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from bdstyler.bdmv.compliance import check_copy
+from bdstyler.bdmv.compliance import check_copy, skipped_by_forcing
 from bdstyler.bdmv.video_copy import VideoScan, copy_problems
-from bdstyler.models import FPS_23_976, FPS_25, FrameRate, VideoStreamInfo
+from bdstyler.models import FPS_23_976, FPS_25, FPS_50, FrameRate, VideoFormat, VideoStreamInfo
 
 from .copy_support import GOP, scan_of
 
@@ -29,6 +29,47 @@ def test_a_forced_copy_keeps_only_what_the_disc_declares() -> None:
     assert check_copy(replace(_VIDEO, height=800), rate, unchecked=True)
 
 
+def test_a_forced_copy_is_refused_for_the_disc_and_not_for_what_the_stream_says_of_itself() -> None:
+    """A 1280×720 video at 50 pictures a second at level 5.2 on a 1080 disc: the level is what a
+    forced copy goes without, the disc is what the user has to change — it is the disc that is told.
+    """
+    video = replace(_VIDEO, width=1280, height=720, frame_rate=FPS_50)
+    rate, hd_1080 = FrameRate(24000, 1001), VideoFormat.HD_1080
+    forced = check_copy(video, rate, hd_1080, True)
+    assert forced and not any("niveau" in reason for reason in forced)
+    assert "cadence de 50 i/s, celle du disque est de 23.976 i/s" in forced
+    unforced = check_copy(video, rate, hd_1080)  # not forced: the analysis speaks first
+    assert unforced and "niveau" in unforced[0]
+    # a video that no disc could copy is refused for its codec alone, forced or not
+    hevc = replace(video, codec="hevc")
+    assert check_copy(hevc, rate, hd_1080, True) == check_copy(hevc, rate, hd_1080)
+    (reason,) = check_copy(hevc, rate, hd_1080, True)
+    assert reason.startswith("codec HEVC non admis")
+
+
+def test_a_forced_copy_of_a_stream_that_gives_no_rate_says_that_its_rate_is_unknown() -> None:
+    rate, hd_1080 = FrameRate(24000, 1001), VideoFormat.HD_1080
+    unknown = replace(_VIDEO, frame_rate=None)
+    said = "cadence inconnue progressive non admise en 1920×1080"
+    assert check_copy(unknown, rate, hd_1080, True) == (said,)
+    assert said in check_copy(unknown, rate, hd_1080)  # not forced: the analysis says it too
+    # a size that no disc has is told what the discs have, not a rate to give
+    no_size = check_copy(replace(unknown, width=1000, height=500), rate, hd_1080, True)
+    assert len(no_size) == 1 and no_size[0].startswith("copie limitée pour l'instant au H.264")
+
+
+def test_what_a_forced_copy_goes_without_is_the_analysis_and_the_shape_of_the_picture() -> None:
+    video = replace(_VIDEO, display_aspect_ratio="4:3")
+    assert skipped_by_forcing(video) == (
+        "niveau 52 (4.1 au plus)",
+        "image au format 4:3 (16:9 attendu)",
+    )
+    # no row of the table: the shape is the row's to say, so there is none to say
+    no_row = replace(video, width=1280, height=720)
+    assert skipped_by_forcing(no_row) == ("niveau 52 (4.1 au plus)",)
+    assert skipped_by_forcing(replace(video, level="4.1", display_aspect_ratio="16:9")) == ()
+
+
 class TestExamination:
     """The clip that the writer made, read picture by picture, held to the disc's declarations."""
 
@@ -45,7 +86,6 @@ class TestExamination:
         pytest.param({"timing": (1, 50, True)}, id="25 pictures a second announced"),
         pytest.param({"timing": (1, 2000, False)}, id="a time base of 1000 a second"),
         pytest.param({"timing": (1, 180_000, False)}, id="a time base of 90000 a second"),
-        pytest.param({"timing": None}, id="no timing"),
     ]
 
     @pytest.mark.parametrize("changes", SKIPPED)
@@ -54,7 +94,17 @@ class TestExamination:
     ) -> None:
         scan = scan_of(avc, tmp_path, sps=avc.Sps(**changes).nal())
         assert copy_problems(scan, FPS_23_976, unchecked=True) == []
-        assert copy_problems(scan, FPS_23_976) or changes == {"timing": None}  # refused otherwise
+        assert copy_problems(scan, FPS_23_976)  # refused otherwise
+
+    def test_a_stream_that_says_nothing_of_its_rate_is_refused_by_neither(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """No timing at all: the forced examination does not stumble on it, and what is not
+        announced is nothing to refuse for a copy that is not forced either.
+        """
+        scan = scan_of(avc, tmp_path, sps=avc.Sps(timing=None).nal())
+        assert copy_problems(scan, FPS_23_976, unchecked=True) == []
+        assert copy_problems(scan, FPS_23_976) == []
 
     def test_the_pictures_of_a_stream_are_not_held_to_the_rules_either(
         self, avc: SimpleNamespace, tmp_path: Path

@@ -104,17 +104,20 @@ deshace con **Ctrl+Z**.
     y **ningún otro formato copiado se ha probado todavía en ningún reproductor**: prueba un disco así
     en el tuyo.
 
-    Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (arriesgado)**,
+    Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (por tu cuenta y riesgo)**,
     bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar sin
     recodificar**). Solo cuenta lo que el disco declara: H.264, el tamaño, el tipo de barrido y la velocidad
     de imagen de uno de los formatos de arriba, y un flujo que empiece por una imagen IDR. La lista de
     títulos muestra entonces **⚠ copia forzada**. Si el disco no puede aceptar el vídeo tal cual (un vídeo
-    de 720p en un disco de 1080, por ejemplo), el título muestra **✗ copia forzada imposible** y la
-    compilación se detiene al principio, diciendo por qué y qué hacer: no se codifica ningún vídeo en lugar
-    de la copia. Lo mismo ocurre cuando el examen del clip copiado descubre que no se puede usar (capítulos
-    en la misma imagen clave, una primera imagen que no es IDR). Sin la casilla, un vídeo que este examen
-    rechaza se recodifica; el informe de la compilación lo dice, y dice también cuándo marcar la casilla
-    habría conservado la copia. **Ninguna copia forzada se ha probado en un reproductor.**
+    de 720p en un disco de 1080, por ejemplo) o el título pide convertirlo (**Desentrelazar siempre**), el
+    título muestra **✗ copia forzada imposible** y la compilación se detiene al principio, diciendo por qué
+    y qué hacer (cuando el vídeo tiene el formato de otro disco distinto del tuyo, el mensaje nombra el
+    disco que hay que elegir en la ventana de compilación: un vídeo de 1280 × 720 a 50 imágenes por segundo
+    pide un disco de 720p a 50): no se codifica ningún vídeo en lugar de la copia. Lo mismo ocurre cuando el
+    examen del clip copiado descubre que no se puede usar (capítulos en la misma imagen clave, una primera
+    imagen que no es IDR). Sin la casilla, un vídeo que este examen rechaza se recodifica; el informe de la
+    compilación lo dice, y dice también cuándo marcar la casilla habría conservado la copia. **Ninguna copia
+    forzada se ha probado en un reproductor.**
 * **Desentrelazado**: lo que se hace con un vídeo grabado en medias imágenes (videocámaras antiguas,
   grabaciones de televisión, DVD) cuando se convierte.
   * **Automático (según el análisis)**: el vídeo se desentrelaza si el análisis dice que está entrelazado,
@@ -149,7 +152,8 @@ deshace con **Ctrl+Z**.
   La imagen mostrada sobre los capítulos está desentrelazada, o no, como lo haría una codificación del
   título. Un vídeo copiado sin recodificar no pasa por ningún filtro, así que no se desentrelaza y uno
   entrelazado conserva sus medias imágenes, sea cual sea la imagen que muestre sobre los capítulos. Con
-  **Desentrelazar siempre**, BDStyler convierte el vídeo en lugar de copiarlo, y lo dice.
+  **Desentrelazar siempre**, BDStyler convierte el vídeo en lugar de copiarlo, y lo dice (en un título cuya
+  copia es forzada, la compilación se detiene en su lugar).
 
 ### Capítulos
 

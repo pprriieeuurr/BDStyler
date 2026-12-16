@@ -176,7 +176,8 @@ class TestAFormatThatTheDiscDoesNotCopy:
         title, _, video_format = film_of("1080i25")
         line = video_line(describe_title(title, FPS_29_97, video_format))
         assert line.endswith(
-            "copie impossible : cadence de 25 i/s, celle du disque est de 29.97 i/s"
+            "copie impossible : cadence de 25 i/s, celle du disque est de 29.97 i/s ; il faut "
+            "un disque 1080i à 25 i/s, à régler dans la fenêtre de compilation"
         )
 
     def test_an_anamorphic_video_that_does_not_say_its_shape_is_no_copy(self) -> None:
@@ -373,6 +374,35 @@ class TestAForcedCopy:
             "(la compilation s'arrêtera)"
         )
 
+    def test_the_disc_to_choose_is_told_with_the_copy_that_stops(self) -> None:
+        """The 720p50 video on the default disc (issue #30): the way out is the disc."""
+        title, rate, _ = self.forced("720p50")
+        line = video_line(describe_title(title, rate, HD_1080))
+        assert "il faut un disque 720p à 50 i/s, à régler dans la fenêtre de compilation" in line
+        assert line.endswith("(la compilation s'arrêtera)")
+
+    @pytest.mark.parametrize(
+        ("key", "video_format", "rate"),
+        [
+            ("720p50", HD_1080, FPS_23_976),
+            ("1080p23.976", HD_1080, FPS_25),
+            ("1080i25", HD_1080, FPS_23_976),  # an interlaced video is not said to be deinterlaced
+        ],
+    )
+    def test_a_title_at_which_the_compilation_stops_is_not_said_to_be_converted(
+        self, key: str, video_format: VideoFormat, rate: FrameRate
+    ) -> None:
+        """Nothing is converted, woven or deinterlaced at a title that stops the compilation: the
+        lines about the rate and the fields describe an encoding that will not happen.
+        """
+        title = self.forced(key)[0]
+        lines = describe_title(title, rate, video_format)
+        assert [line for line in lines if line.startswith(("Cadence", "Désentrelacement"))] == []
+        # the same title, not forced, is encoded: the line about its rate is there
+        title = film_of(key)[0]
+        lines = describe_title(title, rate, video_format)
+        assert [line for line in lines if line.startswith("Cadence")]
+
     def test_an_interlaced_video_keeps_the_line_about_its_fields(self) -> None:
         title, rate, video_format = self.forced("1080i25", level="5.1")
         assert fields_line(describe_title(title, rate, video_format)) == KEPT_FIELDS
@@ -390,7 +420,7 @@ class TestAForcedCopy:
 FORCED_TRANSLATED = {
     "en": ("forced copy", "forced copy (at your own risk)"),
     "de": ("erzwungene Kopie", "erzwungene Kopie (auf eigenes Risiko)"),
-    "es": ("copia forzada", "copia forzada (bajo tu responsabilidad)"),
+    "es": ("copia forzada", "copia forzada (por tu cuenta y riesgo)"),
     "it": ("copia forzata", "copia forzata (a proprio rischio)"),
 }
 #: ... and of a forced copy that the disc cannot take: the label, and the end of the line.
@@ -402,7 +432,7 @@ FORCED_IMPOSSIBLE_TRANSLATED = {
 }
 STOPS_TRANSLATED = {
     "en": "(the compilation will stop)",
-    "de": "(die Kompilierung wird angehalten)",
+    "de": "(die Kompilierung bricht ab)",
     "es": "(la compilación se detendrá)",
     "it": "(la compilazione si fermerà)",
 }

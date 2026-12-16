@@ -108,13 +108,15 @@ modifica si annulla con **Ctrl+Z**.
     ricodificare**). Conta solo ciò che il disco dichiara: H.264, la dimensione, il tipo di scansione e la
     frequenza di fotogrammi di uno dei formati sopra, e un flusso che inizia con un'immagine IDR. L'elenco
     dei titoli mostra allora **⚠ copia forzata**. Se il disco non può accettare il video così com'è (un
-    video 720p su un disco 1080, per esempio), il titolo mostra **✗ copia forzata impossibile** e la
-    compilazione si interrompe subito, dicendo perché e che cosa fare: nessun video viene codificato al
-    posto della copia. Lo stesso vale quando l'esame del clip copiato rivela che non si può usare (capitoli
-    sulla stessa immagine chiave, una prima immagine che non è IDR). Senza la casella, un video che questo
-    esame rifiuta viene ricodificato; il rapporto della compilazione lo dice, e dice anche quando
-    selezionare la casella avrebbe mantenuto la copia. **Nessuna copia forzata è stata provata su un
-    lettore.**
+    video 720p su un disco 1080, per esempio) o il titolo chiede di convertirlo (**Deinterlacciare
+    sempre**), il titolo mostra **✗ copia forzata impossibile** e la compilazione si interrompe subito,
+    dicendo perché e che cosa fare (quando il video è nel formato di un altro disco rispetto al tuo, il
+    messaggio nomina il disco da scegliere nella finestra di compilazione: un video 1280 × 720 a 50
+    fotogrammi al secondo vuole un disco 720p a 50): nessun video viene codificato al posto della copia. Lo
+    stesso vale quando l'esame del clip copiato rivela che non si può usare (capitoli sulla stessa immagine
+    chiave, una prima immagine che non è IDR). Senza la casella, un video che questo esame rifiuta viene
+    ricodificato; il rapporto della compilazione lo dice, e dice anche quando selezionare la casella avrebbe
+    mantenuto la copia. **Nessuna copia forzata è stata provata su un lettore.**
 * **Deinterlacciamento**: che cosa si fa di un video filmato in mezze immagini (vecchie videocamere,
   registrazioni televisive, DVD) quando viene convertito.
   * **Automatico (in base all'analisi)**: il video viene deinterlacciato se l'analisi dice che è
@@ -149,7 +151,8 @@ modifica si annulla con **Ctrl+Z**.
   L'immagine mostrata sopra i capitoli è deinterlacciata, o no, come farebbe una codifica del titolo. Un
   video copiato senza ricodifica non passa per nessun filtro, quindi non è deinterlacciato e uno
   interlacciato conserva le sue mezze immagini, qualunque cosa mostri l'immagine sopra i capitoli. Con
-  **Deinterlacciare sempre**, BDStyler converte il video invece di copiarlo, e lo dice.
+  **Deinterlacciare sempre**, BDStyler converte il video invece di copiarlo, e lo dice (per un titolo la cui
+  copia è forzata, la compilazione si interrompe invece).
 
 ### Capitoli
 

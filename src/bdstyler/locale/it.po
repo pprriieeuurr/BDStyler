@@ -475,7 +475,7 @@ msgid ""
 "lui reproche ({problems})."
 msgstr ""
 "«{name}»: copia forzata del video, nonostante ciò che l'esame di una copia "
-"gli rimprovera ({problems})."
+"ha da ridire ({problems})."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -606,6 +606,11 @@ msgid "résolution {width}×{height} non admise"
 msgstr "risoluzione {width}×{height} non ammessa"
 
 #: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
+msgstr "bitrate {rate:.1f} Mbit/s (al massimo 40 Mbit/s)"
+
+#: bdstyler/bdmv/compliance.py
 msgid "inconnue"
 msgstr "sconosciuta"
 
@@ -621,11 +626,6 @@ msgstr "progressiva"
 #, python-brace-format
 msgid "cadence {rate} {scan} non admise en {width}×{height}"
 msgstr "frequenza fotogrammi {rate} {scan} non ammessa in {width}×{height}"
-
-#: bdstyler/bdmv/compliance.py
-#, python-brace-format
-msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
-msgstr "bitrate {rate:.1f} Mbit/s (al massimo 40 Mbit/s)"
 
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
@@ -717,6 +717,11 @@ msgid "durée inconnue"
 msgstr "durata sconosciuta"
 
 #: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{shape} à {rates} i/s"
+msgstr "{shape} a {rates} fps"
+
+#: bdstyler/bdmv/copy_rules.py
 msgid "entrelacé"
 msgstr "interlacciato"
 
@@ -728,11 +733,6 @@ msgstr "progressivo"
 #, python-brace-format
 msgid "(pixels {ratio})"
 msgstr "(pixel {ratio})"
-
-#: bdstyler/bdmv/copy_rules.py
-#, python-brace-format
-msgid "{shape} à {rates} i/s"
-msgstr "{shape} a {rates} fps"
 
 #: bdstyler/bdmv/copy_rules.py
 #, python-brace-format
@@ -1197,6 +1197,10 @@ msgstr ""
 "video conforme, ma ricodificato: copiarlo così com'è è un'opzione "
 "sperimentale del titolo."
 
+#: bdstyler/bdmv/plan.py bdstyler/core/media_import.py
+msgid "aucune piste vidéo"
+msgstr "nessuna traccia video"
+
 #: bdstyler/bdmv/plan.py
 msgid "désentrelacement demandé"
 msgstr "deinterlacciamento richiesto"
@@ -1204,6 +1208,11 @@ msgstr "deinterlacciamento richiesto"
 #: bdstyler/bdmv/plan.py
 msgid "1080i natif demandé"
 msgstr "1080i nativo richiesto"
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "il faut un disque {disc}, à régler dans la fenêtre de compilation"
+msgstr "serve un disco {disc}, da impostare nella finestra di compilazione"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -3686,10 +3695,6 @@ msgstr "video da scegliere"
 #: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
 msgid "non analysé"
 msgstr "non analizzato"
-
-#: bdstyler/core/media_import.py
-msgid "aucune piste vidéo"
-msgstr "nessuna traccia video"
 
 #: bdstyler/core/media_import.py
 msgid "copie forcée impossible"

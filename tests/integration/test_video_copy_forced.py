@@ -14,6 +14,7 @@ clip when its chapters or its first picture are in the way.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
@@ -381,7 +382,10 @@ class TestWhatNoRowOfTheTableAdmits:
         assert issue.code == "title.copy_forced_refused"
         assert issue.message.startswith("« Film » : la copie forcée de la vidéo est impossible (")
         assert f"Décochez « {BOX} » pour que la vidéo soit ré-encodée" in issue.message
-        assert not (tmp_path / "w" / "disc").exists()  # nothing was written, nothing encoded
+        # ... and the way out that the report of the forum needed: the disc that takes the video
+        assert "il faut un disque 720p à 23.976 i/s, à régler dans la fenêtre de compilation" in (
+            issue.message
+        )
 
     def test_a_video_of_the_other_format_is_copied_on_the_disc_of_its_format(
         self, tmp_path: Path
@@ -406,7 +410,10 @@ class TestWhatNoRowOfTheTableAdmits:
         ]
         (unforced,) = plain_plan.titles
         assert not unforced.copy_video and not unforced.copy_unchecked
-        with pytest.raises(PlanError, match="résolution 1000×500 non admise"):
+        # what a forced copy is refused for is what the disc declares, not what the analysis finds
+        with pytest.raises(
+            PlanError, match=r"impossible \(copie limitée pour l'instant au H\.264 en"
+        ):
             planned(source, FPS_23_976, HD_1080, configure=force)
 
 
@@ -416,8 +423,9 @@ class TestWhatNoRowOfTheTableAdmits:
 @pytest.fixture(scope="module")
 def cut_in_an_open_gop(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """A film of 720p50 cut (not coded again) where its pictures refer to those that came before:
-    x264 with open GOPs, an IDR picture every four seconds only, cut at 1.3 s, as a person who
-    trims a film with a tool that copies does: the first key picture of what is left is no IDR.
+    x264 with open GOPs, an IDR picture every four seconds only, cut a little after one of its
+    key pictures, as a person who trims a film with a tool that copies does: the first key picture
+    of what is left is no IDR one.
     """
     root = tmp_path_factory.mktemp("open-gop")
     whole = root / "open.ts"
@@ -428,9 +436,15 @@ def cut_in_an_open_gop(tmp_path_factory: pytest.TempPathFactory) -> Path:
         "-forced-idr", "1", "-force_key_frames", "expr:gte(t,n_forced*4)",
         "-frames:v", "900", "-f", "mpegts", str(whole),
     )  # fmt: skip
-    cut = root / "film.mkv"
-    run_ffmpeg("-ss", "1.3", "-i", str(whole), "-c:v", "copy", str(cut))
-    return cut
+    for seconds in ("1.3", "2.3", "3.3", "5.3", "6.3"):  # an open GOP is on each whole second
+        cut = root / f"film-{seconds}.mkv"
+        run_ffmpeg("-ss", seconds, "-i", str(whole), "-c:v", "copy", str(cut))
+        if not scan_video(remux(cut, root / f"probe-{seconds}.m2ts")).starts_with_idr:
+            return cut
+    message = "this ffmpeg cuts a stream that it copies on an IDR picture only"
+    if os.environ.get("BDSTYLER_REQUIRE_INTEGRATION"):  # the CI job with ffmpeg: no silent skip
+        pytest.fail(message)
+    pytest.skip(message)
 
 
 class TestAStreamThatDoesNotStartOnAnIdrPicture:

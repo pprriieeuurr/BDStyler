@@ -1082,8 +1082,8 @@ class BdmvkitWriter:
                         "a été ré-encodée."
                     ).format(name=name, problems=reasons)
                 )
-                if outcome.forceable:
-                    notes.append(forced_copy_hint(name))
+                if outcome.forceable and (hint := forced_copy_hint(name)) is not None:
+                    notes.append(hint)
         todo = [replace(job, copy=False) for job in jobs if job.title.number not in measured]
         if copies and plan.video_quality is VideoQuality.FIT and not options.draft:
             everything = [

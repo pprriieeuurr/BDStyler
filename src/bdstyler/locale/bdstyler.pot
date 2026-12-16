@@ -547,6 +547,11 @@ msgid "résolution {width}×{height} non admise"
 msgstr ""
 
 #: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
+msgstr ""
+
+#: bdstyler/bdmv/compliance.py
 msgid "inconnue"
 msgstr ""
 
@@ -561,11 +566,6 @@ msgstr ""
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "cadence {rate} {scan} non admise en {width}×{height}"
-msgstr ""
-
-#: bdstyler/bdmv/compliance.py
-#, python-brace-format
-msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
 msgstr ""
 
 #: bdstyler/bdmv/compliance.py
@@ -656,6 +656,11 @@ msgid "durée inconnue"
 msgstr ""
 
 #: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{shape} à {rates} i/s"
+msgstr ""
+
+#: bdstyler/bdmv/copy_rules.py
 msgid "entrelacé"
 msgstr ""
 
@@ -666,11 +671,6 @@ msgstr ""
 #: bdstyler/bdmv/copy_rules.py
 #, python-brace-format
 msgid "(pixels {ratio})"
-msgstr ""
-
-#: bdstyler/bdmv/copy_rules.py
-#, python-brace-format
-msgid "{shape} à {rates} i/s"
 msgstr ""
 
 #: bdstyler/bdmv/copy_rules.py
@@ -1081,12 +1081,21 @@ msgid ""
 "expérimentale du titre."
 msgstr ""
 
+#: bdstyler/bdmv/plan.py bdstyler/core/media_import.py
+msgid "aucune piste vidéo"
+msgstr ""
+
 #: bdstyler/bdmv/plan.py
 msgid "désentrelacement demandé"
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
 msgid "1080i natif demandé"
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "il faut un disque {disc}, à régler dans la fenêtre de compilation"
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -3240,10 +3249,6 @@ msgstr ""
 
 #: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
 msgid "non analysé"
-msgstr ""
-
-#: bdstyler/core/media_import.py
-msgid "aucune piste vidéo"
 msgstr ""
 
 #: bdstyler/core/media_import.py

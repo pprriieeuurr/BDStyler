@@ -602,6 +602,11 @@ msgid "résolution {width}×{height} non admise"
 msgstr "resolution {width}×{height} not allowed"
 
 #: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
+msgstr "bit rate {rate:.1f} Mb/s (40 Mb/s at most)"
+
+#: bdstyler/bdmv/compliance.py
 msgid "inconnue"
 msgstr "unknown"
 
@@ -617,11 +622,6 @@ msgstr "progressive"
 #, python-brace-format
 msgid "cadence {rate} {scan} non admise en {width}×{height}"
 msgstr "{scan} frame rate {rate} not allowed at {width}×{height}"
-
-#: bdstyler/bdmv/compliance.py
-#, python-brace-format
-msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
-msgstr "bit rate {rate:.1f} Mb/s (40 Mb/s at most)"
 
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
@@ -711,6 +711,11 @@ msgid "durée inconnue"
 msgstr "unknown duration"
 
 #: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{shape} à {rates} i/s"
+msgstr "{shape} at {rates} fps"
+
+#: bdstyler/bdmv/copy_rules.py
 msgid "entrelacé"
 msgstr "interlaced"
 
@@ -722,11 +727,6 @@ msgstr "progressive"
 #, python-brace-format
 msgid "(pixels {ratio})"
 msgstr "(pixels {ratio})"
-
-#: bdstyler/bdmv/copy_rules.py
-#, python-brace-format
-msgid "{shape} à {rates} i/s"
-msgstr "{shape} at {rates} fps"
 
 #: bdstyler/bdmv/copy_rules.py
 #, python-brace-format
@@ -1175,6 +1175,10 @@ msgstr ""
 "compliant video, but re-encoded: copying it as is is an experimental option "
 "of the title."
 
+#: bdstyler/bdmv/plan.py bdstyler/core/media_import.py
+msgid "aucune piste vidéo"
+msgstr "no video track"
+
 #: bdstyler/bdmv/plan.py
 msgid "désentrelacement demandé"
 msgstr "deinterlacing requested"
@@ -1182,6 +1186,11 @@ msgstr "deinterlacing requested"
 #: bdstyler/bdmv/plan.py
 msgid "1080i natif demandé"
 msgstr "native 1080i requested"
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "il faut un disque {disc}, à régler dans la fenêtre de compilation"
+msgstr "the disc must be {disc}, to be set in the compile window"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -3619,10 +3628,6 @@ msgstr "video to choose"
 #: bdstyler/core/media_import.py bdstyler/gui/title_panel.py
 msgid "non analysé"
 msgstr "not analyzed"
-
-#: bdstyler/core/media_import.py
-msgid "aucune piste vidéo"
-msgstr "no video track"
 
 #: bdstyler/core/media_import.py
 msgid "copie forcée impossible"

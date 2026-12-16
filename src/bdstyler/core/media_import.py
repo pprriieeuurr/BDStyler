@@ -363,13 +363,23 @@ def _forced_refusal(title: Title, disc_rate: FrameRate | None, video_format: Vid
     a compilation stops until the user unticks the box or corrects what stands in the way.
     Nothing for any other title.
     """
-    if title.encoding is not EncodingMode.REMUX or not title.copy_unchecked:
+    if not _stops(title, disc_rate, video_format):
         return ""
     refused = copy_refusals(title, disc_rate, video_format)
-    if not refused:
-        return ""
     fate = tr("copie forcée impossible : {reasons} (la compilation s'arrêtera)")
     return " — " + fate.format(reasons=join_list(refused))
+
+
+def _stops(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> bool:
+    """Whether the compilation stops at ``title``: it forces the copy of its video, and the disc
+    cannot take it as it is (:func:`~bdstyler.bdmv.plan.compile_project` raises). Nothing is
+    encoded then, nor converted: the report has no fate to tell for its video.
+    """
+    return (
+        title.encoding is EncodingMode.REMUX
+        and title.copy_unchecked
+        and bool(copy_refusals(title, disc_rate, video_format))
+    )
 
 
 def _copied(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> bool:
@@ -388,7 +398,11 @@ def _rate_conversion(
     decides it (:mod:`bdstyler.bdmv.rate_conversion`); ``None``: nothing worth saying, the disc
     is left out, or the video is copied as it is (a copy is never converted).
     """
-    if disc_rate is None or _copied(title, disc_rate, video_format):
+    if (
+        disc_rate is None
+        or _copied(title, disc_rate, video_format)
+        or _stops(title, disc_rate, video_format)
+    ):
         return None
     return report_line(
         conversion_of(video, disc_rate),
@@ -403,7 +417,10 @@ def _deinterlacing(
     """What the encoding does about the fields of the video, as the plan decides it (whatever the
     verdict on the video and the way it is encoded); ``None``: nothing worth saying. A video that
     is copied is not filtered nor coded again: an interlaced one keeps its fields as they are.
+    ``None`` too for a title at which the compilation stops (:func:`_stops`).
     """
+    if _stops(title, disc_rate, video_format):
+        return None
     if _copied(title, disc_rate, video_format):
         if video.scan_type is not ScanType.INTERLACED:
             return None

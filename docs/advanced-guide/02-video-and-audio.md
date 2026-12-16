@@ -355,7 +355,7 @@ What it does not do:
   fields as the file has them, and neither **Automatic** nor **Do not deinterlace** changes that. Any other
   interlaced video is encoded, and deinterlaced as the title says; so is one that is copied when the
   examination of its clip refuses the copy, and **Always deinterlace** makes BDStyler encode it from the
-  start instead of copying it, and say why.
+  start instead of copying it, and say why (a title whose copy is forced stops the compilation instead).
 * **The fields are written only on request.** With the three choices above the picture is deinterlaced, and the
   disc is marked as interlaced at 25 and 29.97 frames per second only to satisfy the format
   ([above](#the-frame-rate-of-the-disc)). Real 1080i is the fourth choice, below.
@@ -547,16 +547,20 @@ the disc's, whatever the stream announces of its own (for a 1280×720 video at 5
 720p disc), and the clip must start on an IDR picture, where the first mark of its chapters is. A forced copy is
 made or the compilation stops, with the reason and what to do about it: BDStyler does not encode a video that
 you asked to be copied. Two things can stop it. The plan, before anything is written: a video that the disc
-cannot take (another codec, size, scan type or rate than the disc's, a deinterlacing that is asked for, a title
-that is not analysed) is a blocking error, `title.copy_forced_refused`, and the title reads **✗ forced copy
-impossible** in the lists of titles and in the panel. Then the examination of the clip: two chapters that would
-fall on the same IDR picture (x264 puts, by default, a key picture every 250 pictures and one at a scene change,
-so two chapters closer than that may share one: move or delete one of them), a clip that ffmpeg cannot make, a
-clip that does not start on an IDR picture, a stream that is not what the disc declares. When the copy is made,
-a warning lists the checks that it went without, and the title reads **⚠ forced copy**. Without the box, a copy
-that the examination refuses is encoded as before; the warning says what refused it and, when the box would have
-lifted every reason, to tick it (`title.copy_forceable` for a refusal of the plan, a note of the writer for the
-examination). No forced copy was tried on a player, and a player may refuse it.
+cannot take (another codec, size, scan type or rate than the disc's, a deinterlacing that is asked for, a
+title that is not analyzed or has no video track) is a blocking error, `title.copy_forced_refused`, whose
+last reason names the disc that would take the video when it is the format of another one (“the disc must be
+720p at 50 fps, to be set in the compile window”), and the title reads **✗ forced copy impossible** in the
+lists of titles and in the panel (a title that is not analyzed reads **? not analyzed** there, and one that
+has no video track **✗ no video track**, the error being the same). Then the examination of the clip: two
+chapters that would fall on the same IDR picture (x264 puts, by default, a key picture every 250 pictures
+and one at a scene change, so two chapters closer than that may share one: move or delete one of them), a
+clip that ffmpeg cannot make, a clip that does not start on an IDR picture, a stream that is not what the
+disc declares. When the copy is made, a warning lists the checks that it went without, and the title reads
+**⚠ forced copy**. Without the box, a copy that the examination refuses is encoded as before; the warning
+says what refused it and, when the box would have lifted every reason, to tick it (`title.copy_forceable`
+for a refusal of the plan, a note of the writer for the examination). No forced copy was tried on a player,
+and a player may refuse it.
 
 **Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
 the file), puts the video on the disc as it is: no loss at all, and much faster. Only the sound and the

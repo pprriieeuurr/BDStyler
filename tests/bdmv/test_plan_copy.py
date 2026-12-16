@@ -21,8 +21,10 @@ from bdstyler.bdmv.plan import (
     compile_project,
     copy_refusals,
     deinterlace_for,
+    forced_copy_hint,
     plan_from_json,
     plan_to_json,
+    without_forced_copy_box,
 )
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import join_list
@@ -381,13 +383,15 @@ class TestAnInterlacedTitle:
         film = film_of(sample_project, "1080i25", mode=Deinterlace.FIELDS)
         sample_project.disc.frame_rate = FPS_23_976
         assert copy_refusals(film, FPS_23_976) == [
-            "cadence de 25 i/s, celle du disque est de 23.976 i/s"
+            "cadence de 25 i/s, celle du disque est de 23.976 i/s",
+            "il faut un disque 1080i à 25 i/s, à régler dans la fenêtre de compilation",
         ]
         plan = compile_project(sample_project)
         assert not plan.titles[0].copy_video
         assert warning(plan, "title.copy_refused") == (
             "« Film » : copie de la vidéo impossible (cadence de 25 i/s, celle du disque est de "
-            "23.976 i/s), elle sera ré-encodée."
+            "23.976 i/s ; il faut un disque 1080i à 25 i/s, à régler dans la fenêtre de "
+            "compilation), elle sera ré-encodée."
         )
 
     def test_an_interlaced_video_of_the_other_rate_of_the_format_is_encoded(
@@ -829,3 +833,226 @@ class TestAForcedCopy:
         with pytest.raises(PlanError) as stopped:
             compile_project(sample_project)
         assert reasons[0] in stopped.value.issues[0].message
+
+
+class TestAForcedCopyThatTheAnalysisMakesNoDifferenceTo:
+    """What a forced copy is refused for is what the disc declares, and nothing that the analysis
+    finds against the stream: the level, the bit rate, the profile are the user's risk, and a
+    message that names them leaves out what the user has to change.
+    """
+
+    NAMED = "il faut un disque 720p à 50 i/s, à régler dans la fenêtre de compilation"
+    RATE = "cadence de 50 i/s, celle du disque est de 23.976 i/s"
+
+    @staticmethod
+    def video_720p50_on_the_1080_disc(project: Project, **changes: Any) -> Title:
+        film = film_of(project, "1080p23.976", width=1280, height=720, frame_rate=FPS_50)
+        assert film.media is not None and film.media.video is not None
+        for name, value in changes.items():
+            setattr(film.media.video, name, value)
+        return film
+
+    @pytest.mark.parametrize(
+        "changes",
+        [{}, {"level": "4.2"}, {"level": "5.1"}, {"profile": "High 10"}, {"bit_rate": 45_000_000}],
+        ids=["clean", "level 4.2", "level 5.1", "High 10", "45 Mb/s"],
+    )
+    def test_the_forced_refusal_is_the_disc_whatever_the_stream_says_of_itself(
+        self, sample_project: Project, changes: dict[str, Any]
+    ) -> None:
+        film = self.video_720p50_on_the_1080_disc(sample_project, **changes)
+        film.copy_unchecked = True
+        reasons = copy_refusals(film, FPS_23_976, HD_1080)
+        assert reasons == [
+            "copie limitée pour l'instant au H.264 en " + FORMATS_1080,
+            self.RATE,
+            self.NAMED,
+        ]
+        with pytest.raises(PlanError) as stopped:
+            compile_project(sample_project)
+        (issue,) = stopped.value.issues
+        assert issue.message == (
+            f"« Film » : la copie forcée de la vidéo est impossible ({join_list(reasons)}). "
+            "Décochez « Forcer la copie (à vos risques) » pour que la vidéo soit ré-encodée, "
+            "ou corrigez ce qui l'en empêche."
+        )
+
+    def test_the_same_video_not_forced_says_what_the_analysis_finds_and_the_disc_last(
+        self, sample_project: Project
+    ) -> None:
+        film = self.video_720p50_on_the_1080_disc(sample_project, level="5.1")
+        assert copy_refusals(film, FPS_23_976, HD_1080) == ["niveau 5.1 (4.1 au plus)", self.NAMED]
+        plan = compile_project(sample_project)
+        assert self.NAMED in warning(plan, "title.copy_refused")
+        # forcing would not be enough (the disc is the other), so it is not offered
+        assert "title.copy_forceable" not in film_warnings(plan, film)
+
+    def test_the_simulation_of_a_disc_says_the_disc_too(self, sample_project: Project) -> None:
+        film = self.video_720p50_on_the_1080_disc(sample_project)
+        film.copy_unchecked = True
+        plan = compile_project(sample_project, slots=True)
+        assert self.NAMED in warning(plan, "title.copy_refused")
+        assert not plan.titles[0].copy_video
+
+
+class TestTheDiscThatTakesTheVideo:
+    """A video that is the format of another disc than the project's says which: the new project's
+    1080 disc at 23.976 does not take a 1280×720 video at 50 pictures a second (issue #30), a 720
+    disc at 50 does.
+    """
+
+    @pytest.mark.parametrize(
+        ("key", "disc", "rate", "named"),
+        [
+            ("1080p23.976", HD_1080, FPS_25, "1080p à 23.976 i/s"),
+            ("1080p23.976", HD_720, FPS_23_976, "1080p à 23.976 i/s"),
+            ("1080i25", HD_1080, FPS_29_97, "1080i à 25 i/s"),
+            ("1080i29.97", HD_1080, FPS_25, "1080i à 29.97 i/s"),
+            ("720p50", HD_1080, FPS_23_976, "720p à 50 i/s"),
+            ("720p50", HD_720, FPS_59_94, "720p à 50 i/s"),
+            ("720p59.94", HD_720, FPS_50, "720p à 59.94 i/s"),
+            ("720p23.976", HD_1080, FPS_23_976, "720p à 23.976 i/s"),
+        ],
+    )
+    def test_each_format_of_the_table_names_its_disc_when_the_disc_is_another(
+        self, sample_project: Project, key: str, disc: VideoFormat, rate: FrameRate, named: str
+    ) -> None:
+        film = film_of(sample_project, key)
+        film.encoding = EncodingMode.REMUX
+        reasons = copy_refusals(film, rate, disc)
+        assert reasons[-1] == f"il faut un disque {named}, à régler dans la fenêtre de compilation"
+
+    @pytest.mark.parametrize("key", FORMATS)
+    def test_the_disc_that_is_the_right_one_is_not_told_to_be_changed(
+        self, sample_project: Project, key: str
+    ) -> None:
+        film = film_of(sample_project, key, mode=Deinterlace.ON)  # a thing that stops it, at least
+        rate, disc, _, _ = FORMATS[key]
+        assert copy_refusals(film, rate, disc) == ["désentrelacement demandé"]
+
+    def test_the_right_format_at_another_rate_than_the_discs_is_told_the_rate(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "720p50")
+        assert copy_refusals(film, FPS_59_94, HD_720) == [
+            "cadence de 50 i/s, celle du disque est de 59.94 i/s",
+            "il faut un disque 720p à 50 i/s, à régler dans la fenêtre de compilation",
+        ]
+
+    def test_a_disc_whose_rate_is_left_out_is_told_the_format_only_when_it_is_wrong(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "720p50", mode=Deinterlace.ON)
+        assert copy_refusals(film, None, HD_720) == ["désentrelacement demandé"]
+        assert copy_refusals(film, None, HD_1080)[-1].startswith("il faut un disque 720p à 50")
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"codec": "hevc"},  # no disc takes it
+            {"frame_rate": FPS_24},  # no row at 24 images a second
+            {"width": 1920, "height": 800},  # no row of this size
+            {"width": 1920, "height": 1080, "frame_rate": FPS_25},  # 1080 at 25 is interlaced
+            {"codec": "hevc", "width": 1280, "height": 720, "frame_rate": FPS_50},  # a 720p disc's
+        ],
+        ids=["hevc", "24 fps", "1920x800", "progressive 1080p25", "hevc 720p50"],
+    )
+    def test_a_video_that_no_disc_takes_has_no_disc_to_name(
+        self, sample_project: Project, changes: dict[str, Any]
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976", **changes)
+        reasons = copy_refusals(film, FPS_23_976, HD_1080)
+        assert reasons and not any("il faut un disque" in reason for reason in reasons)
+
+    def test_a_title_that_is_not_analysed_has_no_disc_to_name(
+        self, sample_project: Project
+    ) -> None:
+        film = sample_project.titles[0]
+        film.encoding = EncodingMode.REMUX
+        assert copy_refusals(film, FPS_23_976, HD_1080) == ["titre non analysé"]
+
+    def test_a_file_without_a_video_track_is_not_said_to_be_unanalysed(
+        self, sample_project: Project
+    ) -> None:
+        film = analyze_film(sample_project)
+        assert film.media is not None
+        film.media.video = None
+        film.encoding = EncodingMode.REMUX
+        assert copy_refusals(film, FPS_23_976, HD_1080) == ["aucune piste vidéo"]
+        film.copy_unchecked = True
+        with pytest.raises(PlanError, match=r"impossible \(aucune piste vidéo\)"):
+            compile_project(sample_project)
+
+
+class TestTheShapeOfTheForcedPicture:
+    def test_a_forced_copy_names_the_shape_that_it_goes_without(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976", display_aspect_ratio="4:3")
+        assert copy_refusals(film, FPS_23_976, HD_1080) == ["image au format 4:3 (16:9 attendu)"]
+        film.copy_unchecked = True
+        assert copy_refusals(film, FPS_23_976, HD_1080) == []
+        text = warning(compile_project(sample_project), "title.video_copied")
+        assert text.endswith("Contrôles de l'analyse ignorés : image au format 4:3 (16:9 attendu).")
+
+    def test_a_forced_copy_names_the_shape_with_the_checks_of_the_analysis(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976", display_aspect_ratio="4:3")
+        assert film.media is not None and film.media.video is not None
+        film.media.video.level = "5.1"
+        film.copy_unchecked = True
+        text = warning(compile_project(sample_project), "title.video_copied")
+        assert text.endswith(
+            "Contrôles de l'analyse ignorés : niveau 5.1 (4.1 au plus) ; image au format 4:3 "
+            "(16:9 attendu)."
+        )
+
+    def test_the_shape_is_named_on_the_disc_of_the_video_too(self, sample_project: Project) -> None:
+        """A 720 disc has its own rows: the shape is held to the row of the disc of the project."""
+        film = film_of(sample_project, "720p50", display_aspect_ratio="4:3")
+        film.copy_unchecked = True
+        assert copy_refusals(film, FPS_50, HD_720) == []
+        text = warning(compile_project(sample_project), "title.video_copied")
+        assert text.endswith("Contrôles de l'analyse ignorés : image au format 4:3 (16:9 attendu).")
+
+
+class TestWithoutTheBox:
+    """The application that has no box to force a copy (the Android one) is not sent to it."""
+
+    def video_refused_for_its_level(self, project: Project) -> Title:
+        film = film_of(project, "1080p23.976")
+        assert film.media is not None and film.media.video is not None
+        film.media.video.level = "5.1"
+        return film
+
+    def test_the_hint_is_given_where_the_box_is_and_left_out_where_it_is_not(
+        self, sample_project: Project
+    ) -> None:
+        film = self.video_refused_for_its_level(sample_project)
+        assert "title.copy_forceable" in film_warnings(compile_project(sample_project), film)
+        with without_forced_copy_box():
+            plan = compile_project(sample_project)
+        assert "title.copy_refused" in film_warnings(plan, film)
+        assert "title.copy_forceable" not in film_warnings(plan, film)
+        assert "title.copy_forceable" in film_warnings(compile_project(sample_project), film)
+
+    def test_the_hint_is_a_text_where_the_box_is_and_none_where_it_is_not(self) -> None:
+        text = forced_copy_hint("Film")
+        assert text is not None and "« Forcer la copie (à vos risques) »" in text
+        with without_forced_copy_box():
+            assert forced_copy_hint("Film") is None
+        assert forced_copy_hint("Film") == text
+
+    def test_the_box_is_back_when_what_runs_without_it_fails(self) -> None:
+        with pytest.raises(RuntimeError), without_forced_copy_box():
+            raise RuntimeError("stop")
+        assert forced_copy_hint("Film") is not None
+
+    def test_what_else_the_plan_says_does_not_change(self, sample_project: Project) -> None:
+        film = self.video_refused_for_its_level(sample_project)
+        film.copy_unchecked = True
+        film.encoding = EncodingMode.AUTO
+        before = compile_project(sample_project)
+        with without_forced_copy_box():
+            assert compile_project(sample_project) == before
