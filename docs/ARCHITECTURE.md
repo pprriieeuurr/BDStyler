@@ -715,7 +715,8 @@ BDStyler/
 │     │  ├─ title_bar.py             ✅ name of the project and whether it is saved, File button, save, undo,
 │     │  │                              redo, Edit / Simulation, search; the buttons of the window
 │     │  ├─ toolbar.py               ✅ add, media and menus, arrange, the size gauge, Compile and Burn; what
-│     │  │                              gives up its labels as the window narrows
+│     │  │                              gives up its labels as the window narrows, and sets the width
+│     │  │                              under which the window cannot go (that of its narrowest level)
 │     │  ├─ sidebar.py               ✅ left panel: thumbnails of the menus, titles, and the layers list
 │     │  ├─ project_menu.py          ✅ right-click menu of the menus and the titles of that panel
 │     │  ├─ inspector.py             ✅ right panel: the tabs "Properties", "Title", "Navigation" and "Style"
@@ -1073,7 +1074,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **12374 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **12390 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse

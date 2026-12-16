@@ -382,15 +382,20 @@ class TestRoom:
     and the pointer of the status bar) instead of squeezing what they hold.
     """
 
+    @pytest.mark.parametrize("wide", [False, True], ids=["usual-font", "wider-font"])
     @pytest.mark.parametrize("language_code", LANGUAGES)
     def test_nothing_is_squeezed_at_any_width_in_any_language(
         self,
+        request: pytest.FixtureRequest,
         qapp: QApplication,
         project: Project,
         tmp_path: Path,
         language: None,
         language_code: str,
+        wide: bool,
     ) -> None:
+        if wide:
+            request.getfixturevalue("wider_font")  # the font of DejaVu Sans, the CI on Linux's
         i18n.install(language_code)
         window = make_window(project, tmp_path)
         status, toolbar, gauge = window.statusBar(), window._toolbar, gauge_of(window)
@@ -408,6 +413,52 @@ class TestRoom:
                 asked = status.minimumSizeHint().width()
                 assert window.width() < asked + takes_of(window) + 5, where
         assert position.isVisible() and toolbar.level() == 0  # the widest holds everything
+
+    @pytest.mark.parametrize("wide", [False, True], ids=["usual-font", "wider-font"])
+    @pytest.mark.parametrize("language_code", LANGUAGES)
+    def test_the_window_is_never_narrower_than_the_toolbar_at_its_narrowest(
+        self,
+        request: pytest.FixtureRequest,
+        qapp: QApplication,
+        project: Project,
+        tmp_path: Path,
+        language: None,
+        language_code: str,
+        wide: bool,
+    ) -> None:
+        """The window asks for what the bar needs once it has given up everything: the panels
+        alone left it, with a font a little wider than Segoe UI, a few pixels short, and the gauge
+        was squeezed.
+        """
+        if wide:
+            request.getfixturevalue("wider_font")
+        i18n.install(language_code)
+        window = make_window(project, tmp_path)
+        toolbar = window._toolbar
+        toolbar._apply(5)  # the narrowest level, measured as the bar measures it
+        layout = toolbar.layout()
+        assert layout is not None
+        narrowest = layout.minimumSize().width()
+        toolbar._fit()
+        assert toolbar.minimumWidth() == narrowest > 0
+        resize(window, 10)  # as narrow as it may be
+        assert window.width() >= narrowest and toolbar.width() == window.width()
+        assert (
+            squeezed(toolbar) == []
+            and gauge_of(window).width() == gauge_of(window).sizeHint().width()
+        )
+
+    def test_the_toolbar_follows_the_room_that_its_gauge_asks_for(self, window: MainWindow) -> None:
+        toolbar, gauge = window._toolbar, gauge_of(window)
+        usual, asked = toolbar.minimumWidth(), gauge.sizeHint().width()
+        font = QFont(gauge.font())
+        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 2.0)
+        gauge.setFont(font)
+        for _ in range(3):
+            QApplication.processEvents()
+        more = gauge.sizeHint().width() - asked
+        assert more > 0 and toolbar.minimumWidth() == usual + more
+        assert window.minimumWidth() >= toolbar.minimumWidth()
 
     @pytest.mark.parametrize("compact", [True, False])
     def test_the_gauge_asks_for_the_room_its_texts_need_in_a_wider_font(

@@ -12,7 +12,7 @@ import math
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from PySide6.QtCore import QEvent, QRectF, QSize, Qt
+from PySide6.QtCore import QEvent, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QAction,
     QActionEvent,
@@ -136,6 +136,10 @@ class DiscGauge(SizeGauge):
     the quality, as the gauge it derives from.
     """
 
+    #: The room it asks for changed (the disc, the format, the font): the toolbar asks the window
+    #: for it.
+    hint_changed = Signal()
+
     def __init__(self, *, parent: QWidget | None = None) -> None:
         super().__init__(parent=parent)
         self._format = ""
@@ -143,19 +147,28 @@ class DiscGauge(SizeGauge):
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self._width = 230
 
+    def _ask_again(self) -> None:
+        self.updateGeometry()
+        self.hint_changed.emit()
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.FontChange:
+            self._ask_again()
+
     def set_compact(self, compact: bool) -> None:
         self._width = 212 if compact else 240
-        self.updateGeometry()
+        self._ask_again()
 
     def set_format(self, text: str) -> None:
         """The format of the video of the disc, such as "1080p"."""
         self._format = text
-        self.updateGeometry()
+        self._ask_again()
         self.update()
 
     def set_usage(self, usage: DiscUsage | None) -> None:
         self._usage_shown = usage
-        self.updateGeometry()
+        self._ask_again()
         super().set_usage(usage)
 
     def title(self) -> str:
@@ -369,6 +382,8 @@ class Toolbar(QWidget):
             push.setStyleSheet("font-weight: 600; padding: 6px 16px;")
             row.addWidget(push)
         self._level = 0
+        self._rest = 0
+        self.gauge.hint_changed.connect(self._ask_for_the_least)
         self.set_metrics(metrics)
 
     def set_metrics(self, metrics: Metrics) -> None:
@@ -380,7 +395,21 @@ class Toolbar(QWidget):
         layout = self.layout()
         assert layout is not None
         self.setFixedHeight(max(metrics.toolbar_height, layout.minimumSize().height()))
+        # What the narrowest level holds beside the gauge (icons, whose width no font changes).
+        self._apply(5)
+        self._rest = layout.minimumSize().width() - self.gauge.minimumSizeHint().width()
+        self._apply(0)
+        self._ask_for_the_least()
         self._fit()
+
+    def _ask_for_the_least(self) -> None:
+        """The window is never narrower than the bar at its narrowest level: the bar gives up its
+        labels down to there (see :meth:`_fit`), and below it would squeeze what it holds. Left to
+        the panels of the window, that width held with the fonts of Windows and fell short, by a
+        few pixels, with a wider one (DejaVu Sans) that widens the gauge: the window asks for it
+        by the minimum width of the bar, which its size policy (ignored) otherwise keeps from it.
+        """
+        self.setMinimumWidth(self._rest + self.gauge.minimumSizeHint().width())
 
     def level(self) -> int:
         """How much the toolbar gives up to fit: 0 every label, 3 icons alone, 4 and 5 less
