@@ -61,10 +61,11 @@ spazio a una.
   aggiunge uno. Fai clic destro su un menu per aprirlo, rinominarlo o eliminarlo, o per impostarlo come
   menu principale.
 * **Titoli & video**: una riga per titolo, con un pallino colorato (spiegato in
-  [Video e titoli](05-videos-and-titles.md#lanalisi-di-un-video)), la sua durata e il suo numero di
-  capitoli; in uno slot senza video c'è scritto **(da scegliere)**. Fai clic su un titolo per vedere a
-  destra la scheda **Titolo**; fai doppio clic su uno slot per sceglierne il video; fai clic destro su un
-  titolo per i suoi comandi. Il pulsante sopra l'elenco aggiunge video.
+  [Video e titoli](05-videos-and-titles.md#lanalisi-di-un-video)), qualche parola quando il suo video è da
+  convertire, in copia forzata o inutilizzabile, la sua durata e il suo numero di capitoli; in uno slot
+  senza video c'è scritto **(da scegliere)**. Fai clic su un titolo per vedere a destra la scheda
+  **Titolo**; fai doppio clic su uno slot per sceglierne il video; fai clic destro su un titolo per i suoi
+  comandi. Il pulsante sopra l'elenco aggiunge video.
 * **Livelli**: una riga per ogni elemento del menu aperto, quello davanti in alto, con un occhio per
   nasconderlo e un lucchetto per proteggerlo, poi una riga per lo **Sfondo** del menu. Il pulsante a forma
   di imbuto filtra le righe. La [sezione Livelli dei menu](06-menus.md#livelli) dice tutto in proposito.

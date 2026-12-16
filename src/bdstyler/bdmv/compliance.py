@@ -63,6 +63,7 @@ __all__ = [
     "describe_subtitle",
     "describe_video",
     "is_lossless",
+    "skipped_by_forcing",
     "subtitle_format",
 ]
 
@@ -256,18 +257,23 @@ def check_video(video: VideoStreamInfo) -> StreamCheck:
             )
         )
     elif video.frame_rate is None or (video.frame_rate, video.scan_type) not in formats:
-        rate = video.frame_rate.label if video.frame_rate is not None else tr("inconnue")
-        scan = tr("entrelacée") if video.scan_type is ScanType.INTERLACED else tr("progressive")
-        reasons.append(
-            tr("cadence {rate} {scan} non admise en {width}×{height}").format(
-                rate=rate, scan=scan, width=video.width, height=video.height
-            )
-        )
+        reasons.append(_unlisted_rate(video))
     if video.bit_rate and video.bit_rate > MAX_VIDEO_BIT_RATE:
         reasons.append(
             tr("débit {rate:.1f} Mb/s (40 Mb/s au plus)").format(rate=video.bit_rate / 1_000_000)
         )
     return _check(video.index, describe_video(video), reasons)
+
+
+def _unlisted_rate(video: VideoStreamInfo) -> str:
+    """The rate of ``video`` (unknown when the stream gives none), in a scan type, is not one of
+    the size that it has.
+    """
+    rate = video.frame_rate.label if video.frame_rate is not None else tr("inconnue")
+    scan = tr("entrelacée") if video.scan_type is ScanType.INTERLACED else tr("progressive")
+    return tr("cadence {rate} {scan} non admise en {width}×{height}").format(
+        rate=rate, scan=scan, width=video.width, height=video.height
+    )
 
 
 def check_copy(
@@ -281,12 +287,13 @@ def check_copy(
     table of :mod:`bdstyler.bdmv.copy_rules`: H.264 whose size, scan type and rate are those of a
     row of the format, shown as 16:9; the rate of the disc is the video's. The clip made, its
     stream is then examined picture by picture (:mod:`bdstyler.bdmv.video_copy`), which can still
-    refuse it.
+    refuse it. ``unchecked`` (a copy that the user forces): only what the disc declares counts,
+    and it is all that is told, whatever else the analysis finds against the stream
+    (:func:`skipped_by_forcing`).
     """
     reasons = check_video(video).reasons
     rule = rule_of(video, video_format)
-    # ``unchecked``: only what the disc declares counts (H.264, size, scan type, rate)
-    if reasons and not (unchecked and video.codec == "h264" and rule is not None):
+    if reasons and not (unchecked and video.codec == "h264"):
         return reasons
     found: list[str] = []
     rate = video.frame_rate
@@ -301,6 +308,18 @@ def check_copy(
             )
         )
     return tuple(found)
+
+
+def skipped_by_forcing(
+    video: VideoStreamInfo, video_format: VideoFormat = VideoFormat.HD_1080
+) -> tuple[str, ...]:
+    """What the checks of a copy find against ``video`` that a copy forced by the user goes
+    without: what the analysis finds against the stream, and the shape of its picture (a display
+    ratio that is not the row's). Empty: the video would pass them all.
+    """
+    rule = rule_of(video, video_format)
+    shape = _shape_problems(video, rule) if rule is not None else []
+    return (*check_video(video).reasons, *shape)
 
 
 def _shape_problems(video: VideoStreamInfo, rule: CopyRule) -> list[str]:
@@ -320,11 +339,13 @@ def _shape_problems(video: VideoStreamInfo, rule: CopyRule) -> list[str]:
 
 
 def _copy_format_reason(video: VideoStreamInfo, video_format: VideoFormat) -> str:
-    """The one reason that no row of the table is the video's: its rate, when no disc declares it
-    (the table has no row at 24 images a second, ``bdmvkit`` having no format for it), else the
-    formats that the disc copies.
+    """The one reason that no row of the table is the video's: its rate, when the stream gives
+    none or no disc declares it (the table has no row at 24 images a second, ``bdmvkit`` having
+    no format for it), else the formats that the disc copies.
     """
     rate = video.frame_rate
+    if video.codec == "h264" and rate is None and (video.width, video.height) in VIDEO_FORMATS:
+        return _unlisted_rate(video)
     if video.codec == "h264" and rate is not None and not has_rule_at(rate):
         return tr("{rate} images par seconde : le disque ne les déclare pas").format(
             rate=rate.label

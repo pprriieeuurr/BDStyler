@@ -26,7 +26,7 @@ from pathlib import Path, PurePath, PureWindowsPath
 from typing import Any
 
 from bdstyler.bdmv.audio_chain import describe
-from bdstyler.bdmv.plan import audio_decision
+from bdstyler.bdmv.plan import audio_decision, without_forced_copy_box
 from bdstyler.core import media_import
 from bdstyler.core.alignment import aligned
 from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
@@ -482,9 +482,10 @@ class Editor:
         ``warnings``, the most room it may take (``size_bound``, bytes) and the ``room``
         of the device (:func:`.films_disc.room`).
         """
-        assessment = assess(
-            self.project, writer=default_writer(), iso_backend=default_iso_backend()
-        )
+        with without_forced_copy_box():
+            assessment = assess(
+                self.project, writer=default_writer(), iso_backend=default_iso_backend()
+            )
         work_dir.mkdir(parents=True, exist_ok=True)
         return {
             "errors": [*assessment.errors, *assessment.iso_errors],
@@ -1537,7 +1538,9 @@ def _audio_state(title: Title, normalize: bool = False) -> list[dict[str, Any]]:
 
 
 def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, Any]:
-    symbol, status = media_import.title_status(title)
+    symbol, status = media_import.title_status(
+        title, project.disc.frame_rate, project.disc.video_format
+    )
     return {
         "id": title.id,
         "name": title.name,

@@ -232,8 +232,9 @@ class TestADiscOfEachFormat:
 @dataclass(frozen=True)
 class Missed:
     """A stream that misses the table of a disc: how it is made, the disc, what the analysis says
-    of it (``None``: it admits it, the examination of the clip is the one to refuse it) and what
-    the examination of the clip says.
+    of it (``None``: it admits it, the examination of the clip is the one to refuse it), what
+    the examination of the clip says and, for a stream that is the format of another disc than the
+    one it is put on, the disc that takes it as the plan names it (its last reason).
     """
 
     id: str
@@ -242,6 +243,12 @@ class Missed:
     video_format: VideoFormat
     analysis: str | None
     examination: str
+    disc: str | None = None
+
+
+def must_be(disc: str) -> str:
+    """What the plan says of the disc that takes a video that is the format of another."""
+    return f"il faut un disque {disc}, à régler dans la fenêtre de compilation"
 
 
 def not_listed(video_format: VideoFormat) -> str:
@@ -274,6 +281,7 @@ MISSED = [
         "cadence de 25 i/s, celle du disque est de 23.976 i/s",
         "codage entrelacé (images progressives attendues) ; "
         "cadence de 25 i/s annoncée par le flux (23.976 attendus)",
+        must_be("1080i à 25 i/s"),
     ),
     Missed(
         "1080p23.976 onto the 25 disc",
@@ -283,6 +291,7 @@ MISSED = [
         "cadence de 23.976 i/s, celle du disque est de 25 i/s",
         "codage progressif (images entrelacées attendues) ; "
         "cadence de 23.976 i/s annoncée par le flux (25 attendus)",
+        must_be("1080p à 23.976 i/s"),
     ),
     Missed(
         "1080p25 onto the 25 disc",
@@ -299,6 +308,7 @@ MISSED = [
         HD_720,
         "cadence de 50 i/s, celle du disque est de 59.94 i/s",
         "cadence de 50 i/s annoncée par le flux (59.94 attendus)",
+        must_be("720p à 50 i/s"),
     ),
     Missed(
         "1920x1080 onto a 720 disc",
@@ -307,6 +317,7 @@ MISSED = [
         HD_720,
         not_listed(HD_720),
         "image de 1920×1080 (1280×720 attendu)",
+        must_be("1080p à 23.976 i/s"),
     ),
     Missed(
         "1280x720 onto a 1080 disc",
@@ -315,6 +326,7 @@ MISSED = [
         HD_1080,
         not_listed(HD_1080),
         "image de 1280×720 (1920×1080 ou 1440×1080 attendu)",
+        must_be("720p à 23.976 i/s"),
     ),
     Missed(
         "ordinary interlaced x264 onto the 25 disc",
@@ -375,7 +387,8 @@ class TestTheAnalysisOfAStreamThatMissesTheTable:
             return
         assert not title.copy_video and not [w for w in plan.warnings if w.code == COPY_ANNOUNCED]
         (note,) = notes
-        assert f"copie de la vidéo impossible ({missed.analysis})" in note
+        reasons = missed.analysis if missed.disc is None else f"{missed.analysis} ; {missed.disc}"
+        assert f"copie de la vidéo impossible ({reasons})" in note
         assert note.endswith("elle sera ré-encodée.")
 
 

@@ -8,12 +8,13 @@ import shutil
 import time
 from collections.abc import Iterator
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
 from bdstyler.bdmv import compile_project
 from bdstyler.bdmv.bdmvkit_writer import _SUPPORTED_RATES
+from bdstyler.bdmv.plan import forced_copy_hint
 from bdstyler.core.disc_choices import DISC_RATES
 from bdstyler.core.media_import import Analysis, disc_frame_rate
 from bdstyler.core.slots import empty_slots
@@ -242,6 +243,22 @@ def test_the_texts_of_the_menus_can_be_changed(films_disc: ModuleType) -> None:
     assert isinstance(title, TextElement) and title.text == "Nos vacances"
     assert buttons(project)[0].label == "Plage"
     assert buttons(project)[1].label == texts[3]["text"]  # what is not named keeps its text
+
+
+def test_the_check_of_the_disc_runs_without_the_box_that_the_application_has_not(
+    films_disc: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str | None] = []
+
+    def assess(*_: object, **__: object) -> SimpleNamespace:
+        seen.append(forced_copy_hint("Film"))
+        return SimpleNamespace(errors=[], iso_errors=[], warnings=[], size_bound=None)
+
+    monkeypatch.setattr(films_disc, "assess", assess)
+    monkeypatch.setattr(films_disc.media_import, "analyze", lambda path: video(Path(path).name))
+    films_disc.plan_disc([Path("a.mp4")], "movie", tmp_path / "work")
+    assert seen == [None]
+    assert forced_copy_hint("Film") is not None  # the box is back outside
 
 
 def test_the_room_counts_the_disc_and_its_image(

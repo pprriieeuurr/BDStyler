@@ -10,8 +10,8 @@
 * **AC-3** (Dolby Digital): il formato audio che BDStyler dà alle tracce audio che converte, letto da
   tutti i lettori Blu-ray, in stereo o in 5.1.
 * **Analisi**: ciò che BDStyler scopre di un video quando viene aggiunto: durata, immagine, audio,
-  sottotitoli, capitoli. È indicata con un pallino colorato nel riquadro di sinistra, e con ✓, ↻, ✗, ? o ○
-  nella scheda **Titolo**.
+  sottotitoli, capitoli. È indicata con un pallino colorato nel riquadro di sinistra, e con ✓, ↻, ⚠, ✗, ?
+  o ○ nella scheda **Titolo**.
 * **Attivato**: l'aspetto di un pulsante nel momento in cui si preme **OK**.
 * **Azione**: ciò che fa un pulsante quando lo spettatore lo conferma: riprodurre un titolo, mostrare un
   menu, scegliere una traccia audio…

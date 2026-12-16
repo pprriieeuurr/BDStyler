@@ -65,10 +65,12 @@ __all__ = [
     "admitted_formats",
     "describe",
     "describe_copy",
+    "describe_disc",
     "describe_sizes",
     "has_rule_at",
     "rule_for",
     "rule_of",
+    "rule_on_some_disc",
     "rules_for",
 ]
 
@@ -166,6 +168,33 @@ def rule_of(video: VideoStreamInfo, video_format: VideoFormat) -> CopyRule | Non
         return None
     size = (video.width, video.height)
     return rule_for(video_format, video.frame_rate, size, video.scan_type)
+
+
+def rule_on_some_disc(video: VideoStreamInfo) -> CopyRule | None:
+    """The row, on whatever disc has one, that ``video`` is: H.264 of the size, the scan type and
+    the rate of a row; ``None``: no disc takes it as it is. It is the disc to choose (its format
+    and its rate) for a video that the disc of the project cannot copy because it is another.
+    """
+    if video.codec != "h264" or video.frame_rate is None:
+        return None
+    size = (video.width, video.height)
+    return next(
+        (
+            rule
+            for rule in COPY_RULES
+            if rule.size == size and rule.rate == video.frame_rate and rule.scan is video.scan_type
+        ),
+        None,
+    )
+
+
+def describe_disc(rule: CopyRule) -> str:
+    """The disc of a row, as the user knows it: "720p à 50 i/s", "1080i à 25 i/s"."""
+    if rule.video_format is VideoFormat.HD_720:
+        name = "720p"
+    else:
+        name = "1080i" if rule.scan is ScanType.INTERLACED else "1080p"
+    return tr("{shape} à {rates} i/s").format(shape=name, rates=rule.rate.label)
 
 
 def has_rule_at(rate: FrameRate) -> bool:

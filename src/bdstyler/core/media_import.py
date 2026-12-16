@@ -29,6 +29,7 @@ from bdstyler.bdmv.compliance import (
     ComplianceReport,
     SubtitleFormat,
     Verdict,
+    check_copy,
     check_media,
     describe_audio,
     describe_subtitle,
@@ -292,9 +293,15 @@ def _suited_rate(
 # --------------------------------------------------------------------------- #
 # Presentation (plain text: the interface formats it)
 # --------------------------------------------------------------------------- #
-def title_status(title: Title) -> tuple[str, str]:
+def title_status(
+    title: Title, disc_rate: FrameRate | None = None, video_format: VideoFormat | None = None
+) -> tuple[str, str]:
     """(symbol, short label): ✓ compliant, ↻ to convert, ✗ unusable, ? not analyzed, ○ no
-    video yet (a slot of a template, see :mod:`bdstyler.core.slots`).
+    video yet (a slot of a template, see :mod:`bdstyler.core.slots`), ⚠ a copy that the user
+    forces: the video goes onto the disc as it is, whatever the checks of a copy say of it, and
+    ✗ when the disc cannot take it that way (a compilation stops). With the disc at hand
+    (``video_format``; ``disc_rate``: ``None`` if it is left out) the status is what the plan
+    does; without it, what a disc of some format could do.
     """
     if title.source_path is None:
         return "○", tr("vidéo à choisir")
@@ -302,6 +309,13 @@ def title_status(title: Title) -> tuple[str, str]:
         return "?", tr("non analysé")
     if title.media.video is None:
         return "✗", tr("aucune piste vidéo")
+    if title.encoding is EncodingMode.REMUX and title.copy_unchecked:
+        if video_format is not None:
+            if copy_refusals(title, disc_rate, video_format):
+                return "✗", tr("copie forcée impossible")
+            return "⚠", tr("copie forcée")
+        if _forced_copy(title.media.video):
+            return "⚠", tr("copie forcée")
     report = check_media(title.media)
     if report.remux_possible:
         return "✓", tr("conforme")
@@ -325,10 +339,47 @@ def _video_fate(
         return " — " + tr("ré-encodée quand même (la copie est une option expérimentale)")
     refused = copy_refusals(title, disc_rate, video_format)
     if refused:
+        if title.copy_unchecked:
+            return _forced_refusal(title, disc_rate, video_format)
         reasons = join_list(refused)
         return " — " + tr("ré-encodée, copie impossible : {reasons}").format(reasons=reasons)
-    fate = tr("copiée sans ré-encodage ({format}) si son examen le permet (expérimental)")
+    if title.copy_unchecked:
+        fate = tr("copiée sans ré-encodage ({format}), copie forcée (à vos risques)")
+    else:
+        fate = tr("copiée sans ré-encodage ({format}) si son examen le permet (expérimental)")
     return " — " + fate.format(format=describe_copy(video, video_format))
+
+
+def _forced_copy(video: VideoStreamInfo) -> bool:
+    """Whether a disc of some format could take ``video`` as it is, the user forcing the copy
+    (H.264 in a size, a scan type and a rate that a row of the table says); which disc it is, and
+    whether the plan copies it, is for the report and the plan to say, with the disc at hand.
+    """
+    return any(not check_copy(video, None, video_format, True) for video_format in VideoFormat)
+
+
+def _forced_refusal(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> str:
+    """What the report says of a forced copy that the disc cannot take as it is (after a dash):
+    a compilation stops until the user unticks the box or corrects what stands in the way.
+    Nothing for any other title.
+    """
+    if not _stops(title, disc_rate, video_format):
+        return ""
+    refused = copy_refusals(title, disc_rate, video_format)
+    fate = tr("copie forcée impossible : {reasons} (la compilation s'arrêtera)")
+    return " — " + fate.format(reasons=join_list(refused))
+
+
+def _stops(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> bool:
+    """Whether the compilation stops at ``title``: it forces the copy of its video, and the disc
+    cannot take it as it is (:func:`~bdstyler.bdmv.plan.compile_project` raises). Nothing is
+    encoded then, nor converted: the report has no fate to tell for its video.
+    """
+    return (
+        title.encoding is EncodingMode.REMUX
+        and title.copy_unchecked
+        and bool(copy_refusals(title, disc_rate, video_format))
+    )
 
 
 def _copied(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> bool:
@@ -347,7 +398,11 @@ def _rate_conversion(
     decides it (:mod:`bdstyler.bdmv.rate_conversion`); ``None``: nothing worth saying, the disc
     is left out, or the video is copied as it is (a copy is never converted).
     """
-    if disc_rate is None or _copied(title, disc_rate, video_format):
+    if (
+        disc_rate is None
+        or _copied(title, disc_rate, video_format)
+        or _stops(title, disc_rate, video_format)
+    ):
         return None
     return report_line(
         conversion_of(video, disc_rate),
@@ -362,7 +417,10 @@ def _deinterlacing(
     """What the encoding does about the fields of the video, as the plan decides it (whatever the
     verdict on the video and the way it is encoded); ``None``: nothing worth saying. A video that
     is copied is not filtered nor coded again: an interlaced one keeps its fields as they are.
+    ``None`` too for a title at which the compilation stops (:func:`_stops`).
     """
+    if _stops(title, disc_rate, video_format):
+        return None
     if _copied(title, disc_rate, video_format):
         if video.scan_type is not ScanType.INTERLACED:
             return None
@@ -463,7 +521,18 @@ def describe_title(
     if report.video is not None and info.video is not None:
         check = report.video
         if check.verdict is not Verdict.KEEP:
-            verdict = tr("à convertir : {reasons}").format(reasons=join_list(check.reasons))
+            if title.copy_unchecked and _copied(title, disc_rate, video_format):
+                # what the analysis finds against the copy, which the user chose to go without
+                verdict = tr(
+                    "{reasons} — mais copiée sans ré-encodage ({format}) : copie forcée (à vos "
+                    "risques)"
+                ).format(
+                    reasons=join_list(check.reasons),
+                    format=describe_copy(info.video, video_format),
+                )
+            else:
+                verdict = tr("à convertir : {reasons}").format(reasons=join_list(check.reasons))
+                verdict += _forced_refusal(title, disc_rate, video_format)
         else:
             verdict = tr("conforme") + _video_fate(title, info.video, disc_rate, video_format)
         lines.append(

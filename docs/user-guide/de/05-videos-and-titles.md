@@ -5,8 +5,8 @@ was der Zuschauer in jedem findet: Kapitel, Tonspuren und Untertitel.
 
 ## Videos hinzufügen
 
-* Klicken Sie in der Werkzeugleiste auf **Videos hinzufügen** (oder auf die Schaltfläche über der Liste
-  der Titel, links) und wählen Sie eine oder mehrere Dateien.
+* Klicken Sie in der Werkzeugleiste auf **Videos hinzufügen** (oder auf die Schaltfläche in der Kopfzeile
+  **Titel & Videos**, links) und wählen Sie eine oder mehrere Dateien.
 * Oder ziehen Sie die Dateien aus Ihrem Dateimanager und legen Sie sie im Fenster ab.
 
 BDStyler nimmt die üblichen Videodateien an: `.mkv`, `.mp4`, `.mov`, `.avi`, `.m2ts`, `.mts`, `.ts`,
@@ -27,10 +27,10 @@ Benennen Sie Ihre Dateien in der gewünschten Reihenfolge, oder füllen Sie die 
 
 ### Entfernen, was Sie nicht brauchen
 
-* **Leere Platzhalter entfernen**, eine Schaltfläche über der Liste der Titel, die erscheint, solange
-  manche leer sind, entfernt jeden Titel, der noch kein Video hat, und die Schaltflächen, die zu ihm
-  führten. Was danach kam, wird neu verbunden: In einer Serie mit sechs Folgen, von denen Sie vier gefüllt
-  haben, kehrt Folge 4 dann zum Menü zurück, statt zu einer leeren Folge 5 weiterzuspringen.
+* **Leere Platzhalter entfernen**, eine Schaltfläche in der Kopfzeile **Titel & Videos**, die erscheint,
+  solange manche leer sind, entfernt jeden Titel, der noch kein Video hat, und die Schaltflächen, die zu
+  ihm führten. Was danach kam, wird neu verbunden: In einer Serie mit sechs Folgen, von denen Sie vier
+  gefüllt haben, kehrt Folge 4 dann zum Menü zurück, statt zu einer leeren Folge 5 weiterzuspringen.
 * **Löschen**, im Menü eines Rechtsklicks auf einen Titel (oder die Taste **Entf**), löscht diesen Titel.
   Die Schaltflächen, die zu ihm führten, bleiben ohne Ziel: Ihre Aktion lautet auf der Registerkarte
   **Eigenschaften** **Einen Titel abspielen (nicht gefunden)**, und auf der Disc würden sie nichts tun.
@@ -47,10 +47,18 @@ und in Worten neben **Analyse** auf der Registerkarte **Titel**:
 * **✓ konform** (grüner Punkt): Bild und Ton folgen schon den Blu-ray-Regeln.
 * **↻ zu konvertieren** (bernsteinfarbener Punkt): Das Video wird beim Erstellen der Disc umgewandelt. Das
   ist bei fast jedem Video normal: Telefone, Kameras und das Internet verwenden andere Formate als Blu-ray.
+* **⚠ erzwungene Kopie** (bernsteinfarbener Punkt): Das Video wird ohne Neukodierung kopiert, obwohl es die
+  Prüfungen einer Kopie nicht besteht: Sie haben **Kopie erzwingen** auf der Registerkarte **Titel** angehakt.
 * **✗ keine Videospur** (roter Punkt): Die Datei enthält kein Bild, etwa eine Tondatei.
+* **✗ erzwungene Kopie unmöglich** (roter Punkt): Die Disc kann dieses Video nicht so übernehmen, die
+  Kompilierung würde abbrechen.
 * **? nicht analysiert** (grauer Punkt): ffprobe konnte die Datei nicht lesen, oder ffmpeg wurde nicht
   gefunden. Der Titel wird trotzdem hinzugefügt, und die Statusleiste sagt, was schiefging.
 
+Der Punkt ist bei ✓ und ○ rund und hat bei den anderen eine eigene Form, damit die Farbe nicht das einzige
+Zeichen ist: eine Raute für ↻, ein Quadrat für ⚠, ein Dreieck für ✗ und ein kurzer Balken für ?. Ein mit
+↻, ⚠ oder ✗ markierter Titel sagt es auch in Worten hinter seinem Namen, wenn der Bereich breit genug ist,
+und der Tooltip jedes Titels tut es ebenfalls.
 Zeigen Sie mit der Maus auf den Titel, um Einzelheiten zu lesen, oder klicken Sie auf der Registerkarte
 **Titel** auf **Bericht…** (**Analysebericht…** im Rechtsklickmenü des Titels) für den vollständigen Bericht
 über jede Spur. Bei einem Video, das nicht die Bildrate der Disc hat, sagt der Bericht auch, was mit seinen
@@ -106,6 +114,23 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
     fehlt. **Jedes Format ist experimentell**: Ein kopiertes 1080p-Video mit 23,976 wurde von zwei Playern
     abgespielt, und **kein anderes kopiertes Format wurde bisher auf irgendeinem Player ausprobiert**:
     Probieren Sie eine solche Disc auf Ihrem aus.
+
+    Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
+    (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
+    Titel auf **Ohne Neukodierung kopieren** steht). Nur was die Disc deklariert, zählt noch: H.264 sowie
+    Größe, Abtastart und Bildrate eines der Formate oben und ein Stream, der mit einem IDR-Bild beginnt. Der
+    Titel zeigt dann **⚠ erzwungene Kopie** neben **Analyse**, und in der Liste **Titel & Videos** hat er
+    einen bernsteinfarbenen Punkt und dieselben Worte hinter seinem Namen. Kann die Disc das Video nicht so
+    übernehmen (ein 720p-Video auf einer 1080-Disc zum Beispiel) oder verlangt der Titel, es umzuwandeln
+    (**Immer Deinterlacing**), zeigt der Titel an denselben Stellen **✗ erzwungene Kopie unmöglich**, mit
+    einem roten Punkt, und der Tooltip der Liste sagt, warum; die Kompilierung bricht gleich am Anfang ab
+    und nennt den Grund und was zu tun ist (ist das Video im Format einer anderen Disc als Ihrer, nennt die
+    Meldung die Disc, die im Kompilierfenster zu wählen ist: Ein 1280 × 720-Video mit 50 Bildern pro Sekunde
+    braucht eine 720p-Disc mit 50): Anstelle der Kopie wird kein Video kodiert. Dasselbe gilt, wenn die
+    Prüfung des kopierten Clips ergibt, dass er sich nicht verwenden lässt (Kapitel auf demselben
+    Schlüsselbild, ein erstes Bild, das kein IDR-Bild ist). Ohne das Kästchen wird ein Video, das diese
+    Prüfung ablehnt, kodiert; der Bericht der Kompilierung sagt es und sagt auch, wann das Anhaken des
+    Kästchens die Kopie behalten hätte. **Keine erzwungene Kopie wurde auf einem Player ausprobiert.**
 * **Deinterlacing**: was mit einem Video geschieht, das in Halbbildern gefilmt wurde (alte Camcorder,
   Fernsehaufnahmen, DVDs), wenn es umgewandelt wird.
   * **Automatisch (nach der Analyse)**: Das Video wird deinterlaced, wenn die Analyse sagt, dass es
@@ -142,7 +167,8 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
   Das Bild über den Kapiteln ist deinterlaced oder nicht, so wie es eine Kodierung des Titels täte. Ein
   ohne Neukodierung kopiertes Video durchläuft keinen Filter, wird also nicht deinterlaced, und ein
   Interlaced-Video behält seine Halbbilder, was auch immer das Bild über den Kapiteln zeigt. Bei **Immer
-  Deinterlacing** wandelt BDStyler das Video um, statt es zu kopieren, und sagt das.
+  Deinterlacing** wandelt BDStyler das Video um, statt es zu kopieren, und sagt das (bei einem Titel mit
+  erzwungener Kopie bricht die Kompilierung stattdessen ab).
 
 ### Kapitel
 
@@ -271,7 +297,7 @@ und die Namen lassen sich ändern.
   Fehlt einer ffmpeg-Version der Filter einer Methode, nennt die Meldung ihn („Dieses „ffmpeg“ kann diese
   Erkennung nicht ausführen: Ihm fehlt der Filter „scdet“.“).
 * Ein Fehler erscheint rot unter der Tabelle. Zitiert er einen langen Dateipfad, bricht die Meldung
-  innerhalb des Bereichs um, und wer mit der Maus darauf zeigt, sieht den ganzen Text.
+  innerhalb der Registerkarte um, und wer mit der Maus darauf zeigt, sieht den ganzen Text.
 
 Die Einstellungen wurden an eigens dafür erstellten Testvideos geprüft, nicht an einer Sammlung echter
 Aufzeichnungen. Ein schwarzes Bild oder eine Stille von einem Bruchteil einer Sekunde wird bei **Normal**

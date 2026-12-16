@@ -5,8 +5,8 @@ le spectateur trouvera dans chacun : chapitres, bandes-son et sous-titres.
 
 ## Ajouter des vidéos
 
-* Cliquez sur **Ajouter vidéos** dans la barre d'outils (ou sur le bouton au-dessus de la liste des
-  titres, à gauche), puis choisissez un ou plusieurs fichiers.
+* Cliquez sur **Ajouter vidéos** dans la barre d'outils (ou sur le bouton de l'en-tête **Titres & vidéos**,
+  à gauche), puis choisissez un ou plusieurs fichiers.
 * Ou faites glisser les fichiers depuis votre gestionnaire de fichiers et déposez-les sur la fenêtre.
 
 BDStyler accepte les fichiers vidéo habituels : `.mkv`, `.mp4`, `.mov`, `.avi`, `.m2ts`, `.mts`, `.ts`,
@@ -27,7 +27,7 @@ vidéos en trop deviennent de nouveaux titres, en fin de liste.
 
 ### Retirer ce qui ne sert pas
 
-* **Retirer les emplacements vides**, un bouton au-dessus de la liste des titres qui s'affiche tant que
+* **Retirer les emplacements vides**, un bouton de l'en-tête **Titres & vidéos** qui s'affiche tant que
   certains sont vides, retire chaque titre encore sans vidéo, et les boutons qui y menaient. Ce qui venait
   après est raccordé : dans une série de six épisodes dont vous avez rempli quatre, l'épisode 4 revient
   alors au menu au lieu d'enchaîner sur un épisode 5 vide.
@@ -48,11 +48,19 @@ de gauche, et en mots à côté d'**Analyse** dans l'onglet **Titre** :
 * **↻ à convertir** (point ambre) : la vidéo sera convertie à la fabrication du disque. C'est normal pour
   presque toutes les vidéos : les téléphones, les caméras et Internet utilisent d'autres formats que le
   Blu-ray.
+* **⚠ copie forcée** (point ambre) : la vidéo est copiée sans ré-encodage bien qu'elle échoue aux
+  vérifications d'une copie : vous avez coché **Forcer la copie** dans l'onglet **Titre**.
 * **✗ aucune piste vidéo** (point rouge) : le fichier ne contient pas d'image, un fichier de son par
   exemple.
+* **✗ copie forcée impossible** (point rouge) : le disque ne peut pas prendre cette vidéo telle quelle, la
+  compilation s'arrêterait.
 * **? non analysé** (point gris) : ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable. Le titre
   est ajouté quand même, et la barre d'état dit ce qui n'a pas marché.
 
+Le point est rond pour ✓ et ○ et a sa propre forme pour les autres, afin que la couleur ne soit pas
+le seul signe : un losange pour ↻, un carré pour ⚠, un triangle pour ✗ et une barre courte pour ?.
+Un titre marqué ↻, ⚠ ou ✗ le dit aussi en mots après son nom, quand le volet est assez large, et
+l'infobulle de chaque titre le dit.
 Survolez le titre pour lire le détail, ou cliquez sur **Rapport…** dans l'onglet **Titre** (**Rapport
 d'analyse…** dans le menu du clic droit sur le titre) pour le rapport complet de chaque piste. Pour une
 vidéo qui n'est pas à la cadence du disque, le rapport dit aussi ce qui est fait de ses images
@@ -106,6 +114,23 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
     laquelle lui manque. **Chaque format est expérimental** : une vidéo 1080p à 23,976 copiée a été lue
     par deux lecteurs de salon, et **aucun autre format copié n'a encore été essayé sur un lecteur** :
     essayez un tel disque sur le vôtre.
+
+    Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
+    risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
+    ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, la taille, le type de balayage et
+    la cadence de l'un des formats ci-dessus, et un flux qui commence par une image IDR. Le titre affiche
+    alors **⚠ copie forcée** à côté d'**Analyse**, et, dans la liste **Titres & vidéos**, il a
+    un point ambre et les mêmes mots après son nom. Si le disque ne peut pas prendre la vidéo telle quelle
+    (une vidéo 720p sur un disque 1080, par exemple) ou si le titre demande qu'elle soit convertie
+    (**Toujours désentrelacer**), le titre affiche **✗ copie forcée impossible** aux mêmes endroits, avec
+    un point rouge, et l'infobulle de la liste dit pourquoi ; la compilation s'arrête dès le
+    départ en disant pourquoi et que faire (quand la vidéo est au format d'un autre disque que le vôtre, le
+    message nomme le disque à choisir dans la fenêtre de compilation : une vidéo 1280 × 720 à 50 images par
+    seconde veut un disque 720p à 50) : aucune vidéo n'est encodée à la place de la copie. Il en va de même
+    quand l'examen du clip copié trouve qu'il ne peut pas servir (chapitres sur la même image clé, première
+    image qui n'est pas une image IDR). Sans la case, une vidéo que cet examen refuse est ré-encodée ; le
+    rapport de la compilation le dit, et dit aussi quand cocher la case aurait gardé la copie. **Aucune
+    copie forcée n'a été essayée sur une platine.**
 * **Désentrelacement** : ce qui est fait d'une vidéo filmée en demi-images (anciens caméscopes,
   enregistrements de télévision, DVD) quand elle est convertie.
   * **Automatique (selon l'analyse)** : la vidéo est désentrelacée si l'analyse dit qu'elle est
@@ -140,7 +165,8 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
   L'image montrée au-dessus des chapitres est désentrelacée, ou non, comme le ferait un encodage du titre.
   Une vidéo copiée sans ré-encodage ne passe par aucun filtre : elle n'est donc pas désentrelacée, et une
   vidéo entrelacée garde ses demi-images, quoi que montre l'image au-dessus des chapitres. Avec **Toujours
-  désentrelacer**, BDStyler convertit la vidéo au lieu de la copier, et le dit.
+  désentrelacer**, BDStyler convertit la vidéo au lieu de la copier, et le dit (pour un titre dont la copie
+  est forcée, la compilation s'arrête à la place).
 
 ### Chapitres
 
@@ -266,7 +292,7 @@ sur la bonne image, **Supprimer** en retire un, et les noms se changent.
   Une version de ffmpeg qui n'a pas le filtre d'une méthode dit lequel dans le message (« Ce “ffmpeg” ne
   sait pas faire cette détection : le filtre “scdet” lui manque. »).
 * Un échec s'affiche en rouge sous le tableau. Quand il cite le long chemin d'un fichier, le message
-  passe à la ligne dans le volet, et le pointer montre le texte entier.
+  passe à la ligne dans l'onglet, et le pointer montre le texte entier.
 
 Les réglages ont été vérifiés sur des vidéos d'essai faites pour cela, non sur une collection
 d'enregistrements réels. Une image noire ou un silence d'une fraction de seconde est manqué en

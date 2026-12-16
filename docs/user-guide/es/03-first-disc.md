@@ -48,7 +48,9 @@ palabras en la pestaña **Título**, a la derecha:
 | gris | ○ **vídeo por elegir** | un hueco que todavía espera su vídeo (ámbar para el próximo que toca llenar) |
 | verde | ✓ **conforme** | el vídeo puede ir al disco tal cual |
 | ámbar | ↻ **por convertir** | el vídeo se convertirá al formato Blu-ray al crear el disco (el caso habitual: no hay nada que hacer) |
+| ámbar | ⚠ **copia forzada** | el vídeo se copia aunque no pasa las comprobaciones de una copia, porque has marcado **Forzar copia** (consulta [Vídeos y títulos](05-videos-and-titles.md#reproducción)) |
 | rojo | ✗ **ninguna pista de vídeo** | el archivo no contiene ninguna imagen que BDStyler pueda usar: consulta [Cuando algo va mal](11-troubleshooting.md#un-vídeo-no-tiene-pista-de-vídeo) |
+| rojo | ✗ **copia forzada imposible** | el disco no puede aceptar ese vídeo tal cual, la compilación se detendría (consulta [Vídeos y títulos](05-videos-and-titles.md#reproducción)) |
 | gris | ? **sin analizar** | ffprobe no ha podido leer el archivo, o no se encuentra ffmpeg: consulta [Cuando algo va mal](11-troubleshooting.md#un-vídeo-no-está-analizado) |
 
 El menú **Capítulos** de la plantilla tiene seis botones de capítulos. Si tu vídeo no tiene capítulos

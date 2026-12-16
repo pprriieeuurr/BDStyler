@@ -5,8 +5,8 @@ viewer will find in each one: chapters, soundtracks and subtitles.
 
 ## Adding videos
 
-* Click **Add videos** in the toolbar (or the button above the list of titles, on the left), then choose
-  one or several files.
+* Click **Add videos** in the toolbar (or the button of the **Titles & videos** heading, on the left), then
+  choose one or several files.
 * Or drag the files from your file manager and drop them on the window.
 
 BDStyler accepts the usual video files: `.mkv`, `.mp4`, `.mov`, `.avi`, `.m2ts`, `.mts`, `.ts`, `.m4v`,
@@ -26,10 +26,10 @@ of the list.
 
 ### Removing what you do not need
 
-* **Remove the empty slots**, a button above the list of titles that shows while some are empty, takes out
-  every title still without a video, and the buttons that led to them. What came after them is joined up:
-  in a series of six episodes where you filled four, episode 4 then goes back to the menu instead of going
-  on to an empty episode 5.
+* **Remove the empty slots**, a button of the **Titles & videos** heading that shows while some are empty,
+  takes out every title still without a video, and the buttons that led to them. What came after them is
+  joined up: in a series of six episodes where you filled four, episode 4 then goes back to the menu
+  instead of going on to an empty episode 5.
 * **Delete**, in the menu of a right-click on a title (or the **Del** key), removes that title. Buttons that
   led to it are left without a destination: their action reads **Play a title (not found)** in the
   **Properties** tab, and they would do nothing on the disc. Give them another action, or delete them too.
@@ -45,10 +45,17 @@ chapters. The result shows as a colored dot before the title, in the left pane, 
 * **✓ compliant** (green dot): the picture and the sound already follow the Blu-ray rules.
 * **↻ needs conversion** (amber dot): the video will be converted when the disc is made. This is normal for
   almost every video: phones, cameras and the internet use other formats than Blu-ray.
+* **⚠ forced copy** (amber dot): the video is copied without re-encoding although it fails the checks of a
+  copy: you ticked **Force the copy** in the **Title** tab.
 * **✗ no video track** (red dot): the file holds no picture, a sound file for example.
+* **✗ forced copy impossible** (red dot): the disc cannot take that video as it is, so the compilation would
+  stop.
 * **? not analyzed** (gray dot): ffprobe could not read the file, or ffmpeg was not found. The title is
   added all the same, and the status bar says what went wrong.
 
+The dot is round for ✓ and ○ and has a shape of its own for the others, so that the color is not the only
+sign: a diamond for ↻, a square for ⚠, a triangle for ✗ and a short bar for ?. A title marked ↻, ⚠ or ✗
+also says it in words after its name, when the pane is wide enough, and the tooltip of every title does.
 Point at the title to read the detail, or click **Report…** on the **Title** tab (**Analysis report…** in the
 right-click menu of the title) for the full report of each track. For a video that is not at the frame rate
 of the disc, the report also says what is done to its frames (**Frame rate: …**, right under the line of the
@@ -99,6 +106,22 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     not follow every rule of the copy: the checks of a title say which one it misses. **Every format is
     experimental**: a copied 1080p video at 23.976 has been played by two set-top players, and **no other
     copied format has been tried on any player yet**: try such a disc on yours.
+
+    A video that fails the checks can be copied all the same: tick **Force the copy (at your own risk)**,
+    under the **Video** setting (the box is available while the title is set to **Copy without
+    re-encoding**). Only what the disc declares still counts: H.264, the size, the scan type and the frame
+    rate of one of the formats above, and a stream that starts on an IDR picture. The title then reads
+    **⚠ forced copy** next to **Analysis**, and in the **Titles & videos** list it has an amber dot and the
+    same words after its name. If the disc cannot take the video as it is (a 720p video on a 1080 disc, for
+    example) or if the title asks for it to be converted (**Always deinterlace**), the title reads
+    **✗ forced copy impossible** in the same places, with a red dot, and the tooltip of the list says why;
+    the compilation stops at the start, saying why and what to do (when the video is the format of another
+    disc than yours, the message names the disc to choose in the compile window: a 1280 × 720 video at 50
+    pictures a second wants a 720p disc at 50): no video is encoded in place of the copy. The same goes when
+    the examination of the copied clip finds that it cannot be used (chapters on the same key picture, a
+    first picture that is not an IDR one). Without the box, a video that this examination refuses is
+    encoded; the report of the compilation says so, and says when ticking the box would have kept the copy.
+    **No forced copy has been tried on a player.**
 * **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is
@@ -132,7 +155,8 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
   The picture shown above the chapters is deinterlaced, or not, as an encoding of the title would do it.
   A video copied without re-encoding goes through no filter, so it is not deinterlaced and an interlaced
   one keeps its half-pictures, whatever the picture above the chapters shows. With **Always deinterlace**,
-  BDStyler converts the video instead of copying it, and says so.
+  BDStyler converts the video instead of copying it, and says so (a title whose copy is forced stops the
+  compilation instead).
 
 ### Chapters
 
@@ -249,7 +273,7 @@ changed.
   A build of ffmpeg that lacks the filter of a method says which one in the message ("This “ffmpeg”
   cannot do that detection: it lacks the filter “scdet”.").
 * A failure is shown in red under the table. When it quotes a long path of a file, the message wraps
-  inside the panel, and pointing at it shows the whole text.
+  inside the tab, and pointing at it shows the whole text.
 
 The settings were checked on test videos made for the purpose, not on a collection of real recordings. A
 black picture or a silence of a fraction of a second is missed at **Normal** and may need **High**; a

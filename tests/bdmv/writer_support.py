@@ -393,16 +393,23 @@ FRAME = 90_000 * 1001 / 24_000
 
 
 def copied_video(
-    avc: SimpleNamespace, folder: Path, *, seconds: int = 4, slices: int = 4, idr: bool = True
+    avc: SimpleNamespace,
+    folder: Path,
+    *,
+    seconds: int = 4,
+    slices: int = 4,
+    idr: bool = True,
+    sps: bytes | None = None,
 ) -> bytes:
     """Packets of the video stream that a copy carries, as ffmpeg muxes them: a key picture each
-    second (an IDR picture with the SPS, unless ``idr`` is false), P pictures between.
+    second (an IDR picture with the SPS — ``sps``, a Blu-ray one by default —, unless ``idr`` is
+    false), P pictures between.
     """
     units = []
     for number in range(24 * seconds):
         key = number % 24 == 0
-        sps = avc.Sps().nal() if key else None
-        unit = avc.access_unit("I" if key else "P", idr=key and idr, slices=slices, sps=sps)
+        parameters = (sps if sps is not None else avc.Sps().nal()) if key else None
+        unit = avc.access_unit("I" if key else "P", idr=key and idr, slices=slices, sps=parameters)
         units.append((unit, 126_000 + round(number * FRAME), key))
     return bytes(avc.clip(folder / "copied-video.m2ts", units).read_bytes())
 

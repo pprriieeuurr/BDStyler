@@ -58,8 +58,9 @@ para dar más sitio a una.
   Haz clic en uno para abrirlo en el editor; el botón **+**, o la tarjeta **Nuevo menú**, añaden otro. Haz
   clic derecho en un menú para abrirlo, renombrarlo o eliminarlo, o para establecerlo como menú principal.
 * **Títulos y vídeos**: una línea por título, con un punto de color (explicado en
-  [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)), su duración y su número de
-  capítulos; un hueco sin vídeo pone **(por elegir)**. Haz clic en un título para ver la pestaña **Título**
+  [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)), unas palabras cuando su vídeo
+  se va a convertir, se copia a la fuerza o no se puede usar, su duración y su número de capítulos;
+  un hueco sin vídeo pone **(por elegir)**. Haz clic en un título para ver la pestaña **Título**
   a la derecha; haz doble clic en un hueco para elegir su vídeo; haz clic derecho en un título para ver sus
   comandos. El botón de encima de la lista añade vídeos.
 * **Capas**: una fila por cada elemento del menú abierto, el que está delante arriba, con un ojo para

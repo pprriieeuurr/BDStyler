@@ -24,11 +24,13 @@ An **error** (✗) blocks the compilation; a **warning** (⚠) does not, but say
 expect. Each message names the title, the menu or the button concerned. The
 [reference](../reference/checks.md) lists every check with its message and what to do.
 
-The titles of the side panel show some problems as you work: the dot before each one is green for a video
-that meets the Blu-ray rules, amber for one that does not (it will be converted), red for a file without a
-video track and grey for one not analyzed yet, and a slot still waiting for its video says **(to choose)**.
-The tooltip of a title says it in words. And the [simulation](../user-guide/en/08-trying-the-disc.md) plays
-the disc as its commands will: the best way to check the navigation and the tracks before compiling.
+The titles of the **Titles & videos** list of the side panel show some problems as you work: the dot before
+each one is green for a video that meets the Blu-ray rules, amber for one that does not (it will be
+converted) or for a copy that you forced, red for a file without a video track or for a forced copy that the
+disc cannot take (the compilation would stop at it) and grey for one not analyzed yet, and a slot still
+waiting for its video says **(to choose)**. The tooltip of a title says it in words. And the
+[simulation](../user-guide/en/08-trying-the-disc.md) plays the disc as its commands will: the best way to
+check the navigation and the tracks before compiling.
 
 ## While the disc is made
 

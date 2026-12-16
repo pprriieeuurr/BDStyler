@@ -13,7 +13,7 @@
   choisir une bande-son…
 * **Activé** : l'allure d'un bouton à l'instant où **OK** est pressé.
 * **Analyse** : ce que BDStyler apprend d'une vidéo quand elle est ajoutée : durée, image, son,
-  sous-titres, chapitres. Indiquée par un point de couleur dans le volet de gauche, et par ✓, ↻, ✗, ? ou ○
+  sous-titres, chapitres. Indiquée par un point de couleur dans le volet de gauche, et par ✓, ↻, ⚠, ✗, ? ou ○
   dans l'onglet **Titre**.
 * **BD-25**, **BD-50** : des Blu-ray vierges de 25 Go (une couche) et de 50 Go (deux couches).
 * **BD-R** : un Blu-ray qui s'écrit une fois. **BD-RE** : un Blu-ray qui peut être effacé et réécrit.

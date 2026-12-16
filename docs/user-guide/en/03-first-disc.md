@@ -46,7 +46,9 @@ tab, on the right:
 | gray | ○ **video to choose** | a slot still waiting for its video (amber for the next one to fill) |
 | green | ✓ **compliant** | the video can go on the disc as it is |
 | amber | ↻ **needs conversion** | the video will be converted to the Blu-ray format when the disc is made (the usual case: nothing to do) |
+| amber | ⚠ **forced copy** | the video is copied although it fails the checks of a copy, because you ticked **Force the copy** (see [Videos and titles](05-videos-and-titles.md#playback)) |
 | red | ✗ **no video track** | the file holds no picture that BDStyler can use: see [When something goes wrong](11-troubleshooting.md#a-video-has-no-video-track) |
+| red | ✗ **forced copy impossible** | the disc cannot take that video as it is, the compilation would stop (see [Videos and titles](05-videos-and-titles.md#playback)) |
 | gray | ? **not analyzed** | ffprobe could not read the file, or ffmpeg was not found: see [When something goes wrong](11-troubleshooting.md#a-video-is-not-analyzed) |
 
 The **Chapters** menu of the template has six chapter buttons. If your video has no chapters of its own,

@@ -75,14 +75,16 @@ def title_item(window: MainWindow, title_id: str) -> QListWidgetItem:
 
 
 def state_of(window: MainWindow, title_id: str) -> str:
-    """The state of the analysis of a title that its row shows: ✓, ↻, ✗, ? or ○ (painted as a
+    """The state of the analysis of a title that its row shows: ✓, ↻, ⚠, ✗, ? or ○ (painted as a
     colored dot before the name).
     """
     return str(title_item(window, title_id).data(sidebar._SYMBOL))
 
 
 def painted_states(window: MainWindow, title_id: str) -> set[str]:
-    """The states whose color the row of a title is painted with: ✓ green, ↻ amber, ✗ red."""
+    """The states whose color the row of a title is painted with: ✓ green, ↻ amber, ✗ red (the
+    amber of a forced copy, ⚠, is the one of ↻: the shape tells them apart, as the next test does).
+    """
     videos = window._tree.video_list
     option = QStyleOptionViewItem()
     option.font = videos.font()
@@ -113,8 +115,8 @@ def test_the_states_differ_by_their_shape_too(qapp: QApplication) -> None:
             (x, y) for x in range(20) for y in range(20) if image.pixelColor(x, y).alpha() > 127
         )
 
-    shapes = [shape(symbol) for symbol in "✓↻✗?"]
-    assert len(set(shapes)) == 4 and all((10, 10) in pixels for pixels in shapes)
+    shapes = [shape(symbol) for symbol in "✓↻⚠✗?"]
+    assert len(set(shapes)) == 5 and all((10, 10) in pixels for pixels in shapes)
     assert shape("○") == shape("✓")  # a slot keeps the disc: its row says it has no video
 
 

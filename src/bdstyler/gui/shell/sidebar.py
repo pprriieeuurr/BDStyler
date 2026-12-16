@@ -115,12 +115,13 @@ def _clock(milliseconds: int) -> str:
 
 def _title_detail(title: Title, symbol: str, status: str) -> str:
     """What follows the name of a title: its duration and chapters, or what it needs. A video
-    that is to convert or unusable says so first: the mark before the name is a shape, and the
-    words are what a person who does not see it is told.
+    that is to convert, that is copied whatever the checks of a copy say (a forced copy) or that
+    is unusable (no video, or a forced copy that the disc cannot take) says so first: the mark
+    before the name is a shape, and the words are what a person who does not see it is told.
     """
     if is_slot(title):
         return tr("(à choisir)")
-    facts = [status] if symbol in ("↻", "✗") else []
+    facts = [status] if symbol in ("↻", "⚠", "✗") else []
     if title.duration_ms:
         facts.append(_clock(title.duration_ms))
     chapters = len(title.chapters)
@@ -291,12 +292,16 @@ class _MenuDelegate(QStyledItemDelegate):
 def _state_mark(symbol: str, center: QPointF) -> QPainterPath:
     """The mark before a title, a shape for each state of its analysis (``symbol`` of
     ``title_status``), which the color alone would not tell to everybody: a diamond (to
-    convert), a triangle (unusable), a dash (not analyzed), else a disc (ready, or a slot).
+    convert), a square (a forced copy, in the color of the diamond), a triangle (unusable), a
+    dash (not analyzed), else a disc (ready, or a slot).
     """
     x, y = center.x(), center.y()
     path = QPainterPath()
     if symbol == "↻":
         corners = [(x, y - 4), (x + 4, y), (x, y + 4), (x - 4, y)]
+    elif symbol == "⚠":
+        path.addRect(QRectF(x - 3, y - 3, 6, 6))
+        return path
     elif symbol == "✗":
         corners = [(x, y - 4.5), (x + 4.5, y + 3.5), (x - 4.5, y + 3.5)]
     elif symbol == "?":
@@ -340,7 +345,12 @@ class _TitleDelegate(QStyledItemDelegate):
         film = icons.pixmap("video", colors.muted, 15, ratio)
         painter.drawPixmap(int(rect.left()) + 8, int(rect.center().y()) - 7, film)
         symbol = str(index.data(_SYMBOL))
-        dot = {"✓": colors.success, "↻": colors.warning, "✗": colors.danger}.get(symbol)
+        dot = {
+            "✓": colors.success,
+            "↻": colors.warning,
+            "⚠": colors.warning,
+            "✗": colors.danger,
+        }.get(symbol)
         if slot:
             dot = colors.warning if index.data(Qt.ItemDataRole.UserRole + 5) else colors.faint
         painter.setPen(Qt.PenStyle.NoPen)
@@ -891,7 +901,11 @@ class Sidebar(QWidget):
             titles = project.titles if project is not None else []
             first_slot = True
             for title in titles:
-                symbol, status = title_status(title)
+                assert project is not None
+                # The state of a video is judged against the disc: a forced copy that the disc
+                # cannot take (another size, another frame rate) is a failure, not a warning.
+                disc = project.disc
+                symbol, status = title_status(title, disc.frame_rate, disc.video_format)
                 item = QListWidgetItem(title.name)
                 item.setData(_ID, title.id)
                 item.setData(_SYMBOL, symbol)
@@ -901,8 +915,6 @@ class Sidebar(QWidget):
                 if slot:
                     item.setData(Qt.ItemDataRole.UserRole + 5, first_slot)  # the next to fill
                     first_slot = False
-                assert project is not None
-                disc = project.disc
                 report = describe_title(
                     title, disc.frame_rate, disc.video_format, disc.normalize_loudness
                 )

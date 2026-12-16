@@ -290,7 +290,7 @@ interlaced is not told to be analyzed again, since the average would change noth
 
 The conversion is told in three places, in the same words (they come from one table,
 `bdmv/rate_conversion.py`): the warning of the plan (the checks of the **Compile disc** dialog, `validate`),
-the report of the analysis of the video (its tooltip in the list of titles, and **Report…** in the
+the report of the analysis of the video (its tooltip in the **Titles & videos** list, and **Report…** in the
 **Title** tab), which has a **Frame rate** line right under the line of the video, and the Android editor,
 which shows that report too. A video at the rate of the disc has none, and neither has a video that is
 copied as it is (a copy is possible only at the rate of the disc).
@@ -355,13 +355,13 @@ What it does not do:
   fields as the file has them, and neither **Automatic** nor **Do not deinterlace** changes that. Any other
   interlaced video is encoded, and deinterlaced as the title says; so is one that is copied when the
   examination of its clip refuses the copy, and **Always deinterlace** makes BDStyler encode it from the
-  start instead of copying it, and say why.
+  start instead of copying it, and say why (a title whose copy is forced stops the compilation instead).
 * **The fields are written only on request.** With the three choices above the picture is deinterlaced, and the
   disc is marked as interlaced at 25 and 29.97 frames per second only to satisfy the format
   ([above](#the-frame-rate-of-the-disc)). Real 1080i is the fourth choice, below.
 
-The report of the analysis of a video (its tooltip in the list of titles, **Report…** in the **Title**
-tab) has a **Deinterlacing** line that says which case the title is in, and the
+The report of the analysis of a video (its tooltip in the **Titles & videos** list, **Report…** in the
+**Title** tab) has a **Deinterlacing** line that says which case the title is in, and the
 [checks](08-checks-and-diagnosis.md) list it among the warnings of the plan. The qualification disc has a
 title for it (`--interlaced`, [QUALIFICATION.md](../QUALIFICATION.md)); an interlaced source, deinterlaced onto
 a disc at 23.976, was played in part on one player (a Panasonic DP-UB150, 2026-12-11: the disc started and the
@@ -539,10 +539,30 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
 
 ## Copy without re-encoding (experimental)
 
-Since 1.4.0, **Force the copy (at your own risk)**, under the **Video** setting, copies a video that fails the
-checks described below (level, reference frames, announced bit rate and the others). It must still be H.264
-with the size, scan type and frame rate that the disc declares: for a 1280×720 video at 50 pictures a second,
-choose a 720p disc. No forced copy was tried on a player, and a player may refuse it.
+Since 1.4.0, **Force the copy (at your own risk)**, under the **Video** setting of the **Title** tab (the box
+can be ticked while the title is set to **Copy without re-encoding**), copies a video that fails the checks
+described below (level, reference frames, announced bit rate, slices, key pictures and the others). Only what
+the disc declares still counts: the video must be H.264 with the size, scan type and frame rate of a row of the
+table, its frame rate is the disc's, whatever the stream announces of its own (for a 1280×720 video at 50
+pictures a second, choose a 720p disc), and the clip must start on an IDR picture, where the first mark of its
+chapters is. A forced copy is made or the compilation stops, with the reason and what to do about it: BDStyler
+does not encode a video that you asked to be copied. Two things can stop it. The plan, before anything is
+written: a video that the disc cannot take (another codec, size, scan type or rate than the disc's, a
+deinterlacing that is asked for, a title that is not analyzed or has no video track) is a blocking error,
+`title.copy_forced_refused`, whose last reason names the disc that would take the video when it is the format
+of another one (“the disc must be 720p at 50 fps, to be set in the compile window”), and the title reads
+**✗ forced copy impossible** next to **Analysis** in the **Title** tab, and in the **Titles & videos** list,
+where it has a red dot and the same words after its name (a title that is not analyzed is
+**? not analyzed** and one that has no video track **✗ no video track**, the error being the same).
+Then the examination of the clip: two chapters that would fall on the same IDR picture (x264 puts, by
+default, a key picture every 250 pictures and one at a scene change, so two chapters closer than that may
+share one: move or delete one of them), a clip that ffmpeg cannot make, a clip that does not start on an IDR
+picture, a stream that is not what the disc declares. When the copy is made, a warning lists the checks that
+it went without, and the title reads **⚠ forced copy** in the same two places, with an amber dot in the list.
+Without the box, a copy that the examination refuses is encoded as before; the warning says what refused it
+and, when the box would have lifted every reason, to tick it (`title.copy_forceable` for a refusal of the
+plan, a note of the writer for the examination). No forced copy was tried on a player, and a player may
+refuse it.
 
 **Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
 the file), puts the video on the disc as it is: no loss at all, and much faster. Only the sound and the
@@ -607,17 +627,20 @@ format and the rate of the disc.
 The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
 moves onto the nearest IDR picture that a player can start from. Two chapters on the same picture would
 shift the numbers of the following ones, and the menus would jump to the wrong scene: the copy is then
-refused. The picture that the chapter editor shows at a chapter is the one of the source video at that
-instant, so for a copy it can differ from the picture the chapter will start on; the editor says so under
-the picture. Chapters found by [the detection](#detecting-chapters-in-the-picture-and-the-sound) are
-ordinary chapters and move in the same way.
+refused (a forced copy stops the compilation instead, as above). The picture that the chapter editor shows
+at a chapter is the one of the source video at that instant, so for a copy it can differ from the picture
+the chapter will start on; the editor says so under the picture. Chapters found by
+[the detection](#detecting-chapters-in-the-picture-and-the-sound) are ordinary chapters and move in the
+same way.
 
 A copy that fails the examination is deleted, and the video is encoded after all, **as the title would have been
 encoded**: the deinterlacing it asks for (**Automatic** deinterlaces an interlaced video, **Native 1080i**
-writes its fields) and the format of the disc, with a warning that gives the reasons (“copy of the video refused
-after its check (…); it was re-encoded”). A file from a camera or from television may well meet it, since nothing
-makes such a file follow every rule (a buffer model announced, four slices in each picture…): the reasons say which.
-Copied videos are made first; with **Fitted to the disc**, the other movies share what they leave.
+writes its fields) and the format of the disc. The progress of the compilation says so as soon as the clip is
+refused, before the encoding that follows, and a warning gives the reasons (“copy of the video refused after its
+check (…); it was re-encoded”), with the way to keep the copy anyway, **Force the copy**, when that would have
+kept it. A file from a camera or from television may well meet it, since nothing makes such a file follow every
+rule (a buffer model announced, four slices in each picture…): the reasons say which. Copied videos are made
+first; with **Fitted to the disc**, the other movies share what they leave.
 
 **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`): the video is always encoded.
 

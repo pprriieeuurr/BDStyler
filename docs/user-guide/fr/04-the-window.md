@@ -61,10 +61,11 @@ elles pour donner plus de place à l'une.
   un. Un clic droit sur un menu permet de l'ouvrir, de le renommer, de le supprimer ou d'en faire le menu
   principal.
 * **Titres & vidéos** : une ligne par titre, avec un point de couleur (expliqué dans
-  [Vidéos et titres](05-videos-and-titles.md#lanalyse-dune-vidéo)), sa durée et son nombre de chapitres ;
-  un emplacement sans vidéo indique **(à choisir)**. Cliquez sur un titre pour voir l'onglet **Titre** à
-  droite ; double-cliquez sur un emplacement pour choisir sa vidéo ; un clic droit sur un titre ouvre ses
-  commandes. Le bouton au-dessus de la liste ajoute des vidéos.
+  [Vidéos et titres](05-videos-and-titles.md#lanalyse-dune-vidéo)), quelques mots quand sa vidéo est à
+  convertir, en copie forcée ou inutilisable, sa durée et son nombre de chapitres ; un emplacement sans
+  vidéo indique **(à choisir)**. Cliquez sur un titre pour voir l'onglet **Titre** à droite ; double-cliquez
+  sur un emplacement pour choisir sa vidéo ; un clic droit sur un titre ouvre ses commandes. Le bouton
+  au-dessus de la liste ajoute des vidéos.
 * **Calques** : une ligne par élément du menu ouvert, celui du dessus en haut, avec un œil pour le cacher
   et un cadenas pour le protéger, puis une ligne pour le **Fond** du menu. Le bouton en entonnoir filtre
   les lignes. La [section Calques des menus](06-menus.md#les-calques) dit tout à ce sujet.

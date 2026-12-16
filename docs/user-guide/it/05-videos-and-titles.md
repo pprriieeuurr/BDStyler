@@ -5,8 +5,8 @@ spettatore troverà in ciascuno: capitoli, tracce audio e sottotitoli.
 
 ## Aggiungere video
 
-* Fai clic su **Aggiungi video** nella barra degli strumenti (o sul pulsante sopra l'elenco dei titoli, a
-  sinistra), poi scegli uno o più file.
+* Fai clic su **Aggiungi video** nella barra degli strumenti (o sul pulsante dell'intestazione **Titoli &
+  video**, a sinistra), poi scegli uno o più file.
 * Oppure trascina i file dal tuo gestore di file e rilasciali nella finestra.
 
 BDStyler accetta i file video comuni: `.mkv`, `.mp4`, `.mov`, `.avi`, `.m2ts`, `.mts`, `.ts`, `.m4v`,
@@ -26,10 +26,10 @@ titoli, in fondo all'elenco.
 
 ### Rimuovere ciò che non serve
 
-* **Rimuovi gli slot vuoti**, un pulsante sopra l'elenco dei titoli che compare finché ce ne sono di vuoti,
-  rimuove ogni titolo che non ha ancora un video, e i pulsanti che portavano a esso. Ciò che veniva dopo
-  viene ricollegato: in una serie di sei episodi di cui ne hai riempiti quattro, l'episodio 4 torna allora
-  al menu invece di passare a un episodio 5 vuoto.
+* **Rimuovi gli slot vuoti**, un pulsante dell'intestazione **Titoli & video** che compare finché ce ne
+  sono di vuoti, rimuove ogni titolo che non ha ancora un video, e i pulsanti che portavano a esso. Ciò che
+  veniva dopo viene ricollegato: in una serie di sei episodi di cui ne hai riempiti quattro, l'episodio 4
+  torna allora al menu invece di passare a un episodio 5 vuoto.
 * **Elimina**, nel menu che si apre con un clic destro su un titolo (o il tasto **Canc**), elimina quel
   titolo. I pulsanti che portavano a esso restano senza destinazione: la loro azione si legge **Riproduci
   un titolo (non trovato)** nella scheda **Proprietà**, e sul disco non farebbero nulla. Dai loro un'altra
@@ -46,10 +46,18 @@ parole accanto ad **Analisi** nella scheda **Titolo**:
 * **✓ conforme** (pallino verde): l'immagine e il suono seguono già le regole del Blu-ray.
 * **↻ da convertire** (pallino ambra): il video verrà convertito durante la creazione del disco. È normale
   per quasi tutti i video: i telefoni, le videocamere e internet usano formati diversi dal Blu-ray.
+* **⚠ copia forzata** (pallino ambra): il video viene copiato senza ricodifica anche se non supera i
+  controlli di una copia: hai selezionato **Forza la copia** nella scheda **Titolo**.
 * **✗ nessuna traccia video** (pallino rosso): il file non contiene immagini, per esempio un file audio.
+* **✗ copia forzata impossibile** (pallino rosso): il disco non può accettare quel video così com'è, la
+  compilazione si interromperebbe.
 * **? non analizzato** (pallino grigio): ffprobe non è riuscito a leggere il file, oppure ffmpeg non viene
   trovato. Il titolo viene aggiunto comunque, e la barra di stato dice che cosa non ha funzionato.
 
+Il pallino è rotondo per ✓ e ○ e ha una forma propria per gli altri, così che il colore non sia l'unico
+segno: un rombo per ↻, un quadrato per ⚠, un triangolo per ✗ e un trattino per ?. Un titolo contrassegnato
+da ↻, ⚠ o ✗ lo dice anche a parole dopo il suo nome, quando il riquadro è abbastanza largo, e lo dice il
+suggerimento di ogni titolo.
 Punta il titolo per leggere il dettaglio, oppure fai clic su **Rapporto…** nella scheda **Titolo**
 (**Rapporto di analisi…** nel menu che si apre con un clic destro sul titolo) per il rapporto completo di
 ogni traccia. Per un video che non ha la frequenza dei fotogrammi del disco, il rapporto dice anche che
@@ -104,6 +112,23 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
     manca. **Ogni formato è sperimentale**: un video 1080p a 23,976 copiato è stato riprodotto da due
     lettori da salotto, e **nessun altro formato copiato è stato ancora provato su alcun lettore**: prova un disco
     così sul tuo.
+
+    Un video che non supera i controlli può essere copiato comunque: seleziona **Forza la copia (a proprio
+    rischio)**, sotto l'impostazione **Video** (la casella è disponibile finché il titolo è su **Copia senza
+    ricodificare**). Conta solo ciò che il disco dichiara: H.264, la dimensione, il tipo di scansione e la
+    frequenza di fotogrammi di uno dei formati sopra, e un flusso che inizia con un'immagine IDR. Il titolo
+    mostra allora **⚠ copia forzata** accanto ad **Analisi**, e nell'elenco **Titoli & video** ha un pallino
+    ambra e le stesse parole dopo il suo nome. Se il disco non può accettare il video così com'è (un video
+    720p su un disco 1080, per esempio) o il titolo chiede di convertirlo (**Deinterlacciare sempre**), il
+    titolo mostra **✗ copia forzata impossibile** negli stessi posti, con un pallino rosso, e il
+    suggerimento dell'elenco dice perché; la compilazione si interrompe subito, dicendo perché e che cosa
+    fare (quando il video è nel formato di un altro disco rispetto al tuo, il messaggio nomina il disco da
+    scegliere nella finestra di compilazione: un video 1280 × 720 a 50 fotogrammi al secondo vuole un disco
+    720p a 50): nessun video viene codificato al posto della copia. Lo stesso vale quando l'esame del clip
+    copiato rivela che non si può usare (capitoli sulla stessa immagine chiave, una prima immagine che non è
+    IDR). Senza la casella, un video che questo esame rifiuta viene ricodificato; il rapporto della
+    compilazione lo dice, e dice anche quando selezionare la casella avrebbe mantenuto la copia. **Nessuna
+    copia forzata è stata provata su un lettore.**
 * **Deinterlacciamento**: che cosa si fa di un video filmato in mezze immagini (vecchie videocamere,
   registrazioni televisive, DVD) quando viene convertito.
   * **Automatico (in base all'analisi)**: il video viene deinterlacciato se l'analisi dice che è
@@ -138,7 +163,8 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
   L'immagine mostrata sopra i capitoli è deinterlacciata, o no, come farebbe una codifica del titolo. Un
   video copiato senza ricodifica non passa per nessun filtro, quindi non è deinterlacciato e uno
   interlacciato conserva le sue mezze immagini, qualunque cosa mostri l'immagine sopra i capitoli. Con
-  **Deinterlacciare sempre**, BDStyler converte il video invece di copiarlo, e lo dice.
+  **Deinterlacciare sempre**, BDStyler converte il video invece di copiarlo, e lo dice (per un titolo la cui
+  copia è forzata, la compilazione si interrompe invece).
 
 ### Capitoli
 
@@ -262,7 +288,7 @@ possono cambiare.
   dice quale nel messaggio (“Questo «ffmpeg» non può eseguire questo rilevamento: manca il filtro
   «scdet».”).
 * Un errore viene mostrato in rosso sotto la tabella. Quando cita il lungo percorso di un file, il
-  messaggio va a capo dentro il riquadro, e puntandolo si vede tutto il testo.
+  messaggio va a capo dentro la scheda, e puntandolo si vede tutto il testo.
 
 Le impostazioni sono state verificate su video di prova fatti apposta, non su una raccolta di registrazioni
 reali. Un'immagine nera o un silenzio di una frazione di secondo sfugge a **Normale** e può richiedere

@@ -15,7 +15,12 @@ from typing import Any
 
 from PySide6.QtCore import QLineF, QObject, QPointF, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPolygonF
-from PySide6.QtWidgets import QGraphicsItem, QGraphicsScene, QGraphicsSceneMouseEvent
+from PySide6.QtWidgets import (
+    QGraphicsItem,
+    QGraphicsScene,
+    QGraphicsSceneMouseEvent,
+    QGraphicsView,
+)
 
 from bdstyler.core.groups import expand_groups, selection_with_groups, with_followers
 from bdstyler.core.playback import Playback, RemoteKey, Screen, chapter_spans, screen_lines
@@ -384,10 +389,15 @@ class MenuScene(QGraphicsScene):
     def constrain_position(self, item: ElementItem, pos: QPointF) -> QPointF:
         """Where ``item`` goes when it is dragged to ``pos``: on a line of the menu, else on the
         grid, and entirely within the frame. Under the mouse the selection moves as one box
-        (:class:`DragSession`), which says where each member goes.
+        (:class:`DragSession`), which says where each member goes. An element that joins the
+        selection during the drag (Ctrl+A) stays where it is: Qt, which moves every element
+        selected, has no place where its move began for it, and would move it from the corner of
+        the menu.
         """
-        if self._drag is not None and item.element_id in self._drag:
-            return self._drag.position(item.element_id)
+        if self._drag is not None:
+            if item.element_id in self._drag:
+                return self._drag.position(item.element_id)
+            return QPointF(item.pos())
         size = item.size()
         box = Box(pos.x(), pos.y(), size.width(), size.height())
         placed = self.snapper({item.element_id}).place(box)
@@ -445,7 +455,43 @@ class MenuScene(QGraphicsScene):
         return self.preview_state
 
     # ------------------------------------------------------------- mouse / keyboard
+    def cancel_gesture(self) -> None:
+        """Ends the gesture of the mouse going on, if any, without changing the project: the
+        elements of a drag go back where the model has them, a resize drops its preview, a rubber
+        band goes away, and no item keeps the mouse. For a gesture whose release will not come
+        (a right click while the left button is held opens a menu, which takes it) or that is
+        given up (Escape).
+        """
+        held, self._press_positions, self._drag = self._press_positions, {}, None
+        grabber = self.mouseGrabberItem()
+        while grabber is not None:  # a handle that lets go of the mouse drops its preview
+            grabber.ungrabMouse()
+            grabber, before = self.mouseGrabberItem(), grabber
+            if grabber is before:
+                break
+        for element_id in held:
+            item = self._items.get(element_id)
+            if item is not None:
+                item.sync_from_model()
+        self.set_hit_lines(())
+        for view in self.views():
+            _end_rubber_band(view)
+
+    def give_up_lost_gesture(self, buttons: Qt.MouseButton) -> None:
+        """The left button goes down, ``buttons`` being down: gives up the gesture whose release
+        was lost (to a menu, a dialog, another window), whose item would get this press. A drag
+        or a resize lost it, since the left button is pressed again. An item that keeps the
+        mouse, or a rubber band, lost it too, unless the right button (or another one that the
+        scene saw go down) is still down: the middle one does not count, the view keeps it for
+        the panning and the scene never sees it.
+        """
+        others = buttons & ~(Qt.MouseButton.LeftButton | Qt.MouseButton.MiddleButton)
+        if self._press_positions or self._drag is not None or not others:
+            self.cancel_gesture()
+
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.give_up_lost_gesture(event.buttons())
         super().mousePressEvent(event)
         if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
             held = self._held()
@@ -496,6 +542,15 @@ class MenuScene(QGraphicsScene):
         return DragSession(starts, press, self.snapper(movers))
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        if not event.buttons() and (
+            self._press_positions
+            or self._drag is not None
+            or any(not view.rubberBandRect().isNull() for view in self.views())
+        ):
+            # No button down: the release of the gesture went elsewhere (a menu, another
+            # window). Qt lets go of the mouse at this move; the gesture is given up with it,
+            # before the user aims at what is drawn.
+            self.cancel_gesture()
         if self._drag is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self._drag.moved(event.scenePos())  # before Qt moves the items, which ask where
             self.set_hit_lines(self._drag.hit_lines)
@@ -544,6 +599,7 @@ class MenuScene(QGraphicsScene):
             ops.delete_elements(self._doc, self._menu_id, self.selected_ids())
             event.accept()
         elif key == Qt.Key.Key_Escape:
+            self.cancel_gesture()  # a drag or a resize going on is given up: nothing is written
             self.clearSelection()
             event.accept()
         else:
@@ -856,6 +912,15 @@ def _at_its_size(item: ElementItem) -> bool:
     """Whether ``item`` is drawn at the size of its element (not at that of a resize preview)."""
     size, rect = item.size(), item.element.rect
     return (size.width(), size.height()) == (rect.width, rect.height)
+
+
+def _end_rubber_band(view: QGraphicsView) -> None:
+    """Ends the rubber band that ``view`` is drawing, if any: Qt gives no other way to end one
+    without the release of the mouse than a change of the drag mode."""
+    mode = view.dragMode()
+    if mode == QGraphicsView.DragMode.RubberBandDrag:
+        view.setDragMode(QGraphicsView.DragMode.NoDrag)
+        view.setDragMode(mode)
 
 
 def _playback_keys(state: Playback) -> str:

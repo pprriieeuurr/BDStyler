@@ -8,13 +8,13 @@ import ast
 import json
 from collections.abc import Iterator
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
 
 from bdstyler import i18n
-from bdstyler.bdmv.plan import compile_project
+from bdstyler.bdmv.plan import compile_project, forced_copy_hint
 from bdstyler.core import media_import
 from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
 from bdstyler.core.disc_choices import (
@@ -26,6 +26,7 @@ from bdstyler.core.disc_choices import (
     SUBTITLE_SIZE,
     VIDEO_QUALITY,
 )
+from bdstyler.core.pipeline import Outcome
 from bdstyler.core.project_io import (
     ProjectFormatError,
     load_project,
@@ -34,12 +35,15 @@ from bdstyler.core.project_io import (
 )
 from bdstyler.core.templates import build_template, templates
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.i18n import parse_po, tr
 from bdstyler.models import (
     FPS_25,
+    FPS_50,
+    FPS_59_94,
     Ac3BitRate,
     ActionKind,
     AudioMode,
@@ -1755,6 +1759,108 @@ def test_the_gauge_of_the_disc_says_how_full_the_disc_may_get(
         assert session.usage()["picture"] == picture
     session.apply("set_disc", {"field": "video_format", "value": "720"})
     assert session.usage()["picture"] == "720p"
+
+
+def forced_720p50(project: Project, *, copy_unchecked: bool = True) -> None:
+    """The film of ``project`` (a new project's 1080 disc at 23.976) is a 1280×720 video at 50
+    pictures a second whose copy is forced: the disc cannot take it (issue #30).
+    """
+    film = project.titles[0]
+    film.encoding, film.copy_unchecked = EncodingMode.REMUX, copy_unchecked
+    film.media = MediaInfo(
+        path=Path("films/demo.mkv"),
+        container="matroska,webm",
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(
+            index=0,
+            codec="h264",
+            profile="High",
+            level="4.1",
+            width=1280,
+            height=720,
+            frame_rate=FPS_50,
+            average_frame_rate=FPS_50,
+            pixel_format="yuv420p",
+        ),
+        audio=[AudioStreamInfo(index=1, codec="ac3", channels=6)],
+    )
+
+
+def test_a_forced_copy_that_the_disc_cannot_take_is_an_error_of_the_list_that_names_the_disc(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    """The list of titles of the application agrees with what the compilation does: a forced
+    copy that the disc of the project cannot take is a ✗ with the disc to choose, not a ⚠.
+    """
+    forced_720p50(sample_project)
+    file = disc(tmp_path / "disc", sample_project)
+    session = opened(editor, file, file.parent)
+    film = session.state()["titles"][0]
+    assert (film["symbol"], film["status"]) == ("✗", tr("copie forcée impossible"))
+    video = next(line for line in film["details"] if line.startswith(tr("Vidéo")))
+    assert "il faut un disque 720p à 50 i/s" in video and "(la compilation s'arrêtera)" in video
+    assert "Cadence" not in "".join(film["details"])  # nothing is converted: it stops
+
+    work = tmp_path / "work"
+    (error,) = [each for each in session.check(work)["errors"] if "copie forcée" in each]
+    assert error.startswith("« Film » : la copie forcée de la vidéo est impossible")
+    assert "il faut un disque 720p à 50 i/s" in error
+
+
+def test_a_forced_copy_at_another_rate_than_the_disc_is_an_error_of_the_list_too(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    """The rate of the disc counts as its format does: a 720p disc at 59.94 cannot take a video
+    at 50 pictures a second whose copy is forced.
+    """
+    forced_720p50(sample_project)
+    apply_video_format(sample_project, VideoFormat.HD_720)
+    sample_project.disc.frame_rate = FPS_59_94
+    file = disc(tmp_path / "disc", sample_project)
+    film = opened(editor, file, file.parent).state()["titles"][0]
+    assert (film["symbol"], film["status"]) == ("✗", tr("copie forcée impossible"))
+
+
+def test_the_compilation_of_the_application_runs_without_the_box(
+    editor: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The plan is made and the disc written within the context that has no box to send to."""
+    from bdstyler_android import compiling
+
+    seen: list[str | None] = []
+
+    def prepare(*_: Any, **__: Any) -> Any:
+        seen.append(forced_copy_hint("Film"))
+        return SimpleNamespace(plan=None)
+
+    def execute(*_: Any, **__: Any) -> Any:
+        seen.append(forced_copy_hint("Film"))
+        return SimpleNamespace(outcome=Outcome.FAILED, message="", warnings=[], iso=None)
+
+    monkeypatch.setattr(compiling, "prepare", prepare)
+    monkeypatch.setattr(compiling, "execute", execute)
+    compiling.compile_and_check(
+        Project(name="Disque"), tmp_path / "disc", tmp_path / "disc.iso", lambda *_: None
+    )
+    assert seen == [None, None]
+    assert forced_copy_hint("Film") is not None  # and the box is back outside
+
+
+def test_the_application_without_the_box_does_not_send_to_it(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    """This application has no box "Force the copy": what the compilation tells of a video whose
+    copy is refused never says to tick it.
+    """
+    forced_720p50(sample_project, copy_unchecked=False)
+    sample_project.titles[0].media.video.level = "5.1"  # type: ignore[union-attr]
+    apply_video_format(sample_project, VideoFormat.HD_720)
+    sample_project.disc.frame_rate = FPS_50
+    file = disc(tmp_path / "disc", sample_project)
+    session = opened(editor, file, file.parent)
+    warnings = session.check(tmp_path / "work")["warnings"]
+    assert any("niveau 5.1" in each for each in warnings)  # the copy is refused, and said
+    assert not any("Forcer la copie" in each for each in warnings)
 
 
 # --------------------------------------------------------------------------- #

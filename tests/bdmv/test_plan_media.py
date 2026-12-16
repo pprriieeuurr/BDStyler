@@ -192,7 +192,13 @@ class TestVideoWarnings:
         ("codec", "disc_rate", "analyzed", "reason"),
         [
             ("hevc", FPS_23_976, True, "codec HEVC non admis (H.264, MPEG-2 ou VC-1)"),
-            ("h264", FPS_25, True, "cadence de 23.976 i/s, celle du disque est de 25 i/s"),
+            (
+                "h264",
+                FPS_25,
+                True,
+                "cadence de 23.976 i/s, celle du disque est de 25 i/s ; il faut un disque 1080p "
+                "à 23.976 i/s, à régler dans la fenêtre de compilation",
+            ),
             ("h264", FPS_23_976, False, "titre non analysé"),
         ],
     )

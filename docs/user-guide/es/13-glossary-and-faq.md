@@ -13,8 +13,8 @@
   elegir una pista de sonido…
 * **Activado**: el aspecto de un botón en el momento en que se pulsa **OK**.
 * **Análisis**: lo que BDStyler averigua de un vídeo cuando se añade: duración, imagen, sonido,
-  subtítulos, capítulos. Se indica con un punto de color en el panel izquierdo, y con ✓, ↻, ✗, ? u ○ en la
-  pestaña **Título**.
+  subtítulos, capítulos. Se indica con un punto de color en el panel izquierdo, y con ✓, ↻, ⚠, ✗, ? u ○ en
+  la pestaña **Título**.
 * **BD-25**, **BD-50**: Blu-ray vírgenes de 25 GB (una capa) y de 50 GB (dos capas).
 * **BD-R**: un Blu-ray que se escribe una vez. **BD-RE**: uno que se puede borrar y volver a escribir.
 * **BDMV**: la carpeta que contiene un disco Blu-ray: sus vídeos, sus menús y sus listas de reproducción.

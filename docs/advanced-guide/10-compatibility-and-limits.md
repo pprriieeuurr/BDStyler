@@ -11,7 +11,7 @@ Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by 2.0.0
 yet, and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.4.0 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS
+BDStyler 1.4.2 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS
 tracks that come from a video (see the Panasonic):
 
 | What | Result |
@@ -236,10 +236,14 @@ used on a phone yet ([Android in depth](11-android.md)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.4.0
+## Known problems of 1.4.2
 
 BDStyler 2.0 makes the same discs, so these are its problems too.
 
+* **The bar of the progress of the compilation stops at 80 %, and the time left grows, while a video whose
+  copy was refused is encoded again**, when every movie of the disc was to be copied: the message names
+  the encoding, and the bar goes on when it ends. Tick **Force the copy (at your own risk)** to keep the
+  copy, or set the title to **Automatic**, to avoid it.
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
 * **macOS 13 and 14**: the macOS applications are built for them since 1.2.0, and no Mac that old has
@@ -271,8 +275,8 @@ it for a whole project on a real screen yet**. What was not checked, or is not a
 * **The Windows, Linux and macOS applications** were only started by the continuous integration (the
   window was run from its sources on Windows), no macOS older than 15 ran it ([Systems](#systems)), and
   the menu bar at the top of the screen on macOS was not looked at.
-* **In a narrow panel**, the description of a track is cut in the tables of the **Title** tab (point at it
-  to read it whole, or widen the panel), and the resolution of a menu, in the **Properties** tab, wraps
+* **In a narrow pane**, the description of a track is cut in the tables of the **Title** tab (point at it
+  to read it whole, or widen the pane), and the resolution of a menu, in the **Properties** tab, wraps
   onto two lines.
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the

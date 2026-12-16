@@ -30,7 +30,8 @@ background —: no picture to carry along, and everything stays editable.
 
 ## Slots
 
-A slot is a title without its video, shown with **(to choose)** after its name in the list of titles.
+A slot is a title without its video, shown with **(to choose)** after its name in the **Titles & videos**
+list.
 
 * Videos added to the project fill the free slots first, in the order of the project, then become new
   titles. **Choose the video…** on a slot gives it one in particular.

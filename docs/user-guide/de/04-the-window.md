@@ -64,7 +64,8 @@ mehr Platz zu geben.
   eines an. Mit einem Rechtsklick auf ein Menü öffnen, umbenennen oder löschen Sie es oder legen es als
   Hauptmenü fest.
 * **Titel & Videos**: eine Zeile je Titel, mit einem farbigen Punkt (erklärt in [Videos und
-  Titel](05-videos-and-titles.md#die-analyse-eines-videos)), seiner Länge und der Zahl seiner Kapitel; ein
+  Titel](05-videos-and-titles.md#die-analyse-eines-videos)), ein paar Worten (wenn sein Video zu
+  konvertieren, erzwungen kopiert oder unbrauchbar ist), seiner Länge und der Zahl seiner Kapitel; ein
   Platzhalter ohne Video zeigt **(auszuwählen)**. Klicken Sie auf einen Titel, um rechts die Registerkarte
   **Titel** zu sehen; doppelklicken Sie auf einen Platzhalter, um sein Video zu wählen; ein Rechtsklick
   auf einen Titel öffnet seine Befehle. Die Schaltfläche über der Liste fügt Videos hinzu.

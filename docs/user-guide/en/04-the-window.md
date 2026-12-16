@@ -57,10 +57,10 @@ more room.
   open it in the editor; the **+** button, or the **New menu** card, adds one. Right-click a menu to open,
   rename or delete it, or to set it as the main menu.
 * **Titles & videos**: one line per title, with a colored dot (explained in
-  [Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)), its length and its number of
-  chapters; a slot without a video says **(to choose)**. Click a title to see the **Title** tab on the
-  right; double-click a slot to choose its video; right-click a title for its commands. The button above
-  the list adds videos.
+  [Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)), a few words when its video is to
+  be converted, copied by force or unusable, its length and its number of chapters; a slot without a video
+  says **(to choose)**. Click a title to see the **Title** tab on the right; double-click a slot to choose
+  its video; right-click a title for its commands. The button above the list adds videos.
 * **Layers**: one row for each item of the open menu, the one in front at the top, with an eye to hide it
   and a lock to protect it, then a row for the **Background** of the menu. The funnel button filters the
   rows. The [Layers section of Menus](06-menus.md#layers) tells everything about it.

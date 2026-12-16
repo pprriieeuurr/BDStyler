@@ -48,7 +48,9 @@ dans l'onglet **Titre**, à droite :
 | gris | ○ **vidéo à choisir** | un emplacement qui attend encore sa vidéo (ambre pour le prochain à remplir) |
 | vert | ✓ **conforme** | la vidéo peut aller telle quelle sur le disque |
 | ambre | ↻ **à convertir** | la vidéo sera convertie au format Blu-ray à la fabrication du disque (le cas courant : rien à faire) |
+| ambre | ⚠ **copie forcée** | la vidéo est copiée bien qu'elle échoue aux vérifications d'une copie, parce que vous avez coché **Forcer la copie** (voir [Vidéos et titres](05-videos-and-titles.md#lecture)) |
 | rouge | ✗ **aucune piste vidéo** | le fichier ne contient aucune image utilisable par BDStyler : voir [Quand quelque chose ne va pas](11-troubleshooting.md#une-vidéo-na-pas-de-piste-vidéo) |
+| rouge | ✗ **copie forcée impossible** | le disque ne peut pas prendre cette vidéo telle quelle, la compilation s'arrêterait (voir [Vidéos et titres](05-videos-and-titles.md#lecture)) |
 | gris | ? **non analysé** | ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable : voir [Quand quelque chose ne va pas](11-troubleshooting.md#une-vidéo-nest-pas-analysée) |
 
 Le menu **Chapitres** du modèle a six boutons de chapitres. Si votre vidéo n'a pas de chapitres à elle,

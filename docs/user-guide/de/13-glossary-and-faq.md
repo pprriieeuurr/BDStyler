@@ -16,8 +16,8 @@
   Menü zeigen, eine Tonspur wählen …
 * **Aktiviert**: das Aussehen einer Schaltfläche in dem Moment, in dem **OK** gedrückt wird.
 * **Analyse**: was BDStyler über ein Video erfährt, wenn es hinzugefügt wird: Länge, Bild, Ton,
-  Untertitel, Kapitel. Angezeigt durch einen farbigen Punkt im linken Bereich und durch ✓, ↻, ✗, ? oder ○ auf
-  der Registerkarte **Titel**.
+  Untertitel, Kapitel. Angezeigt durch einen farbigen Punkt im linken Bereich und durch ✓, ↻, ⚠, ✗, ? oder ○
+  auf der Registerkarte **Titel**.
 * **Ausgewählt**: das Aussehen der Schaltfläche, die die Pfeiltasten hervorgehoben haben.
 * **BD-25**, **BD-50**: leere Blu-ray-Discs mit 25 GB (eine Schicht) und 50 GB (zwei Schichten).
 * **BD-R**: eine einmal beschreibbare Blu-ray. **BD-RE**: eine, die gelöscht und neu beschrieben werden
