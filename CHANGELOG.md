@@ -10,6 +10,34 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.2.4 — 2026-12-16
+
+The fix of the menu editor of 1.4.2, for those who stay on 1.2: the line receives the fixes of the later
+versions until 2027-01-12 ([SECURITY](SECURITY.md)). This defect was in 1.2.3 too. Nothing changes in what
+is written on a disc, nor in the Android application, which has a menu editor of its own.
+
+### Fixed
+
+* **A gesture of the menu editor could be left half done by a release that never came.** A right click
+  while the left button is held opens a menu, which takes the release of the button; so do another window
+  and a dialog. The editor then never learned that the drag, the resize, the selection box, the guide in
+  hand or the panning was over. The element dragged stayed under the mouse, and, if the mouse did not move
+  before the next press, a drag of another element could move the first one instead, as far as the second
+  was dragged, and write it to the project; a resize left its preview on the element, at a size the
+  project never had, and a click on its handle saved it; a selection box could go on selecting under the
+  next press, a guide could follow the mouse and the view could go on panning with no button down. The
+  right click now gives the gesture up before its menu opens: the elements go back where the project has
+  them, nothing is written and no undo step is added. A gesture whose release was lost is also given up at
+  the next click and at the first move of the mouse with no button down, so that the next press reaches
+  the element under the mouse.
+* **Escape did not give up a drag, and saved some resizes.** Escape in the middle of a drag let it go on
+  and be written at the release; in the middle of a resize by a handle of the top or the left edge, it
+  still saved the new size. Escape now gives up both, for every handle.
+* **Loose ends of the same defect.** A resize no longer saves when the right button is clicked with Ctrl
+  held; after Ctrl+A in the middle of a drag, the other elements no longer jump to the corner of the menu;
+  the middle button that ends a panning no longer leaves an element or a selection box holding the mouse;
+  a press on a ruler gives up a guide still in hand.
+
 ## 1.2.3 — 2026-12-12
 
 The fixes of the menu editor of 1.3.1, and its fix of the user guide, for those who stay on 1.2: the line
@@ -75,7 +103,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-123)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-124)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -256,7 +284,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-123)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-124)).
 
 ## 1.1.3 — 2026-12-11
 
