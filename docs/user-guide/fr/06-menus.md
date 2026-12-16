@@ -213,7 +213,10 @@ restent où ils sont.
 
 **Plusieurs éléments à la fois.** Une sélection, ou un groupe, se déplace comme **une seule boîte** : la
 boîte qui contient tous les éléments est ce qui s'accroche (à une ligne, ou à la grille) et ce qui est
-gardé dans le cadre, et chaque élément se déplace de la même distance. Les éléments gardent leur
+gardé dans le cadre, et chaque élément se déplace de la même distance. Quand cette boîte est plus grande
+que le menu (une forme peut dépasser du menu), elle est mise contre le bord du haut ou de gauche du
+menu, mais pas plus loin que ne le permettent les vérifications : un élément qu'elles acceptent quand
+vous appuyez sur le bouton de la souris n'est pas refusé après le glissement. Les éléments gardent leur
 disposition entre eux, même s'ils ne sont pas sur la grille. Un élément **verrouillé** de la sélection
 reste où il est et ne fait pas partie de la boîte.
 

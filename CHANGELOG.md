@@ -43,7 +43,11 @@ file is at **schema 6** (see Changed).
   it. Turning a shape never stops a disc from being made: the check of the frame does not read the angle
   of a shape, and refuses only a shape that is wholly outside the menu, when neither its box nor the box
   that it fills at a quarter turn has a part in it. Only these two boxes are read, so a shape that passes
-  may show nothing on the disc, and one with a corner in the menu may be refused.
+  may show nothing on the disc, and one with a corner in the menu may be refused. A selection whose box is
+  larger than the menu, as such shapes can make it, is dragged against the top or left edge of the menu,
+  but no further than the place where an element would leave the frame, and never back past the place
+  where the mouse was pressed: an element that the check of the frame accepted when the mouse was pressed
+  is never refused after the drag.
 * **Menu editor: the opacity of an image** (**Opacity**, 0 to 100 %): the picture is blended with what is
   under it; at 0 % it is not drawn.
 * Each of these is one step of **Undo**, in both interfaces. What the editor shows inside the menu is what
@@ -52,7 +56,24 @@ file is at **schema 6** (see Changed).
 * **Android editor: the same effects**, with the same fields and the same limits in the properties of a
   text, an image and a shape, and the menu drawn with them; the **−** and **+** buttons of an angle go
   round, from 345 on to 0 and back. A shape turned by another angle than a quarter turn keeps, on the
-  phone, the frame of its box before it turns. Never run on a phone.
+  phone, the frame of its box before it turns. The fields **X**, **Y**, **Width** and **Height** admit
+  what they show, as on the computer: a shape turned a quarter turn may start above the menu or stand
+  taller than it, one step of **+** takes a band that starts 420 pixels above the menu 10 pixels down
+  and **−** takes it back. A number typed digit by digit (−300, 1500) ends where the same number typed
+  at once ends. **X** and **Y** open the keyboard of letters too while the item starts before the menu,
+  for the minus sign. The box stays inside the menu, around it when it is longer, or no further beyond
+  it than it already was (where the computer's **X** goes up to the width of the menu, and **Y** to its
+  height); a text, an image or a button that already lies beyond the frame stays where it is when one
+  number of its place or size is changed, as a shape does, and is not brought back inside. As on the
+  computer, a number may take a shape wholly beyond the menu (a band that starts 420 pixels above it,
+  made 300 high), and the check of the frame then refuses the disc with its usual error. The handle of
+  the canvas offers no side that the editor would cut when the finger is lifted. The digits and the
+  steps of one field are one step of **Undo**, another field is another step. A button may be offered
+  and give nothing, or less than a step: at an edge of the menu (an item that reaches the far edge, goes
+  beyond it or is longer than the menu gets nothing, one that ends a few pixels short of it gets what is
+  left), at 0 or, for a side, at 1, where the step stops, and after a change that the field did not
+  make, such as a drag. After a step cut short at an end, the other button makes a whole step, and the
+  number is not the one it was. Never run on a phone.
 * **Qualification disc: a star and a word on the main menu** — the star turned by 15 degrees, with a
   gradient and a blurred shadow, the word "EFFETS" with an outline — and a line **A4** in the checklist that
   says what to look at ([QUALIFICATION](docs/QUALIFICATION.md)). The discs made before do not have them.

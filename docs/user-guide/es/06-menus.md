@@ -209,9 +209,11 @@ o longitudinales, que puede alcanzar) y muestra su línea rosa; los demás borde
 
 **Varios elementos a la vez.** Una selección, o un grupo, se mueve como **una sola caja**: la caja que
 contiene todos los elementos es lo que se atrae (a una línea, o a la cuadrícula) y lo que se mantiene
-dentro del marco, y cada elemento se mueve la misma distancia. Los elementos conservan su disposición
-entre sí, aunque no estén en la cuadrícula. Un elemento **bloqueado** de la selección se queda donde está
-y no forma parte de la caja.
+dentro del marco, y cada elemento se mueve la misma distancia. Cuando esa caja es más grande que el menú
+(una forma puede salirse del menú), se coloca contra el borde superior o izquierdo del menú, pero no más
+allá de lo que permiten las comprobaciones: un elemento que aceptan cuando pulsas el ratón no se rechaza
+después de arrastrar. Los elementos conservan su disposición entre sí, aunque no estén en la cuadrícula.
+Un elemento **bloqueado** de la selección se queda donde está y no forma parte de la caja.
 
 Con el **Magnetismo** desactivado todo se apaga: ninguna línea, ninguna cuadrícula, el elemento va donde
 está el ratón (sigue sin poder salir del marco). Las flechas del teclado no cambian.

@@ -251,6 +251,8 @@ def resized_turned(
     width = max(min_size, round(right - left))
     height = max(min_size, round(bottom - top))
     if largest is not None:  # in whole pixels, as the box is
+        # At any angle this cap stops the step at the largest box, where the edge that moves
+        # stops, rather than refusing the whole step as ``bounds`` does below.
         width = min(width, math.floor(largest.width()))
         height = min(height, math.floor(largest.height()))
     if anchor.moves_left:

@@ -57,6 +57,7 @@ from bdstyler.models import (
     GuideOrientation,
     ImageElement,
     MediaInfo,
+    Menu,
     MenuResolution,
     Project,
     Rect,
@@ -646,7 +647,8 @@ def test_a_move_of_a_turned_shape_that_is_longer_than_the_menu_keeps_its_size(
     """A band across the menu, turned a quarter turn, stands taller than the menu: the phone
     shows it from 850 pixels above the top. Dragged 10 pixels to the right, it is given the box
     that the state says, moved: a move, which brings it down to the top and keeps its length, as
-    on the desktop. Only a side that is given another length is cut to the menu.
+    on the desktop. A side that is given another length is cut to the menu, or to the length
+    that it had when that is longer: one step of − leaves the band 1910 high, as on the desktop.
     """
     project = Project.new("Standing")
     project.menus[0].elements = [ShapeElement(id="b", rect=Rect(0, 0, 1920, 220), rotation=90)]
@@ -676,15 +678,26 @@ def test_a_move_of_a_turned_shape_that_is_longer_than_the_menu_keeps_its_size(
     session.apply("set_rect", {**where, "x": 400, "y": 0, "width": 220, "height": 1920})
     assert box() == (400, 0, 220, 1920)  # X typed in the properties: a move as well
     session.apply("set_rect", {**where, "x": 400, "y": 0, "width": 220, "height": 1910})
-    assert box() == (400, 0, 220, 1080)  # a size asked: no taller than the menu
-    assert rect() == Rect(-30, 430, 1080, 220)  # lying about the same middle
+    assert box() == (400, 0, 220, 1910)  # a size asked: no taller than it was
+    assert rect() == Rect(-445, 845, 1910, 220)  # lying about the same middle
+    session.apply("set_rect", {**where, "x": 400, "y": 0, "width": 220, "height": 1930})
+    assert box() == (400, 0, 220, 1910)  # nor taller than that
 
 
 #: A band across the menu that stands, turned a quarter turn: 1920 pixels high in a menu of 1080.
 STANDING = ShapeElement(id="b", rect=Rect(10, 850, 1920, 220), rotation=90)
-#: A band wider than the menu, as a project file written by hand or the place fields of the
-#: computer can make one.
+#: A band wider than the menu, as only a project file written by hand holds one (the place fields
+#: of the computer make a shape as wide as the menu at most).
 WIDER = ShapeElement(id="b", rect=Rect(0, 400, 2400, 200))
+#: A band across the middle of the menu, turned a quarter turn where it lies: it stands from 420
+#: pixels above the menu to 420 pixels below it.
+TURNED = ShapeElement(id="b", rect=Rect(0, 430, 1920, 220), rotation=90)
+#: The band across the top of the menu, turned a quarter turn: 1920 pixels high from 850 above the
+#: menu, it leaves the bottom 10 pixels of the menu uncovered.
+TOP_BAND = ShapeElement(id="b", rect=Rect(0, 0, 1920, 220), rotation=90)
+#: The band across the bottom of the menu, turned the other way: it stands from 10 pixels below
+#: the top of the menu to 850 pixels below the menu.
+BOTTOM_BAND = ShapeElement(id="b", rect=Rect(0, 860, 1920, 220), rotation=270)
 
 
 @pytest.mark.parametrize(
@@ -702,24 +715,66 @@ WIDER = ShapeElement(id="b", rect=Rect(0, 400, 2400, 200))
         (
             STANDING,
             (860, 0, 220, 1920),
+            {"height": 1910},
+            (860, 0, 220, 1910),
+            (15, 845, 1910, 220),
+        ),
+        (
+            STANDING,
+            (860, 0, 220, 1920),
             {"height": 1930},
-            (860, 0, 220, 1080),
-            (430, 430, 1080, 220),
+            (860, 0, 220, 1920),
+            (10, 850, 1920, 220),
         ),
         (WIDER, (0, 400, 2400, 200), {"height": 300}, (0, 400, 2400, 300), (0, 400, 2400, 300)),
         (WIDER, (0, 400, 2400, 200), {"height": 5000}, (0, 0, 2400, 1080), (0, 0, 2400, 1080)),
-        (WIDER, (0, 400, 2400, 200), {"width": 2000}, (0, 400, 1920, 200), (0, 400, 1920, 200)),
+        (WIDER, (0, 400, 2400, 200), {"width": 2000}, (0, 400, 2000, 200), (0, 400, 2000, 200)),
+        (WIDER, (0, 400, 2400, 200), {"width": 3000}, (0, 400, 2400, 200), (0, 400, 2400, 200)),
         (WIDER, (0, 400, 2400, 200), {"width": 0}, (0, 400, 1, 200), (0, 400, 1, 200)),
+        (
+            TURNED,
+            (850, -420, 220, 1920),
+            {"height": 1910},
+            (850, -420, 220, 1910),
+            (5, 425, 1910, 220),
+        ),
+        (
+            TURNED,
+            (850, -420, 220, 1920),
+            {"width": 230},
+            (850, -420, 230, 1920),
+            (5, 425, 1920, 230),
+        ),
+        (
+            TOP_BAND,
+            (850, -850, 220, 1920),
+            {"height": 1910},
+            (850, -850, 220, 1910),
+            (5, -5, 1910, 220),
+        ),
+        (
+            BOTTOM_BAND,
+            (850, 10, 220, 1920),
+            {"height": 1910},
+            (850, 10, 220, 1910),
+            (5, 855, 1910, 220),
+        ),
     ],
     ids=[
         "a width, beside a height taller than the menu",
         "a width wider than the menu is cut",
         "a height, made shorter",
-        "a height taller than the menu is cut",
+        "a height taller than the menu, made shorter by a step",
+        "a height taller than the menu is cut to the length that it had",
         "a height, beside a width wider than the menu",
         "a height taller than the menu is cut, beside such a width",
-        "a width that stays wider than the menu is cut",
+        "a width that stays wider than the menu",
+        "a width wider than the menu is cut to the length that it had",
         "a width of nothing is one pixel",
+        "a height made shorter, from above the menu",
+        "a width, from above the menu",
+        "a height made shorter, leaving some of the menu uncovered",
+        "a height made shorter, from below the menu",
     ],
 )
 def test_a_number_typed_alone_changes_that_side_alone(
@@ -733,25 +788,302 @@ def test_a_number_typed_alone_changes_that_side_alone(
     """A field of the properties gives the box that the state shows with its own number changed.
     The side that it does not change keeps its length, even longer than the menu, as the field
     of the desktop keeps it: a band that stands taller than the menu, made 300 wide, is still
-    1920 high. The side that it changes is cut to the menu, as it always was, and is one pixel
-    long at least.
+    1920 high. The side that it changes is cut to the menu, or to the length that it had when
+    that is longer, as the field of the desktop admits it, and is one pixel long at least: one
+    step of − on a band 1920 high makes it 1910 high, not 1080. A box that starts above the menu,
+    or goes on below it, keeps its start, as on the desktop.
+    """
+    typed_alone(editor, band, shown, typed, sized, held)
+
+
+def typed_alone(
+    editor: ModuleType,
+    element: ShapeElement,
+    shown: tuple[int, int, int, int],
+    typed: dict[str, int],
+    placed: tuple[int, int, int, int],
+    held: tuple[int, int, int, int],
+) -> None:
+    """``element`` alone in a menu, where the phone shows it at ``shown``, given that box with the
+    numbers ``typed`` changed, as a field of the properties gives it: the phone then shows it at
+    ``placed``, its ``rect`` is ``held``, and an undo brings it back.
     """
     project = Project.new("Typed")
-    project.menus[0].elements = [copy.deepcopy(band)]
+    project.menus[0].elements = [copy.deepcopy(element)]
     session = editor.Editor(project)
     menu_id = project.menus[0].id
 
     def box() -> dict[str, int]:
-        element = element_of(session, menu_id, "b")
-        return {name: element[name] for name in ("x", "y", "width", "height")}
+        state = element_of(session, menu_id, element.id)
+        return {name: state[name] for name in ("x", "y", "width", "height")}
 
     assert tuple(box().values()) == shown
-    session.apply("set_rect", {"menu_id": menu_id, "element_id": "b", **box(), **typed})
-    assert tuple(box().values()) == sized
-    found = session.project.menus[0].get_element("b")
+    session.apply("set_rect", {"menu_id": menu_id, "element_id": element.id, **box(), **typed})
+    assert tuple(box().values()) == placed
+    found = session.project.menus[0].get_element(element.id)
     assert found is not None and found.rect == Rect(*held)
     session.undo()
     assert tuple(box().values()) == shown and session.state()["can_undo"] is False
+
+
+#: An arrow near the top of the menu, turned a quarter turn where it lies: it stands from 91
+#: pixels above the menu.
+ARROW_ABOVE = ShapeElement(id="a", shape=ShapeKind.ARROW, rect=Rect(100, 10, 301, 100), rotation=90)
+
+
+@pytest.mark.parametrize(
+    ("element", "shown", "typed", "placed", "held"),
+    [
+        (TURNED, (850, -420, 220, 1920), {"y": -410}, (850, -410, 220, 1920), (0, 440, 1920, 220)),
+        (TURNED, (850, -420, 220, 1920), {"y": -1}, (850, -1, 220, 1920), (0, 849, 1920, 220)),
+        (TURNED, (850, -420, 220, 1920), {"x": 860}, (860, -420, 220, 1920), (10, 430, 1920, 220)),
+        (TURNED, (850, -420, 220, 1920), {"y": 100}, (850, 0, 220, 1920), (0, 850, 1920, 220)),
+        (ARROW_ABOVE, (200, -91, 100, 301), {"y": -81}, (200, -81, 100, 301), (100, 20, 301, 100)),
+        (ARROW_ABOVE, (200, -91, 100, 301), {"y": -200}, (200, -91, 100, 301), (100, 10, 301, 100)),
+        (ARROW_ABOVE, (200, -91, 100, 301), {"x": 210}, (210, -91, 100, 301), (110, 10, 301, 100)),
+        (ARROW_ABOVE, (200, -91, 100, 301), {"y": 900}, (200, 779, 100, 301), (100, 880, 301, 100)),
+        (TOP_BAND, (850, -850, 220, 1920), {"x": 860}, (860, -850, 220, 1920), (10, 0, 1920, 220)),
+        (TOP_BAND, (850, -850, 220, 1920), {"y": -845}, (850, -845, 220, 1920), (0, 5, 1920, 220)),
+    ],
+    ids=[
+        "a start above the menu, a step nearer",
+        "a start above the menu, typed",
+        "a move across, beside a start above the menu",
+        "a band taller than the menu stays around it",
+        "a start above the menu, of a box shorter than the menu",
+        "no further above the menu than it was",
+        "a move across, beside such a start",
+        "no further below the menu than it was",
+        "a move across leaves where it is a band that leaves some of the menu uncovered",
+        "a start a little nearer, still leaving some of the menu uncovered",
+    ],
+)
+def test_a_start_typed_alone_keeps_the_box_by_the_menu_or_no_further_beyond_it_than_it_was(
+    editor: ModuleType,
+    element: ShapeElement,
+    shown: tuple[int, int, int, int],
+    typed: dict[str, int],
+    placed: tuple[int, int, int, int],
+    held: tuple[int, int, int, int],
+) -> None:
+    """A field of the place gives the box that the state shows with its own start changed. The
+    box is kept inside the menu, around it when it is longer, or no further beyond an edge than
+    it already was: a band turned a quarter turn on the spot, which starts 420 pixels above the
+    menu, goes 10 pixels down at a step of +, as on the desktop, and not 420. A move across
+    leaves the other start where it is, as the field of the desktop leaves it.
+    """
+    typed_alone(editor, element, shown, typed, placed, held)
+
+
+#: An arrow at the right edge of the menu, turned a quarter turn where it lies: it stands from 10
+#: pixels beyond the menu.
+ARROW_BEYOND = ShapeElement(
+    id="a", shape=ShapeKind.ARROW, rect=Rect(1830, 400, 301, 100), rotation=90
+)
+
+
+def typed_by_digits(
+    session: Any, menu_id: str, element: ShapeElement, side: str, text: str
+) -> None:
+    """``text`` typed one key at a time into the field of ``side`` of ``element``, as a field of
+    the place gives it: each text that is a whole number, as soon as it is one, with the box that
+    the state then shows, all under the key of that field (Properties.kt gives each of the four
+    fields of an element a key of its own).
+    """
+    for end in range(1, len(text) + 1):
+        if text[:end].lstrip("-").isdigit():
+            shown = element_of(session, menu_id, element.id)
+            session.apply(
+                "set_rect",
+                {
+                    "menu_id": menu_id,
+                    "element_id": element.id,
+                    **{name: shown[name] for name in ("x", "y", "width", "height")},
+                    side: int(text[:end]),
+                },
+                merge=f"rect-{side}-{element.id}",
+            )
+
+
+@pytest.mark.parametrize(
+    ("element", "shown", "side", "text", "placed"),
+    [
+        (ARROW_ABOVE, (200, -91, 100, 301), "y", "-50", (200, -50, 100, 301)),
+        (ARROW_BEYOND, (1930, 299, 100, 301), "x", "1925", (1925, 299, 100, 301)),
+        (TURNED, (850, -420, 220, 1920), "y", "-300", (850, -300, 220, 1920)),
+        (STANDING, (860, 0, 220, 1920), "height", "1500", (860, 0, 220, 1500)),
+        (WIDER, (0, 400, 2400, 200), "width", "2100", (0, 400, 2100, 200)),
+    ],
+    ids=[
+        "a start above the menu",
+        "a start beyond the right edge of the menu",
+        "a start above the menu, of a band taller than it",
+        "a height taller than the menu",
+        "a width wider than the menu",
+    ],
+)
+def test_a_number_typed_one_digit_at_a_time_is_judged_from_where_the_element_was(
+    editor: ModuleType,
+    element: ShapeElement,
+    shown: tuple[int, int, int, int],
+    side: str,
+    text: str,
+    placed: tuple[int, int, int, int],
+) -> None:
+    """A field commits a number typed at each digit, under one key, and the first digits may
+    take the element anywhere: −5 is nearer the menu than an arrow that starts 91 pixels above
+    it, and a band 1920 high is 1 high once 1 is typed for 1500. The editor keeps each digit by
+    the element as it was when the run began (the first digit or step of the field in a row), as
+    the field of the desktop keeps its range until its entry is finished: the number typed gives
+    the box that it gives at once, and one undo brings back the box shown. A change sent under no
+    key, as a drag of the canvas is, is judged from where the element is.
+    """
+    names = ("x", "y", "width", "height")
+    project = Project.new("Digits")
+    project.menus[0].elements = [copy.deepcopy(element)]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+
+    def box(of: Any = session) -> tuple[int, ...]:
+        [state] = (each for menu in of.state()["menus"] for each in menu["elements"])
+        return tuple(state[name] for name in names)
+
+    assert box() == shown
+    typed_by_digits(session, menu_id, element, side, text)
+    assert box() == placed
+
+    there = Project.new("There")  # the element alone where it is now, in a session of its own
+    there.menus[0].elements = [copy.deepcopy(session.project.menus[0].elements[0])]
+    fresh = editor.Editor(there)
+    asked = {"element_id": element.id, **dict(zip(names, shown, strict=True))}
+    session.apply("set_rect", {"menu_id": menu_id, **asked})
+    fresh.apply("set_rect", {"menu_id": there.menus[0].id, **asked})
+    assert box() == box(fresh)
+
+    session.undo()
+    session.undo()
+    assert box() == shown and session.state()["can_undo"] is False
+
+
+def an_arrow_above_the_menu(editor: ModuleType) -> tuple[Any, dict[str, str]]:
+    """``ARROW_ABOVE`` alone in a project that the editor holds, and what names it in a change."""
+    project = Project.new("Run")
+    project.menus[0].elements = [copy.deepcopy(ARROW_ABOVE)]
+    return editor.Editor(project), {"menu_id": project.menus[0].id, "element_id": "a"}
+
+
+def test_a_run_begins_at_its_first_change_whatever_came_before(editor: ModuleType) -> None:
+    """The first change under a key is judged from where the element is: the key of the change
+    before it, or its absence, makes it no run of that change. An arrow that stands from 91
+    pixels above the menu is dragged to the top of the menu, under no key; −5 and −50, typed
+    in its field, are then refused: the top of the menu is as far above as it went before them.
+    Judged from where it stood before the drag, they would take it above the menu again.
+    """
+    session, where = an_arrow_above_the_menu(editor)
+    session.apply("set_rect", {**where, "x": 200, "y": 0, "width": 100, "height": 301})
+    assert element_of(session, where["menu_id"], "a")["y"] == 0
+    typed_by_digits(session, where["menu_id"], ARROW_ABOVE, "y", "-50")
+    assert element_of(session, where["menu_id"], "a")["y"] == 0
+    assert session.state()["can_undo"] is True
+    session.undo()
+    assert (
+        element_of(session, where["menu_id"], "a")["y"] == -91 and not session.state()["can_undo"]
+    )
+
+
+def test_a_run_is_judged_from_where_the_element_was_when_it_began(editor: ModuleType) -> None:
+    """Not from where it was when the session began, nor when an earlier run did: after two
+    drags, under no key, the arrow is at the top of the menu and 10 pixels to the right of
+    where it stood. The first number of a run, 5, takes it inside the menu. The next, −5, is
+    judged from the top of the menu, where the run found it, and not from the 91 pixels above
+    it that the session began with: it is refused, and the arrow is at the top again.
+    """
+    session, where = an_arrow_above_the_menu(editor)
+    menu_id = where["menu_id"]
+    session.apply("set_rect", {**where, "x": 200, "y": 0, "width": 100, "height": 301})
+    session.apply("set_rect", {**where, "x": 210, "y": 0, "width": 100, "height": 301})
+    for number, at in ((5, 5), (-5, 0)):
+        shown = element_of(session, menu_id, "a")
+        session.apply(
+            "set_rect",
+            {**where, **{name: shown[name] for name in ("x", "width", "height")}, "y": number},
+            merge="rect-y-a",
+        )
+        assert element_of(session, menu_id, "a")["y"] == at
+    session.undo()
+    assert element_of(session, menu_id, "a")["y"] == 0  # one step for the run, as for the digits
+
+
+def test_the_number_of_another_field_is_a_run_of_its_own(editor: ModuleType) -> None:
+    """A run is that of one key, and the application gives each field of the place its own: the
+    band that stands from 420 pixels above the menu, made 300 high, then given 900 for its
+    start, is judged from where it is when its start is typed: 900 would take its bottom
+    120 pixels below the bottom of the menu, further than it went, and it is brought back to
+    780. Judged from where the band stood when its height was typed, it would end at 900. Each
+    field is one step of Undo.
+    """
+    project = Project.new("Fields")
+    project.menus[0].elements = [copy.deepcopy(TURNED)]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+    assert tuple(element_of(session, menu_id, "b")[n] for n in ("x", "y", "width", "height")) == (
+        850,
+        -420,
+        220,
+        1920,
+    )
+    for side, text in (("height", "300"), ("y", "900")):
+        typed_by_digits(session, menu_id, TURNED, side, text)
+    shown = element_of(session, menu_id, "b")
+    assert tuple(shown[name] for name in ("x", "y", "width", "height")) == (850, 780, 220, 300)
+    session.undo()
+    assert element_of(session, menu_id, "b")["y"] == -420  # the start alone is undone
+    assert element_of(session, menu_id, "b")["height"] == 300
+    session.undo()
+    assert element_of(session, menu_id, "b")["height"] == 1920 and not session.state()["can_undo"]
+
+
+def test_a_length_typed_back_is_a_resize_when_the_element_has_another_length_now(
+    editor: ModuleType,
+) -> None:
+    """A box that is given the size that the element has is a move, which never resizes: the size
+    that it has when the box comes, not the one that it had when the run began. A band 300 wide
+    has its width typed as 150, then typed again as 300: the first digits make it 3 and 30 wide,
+    and the 300 that follows is a resize, from 30. Told from the length that the band had when the
+    run began, it would be a move, and leave the band 30 wide. The two numbers are one step of
+    Undo.
+    """
+    band = ShapeElement(id="b", rect=Rect(100, 100, 300, 200))
+    project = Project.new("Back")
+    project.menus[0].elements = [copy.deepcopy(band)]
+    session = editor.Editor(project)
+    menu_id = project.menus[0].id
+    for text in ("150", "300"):
+        typed_by_digits(session, menu_id, band, "width", text)
+        assert element_of(session, menu_id, "b")["width"] == int(text)
+    assert session.state()["can_undo"] is True
+    session.undo()
+    assert element_of(session, menu_id, "b")["width"] == 300 and not session.state()["can_undo"]
+
+
+def test_a_run_is_judged_from_where_the_element_was_when_it_began_in_any_menu(
+    editor: ModuleType,
+) -> None:
+    """The run is looked for in the menu of the element and not in the first one: an arrow that
+    stands from 91 pixels above the second menu of a project, and has -50 typed in its start one
+    digit at a time, ends 50 pixels above it, as it does in a project of one menu. Were the run not
+    found, -50 would be judged from where the arrow stood when -5 came, 5 pixels above the menu,
+    and refused.
+    """
+    project = Project.new("Two")
+    project.add_menu(Menu(name="Second", elements=[copy.deepcopy(ARROW_ABOVE)]))
+    session = editor.Editor(project)
+    menu_id = project.menus[1].id
+    assert element_of(session, menu_id, "a")["y"] == -91
+    typed_by_digits(session, menu_id, ARROW_ABOVE, "y", "-50")
+    assert element_of(session, menu_id, "a")["y"] == -50
+    session.undo()
+    assert element_of(session, menu_id, "a")["y"] == -91 and not session.state()["can_undo"]
 
 
 def test_a_shape_turned_by_another_angle_is_handled_by_its_own_box(editor: ModuleType) -> None:

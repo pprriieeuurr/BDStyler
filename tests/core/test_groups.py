@@ -600,6 +600,40 @@ class TestWithFollowers:
         moved = {"a": Rect(600, 100, 100, 50), "b": Rect(700, 100, 100, 50)}
         assert with_followers(elements, moved, FRAME)["h"] == Rect(1820, 1000, 100, 50)
 
+    @pytest.mark.parametrize(
+        ("edge", "shift"),
+        [
+            (Rect(-999_990, 300, 100, 50), (-30, 0)),
+            (Rect(999_900, 300, 100, 50), (150, 0)),
+            (Rect(400, -999_990, 100, 50), (0, -30)),
+            (Rect(400, 999_900, 100, 50), (0, 150)),
+            (Rect(-1_000_000, 999_900, 100, 50), (-1, 150)),
+        ],
+        ids=["left", "right", "top", "bottom", "corner"],
+    )
+    def test_a_follower_that_the_shift_takes_beyond_the_limits_stays_where_it_is(
+        self, edge: Rect, shift: tuple[int, int]
+    ) -> None:
+        """A project file made by hand may put a hidden member at the very limit of the
+        coordinates: the shift of its group gives it no rectangle there, and it is left out of
+        the result, so it stays where it is. The others carry on: the visible members are as they
+        were given, and the other hidden member follows.
+        """
+        at_the_limit = element("edge", "g", rect=edge, visible=False)
+        elements = [
+            placed("a", "g", 100, 100),
+            at_the_limit,
+            placed("h", "g", 400, 300, visible=False),
+            placed("b", "g", 200, 100),
+        ]
+        moved = {
+            "a": Rect(100 + shift[0], 100 + shift[1], 100, 50),
+            "b": Rect(200 + shift[0], 100 + shift[1], 100, 50),
+        }
+        result = with_followers(elements, moved, FRAME)
+        assert result == {**moved, "h": Rect(400 + shift[0], 300 + shift[1], 100, 50)}
+        assert at_the_limit.rect == edge  # asked, not done
+
     def followed(self, hidden: ShapeElement, dx: int, dy: int) -> Rect:
         """Where ``hidden`` goes when the two visible members of its group move by that much."""
         elements = [placed("a", "g", 100, 600), hidden, placed("b", "g", 200, 600)]

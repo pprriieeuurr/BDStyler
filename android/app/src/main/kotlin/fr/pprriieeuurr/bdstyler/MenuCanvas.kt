@@ -324,9 +324,10 @@ private fun ElementState.bounds(): Rect =
  * has its picture placed by one rule for both ways. A picture that covers its box, reaching both
  * sides of it across and down (a shadow, an outline, a quarter turn, a square turned by 45
  * degrees), takes each way what the box has gained that way: only the part of it that is the box
- * is stretched. A picture that falls short of any side of its box (as a long, thin shape turned by
- * an angle that is not a quarter turn does) keeps its size both ways, its middle as far from the
- * middle of the box as it was. See [along].
+ * is stretched. A picture that falls short of any side of its box (as a long, thin shape does when
+ * it is turned well away from lying flat, but not by a quarter turn: a band 400 by 10 at 30
+ * degrees) keeps its size both ways, its middle as far from the middle of the box as it was. See
+ * [along].
  */
 private fun ElementPicture.placed(box: Rect, scale: Float): Rect {
     val covers = left <= 0 && left + width >= boxWidth && top <= 0 && top + height >= boxHeight
@@ -374,14 +375,21 @@ private fun snapped(value: Float): Int = (value / SNAP).roundToInt() * SNAP
 /** Where the element goes, dragged by `delta` (pixels of the menu): moved, or resized. */
 private fun movedRect(menu: MenuState, element: ElementState, delta: Offset, resizing: Boolean): IntRect {
     if (resizing) {
-        val width = snapped(element.width + delta.x).coerceIn(1, max(1, menu.width - element.x))
-        val height = snapped(element.height + delta.y).coerceIn(1, max(1, menu.height - element.y))
+        val width = snapped(element.width + delta.x).coerceIn(1, longest(menu.width, element.x, element.width))
+        val height = snapped(element.height + delta.y).coerceIn(1, longest(menu.height, element.y, element.height))
         return IntRect(element.x, element.y, element.x + width, element.y + height)
     }
     val x = snapped(element.x + delta.x).coerceIn(0, max(0, menu.width - element.width))
     val y = snapped(element.y + delta.y).coerceIn(0, max(0, menu.height - element.height))
     return IntRect(x, y, x + element.width, y + element.height)
 }
+
+/** The longest that a drag makes a side of a box that starts at `start` along a menu `menu` long
+ * and is `length` long: as far as the far edge of the menu, and no longer than what the editor
+ * gives a side that is changed, the menu, or the length that the side already has when that is
+ * longer. A box that starts before the menu has more room than that to the far edge, and the
+ * editor would cut the side to the menu when the finger is lifted. */
+private fun longest(menu: Int, start: Int, length: Int): Int = max(1, minOf(menu - start, max(menu, length)))
 
 /** A picture placed as a background or an image element fits it: "cover", "contain", "stretch";
  * `alpha`: how opaque it is drawn, from 0 to 1. */

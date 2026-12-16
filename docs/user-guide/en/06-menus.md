@@ -200,8 +200,11 @@ that it can reach) and shows its pink line; the other edges stay where they are.
 
 **Several items at once.** A selection, or a group, moves as **one box**: the box that holds all the
 items is what snaps (to a line, or to the grid) and what is kept inside the frame, and every item moves
-by the same distance. The items keep their layout among themselves, even if they are not on the grid.
-A **locked** item of the selection stays where it is and takes no part in the box.
+by the same distance. When that box is larger than the menu (a shape may go beyond the menu), it is put
+against the top or left edge of the menu, but no further than the checks allow: an item that they
+accept when you press the mouse is not refused after the drag. The items keep their layout among
+themselves, even if they are not on the grid. A **locked** item of the selection stays where it is and
+takes no part in the box.
 
 **Snapping** off turns everything off: no line, no grid, the item goes where the mouse is (it still
 cannot leave the frame). The arrow keys are not changed.

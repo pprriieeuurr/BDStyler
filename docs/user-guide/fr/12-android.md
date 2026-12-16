@@ -58,7 +58,17 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     angle font le tour : de 345 à 0, et de 0 à 345. Les deux décalages d'une ombre peuvent être
     négatifs : leurs champs ouvrent donc le clavier des lettres, où le signe moins se trouve parmi les
     symboles (le clavier des chiffres de certains téléphones n'en a pas) ; le bouton **−** descend lui
-    aussi sous zéro.
+    aussi sous zéro. **X** et **Y** ouvrent aussi le clavier des lettres tant que l'élément commence avant
+    le menu, ce qu'une forme tournée d'un quart de tour peut faire. Les champs de **Position et taille**
+    acceptent ce qu'ils affichent, même au-delà du menu : un élément qui commence au-dessus du menu, ou
+    qui est plus haut que lui, garde son nombre, et **+** et **−** le font varier à partir de là : après
+    un pas de l'un des deux, l'autre le ramène, sauf si ce pas a été écourté à une extrémité (à 0, à 1
+    pour une taille, ou au bord droit ou inférieur du menu) : l'autre bouton fait alors un pas entier, et
+    le nombre n'est plus celui d'avant. Un bouton peut ne rien donner, ou moins qu'un pas, quand l'élément
+    atteint le bord droit ou le bord inférieur du menu, s'arrête quelques pixels avant ce bord, le dépasse
+    ou est plus long que le menu, et après que l'élément a été modifié autrement que par ce champ, par
+    exemple en le faisant glisser. Si vous touchez le nombre ou annulez une modification, ces limites sont
+    reprises à partir de l'endroit où se trouve alors l'élément.
   * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des
     chapitres automatiques, ou ceux du fichier), ses pistes audio et ses sous-titres, et ce qui se passe à
     sa fin. Sous chaque piste audio, **Son sur le disque** choisit, comme sur l'ordinateur, entre

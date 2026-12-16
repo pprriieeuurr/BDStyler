@@ -136,17 +136,23 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
         "value" to value,
         merge = merge,
     )
-    fun place(x: Int = element.x, y: Int = element.y, width: Int = element.width, height: Int = element.height) =
+    // The box that the element shows, with the number of one field changed. The numbers of one
+    // field are one run for the editor, which judges each of them from where the element stood
+    // when the run began, and one step of Undo: the key names the field, so that a number is never
+    // judged from where the element stood when another field was touched.
+    fun place(field: String, number: Int) {
+        fun box(name: String, shown: Int) = if (name == field) number else shown
         model.edit(
             "set_rect",
             "menu_id" to menu.id,
             "element_id" to element.id,
-            "x" to x,
-            "y" to y,
-            "width" to width,
-            "height" to height,
-            merge = "rect-${element.id}",
+            "x" to box("x", element.x),
+            "y" to box("y", element.y),
+            "width" to box("width", element.width),
+            "height" to box("height", element.height),
+            merge = "rect-$field-${element.id}",
         )
+    }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -214,20 +220,39 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
     }
 
     SectionTitle(stringResource(R.string.property_position))
+    // A box may start before the menu or be longer than it (a band turned a quarter turn): each
+    // field admits what the menu holds, and the number that it shows when that is beyond, as on
+    // the computer. The editor cuts a side that is changed to the menu, or to the length that it
+    // had when that is longer, and keeps a box inside the menu, around it when it is longer, or no
+    // further beyond the menu than it was.
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
-            NumberField("X", element.x, 0..menu.width, sync, { place(x = it) }, !element.locked, 10)
-            NumberField("Y", element.y, 0..menu.height, sync, { place(y = it) }, !element.locked, 10)
+            NumberField(
+                "X",
+                element.x,
+                minOf(0, element.x)..maxOf(menu.width, element.x),
+                sync,
+                { place("x", it) },
+                !element.locked,
+                10,
+            )
+            NumberField(
+                "Y",
+                element.y,
+                minOf(0, element.y)..maxOf(menu.height, element.y),
+                sync,
+                { place("y", it) },
+                !element.locked,
+                10,
+            )
         }
-        // A side may be longer than the menu (a band turned a quarter turn): its field admits the
-        // length that it shows, as on the computer. The editor cuts a side that is changed to the menu.
         Column(Modifier.weight(1f)) {
             NumberField(
                 stringResource(R.string.property_width),
                 element.width,
                 1..maxOf(menu.width, element.width),
                 sync,
-                { place(width = it) },
+                { place("width", it) },
                 !element.locked,
                 10,
             )
@@ -236,7 +261,7 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
                 element.height,
                 1..maxOf(menu.height, element.height),
                 sync,
-                { place(height = it) },
+                { place("height", it) },
                 !element.locked,
                 10,
             )

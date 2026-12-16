@@ -53,7 +53,17 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     [Menus](06-menus.md#texts)). The menu is drawn with them. The **−** and **+** buttons of an angle go
     round: from 345 on to 0, and from 0 back to 345. The two offsets of a shadow can be negative, so their
     fields open the keyboard of letters, where the minus sign is among the symbols (the keyboard of
-    numbers of some phones has none); the **−** button goes below zero too.
+    numbers of some phones has none); the **−** button goes below zero too. **X** and **Y** open the
+    keyboard of letters too while the item starts before the menu, which a shape turned a quarter turn can
+    do. The fields of **Position and size** admit what they show, even beyond the menu: an item that
+    starts above the menu, or stands taller than it, keeps its number, and **+** and **−** change it from
+    there: after a step of one of them, the other takes it back, unless that step was cut short at an end
+    (at 0, at 1 for a size, or at the right or bottom edge of the menu): the other button then makes a
+    whole step, and the number is not the one it was. A button may give nothing, or less than a step, when
+    the item reaches the right or bottom edge of the menu, ends a few pixels short of it, goes beyond it
+    or is longer than the menu, and after the item was changed by something other than that field, such as
+    a drag. If you touch the number or undo a change, these limits are taken again from where the item
+    stands then.
   * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, or
     those of the file), its audio tracks and subtitles, and what happens at its end. Under each audio track,
     **Sound on the disc** chooses, as on the computer, between **Converted to AC-3 if needed** and **Original

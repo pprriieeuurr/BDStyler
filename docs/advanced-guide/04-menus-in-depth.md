@@ -71,14 +71,19 @@ How they are drawn:
   a button, that box must be inside the menu. A shape may go beyond the menu: it is refused only when it
   is wholly outside, when neither its box nor the box that it fills at a quarter turn has a part in the
   menu, and its angle is not read. Only these two boxes are read, so a shape that passes may show nothing
-  on the disc (a thin bar whose box stands across the bottom edge lies below the menu once turned a
-  quarter turn), and one with a corner in the menu may be refused (a square whose box is just beyond the
-  right edge, turned by 45 degrees). In the editor, a shape gets beyond the menu when it is turned next to
-  an edge, or when numbers typed in **X**, **Y**, **Width** or **Height** put it there. A move by the
-  arrow keys, an alignment, a distribution or a copy brings its box back inside (at a quarter turn, the
-  box that it then fills), unless that box is larger than the menu — as the box of a shape longer than
-  the menu is high can be once the shape is turned to or from a quarter turn —, which such a move puts
-  against the top or left edge of the menu.
+  on the disc (a thin upright bar whose box only just reaches into the menu across the bottom edge lies
+  below the menu once turned a quarter turn), and one with a corner in the menu may be refused (a square
+  whose box is just beyond the right edge, turned by 45 degrees). In the editor, a shape gets beyond the
+  menu when it is turned next to an edge, or when numbers typed in **X**, **Y**, **Width** or **Height**
+  put it there. A move by the arrow keys, an alignment, a distribution or a copy brings its box back
+  inside (at a quarter turn, the box that it then fills), unless that box is larger than the menu — as
+  the box of a shape longer than the menu is high can be once the shape is turned to or from a quarter
+  turn —, which such a move puts against the top or left edge of the menu. A drag with the mouse moves
+  the selection as one box, which stays inside the menu, or against its top or left edge when it is
+  larger than the menu, as such a shape can make it; but it goes no further than the place where an
+  element of the selection would leave the frame (a text, an image or a button would cross an edge of the
+  menu, a shape would have no part of its two boxes left in it), and never back past the place where the
+  mouse was pressed. An element that is outside the frame when the mouse is pressed puts no such limit.
 * A shadow or an outline in a wholly transparent color is not drawn.
 
 The editor and the disc show the same thing inside the menu: the effects are worked out once, by the same

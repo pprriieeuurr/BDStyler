@@ -57,7 +57,17 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     ellos. Los botones **−** y **+** de un ángulo dan la vuelta: de 345 a 0, y de 0 a 345. Los dos
     desplazamientos de una sombra pueden ser negativos: por eso sus campos abren el teclado de letras,
     donde el signo menos está entre los símbolos (el teclado numérico de algunos teléfonos no lo tiene);
-    el botón **−** también baja de cero.
+    el botón **−** también baja de cero. **X** e **Y** también abren el teclado de letras mientras el
+    elemento empieza antes del menú, algo que puede hacer una forma girada un cuarto de vuelta. Los campos
+    de **Posición y tamaño** aceptan lo que muestran, incluso más allá del menú: un elemento que empieza
+    por encima del menú, o que es más alto que él, conserva su número, y **+** y **−** lo cambian a partir
+    de ahí: tras un paso de uno de ellos, el otro lo devuelve, salvo que ese paso se haya quedado corto en
+    un extremo (en 0, en 1 para un tamaño, o en el borde derecho o inferior del menú): el otro botón da
+    entonces un paso entero, y el número no es el de antes. Un botón puede no hacer nada, o menos que un
+    paso, cuando el elemento llega al borde derecho o inferior del menú, termina unos píxeles antes, lo
+    sobrepasa o es más largo que él, y cuando el elemento fue cambiado por algo distinto de ese campo, por
+    ejemplo al arrastrarlo. Si tocas el número o deshaces un cambio, esos límites se toman de nuevo desde
+    donde está el elemento entonces.
   * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos
     automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final. Bajo cada pista de audio,
     **Sonido en el disco** elige, como en el ordenador, entre **Convertido a AC-3 si hace falta** y

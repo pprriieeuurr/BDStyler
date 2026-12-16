@@ -35,9 +35,11 @@ from bdstyler.models import (
     ButtonState,
     ImageElement,
     MediaInfo,
+    MenuResolution,
     Project,
     Rect,
     ShapeElement,
+    ShapeKind,
     SubtitleStreamInfo,
     TextElement,
     VideoStreamInfo,
@@ -334,28 +336,38 @@ SIGNS: dict[type, Callable[[Any, Any], Any]] = {
 def worth(expression: str, **names: Any) -> Any:
     """What a Kotlin expression of numbers and of booleans is worth, worked out by Python. A
     whole number of Kotlin (``Int``) is an ``int`` here, another one (``Float``) a ``float``.
+    The ends of what a number field admits (``range.first`` or ``admitted.first``, and ``last``)
+    are the names ``first`` and ``last``.
 
     Only what means the same in both languages is taken, and all the rest is refused. ``mod`` is
     the ``%`` of Python, whose result has the sign of the divisor; the ``%`` of Kotlin has the
     sign of the dividend (-15 % 360 is -15 there), so it is refused. A quotient is taken when
     one of its two numbers is not whole: Kotlin cuts the quotient of two whole numbers, Python
-    does not. ``100f`` is the number 100, not whole.
+    does not. ``100f`` is the number 100, not whole. ``!`` is taken before a name alone
+    (``!locked``): in front of anything else it binds tighter in Kotlin than ``not`` does in
+    Python. ``true`` and ``false`` are the two booleans.
     """
-    python = re.sub(r"\brange\.(first|last)\b", r"\1", " ".join(expression.split()))
+    python = re.sub(r"\b(?:range|admitted)\.(first|last)\b", r"\1", " ".join(expression.split()))
     called = re.compile(r"\(([^()]*)\)\.(mod|coerceIn)\(([^()]*)\)")
     while called.search(python):
         python = called.sub(r"\2(\1, \3)", python)
     python = python.replace("&&", " and ").replace("||", " or ")
+    python = re.sub(r"!(?!=)(\w+(?:\.\w+)*)", r"(not \1)", python)
+    python = re.sub(r"\b(true|false)\b", lambda match: match[1].capitalize(), python)
     python = re.sub(r"\b(\d+)f\b", r"\1.0", python)
     assert re.fullmatch(r"[\w\s+\-*/<>=(),.]+", python), f"not understood: {expression}"
 
     def of(node: ast.expr) -> Any:
-        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float, bool):
             return node.value
         if isinstance(node, ast.Name) and node.id in names:
             return names[node.id]
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
             return -of(node.operand)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+            value = of(node.operand)
+            assert isinstance(value, bool), f"neither true nor false: {expression}"
+            return not value
         if isinstance(node, ast.BoolOp):
             every = isinstance(node.op, ast.And)
             for each in node.values:  # as in Kotlin, what follows the answer is not looked at
@@ -382,6 +394,8 @@ def worth(expression: str, **names: Any) -> Any:
                 return min(max(given[0], given[1]), given[2])
             if node.func.id == "maxOf" and len(given) == 2:
                 return max(given)
+            if node.func.id == "minOf" and len(given) == 2:
+                return min(given)
         raise AssertionError(f"not understood: {expression}")
 
     try:
@@ -405,8 +419,8 @@ def test_the_steps_of_an_angle_go_round_its_range_and_those_of_no_other_number()
     body = function(text, "NumberField")
     box = arguments(body, body.index("OutlinedTextField(") + len("OutlinedTextField"))
     typed = {name: " ".join(value.split()) for name, _, value in (a.partition(" = ") for a in box)}
-    assert "toIntOrNull()?.takeIf { it in range }?.let(commit)" in typed["onValueChange"]
-    assert typed["isError"] == "text.trim().toIntOrNull()?.let { it !in range } ?: true"
+    assert "toIntOrNull()?.takeIf { it in admitted }?.let(commit)" in typed["onValueChange"]
+    assert typed["isError"] == "text.trim().toIntOrNull()?.let { it !in admitted } ?: true"
     assert "wraps" not in typed["onValueChange"] + typed["isError"]
 
 
@@ -467,7 +481,8 @@ def test_a_step_that_goes_round_a_range_lands_where_steps_of_one_would(
 def test_a_number_that_may_be_negative_is_typed_on_a_keyboard_that_has_a_minus_sign() -> None:
     """The keyboard of the numbers does not promise a minus sign, and Compose has none for signed
     numbers: that of the texts is the one that surely has it, asked without the corrections and
-    the capitals of a text. Every other number keeps the keyboard of the numbers.
+    the capitals of a text. X and Y have it while the element starts before the menu, where their
+    range starts below zero. Every other number keeps the keyboard of the numbers.
     """
     text = dict(sources())["Fields.kt"]
     chosen = re.search(
@@ -487,28 +502,111 @@ def test_a_number_that_may_be_negative_is_typed_on_a_keyboard_that_has_a_minus_s
     assert unsigned == ["keyboardType = KeyboardType.Number"]
     body = function(text, "NumberField")
     box = arguments(body, body.index("OutlinedTextField(") + len("OutlinedTextField"))
-    assert "keyboardOptions = keyboardFor(range)" in box
-    with_a_sign = set()
+    assert "keyboardOptions = keyboardFor(admitted)" in box
+    menu = {"width": 1920, "height": 1080}
+    starts = (-420, 0, 100)  # an element that starts before the menu, at its edge, inside it
+    with_a_sign: dict[str, set[int]] = {}
     for field in number_fields():
-        ends = re.fullmatch(r"(-?\d+)\.\.(.+)", field["range"])
-        assert ends is not None, field["range"]
-        negative = worth(chosen[1], first=int(ends[1]))
-        assert negative is (int(ends[1]) < 0), field["range"]
-        if negative:
-            with_a_sign.add(set_by(field))
-    assert with_a_sign == {"shadow_dx", "shadow_dy"}
+        for start in starts:
+            element = {"x": start, "y": start, "width": 300, "height": 200}
+            first = end_of(field["range"].partition("..")[0], menu, element)
+            negative = worth(chosen[1], first=first)
+            assert negative is (first < 0), field["range"]
+            if negative:
+                with_a_sign.setdefault(set_by(field), set()).add(start)
+    assert with_a_sign == {
+        "shadow_dx": set(starts),
+        "shadow_dy": set(starts),
+        place_commit("x"): {-420},  # only while the element starts before the menu
+        place_commit("y"): {-420},
+    }
 
 
-def size_fields() -> dict[str, dict[str, str]]:
-    """The fields of the width and of the height of an element, by the side that each shows."""
+def end_of(expression: str, menu: Mapping[str, int], element: Mapping[str, int]) -> Any:
+    """What an end of the range of a number field is worth, for a menu of that width and height
+    and an element of that box (``x``, ``y``, ``width``, ``height``).
+    """
+    known = {f"menu_{name}": menu[name] for name in ("width", "height")}
+    known |= {f"element_{name}": number for name, number in element.items()}
+    return worth(re.sub(r"\b(menu|element)\.(\w+)\b", r"\1_\2", expression), **known)
+
+
+#: What labels the field of each number of the box of an element (Properties.kt).
+PLACE_LABELS = {
+    '"X"': "x",
+    '"Y"': "y",
+    "stringResource(R.string.property_width)": "width",
+    "stringResource(R.string.property_height)": "height",
+}
+
+
+def place_calls() -> dict[str, list[str]]:
+    """The call of NumberField that makes the field of each number of the box of an element
+    (Properties.kt), by that number, with every argument that it gives pinned, as :func:`rect_key`
+    pins the call that sends the numbers: the label, the number shown, the range, the key that
+    makes the field again when the project changes, what it commits, whether it is enabled (not
+    for a locked element) and its step. No other argument is given, so ``wraps`` is its default.
+    The tests that work a field out read its range and its step as they stand; the rest is held
+    here, so that a field cannot be made editable on a locked element, nor step by another number
+    than the others, nor be made again by another key, without a test failing.
+    """
+    ranges = {
+        "x": "minOf(0, element.x)..maxOf(menu.width, element.x)",
+        "y": "minOf(0, element.y)..maxOf(menu.height, element.y)",
+        "width": "1..maxOf(menu.width, element.width)",
+        "height": "1..maxOf(menu.height, element.height)",
+    }
+    found: dict[str, list[str]] = {}
+    for file, given in calls(r"(?<!\w)NumberField\("):
+        side = PLACE_LABELS.get(given[0])
+        if side is not None:
+            assert file == "Properties.kt" and side not in found, (file, side)
+            found[side] = given
+    assert sorted(found) == sorted(BOX)
+    for side, given in found.items():
+        assert given == [
+            next(label for label, number in PLACE_LABELS.items() if number == side),
+            f"element.{side}",
+            ranges[side],
+            "sync",  # the key of the project and of the element, as the other fields have it
+            place_commit(side),
+            "!element.locked",
+            "10",
+        ], side
+    return found
+
+
+def place_fields() -> dict[str, dict[str, str]]:
+    """The fields of the place and of the size of an element, by the number of its box that each
+    shows.
+    """
+    place_calls()
     found: dict[str, dict[str, str]] = {}
     for field in number_fields():
-        side = re.fullmatch(r"stringResource\(R\.string\.property_(width|height)\)", field["label"])
-        if side is not None:
-            assert side[1] not in found, side[1]
-            found[side[1]] = field
-    assert sorted(found) == ["height", "width"]
+        name = PLACE_LABELS.get(field["label"])
+        if name is not None:
+            assert name not in found, name
+            found[name] = field
+    assert sorted(found) == ["height", "width", "x", "y"]
     return found
+
+
+def steps() -> tuple[str, str, str]:
+    """What gives the − and the + of a number field that does not go round its range: when each
+    is offered, and where its step leads (Kotlin expressions of ``NumberField``).
+    """
+    body = function(dict(sources())["Fields.kt"], "NumberField")
+    stepped = re.search(r"val next = if \(wraps\) \{(.+?)\} else \{(.+?)\}", body, re.S)
+    assert stepped is not None
+    assert " ".join(block(body, "fun stepped(").split()).endswith(STEPPED)  # shown, committed
+    buttons = [arguments(body, match.end() - 1) for match in re.finditer(r"SymbolButton\(", body)]
+    [less, more] = [
+        argument.partition(" = ")[2]
+        for button in buttons
+        for argument in button
+        if argument.startswith("enabled = ")
+    ]
+    return less, more, stepped[2]
 
 
 @pytest.mark.parametrize(
@@ -530,10 +628,12 @@ def test_a_field_of_the_size_admits_the_length_that_it_shows_even_beyond_the_men
     """A band turned a quarter turn may stand taller than the menu, and a band may be wider than
     it: the field of that side shows its length, and admits it, as the field of the computer
     does. Judged by the menu alone, a band 1920 high showed its height as an error, and a number
-    typed above 1080 was left aside. The range of a field is what the menu holds, or
-    the length shown when it is longer; + stops at its end. A number that the field gives, typed
-    or stepped, reaches the editor, which cuts a side that it changes to the menu, as it always
-    did: one press of − gives 1910 for a band 1920 high, which the editor makes 1080.
+    typed above 1080 was left aside. The range of a field is what the menu holds, or the length
+    shown when it is longer; + stops at its end. A number that the field gives, typed or
+    stepped, reaches the editor, which keeps it, as the computer does: one press of − gives 1910
+    for a band 1920 high, which stays 1910 high, where the editor once made it 1080. A side that
+    is not longer than the menu never grows beyond it: + stops at the menu, and the editor cuts
+    a number beyond the end of the field to that end.
     """
     session, where = alone(editor, element)
     [menu] = session.state()["menus"]
@@ -545,42 +645,704 @@ def test_a_field_of_the_size_admits_the_length_that_it_shows_even_beyond_the_men
 
     was = dict(zip(names, shown, strict=True))
     assert box() == was
-    known = {
-        f"{owner}_{side}": of[side]
-        for owner, of in (("menu", menu), ("element", was))
-        for side in ("width", "height")
-    }
-    body = function(dict(sources())["Fields.kt"], "NumberField")
-    stepped = re.search(r"val next = if \(wraps\) \{(.+?)\} else \{(.+?)\}", body, re.S)
-    assert stepped is not None
-    buttons = [arguments(body, match.end() - 1) for match in re.finditer(r"SymbolButton\(", body)]
-    [less, more] = [
-        argument.partition(" = ")[2]
-        for button in buttons
-        for argument in button
-        if argument.startswith("enabled = ")
-    ]
-    for side, field in size_fields().items():
+    less, more, stepped = steps()
+    for side in ("width", "height"):
+        field = place_fields()[side]
         assert field["value"] == f"element.{side}" and field["wraps"] == "false", side
-        assert field["commit"] == f"{{ place({side} = it) }}", side
+        assert field["commit"] == place_commit(side), side
         value, held = was[side], menu[side]
-        first, last = (
-            worth(re.sub(r"\b(menu|element)\.(width|height)\b", r"\1_\2", end), **known)
-            for end in field["range"].split("..")
-        )
+        first, last = (end_of(end, menu, was) for end in field["range"].split(".."))
         assert (first, last) == (1, max(held, value)), side
         offered = {"value": value, "wraps": False, "enabled": True, "first": first, "last": last}
         assert worth(less, **offered) is True, side
         assert worth(more, **offered) is (value < held), side
         step = int(field["step"])
-        given = [worth(stepped[2], value=value, by=-step, first=first, last=last)]
+        given = [worth(stepped, value=value, by=-step, first=first, last=last)]
         given.append(value + step if value < held else held + 1)  # stepped up, or typed
         assert given[0] == value - step and all(first <= number <= last for number in given)
         for number in given:
             session.apply("set_rect", {**where, **was, side: number})
-            assert box() == {**was, side: min(number, held)}, (side, number)
+            assert box() == {**was, side: number}, (side, number)
             session.undo()
             assert box() == was
+        session.apply("set_rect", {**where, **was, side: last + 1})  # not let through by the field
+        assert box()[side] == last, side
+        session.undo()
+        assert box() == was
+
+
+@pytest.mark.parametrize(
+    ("element", "shown"),
+    [
+        (ShapeElement(id="b", rect=Rect(100, 100, 300, 200)), (100, 100, 300, 200)),
+        (ShapeElement(id="b", rect=Rect(0, 430, 1920, 220), rotation=90), (850, -420, 220, 1920)),
+        (
+            ShapeElement(id="b", shape=ShapeKind.ARROW, rect=Rect(10, 100, 100, 301), rotation=90),
+            (-91, 200, 301, 100),
+        ),
+        (
+            ShapeElement(
+                id="b", shape=ShapeKind.ARROW, rect=Rect(1830, 400, 301, 100), rotation=90
+            ),
+            (1930, 299, 100, 301),
+        ),
+        (
+            ShapeElement(
+                id="b", shape=ShapeKind.ARROW, rect=Rect(500, 1000, 100, 301), rotation=90
+            ),
+            (399, 1100, 301, 100),
+        ),
+    ],
+    ids=[
+        "inside the menu",
+        "a band that stands from above the menu",
+        "an arrow that lies from before the menu",
+        "an arrow that stands beyond the right edge of the menu",
+        "an arrow that lies below the bottom edge of the menu",
+    ],
+)
+def test_a_field_of_the_place_admits_the_start_that_it_shows_even_before_the_menu(
+    editor: ModuleType, element: ShapeElement, shown: tuple[int, int, int, int]
+) -> None:
+    """A shape turned a quarter turn where it lies may start above the menu, before its left
+    edge, beyond its right one or below its bottom one: the field of that start shows it, and
+    admits it, as the field of the computer does. Judged by the menu alone, the band that stands
+    from 420 pixels above the menu showed its Y as an error, with − taken away, and one press of
+    + gave 0: the band went 420 pixels down. The range of a field is what the menu holds, and
+    goes on to the start shown when that is beyond; − or + stops there. A number that the field
+    lets through, stepped or typed before the menu, gives the box shown with that start, as on
+    the computer: one press of + takes the band 10 pixels down.
+    """
+    session, where = alone(editor, element)
+    [menu] = session.state()["menus"]
+    names = ("x", "y", "width", "height")
+
+    def box() -> dict[str, int]:
+        [state] = session.state()["menus"][0]["elements"]
+        return {name: state[name] for name in names}
+
+    was = dict(zip(names, shown, strict=True))
+    assert box() == was
+    less, more, stepped = steps()
+    for start, side in (("x", "width"), ("y", "height")):
+        field = place_fields()[start]
+        assert field["value"] == f"element.{start}" and field["wraps"] == "false", start
+        assert field["commit"] == place_commit(start), start
+        value, held = was[start], menu[side]
+        first, last = (end_of(end, menu, was) for end in field["range"].split(".."))
+        assert (first, last) == (min(0, value), max(held, value)), start
+        offered = {"value": value, "wraps": False, "enabled": True, "first": first, "last": last}
+        assert worth(less, **offered) is (value > 0), start
+        assert worth(more, **offered) is (value < held), start
+        step = int(field["step"])
+        given = []
+        for by, button in ((step, more), (-step, less)):
+            if worth(button, **offered):
+                given.append(worth(stepped, value=value, by=by, first=first, last=last))
+                assert given[-1] == value + by, (start, by)
+        given += [number for number in (value + 1, -1) if value < number < 0]  # typed
+        assert given and all(first <= number <= last for number in given)
+        for number in given:
+            session.apply("set_rect", {**where, **was, start: number})
+            assert box() == {**was, start: number}, (start, number)
+            session.undo()
+            assert box() == was
+
+
+#: What a number field does when the focus comes or goes (the handler of ``onFocusChanged``).
+FOCUSING = "if (it.isFocused && !focused) held = range focused = it.isFocused"
+#: What a step of a number field does once it has the number that it leads to.
+STEPPED = "if (next != value) { text = next.toString() commit(next) }"
+#: What a number field does with each text typed: it is shown, and committed when, without its
+#: spaces, it is a whole number that the field admits.
+TYPED = (
+    "{ typed -> text = typed typed.trim().toIntOrNull()?.takeIf { it in admitted }?.let(commit) }"
+)
+BOX = ("x", "y", "width", "height")
+#: A band across the middle of the menu, turned a quarter turn where it lies: it stands from 420
+#: pixels above the menu to 420 pixels below it.
+TURNED = ShapeElement(id="b", rect=Rect(0, 430, 1920, 220), rotation=90)
+
+
+def place_commit(side: str) -> str:
+    """What the field of ``side`` of the place or of the size commits (Properties.kt)."""
+    return f'{{ place("{side}", it) }}'
+
+
+def rect_key(side: str, element_id: str) -> str:
+    """The key under which the field of ``side`` sends its numbers to the editor, read from the
+    function of Properties.kt that sends them: a run, and a step of Undo, for each field of an
+    element.
+    """
+    body = block(dict(sources())["Properties.kt"], "fun place(")
+    lines = [" ".join(line.split()) for line in body.splitlines()]
+    # the box that the element shows, with the number of the field in the place of its own
+    assert "fun box(name: String, shown: Int) = if (name == field) number else shown" in lines
+    sent = arguments(body, body.index("model.edit(") + len("model.edit"))
+    key = "rect-$field-${element.id}"
+    assert sent == [  # the element that is named, each number from its own field, one key a field
+        '"set_rect"',
+        '"menu_id" to menu.id',
+        '"element_id" to element.id',
+        *(f'"{name}" to box("{name}", element.{name})' for name in BOX),
+        f'merge = "{key}"',
+    ]
+    return key.replace("${element.id}", element_id).replace("$field", side)
+
+
+def held_range() -> tuple[tuple[str, str], str]:
+    """What a number field admits, the two ends of ``admitted`` (Kotlin expressions of ``held``
+    and ``range``, ``held.first`` written ``held_first``), and what it does when the focus comes
+    or goes. The range that it has had is kept, whether it has the focus or not: ``held`` takes
+    ``admitted`` at each composition, and nothing else widens or narrows it but the focus.
+    """
+    body = function(dict(sources())["Fields.kt"], "NumberField")
+    assert "var held by remember(syncKey) { mutableStateOf(range) }" in body
+    assert "if (admitted != held) held = admitted" in body
+    chosen = re.search(r"val admitted = (.+?)\n", body)
+    assert chosen is not None
+    ends = re.sub(r"\bheld\.(first|last)\b", r"held_\1", chosen[1]).split("..")
+    assert len(ends) == 2, chosen[1]
+    return (ends[0], ends[1]), " ".join(block(body, "onFocusChanged").split())
+
+
+class PlaceField:
+    """A field of the place or of the size of the only element of an editor ``session``, as the
+    screen of the phone works it. NumberField (Fields.kt) is read, not run: the ranges of the
+    field and the arithmetic of its buttons are worked out by :func:`worth` from the Kotlin, the
+    two things that it remembers (``held``, ``focused``) are kept as it keeps them, and each
+    number that it commits goes to the real editor, under the key that Properties.kt gives it.
+    A composition (:meth:`compose`) is what the screen does after each change that the editor
+    has made.
+    """
+
+    def __init__(self, session: Any, where: Mapping[str, str], side: str) -> None:
+        self.session, self.where, self.side = session, where, side
+        self.field = place_fields()[side]
+        assert self.field["commit"] == place_commit(side) and self.field["wraps"] == "false"
+        self.step = int(self.field["step"])
+        (self.low, self.high), focusing = held_range()
+        assert focusing == FOCUSING
+        body = function(dict(sources())["Fields.kt"], "NumberField")
+        box = arguments(body, body.index("OutlinedTextField(") + len("OutlinedTextField"))
+        assert " ".join(next(a for a in box if a.startswith("onValueChange")).split()) == (
+            f"onValueChange = {TYPED}"
+        )
+        self.less, self.more, self.reached = steps()
+        assert not any("range." in each for each in steps())  # the steps too go by what it admits
+        self.held = self.ranged()  # remember(syncKey) { mutableStateOf(range) }
+        self.admitted = self.compose()
+
+    def box(self) -> dict[str, int]:
+        [menu] = self.session.state()["menus"]
+        [state] = menu["elements"]
+        return {name: state[name] for name in BOX}
+
+    def ranged(self) -> tuple[int, int]:
+        """The range that the place or the size of the element gives the field now."""
+        [menu] = self.session.state()["menus"]
+        first, last = (end_of(end, menu, self.box()) for end in self.field["range"].split(".."))
+        return first, last
+
+    def compose(self) -> tuple[int, int]:
+        """What the field admits, once it is shown, and keeps (``held = admitted``)."""
+        first, last = self.ranged()
+        ends = {"held_first": self.held[0], "held_last": self.held[1], "first": first, "last": last}
+        self.admitted = (worth(self.low, **ends), worth(self.high, **ends))
+        self.held = self.admitted
+        return self.admitted
+
+    def focus(self) -> None:
+        """The field takes the focus: it has, from then on, the range that the item has."""
+        self.held = self.ranged()
+        self.compose()
+
+    def offers(self, sign: int) -> bool:
+        """Whether the button of that way (1 for +, -1 for −) is offered."""
+        first, last = self.admitted
+        shown = {"value": self.box()[self.side], "wraps": False, "enabled": True}
+        return bool(worth(self.more if sign > 0 else self.less, first=first, last=last, **shown))
+
+    def press(self, sign: int) -> None:
+        """A touch of that button: the number that the step gives is committed."""
+        assert self.offers(sign), (self.side, sign, self.admitted)
+        first, last = self.admitted
+        by = sign * self.step
+        self.commit(worth(self.reached, value=self.box()[self.side], by=by, first=first, last=last))
+
+    def typing(self, text: str) -> list[str]:
+        """``text`` typed one key at a time: each text that is a whole number is committed when
+        the field lets it through, and shown as an error when it does not. The texts that were.
+        """
+        refused: list[str] = []
+        for end in range(1, len(text) + 1):
+            if text[:end].lstrip("-").isdigit():
+                first, last = self.admitted
+                if first <= int(text[:end]) <= last:
+                    self.commit(int(text[:end]))
+                else:
+                    refused.append(text[:end])
+        return refused
+
+    def commit(self, number: int) -> None:
+        key = rect_key(self.side, self.where["element_id"])
+        self.session.apply("set_rect", {**self.where, **self.box(), self.side: number}, merge=key)
+        self.compose()
+
+
+@pytest.mark.parametrize(
+    ("element", "shown", "side", "text", "placed"),
+    [
+        (
+            ShapeElement(id="b", rect=Rect(0, 430, 1920, 220), rotation=90),
+            (850, -420, 220, 1920),
+            "y",
+            "-300",
+            (850, -300, 220, 1920),
+        ),
+        (
+            ShapeElement(id="b", shape=ShapeKind.ARROW, rect=Rect(100, 10, 301, 100), rotation=90),
+            (200, -91, 100, 301),
+            "y",
+            "-50",
+            (200, -50, 100, 301),
+        ),
+        (
+            ShapeElement(
+                id="b", shape=ShapeKind.ARROW, rect=Rect(1830, 400, 301, 100), rotation=90
+            ),
+            (1930, 299, 100, 301),
+            "x",
+            "1925",
+            (1925, 299, 100, 301),
+        ),
+        (
+            ShapeElement(id="b", rect=Rect(10, 850, 1920, 220), rotation=90),
+            (860, 0, 220, 1920),
+            "height",
+            "1500",
+            (860, 0, 220, 1500),
+        ),
+    ],
+    ids=[
+        "a band that stands from above the menu",
+        "an arrow that stands from above the menu",
+        "an arrow that stands beyond the right edge of the menu",
+        "a band that stands taller than the menu",
+    ],
+)
+def test_a_number_typed_one_digit_at_a_time_is_let_through_by_the_range_that_the_field_had(
+    editor: ModuleType,
+    element: ShapeElement,
+    shown: tuple[int, int, int, int],
+    side: str,
+    text: str,
+    placed: tuple[int, int, int, int],
+) -> None:
+    """The range of a field of the place or of the size follows the element, and a number typed
+    is committed at each digit: once −3 is typed on the way to −300 on the band that stands from
+    420 pixels above the menu, the range of its Y starts at −3, and −30 was shown as an error and
+    never committed; the band stayed at −3. The field also admits the range that it had when it
+    took the focus, as the field of the computer keeps its range until its entry is finished:
+    each digit is let through, and the number typed gives the box that it gives on the computer.
+    Once the focus goes, the field still admits the range that it had, while its item stays
+    selected.
+    """
+    session, where = alone(editor, element)
+    field = PlaceField(session, where, side)
+    assert tuple(field.box().values()) == shown
+    began = field.ranged()
+    field.focus()
+    assert field.typing(text) == []  # not one digit is shown as an error, or left aside
+    assert tuple(field.box().values()) == placed
+    field.compose()  # the focus goes
+    now = field.ranged()
+    assert field.admitted == (min(began[0], now[0]), max(began[1], now[1]))
+
+
+@pytest.mark.parametrize(
+    ("element", "side", "presses"),
+    [
+        (
+            ShapeElement(id="b", rect=Rect(0, 430, 1920, 220), rotation=90),
+            "y",
+            [(1, -410, (True, True)), (-1, -420, (False, True))],
+        ),
+        (
+            ShapeElement(id="b", rect=Rect(10, 850, 1920, 220), rotation=90),
+            "height",
+            [(-1, 1910, (True, True)), (-1, 1900, (True, True)), (1, 1910, (True, True))],
+        ),
+        (
+            ShapeElement(id="b", shape=ShapeKind.ARROW, rect=Rect(100, 10, 301, 100), rotation=90),
+            "y",
+            [(1, -81, (True, True)), (1, -71, (True, True)), (-1, -81, (True, True))],
+        ),
+        (
+            ShapeElement(
+                id="b", shape=ShapeKind.ARROW, rect=Rect(1830, 400, 301, 100), rotation=90
+            ),
+            "x",
+            [(-1, 1920, (True, True)), (1, 1930, (True, False))],
+        ),
+    ],
+    ids=[
+        "a band that stands from above the menu, there and back",
+        "a band that stands taller than the menu, shorter and longer",
+        "an arrow that stands from above the menu, nearer and back",
+        "an arrow that stands beyond the right edge of the menu, there and back",
+    ],
+)
+def test_the_two_buttons_of_a_field_stay_offered_after_a_step(
+    editor: ModuleType,
+    element: ShapeElement,
+    side: str,
+    presses: list[tuple[int, int, tuple[bool, bool]]],
+) -> None:
+    """A step of − or + takes no focus (the buttons take none), and the range of the field
+    follows the value: one step of + on the band that stands from 420 pixels above the menu left
+    its Y at −410, whose range starts there, and − was taken away. The field of the computer
+    keeps its range while it is used, and so does this one, until its item is read again: the
+    two buttons stay offered, the one that goes back included. The steps of one field are one
+    run, and one step of Undo.
+    """
+    session, where = alone(editor, element)
+    field = PlaceField(session, where, side)
+    start = field.box()
+    for sign, number, offered in presses:
+        field.press(sign)
+        assert field.box()[side] == number, (sign, number)
+        assert (field.offers(-1), field.offers(1)) == offered, (sign, number, field.admitted)
+    session.undo()
+    assert field.box() == start and not session.state()["can_undo"]
+
+
+def test_a_range_that_widens_while_the_item_stays_selected_is_kept_wide(
+    editor: ModuleType,
+) -> None:
+    """The range of a field widens when its item changes without it: a band across the menu,
+    turned to a quarter turn from the field of its rotation, stands from 420 pixels above the
+    menu, and the range of its Y goes from the menu to there. A step of + takes the band 10
+    pixels down, and − is still offered, as the buttons of any field of an item that stands so.
+    """
+    session, where = alone(editor, ShapeElement(id="b", rect=Rect(0, 430, 1920, 220)))
+    field = PlaceField(session, where, "y")
+    assert field.admitted == (0, 1080)
+    session.apply("set_element", {**where, "field": "rotation", "value": 90})
+    assert field.compose() == (-420, 1080) and field.box()["y"] == -420
+    field.press(1)
+    assert field.box()["y"] == -410
+    assert field.admitted == (-420, 1080) and field.offers(-1) and field.offers(1)
+
+
+def test_a_button_may_give_nothing_once_the_item_was_moved_by_something_else_than_the_field(
+    editor: ModuleType,
+) -> None:
+    """The range that a field keeps is what the field has seen: it does not follow a change that
+    it did not make. An arrow that stands from 91 pixels above the menu is dragged to the top of
+    the menu on the canvas; its Y still offers −, and the editor, which judges a number by the
+    arrow as it is, keeps it at the top. The field shows 0 again, and nothing else: the
+    range comes back with the next selection of the item, an undo or the focus.
+    """
+    arrow = ShapeElement(id="a", shape=ShapeKind.ARROW, rect=Rect(100, 10, 301, 100), rotation=90)
+    session, where = alone(editor, arrow)
+    field = PlaceField(session, where, "y")
+    assert field.admitted == (-91, 1080)
+    session.apply("set_rect", {**where, "x": 200, "y": 0, "width": 100, "height": 301})
+    field.compose()
+    assert field.box()["y"] == 0 and field.ranged() == (0, 1080)
+    assert field.admitted == (-91, 1080) and field.offers(-1)
+    field.press(-1)
+    assert field.box()["y"] == 0  # the number sent, −10, is no nearer the top than the arrow is
+    field.focus()
+    assert field.admitted == (0, 1080) and not field.offers(-1)
+
+
+def test_a_step_back_may_give_nothing_once_another_change_came_between(
+    editor: ModuleType,
+) -> None:
+    """The run of the steps of a field ends with the next change of anything (a switch, a color):
+    the editor then judges a number by the item as it is, and the length that the band had
+    before the first step is no longer one that it may be given back. Height still offers + for the
+    band that the step of − made 1910 high: it gives nothing.
+    """
+    session, where = alone(editor, ShapeElement(id="b", rect=Rect(10, 850, 1920, 220), rotation=90))
+    field = PlaceField(session, where, "height")
+    field.press(-1)
+    assert field.box()["height"] == 1910 and field.offers(1)
+    session.apply("set_element", {**where, "field": "visible", "value": False})
+    session.apply("set_element", {**where, "field": "visible", "value": True})
+    assert field.compose() == (1, 1920) and field.offers(1)
+    field.press(1)
+    assert field.box()["height"] == 1910  # given 1920: no longer than it is, as it is no run now
+    field.focus()
+    assert field.admitted == (1, 1910) and not field.offers(1)
+
+
+def test_a_field_that_takes_the_focus_admits_the_range_that_the_item_has_then(
+    editor: ModuleType,
+) -> None:
+    """After one step of + on the band that stands from 420 pixels above the menu, Y has the
+    range that it had when its item was selected. Once it takes the focus, it has the range that
+    the item has: −410 and nearer. The digits typed are judged by it, as at the first number of
+    a field: −4 and −42 are let through, and −420 is not.
+    """
+    session, where = alone(editor, TURNED)
+    field = PlaceField(session, where, "y")
+    field.press(1)
+    assert field.admitted == (-420, 1080) and field.ranged() == (-410, 1080)
+    field.focus()
+    assert field.admitted == (-410, 1080) and not field.offers(-1)
+    assert field.typing("-420") == ["-420"]
+    assert field.box()["y"] == -42
+
+
+def test_the_range_of_a_field_is_the_one_of_the_item_again_when_the_item_is_read_again(
+    editor: ModuleType,
+) -> None:
+    """What the field keeps (``held``) is remembered for the item that it shows and for what the
+    fields show of the project (``remember(syncKey)``): an undo, a redo, a change that was
+    refused or another item gives it the range that the item has. After a step of + and an undo,
+    Y is at −420 with the range that starts there: − is taken away, as at the first time.
+    """
+    sync = block(dict(sources())["Properties.kt"], "fun ElementProperties(")
+    assert "val sync = editor.generation to element.id" in " ".join(sync.split())
+    session, where = alone(editor, TURNED)
+    stepped = PlaceField(session, where, "y")
+    stepped.press(1)
+    assert stepped.offers(-1)
+    session.undo()
+    again = PlaceField(session, where, "y")  # a new key: the field is made again
+    assert again.box()["y"] == -420 and again.admitted == (-420, 1080)
+    assert not again.offers(-1) and again.offers(1)
+
+
+def test_each_field_of_the_place_sends_its_numbers_under_a_key_of_its_own(
+    editor: ModuleType,
+) -> None:
+    """A run of changes is judged from the element as it was when the run began, and the keys of
+    the four fields of one element differ, so that a number is never judged from where the
+    element stood when another field was touched: the band that stands from 420 pixels above
+    the menu, made 300 high and then given 900 for its start, ends at 780, its bottom at the
+    bottom of the menu, and not at 900. Under one key for both fields, the start would be
+    judged from where the band stood before its height was changed.
+    """
+    assert {rect_key(side, "b") for side in BOX} == {f"rect-{side}-b" for side in BOX}
+    assert rect_key("y", "b") != rect_key("y", "c")  # and of one element only
+    session, where = alone(editor, TURNED)
+    for side, text in (("height", "300"), ("y", "900")):
+        field = PlaceField(session, where, side)
+        field.focus()
+        assert field.typing(text) == []
+    assert tuple(PlaceField(session, where, "y").box().values()) == (850, 780, 220, 300)
+    session.undo()
+    assert PlaceField(session, where, "y").box()["y"] == -420  # the start is one step of Undo
+    session.undo()
+    assert PlaceField(session, where, "y").box()["height"] == 1920
+    assert not session.state()["can_undo"]
+
+
+def test_each_button_of_the_place_and_of_the_size_steps_ten_pixels_and_goes_back(
+    editor: ModuleType,
+) -> None:
+    """The − and the + of X, Y, Width and Height step by 10 pixels, the width as the three others:
+    the four calls that make the fields give that step, and a box that stands inside the menu is
+    taken 10 pixels one way and back by the two buttons.
+    """
+    assert {given[6] for given in place_calls().values()} == {"10"}
+    for side in BOX:
+        session, where = alone(editor, ShapeElement(id="b", rect=Rect(100, 100, 300, 200)))
+        field = PlaceField(session, where, side)
+        was = field.box()[side]
+        field.press(1)
+        assert field.box()[side] == was + 10, side
+        field.press(-1)
+        assert field.box()[side] == was, side
+
+
+@pytest.mark.parametrize("locked", [False, True], ids=["free", "locked"])
+def test_the_four_fields_of_the_place_and_of_the_size_are_disabled_for_a_locked_element(
+    editor: ModuleType, locked: bool
+) -> None:
+    """A locked element is neither moved nor resized: the text and the two buttons of X, Y, Width
+    and Height are disabled for it, whatever the range of the field offers, and enabled for an
+    element that is not locked. The editor, which too leaves a locked element where it is, takes
+    the number of a free one.
+    """
+    box = Rect(100, 100, 300, 200)
+    session, where = alone(editor, ShapeElement(id="b", rect=box, locked=locked))
+    [menu] = session.state()["menus"]
+    [shown] = menu["elements"]
+    assert shown["locked"] is locked
+    was = {side: shown[side] for side in BOX}
+    body = function(dict(sources())["Fields.kt"], "NumberField")
+    typed = arguments(body, body.index("OutlinedTextField(") + len("OutlinedTextField"))
+    assert "enabled = enabled" in typed  # the text of a field is disabled with the field
+    button = " ".join(function(dict(sources())["Fields.kt"], "SymbolButton").split())
+    assert "TextButton( onClick = click, enabled = enabled," in button  # and each button
+    less, more, _ = steps()
+    for side in BOX:
+        field = place_fields()[side]
+        enabled = worth(
+            re.sub(r"\belement\.(\w+)", r"element_\1", field["enabled"]),
+            **{f"element_{name}": value for name, value in shown.items()},
+        )
+        assert enabled is not locked, side
+        first, last = (end_of(end, menu, was) for end in field["range"].split(".."))
+        assert first < was[side] < last, side
+        offered = {"value": was[side], "wraps": False, "enabled": enabled}
+        offered |= {"first": first, "last": last}
+        assert worth(less, **offered) is not locked, side
+        assert worth(more, **offered) is not locked, side
+        session.apply("set_rect", {**where, **was, side: was[side] + 10})
+        [after] = session.state()["menus"][0]["elements"]
+        assert {name: after[name] for name in BOX} == (
+            was if locked else {**was, side: was[side] + 10}
+        ), side
+
+
+def test_only_the_fields_of_the_place_and_of_the_size_have_a_range_that_follows_the_item() -> None:
+    """Every other number field admits its own range alone, whatever it has had before: the
+    range that it keeps (``held``) is its own, and ``admitted`` is that range.
+    """
+    (low, high), _ = held_range()
+    following = set()
+    for field in number_fields():
+        ends = re.fullmatch(r"(-?\d+)\.\.(-?\d+)", field["range"])
+        if ends is None:
+            following.add(set_by(field))
+            continue
+        first, last = int(ends[1]), int(ends[2])
+        held = {"held_first": first, "held_last": last, "first": first, "last": last}
+        assert (worth(low, **held), worth(high, **held)) == (first, last), field["range"]
+    assert following == {place_commit(side) for side in BOX}
+
+
+def longest(menu: int, start: int, length: int) -> Any:
+    """What ``longest`` of MenuCanvas.kt makes of a menu ``menu`` long and of a box that starts at
+    ``start`` and is ``length`` long along it: the Kotlin, worked out by :func:`worth` (the
+    ``max`` of kotlin.math is the ``maxOf`` of two numbers).
+    """
+    text = dict(sources())["MenuCanvas.kt"]
+    found = re.search(r"fun longest\(menu: Int, start: Int, length: Int\): Int = (.+)", text)
+    assert found is not None
+    return worth(re.sub(r"\bmax\(", "maxOf(", found[1]), menu=menu, start=start, length=length)
+
+
+@pytest.mark.parametrize(
+    ("element", "resolution", "shown", "most"),
+    [
+        (
+            ShapeElement(id="b", rect=Rect(100, 100, 300, 200)),
+            MenuResolution.HD_1080,
+            (100, 100, 300, 200),
+            (1820, 980),
+        ),
+        (
+            ShapeElement(id="b", rect=Rect(137, 0, 18, 1920), rotation=90),
+            MenuResolution.HD_1080,
+            (-814, 951, 1920, 18),
+            (1920, 129),
+        ),
+        (
+            ShapeElement(id="b", rect=Rect(-441, 184, 385, 1274), rotation=270),
+            MenuResolution.HD_720,
+            (-886, 628, 1274, 385),
+            (1280, 92),
+        ),
+        (
+            ShapeElement(id="b", rect=Rect(0, 430, 1920, 220), rotation=90),
+            MenuResolution.HD_1080,
+            (850, -420, 220, 1920),
+            (1070, 1500),
+        ),
+        (
+            ShapeElement(id="b", rect=Rect(10, 850, 1920, 220), rotation=90),
+            MenuResolution.HD_1080,
+            (860, 0, 220, 1920),
+            (1060, 1080),
+        ),
+        (
+            ShapeElement(id="b", shape=ShapeKind.ARROW, rect=Rect(100, 10, 301, 100), rotation=90),
+            MenuResolution.HD_1080,
+            (200, -91, 100, 301),
+            (1720, 1080),
+        ),
+        (
+            ShapeElement(
+                id="b", shape=ShapeKind.ARROW, rect=Rect(1830, 400, 301, 100), rotation=90
+            ),
+            MenuResolution.HD_1080,
+            (1930, 299, 100, 301),
+            (1, 781),
+        ),
+    ],
+    ids=[
+        "inside the menu",
+        "a band that starts before the menu and is as wide as it",
+        "a band that starts before a menu of 720 and is wider than it",
+        "a band that stands from above the menu",
+        "a band that stands taller than the menu",
+        "an arrow that stands from above the menu",
+        "an arrow that stands beyond the right edge of the menu",
+    ],
+)
+def test_a_side_that_the_canvas_gives_a_box_resized_is_a_side_that_the_editor_gives(
+    editor: ModuleType,
+    element: ShapeElement,
+    resolution: MenuResolution,
+    shown: tuple[int, int, int, int],
+    most: tuple[int, int],
+) -> None:
+    """The handle of a box resized sends the box with one side made as long as the finger asks,
+    and no longer than ``longest`` lets it be (MenuCanvas.kt): to the far edge of the menu, and
+    no longer than the menu, or than the side already is when that is longer. The editor gives a
+    side that is changed the menu, or the length that it already has when that is longer. A box
+    that starts before the menu has more room to the far edge than the menu is long: the canvas
+    let the handle show a box wider than the menu, and the editor cut it when the finger was
+    lifted. Every side that ``longest`` lets through is given as it is sent, and so is each end
+    of a drag of the whole box: the start of the menu, and the place where the box still fits.
+    """
+    text = dict(sources())["MenuCanvas.kt"]
+    moved = " ".join(function(text, "movedRect").split())
+    assert (
+        "val width = snapped(element.width + delta.x)"
+        ".coerceIn(1, longest(menu.width, element.x, element.width))"
+    ) in moved
+    assert (
+        "val height = snapped(element.height + delta.y)"
+        ".coerceIn(1, longest(menu.height, element.y, element.height))"
+    ) in moved
+    assert (  # a drag of the whole box: from the start of the menu to where its box still fits
+        "val x = snapped(element.x + delta.x).coerceIn(0, max(0, menu.width - element.width))"
+    ) in moved
+    assert (
+        "val y = snapped(element.y + delta.y).coerceIn(0, max(0, menu.height - element.height))"
+    ) in moved
+    project = Project.new("Resized")
+    project.menus[0].resolution = resolution
+    project.menus[0].elements = [copy.deepcopy(element)]
+    session = editor.Editor(project)
+    [menu] = session.state()["menus"]
+    [state] = menu["elements"]
+    box = {name: state[name] for name in BOX}
+    assert tuple(box.values()) == shown
+    where = {"menu_id": menu["id"], "element_id": "b"}
+    sides = (("width", "x", menu["width"]), ("height", "y", menu["height"]))
+    for (side, start, size), longest_side in zip(sides, most, strict=True):
+        assert longest(size, box[start], box[side]) == longest_side, side
+        for length in sorted({1, box[side], longest_side // 2 or 1, longest_side}):
+            if length > longest_side:
+                continue  # the canvas does not send it
+            session.apply("set_rect", {**where, **box, side: length})
+            [after] = session.state()["menus"][0]["elements"]
+            assert {name: after[name] for name in BOX} == {**box, side: length}, (side, length)
+            session.undo()
+        for place in (0, max(0, size - box[side])):  # a drag of the whole box: its two ends
+            session.apply("set_rect", {**where, **box, start: place})
+            [after] = session.state()["menus"][0]["elements"]
+            assert {name: after[name] for name in BOX} == {**box, start: place}, (start, place)
+            session.undo()
 
 
 #: Each row of an effect in the properties, by the field that it sets: the name of its label, the

@@ -215,9 +215,11 @@ sie sind.
 
 **Mehrere Elemente auf einmal.** Eine Auswahl oder eine Gruppe bewegt sich als **ein Kasten**: Der Kasten,
 der alle Elemente enthält, rastet ein (an einer Linie oder am Raster) und wird im Rahmen gehalten, und
-jedes Element bewegt sich um denselben Abstand. Die Elemente behalten ihre Anordnung untereinander,
-auch wenn sie nicht auf dem Raster liegen. Ein **gesperrtes** Element der Auswahl bleibt, wo es ist, und
-nimmt am Kasten nicht teil.
+jedes Element bewegt sich um denselben Abstand. Ist dieser Kasten größer als das Menü (eine Form darf über
+das Menü hinausragen), wird er an den oberen oder linken Rand des Menüs gelegt, aber nicht weiter, als die
+Prüfungen es erlauben: Ein Element, das sie annehmen, wenn Sie die Maus drücken, wird nach dem Ziehen
+nicht abgelehnt. Die Elemente behalten ihre Anordnung untereinander, auch wenn sie nicht auf dem Raster
+liegen. Ein **gesperrtes** Element der Auswahl bleibt, wo es ist, und nimmt am Kasten nicht teil.
 
 Ist **Einrasten** aus, ist alles aus: keine Linie, kein Raster, das Element geht dorthin, wo die Maus ist
 (es kann den Rahmen trotzdem nicht verlassen). Die Pfeiltasten ändern sich nicht.

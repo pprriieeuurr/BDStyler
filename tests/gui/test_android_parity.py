@@ -1,13 +1,14 @@
 """The editor of the Android application (``bdstyler_android.editor``) changes a menu as the
 desktop editor (``bdstyler.gui.operations``) does: the same new elements, the same result of the
-same commands, apart from the identifiers drawn at random. A number typed for the size of an
-element is compared with the field of the properties panel of the desktop
+same commands, apart from the identifiers drawn at random. A number typed for the place or the
+size of an element is compared with the field of the properties panel of the desktop
 (``bdstyler.gui.properties_panel``), built without a window.
 """
 
 from __future__ import annotations
 
 import copy
+import math
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
@@ -15,6 +16,7 @@ from typing import Any
 
 import pytest
 import shiboken6
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QGridLayout, QLabel, QSpinBox
 
 from bdstyler import i18n
@@ -34,6 +36,7 @@ from bdstyler.models import (
     ElementKind,
     Guide,
     GuideOrientation,
+    ImageElement,
     Menu,
     MenuElement,
     Project,
@@ -211,9 +214,9 @@ def test_the_same_move_puts_an_element_at_the_same_place(
     moved: Rect,
 ) -> None:
     """A move never resizes, on the phone as on the desktop: the phone gives the box that its
-    state shows, 10 pixels to the right, and the desktop moves by an arrow key. A band across
-    the menu, turned a quarter turn, stands taller than the menu: both bring it down to the top
-    and keep its length.
+    canvas sends for a drag of 10 pixels to the right, and the desktop moves by an arrow key. A
+    band across the menu, turned a quarter turn, stands taller than the menu: both bring it down
+    to the top and keep its length.
     """
     menu = sample_project.menus[0]
     menu.elements.append(element)
@@ -225,18 +228,32 @@ def test_the_same_move_puts_an_element_at_the_same_place(
 
     ops.nudge_elements(doc, menu.id, ["moved"], 10, 0)
     where = {"menu_id": menu.id, "element_id": "moved"}
-    session.apply("set_rect", {**where, "x": x + 10, "y": y, "width": width, "height": height})
+    sent = {
+        "x": dragged(x, width, 10, menu.bounds.width),
+        "y": dragged(y, height, 0, menu.bounds.height),
+    }
+    session.apply("set_rect", {**where, **sent, "width": width, "height": height})
     got = session.project.get_menu(menu.id)
     assert got is not None
     assert without_ids(got) == without_ids(doc.require_menu(menu.id))
     assert got.elements[-1].rect == moved
 
 
-def size_field(panel: PropertiesPanel, side: str) -> QSpinBox:
-    """The field of the properties panel of the desktop that holds the width or the height of
-    the element that the panel shows: the one beside its label.
+def dragged(start: int, length: int, by: int, room: int) -> int:
+    """Where the canvas of the phone puts the start of a box ``length`` long, along one way of a
+    menu ``room`` long, when the box is dragged ``by`` pixels that way (``movedRect`` of
+    ``MenuCanvas.kt``): on its grid of 10 pixels, rounded half up, then between 0 and the far
+    edge less the length, or at 0 for a box longer than the menu.
     """
-    label = {"width": tr("Largeur"), "height": tr("Hauteur")}[side]
+    snapped = math.floor((start + by) / 10 + 0.5) * 10
+    return min(max(snapped, 0), max(0, room - length))
+
+
+def box_field(panel: PropertiesPanel, side: str) -> QSpinBox:
+    """The field of the properties panel of the desktop that holds a number of the box of the
+    element that the panel shows (``x``, ``y``, ``width``, ``height``): the one beside its label.
+    """
+    label = {"x": "X", "y": "Y", "width": tr("Largeur"), "height": tr("Hauteur")}[side]
     for grid in panel.findChildren(QGridLayout):
         for index in range(grid.count()):
             named = grid.itemAt(index).widget()
@@ -331,7 +348,7 @@ def test_the_same_number_typed_alone_sizes_an_element_the_same(
     try:
         doc.elementChanged.connect(panel.on_element_changed)
         panel.set_context(doc, menu.id, ["sized"])
-        size_field(panel, side).setValue(length)
+        box_field(panel, side).setValue(length)
     finally:
         shiboken6.delete(panel)
     session.apply("set_rect", {"menu_id": menu.id, "element_id": "sized", **box, side: length})
@@ -339,6 +356,261 @@ def test_the_same_number_typed_alone_sizes_an_element_the_same(
     assert got is not None
     assert without_ids(got) == without_ids(doc.require_menu(menu.id))
     assert got.elements[-1].rect == sized
+
+
+@pytest.mark.parametrize(
+    ("element", "shown", "start", "number", "placed"),
+    [
+        (
+            ShapeElement(id="placed", rect=Rect(0, 430, 1920, 220), rotation=90),
+            (850, -420, 220, 1920),
+            "y",
+            -410,
+            Rect(0, 440, 1920, 220),
+        ),
+        (
+            ShapeElement(id="placed", rect=Rect(0, 430, 1920, 220), rotation=90),
+            (850, -420, 220, 1920),
+            "x",
+            860,
+            Rect(10, 430, 1920, 220),
+        ),
+        (
+            ShapeElement(id="placed", rect=Rect(0, 0, 1920, 220), rotation=90),
+            (850, -850, 220, 1920),
+            "x",
+            860,
+            Rect(10, 0, 1920, 220),
+        ),
+        (
+            ShapeElement(id="placed", rect=Rect(-500, 400, 2400, 200)),
+            (-500, 400, 2400, 200),
+            "y",
+            410,
+            Rect(-500, 410, 2400, 200),
+        ),
+        (
+            ShapeElement(
+                id="placed", shape=ShapeKind.ARROW, rect=Rect(10, 100, 100, 301), rotation=90
+            ),
+            (-91, 200, 301, 100),
+            "x",
+            -1,
+            Rect(100, 100, 100, 301),
+        ),
+    ],
+    ids=[
+        "standing band, lower",
+        "standing band, across",
+        "band that leaves the bottom of the menu uncovered, across",
+        "band that leaves the right of the menu uncovered, lower",
+        "turned arrow, nearer",
+    ],
+)
+def test_the_same_start_typed_alone_places_an_element_the_same(
+    editor: ModuleType,
+    doc: ProjectDocument,
+    sample_project: Project,
+    element: ShapeElement,
+    shown: tuple[int, int, int, int],
+    start: str,
+    number: int,
+    placed: Rect,
+) -> None:
+    """A start typed alone moves the element that way alone, on the phone as on the desktop,
+    even when the box that places it starts before the menu: a band turned a quarter turn where
+    it lies stands from 420 pixels above the menu, and a step of + takes it 10 pixels down on
+    both, not 420. The other start stays where it is on both, even that of a band longer than
+    the menu that leaves some of it uncovered.
+    """
+    menu = sample_project.menus[0]
+    menu.elements.append(copy.deepcopy(element))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    state = next(each for each in session.state()["menus"] if each["id"] == menu.id)
+    found = next(each for each in state["elements"] if each["id"] == "placed")
+    box = {name: found[name] for name in ("x", "y", "width", "height")}
+    assert tuple(box.values()) == shown
+
+    panel = PropertiesPanel()  # alone and never shown: no window is made
+    try:
+        doc.elementChanged.connect(panel.on_element_changed)
+        panel.set_context(doc, menu.id, ["placed"])
+        box_field(panel, start).setValue(number)
+    finally:
+        shiboken6.delete(panel)
+    session.apply("set_rect", {"menu_id": menu.id, "element_id": "placed", **box, start: number})
+    got = session.project.get_menu(menu.id)
+    assert got is not None
+    assert without_ids(got) == without_ids(doc.require_menu(menu.id))
+    assert got.elements[-1].rect == placed
+
+
+@pytest.mark.parametrize(
+    ("element", "side", "text", "placed"),
+    [
+        (
+            ShapeElement(
+                id="typed", shape=ShapeKind.ARROW, rect=Rect(100, 10, 301, 100), rotation=90
+            ),
+            "y",
+            "-50",
+            Rect(100, 51, 301, 100),
+        ),
+        (
+            ShapeElement(
+                id="typed", shape=ShapeKind.ARROW, rect=Rect(1830, 400, 301, 100), rotation=90
+            ),
+            "x",
+            "1925",
+            Rect(1825, 400, 301, 100),
+        ),
+        (
+            ShapeElement(id="typed", rect=Rect(0, 430, 1920, 220), rotation=90),
+            "y",
+            "-300",
+            Rect(0, 550, 1920, 220),
+        ),
+        (
+            ShapeElement(id="typed", rect=Rect(10, 850, 1920, 220), rotation=90),
+            "height",
+            "1500",
+            Rect(220, 640, 1500, 220),
+        ),
+    ],
+    ids=[
+        "turned arrow, from above the menu",
+        "turned arrow, from beyond its right edge",
+        "standing band, from above the menu",
+        "standing band, shorter",
+    ],
+)
+def test_the_same_number_typed_one_digit_at_a_time_places_an_element_the_same(
+    editor: ModuleType,
+    doc: ProjectDocument,
+    sample_project: Project,
+    element: ShapeElement,
+    side: str,
+    text: str,
+    placed: Rect,
+) -> None:
+    """A number typed is a change at each digit, on the phone as on the desktop, and its first
+    digits may take the element anywhere: 5, typed first for 50 above the menu, is nearer the
+    menu than the arrow was. The desktop has the keys typed in the field of its properties
+    panel, which keeps its range until the entry is finished; the phone gives each number, as
+    soon as it is one, with the box that its state then shows, under the key of the fields of
+    that field (Properties.kt gives each of them a key). Both end at the number typed.
+    """
+    menu = sample_project.menus[0]
+    menu.elements.append(copy.deepcopy(element))
+    session = editor.Editor(copy.deepcopy(sample_project))
+
+    panel = PropertiesPanel()  # alone and never shown: no window is made
+    try:
+        doc.elementChanged.connect(panel.on_element_changed)
+        panel.set_context(doc, menu.id, ["typed"])
+        field = box_field(panel, side)
+        field.selectAll()
+        QTest.keyClicks(field, text)
+    finally:
+        shiboken6.delete(panel)
+    for end in range(1, len(text) + 1):
+        if text[:end].lstrip("-").isdigit():
+            state = next(each for each in session.state()["menus"] if each["id"] == menu.id)
+            found = next(each for each in state["elements"] if each["id"] == "typed")
+            box = {name: found[name] for name in ("x", "y", "width", "height")}
+            where = {"menu_id": menu.id, "element_id": "typed", **box, side: int(text[:end])}
+            session.apply("set_rect", where, merge=f"rect-{side}-typed")
+    got = session.project.get_menu(menu.id)
+    assert got is not None
+    assert without_ids(got) == without_ids(doc.require_menu(menu.id))
+    assert got.elements[-1].rect == placed
+
+
+@pytest.mark.parametrize(
+    ("element", "shown", "side", "number", "placed"),
+    [
+        (
+            TextElement(id="beyond", text="Film", rect=Rect(1500, 60, 615, 120)),
+            (1500, 60, 615, 120),
+            "width",
+            600,
+            Rect(1500, 60, 600, 120),
+        ),
+        (
+            TextElement(id="beyond", text="Film", rect=Rect(1500, 60, 615, 120)),
+            (1500, 60, 615, 120),
+            "x",
+            1400,
+            Rect(1400, 60, 615, 120),
+        ),
+        (
+            TextElement(id="beyond", text="Film", rect=Rect(1500, 60, 615, 120)),
+            (1500, 60, 615, 120),
+            "y",
+            100,
+            Rect(1500, 100, 615, 120),
+        ),
+        (
+            ImageElement(id="beyond", rect=Rect(1423, 921, 803, 527)),
+            (1423, 921, 803, 527),
+            "x",
+            359,
+            Rect(359, 921, 803, 527),
+        ),
+        (
+            ImageElement(id="beyond", rect=Rect(1423, 921, 803, 527)),
+            (1423, 921, 803, 527),
+            "height",
+            400,
+            Rect(1423, 921, 803, 400),
+        ),
+    ],
+    ids=[
+        "text beyond the right edge, narrower",
+        "text beyond the right edge, nearer",
+        "text beyond the right edge, lower",
+        "image beyond the bottom edge, to the left",
+        "image beyond the bottom edge, shorter",
+    ],
+)
+def test_the_same_number_typed_alone_leaves_a_text_or_an_image_beyond_the_frame_where_it_is(
+    editor: ModuleType,
+    doc: ProjectDocument,
+    sample_project: Project,
+    element: TextElement | ImageElement,
+    shown: tuple[int, int, int, int],
+    side: str,
+    number: int,
+    placed: Rect,
+) -> None:
+    """A text or an image that lies beyond the frame, as a project file written by hand can
+    hold one (the check of the frame refuses it), is not brought back inside by a number typed
+    for its place or its size: its field changes that number alone, on the phone as on the
+    desktop, and the box stays beyond the edge that it was beyond. Only the shape was let go on
+    the phone before; a text, an image or a button was brought inside by every field and every
+    resize.
+    """
+    menu = sample_project.menus[0]
+    menu.elements.append(copy.deepcopy(element))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    state = next(each for each in session.state()["menus"] if each["id"] == menu.id)
+    found = next(each for each in state["elements"] if each["id"] == "beyond")
+    box = {name: found[name] for name in ("x", "y", "width", "height")}
+    assert tuple(box.values()) == shown
+    assert not menu.elements[-1].in_frame(menu.elements[-1].rect, menu.bounds)
+
+    panel = PropertiesPanel()  # alone and never shown: no window is made
+    try:
+        doc.elementChanged.connect(panel.on_element_changed)
+        panel.set_context(doc, menu.id, ["beyond"])
+        box_field(panel, side).setValue(number)
+    finally:
+        shiboken6.delete(panel)
+    session.apply("set_rect", {"menu_id": menu.id, "element_id": "beyond", **box, side: number})
+    got = session.project.get_menu(menu.id)
+    assert got is not None
+    assert without_ids(got) == without_ids(doc.require_menu(menu.id))
+    assert got.elements[-1].rect == placed
 
 
 # --------------------------------------------------------------------------- #

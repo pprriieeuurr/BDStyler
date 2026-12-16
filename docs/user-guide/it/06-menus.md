@@ -211,9 +211,11 @@ longitudinali, che può raggiungere) e mostra la sua linea rosa; gli altri bordi
 
 **Più elementi insieme.** Una selezione, o un gruppo, si sposta come **un solo riquadro**: il riquadro che
 contiene tutti gli elementi è ciò che si aggancia (a una linea, o alla griglia) e che viene tenuto dentro
-la cornice, e ogni elemento si sposta della stessa distanza. Gli elementi mantengono la loro disposizione
-reciproca, anche se non sono sulla griglia. Un elemento **bloccato** della selezione resta dov'è e non fa
-parte del riquadro.
+la cornice, e ogni elemento si sposta della stessa distanza. Quando quel riquadro è più grande del menu
+(una forma può uscire dal menu), viene messo contro il bordo superiore o sinistro del menu, ma non oltre
+quanto permettono le verifiche: un elemento che accettano quando premi il mouse non viene rifiutato dopo
+il trascinamento. Gli elementi mantengono la loro disposizione reciproca, anche se non sono sulla griglia.
+Un elemento **bloccato** della selezione resta dov'è e non fa parte del riquadro.
 
 **Magnetismo** disattivato spegne tutto: niente linee, niente griglia, l'elemento va dove si trova il mouse
 (non può comunque uscire dalla cornice). I tasti freccia non cambiano.

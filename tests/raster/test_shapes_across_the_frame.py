@@ -71,10 +71,6 @@ ANGLES = (0, 45, 90)
 BUTTON = Rect(760, 850, 400, 90)
 
 
-class FurtherApart(AssertionError):
-    """Channels of two pictures are more than the 12 levels of :func:`same_shapes` apart."""
-
-
 def same_shapes(pair: Pair) -> None:
     """The two pictures show the same shapes, as ``test_menu_effects`` asks it: few channels
     more than a level apart (the smooth edges, worked out otherwise), and none far apart, as a
@@ -82,9 +78,8 @@ def same_shapes(pair: Pair) -> None:
     """
     assert difference(pair, 1) < 0.02
     far = difference(pair, 12)  # a share of the four channels of each pixel
-    if far:
-        count = round(far * 4 * pair[0].width() * pair[0].height())
-        raise FurtherApart(f"{count} channels are more than 12 levels apart")
+    count = round(far * 4 * pair[0].width() * pair[0].height())
+    assert not far, f"{count} channels are more than 12 levels apart"
 
 
 def around(rect: Rect) -> Rect:
@@ -142,42 +137,77 @@ def test_shapes_across_the_edges_and_the_corners_of_the_menu_are_cut_alike(
 # --------------------------------------------------------------------------- #
 #: An ellipse that is not turned and has no gradient is drawn by Qt along curves of its own
 #: (``drawEllipse``, and its pen for a border) and without Qt as a polygon (``box_outline``).
-#: Their smooth edges are further apart than the 12 levels of ``same_shapes``, inside a menu as
-#: across its edges: ``test_box_strokes`` says so of a border (``same_but_for_the_edges``). By
-#: look and angle, for the eight ellipses of ``drawn_across``: how many channels are more than
-#: 12 levels apart, and by how much the furthest ones are.
-UPRIGHT_ELLIPSES: dict[tuple[str, int], tuple[int, int]] = {
-    ("plain", 0): (194, 21),
-    ("plain", 90): (259, 21),
-    ("border", 0): (5346, 87),
-    ("border", 90): (7307, 87),
-    ("shadow", 0): (221, 23),
-    ("shadow", 90): (310, 23),
-}
+#: The curves of Qt run a little off the ellipse: by up to half a pixel for one as large as the
+#: menu; for these, by up to a third of a pixel with a border, a tenth without. The polygon
+#: keeps within a tenth of a pixel of it. So their smooth edges are further apart than the 12
+#: levels of ``same_shapes``, inside a menu as across its edges: ``test_box_strokes`` says so of
+#: a border (``same_but_for_the_edges``). Neither drawing changes for so little: Qt stays the
+#: one that the other follows. With Qt 6.12.1, in the eight ellipses of ``drawn_across``, the
+#: channel that is the furthest apart is 21 to 23 levels apart without a border and 87 with one,
+#: and the two edges leave at most a tenth of a pixel between them without a border, 0.36 of a
+#: pixel with one: ``half_a_pixel_apart`` keeps them under a half. A Qt that drew them larger or
+#: smaller by 0.3 of a pixel would pass, or by 0.15 of a pixel with a border. These are the looks
+#: and angles that it is asked for; the other ellipses are as near as ``same_shapes`` asks.
+UPRIGHT_ELLIPSES: frozenset[tuple[str, int]] = frozenset(
+    (look, rotation) for look in ("plain", "border", "shadow") for rotation in (0, 90)
+)
 
 
-def ellipses() -> list[object]:
-    """Each look at each angle, the ones of ``UPRIGHT_ELLIPSES`` expected to fail: by the 12
-    levels of ``same_shapes`` and by nothing else, which would be a failure like any other.
+def half_a_pixel_apart(pair: Pair) -> None:
+    """The two pictures show the same shapes, but for their smooth edges, which may lie up to
+    half a pixel apart.
+
+    A pixel that an edge goes through has as much of the color on each side as the edge leaves
+    of the pixel there. Where two edges are apart, a channel is then as many levels apart as the
+    two colors are, times the share of the pixel that lies between the two edges. So each
+    channel more than 12 levels apart must be less than half as far apart as the colors around
+    it, read in the square of 5 × 5 pixels about it in both pictures: no pixel has half of it
+    between the two edges. Off an edge, that square has one color in each picture, as far apart
+    as the channel: a color changed there fails. In the eight ellipses of ``drawn_across``, one
+    drawn a pixel larger or smaller, or with a border a pixel thinner, has thousands of channels
+    half as far apart as the colors or more, up to as far; with its border left out, more than a
+    hundred thousand.
+
+    An edge that a drawing softens over a pixel on each side keeps every pixel under half too, and
+    the check above does not see it. The way that the two pictures differ tells it. Where an edge
+    lies further out in one picture, all the pixels that it goes through change the same way in a
+    given channel: all lighter, or all darker. A softened edge makes the pixels on one side of it
+    lighter in a channel and those on the other darker. So no channel more than 12 levels apart
+    has, in the 3 × 3 pixels about it, one that is more than 12 levels apart the other way. A
+    softening that changes no pixel by more than 12 levels is not seen, as ``same_shapes`` does
+    not see it; nor, on a plain or shadowed ellipse, one of about that size (14 levels) that
+    comes with an edge a few tenths of a pixel further out. And few channels more than a level
+    apart, as ``same_shapes`` asks.
     """
-    cases: list[object] = []
-    for look in LOOKS:
-        for rotation in ANGLES:
-            if (look, rotation) not in UPRIGHT_ELLIPSES:
-                cases.append((look, rotation))
-                continue
-            channels, most = UPRIGHT_ELLIPSES[look, rotation]
-            reason = (
-                "Qt and the drawing without Qt do not draw the smooth edge of an upright ellipse "
-                f"alike, in a menu or across its edges: {channels} channels are more than 12 "
-                f"levels apart, {most} at most"
-            )
-            expected = pytest.mark.xfail(strict=True, raises=FurtherApart, reason=reason)
-            cases.append(pytest.param(look, rotation, marks=expected))
-    return cases
+    assert difference(pair, 1) < 0.02
+    width, height = pair[0].width(), pair[0].height()
+    # Kept until their bytes are copied: what constBits gives does not keep a picture alive.
+    pictures = [image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied) for image in pair]
+    qt, our = (bytes(picture.constBits()) for picture in pictures)
+    for index, (one, other) in enumerate(zip(qt, our, strict=True)):
+        apart = abs(one - other)
+        if apart > 12:
+            pixel, channel = divmod(index, 4)
+            y, x = divmod(pixel, width)
+            square = [
+                drawn[4 * (row * width + column) + channel]
+                for drawn in (qt, our)
+                for row in range(max(y - 2, 0), min(y + 3, height))
+                for column in range(max(x - 2, 0), min(x + 3, width))
+            ]
+            colors = max(square) - min(square)
+            assert 2 * apart < colors, f"({x}, {y}): {apart} levels apart, the colors {colors}"
+            for row in range(max(y - 1, 0), min(y + 2, height)):
+                for column in range(max(x - 1, 0), min(x + 2, width)):
+                    near = 4 * (row * width + column) + channel
+                    other_way = (qt[near] - our[near]) * (one - other) < 0
+                    assert not (other_way and abs(qt[near] - our[near]) > 12), (
+                        f"({x}, {y}): {apart} levels apart, and the other way at ({column}, {row})"
+                    )
 
 
-@pytest.mark.parametrize(("look", "rotation"), ellipses())
+@pytest.mark.parametrize("rotation", ANGLES)
+@pytest.mark.parametrize("look", list(LOOKS))
 def test_ellipses_across_the_edges_and_the_corners_of_the_menu_are_cut_alike(
     tmp_path: Path, fonts: Path, look: str, rotation: int
 ) -> None:
@@ -185,13 +215,18 @@ def test_ellipses_across_the_edges_and_the_corners_of_the_menu_are_cut_alike(
     ellipse be inside a menu: few channels more than a level apart, in the whole picture and
     around each of them. Turned, or filled with a gradient, they also are as near as
     ``same_shapes`` asks; upright, their smooth edges are not, in a menu or across its edges
-    (``UPRIGHT_ELLIPSES``), and the next test says what the frame has to do with it.
+    (``UPRIGHT_ELLIPSES``), but they are less than half a pixel apart, and the next test says
+    what the frame has to do with it.
     """
     qt, ours = drawn_across((ShapeKind.ELLIPSE,) * 8, look, rotation, tmp_path, fonts)
     for place, rect in ACROSS.items():
         seen = around(rect)
         assert difference((cut(qt, seen), cut(ours, seen)), 1) < 0.02, place
-    same_shapes((qt, ours))  # the whole picture: a level apart, then the 12 levels
+    # The whole picture: a level apart, then the 12 levels, or half a pixel.
+    if (look, rotation) in UPRIGHT_ELLIPSES:
+        half_a_pixel_apart((qt, ours))
+    else:
+        same_shapes((qt, ours))
 
 
 #: An ellipse inside the menu, and how far to its right the same one lies across the right edge.
@@ -205,8 +240,8 @@ def test_the_edge_of_the_menu_changes_nothing_of_what_each_drawing_shows_of_an_e
     tmp_path: Path, fonts: Path, look: str, rotation: int
 ) -> None:
     """In each of the two drawings, what is seen of an upright ellipse across the right edge is,
-    pixel for pixel, the left of the same ellipse inside the menu. The two drawings are as far
-    apart inside the menu as across its edge: the frame cuts both alike.
+    pixel for pixel, the left of the same ellipse inside the menu. Across its edge, as inside the
+    menu, the two drawings are less than half a pixel apart: the frame cuts both alike.
     """
     both = [
         ShapeElement(shape=ShapeKind.ELLIPSE, rect=rect, rotation=rotation, **LOOKS[look])
@@ -219,8 +254,7 @@ def test_the_edge_of_the_menu_changes_nothing_of_what_each_drawing_shows_of_an_e
     for image in background:
         assert cut(image, seen) == cut(image, there)
     across = (cut(background[0], seen), cut(background[1], seen))
-    inside = (cut(background[0], there), cut(background[1], there))
-    assert difference(across, 12) == difference(inside, 12) > 0
+    half_a_pixel_apart(across)
 
 
 # --------------------------------------------------------------------------- #

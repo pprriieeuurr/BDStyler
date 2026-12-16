@@ -258,11 +258,19 @@ class ElementItem(QGraphicsItem):
         """How far the corner of :meth:`placed_rect` is from the position of the item."""
         return placed_box(QRectF(QPointF(), self._size), self._rotation).topLeft()
 
-    def settled_rect(self) -> Rect:
+    def settled_rect(self) -> Rect | None:
         """The rectangle of the element where the item shows it, in whole pixels: what is written
         to the model. The edges that are rounded are those of the box by which it is placed.
+
+        ``None``: a rectangle that cannot be written because its box is beyond the limits of the
+        coordinates, which only a hand-edited file allows (a shape turned a quarter turn whose
+        box, ``ElementBase.extent``, is cut at the limits, or any element that a drag carries
+        beyond them). The element keeps the rectangle that the model has.
         """
-        return self.settled_as(self.scene_rect())
+        try:
+            return self.settled_as(self.scene_rect())
+        except ValueError:  # ``Rect``: a coordinate beyond its limits
+            return None
 
     def settled_as(self, rect: QRectF) -> Rect:
         """What :meth:`settled_rect` would be if the item showed its element in ``rect`` (scene

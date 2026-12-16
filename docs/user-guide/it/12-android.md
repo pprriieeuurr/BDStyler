@@ -56,7 +56,17 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     disegnato con essi. I pulsanti **−** e **+** di un angolo fanno il giro: da 345 a 0, e da 0 a 345. I
     due scostamenti di un'ombra possono essere negativi: per questo i loro campi aprono la tastiera delle
     lettere, dove il segno meno si trova tra i simboli (la tastiera numerica di alcuni telefoni non lo
-    ha); anche il pulsante **−** scende sotto lo zero.
+    ha); anche il pulsante **−** scende sotto lo zero. **X** e **Y** aprono la tastiera delle lettere
+    anche finché l'elemento inizia prima del menu, cosa che una forma ruotata di un quarto di giro può
+    fare. I campi di **Posizione e dimensioni** accettano ciò che mostrano, anche oltre il menu: un
+    elemento che inizia sopra il menu, o che è più alto di esso, mantiene il suo numero, e **+** e **−**
+    lo cambiano da lì: dopo un passo dell'uno, l'altro lo riporta indietro, a meno che quel passo sia
+    stato accorciato a un'estremità (a 0, a 1 per una dimensione, o al bordo destro o inferiore del menu):
+    l'altro pulsante fa allora un passo intero, e il numero non è più quello di prima. Un pulsante può non
+    fare nulla, o meno di un passo, quando l'elemento raggiunge il bordo destro o inferiore del menu,
+    termina pochi pixel prima, lo supera o è più lungo di esso, e dopo che l'elemento è stato modificato
+    da qualcosa di diverso da quel campo, per esempio trascinandolo. Se tocchi il numero o annulli una
+    modifica, quei limiti vengono ripresi da dove si trova allora l'elemento.
   * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli
     automatici, o quelli del file), le sue tracce audio e i suoi sottotitoli, e che cosa succede alla
     fine. Sotto ogni traccia audio, **Audio sul disco** sceglie, come sul computer, tra **Convertito in AC-3

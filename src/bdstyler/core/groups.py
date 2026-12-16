@@ -241,7 +241,9 @@ def with_followers(
     inside ``bounds``: by the box that places them there (``ElementBase.kept_inside``), which
     for a shape turned a quarter turn is the box it fills. Only a translation drags anything
     along: if one rectangle has another size than its element, the change is a resize and
-    nothing follows.
+    nothing follows. A follower that the shift takes beyond the limits of the coordinates (only
+    a project file made by hand puts one so close to them) has no rectangle to be given: it is
+    left out of the result, so it stays where it is.
     """
     by_id = {element.id: element for element in elements}
     result = dict(rects)
@@ -265,5 +267,9 @@ def with_followers(
         moved_by = shifts.get(membership[follower])
         if moved_by is not None:
             member = by_id[follower]
-            result[follower] = member.kept_inside(member.rect.moved(*moved_by), bounds)
+            try:
+                moved = member.rect.moved(*moved_by)
+            except ValueError:  # beyond the limits of the coordinates: it stays where it is
+                continue
+            result[follower] = member.kept_inside(moved, bounds)
     return result

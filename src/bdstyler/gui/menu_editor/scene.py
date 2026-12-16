@@ -389,13 +389,24 @@ class MenuScene(QGraphicsScene):
         return QPointF(placed.x, placed.y) - offset
 
     def commit_geometries(self, items: Iterable[ElementItem]) -> None:
-        """Writes the current position/size of the items to the model (undoable command)."""
+        """Writes the current position/size of the items to the model (undoable command).
+
+        An item that has no rectangle to write (``ElementItem.settled_rect``: its box is beyond
+        the limits of the coordinates, which only a hand-edited file allows) keeps the one that
+        the model has, and is drawn there again; the others are written as one step. It is left
+        out of the rectangles that decide who follows, not counted as moved: a group that holds
+        one is not moving whole, so its hidden members stay where they are, as when one member
+        of a group is picked out. A hidden member that the shift of its group takes beyond the
+        limits stays too (:func:`bdstyler.core.groups.with_followers`).
+        """
         items = list(items)
-        rects = {item.element_id: item.settled_rect() for item in items}
+        settled = {item.element_id: item.settled_rect() for item in items}
+        rects = {element_id: rect for element_id, rect in settled.items() if rect is not None}
         resized = any(
             (rects[i.element_id].width, rects[i.element_id].height)
             != (i.element.rect.width, i.element.rect.height)
             for i in items
+            if i.element_id in rects
         )
         menu = self.menu()
         if menu is not None:  # the hidden members of the groups that move follow
@@ -406,8 +417,9 @@ class MenuScene(QGraphicsScene):
             rects,
             text=tr("Redimensionner") if resized else tr("Déplacer"),
         )
-        if not changed:  # nothing to write: put the preview exactly back onto the model
-            for item in items:
+        for item in items:
+            # nothing to write, or none for this one: put the preview exactly back onto the model
+            if not changed or settled[item.element_id] is None:
                 item.sync_from_model()
 
     def item_geometry_changed(self) -> None:
@@ -479,7 +491,8 @@ class MenuScene(QGraphicsScene):
 
     def _begin_drag(self, press: QPointF, held: Iterable[ElementItem]) -> DragSession | None:
         """The drag that a press on an element starts: of that element and of the movable ones
-        among ``held``, which Qt moves with it. A handle, or a locked element, starts none.
+        among ``held``, which Qt moves with it. A handle, or a locked element, starts none. Each
+        of them that is in the frame of the menu at the press stays in it.
         """
         grabber = self._grabbed()
         movable = QGraphicsItem.GraphicsItemFlag.ItemIsMovable
@@ -488,7 +501,8 @@ class MenuScene(QGraphicsScene):
         movers = {item.element_id: item for item in held if item.flags() & movable}
         movers[grabber.element_id] = grabber
         starts = {element_id: item.placed_rect() for element_id, item in movers.items()}
-        return DragSession(starts, press, self.snapper(movers))
+        elements = {element_id: item.element for element_id, item in movers.items()}
+        return DragSession(starts, press, self.snapper(movers), elements)
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._drag is not None and event.buttons() & Qt.MouseButton.LeftButton:

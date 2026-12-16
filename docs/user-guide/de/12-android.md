@@ -57,7 +57,19 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     ihnen gezeichnet. Die Schaltflächen **−** und **+** eines Winkels laufen im Kreis: von 345 auf 0 und
     von 0 zurück auf 345. Die beiden Versätze eines Schattens können negativ sein: Ihre Felder öffnen
     deshalb die Buchstabentastatur, auf der das Minuszeichen bei den Symbolen steht (die Zifferntastatur
-    mancher Telefone hat keines); auch die Schaltfläche **−** geht unter null.
+    mancher Telefone hat keines); auch die Schaltfläche **−** geht unter null. **X** und **Y** öffnen die
+    Buchstabentastatur ebenfalls, solange das Element vor dem Menü beginnt, was eine um eine
+    Vierteldrehung gedrehte Form tun kann. Die Felder unter **Position und Größe** nehmen an, was sie
+    anzeigen, auch jenseits des Menüs: Ein Element, das über dem Menü beginnt oder höher ist als dieses,
+    behält seine Zahl, und **+** und **−** ändern sie von dort aus: Nach einem Schritt des einen bringt
+    der andere sie zurück, außer wenn dieser Schritt an einem Ende verkürzt wurde (bei 0, bei 1 für eine
+    Größe oder am rechten oder unteren Rand des Menüs): Der andere macht dann einen ganzen Schritt, und
+    die Zahl ist nicht dieselbe wie vorher. Eine Schaltfläche kann ohne Wirkung bleiben oder weniger als
+    einen Schritt bewirken, wenn das Element den rechten oder unteren Rand des Menüs erreicht, wenige
+    Pixel davor endet, über ihn hinausgeht oder länger ist als das Menü, und nachdem das Element anders
+    als durch dieses Feld geändert wurde, etwa durch Ziehen. Wenn Sie die Zahl antippen oder eine Änderung
+    rückgängig machen, werden diese Grenzen neu bestimmt: von der Stelle aus, an der das Element dann
+    steht.
   * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest
     (auch automatische Kapitel oder die der Datei), seine Tonspuren und Untertitel und was an seinem Ende
     geschieht. Unter jeder Tonspur wählt **Ton auf der Disc** wie auf dem Computer zwischen **Bei Bedarf in
