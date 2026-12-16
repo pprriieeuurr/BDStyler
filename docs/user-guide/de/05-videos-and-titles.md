@@ -44,6 +44,10 @@ Untertitel und seine Kapitel. Der Titel zeigt dann im linken Bereich eines diese
 * **↻ zu konvertieren**: Das Video wird beim Erstellen der Disc umgewandelt. Das ist bei fast jedem Video
   normal: Telefone, Kameras und das Internet verwenden andere Formate als Blu-ray.
 * **✗ keine Videospur**: Die Datei enthält kein Bild, etwa eine Tondatei.
+* **⚠ erzwungene Kopie**: Das Video wird ohne Neukodierung kopiert, obwohl es die Prüfungen einer Kopie
+  nicht besteht: Sie haben im Bereich **Titel** **Kopie erzwingen** angehakt.
+* **✗ erzwungene Kopie unmöglich**: Die Disc kann dieses Video nicht so übernehmen, die Kompilierung würde
+  abbrechen.
 * **? nicht analysiert**: ffprobe konnte die Datei nicht lesen, oder ffmpeg wurde nicht gefunden. Der
   Titel wird trotzdem hinzugefügt, und die Statusleiste sagt, was schiefging.
 
@@ -105,8 +109,14 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
     Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
     (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
     Titel auf **Ohne Neukodierung kopieren** steht). Nur was die Disc deklariert, zählt noch: H.264 sowie
-    die Größe und die Bildrate eines der Formate oben. Lässt sich die Kopie nicht machen, bricht die
-    Kompilierung mit einer Begründung ab, statt das Video zu kodieren. **Keine erzwungene Kopie wurde auf
+    Größe, Abtastart und Bildrate eines der Formate oben und ein Stream, der mit einem IDR-Bild beginnt. Die
+    Titelliste zeigt dann **⚠ erzwungene Kopie**. Kann die Disc das Video nicht so übernehmen (ein
+    720p-Video auf einer 1080-Disc zum Beispiel), zeigt der Titel **✗ erzwungene Kopie unmöglich**, und die
+    Kompilierung bricht gleich am Anfang ab und nennt den Grund und was zu tun ist: Anstelle der Kopie wird
+    kein Video kodiert. Dasselbe gilt, wenn die Prüfung des kopierten Clips ergibt, dass er sich nicht
+    verwenden lässt (Kapitel auf demselben Schlüsselbild, ein erstes Bild, das kein IDR-Bild ist). Ohne das
+    Kästchen wird ein Video, das diese Prüfung ablehnt, kodiert; der Bericht der Kompilierung sagt es und
+    sagt auch, wann das Ankreuzen des Kästchens die Kopie behalten hätte. **Keine erzwungene Kopie wurde auf
     einem Player ausprobiert.**
 * **Deinterlacing**: was mit einem Video geschieht, das in Halbbildern gefilmt wurde (alte Camcorder,
   Fernsehaufnahmen, DVDs), wenn es umgewandelt wird.

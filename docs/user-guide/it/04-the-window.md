@@ -112,7 +112,7 @@ va](11-troubleshooting.md#ottenere-aiuto).
 ## Il riquadro Menu e titoli
 
 A sinistra compaiono prima i **menu**, in immagini numerate: fai clic su uno per aprirlo nell'editor. Il
-menu principale ha una ★ davanti al nome. Sotto, i **titoli**: ciascuno con il suo simbolo (✓, ↻, ✗, ? o
+menu principale ha una ★ davanti al nome. Sotto, i **titoli**: ciascuno con il suo simbolo (✓, ↻, ⚠, ✗, ? o
 ○, spiegati in [Video e titoli](05-videos-and-titles.md#lanalisi-di-un-video)), la sua durata e il suo
 numero di capitoli. Fai clic su un titolo per vedere il riquadro **Titolo** a destra; fai doppio clic su
 uno slot (un titolo senza video) per sceglierne il video.

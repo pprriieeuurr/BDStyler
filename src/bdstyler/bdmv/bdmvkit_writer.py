@@ -132,6 +132,8 @@ from bdstyler.bdmv.plan import (
     MenuPlan,
     SubtitlePlan,
     TitlePlan,
+    forced_copy_hint,
+    forced_copy_impossible,
 )
 from bdstyler.bdmv.stream_memory import remembered_streams
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
@@ -1081,12 +1083,7 @@ class BdmvkitWriter:
                     ).format(name=name, problems=reasons)
                 )
                 if outcome.forceable:
-                    notes.append(
-                        tr(
-                            "« {name} » : pour garder la copie malgré tout, cochez « {box} » dans "
-                            "le panneau du titre."
-                        ).format(name=name, box=tr("Forcer la copie (à vos risques)"))
-                    )
+                    notes.append(forced_copy_hint(name))
         todo = [replace(job, copy=False) for job in jobs if job.title.number not in measured]
         if copies and plan.video_quality is VideoQuality.FIT and not options.draft:
             everything = [
@@ -1313,14 +1310,7 @@ class BdmvkitWriter:
         """What stops the compilation when a copy that the user forced cannot go onto the disc:
         why, and what to do — encoding it all the same is not for the writer to decide.
         """
-        text = tr(
-            "« {name} » : la copie forcée de la vidéo est impossible ({problems}). Décochez "
-            "« {box} » pour que la vidéo soit ré-encodée, ou corrigez ce qui l'en empêche."
-        ).format(
-            name=name,
-            problems=join_list(refused.problems),
-            box=tr("Forcer la copie (à vos risques)"),
-        )
+        text = forced_copy_impossible(name, refused.problems)
         if refused.chapters:
             text += " " + tr(
                 "Éloignez les chapitres cités l'un de l'autre (d'au moins l'écart entre deux "

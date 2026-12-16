@@ -7,19 +7,21 @@ What is proven: a forced copy holds the very pictures of the source (the md5 of 
 picture) where the same copy, not forced, is refused when its clip is examined and encoded again;
 the clip is the disc's own (the codes of its format and rate, the judges of ``bdstyler.diagnostics``
 find nothing to say); and a forced copy that cannot be made stops the compilation, saying what and
-what to do, instead of encoding the film for an hour that the user did not want.
+what to do, instead of encoding the film for an hour that the user did not want: at the plan when
+the disc cannot take the video (another size, rate or scan type), after the examination of the
+clip when its chapters or its first picture are in the way.
 """
 
 from __future__ import annotations
 
 import subprocess
 from collections.abc import Callable
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from bdstyler.bdmv.copy_rules import COPY_RULES, CopyRule
+from bdstyler.bdmv.plan import PlanError
 from bdstyler.bdmv.video_copy import copy_problems, scan_video
 from bdstyler.diagnostics import bdparse, semantics
 from bdstyler.diagnostics.expectations import expectations_from_plan
@@ -91,6 +93,12 @@ def plain_source(
     if keyint is not None:
         video += ["-g", str(keyint), "-keyint_min", str(keyint), "-sc_threshold", "0"]
     return encode(out, video, frames=frames, muxer="matroska", rate=rate, size=size)
+
+
+def run_ffmpeg(*arguments: str) -> None:
+    assert FFMPEG is not None
+    command = [FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", *arguments]
+    subprocess.run(command, check=True, timeout=600)
 
 
 def with_vui_rate(source: Path, out: Path, tick_rate: int) -> Path:
@@ -343,36 +351,121 @@ class TestWhatTheStreamSaysOfItsOwnRate:
 # What the disc does not declare is no forced copy
 # --------------------------------------------------------------------------- #
 class TestWhatNoRowOfTheTableAdmits:
+    """The disc declares one video format and one rate: a video that is not them cannot be copied
+    onto it, forced or not. What is not forced is encoded, as it ever was; what is forced stops
+    the compilation at its plan, before a film is encoded behind the back of the user.
+    """
+
     def test_a_video_of_another_size_than_the_disc_is_encoded_and_the_plan_says_why(
         self, tmp_path: Path
     ) -> None:
         source = plain_source(
             tmp_path / "film.mkv", size=(1280, 720), frames=100, rate=(24000, 1001)
         )
-        copied = write_copy(tmp_path / "w", source, FPS_23_976, HD_1080, configure=force)
+        copied = write_copy(tmp_path / "w", source, FPS_23_976, HD_1080)
         (title,) = copied.plan.titles
         assert not title.copy_video and not title.copy_unchecked
         (note,) = copied.notes("title.copy_refused")
         assert "copie de la vidéo impossible (" in note and note.endswith("elle sera ré-encodée.")
+        assert copied.notes("title.copy_forceable") == []  # forcing would not make it fit
         assert copied.encoded() and judged(copied) == []
 
-    def test_a_video_that_no_row_admits_is_planned_as_if_the_box_was_not_ticked(
+    def test_the_same_video_forced_stops_the_compilation_at_its_plan(self, tmp_path: Path) -> None:
+        """The case of a video of 720p whose copy is ticked on the disc that is 1080 by default."""
+        source = plain_source(
+            tmp_path / "film.mkv", size=(1280, 720), frames=100, rate=(24000, 1001)
+        )
+        with pytest.raises(PlanError) as stopped:
+            write_copy(tmp_path / "w", source, FPS_23_976, HD_1080, configure=force)
+        (issue,) = stopped.value.issues
+        assert issue.code == "title.copy_forced_refused"
+        assert issue.message.startswith("« Film » : la copie forcée de la vidéo est impossible (")
+        assert f"Décochez « {BOX} » pour que la vidéo soit ré-encodée" in issue.message
+        assert not (tmp_path / "w" / "disc").exists()  # nothing was written, nothing encoded
+
+    def test_a_video_of_the_other_format_is_copied_on_the_disc_of_its_format(
+        self, tmp_path: Path
+    ) -> None:
+        source = plain_source(tmp_path / "film.mkv", frames=100)  # 720p50
+        copied = write_copy(tmp_path / "w", source, FPS_50, HD_720, configure=force)
+        assert not copied.encoded() and framemd5(copied.clip(1)) == framemd5(source)
+
+    def test_a_video_that_no_row_admits_stops_the_plan_of_a_forced_copy(
         self, tmp_path: Path
     ) -> None:
         source = plain_source(
             tmp_path / "film.mkv", size=(1000, 500), frames=50, rate=(24000, 1001)
         )
-        forced_plan = planned(source, FPS_23_976, HD_1080, configure=force)
         plain_plan = planned(source, FPS_23_976, HD_1080)
-        said = [(w.code, w.message) for w in plain_plan.warnings]
-        assert said == [
+        assert [(w.code, w.message) for w in plain_plan.warnings] == [
             (
                 "title.copy_refused",
                 "« Film » : copie de la vidéo impossible (résolution 1000×500 non admise), elle "
                 "sera ré-encodée.",
             )
         ]
-        assert [(w.code, w.message) for w in forced_plan.warnings] == said
-        (title,), (unforced,) = forced_plan.titles, plain_plan.titles
-        assert not title.copy_video and not title.copy_unchecked
-        assert title == replace(unforced, source_id=title.source_id)  # the only id that differs
+        (unforced,) = plain_plan.titles
+        assert not unforced.copy_video and not unforced.copy_unchecked
+        with pytest.raises(PlanError, match="résolution 1000×500 non admise"):
+            planned(source, FPS_23_976, HD_1080, configure=force)
+
+
+# --------------------------------------------------------------------------- #
+# A stream that does not start on an IDR picture
+# --------------------------------------------------------------------------- #
+@pytest.fixture(scope="module")
+def cut_in_an_open_gop(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A film of 720p50 cut (not coded again) where its pictures refer to those that came before:
+    x264 with open GOPs, an IDR picture every four seconds only, cut at 1.3 s, as a person who
+    trims a film with a tool that copies does: the first key picture of what is left is no IDR.
+    """
+    root = tmp_path_factory.mktemp("open-gop")
+    whole = root / "open.ts"
+    run_ffmpeg(
+        "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=50", "-c:v", "libx264",
+        "-preset", "superfast", "-pix_fmt", "yuv420p",
+        "-x264-params", "open-gop=1:keyint=50:min-keyint=25:scenecut=0",
+        "-forced-idr", "1", "-force_key_frames", "expr:gte(t,n_forced*4)",
+        "-frames:v", "900", "-f", "mpegts", str(whole),
+    )  # fmt: skip
+    cut = root / "film.mkv"
+    run_ffmpeg("-ss", "1.3", "-i", str(whole), "-c:v", "copy", str(cut))
+    return cut
+
+
+class TestAStreamThatDoesNotStartOnAnIdrPicture:
+    """The marks of the chapters go on IDR pictures and the first is at the start of the clip:
+    from such a stream the disc would have fewer chapters than the plan, which nothing tells.
+    """
+
+    def test_the_clip_does_not_start_on_an_idr_picture(
+        self, cut_in_an_open_gop: Path, tmp_path: Path
+    ) -> None:
+        scan = scan_video(remux(cut_in_an_open_gop, tmp_path / "probe.m2ts"))
+        assert scan.pictures and not scan.starts_with_idr
+        assert copy_problems(scan, FPS_50, 40_000_000, HD_720, True) == [
+            "ne commence pas par une image IDR"
+        ]
+
+    def test_a_forced_copy_of_it_stops_the_compilation(
+        self, cut_in_an_open_gop: Path, tmp_path: Path
+    ) -> None:
+        with pytest.raises(BackendError) as stopped:
+            write_copy(tmp_path, cut_in_an_open_gop, FPS_50, HD_720, configure=forced_with(0, 5))
+        message = str(stopped.value)
+        assert message.startswith(
+            "« Film » : la copie forcée de la vidéo est impossible (ne commence pas par une "
+            f"image IDR). Décochez « {BOX} » pour que la vidéo soit ré-encodée"
+        )
+        assert not (tmp_path / "disc" / "BDMV" / "STREAM" / "00001.m2ts").exists()
+
+    def test_the_same_stream_not_forced_is_encoded_and_the_box_is_no_help(
+        self, cut_in_an_open_gop: Path, tmp_path: Path
+    ) -> None:
+        copied = write_copy(
+            tmp_path, cut_in_an_open_gop, FPS_50, HD_720, configure=chapters_at(0, 5)
+        )
+        assert copied.encoded() and judged(copied) == []
+        (refused,) = [w for w in copied.result.warnings if "refusée après examen" in w]
+        assert "ne commence pas par une image IDR" in refused
+        assert not any("cochez" in w for w in copied.result.warnings)

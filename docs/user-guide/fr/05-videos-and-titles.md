@@ -44,6 +44,10 @@ sous-titres et ses chapitres. Le titre affiche alors l'un de ces symboles, dans 
 * **↻ à convertir** : la vidéo sera convertie à la fabrication du disque. C'est normal pour presque
   toutes les vidéos : les téléphones, les caméras et Internet utilisent d'autres formats que le Blu-ray.
 * **✗ aucune piste vidéo** : le fichier ne contient pas d'image, un fichier de son par exemple.
+* **⚠ copie forcée** : la vidéo est copiée sans ré-encodage bien qu'elle échoue aux vérifications d'une
+  copie : vous avez coché **Forcer la copie** dans le volet **Titre**.
+* **✗ copie forcée impossible** : le disque ne peut pas prendre cette vidéo telle quelle, la compilation
+  s'arrêterait.
 * **? non analysé** : ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable. Le titre est ajouté
   quand même, et la barre d'état dit ce qui n'a pas marché.
 
@@ -102,9 +106,15 @@ changement s'annule avec **Ctrl+Z**.
 
     Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
     risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
-    ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, et la taille et la cadence de l'un
-    des formats ci-dessus. Si la copie est impossible, la compilation s'arrête et dit pourquoi, au lieu
-    d'encoder la vidéo. **Aucune copie forcée n'a été essayée sur une platine.**
+    ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, la taille, le type de balayage et
+    la cadence de l'un des formats ci-dessus, et un flux qui commence par une image IDR. La liste des titres
+    affiche alors **⚠ copie forcée**. Si le disque ne peut pas prendre la vidéo telle quelle (une vidéo 720p
+    sur un disque 1080, par exemple), le titre affiche **✗ copie forcée impossible** et la compilation
+    s'arrête dès le départ en disant pourquoi et que faire : aucune vidéo n'est encodée à la place de la
+    copie. Il en va de même quand l'examen du clip copié trouve qu'il ne peut pas servir (chapitres sur la
+    même image clé, première image qui n'est pas une image IDR). Sans la case, une vidéo que cet examen
+    refuse est ré-encodée ; le rapport de la compilation le dit, et dit aussi quand cocher la case aurait
+    gardé la copie. **Aucune copie forcée n'a été essayée sur une platine.**
 * **Désentrelacement** : ce qui est fait d'une vidéo filmée en demi-images (anciens caméscopes,
   enregistrements de télévision, DVD) quand elle est convertie.
   * **Automatique (selon l'analyse)** : la vidéo est désentrelacée si l'analyse dit qu'elle est

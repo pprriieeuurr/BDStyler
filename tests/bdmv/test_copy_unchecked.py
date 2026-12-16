@@ -12,7 +12,7 @@ from bdstyler.bdmv.compliance import check_copy
 from bdstyler.bdmv.video_copy import VideoScan, copy_problems
 from bdstyler.models import FPS_23_976, FPS_25, FrameRate, VideoStreamInfo
 
-from .copy_support import scan_of
+from .copy_support import GOP, scan_of
 
 _VIDEO = VideoStreamInfo(
     index=0, codec="h264", profile="High", level=52, width=1920, height=1080,
@@ -69,6 +69,39 @@ class TestExamination:
         small = avc.Sps(width_mbs=80, height_map_units=45, crop=None).nal()
         problems = copy_problems(scan_of(avc, tmp_path, sps=small), FPS_23_976, unchecked=True)
         assert any("image de 1280×720" in problem for problem in problems), problems
+
+    def test_a_size_that_is_not_the_discs_is_the_only_thing_that_is_told(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """The refusal of a forced copy names what stops it, not what the copy goes without."""
+        odd = avc.Sps(width_mbs=80, height_map_units=45, crop=None, level_idc=52, nal_hrd=None)
+        problems = copy_problems(
+            scan_of(avc, tmp_path, sps=odd.nal(), slices=1), FPS_23_976, unchecked=True
+        )
+        assert problems == ["image de 1280×720 (1920×1080 ou 1440×1080 attendu)"]
+
+    def test_a_stream_that_does_not_start_on_an_idr_picture_is_refused_all_the_same(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """The marks of the chapters go on IDR pictures, the first at the start of the clip: from
+        a stream that starts on another picture they would not be what the plan has.
+        """
+        scan = scan_of(avc, tmp_path, "I" + GOP[1:] + GOP)
+        assert not scan.starts_with_idr
+        assert copy_problems(scan, FPS_23_976, unchecked=True) == [
+            "ne commence pas par une image IDR"
+        ]
+        assert copy_problems(scan_of(avc, tmp_path), FPS_23_976, unchecked=True) == []
+
+    def test_both_are_told_when_both_stand_in_the_way(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        small = avc.Sps(width_mbs=80, height_map_units=45, crop=None).nal()
+        scan = scan_of(avc, tmp_path, "I" + GOP[1:] + GOP, sps=small)
+        assert copy_problems(scan, FPS_23_976, unchecked=True) == [
+            "image de 1280×720 (1920×1080 ou 1440×1080 attendu)",
+            "ne commence pas par une image IDR",
+        ]
 
     def test_the_rate_of_the_disc_has_a_row_or_the_copy_is_refused(
         self, avc: SimpleNamespace, tmp_path: Path

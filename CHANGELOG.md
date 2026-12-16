@@ -29,24 +29,31 @@ what is written on a disc for a project that does not use the option, nor in the
 * **A forced copy no longer ends as an encoding that nobody asked for.** A forced copy was still held to
   the frame rate that the stream announces in its parameters, so a stream that announces 25 pictures a
   second for its 50, or a time base of 1000 or 90000 a second as some muxers write it, was refused after
-  its clip was made and encoded again. What the disc declares is now the only check left: H.264, and the
+  its clip was made and encoded again. What the disc declares is now the only check left: H.264, the
   size, the scan type and the frame rate of a row of the table, the frame rate being the disc's whatever
-  the stream announces. When a forced copy cannot be made after all (two chapters that fall on the same
-  IDR picture of the video, a clip that ffmpeg cannot copy, a stream that is not what the disc declares),
-  the compilation **stops** with the reason and what to do about it, instead of encoding the video.
-  Once a forced copy is written, a warning lists the checks that it went without.
+  the stream announces, and a clip that starts on an IDR picture (a clip that does not would have fewer
+  chapters than the project, without a word). When a forced copy cannot be made after all, the
+  compilation **stops** with the reason and what to do about it, instead of encoding the video: at once,
+  before anything is written, when the disc cannot take the video as it is (a 1280×720 video on the
+  1080 disc that a new project has, another frame rate than the disc's, a deinterlacing that is asked for,
+  a title that is not analyzed), where 1.4.0 encoded it all the same; after the clip is examined when two
+  chapters fall on the same IDR picture, when the clip does not start on an IDR picture, when ffmpeg cannot
+  copy it, or when its picture is not the size that the disc declares. Once a forced copy is written, a
+  warning lists the checks that it went without.
 * **A copy that is refused when its clip is examined is announced when it happens**, in the progress of
   the compilation, before the title is encoded again (it was said at the end only), and the warning says,
   when forcing the copy would have kept it, to tick **Force the copy (at your own risk)** in the panel of
-  the title.
+  the title. The plan says the same of a copy that it refuses itself, when forcing would lift every reason.
 * **A frame rate that the stream announces and that is no frame rate ended the compilation with an
   error**, for a copy forced or not, instead of refusing the copy: a timing of twenty million ticks a
   second, say. The reason of the refusal now gives the rate that was found.
 * **A forced copy is said to be one.** The plan says that the video goes onto the disc without the checks
   of a copy, and names those that the analysis would have made; the report of the analysis says "copied
   without re-encoding, forced copy" for a video that a copy takes (level 5.1, High 10, 90 Mbit/s) where it
-  said "to convert"; and the list of titles shows **⚠ forced copy**. The flag of a title that was set back
-  to Automatic or to Always re-encode no longer changes what the plan says of it.
+  said "to convert"; the list of titles shows **⚠ forced copy**, or **✗ forced copy impossible** when the
+  disc cannot take the video; and the line "Analysis" of the panel of the title follows the box at once.
+  The flag of a title that was set back to Automatic or to Always re-encode no longer changes what the
+  plan says of it.
 
 ## 1.4.0 — 2026-12-13
 

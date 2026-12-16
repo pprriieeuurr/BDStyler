@@ -44,6 +44,9 @@ subtítulos y sus capítulos. Entonces el título muestra uno de estos símbolos
 * **↻ por convertir**: el vídeo se convertirá al crear el disco. Es lo normal en casi todos los vídeos:
   los teléfonos, las cámaras e internet usan otros formatos distintos del Blu-ray.
 * **✗ ninguna pista de vídeo**: el archivo no contiene imagen, por ejemplo un archivo de sonido.
+* **⚠ copia forzada**: el vídeo se copia sin recodificar aunque no pasa las comprobaciones de una copia:
+  has marcado **Forzar copia** en el panel **Título**.
+* **✗ copia forzada imposible**: el disco no puede aceptar ese vídeo tal cual, la compilación se detendría.
 * **? sin analizar**: ffprobe no ha podido leer el archivo, o no se encuentra ffmpeg. El título se añade
   igualmente, y la barra de estado dice qué ha fallado.
 
@@ -103,9 +106,15 @@ deshace con **Ctrl+Z**.
 
     Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (arriesgado)**,
     bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar sin
-    recodificar**). Solo cuenta lo que el disco declara: H.264, y el tamaño y la frecuencia de imagen de uno
-    de los formatos de arriba. Si la copia no se puede hacer, la compilación se detiene y dice por qué, en
-    lugar de codificar el vídeo. **Ninguna copia forzada se ha probado en un reproductor.**
+    recodificar**). Solo cuenta lo que el disco declara: H.264, el tamaño, el tipo de barrido y la velocidad
+    de imagen de uno de los formatos de arriba, y un flujo que empiece por una imagen IDR. La lista de
+    títulos muestra entonces **⚠ copia forzada**. Si el disco no puede aceptar el vídeo tal cual (un vídeo
+    de 720p en un disco de 1080, por ejemplo), el título muestra **✗ copia forzada imposible** y la
+    compilación se detiene al principio, diciendo por qué y qué hacer: no se codifica ningún vídeo en lugar
+    de la copia. Lo mismo ocurre cuando el examen del clip copiado descubre que no se puede usar (capítulos
+    en la misma imagen clave, una primera imagen que no es IDR). Sin la casilla, un vídeo que este examen
+    rechaza se recodifica; el informe de la compilación lo dice, y dice también cuándo marcar la casilla
+    habría conservado la copia. **Ninguna copia forzada se ha probado en un reproductor.**
 * **Desentrelazado**: lo que se hace con un vídeo grabado en medias imágenes (videocámaras antiguas,
   grabaciones de televisión, DVD) cuando se convierte.
   * **Automático (según el análisis)**: el vídeo se desentrelaza si el análisis dice que está entrelazado,

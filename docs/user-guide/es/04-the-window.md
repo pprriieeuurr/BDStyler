@@ -111,7 +111,7 @@ mal](11-troubleshooting.md#obtener-ayuda).
 
 A la izquierda aparecen primero los **menús**, en imágenes numeradas: haz clic en uno para abrirlo en el
 editor. El menú principal lleva una ★ delante de su nombre. Debajo, los **títulos**: cada uno con su
-símbolo (✓, ↻, ✗, ? u ○, explicados en [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)),
+símbolo (✓, ↻, ⚠, ✗, ? u ○, explicados en [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)),
 su duración y su número de capítulos. Haz clic en un título para ver el panel **Título** a la derecha; haz
 doble clic en un hueco (un título sin vídeo) para elegir su vídeo.
 

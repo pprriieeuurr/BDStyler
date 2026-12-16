@@ -293,10 +293,15 @@ def _suited_rate(
 # --------------------------------------------------------------------------- #
 # Presentation (plain text: the interface formats it)
 # --------------------------------------------------------------------------- #
-def title_status(title: Title) -> tuple[str, str]:
+def title_status(
+    title: Title, disc_rate: FrameRate | None = None, video_format: VideoFormat | None = None
+) -> tuple[str, str]:
     """(symbol, short label): ✓ compliant, ↻ to convert, ✗ unusable, ? not analyzed, ○ no
     video yet (a slot of a template, see :mod:`bdstyler.core.slots`), ⚠ a copy that the user
-    forces: the video goes onto the disc as it is, whatever the checks of a copy say of it.
+    forces: the video goes onto the disc as it is, whatever the checks of a copy say of it, and
+    ✗ when the disc cannot take it that way (a compilation stops). With the disc at hand
+    (``video_format``; ``disc_rate``: ``None`` if it is left out) the status is what the plan
+    does; without it, what a disc of some format could do.
     """
     if title.source_path is None:
         return "○", tr("vidéo à choisir")
@@ -304,8 +309,13 @@ def title_status(title: Title) -> tuple[str, str]:
         return "?", tr("non analysé")
     if title.media.video is None:
         return "✗", tr("aucune piste vidéo")
-    if _forced_copy(title, title.media.video):
-        return "⚠", tr("copie forcée")
+    if title.encoding is EncodingMode.REMUX and title.copy_unchecked:
+        if video_format is not None:
+            if copy_refusals(title, disc_rate, video_format):
+                return "✗", tr("copie forcée impossible")
+            return "⚠", tr("copie forcée")
+        if _forced_copy(title.media.video):
+            return "⚠", tr("copie forcée")
     report = check_media(title.media)
     if report.remux_possible:
         return "✓", tr("conforme")
@@ -329,6 +339,8 @@ def _video_fate(
         return " — " + tr("ré-encodée quand même (la copie est une option expérimentale)")
     refused = copy_refusals(title, disc_rate, video_format)
     if refused:
+        if title.copy_unchecked:
+            return _forced_refusal(title, disc_rate, video_format)
         reasons = join_list(refused)
         return " — " + tr("ré-encodée, copie impossible : {reasons}").format(reasons=reasons)
     if title.copy_unchecked:
@@ -338,16 +350,26 @@ def _video_fate(
     return " — " + fate.format(format=describe_copy(video, video_format))
 
 
-def _forced_copy(title: Title, video: VideoStreamInfo) -> bool:
-    """Whether ``title`` asks for a forced copy of a video that a disc of some format could take
-    (H.264 in a size, a scan type and a rate that a row of the table says): which disc it is, and
+def _forced_copy(video: VideoStreamInfo) -> bool:
+    """Whether a disc of some format could take ``video`` as it is, the user forcing the copy
+    (H.264 in a size, a scan type and a rate that a row of the table says); which disc it is, and
     whether the plan copies it, is for the report and the plan to say, with the disc at hand.
     """
-    return (
-        title.encoding is EncodingMode.REMUX
-        and title.copy_unchecked
-        and any(not check_copy(video, None, video_format, True) for video_format in VideoFormat)
-    )
+    return any(not check_copy(video, None, video_format, True) for video_format in VideoFormat)
+
+
+def _forced_refusal(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> str:
+    """What the report says of a forced copy that the disc cannot take as it is (after a dash):
+    a compilation stops until the user unticks the box or corrects what stands in the way.
+    Nothing for any other title.
+    """
+    if title.encoding is not EncodingMode.REMUX or not title.copy_unchecked:
+        return ""
+    refused = copy_refusals(title, disc_rate, video_format)
+    if not refused:
+        return ""
+    fate = tr("copie forcée impossible : {reasons} (la compilation s'arrêtera)")
+    return " — " + fate.format(reasons=join_list(refused))
 
 
 def _copied(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> bool:
@@ -493,6 +515,7 @@ def describe_title(
                 )
             else:
                 verdict = tr("à convertir : {reasons}").format(reasons=join_list(check.reasons))
+                verdict += _forced_refusal(title, disc_rate, video_format)
         else:
             verdict = tr("conforme") + _video_fate(title, info.video, disc_rate, video_format)
         lines.append(

@@ -16,6 +16,7 @@ import pytest
 from bdstyler.bdmv.copy_rules import COPY_RULES
 from bdstyler.bdmv.plan import (
     DiscPlan,
+    PlanError,
     TitlePlan,
     compile_project,
     copy_refusals,
@@ -24,6 +25,7 @@ from bdstyler.bdmv.plan import (
     plan_to_json,
 )
 from bdstyler.core.video_format import apply_video_format
+from bdstyler.i18n import join_list
 from bdstyler.models import (
     FPS_23_976,
     FPS_24,
@@ -37,6 +39,7 @@ from bdstyler.models import (
     FrameRate,
     Project,
     ScanType,
+    Severity,
     Title,
     VideoFormat,
 )
@@ -673,6 +676,49 @@ class TestAForcedCopy:
         assert not plan.titles[0].copy_video and not plan.titles[0].copy_unchecked
         assert "title.copy_refused" in film_warnings(plan, film)
 
+    def test_that_refusal_says_where_to_force_the_copy_when_forcing_it_would_work(
+        self, sample_project: Project
+    ) -> None:
+        """What the analysis finds against a copy is what the box lets be: it is the way out."""
+        film = film_of(sample_project, "1080p23.976")
+        self.video_of(film).level = "5.1"
+        assert not copy_refusals(film, FPS_23_976, HD_1080, forced=True)
+        plan = compile_project(sample_project)
+        assert warning(plan, "title.copy_forceable") == (
+            "« Film » : pour garder la copie malgré tout, cochez « Forcer la copie (à vos "
+            "risques) » dans le panneau du titre."
+        )
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"codec": "hevc"},
+            {"width": 1280, "height": 720},
+            {"frame_rate": FPS_25},
+            {"scan": INTERLACED, "field_order": TFF},
+        ],
+    )
+    def test_it_says_nothing_of_the_box_when_what_stands_in_the_way_is_the_disc(
+        self, sample_project: Project, changes: dict[str, Any]
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976", **changes)
+        assert copy_refusals(film, FPS_23_976, HD_1080) and copy_refusals(
+            film, FPS_23_976, HD_1080, forced=True
+        )
+        plan = compile_project(sample_project)
+        assert "title.copy_refused" in film_warnings(plan, film)
+        assert "title.copy_forceable" not in film_warnings(plan, film)
+
+    @pytest.mark.parametrize("mode", [Deinterlace.ON, Deinterlace.FIELDS])
+    def test_it_says_nothing_of_the_box_when_a_filter_is_asked_for(
+        self, sample_project: Project, mode: Deinterlace
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976", mode=mode)
+        self.video_of(film).level = "5.1"  # forcing would not help: no filter goes with a copy
+        plan = compile_project(sample_project)
+        assert "title.copy_refused" in film_warnings(plan, film)
+        assert "title.copy_forceable" not in film_warnings(plan, film)
+
     def test_an_interlaced_video_says_that_its_fields_are_kept(
         self, sample_project: Project
     ) -> None:
@@ -693,21 +739,71 @@ class TestAForcedCopy:
             {"scan": INTERLACED, "field_order": TFF},  # a 1080i row is at 25 or 29.97
         ],
     )
-    def test_what_the_disc_does_not_declare_is_still_refused_and_encoded(
+    def test_what_the_disc_does_not_declare_stops_the_plan_it_is_not_encoded_instead(
         self, sample_project: Project, changes: dict[str, Any]
     ) -> None:
+        """The user asked for this copy and for no other thing: a video that the disc cannot take
+        as it is (it would be encoded for hours) is told at once, with the way out.
+        """
         film = self.forced(sample_project, "1080p23.976", **changes)
-        assert copy_refusals(film, FPS_23_976, HD_1080)
-        plan = compile_project(sample_project)
-        assert not plan.titles[0].copy_video and not plan.titles[0].copy_unchecked
-        assert "title.copy_refused" in film_warnings(plan, film)
-        assert "title.video_copied" not in film_warnings(plan, film)
+        reasons = copy_refusals(film, FPS_23_976, HD_1080)
+        assert reasons
+        with pytest.raises(PlanError) as stopped:
+            compile_project(sample_project)
+        (issue,) = stopped.value.issues
+        assert (issue.code, issue.severity, issue.title_id) == (
+            "title.copy_forced_refused",
+            Severity.ERROR,
+            film.id,
+        )
+        assert issue.message == (
+            f"« Film » : la copie forcée de la vidéo est impossible ({join_list(reasons)}). "
+            "Décochez « Forcer la copie (à vos risques) » pour que la vidéo soit ré-encodée, "
+            "ou corrigez ce qui l'en empêche."
+        )
+        assert issue.message in str(stopped.value)
 
-    def test_a_title_that_is_not_analysed_is_encoded(self, sample_project: Project) -> None:
+    def test_the_simulation_of_the_disc_is_not_stopped_it_reads_no_video(
+        self, sample_project: Project
+    ) -> None:
+        film = self.forced(sample_project, "1080p23.976", width=1280, height=720)
+        plan = compile_project(sample_project, slots=True)
+        assert not plan.titles[0].copy_video
+        assert "title.copy_refused" in film_warnings(plan, film)
+        assert "title.copy_forceable" not in film_warnings(plan, film)  # it is forced already
+
+    def test_the_title_that_is_not_forced_is_encoded_and_the_plan_says_why(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976", width=1280, height=720)
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video
+        assert "title.copy_refused" in film_warnings(plan, film)
+
+    def test_every_forced_title_that_the_disc_cannot_take_is_told_not_the_first_only(
+        self, sample_project: Project
+    ) -> None:
+        film = self.forced(sample_project, "1080p23.976", codec="hevc")
+        other = sample_project.titles[1]
+        other.media = film.media  # the same analysis: another title that the disc cannot take
+        other.encoding, other.copy_unchecked = EncodingMode.REMUX, True
+        with pytest.raises(PlanError) as stopped:
+            compile_project(sample_project)
+        assert [issue.title_id for issue in stopped.value.issues] == [film.id, other.id]
+
+    def test_a_title_that_is_not_analysed_stops_the_plan(self, sample_project: Project) -> None:
         film = sample_project.titles[0]
         film.encoding, film.copy_unchecked = EncodingMode.REMUX, True
         assert copy_refusals(film, FPS_23_976, HD_1080) == ["titre non analysé"]
-        assert not compile_project(sample_project).titles[0].copy_video
+        with pytest.raises(PlanError, match="titre non analysé"):
+            compile_project(sample_project)
+
+    def test_a_title_without_its_video_does_not_stop_a_plan_of_slots(
+        self, sample_project: Project
+    ) -> None:
+        film = sample_project.titles[0]
+        film.encoding, film.copy_unchecked, film.source_path = EncodingMode.REMUX, True, None
+        assert not compile_project(sample_project, slots=True).titles[0].copy_video
 
     @pytest.mark.parametrize("encoding", [EncodingMode.AUTO, EncodingMode.TRANSCODE])
     def test_a_title_that_is_encoded_is_encoded_whatever_its_flag_says(
@@ -723,10 +819,13 @@ class TestAForcedCopy:
         assert after == before and not after.titles[0].copy_unchecked
 
     @pytest.mark.parametrize("mode", [Deinterlace.ON, Deinterlace.FIELDS])
-    def test_a_filter_that_is_asked_for_still_refuses_the_copy(
+    def test_a_filter_that_is_asked_for_stops_the_plan_of_a_forced_copy(
         self, sample_project: Project, mode: Deinterlace
     ) -> None:
         """A forced copy goes through no filter: it cannot be deinterlaced, nor woven."""
         film = self.forced(sample_project, "1080p23.976", mode=mode)
-        assert copy_refusals(film, FPS_23_976, HD_1080)
-        assert not compile_project(sample_project).titles[0].copy_video
+        reasons = copy_refusals(film, FPS_23_976, HD_1080)
+        assert reasons
+        with pytest.raises(PlanError) as stopped:
+            compile_project(sample_project)
+        assert reasons[0] in stopped.value.issues[0].message

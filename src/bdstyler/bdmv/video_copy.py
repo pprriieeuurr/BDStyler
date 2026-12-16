@@ -236,12 +236,13 @@ def copy_problems(
     the stream are those of its row in :mod:`bdstyler.bdmv.copy_rules`. ``peak_limit``: the
     highest peak rate (bit/s) that the stream may announce, 40 Mbit/s unless the sound that goes
     with the movie takes room from the transport stream. ``unchecked`` (a forced copy): only what
-    keeps the disc from declaring the video is reported, which is the size of the picture and the
-    scan type as a row of the table says them (the codec and the rate of the disc were checked by
-    the analysis). What the stream announces of itself — its profile, its level, its HRD, its
-    slices, its key pictures, the rate of its timing information (a time base, often) — is left
-    to the user's risk: the disc declares its own rate, and a player follows the timestamps of
-    the transport stream.
+    keeps the disc from declaring the video, or from placing its chapters, is reported: a size
+    that no row of the table has at the rate of the disc (the codec, the scan type and the rate
+    of the disc were checked by the analysis), and a clip that does not start on an IDR picture,
+    where the first chapter mark is and the others are put (:func:`align_chapters`). What the
+    stream announces of itself — its profile, its level, its HRD, its slices, its key pictures,
+    the rate of its timing information (a time base, often) — is left to the user's risk: the
+    disc declares its own rate, and a player follows the timestamps of the transport stream.
     """
     sps = scan.sps
     if not scan.pictures:
@@ -259,9 +260,14 @@ def copy_problems(
             )
         ]
     rule = rule_for(video_format, frame_rate, (sps.width, sps.height))
+    if unchecked:
+        # the marks of the chapters are on IDR pictures, the first at the start of the clip: a clip
+        # that starts on another picture would have more marks, or fewer, than the plan has chapters
+        declared_problems = [] if rule is not None else [_size_problem(sps, rows)]
+        if not scan.starts_with_idr:
+            declared_problems.append(tr("ne commence pas par une image IDR"))
+        return declared_problems
     row = rule or rows[0]  # a size that has no row is judged by the first for the rest
-    if unchecked and rule is not None:
-        return []
     rate = sps.frame_rate
     declared = Fraction(frame_rate.numerator, frame_rate.denominator)
     problems: list[str] = []
@@ -281,11 +287,7 @@ def copy_problems(
             )
         )
     if rule is None:
-        problems.append(
-            tr("image de {width}×{height} ({sizes} attendu)").format(
-                width=sps.width, height=sps.height, sizes=describe_sizes(rows)
-            )
-        )
+        problems.append(_size_problem(sps, rows))
     else:
         problems += _pixel_problems(sps, rule)
     problems += _coding_problems(sps, row)
@@ -313,7 +315,8 @@ def copy_problems(
 def align_chapters(chapters: Sequence[float], scan: VideoScan) -> ChapterAlignment:
     """``chapters`` (starts in seconds, increasing, the first at 0) moved each onto the nearest
     IDR picture that is a random access point — the earlier one if two are as near; unchanged
-    if the stream has none (:func:`copy_problems` then refuses it).
+    if the stream has none, or if it does not start on one (:func:`copy_problems` then refuses
+    it, forced or not).
     """
     first = scan.first_pts
     if first is None or not scan.idr_entries:
@@ -425,6 +428,13 @@ def _hrd_problems(sps: Sps, peak_limit: int) -> list[str]:
             )
         )
     return problems
+
+
+def _size_problem(sps: Sps, rows: Sequence[CopyRule]) -> str:
+    """The picture of ``sps`` has a size that none of ``rows`` (the rows of the disc's rate) has."""
+    return tr("image de {width}×{height} ({sizes} attendu)").format(
+        width=sps.width, height=sps.height, sizes=describe_sizes(rows)
+    )
 
 
 def _picture_problems(scan: VideoScan, frame_rate: FrameRate, rule: CopyRule) -> list[str]:

@@ -258,6 +258,44 @@ class TestAForcedCopy:
         assert title_status(film_of(key)[0]) == ("✓", "conforme")  # the same title, not forced
 
     @pytest.mark.parametrize("key", ROWS)
+    def test_it_is_one_for_the_disc_that_takes_it_too(self, key: str) -> None:
+        title, rate, video_format = self.forced(key)
+        assert title_status(title, rate, video_format) == ("⚠", "copie forcée")
+        assert title_status(film_of(key)[0], rate, video_format) == ("✓", "conforme")
+
+    def test_what_the_analysis_finds_against_the_video_changes_nothing_for_the_status(self) -> None:
+        title, rate, video_format = self.forced("1080p23.976", level="5.1")
+        assert title_status(title, rate, video_format) == ("⚠", "copie forcée")
+
+    @pytest.mark.parametrize(
+        ("key", "video_format", "rate"),
+        [
+            ("720p50", HD_1080, FPS_23_976),  # the trap: a 720p50 video on the default disc
+            ("720p50", HD_1080, FPS_50),
+            ("1080p23.976", HD_720, FPS_23_976),
+            ("1080p23.976", HD_1080, FPS_25),  # not the rate of the disc
+            ("1080i25", HD_1080, FPS_29_97),
+        ],
+    )
+    def test_it_is_an_error_of_the_list_for_a_disc_that_cannot_take_the_video(
+        self, key: str, video_format: VideoFormat, rate: FrameRate
+    ) -> None:
+        """The compilation would stop: the list says so, it does not promise a copy."""
+        title = self.forced(key)[0]
+        assert title_status(title, rate, video_format) == ("✗", "copie forcée impossible")
+        assert title_status(title) == ("⚠", "copie forcée")  # no disc at hand: some disc could
+
+    @pytest.mark.parametrize("mode", [Deinterlace.ON, Deinterlace.FIELDS])
+    def test_a_filter_that_is_asked_for_is_an_error_of_the_list(self, mode: Deinterlace) -> None:
+        title, rate, video_format = film_of("1080p23.976", copy_unchecked=True, deinterlace=mode)
+        assert title_status(title, rate, video_format) == ("✗", "copie forcée impossible")
+
+    def test_a_title_that_is_not_analysed_or_has_no_video_keeps_its_own_status(self) -> None:
+        title = Title(name="Film", source_path=FILM, encoding=EncodingMode.REMUX)
+        title.copy_unchecked = True
+        assert title_status(title, FPS_23_976, HD_1080) == ("?", "non analysé")
+
+    @pytest.mark.parametrize("key", ROWS)
     def test_a_video_that_passes_says_it_is_copied_forced_with_its_format(self, key: str) -> None:
         title, rate, video_format = self.forced(key)
         line = video_line(describe_title(title, rate, video_format))
@@ -303,14 +341,37 @@ class TestAForcedCopy:
         assert title_status(title) == ("✓", "conforme")
         assert "forcée" not in video_line(describe_title(title, rate, video_format))
 
-    def test_a_disc_that_cannot_take_the_video_still_encodes_it_and_says_why(self) -> None:
+    def test_a_disc_that_cannot_take_the_video_says_that_the_compilation_stops(self) -> None:
+        stops = " (la compilation s'arrêtera)"
         title, rate, _ = self.forced("1080p23.976", level="5.1")
         line = video_line(describe_title(title, rate, HD_720))
-        assert line.endswith("— à convertir : niveau 5.1 (4.1 au plus)")  # no copy, no forcing
+        assert "— à convertir : niveau 5.1 (4.1 au plus) — copie forcée impossible : " in line
+        assert line.endswith(stops) and "ré-encodée" not in line
         title, rate, _ = self.forced("720p50")
         line = video_line(describe_title(title, rate, HD_1080))
+        assert "conforme — copie forcée impossible : copie limitée" in line
+        assert line.endswith(stops) and "ré-encodée" not in line
+
+    def test_a_title_that_is_not_forced_is_encoded_for_that_disc_and_says_why(self) -> None:
+        title, rate, _ = film_of("1080p23.976")
+        assert title.media is not None and title.media.video is not None
+        title.media.video.level = "5.1"
+        line = video_line(describe_title(title, rate, HD_720))
+        assert line.endswith("— à convertir : niveau 5.1 (4.1 au plus)")  # no copy, no forcing
+        title, rate, _ = film_of("720p50")
+        line = video_line(describe_title(title, rate, HD_1080))
         assert "conforme — ré-encodée, copie impossible : copie limitée" in line
-        assert "copie forcée" not in line
+        assert "forcée" not in line
+
+    def test_a_filter_that_is_asked_for_is_told_with_the_copy_that_it_stops(self) -> None:
+        title, rate, video_format = film_of(
+            "1080p23.976", copy_unchecked=True, deinterlace=Deinterlace.ON
+        )
+        line = video_line(describe_title(title, rate, video_format))
+        assert line.endswith(
+            "— conforme — copie forcée impossible : désentrelacement demandé "
+            "(la compilation s'arrêtera)"
+        )
 
     def test_an_interlaced_video_keeps_the_line_about_its_fields(self) -> None:
         title, rate, video_format = self.forced("1080i25", level="5.1")
@@ -329,8 +390,21 @@ class TestAForcedCopy:
 FORCED_TRANSLATED = {
     "en": ("forced copy", "forced copy (at your own risk)"),
     "de": ("erzwungene Kopie", "erzwungene Kopie (auf eigenes Risiko)"),
-    "es": ("copia forzada", "copia forzada (bajo su responsabilidad)"),
+    "es": ("copia forzada", "copia forzada (bajo tu responsabilidad)"),
     "it": ("copia forzata", "copia forzata (a proprio rischio)"),
+}
+#: ... and of a forced copy that the disc cannot take: the label, and the end of the line.
+FORCED_IMPOSSIBLE_TRANSLATED = {
+    "en": ("forced copy impossible", "forced copy impossible: "),
+    "de": ("erzwungene Kopie unmöglich", "erzwungene Kopie unmöglich: "),
+    "es": ("copia forzada imposible", "copia forzada imposible: "),
+    "it": ("copia forzata impossibile", "copia forzata impossibile: "),
+}
+STOPS_TRANSLATED = {
+    "en": "(the compilation will stop)",
+    "de": "(die Kompilierung wird angehalten)",
+    "es": "(la compilación se detendrá)",
+    "it": "(la compilazione si fermerà)",
 }
 
 
@@ -349,6 +423,20 @@ class TestAForcedCopyTranslated:
         line = describe_title(title, rate, video_format)[2]
         assert fate in line and "{" not in line
         assert "forcée" not in line and "à convertir" not in line
+
+    @pytest.mark.usefixtures("language")
+    @pytest.mark.parametrize("name", FORCED_IMPOSSIBLE_TRANSLATED)
+    def test_the_status_and_the_line_of_a_copy_that_the_disc_cannot_take_are_translated(
+        self, name: str
+    ) -> None:
+        assert i18n.install(name) == name
+        label, said = FORCED_IMPOSSIBLE_TRANSLATED[name]
+        title, rate, _ = TestAForcedCopy.forced("720p50")
+        assert title_status(title, rate, HD_1080) == ("✗", label)
+        line = describe_title(title, rate, HD_1080)[2]
+        assert said in line and line.endswith(STOPS_TRANSLATED[name])
+        assert "{" not in line and "impossible :" not in line.replace(said, "")
+        assert "forcée" not in line and "stopp" not in line
 
 
 #: What the report says of the video and of the fields of a copied 1080i title, in each language.

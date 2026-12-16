@@ -42,6 +42,10 @@ capitoli. Il titolo mostra allora uno di questi simboli nel riquadro di sinistra
 * **↻ da convertire**: il video verrà convertito durante la creazione del disco. È normale per quasi tutti
   i video: i telefoni, le videocamere e internet usano formati diversi dal Blu-ray.
 * **✗ nessuna traccia video**: il file non contiene immagini, per esempio un file audio.
+* **⚠ copia forzata**: il video viene copiato senza ricodifica anche se non supera i controlli di una
+  copia: hai selezionato **Forza la copia** nel riquadro **Titolo**.
+* **✗ copia forzata impossibile**: il disco non può accettare quel video così com'è, la compilazione si
+  interromperebbe.
 * **? non analizzato**: ffprobe non è riuscito a leggere il file, oppure ffmpeg non viene trovato. Il
   titolo viene aggiunto comunque, e la barra di stato dice che cosa non ha funzionato.
 
@@ -101,9 +105,16 @@ modifica si annulla con **Ctrl+Z**.
 
     Un video che non supera i controlli può essere copiato comunque: seleziona **Forza la copia (a proprio
     rischio)**, sotto l'impostazione **Video** (la casella è disponibile finché il titolo è su **Copia senza
-    ricodificare**). Conta solo ciò che il disco dichiara: H.264, e la dimensione e la frequenza di
-    fotogrammi di uno dei formati sopra. Se la copia non si può fare, la compilazione si interrompe e dice
-    perché, invece di codificare il video. **Nessuna copia forzata è stata provata su un lettore.**
+    ricodificare**). Conta solo ciò che il disco dichiara: H.264, la dimensione, il tipo di scansione e la
+    frequenza di fotogrammi di uno dei formati sopra, e un flusso che inizia con un'immagine IDR. L'elenco
+    dei titoli mostra allora **⚠ copia forzata**. Se il disco non può accettare il video così com'è (un
+    video 720p su un disco 1080, per esempio), il titolo mostra **✗ copia forzata impossibile** e la
+    compilazione si interrompe subito, dicendo perché e che cosa fare: nessun video viene codificato al
+    posto della copia. Lo stesso vale quando l'esame del clip copiato rivela che non si può usare (capitoli
+    sulla stessa immagine chiave, una prima immagine che non è IDR). Senza la casella, un video che questo
+    esame rifiuta viene ricodificato; il rapporto della compilazione lo dice, e dice anche quando
+    selezionare la casella avrebbe mantenuto la copia. **Nessuna copia forzata è stata provata su un
+    lettore.**
 * **Deinterlacciamento**: che cosa si fa di un video filmato in mezze immagini (vecchie videocamere,
   registrazioni televisive, DVD) quando viene convertito.
   * **Automatico (in base all'analisi)**: il video viene deinterlacciato se l'analisi dice che è

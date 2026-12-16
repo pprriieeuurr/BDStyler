@@ -105,6 +105,8 @@ __all__ = [
     "compile_project",
     "copy_refusals",
     "deinterlace_for",
+    "forced_copy_hint",
+    "forced_copy_impossible",
     "normalize_volume_label",
     "plan_from_json",
     "plan_to_json",
@@ -610,6 +612,24 @@ def _blocking_issues(project: Project, *, slots: bool = False) -> list[Issue]:
                     title_id=title.id,
                 )
             )
+        if (
+            not slots
+            and title.source_path is not None
+            and title.copy_unchecked
+            and title.encoding is EncodingMode.REMUX
+        ):
+            # the user forced the copy of this video and the disc cannot take it as it is
+            # (another codec, size, scan type or rate, a deinterlacing asked for, no analysis)
+            refusals = copy_refusals(title, project.disc.frame_rate, project.disc.video_format)
+            if refusals:
+                found.append(
+                    Issue(
+                        Severity.ERROR,
+                        "title.copy_forced_refused",
+                        forced_copy_impossible(title.name, refusals),
+                        title_id=title.id,
+                    )
+                )
         if title.media is not None:  # analyzed: the chosen tracks can be checked
             known = {stream.index for stream in title.media.audio}
             found.extend(
@@ -823,14 +843,19 @@ def _title_notes(
 
 
 def copy_refusals(
-    title: Title, disc_rate: FrameRate | None, video_format: VideoFormat = VideoFormat.HD_1080
+    title: Title,
+    disc_rate: FrameRate | None,
+    video_format: VideoFormat = VideoFormat.HD_1080,
+    forced: bool | None = None,
 ) -> list[str]:
     """Why the video of ``title`` cannot be copied as it is, whatever its encoding says: what the
     analysis finds against a copy onto a disc at ``disc_rate`` (``None``: left out) of
     ``video_format`` (:func:`~bdstyler.bdmv.compliance.check_copy`: the formats of the table of
     :mod:`bdstyler.bdmv.copy_rules`), and an explicit deinterlacing or 1080i coding, which a copy
     cannot do. Empty: nothing stands in the way, as far as the analysis sees. The plan and the
-    report of the analysis tell the same story through this.
+    report of the analysis tell the same story through this. ``forced``: whether the copy is
+    judged as one that the user forces (what the disc declares is all that counts); by default,
+    as the title says it is.
 
     ``Deinterlace.FIELDS`` is no objection for an interlaced video: a copy keeps its fields as
     they are, which is the native 1080i that the choice asks for. It is one for a progressive
@@ -838,8 +863,9 @@ def copy_refusals(
     fields_built`), and for a title that is not analysed.
     """
     video = title.media.video if title.media is not None else None
-    # the forced copy is a choice of the copy: a title that is encoded has none to force
-    forced = title.copy_unchecked and title.encoding is EncodingMode.REMUX
+    if forced is None:
+        # the forced copy is a choice of the copy: a title that is encoded has none to force
+        forced = title.copy_unchecked and title.encoding is EncodingMode.REMUX
     reasons = (
         [tr("titre non analysé")]
         if video is None
@@ -868,7 +894,16 @@ def _video_copy(
             "« {title} » : copie de la vidéo impossible ({reasons}), elle sera ré-encodée."
         )
         text = message.format(title=title.name, reasons=join_list(reasons))
-        return False, [Issue(Severity.WARNING, "title.copy_refused", text, title_id=title.id)]
+        refused = [Issue(Severity.WARNING, "title.copy_refused", text, title_id=title.id)]
+        # what stands in the way is what a forced copy lets be: say where to force it (a title
+        # whose copy is forced does not come here, but for the simulation of a disc, which plans
+        # every title: a compilation stops before, :func:`_blocking_issues`)
+        if not title.copy_unchecked and not copy_refusals(
+            title, disc_rate, video_format, forced=True
+        ):
+            hint = forced_copy_hint(title.name)
+            refused.append(Issue(Severity.WARNING, "title.copy_forceable", hint, title_id=title.id))
+        return False, refused
     video = title.media.video if title.media is not None else None
     assert video is not None  # an analysis that finds nothing against the copy has the video
     if title.copy_unchecked:
@@ -888,6 +923,25 @@ def _video_copy(
         )
     text = message.format(title=title.name, format=describe_copy(video, video_format))
     return True, [Issue(Severity.WARNING, "title.video_copied", text, title_id=title.id)]
+
+
+def forced_copy_hint(name: str) -> str:
+    """How to keep a copy that the checks of a copy refuse: the box of the title panel."""
+    return tr(
+        "« {name} » : pour garder la copie malgré tout, cochez « {box} » dans le panneau du titre."
+    ).format(name=name, box=tr("Forcer la copie (à vos risques)"))
+
+
+def forced_copy_impossible(name: str, reasons: Sequence[str]) -> str:
+    """What stops a compilation when the copy that the user forced cannot go onto the disc: why,
+    and what to do — to encode the video all the same is not for BDStyler to decide, it takes
+    hours and is the very thing that the user asked not to have. The plan says it before anything
+    is made (:func:`_blocking_issues`), the writer when the clip is examined.
+    """
+    return tr(
+        "« {name} » : la copie forcée de la vidéo est impossible ({problems}). Décochez « {box} » "
+        "pour que la vidéo soit ré-encodée, ou corrigez ce qui l'en empêche."
+    ).format(name=name, problems=join_list(reasons), box=tr("Forcer la copie (à vos risques)"))
 
 
 def _forced_copy_issue(title: Title, video: VideoStreamInfo, video_format: VideoFormat) -> Issue:

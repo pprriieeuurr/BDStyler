@@ -41,6 +41,9 @@ chapters. The title then shows one of these symbols, in the left pane:
 * **↻ needs conversion**: the video will be converted when the disc is made. This is normal for almost
   every video: phones, cameras and the internet use other formats than Blu-ray.
 * **✗ no video track**: the file holds no picture, a sound file for example.
+* **⚠ forced copy**: the video is copied without re-encoding although it fails the checks of a copy: you
+  ticked **Force the copy** in the **Title** pane.
+* **✗ forced copy impossible**: the disc cannot take that video as it is, so the compilation would stop.
 * **? not analyzed**: ffprobe could not read the file, or ffmpeg was not found. The title is added all
   the same, and the status bar says what went wrong.
 
@@ -97,9 +100,15 @@ with **Ctrl+Z**.
 
     A video that fails the checks can be copied all the same: tick **Force the copy (at your own risk)**,
     under the **Video** setting (the box is available while the title is set to **Copy without
-    re-encoding**). Only what the disc declares still counts: H.264, and the size and the frame rate of one
-    of the formats above. If the copy cannot be made, the compilation stops and says why, instead of
-    encoding the video. **No forced copy has been tried on a player.**
+    re-encoding**). Only what the disc declares still counts: H.264, the size, the scan type and the frame
+    rate of one of the formats above, and a stream that starts on an IDR picture. The list of titles then
+    shows **⚠ forced copy**. If the disc cannot take the video as it is (a 720p video on a 1080 disc, for
+    example), the title shows **✗ forced copy impossible** and the compilation stops at the start, saying
+    why and what to do: no video is encoded in place of the copy. The same goes when the examination of the
+    copied clip finds that it cannot be used (chapters on the same key picture, a first picture that is not
+    an IDR one). Without the box, a video that this examination refuses is encoded; the report of the
+    compilation says so, and says when ticking the box would have kept the copy. **No forced copy has been
+    tried on a player.**
 * **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is

@@ -1537,6 +1537,42 @@ class TestVideoCopy:
             self.write(self.forced(copying), prepared)
         assert "la copie forcée de la vidéo est impossible" in str(refused.value)
 
+    def test_a_forced_copy_that_does_not_start_on_an_idr_picture_stops_the_compilation(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """Its chapters would go on other pictures than the ones that the plan counts."""
+        fake_kit.copied_video = copied_video(avc, tmp_path, idr=False)
+        with pytest.raises(BackendError) as refused:
+            self.write(self.forced(copying), prepared)
+        message = str(refused.value)
+        assert message.startswith(
+            "« Film » : la copie forcée de la vidéo est impossible (ne commence pas par une "
+            "image IDR). Décochez « Forcer la copie (à vos risques) » pour que la vidéo soit "
+            "ré-encodée, ou corrigez ce qui l'en empêche."
+        )
+        assert len(fake_kit.encodes) == 1  # the copy, and no encoding after it
+        assert work_dirs(prepared.out) == []
+
+    def test_a_copy_that_does_not_start_on_an_idr_picture_is_encoded_and_the_box_is_no_help(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """Forcing it would not keep the copy: the advice to tick the box is not given."""
+        fake_kit.copied_video = copied_video(avc, tmp_path, idr=False)
+        result = self.write(copying, prepared)
+        (refused,) = result.warnings
+        assert "ne commence pas par une image IDR" in refused
+        assert "Forcer la copie" not in refused and len(fake_kit.encodes) == 3
+
     def test_a_forced_copy_is_not_one_of_a_title_that_is_encoded(
         self, fake_kit: SimpleNamespace, prepared: Prepared
     ) -> None:
