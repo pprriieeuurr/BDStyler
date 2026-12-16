@@ -83,18 +83,22 @@ einfügen, die Simulation, eigene Vorlagen und das Brennen.
 
 ## Auf einem Tablet
 
-Auf einem großen Bildschirm (ein Tablet im Querformat: Fenster mindestens 840 dp breit und 480 dp hoch)
-zeigt der Editor **das Fenster von Version 2.0**, das des Computers: dieselben Projekte, dieselben
-Änderungen, dieselben Discs. Ein Telefon, ein Tablet im Hochformat oder ein Fenster im geteilten
-Bildschirm, das dafür zu schmal ist, behält die drei Reiter oben.
+Auf einem großen Bildschirm zeigt der Editor **das Fenster von Version 2.0**, das des Computers:
+dieselben Projekte, dieselben Änderungen, dieselben Discs. Entscheidend ist die Größe des Fensters,
+nicht das Gerät: mindestens **840 dp breit und 480 dp hoch**. Ein Tablet im Querformat hat das. Ein
+Telefon im Querformat ist meist niedriger als 480 dp, und ein Tablet im Hochformat oder im geteilten
+Bildschirm meist schmaler als 840 dp: Sie behalten die drei Reiter oben, und der Bildschirm wechselt,
+wenn die Fenstergröße sich ändert, mit dem Projekt, wie es war. Auf einem Tablet übernimmt die ganze
+Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des Fensters.
 
 * **Oben**: der Name des Projekts und ob es gespeichert ist, das Menü **Datei** (Speichern, Speichern
   unter, Kompilieren, Schließen), Rückgängig, Wiederholen, Speichern und die **Befehlssuche** (mit der
-  Tastatur: Alt+Q), die jede Aktion des Fensters über ihren Namen findet. Rechts in der Leiste blenden
+  Tastatur: Alt+Q), die die wichtigsten Befehle des Fensters über ihren Namen findet (Datei,
+  Bearbeiten, Hinzufügen, Anordnen, Menü und Ansicht, die Zoom und Darstellung enthält). Rechts in der Leiste blenden
   zwei Schaltflächen den Seitenbereich und den Inspektor ein oder aus.
 * **Werkzeugleiste**: einen Text, ein Bild, eine Form oder eine Schaltfläche hinzufügen; Videos oder ein
   Menü hinzufügen; das ausgewählte Element ausrichten und nach vorn oder hinten stellen. Rechts zeigt die
-  **Anzeige der Disc** in Grün, Orange oder Rot, wie groß die Disc im Verhältnis zum Platz ihres Typs
+  **Anzeige der Disc** in Blau, Bernstein oder Rot, wie groß die Disc im Verhältnis zum Platz ihres Typs
   werden darf; sie öffnet **Kompilieren** mit den Einstellungen, den Farben, den Problemen und der
   Kompilierung.
 * **Links**: die **Menüs** als kleine Bilder (antippen zum Öffnen, lange antippen zum Duplizieren, Löschen,
@@ -108,9 +112,11 @@ Bildschirm, das dafür zu schmal ist, behält die drei Reiter oben.
 * **Dunkel oder hell**: **Ansicht** in der Statusleiste bietet **Dunkel** (Standard), **Hell** oder
   **Wie das System**.
 
-Noch nicht dabei, verglichen mit dem Computer: die Simulation, das Gruppieren und Verteilen von
-Elementen und das Brennen. Die Videos, die Sie für ein Menü oder einen Titel wählen, öffnen weiterhin die
-Liste des Telefons im Vollbild.
+Das Fenster macht dieselben Änderungen wie der Editor des Telefons. Noch nicht dabei, verglichen mit
+dem Computer: mehrere Elemente auswählen, zwischen Menüs kopieren und einfügen, eigene Vorlagen, das
+Raster und die Sicherheitsbereiche, die Lineale und Hilfslinien, das Gruppieren und Verteilen von
+Elementen, die Simulation, das Brennen und eine andere Hauptfarbe als Blau. Die Videos, die Sie für ein
+Menü oder einen Titel wählen, öffnen weiterhin die Liste des Telefons im Vollbild.
 
 > [!WARNING]
 > Auf einem Tablet wurde dieses Fenster noch nicht ausgeführt: Es wurde nur kompiliert und geprüft.

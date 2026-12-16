@@ -57,6 +57,7 @@ internal fun TabletSidebar(
     element: ElementState?,
     titleId: String?,
     metrics: BdMetrics,
+    showTitle: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val bd = LocalBd.current
@@ -69,7 +70,7 @@ internal fun TabletSidebar(
     ) {
         MenusSection(editor, menu, metrics)
         Hairline(Modifier.padding(vertical = 8.dp))
-        TitlesSection(editor, titleId)
+        TitlesSection(editor, titleId, showTitle)
         if (menu != null) {
             Hairline(Modifier.padding(vertical = 8.dp))
             LayersSection(editor, menu, element)
@@ -294,7 +295,7 @@ internal fun MenuThumbnail(menu: MenuState, modifier: Modifier = Modifier) {
 // -- the titles -------------------------------------------------------------------------
 
 @Composable
-private fun TitlesSection(editor: EditorContext, titleId: String?) {
+private fun TitlesSection(editor: EditorContext, titleId: String?, showTitle: (String) -> Unit) {
     val bd = LocalBd.current
     val model = editor.model
     val project = editor.project
@@ -328,7 +329,7 @@ private fun TitlesSection(editor: EditorContext, titleId: String?) {
             Modifier
                 .fillMaxWidth()
                 .background(if (selected) bd.accentSoft else Color.Transparent)
-                .clickable { model.selectTitle(title.id) }
+                .clickable { showTitle(title.id) }
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -414,10 +415,7 @@ private fun LayersSection(editor: EditorContext, menu: MenuState, element: Eleme
             Modifier
                 .fillMaxWidth()
                 .background(if (selected) bd.accentSoft else Color.Transparent)
-                .clickable {
-                    model.selectTitle(null)
-                    model.select(each.id)
-                }
+                .clickable { model.select(each.id) }
                 .padding(start = 16.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

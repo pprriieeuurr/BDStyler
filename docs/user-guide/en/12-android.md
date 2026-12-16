@@ -78,18 +78,22 @@ your own templates, and burning.
 
 ## On a tablet
 
-On a large screen (a tablet held in landscape: a window at least 840 dp wide and 480 dp high) the editor
-shows **the window of 2.0**, the one of the computer: the same projects, the same changes, the same
-discs. A phone, a tablet held upright, or a window in split screen that is too narrow for it, keeps the
-three tabs above.
+On a large screen the editor shows **the window of 2.0**, the one of the computer: the same projects,
+the same changes, the same discs. What decides is the size of the window, not the device: at least
+**840 dp wide and 480 dp high**. A tablet held in landscape has that. A phone in landscape is usually
+under 480 dp high, and a tablet held upright or in split screen is usually under 840 dp wide: they keep
+the three tabs above, and the screen changes when the window is resized, with the project as it was. On
+a tablet the whole application (the list of projects, the list of videos, the licenses) takes the
+colors of the window.
 
 * **Top**: the name of the project and whether it is saved, the **File** menu (save, save as, compile,
-  close), undo, redo, save, and the **search of commands** (on a keyboard: Alt+Q), which finds any
-  action of the window by its name. At the right of the bar, two buttons show or hide the side panel
+  close), undo, redo, save, and the **search of commands** (on a keyboard: Alt+Q), which finds the
+  main commands of the window by their names (File, Edit, Add, Arrange, Menu and View, which holds the
+  zoom and the looks). At the right of the bar, two buttons show or hide the side panel
   and the inspector.
 * **Toolbar**: add a text, an image, a shape or a button; add videos or a menu; align the selected
   element and move it forward or backward. At the right, the **gauge of the disc** says how big the
-  disc may get against the room of its type, in green, amber or red; it opens **Compile**, which has
+  disc may get against the room of its type, in blue, amber or red; it opens **Compile**, which has
   the settings, the colors, the problems and the compilation.
 * **Left**: the **menus**, as small pictures (touch one to open it, touch and hold to duplicate it,
   delete it, make it the main menu or set its automatic navigation), the **titles and videos**, and the
@@ -102,8 +106,11 @@ three tabs above.
 * **Dark or light**: **View**, in the status bar, offers **Dark** (the default), **Light** or **Follow
   the system**.
 
-Not there yet, compared with the computer: the simulation, grouping and distributing elements, and
-burning. The videos that you choose for a menu or a title still open the list of the phone, full screen.
+The window makes the same changes as the editor of the phone. Not there yet, compared with the
+computer: selecting several elements, copy and paste between menus, your own templates, the grid and
+the safe areas, the rulers and guides, grouping and distributing elements, the simulation, burning,
+and a main color other than blue. The videos that you choose for a menu or a title still open the list
+of the phone, full screen.
 
 > [!WARNING]
 > No tablet has run this window yet: it has only been compiled and checked. Keep a copy of a project

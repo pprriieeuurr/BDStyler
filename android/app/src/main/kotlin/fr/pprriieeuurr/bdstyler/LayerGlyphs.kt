@@ -45,6 +45,12 @@ private fun DrawScope.line(color: Color, pen: Stroke, x1: Float, y1: Float, x2: 
 private fun DrawScope.roundRect(color: Color, pen: Stroke, rect: Rect, radius: Float) =
     drawRoundRect(color, rect.topLeft, rect.size, CornerRadius(radius), style = pen)
 
+/** A dot: filled, and drawn round with the pen, as the desktop's painter does with the pen it holds. */
+private fun DrawScope.dot(color: Color, pen: Stroke, radius: Float, center: Offset) {
+    drawCircle(color, radius, center)
+    drawCircle(color, radius, center, style = pen)
+}
+
 /** The kind of an element of a menu: `text`, `image`, `shape`, anything else being a button. */
 @Composable
 fun KindGlyph(kind: String, tint: Color, modifier: Modifier = Modifier, size: Dp = 20.dp) {
@@ -65,7 +71,7 @@ fun KindGlyph(kind: String, tint: Color, modifier: Modifier = Modifier, size: Dp
                         lineTo(3f, 0.5f)
                     }
                     drawPath(ridge, color, style = pen)
-                    drawCircle(color, 1f, Offset(3.5f, -2.5f))
+                    dot(color, pen, 1f, Offset(3.5f, -2.5f))
                 }
                 "shape" -> drawCircle(color, 6f, Offset.Zero, style = pen)
                 else -> {
@@ -89,7 +95,7 @@ fun EyeGlyph(shown: Boolean, tint: Color, modifier: Modifier = Modifier, size: D
                 quadraticTo(0f, 8.5f, -7.5f, 0f)
             }
             drawPath(outline, color, style = pen)
-            if (shown) drawCircle(color, 2.3f, Offset.Zero) else line(color, pen, -6f, 6f, 6f, -6f)
+            if (shown) dot(color, pen, 2.3f, Offset.Zero) else line(color, pen, -6f, 6f, 6f, -6f)
         }
     }
 }
@@ -109,7 +115,7 @@ fun LockGlyph(locked: Boolean, tint: Color, modifier: Modifier = Modifier, size:
             }
             drawPath(shackle, color, style = pen)
             roundRect(color, pen, Rect(-5f, -1.5f, 5f, 6.5f), 1.6f)
-            if (locked) drawCircle(color, 1.1f, Offset(0f, 2.5f))
+            if (locked) dot(color, pen, 1.1f, Offset(0f, 2.5f))
         }
     }
 }

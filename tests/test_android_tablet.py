@@ -14,6 +14,7 @@ import pytest
 
 from bdstyler.core import settings
 from bdstyler.core.pipeline import UsageLevel
+from bdstyler.gui import size_gauge
 from bdstyler.gui.design import tokens
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -85,6 +86,23 @@ def test_the_gauge_draws_each_level_that_the_core_gives() -> None:
     assert drawn == {each.value for each in UsageLevel} - {"unknown", "incomplete"}
 
 
+def test_the_gauge_has_the_color_that_the_window_gives_each_level() -> None:
+    # The tone of each level on the computer, and the color of each tone. The success of a disc that
+    # fits is the main color (``fits_color``): blue, the only main color of the tablet.
+    colors = {"success": "accent", "warning": "warning", "error": "danger"}
+    expected = {level.value: colors[tone] for level, tone in size_gauge._TONES.items()}
+    assert tokens.fits_color(tokens.DARK) == tokens.DARK.accent
+    assert tokens.fits_color(tokens.LIGHT) == tokens.LIGHT.accent
+    bars = kotlin("TabletBars.kt")
+    tones = re.search(r"val tone = when \(usage\?\.level\) \{(.*?)else -> null", bars, re.DOTALL)
+    assert tones is not None
+    found: dict[str, str] = {}
+    for levels, color in re.findall(r'((?:"\w+"(?:, )?)+) -> bd\.(\w+)', tones.group(1)):
+        for level in re.findall(r'"(\w+)"', levels):
+            found[level] = color
+    assert found == expected
+
+
 def test_the_size_that_makes_a_window_a_tablet_is_the_one_the_documents_give() -> None:
     theme = kotlin("Theme.kt")
     width = dp(theme, "TABLET_MIN_WIDTH")
@@ -100,6 +118,47 @@ def test_the_size_that_makes_a_window_a_tablet_is_the_one_the_documents_give() -
         text = document.read_text(encoding="utf-8")
         assert f"{width} dp" in text, document.name
         assert f"{height} dp" in text, document.name
+
+
+def test_each_language_of_the_guide_names_the_colors_of_the_gauge_as_it_draws_them() -> None:
+    # The main color (blue, the only one of the tablet), amber and red, in the words of each
+    # language: the words that the guide of the computer uses for them.
+    words = {
+        "en": "blue, amber or red",
+        "fr": "bleu, ambre ou rouge",
+        "de": "Blau, Bernstein oder Rot",
+        "es": "azul, ámbar o rojo",
+        "it": "blu, ambra o rosso",
+    }
+    assert set(words) == set(LANGUAGES)
+    for language, said in words.items():
+        path = ROOT / "docs" / "user-guide" / language / "12-android.md"
+        assert said in " ".join(path.read_text(encoding="utf-8").split()), language
+
+
+def test_the_documents_give_one_list_of_what_the_tablet_window_lacks() -> None:
+    """The window makes the changes of the phone's editor and has the rest of the limits of the
+    computer's: every document that lists them lists them all."""
+    limits = (
+        "selecting several elements",
+        "copy and paste between menus",
+        "the grid and the safe areas",
+        "the rulers and guides",
+        "grouping and distributing elements",
+        "burning",
+        "a main color other than blue",
+    )
+    for document in (
+        ROOT / "README.md",
+        ROOT / "CHANGELOG.md",
+        ROOT / "docs" / "advanced-guide" / "11-android.md",
+        ROOT / "docs" / "user-guide" / "en" / "12-android.md",
+    ):
+        text = " ".join(document.read_text(encoding="utf-8").replace("*", "").lower().split())
+        for limit in limits:
+            assert limit in text, (document.name, limit)
+        assert "simulation" in text, document.name
+        assert re.search(r"your own templates|templates of your own", text), document.name
 
 
 def test_each_language_of_the_guide_says_that_no_tablet_has_run_the_window() -> None:

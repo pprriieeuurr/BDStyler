@@ -83,18 +83,23 @@ l'autre, la simulation, vos propres modèles, et la gravure.
 
 ## Sur une tablette
 
-Sur un grand écran (une tablette tenue à l'horizontale : fenêtre d'au moins 840 dp de large et 480 dp de
-haut), l'éditeur affiche **la fenêtre de la version 2.0**, celle de l'ordinateur : les mêmes projets, les
-mêmes modifications, les mêmes disques. Un téléphone, une tablette tenue à la verticale ou une fenêtre en
-écran partagé trop étroite garde les trois onglets ci-dessus.
+Sur un grand écran, l'éditeur affiche **la fenêtre de la version 2.0**, celle de l'ordinateur : les
+mêmes projets, les mêmes modifications, les mêmes disques. Ce qui décide, c'est la taille de la fenêtre,
+pas l'appareil : au moins **840 dp de large et 480 dp de haut**. Une tablette tenue à l'horizontale les
+a. Un téléphone à l'horizontale fait en général moins de 480 dp de haut, et une tablette tenue à la
+verticale ou en écran partagé moins de 840 dp de large : ils gardent les trois onglets ci-dessus, et
+l'écran change quand la fenêtre est redimensionnée, avec le projet tel qu'il était. Sur une tablette,
+toute l'application (la liste des projets, celle des vidéos, les licences) prend les couleurs de la
+fenêtre.
 
 * **En haut** : le nom du projet et s'il est enregistré, le menu **Fichier** (enregistrer, enregistrer
   sous, compiler, fermer), annuler, rétablir, enregistrer, et la **recherche de commandes** (au clavier :
-  Alt+Q), qui trouve toute action de la fenêtre par son nom. À droite de la barre, deux boutons montrent
+  Alt+Q), qui trouve les principales commandes de la fenêtre par leur nom (Fichier, Édition,
+  Ajouter, Organiser, Menu et Affichage, qui contient le zoom et les modes). À droite de la barre, deux boutons montrent
   ou masquent le panneau latéral et l'inspecteur.
 * **Barre d'outils** : ajouter un texte, une image, une forme ou un bouton ; ajouter des vidéos ou un
   menu ; aligner l'élément sélectionné et le mettre devant ou derrière. À droite, la **jauge du disque**
-  dit jusqu'où le disque peut grossir par rapport à la place de son type, en vert, orange ou rouge ; elle
+  dit jusqu'où le disque peut grossir par rapport à la place de son type, en bleu, ambre ou rouge ; elle
   ouvre **Compiler**, qui contient les réglages, les couleurs, les problèmes et la compilation.
 * **À gauche** : les **menus**, en petites images (touchez-en un pour l'ouvrir, touchez longuement pour le
   dupliquer, le supprimer, en faire le menu principal ou régler sa navigation automatique), les **titres
@@ -107,9 +112,11 @@ mêmes modifications, les mêmes disques. Un téléphone, une tablette tenue à 
 * **Sombre ou clair** : **Affichage**, dans la barre d'état, propose **Sombre** (par défaut), **Clair** ou
   **Selon le système**.
 
-Pas encore là, par rapport à l'ordinateur : la simulation, le groupement et la répartition des éléments, et
-la gravure. Les vidéos que vous choisissez pour un menu ou un titre ouvrent toujours la liste du
-téléphone, en plein écran.
+La fenêtre fait les mêmes modifications que l'éditeur du téléphone. Pas encore là, par rapport à
+l'ordinateur : sélectionner plusieurs éléments, copier et coller d'un menu à l'autre, vos propres
+modèles, la grille et les zones de sécurité, les règles et les repères, le groupement et la répartition
+des éléments, la simulation, la gravure, et une couleur principale autre que le bleu. Les vidéos que
+vous choisissez pour un menu ou un titre ouvrent toujours la liste du téléphone, en plein écran.
 
 > [!WARNING]
 > Aucune tablette n'a encore fait tourner cette fenêtre : elle a seulement été compilée et vérifiée.

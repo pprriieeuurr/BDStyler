@@ -156,6 +156,9 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     private val pictureRequests = AtomicInteger()
     private val usageRequests = AtomicInteger()
 
+    @Volatile
+    private var usageWanted = false
+
     override fun onCleared() {
         python.close()
     }
@@ -304,6 +307,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
 
     fun select(id: String?) {
         _elementId.value = id
+        if (id != null) _titleId.value = null // one thing is chosen at a time: the inspector shows it
     }
 
     /** Chooses the title whose properties are shown (null: none). */
@@ -330,7 +334,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         edit("add_element", "menu_id" to menuId, "kind" to kind, "shape" to shape, then = ::selectResult)
 
     private fun selectResult(result: Any?) {
-        (result as? JSONObject)?.stringOrNull("element_id")?.let { _elementId.value = it }
+        (result as? JSONObject)?.stringOrNull("element_id")?.let { select(it) }
     }
 
     fun duplicateElement(menuId: String, elementId: String) = edit(
@@ -453,11 +457,26 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * Whether a window shows the size of the disc: the tablet's does, the phone's editor does not,
+     * and asking costs a call to the core after every change.
+     */
+    fun wantUsage(wanted: Boolean) {
+        usageWanted = wanted
+        if (wanted) {
+            refreshUsage()
+        } else {
+            usageRequests.incrementAndGet() // an answer on its way is not wanted any more
+            _usage.value = null
+        }
+    }
+
+    /**
      * Asks how full the disc may get, a moment after the last change (an edit often follows another):
      * only the latest request is served, and a failure leaves the gauge as it was.
      */
     private fun refreshUsage() {
         val request = usageRequests.incrementAndGet()
+        if (!usageWanted) return
         viewModelScope.launch {
             delay(USAGE_DELAY_MS)
             if (request != usageRequests.get()) return@launch

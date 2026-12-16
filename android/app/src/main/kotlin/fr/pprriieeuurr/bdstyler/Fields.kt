@@ -29,6 +29,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,6 +99,12 @@ fun CommittedTextField(
     )
 }
 
+/**
+ * Where the keyboard goes when a field is done with it: nowhere on a phone, the window itself on a
+ * tablet, whose shortcuts work only while it has the keyboard (`TabletEditor`).
+ */
+val LocalKeyboardHome = compositionLocalOf<(() -> Unit)?> { null }
+
 /** A text applied once it is finished (the "done" of the keyboard, or leaving the field), as a
  * time that is no time while it is typed. */
 @Composable
@@ -105,13 +112,14 @@ fun FinishedTextField(label: String, value: String, syncKey: Any?, apply: (Strin
     var text by remember(syncKey, value) { mutableStateOf(value) }
     var focused by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
+    val home = LocalKeyboardHome.current
     OutlinedTextField(
         value = text,
         onValueChange = { text = it },
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+        keyboardActions = KeyboardActions(onDone = { if (home != null) home() else focus.clearFocus() }),
         modifier = Modifier.fillMaxWidth().onFocusChanged {
             if (focused && !it.isFocused && text != value) apply(text)
             focused = it.isFocused

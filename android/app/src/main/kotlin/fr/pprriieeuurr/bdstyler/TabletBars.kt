@@ -36,7 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,7 +55,8 @@ internal fun TabletTitleBar(
     metrics: BdMetrics,
     commands: List<Command>,
     searchRequester: FocusRequester,
-    searchDone: () -> Unit,
+    searching: (Boolean) -> Unit,
+    toWindow: () -> Unit,
     sidebar: Boolean,
     inspector: Boolean,
     toggleSidebar: () -> Unit,
@@ -65,7 +66,6 @@ internal fun TabletTitleBar(
     val bd = LocalBd.current
     val model = editor.model
     val project = editor.project
-    val focus = LocalFocusManager.current
     val saveable = project.dirty || project.uri.isEmpty()
     val state = when {
         project.dirty -> R.string.tablet_state_unsaved
@@ -84,7 +84,7 @@ internal fun TabletTitleBar(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         IconAction(icon = "arrow_left", description = stringResource(R.string.editor_close), onClick = {
-            focus.clearFocus()
+            toWindow()
             model.requestClose()
         })
         Box(
@@ -113,13 +113,13 @@ internal fun TabletTitleBar(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        FileMenu(editor, saveable, openCompile)
+        FileMenu(editor, saveable, toWindow, openCompile)
         IconAction(
             icon = "undo",
             description = stringResource(R.string.editor_undo),
             enabled = project.canUndo,
             onClick = {
-                focus.clearFocus()
+                toWindow()
                 model.undo()
             },
         )
@@ -128,7 +128,7 @@ internal fun TabletTitleBar(
             description = stringResource(R.string.editor_redo),
             enabled = project.canRedo,
             onClick = {
-                focus.clearFocus()
+                toWindow()
                 model.redo()
             },
         )
@@ -137,7 +137,7 @@ internal fun TabletTitleBar(
             description = stringResource(R.string.editor_save),
             enabled = saveable,
             onClick = {
-                focus.clearFocus()
+                toWindow()
                 model.save()
             },
         )
@@ -145,8 +145,9 @@ internal fun TabletTitleBar(
             CommandField(
                 commands,
                 searchRequester,
-                searchDone,
-                Modifier.fillMaxWidth().widthIn(min = 160.dp, max = 440.dp),
+                toWindow,
+                searching,
+                Modifier.widthIn(min = 160.dp, max = 440.dp).fillMaxWidth(),
             )
         }
         IconAction(
@@ -164,12 +165,11 @@ internal fun TabletTitleBar(
     }
 }
 
-/** Save, save as, compile, close. */
+/** Save, save as, compile, close; the window has the keyboard again once one is chosen. */
 @Composable
-private fun FileMenu(editor: EditorContext, saveable: Boolean, openCompile: () -> Unit) {
+private fun FileMenu(editor: EditorContext, saveable: Boolean, toWindow: () -> Unit, openCompile: () -> Unit) {
     val bd = LocalBd.current
     val model = editor.model
-    val focus = LocalFocusManager.current
     var open by remember { mutableStateOf(false) }
 
     @Composable
@@ -180,7 +180,7 @@ private fun FileMenu(editor: EditorContext, saveable: Boolean, openCompile: () -
             enabled = enabled,
             onClick = {
                 open = false
-                focus.clearFocus()
+                toWindow()
                 click()
             },
         )
@@ -300,7 +300,7 @@ internal fun TabletToolbar(
                             }
                         }
                     }
-                    for ((mode, icon, name) in orderButtons(editor)) {
+                    for ((mode, icon, name) in orderButtons()) {
                         ToolButton(
                             icon = icon,
                             label = name,
@@ -326,12 +326,15 @@ internal fun TabletToolbar(
     }
 }
 
-/** The four moves in depth, in the order of the desktop's toolbar: the key of each is also its icon,
- * and its name is the core's, in the language of the phone. */
-private fun orderButtons(editor: EditorContext): List<Triple<String, String, String>> {
-    val names = editor.choices.list("orders").associate { it.key to it.name }
-    return listOf("front", "back", "forward", "backward").map { Triple(it, it, names[it].orEmpty()) }
-}
+/** The four moves in depth, in the order of the desktop's toolbar and with its short captions: the
+ * key of each is the mode that the core takes and also its icon. */
+@Composable
+private fun orderButtons(): List<Triple<String, String, String>> = listOf(
+    Triple("front", "front", stringResource(R.string.toolbar_front)),
+    Triple("back", "back", stringResource(R.string.toolbar_back)),
+    Triple("forward", "forward", stringResource(R.string.toolbar_forward)),
+    Triple("backward", "backward", stringResource(R.string.toolbar_backward)),
+)
 
 @Composable
 private fun ToolGroup(name: String, content: @Composable () -> Unit) {
@@ -373,18 +376,27 @@ private fun CompileButton(click: () -> Unit, modifier: Modifier = Modifier) {
 private fun DiscMeter(usage: UsageState?, click: () -> Unit, modifier: Modifier = Modifier) {
     val bd = LocalBd.current
     val shape = RoundedCornerShape(10.dp)
+    // Wider with larger text, as the desktop's gauge is with its font.
+    val width = 250.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
     val title = if (usage == null) {
         stringResource(R.string.gauge_disc)
     } else {
         stringResource(R.string.gauge_title, usage.disc, usage.picture)
     }
+    // The disc and its format alone, where the whole title does not fit.
+    val short = when {
+        usage == null -> title
+        usage.picture.isEmpty() -> usage.disc
+        else -> "${usage.disc} (${usage.picture})"
+    }
+    var cut by remember(title, width) { mutableStateOf(false) }
     val amounts = when {
         usage == null -> ""
         usage.sizeBound == null -> stringResource(R.string.gauge_unknown, gigabytes(usage.room))
         else -> stringResource(R.string.gauge_amounts, gigabytes(usage.sizeBound), gigabytes(usage.room))
     }
     val tone = when (usage?.level) {
-        "fits" -> bd.success
+        "fits" -> bd.accent // the main color, as `fits_color` of the desktop gives it (blue here)
         "tight", "may_exceed" -> bd.warning
         "exceeds" -> bd.danger
         else -> null
@@ -394,7 +406,7 @@ private fun DiscMeter(usage: UsageState?, click: () -> Unit, modifier: Modifier 
 
     Column(
         modifier
-            .width(250.dp)
+            .width(width)
             .clip(shape)
             .background(bd.field)
             .border(1.dp, bd.fieldBorder, shape)
@@ -402,14 +414,15 @@ private fun DiscMeter(usage: UsageState?, click: () -> Unit, modifier: Modifier 
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                title,
+                if (cut) short else title,
                 color = bd.text,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (it.hasVisualOverflow) cut = true },
                 modifier = Modifier.weight(1f),
             )
             Text(amounts, color = bd.muted, fontSize = 11.sp, maxLines = 1)
@@ -417,7 +430,7 @@ private fun DiscMeter(usage: UsageState?, click: () -> Unit, modifier: Modifier 
         Canvas(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))) {
             drawRect(bd.muted.copy(alpha = 0.3f))
             if (tone != null && fraction > 0f) {
-                val filled = size.width * fraction
+                val filled = maxOf(size.height, size.width * fraction).coerceAtMost(size.width)
                 drawRect(tone, size = Size(filled, size.height))
                 if (hatched) {
                     clipRect(0f, 0f, filled, size.height) {

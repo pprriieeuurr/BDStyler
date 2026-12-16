@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val tablet = maxWidth >= TABLET_MIN_WIDTH && maxHeight >= TABLET_MIN_HEIGHT
                 AppTheme(tablet, settings.appearance) {
-                    SystemBars(LocalBd.current.dark)
+                    SystemBars(tablet, LocalBd.current.dark)
                     CompositionLocalProvider(LocalUiSettings provides settings) {
                         val ground = if (tablet) LocalBd.current.canvas else MaterialTheme.colorScheme.background
                         Surface(Modifier.fillMaxSize(), color = ground) {
@@ -106,13 +106,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** The icons of the bars of the system follow the look of the window, not the system's. */
+    /**
+     * On a tablet the icons of the bars of the system follow the look of the window, which is not
+     * the system's; a phone has the system's own look, as `onCreate` made it.
+     */
     @Composable
-    private fun SystemBars(dark: Boolean) {
-        DisposableEffect(dark) {
-            val transparent = android.graphics.Color.TRANSPARENT
-            val style = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
-            enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    private fun SystemBars(tablet: Boolean, dark: Boolean) {
+        DisposableEffect(tablet, dark) {
+            if (tablet) {
+                val transparent = android.graphics.Color.TRANSPARENT
+                val style = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            } else {
+                enableEdgeToEdge()
+            }
             onDispose {}
         }
     }

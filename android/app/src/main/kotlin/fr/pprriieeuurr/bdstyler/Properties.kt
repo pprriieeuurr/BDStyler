@@ -263,30 +263,52 @@ internal fun ElementPositionFields(editor: EditorContext, menu: MenuState, eleme
             merge = "rect-${element.id}",
         )
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f)) {
-            NumberField("X", element.x, 0..menu.width, sync, { place(x = it) }, !element.locked, 10)
-            NumberField("Y", element.y, 0..menu.height, sync, { place(y = it) }, !element.locked, 10)
+    val xField: @Composable () -> Unit = {
+        NumberField("X", element.x, 0..menu.width, sync, { place(x = it) }, !element.locked, 10)
+    }
+    val yField: @Composable () -> Unit = {
+        NumberField("Y", element.y, 0..menu.height, sync, { place(y = it) }, !element.locked, 10)
+    }
+    val widthField: @Composable () -> Unit = {
+        NumberField(
+            stringResource(R.string.property_width),
+            element.width,
+            1..menu.width,
+            sync,
+            { place(width = it) },
+            !element.locked,
+            10,
+        )
+    }
+    val heightField: @Composable () -> Unit = {
+        NumberField(
+            stringResource(R.string.property_height),
+            element.height,
+            1..menu.height,
+            sync,
+            { place(height = it) },
+            !element.locked,
+            10,
+        )
+    }
+    if (LocalTablet.current) {
+        // The inspector is narrow: a field needs the room of its two buttons, so one under another.
+        Column {
+            xField()
+            yField()
+            widthField()
+            heightField()
         }
-        Column(Modifier.weight(1f)) {
-            NumberField(
-                stringResource(R.string.property_width),
-                element.width,
-                1..menu.width,
-                sync,
-                { place(width = it) },
-                !element.locked,
-                10,
-            )
-            NumberField(
-                stringResource(R.string.property_height),
-                element.height,
-                1..menu.height,
-                sync,
-                { place(height = it) },
-                !element.locked,
-                10,
-            )
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                xField()
+                yField()
+            }
+            Column(Modifier.weight(1f)) {
+                widthField()
+                heightField()
+            }
         }
     }
 }

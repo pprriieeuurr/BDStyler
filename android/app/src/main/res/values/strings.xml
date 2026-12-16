@@ -252,7 +252,7 @@
     <string name="tablet_state_saved">Saved</string>
     <string name="tablet_file">File</string>
     <string name="tablet_compile">Compile</string>
-    <string name="tablet_sidebar">Menus panel</string>
+    <string name="tablet_sidebar">Side panel</string>
     <string name="tablet_inspector">Properties panel</string>
     <string name="editor_saved_message">Project “%1$s” saved.</string>
     <string name="toolbar_add">Add</string>
@@ -307,4 +307,12 @@
     <string name="command_group_arrange">Arrange</string>
     <string name="command_group_menu">Menu</string>
     <string name="command_group_view">View</string>
+    <string name="toolbar_front">Front</string>
+    <string name="toolbar_back">Back</string>
+    <string name="toolbar_forward">Forward</string>
+    <string name="toolbar_backward">Backward</string>
+    <string name="command_appearance_dark">Dark mode</string>
+    <string name="command_appearance_light">Light mode</string>
+    <string name="command_appearance_system">System mode</string>
+    <string name="command_close">Close the search</string>
 </resources>

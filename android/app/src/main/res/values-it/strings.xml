@@ -246,9 +246,9 @@
     <string name="tablet_state_saved">Salvato</string>
     <string name="tablet_file">File</string>
     <string name="tablet_compile">Compila</string>
-    <string name="tablet_sidebar">Pannello dei menu</string>
+    <string name="tablet_sidebar">Pannello laterale</string>
     <string name="tablet_inspector">Pannello delle proprietà</string>
-    <string name="editor_saved_message">Progetto «%1$s» salvato.</string>
+    <string name="editor_saved_message">Progetto “%1$s” salvato.</string>
     <string name="toolbar_add">Aggiungi</string>
     <string name="toolbar_media">Media e menu</string>
     <string name="toolbar_new_menu">Nuovo menu</string>
@@ -301,4 +301,12 @@
     <string name="command_group_arrange">Organizza</string>
     <string name="command_group_menu">Menu</string>
     <string name="command_group_view">Visualizza</string>
+    <string name="toolbar_front">Primo piano</string>
+    <string name="toolbar_back">Secondo piano</string>
+    <string name="toolbar_forward">Avanti</string>
+    <string name="toolbar_backward">Indietro</string>
+    <string name="command_appearance_dark">Modalità scura</string>
+    <string name="command_appearance_light">Modalità chiara</string>
+    <string name="command_appearance_system">Modalità del sistema</string>
+    <string name="command_close">Chiudi la ricerca</string>
 </resources>

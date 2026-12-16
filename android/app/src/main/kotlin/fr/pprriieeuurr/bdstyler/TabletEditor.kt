@@ -3,6 +3,7 @@ package fr.pprriieeuurr.bdstyler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -44,8 +47,8 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -66,19 +69,21 @@ private const val MESSAGE_MS = 4_000L
  * The editor on a large screen: the window of 2.0 (`gui/shell`): a title bar with the search for a
  * command, a toolbar with the gauge of the disc, the menus, the titles and the layers on the left,
  * the menu in the middle, the inspector on the right and a status bar with the zoom.
- * `busy`: the sample disc is being compiled; `working`: the core is busy with a long task.
+ * `busy`: the sample disc is being compiled; `working`: the core is busy with a long task;
+ * `covered`: something is drawn over the window (the list of videos), so its shortcuts must not
+ * act on what cannot be seen.
  */
 @Composable
-fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean) {
+fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered: Boolean = false) {
     val bd = LocalBd.current
     val model = editor.model
     val project = editor.project
-    val focus = LocalFocusManager.current
     val menuId by model.menuId.collectAsState()
     val elementId by model.elementId.collectAsState()
     val titleId by model.titleId.collectAsState()
     val usage by model.usage.collectAsState()
     val message by model.message.collectAsState()
+    val closing by model.closing.collectAsState()
     val menu = project.menus.firstOrNull { it.id == menuId }
     val element = menu?.elements?.firstOrNull { it.id == elementId }
     val title = project.title(titleId)
@@ -92,22 +97,44 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean) {
     val rootFocus = remember { FocusRequester() }
     val searchFocus = remember { FocusRequester() }
     var rootFocused by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
+    // The keyboard goes to the window itself: a field that had it applies what was typed, and the
+    // shortcuts of the window work (they do only while the window has the keyboard).
+    val toWindow = remember<() -> Unit> { { runCatching { rootFocus.requestFocus() } } }
 
-    // A menu is seen whole when it is chosen; the title or the element that is chosen is the one
-    // that the inspector shows.
+    // The size of the disc is asked of the core only while a window shows it.
+    DisposableEffect(model) {
+        model.wantUsage(true)
+        onDispose { model.wantUsage(false) }
+    }
+    // A menu is seen whole when it is chosen.
     LaunchedEffect(menu?.id) { view.fit() }
-    LaunchedEffect(titleId) { if (titleId != null) tab = INSPECTOR_TITLE }
-    LaunchedEffect(elementId) { if (elementId != null && tab == INSPECTOR_TITLE) tab = INSPECTOR_PROPERTIES }
-    // Choosing something else leaves the field being typed in (it applies its value), and the
-    // shortcuts of the window work again.
-    LaunchedEffect(menuId, elementId) { runCatching { rootFocus.requestFocus() } }
+    // Choosing an element takes the inspector off the tab of a title. It is the change that counts,
+    // not what is chosen when the window comes back after the screen has turned.
+    var seenElement by rememberSaveable { mutableStateOf(elementId) }
+    LaunchedEffect(elementId) {
+        if (elementId == seenElement) return@LaunchedEffect
+        seenElement = elementId
+        if (elementId != null && tab == INSPECTOR_TITLE) tab = INSPECTOR_PROPERTIES
+    }
+    // And a title that is no longer chosen (an element took its place, or the title is gone) leaves
+    // the tab of the title: it has nothing to show.
+    var seenTitle by rememberSaveable { mutableStateOf(titleId) }
+    LaunchedEffect(titleId) {
+        if (titleId == seenTitle) return@LaunchedEffect
+        seenTitle = titleId
+        if (titleId == null && tab == INSPECTOR_TITLE) tab = INSPECTOR_PROPERTIES
+    }
+    // Whatever takes the place of a field that had the keyboard (another element, another tab, a
+    // dialog that is done with) leaves it to the window. A touch on the menu or on the side panel
+    // does so first (`takingKeyboardOnPress`), so that a value typed and not yet confirmed is applied
+    // to the element it was typed for before another is chosen.
+    LaunchedEffect(menuId, elementId, titleId, tab, closing) { if (!closing) toWindow() }
     LaunchedEffect(message) {
         val shown = message ?: return@LaunchedEffect
         delay(MESSAGE_MS)
         model.dismissMessage(shown)
     }
-    // The window has the keyboard, so that its shortcuts work before any field is touched.
-    LaunchedEffect(Unit) { runCatching { rootFocus.requestFocus() } }
 
     val commands = windowCommands(
         editor,
@@ -122,11 +149,11 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean) {
     // Undo, redo, duplicate, delete and escape are the window's only while no field has the
     // keyboard: in a field they are the field's own.
     fun shortcut(event: KeyEvent): Boolean {
-        if (event.type != KeyEventType.KeyDown) return false
+        if (covered || event.type != KeyEventType.KeyDown) return false
         val control = event.isCtrlPressed || event.isMetaPressed
         return when {
             control && event.key == Key.S -> {
-                focus.clearFocus()
+                toWindow()
                 if (event.isShiftPressed) model.saveAsNew() else model.save()
                 true
             }
@@ -167,68 +194,98 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean) {
         }
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(bd.canvas)
-            .safeDrawingPadding()
-            .onPreviewKeyEvent(::shortcut)
-            .focusRequester(rootFocus)
-            .onFocusChanged { rootFocused = it.isFocused }
-            .focusable(),
-    ) {
-        TabletTitleBar(
-            editor = editor,
-            metrics = metrics,
-            commands = commands,
-            searchRequester = searchFocus,
-            searchDone = { runCatching { rootFocus.requestFocus() } },
-            sidebar = sidebar,
-            inspector = inspector,
-            toggleSidebar = { sidebar = !sidebar },
-            toggleInspector = { inspector = !inspector },
-            openCompile = { compile = true },
-        )
-        if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
-        TabletToolbar(editor, menu, element, usage, metrics) { compile = true }
-        Row(Modifier.weight(1f).fillMaxWidth()) {
-            if (sidebar) {
-                TabletSidebar(editor, menu, element, titleId, metrics, Modifier.width(metrics.sidebarWidth))
-                Hairline(vertical = true)
-            }
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                if (project.missing.isNotEmpty()) MissingBanner(project.missing.size) { compile = true }
-                if (menu != null) {
-                    CanvasViewport(editor, menu, element, view, Modifier.weight(1f).fillMaxWidth())
-                } else {
-                    NoMenu(editor)
+    Box(Modifier.fillMaxSize().background(bd.canvas).safeDrawingPadding()) {
+        CompositionLocalProvider(LocalKeyboardHome provides toWindow) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .onPreviewKeyEvent(::shortcut)
+                    .focusRequester(rootFocus)
+                    .onFocusChanged { rootFocused = it.isFocused }
+                    .focusable(),
+            ) {
+                TabletTitleBar(
+                    editor = editor,
+                    metrics = metrics,
+                    commands = commands,
+                    searchRequester = searchFocus,
+                    searching = { searching = it },
+                    toWindow = toWindow,
+                    sidebar = sidebar,
+                    inspector = inspector,
+                    toggleSidebar = { sidebar = !sidebar },
+                    toggleInspector = { inspector = !inspector },
+                    openCompile = { compile = true },
+                )
+                if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
+                TabletToolbar(editor, menu, element, usage, metrics) { compile = true }
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    if (sidebar) {
+                        TabletSidebar(
+                            editor,
+                            menu,
+                            element,
+                            titleId,
+                            metrics,
+                            showTitle = {
+                                model.selectTitle(it)
+                                tab = INSPECTOR_TITLE
+                            },
+                            modifier = Modifier.width(metrics.sidebarWidth).takingKeyboardOnPress(toWindow),
+                        )
+                        Hairline(vertical = true)
+                    }
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        if (project.missing.isNotEmpty()) MissingBanner(project.missing.size) { compile = true }
+                        if (menu != null) {
+                            CanvasViewport(
+                                editor,
+                                menu,
+                                element,
+                                view,
+                                Modifier.weight(1f).fillMaxWidth().takingKeyboardOnPress(toWindow),
+                            )
+                        } else {
+                            NoMenu(editor)
+                        }
+                    }
+                    if (inspector) {
+                        Hairline(vertical = true)
+                        TabletInspector(
+                            editor,
+                            menu,
+                            element,
+                            title,
+                            tab,
+                            { tab = it },
+                            Modifier.width(metrics.inspectorWidth),
+                        )
+                    }
                 }
-            }
-            if (inspector) {
-                Hairline(vertical = true)
-                TabletInspector(
-                    editor,
-                    menu,
-                    element,
-                    title,
-                    tab,
-                    { tab = it },
-                    Modifier.width(metrics.inspectorWidth),
+                TabletStatusBar(
+                    editor = editor,
+                    menu = menu,
+                    element = element,
+                    message = message,
+                    view = view,
+                    metrics = metrics,
+                    sidebar = sidebar,
+                    inspector = inspector,
+                    toggleSidebar = { sidebar = !sidebar },
+                    toggleInspector = { inspector = !inspector },
                 )
             }
         }
-        TabletStatusBar(
-            editor = editor,
-            menu = menu,
-            element = element,
-            message = message,
-            view = view,
-            metrics = metrics,
-            sidebar = sidebar,
-            inspector = inspector,
-            toggleSidebar = { sidebar = !sidebar },
-            toggleInspector = { inspector = !inspector },
-        )
+        // While the search is open, a touch anywhere under the title bar ends it: a touch on what
+        // cannot take the keyboard does not take it from the field, and the list would stay up.
+        if (searching) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = metrics.titleHeight)
+                    .pointerInput(Unit) { detectTapGestures { toWindow() } },
+            )
+        }
     }
 
     if (compile) {
@@ -239,7 +296,10 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean) {
                     model.selectMenu(issue.menuId)
                     model.select(issue.elementId)
                 }
-                issue.titleId != null -> model.selectTitle(issue.titleId)
+                issue.titleId != null -> {
+                    model.selectTitle(issue.titleId)
+                    tab = INSPECTOR_TITLE
+                }
             }
         }
     }
@@ -294,36 +354,39 @@ private fun CompileDialog(
     val bd = LocalBd.current
     val shape = RoundedCornerShape(16.dp)
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier
-                .fillMaxWidth(0.92f)
-                .widthIn(max = 760.dp)
-                .fillMaxHeight(0.9f)
-                .clip(shape)
-                .background(bd.dialog)
-                .border(1.dp, bd.border, shape),
-        ) {
-            Row(
-                Modifier.fillMaxWidth().background(bd.dialogHeader).padding(start = 20.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        // Nine tenths of the window, and no more than 760 dp: the cap goes before the fill.
+        Box(Modifier.fillMaxWidth(0.92f), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.9f)
+                    .clip(shape)
+                    .background(bd.dialog)
+                    .border(1.dp, bd.border, shape),
             ) {
-                Text(
-                    stringResource(R.string.disc_compile),
-                    color = bd.text,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
-                )
-                IconAction(icon = "close", description = stringResource(R.string.compile_close), onClick = dismiss)
-            }
-            Hairline()
-            if (usage != null && usage.lines.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
-                    for (line in usage.lines) Text(line, color = bd.muted, fontSize = 12.sp)
+                Row(
+                    Modifier.fillMaxWidth().background(bd.dialogHeader).padding(start = 20.dp, end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(R.string.disc_compile),
+                        color = bd.text,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconAction(icon = "close", description = stringResource(R.string.compile_close), onClick = dismiss)
                 }
                 Hairline()
+                if (usage != null && usage.lines.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
+                        for (line in usage.lines) Text(line, color = bd.muted, fontSize = 12.sp)
+                    }
+                    Hairline()
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) { DiscTab(editor, busy, jump) }
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) { DiscTab(editor, busy, jump) }
         }
     }
 }
@@ -332,8 +395,8 @@ private fun CompileDialog(
 private fun alignmentIcon(key: String) = "align_$key"
 
 /**
- * What the search for a command offers (`gui/shell/commands.py`): the actions of the window, each
- * in its group, those that cannot be done now being dimmed.
+ * What the search for a command offers (`gui/shell/commands.py`): the main actions of the window,
+ * each in its group, those that cannot be done now being dimmed.
  */
 @Composable
 private fun windowCommands(
@@ -467,13 +530,14 @@ private fun windowCommands(
     }
     commands += Command(stringResource(R.string.tablet_sidebar), display, icon = "pane_menus", enabled = true, run = toggleSidebar)
     commands += Command(stringResource(R.string.tablet_inspector), display, icon = "pane_format", enabled = true, run = toggleInspector)
-    commands += Command(stringResource(R.string.appearance_dark), display, icon = "appearance_dark", enabled = true) {
+    // Named as the desktop names them ("Dark mode"), so that the search finds them by those words.
+    commands += Command(stringResource(R.string.command_appearance_dark), display, icon = "appearance_dark", enabled = true) {
         settings.chooseAppearance(Appearance.DARK)
     }
-    commands += Command(stringResource(R.string.appearance_light), display, icon = "appearance_light", enabled = true) {
+    commands += Command(stringResource(R.string.command_appearance_light), display, icon = "appearance_light", enabled = true) {
         settings.chooseAppearance(Appearance.LIGHT)
     }
-    commands += Command(stringResource(R.string.appearance_system), display, icon = "appearance_system", enabled = true) {
+    commands += Command(stringResource(R.string.command_appearance_system), display, icon = "appearance_system", enabled = true) {
         settings.chooseAppearance(Appearance.SYSTEM)
     }
     return commands

@@ -101,9 +101,9 @@ def edits() -> list[tuple[str, str, dict[str, str]]]:
     """Each change asked by the application: the file, the operation and its arguments."""
     found = []
     for file, given in calls(r"(?<![\w])edit\("):
-        if (
-            not given
-        ):  # the editor of the preferences of the phone (UiSettings.kt), not of the project
+        # An `edit()` with no argument is the editor of the preferences (UiSettings.kt), not of
+        # the project.
+        if not given:
             continue
         operation = literal(given[0])
         assert operation is not None, f"{file}: the operation of {given} is not written out"

@@ -1,5 +1,6 @@
 package fr.pprriieeuurr.bdstyler
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -41,8 +44,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,18 +105,19 @@ internal fun searchCommands(commands: List<Command>, query: String): List<Comman
 /**
  * The field of the title bar that finds a command (Alt+Q): what is typed narrows the list that
  * drops under it, Enter does the first command. `done` is called when the search is over, to give
- * the keyboard back to the window.
+ * the keyboard back to the window; `active` says whether the field has the keyboard (the list is
+ * then open). Back, Escape, the cross and a touch elsewhere in the window (`TabletEditor`) end it.
  */
 @Composable
 internal fun CommandField(
     commands: List<Command>,
     requester: FocusRequester,
     done: () -> Unit,
+    active: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val bd = LocalBd.current
     val density = LocalDensity.current
-    val focus = LocalFocusManager.current
     var query by rememberSaveable { mutableStateOf("") }
     var focused by remember { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(0) }
@@ -122,9 +126,11 @@ internal fun CommandField(
 
     fun finish() {
         query = ""
-        focus.clearFocus()
         done()
     }
+
+    // Back ends the search before it closes the project.
+    BackHandler(enabled = focused) { finish() }
 
     fun runCommand(command: Command) {
         finish()
@@ -155,7 +161,10 @@ internal fun CommandField(
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(requester)
-                    .onFocusChanged { focused = it.isFocused }
+                    .onFocusChanged {
+                        focused = it.isFocused
+                        active(it.isFocused)
+                    }
                     .onPreviewKeyEvent { event ->
                         val escape = event.type == KeyEventType.KeyDown && event.key == Key.Escape
                         if (escape) finish()
@@ -176,6 +185,19 @@ internal fun CommandField(
                     }
                 },
             )
+            if (focused) {
+                Box(
+                    Modifier.size(32.dp).clip(CircleShape).clickable(role = Role.Button) { finish() },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    GlyphIcon(
+                        "close",
+                        tint = bd.muted,
+                        size = 16.dp,
+                        description = stringResource(R.string.command_close),
+                    )
+                }
+            }
         }
         if (focused) {
             // The list does not take the keyboard from the field: it is a window of its own that

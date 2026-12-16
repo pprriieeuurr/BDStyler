@@ -1,5 +1,6 @@
 package fr.pprriieeuurr.bdstyler
 
+import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
@@ -22,6 +23,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+private const val TAG = "BDStyler"
 
 /** The side of the grid on which the icons are drawn (`viewBox` of `icons._HEAD`). */
 private const val GRID = 24f
@@ -69,9 +72,18 @@ internal fun parseGlyph(drawing: String): List<GlyphPart> = ELEMENT.findAll(draw
 
 private val parsed = HashMap<String, List<GlyphPart>>()
 
-/** The icon `name` of [GLYPH_DRAWINGS], read once. */
+/**
+ * The icon `name` of [GLYPH_DRAWINGS], read once. An icon that does not exist is drawn as nothing
+ * rather than crashing the window: `tests/test_android_glyphs.py` sees to the names.
+ */
 internal fun glyph(name: String): List<GlyphPart> = parsed.getOrPut(name) {
-    parseGlyph(GLYPH_DRAWINGS[name] ?: error("no icon named $name"))
+    val drawing = GLYPH_DRAWINGS[name]
+    if (drawing == null) {
+        Log.e(TAG, "No icon named $name")
+        emptyList()
+    } else {
+        parseGlyph(drawing)
+    }
 }
 
 /** Paints the icon on the grid of the scope, whatever its size: strokes round and in one color. */

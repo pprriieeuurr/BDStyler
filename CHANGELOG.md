@@ -31,9 +31,13 @@ warning of the [README](README.md)).
   (properties, title, navigation, style); and a status bar with the zoom, the menu shown and **View**,
   which chooses **Dark** (the default), **Light** or **Follow the system**. It makes the same changes as
   the editor of the phone, to the same files, through the same engine (`Editor.usage()` is new: the
-  gauge of the disc). Not there: the simulation, grouping and distributing elements, burning, and a
-  main color other than blue. A phone, or a tablet held upright (about 800 dp wide), keeps the three
-  tabs. **No tablet has run it**: its screens are compiled and checked by lint, and its colors, its
+  gauge of the disc). Not there, compared with the computer: selecting several elements, copy and
+  paste between menus, your own templates, the grid and the safe areas, the rulers and guides, grouping
+  and distributing elements, the simulation, burning, and a main color other than blue. The size of the
+  window decides, not the device: a phone in landscape is usually under 480 dp high, and a tablet held
+  upright or in split screen usually under 840 dp wide, so they keep the three tabs. On a tablet the
+  whole application (the list of projects, the videos, the licenses) takes the colors of the window.
+  **No tablet has run it**: its screens are compiled and checked by lint, and its colors, its
   icons and what it asks of the engine are tested, but its layout, its gestures and its looks have
   never been seen on a screen. The same APK serves phones and tablets.
 

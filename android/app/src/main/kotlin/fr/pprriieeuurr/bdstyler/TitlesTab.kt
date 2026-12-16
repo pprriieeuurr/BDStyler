@@ -256,14 +256,26 @@ internal fun Chapters(editor: EditorContext, title: TitleState, titled: Boolean 
             }
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Column(Modifier.weight(1f)) {
-            NumberField(stringResource(R.string.chapter_minutes), minutes, 1..120, title.id, { minutes = it })
-        }
+    val minutesField: @Composable () -> Unit = {
+        NumberField(stringResource(R.string.chapter_minutes), minutes, 1..120, title.id, { minutes = it })
+    }
+    val autoButton: @Composable () -> Unit = {
         TextButton(onClick = {
             model.edit("auto_chapters", "title_id" to title.id, "minutes" to minutes)
         }) {
             Text(stringResource(R.string.chapter_auto))
+        }
+    }
+    if (LocalTablet.current) {
+        // The inspector is narrow: the field keeps its width, and the button goes under it.
+        Column {
+            minutesField()
+            autoButton()
+        }
+    } else {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) { minutesField() }
+            autoButton()
         }
     }
     val index = edited

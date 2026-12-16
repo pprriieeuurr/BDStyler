@@ -81,18 +81,22 @@ simulazione, i tuoi modelli e la masterizzazione.
 
 ## Su un tablet
 
-Su uno schermo grande (un tablet in orizzontale: finestra larga almeno 840 dp e alta 480 dp) l'editor
-mostra **la finestra della versione 2.0**, quella del computer: gli stessi progetti, le stesse modifiche,
-gli stessi dischi. Un telefono, un tablet in verticale o una finestra in schermo diviso troppo stretta
-mantiene le tre schede qui sopra.
+Su uno schermo grande l'editor mostra **la finestra della versione 2.0**, quella del computer: gli
+stessi progetti, le stesse modifiche, gli stessi dischi. A decidere è la dimensione della finestra, non
+il dispositivo: larga almeno **840 dp e alta 480 dp**. Un tablet in orizzontale le ha. Un telefono in
+orizzontale è di solito alto meno di 480 dp, e un tablet in verticale o in schermo diviso è di solito
+largo meno di 840 dp: mantengono le tre schede qui sopra, e lo schermo cambia quando la finestra viene
+ridimensionata, con il progetto com'era. Su un tablet l'intera app (l'elenco dei progetti, quello dei
+video, le licenze) prende i colori della finestra.
 
 * **In alto**: il nome del progetto e se è salvato, il menu **File** (salva, salva con nome, compila,
-  chiudi), annulla, ripristina, salva e la **ricerca dei comandi** (con la tastiera: Alt+Q), che trova ogni
-  azione della finestra dal suo nome. A destra della barra, due pulsanti mostrano o nascondono il
+  chiudi), annulla, ripristina, salva e la **ricerca dei comandi** (con la tastiera: Alt+Q), che trova i
+  comandi principali della finestra dal loro nome (File, Modifica, Aggiungi, Organizza, Menu e
+  Visualizza, che include lo zoom e le modalità). A destra della barra, due pulsanti mostrano o nascondono il
   pannello laterale e l'ispettore.
 * **Barra degli strumenti**: aggiungere un testo, un'immagine, una forma o un pulsante; aggiungere video o
   un menu; allineare l'elemento selezionato e portarlo avanti o indietro. A destra, l'**indicatore del
-  disco** dice fin dove può crescere il disco rispetto allo spazio del suo tipo, in verde, arancione o
+  disco** dice fin dove può crescere il disco rispetto allo spazio del suo tipo, in blu, ambra o
   rosso; apre **Compila**, con le impostazioni, i colori, i problemi e la compilazione.
 * **A sinistra**: i **menu**, come piccole immagini (tocca per aprirne uno, tieni premuto per duplicarlo,
   eliminarlo, renderlo il menu principale o regolare la sua navigazione automatica), i **titoli e video**
@@ -105,9 +109,11 @@ mantiene le tre schede qui sopra.
 * **Scuro o chiaro**: **Visualizza**, nella barra di stato, offre **Scuro** (predefinito), **Chiaro** o
   **Come il sistema**.
 
-Non ancora presenti, rispetto al computer: la simulazione, il raggruppamento e la distribuzione degli
-elementi, e la masterizzazione. I video che scegli per un menu o un titolo aprono ancora l'elenco del
-telefono, a schermo intero.
+La finestra fa le stesse modifiche dell'editor del telefono. Non ancora presenti, rispetto al
+computer: selezionare più elementi, copiare e incollare da un menu all'altro, i tuoi modelli, la griglia
+e le zone di sicurezza, i righelli e le guide, il raggruppamento e la distribuzione degli elementi, la
+simulazione, la masterizzazione e un colore principale diverso dal blu. I video che scegli per un menu
+o un titolo aprono ancora l'elenco del telefono, a schermo intero.
 
 > [!WARNING]
 > Nessun tablet ha ancora eseguito questa finestra: è stata solo compilata e controllata. Conserva una

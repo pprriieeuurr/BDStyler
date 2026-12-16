@@ -83,32 +83,39 @@ simulación, tus propias plantillas y la grabación.
 
 ## En una tableta
 
-En una pantalla grande (una tableta en horizontal: ventana de al menos 840 dp de ancho y 480 dp de alto), el
-editor muestra **la ventana de la versión 2.0**, la del ordenador: los mismos proyectos, los mismos
-cambios, los mismos discos. Un teléfono, una tableta en vertical o una ventana en pantalla dividida
-demasiado estrecha mantiene las tres pestañas de arriba.
+En una pantalla grande, el editor muestra **la ventana de la versión 2.0**, la del ordenador: los mismos
+proyectos, los mismos cambios, los mismos discos. Lo que decide es el tamaño de la ventana, no el
+dispositivo: al menos **840 dp de ancho y 480 dp de alto**. Una tableta en horizontal lo tiene. Un
+teléfono en horizontal suele medir menos de 480 dp de alto, y una tableta en vertical o en pantalla
+dividida suele medir menos de 840 dp de ancho: mantienen las tres pestañas de arriba, y la pantalla
+cambia cuando se cambia el tamaño de la ventana, con el proyecto como estaba. En una tableta, toda la
+aplicación (la lista de proyectos, la de vídeos, las licencias) toma los colores de la ventana.
 
 * **Arriba**: el nombre del proyecto y si está guardado, el menú **Archivo** (guardar, guardar como,
   compilar, cerrar), deshacer, rehacer, guardar y la **búsqueda de comandos** (con teclado: Alt+Q), que
-  encuentra cualquier acción de la ventana por su nombre. A la derecha de la barra, dos botones muestran
+  encuentra los comandos principales de la ventana por su nombre (Archivo, Edición, Añadir,
+  Organizar, Menú y Ver, que incluye el zoom y los modos). A la derecha de la barra, dos botones muestran
   u ocultan el panel lateral y el inspector.
 * **Barra de herramientas**: añadir un texto, una imagen, una forma o un botón; añadir vídeos o un menú;
   alinear el elemento seleccionado y traerlo adelante o enviarlo atrás. A la derecha, el **indicador del
-  disco** dice hasta dónde puede crecer el disco respecto al espacio de su tipo, en verde, ámbar o rojo;
+  disco** dice hasta dónde puede crecer el disco respecto al espacio de su tipo, en azul, ámbar o rojo;
   abre **Compilar**, con los ajustes, los colores, los problemas y la compilación.
 * **A la izquierda**: los **menús**, como imágenes pequeñas (toca uno para abrirlo, mantén pulsado para
   duplicarlo, eliminarlo, hacerlo el menú principal o ajustar su navegación automática), los **títulos y
   vídeos** y las **capas** del menú: la de delante primero, con un ojo (mostrar u ocultar) y un candado
   (bloquear) en cada una, y un filtro por tipo.
-* **En el centro**: el menú. Junta los dedos para ampliar, arrastra un dedo sobre el fondo gris para
+* **En el centro**: el menú. Pellizca para hacer zoom, arrastra un dedo sobre el fondo gris para
   moverlo; la barra de abajo tiene el zoom (de 5 % a 800 %), 100 % y **Ajustar a la ventana**.
 * **A la derecha**: el **inspector**: **Propiedades**, **Título**, **Navegación** y **Estilo** de lo
   seleccionado (el elemento, si no el menú, o el título elegido en el panel lateral).
 * **Oscuro o claro**: **Ver**, en la barra de estado, ofrece **Oscuro** (por defecto), **Claro** o **Según
   el sistema**.
 
-Todavía no están, respecto al ordenador: la simulación, agrupar y distribuir elementos, y la grabación.
-Los vídeos que elijas para un menú o un título siguen abriendo la lista del teléfono, a pantalla completa.
+La ventana hace los mismos cambios que el editor del teléfono. Todavía no están, respecto al ordenador:
+seleccionar varios elementos, copiar y pegar de un menú a otro, tus propias plantillas, la cuadrícula y
+las zonas seguras, las reglas y las guías, agrupar y distribuir elementos, la simulación, la grabación
+y un color principal distinto del azul. Los vídeos que elijas para un menú o un título siguen abriendo
+la lista del teléfono, a pantalla completa.
 
 > [!WARNING]
 > Ninguna tableta ha ejecutado aún esta ventana: solo se ha compilado y comprobado. Guarda una copia de

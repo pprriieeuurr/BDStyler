@@ -114,7 +114,7 @@ alone, one operation each, and undone by going back to a copy made before.
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning (the tablet window has the same limits, and
-those of [its own section](#the-tablet-window-20)).
+a few more: see [its own section](#the-tablet-window-20)).
 
 **Groups and guides** made on the computer ([Grouping](../user-guide/en/06-menus.md#grouping),
 [Rulers and guides](../user-guide/en/06-menus.md#rulers-and-guides)) are kept as they are when the editor
@@ -138,15 +138,18 @@ same file whichever screen edited it. What the two screens share are the fields 
 
 * **When**: the window of the activity is at least **840 dp wide and 480 dp high**
   (`TABLET_MIN_WIDTH` and `TABLET_MIN_HEIGHT` of `Theme.kt`). It is the size of the window, not of the
-  device: a tablet held upright (about 800 dp wide), or in split screen, gets the phone's editor, and the
-  screen changes when the window is resized, with the project as it was. A phone never gets it.
+  device: a phone in landscape is usually under 480 dp high, and a tablet held upright (about 800 dp
+  wide) or in split screen usually under 840 dp wide; they get the phone's editor, and the screen
+  changes when the window is resized, with the project as it was.
 * **Looks**: `Theme.kt` holds `BD_DARK` and `BD_LIGHT`, the colors of `gui/design/tokens.py` (a test
   compares them name by name), and `bdColorScheme` gives them to the roles of Material 3, so that the
   fields, the dialogs and the buttons that the two screens share take the colors of the window. The look
   is **Dark** (as in the concept drawings, and until the user chooses), **Light** or **Follow the
   system**; it is chosen in **View**, in the status bar, or by the search of commands, and kept in the
   preferences of the application (`bdstyler_ui`, key `appearance`, with the values of
-  `core.settings.APPEARANCES`). A phone keeps the Material scheme of the system, as before. The panels
+  `core.settings.APPEARANCES`). Under that size (a phone) the Material scheme of the system stays, as
+  before; on a tablet the whole application, not the editor only (the list of projects, the list of
+  videos, the licenses), takes the colors of the window. The panels
   have the widths of the desktop (`BdMetrics`: 280 and 372 dp, or 256 and 316 dp under 1500 dp).
 * **Icons**: `Glyphs.kt` holds the drawings of `gui/design/icons.py` (made by
   `tools/android_glyphs.py write`; a test makes them again and compares) and `GlyphIcon.kt` draws them on
@@ -156,7 +159,8 @@ same file whichever screen edited it. What the two screens share are the fields 
   project, the titles and the layers), `InspectorTabs.kt` (Properties, Title, Navigation, Style),
   `TabletCanvas.kt` (the menu and its zoom: 5 % to 800 %, two fingers or Ctrl and the wheel to zoom,
   one finger on the gray ground or the wheel to move it), `CommandSearch.kt` (the search of commands, as
-  `gui/shell/commands.py`).
+  `gui/shell/commands.py`, for the main commands only: File, Edit, Add, Arrange, Menu and View, which
+  holds the zoom and the looks).
 * **The gauge of the disc** shows what `Editor.usage()` answers (`bridge.editor_usage`): the disc and its
   picture, the room of its type, the most the project may take and how that reads, from the plan and the
   arithmetic of the writer, as `disc_usage` does on the computer. It is asked again 250 ms after the
@@ -167,8 +171,9 @@ same file whichever screen edited it. What the two screens share are the fields 
   Escape.
 
 Not in the tablet window, compared with the computer: the **Simulation** (so no **Edit** / **Simulation**
-switch), grouping and distributing elements, burning, the rulers and guides, selecting several elements at
-once, and a main color other than blue. A video chosen for a menu or for a title opens the list of
+switch), selecting several elements at once, copy and paste between menus, templates of your own, the grid
+and the safe areas, the rulers and guides, grouping and distributing elements, burning, and a main color
+other than blue. A video chosen for a menu or for a title opens the list of
 videos of the phone, full screen, as on the phone.
 
 > [!WARNING]

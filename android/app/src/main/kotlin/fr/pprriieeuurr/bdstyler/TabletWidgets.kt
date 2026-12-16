@@ -20,11 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -130,6 +133,24 @@ internal fun CaptionText(text: String, modifier: Modifier = Modifier) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/**
+ * Before what a finger touches here reacts, `take` gives the keyboard to the window: a field that
+ * was being typed in applies its value first, so that choosing something else does not drop it. The
+ * touch itself is not consumed.
+ */
+@Composable
+internal fun Modifier.takingKeyboardOnPress(take: () -> Unit): Modifier {
+    val latest by rememberUpdatedState(take)
+    return pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.any { it.pressed && !it.previousPressed }) latest()
+            }
+        }
+    }
 }
 
 /** A card of the side panel: raised from the panel, with an accent border when it is the chosen one. */

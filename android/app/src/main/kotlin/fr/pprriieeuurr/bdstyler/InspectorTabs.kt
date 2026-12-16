@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,6 +51,8 @@ internal fun TabletInspector(
     modifier: Modifier = Modifier,
 ) {
     val bd = LocalBd.current
+    // What another tab, another element or another title shows starts at its top.
+    val scroll = key(tab, menu?.id, element?.id, title?.id) { rememberScrollState() }
     Column(modifier.fillMaxHeight().background(bd.panel)) {
         InspectorTabRow(tab, selectTab)
         Hairline()
@@ -57,7 +60,7 @@ internal fun TabletInspector(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
