@@ -6,7 +6,7 @@ auf einem Computer, denn Telefone haben keinen Blu-ray-Brenner.
 
 > [!WARNING]
 > Die schnelle Disc wurde auf einem Telefon ausprobiert. Der **Projekteditor** wurde noch nie auf einem
-> Telefon benutzt: Bewahren Sie eine Kopie eines Projekts auf, bevor Sie es auf dem Telefon
+> Telefon oder Tablet benutzt: Bewahren Sie eine Kopie eines Projekts auf, bevor Sie es auf dem Telefon
 > überschreiben, und melden Sie bitte, was schiefgeht.
 
 ## Installieren
@@ -80,6 +80,42 @@ Sie sie auf das Telefon, dann **Auf diesem Telefon suchen**; sie werden anhand i
 
 Was das Telefon nicht kann: mehrere Elemente gleichzeitig auswählen, zwischen Menüs kopieren und
 einfügen, die Simulation, eigene Vorlagen und das Brennen.
+
+## Auf einem Tablet
+
+Auf einem großen Bildschirm (ein Tablet im Querformat: Fenster mindestens 840 dp breit und 480 dp hoch)
+zeigt der Editor **das Fenster von Version 2.0**, das des Computers: dieselben Projekte, dieselben
+Änderungen, dieselben Discs. Ein Telefon, ein Tablet im Hochformat oder ein Fenster im geteilten
+Bildschirm, das dafür zu schmal ist, behält die drei Reiter oben.
+
+* **Oben**: der Name des Projekts und ob es gespeichert ist, das Menü **Datei** (Speichern, Speichern
+  unter, Kompilieren, Schließen), Rückgängig, Wiederholen, Speichern und die **Befehlssuche** (mit der
+  Tastatur: Alt+Q), die jede Aktion des Fensters über ihren Namen findet. Rechts in der Leiste blenden
+  zwei Schaltflächen den Seitenbereich und den Inspektor ein oder aus.
+* **Werkzeugleiste**: einen Text, ein Bild, eine Form oder eine Schaltfläche hinzufügen; Videos oder ein
+  Menü hinzufügen; das ausgewählte Element ausrichten und nach vorn oder hinten stellen. Rechts zeigt die
+  **Anzeige der Disc** in Grün, Orange oder Rot, wie groß die Disc im Verhältnis zum Platz ihres Typs
+  werden darf; sie öffnet **Kompilieren** mit den Einstellungen, den Farben, den Problemen und der
+  Kompilierung.
+* **Links**: die **Menüs** als kleine Bilder (antippen zum Öffnen, lange antippen zum Duplizieren, Löschen,
+  als Hauptmenü festlegen oder für die automatische Navigation), die **Titel und Videos** und die
+  **Ebenen** des Menüs: die vorderste zuerst, jeweils mit einem Auge (ein- oder ausblenden) und einem
+  Schloss (sperren), und ein Filter nach Art.
+* **In der Mitte**: das Menü. Mit zwei Fingern zoomen, mit einem Finger auf dem grauen Hintergrund
+  verschieben; die untere Leiste hat den Zoom (5 % bis 800 %), 100 % und **An das Fenster anpassen**.
+* **Rechts**: der **Inspektor**: **Eigenschaften**, **Titel**, **Navigation** und **Stil** dessen, was
+  ausgewählt ist (das Element, sonst das Menü, oder der im Seitenbereich gewählte Titel).
+* **Dunkel oder hell**: **Ansicht** in der Statusleiste bietet **Dunkel** (Standard), **Hell** oder
+  **Wie das System**.
+
+Noch nicht dabei, verglichen mit dem Computer: die Simulation, das Gruppieren und Verteilen von
+Elementen und das Brennen. Die Videos, die Sie für ein Menü oder einen Titel wählen, öffnen weiterhin die
+Liste des Telefons im Vollbild.
+
+> [!WARNING]
+> Auf einem Tablet wurde dieses Fenster noch nicht ausgeführt: Es wurde nur kompiliert und geprüft.
+> Bewahren Sie eine Kopie eines Projekts auf, bevor Sie darüber speichern, und melden Sie, was falsch
+> aussieht oder nicht funktioniert.
 
 ## Die Testdisc
 

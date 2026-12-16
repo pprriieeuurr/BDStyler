@@ -120,20 +120,45 @@ private fun TitleCard(editor: EditorContext, title: TitleState, open: Boolean, t
 
 @Composable
 private fun TitleDetails(editor: EditorContext, title: TitleState) {
-    val model = editor.model
-    val project = editor.project
-    val sync = editor.generation to title.id
-    fun set(field: String, value: String, merge: String = "") =
-        model.edit("set_title", "title_id" to title.id, "field" to field, "value" to value, merge = merge)
+    TitleNameField(editor, title)
+    TitleVideoRow(editor, title)
+    TitleEncodingFields(editor, title)
+    EndAction(editor, title)
+    Chapters(editor, title)
+    Audio(editor, title)
+    Subtitles(editor, title)
+    TitleActions(editor, title)
+}
 
-    CommittedTextField(stringResource(R.string.property_name), title.name, sync, {
+// The pieces of the properties of a title: the phone shows them one under the other, the
+// tablet in the sections of the tab of its inspector.
+
+@Composable
+internal fun TitleNameField(editor: EditorContext, title: TitleState) {
+    fun set(field: String, value: String, merge: String = "") =
+        editor.model.edit("set_title", "title_id" to title.id, "field" to field, "value" to value, merge = merge)
+
+    CommittedTextField(stringResource(R.string.property_name), title.name, editor.generation to title.id, {
         set("name", it, merge = "title-name-${title.id}")
     })
+}
+
+/** What the analysis says of the video of the title, and how to choose another one. */
+@Composable
+internal fun TitleVideoRow(editor: EditorContext, title: TitleState) {
     Text(title.status, style = MaterialTheme.typography.bodySmall)
     for (line in title.details) Text(line, style = MaterialTheme.typography.bodySmall)
     OutlinedButton(onClick = { editor.choose(Purpose.TitleVideo(title.id)) }) {
         Text(stringResource(R.string.title_choose_video))
     }
+}
+
+/** How the video of the title is encoded, and whether its fields are woven again. */
+@Composable
+internal fun TitleEncodingFields(editor: EditorContext, title: TitleState) {
+    fun set(field: String, value: String, merge: String = "") =
+        editor.model.edit("set_title", "title_id" to title.id, "field" to field, "value" to value, merge = merge)
+
     ChoiceField(
         stringResource(R.string.title_encoding),
         editor.choices.list("encodings"),
@@ -146,10 +171,12 @@ private fun TitleDetails(editor: EditorContext, title: TitleState) {
         title.deinterlace,
         { set("deinterlace", it) },
     )
-    EndAction(editor, title)
-    Chapters(editor, title)
-    Audio(editor, title)
-    Subtitles(editor, title)
+}
+
+/** The title moved up or down the list of the disc, or deleted. */
+@Composable
+internal fun TitleActions(editor: EditorContext, title: TitleState) {
+    val model = editor.model
     ButtonRow {
         TextButton(onClick = { model.edit("move_title", "title_id" to title.id, "delta" to -1) }) {
             Text("↑ " + stringResource(R.string.editor_move_up))
@@ -159,7 +186,7 @@ private fun TitleDetails(editor: EditorContext, title: TitleState) {
         }
         TextButton(
             onClick = { model.edit("delete_title", "title_id" to title.id) },
-            enabled = project.titles.isNotEmpty(),
+            enabled = editor.project.titles.isNotEmpty(),
         ) {
             Text(stringResource(R.string.title_delete), color = MaterialTheme.colorScheme.error)
         }
@@ -168,7 +195,7 @@ private fun TitleDetails(editor: EditorContext, title: TitleState) {
 
 /** What follows the title: a menu, another title, or nothing (as the desktop offers it). */
 @Composable
-private fun EndAction(editor: EditorContext, title: TitleState) {
+internal fun EndAction(editor: EditorContext, title: TitleState) {
     val project = editor.project
     val options = mutableListOf(Choice("menu:", stringResource(R.string.end_main_menu)))
     for (menu in project.menus) options += Choice("menu:${menu.id}", stringResource(R.string.end_menu, menu.name))
@@ -198,12 +225,13 @@ private fun EndAction(editor: EditorContext, title: TitleState) {
     })
 }
 
+/** The chapters of the title; `titled`: with its heading (the tablet puts its own above). */
 @Composable
-private fun Chapters(editor: EditorContext, title: TitleState) {
+internal fun Chapters(editor: EditorContext, title: TitleState, titled: Boolean = true) {
     val model = editor.model
     var edited by remember { mutableStateOf<Int?>(null) }
     var minutes by rememberSaveable { mutableIntStateOf(5) }
-    SectionTitle(stringResource(R.string.title_chapters, title.chapters.size))
+    if (titled) SectionTitle(stringResource(R.string.title_chapters, title.chapters.size))
     title.chapters.forEachIndexed { index, chapter ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -286,10 +314,11 @@ private fun ChapterDialog(chapter: ChapterState, dismiss: () -> Unit, apply: (St
     )
 }
 
+/** The audio tracks of the title; `titled`: with its heading. */
 @Composable
-private fun Audio(editor: EditorContext, title: TitleState) {
+internal fun Audio(editor: EditorContext, title: TitleState, titled: Boolean = true) {
     val model = editor.model
-    SectionTitle(stringResource(R.string.title_audio))
+    if (titled) SectionTitle(stringResource(R.string.title_audio))
     if (title.audio.isEmpty()) Text(stringResource(R.string.title_no_audio), style = MaterialTheme.typography.bodySmall)
     title.audio.forEachIndexed { position, track ->
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -333,10 +362,11 @@ private fun Audio(editor: EditorContext, title: TitleState) {
     }
 }
 
+/** The subtitle tracks of the title; `titled`: with its heading. */
 @Composable
-private fun Subtitles(editor: EditorContext, title: TitleState) {
+internal fun Subtitles(editor: EditorContext, title: TitleState, titled: Boolean = true) {
     val model = editor.model
-    SectionTitle(stringResource(R.string.title_subtitles))
+    if (titled) SectionTitle(stringResource(R.string.title_subtitles))
     title.subtitles.forEachIndexed { position, track ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = track.enabled, onCheckedChange = {

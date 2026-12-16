@@ -6,16 +6,19 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -26,15 +29,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -63,31 +68,52 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                Surface(Modifier.fillMaxSize()) {
-                    val environment by model.environment.collectAsState()
-                    val sample by model.sample.collectAsState()
-                    val library by disc.library.collectAsState()
-                    val project by editor.project.collectAsState()
-                    val scroll = rememberScrollState() // kept while the videos are chosen
-                    var licences by rememberSaveable { mutableStateOf(false) }
-                    val open = project
-                    when {
-                        licences -> LicencesScreen(close = { licences = false })
-                        open != null -> EditorScreen(editor, open, busy = sample is SampleDisc.Running)
-                        library is Library.Closed -> MainScreen(
-                            environment,
-                            disc,
-                            editor,
-                            sample,
-                            model::compileSampleDisc,
-                            scroll,
-                            openLicences = { licences = true },
-                        )
-                        else -> VideoPicker(disc)
+            val settings = remember { UiSettings(applicationContext) }
+            // A window of a tablet's size gets the window of 2.0, a phone's keeps its editor: the
+            // size is that of the window, so a tablet in split screen may get the phone's.
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val tablet = maxWidth >= TABLET_MIN_WIDTH && maxHeight >= TABLET_MIN_HEIGHT
+                AppTheme(tablet, settings.appearance) {
+                    SystemBars(LocalBd.current.dark)
+                    CompositionLocalProvider(LocalUiSettings provides settings) {
+                        val ground = if (tablet) LocalBd.current.canvas else MaterialTheme.colorScheme.background
+                        Surface(Modifier.fillMaxSize(), color = ground) {
+                            val environment by model.environment.collectAsState()
+                            val sample by model.sample.collectAsState()
+                            val library by disc.library.collectAsState()
+                            val project by editor.project.collectAsState()
+                            val scroll = rememberScrollState() // kept while the videos are chosen
+                            var licences by rememberSaveable { mutableStateOf(false) }
+                            val open = project
+                            when {
+                                licences -> LicencesScreen(close = { licences = false })
+                                open != null -> EditorScreen(editor, open, busy = sample is SampleDisc.Running)
+                                library is Library.Closed -> MainScreen(
+                                    environment,
+                                    disc,
+                                    editor,
+                                    sample,
+                                    model::compileSampleDisc,
+                                    scroll,
+                                    openLicences = { licences = true },
+                                )
+                                else -> VideoPicker(disc)
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+
+    /** The icons of the bars of the system follow the look of the window, not the system's. */
+    @Composable
+    private fun SystemBars(dark: Boolean) {
+        DisposableEffect(dark) {
+            val transparent = android.graphics.Color.TRANSPARENT
+            val style = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
+            enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            onDispose {}
         }
     }
 }
@@ -160,45 +186,50 @@ private fun MainScreen(
     openLicences: () -> Unit,
 ) {
     val compilation by Compilation.state.collectAsState()
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scroll)
-            .safeDrawingPadding()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    // On a tablet the page keeps the width of a page, in the middle of the window.
+    Box(
+        Modifier.fillMaxSize().verticalScroll(scroll).safeDrawingPadding(),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
-        when {
-            environment == null -> Text(stringResource(R.string.starting))
-            environment.isFailure -> SelectionContainer {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ErrorText(stringResource(R.string.failed))
-                    StackTrace(environment.exceptionOrNull()!!)
-                }
-            }
-            else -> {
-                val info = environment.getOrThrow()
-                val ready = toolsUsable(info)
-                val context = LocalContext.current
-                ProjectsSection(editor)
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                // One disc at a time: the core compiles one, and so does the phone.
-                DiscSection(disc, ready, busy = sample is SampleDisc.Running) { name, texts ->
-                    editor.openPrepared(discWorkFolder(context), name, texts)
-                }
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                SelectionContainer {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 720.dp)
+                .fillMaxWidth()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge)
+            when {
+                environment == null -> Text(stringResource(R.string.starting))
+                environment.isFailure -> SelectionContainer {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SampleDiscSection(ready, compilation is Compilation.Running, sample, compileSample)
-                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                        Environment(info)
+                        ErrorText(stringResource(R.string.failed))
+                        StackTrace(environment.exceptionOrNull()!!)
+                    }
+                }
+                else -> {
+                    val info = environment.getOrThrow()
+                    val ready = toolsUsable(info)
+                    val context = LocalContext.current
+                    ProjectsSection(editor)
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    // One disc at a time: the core compiles one, and so does the phone.
+                    DiscSection(disc, ready, busy = sample is SampleDisc.Running) { name, texts ->
+                        editor.openPrepared(discWorkFolder(context), name, texts)
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    SelectionContainer {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SampleDiscSection(ready, compilation is Compilation.Running, sample, compileSample)
+                            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                            Environment(info)
+                        }
                     }
                 }
             }
+            // Reachable even if Python does not start.
+            TextButton(onClick = openLicences) { Text(stringResource(R.string.licences_title)) }
         }
-        // Reachable even if Python does not start.
-        TextButton(onClick = openLicences) { Text(stringResource(R.string.licences_title)) }
     }
 }
 

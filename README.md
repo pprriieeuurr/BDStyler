@@ -38,7 +38,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > only. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
 > tried from its sources, on Windows): its Macs run macOS 15, and **no macOS 13 or 14 has started the
 > macOS applications**, built for macOS 13 since 1.2.0. The project editor of the Android application has
-> not run on a phone yet. Please report what goes wrong.
+> not run on a phone yet, nor has its tablet window. Please report what goes wrong.
 
 **New to BDStyler?** The [user guide](docs/user-guide/README.md) takes you from installing it to watching
 your disc, step by step, in [English](docs/user-guide/en/README.md), [français](docs/user-guide/fr/README.md),
@@ -258,6 +258,12 @@ the lines and their dates. New features only come with the latest release.
   and checked by lint): keep a copy of a project before saving over it. A sample disc (a film of 4 seconds
   that it makes, with subtitles and a menu) checks that the core of BDStyler runs on the device, with the
   ffmpeg that it carries. Its “Licenses” screen shows the license of every component it embeds.
+  On a **tablet** (a window at least 840 dp wide and 480 dp high: a tablet held in landscape) the editor
+  is **the window of 2.0**, redrawn for a finger, dark or light: the title bar with its search of
+  commands, the toolbar with the gauge of the disc, the menus, titles and layers on the left, the menu
+  with its zoom in the middle and the inspector on the right. It makes the same changes to the same
+  projects, without the simulation, grouping and distributing elements, or burning. A phone, or a tablet
+  held upright, keeps the three tabs of the editor. **No tablet has run it yet.**
 
 **Where BDStyler keeps its own files**: its preferences (`settings.json`), its journal (`logs/`), the
 copies of unsaved changes (`recovery/`), your templates (`templates/`) and the images and music of the

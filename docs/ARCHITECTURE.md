@@ -172,7 +172,10 @@
   included, and a file found elsewhere on the phone is only remembered by the application; unsaved changes
   are kept in its storage. The disc is compiled on the phone. One element at a time: no selection of
   several, no copy and paste between menus, no change of the menu resolution, no simulation, no templates
-  of the user, no burn. Its screens have never been run on a device.
+  of the user, no burn. Its screens have never been run on a device. On a large screen (a window at least
+  840 × 480 dp) the editor is the window of 2.0 instead (`TabletEditor.kt` and the files around it, with
+  the colors and icons of `gui/design/` in `Theme.kt` and `Glyphs.kt`): the same operations, plus
+  `Editor.usage()` for the gauge of the disc. Never run on a tablet either.
 * **From project to disc**: `bdmv.compile_project` translates a project into a `DiscPlan` (movie, menu and
   chapter numbers, button targets, warnings); `gui.menu_raster` rasterizes the background and the three
   states of each button to PNG; `BdmvkitWriter` encodes the movies (ffmpeg + x264, **our own call**: real
@@ -483,6 +486,8 @@ BDStyler/
 │                                    app/src/main/python/bdstyler_android: bridge.py (what Kotlin calls),
 │                                    films_disc.py (the disc of videos), editor.py (the project and each
 │                                    change of it), preview.py (the elements of a menu, drawn by raster/);
+│                                    app/src/main/kotlin/…: Theme.kt, UiSettings.kt, Glyphs.kt and the
+│                                    Tablet*.kt, InspectorTabs.kt, CommandSearch.kt: the tablet window (2.0);
 │                                    ffmpeg/build.sh: its ffmpeg, from pinned sources
 ├─ packaging/                        what the packages need: licenses/ (LGPL-3.0 for Qt; Apache-2.0,
 │                                    Chaquopy, libffi, bzip2, Zstandard for the APK),
@@ -515,6 +520,7 @@ BDStyler/
 │                                    photographed offscreen, a real compilation and its diagnosis
 ├─ tools/build_app.py                standalone application (PyInstaller): icon, licenses, checks, self-test
 ├─ tools/android_licences.py         licenses of the APK and their inventory (run by its Gradle build)
+├─ tools/android_glyphs.py           the icons of the tablet window (Glyphs.kt), drawn from gui/design/icons.py
 ├─ tools/package_app.py              its packages: zip + installer, disk image, tar.gz + Debian package
 ├─ tools/i18n.py                     translations: string extraction (.pot template), update, check
 ├─ spikes/bdmvkit/                   archived spike (its other scripts: commit 2a5010a) — OUTSIDE the package
@@ -828,6 +834,8 @@ BDStyler/
    ├─ test_android_editor.py           its editor: each change, the file written back, recovery, undo
    ├─ test_android_preview.py          the elements of a menu drawn one by one for its screen
    ├─ test_android_editor_kotlin.py    its screens against the core: operations, answers, strings
+   ├─ test_android_glyphs.py           the tablet window: its colors and icons are those of gui/design/
+   ├─ test_android_tablet.py           the tablet window: looks, sizes of the panels, gauge, what the documents say
    ├─ bdmv/                            plan, ATS (synthetic streams), simulated bdmvkit adapter, extras
    ├─ diagnostics/                     the judges on discs described by hand, udfkit images, their imports
    ├─ encoders/                        ISO image with the real udfkit (pure Python, fast)

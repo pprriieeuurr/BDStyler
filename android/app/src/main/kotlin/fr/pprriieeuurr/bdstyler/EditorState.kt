@@ -60,6 +60,8 @@ data class MenuState(
     val name: String,
     val width: Int,
     val height: Int,
+    /** Whether the menu has the size of the disc: another size must be converted before the disc is made. */
+    val burnable: Boolean,
     val background: BackgroundState,
     val music: String?,
     val defaultButtonId: String?,
@@ -211,6 +213,24 @@ data class CheckState(
     val needed: Long?,
 )
 
+/**
+ * How full the disc may get (`bridge.editor_usage`): what the size gauge of the toolbar shows.
+ * `level` is `unknown`, `incomplete`, `fits`, `tight`, `may_exceed` or `exceeds`; `sizeBound` and
+ * `fraction` are null while the size is not known; `lines` say it in sentences.
+ */
+data class UsageState(
+    val disc: String,
+    val picture: String,
+    val room: Long,
+    val sizeBound: Long?,
+    val fraction: Double?,
+    val level: String,
+    val fitted: Boolean,
+    val belowFloor: Boolean,
+    val problem: String,
+    val lines: List<String>,
+)
+
 /** Unsaved changes kept from before (`bridge.editor_recoverable`). */
 data class RecoveryEntry(val session: String, val name: String, val savedAt: String)
 
@@ -286,6 +306,7 @@ private fun parseMenu(menu: JSONObject): MenuState {
         name = menu.getString("name"),
         width = menu.getInt("width"),
         height = menu.getInt("height"),
+        burnable = menu.getBoolean("burnable"),
         background = BackgroundState(
             kind = background.getString("kind"),
             color = background.getString("color"),
@@ -417,6 +438,19 @@ fun parseChoices(choices: JSONObject): Choices {
             .associateWith { values(it) },
     )
 }
+
+fun parseUsage(usage: JSONObject) = UsageState(
+    disc = usage.getString("disc"),
+    picture = usage.getString("picture"),
+    room = usage.getLong("room"),
+    sizeBound = if (usage.isNull("size_bound")) null else usage.getLong("size_bound"),
+    fraction = if (usage.isNull("fraction")) null else usage.getDouble("fraction"),
+    level = usage.getString("level"),
+    fitted = usage.getBoolean("fitted"),
+    belowFloor = usage.getBoolean("below_floor"),
+    problem = usage.getString("problem"),
+    lines = usage.getJSONArray("lines").strings(),
+)
 
 fun parseCheck(check: JSONObject): CheckState {
     val room = check.optJSONObject("room")

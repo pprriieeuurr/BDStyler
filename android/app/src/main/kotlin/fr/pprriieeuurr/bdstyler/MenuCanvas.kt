@@ -175,7 +175,7 @@ private fun MenuWorkspace(editor: EditorContext, menu: MenuState, element: Eleme
             }
         }
     }
-    MenuCanvas(model, menu, element, pictures)
+    MenuCanvas(model, menu, element, pictures, Modifier.fillMaxWidth().aspectRatio(menu.width.toFloat() / menu.height))
     for (picture in pictures.values.mapNotNull { it.error }.distinct()) ErrorText(picture)
     Text(stringResource(R.string.editor_canvas_hint), style = MaterialTheme.typography.bodySmall)
 }
@@ -185,14 +185,16 @@ private data class Drag(val from: MenuState, val rect: IntRect)
 
 /**
  * The menu as the disc shows it, its elements drawn by the core. A touch selects an element; the
- * element selected moves when dragged, and its corner resizes it.
+ * element selected moves when dragged, and its corner resizes it. `modifier` gives its size: the
+ * width of the screen on the phone, the zoomed size of the menu on the tablet.
  */
 @Composable
-private fun MenuCanvas(
+internal fun MenuCanvas(
     model: EditorModel,
     menu: MenuState,
     selected: ElementState?,
     pictures: Map<String, ElementPicture>,
+    modifier: Modifier = Modifier,
 ) {
     val background = menu.background
     val backgroundPath = when (background.kind) {
@@ -219,9 +221,7 @@ private fun MenuCanvas(
     val ordered = menu.elements.sortedBy { it.content is ElementContent.Push }
 
     Canvas(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(menu.width.toFloat() / menu.height)
+        modifier
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val (current, _) = latest

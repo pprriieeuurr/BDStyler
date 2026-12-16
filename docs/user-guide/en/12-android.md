@@ -5,7 +5,7 @@ almost every recent phone). It makes the disc on the phone; you then burn its IS
 since phones have no Blu-ray burner.
 
 > [!WARNING]
-> The quick disc has been tried on one phone. The **project editor** has never been used on a phone yet:
+> The quick disc has been tried on one phone. The **project editor** has never been used on a phone or a tablet yet:
 > keep a copy of a project before you save over it on the phone, and please report what goes wrong.
 
 ## Installing
@@ -75,6 +75,39 @@ project is not on the phone, the application lists the **Missing files**: copy t
 
 What the phone does not do: select several items at once, copy and paste between menus, the simulation,
 your own templates, and burning.
+
+## On a tablet
+
+On a large screen (a tablet held in landscape: a window at least 840 dp wide and 480 dp high) the editor
+shows **the window of 2.0**, the one of the computer: the same projects, the same changes, the same
+discs. A phone, a tablet held upright, or a window in split screen that is too narrow for it, keeps the
+three tabs above.
+
+* **Top**: the name of the project and whether it is saved, the **File** menu (save, save as, compile,
+  close), undo, redo, save, and the **search of commands** (on a keyboard: Alt+Q), which finds any
+  action of the window by its name. At the right of the bar, two buttons show or hide the side panel
+  and the inspector.
+* **Toolbar**: add a text, an image, a shape or a button; add videos or a menu; align the selected
+  element and move it forward or backward. At the right, the **gauge of the disc** says how big the
+  disc may get against the room of its type, in green, amber or red; it opens **Compile**, which has
+  the settings, the colors, the problems and the compilation.
+* **Left**: the **menus**, as small pictures (touch one to open it, touch and hold to duplicate it,
+  delete it, make it the main menu or set its automatic navigation), the **titles and videos**, and the
+  **layers** of the menu: the one in front first, with an eye (show or hide) and a padlock (lock) on each,
+  and a filter by kind.
+* **Middle**: the menu. Pinch to zoom, drag a finger on the gray ground to move it; the bar at the
+  bottom has the zoom (5 % to 800 %), 100 % and **Fit to the window**.
+* **Right**: the **inspector**: **Properties**, **Title**, **Navigation** and **Style** of what is
+  selected (the element, else the menu, or the title chosen in the side panel).
+* **Dark or light**: **View**, in the status bar, offers **Dark** (the default), **Light** or **Follow
+  the system**.
+
+Not there yet, compared with the computer: the simulation, grouping and distributing elements, and
+burning. The videos that you choose for a menu or a title still open the list of the phone, full screen.
+
+> [!WARNING]
+> No tablet has run this window yet: it has only been compiled and checked. Keep a copy of a project
+> before you save over it, and report what looks or works wrong.
 
 ## The sample disc
 

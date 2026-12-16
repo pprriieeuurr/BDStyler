@@ -6,7 +6,7 @@ computer, perché i telefoni non hanno un masterizzatore Blu-ray.
 
 > [!WARNING]
 > Il disco rapido è stato provato su un telefono. L'**editor di progetti** non è ancora mai stato usato su
-> un telefono: conserva una copia di un progetto prima di sovrascriverlo sul telefono e, per favore,
+> un telefono né un tablet: conserva una copia di un progetto prima di sovrascriverlo sul telefono e, per favore,
 > segnala ciò che non va.
 
 ## Installare
@@ -78,6 +78,40 @@ su questo telefono**; vengono ritrovati per nome.
 
 Ciò che il telefono non fa: selezionare più elementi insieme, copiare e incollare da un menu all'altro, la
 simulazione, i tuoi modelli e la masterizzazione.
+
+## Su un tablet
+
+Su uno schermo grande (un tablet in orizzontale: finestra larga almeno 840 dp e alta 480 dp) l'editor
+mostra **la finestra della versione 2.0**, quella del computer: gli stessi progetti, le stesse modifiche,
+gli stessi dischi. Un telefono, un tablet in verticale o una finestra in schermo diviso troppo stretta
+mantiene le tre schede qui sopra.
+
+* **In alto**: il nome del progetto e se è salvato, il menu **File** (salva, salva con nome, compila,
+  chiudi), annulla, ripristina, salva e la **ricerca dei comandi** (con la tastiera: Alt+Q), che trova ogni
+  azione della finestra dal suo nome. A destra della barra, due pulsanti mostrano o nascondono il
+  pannello laterale e l'ispettore.
+* **Barra degli strumenti**: aggiungere un testo, un'immagine, una forma o un pulsante; aggiungere video o
+  un menu; allineare l'elemento selezionato e portarlo avanti o indietro. A destra, l'**indicatore del
+  disco** dice fin dove può crescere il disco rispetto allo spazio del suo tipo, in verde, arancione o
+  rosso; apre **Compila**, con le impostazioni, i colori, i problemi e la compilazione.
+* **A sinistra**: i **menu**, come piccole immagini (tocca per aprirne uno, tieni premuto per duplicarlo,
+  eliminarlo, renderlo il menu principale o regolare la sua navigazione automatica), i **titoli e video**
+  e i **livelli** del menu: quello davanti per primo, con un occhio (mostra o nascondi) e un lucchetto
+  (blocca) su ciascuno, e un filtro per tipo.
+* **Al centro**: il menu. Pizzica per ingrandire, trascina un dito sullo sfondo grigio per spostarlo; la
+  barra in basso ha lo zoom (da 5 % a 800 %), 100 % e **Adatta alla finestra**.
+* **A destra**: l'**ispettore**: **Proprietà**, **Titolo**, **Navigazione** e **Stile** di ciò che è
+  selezionato (l'elemento, altrimenti il menu, o il titolo scelto nel pannello laterale).
+* **Scuro o chiaro**: **Visualizza**, nella barra di stato, offre **Scuro** (predefinito), **Chiaro** o
+  **Come il sistema**.
+
+Non ancora presenti, rispetto al computer: la simulazione, il raggruppamento e la distribuzione degli
+elementi, e la masterizzazione. I video che scegli per un menu o un titolo aprono ancora l'elenco del
+telefono, a schermo intero.
+
+> [!WARNING]
+> Nessun tablet ha ancora eseguito questa finestra: è stata solo compilata e controllata. Conserva una
+> copia di un progetto prima di salvarci sopra e segnala ciò che appare o funziona male.
 
 ## Il disco di prova
 

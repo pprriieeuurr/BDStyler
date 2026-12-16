@@ -326,6 +326,12 @@ def editor_check(work_dir: str) -> str:
             return json.dumps({"errors": [_message(exc)], "warnings": [], "size_bound": None})
 
 
+def editor_usage() -> str:
+    """How full the disc of the open project may get (``Editor.usage``)."""
+    with _lock:
+        return json.dumps(_open_editor().usage())
+
+
 def editor_write_copy(work_dir: str) -> str:
     """Writes the open project into ``work_dir`` for :func:`compile_project`; answers its
     ``name``, or the ``error``.

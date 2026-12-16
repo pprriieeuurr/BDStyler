@@ -6,7 +6,7 @@ ensuite son image ISO sur un ordinateur, car les téléphones n'ont pas de grave
 
 > [!WARNING]
 > Le disque rapide a été essayé sur un téléphone. L'**éditeur de projets** n'a encore jamais servi sur un
-> téléphone : gardez une copie d'un projet avant de l'enregistrer par-dessus sur le téléphone, et
+> téléphone ni une tablette : gardez une copie d'un projet avant de l'enregistrer par-dessus sur le téléphone, et
 > signalez ce qui ne va pas, s'il vous plaît.
 
 ## Installer
@@ -80,6 +80,41 @@ sur le téléphone, puis **Les retrouver sur ce téléphone** ; ils sont retrouv
 
 Ce que le téléphone ne fait pas : sélectionner plusieurs éléments à la fois, copier et coller d'un menu à
 l'autre, la simulation, vos propres modèles, et la gravure.
+
+## Sur une tablette
+
+Sur un grand écran (une tablette tenue à l'horizontale : fenêtre d'au moins 840 dp de large et 480 dp de
+haut), l'éditeur affiche **la fenêtre de la version 2.0**, celle de l'ordinateur : les mêmes projets, les
+mêmes modifications, les mêmes disques. Un téléphone, une tablette tenue à la verticale ou une fenêtre en
+écran partagé trop étroite garde les trois onglets ci-dessus.
+
+* **En haut** : le nom du projet et s'il est enregistré, le menu **Fichier** (enregistrer, enregistrer
+  sous, compiler, fermer), annuler, rétablir, enregistrer, et la **recherche de commandes** (au clavier :
+  Alt+Q), qui trouve toute action de la fenêtre par son nom. À droite de la barre, deux boutons montrent
+  ou masquent le panneau latéral et l'inspecteur.
+* **Barre d'outils** : ajouter un texte, une image, une forme ou un bouton ; ajouter des vidéos ou un
+  menu ; aligner l'élément sélectionné et le mettre devant ou derrière. À droite, la **jauge du disque**
+  dit jusqu'où le disque peut grossir par rapport à la place de son type, en vert, orange ou rouge ; elle
+  ouvre **Compiler**, qui contient les réglages, les couleurs, les problèmes et la compilation.
+* **À gauche** : les **menus**, en petites images (touchez-en un pour l'ouvrir, touchez longuement pour le
+  dupliquer, le supprimer, en faire le menu principal ou régler sa navigation automatique), les **titres
+  et vidéos**, et les **calques** du menu : celui de devant en premier, avec un œil (afficher ou masquer)
+  et un cadenas (verrouiller) sur chacun, et un filtre par type.
+* **Au milieu** : le menu. Pincez pour zoomer, faites glisser un doigt sur le fond gris pour le déplacer ;
+  la barre du bas a le zoom (de 5 % à 800 %), 100 % et **Ajuster à la fenêtre**.
+* **À droite** : l'**inspecteur** : **Propriétés**, **Titre**, **Navigation** et **Style** de ce qui est
+  sélectionné (l'élément, sinon le menu, ou le titre choisi dans le panneau latéral).
+* **Sombre ou clair** : **Affichage**, dans la barre d'état, propose **Sombre** (par défaut), **Clair** ou
+  **Selon le système**.
+
+Pas encore là, par rapport à l'ordinateur : la simulation, le groupement et la répartition des éléments, et
+la gravure. Les vidéos que vous choisissez pour un menu ou un titre ouvrent toujours la liste du
+téléphone, en plein écran.
+
+> [!WARNING]
+> Aucune tablette n'a encore fait tourner cette fenêtre : elle a seulement été compilée et vérifiée.
+> Gardez une copie d'un projet avant de l'enregistrer par-dessus, et signalez ce qui s'affiche ou
+> fonctionne mal.
 
 ## Le disque d'essai
 

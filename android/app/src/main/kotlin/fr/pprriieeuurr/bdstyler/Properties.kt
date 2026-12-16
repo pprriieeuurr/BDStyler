@@ -20,13 +20,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
+// The properties of a menu and of its elements. The phone shows them in one column
+// (`MenuProperties`, `ElementProperties`); the tablet shows the same fields in the tabs of its
+// inspector (`InspectorTabs.kt`), which calls the pieces below: every change of the project is
+// asked here, where `tests/test_android_editor_kotlin.py` checks the names of the fields.
+
+/** Changes one field of a project, or of a menu or an element: `set(field, value, merge)`. */
+internal typealias FieldSetter = (String, Any?, String) -> Unit
+
 /** The rotations of a shape; a rectangle or an ellipse does not turn. */
 private val ROTATIONS = listOf(0, 90, 180, 270)
 
 private fun fileName(path: String?): String = path?.substringAfterLast('/') ?: "—"
 
 @Composable
-private fun kindName(kind: String): String = stringResource(
+internal fun kindName(kind: String): String = stringResource(
     when (kind) {
         "text" -> R.string.element_text
         "image" -> R.string.element_image
@@ -34,6 +42,24 @@ private fun kindName(kind: String): String = stringResource(
         else -> R.string.element_button
     },
 )
+
+/** Changes the fields of `menu`. */
+internal fun menuSetter(model: EditorModel, menu: MenuState): FieldSetter = { field, value, merge ->
+    model.edit("set_menu", "menu_id" to menu.id, "field" to field, "value" to value, merge = merge)
+}
+
+/** Changes the fields of `element`, an element of `menu`. */
+internal fun elementSetter(model: EditorModel, menu: MenuState, element: ElementState): FieldSetter =
+    { field, value, merge ->
+        model.edit(
+            "set_element",
+            "menu_id" to menu.id,
+            "element_id" to element.id,
+            "field" to field,
+            "value" to value,
+            merge = merge,
+        )
+    }
 
 /** A file of a property: its name, and how to choose another one. */
 @Composable
@@ -48,24 +74,77 @@ private fun FileProperty(label: String, path: String?, choose: () -> Unit, remov
     }
 }
 
+// -- the menu -------------------------------------------------------------------------
+
 /** The properties of the menu shown, and the list of its elements. */
 @Composable
 fun MenuProperties(editor: EditorContext, menu: MenuState) {
-    val model = editor.model
-    val sync = editor.generation to menu.id
-    fun set(field: String, value: Any?, merge: String = "") =
-        model.edit("set_menu", "menu_id" to menu.id, "field" to field, "value" to value, merge = merge)
-
     SectionTitle(stringResource(R.string.menu_title))
-    CommittedTextField(stringResource(R.string.property_name), menu.name, sync, {
-        set("name", it, merge = "menu-name-${menu.id}")
+    MenuNameField(editor, menu)
+    MenuBackgroundFields(editor, menu)
+    MenuMusicField(editor, menu)
+    MenuDefaultButtonField(editor, menu)
+
+    SectionTitle(stringResource(R.string.menu_elements))
+    if (menu.elements.isEmpty()) Text(stringResource(R.string.menu_no_element))
+    for (element in menu.elements.asReversed()) { // the front one first
+        val marks = buildString {
+            if (element.id == menu.shownDefaultId) append(" ★")
+            if (!element.visible) append(" ◌")
+            if (element.locked) append(" 🔒")
+        }
+        Text(
+            "${kindName(element.kind)} · ${element.summary}$marks",
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { editor.model.select(element.id) }
+                .padding(vertical = 10.dp),
+        )
+        HorizontalDivider()
+    }
+}
+
+@Composable
+internal fun MenuNameField(editor: EditorContext, menu: MenuState) {
+    val set = menuSetter(editor.model, menu)
+    CommittedTextField(stringResource(R.string.property_name), menu.name, editor.generation to menu.id, {
+        set("name", it, "menu-name-${menu.id}")
     })
+}
+
+/** The size of the menu: that of the disc, or another that can be converted to it. */
+@Composable
+internal fun MenuResolutionFields(editor: EditorContext, menu: MenuState) {
+    val set = menuSetter(editor.model, menu)
+    val small = editor.project.disc.videoFormat == "720"
+    val discWidth = if (small) 1280 else 1920
+    val discHeight = if (small) 720 else 1080
+    Text(stringResource(R.string.menu_resolution), style = MaterialTheme.typography.labelMedium)
+    if (menu.burnable) {
+        Text(stringResource(R.string.menu_resolution_disc, menu.width, menu.height))
+    } else {
+        Text(
+            stringResource(R.string.menu_resolution_other, menu.width, menu.height, discWidth, discHeight),
+            color = MaterialTheme.colorScheme.error,
+        )
+        OutlinedButton(onClick = { set("resolution", if (small) "1280x720" else "1920x1080", "") }) {
+            Text(stringResource(R.string.menu_convert))
+        }
+    }
+}
+
+/** The kind, the picture or the video, the fit and the color of the background of the menu. */
+@Composable
+internal fun MenuBackgroundFields(editor: EditorContext, menu: MenuState) {
+    val set = menuSetter(editor.model, menu)
     val background = menu.background
     ChoiceField(
         stringResource(R.string.menu_background),
         editor.choices.list("background_kinds"),
         background.kind,
-        { set("background.kind", it) },
+        { set("background.kind", it, "") },
     )
     if (background.kind == "image") {
         FileProperty(stringResource(R.string.element_image), background.image, {
@@ -82,74 +161,47 @@ fun MenuProperties(editor: EditorContext, menu: MenuState) {
             stringResource(R.string.property_fit),
             editor.choices.list("fits"),
             background.fit,
-            { set("background.fit", it) },
+            { set("background.fit", it, "") },
         )
     }
     ColorField(stringResource(R.string.property_color), background.color, editor.project.palette) {
-        set("background.color", it)
+        set("background.color", it, "")
     }
+}
+
+@Composable
+internal fun MenuMusicField(editor: EditorContext, menu: MenuState) {
     FileProperty(
         stringResource(R.string.menu_music),
         menu.music,
         choose = { editor.choose(Purpose.Music(menu.id)) },
         remove = if (menu.music == null) null else {
-            { model.edit("set_music", "menu_id" to menu.id) }
+            { editor.model.edit("set_music", "menu_id" to menu.id) }
         },
     )
+}
+
+@Composable
+internal fun MenuDefaultButtonField(editor: EditorContext, menu: MenuState) {
+    val set = menuSetter(editor.model, menu)
     val buttons = menu.elements.filter { it.content is ElementContent.Push }
     ChoiceField(
         stringResource(R.string.menu_default_button),
         listOf(Choice("", stringResource(R.string.menu_first_button))) +
             buttons.map { Choice(it.id, it.summary) },
         menu.defaultButtonId.orEmpty(),
-        { set("default_button_id", it) },
+        { set("default_button_id", it, "") },
     )
-
-    SectionTitle(stringResource(R.string.menu_elements))
-    if (menu.elements.isEmpty()) Text(stringResource(R.string.menu_no_element))
-    for (element in menu.elements.asReversed()) { // the front one first
-        val marks = buildString {
-            if (element.id == menu.shownDefaultId) append(" ★")
-            if (!element.visible) append(" ◌")
-            if (element.locked) append(" 🔒")
-        }
-        Text(
-            "${kindName(element.kind)} · ${element.summary}$marks",
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { model.select(element.id) }
-                .padding(vertical = 10.dp),
-        )
-        HorizontalDivider()
-    }
 }
+
+// -- an element -----------------------------------------------------------------------
 
 /** The properties of the element selected. */
 @Composable
 fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementState) {
     val model = editor.model
     val sync = editor.generation to element.id
-    fun set(field: String, value: Any?, merge: String = "") = model.edit(
-        "set_element",
-        "menu_id" to menu.id,
-        "element_id" to element.id,
-        "field" to field,
-        "value" to value,
-        merge = merge,
-    )
-    fun place(x: Int = element.x, y: Int = element.y, width: Int = element.width, height: Int = element.height) =
-        model.edit(
-            "set_rect",
-            "menu_id" to menu.id,
-            "element_id" to element.id,
-            "x" to x,
-            "y" to y,
-            "width" to width,
-            "height" to height,
-            merge = "rect-${element.id}",
-        )
+    val set = elementSetter(model, menu, element)
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -163,41 +215,54 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
     }
     when (val content = element.content) {
         is ElementContent.Words -> {
-            CommittedTextField(
-                stringResource(R.string.property_text),
-                content.text,
-                sync,
-                { set("text", it, merge = "text-${element.id}") },
-                singleLine = false,
-            )
-            FontProperties(content.font, sync, element.id, ::set)
-            ColorField(stringResource(R.string.property_color), content.color, editor.project.palette) {
-                set("color", it)
-            }
-            ChoiceField(
-                stringResource(R.string.property_align),
-                editor.choices.list("aligns"),
-                content.align,
-                { set("align", it) },
-            )
+            TextContentField(content, sync, element, set)
+            FontProperties(content.font, sync, element.id, set)
+            TextColorFields(editor, content, set)
         }
-        is ElementContent.Picture -> {
-            FileProperty(stringResource(R.string.property_file), content.path, {
-                editor.choose(Purpose.ElementImage(menu.id, element.id))
-            })
-            if (content.missing) ErrorText(stringResource(R.string.property_missing_file))
-            ChoiceField(
-                stringResource(R.string.property_fit),
-                editor.choices.list("fits"),
-                content.fit,
-                { set("fit", it) },
-            )
+        is ElementContent.Picture -> PictureFields(editor, menu, element, content, set)
+        is ElementContent.Shape -> {
+            ShapeKindField(editor, content, set)
+            ShapeStyleFields(editor, content, sync, element.id, set)
+            ShapeRotationField(content, set)
         }
-        is ElementContent.Shape -> ShapeProperties(editor, content, sync, element.id, ::set)
-        is ElementContent.Push -> ButtonProperties(editor, menu, element, content, sync, ::set)
+        is ElementContent.Push -> {
+            ButtonLabelField(content, sync, element, set)
+            SectionTitle(stringResource(R.string.button_actions))
+            ButtonActions(editor, menu, element, content)
+
+            SectionTitle(stringResource(R.string.button_look))
+            ButtonLookFields(editor, menu, element, content, sync, set)
+
+            SectionTitle(stringResource(R.string.button_navigation))
+            ButtonNavigationFields(editor, menu, element, content)
+
+            SectionTitle(stringResource(R.string.button_thumbnail))
+            ButtonThumbnailFields(editor, content, sync, set)
+        }
     }
 
     SectionTitle(stringResource(R.string.property_position))
+    ElementPositionFields(editor, menu, element)
+    ElementNameField(element, sync, set)
+    ElementSwitches(element, set)
+}
+
+/** X, Y, the width and the height of the element (fixed while it is locked). */
+@Composable
+internal fun ElementPositionFields(editor: EditorContext, menu: MenuState, element: ElementState) {
+    val sync = editor.generation to element.id
+    fun place(x: Int = element.x, y: Int = element.y, width: Int = element.width, height: Int = element.height) =
+        editor.model.edit(
+            "set_rect",
+            "menu_id" to menu.id,
+            "element_id" to element.id,
+            "x" to x,
+            "y" to y,
+            "width" to width,
+            "height" to height,
+            merge = "rect-${element.id}",
+        )
+
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
             NumberField("X", element.x, 0..menu.width, sync, { place(x = it) }, !element.locked, 10)
@@ -224,21 +289,89 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
             )
         }
     }
+}
+
+@Composable
+internal fun ElementNameField(element: ElementState, sync: Any, set: FieldSetter) {
     CommittedTextField(stringResource(R.string.property_name), element.name, sync, {
-        set("name", it, merge = "name-${element.id}")
+        set("name", it, "name-${element.id}")
     })
-    SwitchRow(stringResource(R.string.property_visible), element.visible, { set("visible", it) })
-    SwitchRow(stringResource(R.string.property_locked), element.locked, { set("locked", it) })
+}
+
+/** Whether the element is shown, and whether it can be moved. */
+@Composable
+internal fun ElementSwitches(element: ElementState, set: FieldSetter) {
+    SwitchRow(stringResource(R.string.property_visible), element.visible, { set("visible", it, "") })
+    SwitchRow(stringResource(R.string.property_locked), element.locked, { set("locked", it, "") })
+}
+
+/** The words of a text. */
+@Composable
+internal fun TextContentField(content: ElementContent.Words, sync: Any, element: ElementState, set: FieldSetter) {
+    CommittedTextField(
+        stringResource(R.string.property_text),
+        content.text,
+        sync,
+        { set("text", it, "text-${element.id}") },
+        singleLine = false,
+    )
+}
+
+/** The color and the alignment of a text. */
+@Composable
+internal fun TextColorFields(editor: EditorContext, content: ElementContent.Words, set: FieldSetter) {
+    ColorField(stringResource(R.string.property_color), content.color, editor.project.palette) {
+        set("color", it, "")
+    }
+    ChoiceField(
+        stringResource(R.string.property_align),
+        editor.choices.list("aligns"),
+        content.align,
+        { set("align", it, "") },
+    )
+}
+
+/** The picture of an image: its file, and how it fits its box. */
+@Composable
+internal fun PictureFields(
+    editor: EditorContext,
+    menu: MenuState,
+    element: ElementState,
+    content: ElementContent.Picture,
+    set: FieldSetter,
+) {
+    PictureFileField(editor, menu, element, content)
+    PictureFitField(editor, content, set)
+}
+
+/** The file of an image, and a warning if the phone cannot find it. */
+@Composable
+internal fun PictureFileField(
+    editor: EditorContext,
+    menu: MenuState,
+    element: ElementState,
+    content: ElementContent.Picture,
+) {
+    FileProperty(stringResource(R.string.property_file), content.path, {
+        editor.choose(Purpose.ElementImage(menu.id, element.id))
+    })
+    if (content.missing) ErrorText(stringResource(R.string.property_missing_file))
+}
+
+/** How an image fits its box. */
+@Composable
+internal fun PictureFitField(editor: EditorContext, content: ElementContent.Picture, set: FieldSetter) {
+    ChoiceField(
+        stringResource(R.string.property_fit),
+        editor.choices.list("fits"),
+        content.fit,
+        { set("fit", it, "") },
+    )
 }
 
 /** The size, bold and italic of a text or of the label of a button. */
 @Composable
-private fun FontProperties(
-    font: FontState,
-    sync: Any,
-    elementId: String,
-    set: (String, Any?, String) -> Unit,
-) {
+internal fun FontProperties(font: FontState, sync: Any, elementId: String, set: FieldSetter) {
     NumberField(
         stringResource(R.string.property_size),
         font.size,
@@ -254,20 +387,25 @@ private fun FontProperties(
 }
 
 @Composable
-private fun ShapeProperties(
-    editor: EditorContext,
-    shape: ElementContent.Shape,
-    sync: Any,
-    elementId: String,
-    set: (String, Any?, String) -> Unit,
-) {
-    val palette = editor.project.palette
+internal fun ShapeKindField(editor: EditorContext, shape: ElementContent.Shape, set: FieldSetter) {
     ChoiceField(
         stringResource(R.string.element_shape),
         editor.choices.list("shapes"),
         shape.shape,
         { set("shape", it, "") },
     )
+}
+
+/** The fill, the outline, its thickness and the radius of the corners of a shape. */
+@Composable
+internal fun ShapeStyleFields(
+    editor: EditorContext,
+    shape: ElementContent.Shape,
+    sync: Any,
+    elementId: String,
+    set: FieldSetter,
+) {
+    val palette = editor.project.palette
     ColorField(stringResource(R.string.property_fill), shape.fill, palette) { set("fill", it, "") }
     ColorField(stringResource(R.string.property_outline), shape.strokeColor, palette) {
         set("stroke_color", it, "")
@@ -289,6 +427,10 @@ private fun ShapeProperties(
             step = 4,
         )
     }
+}
+
+@Composable
+internal fun ShapeRotationField(shape: ElementContent.Shape, set: FieldSetter) {
     if (shape.shape != "rectangle" && shape.shape != "ellipse") {
         ChoiceField(
             stringResource(R.string.property_rotation),
@@ -300,22 +442,24 @@ private fun ShapeProperties(
 }
 
 @Composable
-private fun ButtonProperties(
+internal fun ButtonLabelField(button: ElementContent.Push, sync: Any, element: ElementState, set: FieldSetter) {
+    CommittedTextField(stringResource(R.string.property_label), button.label, sync, {
+        set("label", it, "label-${element.id}")
+    })
+}
+
+/** The look of a button: its font, its corners, and its colors in each of its three states. */
+@Composable
+internal fun ButtonLookFields(
     editor: EditorContext,
     menu: MenuState,
     element: ElementState,
     button: ElementContent.Push,
     sync: Any,
-    set: (String, Any?, String) -> Unit,
+    set: FieldSetter,
 ) {
     val model = editor.model
     val palette = editor.project.palette
-    CommittedTextField(stringResource(R.string.property_label), button.label, sync, {
-        set("label", it, "label-${element.id}")
-    })
-    Actions(editor, menu, element, button.actions)
-
-    SectionTitle(stringResource(R.string.button_look))
     FontProperties(button.font, sync, element.id, set)
     NumberField(
         stringResource(R.string.property_radius),
@@ -358,8 +502,17 @@ private fun ButtonProperties(
             Text(stringResource(R.string.button_copy_project))
         }
     }
+}
 
-    SectionTitle(stringResource(R.string.button_navigation))
+/** Where the arrows of the remote lead from the button, and the navigation made for the menu. */
+@Composable
+internal fun ButtonNavigationFields(
+    editor: EditorContext,
+    menu: MenuState,
+    element: ElementState,
+    button: ElementContent.Push,
+) {
+    val model = editor.model
     val others = listOf(Choice("", stringResource(R.string.button_no_target))) +
         menu.elements.filter { it.content is ElementContent.Push && it.id != element.id }
             .map { Choice(it.id, it.summary) }
@@ -377,8 +530,11 @@ private fun ButtonProperties(
     TextButton(onClick = { model.edit("auto_navigation", "menu_id" to menu.id) }) {
         Text(stringResource(R.string.menu_auto_navigation))
     }
+}
 
-    SectionTitle(stringResource(R.string.button_thumbnail))
+/** The frame of a title shown in the button, and the instant it is taken at. */
+@Composable
+internal fun ButtonThumbnailFields(editor: EditorContext, button: ElementContent.Push, sync: Any, set: FieldSetter) {
     ChoiceField(
         stringResource(R.string.button_thumbnail_title),
         listOf(Choice("", stringResource(R.string.button_no_thumbnail))) +
@@ -395,7 +551,9 @@ private fun ButtonProperties(
 
 /** What the button does, in order, as the player runs the commands. */
 @Composable
-private fun Actions(editor: EditorContext, menu: MenuState, element: ElementState, actions: List<ActionState>) {
+internal fun ButtonActions(editor: EditorContext, menu: MenuState, element: ElementState, button: ElementContent.Push) {
+    val actions = button.actions
+
     fun put(next: List<ActionState>, merge: String = "") = editor.model.edit(
         "set_actions",
         "menu_id" to menu.id,
@@ -404,7 +562,6 @@ private fun Actions(editor: EditorContext, menu: MenuState, element: ElementStat
         merge = merge,
     )
 
-    SectionTitle(stringResource(R.string.button_actions))
     actions.forEachIndexed { index, action ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${index + 1}.", Modifier.weight(1f))

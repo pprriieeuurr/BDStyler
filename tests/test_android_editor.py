@@ -1724,6 +1724,39 @@ def test_what_the_compilation_reads(
     assert session.state()["dirty"] is False  # the copy is not a save
 
 
+def test_the_gauge_of_the_disc_says_how_full_the_disc_may_get(
+    editor: ModuleType, tmp_path: Path, ffprobe: None
+) -> None:
+    """What the toolbar of the tablet shows: the disc and its pictures, what it holds, the most the
+    project may take, and how that reads; as the size gauge of the desktop says it.
+    """
+    session = editor.Editor.new("direct-play")
+    empty = session.usage()
+    assert (empty["level"], empty["size_bound"], empty["fraction"]) == ("incomplete", None, None)
+    assert empty["problem"] and empty["lines"]  # the film has no video yet: it says so
+    assert (empty["disc"], empty["picture"], empty["room"]) == ("BD-25", "1080p", 25_025_314_816)
+
+    session.apply("add_videos", {"paths": [str(touch(tmp_path / "film.mkv"))]})
+    film = session.state()["titles"][0]["id"]
+    for minute in range(6, 10):  # the buttons of the template ask for the chapters they play
+        if session.usage()["problem"]:
+            session.apply("add_chapter", {"title_id": film, "time": f"00:{minute:02d}:00.000"})
+    usage = session.usage()
+    assert usage["problem"] == "" and usage["level"] == "fits"
+    assert isinstance(usage["size_bound"], int) and 0 < usage["size_bound"] < usage["room"]
+    assert usage["fraction"] == pytest.approx(usage["size_bound"] / usage["room"])
+    assert usage["lines"] and all(isinstance(line, str) for line in usage["lines"])
+    json.dumps(usage)  # all of it goes to Kotlin as JSON
+
+    session.apply("set_disc", {"field": "disc_type", "value": "bd50"})
+    assert (session.usage()["disc"], session.usage()["room"]) == ("BD-50", 50_050_629_632)
+    for rate, picture in (("25/1", "1080i"), ("24000/1001", "1080p")):
+        session.apply("set_disc", {"field": "frame_rate", "value": rate})
+        assert session.usage()["picture"] == picture
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    assert session.usage()["picture"] == "720p"
+
+
 # --------------------------------------------------------------------------- #
 # The bridge: what Kotlin calls
 # --------------------------------------------------------------------------- #

@@ -62,7 +62,13 @@ from bdstyler.core.palette import (
     replaced_coloring,
     use_variant,
 )
-from bdstyler.core.pipeline import assess, default_iso_backend, default_writer
+from bdstyler.core.pipeline import (
+    assess,
+    default_iso_backend,
+    default_writer,
+    disc_usage,
+    usage_lines,
+)
 from bdstyler.core.project_io import (
     ProjectFormatError,
     load_project,
@@ -86,7 +92,7 @@ from bdstyler.core.tracks import (
     without_at,
 )
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
-from bdstyler.core.video_format import apply_video_format, rates_of
+from bdstyler.core.video_format import apply_video_format, picture_name, rates_of
 from bdstyler.files import remove_tree
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -485,6 +491,29 @@ class Editor:
             "warnings": list(assessment.warnings),
             "size_bound": assessment.size_bound,
             "room": films_disc.room(work_dir, assessment.size_bound),
+        }
+
+    def usage(self) -> dict[str, Any]:
+        """How full the disc may get (what the size gauge of the tablet shows): the disc and its
+        pictures, what it holds (``room``), the most the project may take (``size_bound``; null
+        while it is not known), how that reads (``level``: ``unknown``, ``incomplete``, ``fits``,
+        ``tight``, ``may_exceed`` or ``exceeds``), the share of the room that it takes
+        (``fraction``, null as long as the size is not known) and the sentences that say it.
+        Only the plan and the arithmetic of the writer are looked at, as on the desktop
+        (:func:`~bdstyler.core.pipeline.disc_usage`): light enough to be asked after an edit.
+        """
+        usage = disc_usage(self.project, writer=default_writer())
+        return {
+            "disc": usage.disc_type.label,
+            "picture": picture_name(self.project.disc),
+            "room": usage.room,
+            "size_bound": usage.size_bound,
+            "fraction": usage.fraction,
+            "level": usage.level.value,
+            "fitted": usage.fitted,
+            "below_floor": usage.below_floor,
+            "problem": usage.problem,
+            "lines": list(usage_lines(usage)),
         }
 
     def write_copy(self, work_dir: Path) -> str:

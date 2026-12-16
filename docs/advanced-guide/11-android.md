@@ -113,7 +113,8 @@ alone, one operation each, and undone by going back to a copy made before.
   `ebur128` filter nor the `volume` one of the ffmpeg it builds, as it does the filters above.
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
-between menus, the simulation, templates of your own, burning.
+between menus, the simulation, templates of your own, burning (the tablet window has the same limits, and
+those of [its own section](#the-tablet-window-20)).
 
 **Groups and guides** made on the computer ([Grouping](../user-guide/en/06-menus.md#grouping),
 [Rulers and guides](../user-guide/en/06-menus.md#rulers-and-guides)) are kept as they are when the editor
@@ -126,6 +127,54 @@ time you use a stacking command on it.
 > [!WARNING]
 > The editor has not been used on a phone yet: keep a copy of a project before you save over it on the
 > phone.
+
+## The tablet window (2.0)
+
+On a large screen the project editor is not the three tabs of the phone but **the window of 2.0**, the one
+of the computer's application, redrawn in Compose. It is the same application and the same engine: every
+change still goes through an `Editor.op_*` of the Python side, one operation each, so a project is the
+same file whichever screen edited it. What the two screens share are the fields themselves
+(`Properties.kt`, `TitlesTab.kt`, `DiscTab.kt`, cut into small functions that both call).
+
+* **When**: the window of the activity is at least **840 dp wide and 480 dp high**
+  (`TABLET_MIN_WIDTH` and `TABLET_MIN_HEIGHT` of `Theme.kt`). It is the size of the window, not of the
+  device: a tablet held upright (about 800 dp wide), or in split screen, gets the phone's editor, and the
+  screen changes when the window is resized, with the project as it was. A phone never gets it.
+* **Looks**: `Theme.kt` holds `BD_DARK` and `BD_LIGHT`, the colors of `gui/design/tokens.py` (a test
+  compares them name by name), and `bdColorScheme` gives them to the roles of Material 3, so that the
+  fields, the dialogs and the buttons that the two screens share take the colors of the window. The look
+  is **Dark** (as in the concept drawings, and until the user chooses), **Light** or **Follow the
+  system**; it is chosen in **View**, in the status bar, or by the search of commands, and kept in the
+  preferences of the application (`bdstyler_ui`, key `appearance`, with the values of
+  `core.settings.APPEARANCES`). A phone keeps the Material scheme of the system, as before. The panels
+  have the widths of the desktop (`BdMetrics`: 280 and 372 dp, or 256 and 316 dp under 1500 dp).
+* **Icons**: `Glyphs.kt` holds the drawings of `gui/design/icons.py` (made by
+  `tools/android_glyphs.py write`; a test makes them again and compares) and `GlyphIcon.kt` draws them on
+  a `Canvas`: no icon library.
+* **Parts**: `TabletEditor.kt` (the layout, the keyboard, the commands), `TabletBars.kt` (the title bar, the
+  toolbar with the gauge of the disc, the status bar), `TabletSidebar.kt` (the menus, drawn small from the
+  project, the titles and the layers), `InspectorTabs.kt` (Properties, Title, Navigation, Style),
+  `TabletCanvas.kt` (the menu and its zoom: 5 % to 800 %, two fingers or Ctrl and the wheel to zoom,
+  one finger on the gray ground or the wheel to move it), `CommandSearch.kt` (the search of commands, as
+  `gui/shell/commands.py`).
+* **The gauge of the disc** shows what `Editor.usage()` answers (`bridge.editor_usage`): the disc and its
+  picture, the room of its type, the most the project may take and how that reads, from the plan and the
+  arithmetic of the writer, as `disc_usage` does on the computer. It is asked again 250 ms after the
+  last change. A touch opens the compilation, a window with the **Disc** tab and the same sentences as the
+  **Compile disc** dialog of the computer.
+* **Keyboard**: Ctrl+S, Ctrl+Shift+S, Alt+Q (the search), Ctrl+0 (fit the menu) and Ctrl+1 (100 %); and,
+  while no field has the keyboard, Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z, Ctrl+D (duplicate), Delete and
+  Escape.
+
+Not in the tablet window, compared with the computer: the **Simulation** (so no **Edit** / **Simulation**
+switch), grouping and distributing elements, burning, the rulers and guides, selecting several elements at
+once, and a main color other than blue. A video chosen for a menu or for a title opens the list of
+videos of the phone, full screen, as on the phone.
+
+> [!WARNING]
+> **No tablet has run it.** Its screens are compiled and checked by lint, and what can be tested without
+> a device is (the colors, the icons, the operations and the gauge): its layout, its gestures and its
+> looks have never been seen on a screen. Keep a copy of a project before you save over it.
 
 ## The sample disc
 

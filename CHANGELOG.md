@@ -21,6 +21,21 @@ warning of the [README](README.md)).
   the system goes from light to dark and back, and it starts in the mode the system is in. The main color
   works in both modes and is kept readable in each. The choice is the `appearance` of the preferences
   file ([Files and settings](docs/advanced-guide/06-files-and-settings.md)).
+* **The window of 2.0 on an Android tablet.** In a window at least 840 dp wide and 480 dp high (a tablet
+  held in landscape), the project editor of the Android application is no longer the three tabs of the
+  phone but the window of 2.0, redrawn in Compose for a finger: a title bar with the **File** menu, undo,
+  redo, save and the search of commands; a toolbar that adds elements, videos and menus, arranges the
+  selection and shows how full the disc may get, with the button that opens the compilation; on the left
+  the menus (as small pictures), the titles and the layers (with an eye, a padlock and a filter by
+  kind); in the middle the menu, which a pinch zooms from 5 % to 800 %; on the right the inspector
+  (properties, title, navigation, style); and a status bar with the zoom, the menu shown and **View**,
+  which chooses **Dark** (the default), **Light** or **Follow the system**. It makes the same changes as
+  the editor of the phone, to the same files, through the same engine (`Editor.usage()` is new: the
+  gauge of the disc). Not there: the simulation, grouping and distributing elements, burning, and a
+  main color other than blue. A phone, or a tablet held upright (about 800 dp wide), keeps the three
+  tabs. **No tablet has run it**: its screens are compiled and checked by lint, and its colors, its
+  icons and what it asks of the engine are tested, but its layout, its gestures and its looks have
+  never been seen on a screen. The same APK serves phones and tablets.
 
 ## 2.0.0b1 — 2026-12-16
 

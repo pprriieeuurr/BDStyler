@@ -105,7 +105,7 @@ private fun FirstPlay(editor: EditorContext) {
 
 /** The colors of the menus, each replaced everywhere at once, and the variants of the template. */
 @Composable
-private fun Colors(editor: EditorContext) {
+internal fun Colors(editor: EditorContext) {
     val project = editor.project
     var replaced by remember { mutableStateOf<String?>(null) }
     if (project.palette.isEmpty() && project.variants.isEmpty()) return

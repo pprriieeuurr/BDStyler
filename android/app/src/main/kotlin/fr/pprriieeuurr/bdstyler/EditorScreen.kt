@@ -146,7 +146,11 @@ fun EditorScreen(model: EditorModel, project: ProjectState, busy: Boolean) {
     )
     // The videos cover the editor, which stays as it was.
     Box(Modifier.fillMaxSize()) {
-        EditorPages(editor, tab, busy, tasks > 0) { tab = it }
+        if (LocalTablet.current) {
+            TabletEditor(editor, busy, tasks > 0)
+        } else {
+            EditorPages(editor, tab, busy, tasks > 0) { tab = it }
+        }
         videos?.let { chosen -> Surface(Modifier.fillMaxSize()) { EditorVideos(model, chosen) } }
     }
 }

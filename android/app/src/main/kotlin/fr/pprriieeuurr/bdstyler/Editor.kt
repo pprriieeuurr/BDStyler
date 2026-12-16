@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -30,6 +31,9 @@ private const val TAG = "BDStyler"
 
 /** A project file is far smaller: a larger one is no project (a video chosen by mistake). */
 private const val PROJECT_LIMIT = 20L * 1024 * 1024
+
+/** How long after a change the size of the disc is asked for: an edit often follows another. */
+private const val USAGE_DELAY_MS = 250L
 
 /** What a dialog says: a failure, or what a long change found. `offerSaveAs`: the file could not
  * be written, so the dialog offers to write it elsewhere. */
@@ -56,6 +60,10 @@ sealed interface Purpose {
     /** The missing file `path`, of `kind` (video, image, audio, subtitle). */
     data class Relink(val path: String, val kind: String) : Purpose
 }
+
+/** Something told in passing: the status bar of the tablet shows it for a few seconds. A new
+ * message is a new object, even with the same words. */
+class Message(val text: String)
 
 /** The videos of the phone offered for `purpose`; `videos` null while they are read. */
 data class VideoChoice(
@@ -94,6 +102,9 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     private val _videos = MutableStateFlow<VideoChoice?>(null)
     private val _closing = MutableStateFlow(false)
     private val _saveAsWanted = MutableStateFlow(false)
+    private val _usage = MutableStateFlow<UsageState?>(null)
+    private val _titleId = MutableStateFlow<String?>(null)
+    private val _message = MutableStateFlow<Message?>(null)
 
     /** The open project, null without one. */
     val project: StateFlow<ProjectState?> = _project
@@ -123,6 +134,15 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     /** A project never saved is to be saved: the screen asks where. */
     val saveAsWanted: StateFlow<Boolean> = _saveAsWanted
 
+    /** How full the disc may get, asked a moment after each change; null until the first answer. */
+    val usage: StateFlow<UsageState?> = _usage
+
+    /** The title whose properties the tablet shows (chosen in its list of titles). */
+    val titleId: StateFlow<String?> = _titleId
+
+    /** What is told in passing; the screen calls [dismissMessage] once it has shown it. */
+    val message: StateFlow<Message?> = _message
+
     /** What the file being chosen is for: set by the screen, kept while it turns. */
     var purpose: Purpose? = null
 
@@ -134,6 +154,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
     private val pictureRequests = AtomicInteger()
+    private val usageRequests = AtomicInteger()
 
     override fun onCleared() {
         python.close()
@@ -214,6 +235,8 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     private fun opened(state: JSONObject) {
         _menuId.value = null
         _elementId.value = null
+        _titleId.value = null
+        _usage.value = null
         _videos.value = null
         _closing.value = false
         _pictures.value = emptyMap()
@@ -229,9 +252,11 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
             ?: project.menus.firstOrNull()
         _menuId.value = menu?.id
         if (menu?.elements?.any { it.id == _elementId.value } != true) _elementId.value = null
+        if (project.titles.none { it.id == _titleId.value }) _titleId.value = null
         _check.value = null // of the project as it was
         _project.value = project
         refreshPictures()
+        refreshUsage()
     }
 
     /**
@@ -279,6 +304,16 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
 
     fun select(id: String?) {
         _elementId.value = id
+    }
+
+    /** Chooses the title whose properties are shown (null: none). */
+    fun selectTitle(id: String?) {
+        _titleId.value = id
+    }
+
+    /** The message has been shown: it goes, unless a newer one has taken its place. */
+    fun dismissMessage(message: Message) {
+        _message.compareAndSet(message, null)
     }
 
     fun previewButtons(state: String) {
@@ -356,6 +391,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
             files.write(target, uri)
             val (name, _) = files.describe(uri)
             show(call("editor_saved", name, folder, uri.toString()).getJSONObject("state"))
+            _message.value = Message(context.getString(R.string.editor_saved_message, name))
             then()
         }
 
@@ -383,6 +419,8 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         _project.value = null
         _elementId.value = null
         _menuId.value = null
+        _titleId.value = null
+        _usage.value = null
         _check.value = null
         _pictures.value = emptyMap()
         readRecoverable()
@@ -411,6 +449,25 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
                 found[id] = ElementPicture(image)
             }
             _pictures.value = found
+        }
+    }
+
+    /**
+     * Asks how full the disc may get, a moment after the last change (an edit often follows another):
+     * only the latest request is served, and a failure leaves the gauge as it was.
+     */
+    private fun refreshUsage() {
+        val request = usageRequests.incrementAndGet()
+        viewModelScope.launch {
+            delay(USAGE_DELAY_MS)
+            if (request != usageRequests.get()) return@launch
+            task {
+                if (request != usageRequests.get() || _project.value == null) return@task
+                runCatching { parseUsage(call("editor_usage")) }
+                    .onFailure { Log.e(TAG, "The size of the disc could not be told", it) }
+                    .getOrNull()
+                    ?.let { _usage.value = it }
+            }
         }
     }
 

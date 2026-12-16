@@ -101,6 +101,10 @@ def edits() -> list[tuple[str, str, dict[str, str]]]:
     """Each change asked by the application: the file, the operation and its arguments."""
     found = []
     for file, given in calls(r"(?<![\w])edit\("):
+        if (
+            not given
+        ):  # the editor of the preferences of the phone (UiSettings.kt), not of the project
+            continue
         operation = literal(given[0])
         assert operation is not None, f"{file}: the operation of {given} is not written out"
         values = {}
@@ -213,6 +217,7 @@ def rich_answers(bridge: ModuleType, folder: Path) -> dict[str, Any]:
     response = edit("set_name", name="Contract")
     pictures = json.loads(bridge.editor_pictures(menu, "normal"))
     check = json.loads(bridge.editor_check(str(folder / "work")))
+    usage = json.loads(bridge.editor_usage())
     [recovery] = json.loads(bridge.editor_recoverable())
     written = json.loads(bridge.editor_write_copy(str(folder / "work")))
     return {
@@ -220,6 +225,7 @@ def rich_answers(bridge: ModuleType, folder: Path) -> dict[str, Any]:
         "state": response["state"],
         "picture": next(iter(pictures.values())),
         "check": check,
+        "usage": usage,
         "recovery": recovery,
         "choices": json.loads(bridge.editor_choices()),
     }
@@ -269,6 +275,7 @@ def test_each_key_read_is_a_key_that_the_core_writes(
         "choices": set(choices),
         "check": set(answers["check"]),
         "room": set(answers["check"]["room"]),
+        "usage": set(answers["usage"]),
         "response": set(answers["response"]),
         "picture": set(answers["picture"]) | {"error"},
     }
