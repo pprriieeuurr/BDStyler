@@ -121,6 +121,8 @@ def active(window: MainWindow) -> MainWindow:
     deadline = time.monotonic() + 2
     while QApplication.activeWindow() is not window and time.monotonic() < deadline:
         QApplication.processEvents()
+    if QApplication.activeWindow() is not window:  # a platform that does not activate a window
+        pytest.skip("the window did not become the active one: its shortcuts cannot be tried")
     return window
 
 

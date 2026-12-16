@@ -8,7 +8,7 @@ les rassemble tous.
 
 Le guide suit **BDStyler 2.0**, dont la fenêtre est nouvelle et la même sous Windows, Linux et macOS
 ([la fenêtre](04-the-window.md) en montre les parties). La version 2.0 est une bêta : elle fait les mêmes
-disques que la version 1.3, mais sa nouvelle interface est encore à l'essai
+disques que la version 1.4, mais sa nouvelle interface est encore à l'essai
 ([comment l'obtenir](02-installing.md#télécharger-bdstyler)).
 
 Cette traduction suit la [version anglaise](../en/README.md), qui fait référence. Les captures d'écran

@@ -7,7 +7,7 @@ compare, e il [glossario](13-glossary-and-faq.md#glossario) le raccoglie tutte.
 
 La guida segue **BDStyler 2.0**, la cui finestra è nuova ed è la stessa su Windows, Linux e macOS
 ([la finestra](04-the-window.md) ne mostra le parti). La versione 2.0 è una beta: crea gli stessi dischi
-della versione 1.3, ma la nuova interfaccia è ancora in prova ([come
+della versione 1.4, ma la nuova interfaccia è ancora in prova ([come
 ottenerla](02-installing.md#scaricare-bdstyler)).
 
 Questa traduzione segue la [versione inglese](../en/README.md), che fa fede. Le schermate mostrano

@@ -261,6 +261,7 @@ class TestTheMessagesOfTheWindow:
         assert analysed is not None
         monkeypatch.setattr(media_import, "probe_media", lambda path: analysed)
         window = MainWindow(ProjectDocument(sample_project), restore_state=False)
+        window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
         window.reanalyze_title(film.id)
         assert "analysé : ✗ copie forcée impossible" in window.statusBar().currentMessage()
 
@@ -272,6 +273,7 @@ class TestTheMessagesOfTheWindow:
         assert analysed is not None
         monkeypatch.setattr(media_import, "probe_media", lambda path: analysed)
         window = MainWindow(ProjectDocument(sample_project), restore_state=False)
+        window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
         window.choose_video = lambda name: Path("autre.mkv")
         window.choose_title_video(film.id)
         assert "autre.mkv — ✗ copie forcée impossible" in window.statusBar().currentMessage()

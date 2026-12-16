@@ -52,8 +52,8 @@ is not what the continuous integration built.
 ## What BDStyler does with your files and with the network
 
 * **No network.** The application never connects anywhere: it does not check for updates, sends no
-  statistics and no error reports. The links of its **Help** menu are handed to your browser, when you
-  ask for them. (Installing from source uses `pip`, which downloads; the application does not.)
+  statistics and no error reports. The links of its **Help** (a page of the File view, a menu on macOS)
+  are handed to your browser, when you ask for them. (Installing from source uses `pip`, which downloads; the application does not.)
 * **Its own files** stay in its configuration folder (see the [README](README.md#download)): the
   preferences, the journal, and the copies of unsaved changes. The journal and those copies name the
   files and folders you worked on; they are never sent, and nothing but BDStyler reads them.

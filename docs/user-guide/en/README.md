@@ -7,7 +7,7 @@ time it comes up, and the [glossary](13-glossary-and-faq.md#glossary) gathers th
 
 The guide follows **BDStyler 2.0**, whose window is new and the same on Windows, Linux and macOS
 ([the window](04-the-window.md) shows its parts). Version 2.0 is a beta: it makes the same discs as version
-1.3, but its new interface is still being tried ([how to get it](02-installing.md#downloading-bdstyler)).
+1.4, but its new interface is still being tried ([how to get it](02-installing.md#downloading-bdstyler)).
 
 > [!IMPORTANT]
 > BDStyler is young. Its discs are checked by independent software, but **only two set-top players have
