@@ -253,7 +253,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 {
   "format": "bdstyler-project",
   "schema_version": 5,
-  "app_version": "2.0.0b1",
+  "app_version": "2.0.0b2",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",

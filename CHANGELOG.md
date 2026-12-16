@@ -11,7 +11,14 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased (the next beta of 2.0)
+## 2.0.0b2 — 2026-12-16
+
+The second beta of 2.0: a **light mode**, the window of 2.0 on an **Android tablet**, and the fixes that
+the stable line made after the first beta, which was built on 1.4.0 (1.4.1, 1.4.2 and 1.4.3, below). What
+is written on a disc does not change: 2.0.0b2 makes the disc 1.4.3 makes. It is a beta, to try and to
+report what is missing or wrong: 1.4.3 is the latest stable version. Its installers replace a 1.x version
+or the first beta, and it shares their preferences; the project files are the same, so a project saved
+by 2.0.0b2 opens in 1.3 and 1.4 (not in 1.2 and earlier, which already refuse those of 1.3 and 1.4).
 
 ### Added
 
@@ -40,6 +47,23 @@ warning of the [README](README.md)).
   colors of the window. **No tablet has run it**: its screens are compiled and checked by lint, and its
   colors, its icons and what it asks of the engine are tested, but its layout, its gestures and its
   looks have never been seen on a screen. The same APK serves phones and tablets.
+
+### Fixed
+
+* **The forced copy of 1.4.1 is in the list of titles of the window of 2.0.** The list judges each title
+  against the disc of the project, and says what the option **Force the copy (at your own risk)** of the
+  **Title** tab does ([#30](https://github.com/pprriieeuurr/BDStyler/issues/30)): a copy that goes onto
+  the disc as it is, whatever the checks of a copy say of it, has an amber square before its name and the
+  words **forced copy** before its length; a copy that the disc cannot take (another size or frame rate
+  than the disc's, a deinterlacing asked for) has a red triangle and **forced copy impossible**, because
+  the compilation would stop. The list follows the box, the choice of encoding and the format of the
+  disc at once, on undo and redo too, as the **Analysis** line of the tab does.
+* **The fix of 1.4.2 is in the menu editor of the window of 2.0, with the menu of the layers.** A
+  gesture whose release never came (a right click while the left button is held, another window, a
+  dialog) is given up before the menu of a right click opens, on the layers list as on the canvas.
+* **The progress bar of the compilation of 1.4.3**: it moves while a video whose copy was refused is
+  encoded again, instead of standing at 80 % while the compilation seems stuck (the engine is the same
+  in the window of 2.0 and in the Android application).
 
 ## 2.0.0b1 — 2026-12-16
 

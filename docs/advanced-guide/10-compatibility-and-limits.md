@@ -7,8 +7,8 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by 2.0.0b1 has been played on a player
-yet, and no compatibility is promised.
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by 2.0.0b1 or 2.0.0b2 has been
+played on a player yet, and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
 BDStyler 1.4.3 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS
@@ -258,7 +258,7 @@ BDStyler 2.0 makes the same discs, so these are its problems too.
 * **Android: a border wider than a side of its element is cut at the box of the element** in the menu
   shown while it is edited. The compiled disc has the whole border, as the computer shows it.
 
-## Known limits of 2.0.0b1
+## Known limits of 2.0.0b2
 
 The new window was checked by automated tests and by pictures of it taken without a screen, in the five
 languages of the interface, from a window of 1280 × 750 pixels up to one of 1920 × 1000; **nobody has used
@@ -274,6 +274,12 @@ it for a whole project on a real screen yet**. What was not checked, or is not a
 * **In a narrow pane**, the description of a track is cut in the tables of the **Title** tab (point at it
   to read it whole, or widen the pane), and the resolution of a menu, in the **Properties** tab, wraps
   onto two lines.
+* **The light mode** is checked by tests (the contrast of every pair of text and ground, in both modes)
+  and by pictures taken without a screen. That the window follows the system when its mode changes while
+  BDStyler is open was tested by simulating the change, not by changing the mode of a system.
+* **The window of 2.0 on an Android tablet** has run on no tablet: its screens are compiled and checked
+  by lint, and its colors, its icons and what it asks of the engine are tested, but its layout, its
+  gestures and its looks were never seen on a screen ([The tablet window](11-android.md#the-tablet-window-20)).
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.
