@@ -160,7 +160,8 @@ _MAX_TS_BPS = 48_000_000
 #: Constant quality of the "high" encoding (bdmvkit's, the standard one: 19).
 _HIGH_CRF = "17"
 #: Shares of the overall progress: encoding of the movies (in proportion to their duration), then
-#: writing of the folder, then ATS correction.
+#: writing of the folder, then ATS correction. A copy that is refused once its clip is examined
+#: brings an encoding that these shares did not hold: :class:`_ClipsBar` plans the bar again.
 _ENCODE_SHARE = 0.80
 _DISC_SHARE = 0.92
 #: Cost of a copy for the progress, against an encoding of the same length (ffmpeg copies the
@@ -399,6 +400,69 @@ def music_plays(length_s: float) -> int:
     if length_s <= 0:
         return 1
     return max(1, math.ceil(MUSIC_AT_LEAST_S / length_s))
+
+
+def _encode_cost(jobs: Sequence[_ClipJob]) -> float:
+    """What making the clips costs the progress, in seconds of picture encoded: a copy of the
+    video counts :data:`_COPY_COST` of an encoding of the same length.
+    """
+    return sum(job.duration_s * (_COPY_COST if job.copy else 1.0) for job in jobs)
+
+
+class _ClipsBar:
+    """The part of the progress bar that the clips of the movies take, and where it ends.
+
+    The clips share what lies between ``lead`` (what the measure of the loudness has taken) and
+    :data:`_ENCODE_SHARE`, in proportion to what each costs (:func:`_encode_cost`); the writing of
+    the folder and the correction of the ATS have the rest. That plan holds as long as every copy
+    is taken. A copy that is refused once its clip is examined brings the encoding of its title,
+    which costs ten times what the copy did and was not in the plan: when every movie of the disc
+    was to be copied, the copies had taken the whole share, and the bar stood at 80 % for as long
+    as x264 worked (hours, on a slow computer), the time left growing. :meth:`refused` plans again
+    what is left of the bar, from where the bar is (it never goes back), between the work that is
+    left and what comes after the clips, which keeps the cost it had: the bar goes on, more slowly,
+    through the encoding, and the clips end later (:attr:`end`).
+    """
+
+    def __init__(self, lead: float, cost: float) -> None:
+        self.position = lead  # where the bar is
+        self.end = _ENCODE_SHARE  # where the clips end
+        self._scale = _ENCODE_SHARE - lead  # what the clips still to make share of the bar…
+        self._cost = cost  # …in proportion to what they cost
+        # What comes after the clips, in that cost: the bar it has is worth as much as the clips'.
+        # A disc of no clip has nothing to plan again.
+        self._after = (1.0 - _ENCODE_SHARE) * cost / self._scale if self._scale > 0 else 0.0
+
+    def copied(self, seconds: float) -> float:
+        """Moves the bar over the copy of ``seconds`` of picture, and returns where it is."""
+        self.position += self._scale * _COPY_COST * seconds / self._cost
+        return self.position
+
+    def refused(self, work: float) -> None:
+        """Plans the bar again once a copy is refused. ``work``: what the clips still to make
+        cost now (:func:`_encode_cost`): the copies to come, and every title to encode, the one
+        whose copy was just refused included.
+        """
+        scale = (1.0 - self.position) * work / (work + self._after)
+        self._scale, self._cost = scale, work
+        self.end = self.position + scale
+
+
+def _after_the_clips(context: TaskContext, end: float) -> TaskContext:
+    """``context`` for what comes after the clips, the writing of the folder and the correction of
+    the ATS, which are written as if the clips ended at :data:`_ENCODE_SHARE`: when they end at
+    ``end``, later (:class:`_ClipsBar`), those phases are brought into what is left of the bar, in
+    the same proportions.
+    """
+    parent = context.progress
+    if parent is None or end == _ENCODE_SHARE:
+        return context
+
+    def mapped(message: str, fraction: float) -> None:
+        after = (fraction - _ENCODE_SHARE) / (1.0 - _ENCODE_SHARE)
+        parent(message, min(1.0, end + (1.0 - end) * after))
+
+    return TaskContext(progress=mapped, cancel=context.cancel)
 
 
 def _menu_bytes(menu: MenuPlan) -> int:
@@ -671,9 +735,12 @@ class BdmvkitWriter:
         work_dir.mkdir(parents=True, exist_ok=True)
         work_left = False
         try:
-            disc, notes = self._build_disc(
+            disc, notes, clips_end = self._build_disc(
                 kit, encode, formats, plan, jobs, assets_dir.resolve(), work_dir, options, context
             )
+            # the writing and the correction have the bar that the clips leave: the last fifth of
+            # it, or less when the encoding of a refused copy has taken a part of that fifth
+            later = _after_the_clips(context, clips_end)
             # bdmvkit encodes the menus here, without progress: a music takes its time
             writing = (
                 tr(
@@ -683,14 +750,14 @@ class BdmvkitWriter:
                 if any(menu.music is not None for menu in plan.menus)
                 else tr("Écriture du disque : listes de lecture, menus, index…")
             )
-            context.report(writing, _ENCODE_SHARE)
+            later.report(writing, _ENCODE_SHARE)
             try:
                 # bdmvkit's navigation, completed; the PlayLists it adds come after it
                 with kept_selection(), remembered_streams(out_dir):
                     disc.write(str(out_dir), move=True, play_all=False, fast=options.draft)
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
-            clips = self._fix_ats(out_dir, context)
+            clips = self._fix_ats(out_dir, later)
         finally:
             if owns_work_dir and not options.keep_work_dir:
                 try:
@@ -832,10 +899,11 @@ class BdmvkitWriter:
         work_dir: Path,
         options: WriteOptions,
         context: TaskContext,
-    ) -> tuple[Any, list[str]]:
+    ) -> tuple[Any, list[str], float]:
         """Makes the clips of the movies — the copies first, then the encodings, refused copies
         included —, then fills a ``bdmvkit.Disc`` (movies first, in the order of the plan: their
-        numbers); also returns what the user must know about the copies.
+        numbers); also returns what the user must know about the copies, and where the clips end
+        on the progress bar (:class:`_ClipsBar`, which plans it again when a copy is refused).
         """
         ffmpeg = shutil.which("ffmpeg")
         if ffmpeg is None:  # already checked by missing_requirements; safeguard
@@ -860,17 +928,15 @@ class BdmvkitWriter:
 
         # each movie takes a share of the progress proportional to its duration, a copy less
         copies = [job for job in jobs if job.copy]
-        cost = sum(job.duration_s * (_COPY_COST if job.copy else 1.0) for job in jobs)
-        position = 0.0
+        bar = _ClipsBar(0.0, _encode_cost(jobs))  # nothing is measured before the clips
+        encodings = [job for job in jobs if not job.copy]  # the titles to encode, so far
         measured: dict[int, int] = {}  # number → average rate of a copied video
         notes: list[str] = []
-        for job in copies:
-            end = position + _ENCODE_SHARE * _COPY_COST * job.duration_s / cost
+        for number, job in enumerate(copies, 1):
+            start = bar.position
+            end = bar.copied(job.duration_s)
             clip = work_dir / f"title{job.title.number:02d}.m2ts"
-            outcome = self._copy_clip(
-                encode, formats, ffmpeg, plan, job, clip, context, position, end
-            )
-            position = end
+            outcome = self._copy_clip(encode, formats, ffmpeg, plan, job, clip, context, start, end)
             name = job.title.name
             if isinstance(outcome, _Copy):
                 made[job.title.number] = (clip, outcome.chapters)
@@ -883,6 +949,9 @@ class BdmvkitWriter:
                         ).format(name=name, seconds=outcome.largest_shift)
                     )
             else:
+                # that encoding was not in the plan of the bar: what is left of it is shared again
+                encodings.append(replace(job, copy=False))
+                bar.refused(_encode_cost([*copies[number:], *encodings]))
                 notes.append(
                     tr(
                         "« {name} » : copie de la vidéo refusée après examen ({problems}) ; elle "
@@ -897,7 +966,7 @@ class BdmvkitWriter:
             rates = [measured.get(job.title.number) for job in everything]
             todo = [job for job in _fitted(plan, everything, rates) if not job.copy]
         add_ready()
-        base, span = position, _ENCODE_SHARE - position
+        base, span = bar.position, bar.end - bar.position
         total = sum(job.duration_s for job in todo)
         elapsed = 0.0
         for job in todo:
@@ -945,7 +1014,7 @@ class BdmvkitWriter:
                 )
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
-        return disc, notes
+        return disc, notes, bar.end
 
     def _own_subtitles(
         self, ffmpeg: str, plan: DiscPlan, job: _ClipJob, work_dir: Path, context: TaskContext
