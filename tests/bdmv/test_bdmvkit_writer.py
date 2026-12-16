@@ -1347,7 +1347,7 @@ class TestVideoCopy:
             0.0,
             1.0,
         )
-        assert not isinstance(copied, list)
+        assert isinstance(copied, bdmvkit_writer._Copy)  # not refused
         ((scan, frame_rate, peak, asked_format, unchecked),) = asked
         assert not unchecked
         assert (scan.pictures, frame_rate, peak, asked_format) == (
@@ -1448,6 +1448,159 @@ class TestVideoCopy:
         assert expected is not None
         _, film, bonus = (call["command"] for call in fake_kit.encodes)
         assert [option(film, "-b:v"), option(bonus, "-b:v")] == [str(r) for r in expected]
+
+    # ------------------------------------------------------------------ a forced copy
+    @staticmethod
+    def forced(plan: DiscPlan) -> DiscPlan:
+        """``plan`` with the copy of its first movie forced (``Title.copy_unchecked``)."""
+        film, bonus = plan.titles
+        return dataclasses.replace(
+            plan, titles=(dataclasses.replace(film, copy_unchecked=True), bonus)
+        )
+
+    def test_a_forced_copy_goes_onto_the_disc_and_says_what_it_went_without(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        fake_kit.copied_video = copied_video(avc, tmp_path, slices=1)  # refused when not forced
+        result = self.write(self.forced(copying), prepared)
+        copy, bonus = (call["command"] for call in fake_kit.encodes)  # the film is not encoded
+        assert option(copy, "-c:v") == "copy" and option(bonus, "-c:v") == "x264"
+        film, _ = FakeDisc.instances[0].titles
+        assert Path(film["clip"]).name == "title01.m2ts"
+        assert film["chapters"] == [0.0, 2.002]  # on its IDR pictures, as any copy
+        moved, skipped = result.warnings
+        assert moved.startswith("« Film » : vidéo copiée sans ré-encodage ; ses chapitres")
+        assert skipped == (
+            "« Film » : copie forcée de la vidéo, malgré ce que l'examen d'une copie lui "
+            "reproche (96 images en moins de 4 tranches)."
+        )
+
+    def test_a_forced_copy_that_passes_the_examination_has_nothing_to_say(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        film, bonus = copying.titles
+        plan = self.forced(
+            dataclasses.replace(copying, titles=(dataclasses.replace(film, chapters=(0.0,)), bonus))
+        )
+        assert self.write(plan, prepared).warnings == ()
+        assert [option(call["command"], "-c:v") for call in fake_kit.encodes] == ["copy", "x264"]
+
+    def test_a_forced_copy_whose_chapters_share_an_idr_picture_stops_the_compilation(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        """Not an encoding of the movie that the user asked not to have: the compilation stops."""
+        film, bonus = copying.titles
+        plan = self.forced(
+            dataclasses.replace(
+                copying, titles=(dataclasses.replace(film, chapters=(0.0, 1.9, 2.1)), bonus)
+            )
+        )
+        with pytest.raises(BackendError) as refused:
+            self.write(plan, prepared)
+        message = str(refused.value)
+        assert message.startswith(
+            "« Film » : la copie forcée de la vidéo est impossible (les chapitres à "
+            "00:00:01.900 et à 00:00:02.100 tomberaient sur la même image IDR). Décochez "
+            "« Forcer la copie (à vos risques) » pour que la vidéo soit ré-encodée, ou corrigez "
+            "ce qui l'en empêche."
+        )
+        assert message.endswith("ou supprimez-en un.")  # what to do about the chapters
+        assert len(fake_kit.encodes) == 1  # the copy, and no encoding after it
+        assert work_dirs(prepared.out) == []
+
+    def test_a_forced_copy_that_ffmpeg_cannot_make_stops_the_compilation(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        fake_kit.copy_error = "ffmpeg s'est arrêté en erreur (code 1) : no startcode found"
+        with pytest.raises(BackendError, match="la copie forcée de la vidéo est impossible") as e:
+            self.write(self.forced(copying), prepared)
+        assert "ffmpeg n'a pas pu la copier" in str(e.value)
+        assert "Éloignez les chapitres" not in str(e.value)  # chapters are not what is wrong
+        assert len(fake_kit.encodes) == 1
+
+    def test_a_forced_copy_of_another_size_than_the_discs_stops_the_compilation(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """The disc declares its video: a stream that is not what it declares cannot go onto it."""
+        fake_kit.copied_video = copied_video(avc, tmp_path, sps=avc.Sps(width_mbs=80).nal())
+        with pytest.raises(BackendError, match=r"image de 1280×1080") as refused:
+            self.write(self.forced(copying), prepared)
+        assert "la copie forcée de la vidéo est impossible" in str(refused.value)
+
+    def test_a_forced_copy_is_not_one_of_a_title_that_is_encoded(
+        self, fake_kit: SimpleNamespace, prepared: Prepared
+    ) -> None:
+        """No copy, nothing to force: the movie is encoded as any other (the plan decides it)."""
+        film, bonus = prepared.plan.titles
+        plan = dataclasses.replace(
+            prepared.plan, titles=(dataclasses.replace(film, copy_unchecked=True), bonus)
+        )
+        assert self.write(plan, prepared).warnings == ()
+        assert [option(call["command"], "-c:v") for call in fake_kit.encodes] == ["x264", "x264"]
+
+    # ------------------------------------------------------------------ what a refusal says
+    def test_a_refusal_that_forcing_would_overcome_says_how(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        fake_kit.copied_video = copied_video(avc, tmp_path, slices=1)
+        seen: list[str] = []
+        result = self.write(copying, prepared, progress=lambda text, _: seen.append(text))
+        refused, advice = result.warnings
+        assert refused.startswith("« Film » : copie de la vidéo refusée après examen (")
+        assert advice == (
+            "« Film » : pour garder la copie malgré tout, cochez « Forcer la copie (à vos "
+            "risques) » dans le panneau du titre."
+        )
+        # said when it is known, before the encoding that follows (which takes the time it takes)
+        announced = [text for text in dict.fromkeys(seen) if text.startswith("Copie de la vidéo r")]
+        assert announced == [
+            "Copie de la vidéo refusée (96 images en moins de 4 tranches) : la vidéo de « Film » "
+            "va être ré-encodée"
+        ]
+        messages = list(dict.fromkeys(seen))
+        assert messages.index(announced[0]) < messages.index("Encodage du film 1/2 : Film")
+
+    def test_a_refusal_that_forcing_would_not_overcome_does_not_say_so(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
+    ) -> None:
+        film, bonus = copying.titles
+        plan = dataclasses.replace(
+            copying, titles=(dataclasses.replace(film, chapters=(0.0, 1.9, 2.1)), bonus)
+        )
+        (refused,) = self.write(plan, prepared).warnings  # the chapters: forcing is no help
+        assert "tomberaient sur la même image IDR" in refused
+
+    def test_a_forced_copy_is_held_to_the_declarations_then_asked_what_it_went_without(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+    ) -> None:
+        asked: list[bool] = []
+
+        def copy_problems(*arguments: Any) -> list[str]:
+            asked.append(bool(arguments[4:]) and bool(arguments[4]))
+            return []
+
+        monkeypatch.setattr(bdmvkit_writer, "copy_problems", copy_problems)
+        self.write(self.forced(copying), prepared)
+        assert asked == [True, False]  # only the declarations count; then the checks it skipped
 
 
 class TestCopyEstimates:

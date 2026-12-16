@@ -587,3 +587,146 @@ class TestTheHintToAskForTheCopy:
     ) -> None:
         film = film_of(sample_project, "720p50", encoding=EncodingMode.AUTO, mode=Deinterlace.ON)
         assert "title.video_reencoded" not in film_warnings(compile_project(sample_project), film)
+
+
+class TestAForcedCopy:
+    """A copy that the user forces (``Title.copy_unchecked``, issue #30): the plan keeps only what
+    the disc declares (H.264, the size, the scan type and the rate of a row of the table), copies
+    the video, and says what it goes without: a forced copy never goes unsaid, and never is the
+    plan of a title that is encoded.
+    """
+
+    @staticmethod
+    def forced(project: Project, key: str, **video: Any) -> Title:
+        film = film_of(project, key, **video)
+        film.copy_unchecked = True
+        return film
+
+    @staticmethod
+    def video_of(film: Title) -> Any:
+        assert film.media is not None and film.media.video is not None
+        return film.media.video
+
+    @pytest.mark.parametrize("key", FORMATS)
+    def test_a_video_that_passes_is_copied_and_the_plan_says_it_is_forced(
+        self, sample_project: Project, key: str
+    ) -> None:
+        film = self.forced(sample_project, key)
+        plan = compile_project(sample_project)
+        title = plan.titles[0]
+        assert title.copy_video and title.copy_unchecked and title.copy_bps == 25_000_000
+        text = warning(plan, "title.video_copied")
+        assert text.startswith(
+            f"« Film » : copie forcée de la vidéo, sans ré-encodage ({FORMATS[key][3]}) — "
+            "expérimental, à vos risques : les contrôles du niveau, des images de référence, "
+            "du HRD, des tranches et des images clés sont ignorés, une platine peut la refuser. "
+            "Ses chapitres iront sur les images IDR les plus proches ; deux chapitres sur la "
+            "même image arrêteront la compilation."
+        )
+        assert "Contrôles de l'analyse ignorés" not in text  # the analysis found nothing
+        assert "title.copy_refused" not in film_warnings(plan, film)
+        assert film_warnings(plan, film).isdisjoint(ENCODING_NOTES)
+        assert not plan.titles[1].copy_video and not plan.titles[1].copy_unchecked
+        assert plan_from_json(plan_to_json(plan)) == plan  # the flag travels with the plan
+
+    def test_the_title_that_is_not_forced_has_the_plan_that_it_had(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976")
+        before = compile_project(sample_project)
+        film.copy_unchecked = True
+        forced = compile_project(sample_project)
+        assert not before.titles[0].copy_unchecked and forced.titles[0].copy_unchecked
+        assert dataclasses.replace(forced.titles[0], copy_unchecked=False) == before.titles[0]
+        assert "forcée" not in warning(before, "title.video_copied")
+
+    @pytest.mark.parametrize(
+        ("changes", "said"),
+        [
+            ({"level": "5.1"}, "niveau 5.1 (4.1 au plus)"),
+            ({"level": None}, "niveau inconnu (4.1 au plus)"),
+            ({"profile": "High 10"}, "profil High 10 non admis"),
+            ({"pixel_format": "yuv420p10le"}, "échantillonnage yuv420p10le"),
+            ({"bit_rate": 90_000_000}, "débit 90.0 Mb/s (40 Mb/s au plus)"),
+        ],
+    )
+    def test_what_the_analysis_finds_against_the_video_is_named_and_does_not_stop_it(
+        self, sample_project: Project, changes: dict[str, Any], said: str
+    ) -> None:
+        film = self.forced(sample_project, "1080p23.976")
+        for name, value in changes.items():
+            setattr(self.video_of(film), name, value)
+        assert copy_refusals(film, FPS_23_976, HD_1080) == []
+        plan = compile_project(sample_project)
+        assert plan.titles[0].copy_video and plan.titles[0].copy_unchecked
+        text = warning(plan, "title.video_copied")
+        assert "Contrôles de l'analyse ignorés : " in text and said in text
+        assert text.endswith(".") and "title.copy_refused" not in film_warnings(plan, film)
+
+    def test_the_same_video_whose_copy_is_not_forced_is_refused(
+        self, sample_project: Project
+    ) -> None:
+        film = film_of(sample_project, "1080p23.976")
+        self.video_of(film).level = "5.1"
+        assert copy_refusals(film, FPS_23_976, HD_1080) == ["niveau 5.1 (4.1 au plus)"]
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video and not plan.titles[0].copy_unchecked
+        assert "title.copy_refused" in film_warnings(plan, film)
+
+    def test_an_interlaced_video_says_that_its_fields_are_kept(
+        self, sample_project: Project
+    ) -> None:
+        self.forced(sample_project, "1080i25")
+        text = warning(compile_project(sample_project), "title.video_copied")
+        assert "copie forcée de la vidéo, sans ré-encodage (1920×1080 entrelacé à 25 i/s)" in text
+        assert text.endswith("Les trames de la source sont gardées.")
+
+    @pytest.mark.parametrize(
+        "changes",
+        [
+            {"codec": "hevc"},
+            {"codec": "mpeg2video"},
+            {"width": 1000, "height": 500},
+            {"width": 1280, "height": 720},  # a 720 row on a 1080 disc
+            {"frame_rate": FPS_25},  # not the disc's
+            {"frame_rate": FPS_24},  # no row at 24 images a second
+            {"scan": INTERLACED, "field_order": TFF},  # a 1080i row is at 25 or 29.97
+        ],
+    )
+    def test_what_the_disc_does_not_declare_is_still_refused_and_encoded(
+        self, sample_project: Project, changes: dict[str, Any]
+    ) -> None:
+        film = self.forced(sample_project, "1080p23.976", **changes)
+        assert copy_refusals(film, FPS_23_976, HD_1080)
+        plan = compile_project(sample_project)
+        assert not plan.titles[0].copy_video and not plan.titles[0].copy_unchecked
+        assert "title.copy_refused" in film_warnings(plan, film)
+        assert "title.video_copied" not in film_warnings(plan, film)
+
+    def test_a_title_that_is_not_analysed_is_encoded(self, sample_project: Project) -> None:
+        film = sample_project.titles[0]
+        film.encoding, film.copy_unchecked = EncodingMode.REMUX, True
+        assert copy_refusals(film, FPS_23_976, HD_1080) == ["titre non analysé"]
+        assert not compile_project(sample_project).titles[0].copy_video
+
+    @pytest.mark.parametrize("encoding", [EncodingMode.AUTO, EncodingMode.TRANSCODE])
+    def test_a_title_that_is_encoded_is_encoded_whatever_its_flag_says(
+        self, sample_project: Project, encoding: EncodingMode
+    ) -> None:
+        """The box belongs to the copy: the flag of a title that gave up the copy is a leftover."""
+        film = film_of(sample_project, "1080p23.976", encoding=encoding)
+        self.video_of(film).level = "5.1"
+        before = compile_project(sample_project)
+        film.copy_unchecked = True
+        assert copy_refusals(film, FPS_23_976, HD_1080) == ["niveau 5.1 (4.1 au plus)"]
+        after = compile_project(sample_project)
+        assert after == before and not after.titles[0].copy_unchecked
+
+    @pytest.mark.parametrize("mode", [Deinterlace.ON, Deinterlace.FIELDS])
+    def test_a_filter_that_is_asked_for_still_refuses_the_copy(
+        self, sample_project: Project, mode: Deinterlace
+    ) -> None:
+        """A forced copy goes through no filter: it cannot be deinterlaced, nor woven."""
+        film = self.forced(sample_project, "1080p23.976", mode=mode)
+        assert copy_refusals(film, FPS_23_976, HD_1080)
+        assert not compile_project(sample_project).titles[0].copy_video

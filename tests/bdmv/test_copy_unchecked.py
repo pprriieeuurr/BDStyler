@@ -1,9 +1,18 @@
 """A forced copy (``Title.copy_unchecked``, issue #30) skips the checks, not the declarations."""
 
+from __future__ import annotations
+
 from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from bdstyler.bdmv.compliance import check_copy
-from bdstyler.models import FrameRate, VideoStreamInfo
+from bdstyler.bdmv.video_copy import VideoScan, copy_problems
+from bdstyler.models import FPS_23_976, FPS_25, FrameRate, VideoStreamInfo
+
+from .copy_support import scan_of
 
 _VIDEO = VideoStreamInfo(
     index=0, codec="h264", profile="High", level=52, width=1920, height=1080,
@@ -18,3 +27,80 @@ def test_a_forced_copy_keeps_only_what_the_disc_declares() -> None:
     assert check_copy(_VIDEO, FrameRate(25, 1), unchecked=True)  # another rate than the disc's
     assert check_copy(replace(_VIDEO, codec="hevc"), rate, unchecked=True)
     assert check_copy(replace(_VIDEO, height=800), rate, unchecked=True)
+
+
+class TestExamination:
+    """The clip that the writer made, read picture by picture, held to the disc's declarations."""
+
+    #: What the SPS of a stream can say that a forced copy goes without: its profile, its level,
+    #: its references, its HRD, the shape of its pixels and what its timing says of its rate.
+    SKIPPED = [
+        pytest.param({"profile_idc": 110, "bit_depth": 10}, id="High 10"),
+        pytest.param({"chroma_format_idc": 2, "crop": (0, 0, 0, 8)}, id="4:2:2"),
+        pytest.param({"level_idc": 52}, id="level 5.2"),
+        pytest.param({"max_num_ref_frames": 16}, id="16 reference frames"),
+        pytest.param({"nal_hrd": None}, id="no HRD"),
+        pytest.param({"nal_hrd": ((48_000_000, 40_000_000, False),)}, id="an HRD too high"),
+        pytest.param({"sar_idc": 14}, id="pixels of 4:3"),
+        pytest.param({"timing": (1, 50, True)}, id="25 pictures a second announced"),
+        pytest.param({"timing": (1, 2000, False)}, id="a time base of 1000 a second"),
+        pytest.param({"timing": (1, 180_000, False)}, id="a time base of 90000 a second"),
+        pytest.param({"timing": None}, id="no timing"),
+    ]
+
+    @pytest.mark.parametrize("changes", SKIPPED)
+    def test_what_the_stream_says_of_itself_is_the_users_risk(
+        self, avc: SimpleNamespace, tmp_path: Path, changes: dict[str, object]
+    ) -> None:
+        scan = scan_of(avc, tmp_path, sps=avc.Sps(**changes).nal())
+        assert copy_problems(scan, FPS_23_976, unchecked=True) == []
+        assert copy_problems(scan, FPS_23_976) or changes == {"timing": None}  # refused otherwise
+
+    def test_the_pictures_of_a_stream_are_not_held_to_the_rules_either(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        scan = scan_of(avc, tmp_path, slices=1)  # one slice a picture: refused by default
+        assert copy_problems(scan, FPS_23_976) == ["72 images en moins de 4 tranches"]
+        assert copy_problems(scan, FPS_23_976, unchecked=True) == []
+
+    def test_the_size_of_the_picture_is_still_the_disc_s(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        small = avc.Sps(width_mbs=80, height_map_units=45, crop=None).nal()
+        problems = copy_problems(scan_of(avc, tmp_path, sps=small), FPS_23_976, unchecked=True)
+        assert any("image de 1280×720" in problem for problem in problems), problems
+
+    def test_the_rate_of_the_disc_has_a_row_or_the_copy_is_refused(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        problems = copy_problems(scan_of(avc, tmp_path), FrameRate(24), unchecked=True)
+        assert problems and "aucun format copiable à 24 i/s" in problems[0]
+
+    def test_a_stream_that_cannot_be_read_is_refused_all_the_same(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        assert copy_problems(VideoScan(), FPS_23_976, unchecked=True) == [
+            "aucune image vidéo lisible"
+        ]
+        scan = scan_of(avc, tmp_path, sps=avc.Sps().nal()[:9])
+        assert copy_problems(scan, FPS_23_976, unchecked=True) == [
+            "jeu de paramètres de séquence illisible : unité NAL tronquée"
+        ]
+
+    @pytest.mark.parametrize(
+        ("timing", "said"),
+        [
+            ((1, 20_000_000, True), "10000000.000"),  # more than FrameRate holds: a time base
+            ((4_000_000, 1, True), "0.000"),  # less than FrameRate holds
+            ((1, 1, True), "0.500"),
+            ((1, 180_000, False), "90000.000"),
+        ],
+    )
+    def test_an_absurd_rate_is_told_not_refused_by_an_exception(
+        self, avc: SimpleNamespace, tmp_path: Path, timing: tuple[int, int, bool], said: str
+    ) -> None:
+        """The timing of an SPS is data of the file: whatever it says, the examination answers."""
+        scan = scan_of(avc, tmp_path, sps=avc.Sps(timing=timing).nal())
+        problems = copy_problems(scan, FPS_23_976)
+        assert f"cadence de {said} i/s annoncée par le flux (23.976 attendus)" in problems
+        assert copy_problems(scan, FPS_25, unchecked=False)  # the disc at 25: refused too

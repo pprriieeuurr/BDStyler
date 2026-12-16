@@ -201,11 +201,13 @@ def framemd5(path: Path) -> list[str]:
     """The md5 of each picture of the first video stream of ``path``, once decoded, in order
     (ffmpeg's ``framemd5``; the clock of the pictures is left out, a clip starts at 1.4 s). Two
     files whose pictures are the same list are one video; a video that was encoded again is not.
+    The pictures are taken as they come: a stream whose SPS announces another rate than its clock
+    has some of them dropped or doubled by the conversion of the rate that ffmpeg makes by default.
     """
     assert FFMPEG is not None
     command = [
         FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-i", str(path),
-        "-map", "0:v:0", "-f", "framemd5", "-",
+        "-map", "0:v:0", "-fps_mode", "passthrough", "-f", "framemd5", "-",
     ]  # fmt: skip
     done = subprocess.run(command, capture_output=True, text=True, check=True, timeout=300)
     return [

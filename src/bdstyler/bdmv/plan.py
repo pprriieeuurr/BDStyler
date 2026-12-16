@@ -838,10 +838,12 @@ def copy_refusals(
     fields_built`), and for a title that is not analysed.
     """
     video = title.media.video if title.media is not None else None
+    # the forced copy is a choice of the copy: a title that is encoded has none to force
+    forced = title.copy_unchecked and title.encoding is EncodingMode.REMUX
     reasons = (
         [tr("titre non analysé")]
         if video is None
-        else list(check_copy(video, disc_rate, video_format, title.copy_unchecked))
+        else list(check_copy(video, disc_rate, video_format, forced))
     )
     if title.deinterlace is Deinterlace.ON:  # asked for, and a copy goes through no filter
         reasons.append(tr("désentrelacement demandé"))
@@ -869,6 +871,8 @@ def _video_copy(
         return False, [Issue(Severity.WARNING, "title.copy_refused", text, title_id=title.id)]
     video = title.media.video if title.media is not None else None
     assert video is not None  # an analysis that finds nothing against the copy has the video
+    if title.copy_unchecked:
+        return True, [_forced_copy_issue(title, video, video_format)]
     if video.scan_type is ScanType.INTERLACED:
         message = tr(
             "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
@@ -884,6 +888,29 @@ def _video_copy(
         )
     text = message.format(title=title.name, format=describe_copy(video, video_format))
     return True, [Issue(Severity.WARNING, "title.video_copied", text, title_id=title.id)]
+
+
+def _forced_copy_issue(title: Title, video: VideoStreamInfo, video_format: VideoFormat) -> Issue:
+    """What the user must know of a copy that they forced: which checks it skips (those that the
+    analysis would have made are named), and that the copy goes through or stops the compilation,
+    never to an encoding the user did not want (:meth:`BdmvkitWriter._build_disc`).
+    """
+    message = tr(
+        "« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — expérimental, à "
+        "vos risques : les contrôles du niveau, des images de référence, du HRD, des tranches et "
+        "des images clés sont ignorés, une platine peut la refuser. Ses chapitres iront sur les "
+        "images IDR les plus proches ; deux chapitres sur la même image arrêteront la "
+        "compilation."
+    )
+    text = message.format(title=title.name, format=describe_copy(video, video_format))
+    if video.scan_type is ScanType.INTERLACED:
+        text += " " + tr("Les trames de la source sont gardées.")
+    ignored = check_video(video).reasons
+    if ignored:
+        text += " " + tr("Contrôles de l'analyse ignorés : {reasons}.").format(
+            reasons=join_list(ignored)
+        )
+    return Issue(Severity.WARNING, "title.video_copied", text, title_id=title.id)
 
 
 def _copy_bps(title: Title) -> int | None:

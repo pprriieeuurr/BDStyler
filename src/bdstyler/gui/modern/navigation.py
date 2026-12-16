@@ -209,7 +209,7 @@ class _MenuDelegate(QStyledItemDelegate):
 class _TitleDelegate(QStyledItemDelegate):
     """The state of a title, its name, and its details on a second line."""
 
-    _COLORS = {"✓": "#1e8e3e", "↻": "#b06000", "✗": "#d93025"}
+    _COLORS = {"✓": "#1e8e3e", "↻": "#b06000", "⚠": "#b06000", "✗": "#d93025"}
 
     def __init__(self, theme: Theme, parent: QWidget | None = None) -> None:
         super().__init__(parent)

@@ -29,6 +29,7 @@ from bdstyler.bdmv.compliance import (
     ComplianceReport,
     SubtitleFormat,
     Verdict,
+    check_copy,
     check_media,
     describe_audio,
     describe_subtitle,
@@ -294,7 +295,8 @@ def _suited_rate(
 # --------------------------------------------------------------------------- #
 def title_status(title: Title) -> tuple[str, str]:
     """(symbol, short label): ✓ compliant, ↻ to convert, ✗ unusable, ? not analyzed, ○ no
-    video yet (a slot of a template, see :mod:`bdstyler.core.slots`).
+    video yet (a slot of a template, see :mod:`bdstyler.core.slots`), ⚠ a copy that the user
+    forces: the video goes onto the disc as it is, whatever the checks of a copy say of it.
     """
     if title.source_path is None:
         return "○", tr("vidéo à choisir")
@@ -302,6 +304,8 @@ def title_status(title: Title) -> tuple[str, str]:
         return "?", tr("non analysé")
     if title.media.video is None:
         return "✗", tr("aucune piste vidéo")
+    if _forced_copy(title, title.media.video):
+        return "⚠", tr("copie forcée")
     report = check_media(title.media)
     if report.remux_possible:
         return "✓", tr("conforme")
@@ -327,8 +331,23 @@ def _video_fate(
     if refused:
         reasons = join_list(refused)
         return " — " + tr("ré-encodée, copie impossible : {reasons}").format(reasons=reasons)
-    fate = tr("copiée sans ré-encodage ({format}) si son examen le permet (expérimental)")
+    if title.copy_unchecked:
+        fate = tr("copiée sans ré-encodage ({format}), copie forcée (à vos risques)")
+    else:
+        fate = tr("copiée sans ré-encodage ({format}) si son examen le permet (expérimental)")
     return " — " + fate.format(format=describe_copy(video, video_format))
+
+
+def _forced_copy(title: Title, video: VideoStreamInfo) -> bool:
+    """Whether ``title`` asks for a forced copy of a video that a disc of some format could take
+    (H.264 in a size, a scan type and a rate that a row of the table says): which disc it is, and
+    whether the plan copies it, is for the report and the plan to say, with the disc at hand.
+    """
+    return (
+        title.encoding is EncodingMode.REMUX
+        and title.copy_unchecked
+        and any(not check_copy(video, None, video_format, True) for video_format in VideoFormat)
+    )
 
 
 def _copied(title: Title, disc_rate: FrameRate | None, video_format: VideoFormat) -> bool:
@@ -463,7 +482,17 @@ def describe_title(
     if report.video is not None and info.video is not None:
         check = report.video
         if check.verdict is not Verdict.KEEP:
-            verdict = tr("à convertir : {reasons}").format(reasons=join_list(check.reasons))
+            if title.copy_unchecked and _copied(title, disc_rate, video_format):
+                # what the analysis finds against the copy, which the user chose to go without
+                verdict = tr(
+                    "{reasons} — mais copiée sans ré-encodage ({format}) : copie forcée (à vos "
+                    "risques)"
+                ).format(
+                    reasons=join_list(check.reasons),
+                    format=describe_copy(info.video, video_format),
+                )
+            else:
+                verdict = tr("à convertir : {reasons}").format(reasons=join_list(check.reasons))
         else:
             verdict = tr("conforme") + _video_fate(title, info.video, disc_rate, video_format)
         lines.append(

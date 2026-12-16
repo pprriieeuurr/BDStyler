@@ -235,8 +235,13 @@ def copy_problems(
     ``frame_rate``, in words; empty if it can. The size, the pixels, the coding and the limits of
     the stream are those of its row in :mod:`bdstyler.bdmv.copy_rules`. ``peak_limit``: the
     highest peak rate (bit/s) that the stream may announce, 40 Mbit/s unless the sound that goes
-    with the movie takes room from the transport stream. ``unchecked``: only what keeps the
-    disc from declaring the video is reported.
+    with the movie takes room from the transport stream. ``unchecked`` (a forced copy): only what
+    keeps the disc from declaring the video is reported, which is the size of the picture and the
+    scan type as a row of the table says them (the codec and the rate of the disc were checked by
+    the analysis). What the stream announces of itself — its profile, its level, its HRD, its
+    slices, its key pictures, the rate of its timing information (a time base, often) — is left
+    to the user's risk: the disc declares its own rate, and a player follows the timestamps of
+    the transport stream.
     """
     sps = scan.sps
     if not scan.pictures:
@@ -255,10 +260,10 @@ def copy_problems(
         ]
     rule = rule_for(video_format, frame_rate, (sps.width, sps.height))
     row = rule or rows[0]  # a size that has no row is judged by the first for the rest
+    if unchecked and rule is not None:
+        return []
     rate = sps.frame_rate
     declared = Fraction(frame_rate.numerator, frame_rate.denominator)
-    if unchecked and rule is not None and rate in (None, declared):
-        return []
     problems: list[str] = []
     if sps.profile_idc not in _PROFILES:
         problems.append(tr("profil {profile} non admis").format(profile=sps.profile))
@@ -293,7 +298,7 @@ def copy_problems(
     if rate is not None and rate != declared:
         problems.append(
             tr("cadence de {rate} i/s annoncée par le flux ({disc} attendus)").format(
-                rate=FrameRate(rate.numerator, rate.denominator).label, disc=frame_rate.label
+                rate=_announced_rate(rate), disc=frame_rate.label
             )
         )
     problems += _hrd_problems(sps, peak_limit)
@@ -351,6 +356,17 @@ def _nearest(entries: Sequence[float], time: float) -> int:
 
 def _level(level_idc: int) -> str:
     return f"{level_idc // 10}.{level_idc % 10}"
+
+
+def _announced_rate(rate: Fraction) -> str:
+    """The rate that a stream announces, for a message. The timing information of an SPS is data
+    of the file, not a frame rate: it can be a time base (1000 or 90000 a second), or nonsense,
+    which :class:`~bdstyler.models.FrameRate` would refuse, and the examination with it.
+    """
+    try:
+        return FrameRate(rate.numerator, rate.denominator).label
+    except ValueError:
+        return f"{float(rate):.3f}"
 
 
 def _pixel_problems(sps: Sps, rule: CopyRule) -> list[str]:
