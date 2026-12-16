@@ -42,6 +42,21 @@ project saved by 2.0.0b1 opens in 1.3.
 * The ribbon and the classic interface, with its menu bar, toolbars, dock panels and tabs of menus, and
   the choice between the two in the preferences (the one a 1.x version made is kept for it).
 
+## 1.4.0 — 2026-12-13
+
+One option of the desktop application, for the video that is copied without re-encoding
+([#30](https://github.com/pprriieeuurr/BDStyler/issues/30)). Nothing changes for a project that does not
+turn it on.
+
+### Added
+
+* **Force the copy (at your own risk)**, under the **Video** setting of a title set to **Copy without
+  re-encoding**: the video is copied even if it fails the checks of a copy (level, reference frames,
+  announced bit rate and the others). It must still be H.264 with the size, scan type and frame rate that
+  the disc declares, so a 1280×720 video at 50 pictures a second needs a 720p disc. Off by default. **No
+  forced copy was tried on a player, and a player may refuse it.** An earlier version of BDStyler ignores
+  the option. The Android application does not show it.
+
 ## 1.3.1 — 2026-12-12
 
 Two fixes of the menu editor of the desktop application, and fixes of the documents: the user guide names
@@ -318,7 +333,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-131)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-140)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -529,7 +544,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-131)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-140)).
 
 ## 1.1.3 — 2026-12-11
 

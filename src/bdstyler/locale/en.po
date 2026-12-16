@@ -8858,6 +8858,18 @@ msgid "Lecture"
 msgstr "Playback"
 
 #: bdstyler/gui/title_panel.py
+msgid "Forcer la copie (à vos risques)"
+msgstr "Force the copy (at your own risk)"
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
+"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
+msgstr ""
+"Copies the video even if it fails the checks: a player may refuse it. Codec, "
+"size, scan type and rate must still be those of the disc."
+
+#: bdstyler/gui/title_panel.py
 msgid "À la fin"
 msgstr "At the end"
 

@@ -274,6 +274,7 @@ def check_copy(
     video: VideoStreamInfo,
     disc_rate: FrameRate | None = None,
     video_format: VideoFormat = VideoFormat.HD_1080,
+    unchecked: bool = False,
 ) -> tuple[str, ...]:
     """Why ``video`` cannot be copied as is onto a disc of ``video_format`` at ``disc_rate``
     (``None``: left out), as the analysis sees it; empty if it may be. What a copy takes is the
@@ -283,14 +284,15 @@ def check_copy(
     refuse it.
     """
     reasons = check_video(video).reasons
-    if reasons:
+    rule = rule_of(video, video_format)
+    # ``unchecked``: only what the disc declares counts (H.264, size, scan type, rate)
+    if reasons and not (unchecked and video.codec == "h264" and rule is not None):
         return reasons
     found: list[str] = []
     rate = video.frame_rate
-    rule = rule_of(video, video_format)
     if rule is None:
         found.append(_copy_format_reason(video, video_format))
-    else:
+    elif not unchecked:
         found += _shape_problems(video, rule)
     if disc_rate is not None and rate is not None and rate != disc_rate:
         found.append(

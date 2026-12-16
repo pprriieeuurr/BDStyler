@@ -10,7 +10,7 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.3.1 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS
+BDStyler 1.4.0 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS
 tracks that come from a video (see the Panasonic):
 
 | What | Result |
@@ -235,7 +235,7 @@ used on a phone yet ([Android in depth](11-android.md)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.3.1
+## Known problems of 1.4.0
 
 BDStyler 2.0 makes the same discs, so these are its problems too.
 

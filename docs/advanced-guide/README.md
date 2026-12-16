@@ -6,7 +6,7 @@ files that BDStyler reads and writes, the command line, and the limits of what i
 [user guide](../user-guide/en/README.md), which walks through the interface step by step, and does not
 repeat it.
 
-Everything here describes **BDStyler 2.0** (its first beta, 2.0.0b1), whose discs are those of 1.3.1. When
+Everything here describes **BDStyler 2.0** (its first beta, 2.0.0b1), whose discs are those of 1.4.0. When
 a behavior comes from a trial on real hardware, the guide says so and names the hardware; when nothing was
 tried, it says that too.
 

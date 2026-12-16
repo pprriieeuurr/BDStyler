@@ -117,7 +117,8 @@ class TestWhichPicturesTheEncoderKeeps:
         # a later release lets another rate through, a copy is still not converted: it goes
         # onto the disc as it is
         monkeypatch.setattr(
-            "bdstyler.bdmv.plan.check_copy", lambda video, disc_rate=None, video_format=None: ()
+            "bdstyler.bdmv.plan.check_copy",
+            lambda video, disc_rate=None, video_format=None, unchecked=False: (),
         )
         film = film_at(sample_project, FPS_50, FPS_25)
         film.encoding = EncodingMode.REMUX

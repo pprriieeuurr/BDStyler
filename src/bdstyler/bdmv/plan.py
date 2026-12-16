@@ -267,6 +267,8 @@ class TitlePlan:
     #: writer examines the clip it makes (:mod:`bdstyler.bdmv.video_copy`), moves the chapters
     #: onto its IDR pictures, and encodes the video after all if the copy cannot go onto the disc.
     copy_video: bool = False
+    #: With ``copy_video``: the copy is forced (``Title.copy_unchecked``).
+    copy_unchecked: bool = False
     #: Average rate of the copied video according to the analysis (bit/s; ``None``: unknown, or
     #: not copied): what it takes of the disc.
     copy_bps: int | None = None
@@ -532,6 +534,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 default_subtitle=default_subtitle,
                 duration_s=_duration_s(title),
                 copy_video=copy,
+                copy_unchecked=copy and title.copy_unchecked,
                 copy_bps=_copy_bps(title) if copy else None,
                 deinterlace=deinterlaced,
                 field_coding=fields,
@@ -838,7 +841,7 @@ def copy_refusals(
     reasons = (
         [tr("titre non analysé")]
         if video is None
-        else list(check_copy(video, disc_rate, video_format))
+        else list(check_copy(video, disc_rate, video_format, title.copy_unchecked))
     )
     if title.deinterlace is Deinterlace.ON:  # asked for, and a copy goes through no filter
         reasons.append(tr("désentrelacement demandé"))

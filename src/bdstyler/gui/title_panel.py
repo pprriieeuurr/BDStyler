@@ -24,6 +24,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QFileDialog,
     QFormLayout,
     QFrame,
@@ -203,6 +204,14 @@ class TitlePanel(QScrollArea):
         self.encoding_combo = ValueCombo()
         self.encoding_combo.set_options([(mode, tr(text)) for mode, text in _ENCODINGS])
         self.encoding_combo.activated.connect(self._on_encoding_activated)
+        self.unchecked_check = QCheckBox(tr("Forcer la copie (à vos risques)"))
+        self.unchecked_check.setToolTip(
+            tr(
+                "Copie la vidéo même si elle échoue aux contrôles : une platine peut la refuser. "
+                "Codec, taille, balayage et cadence doivent rester ceux du disque."
+            )
+        )
+        self.unchecked_check.clicked.connect(self._on_unchecked_clicked)
         self.deinterlace_combo = ValueCombo()
         self.deinterlace_combo.set_options(
             [(option.value, option.name) for option in DEINTERLACE_OPTIONS]
@@ -212,6 +221,7 @@ class TitlePanel(QScrollArea):
         self.deinterlace_combo.activated.connect(self._on_deinterlace_activated)
         form.addRow(tr("À la fin"), self.end_combo)
         form.addRow(tr("Vidéo"), self.encoding_combo)
+        form.addRow(self.unchecked_check)
         form.addRow(tr("Désentrelacement"), self.deinterlace_combo)
         # The name of each row stands above its list: beside it, "Désentrelacement" would widen
         # the group (measured: up to 73 px, by language and font) in a panel that has no room.
@@ -356,6 +366,8 @@ class TitlePanel(QScrollArea):
             self.report_button.setEnabled(source is not None)
             self._fill_end_actions(title)
             self.encoding_combo.select_value(title.encoding)
+            self.unchecked_check.setChecked(title.copy_unchecked)
+            self.unchecked_check.setEnabled(title.encoding is EncodingMode.REMUX)
             self.deinterlace_combo.select_value(title.deinterlace)
             self._show_deinterlace_hint()
             self.chapters_box.setTitle(tr("Chapitres ({count})").format(count=len(title.chapters)))
@@ -547,6 +559,10 @@ class TitlePanel(QScrollArea):
         title = self._title()
         if not self._loading and title is not None and mode is not title.encoding:
             self._push("encoding", mode, tr("Traitement de la vidéo"))
+
+    def _on_unchecked_clicked(self, checked: bool) -> None:
+        if not self._loading and self._title() is not None:
+            self._push("copy_unchecked", checked, tr("Traitement de la vidéo"))
 
     def _on_deinterlace_activated(self, index: int) -> None:
         choice = self.deinterlace_combo.value_at(index)
