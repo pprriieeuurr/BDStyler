@@ -7,6 +7,34 @@ its page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Ve
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.0.5 — 2026-12-16
+
+The fix of the menu editor of 1.4.2, for those who stay on 1.0: the line receives the fixes of the later
+versions until 2027-01-10 ([SECURITY](SECURITY.md)). This defect was in 1.0.4 too. Nothing changes in what
+is written on a disc, nor in the Android application, which has a menu editor of its own.
+
+### Fixed
+
+* **A gesture of the menu editor could be left half done by a release that never came.** A right click
+  while the left button is held opens a menu, which takes the release of the button; so do another window
+  and a dialog. The editor then never learned that the drag, the resize, the selection box or the panning
+  was over. The element dragged stayed under the mouse, and, if the mouse did not move before the next
+  press, a drag of another element could move the first one instead, as far as the two elements are apart,
+  and write it to the project; a resize left its preview on the element, at a size the project never had,
+  and a click on its handle saved it; a selection box could go on selecting under the next press, and the
+  view could go on panning with no button down. The right click now gives the gesture up before its menu
+  opens: the elements go back where the project has them, nothing is written and no undo step is added. A
+  gesture whose release was lost is also given up at the next click and at the first move of the mouse
+  with no button down, so that the next press reaches the element under the mouse.
+* **Escape in the middle of a drag or of a resize did not put the elements back.** The element stayed
+  drawn at the size of the preview until the release, and a drag that the mouse went on moving after
+  Escape was written at the release. Escape now puts the element back at once and gives up the drag.
+* **Loose ends of the same defect.** A resize no longer saves when the right button is clicked with Ctrl
+  held; after Ctrl+A in the middle of a drag, the other elements, which Qt takes to the corner of the menu
+  while the button is held, are drawn back where the project has them at the release instead of staying
+  there; the middle button that ends a panning no longer leaves an element or a selection box holding the
+  mouse.
+
 ## 1.0.4 — 2026-12-12
 
 The fixes of the menu editor of 1.3.1, for those who stay on 1.0: the line receives the fixes of the later
