@@ -240,7 +240,7 @@ class TestOtherDiscsStayWhatTheyWere:
         self, sources: q.QualificationSources
     ) -> None:
         asked, plain = project_to_dict(at_720(sources)), project_to_dict(at_1080(sources))
-        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION == 5
+        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION
         assert key_paths(asked["project"]) == key_paths(plain["project"])
         assert asked["project"]["disc"]["video_format"] == "720"
         assert plain["project"]["disc"]["video_format"] == "1080"

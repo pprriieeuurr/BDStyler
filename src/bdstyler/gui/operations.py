@@ -38,6 +38,7 @@ from bdstyler.core.tracks import (
     with_default_at,
     with_enabled,
     with_language,
+    with_look_at,
     without_at,
 )
 from bdstyler.core.video_format import FormatChange, plan_format_change
@@ -58,6 +59,8 @@ from bdstyler.models import (
     Rect,
     ShapeElement,
     ShapeKind,
+    SubtitleColor,
+    SubtitleSize,
     TextElement,
     Title,
     VideoFormat,
@@ -855,6 +858,32 @@ def set_subtitle_track_language(
     tracks = relabeled_at(current, position, language)
     if tracks != current:
         _push_title(doc, title_id, "subtitle_tracks", tracks, tr("Langue des sous-titres"))
+
+
+def set_subtitle_track_look(
+    doc: ProjectDocument,
+    title_id: str,
+    position: int,
+    *,
+    color: SubtitleColor | None,
+    size: SubtitleSize | None,
+) -> None:
+    """The look of the letters of a subtitle track drawn from a text: its own ``color`` and
+    ``size``, each ``None`` for the disc's. One step to undo for both. ``KeyError`` for a track
+    that the title does not have, ``ValueError`` for a value that is not a color or a size;
+    nothing is pushed then, nor when nothing changes. A track that is copied (PGS) is not refused
+    here: it keeps its pictures, and the plan says so.
+    """
+    current = doc.require_title(title_id).subtitle_tracks
+    tracks = with_look_at(
+        current,
+        position,
+        None if color is None else SubtitleColor(color),
+        None if size is None else SubtitleSize(size),
+    )
+    if tracks != current:
+        text = tr("Aspect d'une piste de sous-titres")
+        _push_title(doc, title_id, "subtitle_tracks", tracks, text)
 
 
 def set_default_subtitle(doc: ProjectDocument, title_id: str, position: int | None) -> None:

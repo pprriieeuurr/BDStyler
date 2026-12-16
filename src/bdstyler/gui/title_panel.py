@@ -14,7 +14,8 @@ copied or as LPCM), and the list under the table chooses it for the track select
 Subtitles: same principle (checked, in order, numbers targeted by "Choose subtitles n");
 separate **SRT files** are added to them. Text tracks are drawn as PGS images at compile
 time, PGS tracks are copied as is. "At startup" chooses the track shown from the start of
-the title (none by default).
+the title (none by default). Under the table, the color and the size of the letters of the track
+selected, when it is drawn from a text, in place of the disc's.
 """
 
 from __future__ import annotations
@@ -44,6 +45,7 @@ from bdstyler.bdmv.compliance import describe_audio, describe_subtitle
 from bdstyler.bdmv.plan import AudioDecision, SubtitleSource, audio_decision, subtitle_source_for
 from bdstyler.core.chapters import format_timecode
 from bdstyler.core.media_import import title_status
+from bdstyler.core.subtitle_choices import look_summary
 from bdstyler.core.tracks import TrackError, disc_numbers
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS, deinterlace_option
 from bdstyler.i18n import tr, tr_noop, trn
@@ -52,6 +54,8 @@ from bdstyler.models import (
     ActionKind,
     AudioMode,
     EncodingMode,
+    SubtitleColor,
+    SubtitleSize,
     SubtitleStreamInfo,
     SubtitleTrack,
     Title,
@@ -64,6 +68,7 @@ from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument
 from .properties_panel import ValueCombo
+from .subtitle_track_box import SubtitleTrackBox
 from .track_table import TrackRow, TrackTable
 
 __all__ = ["TitlePanel"]
@@ -255,6 +260,7 @@ class TitlePanel(QScrollArea):
         self.subtitle_tracks.languageEdited.connect(self._on_subtitle_language_edited)
         self.subtitle_tracks.moveRequested.connect(self._move_subtitle)
         self.subtitle_tracks.selectionChanged.connect(self._update_remove_button)
+        self.subtitle_tracks.selectionChanged.connect(self._show_subtitle_look)
         self.add_subtitle_button = QPushButton(tr("Ajouter SRT…"))
         self.add_subtitle_button.setToolTip(
             tr("Ajouter des fichiers de sous-titres SRT à ce titre")
@@ -277,6 +283,9 @@ class TitlePanel(QScrollArea):
         start_row.addRow(tr("Au lancement"), self.default_subtitle_combo)
         self.subtitle_tracks.add_row(start_row)
         layout.addWidget(self.subtitle_tracks)
+        self.subtitle_track_box = SubtitleTrackBox()
+        self.subtitle_track_box.chosen.connect(self._on_subtitle_look_chosen)
+        layout.addWidget(self.subtitle_track_box)
         layout.addWidget(
             _hint(
                 tr(
@@ -491,6 +500,17 @@ class TitlePanel(QScrollArea):
                         "Piste {number} du disque : texte dessiné en images PGS à la compilation"
                     )
                 disc_tip = tip.format(number=number)
+                # a copied track keeps its pictures: what it holds of a look is not applied
+                look = (
+                    look_summary(track.color, track.size)
+                    if source is not SubtitleSource.PGS
+                    else ""
+                )
+                if look:  # on a second line: the column must not take the room of the track's name
+                    disc += f"\n{look}"
+                    disc_tip += "\n" + tr(
+                        "Aspect propre à cette piste : {look} (le reste suit le disque)."
+                    ).format(look=look)
                 label = tr("Piste {number} ({language})")
                 options.append((position, label.format(number=number, language=track.language)))
             rows.append(
@@ -505,6 +525,7 @@ class TitlePanel(QScrollArea):
             )
         self.subtitle_tracks.set_rows(rows, select=self._select_subtitle_after)
         self._select_subtitle_after = None
+        self._show_subtitle_look()
         default = next(
             (row for row, track in enumerate(tracks) if track.default and track.enabled), None
         )
@@ -691,8 +712,49 @@ class TitlePanel(QScrollArea):
     def _on_subtitle_language_edited(self, row: int, language: str) -> None:
         self._edit_subtitle(row, language=language)
 
-    def _edit_subtitle(self, row: int, *, burned: bool | None = None, language: str = "") -> None:
-        """Burns the track of the row ``row`` or not (``burned``), or changes its language."""
+    def _on_subtitle_look_chosen(
+        self, color: SubtitleColor | None, size: SubtitleSize | None
+    ) -> None:
+        row = self.subtitle_tracks.selected_row()
+        if row is not None:
+            self._edit_subtitle(row, look=(color, size))
+
+    def _show_subtitle_look(self) -> None:
+        """Shows, under the table, the color and the size of the subtitle track selected. Its
+        lists are disabled when no track is selected, when the track is not burned, and when it
+        is copied from the video (they say so: it keeps the pictures it has).
+        """
+        title = self._title()
+        row = self.subtitle_tracks.selected_row()
+        if self._doc is None or title is None or row is None or row >= len(title.subtitle_tracks):
+            self.subtitle_track_box.show_none()
+            return
+        track = title.subtitle_tracks[row]
+        source = subtitle_source_for(track, title.media, self._doc.project.disc.video_format.size)
+        reason = ""
+        if track.enabled and source is SubtitleSource.PGS:
+            reason = tr(
+                "Cette piste PGS est reprise telle quelle : elle garde l'aspect qu'elle a, "
+                "on ne peut pas le changer ici."
+            )
+        self.subtitle_track_box.show_track(
+            track.color,
+            track.size,
+            editable=track.enabled and source in (SubtitleSource.FILE, SubtitleSource.TEXT),
+            reason=reason,
+        )
+
+    def _edit_subtitle(
+        self,
+        row: int,
+        *,
+        burned: bool | None = None,
+        language: str = "",
+        look: tuple[SubtitleColor | None, SubtitleSize | None] | None = None,
+    ) -> None:
+        """Burns the track of the row ``row`` or not (``burned``), gives it a color and a size of
+        its own (``look``), or else changes its language.
+        """
         title = self._title()
         if self._loading or self._doc is None or title is None:
             return
@@ -702,6 +764,8 @@ class TitlePanel(QScrollArea):
         try:
             if burned is not None:
                 ops.set_subtitle_track_enabled(self._doc, title.id, row, burned)
+            elif look is not None:
+                ops.set_subtitle_track_look(self._doc, title.id, row, color=look[0], size=look[1])
             else:
                 ops.set_subtitle_track_language(self._doc, title.id, row, language)
         except ValueError as exc:
@@ -711,7 +775,10 @@ class TitlePanel(QScrollArea):
         finally:
             self._busy = False
         self._select_subtitle_after = row
-        QTimer.singleShot(0, self.refresh)  # never during ``itemChanged`` (see audio)
+        if look is None:
+            QTimer.singleShot(0, self.refresh)  # never during ``itemChanged`` (see audio)
+        else:  # the lists of the look are not the table: the same, at once
+            self.refresh()
 
     def _add_subtitles(self) -> None:
         title = self._title()

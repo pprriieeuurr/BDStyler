@@ -1,9 +1,12 @@
 """The pictures of the subtitles: white text outlined in black, laid out as in
 ``gui/subtitle_raster.py``.
 
-The outline is the same text in black, shifted in sixteen directions, under the white one. A movie
-has thousands of letters, always the same ones: each is drawn once, with its outline, and then only
-laid over the others. Two things make that fast:
+The outline is the same text in black, shifted in sixteen directions (thirty-two for a thick
+outline: :func:`~bdstyler.subtitles.outline_directions`), under the white one. The box behind the
+text, when the style has one, is black at :data:`~bdstyler.subtitles.BOX_OPACITY`, laid under the
+rest as the rectangles of :func:`~bdstyler.subtitles.box_rectangles`, the same that the Qt renderer
+fills. A movie has thousands of letters, always the same ones: each is drawn once, with its
+outline, and then only laid over the others. Two things make that fast:
 
 * a layer is described by its *density*, ``-log(1 - opacity)``: two layers, one over the other,
   have the sum of their densities;
@@ -22,7 +25,16 @@ from functools import cache, lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
-from bdstyler.subtitles import Block, Line, Picture, SubtitleError, SubtitleStyle
+from bdstyler.subtitles import (
+    BOX_OPACITY,
+    Block,
+    Line,
+    Picture,
+    SubtitleError,
+    SubtitleStyle,
+    box_rectangles,
+    outline_directions,
+)
 
 from . import RasterError
 from .canvas import Polygon, runs
@@ -30,8 +42,6 @@ from .fonts import Face, read_face
 
 __all__ = ["render_screen"]
 
-#: Outline directions: enough for it to look round at 3 px.
-_DIRECTIONS = 16
 #: Density of each opacity (0 to 255), in hundredths; that of 255 is not infinite, only high.
 _DENSITIES = [round(-100 * math.log(1 - opacity / 255.01)) for opacity in range(256)]
 _EVERYWHERE = (-(10**6), -(10**6), 10**6, 10**6)
@@ -58,6 +68,7 @@ def render_screen(blocks: Sequence[Block], style: SubtitleStyle, fonts: Path) ->
     ascent = read_face(fonts).ascent(style.size_px)
     line_height = (ascent + read_face(fonts).descent(style.size_px)) * style.line_spacing
     placed: list[tuple[_Ink, int, int]] = []
+    rooms: list[tuple[float, float, float, float]] = []  # the room each row takes, for the box
     for block in blocks:
         rows = [row for line in block.lines for row in _rows(line, style, fonts)]
         height = line_height * len(rows)
@@ -74,9 +85,15 @@ def render_screen(blocks: Sequence[Block], style: SubtitleStyle, fonts: Path) ->
                 style.frame_width - style.margin_side - width,
             )[(block.alignment - 1) % 3]
             baseline = round(top + number * line_height + ascent)
+            rooms.append(
+                (x, top + number * line_height, x + width, top + (number + 1) * line_height)
+            )
             for word in row:
                 placed += [(ink, round(x + at) + ink.left, baseline) for ink, at in word.inks]
                 x += word.width
+    if style.box:
+        for left, top, right, bottom in box_rectangles(rooms, style):
+            placed.append((_box(right - left, bottom - top), left, top))
     return _picture(placed, style)
 
 
@@ -90,7 +107,9 @@ def _rows(line: Line, style: SubtitleStyle, fonts: Path) -> list[list[_Word]]:
                 glyphs, width = face.place(text, style.size_px)
             except RasterError as exc:
                 raise SubtitleError(str(exc)) from exc
-            inks = [(_letter(face, glyph, style), x) for glyph, x in glyphs]
+            inks = [
+                (_letter(face, glyph, style.size_px, style.outline_px), x) for glyph, x in glyphs
+            ]
             if span.underline:
                 bottom = 1 + face.underline(style.size_px)
                 bar = [(0.0, 1.0), (width, 1.0), (width, bottom), (0.0, bottom)]
@@ -107,8 +126,25 @@ def _rows(line: Line, style: SubtitleStyle, fonts: Path) -> list[list[_Word]]:
 
 
 @cache
-def _letter(face: Face, glyph: int, style: SubtitleStyle) -> _Ink:
-    return _ink(face.polygons(glyph, style.size_px, 0, 0), style.outline_px)
+def _letter(face: Face, glyph: int, size_px: int, outline_px: float) -> _Ink:
+    """A letter with its outline: only the height of the letters and the width of the outline
+    make it, so a box, a color or the look of another track do not draw it again.
+    """
+    return _ink(face.polygons(glyph, size_px, 0, 0), outline_px)
+
+
+@lru_cache(maxsize=64)
+def _box_line(width: int) -> int:
+    """A line of ``width`` pixels of the box: black at the opacity of the box in each of them."""
+    return _DENSITIES[BOX_OPACITY] * ((1 << 64 * width) // ((1 << 64) - 1))
+
+
+def _box(width: int, height: int) -> _Ink:
+    """A rectangle of the box, laid with its top left corner at the place it is given: every one
+    of its lines is the same integer (shared, not copied).
+    """
+    line = _box_line(width)
+    return _Ink(0, width, dict.fromkeys(range(height), line))
 
 
 def _ink(polygons: list[Polygon], radius: float) -> _Ink:
@@ -117,8 +153,9 @@ def _ink(polygons: list[Polygon], radius: float) -> _Ink:
         (y, start, end, _DENSITIES[share] << 32)
         for y, start, end, share in runs(polygons, _EVERYWHERE)
     ]
-    for k in range(_DIRECTIONS if radius > 0 else 0):
-        angle = 2 * math.pi * k / _DIRECTIONS
+    directions = outline_directions(radius) if radius > 0 else 0
+    for k in range(directions):
+        angle = 2 * math.pi * k / directions
         dx, dy = radius * math.cos(angle), radius * math.sin(angle)
         shifted = [[(x + dx, y + dy) for x, y in polygon] for polygon in polygons]
         pieces += [

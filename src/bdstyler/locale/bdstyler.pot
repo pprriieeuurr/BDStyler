@@ -1358,6 +1358,21 @@ msgid ""
 "Cadence : {source} i/s convertis en {disc} i/s pour le disque — {sentence}"
 msgstr ""
 
+#: bdstyler/bdmv/subtitle_look.py
+msgid ""
+"Fond derrière les sous-titres : expérimental, jamais essayé sur une platine "
+"(l'image de chaque sous-titre est plus grande et son fond noir utilise une "
+"opacité partielle de la palette du flux)."
+msgstr ""
+
+#: bdstyler/bdmv/subtitle_look.py
+#, python-brace-format
+msgid ""
+"la piste de sous-titres {number} est une piste PGS reprise telle quelle : "
+"elle garde son aspect, la couleur et la taille choisies pour cette piste ne "
+"servent à rien."
+msgstr ""
+
 #: bdstyler/bdmv/video_chain.py
 #, python-brace-format
 msgid ""
@@ -2497,7 +2512,7 @@ msgstr ""
 msgid "Basse"
 msgstr ""
 
-#: bdstyler/core/chapter_detection.py
+#: bdstyler/core/chapter_detection.py bdstyler/core/disc_choices.py
 msgid "Normale"
 msgstr ""
 
@@ -3043,6 +3058,73 @@ msgid "Jaunes"
 msgstr ""
 
 #: bdstyler/core/disc_choices.py
+msgid "Contour des sous-titres"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Fin"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"1/36 de la hauteur des lettres : un trait discret, qui cache moins l'image. "
+"Pas encore essayé sur une platine"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py bdstyler/gui/modern/window.py
+#: bdstyler/gui/properties_panel.py
+msgid "Normal"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"1/18 de la hauteur des lettres : le contour de tous les disques jusqu'ici"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Épais"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"1/10 de la hauteur des lettres : reste lisible sur les images claires. Pas "
+"encore essayé sur une platine"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Marge des sous-titres"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Réduite"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"5,6 % de la hauteur de l'image (60 pixels sur 1080 lignes) : plus près du "
+"bord, dans la zone sûre des titres avec la police par défaut (avec une autre "
+"police, prenez une marge plus grande si ses accents ou ses lettres "
+"descendantes en sortent). Une télévision qui rogne l'image peut en couper un "
+"peu. Pas encore essayé sur une platine"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"6,7 % de la hauteur de l'image (72 pixels sur 1080 lignes) : la marge de "
+"tous les disques jusqu'ici"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Grande"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"11,1 % de la hauteur de l'image (120 pixels sur 1080 lignes) : bien à l'abri "
+"du bord de l'image. Pas encore essayé sur une platine"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
 msgid "Normalisation du volume"
 msgstr ""
 
@@ -3064,6 +3146,29 @@ msgid ""
 "logicielle (ebur128, environ 1 LU), jamais essayé sur une platine : ce qu'on "
 "entend dépend du mixage stéréo, du contrôle de dynamique et du volume de la "
 "platine."
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Fond des sous-titres"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Fond derrière le texte (expérimental)"
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid ""
+"EXPÉRIMENTAL, jamais essayé sur une platine : dessine derrière chaque ligne "
+"des sous-titres tirés d'un texte un fond noir opaque à 60 %, plus large que "
+"la ligne de 30 % de la hauteur des lettres. L'image de chaque sous-titre "
+"devient plus grande et utilise une opacité partielle de la palette du flux : "
+"aucune platine n'a été essayée là-dessus. Le texte monte de cette largeur, "
+"le fond restant à la marge choisie. Les pistes PGS copiées d'une vidéo ne "
+"sont pas touchées."
+msgstr ""
+
+#: bdstyler/core/disc_choices.py
+msgid "Police des sous-titres"
 msgstr ""
 
 #: bdstyler/core/disc_choices.py
@@ -3819,6 +3924,46 @@ msgstr ""
 #: bdstyler/core/settings.py
 #, python-brace-format
 msgid "Préférences non enregistrées ({path}) : {error}"
+msgstr ""
+
+#: bdstyler/core/subtitle_choices.py
+msgid "Comme le disque"
+msgstr ""
+
+#: bdstyler/core/subtitle_choices.py
+msgid "La couleur choisie pour tout le disque, dans la fenêtre de compilation"
+msgstr ""
+
+#: bdstyler/core/subtitle_choices.py
+msgid "La taille choisie pour tout le disque, dans la fenêtre de compilation"
+msgstr ""
+
+#: bdstyler/core/subtitle_choices.py
+msgid "blanche"
+msgstr ""
+
+#: bdstyler/core/subtitle_choices.py
+msgid "jaune"
+msgstr ""
+
+#: bdstyler/core/subtitle_choices.py
+msgid "petite"
+msgstr ""
+
+#: bdstyler/core/subtitle_choices.py
+msgid "normale"
+msgstr ""
+
+#: bdstyler/core/subtitle_choices.py
+msgid "grande"
+msgstr ""
+
+#: bdstyler/core/subtitle_look.py
+#, python-brace-format
+msgid ""
+"La police des sous-titres « {font} » n'est pas installée sur cet appareil : "
+"les sous-titres dessinés à partir d'un texte seront écrits avec la police "
+"habituelle."
 msgstr ""
 
 #: bdstyler/core/templates.py
@@ -5631,16 +5776,6 @@ msgid "Cadence :"
 msgstr ""
 
 #: bdstyler/gui/compile_dialog.py
-msgid ""
-"Taille et couleur des sous-titres dessinés à partir d'un texte (fichiers "
-"SRT, pistes texte des vidéos) ; une piste PGS copiée garde les siennes"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
-msgid "Sous-titres :"
-msgstr ""
-
-#: bdstyler/gui/compile_dialog.py
 msgid "Débit AC-3 :"
 msgstr ""
 
@@ -5931,6 +6066,29 @@ msgstr ""
 
 #: bdstyler/gui/document.py
 msgid "L'ordre demandé ne correspond pas aux éléments du menu"
+msgstr ""
+
+#: bdstyler/gui/font_choice.py
+msgid "Police par défaut"
+msgstr ""
+
+#: bdstyler/gui/font_choice.py
+msgid ""
+"La première des polices sans empattement habituelles que la machine possède "
+"(Arial, Helvetica, Liberation Sans, DejaVu Sans, Segoe UI) : celle de tous "
+"les disques faits jusqu'ici."
+msgstr ""
+
+#: bdstyler/gui/font_choice.py
+#, python-brace-format
+msgid "{font} (absente)"
+msgstr ""
+
+#: bdstyler/gui/font_choice.py
+msgid ""
+"Le projet garde cette police, mais elle n'est pas installée ici : les "
+"sous-titres seront dessinés avec la police habituelle. Choisissez-en une "
+"autre dans la liste, ou ouvrez le projet sur un ordinateur qui l'a."
 msgstr ""
 
 #: bdstyler/gui/frame_loader.py
@@ -6840,10 +6998,6 @@ msgid "État des boutons"
 msgstr ""
 
 #: bdstyler/gui/modern/window.py bdstyler/gui/properties_panel.py
-msgid "Normal"
-msgstr ""
-
-#: bdstyler/gui/modern/window.py bdstyler/gui/properties_panel.py
 msgid "Sélectionné"
 msgstr ""
 
@@ -7134,6 +7288,10 @@ msgstr ""
 
 #: bdstyler/gui/operations.py
 msgid "Langue des sous-titres"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Aspect d'une piste de sous-titres"
 msgstr ""
 
 #: bdstyler/gui/operations.py
@@ -7519,7 +7677,8 @@ msgstr ""
 msgid "Piste audio"
 msgstr ""
 
-#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/subtitle_look_box.py
+#: bdstyler/gui/title_panel.py
 msgid "Sous-titres"
 msgstr ""
 
@@ -7538,7 +7697,7 @@ msgstr ""
 msgid "Police"
 msgstr ""
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/subtitle_track_box.py
 msgid "Taille"
 msgstr ""
 
@@ -7612,7 +7771,7 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/subtitle_track_box.py
 msgid "Couleur"
 msgstr ""
 
@@ -7881,12 +8040,62 @@ msgstr ""
 msgid "Cliquez pour choisir le disque et la qualité de la vidéo."
 msgstr ""
 
+#: bdstyler/gui/subtitle_look_box.py
+msgid ""
+"Aspect des sous-titres dessinés à partir d'un texte (fichiers SRT, pistes "
+"texte des vidéos) : taille, couleur, contour, marge, fond et police. Une "
+"piste PGS copiée d'une vidéo garde le sien."
+msgstr ""
+
+#: bdstyler/gui/subtitle_look_box.py
+msgid "Taille :"
+msgstr ""
+
+#: bdstyler/gui/subtitle_look_box.py
+msgid "Couleur :"
+msgstr ""
+
+#: bdstyler/gui/subtitle_look_box.py
+msgid "Contour :"
+msgstr ""
+
+#: bdstyler/gui/subtitle_look_box.py
+msgid "Marge :"
+msgstr ""
+
+#: bdstyler/gui/subtitle_look_box.py
+msgid "Police :"
+msgstr ""
+
+#: bdstyler/gui/subtitle_look_box.py
+msgid ""
+"Aperçu avec les réglages du disque : un sous-titre de deux lignes, dessiné "
+"comme BDStyler le fera pour le disque. Le pointillé est la zone sûre des "
+"titres, que les sous-titres ne quittent pas avec la police par défaut. Une "
+"piste qui a sa propre couleur ou sa propre taille n'est pas montrée ici."
+msgstr ""
+
+#: bdstyler/gui/subtitle_preview.py
+msgid ""
+"Voici un exemple de sous-titre,\n"
+"avec un mot en <i>italique</i>."
+msgstr ""
+
+#: bdstyler/gui/subtitle_preview.py
+#, python-brace-format
+msgid "Aperçu indisponible : {error}"
+msgstr ""
+
 #: bdstyler/gui/subtitle_raster.py
 msgid "Le rendu des sous-titres nécessite une QGuiApplication (polices)."
 msgstr ""
 
 #: bdstyler/gui/subtitle_raster.py
 msgid "Aucune police n'est disponible pour dessiner les sous-titres."
+msgstr ""
+
+#: bdstyler/gui/subtitle_track_box.py
+msgid "Aspect de la piste sélectionnée"
 msgstr ""
 
 #: bdstyler/gui/template_dialog.py
@@ -8296,6 +8505,11 @@ msgstr ""
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
+msgid "Aspect propre à cette piste : {look} (le reste suit le disque)."
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
 msgid "Piste {number} ({language})"
 msgstr ""
 
@@ -8326,6 +8540,12 @@ msgstr ""
 msgid ""
 "Le son d'origine ne peut pas être gardé ({reason}) : la piste sera convertie "
 "en {sound}."
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Cette piste PGS est reprise telle quelle : elle garde l'aspect qu'elle a, on "
+"ne peut pas le changer ici."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py

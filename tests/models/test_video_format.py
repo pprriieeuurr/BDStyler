@@ -84,7 +84,7 @@ class TestProjectFile:
         path = tmp_path / "p.bdstyler"
         save_project(project, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == 5
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["project"]["disc"]["video_format"] == "720"
         assert data["project"]["menus"][0]["resolution"] == "1280x720"
         loaded = load_project(path)

@@ -23,10 +23,10 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path, PurePath, PureWindowsPath
-from typing import Any
+from typing import Any, TypeVar
 
 from bdstyler.bdmv.audio_chain import describe
-from bdstyler.bdmv.plan import audio_decision
+from bdstyler.bdmv.plan import SubtitleSource, audio_decision, subtitle_source_for
 from bdstyler.core import media_import
 from bdstyler.core.alignment import aligned
 from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
@@ -43,7 +43,10 @@ from bdstyler.core.disc_choices import (
     AC3_BIT_RATE,
     DISC_TYPE,
     NORMALIZE_LOUDNESS,
+    SUBTITLE_BOX,
     SUBTITLE_COLOR,
+    SUBTITLE_MARGIN,
+    SUBTITLE_OUTLINE,
     SUBTITLE_SIZE,
     VIDEO_FORMAT,
     VIDEO_QUALITY,
@@ -71,6 +74,7 @@ from bdstyler.core.project_io import (
     save_project,
 )
 from bdstyler.core.slots import empty_slots, natural_order, video_fields
+from bdstyler.core.subtitle_choices import SUBTITLE_TRACK_COLORS, SUBTITLE_TRACK_SIZES
 from bdstyler.core.templates import build_template, get_template, infer_coloring, templates
 from bdstyler.core.tracks import (
     moved,
@@ -83,6 +87,7 @@ from bdstyler.core.tracks import (
     with_default_at,
     with_enabled,
     with_language,
+    with_look_at,
     without_at,
 )
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
@@ -116,6 +121,8 @@ from bdstyler.models import (
     ShapeElement,
     ShapeKind,
     SubtitleColor,
+    SubtitleMargin,
+    SubtitleOutline,
     SubtitleSize,
     TextAlign,
     TextElement,
@@ -128,6 +135,7 @@ from bdstyler.models import (
     validate_project,
 )
 from bdstyler_android import films_disc
+from bdstyler_android.rendering import installed_fonts
 
 #: Steps that can be undone.
 UNDO_LIMIT = 100
@@ -192,6 +200,21 @@ class EditError(ValueError):
     """A change that cannot be made (message for the user)."""
 
 
+_Look = TypeVar("_Look", SubtitleColor, SubtitleSize)
+
+
+def _look_value(kind: type[_Look], text: str) -> _Look | None:
+    """The color or the size of a subtitle track that the application sends as text: the empty
+    text is the disc's (``None``); a text that is not one of the values is an error.
+    """
+    if not text:
+        return None
+    try:
+        return kind(text)
+    except ValueError:
+        raise EditError(f"unknown subtitle {kind.__name__}: {text}") from None
+
+
 def _switch(value: str) -> bool:
     """A setting that is on or off, as the application sends it (``"on"`` or ``"off"``)."""
     try:
@@ -211,6 +234,9 @@ _DISC_FIELDS: Mapping[str, Callable[[str], Any]] = {
     "video_quality": VideoQuality,
     "subtitle_size": SubtitleSize,
     "subtitle_color": SubtitleColor,
+    "subtitle_outline": SubtitleOutline,
+    "subtitle_margin": SubtitleMargin,
+    "subtitle_box": _switch,
     "ac3_bit_rate": Ac3BitRate,
     "normalize_loudness": _switch,
 }
@@ -477,7 +503,10 @@ class Editor:
         of the device (:func:`.films_disc.room`).
         """
         assessment = assess(
-            self.project, writer=default_writer(), iso_backend=default_iso_backend()
+            self.project,
+            writer=default_writer(),
+            iso_backend=default_iso_backend(),
+            fonts=installed_fonts,
         )
         work_dir.mkdir(parents=True, exist_ok=True)
         return {
@@ -938,12 +967,28 @@ class Editor:
         position: int,
         enabled: bool | None = None,
         language: str | None = None,
+        color: str | None = None,
+        size: str | None = None,
     ) -> None:
+        """Checks the track, changes its language, and/or the color and the size of its letters
+        (``color``: ``"white"``, ``"yellow"``; ``size``: ``"small"``, ``"normal"``, ``"large"``; the
+        empty text: the disc's; ``None``: unchanged).
+        """
         title = self._title(title_id)
         if enabled is not None:
             title.subtitle_tracks = toggled_at(title.subtitle_tracks, int(position), enabled)
         if language is not None:
             title.subtitle_tracks = relabeled_at(title.subtitle_tracks, int(position), language)
+        if color is not None or size is not None:
+            tracks = title.subtitle_tracks
+            if not 0 <= int(position) < len(tracks):
+                raise KeyError(position)
+            track = tracks[int(position)]
+            look = (
+                track.color if color is None else _look_value(SubtitleColor, color),
+                track.size if size is None else _look_value(SubtitleSize, size),
+            )
+            title.subtitle_tracks = with_look_at(tracks, int(position), *look)
 
     def op_move_subtitle(self, title_id: str, position: int, delta: int) -> None:
         title = self._title(title_id)
@@ -975,6 +1020,10 @@ class Editor:
                 "video_quality": project.disc.video_quality.value,
                 "subtitle_size": project.disc.subtitle_size.value,
                 "subtitle_color": project.disc.subtitle_color.value,
+                "subtitle_outline": project.disc.subtitle_outline.value,
+                "subtitle_margin": project.disc.subtitle_margin.value,
+                "subtitle_box": SUBTITLE_BOX.key(project.disc.subtitle_box),
+                "subtitle_font": project.disc.subtitle_font,
                 "ac3_bit_rate": project.disc.ac3_bit_rate.value,
                 "normalize_loudness": NORMALIZE_LOUDNESS.key(project.disc.normalize_loudness),
             },
@@ -1061,6 +1110,18 @@ def choices() -> dict[str, Any]:
         "video_qualities": _options(VIDEO_QUALITY),
         "subtitle_sizes": _options(SUBTITLE_SIZE),
         "subtitle_colors": _options(SUBTITLE_COLOR),
+        "subtitle_outlines": _options(SUBTITLE_OUTLINE),
+        "subtitle_margins": _options(SUBTITLE_MARGIN),
+        "subtitle_box_options": [
+            {"key": key, "name": name} for key, name in SUBTITLE_BOX.options()
+        ],
+        # for one subtitle track: "" is the disc's (the first entry), then the disc's own values
+        "subtitle_track_colors": [
+            {"key": option.key, "name": option.name} for option in SUBTITLE_TRACK_COLORS
+        ],
+        "subtitle_track_sizes": [
+            {"key": option.key, "name": option.name} for option in SUBTITLE_TRACK_SIZES
+        ],
         "ac3_bit_rates": _options(AC3_BIT_RATE),
         "normalize_loudness_options": [
             {"key": key, "name": name} for key, name in NORMALIZE_LOUDNESS.options()
@@ -1541,6 +1602,12 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
                 "default": track.default,
                 "file": track.is_file,
                 "number": number,
+                # the look of its own ("" is the disc's), and whether it can have one: only a
+                # track that is drawn from a text, a copied PGS track keeps its pictures
+                "color": "" if track.color is None else track.color.value,
+                "size": "" if track.size is None else track.size.value,
+                "drawn": subtitle_source_for(track, title.media, project.disc.video_format.size)
+                in (SubtitleSource.FILE, SubtitleSource.TEXT),
             }
             for track, number in zip(
                 title.subtitle_tracks, numbering(title.subtitle_tracks), strict=True

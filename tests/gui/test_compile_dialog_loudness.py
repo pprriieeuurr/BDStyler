@@ -21,7 +21,7 @@ from PySide6.QtWidgets import QApplication, QFormLayout
 from bdstyler import i18n
 from bdstyler.core.disc_choices import NORMALIZE_LOUDNESS
 from bdstyler.core.tracks import with_audio_mode
-from bdstyler.gui.compile_dialog import CompileDialog, DiscChoice, Phase
+from bdstyler.gui.compile_dialog import MIN_WIDTH, CompileDialog, DiscChoice, Phase
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.loudness_box import LoudnessBox
 from bdstyler.gui.main_window import MainWindow
@@ -174,7 +174,7 @@ class TestTheBox:
         i18n.install(name)
         dialog = make_dialog()
         assert dialog.loudness_box.text() == NORMALIZE_LOUDNESS.name
-        assert dialog.minimumSizeHint().width() <= dialog.minimumWidth() == 720
+        assert dialog.minimumSizeHint().width() <= dialog.minimumWidth() == MIN_WIDTH
         # the text of the box is not cut off by the room the form gives it
         assert dialog.loudness_box.width() >= dialog.loudness_box.sizeHint().width()
 

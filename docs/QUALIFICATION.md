@@ -225,6 +225,31 @@ a time): the tool refuses them. Make it a disc of its own (`--out out\qualificat
 hears also depends on the player's downmix, its dynamic range control and the volume of the amplifier, and nothing has
 been tried on one.
 
+`--subtitle-look low` and `--subtitle-look high` make **the same disc, whose subtitles have the look that release 1.5.0
+lets the project choose** (**not tried on a player yet**; the box is **experimental**). The subtitles that BDStyler draws
+from a text (the French SRT file and the English text track of the movie, the two tracks of the bonus) get a **black box**
+behind the text (black at 60 % opacity, with a padding of 30 % of the size around each line), **the thick outline** (a tenth
+of the size instead of an 18th) and **a margin**: the box sits 60 px (`low`) or 120 px (`high`) from the bottom edge of the
+1080-line picture, and from the top edge for a subtitle placed at the top (FR no. 3). The margin is one setting for the
+whole disc, so the two ends of it are two discs; `low` is the one that may be cut off by a television that overscans (the
+title safe area is 54 px). The English track of the movie, the text track of the video, is **yellow and larger** (a look
+of its own for that track); the German one is a PGS track of the video, which the disc copies as it is: the project asks it
+to be yellow and large too, and it must keep the pictures it has (white, no box, the usual outline), which the plan says
+in a warning. The software checks take each of the three subtitle tracks of the movie out of the clip it was written to
+(ffmpeg, as a `.sup` file), read its objects and its palette with `bdmvkit.pgs.decode` (which shares no code with the
+writing), and measure what the look changes there: **a box** (at least 20 % of every picture is the black of the box, 0.3
+to 0.6 % with none), **the thick outline** (at least 1.5 opaque outline pixels for each pixel of letter, 1.05 to 1.1 with the
+usual outline), **the margin** (the bottom of every picture, and the top of the one at the top, is 60 or 120 px, within 3 px,
+from the edge of the frame, and never inside the 54 px of the title safe area), **the colour** (the letters of track 1 are
+white, those of track 2 yellow), **the size** (a line of track 2 at least 1.1 times as tall as one of track 1) and the German
+track as it was made. The plan must also announce the box and the track that keeps its look. They fail on a disc made with
+the default look, as a test shows. The sheet adds checklist O (§3). `--subtitle-look` does not go with `--copy`, `--music`,
+`--interlaced`, `--fields`, `--cadence`, `--keep-audio`, `--loudness` nor `--video-format 720` (one experiment at a time):
+the tool refuses them. Make one disc of each (`--out out\qualification-look-low`, `--out out\qualification-look-high`), and
+run them without `--draft`. The font is not judged: the pixels of a font depend on the machine, and the disc's sources are
+drawn with the one the tool finds. The checks measure the pictures that BDStyler writes, **not what a player shows**: no
+player was tried with a box, with the palette entry it uses, or with a picture of that size.
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -332,9 +357,10 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to N: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
+after the grid, G to O: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
 of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
-disc whose sounds were brought to one level (`--loudness`, not tried on a player yet).
+disc whose sounds were brought to one level (`--loudness`, not tried on a player yet), **O** the one of a disc whose
+subtitles have a box, the thick outline and a margin (`--subtitle-look`, not tried on a player yet).
 
 <!-- grille -->
 ## Test checklist
@@ -379,7 +405,9 @@ disc made with `--keep-audio`, everything above stands and the movie has two mor
 an LPCM 5.1 that carry six tones, one in each channel (section M). On a disc made with `--loudness`, everything above
 stands (the tones, the titles, the subtitles) but the sounds are at very different levels in the sources and the main
 menu plays a music, three rising notes (262, 330 and 392 Hz, 5 s each) then 5 s of silence, again and again; BDStyler
-brought all these sounds to the same level (section N).
+brought all these sounds to the same level (section N). On a disc made with `--subtitle-look`, everything above stands but
+the subtitles that BDStyler draws (tracks 1 and 2 of the movie, both tracks of the bonus) have a box behind the text, the
+thick outline and a low or a high margin, and track 2 is yellow and larger (section O).
 
 ### A. Recognition and startup
 
@@ -634,6 +662,31 @@ disc copies (film French, bonus) were re-encoded and announced as such. Verified
 | N5 | Say which player, amplifier or TV, and whether it applies dialnorm, night mode or its own downmix; note whether the three levels (music, film, bonus) still sound equal with those settings | free text | whether a player-side dynamic setting changes the result: BDStyler leaves dialnorm at -31 dB and fixes the level in the samples. Not tried on a player yet | | |
 <!-- /loudness -->
 
+<!-- subtitle-look -->
+### O. Look of the subtitles (discs made with `--subtitle-look` only)
+
+On these discs the subtitles that BDStyler draws from a text have the look that release 1.5.0 lets the project choose
+(**not tried on a player yet**; the box is **experimental**): a **black box** behind the text, **the thick outline** (a tenth
+of the size) and a **margin** that is **low** (`--subtitle-look low`: the box is 60 px from the bottom edge of the picture,
+and from the top edge for the subtitle at the top) or **high** (`--subtitle-look high`: 120 px). The box is black at 60 %
+opacity, a partial opacity of the stream's palette, and its picture is bigger than the one of the same subtitle without a
+box: no player was tried with either. Track 1 of the movie (French, an SRT file) is white; **track 2 (English, a text track
+of the video) is yellow and larger**; track 3 (German, a PGS track of the video that the disc copies) was asked to be yellow
+too, and BDStyler cannot change the pictures of a track that it copies: it stays as it was made, white, with no box and the
+usual outline, and the plan says so (`title.subtitle_look_ignored`). The bonus has the box, the outline and the margin too, in
+white. The picture, the sound and the navigation are those of the other discs: sections A to F apply as they are. Verified by
+software on the written clips (the pictures of each track read back, §1); **not tried on a player yet**.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| O1 | "Lire le film", Subtitles → track 1 "French", ⏮ to the start of the chapter, and watch from 0:05 to 0:45: no. 1 (0:05), no. 2 in italics (0:15) and above all no. 4 (0:35, one very long sentence) | Each "FR n° k — prévu à m:ss" appears on its black box when the burned-in time shows m:ss (± ½ s) and goes with it 4 s later. The box is whole, with no missing corner or ragged edge, appears and disappears with the text, and nothing flashes before or after it. No. 4 is the heaviest: **three rows** almost as wide as the picture (its own text says "deux lignes centrées", but at the usual size the last word, "centrées", goes to a third row, with the box or without it: that is expected) | boxed subtitles on time, the box fully drawn, no flash: the picture of each subtitle is bigger (1.3 to 1.8 times the area of the same French subtitle without a box; no. 4, in three rows, is 1664 × 228 px, about 73 KB, in two segments) and its black is the palette entry 9, a partial opacity (153 of 255). Not tried on a player yet | | |
+| O2 | Same subtitles, look at the edge of the letters on the bright part of the test pattern and on the dark one | A thick black outline all around the letters, smooth (no steps or scallops on the diagonals), thicker than on the other discs, and the letters stay readable on both | the thick outline: 32 shifted copies of the text, a tenth of the size (5.4 px on a 54 px letter). Not tried on a player yet | | |
+| O3 | Watch no. 3 (0:25, at the top of the picture) and the subtitles at the bottom | `low`: the box is about 60 px (5.6 % of the picture) from the bottom edge and from the top edge (no. 3 then overlaps the title and the time burned into the top of the picture: expected), and **nothing is cut off** on this television; note its picture size / overscan setting. `high`: the subtitles are well above the lower edge (about 120 px), clear of anything the player draws there | the margin of the box and its distance to the title safe area (54 px): a television that overscans may cut a low box, a player's own displays may cover a low subtitle. Not tried on a player yet | | |
+| O4 | Subtitles → track 2 "English", then track 1, then track 3 "German" | Track 1: white letters, normal size; **track 2: yellow letters, larger**, both on a black box; **track 3: white letters with no box and a thinner outline**, as on the other discs. Each "EN #k — due at m:ss" and "DE Nr. k — erwartet um m:ss" is on time | a look of its own for a track (colour and size) beside the look of the disc, and a PGS track of the video that keeps the pictures it has. Not tried on a player yet | | |
+| O5 | During a subtitle, change the subtitle track with the remote (1 → 2 → 3 → 1), then turn the subtitles off | The previous track's box and letters go **at once** and the next track's come at its own times: nothing of the box stays on the screen after a change, nor after "off" | the display sets of the three tracks and their clearing (a partial-opacity object that is not erased would remain). Not tried on a player yet | | |
+| O6 | Say which player, which television and which picture size / overscan setting you used, and note any subtitle that is cut off at an edge | free text | whether a player or a television changes what the margin shows; whether a player draws the box at 60 % or opaque or not at all. Not tried on a player yet | | |
+<!-- /subtitle-look -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -721,6 +774,24 @@ disc copies (film French, bonus) were re-encoded and announced as such. Verified
   pump, so suspect the player's dynamic range control first). **N4** is the plan: the warning of an AC-3 that is
   encoded again. Until N1 to N5 pass on a player, the setting stays "not tried on a player yet" in every text that
   describes it.
+* **O1 to O6** (`--subtitle-look` disc): the pictures of every subtitle track were read back from the clip before burning
+  (a box, the thick outline, the margin, the colour and the size: `core/qualification_subtitles.py`), so a failure is the
+  player's or the television's before it is the drawing's. **O1** (a subtitle that flashes, shows in part, loses a corner
+  of its box, or whose box stays after the text) points first at the **size of the object**: with the box, a subtitle is a
+  picture of up to about 1664 × 228 px instead of 1700 × 180, so there is more to decode between two screens (the decoder
+  model of `bdmv/pgs.py` gives a whole picture at most 194.4 ms, below the 0.2 s that two screens keep apart) and a longer
+  packet; then at the **palette**: the box is entry 9, black at 60 % opacity (`bdmv/pgs.py`, `palette` and `quantize`, both
+  unchanged by the box), and a player that does not draw partial opacities would show it opaque (a black band hiding the
+  picture) or not at all (say which). The same subtitles without the look passed C8 to C11 on the discs of §5, so a failure
+  of O1 alone is the box. **O2** with steps on the diagonals points at the outline (`subtitles.outline_directions`: 16 copies
+  up to 4 px, 32 above), which is made of the opaque black that every subtitle already has. **O3**: a subtitle cut off at an
+  edge is the television's overscan on a low box (the title safe area, 54 px, is what the numbers keep inside with the fonts
+  that BDStyler draws with by default; the box sits at the margin by construction, and this disc does not judge the font:
+  a font of your own may need more than the low margin), not the writing; say its setting (**O6**). **O4**: a track of the wrong colour or size points at the plan (`bdmv/plan.py`,
+  `SubtitlePlan.color` and `size`) and the loop that writes the tracks (`core/pipeline.py`); track 3 with a box would mean the
+  copy was drawn again. **O5**: a box left on the screen is the clearing display set of the track that was playing. Until O1
+  to O6 pass on a player, the box stays experimental and every other look setting stays "not tried on a player yet" in every
+  text that describes it.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are

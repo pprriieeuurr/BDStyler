@@ -290,11 +290,11 @@ class TestValidate:
         ac3_project.disc.normalize_loudness = True
         save_project(ac3_project, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == 5  # a switch of the disc, not a new schema
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["project"]["disc"]["normalize_loudness"] is True
         assert run("validate", path) == cli.SUCCESS
 
-    def test_a_schema_3_project_and_a_schema_5_one_give_the_same_report(
+    def test_a_schema_3_project_and_a_current_one_give_the_same_report(
         self,
         tools: object,
         sample_project: Project,
@@ -302,7 +302,8 @@ class TestValidate:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         """Version 1.0 wrote schema 3; guides and groups (schema 4) do not touch the disc, nor
-        does the deinterlacing (schema 5) of a title whose source is not known to be interlaced.
+        does the deinterlacing (schema 5) of a title whose source is not known to be interlaced,
+        nor the look of the subtitles (schema 6) when it is the usual one.
         """
         old, new = sample_media / "v1.bdstyler", sample_media / "v2.bdstyler"
         save_project(sample_project, old)
@@ -319,7 +320,9 @@ class TestValidate:
         main.guides = [Guide(GuideOrientation.VERTICAL, 960)]
         main.elements[3].group_id = main.elements[4].group_id = "g"
         save_project(sample_project, new)
-        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 5
+        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == (
+            Project.SCHEMA_VERSION
+        )
         reports = []
         for path in (old, new):
             assert run("validate", path, "--json") == cli.SUCCESS

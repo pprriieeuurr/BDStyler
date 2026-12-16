@@ -352,6 +352,23 @@ private fun Subtitles(editor: EditorContext, title: TitleState) {
                 LanguageField(editor, track.language) {
                     model.edit("set_subtitle", "title_id" to title.id, "position" to position, "language" to it)
                 }
+                ChoiceField(
+                    stringResource(R.string.subtitle_track_color),
+                    editor.choices.list("subtitle_track_colors"),
+                    track.color,
+                    { model.edit("set_subtitle", "title_id" to title.id, "position" to position, "color" to it) },
+                    enabled = track.enabled && track.drawn,
+                )
+                ChoiceField(
+                    stringResource(R.string.subtitle_track_size),
+                    editor.choices.list("subtitle_track_sizes"),
+                    track.size,
+                    { model.edit("set_subtitle", "title_id" to title.id, "position" to position, "size" to it) },
+                    enabled = track.enabled && track.drawn,
+                )
+                if (track.enabled && !track.drawn) {
+                    Text(stringResource(R.string.subtitle_track_not_drawn), style = MaterialTheme.typography.bodySmall)
+                }
             }
             SymbolButton("↑", stringResource(R.string.editor_move_up), enabled = position > 0) {
                 model.edit("move_subtitle", "title_id" to title.id, "position" to position, "delta" to -1)

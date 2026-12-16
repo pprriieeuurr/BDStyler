@@ -202,6 +202,18 @@ Warning: 720p disc: experimental, tried in part on a single player, at 50 fps (1
   line on the error output and status 2, before anything starts. `--video-format` or `--frame-rate` without
   `--project` for `inspect` is the same.
 
+### The look of the subtitles has no option
+
+The size, the color, the outline, the margin, the box (experimental) and the **font** of the subtitles drawn
+from a text (release 1.5) are settings of the project file, `disc.subtitle_size`, `disc.subtitle_color`,
+`disc.subtitle_outline`, `disc.subtitle_margin`, `disc.subtitle_box` and `disc.subtitle_font` ([the project
+file](06-files-and-settings.md#the-project-file)): `validate` and `compile` take them as the project holds
+them, and no option changes one for a single command. When the project names a font and draws subtitles from a
+text, both commands ask Qt for the font families of the machine, once, and a family that the machine lacks is a
+**warning**, in the text and in the `warnings` of `--json` (see [the
+checks](../reference/checks.md#the-disc)); the compilation goes on with the usual font. A project that names no
+font never starts Qt in `validate`.
+
 ### The sound has no option
 
 The **AC-3 bit rate** of the disc, the **loudness** of the disc (**Normalize the volume**, since 1.3.0, see

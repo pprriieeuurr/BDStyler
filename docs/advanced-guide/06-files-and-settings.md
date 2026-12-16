@@ -9,7 +9,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 5,
+  "schema_version": 6,
   "app_version": "1.3.1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -30,7 +30,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 5 is the current one. An older project is brought up to date when it
+* **Versions**: `schema_version` 6 is the current one. An older project is brought up to date when it
   opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and
   the video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the
   guides of the menus and the groups of their elements (a project that had none has none), schema 4 to 5
@@ -51,7 +51,16 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   value of `ac3_bit_rate` or `audio_mode` that is not in the list, or a `normalize_loudness` that is not
   `true` or `false`, stops the opening, with its path. See
   [Video and audio](02-video-and-audio.md#what-becomes-of-each-track) and the
-  [reference](../reference/project-file.md).
+  [reference](../reference/project-file.md). Schema 6 (release 1.5) holds the look of the subtitles that
+  BDStyler draws from a text: the width of their outline (`disc.subtitle_outline`, `"thin"`, `"normal"` or
+  `"thick"`) and their distance from the edge of the picture (`disc.subtitle_margin`, `"low"`,
+  `"normal"` or `"high"`), whether a black box is drawn behind the text (`disc.subtitle_box`, `true` or
+  `false`, experimental), and the family of their font (`disc.subtitle_font`, a text, empty for the usual
+  font of the machine), optional fields too: a schema 5 file has the normal ones, no box and no font, the
+  look that every disc had, and is written again with all four. BDStyler 1.4 and the releases before it refuse a schema 6 file
+  rather than open it and drop what it holds when they save it again, and every file saved by this release
+  says schema 6, whatever the project uses. It is the one bump of the release: the fields that its other
+  features add are optional with a default, and share it.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 

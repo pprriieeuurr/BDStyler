@@ -202,6 +202,9 @@
     <string name="track_sound">Sound on the disc</string>
     <string name="track_sound_on_disc">On the disc: %1$s</string>
     <string name="track_sound_experimental">Experimental, not tried on a player yet. The original sound leaves less room for the picture, and a copied sound is not completed with silence.</string>
+    <string name="subtitle_track_color">Letter color</string>
+    <string name="subtitle_track_size">Letter size</string>
+    <string name="subtitle_track_not_drawn">Only a track drawn from a text can have a color and a size of its own.</string>
     <string name="language_undetermined">Undetermined</string>
     <string name="subtitles_at_start">At start</string>
     <string name="subtitles_off">Off</string>
@@ -216,6 +219,11 @@
     <string name="disc_rate">Frame rate</string>
     <string name="disc_subtitle_size">Subtitle size</string>
     <string name="disc_subtitle_color">Subtitle color</string>
+    <string name="disc_subtitle_outline">Subtitle outline</string>
+    <string name="disc_subtitle_margin">Subtitle margin</string>
+    <string name="disc_subtitle_box">Box behind the subtitles (experimental)</string>
+    <string name="disc_subtitle_box_hint">EXPERIMENTAL, never tried on a player: a black box, 60 % opaque, behind each line of the subtitles drawn from a text. The picture of each subtitle gets bigger and uses a partial opacity of the stream’s palette, which no player has been tried with. The text moves up by the padding, so the box stays at the chosen margin. A PGS track copied from a video is not touched.</string>
+    <string name="disc_subtitle_font_kept">The project names the font “%1$s” for the subtitles. This device draws them with Liberation Sans and keeps your choice for a computer; the font cannot be changed here.</string>
     <string name="disc_ac3_bit_rate">AC-3 bit rate</string>
     <string name="disc_normalize_loudness">Normalize the volume (-23 LUFS)</string>
     <string name="disc_normalize_loudness_hint">Brings every sound that is encoded to the same level, -23 LUFS (EBU R128). A sound that is kept as it is is never touched, and an AC-3 track that would be copied is encoded again. Verified by software measurement (about 1 LU), not tried on a player yet. Compiling takes longer.</string>

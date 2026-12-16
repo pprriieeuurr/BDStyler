@@ -360,7 +360,17 @@ The table lists the subtitles that the video holds, and the subtitle files that 
 
 The text of the subtitles is drawn by BDStyler into pictures, the form Blu-ray players need. Their size
 (small, normal or large) and color (white or yellow) are chosen for the whole disc in the **Compile
-disc** dialog. Italic and bold text are kept, and a line can be placed at the top of the picture.
+disc** dialog, with their outline, their margin, a box behind them (experimental) and their font. Italic
+and bold text are kept, and a line can be placed at the top of the picture.
+
+A track can also have a **look of its own** (since 1.5.0): select it in the table, and under the table
+**Look of the selected track** has two lists, **Color** and **Size**, whose first entry, **Like the
+disc**, is what every track has until it is given another one. Each choice is one step for **Ctrl+Z**, and
+the **On disc** column says it under the track's number (*2 · rendered / yellow, large*). It is meant for a
+film with, say, yellow subtitles for one language and white ones for another. Only a track that BDStyler
+draws from a text (an SRT file, a text track of the video) can have one: a PGS track copied from a Blu-ray
+video keeps the pictures it has, and the list says so. The outline, the margin, the box and the font stay
+those of the disc. Like the rest of the look, this has not been tried on a player yet.
 
 Some subtitles cannot go on the disc yet: picture subtitles from DVDs or TV recordings, and Blu-ray
 subtitles made for another picture size. The table marks them **Not burned**.

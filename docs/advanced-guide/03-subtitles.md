@@ -65,7 +65,8 @@ before it starts, an empty text, or a text made only of characters that draw not
 ## How the text is drawn
 
 The look is chosen for the whole disc, in the **Compile disc** dialog (`subtitle_size` and
-`subtitle_color` in the project file):
+`subtitle_color` in the project file), and a track can have a color and a size of its own
+([below](#a-look-for-one-track)):
 
 | Setting | Height of the letters (1080-line picture) |
 |---|---|
@@ -75,19 +76,77 @@ The look is chosen for the whole disc, in the **Compile disc** dialog (`subtitle
 
 * **Color**: **White** (`#FFFFFF`) or **Yellow** (`#FFE600`), always with a **black outline** one
   eighteenth of the height of the letters (3 pixels at the normal size).
-* **Font**: the first one installed among Arial, Helvetica, Liberation Sans, DejaVu Sans and Segoe UI;
-  plain text in its regular face, `<b>` in its bold face. On Android: Liberation Sans.
+* **Font**: by default the first one installed among Arial, Helvetica, Liberation Sans, DejaVu Sans and
+  Segoe UI; plain text in its regular face, `<b>` in its bold face. The **Font** list of the **Subtitles**
+  group (`subtitle_font` in the project file, the name of a family) offers the families of the computer
+  that runs BDStyler: the one chosen is tried first, and those above after it. A family that the
+  computer lacks (a project made on another one) is **kept** in the project, shown in the list as
+  missing, and **announced as a warning** by the Compile dialog, by `validate` and by `compile` (the
+  command line has no option for it: the project file carries the font); the subtitles are then drawn
+  with the usual font, exactly as a disc with no font chosen. On Android: Liberation Sans, whatever the
+  project says; the phone keeps the family, saves it, and reports it as missing in its own checks, but
+  does not let you change it. A font is a pixel change inside the pictures that the disc already has
+  and has never been tried on a player; it makes a project depend on the computer it was made on.
 * **Place**: inside the title-safe area of the picture: 72 pixels from the bottom and from the top, 96
-  from the sides. A line too long for that width is split between two words. Lines follow one another at
-  1.08 times the height of the letters.
+  from the sides (the **Margin** of the **Subtitles** group of the Compile dialog makes it 60 or 120
+  pixels from the bottom and from the top; on a 720 disc, 40, 48 or 80). The three margins keep the
+  worst case, accents on the first line and descenders on the last, inside the safe area **with the
+  fonts that BDStyler draws with by default** (Liberation Sans, DejaVu Sans); a font of your own with
+  taller accents or longer descenders may leave it at the lowest margin (measured with FreeSans:
+  47 to 52 pixels from the top edge of a subtitle placed at the top, against 54), so the normal or the
+  high margin is the one to take with it. A line too long for that width is
+  split between two words. Lines follow one another at 1.08 times the height of the letters.
 * **Scripts read from the right** (Arabic, Hebrew): the words of a line are placed in the order in which
   they are read, from the right, and the Latin words and the numbers among them from the left (the
   Unicode bidirectional algorithm, word by word); up to 1.2.0 they were in the reverse order. The Android
   application does not draw these scripts: it refuses such a subtitle and says so.
-* The outline is the text drawn in black, shifted in sixteen directions, then the text on top: the usual
-  technique for subtitles, and fast (a movie with 1,500 subtitles is drawn in a few seconds).
+* The outline is the text drawn in black, shifted in sixteen directions (thirty-two when the outline is
+  wider than 4 pixels, as the thick outline of every size of a 1080 disc is), then the text on top: the
+  usual technique for subtitles, and fast (a movie with 1,500 subtitles is drawn in a few seconds). Its
+  width is the **Outline** of the same group: 1/36, 1/18 (the outline of every earlier disc) or 1/10 of the
+  height of the letters. Neither the outline nor the margin has been tried on a player.
+* **The box behind the text (EXPERIMENTAL)**: the **Box behind the text** check box of the same group draws
+  a black box behind each line, first, under the outline and the text. It is 60 % opaque (153 of 255, which
+  is exactly the opacity of the ninth of the fifteen levels of the palette: the box has a palette entry of
+  its own and is not rounded to another one) and each line is larger than its text by 30 % of the height
+  of the letters on every side (13, 16 and 20 pixels on a 1080 disc, 9, 11 and 13 on a 720 one). Two
+  lines that touch are drawn as the **union** of their rectangles, a staircase for a centered text: a
+  translucent box laid twice would be darker where they meet. The box grows outward from the text, so the
+  **Margin** is the distance to the box, and the text moves up by the padding (the box edge is at 60, 72 or
+  120 pixels from the bottom, and the whole box stays inside the title safe area); the text area is
+  narrower by twice the padding (1696 pixels instead of 1728 at the usual size of a 1080 disc), so a
+  line that was just two rows may need a third. The picture of each
+  subtitle is bigger (a two-line sample goes from about 64,000 to 98,000 pixels) and the stream a little
+  larger (about 6 %: the box is long runs of one entry). The model of the decoder is not changed: for any
+  picture inside the frame, the time to decode and transfer it is at most 194.4 ms, less than the 0.2
+  seconds kept between two screens, so a box cannot make a screen start before the one that precedes it is
+  cleared. **A box has never been played on a player** (a bigger object, and a partial opacity of the
+  palette): the plan warns about it, and the [qualification sheet](../QUALIFICATION.md) asks for it (checklist O of the discs made with `--subtitle-look low` and `--subtitle-look high`, a box, the thick outline, a margin of 60 or 120 pixels and a yellow, larger second track; software reads the pictures of the written streams back, no player has been tried).
 * The antialiasing is in gray on every system, never ClearType: the colors come from the palette of the
   stream ([below](#the-pgs-stream)).
+
+### A look for one track
+
+Since 1.5.0 a subtitle track can have a **color** and a **size** of its own, in the project file the
+`color` and `size` of the [subtitle track](../reference/project-file.md#subtitle-track) (`null`, the
+default, is the disc's; schema 6, optional). In the title panel they are the **Color** and **Size** lists
+under the table of the subtitle tracks, for the track selected, whose first entry is **Like the disc**; on
+Android, **Letter color** and **Letter size** under each track.
+
+* The plan carries them in each subtitle track (`SubtitlePlan.color` and `size`), and the compilation
+  draws each track with its own style: a track with a size of its own has the outline, the box padding and
+  the margins of **that** size, as a disc of that size would, and the stream it writes (the `.sup` of the
+  track) has its own palette, so two tracks of one disc can be white and yellow.
+* Only the tracks **drawn from a text** have a look of their own. A PGS track copied from a video keeps
+  the pictures it has, and the plan drops what the track asked for and says so (*subtitle track n is a PGS
+  track copied as it is: it keeps its own look…*, `title.subtitle_look_ignored`); the title panel shows its
+  lists disabled with the same sentence.
+* The outline, the margin, the box and the font stay the disc's. The preview of the Compile dialog shows
+  the disc's look, not that of a track.
+* The look follows the track: it is kept when the track is moved, unchecked and checked again, or when the
+  video is analyzed again, and an SRT file keeps it when the video is replaced; a track that comes from a
+  new video starts with the disc's look. A template keeps no track, so no look of a track.
+* Not tried on a player yet, like the rest of the look.
 
 ## The PGS stream
 
@@ -98,7 +157,8 @@ a judge, with the decoder of ffmpeg):
   its picture, and ends with an empty composition that clears the window — unless the next screen starts
   less than 0.2 seconds later, which then replaces it at once, without a flicker;
 * **palette**: 16 blends between the outline and the text color, times 15 opacities, plus transparent: 241
-  entries out of 256, in BT.709 YCbCr, studio range;
+  entries out of 256, in BT.709 YCbCr, studio range (the black of the box, when there is one, is entry 9:
+  the outline color at the ninth opacity, 153 of 255);
 * **picture**: cut down to its visible pixels, at least 8 × 8 pixels (the minimum of some decoders), and
   split into segments short enough for each one to fit in a bounded PES packet;
 * **time stamps** that follow the decoder model of a Blu-ray player, like tsMuxeR and BDSup2Sub do: each

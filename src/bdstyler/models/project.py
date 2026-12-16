@@ -14,6 +14,8 @@ from .enums import (
     DiscType,
     MenuResolution,
     SubtitleColor,
+    SubtitleMargin,
+    SubtitleOutline,
     SubtitleSize,
     VideoFormat,
     VideoQuality,
@@ -50,6 +52,19 @@ class DiscSettings:
     #: Look of the subtitles drawn from a text (a PGS track copied from a video keeps its own).
     subtitle_size: SubtitleSize = SubtitleSize.NORMAL
     subtitle_color: SubtitleColor = SubtitleColor.WHITE
+    #: Width of their black outline, and their distance from the edge of the picture. The normal
+    #: ones are what every disc always had; never tried on a player; schema 6, optional.
+    subtitle_outline: SubtitleOutline = SubtitleOutline.NORMAL
+    subtitle_margin: SubtitleMargin = SubtitleMargin.NORMAL
+    #: A black box behind the text, in a partial opacity of the palette of the stream (EXPERIMENTAL:
+    #: a bigger object and a palette entry that no player has been tried with). Off by default,
+    #: which is the disc that was always made; schema 6, optional.
+    subtitle_box: bool = False
+    #: Family of the font of the subtitles drawn on a computer (the Android application draws with
+    #: Liberation Sans and keeps the value); empty: the usual sans-serif of the machine, which is
+    #: what every disc was made with. A family that the machine lacks is announced and the usual
+    #: font is used; never tried on a player; schema 6, optional.
+    subtitle_font: str = ""
 
     @property
     def menu_resolution(self) -> MenuResolution:
@@ -68,8 +83,10 @@ class Project:
     #: element groups; 5: the deinterlacing of a title and the field order of its video (the one
     #: bump of release 1.3.0: the other fields it adds, all with a default, reuse it, such as
     #: the video format of the disc, the AC-3 bit rate of the disc, the loudness normalisation of
-    #: the disc and the sound of each track).
-    SCHEMA_VERSION: ClassVar[int] = 5
+    #: the disc and the sound of each track); 6: the look of the subtitles drawn from a text (the
+    #: one bump of release 1.5.0: the other fields it adds, all with a default, reuse it, such as
+    #: the outline and the margin of the subtitles of the disc).
+    SCHEMA_VERSION: ClassVar[int] = 6
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)

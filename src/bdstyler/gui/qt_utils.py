@@ -9,6 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import QLibraryInfo, QObject, QRectF, QSize, QTranslator
 from PySide6.QtGui import (
     QColor,
+    QFontDatabase,
     QGuiApplication,
     QIcon,
     QImage,
@@ -181,6 +182,14 @@ def picture_readable(path: Path) -> bool:
             _READABLE_CACHE.clear()
         _READABLE_CACHE[key] = readable
     return readable
+
+
+def installed_fonts() -> list[str]:
+    """The font families that Qt can draw with on this machine (``InstalledFonts`` of
+    ``core.pipeline``). A Qt application must exist; a family that several foundries provide may
+    come with its foundry, ``"Helvetica [Adobe]"``.
+    """
+    return QFontDatabase.families()
 
 
 class WrappedLabel(QLabel):

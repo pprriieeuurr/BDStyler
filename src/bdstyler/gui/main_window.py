@@ -77,7 +77,7 @@ from .background import run_task
 from .burn import Burner
 from .burn_dialog import BurnDialog
 from .commands import SetFieldCommand
-from .compile_dialog import CompileDialog, default_output_base
+from .compile_dialog import CompileDialog, DiscChoice, default_output_base
 from .descriptions import describe_actions
 from .diagnosis_dialog import DiagnosisDialog
 from .document import ProjectDocument
@@ -853,10 +853,10 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         self._refresh_gauge_lock()
         return dialog
 
-    def _set_disc_field(self, name: str, value: DiscValue | bool) -> None:
-        """A choice of the disc or of the encoding (a value of a list, or that of a box): into the
-        project, undoable like any change. The video format also moves the frame rate and the
-        menus, in the same step.
+    def _set_disc_field(self, name: str, value: DiscChoice) -> None:
+        """A choice of the disc or of the encoding (a value of a list, that of a box, or a text):
+        into the project, undoable like any change. The video format also moves the frame rate and
+        the menus, in the same step.
         """
         if name == "video_format":
             assert isinstance(value, VideoFormat)

@@ -68,7 +68,8 @@ What a template keeps:
 * the titles, each one as an empty slot with its name and what it plays when it ends; the buttons still
   lead to them;
 * what the disc starts with, and how the colors follow the color schemes of a template;
-* of the disc settings, only the resolution of new menus and the look of the subtitles (size and color).
+* of the disc settings, only the resolution of new menus and the look of the subtitles (size, color, outline,
+  margin, box and font; a font that another computer lacks is kept, and announced there as missing).
 
 What it does not keep: the videos, the subtitles, the chapters, and the other settings of the disc.
 
@@ -92,13 +93,15 @@ assets/music1.mp3
   "app_version": "1.3.1",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 5,
+  "schema_version": 6,
   "project": { … the project, as in a project file … }
 }
 ```
 
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
-template of a later `format_version` is refused, with a message.
+template of a later `format_version` is refused, with a message, and so is one of a later `schema_version`
+than the project file of the release knows: a template written by release 1.5 is schema 6, which 1.4 and the
+releases before it refuse, as they refuse a project of that release.
 
 ### Where they are kept
 

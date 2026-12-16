@@ -24,7 +24,6 @@ from bdstyler.models import (
 from bdstyler.raster import menus
 from bdstyler.raster.canvas import RGBA, Canvas, Polygon
 
-from .conftest import FONTS
 from .test_menus import Pair, box, difference, draw, project_with
 
 ELLIPSE = ShapeKind.ELLIPSE
@@ -168,20 +167,20 @@ def test_a_button_whose_border_is_wider_than_it(tmp_path: Path, fonts: Path, rad
         assert difference(state, 128) == 0  # round corners under so wide a pen: see above
 
 
-def test_no_stroke_is_too_wide_for_the_picture_of_an_element() -> None:
+def test_no_stroke_is_too_wide_for_the_picture_of_an_element(bundled_fonts: Path) -> None:
     """Its picture is as large as the element: what its stroke has too much is cut."""
     for each in [*SQUARE, *ROUND]:
         for stroke in (each["stroke_width"], 1000):
             element = ShapeElement(**{**each, "stroke_width": stroke})
-            picture = menus.draw_element(element, FONTS)
+            picture = menus.draw_element(element, bundled_fonts)
             assert (picture.width, picture.height) == (element.rect.width, element.rect.height)
 
 
-def test_the_picture_of_a_band_is_covered_by_its_stroke() -> None:
+def test_the_picture_of_a_band_is_covered_by_its_stroke(bundled_fonts: Path) -> None:
     band = ShapeElement(
         rect=Rect(200, 200, 400, 4), fill="#FF0000", stroke_color="#FFEE00", stroke_width=10
     )
-    picture = menus.draw_element(band, FONTS)
+    picture = menus.draw_element(band, bundled_fonts)
     assert picture.premultiplied() == bytes((255, 238, 0, 255)) * (400 * 4)
 
 
@@ -286,10 +285,12 @@ def no_pen(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.usefixtures("no_pen")
 @pytest.mark.parametrize("each", FITTING, ids=range(len(FITTING)))
-def test_a_stroke_that_fits_is_drawn_as_it_always_was(each: dict[str, Any]) -> None:
+def test_a_stroke_that_fits_is_drawn_as_it_always_was(
+    each: dict[str, Any], bundled_fonts: Path
+) -> None:
     """To the byte: by the same arithmetic, which takes no pen."""
     shape = ShapeElement(fill="#FF0000C0", stroke_color="#FFFFFF80", **each)
-    picture = menus.draw_element(shape, FONTS)
+    picture = menus.draw_element(shape, bundled_fonts)
     size = shape.rect.width, shape.rect.height
     assert (picture.width, picture.height) == size
     radius = math.inf if shape.shape is ELLIPSE else shape.corner_radius
@@ -299,7 +300,9 @@ def test_a_stroke_that_fits_is_drawn_as_it_always_was(each: dict[str, Any]) -> N
 
 @pytest.mark.usefixtures("no_pen")
 @pytest.mark.parametrize("radius", [0, 12, 36, 1000])
-def test_the_border_of_a_button_that_fits_is_drawn_as_it_always_was(radius: int) -> None:
+def test_the_border_of_a_button_that_fits_is_drawn_as_it_always_was(
+    radius: int, bundled_fonts: Path
+) -> None:
     normal, selected, activated = (
         StateStyle(fill="#FF000080", border_color="#00FF00", border_width=border)
         for border in (0, 3, 25)
@@ -309,10 +312,12 @@ def test_the_border_of_a_button_that_fits_is_drawn_as_it_always_was(radius: int)
     for state in ButtonState:
         border = style.for_state(state).border_width
         expected = between_two_edges(400, 90, "#FF000080", radius, "#00FF00", border)
-        assert menus.draw_button(button, state, FONTS).premultiplied() == expected
+        assert menus.draw_button(button, state, bundled_fonts).premultiplied() == expected
 
 
-def test_a_stroke_takes_a_pen_only_when_it_does_not_fit(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_stroke_takes_a_pen_only_when_it_does_not_fit(
+    monkeypatch: pytest.MonkeyPatch, bundled_fonts: Path
+) -> None:
     """Every box of the other lists goes through what a pen draws, and none that fits."""
     asked = []
 
@@ -324,7 +329,7 @@ def test_a_stroke_takes_a_pen_only_when_it_does_not_fit(monkeypatch: pytest.Monk
     monkeypatch.setattr(menus, "box_drawing", pen)
     others = [*SQUARE, *ROUND, *CROSSED, *LINES, *FAR]
     for each in [*others, *FITTING]:
-        menus.draw_element(ShapeElement(fill="#FF0000", **each), FONTS)
+        menus.draw_element(ShapeElement(fill="#FF0000", **each), bundled_fonts)
     assert len(asked) == len(others)
     widths = [each["stroke_width"] for each in others]
     assert [stroke for *_box, stroke in asked] == widths

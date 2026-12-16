@@ -22,7 +22,10 @@ from bdstyler.core.disc_choices import (
     DISC_TYPE,
     FRAME_RATE,
     NORMALIZE_LOUDNESS,
+    SUBTITLE_BOX,
     SUBTITLE_COLOR,
+    SUBTITLE_MARGIN,
+    SUBTITLE_OUTLINE,
     SUBTITLE_SIZE,
     VIDEO_QUALITY,
 )
@@ -64,6 +67,7 @@ from bdstyler.models import (
     ShapeKind,
     SourceChapter,
     SubtitleStreamInfo,
+    SubtitleTrack,
     TextAlign,
     TextElement,
     VideoFormat,
@@ -854,6 +858,29 @@ def test_the_deinterlacing_is_saved_in_the_schema_of_this_release_and_comes_back
     assert state[film]["deinterlace"] == "off"
 
 
+def test_the_look_of_the_subtitles_is_saved_in_the_schema_of_this_release_and_comes_back(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    file = disc(tmp_path / "disc", sample_project)
+    session = opened(editor, file, file.parent)
+    session.apply("set_disc", {"field": "subtitle_outline", "value": "thick"})
+    session.apply("set_disc", {"field": "subtitle_margin", "value": "high"})
+    copy = tmp_path / "out.bdstyler"
+    session.export(copy, file.parent)
+    saved = read(copy)
+    assert saved["schema_version"] == Project.SCHEMA_VERSION  # an older release refuses the file
+    assert saved["project"]["disc"]["subtitle_outline"] == "thick"
+    assert saved["project"]["disc"]["subtitle_margin"] == "high"
+    loaded = load_project(copy)
+    assert (loaded.disc.subtitle_outline.value, loaded.disc.subtitle_margin.value) == (
+        "thick",
+        "high",
+    )
+    reopened = opened(editor, copy, file.parent)
+    assert reopened.state()["disc"]["subtitle_outline"] == "thick"
+    assert reopened.state()["disc"]["subtitle_margin"] == "high"
+
+
 def test_the_empty_slots_are_removed(editor: ModuleType) -> None:
     session = editor.Editor.new("series")
     session.apply("remove_empty_slots", {})
@@ -1141,6 +1168,72 @@ def test_the_loudness_changes_nothing_else_of_the_disc(
     assert session.state()["disc"] == {**before, "normalize_loudness": "on"}
 
 
+def test_the_box_behind_the_subtitles_is_set_and_undone_like_any_setting(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    """EXPERIMENTAL box (#10): off by default, on and off through ``set_disc`` with the keys of the
+    core's toggle, one undo step, nothing else of the disc touched.
+    """
+    session = editor.Editor(sample_project)
+    before = session.state()["disc"]
+    assert before["subtitle_box"] == "off" and sample_project.disc.subtitle_box is False
+    session.apply("set_disc", {"field": "subtitle_box", "value": "on"})
+    assert session.state()["disc"] == {**before, "subtitle_box": "on"}
+    assert sample_project.disc.subtitle_box is True and session.state()["can_undo"]
+    session.undo()
+    assert session.project.disc.subtitle_box is False
+    assert session.state()["disc"]["subtitle_box"] == "off" and not session.state()["can_undo"]
+    session.redo()
+    assert session.project.disc.subtitle_box is True
+
+
+@pytest.mark.parametrize("value", ["maybe", "", "ON", "true", "1", "yes", "True", "on "])
+def test_a_box_that_is_not_on_or_off_is_refused(editor: ModuleType, value: str) -> None:
+    session = editor.Editor.new("movie")
+    with pytest.raises(editor.EditError, match="not on or off"):
+        session.apply("set_disc", {"field": "subtitle_box", "value": value})
+    assert session.state()["disc"]["subtitle_box"] == "off" and not session.state()["can_undo"]
+
+
+def test_the_box_options_are_the_words_of_the_desktop_box_in_each_language(
+    editor: ModuleType, language: None
+) -> None:
+    for name in ("fr", "en", "de", "es", "it"):
+        i18n.install(name)
+        offered = editor.choices()["subtitle_box_options"]
+        assert offered == [{"key": key, "name": text} for key, text in SUBTITLE_BOX.options()]
+        assert [each["key"] for each in offered] == ["off", "on"]
+        assert all(each["name"] for each in offered)
+
+
+def test_the_box_is_saved_in_the_schema_of_this_release_and_comes_back(
+    editor: ModuleType, tmp_path: Path, sample_project: Project
+) -> None:
+    file = disc(tmp_path / "disc", sample_project)
+    session = opened(editor, file, file.parent)
+    session.apply("set_disc", {"field": "subtitle_box", "value": "on"})
+    copy = tmp_path / "out.bdstyler"
+    session.export(copy, file.parent)
+    saved = read(copy)
+    assert saved["schema_version"] == Project.SCHEMA_VERSION  # an older release refuses the file
+    assert saved["project"]["disc"]["subtitle_box"] is True
+    assert load_project(copy).disc.subtitle_box is True
+    assert opened(editor, copy, file.parent).state()["disc"]["subtitle_box"] == "on"
+
+
+def test_the_plan_of_the_phone_warns_about_the_box_that_the_desktop_would(
+    editor: ModuleType, sample_project: Project, tmp_path: Path
+) -> None:
+    """The warning is the plan's: the disc screen lists it with the others."""
+    srt = tmp_path / "film.fr.srt"
+    srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nBonjour\n", encoding="utf-8")
+    sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=srt, language="fre")]
+    session = editor.Editor(sample_project)
+    session.apply("set_disc", {"field": "subtitle_box", "value": "on"})
+    codes = [issue.code for issue in compile_project(session.project).warnings]
+    assert "disc.subtitle_box_experimental" in codes
+
+
 @pytest.mark.parametrize("value", ["maybe", "", "ON", "true", "1", "yes", "True", "on "])
 def test_a_loudness_that_is_not_on_or_off_is_refused(editor: ModuleType, value: str) -> None:
     session = editor.Editor.new("movie")
@@ -1299,6 +1392,9 @@ def test_the_disc_settings(editor: ModuleType) -> None:
         "video_quality": choices["video_qualities"],
         "subtitle_size": choices["subtitle_sizes"],
         "subtitle_color": choices["subtitle_colors"],
+        "subtitle_outline": choices["subtitle_outlines"],
+        "subtitle_margin": choices["subtitle_margins"],
+        "subtitle_box": choices["subtitle_box_options"],
         "ac3_bit_rate": choices["ac3_bit_rates"],
         "normalize_loudness": choices["normalize_loudness_options"],
         "video_format": choices["video_formats"],  # last: it takes the rate and the menus along
@@ -1314,6 +1410,9 @@ def test_the_disc_settings(editor: ModuleType) -> None:
         session.apply("set_disc", {"field": "menu_resolution", "value": "1080p"})
     with pytest.raises(ValueError):
         session.apply("set_disc", {"field": "disc_type", "value": "dvd"})
+    for field in ("subtitle_outline", "subtitle_margin"):
+        with pytest.raises(ValueError):  # a value of the lists only
+            session.apply("set_disc", {"field": field, "value": "huge"})
     title = session.state()["titles"][0]["id"]
     session.apply("set_first_play", {"action": {"kind": "jump_title", "title_id": title}})
     assert session.state()["first_play"]["kind"] == "jump_title"
@@ -1546,6 +1645,8 @@ def test_the_choices_come_from_the_core_table(editor: ModuleType, language: str)
             "video_qualities": VIDEO_QUALITY,
             "subtitle_sizes": SUBTITLE_SIZE,
             "subtitle_colors": SUBTITLE_COLOR,
+            "subtitle_outlines": SUBTITLE_OUTLINE,
+            "subtitle_margins": SUBTITLE_MARGIN,
             "frame_rates": FRAME_RATE,
             "ac3_bit_rates": AC3_BIT_RATE,
         }.items():

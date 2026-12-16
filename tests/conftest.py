@@ -19,6 +19,9 @@
   the temporary images that burning it left beside it, and ``iso_spy`` watches the ISO images that
   burning a folder writes (and can make a build fail or take its time).
 * ``language``: a test that installs another language of the texts gets the previous one back.
+* ``bundled_fonts``: the folder of the four Liberation Sans files that the Android application
+  bundles, which the renderer of the subtitles without Qt draws with: the same letters on every
+  machine.
 """
 
 from __future__ import annotations
@@ -323,6 +326,23 @@ class ReadOnly:
 @pytest.fixture
 def read_only() -> ReadOnly:
     return ReadOnly()
+
+
+@pytest.fixture(scope="session")
+def bundled_fonts() -> Path:
+    """The fonts that the Android application bundles (the renderer of the subtitles without Qt)."""
+    folder = (
+        Path(__file__).resolve().parents[1]
+        / "android"
+        / "app"
+        / "src"
+        / "main"
+        / "python"
+        / "bdstyler_android"
+        / "fonts"
+    )
+    assert folder.is_dir(), folder
+    return folder
 
 
 @pytest.fixture

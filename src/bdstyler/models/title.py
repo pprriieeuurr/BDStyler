@@ -9,7 +9,7 @@ from bdstyler.i18n import tr
 
 from .action import Action, ActionKind
 from .base import new_id
-from .enums import AudioMode, Deinterlace, EncodingMode
+from .enums import AudioMode, Deinterlace, EncodingMode, SubtitleColor, SubtitleSize
 from .media import MediaInfo
 
 
@@ -47,7 +47,9 @@ class SubtitleTrack:
     Exactly one of the two is set: ``stream_index`` (ffprobe stream of the source) or ``path``
     (external file). The order of the checked tracks gives their number on the disc.
     ``default``: track shown as soon as the title starts (at most one per title); without it, a
-    title starts without subtitles.
+    title starts without subtitles. ``color`` and ``size``: the look of the letters of this track
+    drawn from a text, in place of the disc's (``DiscSettings.subtitle_color``,
+    ``subtitle_size``); ``None``: the disc's. A track that is copied (PGS) keeps the look it has.
     """
 
     stream_index: int | None = None
@@ -56,6 +58,10 @@ class SubtitleTrack:
     language: str = "und"  # ISO 639-2
     label: str = ""
     default: bool = False
+    #: The color of the letters of this track, or ``None``: the disc's (schema 6, optional).
+    color: SubtitleColor | None = None
+    #: The height of the letters of this track, or ``None``: the disc's (schema 6, optional).
+    size: SubtitleSize | None = None
 
     @property
     def is_file(self) -> bool:

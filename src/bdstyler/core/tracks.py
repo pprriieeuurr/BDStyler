@@ -22,7 +22,7 @@ from typing import TypeVar
 
 from bdstyler.i18n import tr
 
-from ..models.enums import AudioMode
+from ..models.enums import AudioMode, SubtitleColor, SubtitleSize
 from ..models.title import SubtitleTrack, TrackSelection
 from .languages import guess_language
 
@@ -39,6 +39,7 @@ __all__ = [
     "with_default_at",
     "with_enabled",
     "with_language",
+    "with_look_at",
     "without_at",
 ]
 
@@ -134,6 +135,23 @@ def with_default_at(tracks: Sequence[SubtitleTrack], position: int | None) -> li
     result = copy.deepcopy(list(tracks))
     for rank, track in enumerate(result):
         track.default = rank == position
+    return result
+
+
+def with_look_at(
+    tracks: Sequence[SubtitleTrack],
+    position: int,
+    color: SubtitleColor | None,
+    size: SubtitleSize | None,
+) -> list[SubtitleTrack]:
+    """The look of the letters of one subtitle track (release 1.5.0): its ``color`` and its
+    ``size`` in place of the disc's, each ``None`` for the disc's. The other tracks, and what the
+    track is otherwise (checked, language, at startup), are left as they are.
+    """
+    _check_position(tracks, position)
+    result = copy.deepcopy(list(tracks))
+    result[position].color = color
+    result[position].size = size
     return result
 
 

@@ -54,6 +54,7 @@ from bdstyler.bdmv.field_coding import (
     first_field_name,
 )
 from bdstyler.bdmv.rate_conversion import Conversion, conversion_of, frame_pick, resample_note
+from bdstyler.bdmv.subtitle_look import box_note, look_ignored_note
 from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import (
     TERMINOLOGIC_LANGUAGES,
@@ -76,6 +77,8 @@ from bdstyler.models import (
     Rect,
     ScanType,
     Severity,
+    SubtitleColor,
+    SubtitleSize,
     SubtitleTrack,
     Title,
     VideoFormat,
@@ -231,7 +234,9 @@ class SubtitlePlan:
     ``FILE``: ``path``; ``TEXT`` and ``PGS``: ``stream_index``, *absolute* ffprobe index of the
     stream in the source. ``asset`` (``FILE`` and ``TEXT``): name, relative to the images folder,
     of the PGS stream that the compilation produces before writing the disc (``core.pipeline``),
-    as it produces the menu images.
+    as it produces the menu images. ``color`` and ``size`` (``FILE`` and ``TEXT``): the look of the
+    letters of this track in place of the disc's, ``None`` for the disc's; a track that is copied
+    never has them.
     """
 
     source: SubtitleSource
@@ -239,6 +244,8 @@ class SubtitlePlan:
     path: Path | None = None
     stream_index: int | None = None
     asset: str | None = None
+    color: SubtitleColor | None = None
+    size: SubtitleSize | None = None
 
     @property
     def rendered(self) -> bool:
@@ -568,6 +575,8 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         warnings.append(Issue(Severity.WARNING, *declared))
     if (experimental := format_note(video_format)) is not None:
         warnings.append(Issue(Severity.WARNING, *experimental))
+    if (boxed := box_note(project.disc.subtitle_box, title_plans)) is not None:
+        warnings.append(Issue(Severity.WARNING, *boxed))
     return DiscPlan(
         name=project.name,
         volume_label=label,
@@ -1212,17 +1221,18 @@ def _subtitle_plans(
             )
             break
         k = len(plans) + 1
+        drawn = source is not SubtitleSource.PGS
+        if not drawn and (track.color is not None or track.size is not None):
+            note(*look_ignored_note(k))  # a copied picture is not drawn again
         plans.append(
             SubtitlePlan(
                 source=source,
                 language=track.language,
                 path=track.path,
                 stream_index=track.stream_index if track.path is None else None,
-                asset=(
-                    f"subtitles/t{number:02d}_s{k:02d}.sup"
-                    if source is not SubtitleSource.PGS
-                    else None
-                ),
+                asset=f"subtitles/t{number:02d}_s{k:02d}.sup" if drawn else None,
+                color=track.color if drawn else None,
+                size=track.size if drawn else None,
             )
         )
         kept.append(_Burned(TERMINOLOGIC_LANGUAGES.get(track.language, track.language), name))

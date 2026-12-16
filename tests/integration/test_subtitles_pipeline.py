@@ -21,13 +21,15 @@ from bdstyler.bdmv.pgs import Display, write_pgs
 from bdstyler.bdmv.plan import plan_from_json, plan_to_json
 from bdstyler.core import media_import
 from bdstyler.core.pipeline import CompileSettings, Outcome, execute, prepare
+from bdstyler.core.subtitle_look import subtitle_style
 from bdstyler.core.tracks import subtitle_file_track
 from bdstyler.diagnostics import bdparse, semantics
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.gui.menu_raster import render_menu_assets
 from bdstyler.gui.subtitle_raster import render_screen
-from bdstyler.models import Action, ActionKind, Button, Project, Rect
-from bdstyler.subtitles import SubtitleStyle, parse_srt, screens
+from bdstyler.models import Action, ActionKind, Button, DiscSettings, Project, Rect
+from bdstyler.raster.subtitles import render_screen as render_without_qt
+from bdstyler.subtitles import BOX_OPACITY, SubtitleStyle, parse_srt, screens
 
 pytest.importorskip("bdmvkit")
 FFMPEG, FFPROBE = shutil.which("ffmpeg"), shutil.which("ffprobe")
@@ -141,6 +143,48 @@ def test_ffmpeg_shows_each_track_at_its_time_only(
     assert len(set(background)) <= 3  # plain background: no subtitle of this track
     lit = frame(shown)
     assert max(lit) > max(background) + 40  # light text appears on the dark background
+
+
+def test_ffmpeg_decodes_the_box_behind_a_subtitle_as_the_grey_it_should_be(
+    tmp_path: Path, bundled_fonts: Path
+) -> None:
+    """EXPERIMENTAL box (#10): the black at 60 % that the stream gives it is what a decoder
+    paints over a white picture, 40 % of white (102), and nothing before or after the cue or
+    outside the box. (ffmpeg's decoder is not a player: that one has not been tried.)
+    """
+    assert FFMPEG is not None
+    style = subtitle_style(DiscSettings(subtitle_box=True))
+    (shot,) = screens(
+        parse_srt(
+            "1\n00:00:01,000 --> 00:00:03,000\nBonjour, tout le monde !\nOù êtes-vous ?\n"
+        ).cues
+    )
+    picture = render_without_qt(shot.blocks, style, bundled_fonts)
+    assert picture is not None
+    sup = tmp_path / "boxed.sup"
+    write_pgs(sup, [Display(shot.start, shot.end, picture)])
+
+    def grey(at: float, x: int, y: int) -> int:
+        """The grey of the pixel (x, y) of the picture at ``at`` s, a white one under the cue."""
+        done = subprocess.run(
+            [
+                FFMPEG, "-hide_banner", "-v", "error",
+                "-f", "lavfi", "-i", "color=c=white:size=1920x1080:rate=25:duration=4",
+                "-f", "sup", "-i", str(sup),
+                "-filter_complex", f"[0:v][1:s]overlay,crop=4:4:{x}:{y}[v]", "-map", "[v]",
+                "-ss", f"{at}", "-frames:v", "1",
+                "-f", "rawvideo", "-pix_fmt", "gray", "-",
+            ],
+            capture_output=True, timeout=120, check=True,
+        )  # fmt: skip
+        assert len(done.stdout) == 16
+        return round(sum(done.stdout) / 16)
+
+    inside = (picture.x + 4, picture.y + picture.height // 2)  # in the box, clear of the letters
+    assert abs(grey(2.0, *inside) - round(255 * (1 - BOX_OPACITY / 255))) <= 3
+    assert grey(0.5, *inside) == 255  # before the cue
+    assert grey(3.5, *inside) == 255  # after it
+    assert grey(2.0, 20, 20) == 255  # far from the box
 
 
 def test_the_independent_judges_find_the_tracks_and_the_settings(

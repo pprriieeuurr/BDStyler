@@ -33,6 +33,10 @@ data class DiscState(
     val videoQuality: String,
     val subtitleSize: String,
     val subtitleColor: String,
+    val subtitleOutline: String,
+    val subtitleMargin: String,
+    val subtitleBox: String,
+    val subtitleFont: String,
     val ac3BitRate: String,
     val normalizeLoudness: String,
 )
@@ -163,6 +167,12 @@ data class SubtitleState(
     val default: Boolean,
     val file: Boolean,
     val number: Int?,
+    /** The color of the letters of this track, `white` or `yellow`; empty: the disc's. */
+    val color: String,
+    /** The height of the letters of this track, `small`, `normal` or `large`; empty: the disc's. */
+    val size: String,
+    /** Whether the track is drawn from a text, so that it can have a color and a size of its own. */
+    val drawn: Boolean,
 )
 
 data class MissingFile(
@@ -238,6 +248,10 @@ fun parseProject(state: JSONObject): ProjectState {
             videoQuality = disc.getString("video_quality"),
             subtitleSize = disc.getString("subtitle_size"),
             subtitleColor = disc.getString("subtitle_color"),
+            subtitleOutline = disc.getString("subtitle_outline"),
+            subtitleMargin = disc.getString("subtitle_margin"),
+            subtitleBox = disc.getString("subtitle_box"),
+            subtitleFont = disc.getString("subtitle_font"),
             ac3BitRate = disc.getString("ac3_bit_rate"),
             normalizeLoudness = disc.getString("normalize_loudness"),
         ),
@@ -400,6 +414,9 @@ private fun parseTitle(title: JSONObject) = TitleState(
             it.getBoolean("default"),
             it.getBoolean("file"),
             it.intOrNull("number"),
+            it.getString("color"),
+            it.getString("size"),
+            it.getBoolean("drawn"),
         )
     },
 )

@@ -57,8 +57,25 @@ These settings are saved with the project.
   as **not supported** and cannot be compiled until you choose one of the list. See also
   [the frame rate of the disc](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) and
   [720p discs](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental).
-* **Subtitles**: the size (**Small**, **Normal**, **Large**) and the color (**White**, **Yellow**) of
-  all the subtitles drawn from text. Subtitles copied from a Blu-ray video keep their own look.
+* **Subtitles**: the look of all the subtitles drawn from text, at the right of the dialog, with a preview
+  of a two-line sample that follows each choice: the **Size** (**Small**, **Normal**, **Large**), the
+  **Color** (**White**, **Yellow**), the **Outline** (**Thin**, **Normal**, **Thick**: the width of the black
+  line around the letters) and the **Margin** (**Small**, **Normal**, **Large**: the distance from the bottom
+  edge of the picture, and from the top edge for a subtitle placed there; the dotted line of the preview is
+  the title safe area, which the subtitles stay inside with the usual font: with a font of your own, take
+  a larger margin if its accents or its descending letters come out of it), and a check box, **Box behind
+  the text (experimental)**: a black box, 60 % opaque, behind each line, which shows in the preview (the
+  text moves up by the padding of the box, so the box stays at the margin chosen, and the lines are
+  narrower by twice that padding, so a long subtitle may take one more row). The **Font** list offers the fonts
+  installed on your computer, after **Default font** (the usual sans-serif, which every earlier disc
+  used). A font that your computer lacks, because the project was made on another one, stays chosen in the
+  list as **missing**, and the checks say that the subtitles will be drawn with the usual font; choose
+  another one, or open the project on a computer that has it (the project keeps the name). Each choice is
+  one step for **Ctrl+Z**. Subtitles copied from a Blu-ray video keep their own look. The outline, the
+  margin and the font have not been tried on a player yet, and **the box is experimental**: its pictures are bigger and its black
+  is one of the partial opacities of the palette of the stream, two things that no player has been tried
+  with (the checks say so when it is on). With the usual look, **Normal** and no box, the disc is the one
+  that every earlier version made.
 * **AC-3 bit rate**: how much room each sound that BDStyler **converts** to Dolby Digital (AC-3) takes.
   **Automatic (192 / 448 kb/s)**, the default, writes what BDStyler has always written: 192 kb/s for a
   stereo track and 448 kb/s for a 5.1 track. The other entries, from **192 kb/s** to **640 kb/s** (the most

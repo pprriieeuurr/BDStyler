@@ -113,9 +113,13 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   player that plays the first track listed whatever number is asked for.
 * **Subtitles**: the video's own tracks (text or PGS) and SRT files. Text is rendered to images and written
   in the Blu-ray format (PGS), italics, bold and top placement included, in the size (small, normal,
-  large) and the color (white or yellow) chosen for the disc. Subtitles chosen with a menu button stay
-  on from one title to the next (the disc remembers the number of the track, not its language), also on
-  a set-top player that shows the first track listed whatever number is asked for.
+  large), the color (white or yellow), the outline (thin, normal, thick), the distance to the edge of the
+  picture (small, normal, large) and, on a computer, the font chosen for the disc, with a **preview** in
+  the Compile window; a **box behind the text** is an **experimental** option, and a track drawn from a
+  text can have a color and a size of its own. No player has been tried with any of these looks (qualification
+  discs for them: `--subtitle-look`, [QUALIFICATION](docs/QUALIFICATION.md)). Subtitles chosen with a menu
+  button stay on from one title to the next (the disc remembers the number of the track, not its
+  language), also on a set-top player that shows the first track listed whatever number is asked for.
 * **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`
   folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
   left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50), the **frame rate of the disc**

@@ -6,6 +6,7 @@ same commands, apart from the identifiers drawn at random.
 from __future__ import annotations
 
 import copy
+import dataclasses
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
@@ -15,17 +16,27 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import i18n
-from bdstyler.core.disc_choices import DISC_SETTINGS, DISC_TOGGLES, NORMALIZE_LOUDNESS
+from bdstyler.core.disc_choices import (
+    DISC_SETTINGS,
+    DISC_TOGGLES,
+    NORMALIZE_LOUDNESS,
+    SUBTITLE_BOX,
+    field_heading,
+)
+from bdstyler.core.subtitle_look import font_note
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.disc_combos import RateChoice
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.loudness_box import LoudnessBox
+from bdstyler.gui.subtitle_track_box import SubtitleTrackBox
 from bdstyler.gui.title_panel import TitlePanel
+from bdstyler.gui.toggle_box import ToggleBox
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
     Deinterlace,
+    DiscSettings,
     ElementKind,
     Guide,
     GuideOrientation,
@@ -33,6 +44,9 @@ from bdstyler.models import (
     MenuElement,
     Project,
     ShapeKind,
+    SubtitleColor,
+    SubtitleSize,
+    SubtitleTrack,
     VideoFormat,
     to_jsonable,
 )
@@ -249,6 +263,55 @@ def test_the_choice_made_on_the_phone_is_the_one_the_panel_shows(
     )
 
 
+@pytest.mark.parametrize("language_name", ["fr", "en", "de", "es", "it"])
+def test_the_lists_of_the_look_of_a_track_are_the_ones_of_the_phone(
+    qapp: QApplication, editor: ModuleType, language_name: str, language: None
+) -> None:
+    """The color and the size of one subtitle track: the title panel and the phone read one table,
+    the disc's entry first, the first of each being ``""`` for the phone."""
+    assert i18n.install(language_name) == language_name
+    box = SubtitleTrackBox()
+    offered = editor.choices()
+
+    def listed(combo: Any) -> list[tuple[str, str]]:
+        """(key, name) of each entry: the key of "like the disc" (``None``) is the empty text."""
+        values = [combo.value_at(index) for index in range(combo.count())]
+        return [
+            ("" if value is None else value.value, combo.itemText(index))
+            for index, value in enumerate(values)
+        ]
+
+    for combo, name, enum in (
+        (box.color_combo, "subtitle_track_colors", SubtitleColor),
+        (box.size_combo, "subtitle_track_sizes", SubtitleSize),
+    ):
+        phone = [(each["key"], each["name"]) for each in offered[name]]
+        assert listed(combo) == phone
+        assert [key for key, _ in phone] == ["", *(each.value for each in enum)]
+
+
+def test_the_look_of_a_track_is_set_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project, tmp_path: Path
+) -> None:
+    srt = tmp_path / "film.fr.srt"
+    srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nBonjour\n", encoding="utf-8")
+    sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=srt, language="fre")]
+    film = sample_project.titles[0].id
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    ops.set_subtitle_track_look(doc, film, 0, color=SubtitleColor.YELLOW, size=SubtitleSize.LARGE)
+    session.apply("set_subtitle", {"title_id": film, "position": 0, "color": "yellow"})
+    session.apply("set_subtitle", {"title_id": film, "position": 0, "size": "large"})
+    assert session.project == doc.project  # the same project, the same file
+    ops.set_subtitle_track_look(doc, film, 0, color=None, size=None)
+    session.apply("set_subtitle", {"title_id": film, "position": 0, "color": "", "size": ""})
+    assert session.project == doc.project
+    doc.undo_stack.undo()
+    session.undo()
+    assert session.project == doc.project
+    assert session.project.titles[0].subtitle_tracks[0].size is SubtitleSize.LARGE
+
+
 # --------------------------------------------------------------------------- #
 # The disc: its settings, its video format and what the format takes along
 # --------------------------------------------------------------------------- #
@@ -258,6 +321,8 @@ OFFERED_BY = {
     "video_quality": "video_qualities",
     "subtitle_size": "subtitle_sizes",
     "subtitle_color": "subtitle_colors",
+    "subtitle_outline": "subtitle_outlines",
+    "subtitle_margin": "subtitle_margins",
     "video_format": "video_formats",
     "frame_rate": "frame_rates",
     "ac3_bit_rate": "ac3_bit_rates",
@@ -281,7 +346,10 @@ def test_every_setting_of_the_disc_is_offered_and_accepted_by_the_phone(
 def test_every_switch_of_the_disc_is_offered_and_accepted_by_the_phone(
     editor: ModuleType, toggle: Any
 ) -> None:
-    assert [each.field for each in DISC_TOGGLES] == ["normalize_loudness"]  # none left out
+    assert [each.field for each in DISC_TOGGLES] == [  # none left out
+        "normalize_loudness",
+        "subtitle_box",
+    ]
     offered = editor.choices()[f"{toggle.field}_options"]
     assert [each["key"] for each in offered] == [key for key, _ in toggle.options()]
     session = editor.Editor.new("movie")
@@ -306,6 +374,77 @@ def test_the_switch_of_the_phone_says_what_the_box_of_the_dialog_says(
     assert box.isChecked() is (
         editor.Editor.new("movie").state()["disc"]["normalize_loudness"] == "on"
     )
+
+
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+def test_the_box_switch_of_the_phone_says_what_the_box_of_the_dialog_says(
+    qapp: QApplication, editor: ModuleType, language: None, name: str
+) -> None:
+    """EXPERIMENTAL box behind the subtitles (#10): the two interfaces read one description."""
+    assert i18n.install(name) == name
+    box = ToggleBox(SUBTITLE_BOX)
+    phone = editor.choices()["subtitle_box_options"]
+    assert [each["name"] for each in phone] == [
+        SUBTITLE_BOX.value_name(False),
+        SUBTITLE_BOX.value_name(True),
+    ]
+    assert box.text() == SUBTITLE_BOX.name
+    assert box.isChecked() is (editor.Editor.new("movie").state()["disc"]["subtitle_box"] == "on")
+
+
+#: The fields of the disc settings that the phone keeps and saves but does not offer: the font of
+#: the subtitles is a family of the machine, and the phone draws with Liberation Sans whatever the
+#: project says.
+KEPT_BY_THE_PHONE = {"subtitle_font"}
+
+
+def test_every_field_of_the_disc_is_offered_by_the_phone_or_kept_by_it(editor: ModuleType) -> None:
+    """A field added to the disc settings is offered (a list, a switch, the label) or kept and said
+    so here: none is forgotten by one of the interfaces.
+    """
+    fields = {each.name for each in dataclasses.fields(DiscSettings)}
+    offered = set(OFFERED_BY) | {each.field for each in DISC_TOGGLES} | {"volume_label"}
+    assert fields == offered | KEPT_BY_THE_PHONE
+    assert fields <= set(editor.Editor.new("movie").state()["disc"])  # the screen reads each
+
+
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+def test_the_font_chosen_on_the_desktop_is_kept_by_the_phone_and_reported_as_missing_there(
+    editor: ModuleType, sample_project: Project, language: None, name: str
+) -> None:
+    """The desktop dialog and the phone read one rule: the same sentence for a family that the
+    device lacks (each says it for its own fonts).
+    """
+    assert i18n.install(name) == name
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    doc.undo_stack.push(
+        SetFieldCommand.for_project(
+            doc, "disc.subtitle_font", "Arial", field_heading("subtitle_font")
+        )
+    )
+    session = editor.Editor(copy.deepcopy(doc.project))
+    assert session.state()["disc"]["subtitle_font"] == "Arial"
+    session.apply("set_disc", {"field": "subtitle_size", "value": "large"})
+    assert session.project.disc.subtitle_font == "Arial"  # kept through another change
+    from bdstyler_android.rendering import installed_fonts
+
+    phone = font_note("Arial", True, installed_fonts)
+    desktop = font_note("Arial", True, lambda: ["DejaVu Sans"])
+    assert phone == desktop is not None and "Arial" in phone
+
+
+def test_the_box_is_set_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    doc.undo_stack.push(SetFieldCommand.for_project(doc, "disc.subtitle_box", True, "Fond"))
+    session.apply("set_disc", {"field": "subtitle_box", "value": "on"})
+    assert session.project == doc.project  # the same project, the same file
+    assert to_jsonable(session.project.disc) == to_jsonable(doc.project.disc)
+    doc.undo_stack.undo()
+    session.undo()
+    assert session.project == doc.project
 
 
 def test_the_loudness_is_set_on_the_phone_as_on_the_desktop(

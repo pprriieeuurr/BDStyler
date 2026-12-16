@@ -22,7 +22,7 @@ from PySide6.QtWidgets import QApplication, QLabel
 from bdstyler import i18n
 from bdstyler.core.disc_choices import DISC_RATES, FRAME_RATE
 from bdstyler.core.video_choices import deinterlace_option
-from bdstyler.gui.compile_dialog import CompileDialog, DiscChoice, Phase
+from bdstyler.gui.compile_dialog import MIN_WIDTH, CompileDialog, DiscChoice, Phase
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.models import (
@@ -317,7 +317,7 @@ class TestWidths:
         # an unsupported rate and a suggestion: the row has its longest texts
         dialog = make_dialog(with_videos((FPS_29_97, 60_000), disc=FPS_24))
         assert reading.suggested(dialog) is not None
-        assert dialog.minimumSizeHint().width() <= dialog.minimumWidth() == 720
+        assert dialog.minimumSizeHint().width() <= dialog.minimumWidth() == MIN_WIDTH
 
     @pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
     def test_no_rate_is_wider_than_the_names_of_the_qualities(

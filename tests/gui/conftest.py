@@ -646,6 +646,25 @@ def choose_sound() -> Callable[[TitlePanel, AudioMode], None]:
 
 
 @pytest.fixture
+def choose_look() -> Callable[..., None]:
+    """``choose_look(panel, color=..., size=...)``: picks a color and/or a size (``None``: the
+    disc's) in the lists of the look of the subtitle track selected in a title panel, as a click
+    on each list does; what is not given is left as it is.
+    """
+
+    def choose(panel: TitlePanel, *, color: object = ..., size: object = ...) -> None:
+        box = panel.subtitle_track_box
+        for combo, value in ((box.color_combo, color), (box.size_combo, size)):
+            if value is ...:
+                continue
+            index = next(i for i in range(combo.count()) if combo.value_at(i) is value)
+            combo.setCurrentIndex(index)
+            combo.activated.emit(index)
+
+    return choose
+
+
+@pytest.fixture
 def make_panel(
     doc: ProjectDocument, film: Title, qapp: QApplication
 ) -> Iterator[Callable[..., TitlePanel]]:

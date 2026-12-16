@@ -35,6 +35,8 @@ from bdstyler.models import (
     Project,
     Rect,
     SubtitleColor,
+    SubtitleMargin,
+    SubtitleOutline,
     SubtitleSize,
     Title,
     VideoQuality,
@@ -280,6 +282,8 @@ class TestProjectIO:
     ) -> None:
         sample_project.disc.subtitle_size = SubtitleSize.LARGE
         sample_project.disc.subtitle_color = SubtitleColor.YELLOW
+        sample_project.disc.subtitle_outline = SubtitleOutline.THICK
+        sample_project.disc.subtitle_margin = SubtitleMargin.LOW
         music = tmp_path / "theme.mp3"
         music.write_bytes(b"mp3")
         sample_project.menus[0].music = MenuMusic(path=music, duration_ms=95_500)
@@ -290,11 +294,17 @@ class TestProjectIO:
             "large",
             "yellow",
         )
+        assert (saved["disc"]["subtitle_outline"], saved["disc"]["subtitle_margin"]) == (
+            "thick",
+            "low",
+        )
         assert saved["menus"][0]["music"] == {"path": "theme.mp3", "duration_ms": 95_500}
         assert saved["menus"][1]["music"] is None
         loaded = load_project(path)
         assert loaded.disc.subtitle_size is SubtitleSize.LARGE
         assert loaded.disc.subtitle_color is SubtitleColor.YELLOW
+        assert loaded.disc.subtitle_outline is SubtitleOutline.THICK
+        assert loaded.disc.subtitle_margin is SubtitleMargin.LOW
         assert loaded.menus[0].music == MenuMusic(path=music, duration_ms=95_500)
 
     def test_a_project_of_an_earlier_version_gets_the_usual_look_and_silent_menus(
@@ -303,13 +313,16 @@ class TestProjectIO:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        del data["project"]["disc"]["subtitle_size"], data["project"]["disc"]["subtitle_color"]
+        for key in ("subtitle_size", "subtitle_color", "subtitle_outline", "subtitle_margin"):
+            del data["project"]["disc"][key]
         for menu in data["project"]["menus"]:
             del menu["music"]
         path.write_text(json.dumps(data), encoding="utf-8")
         loaded = load_project(path)
         assert loaded.disc.subtitle_size is SubtitleSize.NORMAL
         assert loaded.disc.subtitle_color is SubtitleColor.WHITE
+        assert loaded.disc.subtitle_outline is SubtitleOutline.NORMAL
+        assert loaded.disc.subtitle_margin is SubtitleMargin.NORMAL
         assert [menu.music for menu in loaded.menus] == [None, None]
 
     def test_the_music_of_a_menu_follows_a_project_moved_with_its_files(

@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 5,
+      "schema_version": 6,
       "app_version": "1.4.0",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -47,6 +47,22 @@ experimental) and what the analysis reads of an audio stream
 (``titles[].media.audio[].bit_depth`` and ``channel_layout``, absent in a file analyzed before). An
 old file loads unchanged, and a value that is not in a list, or not a boolean, is refused with its
 place.
+
+Schema 6 adds the look of the subtitles that BDStyler draws from a text: the width of their outline
+and their distance from the edge of the picture (``disc.subtitle_outline``: ``"thin"``,
+``"normal"`` or ``"thick"``; ``disc.subtitle_margin``: ``"low"``, ``"normal"`` or ``"high"``) and
+whether a black box is drawn behind the text (``disc.subtitle_box``, ``true`` or ``false``:
+EXPERIMENTAL), and the family of their font (``disc.subtitle_font``, a text, empty for the usual
+sans-serif of the machine: a computer draws with it and the Android application keeps it); a
+schema 5 project has none of them and gets ``"normal"`` for the first two, ``false`` for the box
+and no font, the subtitles that every disc had. Versions 1.4 and earlier refuse a schema 6
+file, as they would drop what it holds when they saved it again: a disc set to thick letters would
+be back to normal ones in the next version that opens it, and a colour chosen for one subtitle
+track would be lost.
+It is the one bump of release 1.5: the other fields that release adds have a default too and reuse
+it, such as the colour and the size of one subtitle track, and whatever the bitmap subtitles, the
+ASS and WebVTT files, the time offset and the forced flag need. A value that is not in a list, or
+not a text where a text is expected, is refused with its place, as before.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -101,6 +117,8 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     3: _unchanged,
     # 4 → 5: no deinterlacing choice; the field is read with its default.
     4: _unchanged,
+    # 5 → 6: no look of the subtitles; the fields are read with their defaults.
+    5: _unchanged,
 }
 
 

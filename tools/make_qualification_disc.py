@@ -2,7 +2,7 @@
 
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
         [--copy [FORMAT]] [--music] [--interlaced | --fields | --cadence {25,29.97} |
-        --video-format 720 | --keep-audio | --loudness]
+        --video-format 720 | --keep-audio | --loudness | --subtitle-look {low,high}]
 
 Steps:
 
@@ -55,7 +55,10 @@ the other written as LPCM; experimental, tried on one player; ``qualification_au
 checklist M), alone too. ``--loudness``: the sounds of the disc at very different levels, and the
 setting that brings them to one level on (the AC-3 tracks that are copied are encoded again;
 not tried on a player yet; ``qualification_loudness.py``, checklist N), alone too, with a music
-of its own in the main menu. Return code: 0 if all the checks pass.
+of its own in the main menu. ``--subtitle-look low`` or ``high``: the subtitles with a box behind
+the text (experimental), the thick outline, a low or a high margin and a look of their own for the
+English track of the movie, yellow and larger (since 1.5.0, not tried on a player yet;
+``qualification_subtitles.py``, checklist O), alone too. Return code: 0 if all the checks pass.
 """
 
 from __future__ import annotations
@@ -85,6 +88,7 @@ import qualification_audio as audio_tool
 import qualification_cadence as cadence_tool
 import qualification_copy as copy_tool
 import qualification_loudness as loudness_tool
+import qualification_subtitles as subtitles_tool
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from qualification_support import (
     BAR_HEIGHT,
@@ -857,6 +861,7 @@ def write_sheet(
     video720: bool = False,
     keep_audio: bool = False,
     loudness: bool = False,
+    subtitle_look: str | None = None,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -901,6 +906,8 @@ def write_sheet(
         lines += audio_tool.banner()
     elif loudness:
         lines += loudness_tool.banner()
+    elif subtitle_look is not None:
+        lines += subtitles_tool.banner(subtitle_look)
     elif interlaced:
         lines += [
             "> **Interlaced source** (`--interlaced`, experimental, not tried on a player yet): a"
@@ -954,6 +961,8 @@ def write_sheet(
         lines += [grid(audio_tool.START, audio_tool.END), ""]
     elif loudness:
         lines += [grid(loudness_tool.START, loudness_tool.END), ""]
+    elif subtitle_look is not None:
+        lines += [grid(subtitles_tool.START, subtitles_tool.END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -985,18 +994,21 @@ def main(argv: list[str] | None = None) -> int:
     hd720_tool.add_arguments(parser)
     audio_tool.add_arguments(parser)
     loudness_tool.add_arguments(parser)
+    subtitles_tool.add_arguments(parser)
     args = parser.parse_args(argv)
     copy = copy_tool.selected(args)
     cadence = cadence_tool.selected(args)
     video720 = hd720_tool.selected(args)
     keep_audio = audio_tool.selected(args)
     loudness = loudness_tool.selected(args)
+    subtitle_look = subtitles_tool.selected(args)
     why = (
         copy_tool.refusal(args)
         or cadence_tool.refusal(args)
         or hd720_tool.refusal(args)
         or audio_tool.refusal(args)
         or loudness_tool.refusal(args)
+        or subtitles_tool.refusal(args)
     )
     if why is not None:
         print(f"ERROR: {why}", file=sys.stderr)
@@ -1070,6 +1082,7 @@ def main(argv: list[str] | None = None) -> int:
             video_format=VideoFormat(args.video_format),
             keep_audio=keep_audio,
             loudness=loudness,
+            subtitle_look=subtitle_look,
         )
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
@@ -1124,6 +1137,8 @@ def main(argv: list[str] | None = None) -> int:
             checks += audio_tool.checks(film_clip)
         if loudness:
             checks += loudness_tool.checks(job.plan, stream_dir, sources)
+        if subtitle_look is not None:
+            checks += subtitles_tool.checks(job.plan, film_clip, subtitle_look)
         checks += check_pes(stream_dir)
         checks += check_pg_timing(film_clip, frame)
         checks += check_subtitles(film_clip, bonus_clip)
@@ -1174,6 +1189,7 @@ def main(argv: list[str] | None = None) -> int:
             video720=video720,
             keep_audio=keep_audio,
             loudness=loudness,
+            subtitle_look=subtitle_look,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

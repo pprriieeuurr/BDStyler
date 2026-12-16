@@ -193,6 +193,9 @@
     <string name="track_sound">Audio sul disco</string>
     <string name="track_sound_on_disc">Sul disco: %1$s</string>
     <string name="track_sound_experimental">Sperimentale, non ancora provato su un lettore. L’audio originale lascia meno spazio all’immagine, e un audio copiato non viene completato con il silenzio.</string>
+    <string name="subtitle_track_color">Colore delle lettere</string>
+    <string name="subtitle_track_size">Dimensione delle lettere</string>
+    <string name="subtitle_track_not_drawn">Solo una traccia disegnata a partire da un testo può avere un colore e una dimensione propri.</string>
     <string name="language_undetermined">Non determinata</string>
     <string name="subtitles_at_start">All’avvio</string>
     <string name="subtitles_off">Disattivati</string>
@@ -207,6 +210,11 @@
     <string name="disc_rate">Frequenza dei fotogrammi</string>
     <string name="disc_subtitle_size">Dimensione dei sottotitoli</string>
     <string name="disc_subtitle_color">Colore dei sottotitoli</string>
+    <string name="disc_subtitle_outline">Contorno dei sottotitoli</string>
+    <string name="disc_subtitle_margin">Margine dei sottotitoli</string>
+    <string name="disc_subtitle_box">Riquadro dietro i sottotitoli (sperimentale)</string>
+    <string name="disc_subtitle_box_hint">SPERIMENTALE, mai provato su un lettore: un riquadro nero, opaco al 60 %, dietro ogni riga dei sottotitoli disegnati da un testo. L’immagine di ogni sottotitolo diventa più grande e usa un’opacità parziale della tavolozza del flusso, che nessun lettore ha letto. Il testo sale della larghezza del riquadro, che resta al margine scelto. Una traccia PGS copiata da un video non viene toccata.</string>
+    <string name="disc_subtitle_font_kept">Il progetto sceglie il carattere «%1$s» per i sottotitoli. Questo dispositivo li disegna con Liberation Sans e conserva la scelta per un computer; il carattere non si cambia qui.</string>
     <string name="disc_ac3_bit_rate">Bitrate AC-3</string>
     <string name="disc_normalize_loudness">Normalizza il volume (-23 LUFS)</string>
     <string name="disc_normalize_loudness_hint">Porta ogni audio codificato allo stesso livello, -23 LUFS (EBU R128). Un audio mantenuto così com’è non viene mai toccato, e una traccia AC-3 che sarebbe copiata viene codificata di nuovo. Verificato con una misura software (circa 1 LU), non ancora provato su un lettore. La compilazione richiede più tempo.</string>

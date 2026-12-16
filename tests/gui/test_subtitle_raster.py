@@ -5,9 +5,11 @@ from __future__ import annotations
 import threading
 
 import pytest
+from PySide6.QtGui import QFontDatabase, QFontInfo
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.core.pipeline import subtitle_style
+from bdstyler.core.subtitle_look import installed
 from bdstyler.gui import subtitle_raster
 from bdstyler.gui.subtitle_raster import RasterError, render_screen
 from bdstyler.models import DiscSettings, SubtitleSize
@@ -135,6 +137,21 @@ class TestThreads:
         worker.join(timeout=30)
         assert results == [reference]
 
+    def test_a_worker_thread_draws_the_box_with_the_same_pixels_too(self) -> None:
+        """The box is filled with ``QPainter`` on a ``QImage``, as the text: the compilation draws
+        it in its worker thread.
+        """
+        block = Block(2, lines("Rendu dans un fil", "de travail, avec un fond"))
+        style = subtitle_style(DiscSettings(subtitle_box=True))
+        assert style.box > 0
+        reference = render(block, style=style)
+        results: list[Picture | None] = []
+        worker = threading.Thread(target=lambda: results.append(render_screen([block], style)))
+        worker.start()
+        worker.join(timeout=30)
+        assert results == [reference]
+        assert reference != render(block)  # the box is in it
+
 
 def test_without_any_font_rendering_refuses(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(subtitle_raster.QFontDatabase, "families", staticmethod(list))
@@ -160,6 +177,65 @@ class TestLookOfTheProject:
         bottoms = [picture.y + picture.height for picture in pictures]
         assert max(bottoms) - min(bottoms) <= 4  # the same bottom margin, outline aside
         assert normal == render(Block(2, lines("Texte"))).height  # the look of every earlier disc
+
+
+class TestTheFont:
+    """The family that the style names (``DiscSettings.subtitle_font``): Qt takes the first of the
+    families it has, so the usual ones follow it, as the fallback of a family that the machine
+    lacks. Nothing here depends on the fonts of the machine that runs the tests: the families are
+    looked at as Qt resolves them (``QFontInfo``), never as pixels of a given font.
+    """
+
+    #: A family that no machine has.
+    MISSING = "Garamond Premier Pro Not Installed"
+
+    @staticmethod
+    def resolved(family: str) -> str:
+        """The family that Qt draws a style that names ``family`` with."""
+        style = SubtitleStyle(font_family=family)
+        return QFontInfo(subtitle_raster._font(style, Span("x"))).family()
+
+    def test_without_a_family_the_usual_ones_are_tried_in_order(self) -> None:
+        font = subtitle_raster._font(STYLE, Span("x"))
+        assert font.families() == subtitle_raster._FAMILIES
+
+    def test_the_family_of_the_style_comes_first_then_the_usual_ones(self) -> None:
+        font = subtitle_raster._font(SubtitleStyle(font_family="Some Font"), Span("x"))
+        assert font.families() == ["Some Font", *subtitle_raster._FAMILIES]
+
+    def test_the_family_applies_to_every_face_of_the_text(self) -> None:
+        style = SubtitleStyle(font_family="Some Font")
+        for span in (Span("x"), Span("x", italic=True), Span("x", bold=True)):
+            assert subtitle_raster._font(style, span).families()[0] == "Some Font"
+
+    def test_a_family_that_the_machine_lacks_resolves_to_the_usual_font(self) -> None:
+        assert self.resolved(self.MISSING) == self.resolved("")
+
+    def test_a_family_that_the_machine_lacks_draws_the_pixels_of_the_usual_font(self) -> None:
+        missing = render(Block(2, lines("Bonjour")), style=SubtitleStyle(font_family=self.MISSING))
+        assert missing == render(Block(2, lines("Bonjour")))
+
+    def test_a_family_that_the_machine_has_is_the_one_that_draws(self) -> None:
+        """A family of the machine that can draw Latin letters and is not the usual font: with the
+        usual ones behind it, Qt still draws with it. Nothing to check on a machine that has no
+        other family.
+        """
+        usual = self.resolved("")
+        Latin = QFontDatabase.WritingSystem.Latin
+        others = [
+            family
+            for family in QFontDatabase.families()
+            if not installed(family, [usual])
+            and QFontDatabase.isSmoothlyScalable(family)
+            and Latin in QFontDatabase.writingSystems(family)
+        ]
+        if not others:
+            pytest.skip("this machine has no font that can draw Latin letters but the usual one")
+        assert installed(others[0], [self.resolved(others[0])])
+
+    def test_the_style_font_is_the_one_of_the_project(self) -> None:
+        style = subtitle_style(DiscSettings(subtitle_font="Some Font"))
+        assert subtitle_raster._font(style, Span("x")).families()[0] == "Some Font"
 
 
 class TestReadFromTheRight:

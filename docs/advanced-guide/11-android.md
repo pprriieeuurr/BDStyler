@@ -111,6 +111,25 @@ alone, one operation each, and undone by going back to a copy made before.
   applies a constant gain, as a computer does ([Loudness normalisation](02-video-and-audio.md#loudness-normalisation)).
   **No phone has measured or compiled a sound this way**: the CI of the application lists neither the
   `ebur128` filter nor the `volume` one of the ffmpeg it builds, as it does the filters above.
+* **The look of the subtitles (#10, since 1.5.0)**: the **Disc** tab has a **Subtitle outline** and a
+  **Subtitle margin** row with the choices of the computer (`choices` lists them as `subtitle_outlines` and
+  `subtitle_margins`), and a **Box behind the subtitles (experimental)** switch (`subtitle_box_options`,
+  `off` and `on`) with a note that says it is experimental and why, since a phone has no tooltip. Each
+  one is a `set_disc` field, one undo step, a wrong value refused (`EditError`) with nothing changed. The
+  **Titles** tab gives each subtitle track drawn from a text a **Letter color** and a **Letter size**
+  (`subtitle_track_colors` and `subtitle_track_sizes`, the first entry being the disc's: `op_set_subtitle`
+  takes a `color` and a `size`, `""` clears one, one undo step); a PGS track that the disc copies shows them
+  disabled with the sentence that says why. The pictures are drawn by the renderer without Qt
+  ([The look of the subtitles](03-subtitles.md)), which gives the same box, outline and margin as the
+  computer's. **The font is not editable here**: a project made on a computer that names a family keeps it
+  when the phone saves it, the **Disc** tab says so (`disc.subtitle_font` is in the state and `set_disc`
+  refuses it), and the phone draws every subtitle with **Liberation Sans**, the four files that the
+  application bundles; its checks give the list `("Liberation Sans",)` as the families of the device, so a
+  font chosen on a computer is reported as missing on the phone, as on a computer that lacks it. **There is
+  no preview on the phone**: the renderer without Qt takes about 0.1 to 0.2 s for a screen of two lines on a
+  PC and a phone several times that, and a preview would need a call off the interface thread, a PNG and an
+  image to show it, which this release does not do. None of it has been tried on a phone, and the look
+  itself has not been tried on a player.
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning.

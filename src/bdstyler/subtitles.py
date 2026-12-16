@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import codecs
 import itertools
+import math
 import re
 import unicodedata
 from collections.abc import Iterable, Sequence
@@ -33,17 +34,21 @@ from pathlib import Path
 from bdstyler.i18n import tr
 
 __all__ = [
+    "BOX_OPACITY",
     "MIN_DISPLAY_S",
     "Block",
     "Cue",
     "Line",
     "ParsedSubtitles",
     "Picture",
+    "Rect",
     "Screen",
     "Span",
     "SubtitleError",
     "SubtitleStyle",
+    "box_rectangles",
     "decode_text",
+    "outline_directions",
     "parse_srt",
     "read_srt",
     "screens",
@@ -134,7 +139,8 @@ class SubtitleStyle:
 
     Rendering is done in **white** outlined with **black** (antialiasing included): the real
     colors (``fill`` and ``outline``, ``#RRGGBB``) are only applied to the palette of the PGS
-    stream.
+    stream. The box behind the text, when there is one (``box``), is black as well, at
+    :data:`BOX_OPACITY`, under the outline: it takes the color of the outline, which is black.
     """
 
     font_family: str = ""  # empty: the system's sans-serif font
@@ -148,6 +154,89 @@ class SubtitleStyle:
     outline: str = "#000000"
     frame_width: int = 1920
     frame_height: int = 1080
+    #: Padding (pixels) of the black box behind the text, on each side of each line; 0: no box.
+    #: The margins are the distance to the text area: the box grows outward from it, so whoever
+    #: builds the style (``core/subtitle_look.py``) adds the padding to them.
+    box: int = 0
+
+
+#: Largest outline radius (pixels) that sixteen shifted copies of the text draw smoothly; the
+#: default look of every size (at most 65 / 18 = 3.6 pixels on a 1080-line picture) stays below it.
+SMOOTH_OUTLINE_PX = 4.0
+
+
+def outline_directions(radius: float) -> int:
+    """How many shifted copies of the text make an outline of ``radius`` pixels, for both
+    renderers: 16 up to :data:`SMOOTH_OUTLINE_PX`, which is what the subtitles have always had,
+    and 32 above it, where sixteen copies would show scallops along the diagonals of the letters
+    (measured on the thick outline of the largest letters: 6.5 pixels).
+    """
+    return 16 if radius <= SMOOTH_OUTLINE_PX else 32
+
+
+#: Opacity (0 to 255) of the box behind the text. 153 is 9 times 17: exactly the alpha of the ninth
+#: of the fifteen levels of opacity of the palette of ``bdmv/pgs.py``, so the black of the box has
+#: an entry of its own and is not rounded to another level: a fixed value, not a choice.
+BOX_OPACITY = 153
+
+#: A rectangle of the picture, in pixels: left, top, right and bottom, the last two excluded.
+Rect = tuple[int, int, int, int]
+#: Float noise of the layout (a margin plus a height that is a sum of line heights) that must not
+#: turn a pixel row that the box ends on into one more.
+_EDGE = 1e-6
+
+
+def box_rectangles(
+    rows: Iterable[tuple[float, float, float, float]], style: SubtitleStyle
+) -> list[Rect]:
+    """The box behind the text: each line (``rows``: left, top, right and bottom of the room it
+    takes) made ``style.box`` pixels larger on every side and cut to the picture, then their
+    union cut into rectangles that do not overlap. Two lines laid one over the other, translucent
+    as the box is, would be darker where they meet; with the union, every pixel of the box is
+    drawn once, whatever the widths of the lines (a staircase for a centered text).
+
+    Both renderers draw what this gives: one function, so that they cannot disagree on the shape.
+    Rectangles are sorted from the top, then from the left; an empty ``rows`` gives none.
+    """
+    pad = style.box
+    padded: list[Rect] = []
+    for left, top, right, bottom in rows:
+        rect = (
+            max(0, math.floor(left - pad + _EDGE)),
+            max(0, math.floor(top - pad + _EDGE)),
+            min(style.frame_width, math.ceil(right + pad - _EDGE)),
+            min(style.frame_height, math.ceil(bottom + pad - _EDGE)),
+        )
+        if rect[0] < rect[2] and rect[1] < rect[3]:  # a line out of the picture draws nothing
+            padded.append(rect)
+    # Slice the picture where a rectangle starts or ends: in each slice, the spans of the
+    # rectangles that cover it are merged, so they cannot overlap.
+    levels = sorted({y for _, top, _, bottom in padded for y in (top, bottom)})
+    slices: list[Rect] = []
+    for top, bottom in itertools.pairwise(levels):
+        merged: list[list[int]] = []
+        for left, right in sorted((x, r) for x, t, r, b in padded if t <= top and bottom <= b):
+            if merged and left <= merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], right)
+            else:
+                merged.append([left, right])
+        slices += [(left, top, right, bottom) for left, right in merged]
+    # a slice that continues the one above it (same span, touching) is one rectangle with it
+    pieces: list[Rect] = []
+    for left, top, right, bottom in slices:
+        above = next(
+            (
+                i
+                for i, piece in enumerate(pieces)
+                if piece[0] == left and piece[2] == right and piece[3] == top
+            ),
+            None,
+        )
+        if above is None:
+            pieces.append((left, top, right, bottom))
+        else:
+            pieces[above] = (left, pieces[above][1], right, bottom)
+    return sorted(pieces, key=lambda piece: (piece[1], piece[0]))
 
 
 @dataclass(frozen=True, slots=True)

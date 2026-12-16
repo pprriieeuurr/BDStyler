@@ -24,7 +24,10 @@ from bdstyler.core.disc_choices import (
     KEY_OFF,
     KEY_ON,
     NORMALIZE_LOUDNESS,
+    SUBTITLE_BOX,
     SUBTITLE_COLOR,
+    SUBTITLE_MARGIN,
+    SUBTITLE_OUTLINE,
     SUBTITLE_SIZE,
     VIDEO_FORMAT,
     VIDEO_QUALITY,
@@ -53,6 +56,8 @@ from bdstyler.models import (
     DiscType,
     FrameRate,
     SubtitleColor,
+    SubtitleMargin,
+    SubtitleOutline,
     SubtitleSize,
     VideoFormat,
     VideoQuality,
@@ -64,6 +69,8 @@ EXPECTED = {
     "video_quality": [VideoQuality.STANDARD, VideoQuality.HIGH, VideoQuality.FIT],
     "subtitle_size": [SubtitleSize.SMALL, SubtitleSize.NORMAL, SubtitleSize.LARGE],
     "subtitle_color": [SubtitleColor.WHITE, SubtitleColor.YELLOW],
+    "subtitle_outline": [SubtitleOutline.THIN, SubtitleOutline.NORMAL, SubtitleOutline.THICK],
+    "subtitle_margin": [SubtitleMargin.LOW, SubtitleMargin.NORMAL, SubtitleMargin.HIGH],
     "video_format": [VideoFormat.HD_1080, VideoFormat.HD_720],
     "frame_rate": [FPS_23_976, FPS_25, FPS_29_97],
     "ac3_bit_rate": list(Ac3BitRate),
@@ -79,6 +86,9 @@ LANGUAGES = ("en", "de", "es", "it")
 #: kbit/s: ``TestTheAc3BitRate`` holds it to it).
 NEUTRAL = {
     "1080 (1920 × 1080)",
+    "Normal",  # the outline: written alike in English, German and Spanish
+    "Normale",  # the margin: and in Italian
+    "Grande",  # the margin: written alike in Spanish and Italian
     *(f"{rate.value} kb/s" for rate in Ac3BitRate if rate is not Ac3BitRate.AUTO),
 }
 
@@ -100,6 +110,8 @@ class TestTable:
             VIDEO_QUALITY,
             SUBTITLE_SIZE,
             SUBTITLE_COLOR,
+            SUBTITLE_OUTLINE,
+            SUBTITLE_MARGIN,
             VIDEO_FORMAT,
             FRAME_RATE,
             AC3_BIT_RATE,
@@ -150,6 +162,8 @@ class TestTable:
             VideoQuality,
             SubtitleSize,
             SubtitleColor,
+            SubtitleOutline,
+            SubtitleMargin,
             FrameRate,
             VideoFormat,
             Ac3BitRate,
@@ -169,7 +183,14 @@ class TestTable:
     def test_only_the_qualities_the_formats_and_the_rates_say_what_they_do(self) -> None:
         for each in DISC_SETTINGS:
             for option in each.options:
-                says = each in (VIDEO_QUALITY, VIDEO_FORMAT, FRAME_RATE, AC3_BIT_RATE)
+                says = each in (
+                    VIDEO_QUALITY,
+                    VIDEO_FORMAT,
+                    FRAME_RATE,
+                    AC3_BIT_RATE,
+                    SUBTITLE_OUTLINE,
+                    SUBTITLE_MARGIN,
+                )
                 assert bool(option.hint) is says, (each.field, option.key)
 
     def test_the_rates_of_a_disc_are_the_three_the_writer_and_bdmvkit_have(self) -> None:
@@ -254,6 +275,12 @@ class TestTexts:
         ]
         assert [option.label for option in SUBTITLE_SIZE.options] == ["Petits", "Normaux", "Grands"]
         assert [option.label for option in SUBTITLE_COLOR.options] == ["Blancs", "Jaunes"]
+        assert [option.label for option in SUBTITLE_OUTLINE.options] == ["Fin", "Normal", "Épais"]
+        assert [option.label for option in SUBTITLE_MARGIN.options] == [
+            "Réduite",
+            "Normale",
+            "Grande",
+        ]
         assert [option.label for option in FRAME_RATE.options] == [
             "23.976 i/s",
             "25 i/s",
@@ -264,6 +291,8 @@ class TestTexts:
             "Qualité de la vidéo",
             "Taille des sous-titres",
             "Couleur des sous-titres",
+            "Contour des sous-titres",
+            "Marge des sous-titres",
             "Format vidéo",
             "Cadence du disque",
             "Débit AC-3",
@@ -312,6 +341,8 @@ class TestTexts:
             "Video quality",
             "Subtitle size",
             "Subtitle color",
+            "Subtitle outline",
+            "Subtitle margin",
             "Video format",
             "Disc frame rate",
             "AC-3 bit rate",
@@ -555,8 +586,8 @@ class TestTheLoudnessToggle:
     walk, expecting a list of values in each of its entries).
     """
 
-    def test_it_is_the_one_toggle_and_not_a_setting(self) -> None:
-        assert DISC_TOGGLES == (NORMALIZE_LOUDNESS,)
+    def test_it_is_a_toggle_and_not_a_setting(self) -> None:
+        assert DISC_TOGGLES == (NORMALIZE_LOUDNESS, SUBTITLE_BOX)  # the box came with 1.5.0
         assert NORMALIZE_LOUDNESS.field == "normalize_loudness"
         assert NORMALIZE_LOUDNESS.field not in [each.field for each in DISC_SETTINGS]
         assert toggle("normalize_loudness") is NORMALIZE_LOUDNESS

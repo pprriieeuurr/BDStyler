@@ -191,6 +191,9 @@
     <string name="track_sound">Ton auf der Disc</string>
     <string name="track_sound_on_disc">Auf der Disc: %1$s</string>
     <string name="track_sound_experimental">Experimentell, noch nicht auf einem Player ausprobiert. Der Originalton lässt dem Bild weniger Platz, und ein kopierter Ton wird nicht mit Stille aufgefüllt.</string>
+    <string name="subtitle_track_color">Buchstabenfarbe</string>
+    <string name="subtitle_track_size">Buchstabengröße</string>
+    <string name="subtitle_track_not_drawn">Nur eine aus einem Text gezeichnete Spur kann eine eigene Farbe und Größe haben.</string>
     <string name="language_undetermined">Unbestimmt</string>
     <string name="subtitles_at_start">Beim Start</string>
     <string name="subtitles_off">Aus</string>
@@ -205,6 +208,11 @@
     <string name="disc_rate">Bildrate</string>
     <string name="disc_subtitle_size">Untertitelgröße</string>
     <string name="disc_subtitle_color">Untertitelfarbe</string>
+    <string name="disc_subtitle_outline">Untertitelkontur</string>
+    <string name="disc_subtitle_margin">Untertitelrand</string>
+    <string name="disc_subtitle_box">Kasten hinter den Untertiteln (experimentell)</string>
+    <string name="disc_subtitle_box_hint">EXPERIMENTELL, noch nie auf einem Player ausprobiert: ein schwarzer Kasten, zu 60 % deckend, hinter jeder Zeile der aus einem Text gezeichneten Untertitel. Das Bild jedes Untertitels wird größer und nutzt eine teilweise Deckkraft der Palette des Streams, die kein Player gespielt hat. Der Text rückt um die Polsterung nach oben, damit der Kasten am gewählten Rand bleibt. Eine aus einem Video kopierte PGS-Spur bleibt unberührt.</string>
+    <string name="disc_subtitle_font_kept">Das Projekt wählt für die Untertitel die Schrift „%1$s“. Dieses Gerät zeichnet sie mit Liberation Sans und behält Ihre Wahl für einen Computer; die Schrift lässt sich hier nicht ändern.</string>
     <string name="disc_ac3_bit_rate">AC-3-Bitrate</string>
     <string name="disc_normalize_loudness">Lautstärke normalisieren (-23 LUFS)</string>
     <string name="disc_normalize_loudness_hint">Bringt jeden codierten Ton auf denselben Pegel, -23 LUFS (EBU R128). Ein unverändert behaltener Ton wird nie angefasst, und eine AC-3-Spur, die kopiert würde, wird neu codiert. Per Softwaremessung geprüft (etwa 1 LU), noch nicht auf einem Player ausprobiert. Das Kompilieren dauert länger.</string>

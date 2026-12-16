@@ -3,8 +3,8 @@ Compile dialog, by the text of the undo steps and by the size gauge of the main 
 desktop, and by the editor of the Android application.
 
 A *setting* is a field of :class:`~bdstyler.models.DiscSettings` that the user picks from a
-short list (the disc, the quality of the video, the size and the color of the subtitles, the video
-format, the frame rate, the bit rate of the AC-3 sound): a
+short list (the disc, the quality of the video, the size, the color, the outline and the margin of
+the subtitles, the video format, the frame rate, the bit rate of the AC-3 sound): a
 :class:`DiscSetting` holds its field, its title and its ordered :class:`DiscOption` values; an
 option holds the value, its name and, if it has one, the sentence that says what it does. The
 texts are French, marked with :func:`~bdstyler.i18n.tr_noop` here and translated where they
@@ -26,14 +26,18 @@ The undo text of its change, ``MainWindow._set_disc_field``, is already the titl
 setting. A value that is not an enumeration has its own ``key`` (what the dialog and the Android
 editor keep of it) in place of ``value.value``: that of a frame rate is its fraction.
 
-A field that is on or off (``DiscSettings.normalize_loudness``, since 1.3.0) is not a setting but
-a :class:`DiscToggle`: a box in the dialog, a Yes or No in the information page of the modern
-window, a two-value list in the Android editor, and the title of its undo step, all from the one
-description, in :data:`DISC_TOGGLES`. It stays out of :data:`DISC_SETTINGS`, which holds the
-lists (the tests of the dialog, of the size gauge and of the Android parity walk that table and
-expect an enumeration in each of its entries). Adding a toggle is one :class:`DiscToggle` constant,
-put in :data:`DISC_TOGGLES`, one box in the dialog and one list in ``choices()`` of the Android
-editor; ``MainWindow._set_disc_field`` already finds its undo text with :func:`field_heading`.
+A field that is on or off (``DiscSettings.normalize_loudness``, since 1.3.0, and
+``DiscSettings.subtitle_box``, since 1.5.0) is not a setting but a :class:`DiscToggle`: a box in
+the dialog, a Yes or No in the information page of the modern window, a two-value list in the
+Android editor, and the title of its undo step, all from the one description, in
+:data:`DISC_TOGGLES`. It stays out of :data:`DISC_SETTINGS`, which holds the lists (the tests of
+the dialog, of the size gauge and of the Android parity walk that table and expect an enumeration
+in each of its entries). Adding a toggle is one :class:`DiscToggle` constant, put in
+:data:`DISC_TOGGLES`, one box in the dialog and one list in ``choices()`` of the Android editor;
+``MainWindow._set_disc_field`` already finds its undo text with :func:`field_heading`. The font of
+the subtitles (``DiscSettings.subtitle_font``, a text) is neither: the interface lists the families
+of the machine, and the core only gives the title of its undo step (:data:`SUBTITLE_FONT_TITLE`,
+which :func:`field_heading` also finds).
 
 :data:`DISC_RATES` is the one list of the frame rates that a 1080 disc can have, read by the dialog,
 by the command line (``--frame-rate``), by the Android editor and by the suggestion of
@@ -60,6 +64,8 @@ from bdstyler.models import (
     DiscType,
     FrameRate,
     SubtitleColor,
+    SubtitleMargin,
+    SubtitleOutline,
     SubtitleSize,
     VideoFormat,
     VideoQuality,
@@ -78,7 +84,12 @@ __all__ = [
     "KEY_OFF",
     "KEY_ON",
     "NORMALIZE_LOUDNESS",
+    "SUBTITLE_BOX",
     "SUBTITLE_COLOR",
+    "SUBTITLE_FONT_FIELD",
+    "SUBTITLE_FONT_TITLE",
+    "SUBTITLE_MARGIN",
+    "SUBTITLE_OUTLINE",
     "SUBTITLE_SIZE",
     "VIDEO_FORMAT",
     "VIDEO_QUALITY",
@@ -96,7 +107,15 @@ __all__ = [
 
 #: A value of one of the settings of the disc.
 DiscValue = (
-    DiscType | VideoQuality | SubtitleSize | SubtitleColor | FrameRate | VideoFormat | Ac3BitRate
+    DiscType
+    | VideoQuality
+    | SubtitleSize
+    | SubtitleColor
+    | SubtitleOutline
+    | SubtitleMargin
+    | FrameRate
+    | VideoFormat
+    | Ac3BitRate
 )
 
 #: The frame rates of a 1080 disc: 1080p at 23.976, 1080i at 25 and 29.97 (the only 1080 formats
@@ -422,6 +441,74 @@ SUBTITLE_COLOR = DiscSetting(
         DiscOption(SubtitleColor.YELLOW, tr_noop("Jaunes")),
     ),
 )
+#: Width of the black outline of the letters of the subtitles drawn from a text (since 1.5.0). The
+#: texts say the share of the height of the letters that each takes, which a test checks against
+#: ``subtitle_look.OUTLINE_DIVISORS``; none of the three has been tried on a player.
+SUBTITLE_OUTLINE = DiscSetting(
+    "subtitle_outline",
+    tr_noop("Contour des sous-titres"),
+    (
+        DiscOption(
+            SubtitleOutline.THIN,
+            tr_noop("Fin"),
+            tr_noop(
+                "1/36 de la hauteur des lettres : un trait discret, qui cache moins l'image. Pas "
+                "encore essayé sur une platine"
+            ),
+        ),
+        DiscOption(
+            SubtitleOutline.NORMAL,
+            tr_noop("Normal"),
+            tr_noop("1/18 de la hauteur des lettres : le contour de tous les disques jusqu'ici"),
+        ),
+        DiscOption(
+            SubtitleOutline.THICK,
+            tr_noop("Épais"),
+            tr_noop(
+                "1/10 de la hauteur des lettres : reste lisible sur les images claires. Pas "
+                "encore essayé sur une platine"
+            ),
+        ),
+    ),
+)
+#: Distance from the bottom edge of the picture to the subtitles, and from the top edge to those
+#: placed at the top (since 1.5.0). The texts say it as a share of the height and in pixels of a
+#: 1080-line picture (a 720-line one has two thirds of them), which a test checks against
+#: ``subtitle_look.MARGINS``; the three stay inside the title safe area with the usual fonts (a
+#: font of the user's own may need a larger margin: the text of the lowest says so).
+SUBTITLE_MARGIN = DiscSetting(
+    "subtitle_margin",
+    tr_noop("Marge des sous-titres"),
+    (
+        DiscOption(
+            SubtitleMargin.LOW,
+            tr_noop("Réduite"),
+            tr_noop(
+                "5,6 % de la hauteur de l'image (60 pixels sur 1080 lignes) : plus près du bord, "
+                "dans la zone sûre des titres avec la police par défaut (avec une autre police, "
+                "prenez une marge plus grande si ses accents ou ses lettres descendantes en "
+                "sortent). Une télévision qui rogne l'image peut en couper un peu. Pas encore "
+                "essayé sur une platine"
+            ),
+        ),
+        DiscOption(
+            SubtitleMargin.NORMAL,
+            tr_noop("Normale"),
+            tr_noop(
+                "6,7 % de la hauteur de l'image (72 pixels sur 1080 lignes) : la marge de tous les "
+                "disques jusqu'ici"
+            ),
+        ),
+        DiscOption(
+            SubtitleMargin.HIGH,
+            tr_noop("Grande"),
+            tr_noop(
+                "11,1 % de la hauteur de l'image (120 pixels sur 1080 lignes) : bien à l'abri du "
+                "bord de l'image. Pas encore essayé sur une platine"
+            ),
+        ),
+    ),
+)
 
 #: Every sound that BDStyler encodes brought to the same level (since 1.3.0): a box of the Compile
 #: dialog. Its text says what it does to the sounds that are copied or kept, that the level is
@@ -443,6 +530,33 @@ NORMALIZE_LOUDNESS = DiscToggle(
     ),
 )
 
+#: A black box behind the text of the subtitles that are drawn from a text (since 1.5.0): a box of
+#: the Compile dialog, in the group of the subtitles. EXPERIMENTAL, and its text says why: the
+#: object of each subtitle is bigger and its black is a partial opacity of the palette of the
+#: stream, two things that no player has been tried with (the other looks only change pixels inside
+#: an object that every disc already has). The two numbers are those of the renderers.
+SUBTITLE_BOX = DiscToggle(
+    "subtitle_box",
+    tr_noop("Fond des sous-titres"),
+    tr_noop("Fond derrière le texte (expérimental)"),
+    tr_noop(
+        "EXPÉRIMENTAL, jamais essayé sur une platine : dessine derrière chaque ligne des "
+        "sous-titres tirés d'un texte un fond noir opaque à 60 %, plus large que la ligne de 30 % "
+        "de la hauteur des lettres. L'image de chaque sous-titre devient plus grande et utilise "
+        "une opacité partielle de la palette du flux : aucune platine n'a été essayée là-dessus. "
+        "Le texte monte de cette largeur, le fond restant à la marge choisie. Les pistes PGS "
+        "copiées d'une vidéo ne sont pas touchées."
+    ),
+)
+
+#: The one field of the disc that is a free text, the family of the font of the subtitles drawn
+#: from a text (since 1.5.0): it has no list of options in the core (the font families are those of
+#: the machine, which only the interface can ask for), only the title of its undo step.
+SUBTITLE_FONT_FIELD = "subtitle_font"
+SUBTITLE_FONT_TITLE = tr_noop("Police des sous-titres")
+#: The titles of the fields of the disc that are a text: field -> title, to translate when shown.
+_TEXT_HEADINGS = {SUBTITLE_FONT_FIELD: SUBTITLE_FONT_TITLE}
+
 #: Every setting of the disc. The video format comes before the frame rate: it decides which rates
 #: the disc can have, and choosing it moves the rate (and the menus) in the same step.
 DISC_SETTINGS = (
@@ -450,6 +564,8 @@ DISC_SETTINGS = (
     VIDEO_QUALITY,
     SUBTITLE_SIZE,
     SUBTITLE_COLOR,
+    SUBTITLE_OUTLINE,
+    SUBTITLE_MARGIN,
     VIDEO_FORMAT,
     FRAME_RATE,
     AC3_BIT_RATE,
@@ -457,7 +573,7 @@ DISC_SETTINGS = (
 
 
 #: Every field of the disc that is on or off.
-DISC_TOGGLES = (NORMALIZE_LOUDNESS,)
+DISC_TOGGLES = (NORMALIZE_LOUDNESS, SUBTITLE_BOX)
 
 
 def setting(field: str) -> DiscSetting:
@@ -477,14 +593,18 @@ def toggle(field: str) -> DiscToggle:
 
 
 def field_heading(field: str) -> str:
-    """The title of a field of the disc that the user chooses, a setting or a toggle, in the
-    language of the interface: the text of the undo step of its change. ``KeyError`` if the
-    field is neither.
+    """The title of a field of the disc that the user chooses, a setting, a toggle or the font of
+    the subtitles (a text), in the language of the interface: the text of the undo step of its
+    change. ``KeyError`` if the field is none of them (the volume label is not chosen here).
     """
     try:
         return setting(field).heading
     except KeyError:
+        pass
+    try:
         return toggle(field).heading
+    except KeyError:
+        return tr(_TEXT_HEADINGS[field])
 
 
 def frame_rate_setting(video_format: VideoFormat) -> DiscSetting:

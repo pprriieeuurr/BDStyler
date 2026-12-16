@@ -59,6 +59,21 @@ software measurement** (ffmpeg's `ebur128` meter, which reads the clips that wer
 precision), **not tried on a player**. What a player does with that sound (its own volume, a night mode, the
 `dialnorm` that the AC-3 stream declares) is not known.
 
+No player has played a **disc with a look of its own for its subtitles** (since 1.5.0): a **box behind the
+text** (**experimental**: the picture of each subtitle is bigger, and its black is a partial opacity of the
+stream's palette, two things that no player was tried with), the thick outline, a margin of 60 or 120 pixels
+instead of 72, a colour and a size for one track. The pictures of the written streams were **read back by
+software** (ffmpeg takes each track out of the clip, `bdmvkit.pgs.decode` reads it): the box, the outline,
+the margin, the colours and the sizes are where the project put them, and the plan says that the box is
+experimental; what a player or a television does with them is not known. A **low** margin (60 pixels, 5.6 %
+of the height) may be cut off by a television that overscans (the title safe area, 54 pixels, is what the
+numbers stay inside with the fonts that BDStyler draws with by default; a font of your own may need more
+than the lowest margin); two qualification discs, `--subtitle-look low` and `--subtitle-look high`
+([QUALIFICATION.md](../QUALIFICATION.md), checklist O), exist to try them. The **font** is a family of the
+computer: the pixels of a font depend on the machine, a project moved to a machine that lacks the family
+is drawn with the usual font and the compilation says so, and the phone draws everything with Liberation
+Sans. The disc made with the qualification tool does not judge the font.
+
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
@@ -216,7 +231,10 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 * No DVD (VobSub) or television (DVB) picture subtitles, no PGS made for another picture size, no file in
   another format than SRT; 32 tracks per title at most.
-* The look is one for the whole disc: three sizes, white or yellow, a black outline.
+* The look is one for the whole disc (three sizes, white or yellow, three outlines, three margins, a box that
+  is experimental, a font of the computer), except for the color and the size of a track drawn from a text,
+  which a track may have of its own. A PGS track copied from a video keeps its own look. None of it has been
+  tried on a player.
 
 **The menus**
 

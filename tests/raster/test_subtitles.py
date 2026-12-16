@@ -22,13 +22,15 @@ def block(alignment: int, *lines: str, **style: bool) -> Block:
     return Block(alignment, tuple((Span(line, **style),) for line in lines))
 
 
-def visible(picture: Picture | None) -> tuple[int, int, int, int]:
-    """Left, top, right and bottom of what a disc shows of a picture."""
+def visible(picture: Picture | None, floor: int = 64) -> tuple[int, int, int, int]:
+    """Left, top, right and bottom of what a disc shows of a picture: the pixels at least
+    ``floor`` opaque (of 255; the stream shows from 8).
+    """
     assert picture is not None
     width, opacity = picture.width, picture.rgba[3::4]
     assert len(opacity) == width * picture.height
-    rows = [y for y in range(picture.height) if max(opacity[y * width : (y + 1) * width]) >= 64]
-    columns = [x for x in range(width) if max(opacity[x::width]) >= 64]
+    rows = [y for y in range(picture.height) if max(opacity[y * width : (y + 1) * width]) >= floor]
+    columns = [x for x in range(width) if max(opacity[x::width]) >= floor]
     left, top = picture.x, picture.y
     return left + columns[0], top + rows[0], left + columns[-1] + 1, top + rows[-1] + 1
 
@@ -52,9 +54,14 @@ def ink(picture: Picture | None) -> tuple[int, int]:
         pytest.param([block(2, "W" * 60)], id="wider than the frame"),
     ],
 )
-def test_like_qt(blocks: list[Block], fonts: Path) -> None:
-    qt = subtitle_raster.render_screen(blocks, STYLE)
-    ours = subtitles.render_screen(blocks, STYLE, fonts)
+@pytest.mark.parametrize("box", [0, 16], ids=["no box", "box"])
+def test_like_qt(blocks: list[Block], box: int, fonts: Path) -> None:
+    # the margins are the distance to the box: the text is its padding further in
+    style = dataclasses.replace(
+        STYLE, box=box, margin_bottom=72 + box, margin_top=72 + box, margin_side=96 + box
+    )
+    qt = subtitle_raster.render_screen(blocks, style)
+    ours = subtitles.render_screen(blocks, style, fonts)
     assert visible(ours) == pytest.approx(visible(qt), abs=2)
     if sys.platform != "darwin":  # Core Text, which Qt uses there, draws bolder glyphs
         assert ink(ours) == pytest.approx(ink(qt), rel=0.05)

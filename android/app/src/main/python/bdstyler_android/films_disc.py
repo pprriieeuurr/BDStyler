@@ -44,6 +44,7 @@ from bdstyler.models import (
 )
 from bdstyler.tasks import CancelCheck
 from bdstyler_android.compiling import Report, compile_and_check, new_result
+from bdstyler_android.rendering import installed_fonts
 
 #: The project between the two steps, in the working folder.
 PROJECT_FILE = "project.bdstyler"
@@ -98,7 +99,9 @@ def plan_disc(
     project = build_project(template, analyses)
     save_project(project, folder / PROJECT_FILE)
     tell("analyze", "", 1.0)
-    assessment = assess(project, writer=default_writer(), iso_backend=default_iso_backend())
+    assessment = assess(
+        project, writer=default_writer(), iso_backend=default_iso_backend(), fonts=installed_fonts
+    )
     return {
         "name": get_template(template).name,
         "frame_rate": project.disc.frame_rate.label,

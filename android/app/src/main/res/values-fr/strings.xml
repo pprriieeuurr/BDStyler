@@ -193,6 +193,9 @@
     <string name="track_sound">Son sur le disque</string>
     <string name="track_sound_on_disc">Sur le disque : %1$s</string>
     <string name="track_sound_experimental">Expérimental, pas encore essayé sur une platine. Le son d’origine laisse moins de place à l’image, et un son copié n’est pas complété par du silence.</string>
+    <string name="subtitle_track_color">Couleur des lettres</string>
+    <string name="subtitle_track_size">Taille des lettres</string>
+    <string name="subtitle_track_not_drawn">Seule une piste dessinée à partir d’un texte peut avoir une couleur et une taille propres.</string>
     <string name="language_undetermined">Indéterminée</string>
     <string name="subtitles_at_start">Au lancement</string>
     <string name="subtitles_off">Désactivés</string>
@@ -207,6 +210,11 @@
     <string name="disc_rate">Cadence</string>
     <string name="disc_subtitle_size">Taille des sous-titres</string>
     <string name="disc_subtitle_color">Couleur des sous-titres</string>
+    <string name="disc_subtitle_outline">Contour des sous-titres</string>
+    <string name="disc_subtitle_margin">Marge des sous-titres</string>
+    <string name="disc_subtitle_box">Fond derrière les sous-titres (expérimental)</string>
+    <string name="disc_subtitle_box_hint">EXPÉRIMENTAL, jamais essayé sur une platine : un fond noir, opaque à 60 %, derrière chaque ligne des sous-titres tirés d’un texte. L’image de chaque sous-titre devient plus grande et utilise une opacité partielle de la palette du flux, ce qu’aucune platine n’a lu. Le texte monte de la largeur du fond, qui reste à la marge choisie. Une piste PGS copiée d’une vidéo n’est pas touchée.</string>
+    <string name="disc_subtitle_font_kept">Le projet choisit la police « %1$s » pour les sous-titres. Cet appareil les dessine avec Liberation Sans et garde votre choix pour un ordinateur ; la police ne se change pas ici.</string>
     <string name="disc_ac3_bit_rate">Débit AC-3</string>
     <string name="disc_normalize_loudness">Normaliser le volume (-23 LUFS)</string>
     <string name="disc_normalize_loudness_hint">Amène tout son encodé au même niveau, -23 LUFS (EBU R128). Un son gardé tel quel n’est jamais touché, et une piste AC-3 qui serait copiée est ré-encodée. Vérifié par une mesure logicielle (environ 1 LU), pas encore essayé sur une platine. La compilation est plus longue.</string>

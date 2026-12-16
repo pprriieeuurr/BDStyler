@@ -49,18 +49,24 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     images, shapes and buttons; set their colors, the actions of the buttons and their navigation; the
     background and the music of the menu; add, duplicate or delete menus, and choose the main menu.
   * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, or
-    those of the file), its audio tracks and subtitles, and what happens at its end. Under each audio track,
+    those of the file), its audio tracks and subtitles, and what happens at its end. Under each subtitle
+    track that is drawn from a text (an SRT file, a text track of the video), **Letter color** and **Letter
+    size** give it a look of its own instead of the disc's (since 1.5.0); a copied picture track keeps the
+    pictures it has, and a note says so. Under each audio track,
     **Sound on the disc** chooses, as on the computer, between **Converted to AC-3 if needed** and **Original
     sound (experimental)**, and says what the track becomes on the disc (see
     [Videos and titles](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)).
   * **Disc**: the name of the project, the **Volume label** (the name of the disc), the disc type, the video
     quality, the **Video format** (1080, or 720p, experimental: played in part on one player, at 50 pictures a second only; choosing it
     converts the menus and moves the frame rate, as on the computer), the frame rate (the list is the one of
-    the format), the size and color of the subtitles, the **AC-3 bit rate** (the rate of the sound that is
+    the format), the size, color, outline and margin of the subtitles, and the box behind them (since 1.5.0, the last
+    three; the box is experimental and has its note under its row; there is no preview on the phone), the **AC-3 bit rate** (the rate of the sound that is
     converted to AC-3: [Making the disc](09-making-the-disc.md#encoding)), **Normalize the volume** (since
     1.3.0: every sound that is encoded is brought to -23 LUFS, off by default, with a note under the
     settings that says what it does), **When the disc starts**, the colors of the project, and **Check**,
-    which lists the problems.
+    which lists the problems. The font of the subtitles chosen on a computer is kept and saved, and a note
+    shows it, but it cannot be changed here: the phone draws the subtitles with Liberation Sans, and
+    **Check** says so when the project names another font.
 * **Undo** and **Redo**, **Save** and **Save as…**.
 
 When you compile a project on the phone, it is compiled with the settings it holds, **Normalize the volume**

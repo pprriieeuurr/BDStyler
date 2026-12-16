@@ -327,7 +327,7 @@ class TestOtherDiscsStayWhatTheyWere:
     ) -> None:
         project, _ = cadence_project(sources, rate, twice)
         asked, plain = project_to_dict(project), project_to_dict(plain_project(sources))
-        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION == 5
+        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION
         assert key_paths(asked["project"]) == key_paths(plain["project"])
 
 

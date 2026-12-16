@@ -58,6 +58,7 @@ from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, measure
 from bdstyler.bdmv.pgs import Display, PgsError, write_pgs
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
+from bdstyler.core.subtitle_look import InstalledFonts, font_note, subtitle_style
 from bdstyler.encoders.ffmpeg import extract_text_subtitles
 from bdstyler.encoders.iso import IsoBackend, IsoResult, UdfkitBackend
 from bdstyler.files import remove_all, remove_empty_folder, remove_tree
@@ -68,9 +69,6 @@ from bdstyler.models import (
     DiscType,
     ImageElement,
     Project,
-    SubtitleColor,
-    SubtitleSize,
-    VideoFormat,
     VideoQuality,
 )
 from bdstyler.subtitles import Block, Picture, SubtitleError, SubtitleStyle, read_srt, screens
@@ -83,6 +81,7 @@ __all__ = [
     "CompileReport",
     "CompileSettings",
     "DiscUsage",
+    "InstalledFonts",  # re-exported with ``subtitle_style``: the look of the subtitles is theirs
     "IsoBackend",
     "IsoResult",
     "Outcome",
@@ -209,11 +208,14 @@ def assess(
     writer: BdmvWriter,
     iso_backend: IsoBackend | None = None,
     readable: ReadablePicture | None = None,
+    fonts: InstalledFonts | None = None,
 ) -> Assessment:
     """Can the project be burned? What the writer lacks or does not handle, what gets degraded.
 
     ``readable``: whether a picture of the menus can be read where it will be drawn; ``None``:
-    only the missing ones are announced.
+    only the missing ones are announced. ``fonts``: the font families of the machine, to announce
+    a font of the subtitles that it lacks (the project names one, and a track is drawn from a
+    text); ``None``: the machine cannot say, nothing is announced. It is only called when needed.
     """
     try:
         plan = compile_project(project)
@@ -229,8 +231,10 @@ def assess(
         if iso_backend is not None
         else ()
     )
-    warnings = tuple(issue.message for issue in plan.warnings) + _missing_pictures(
-        project, readable
+    warnings = (
+        tuple(issue.message for issue in plan.warnings)
+        + _missing_pictures(project, readable)
+        + _missing_font(project, plan, fonts)
     )
     bound, rates = _sizes(plan, writer)
     draft_bound = (
@@ -498,6 +502,16 @@ def _missing_pictures(project: Project, readable: ReadablePicture | None) -> tup
     return tuple(found)
 
 
+def _missing_font(
+    project: Project, plan: DiscPlan, fonts: InstalledFonts | None
+) -> tuple[str, ...]:
+    """The font of the subtitles that the machine lacks: the text subtitles would be drawn with
+    the usual font instead (at most one sentence, for the disc).
+    """
+    note = font_note(project.disc.subtitle_font, _rendered(plan), fonts)
+    return () if note is None else (note,)
+
+
 def disc_label(project: Project) -> str:
     """Volume name of the disc, as the plan will write it (A–Z, 0–9, ``_``)."""
     return normalize_volume_label(project.disc.volume_label)
@@ -697,41 +711,6 @@ def capacity_caution(size_bound: int, plan: DiscPlan) -> str:
 # --------------------------------------------------------------------------- #
 # Preparation (interface thread)
 # --------------------------------------------------------------------------- #
-#: Height of the letters (pixels of a 1080-line picture: 4, 5 and 6 % of it) and their color.
-_SUBTITLE_SIZES = {SubtitleSize.SMALL: 43, SubtitleSize.NORMAL: 54, SubtitleSize.LARGE: 65}
-#: The same on a 720-line picture (EXPERIMENTAL): two thirds of each, so that the letters take the
-#: same share of the height of the picture.
-_SUBTITLE_SIZES_720 = {SubtitleSize.SMALL: 29, SubtitleSize.NORMAL: 36, SubtitleSize.LARGE: 43}
-#: The margins of the text (bottom, top, side) on a 720-line picture: two thirds of the 72, 72 and
-#: 96 pixels of the 1080 one, which are the defaults of :class:`~bdstyler.subtitles.SubtitleStyle`.
-_SUBTITLE_MARGINS_720 = (48, 48, 64)
-_SUBTITLE_COLORS = {SubtitleColor.WHITE: "#FFFFFF", SubtitleColor.YELLOW: "#FFE600"}
-
-
-def subtitle_style(disc: DiscSettings) -> SubtitleStyle:
-    """Look of the subtitles drawn from a text, as the project asks for it: the height of the
-    letters, their outline in proportion (an eighteenth of it), and their color; drawn for the
-    picture of the video format of the disc, 1920 × 1080 or 1280 × 720.
-    """
-    fill = _SUBTITLE_COLORS[disc.subtitle_color]
-    if disc.video_format is VideoFormat.HD_720:
-        size = _SUBTITLE_SIZES_720[disc.subtitle_size]
-        bottom, top, side = _SUBTITLE_MARGINS_720
-        width, height = disc.video_format.size
-        return SubtitleStyle(
-            size_px=size,
-            outline_px=size / 18,
-            margin_bottom=bottom,
-            margin_top=top,
-            margin_side=side,
-            fill=fill,
-            frame_width=width,
-            frame_height=height,
-        )
-    size = _SUBTITLE_SIZES[disc.subtitle_size]
-    return SubtitleStyle(size_px=size, outline_px=size / 18, fill=fill)
-
-
 @dataclass(slots=True)
 class CompileJob:
     """Compilation ready to start: plan, menu images and settings (consumed once)."""
@@ -743,7 +722,9 @@ class CompileJob:
     iso_backend: IsoBackend | None
     warnings: tuple[str, ...] = field(default=())
     render_subtitles: RenderSubtitles | None = None
-    subtitle_style: SubtitleStyle = field(default_factory=SubtitleStyle)
+    #: The disc settings that the look of the subtitles is read from, a copy taken when the job was
+    #: prepared (an edit made while the worker runs does not reach it): one style per track.
+    subtitle_disc: DiscSettings = field(default_factory=DiscSettings)
     #: Most room the disc may take, as these settings encode it (``Assessment.bound``).
     size_bound: int | None = None
     #: Average video rate of each movie, fitted to the disc (never for a draft).
@@ -763,13 +744,17 @@ def prepare(
     iso_backend: IsoBackend | None = None,
     render_subtitles: RenderSubtitles | None = None,
     readable: ReadablePicture | None = None,
+    fonts: InstalledFonts | None = None,
 ) -> CompileJob:
     """Checks everything, translates the project and produces the menu images; raises
-    :class:`PipelineError` if the compilation cannot start. ``readable``: see :func:`assess`.
+    :class:`PipelineError` if the compilation cannot start. ``readable`` and ``fonts``: see
+    :func:`assess`.
     """
     if settings.iso_path is not None and iso_backend is None:
         raise PipelineError([tr("aucun outil d'image ISO n'est configuré")])
-    assessment = assess(project, writer=writer, iso_backend=iso_backend, readable=readable)
+    assessment = assess(
+        project, writer=writer, iso_backend=iso_backend, readable=readable, fonts=fonts
+    )
     problems = list(assessment.errors)
     if settings.iso_path is not None:
         problems += assessment.iso_errors
@@ -797,7 +782,7 @@ def prepare(
         iso_backend=iso_backend if settings.iso_path is not None else None,
         warnings=assessment.all_warnings(draft=settings.draft),
         render_subtitles=render_subtitles,
-        subtitle_style=subtitle_style(project.disc),
+        subtitle_disc=replace(project.disc),
         size_bound=assessment.bound(draft=settings.draft),
         video_rates=None if settings.draft else assessment.video_rates,
     )
@@ -1042,8 +1027,8 @@ def _produce_subtitles(job: CompileJob, context: TaskContext) -> None:
         extracted.update({(source, index): path for index, path in outputs.items()})
         step += 1
 
-    style = job.subtitle_style
     for title, number, sub in tasks:
+        style = subtitle_style(job.subtitle_disc, sub)  # the track's own color and size, if any
         message = tr("Sous-titres du film {film}, piste {track} ({language})").format(
             film=title.number, track=number, language=sub.language
         )

@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 5). How the file is saved, read, brought up to date and moved is in
+(schema 6). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `5`. An older file is brought up to date when it opens; a newer one is refused |
+| `schema_version` | integer | `6`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 1.4 and the releases before it refuse a schema 6 file, as they would drop what it holds when they saved it again) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -53,6 +53,10 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `normalize_loudness` | `true`, `false` | `false` | whether every sound that BDStyler encodes (the AC-3 of the movies, the music of the menus) is brought to the same loudness, -23 LUFS (EBU R128), since 1.3.0 (schema 5, optional: a file without it is `false`, the disc that was always made). Each sound is measured by a first pass and written with a constant gain, so that its integrated loudness is -23 LUFS and its true peak stays under -2 dBTP; a sound that is too quiet to get there under that peak is raised as far as the peak allows, and the warnings of the compilation say where it landed. An AC-3 track that a disc without the setting copies is encoded again (a small loss, announced for each track). A sound kept as it is (a DTS, an LPCM track, an AC-3 track set to keep the original sound) is never touched, and announced as not normalized; a track set to keep that the format cannot keep is converted as it always was, and then normalized like any sound that is encoded. Checked by measuring the files that are written (`ebur128`, about 1 LU), not tried on a player. A value that is not `true` or `false` stops the opening |
 | `subtitle_size` | `"small"`, `"normal"`, `"large"` | `"normal"` | the height of the letters of subtitles drawn from a text: 4, 5 or 6 % of the picture |
 | `subtitle_color` | `"white"`, `"yellow"` | `"white"` | their color; the outline stays black |
+| `subtitle_outline` | `"thin"`, `"normal"`, `"thick"` | `"normal"` | the width of their black outline, in proportion to the height of the letters: 1/36, 1/18 or 1/10 (schema 6, optional: a file without it has the normal outline that every disc had). A thick outline is drawn with 32 shifted copies of the text instead of 16 once it is wider than 4 pixels, so that it stays smooth. Not tried on a player |
+| `subtitle_margin` | `"low"`, `"normal"`, `"high"` | `"normal"` | the distance from the bottom edge of the picture to the subtitles placed there, and from the top edge to those placed at the top: 60, 72 or 120 pixels of a 1080-line picture, 40, 48 or 80 of a 720-line one (schema 6, optional: a file without it has the normal margin, 72 pixels, that every disc had). The three stay inside the title safe area, the 5 % of the height that a television may cut off, with the fonts that the subtitles are drawn with by default (a font of the user's own, with taller accents or longer descenders, may leave it at the lowest margin). A subtitle in the middle of the picture, and the side margin, do not follow it. With the box on, the margin is the distance to the box. Not tried on a player |
+| `subtitle_box` | `true`, `false` | `false` | a black box behind the text, **EXPERIMENTAL**: 60 % opaque (the opacity of one of the fifteen levels that the palette of the stream already has), larger than each line by 30 % of the height of the letters on every side (13, 16 and 20 pixels on a 1080-line picture, 9, 11 and 13 on a 720-line one), drawn once where two lines meet (a staircase for a centered text) and under the outline. The text moves up by that padding, so that the box stays at the margin chosen, and the lines are narrower by twice that padding (a long line may wrap to one more row). The picture of each subtitle is bigger, and a box has never been played on a player (schema 6, optional: a file without it has none, the subtitles that every disc had; a value that is not `true` or `false` is refused with its path). The plan warns about it (`disc.subtitle_box_experimental`) when a track is drawn from a text |
+| `subtitle_font` | text | `""` | the family of the font of subtitles drawn from a text, as a computer lists it (`"Arial"`, `"Noto Sans"`…); empty is the usual sans-serif of the machine, the first one installed among Arial, Helvetica, Liberation Sans, DejaVu Sans and Segoe UI (schema 6, optional: a file without it is empty, which is the disc that was always made; a value that is not a text is refused with its path). BDStyler on a computer tries the family first and falls back to the usual font, so a family that the machine lacks (a project made on another computer) is kept in the file and **announced as a warning** by the Compile dialog, `validate` and `compile`; BDStyler on Android keeps and saves it and draws with Liberation Sans whatever it says. Not tried on a player |
 
 ## title
 
@@ -100,6 +104,8 @@ Either a stream of the video (`stream_index`) or an SRT file (`path`), never bot
 | `language` | text | `"und"` | its language, ISO 639-2 |
 | `label` | text | `""` | its description in BDStyler |
 | `default` | true / false | `false` | shown as soon as the title starts ("at start"); one per title at most; with none, the title starts without subtitles |
+| `color` | `"white"`, `"yellow"`, `null` | `null` | the color of the letters of this track when it is drawn from a text, in place of `subtitle_color` of the disc; `null` is the disc's (since 1.5.0, schema 6, optional: a file without it is `null`; a value that is not one of these is refused with its path, `titles[0].subtitle_tracks[1].color`). A track that the disc copies (a PGS track of the video) keeps its own pictures: the plan drops the value and says so (`title.subtitle_look_ignored`). Not tried on a player |
+| `size` | `"small"`, `"normal"`, `"large"`, `null` | `null` | the height of the letters of this track, in place of `subtitle_size` of the disc; `null` is the disc's. The outline, the box padding and the margins are those of the size chosen. Same rules and same version as `color`. Not tried on a player |
 
 ### media
 
@@ -252,7 +258,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 5,
+  "schema_version": 6,
   "app_version": "1.4.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -266,7 +272,11 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
       "ac3_bit_rate": "auto",
       "normalize_loudness": false,
       "subtitle_size": "normal",
-      "subtitle_color": "white"
+      "subtitle_color": "white",
+      "subtitle_outline": "normal",
+      "subtitle_margin": "normal",
+      "subtitle_box": false,
+      "subtitle_font": ""
     },
     "titles": [
       {

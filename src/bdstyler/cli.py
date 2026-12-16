@@ -128,6 +128,7 @@ from bdstyler.core.folder_image import (
 )
 from bdstyler.core.pipeline import (
     CompileSettings,
+    InstalledFonts,
     Outcome,
     PipelineError,
     ReadablePicture,
@@ -441,6 +442,7 @@ def _validate(args: argparse.Namespace) -> int:
         writer=default_writer(),
         iso_backend=default_iso_backend(),
         readable=_qt_reading(),
+        fonts=_qt_fonts(),
     )
     ready = assessment.ready(iso=wants_iso)
     plan, bound, rates = assessment.plan, assessment.size_bound, assessment.video_rates
@@ -569,6 +571,7 @@ def _compile(args: argparse.Namespace) -> int:
                     iso_backend=None if settings.iso_path is None else default_iso_backend(),
                     render_subtitles=render_screen,
                     readable=picture_readable,
+                    fonts=_font_families,
                 )
             except PipelineError as exc:
                 for problem in exc.problems:
@@ -622,9 +625,31 @@ def _qt_reading() -> ReadablePicture | None:
 
 def _font_families() -> list[str]:
     """The fonts Qt can draw with: without any, menus and subtitles would lose their text."""
-    from PySide6.QtGui import QFontDatabase
+    from bdstyler.gui.qt_utils import installed_fonts
 
-    return QFontDatabase.families()
+    return installed_fonts()
+
+
+def _qt_fonts() -> InstalledFonts | None:
+    """The fonts Qt can draw with, for the check of the font of the subtitles; ``None`` where Qt
+    cannot be loaded (nothing is then announced).
+
+    The list is read when the check asks for it, which it does only for a project that names a
+    font and draws subtitles from a text: Qt then starts (the application stays alive as long as
+    the list does), and a project that names none never starts it.
+    """
+    try:
+        import bdstyler.gui.qt_utils  # noqa: F401  (only to know that Qt can be loaded)
+    except ImportError:
+        return None
+    started: list[object] = []  # the Qt application, kept for as long as the list is read
+
+    def families() -> list[str]:
+        if not started:
+            started.append(_start_qt())
+        return _font_families()
+
+    return families
 
 
 @contextlib.contextmanager

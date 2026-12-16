@@ -7,10 +7,17 @@ area as RGBA, with its position. Convention expected by ``bdmv/pgs.py``: **white
 stream would keep: see :data:`~bdstyler.gui.qt_utils.RASTER_FORMAT`; the chosen colors
 (``SubtitleStyle.fill`` / ``outline``) only apply to the palette of the stream.
 
-The outline is obtained by drawing the text in black **shifted in sixteen directions**, then
+The outline is obtained by drawing the text in black **shifted in sixteen directions** (thirty-two
+for the thick outline, :func:`~bdstyler.subtitles.outline_directions`), then
 in white on top: this is the usual subtitle technique, eight times faster here than a real
 outline stroke (``QPainter.strokePath``, ≈ 26 ms against ≈ 3 ms for two lines), because the
 text benefits from the glyph cache. A movie with 1,500 subtitles renders in a few seconds.
+
+The box behind the text, when the style has one (``SubtitleStyle.box``), is filled first, under
+the outline and the text: black at :data:`~bdstyler.subtitles.BOX_OPACITY`, as the rectangles
+that :func:`~bdstyler.subtitles.box_rectangles` gives (the union of the lines, each larger by the
+padding), the same that the renderer of ``raster/subtitles.py`` draws. The layout does not change
+for it: the margins of the style already hold the padding.
 
 **Usable outside the interface thread**: only ``QImage``, ``QPainter`` and ``QFont`` are
 used — never ``QPixmap`` —, which Qt allows in a worker thread ("painting in threads", text
@@ -35,7 +42,7 @@ import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -47,7 +54,17 @@ from PySide6.QtGui import (
 )
 
 from bdstyler.i18n import tr
-from bdstyler.subtitles import Block, Line, Picture, Span, SubtitleStyle
+from bdstyler.subtitles import (
+    BOX_OPACITY,
+    Block,
+    Line,
+    Picture,
+    Rect,
+    Span,
+    SubtitleStyle,
+    box_rectangles,
+    outline_directions,
+)
 
 from .qt_utils import RASTER_FORMAT
 
@@ -55,8 +72,6 @@ __all__ = ["RasterError", "render_screen", "visual_order"]
 
 #: Fonts tried in order when the style does not impose one (all sans serif).
 _FAMILIES = ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans", "Segoe UI"]
-#: Outline directions: enough for it to look round at 3 px.
-_DIRECTIONS = 16
 
 
 class RasterError(RuntimeError):
@@ -89,6 +104,7 @@ def render_screen(blocks: Sequence[Block], style: SubtitleStyle) -> Picture | No
     line_height = metrics.height() * style.line_spacing
     max_width = style.frame_width - 2 * style.margin_side
     placed: list[_Placed] = []
+    rooms: list[tuple[float, float, float, float]] = []  # the room each row takes, for the box
     for block in blocks:
         rows = [row for line in block.lines for row in _wrapped(line, style, max_width)]
         if not rows:
@@ -111,22 +127,31 @@ def render_screen(blocks: Sequence[Block], style: SubtitleStyle) -> Picture | No
             else:
                 x = (style.frame_width - width) / 2
             baseline = top + number * line_height + metrics.ascent()
+            rooms.append(
+                (x, top + number * line_height, x + width, top + (number + 1) * line_height)
+            )
             for piece in row:
                 placed.append(_Placed(piece, x, baseline))
                 x += piece.width
     if not placed:
         return None
-    return _paint(placed, style)
+    return _paint(placed, box_rectangles(rooms, style) if style.box else [], style)
 
 
-def _paint(placed: Sequence[_Placed], style: SubtitleStyle) -> Picture | None:
-    """Outline (shifted black text), then white text, in the useful area clamped to the image."""
+def _paint(
+    placed: Sequence[_Placed], boxes: Sequence[Rect], style: SubtitleStyle
+) -> Picture | None:
+    """The box, then the outline (shifted black text), then the white text, in the useful area
+    clamped to the image.
+    """
     ink = QRectF()
     for item in placed:
         bounds = QFontMetricsF(item.piece.font).boundingRect(item.piece.text)
         ink = ink.united(bounds.translated(item.x, item.baseline))
     margin = style.outline_px + 2
     area = ink.adjusted(-margin, -margin, margin, margin)
+    for left, top, right, bottom in boxes:  # the box reaches further than the outline
+        area = area.united(QRectF(left, top, right - left, bottom - top))
     left, top = max(0, math.floor(area.left())), max(0, math.floor(area.top()))
     right = min(style.frame_width, math.ceil(area.right()))
     bottom = min(style.frame_height, math.ceil(area.bottom()))
@@ -140,11 +165,17 @@ def _paint(placed: Sequence[_Placed], style: SubtitleStyle) -> Picture | None:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         painter.translate(-left, -top)
+        for box_left, box_top, box_right, box_bottom in boxes:  # under the outline and the text
+            painter.fillRect(
+                QRect(box_left, box_top, box_right - box_left, box_bottom - box_top),
+                QColor(0, 0, 0, BOX_OPACITY),
+            )
         radius = style.outline_px
+        directions = outline_directions(radius)
         offsets = [
-            (radius * math.cos(2 * math.pi * k / _DIRECTIONS),
-             radius * math.sin(2 * math.pi * k / _DIRECTIONS))
-            for k in range(_DIRECTIONS)
+            (radius * math.cos(2 * math.pi * k / directions),
+             radius * math.sin(2 * math.pi * k / directions))
+            for k in range(directions)
         ] if radius > 0 else []  # fmt: skip
         for color, shifts in ((QColor("black"), offsets), (QColor("white"), [(0.0, 0.0)])):
             painter.setPen(color)
@@ -164,7 +195,10 @@ def _paint(placed: Sequence[_Placed], style: SubtitleStyle) -> Picture | None:
 
 def _font(style: SubtitleStyle, span: Span) -> QFont:
     font = QFont()
-    font.setFamilies([style.font_family] if style.font_family else _FAMILIES)
+    # The family of the style first, then the usual ones: a family that the machine lacks falls
+    # back to the same sans-serif as a disc without a font (Qt would otherwise take the font of the
+    # application, which is not a subtitle font).
+    font.setFamilies([style.font_family, *_FAMILIES] if style.font_family else _FAMILIES)
     font.setStyleHint(QFont.StyleHint.SansSerif)
     font.setPixelSize(style.size_px)
     # Plain text in the regular weight. Not semi-bold: a font without a semi-bold face (Arial,
