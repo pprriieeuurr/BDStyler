@@ -64,6 +64,7 @@ from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_picker import FramePickerDialog
 from bdstyler.gui.frame_preview import FramePreview, PreviewState
+from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.title_panel import TitlePanel
@@ -81,15 +82,22 @@ from bdstyler.models import (
 from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, TaskContext
 
 #: Windows held by reference cycles of their own: only the cyclic garbage collector frees them
-#: (in the tests, ``MainWindow`` is never freed and ``TrackTable`` at once). Without a parent,
-#: such a window would die on whatever thread runs the collector, maybe the worker of a later
-#: test, while Qt widgets must die on their own thread: the CI of v0.7.1 crashed so once.
+#: (``TrackTable`` at once). Without a parent, such a window would die on whatever thread runs
+#: the collector, maybe the worker of a later test, while Qt widgets must die on their own
+#: thread: the CI of v0.7.1 crashed so once.
+#:
+#: The main windows (``MainWindow``, and ``ModernWindow`` with it) are on the list for a second
+#: reason: the collector never frees them, and a test that builds one leaves about 14 MB behind
+#: (measured on Windows, with a collection of the garbage after each test file: no less). The
+#: tests of the windows alone made the test process 10 GB large, and the macOS runner, which has
+#: 7 GB, swapped through the end of the suite and did not finish it in the 30 minutes it has.
 FREED_BY_THE_COLLECTOR = (
     BurnDialog,
     CompileDialog,
     DiagnosisDialog,
     FramePickerDialog,
     FramePreview,
+    MainWindow,
     PreferencesDialog,
     RecoveryDialog,
     TitlePanel,
