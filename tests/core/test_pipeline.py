@@ -1691,7 +1691,11 @@ class TestDiscSize:
         assert not any(warning.startswith("Le disque occupe") for warning in report.warnings)
         iso = FakeIso(size=BD50_BYTES + GB // 2)
         again = dataclasses.replace(settings, disc_dir=settings.disc_dir.with_name("AGAIN"))
+        # The folder is measured at 26 GB, so the image would need as much: the room that this
+        # computer has is not what is tested (a runner with less would stop before the image).
+        monkeypatch.setattr(pipeline, "_room", lambda path: None)
         report = execute(prepared(sample_project, again, iso=iso))
+        assert report.outcome is Outcome.SUCCEEDED
         assert report.warnings[-1] == (
             "Le disque occupe 50,55 Go, 500 Mo de plus qu'un BD-50 n'en contient."
         )
