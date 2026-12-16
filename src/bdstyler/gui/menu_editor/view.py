@@ -136,7 +136,22 @@ class MenuView(QGraphicsView):
             super().wheelEvent(event)
 
     # -------------------------------------------------------------- mouse
+    def cancel_gesture(self) -> None:
+        """Ends the gesture of the mouse going on, if any, without changing the project: the
+        panning, and those of the scene (:meth:`MenuScene.cancel_gesture`). For a gesture whose
+        release will not come: the menu of a right click takes it.
+        """
+        self._end_panning()
+        self.menu_scene.cancel_gesture()
+
+    def _end_panning(self) -> None:
+        if self._panning:
+            self._panning = False
+            self.unsetCursor()
+
     def mousePressEvent(self, event: QMouseEvent) -> None:
+        if not event.buttons() & Qt.MouseButton.MiddleButton:
+            self._end_panning()  # its release went elsewhere (a menu, another window)
         if event.button() == Qt.MouseButton.MiddleButton:
             self._panning = True
             self._pan_last = event.position()
@@ -146,6 +161,8 @@ class MenuView(QGraphicsView):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        if not event.buttons() & Qt.MouseButton.MiddleButton:
+            self._end_panning()  # its release went elsewhere: the view no longer follows the mouse
         if self._panning:
             delta = event.position() - self._pan_last
             self._pan_last = event.position()
@@ -161,8 +178,12 @@ class MenuView(QGraphicsView):
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if self._panning and event.button() == Qt.MouseButton.MiddleButton:
-            self._panning = False
-            self.unsetCursor()
+            self._end_panning()
+            if not event.buttons():
+                # the last button: a left gesture made while the view panned has had its release,
+                # but the scene does not see this one, so an item would keep the mouse (or the
+                # rubber band its place): what is left of that gesture goes
+                self.menu_scene.cancel_gesture()
             event.accept()
             return
         super().mouseReleaseEvent(event)

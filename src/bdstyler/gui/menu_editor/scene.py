@@ -13,9 +13,14 @@ import math
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from PySide6.QtCore import QLineF, QObject, QPointF, QRect, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QLineF, QObject, QPointF, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPolygonF
-from PySide6.QtWidgets import QGraphicsScene, QGraphicsSceneMouseEvent
+from PySide6.QtWidgets import (
+    QGraphicsItem,
+    QGraphicsScene,
+    QGraphicsSceneMouseEvent,
+    QGraphicsView,
+)
 
 from bdstyler.core.playback import Playback, RemoteKey, Screen, chapter_spans, screen_lines
 from bdstyler.i18n import tr
@@ -329,7 +334,41 @@ class MenuScene(QGraphicsScene):
         return self.preview_state
 
     # ------------------------------------------------------------- mouse / keyboard
+    def cancel_gesture(self) -> None:
+        """Gives up the drag, the resize or the rubber band in progress, whose release will not
+        come here: a right click opens the context menu, which takes it; Escape; or it went to a
+        dialog or another window (seen at the next move without a button or the next press).
+        Nothing is written: the elements are drawn again where the model has them, no item keeps
+        the mouse and the rubber band is cleared. Without a gesture in progress, nothing changes.
+        """
+        grabber = self.mouseGrabberItem()
+        if grabber is not None:  # otherwise it would take the next press, wherever it is
+            grabber.ungrabMouse()  # a resize handle then drops its preview
+        self._press_positions = {}
+        # Qt keeps where the items it drags started until a release reaches one of them; left
+        # over, the next drag would move its items from there (or from the corner of the menu).
+        # A release without a button clears it and does nothing else.
+        anyone = next(iter(self._items.values()), None)
+        if anyone is not None:
+            release = QGraphicsSceneMouseEvent(QEvent.Type.GraphicsSceneMouseRelease)
+            QGraphicsItem.mouseReleaseEvent(anyone, release)
+        for item in self._items.values():
+            if not _at_its_model(item):
+                item.sync_from_model()
+        for view in self.views():
+            mode = view.dragMode()
+            if mode == QGraphicsView.DragMode.RubberBandDrag:  # a change of mode clears it
+                view.setDragMode(QGraphicsView.DragMode.NoDrag)
+                view.setDragMode(mode)
+
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        left, middle = Qt.MouseButton.LeftButton, Qt.MouseButton.MiddleButton
+        if event.button() == left and (event.buttons() | middle) == (left | middle):
+            # a new press of the left button: a gesture still in progress lost its release (to a
+            # dialog, another window…) and would take this press; it is given up first. The
+            # middle button may be held: it pans the view and never reaches the scene. Not with
+            # the right one held, whose press may have taken the mouse and still holds it.
+            self.cancel_gesture()
         super().mousePressEvent(event)
         if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
             # the selection and the element grabbed: a Ctrl press on one that is not selected
@@ -343,6 +382,15 @@ class MenuScene(QGraphicsScene):
                     if not _at_its_size(item):  # was lost may have left the items without
                         item.sync_from_model()
             self._press_positions = {item.element_id: QPointF(item.pos()) for item in held}
+
+    def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        if not event.buttons() and (self._press_positions or self.mouseGrabberItem() is not None):
+            # the mouse moves without a button while a gesture is in progress: its release went
+            # elsewhere (a dialog, another window) and Qt now forgets the item that had the
+            # mouse. The gesture is given up at once, before the next press is aimed: that press
+            # then reaches what is drawn.
+            self.cancel_gesture()
+        super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         super().mouseReleaseEvent(event)
@@ -358,12 +406,13 @@ class MenuScene(QGraphicsScene):
             item.setPos(_whole(item.pos()))
         if moved:
             self.commit_geometries(moved)
-        for element_id in start.keys() - {item.element_id for item in moved}:
+        written = {item.element_id for item in moved}
+        for element_id, other in self._items.items():
             # the others are drawn where the model has them: an arrow key pressed while the
-            # button was held moved the model, and Escape takes an element out of the selection
-            # (the drag goes on without being written)
-            other = self._items.get(element_id)
-            if other is not None:
+            # button was held moved the model, or the element left the selection (the drag goes
+            # on without it; Escape gives up the whole drag, see keyPressEvent); one that joined
+            # the selection (Ctrl+A) had no start for Qt, which moved it from the corner
+            if element_id not in written and (element_id in start or not _at_its_model(other)):
                 other.sync_from_model()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
@@ -380,6 +429,7 @@ class MenuScene(QGraphicsScene):
             ops.delete_elements(self._doc, self._menu_id, self.selected_ids())
             event.accept()
         elif key == Qt.Key.Key_Escape:
+            self.cancel_gesture()  # a drag or a resize in progress is given up, not written
             self.clearSelection()
             event.accept()
         else:
@@ -685,6 +735,12 @@ def _at_its_size(item: ElementItem) -> bool:
     """Whether ``item`` is drawn at the size of its element (not at that of a resize preview)."""
     size, rect = item.size(), item.element.rect
     return (size.width(), size.height()) == (rect.width, rect.height)
+
+
+def _at_its_model(item: ElementItem) -> bool:
+    """Whether ``item`` is drawn at the place and size of its element."""
+    pos, rect = item.pos(), item.element.rect
+    return (pos.x(), pos.y()) == (rect.x, rect.y) and _at_its_size(item)
 
 
 def _whole(place: QPointF) -> QPointF:

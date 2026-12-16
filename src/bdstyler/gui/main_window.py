@@ -1005,12 +1005,16 @@ class MainWindow(TemplateFiles):
         """Menu of a right click on the canvas at ``pos`` (viewport coordinates).
 
         A click on an element outside the selection selects that element alone; a click beside
-        the elements clears the selection. No menu in simulation mode.
+        the elements clears the selection. No menu in simulation mode. A drag, a resize, a
+        rubber band or the panning still in progress (a button held) is given up before the menu
+        opens: the menu takes the release of the button. The element under the pointer is picked
+        first, where it is drawn, so that a click on the element being dragged keeps it selected.
         """
         if self._view_settings.simulation:
             return None
-        item = _element_item_at(view, pos)
         scene = view.menu_scene
+        item = _element_item_at(view, pos)
+        view.cancel_gesture()
         if item is None:
             scene.clearSelection()
         elif not item.isSelected():

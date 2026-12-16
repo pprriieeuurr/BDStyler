@@ -11,7 +11,7 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QPointF, QRectF, QSizeF, Qt
+from PySide6.QtCore import QEvent, QPointF, QRectF, QSizeF, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QTextOption
 from PySide6.QtWidgets import (
     QGraphicsItem,
@@ -89,13 +89,34 @@ class _ResizeHandle(QGraphicsRectItem):
         event.accept()
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        if self._start_rect is None:
+        # only the release of the left button ends the resize: the handle keeps the mouse while
+        # that button is held, and also gets the release of a right click (with Ctrl, Qt does not
+        # hide it), whose menu then gives the resize up
+        if self._start_rect is None or event.button() != Qt.MouseButton.LeftButton:
             return
         self._start_rect = None
         scene = self._owner.menu_scene()
         if scene is not None:
             scene.commit_geometries([self._owner])
         event.accept()
+
+    def drop_preview(self) -> None:
+        """Gives up a resize whose release will not come: nothing is written, and the element is
+        drawn again at the size and place of its model.
+        """
+        if self._start_rect is None:
+            return
+        self._start_rect = None
+        self._owner.sync_from_model()
+
+    def sceneEvent(self, event: QEvent) -> bool:
+        # The mouse taken from the handle before the release (Escape hides it, a right click
+        # opens the context menu, a move without a button after a release that went elsewhere):
+        # the preview is dropped. After an ordinary release, which has written it, Qt takes the
+        # mouse back when _start_rect is already None.
+        if event.type() == QEvent.Type.UngrabMouse:
+            self.drop_preview()
+        return super().sceneEvent(event)
 
 
 class ElementItem(QGraphicsItem):

@@ -311,10 +311,10 @@ class TestRealMouse:
     def test_a_drag_after_an_escape_keeps_the_size(
         self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene, second: int
     ) -> None:
-        # Escape in the middle of a drag leaves the element drawn where the mouse took it, half
-        # a pixel off its model at 200 %: the next drag, from there, still lands on whole
-        # pixels at the element's own size (an even number of pixels of the screen: a whole
-        # number of pixels of the menu, which would leave it half a pixel off).
+        # Escape gives up a drag that had taken the element half a pixel off its model at
+        # 200 %: the next drag still lands on whole pixels at the element's own size (an even
+        # number of pixels of the screen: a whole number of pixels of the menu, which would
+        # leave half a pixel off an element left where Escape found it).
         ops.set_geometries(doc, scene.menu_id, {"btn-play": Rect(160, 400, 481, 91)}, text="")
         doc.undo_stack.clear()
         view = MenuView(scene)
@@ -353,8 +353,8 @@ class TestRealMouse:
     def test_a_drag_with_escape_leaves_the_element_drawn_where_the_model_has_it(
         self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
     ) -> None:
-        # Escape takes the element out of the selection: the drag goes on without being
-        # written, and at the release the element is drawn back where the model has it.
+        # Escape gives the drag up: nothing is written, and the element is drawn back where the
+        # model has it (tests/gui/test_lost_release.py: the mouse moving on after it).
         view, item, centre = self._shown(qapp, doc, scene, 2.0)
         none, left = Qt.KeyboardModifier.NoModifier, Qt.MouseButton.LeftButton
         start = centre()
@@ -389,8 +389,9 @@ class TestRealMouse:
     def test_a_click_puts_an_element_drawn_off_its_place_back_onto_it(
         self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene
     ) -> None:
-        # a drag whose release was lost (a right click opens a menu, which takes the release)
-        # leaves the element drawn where the mouse took it: a click puts it back, unwritten
+        # a drag whose release was lost (to another window) leaves the element drawn where the
+        # mouse took it until the mouse moves over the canvas again: a click puts it back too,
+        # unwritten
         view, item, centre = self._shown(qapp, doc, scene, 2.0)
         item.setPos(QPointF(160.5, 400))
         start = centre()
@@ -407,8 +408,9 @@ class TestRealMouse:
     def test_an_element_left_at_another_size_by_a_resize_is_moved_at_its_own(
         self, qapp: QApplication, doc: ProjectDocument, scene: MenuScene, zoom: float, move: int
     ) -> None:
-        # A resize whose release was lost (the context menu takes it) leaves the element drawn
-        # at the size of the preview, which the model never had: a drag moves it at its own.
+        # A resize whose release was lost (to another window) leaves the element drawn at the
+        # size of the preview, which the model never had, until the mouse moves over the canvas
+        # again: a drag at once moves it at its own.
         view, item, centre = self._shown(qapp, doc, scene, zoom)
         item.apply_scene_rect(QRectF(159.5, 400, 481.5, 90.75))
         none, left = Qt.KeyboardModifier.NoModifier, Qt.MouseButton.LeftButton
