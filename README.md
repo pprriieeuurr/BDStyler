@@ -3,7 +3,9 @@
 ### ⬇️ [Download the latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest)
 
 Installers for Windows, macOS and Linux, and the Android application: the files are under **Assets** on
-that page, and [Download](#download) says which one to take.
+that page, and [Download](#download) says which one to take. The first beta of 2.0, the new interface, is a
+pre-release, which that link does not lead to: its page is
+[2.0.0b1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.0.0b1).
 
 [![CI](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml/badge.svg)](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml)
 
@@ -14,8 +16,10 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.4.0.** The whole pipeline works and its output is read back by independent software
-> (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
+> **Version 2.0.0b1.** The first beta of 2.0, to try its new interface: the discs it writes are those of
+> 1.4.0, the latest stable version, and what follows is about them. The whole pipeline works and its output
+> is read back by independent software (libbluray, VLC), but **only two set-top players have tried it**,
+> an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
 > again — fixed in 1.0.0, which the Panasonic played without that fault and the LG has not played since.

@@ -102,7 +102,9 @@ def test_the_lines_that_receive_fixes_are_the_ones_of_the_releases() -> None:
     # version that follows it (SECURITY.md). The table is filled by hand at each release: the line
     # of this version leads it with this version, and each earlier line has the date its fixes end.
     security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
-    rows = re.findall(r"^\| (\d+\.\d+) \| (\d+\.\d+\.\d+) \| (.+?) \|$", security, re.MULTILINE)
+    rows = re.findall(
+        r"^\| (\d+\.\d+) \| (\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?) \| (.+?) \|$", security, re.MULTILINE
+    )
     major, minor, _ = bdstyler.__version__.split(".", 2)
     assert rows[0][:2] == (f"{major}.{minor}", bdstyler.__version__)
     assert not re.match(r"\d{4}-\d\d-\d\d", rows[0][2])  # the latest line has no end yet

@@ -5,7 +5,9 @@
 BDStyler is maintained by **lines**: a line is a minor version and its patch releases (1.2.0, 1.2.1… are
 the 1.2 line). Since 1.0.0:
 
-* the **latest line** receives the fixes and everything new;
+* the **latest line** (that of the latest stable version) receives the fixes and everything new;
+* a **beta** (2.0.0b1) is not a line: the next beta, or the first release of its version (2.0.0), replaces
+  it, and it receives no patch release;
 * **each earlier line keeps receiving fixes for one month after the publication of the version that
   follows it**, a minor one included (the 1.3 line: one month after 1.4.0 is published). A fix made for a
   newer version, a security fix first, is applied to every line still maintained, in a patch release of
@@ -16,7 +18,8 @@ the 1.2 line). Since 1.0.0:
 
 | Line | Latest release | Fixes until |
 |---|---|---|
-| 1.4 | 1.4.0 | one month after the publication of 1.5.0 |
+| 2.0 | 2.0.0b1 | a beta: replaced by the next beta, or by 2.0.0 |
+| 1.4 | 1.4.0 | one month after the publication of 1.5.0 or 2.0.0 (a beta does not count) |
 | 1.3 | 1.3.1 | 2027-01-13 (1.4.0 was published on 2026-12-13) |
 | 1.2 | 1.2.3 | 2027-01-12 (1.3.0 was published on 2026-12-12) |
 | 1.1 | 1.1.5 | 2027-01-11 (1.2.0 was published on 2026-12-11) |

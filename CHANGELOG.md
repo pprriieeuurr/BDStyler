@@ -10,14 +10,14 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## 2.0.0b1 — 2026-12-13
+## 2.0.0b1 — 2026-12-16
 
 The first beta of 2.0: **a new interface**, the same on Windows, Linux and macOS, which replaces both
 interfaces of 1.x, the modern one (the ribbon) and the classic one (the menu bar). What is written on a
-disc does not change: 2.0.0b1 makes the disc 1.3.1 makes. The Android application keeps its own screens.
-It is a beta, to try and to report what is missing or wrong: 1.3.1 stays the latest stable version. Its
+disc does not change: 2.0.0b1 makes the disc 1.4.0 makes. The Android application keeps its own screens.
+It is a beta, to try and to report what is missing or wrong: 1.4.0 stays the latest stable version. Its
 installers replace a 1.x version, and it shares its preferences; the project files are the same, so a
-project saved by 2.0.0b1 opens in 1.3.
+project saved by 2.0.0b1 opens in 1.3 and 1.4.
 
 ### Changed
 
@@ -36,6 +36,8 @@ project saved by 2.0.0b1 opens in 1.3.
 
 * **The Blu-ray check of the project** under the properties: ready, or what to fix before compiling.
 * **A filter of the layers**, and a row for the background of the menu.
+* **A right click on the layers**, with the commands of the canvas, and buttons to duplicate and delete
+  the selected layers in their heading.
 
 ### Removed
 
