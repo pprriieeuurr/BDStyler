@@ -360,11 +360,13 @@ class TestTheCopyOnA720Disc:
         film = film_720(sample_project, FPS_50, FPS_59_94, width=1280, height=720)
         film.encoding = EncodingMode.REMUX
         assert copy_refusals(film, FPS_59_94, VideoFormat.HD_720) == [
-            "cadence de 50 i/s, celle du disque est de 59.94 i/s"
+            "cadence de 50 i/s, celle du disque est de 59.94 i/s",
+            "il faut un disque 720p à 50 i/s, à régler dans la fenêtre de compilation",
         ]
         plan = compile_project(sample_project)
         assert not plan.titles[0].copy_video
         assert "cadence de 50 i/s" in notes(plan, "title.copy_refused")[0]
+        assert "il faut un disque 720p à 50 i/s" in notes(plan, "title.copy_refused")[0]
 
     def test_the_formats_are_the_first_reason_and_the_others_of_the_title_follow(
         self, sample_project: Project
@@ -374,12 +376,18 @@ class TestTheCopyOnA720Disc:
         )
         film.deinterlace = Deinterlace.ON
         rate_reason = "cadence de 25 i/s, celle du disque est de 50 i/s"
+        # the video is the one of a 1080i disc at 25: the last thing said is the disc to choose
+        other_disc = "il faut un disque 1080i à 25 i/s, à régler dans la fenêtre de compilation"
         reasons = copy_refusals(film, FPS_50, VideoFormat.HD_720)
-        assert reasons == [COPY_REASON_720, rate_reason, "désentrelacement demandé"]
+        assert reasons == [COPY_REASON_720, rate_reason, "désentrelacement demandé", other_disc]
         # the fields of an interlaced source are not an objection to a copy: the 720 disc
         # cannot keep them, and what replaces the copy deinterlaces
         film.deinterlace = Deinterlace.FIELDS
-        assert copy_refusals(film, FPS_50, VideoFormat.HD_720) == [COPY_REASON_720, rate_reason]
+        assert copy_refusals(film, FPS_50, VideoFormat.HD_720) == [
+            COPY_REASON_720,
+            rate_reason,
+            other_disc,
+        ]
 
     def test_the_fields_asked_for_of_a_progressive_video_still_refuse_the_copy_on_720(
         self, sample_project: Project
@@ -392,9 +400,13 @@ class TestTheCopyOnA720Disc:
         # a 1280x720 video is a copy for a 720 disc and no copy for a 1080 disc
         film = film_720(sample_project, FPS_50, FPS_50, width=1280, height=720)
         assert copy_refusals(film, FPS_50, VideoFormat.HD_720) == []
-        (reason,) = copy_refusals(film, FPS_50, VideoFormat.HD_1080)
+        reason, other_disc = copy_refusals(film, FPS_50, VideoFormat.HD_1080)
         assert reason.startswith("copie limitée pour l'instant au H.264 en 1920×1080 ")
         assert COPY_REASON_720 not in reason
+        # and the 1080 disc says which disc takes it
+        assert other_disc == (
+            "il faut un disque 720p à 50 i/s, à régler dans la fenêtre de compilation"
+        )
 
     def test_a_title_that_is_not_analyzed_says_so_whatever_the_format(
         self, sample_project: Project

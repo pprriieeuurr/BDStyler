@@ -44,6 +44,10 @@ sous-titres et ses chapitres. Le titre affiche alors l'un de ces symboles, dans 
 * **↻ à convertir** : la vidéo sera convertie à la fabrication du disque. C'est normal pour presque
   toutes les vidéos : les téléphones, les caméras et Internet utilisent d'autres formats que le Blu-ray.
 * **✗ aucune piste vidéo** : le fichier ne contient pas d'image, un fichier de son par exemple.
+* **⚠ copie forcée** : la vidéo est copiée sans ré-encodage bien qu'elle échoue aux vérifications d'une
+  copie : vous avez coché **Forcer la copie** dans le volet **Titre**.
+* **✗ copie forcée impossible** : le disque ne peut pas prendre cette vidéo telle quelle, la compilation
+  s'arrêterait.
 * **? non analysé** : ffprobe n'a pas pu lire le fichier, ou ffmpeg est introuvable. Le titre est ajouté
   quand même, et la barre d'état dit ce qui n'a pas marché.
 
@@ -99,6 +103,21 @@ changement s'annule avec **Ctrl+Z**.
     laquelle lui manque. **Chaque format est expérimental** : une vidéo 1080p à 23,976 copiée a été lue
     par deux lecteurs de salon, et **aucun autre format copié n'a encore été essayé sur un lecteur** :
     essayez un tel disque sur le vôtre.
+
+    Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
+    risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
+    ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, la taille, le type de balayage et
+    la cadence de l'un des formats ci-dessus, et un flux qui commence par une image IDR. La liste des titres
+    affiche alors **⚠ copie forcée**. Si le disque ne peut pas prendre la vidéo telle quelle (une vidéo 720p
+    sur un disque 1080, par exemple) ou si le titre demande qu'elle soit convertie (**Toujours
+    désentrelacer**), le titre affiche **✗ copie forcée impossible** et la compilation s'arrête dès le
+    départ en disant pourquoi et que faire (quand la vidéo est au format d'un autre disque que le vôtre, le
+    message nomme le disque à choisir dans la fenêtre de compilation : une vidéo 1280 × 720 à 50 images par
+    seconde veut un disque 720p à 50) : aucune vidéo n'est encodée à la place de la copie. Il en va de même
+    quand l'examen du clip copié trouve qu'il ne peut pas servir (chapitres sur la même image clé, première
+    image qui n'est pas une image IDR). Sans la case, une vidéo que cet examen refuse est ré-encodée ; le
+    rapport de la compilation le dit, et dit aussi quand cocher la case aurait gardé la copie. **Aucune
+    copie forcée n'a été essayée sur une platine.**
 * **Désentrelacement** : ce qui est fait d'une vidéo filmée en demi-images (anciens caméscopes,
   enregistrements de télévision, DVD) quand elle est convertie.
   * **Automatique (selon l'analyse)** : la vidéo est désentrelacée si l'analyse dit qu'elle est
@@ -133,7 +152,8 @@ changement s'annule avec **Ctrl+Z**.
   L'image montrée au-dessus des chapitres est désentrelacée, ou non, comme le ferait un encodage du titre.
   Une vidéo copiée sans ré-encodage ne passe par aucun filtre : elle n'est donc pas désentrelacée, et une
   vidéo entrelacée garde ses demi-images, quoi que montre l'image au-dessus des chapitres. Avec **Toujours
-  désentrelacer**, BDStyler convertit la vidéo au lieu de la copier, et le dit.
+  désentrelacer**, BDStyler convertit la vidéo au lieu de la copier, et le dit (pour un titre dont la copie
+  est forcée, la compilation s'arrête à la place).
 
 ### Chapitres
 

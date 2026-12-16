@@ -293,7 +293,8 @@ class TestPresentation:
                 EncodingMode.REMUX,
                 FPS_25,
                 "conforme — ré-encodée, copie impossible : cadence de 23.976 i/s, celle du "
-                "disque est de 25 i/s",
+                "disque est de 25 i/s ; il faut un disque 1080p à 23.976 i/s, à régler dans "
+                "la fenêtre de compilation",
             ),
         ],
     )

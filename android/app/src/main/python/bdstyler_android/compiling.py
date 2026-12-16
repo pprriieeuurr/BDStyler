@@ -13,6 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from bdstyler.bdmv.plan import without_forced_copy_box
 from bdstyler.core.pipeline import (
     CompileSettings,
     Outcome,
@@ -68,25 +69,27 @@ def compile_and_check(
     began = time.monotonic()
     report("compile", "", start)
     try:
-        job = prepare(
-            project,
-            CompileSettings(disc_dir, iso_path, draft=draft),
-            render_assets=render_menu_assets,
-            writer=default_writer(),
-            iso_backend=default_iso_backend(),
-            render_subtitles=render_screen,
-            fonts=installed_fonts,
-        )
+        with without_forced_copy_box():
+            job = prepare(
+                project,
+                CompileSettings(disc_dir, iso_path, draft=draft),
+                render_assets=render_menu_assets,
+                writer=default_writer(),
+                iso_backend=default_iso_backend(),
+                render_subtitles=render_screen,
+                fonts=installed_fonts,
+            )
     except PipelineError as exc:
         seconds["compile"] = time.monotonic() - began
         result["message"] = str(exc)
         return result
     share = checking - start
-    compiled = execute(
-        job,
-        progress=lambda message, part: report("compile", message, start + share * part),
-        cancel=cancel,
-    )
+    with without_forced_copy_box():
+        compiled = execute(
+            job,
+            progress=lambda message, part: report("compile", message, start + share * part),
+            cancel=cancel,
+        )
     seconds["compile"] = time.monotonic() - began
     result.update(
         outcome=compiled.outcome.value, message=compiled.message, warnings=list(compiled.warnings)

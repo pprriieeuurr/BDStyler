@@ -43,7 +43,9 @@ its chapters. The title then shows a symbol:
 | ○ | **video to choose**: a slot still waiting for its video |
 | ✓ | **compliant**: the video can go on the disc as it is |
 | ↻ | **needs conversion**: the video will be converted to the Blu-ray format when the disc is made (the usual case: nothing to do) |
+| ⚠ | **forced copy**: the video is copied although it fails the checks of a copy, because you ticked **Force the copy** (see [Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)) |
 | ✗ | **no video track**: the file holds no picture that BDStyler can use: see [When something goes wrong](11-troubleshooting.md#a-video-has-no-video-track) |
+| ✗ | **forced copy impossible**: the disc cannot take that video as it is, the compilation would stop (see [Videos and titles](05-videos-and-titles.md#play)) |
 | ? | **not analyzed**: ffprobe could not read the file, or ffmpeg was not found: see [When something goes wrong](11-troubleshooting.md#a-video-is-not-analyzed) |
 
 The **Chapters** menu of the template has six chapter buttons. If your video has no chapters of its own,

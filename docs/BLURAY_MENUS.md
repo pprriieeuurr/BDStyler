@@ -332,7 +332,8 @@ place of `fake-interlaced=1:pic-struct=1` (the stream is MBAFF, each picture say
 tables of the disc, which declare 1080i at 25 / 29.97 for every clip, stay as `bdmvkit` writes them. Any other title
 that asks for it is treated as in the automatic mode. An interlaced video that is **copied** (below, since 1.3.0) goes
 through no filter and keeps its fields as the source has them, which is what `fields` asks for: a title of the
-`auto`, `off` and `fields` choices copies it, `on` (deinterlace) refuses the copy.
+`auto`, `off` and `fields` choices copies it, `on` (deinterlace) refuses the copy (a forced copy then stops
+the compilation).
 
 On a 1280×720 disc (**experimental**, played in part on one player at 50 only: the disc started and the movie played with its
 subtitles, the checklist not run; not tried at 23.976 and 59.94) there is no 1080i and no `fake-interlaced`: the format has

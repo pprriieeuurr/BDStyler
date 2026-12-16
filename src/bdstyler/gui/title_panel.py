@@ -323,8 +323,13 @@ class TitlePanel(QScrollArea):
         if self._pushing:
             # The panel's own change is shown by the control that made it, but the chapter
             # editor's note about a copied video follows the encoding, and its picture the
-            # deinterlacing, which this may be.
+            # deinterlacing, which this may be. The box of the forced copy is open only while the
+            # video is copied, and it is this very list that says so.
             self.chapters.refresh_video_handling()
+            title = self._title()
+            if title is not None:
+                self._show_forced_copy(title)
+                self._show_status(title)
         else:
             self.refresh()
 
@@ -364,15 +369,12 @@ class TitlePanel(QScrollArea):
                     "pistes et chapitres suivent la vidéo."
                 )
             )
-            symbol, status = title_status(title)
-            details = f" · {format_timecode(title.duration_ms)}" if title.duration_ms else ""
-            self.status_label.setText(f"{symbol} {status}{details}")
+            self._show_status(title)
             self.analyze_button.setEnabled(source is not None)
             self.report_button.setEnabled(source is not None)
             self._fill_end_actions(title)
             self.encoding_combo.select_value(title.encoding)
-            self.unchecked_check.setChecked(title.copy_unchecked)
-            self.unchecked_check.setEnabled(title.encoding is EncodingMode.REMUX)
+            self._show_forced_copy(title)
             self.deinterlace_combo.select_value(title.deinterlace)
             self._show_deinterlace_hint()
             self.chapters_box.setTitle(tr("Chapitres ({count})").format(count=len(title.chapters)))
@@ -381,6 +383,31 @@ class TitlePanel(QScrollArea):
         finally:
             self._loading = False
         self.chapters.refresh()
+
+    def _show_status(self, title: Title) -> None:
+        """The state of the video, as the list of titles says it: it depends on the encoding and
+        on the forced copy, which this panel changes itself, and on the disc.
+        """
+        assert self._doc is not None  # a title is shown only in the context of its project
+        disc = self._doc.project.disc
+        symbol, status = title_status(title, disc.frame_rate, disc.video_format)
+        details = f" · {format_timecode(title.duration_ms)}" if title.duration_ms else ""
+        self.status_label.setText(f"{symbol} {status}{details}")
+
+    def _show_forced_copy(self, title: Title) -> None:
+        """The box of the forced copy follows the title: ticked as the title says, and open to a
+        click only while the video is copied (and says so in its tooltip when it is not).
+        """
+        copied = title.encoding is EncodingMode.REMUX
+        self.unchecked_check.setChecked(title.copy_unchecked)
+        self.unchecked_check.setEnabled(copied)
+        what = tr(
+            "Copie la vidéo même si elle échoue aux contrôles : une platine peut la refuser. "
+            "Codec, taille, balayage et cadence doivent rester ceux du disque."
+        )
+        when = tr("Disponible quand la vidéo est copiée sans ré-encodage.")
+        stops = tr("Si la copie est impossible, la compilation s'arrête et dit pourquoi.")
+        self.unchecked_check.setToolTip(f"{what} {stops}" if copied else f"{what} {stops} {when}")
 
     def _refresh_end_actions(self) -> None:
         """The ends of playback alone, read again: the rest of the panel shows the title only,

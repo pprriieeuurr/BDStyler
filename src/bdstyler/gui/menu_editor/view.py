@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QMimeData, QPointF, Qt, Signal
+from PySide6.QtCore import QEvent, QMimeData, QObject, QPointF, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QDragEnterEvent,
@@ -21,7 +21,7 @@ from PySide6.QtWidgets import QGraphicsView, QWidget
 
 from ..qt_utils import IMAGE_EXTENSIONS
 from .guides import GuideEditor
-from .rulers import Rulers
+from .rulers import Ruler, Rulers
 from .scene import MenuScene
 
 
@@ -78,6 +78,8 @@ class MenuView(QGraphicsView):
         self._rulers_wanted = False
         self._guides = GuideEditor(self)
         self._rulers = Rulers(self, self._guides)
+        for ruler in (self._rulers.horizontal, self._rulers.vertical):
+            ruler.installEventFilter(self)  # what the mouse finds there first: see eventFilter
         self.zoomChanged.connect(self._rulers.update)
         self.cursorMoved.connect(self._rulers.set_cursor)
         scene.sceneRectChanged.connect(self._rulers.update)
@@ -187,21 +189,65 @@ class MenuView(QGraphicsView):
             super().wheelEvent(event)
 
     # -------------------------------------------------------------- mouse
+    def cancel_gesture(self) -> None:
+        """Ends the gesture of the mouse going on, if any, without changing the project: a guide
+        in hand, the panning, and those of the scene (:meth:`MenuScene.cancel_gesture`). For a
+        gesture whose release will not come: the menu of a right click takes it.
+        """
+        self._guides.cancel()
+        self._stop_panning()
+        self.menu_scene.cancel_gesture()
+
+    def _stop_panning(self) -> None:
+        if self._panning:
+            self._panning = False
+            self.unsetCursor()
+
+    def _drop_lost(self, buttons: Qt.MouseButton) -> None:
+        """Gives up the gestures of the view whose button is no longer down among ``buttons``:
+        their release went elsewhere (a menu, a dialog, another window). A guide in hand needs
+        the left button, the panning the middle one."""
+        if self._guides.active and not buttons & Qt.MouseButton.LeftButton:
+            self._guides.cancel()
+        if self._panning and not buttons & Qt.MouseButton.MiddleButton:
+            self._stop_panning()
+
+    def _left_pressed(self, buttons: Qt.MouseButton) -> None:
+        """The left button goes down on the view or on a ruler, ``buttons`` being down: what it
+        was doing lost its release (a guide in hand, a gesture of the scene), and so did the
+        panning unless the middle button is still down."""
+        self._guides.cancel()
+        self._drop_lost(buttons)
+        self.menu_scene.give_up_lost_gesture(buttons)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        # The rulers: a press there may pull a new guide while an old one, whose release was
+        # lost, is still in hand; a move with no button would carry that old one along.
+        if isinstance(watched, Ruler) and isinstance(event, QMouseEvent):
+            if event.type() == QEvent.Type.MouseButtonPress:
+                if event.button() == Qt.MouseButton.LeftButton:
+                    self._left_pressed(event.buttons())
+            elif event.type() == QEvent.Type.MouseMove:
+                self._drop_lost(event.buttons())
+        return super().eventFilter(watched, event)
+
     def mousePressEvent(self, event: QMouseEvent) -> None:
+        left = Qt.MouseButton.LeftButton
+        if event.button() == left:
+            self._left_pressed(event.buttons())
         if event.button() == Qt.MouseButton.MiddleButton:
             self._panning = True
             self._pan_last = event.position()
             self.setCursor(Qt.CursorShape.ClosedHandCursor)
             event.accept()
             return
-        if event.button() == Qt.MouseButton.LeftButton and self._guides.begin_move(
-            event.position()
-        ):
+        if event.button() == left and self._guides.begin_move(event.position()):
             event.accept()  # a guide is taken: not the scene's press
             return
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        self._drop_lost(event.buttons())  # the scene gives up its own when the move reaches it
         if self._panning:
             delta = event.position() - self._pan_last
             self._pan_last = event.position()
@@ -223,8 +269,12 @@ class MenuView(QGraphicsView):
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if self._panning and event.button() == Qt.MouseButton.MiddleButton:
-            self._panning = False
-            self.unsetCursor()
+            self._stop_panning()
+            if not event.buttons():
+                # The last button up. The scene never saw the middle one, whose press and release
+                # the panning takes: down at the release of the left button, it kept the item
+                # that had the mouse, or the rubber band, of the gesture that ended then.
+                self.cancel_gesture()
             event.accept()
             return
         if event.button() == Qt.MouseButton.LeftButton and self._guides.active:

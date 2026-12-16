@@ -26,6 +26,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from bdstyler.bdmv.plan import without_forced_copy_box
 from bdstyler.core import media_import
 from bdstyler.core.media_import import disc_frame_rate
 from bdstyler.core.navigation import auto_navigation
@@ -99,9 +100,13 @@ def plan_disc(
     project = build_project(template, analyses)
     save_project(project, folder / PROJECT_FILE)
     tell("analyze", "", 1.0)
-    assessment = assess(
-        project, writer=default_writer(), iso_backend=default_iso_backend(), fonts=installed_fonts
-    )
+    with without_forced_copy_box():
+        assessment = assess(
+            project,
+            writer=default_writer(),
+            iso_backend=default_iso_backend(),
+            fonts=installed_fonts,
+        )
     return {
         "name": get_template(template).name,
         "frame_rate": project.disc.frame_rate.label,

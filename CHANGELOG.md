@@ -10,6 +10,86 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.4.2 — 2026-12-16
+
+One fix of the menu editor of the desktop application. Nothing changes in what is written on a disc, nor
+in the Android application, which has a menu editor of its own. The 1.3, 1.2, 1.1 and 1.0 lines receive
+the fix in releases of their own, 1.3.2, 1.2.4, 1.1.6 and 1.0.5 ([SECURITY](SECURITY.md)).
+
+### Fixed
+
+* **A gesture of the menu editor could be left half done by a release that never came.** A right click
+  while the left button is held opens a menu, which takes the release of the button; so do another window
+  and a dialog. The editor then never learned that the drag, the resize, the selection box, the guide in
+  hand or the panning was over. The element dragged stayed under the mouse, and, if the mouse did not move
+  before the next press, a drag of another element could move the first one instead, as far as the second
+  was dragged, and write it to the project; a resize left its preview on the element, at a size the
+  project never had, and a click on its handle saved it; a selection box could go on selecting under the
+  next press, a guide could follow the mouse and the view could go on panning with no button down. The
+  right click now gives the gesture up before its menu opens: the elements go back where the project has
+  them, nothing is written and no undo step is added. A gesture whose release was lost is also given up at
+  the next click and at the first move of the mouse with no button down, so that the next press reaches
+  the element under the mouse.
+* **Escape did not give up a drag, and saved some resizes.** Escape in the middle of a drag let it go on
+  and be written at the release; in the middle of a resize by a handle of the top or the left edge, it
+  still saved the new size. Escape now gives up both, for every handle.
+* **Loose ends of the same defect.** A resize no longer saves when the right button is clicked with Ctrl
+  held; after Ctrl+A in the middle of a drag, the other elements no longer jump to the corner of the menu;
+  the middle button that ends a panning no longer leaves an element or a selection box holding the mouse;
+  a press on a ruler gives up a guide still in hand.
+
+## 1.4.1 — 2026-12-16
+
+Fixes for the option that 1.4.0 added to force the copy of a video
+([#30](https://github.com/pprriieeuurr/BDStyler/issues/30)), after a report that it did not work: the
+video of a 45-minute film was encoded again, which took an hour on a slow computer. Nothing changes in what
+is written on a disc for a project that does not use the option. The Android application gets no control for
+it, but its list of titles and its check now say what the compilation does, and never send to the box that
+it does not have.
+
+### Fixed
+
+* **The box "Force the copy (at your own risk)" stayed grey after a title was set to Copy without
+  re-encoding.** The panel of the title did not update it while it was itself the one that changed the
+  choice, so the box came back only when another title was selected and this one again. Without it, the
+  video goes through the checks of a copy, and a video that x264 coded with its own settings (no buffer
+  model announced, fewer than four slices in a picture, a key picture every 250 pictures) fails them: the
+  clip was made, refused, and the video encoded again. The box now follows the choice at once, in both
+  interfaces and on undo and redo, and its tooltip says when it is available.
+* **A forced copy no longer ends as an encoding that nobody asked for.** A forced copy was still held to
+  the frame rate that the stream announces in its parameters, so a stream that announces 25 pictures a
+  second for its 50, or a time base of 1000 or 90000 a second as some muxers write it, was refused after
+  its clip was made and encoded again. What the disc declares is now the only check left: H.264, the
+  size, the scan type and the frame rate of a row of the table, the frame rate being the disc's whatever
+  the stream announces, and a clip that starts on an IDR picture (a clip that does not would have fewer
+  chapters than the project, without a word). When a forced copy cannot be made after all, the
+  compilation **stops** with the reason and what to do about it, instead of encoding the video: at once,
+  before anything is written, when the disc cannot take the video as it is (a 1280×720 video on the
+  1080 disc that a new project has, another frame rate than the disc's, a deinterlacing that is asked for,
+  a title that is not analyzed or has no video track), where 1.4.0 encoded it all the same, and the message
+  gives the reasons of the disc (the level or the bit rate that a forced copy goes without are not among
+  them) and says which disc to choose in the compile window (“the disc must be 720p at 50 fps”); after the
+  clip is examined when two chapters fall on the same IDR picture, when the clip does not start on an IDR
+  picture, when ffmpeg cannot copy it, or when its picture is not the size that the disc declares. Once a
+  forced copy is written, a warning lists the checks that it went without.
+* **A copy that is refused when its clip is examined is announced when it happens**, in the progress of
+  the compilation, before the title is encoded again (it was said at the end only), and the warning says,
+  when forcing the copy would have kept it, to tick **Force the copy (at your own risk)** in the panel of
+  the title. The plan says the same of a copy that it refuses itself, when forcing would lift every reason.
+* **A frame rate that the stream announces and that is no frame rate ended the compilation with an
+  error**, for a copy forced or not, instead of refusing the copy: a timing of twenty million ticks a
+  second, say. The reason of the refusal now gives the rate that was found.
+* **A forced copy is said to be one.** The plan says that the video goes onto the disc without the checks
+  of a copy, and names those that the analysis would have made; the report of the analysis says "copied
+  without re-encoding, forced copy" for a video that a copy takes (level 5.1, High 10, 90 Mbit/s) where it
+  said "to convert"; the list of titles shows **⚠ forced copy**, or **✗ forced copy impossible** when the
+  disc cannot take the video; and the line "Analysis" of the panel of the title follows the box at once. The
+  warning of a forced copy also names the check of the shape of the picture that it went without (a picture
+  that is not shown as 16:9, or an anamorphic 1440×1080 video whose shape is not stated), and the report of
+  a title at which the compilation stops no longer says that its frame rate is converted or that it is
+  deinterlaced. The flag of a title that was set back to Automatic or to Always re-encode no longer changes
+  what the plan says of it.
+
 ## 1.4.0 — 2026-12-13
 
 One option of the desktop application, for the video that is copied without re-encoding
@@ -24,6 +104,34 @@ turn it on.
   the disc declares, so a 1280×720 video at 50 pictures a second needs a 720p disc. Off by default. **No
   forced copy was tried on a player, and a player may refuse it.** An earlier version of BDStyler ignores
   the option. The Android application does not show it.
+
+## 1.3.2 — 2026-12-16
+
+The fix of the menu editor of 1.4.2, for those who stay on 1.3: the line receives the fixes of the later
+versions until 2027-01-13 ([SECURITY](SECURITY.md)). This defect was in 1.3.1 too. Nothing changes in what
+is written on a disc, nor in the Android application, which has a menu editor of its own.
+
+### Fixed
+
+* **A gesture of the menu editor could be left half done by a release that never came.** A right click
+  while the left button is held opens a menu, which takes the release of the button; so do another window
+  and a dialog. The editor then never learned that the drag, the resize, the selection box, the guide in
+  hand or the panning was over. The element dragged stayed under the mouse, and, if the mouse did not move
+  before the next press, a drag of another element could move the first one instead, as far as the second
+  was dragged, and write it to the project; a resize left its preview on the element, at a size the
+  project never had, and a click on its handle saved it; a selection box could go on selecting under the
+  next press, a guide could follow the mouse and the view could go on panning with no button down. The
+  right click now gives the gesture up before its menu opens: the elements go back where the project has
+  them, nothing is written and no undo step is added. A gesture whose release was lost is also given up at
+  the next click and at the first move of the mouse with no button down, so that the next press reaches
+  the element under the mouse.
+* **Escape did not give up a drag, and saved some resizes.** Escape in the middle of a drag let it go on
+  and be written at the release; in the middle of a resize by a handle of the top or the left edge, it
+  still saved the new size. Escape now gives up both, for every handle.
+* **Loose ends of the same defect.** A resize no longer saves when the right button is clicked with Ctrl
+  held; after Ctrl+A in the middle of a drag, the other elements no longer jump to the corner of the menu;
+  the middle button that ends a panning no longer leaves an element or a selection box holding the mouse;
+  a press on a ruler gives up a guide still in hand.
 
 ## 1.3.1 — 2026-12-12
 
@@ -236,6 +344,34 @@ changes above; no macOS 13 or 14 has started them yet ([README](README.md)). The
 1.3.0 has not been started on a phone either: its new choices are held by the tests of its editor, and its
 APK was built and its ffmpeg checked by the continuous integration only.
 
+## 1.2.4 — 2026-12-16
+
+The fix of the menu editor of 1.4.2, for those who stay on 1.2: the line receives the fixes of the later
+versions until 2027-01-12 ([SECURITY](SECURITY.md)). This defect was in 1.2.3 too. Nothing changes in what
+is written on a disc, nor in the Android application, which has a menu editor of its own.
+
+### Fixed
+
+* **A gesture of the menu editor could be left half done by a release that never came.** A right click
+  while the left button is held opens a menu, which takes the release of the button; so do another window
+  and a dialog. The editor then never learned that the drag, the resize, the selection box, the guide in
+  hand or the panning was over. The element dragged stayed under the mouse, and, if the mouse did not move
+  before the next press, a drag of another element could move the first one instead, as far as the second
+  was dragged, and write it to the project; a resize left its preview on the element, at a size the
+  project never had, and a click on its handle saved it; a selection box could go on selecting under the
+  next press, a guide could follow the mouse and the view could go on panning with no button down. The
+  right click now gives the gesture up before its menu opens: the elements go back where the project has
+  them, nothing is written and no undo step is added. A gesture whose release was lost is also given up at
+  the next click and at the first move of the mouse with no button down, so that the next press reaches
+  the element under the mouse.
+* **Escape did not give up a drag, and saved some resizes.** Escape in the middle of a drag let it go on
+  and be written at the release; in the middle of a resize by a handle of the top or the left edge, it
+  still saved the new size. Escape now gives up both, for every handle.
+* **Loose ends of the same defect.** A resize no longer saves when the right button is clicked with Ctrl
+  held; after Ctrl+A in the middle of a drag, the other elements no longer jump to the corner of the menu;
+  the middle button that ends a panning no longer leaves an element or a selection box holding the mouse;
+  a press on a ruler gives up a guide still in hand.
+
 ## 1.2.3 — 2026-12-12
 
 The fixes of the menu editor of 1.3.1, and its fix of the user guide, for those who stay on 1.2: the line
@@ -301,7 +437,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-140)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-142)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -446,6 +582,34 @@ Projects and discs are unchanged (schema 4, as in 1.1.0). The Windows, Linux and
 those of 1.1.1 but for the fix above. On macOS 14 and newer, the application now runs on Qt 6.11.3 instead
 of 6.12.1.
 
+## 1.1.6 — 2026-12-16
+
+The fix of the menu editor of 1.4.2, for those who stay on 1.1: the line receives the fixes of the later
+versions until 2027-01-11 ([SECURITY](SECURITY.md)). This defect was in 1.1.5 too. Nothing changes in what
+is written on a disc, nor in the Android application, which has a menu editor of its own.
+
+### Fixed
+
+* **A gesture of the menu editor could be left half done by a release that never came.** A right click
+  while the left button is held opens a menu, which takes the release of the button; so do another window
+  and a dialog. The editor then never learned that the drag, the resize, the selection box, the guide in
+  hand or the panning was over. The element dragged stayed under the mouse, and, if the mouse did not move
+  before the next press, a drag of another element could move the first one instead, as far as the second
+  was dragged, and write it to the project; a resize left its preview on the element, at a size the
+  project never had, and a click on its handle saved it; a selection box could go on selecting under the
+  next press, a guide could follow the mouse and the view could go on panning with no button down. The
+  right click now gives the gesture up before its menu opens: the elements go back where the project has
+  them, nothing is written and no undo step is added. A gesture whose release was lost is also given up at
+  the next click and at the first move of the mouse with no button down, so that the next press reaches
+  the element under the mouse.
+* **Escape did not give up a drag, and saved some resizes.** Escape in the middle of a drag let it go on
+  and be written at the release; in the middle of a resize by a handle of the top or the left edge, it
+  still saved the new size. Escape now gives up both, for every handle.
+* **Loose ends of the same defect.** A resize no longer saves when the right button is clicked with Ctrl
+  held; after Ctrl+A in the middle of a drag, the other elements no longer jump to the corner of the menu;
+  the middle button that ends a panning no longer leaves an element or a selection box holding the mouse;
+  a press on a ruler gives up a guide still in hand.
+
 ## 1.1.5 — 2026-12-12
 
 The fixes of the menu editor of 1.3.1, and its fix of the user guide, for those who stay on 1.1: the line
@@ -512,7 +676,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-140)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-142)).
 
 ## 1.1.3 — 2026-12-11
 
@@ -730,6 +894,34 @@ with simulated events only. The project file is at **schema 4** (see Changed).
 
 * **Menu editor: moving an element with Ctrl pressed, when it was not selected, moved it on the screen but
   did not keep the move**: the element went back to its place when the mouse was released.
+
+## 1.0.5 — 2026-12-16
+
+The fix of the menu editor of 1.4.2, for those who stay on 1.0: the line receives the fixes of the later
+versions until 2027-01-10 ([SECURITY](SECURITY.md)). This defect was in 1.0.4 too. Nothing changes in what
+is written on a disc, nor in the Android application, which has a menu editor of its own.
+
+### Fixed
+
+* **A gesture of the menu editor could be left half done by a release that never came.** A right click
+  while the left button is held opens a menu, which takes the release of the button; so do another window
+  and a dialog. The editor then never learned that the drag, the resize, the selection box or the panning
+  was over. The element dragged stayed under the mouse, and, if the mouse did not move before the next
+  press, a drag of another element could move the first one instead, as far as the two elements are apart,
+  and write it to the project; a resize left its preview on the element, at a size the project never had,
+  and a click on its handle saved it; a selection box could go on selecting under the next press, and the
+  view could go on panning with no button down. The right click now gives the gesture up before its menu
+  opens: the elements go back where the project has them, nothing is written and no undo step is added. A
+  gesture whose release was lost is also given up at the next click and at the first move of the mouse
+  with no button down, so that the next press reaches the element under the mouse.
+* **Escape in the middle of a drag or of a resize did not put the elements back.** The element stayed
+  drawn at the size of the preview until the release, and a drag that the mouse went on moving after
+  Escape was written at the release. Escape now puts the element back at once and gives up the drag.
+* **Loose ends of the same defect.** A resize no longer saves when the right button is clicked with Ctrl
+  held; after Ctrl+A in the middle of a drag, the other elements, which Qt takes to the corner of the menu
+  while the button is held, are drawn back where the project has them at the release instead of staying
+  there; the middle button that ends a panning no longer leaves an element or a selection box holding the
+  mouse.
 
 ## 1.0.4 — 2026-12-12
 
