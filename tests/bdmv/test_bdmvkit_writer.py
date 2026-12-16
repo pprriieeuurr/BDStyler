@@ -1740,6 +1740,37 @@ class TestVideoCopy:
             bdmvkit_writer._ENCODE_SHARE
         )
 
+    def test_what_the_writing_of_the_disc_reports_is_on_the_bar_that_the_clips_leave(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        all_copied: DiscPlan,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A 720p disc makes its menus inside ``write_disc`` and reports them there: they come
+        after the clips, wherever the clips end, and not in the part of the bar that the plan gave
+        them, which the encoding of a refused copy has taken from the clips' own."""
+        original = bdmvkit_writer.disc_720.write_disc
+
+        def reporting(
+            disc: Any, plan: DiscPlan, out_dir: Path, *, context: TaskContext, **kwargs: Any
+        ) -> None:
+            context.report("menus", 0.0)
+            context.report("menus", 1.0)
+            original(disc, plan, out_dir, context=context, **kwargs)
+
+        monkeypatch.setattr(bdmvkit_writer.disc_720, "write_disc", reporting)
+        seen: list[tuple[str, float]] = []
+        self.write(
+            all_copied, prepared, progress=lambda text, fraction: seen.append((text, fraction))
+        )
+        fractions = [fraction for _, fraction in seen]
+        assert fractions == sorted(fractions)
+        refused = 0.8 * 0.4 / 1.2
+        end = refused + (1 - refused) * 4.8 / (4.8 + 0.3)
+        # the menus take the first 60 % of what comes after the clips (0.80 to 0.92 of the plan)
+        assert self.reports("menus", seen) == pytest.approx([end, end + (1 - end) * 0.6])
+
     def test_a_refusal_among_several_copies_changes_the_bar_from_there_on_only(
         self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, tmp_path: Path
     ) -> None:
