@@ -101,6 +101,13 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
     fehlt. **Jedes Format ist experimentell**: Ein kopiertes 1080p-Video mit 23,976 wurde von zwei Playern
     abgespielt, und **kein anderes kopiertes Format wurde bisher auf irgendeinem Player ausprobiert**:
     Probieren Sie eine solche Disc auf Ihrem aus.
+
+    Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
+    (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
+    Titel auf **Ohne Neukodierung kopieren** steht). Nur was die Disc deklariert, zählt noch: H.264 sowie
+    die Größe und die Bildrate eines der Formate oben. Lässt sich die Kopie nicht machen, bricht die
+    Kompilierung mit einer Begründung ab, statt das Video zu kodieren. **Keine erzwungene Kopie wurde auf
+    einem Player ausprobiert.**
 * **Deinterlacing**: was mit einem Video geschieht, das in Halbbildern gefilmt wurde (alte Camcorder,
   Fernsehaufnahmen, DVDs), wenn es umgewandelt wird.
   * **Automatisch (nach der Analyse)**: Das Video wird deinterlaced, wenn die Analyse sagt, dass es

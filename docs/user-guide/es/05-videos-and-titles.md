@@ -100,6 +100,12 @@ deshace con **Ctrl+Z**.
     experimentales**: un vídeo 1080p a 23,976 copiado ha sido reproducido por dos reproductores de salón,
     y **ningún otro formato copiado se ha probado todavía en ningún reproductor**: prueba un disco así
     en el tuyo.
+
+    Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (arriesgado)**,
+    bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar sin
+    recodificar**). Solo cuenta lo que el disco declara: H.264, y el tamaño y la frecuencia de imagen de uno
+    de los formatos de arriba. Si la copia no se puede hacer, la compilación se detiene y dice por qué, en
+    lugar de codificar el vídeo. **Ninguna copia forzada se ha probado en un reproductor.**
 * **Desentrelazado**: lo que se hace con un vídeo grabado en medias imágenes (videocámaras antiguas,
   grabaciones de televisión, DVD) cuando se convierte.
   * **Automático (según el análisis)**: el vídeo se desentrelaza si el análisis dice que está entrelazado,

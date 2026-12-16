@@ -99,6 +99,12 @@ changement s'annule avec **Ctrl+Z**.
     laquelle lui manque. **Chaque format est expérimental** : une vidéo 1080p à 23,976 copiée a été lue
     par deux lecteurs de salon, et **aucun autre format copié n'a encore été essayé sur un lecteur** :
     essayez un tel disque sur le vôtre.
+
+    Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
+    risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
+    ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, et la taille et la cadence de l'un
+    des formats ci-dessus. Si la copie est impossible, la compilation s'arrête et dit pourquoi, au lieu
+    d'encoder la vidéo. **Aucune copie forcée n'a été essayée sur une platine.**
 * **Désentrelacement** : ce qui est fait d'une vidéo filmée en demi-images (anciens caméscopes,
   enregistrements de télévision, DVD) quand elle est convertie.
   * **Automatique (selon l'analyse)** : la vidéo est désentrelacée si l'analyse dit qu'elle est

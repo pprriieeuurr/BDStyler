@@ -94,6 +94,12 @@ with **Ctrl+Z**.
     not follow every rule of the copy: the checks of a title say which one it misses. **Every format is
     experimental**: a copied 1080p video at 23.976 has been played by two set-top players, and **no other
     copied format has been tried on any player yet**: try such a disc on yours.
+
+    A video that fails the checks can be copied all the same: tick **Force the copy (at your own risk)**,
+    under the **Video** setting (the box is available while the title is set to **Copy without
+    re-encoding**). Only what the disc declares still counts: H.264, and the size and the frame rate of one
+    of the formats above. If the copy cannot be made, the compilation stops and says why, instead of
+    encoding the video. **No forced copy has been tried on a player.**
 * **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is

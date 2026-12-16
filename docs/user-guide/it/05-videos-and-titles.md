@@ -98,6 +98,12 @@ modifica si annulla con **Ctrl+Z**.
     manca. **Ogni formato è sperimentale**: un video 1080p a 23,976 copiato è stato riprodotto da due
     lettori da salotto, e **nessun altro formato copiato è stato ancora provato su alcun lettore**: prova un disco
     così sul tuo.
+
+    Un video che non supera i controlli può essere copiato comunque: seleziona **Forza la copia (a proprio
+    rischio)**, sotto l'impostazione **Video** (la casella è disponibile finché il titolo è su **Copia senza
+    ricodificare**). Conta solo ciò che il disco dichiara: H.264, e la dimensione e la frequenza di
+    fotogrammi di uno dei formati sopra. Se la copia non si può fare, la compilazione si interrompe e dice
+    perché, invece di codificare il video. **Nessuna copia forzata è stata provata su un lettore.**
 * **Deinterlacciamento**: che cosa si fa di un video filmato in mezze immagini (vecchie videocamere,
   registrazioni televisive, DVD) quando viene convertito.
   * **Automatico (in base all'analisi)**: il video viene deinterlacciato se l'analisi dice che è

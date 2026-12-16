@@ -10,6 +10,44 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.4.1 — 2026-12-16
+
+Fixes for the option that 1.4.0 added to force the copy of a video
+([#30](https://github.com/pprriieeuurr/BDStyler/issues/30)), after a report that it did not work: the
+video of a 45-minute film was encoded again, which took an hour on a slow computer. Nothing changes in
+what is written on a disc for a project that does not use the option, nor in the Android application.
+
+### Fixed
+
+* **The box "Force the copy (at your own risk)" stayed grey after a title was set to Copy without
+  re-encoding.** The panel of the title did not update it while it was itself the one that changed the
+  choice, so the box came back only when another title was selected and this one again. Without it, the
+  video goes through the checks of a copy, and a video that x264 coded with its own settings (no buffer
+  model announced, fewer than four slices in a picture, a key picture every 250 pictures) fails them: the
+  clip was made, refused, and the video encoded again. The box now follows the choice at once, in both
+  interfaces and on undo and redo, and its tooltip says when it is available.
+* **A forced copy no longer ends as an encoding that nobody asked for.** A forced copy was still held to
+  the frame rate that the stream announces in its parameters, so a stream that announces 25 pictures a
+  second for its 50, or a time base of 1000 or 90000 a second as some muxers write it, was refused after
+  its clip was made and encoded again. What the disc declares is now the only check left: H.264, and the
+  size, the scan type and the frame rate of a row of the table, the frame rate being the disc's whatever
+  the stream announces. When a forced copy cannot be made after all (two chapters that fall on the same
+  IDR picture of the video, a clip that ffmpeg cannot copy, a stream that is not what the disc declares),
+  the compilation **stops** with the reason and what to do about it, instead of encoding the video.
+  Once a forced copy is written, a warning lists the checks that it went without.
+* **A copy that is refused when its clip is examined is announced when it happens**, in the progress of
+  the compilation, before the title is encoded again (it was said at the end only), and the warning says,
+  when forcing the copy would have kept it, to tick **Force the copy (at your own risk)** in the panel of
+  the title.
+* **A frame rate that the stream announces and that is no frame rate ended the compilation with an
+  error**, for a copy forced or not, instead of refusing the copy: a timing of twenty million ticks a
+  second, say. The reason of the refusal now gives the rate that was found.
+* **A forced copy is said to be one.** The plan says that the video goes onto the disc without the checks
+  of a copy, and names those that the analysis would have made; the report of the analysis says "copied
+  without re-encoding, forced copy" for a video that a copy takes (level 5.1, High 10, 90 Mbit/s) where it
+  said "to convert"; and the list of titles shows **⚠ forced copy**. The flag of a title that was set back
+  to Automatic or to Always re-encode no longer changes what the plan says of it.
+
 ## 1.4.0 — 2026-12-13
 
 One option of the desktop application, for the video that is copied without re-encoding
@@ -301,7 +339,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-140)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-141)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -512,7 +550,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-140)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-141)).
 
 ## 1.1.3 — 2026-12-11
 

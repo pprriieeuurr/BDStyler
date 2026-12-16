@@ -539,10 +539,17 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
 
 ## Copy without re-encoding (experimental)
 
-Since 1.4.0, **Force the copy (at your own risk)**, under the **Video** setting, copies a video that fails the
-checks described below (level, reference frames, announced bit rate and the others). It must still be H.264
-with the size, scan type and frame rate that the disc declares: for a 1280×720 video at 50 pictures a second,
-choose a 720p disc. No forced copy was tried on a player, and a player may refuse it.
+Since 1.4.0, **Force the copy (at your own risk)**, under the **Video** setting (the box can be ticked while the
+title is set to **Copy without re-encoding**), copies a video that fails the checks described below (level,
+reference frames, announced bit rate, slices, key pictures and the others). Only what the disc declares still
+counts: the video must be H.264 with the size, scan type and frame rate of a row of the table, and its frame
+rate is the disc's, whatever the stream announces of its own: for a 1280×720 video at 50 pictures a second,
+choose a 720p disc. A forced copy is made or the compilation stops, with the reason and what to do about it:
+BDStyler does not encode a video that you asked to be copied. What stops it is what a choice of the box cannot
+put right: two chapters that would fall on the same IDR picture (x264 puts, by default, a key picture every 250
+pictures and one at a scene change, so two chapters closer than that may share one: move or delete one of them),
+a clip that ffmpeg cannot make, a stream that is not what the disc declares. When the copy is made, a warning
+lists the checks that it went without. No forced copy was tried on a player, and a player may refuse it.
 
 **Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
 the file), puts the video on the disc as it is: no loss at all, and much faster. Only the sound and the
@@ -607,17 +614,19 @@ format and the rate of the disc.
 The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
 moves onto the nearest IDR picture that a player can start from. Two chapters on the same picture would
 shift the numbers of the following ones, and the menus would jump to the wrong scene: the copy is then
-refused. The picture that the chapter editor shows at a chapter is the one of the source video at that
+refused (a forced copy stops the compilation instead, as above). The picture that the chapter editor shows at a chapter is the one of the source video at that
 instant, so for a copy it can differ from the picture the chapter will start on; the editor says so under
 the picture. Chapters found by [the detection](#detecting-chapters-in-the-picture-and-the-sound) are
 ordinary chapters and move in the same way.
 
 A copy that fails the examination is deleted, and the video is encoded after all, **as the title would have been
 encoded**: the deinterlacing it asks for (**Automatic** deinterlaces an interlaced video, **Native 1080i**
-writes its fields) and the format of the disc, with a warning that gives the reasons (“copy of the video refused
-after its check (…); it was re-encoded”). A file from a camera or from television may well meet it, since nothing
-makes such a file follow every rule (a buffer model announced, four slices in each picture…): the reasons say which.
-Copied videos are made first; with **Fitted to the disc**, the other movies share what they leave.
+writes its fields) and the format of the disc. The progress of the compilation says so as soon as the clip is
+refused, before the encoding that follows, and a warning gives the reasons (“copy of the video refused after its
+check (…); it was re-encoded”), with the way to keep the copy anyway, **Force the copy**, when that would have
+kept it. A file from a camera or from television may well meet it, since nothing makes such a file follow every
+rule (a buffer model announced, four slices in each picture…): the reasons say which. Copied videos are made
+first; with **Fitted to the disc**, the other movies share what they leave.
 
 **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is always encoded.
 
