@@ -10,6 +10,31 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.3.3 — 2026-12-16
+
+The fix of the progress bar of 1.4.3, for those who stay on 1.3: the line receives the fixes of the
+later versions until 2027-01-13 ([SECURITY](SECURITY.md)). This defect was in 1.3.2 too. Nothing
+changes in what is written on a disc.
+
+### Fixed
+
+* **The bar of the progress of the compilation moves while a video whose copy was refused is encoded
+  again.** When every movie of a disc was to be copied, the copies took the whole of the 80 % of the bar
+  that the clips have, so a copy that was refused once its clip was examined (the clip is deleted and the
+  title encoded with x264, hours on a slow computer) left nothing of the bar for that encoding: it stood
+  at 80 % and the time left grew, as if the compilation were stuck. What is left of the bar is now shared
+  again when a copy is refused, from where the bar is, between what is left to do: the copies to come, the
+  encoding of that title (by its length, like the titles that are encoded from the start), and the writing
+  of the disc and the correction of the arrival times, which keep the weight they had. The bar goes on,
+  more slowly, through the encoding, never goes back and ends at 100 %. Nothing changes for a disc whose
+  copies are all taken, or whose movies are all encoded.
+
+### Changed
+
+* The CI logs out of Docker Hub before it pulls the clean Debian and Ubuntu images that the Debian
+  package is installed on: the runner images of GitHub carry credentials that Docker Hub has refused
+  since 2026-12-16, and with them even the pull of a public image failed.
+
 ## 1.3.2 — 2026-12-16
 
 The fix of the menu editor of 1.4.2, for those who stay on 1.3: the line receives the fixes of the later
@@ -284,7 +309,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-132)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-133)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -465,7 +490,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-132)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-133)).
 
 ## 1.1.3 — 2026-12-11
 
