@@ -61,7 +61,7 @@ class CommandSearch(QLineEdit):
         self.setObjectName("commandSearch")
         self.setPlaceholderText(tr("Rechercher une commande (Alt+Q)"))
         self.setClearButtonEnabled(True)
-        self.addAction(
+        self._search_icon = self.addAction(
             icons.muted_icon("search", current()), QLineEdit.ActionPosition.LeadingPosition
         )
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
@@ -75,6 +75,10 @@ class CommandSearch(QLineEdit):
         self.setCompleter(completer)
         self.textEdited.connect(self.search)
         self.returnPressed.connect(self._run_first)
+
+    def restyle(self) -> None:
+        """The colors changed: the icon of the search is drawn again."""
+        self._search_icon.setIcon(icons.muted_icon("search", current()))
 
     def search(self, text: str) -> list[str]:
         """Fills the list with the commands whose name (or, after them, description) holds every

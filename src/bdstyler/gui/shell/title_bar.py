@@ -62,6 +62,10 @@ class ActionButton(QToolButton):
         if event.type() == QEvent.Type.ActionChanged:
             self._restore_look()
 
+    def restyle(self) -> None:
+        """The colors changed: the icon is drawn again."""
+        self._restore_look()
+
     def _restore_look(self) -> None:
         self.setIcon(icons.themed_icon(self._icon_name, current()))
         action = self.defaultAction()
@@ -95,8 +99,7 @@ class WindowButtons(QWidget):
         size = QSize(46, height - 1)
         self.minimize_button = window_button("minimize", tr("Réduire"), size=size)
         self.maximize_button = window_button("maximize", tr("Agrandir"), size=size)
-        self.close_button = window_button("window_close", tr("Fermer"), size=size)
-        self.close_button.setProperty("close", True)
+        self.close_button = window_button("window_close", tr("Fermer"), size=size, close=True)
         self.minimize_button.clicked.connect(window.showMinimized)
         self.maximize_button.clicked.connect(self.toggle_maximized)
         self.close_button.clicked.connect(window.close)
@@ -117,11 +120,7 @@ class WindowButtons(QWidget):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if watched is self._window and event.type() == QEvent.Type.WindowStateChange:
             maximized = self._window.isMaximized()
-            colors = current()
-            name = "restore" if maximized else "maximize"
-            self.maximize_button.setIcon(
-                icons.icon(name, colors.text_soft, colors.text_soft, colors.disabled)
-            )
+            self.maximize_button.set_icon_name("restore" if maximized else "maximize")
             text = tr("Niveau inférieur") if maximized else tr("Agrandir")
             self.maximize_button.setToolTip(text)
             self.maximize_button.setAccessibleName(text)
@@ -245,7 +244,7 @@ class TitleBar(QWidget):
         self.template_search.setObjectName("commandSearch")
         self.template_search.setPlaceholderText(tr("Rechercher un modèle…"))
         self.template_search.setClearButtonEnabled(True)
-        self.template_search.addAction(
+        self._template_search_icon = self.template_search.addAction(
             icons.muted_icon("search", current()), QLineEdit.ActionPosition.LeadingPosition
         )
         self.template_search.textChanged.connect(self.templateSearchChanged)
@@ -328,13 +327,14 @@ class TitleBar(QWidget):
         self.state_label.setVisible(event.size().width() > 1000 or self._backstage)
 
     def restyle(self) -> None:
-        """The main color changed: what the bar draws with it is drawn again, the chosen mode
+        """The colors changed: what the bar draws with them is drawn again, the chosen mode
         first (its color is part of a style sheet, which the application's does not reach).
         """
         self._style()
         self.modes.restyle()
         self.back_button.setIcon(icons.themed_icon("arrow_left", current()))
         self.file_button.setIcon(icons.muted_icon("chevron_down", current()))
+        self._template_search_icon.setIcon(icons.muted_icon("search", current()))
 
     def _style(self) -> None:
         colors = current()

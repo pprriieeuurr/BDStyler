@@ -30,6 +30,7 @@ __all__ = [
     "Dot",
     "ElidedLabel",
     "GaugeBar",
+    "IconButton",
     "Pill",
     "Section",
     "SegmentedControl",
@@ -96,13 +97,27 @@ def clear_layout(layout: QLayout) -> None:
             clear_layout(inner)
 
 
+class IconButton(QToolButton):
+    """A button that shows an icon of the interface alone, in the colors of the theme: drawn
+    again when they change (:func:`~bdstyler.gui.design.theme.restyle_all`).
+    """
+
+    def __init__(self, name: str, *, muted: bool = True) -> None:
+        super().__init__()
+        self._name, self._muted = name, muted
+        self.restyle()
+
+    def restyle(self) -> None:
+        """The colors changed: the icon is drawn again."""
+        draw = icons.muted_icon if self._muted else icons.themed_icon
+        self.setIcon(draw(self._name, current()))
+
+
 def icon_button(
     name: str, tooltip: str, *, size: int = 18, variant: str = "icon", muted: bool = True
 ) -> QToolButton:
     """A button that shows the icon ``name`` alone, with ``tooltip`` as its name."""
-    button = QToolButton()
-    colors = current()
-    button.setIcon((icons.muted_icon if muted else icons.themed_icon)(name, colors))
+    button = IconButton(name, muted=muted)
     button.setIconSize(QSize(size, size))
     button.setToolTip(tooltip)
     button.setAccessibleName(tooltip)
@@ -391,3 +406,7 @@ class Section(QWidget):
     def _show_arrow(self, expanded: bool) -> None:
         name = "chevron_down" if expanded else "chevron_right"
         self.header.setIcon(icons.muted_icon(name, current()))
+
+    def restyle(self) -> None:
+        """The colors changed: the arrow is drawn again."""
+        self._show_arrow(self.header.isChecked())

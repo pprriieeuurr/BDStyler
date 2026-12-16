@@ -168,6 +168,7 @@ def commands(window: MainWindow) -> dict[str, QAction]:
     found.update({f"shape_{shape.value}": a for shape, a in window.shape_actions.items()})
     found.update({f"grid_step_{step}": a for step, a in window.grid_step_actions.items()})
     found.update({f"accent_{key}": a for key, a in window.accent_actions.items()})
+    found.update({f"appearance_{key}": a for key, a in window.appearance_actions.items()})
     return found
 
 

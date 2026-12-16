@@ -119,6 +119,7 @@ ventana, **Ctrl+0**) y **Simulación**.
   ese estado;
 * **100 %** (**Ctrl+1**): el menú a tamaño completo;
 * **Panel de menús y títulos**, **Panel de capas**, **Panel de propiedades**: mostrarlos u ocultarlos;
+* **Apariencia**: oscura, clara o la del sistema;
 * **Color principal**: el color de las ventanas de BDStyler (nunca el de tu disco).
 
 ## El medidor de tamaño

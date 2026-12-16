@@ -122,6 +122,7 @@ zoom (**−**, un curseur, **+**, le pourcentage et le bouton qui ajuste le menu
 * **100 %** (**Ctrl+1**) : le menu en taille réelle ;
 * **Volet des menus et des titres**, **Volet des calques**, **Volet des propriétés** : les montrer ou les
   cacher ;
+* **Apparence** : sombre, clair ou celle du système ;
 * **Couleur principale** : la couleur des fenêtres de BDStyler (jamais de votre disque).
 
 ## La jauge de taille

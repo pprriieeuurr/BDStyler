@@ -129,6 +129,7 @@ befindet. Dann kommen die Schaltfläche **Ansicht**, **Bearbeiten**, der Zoom (*
   in diesem Zustand;
 * **100 %** (**Strg+1**): das Menü in voller Größe;
 * **Bereich für Menüs und Titel**, **Ebenenbereich**, **Eigenschaftenbereich**: ein- oder ausblenden;
+* **Darstellung**: dunkel, hell oder die des Systems;
 * **Akzentfarbe**: die Farbe der eigenen Fenster von BDStyler (nie die Ihrer Disc).
 
 ## Die Größenanzeige

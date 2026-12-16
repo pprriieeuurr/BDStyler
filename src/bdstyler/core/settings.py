@@ -1,6 +1,7 @@
-"""BDStyler preferences: ffmpeg folder, language, main color and title bar of the interface,
-recent projects, the burner, the speed and the ejection of the last burn, the step of the grid of
-the menu editor, and the interface chosen in BDStyler 1.x (JSON file, no Qt).
+"""BDStyler preferences: ffmpeg folder, language, appearance (dark, light or the system's), main
+color and title bar of the interface, recent projects, the burner, the speed and the ejection of
+the last burn, the step of the grid of the menu editor, and the interface chosen in BDStyler 1.x
+(JSON file, no Qt).
 
 The ``settings.json`` file lives in the user's configuration folder (:func:`config_dir`);
 the ``BDSTYLER_CONFIG_DIR`` variable replaces it (portable installation, trials). A missing,
@@ -29,7 +30,9 @@ from bdstyler.i18n import tr
 
 __all__ = [
     "ACCENT_COLORS",
+    "APPEARANCES",
     "DEFAULT_ACCENT",
+    "DEFAULT_APPEARANCE",
     "DEFAULT_GRID_STEP",
     "GRID_STEPS",
     "INTERFACES",
@@ -71,6 +74,10 @@ ACCENT_COLORS = {
     "graphite": "#475569",
 }
 DEFAULT_ACCENT = "blue"
+#: How the interface looks: dark (the concept drawings), light, or as the system is, and as it
+#: becomes when the system changes ("system").
+APPEARANCES = ("dark", "light", "system")
+DEFAULT_APPEARANCE = "dark"
 #: The steps of the grid of the menu editor that can be chosen, in pixels of the menu, and the one
 #: that is used until another is chosen.
 GRID_STEPS = (5, 10, 20, 40)
@@ -94,6 +101,9 @@ class Settings:
     #: Main color of the interface, a name of :data:`ACCENT_COLORS` or "#rrggbb"; ``None``:
     #: :data:`DEFAULT_ACCENT`.
     accent: str | None = None
+    #: Dark or light interface, or that of the system: one of :data:`APPEARANCES`; ``None``:
+    #: :data:`DEFAULT_APPEARANCE`.
+    appearance: str | None = None
     #: Keep the title bar of the system instead of the one BDStyler draws (on Windows; other
     #: systems always keep theirs). Taken into account at startup.
     system_title_bar: bool = False
@@ -115,6 +125,10 @@ class Settings:
     def chosen_accent(self) -> str:
         """The main color of the interface: the one chosen, or the default one."""
         return self.accent or DEFAULT_ACCENT
+
+    def chosen_appearance(self) -> str:
+        """Dark, light or the system's: the one chosen, or the default one."""
+        return self.appearance or DEFAULT_APPEARANCE
 
 
 def _is_accent(value: object) -> bool:
@@ -170,6 +184,7 @@ def read_settings(path: Path) -> Settings:
     recent = data.get("recent_projects")
     interface = data.get("interface")
     accent = data.get("accent")
+    appearance = data.get("appearance")
     system_title_bar = data.get("system_title_bar")
     burn_drive = data.get("burn_drive")
     burn_speed = data.get("burn_speed")
@@ -180,6 +195,7 @@ def read_settings(path: Path) -> Settings:
         language=(language.strip() or None) if isinstance(language, str) else None,
         interface=interface if interface in INTERFACES else None,
         accent=accent if _is_accent(accent) else None,
+        appearance=appearance if appearance in APPEARANCES else None,
         system_title_bar=system_title_bar if isinstance(system_title_bar, bool) else False,
         burn_drive=(burn_drive.strip() or None) if isinstance(burn_drive, str) else None,
         burn_speed=burn_speed if _is_speed(burn_speed) else None,
@@ -203,6 +219,7 @@ def write_settings(settings: Settings, path: Path) -> None:
         "recent_projects": [str(project) for project in settings.recent_projects],
         "interface": settings.interface,
         "accent": settings.accent,
+        "appearance": settings.appearance,
         "system_title_bar": settings.system_title_bar,
         "burn_drive": settings.burn_drive,
         "burn_speed": settings.burn_speed,
@@ -290,6 +307,15 @@ class SettingsStore:
         if accent is not None and not _is_accent(accent):
             raise ValueError(f"unknown accent color: {accent!r}")
         self.settings.accent = accent
+        return self._save()
+
+    def set_appearance(self, appearance: str | None) -> str | None:
+        """Dark, light or the system's interface (:data:`APPEARANCES`); ``None``: the default
+        one.
+        """
+        if appearance is not None and appearance not in APPEARANCES:
+            raise ValueError(f"unknown appearance: {appearance!r}")
+        self.settings.appearance = appearance
         return self._save()
 
     def set_system_title_bar(self, system_title_bar: bool) -> str | None:

@@ -1,0 +1,612 @@
+"""The light mode of the interface of 2.0: the colors of the two modes, the choice of the
+appearance (dark, light or the system's) and what a change of it draws again.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import re
+from collections.abc import Iterator
+from functools import partial
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QEvent, QPointF, QSize, Qt
+from PySide6.QtGui import QColor, QEnterEvent, QGuiApplication, QIcon, QPalette, QStyleHints
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QLabel,
+    QLineEdit,
+    QMenu,
+)
+
+from bdstyler.core.settings import (
+    ACCENT_COLORS,
+    APPEARANCES,
+    DEFAULT_APPEARANCE,
+    SettingsStore,
+    read_settings,
+)
+from bdstyler.gui import main_window as main_window_module
+from bdstyler.gui.design import icons, tokens
+from bdstyler.gui.design import theme as design_theme
+from bdstyler.gui.design.appearance import (
+    APPEARANCE_COMMANDS,
+    APPEARANCE_ICONS,
+    APPEARANCE_NAMES,
+    APPEARANCE_TIPS,
+)
+from bdstyler.gui.design.dialog import window_button
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.preferences_dialog import PreferencesDialog
+from bdstyler.gui.shell.commands import CommandSearch
+from bdstyler.gui.shell.file_view import HOME
+from bdstyler.gui.shell.status_bar import ViewButton
+from bdstyler.i18n import tr
+from bdstyler.models import Project
+
+DARK, LIGHT = tokens.DARK, tokens.LIGHT
+#: What a mode names with a color (every field of the colors but the flag of the mode itself).
+COLOR_FIELDS = [field.name for field in dataclasses.fields(tokens.Theme) if field.name != "dark"]
+#: The grounds that things rest on, and the two that a pointer or a press turns a ground into.
+RESTING = (
+    "canvas",
+    "header",
+    "toolbar",
+    "panel",
+    "status",
+    "dialog",
+    "dialog_header",
+    "card",
+    "card_selected",
+    "field",
+    "control",
+)
+SURFACES = (*RESTING, "hover", "pressed")
+PALETTES = [pytest.param(DARK, id="dark"), pytest.param(LIGHT, id="light")]
+
+
+@pytest.fixture(autouse=True)
+def usual_colors(qapp: QApplication) -> Iterator[None]:
+    """The colors are the usual ones again after each test (the conftest deletes the windows)."""
+    yield
+    if tokens.current() != DARK:
+        design_theme.ensure(qapp, DARK)
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> SettingsStore:
+    return SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+
+
+def make_window(project: Project, store: SettingsStore) -> MainWindow:
+    """A window on ``project``, shown, which asks nothing and keeps nothing on the system."""
+    window = MainWindow(ProjectDocument(project), restore_state=False, settings=store)
+    window.report_error = lambda title, text: pytest.fail(f"{title}: {text}")
+    window.ask_save_changes = lambda: pytest.fail("asked about unsaved changes")
+    window.resize(1400, 850)
+    window.show()
+    QApplication.processEvents()
+    return window
+
+
+@pytest.fixture
+def window(qapp: QApplication, sample_project: Project, store: SettingsStore) -> MainWindow:
+    return make_window(sample_project, store)
+
+
+def view_button(window: MainWindow) -> ViewButton:
+    [button] = window.statusBar().findChildren(ViewButton)
+    return button
+
+
+def checked(window: MainWindow) -> list[str]:
+    """The appearances whose command is marked."""
+    return [key for key, action in window.appearance_actions.items() if action.isChecked()]
+
+
+def ink(icon: QIcon, size: int = 14) -> str:
+    """The color that ``icon`` is drawn in: the one of its most opaque pixel."""
+    image = icon.pixmap(size, size).toImage()
+    pixels = (image.pixelColor(x, y) for x in range(size) for y in range(size))
+    strongest = max(pixels, key=lambda color: color.alpha())
+    return QColor(strongest.red(), strongest.green(), strongest.blue()).name()
+
+
+def drawn_in(icon: QIcon, color: str, size: int = 14) -> bool:
+    """Whether ``icon`` is drawn in ``color`` (give or take what the rounding of a pixel does)."""
+    seen, wanted = QColor(ink(icon, size)), QColor(color)
+    return (
+        max(
+            abs(seen.red() - wanted.red()),
+            abs(seen.green() - wanted.green()),
+            abs(seen.blue() - wanted.blue()),
+        )
+        <= 3
+    )
+
+
+# --------------------------------------------------------------------------- #
+# The colors of the two modes
+# --------------------------------------------------------------------------- #
+class TestPalettes:
+    def test_the_modes_are_named(self) -> None:
+        assert tokens.SCHEMES == ("dark", "light")
+        assert DARK.dark and not LIGHT.dark
+        assert tokens.theme("blue") is DARK
+        assert tokens.theme("blue", "light") is LIGHT
+        assert tokens.theme(scheme="light") is LIGHT
+
+    @pytest.mark.parametrize("colors", PALETTES)
+    def test_every_color_is_given(self, colors: tokens.Theme) -> None:
+        assert len(COLOR_FIELDS) > 30
+        for name in COLOR_FIELDS:
+            value = getattr(colors, name)
+            assert re.fullmatch(r"#[0-9a-f]{6}", value), f"{name}: {value!r}"
+
+    def test_the_light_mode_has_light_grounds_and_dark_words(self) -> None:
+        for name in RESTING:
+            assert QColor(getattr(DARK, name)).lightness() < 80, name
+            assert QColor(getattr(LIGHT, name)).lightness() > 205, name
+        for name in ("text", "text_soft", "muted"):
+            assert QColor(getattr(DARK, name)).lightness() > 150, name
+            assert QColor(getattr(LIGHT, name)).lightness() < 110, name
+
+    @pytest.mark.parametrize("colors", PALETTES)
+    def test_the_words_read_on_every_ground(self, colors: tokens.Theme) -> None:
+        contrast = tokens.contrast
+        for ground in SURFACES:
+            under = getattr(colors, ground)
+            assert contrast(colors.text, under) >= 10, ground
+            assert contrast(colors.text_soft, under) >= 7, ground
+            assert contrast(colors.muted, under) >= 4.5, ground  # the secondary words
+            assert contrast(colors.link, under) >= 4.5, ground
+        for ground in RESTING:  # the words that a pointer or a press turns into something else
+            under = getattr(colors, ground)
+            assert contrast(colors.subtle, under) >= 4.5, ground  # the captions
+            assert contrast(colors.success, under) >= 4.5, ground
+            assert contrast(colors.danger, under) >= 4.5, ground
+            assert contrast(colors.warning, under) >= 3, ground  # the dot of a state
+
+    @pytest.mark.parametrize("colors", PALETTES)
+    def test_what_the_main_color_carries_reads(self, colors: tokens.Theme) -> None:
+        contrast = tokens.contrast
+        for ground in ("panel", "toolbar", "header", "card", "field"):
+            assert contrast(colors.accent, getattr(colors, ground)) >= 3, ground  # marks
+        assert contrast(colors.accent_text, colors.accent_strong) >= 4.5  # primary buttons
+        assert contrast(colors.accent_text, colors.accent) >= 3.5  # the light end of their gradient
+        assert contrast(colors.accent_text, colors.accent_pressed) >= 4.5
+        assert contrast(colors.text, colors.accent_soft) >= 12  # the chosen item of a list
+        assert contrast(colors.warning_text, colors.warning_soft) >= 7  # the card of a warning
+        assert contrast(colors.field_border, colors.field) >= 1.3  # the edge of a field
+
+    @pytest.mark.parametrize("scheme", tokens.SCHEMES)
+    @pytest.mark.parametrize(
+        "accent", [*ACCENT_COLORS, "#000000", "#ffffff", "#ffd400", "#00ff7f", "#7f7f7f"]
+    )
+    def test_what_a_main_color_of_ones_own_carries_reads_in_both_modes(
+        self, accent: str, scheme: str
+    ) -> None:
+        colors = tokens.theme(accent, scheme)
+        contrast = tokens.contrast
+        assert colors.dark == (scheme == "dark")
+        assert contrast(colors.accent, colors.panel) >= 3  # marks of selection, focus
+        assert contrast(colors.accent, colors.toolbar) >= 3
+        assert contrast(colors.accent_text, colors.accent_strong) >= 4.5  # primary buttons
+        assert contrast(colors.accent_text, colors.accent) >= 3  # the light end of their gradient
+        assert contrast(colors.link, colors.panel) >= 4.5
+        assert contrast(colors.text, colors.header) >= 6.9
+        assert contrast(colors.text, colors.accent_soft) >= 4.5  # the chosen item of a list
+        assert contrast(colors.text, colors.card_selected) >= 4.5  # the chosen card
+        assert contrast(colors.text, colors.hover) >= 4.5
+
+    def test_a_main_color_changes_what_it_carries_and_nothing_else(self) -> None:
+        green = tokens.theme("green", "light")
+        assert green != LIGHT and green.dark is False
+        different = {
+            field for field in COLOR_FIELDS if getattr(green, field) != getattr(LIGHT, field)
+        }
+        assert {"accent", "accent_strong", "accent_pressed", "accent_soft", "link"} <= different
+        assert not different & {"canvas", "panel", "text", "muted", "danger", "success"}
+
+    @pytest.mark.parametrize(
+        ("accent", "green"),
+        [("blue", False), ("graphite", False), ("red", True), ("orange", True)],
+    )
+    def test_a_fitting_disc_is_not_painted_as_an_alert_in_light_either(
+        self, accent: str, green: bool
+    ) -> None:
+        colors = tokens.theme(accent, "light")
+        assert tokens.fits_color(colors) == (colors.success if green else colors.accent)
+
+    def test_an_unknown_mode_is_the_dark_one(self) -> None:
+        assert tokens.theme("green", "sepia") == tokens.theme("green")
+
+
+# --------------------------------------------------------------------------- #
+# Which mode an appearance is
+# --------------------------------------------------------------------------- #
+class TestSchemes:
+    def test_the_system_decides_for_its_appearance_only(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        for system in ("dark", "light"):
+            monkeypatch.setattr(design_theme, "system_scheme", lambda system=system: system)
+            assert design_theme.scheme_for("dark") == "dark"
+            assert design_theme.scheme_for("light") == "light"
+            assert design_theme.scheme_for("system") == system
+            assert design_theme.scheme_for("sepia") == "dark"  # what is not known
+
+    @pytest.mark.parametrize(
+        ("reported", "scheme"),
+        [
+            (Qt.ColorScheme.Light, "light"),
+            (Qt.ColorScheme.Dark, "dark"),
+            (Qt.ColorScheme.Unknown, "dark"),  # nothing said: the dark one, which is the default
+        ],
+    )
+    def test_the_system_scheme_is_read_from_qt(
+        self,
+        qapp: QApplication,
+        monkeypatch: pytest.MonkeyPatch,
+        reported: Qt.ColorScheme,
+        scheme: str,
+    ) -> None:
+        monkeypatch.setattr(QStyleHints, "colorScheme", lambda self: reported)
+        assert design_theme.system_scheme() == scheme
+
+    def test_the_appearances_have_what_the_lists_show(self) -> None:
+        for table in (APPEARANCE_NAMES, APPEARANCE_COMMANDS, APPEARANCE_TIPS, APPEARANCE_ICONS):
+            assert tuple(table) == APPEARANCES
+        for name in APPEARANCE_ICONS.values():
+            assert name in icons.ICONS
+
+
+# --------------------------------------------------------------------------- #
+# The window
+# --------------------------------------------------------------------------- #
+class TestWindow:
+    def test_it_is_dark_without_a_choice(self, window: MainWindow) -> None:
+        assert DEFAULT_APPEARANCE == "dark"
+        assert tokens.current() == DARK
+        assert checked(window) == ["dark"]
+        assert window.palette().color(QPalette.ColorRole.Window).lightness() < 80
+
+    def test_it_starts_in_the_mode_that_was_chosen(
+        self, qapp: QApplication, sample_project: Project, store: SettingsStore
+    ) -> None:
+        store.set_appearance("light")
+        window = make_window(sample_project, store)
+        assert tokens.current() == LIGHT
+        assert checked(window) == ["light"]
+        assert window.palette().color(QPalette.ColorRole.Window).lightness() > 200
+        assert LIGHT.accent_strong in qapp.styleSheet()
+        assert DARK.canvas not in qapp.styleSheet()
+
+    def test_choosing_a_mode_repaints_the_window_and_keeps_it(
+        self, qapp: QApplication, window: MainWindow, store: SettingsStore
+    ) -> None:
+        window.appearance_actions["light"].trigger()
+        assert tokens.current() == LIGHT
+        assert window.palette().color(QPalette.ColorRole.Highlight).name() == LIGHT.accent_strong
+        assert LIGHT.panel in qapp.styleSheet() and DARK.panel not in qapp.styleSheet()
+        assert read_settings(store.path).appearance == "light"
+        assert checked(window) == ["light"]
+        view = window.current_view()
+        assert view is not None  # the editor takes the ground of the mode
+        for widget in (view, view.viewport()):
+            assert widget.palette().color(QPalette.ColorRole.Base).name() == LIGHT.canvas
+        window.appearance_actions["dark"].trigger()  # and back
+        assert tokens.current() == DARK and checked(window) == ["dark"]
+        assert read_settings(store.path).appearance == "dark"
+        for widget in (view, view.viewport()):
+            assert widget.palette().color(QPalette.ColorRole.Base).name() == DARK.canvas
+
+    def test_the_grounds_are_painted_in_the_colors_of_the_mode(self, window: MainWindow) -> None:
+        window.set_appearance("light")
+        QApplication.processEvents()
+        view = window.current_view()
+        assert view is not None
+        corner = view.viewport().grab().toImage().pixelColor(2, 2)
+        assert corner.name() == LIGHT.canvas
+        side = window._navigation.grab().toImage().pixelColor(2, 2)
+        assert side.lightness() > 200
+
+    def test_the_main_color_and_the_mode_go_together(self, window: MainWindow) -> None:
+        window.set_accent("green")
+        assert tokens.current() == tokens.theme("green")
+        window.set_appearance("light")
+        assert tokens.current() == tokens.theme("green", "light")
+        window.set_accent("red")
+        assert tokens.current() == tokens.theme("red", "light")
+        window.set_appearance("dark")
+        assert tokens.current() == tokens.theme("red")
+
+    def test_a_mode_that_is_not_one_is_refused(self, window: MainWindow) -> None:
+        with pytest.raises(ValueError):
+            window.set_appearance("sepia")
+        assert tokens.current() == DARK
+
+    def test_the_modes_are_offered_in_the_list_of_the_view(self, window: MainWindow) -> None:
+        assert window.act_appearance in view_button(window).menu().actions()
+        listed = window.act_appearance.menu().actions()
+        assert listed == list(window.appearance_actions.values())
+        assert [action.text() for action in listed] == [
+            tr(APPEARANCE_COMMANDS[key]) for key in APPEARANCES
+        ]
+        assert all(action.isCheckable() and action.statusTip() for action in listed)
+        assert not window.act_appearance.icon().isNull()
+
+    def test_the_modes_are_found_by_the_search_of_the_commands(self, window: MainWindow) -> None:
+        search = window._header.findChild(CommandSearch)
+        assert search is not None
+        # The name comes first; the mode of the system follows, whose description says it too.
+        assert search.search("mode clair")[0] == tr(APPEARANCE_COMMANDS["light"])
+        assert search.search("sombre")[0] == tr(APPEARANCE_COMMANDS["dark"])
+        assert tr(APPEARANCE_COMMANDS["system"]) in search.search("systeme")
+        search.search("mode clair")  # the list that the name is chosen from
+        search.run(tr(APPEARANCE_COMMANDS["light"]))
+        QTest.qWait(50)  # the command runs once the list is closed
+        assert tokens.current() == LIGHT
+
+    def test_the_icons_of_the_modes_are_in_the_colors_of_the_mode(self, window: MainWindow) -> None:
+        for mode, colors in (("dark", DARK), ("light", LIGHT)):
+            window.set_appearance(mode)
+            for key, action in window.appearance_actions.items():
+                assert drawn_in(action.icon(), colors.text_soft, 24), (mode, key)
+
+    def test_the_form_of_the_properties_is_not_built_again(self, window: MainWindow) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play"])
+        QApplication.processEvents()
+        fields = window._props.findChildren(QLineEdit)
+        assert fields  # the name of the button, its colors…
+        window.set_appearance("light")
+        assert window._props.findChildren(QLineEdit) == fields  # what one types in stays
+
+    def test_the_note_of_a_menu_of_another_size_follows_the_style_sheet(
+        self, qapp: QApplication, window: MainWindow
+    ) -> None:
+        notes = window._props.findChildren(QLabel, "menu-size-note")
+        assert notes and notes[0].property("role") == "danger"
+        assert not notes[0].styleSheet()  # no color of its own
+        window.set_appearance("light")
+        assert f'QLabel[role="danger"] {{ color: {LIGHT.danger}; }}' in qapp.styleSheet()
+
+
+# --------------------------------------------------------------------------- #
+# Everything that is drawn again
+# --------------------------------------------------------------------------- #
+def drawings(window: MainWindow) -> dict[str, tuple[bool, bytes]]:
+    """Every icon that the window shows, by where it is: whether it is the same in the two modes
+    by design, and its pixels.
+    """
+    found: dict[str, tuple[bool, bytes]] = {}
+    counts: dict[str, int] = {}
+
+    def add(label: str, icon: QIcon, *, same: bool = False) -> None:
+        counts[label] = counts.get(label, 0) + 1
+        pixels = bytes(icon.pixmap(QSize(24, 24)).toImage().constBits())
+        found[f"{label} #{counts[label]}"] = (same, pixels)
+
+    for button in window.findChildren(QAbstractButton):
+        if button.icon().isNull():
+            continue
+        parent = button.parentWidget()
+        same = (
+            button.property("variant") == "primary"  # white words on the main color, in both modes
+            or button.objectName() == "paletteSwatch"  # the colors of the menu
+            or isinstance(parent, QLineEdit)  # the cross that Qt draws in a field
+        )
+        name = button.objectName() or button.accessibleName() or button.toolTip()[:30]
+        add(f"{type(button).__name__}[{name}] in {type(parent).__name__}", button.icon(), same=same)
+    for field in window.findChildren(QLineEdit):
+        for action in field.actions():
+            add(f"field[{field.objectName() or field.placeholderText()[:20]}]", action.icon())
+    swatches = set(window.accent_actions.values())  # the colors to choose from
+    seen: set[int] = set()
+    for menu in window.findChildren(QMenu):
+        for action in menu.actions():
+            if id(action) in seen or action.icon().isNull():
+                continue
+            seen.add(id(action))
+            add(
+                f"{menu.title() or menu.objectName()}/{action.text()}",
+                action.icon(),
+                same=action in swatches,
+            )
+    for action in window.actions():
+        if not action.icon().isNull() and id(action) not in seen:
+            add(f"action {action.text()}", action.icon())
+    return found
+
+
+class TestEverythingIsDrawnAgain:
+    def unchanged(self, window: MainWindow) -> tuple[list[str], int]:
+        """The icons that the switch to light left as they were (apart from those that are the
+        same by design), and how many were compared.
+        """
+        window.set_appearance("dark")
+        QApplication.processEvents()
+        dark = drawings(window)
+        window.set_appearance("light")
+        QApplication.processEvents()
+        light = drawings(window)
+        assert dark.keys() == light.keys()
+        stale = [
+            name for name, (same, pixels) in dark.items() if not same and pixels == light[name][1]
+        ]
+        return stale, len(dark)
+
+    def test_the_icons_of_the_window_follow_the_mode(self, window: MainWindow) -> None:
+        stale, compared = self.unchanged(window)
+        assert compared > 150  # the title bar, the toolbar, the panels, the lists, the commands
+        assert stale == []
+
+    def test_those_of_the_file_view_follow_it_too(self, window: MainWindow) -> None:
+        window.open_backstage(HOME)
+        QApplication.processEvents()
+        stale, compared = self.unchanged(window)
+        assert compared > 150
+        assert stale == []
+
+    def test_a_window_opened_in_light_has_the_icons_of_light(
+        self, qapp: QApplication, sample_project: Project, store: SettingsStore
+    ) -> None:
+        first = make_window(sample_project, store)
+        first.set_appearance("light")
+        QApplication.processEvents()
+        light = drawings(first)
+        first.close()
+        second = make_window(sample_project, store)  # opened in the mode that was kept
+        again = drawings(second)
+        assert tokens.current() == LIGHT
+        assert {
+            name for name in light if light[name][1] != again.get(name, (False, b""))[1]
+        } == set()
+
+    def test_every_widget_that_draws_itself_is_told(
+        self, qapp: QApplication, window: MainWindow
+    ) -> None:
+        told: list[str] = []
+
+        class Probe(QLabel):
+            def restyle(self) -> None:
+                told.append("probe")
+
+        probe = Probe(window)
+        window.set_appearance("light")
+        assert told == ["probe"]
+        probe.deleteLater()
+
+    def test_the_close_button_of_a_dialog_turns_white_under_the_pointer(
+        self, window: MainWindow
+    ) -> None:
+        button = window_button("window_close", "Fermer", close=True)
+        other = window_button("minimize", "Réduire")  # the others stay as they are
+        for each in (button, other):
+            each.setParent(window)  # deleted with the window, and told of the colors meanwhile
+        assert drawn_in(button.icon(), DARK.text_soft)
+        window.set_appearance("light")
+        assert drawn_in(button.icon(), LIGHT.text_soft)  # the cross is dark on the pale bar
+        here = QPointF(5, 5)
+        button.enterEvent(QEnterEvent(here, here, here))
+        assert drawn_in(button.icon(), LIGHT.accent_text)  # white on the red of the button
+        button.leaveEvent(QEvent(QEvent.Type.Leave))
+        assert drawn_in(button.icon(), LIGHT.text_soft)
+        other.enterEvent(QEnterEvent(here, here, here))
+        assert drawn_in(other.icon(), LIGHT.text_soft)
+
+    def test_a_switch_of_the_mode_keeps_the_text_of_the_search(self, window: MainWindow) -> None:
+        search = window._header.findChild(CommandSearch)
+        assert search is not None
+        search.setText("zoom")
+        window.set_appearance("light")
+        assert search.text() == "zoom"
+
+
+# --------------------------------------------------------------------------- #
+# The mode of the system
+# --------------------------------------------------------------------------- #
+class TestSystem:
+    def test_the_window_takes_the_mode_of_the_system(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        store: SettingsStore,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(design_theme, "system_scheme", lambda: "light")
+        store.set_appearance("system")
+        window = make_window(sample_project, store)
+        assert tokens.current() == LIGHT
+        assert checked(window) == ["system"]
+
+    def test_it_follows_the_system_when_that_changes(
+        self, window: MainWindow, store: SettingsStore, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        system = ["dark"]
+        monkeypatch.setattr(design_theme, "system_scheme", lambda: system[0])
+        window.set_appearance("system")
+        assert tokens.current() == DARK and read_settings(store.path).appearance == "system"
+        hints = QGuiApplication.styleHints()
+        system[0] = "light"
+        hints.colorSchemeChanged.emit(Qt.ColorScheme.Light)
+        assert tokens.current() == LIGHT
+        system[0] = "dark"
+        hints.colorSchemeChanged.emit(Qt.ColorScheme.Dark)
+        assert tokens.current() == DARK
+
+    @pytest.mark.parametrize("chosen", ["dark", "light"])
+    def test_a_mode_that_was_chosen_does_not_follow_the_system(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch, chosen: str
+    ) -> None:
+        window.set_appearance(chosen)
+        kept = tokens.current()
+        other = "dark" if chosen == "light" else "light"
+        monkeypatch.setattr(design_theme, "system_scheme", lambda: other)
+        QGuiApplication.styleHints().colorSchemeChanged.emit(
+            Qt.ColorScheme.Dark if other == "dark" else Qt.ColorScheme.Light
+        )
+        assert tokens.current() == kept
+
+    def test_the_main_color_is_kept_when_the_system_changes(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        window.set_accent("purple")
+        monkeypatch.setattr(design_theme, "system_scheme", lambda: "light")
+        window.set_appearance("system")
+        assert tokens.current() == tokens.theme("purple", "light")
+
+
+# --------------------------------------------------------------------------- #
+# The Preferences
+# --------------------------------------------------------------------------- #
+class TestPreferences:
+    @pytest.fixture
+    def dialog_of(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        dialog_class = partial(PreferencesDialog, inspect=lambda folder: [])  # no ffmpeg run
+        monkeypatch.setattr(main_window_module, "PreferencesDialog", dialog_class)
+
+    def test_the_dialog_offers_the_three_appearances(
+        self, qapp: QApplication, store: SettingsStore
+    ) -> None:
+        dialog = PreferencesDialog(store, inspect=lambda folder: [])
+        combo = dialog.appearance_combo
+        assert [combo.itemData(row) for row in range(combo.count())] == list(APPEARANCES)
+        assert [combo.itemText(row) for row in range(combo.count())] == [
+            tr(APPEARANCE_NAMES[key]) for key in APPEARANCES
+        ]
+        assert dialog.chosen_appearance() == "dark"
+        store.set_appearance("system")
+        again = PreferencesDialog(store, inspect=lambda folder: [])
+        assert again.chosen_appearance() == "system"
+
+    def test_accepting_keeps_the_choice_and_nothing_else_changes(
+        self, qapp: QApplication, store: SettingsStore
+    ) -> None:
+        dialog = PreferencesDialog(store, inspect=lambda folder: [])
+        dialog.appearance_combo.setCurrentIndex(dialog.appearance_combo.findData("light"))
+        dialog.accept()
+        assert read_settings(store.path).appearance == "light"
+        assert store.settings.accent is None  # the main color was not asked about
+
+    def test_leaving_the_choice_as_it_is_writes_nothing(
+        self, qapp: QApplication, store: SettingsStore
+    ) -> None:
+        dialog = PreferencesDialog(store, inspect=lambda folder: [])
+        dialog.accept()
+        assert store.settings.appearance is None
+
+    @pytest.mark.usefixtures("dialog_of")
+    def test_the_window_changes_at_once(self, window: MainWindow) -> None:
+        dialog = window.edit_preferences()
+        assert isinstance(dialog, PreferencesDialog)
+        dialog.appearance_combo.setCurrentIndex(dialog.appearance_combo.findData("light"))
+        dialog.accept()
+        assert tokens.current() == LIGHT
+        assert checked(window) == ["light"]

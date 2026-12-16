@@ -94,6 +94,10 @@ class ToolButton(QToolButton):
         if event.type() == QEvent.Type.ActionChanged:
             self._restore_look()
 
+    def restyle(self) -> None:
+        """The colors changed: the icon is drawn again."""
+        self._restore_look()
+
     def _restore_look(self) -> None:
         self.setText(self._tool.label)
         self.setIcon(icons.themed_icon(self._tool.icon, current()))
@@ -120,6 +124,10 @@ class ActionPushButton(QPushButton):
 
     def _trigger(self) -> None:
         self._action.trigger()
+
+    def restyle(self) -> None:
+        """The colors changed: the icon is drawn again."""
+        self._follow()
 
     def _follow(self) -> None:
         colors = current()
@@ -317,6 +325,10 @@ class _Group(QWidget):
             button.setVisible(not folded)
         self.folded_button.setVisible(folded)
 
+    def restyle(self) -> None:
+        """The colors changed: the icon of the folded group is drawn again."""
+        self.folded_button.setIcon(icons.themed_icon("more", current()))
+
 
 class Toolbar(QWidget):
     """The commands under the title bar: see the module."""
@@ -385,6 +397,13 @@ class Toolbar(QWidget):
         self._rest = 0
         self.gauge.hint_changed.connect(self._ask_for_the_least)
         self.set_metrics(metrics)
+
+    def restyle(self) -> None:
+        """The colors changed: the icon of the Burn button is drawn again (those of the other
+        buttons follow their actions, or their own ``restyle``).
+        """
+        self.burn_button.setIcon(icons.themed_icon("disc_burn", current()))
+        self.gauge.update()
 
     def set_metrics(self, metrics: Metrics) -> None:
         self.gauge.set_compact(metrics.compact)

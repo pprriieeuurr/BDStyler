@@ -5577,6 +5577,14 @@ msgid "La couleur de l'interface, bleue à l'origine"
 msgstr "Die Farbe der Oberfläche, anfangs Blau"
 
 #: bdstyler/gui/actions.py
+msgid "&Apparence"
+msgstr "&Darstellung"
+
+#: bdstyler/gui/actions.py
+msgid "Interface sombre, claire ou celle du système"
+msgstr "Dunkle oder helle Oberfläche, oder die des Systems"
+
+#: bdstyler/gui/actions.py
 msgid "Ali&gner"
 msgstr "A&usrichten"
 
@@ -6608,6 +6616,46 @@ msgstr "Benutzerdefinierte Farbe"
 #: bdstyler/gui/design/accent.py
 msgid "Autre…"
 msgstr "Andere…"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Sombre"
+msgstr "Dunkel"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Clair"
+msgstr "Hell"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Selon le système"
+msgstr "Wie das System"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode sombre"
+msgstr "Dunkler Modus"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode clair"
+msgstr "Heller Modus"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode du système"
+msgstr "Modus des Systems"
+
+#: bdstyler/gui/design/appearance.py
+msgid ""
+"Mode sombre : une interface sombre, qui laisse les menus et les vidéos au "
+"premier plan"
+msgstr ""
+"Dunkler Modus: eine dunkle Oberfläche, die Menüs und Videos in den "
+"Vordergrund stellt"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode clair : une interface claire, aux fonds pâles"
+msgstr "Heller Modus: eine helle Oberfläche mit hellen Hintergründen"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Suit le mode clair ou sombre du système, et change avec lui"
+msgstr "Folgt dem hellen oder dunklen Modus des Systems und wechselt mit ihm"
 
 #: bdstyler/gui/diagnosis_dialog.py
 msgid "Diagnostiquer un disque"
@@ -7719,6 +7767,10 @@ msgstr "Titelleiste des Systems verwenden"
 #: bdstyler/gui/preferences_dialog.py
 msgid "Prend effet au prochain démarrage."
 msgstr "Wird beim nächsten Start wirksam."
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Apparence :"
+msgstr "Darstellung:"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Couleur principale :"

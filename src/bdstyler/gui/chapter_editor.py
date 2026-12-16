@@ -70,8 +70,8 @@ from .background import run_task
 from .document import ProjectDocument
 from .frame_preview import FramePreview
 from .properties_panel import ValueCombo
+from .qt_utils import tone
 
-_ERROR_STYLE = "color: #d32f2f;"
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
 #: A line of a message may break after this one (U+200B, which has no width and no look).
 _BREAK = "\u200b"
@@ -433,7 +433,7 @@ class ChapterEditor(QWidget):
 
     # ----------------------------------------------------------------- messages
     def _show(self, text: str, *, error: bool = False) -> None:
-        self.message_label.setStyleSheet(_ERROR_STYLE if error else "")
+        self.message_label.setStyleSheet(f"color: {tone('error')};" if error else "")
         self.message_label.show_message(text)
 
     # ---------------------------------------------------------------- actions

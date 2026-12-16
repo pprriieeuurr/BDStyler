@@ -61,14 +61,14 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
 
 ## Features
 
-* **One interface**, new in 2.0 in place of the two of 1.x, the same on Windows, Linux and macOS: dark, in
-  the main color of your choice. At the top, the **File** button (the templates, the recent projects, and
+* **One interface**, new in 2.0 in place of the two of 1.x, the same on Windows, Linux and macOS: dark or
+  light (or the system's), in the main color of your choice. At the top, the **File** button (the templates, the recent projects, and
   the project and its disc), saving, undo and redo, the **Edit** / **Simulation** switch and a search of
   commands (`Alt+Q`); under them, a toolbar that adds elements, videos and menus, arranges the selection,
   shows how full the disc may get, compiles it and burns an image or a folder. On the left, the menus as
   thumbnails, the titles and the layers of the menu; on the right, the **Properties**, **Title**,
   **Navigation** and **Style** tabs; at the bottom, the **View** button (grid, safe areas, rulers, panes,
-  main color…) and the zoom. On Windows, BDStyler draws its own title bar (a preference gives the one of the
+  appearance, main color…) and the zoom. On Windows, BDStyler draws its own title bar (a preference gives the one of the
   system back); on macOS, the commands are also in the menu bar at the top of the screen.
 * **Ready-made templates** at startup (and with **File → New**): a movie and its chapters, a
   movie and its extras, a series whose episodes follow one another, a collection of memories, a disc that

@@ -26,6 +26,7 @@ from bdstyler.models import (
     FPS_29_97,
     FPS_50,
     FPS_59_94,
+    DiscSettings,
     FrameRate,
     Project,
     VideoFormat,
@@ -42,6 +43,7 @@ __all__ = [
     "cadence",
     "disc_rate",
     "nearest_rate",
+    "picture_name",
     "plan_format_change",
     "rates_of",
 ]
@@ -55,6 +57,16 @@ RATES: dict[VideoFormat, tuple[FrameRate, ...]] = {
 #: A video above this many pictures a second is taken for one at half its rate: 50 and 60 are the
 #: cadences of 25 and 30, 100 and 120 those of 50 and 60.
 _HALVED_ABOVE = 40
+
+
+def picture_name(disc: DiscSettings) -> str:
+    """The pictures of the disc, such as "1080p": 1080 lines at 25 or 29.97 pictures a second are
+    interlaced (1080i). The size gauge of the window, the Compile dialog and the Android editor
+    say it the same way.
+    """
+    if disc.video_format is VideoFormat.HD_720:
+        return "720p"
+    return "1080i" if disc.frame_rate in (FPS_25, FPS_29_97) else "1080p"
 
 
 def rates_of(video_format: VideoFormat) -> tuple[FrameRate, ...]:

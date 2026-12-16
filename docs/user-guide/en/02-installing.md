@@ -130,6 +130,9 @@ first templates and, later, your recent projects. [Your first disc](03-first-dis
 
 The **Preferences** (**File › Preferences**) also hold:
 
+* **Appearance**: **Dark** (the default), **Light**, or **Follow the system**, which takes the light or
+  dark mode of the system and changes with it. **View › Appearance**, at the bottom of the window,
+  changes it too.
 * **Main color**: the color of BDStyler's own window, never of your disc: eight are offered, and **Other…**
   takes any color. **View › Main color**, at the bottom of the window, changes it too.
 * **Use the system title bar** (Windows only): keeps the title bar of Windows instead of the one that

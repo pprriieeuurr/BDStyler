@@ -9,7 +9,7 @@ their object name or by a dynamic property:
   ``="row"``: a command of a list, ``="step"``: a short text with no room to spare (the steps of
   the preview of a title, in a panel of 310 px).
 * ``QLabel[role="caption"]`` (small capitals), ``="muted"``, ``="subtle"``, ``="title"``,
-  ``="heading"``, ``="section"``.
+  ``="heading"``, ``="section"``, ``="danger"`` (a note about what is wrong).
 * ``QFrame[card="true"]``, ``QFrame[separator="true"]``.
 
 Fonts are those of the system; sizes are in pixels, so that they follow the screen's scaling.
@@ -30,7 +30,16 @@ from PySide6.QtWidgets import QApplication
 from . import icons, style_dialogs, style_editor, style_file_view, style_inspector, style_output
 from .tokens import Theme, set_current
 
-__all__ = ["apply", "ensure", "palette", "stylesheet", "system_font"]
+__all__ = [
+    "apply",
+    "ensure",
+    "palette",
+    "restyle_all",
+    "scheme_for",
+    "stylesheet",
+    "system_font",
+    "system_scheme",
+]
 
 _FONT_FAMILIES = ["Segoe UI Variable Text", "Segoe UI", "Inter", "Noto Sans", "DejaVu Sans"]
 
@@ -131,25 +140,75 @@ def stylesheet(colors: Theme) -> str:
 _GIVEN = "bdstylerTheme"
 
 
-def apply(app: QApplication, colors: Theme) -> None:
-    """Gives ``colors`` to the whole application: Fusion, palette, style sheet and font."""
+def system_scheme() -> str:
+    """The scheme of the system, "dark" or "light": dark where the system does not say, as the
+    interface always was. Whatever scheme the application had been given is forgotten: it would
+    hide the system's.
+    """
+    hints = QGuiApplication.styleHints()
+    hints.unsetColorScheme()
+    return "light" if hints.colorScheme() == Qt.ColorScheme.Light else "dark"
+
+
+def scheme_for(appearance: str) -> str:
+    """The scheme ("dark" or "light") that ``appearance`` stands for: one of
+    :data:`~bdstyler.core.settings.APPEARANCES`, "system" being the system's own.
+    """
+    if appearance == "system":
+        return system_scheme()
+    return "light" if appearance == "light" else "dark"
+
+
+def _signature(colors: Theme, follow_system: bool) -> str:
+    return repr((colors, follow_system))
+
+
+def apply(app: QApplication, colors: Theme, *, follow_system: bool = False) -> None:
+    """Gives ``colors`` to the whole application: Fusion, palette, style sheet and font.
+
+    ``follow_system``: the colors are those of the system's scheme, which the application keeps
+    following (:func:`system_scheme`); else its own scheme is that of ``colors``.
+    """
     set_current(colors)
     app.setStyle("Fusion")
-    # The dialogs of the system (files, colors) are dark too.
-    QGuiApplication.styleHints().setColorScheme(Qt.ColorScheme.Dark)
+    # The dialogs of the system (files, colors) and the title bars that it draws are in the
+    # scheme of the colors, or in that of the system if the application follows it.
+    hints = QGuiApplication.styleHints()
+    if follow_system:
+        hints.unsetColorScheme()
+    else:
+        hints.setColorScheme(Qt.ColorScheme.Dark if colors.dark else Qt.ColorScheme.Light)
     app.setFont(system_font())
     app.setPalette(palette(colors))
     app.setStyleSheet(stylesheet(colors))
-    app.setProperty(_GIVEN, repr(colors))
+    app.setProperty(_GIVEN, _signature(colors, follow_system))
 
 
-def ensure(app: QApplication, colors: Theme) -> None:
+def ensure(app: QApplication, colors: Theme, *, follow_system: bool = False) -> None:
     """:func:`apply`, unless the application has these colors already: a new style sheet
     restyles every widget there is.
     """
     set_current(colors)
-    if app.property(_GIVEN) != repr(colors):
-        apply(app, colors)
+    if app.property(_GIVEN) != _signature(colors, follow_system):
+        apply(app, colors, follow_system=follow_system)
+
+
+def restyle_all() -> None:
+    """The colors changed: every widget that drew something in them (an icon, a style sheet of
+    its own) draws it again, by its ``restyle`` method.
+
+    One that fails does not keep the others from it: the first error is raised at the end.
+    """
+    failure: Exception | None = None
+    for widget in QApplication.allWidgets():
+        restyle = getattr(widget, "restyle", None)
+        if callable(restyle):
+            try:
+                restyle()
+            except Exception as error:
+                failure = failure or error
+    if failure is not None:
+        raise failure
 
 
 _TEMPLATE = """
@@ -169,6 +228,7 @@ QLabel[role="subtle"] {{ color: {subtle}; }}
 QLabel[role="title"] {{ color: {text}; font-size: 28px; font-weight: 700; }}
 QLabel[role="heading"] {{ color: {text}; font-size: 18px; font-weight: 700; }}
 QLabel[role="name"] {{ color: {text}; font-weight: 600; }}
+QLabel[role="danger"] {{ color: {danger}; }}
 QLabel:link {{ color: {link}; }}
 QFrame[separator="true"] {{ background: {border}; border: none; }}
 QFrame[card="true"] {{ background: {card}; border: 1px solid {border}; border-radius: 10px; }}
@@ -304,10 +364,10 @@ QRadioButton::indicator:checked {{
 QSlider::groove:horizontal {{ height: 4px; background: {control}; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {accent}; border-radius: 2px; }}
 QSlider::handle:horizontal {{
-    width: 12px; height: 12px; margin: -5px 0; border-radius: 7px; background: {text};
+    width: 12px; height: 12px; margin: -5px 0; border-radius: 7px; background: {handle};
     border: 1px solid {accent};
 }}
-QSlider::handle:horizontal:hover {{ background: #ffffff; }}
+QSlider::handle:horizontal:hover {{ background: {handle_hover}; }}
 QSlider::groove:horizontal:disabled {{ background: {panel}; }}
 QSlider::sub-page:horizontal:disabled {{ background: {disabled}; }}
 QSlider::handle:horizontal:disabled {{ background: {disabled}; border-color: {disabled}; }}

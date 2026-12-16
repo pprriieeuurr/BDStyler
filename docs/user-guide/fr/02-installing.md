@@ -136,6 +136,8 @@ Laisser le champ vide veut dire : utiliser le ffmpeg du PATH.
 
 Les **Préférences** (**Fichier › Préférences**) contiennent aussi :
 
+* **Apparence** : **Sombre** (par défaut), **Clair**, ou **Selon le système**, qui prend le mode clair ou
+  sombre du système et change avec lui. **Affichage › Apparence**, en bas de la fenêtre, la change aussi.
 * **Couleur principale** : la couleur de la fenêtre de BDStyler elle-même, jamais de votre disque : huit
   sont proposées, et **Autre…** accepte n'importe quelle couleur. **Affichage › Couleur principale**, en
   bas de la fenêtre, la change aussi.

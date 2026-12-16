@@ -2,7 +2,8 @@
 
 :class:`WindowActions` is the base class of :class:`~bdstyler.gui.main_window.MainWindow`. It
 creates every action (``act_*``, ``align_actions``, ``distribute_actions``, ``shape_actions``,
-``state_actions``, ``accent_actions``); what they do stays in the window, whose slots they call.
+``state_actions``, ``accent_actions``, ``appearance_actions``); what they do stays in the window,
+whose slots they call.
 The title bar, the toolbar, the File view, the status bar and the search of commands place them;
 the window enables them as the project, the selection and the undo stack change.
 """
@@ -18,13 +19,18 @@ from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu
 
 from bdstyler.core.alignment import AlignMode, Axis
-from bdstyler.core.settings import ACCENT_COLORS
+from bdstyler.core.settings import ACCENT_COLORS, APPEARANCES
 from bdstyler.i18n import tr
 from bdstyler.models import ButtonState, ElementKind, ShapeKind
 
 from . import operations as ops
 from .design import icons
 from .design.accent import ACCENT_NAMES, swatch_icon
+from .design.appearance import (
+    APPEARANCE_COMMANDS,
+    APPEARANCE_ICONS,
+    APPEARANCE_TIPS,
+)
 from .design.tokens import current
 from .painting import shape_icon
 from .shell.commands import plain_text
@@ -64,6 +70,7 @@ _ICONS = {
     "act_preferences": "preferences",
     "act_choose_accent": "palette",
     "act_accent": "palette",
+    "act_appearance": "appearance_system",
     "act_new_menu": "menu_new",
     "act_rename_menu": "menu_rename",
     "act_delete_menu": "menu_delete",
@@ -119,7 +126,7 @@ _STATE_ICONS = {
     ButtonState.ACTIVATED: "state_activated",
 }
 #: Actions that are not commands of their own in the search: a list and the search itself.
-_NOT_SEARCHED = ("act_search", "act_accent")
+_NOT_SEARCHED = ("act_search", "act_accent", "act_appearance")
 
 
 def zoom_text(zoom: float) -> str:
@@ -432,6 +439,7 @@ class WindowActions(QMainWindow):
         self.act_about = a(tr("À &propos de BDStyler"), window.about)
         self.act_about_qt = a(tr("À propos de &Qt"), QApplication.aboutQt)
         self._build_accent_actions()
+        self._build_appearance_actions()
         self._apply_icons()
         # Without a menu bar, an action's shortcut works once the window holds the action
         # (cut, copy and paste only act in the editor, which already holds them).
@@ -465,11 +473,40 @@ class WindowActions(QMainWindow):
         self.act_accent.setStatusTip(tr("La couleur de l'interface, bleue à l'origine"))
         self.act_accent.setMenu(colors)
 
+    def _build_appearance_actions(self) -> None:
+        """The appearance of the interface: dark, light or the system's."""
+        window = cast("MainWindow", self)
+        appearances = QMenu(self)
+        group = QActionGroup(self)
+        #: The appearances offered, by name.
+        self.appearance_actions: dict[str, QAction] = {}
+        for key in APPEARANCES:
+            action = QAction(tr(APPEARANCE_COMMANDS[key]), self)
+            action.setStatusTip(tr(APPEARANCE_TIPS[key]))
+            action.setCheckable(True)
+            action.setIconVisibleInMenu(
+                False
+            )  # the check mark is the sign; the search shows the icon
+            action.triggered.connect(lambda _checked=False, k=key: window.set_appearance(k))
+            group.addAction(action)
+            appearances.addAction(action)
+            self.appearance_actions[key] = action
+        self.act_appearance = QAction(plain_text(tr("&Apparence")), self)
+        self.act_appearance.setStatusTip(tr("Interface sombre, claire ou celle du système"))
+        self.act_appearance.setMenu(appearances)
+
     def _apply_icons(self) -> None:
         """The icons of the actions, in the colors of the interface."""
         theme = current()
         for name, icon_name in _ICONS.items():
             getattr(self, name).setIcon(icons.themed_icon(icon_name, theme))
+        for key, action in self.appearance_actions.items():
+            action.setIcon(icons.themed_icon(APPEARANCE_ICONS[key], theme))
+        # The lists that carry an icon of their own, once they are built.
+        for menu_name, icon_name in (("_align_menu", "align_left"), ("_recent_menu", "recent")):
+            menu = getattr(self, menu_name, None)
+            if menu is not None:
+                menu.setIcon(icons.themed_icon(icon_name, theme))
         for shape, action in self.shape_actions.items():
             action.setIcon(shape_icon(shape, theme.text_soft))
         for mode, action in self.align_actions.items():
@@ -485,7 +522,7 @@ class WindowActions(QMainWindow):
         names = [
             name
             for name in (*_ICONS, *_PLAIN_COMMANDS)
-            if name not in ("act_grid_step", "act_accent", "act_clear_recent")
+            if name not in ("act_grid_step", "act_accent", "act_appearance", "act_clear_recent")
         ]
         named: list[QAction] = [getattr(self, name) for name in names]
         window = cast("MainWindow", self)  # the actions of the guides are made by another mixin
@@ -495,6 +532,7 @@ class WindowActions(QMainWindow):
             *self.align_actions.values(),
             *self.distribute_actions.values(),
             *self.state_actions.values(),
+            *self.appearance_actions.values(),
             window.act_grid_step,
             *window.grid_step_actions.values(),
         ]
@@ -615,7 +653,7 @@ class WindowActions(QMainWindow):
         view_menu.addSeparator()
         view_menu.addActions([self.act_navigation_pane, self.act_layers, self.act_format_pane])
         view_menu.addSeparator()
-        view_menu.addActions([self.act_search, self.act_accent])
+        view_menu.addActions([self.act_search, self.act_accent, self.act_appearance])
 
         help_menu = bar.addMenu(tr("A&ide"))
         help_menu.addActions([self.act_documentation, self.act_releases])

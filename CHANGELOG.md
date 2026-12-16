@@ -11,6 +11,17 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased (the next beta of 2.0)
+
+### Added
+
+* **A light mode.** The window of 2.0 is dark, as in 2.0.0b1, or **light**, or whichever the system is in:
+  **Appearance** in the Preferences, **View › Appearance** at the bottom of the window, or the search of
+  commands (*Dark mode*, *Light mode*, *System mode*). With **Follow the system**, the window changes as
+  the system goes from light to dark and back, and it starts in the mode the system is in. The main color
+  works in both modes and is kept readable in each. The choice is the `appearance` of the preferences
+  file ([Files and settings](docs/advanced-guide/06-files-and-settings.md)).
+
 ## 2.0.0b1 — 2026-12-16
 
 The first beta of 2.0: **a new interface**, the same on Windows, Linux and macOS, which replaces both

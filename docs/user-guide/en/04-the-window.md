@@ -112,6 +112,7 @@ button that fits the menu to the window, **Ctrl+0**) and **Simulation**.
 * **Normal state**, **Selected state**, **Activated state**: show every button of the menu in that state;
 * **100%** (**Ctrl+1**): the menu at full size;
 * **Menus and titles pane**, **Layers pane**, **Properties pane**: show or hide them;
+* **Appearance**: dark, light or the system's;
 * **Main color**: the color of BDStyler's own windows (never of your disc).
 
 ## The size gauge

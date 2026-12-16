@@ -1,5 +1,6 @@
 """Preferences: location, tolerant reading, recent projects, ffmpeg folder, language,
-interface of 1.x, main color, title bar, what the burn window remembers, the step of the grid.
+interface of 1.x, appearance, main color, title bar, what the burn window remembers, the step of
+the grid.
 """
 
 from __future__ import annotations
@@ -13,7 +14,9 @@ import pytest
 
 from bdstyler.core.settings import (
     ACCENT_COLORS,
+    APPEARANCES,
     DEFAULT_ACCENT,
+    DEFAULT_APPEARANCE,
     DEFAULT_GRID_STEP,
     GRID_STEPS,
     LEGACY_INTERFACE,
@@ -185,6 +188,51 @@ class TestAccent:
         with pytest.raises(ValueError):
             store.set_accent("mauve")
         assert store.settings.accent is None and list(tmp_path.iterdir()) == []
+
+
+class TestAppearance:
+    def test_dark_without_a_choice(self, tmp_path: Path) -> None:
+        settings = read_settings(tmp_path / "absent.json")
+        assert settings.appearance is None
+        assert settings.chosen_appearance() == DEFAULT_APPEARANCE == "dark"
+        assert APPEARANCES == ("dark", "light", "system")
+
+    @pytest.mark.parametrize("stored", APPEARANCES)
+    def test_a_choice_is_read_back(self, tmp_path: Path, stored: str) -> None:
+        path = tmp_path / "settings.json"
+        write_settings(Settings(appearance=stored), path)
+        assert read_settings(path).chosen_appearance() == stored
+        assert json.loads(path.read_text(encoding="utf-8"))["appearance"] == stored
+
+    @pytest.mark.parametrize("stored", ["sepia", "Light", "", 3, ["dark"], True, None])
+    def test_an_unknown_appearance_is_ignored(self, tmp_path: Path, stored: object) -> None:
+        path = tmp_path / "settings.json"
+        data = {"format": "bdstyler-settings", "appearance": stored}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        assert read_settings(path) == Settings()
+
+    def test_the_store_writes_the_choice(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        assert store.set_appearance("light") is None
+        assert read_settings(path).appearance == "light"
+        assert store.set_appearance("system") is None
+        assert read_settings(path).appearance == "system"
+        assert store.set_appearance(None) is None  # the default again
+        assert read_settings(path).chosen_appearance() == "dark"
+
+    def test_the_store_refuses_an_unknown_appearance(self, tmp_path: Path) -> None:
+        store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})
+        with pytest.raises(ValueError):
+            store.set_appearance("sepia")
+        assert store.settings.appearance is None and list(tmp_path.iterdir()) == []
+
+    def test_it_is_kept_beside_the_main_color(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        store = SettingsStore(path, environ={"PATH": ""})
+        store.set_accent("green")
+        store.set_appearance("light")
+        assert read_settings(path) == Settings(accent="green", appearance="light")
 
 
 class TestSystemTitleBar:

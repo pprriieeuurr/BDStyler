@@ -46,6 +46,8 @@ _FIT_BOUNDS = (24, 80)
 _SHADOW_BLUR = 32
 _SHADOW_OFFSET = 10
 _SHADOW_ALPHA = 0.55
+#: The same on a light canvas, where the shadow of the dark one would weigh as much again.
+_SHADOW_ALPHA_ON_LIGHT = 0.3
 
 
 def _image_paths(mime: QMimeData) -> list[Path]:
@@ -65,10 +67,11 @@ def _fit_margin(width: int, height: int) -> int:
     return margin if side > 4 * margin else 0
 
 
-@lru_cache(maxsize=1)
-def _shadow_tile() -> QImage:
-    """The shadow of a rectangle: its four corners, and a pixel of each of its edges, to be
-    stretched along them. A square of 4 × ``_SHADOW_BLUR`` + 1 pixels.
+@lru_cache(maxsize=2)
+def _shadow_tile(alpha: float) -> QImage:
+    """The shadow of a rectangle, ``alpha`` dark where it is darkest: its four corners, and a
+    pixel of each of its edges, to be stretched along them. A square of 4 × ``_SHADOW_BLUR`` + 1
+    pixels.
     """
     blur = _SHADOW_BLUR
     spread = blur / 2.5 * math.sqrt(2)  # a Gaussian blur of the edge, cut off ``blur`` away
@@ -76,7 +79,7 @@ def _shadow_tile() -> QImage:
     across = [*rise, 1.0, *reversed(rise)]
     size = len(across)
     pixels = bytearray(4 * size * size)  # black, but for the alpha (every fourth byte)
-    pixels[3::4] = bytes(round(255 * _SHADOW_ALPHA * x * y) for y in across for x in across)
+    pixels[3::4] = bytes(round(255 * alpha * x * y) for y in across for x in across)
     tile = QImage(bytes(pixels), size, size, 4 * size, QImage.Format.Format_RGBA8888_Premultiplied)
     return tile.copy()  # its own pixels, not those of the bytes
 
@@ -98,7 +101,7 @@ def _paint_shadow(painter: QPainter, board: QRect) -> None:
     """The shadow that ``board``, a rectangle of the screen, casts below itself."""
     blur = _SHADOW_BLUR
     outer = board.translated(0, _SHADOW_OFFSET).adjusted(-blur, -blur, blur, blur)
-    tile = _shadow_tile()
+    tile = _shadow_tile(_SHADOW_ALPHA if current().dark else _SHADOW_ALPHA_ON_LIGHT)
     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)  # no seams between pieces
     for x, width, from_x, across in _slices(outer.x(), outer.width()):
@@ -138,11 +141,7 @@ class MenuView(QGraphicsView):
         )
         self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
         self.setFrameShape(QFrame.Shape.NoFrame)
-        # The canvas color for whatever of the view is not painted by drawBackground.
-        palette = self.palette()
-        for role in (QPalette.ColorRole.Base, QPalette.ColorRole.Window):
-            palette.setColor(role, QColor(current().canvas))
-        self.setPalette(palette)
+        self._use_canvas_color()
         # The overlays (navigation arrows, grid) go beyond the items' rectangles: the whole view
         # is repainted rather than partial areas.
         self.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.FullViewportUpdate)
@@ -238,6 +237,21 @@ class MenuView(QGraphicsView):
         if event.type() == QEvent.Type.Resize:  # the scroll bars came or went: the viewport moved
             self._rulers.place()
         return handled
+
+    def _use_canvas_color(self) -> None:
+        """The canvas color for whatever of the view is not painted by drawBackground."""
+        palette = self.palette()
+        for role in (QPalette.ColorRole.Base, QPalette.ColorRole.Window):
+            palette.setColor(role, QColor(current().canvas))
+        self.setPalette(palette)
+        # The area that the view looks through keeps the palette it was given at the start: it
+        # takes the new one too, or it is the old canvas that shows where nothing is drawn yet.
+        self.viewport().setPalette(palette)
+
+    def restyle(self) -> None:
+        """The colors changed: the canvas is painted in the new ones."""
+        self._use_canvas_color()
+        self.viewport().update()
 
     # --------------------------------------------------------------- painting
     def drawBackground(self, painter: QPainter, rect: QRectF | QRect) -> None:

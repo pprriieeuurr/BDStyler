@@ -22,6 +22,7 @@ from PySide6.QtGui import (
     QCloseEvent,
     QDragEnterEvent,
     QDropEvent,
+    QGuiApplication,
     QImageReader,
     QKeySequence,
     QResizeEvent,
@@ -60,14 +61,12 @@ from bdstyler.core.settings import DEFAULT_GRID_STEP, SettingsStore
 from bdstyler.core.slots import chapters_needed, empty_slots, is_slot, natural_order
 from bdstyler.core.templates import infer_coloring
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, is_template_file
+from bdstyler.core.video_format import picture_name
 from bdstyler.i18n import tr, trc, trn
 from bdstyler.models import (
-    FPS_25,
-    FPS_29_97,
     ActionKind,
     BackgroundKind,
     ButtonState,
-    DiscSettings,
     ElementKind,
     Project,
     ShapeKind,
@@ -232,7 +231,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self.open_url: Callable[[str], object] = links.open_url
         self.open_folder: Callable[[Path], object] = links.open_folder
 
+        #: True while the colors are being given: a change of the system's scheme that this
+        #: provokes is not one to follow.
+        self._theming = False
         self._use_theme()  # before the widgets, which read the colors as they are built
+        QGuiApplication.styleHints().colorSchemeChanged.connect(self._on_system_scheme_changed)
         self.setAcceptDrops(True)
         self.resize(1440, 900)
         self._metrics = tokens.metrics_for(self.width())
@@ -253,6 +256,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._build_window()
         self._build_statusbar()
         self._show_accent()
+        self._show_appearance()
         QApplication.clipboard().dataChanged.connect(self._on_clipboard_changed)
 
         self._tabs.currentChanged.connect(self._on_tab_changed)
@@ -485,7 +489,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
                 list(self.state_actions.values()),
                 [self.act_zoom_100],
                 [self.act_navigation_pane, self.act_layers, self.act_format_pane],
-                [self.act_accent],  # the list of the main colors
+                [self.act_accent, self.act_appearance],  # the lists of the colors and the looks
             ]
         )
         status.addPermanentWidget(view_button)
@@ -535,33 +539,59 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
 
     # ====================================================================== theme
     def _use_theme(self) -> None:
-        """Gives the application the colors of the interface, with the main color chosen."""
+        """Gives the application the colors of the interface, with the appearance and the main
+        color chosen.
+        """
         app = QApplication.instance()
         if isinstance(app, QApplication):
-            design_theme.ensure(app, tokens.theme(self.settings_store.settings.chosen_accent()))
+            settings = self.settings_store.settings
+            appearance = settings.chosen_appearance()
+            colors = tokens.theme(settings.chosen_accent(), design_theme.scheme_for(appearance))
+            design_theme.ensure(app, colors, follow_system=appearance == "system")
 
     def _show_accent(self) -> None:
         accent = self.settings_store.settings.chosen_accent()
         for key, action in self.accent_actions.items():
             action.setChecked(key == accent)
 
+    def _show_appearance(self) -> None:
+        appearance = self.settings_store.settings.chosen_appearance()
+        for key, action in self.appearance_actions.items():
+            action.setChecked(key == appearance)
+
     def _apply_theme(self) -> None:
-        """The main color changed: everything that shows it is drawn again."""
-        self._use_theme()
-        self._show_accent()
-        self._apply_icons()
-        self._header.restyle()
-        self._navigation.restyle()
-        if self._backstage is not None:
-            self._backstage.restyle()
-        for view in self._views.values():
-            view.viewport().update()
+        """The main color or the appearance changed: everything that shows them is drawn again."""
+        if self._theming:
+            return
+        self._theming = True
+        try:
+            self._use_theme()
+            self._show_accent()
+            self._show_appearance()
+            self._apply_icons()
+            design_theme.restyle_all()
+            for view in self._views.values():
+                view.viewport().update()
+        finally:
+            self._theming = False
+
+    def _on_system_scheme_changed(self, _scheme: Qt.ColorScheme) -> None:
+        """The system went light or dark: an interface that follows it does the same."""
+        if self.settings_store.settings.chosen_appearance() == "system":
+            self._apply_theme()
 
     def set_accent(self, accent: str) -> None:
         """Takes ``accent`` as the main color of the interface, and keeps it: a name of
         :data:`~bdstyler.core.settings.ACCENT_COLORS` or "#rrggbb".
         """
         self._settings_saved(self.settings_store.set_accent(accent))
+        self._apply_theme()
+
+    def set_appearance(self, appearance: str) -> None:
+        """Takes ``appearance`` (one of :data:`~bdstyler.core.settings.APPEARANCES`: dark, light
+        or the system's) for the interface, and keeps it.
+        """
+        self._settings_saved(self.settings_store.set_appearance(appearance))
         self._apply_theme()
 
     def choose_accent(self) -> None:
@@ -1263,7 +1293,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._size_timer.stop()
         usage = pipeline.disc_usage(self._doc.project, writer=self.disc_writer())
         self._disc_usage = usage
-        self._toolbar.gauge.set_format(_video_format_name(self._doc.project.disc))
+        self._toolbar.gauge.set_format(picture_name(self._doc.project.disc))
         for gauge in self._size_gauges:
             if isValid(gauge):
                 gauge.set_usage(usage)
@@ -2215,15 +2245,6 @@ def about_text() -> str:
         "aucune garantie."
     )
     return f"{description}<br><br>{licence}"
-
-
-def _video_format_name(disc: DiscSettings) -> str:
-    """The pictures of the disc, such as "1080p": 1080 lines at 25 or 29.97 pictures a second are
-    interlaced (1080i).
-    """
-    if disc.video_format is VideoFormat.HD_720:
-        return "720p"
-    return "1080i" if disc.frame_rate in (FPS_25, FPS_29_97) else "1080p"
 
 
 def _tab_text(name: str) -> str:

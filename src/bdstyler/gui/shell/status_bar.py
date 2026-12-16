@@ -28,6 +28,7 @@ from bdstyler.models import Project
 
 from ..design import icons
 from ..design.tokens import current
+from ..design.widgets import IconButton
 from .commands import tool_tip
 
 __all__ = [
@@ -90,15 +91,14 @@ def editing_hint(project: Project) -> str:
     return "  •  ".join(parts)
 
 
-def _follow(button: QToolButton, action: QAction, icon_name: str) -> None:
-    """A button with its own icon that triggers ``action`` and follows its state."""
+def _follow(button: QToolButton, action: QAction) -> None:
+    """A button that triggers ``action`` and follows its state."""
 
     def update() -> None:
         button.setEnabled(action.isEnabled())
         button.setToolTip(tool_tip(action))
         button.setAccessibleName(action.text().replace("&", ""))
 
-    button.setIcon(icons.muted_icon(icon_name, current()))
     button.setIconSize(QSize(14, 14))
     button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
     button.clicked.connect(action.trigger)
@@ -144,8 +144,8 @@ class ZoomControls(QWidget):
 
         self.edit_button = view_button(edit)
         layout.addSpacing(10)
-        self.zoom_out_button = QToolButton()
-        _follow(self.zoom_out_button, zoom_out, "minus")
+        self.zoom_out_button = IconButton("minus")
+        _follow(self.zoom_out_button, zoom_out)
         layout.addWidget(self.zoom_out_button)
         self.slider = QSlider(Qt.Orientation.Horizontal)
         self.slider.setObjectName("zoomSlider")
@@ -156,16 +156,16 @@ class ZoomControls(QWidget):
         self.slider.setAccessibleName(tr("Zoom"))
         self.slider.valueChanged.connect(self._on_value_changed)
         layout.addWidget(self.slider)
-        self.zoom_in_button = QToolButton()
-        _follow(self.zoom_in_button, zoom_in, "plus")
+        self.zoom_in_button = IconButton("plus")
+        _follow(self.zoom_in_button, zoom_in)
         layout.addWidget(self.zoom_in_button)
         #: The zoom of the menu shown, in words.
         self.percent = QLabel()
         self.percent.setMinimumWidth(42)
         self.percent.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(self.percent)
-        self.fit_button = QToolButton()
-        _follow(self.fit_button, fit, "zoom_fit")
+        self.fit_button = IconButton("zoom_fit")
+        _follow(self.fit_button, fit)
         layout.addWidget(self.fit_button)
         layout.addSpacing(10)
         self.simulation_button = view_button(simulation)
@@ -202,3 +202,7 @@ class ViewButton(QToolButton):
                 menu.addSeparator()
             menu.addActions(list(actions))
         self.setMenu(menu)
+
+    def restyle(self) -> None:
+        """The colors changed: the icon is drawn again."""
+        self.setIcon(icons.muted_icon("view_options", current()))

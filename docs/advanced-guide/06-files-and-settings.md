@@ -106,6 +106,7 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
   "language": "en",
   "recent_projects": ["C:/Movies/Summer Holiday/Summer Holiday.bdstyler"],
   "interface": null,
+  "appearance": "dark",
   "accent": "blue",
   "system_title_bar": false,
   "burn_drive": "D:",
@@ -121,6 +122,7 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 | `language` | `en`, `fr`, `de`, `es` or `it`; `null`: the language of the system. Taken into account at the next start |
 | `recent_projects` | the last ten projects opened or saved, the most recent first |
 | `interface` | the interface chosen in BDStyler 1.x, `modern` or `legacy`, or `null`: BDStyler 2.0 has a single interface; it keeps the value as it found it, for a 1.x version that shares the preferences |
+| `appearance` | the look of the interface: `dark`, `light`, or `system` (dark or light as the system is, and again when it changes); `null`: `dark` |
 | `accent` | the main color of the interface: `blue`, `teal`, `green`, `purple`, `pink`, `red`, `orange`, `graphite`, or a color `#rrggbb`; `null`: `blue` |
 | `system_title_bar` | `true` keeps the title bar of Windows instead of the one that BDStyler draws (other systems always keep theirs); `false` by default. Taken into account at the next start |
 | `burn_drive` | the burner of the last burn, by its location (`D:`, `/dev/sr0`) or, when it has none, by its name; `null`: none yet. The burn window preselects it when it is still there |
@@ -128,9 +130,9 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 | `burn_eject` | whether the tray opens at the end of a burn; `true` by default |
 | `grid_step` | the step of the grid of the menu editor, which is also the step its snapping falls back on: `5`, `10`, `20` or `40` pixels of the menu; `10` by default. Chosen with the **View** button of the status bar, **Grid step** |
 
-BDStyler writes this file itself: **Preferences** sets the ffmpeg folder, the main color, the title bar
-(on Windows) and the language, the **View** button of the status bar sets the main color and the grid step
-too, the recent projects follow your work, and the burn window saves its burner, its speed and its ejection
+BDStyler writes this file itself: **Preferences** sets the ffmpeg folder, the appearance, the main color, the
+title bar (on Windows) and the language, the **View** button of the status bar sets the appearance, the
+main color and the grid step too, the recent projects follow your work, and the burn window saves its burner, its speed and its ejection
 when a burn starts. The file is written atomically at each change; a file that is
 missing, unreadable or partly wrong never stops BDStyler: what cannot be read takes its default value (a
 `burn_speed` that is not a whole number above zero is the automatic speed, a `burn_eject` that is not

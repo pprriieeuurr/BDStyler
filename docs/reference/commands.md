@@ -42,7 +42,7 @@ the [user guide](../user-guide/en/12-android.md).
 | **Burn an ISO image…** on a BD-R or a BD-RE | **Burn** in the toolbar; File view | |
 | **Burn a disc folder…**: a folder that holds `BDMV` is written as a temporary ISO image, burned, then the image is erased | **Burn** in the toolbar; File view | |
 | **Diagnose a disc…**: read back a disc folder or an ISO image with the independent judges | File view | |
-| **Preferences…**: the ffmpeg folder, the main color, the title bar (on Windows), the language | File view | ⌘, on a Mac |
+| **Preferences…**: the ffmpeg folder, the appearance, the main color, the title bar (on Windows), the language | File view | ⌘, on a Mac |
 | **Quit** | File view | Ctrl+Q on Linux, ⌘Q on a Mac; Alt+F4 on Windows closes the window |
 
 ## Editing a menu
@@ -143,6 +143,7 @@ The chapters, the tracks, the subtitles, the encoding and the end of a title are
 | **Editing mode** (**Edit**) | the title bar; the status bar | |
 | **Simulation mode (remote control)** (**Simulation**) | the title bar; the status bar | F5, again to come back |
 | The **Menus and titles pane**, the **Layers pane**, the **Properties pane**: show or hide | **View** | |
+| **Appearance** of the interface: **Dark mode**, **Light mode**, **System mode** (the one the system is in, and again when it changes) | **View** › **Appearance**; **Preferences**; the search of commands | |
 | **Main color** of the interface: **Blue**, **Teal**, **Green**, **Purple**, **Pink**, **Red**, **Orange**, **Graphite**, **Other main color…** | **View** › **Main color**; **Preferences** | |
 | **Search for a command** | the box of the title bar | Alt+Q |
 

@@ -119,6 +119,9 @@ ICONS: dict[str, str] = {
     "diagnose": f'<path d="M18.8 8.5A8 8 0 1 0 9 18.8"/><circle cx="11" cy="11" r="2"/><circle cx="16" cy="16" r="3.8" {_BOLD}/><path d="M18.8 18.8L22 22" {_BOLD}/>',
     "preferences": f'<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" {_ACCENT}/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5M5.3 5.3l2.5 2.5M16.2 16.2l2.5 2.5M5.3 18.7l2.5-2.5M16.2 7.8l2.5-2.5"/>',
     "palette": f'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2a1.7 1.7 0 0 1 1.2-3h2.1A4.4 4.4 0 0 0 21 10.7C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.2" {_FILL}/><circle cx="10" cy="7.5" r="1.2" {_FILL}/><circle cx="14.8" cy="7.6" r="1.2" {_FILL}/>',
+    "appearance_dark": '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a7.2 7.2 0 0 0 10 10z"/>',
+    "appearance_light": f'<circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" {_ACCENT}/>',
+    "appearance_system": f'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" {_FILL}/>',
     # -- help -------------------------------------------------------------
     "help": f'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6" {_ACCENT}/><path d="M12 17h.01" stroke="{{a}}" stroke-width="2.4"/>',
     "documentation": f'<path d="M3 5h6a3 3 0 0 1 3 3v12a2.5 2.5 0 0 0-2.5-2.5H3z"/><path d="M21 5h-6a3 3 0 0 0-3 3v12a2.5 2.5 0 0 1 2.5-2.5H21z"/><path d="M6 9h2.5M6 12h2.5M15.5 9H18M15.5 12H18" {_ACCENT}/>',

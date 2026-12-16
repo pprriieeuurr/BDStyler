@@ -5546,6 +5546,14 @@ msgid "La couleur de l'interface, bleue à l'origine"
 msgstr "Il colore dell'interfaccia, all'inizio blu"
 
 #: bdstyler/gui/actions.py
+msgid "&Apparence"
+msgstr "&Aspetto"
+
+#: bdstyler/gui/actions.py
+msgid "Interface sombre, claire ou celle du système"
+msgstr "Interfaccia scura, chiara o quella del sistema"
+
+#: bdstyler/gui/actions.py
 msgid "Ali&gner"
 msgstr "A&llinea"
 
@@ -6575,6 +6583,45 @@ msgstr "Colore personalizzato"
 #: bdstyler/gui/design/accent.py
 msgid "Autre…"
 msgstr "Altro…"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Sombre"
+msgstr "Scuro"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Clair"
+msgstr "Chiaro"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Selon le système"
+msgstr "Come il sistema"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode sombre"
+msgstr "Modalità scura"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode clair"
+msgstr "Modalità chiara"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode du système"
+msgstr "Modalità del sistema"
+
+#: bdstyler/gui/design/appearance.py
+msgid ""
+"Mode sombre : une interface sombre, qui laisse les menus et les vidéos au "
+"premier plan"
+msgstr ""
+"Modalità scura: un'interfaccia scura che mette in primo piano menu e video"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode clair : une interface claire, aux fonds pâles"
+msgstr "Modalità chiara: un'interfaccia chiara, dagli sfondi pallidi"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Suit le mode clair ou sombre du système, et change avec lui"
+msgstr "Segue la modalità chiara o scura del sistema e cambia con essa"
 
 #: bdstyler/gui/diagnosis_dialog.py
 msgid "Diagnostiquer un disque"
@@ -7677,6 +7724,10 @@ msgstr "Usa la barra del titolo del sistema"
 #: bdstyler/gui/preferences_dialog.py
 msgid "Prend effet au prochain démarrage."
 msgstr "Ha effetto al prossimo avvio."
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Apparence :"
+msgstr "Aspetto:"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Couleur principale :"

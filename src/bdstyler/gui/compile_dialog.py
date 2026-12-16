@@ -64,7 +64,6 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from bdstyler import burn as burning
-from bdstyler.bdmv.field_coding import FIELD_RATES
 from bdstyler.burn import Backend, BurnReport
 from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import pipeline
@@ -102,7 +101,7 @@ from bdstyler.core.pipeline import (
     video_outlook,
 )
 from bdstyler.core.settings import SettingsStore
-from bdstyler.core.video_format import apply_video_format
+from bdstyler.core.video_format import apply_video_format, picture_name
 from bdstyler.i18n import format_decimal, format_size, tr, tr_noop, trn
 from bdstyler.models import (
     Ac3BitRate,
@@ -707,13 +706,10 @@ class CompileDialog(ShellDialog):
         """
         disc = self._project.disc
         sure = not draft and disc.video_format is not VideoFormat.HD_720
-        if disc.video_format is VideoFormat.HD_720:
-            picture = "720p"
-        else:
-            picture = "1080i" if disc.frame_rate in FIELD_RATES else "1080p"
         colors = current()
         self.format_pill.show_state(
-            f"{disc.disc_type.label} · {picture}", colors.success if sure else colors.warning
+            f"{disc.disc_type.label} · {picture_name(disc)}",
+            colors.success if sure else colors.warning,
         )
 
     def _show_estimate(self, bound: int | None, draft: bool) -> None:

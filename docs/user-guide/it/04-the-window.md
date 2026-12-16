@@ -124,6 +124,7 @@ lo zoom (**−**, un cursore, **+**, la percentuale e il pulsante che adatta il 
 * **100%** (**Ctrl+1**): il menu a grandezza intera;
 * **Riquadro dei menu e dei titoli**, **Riquadro dei livelli**, **Riquadro delle proprietà**: li mostrano o
   li nascondono;
+* **Aspetto**: scuro, chiaro o quello del sistema;
 * **Colore principale**: il colore delle finestre di BDStyler (mai del tuo disco).
 
 ## L'indicatore delle dimensioni

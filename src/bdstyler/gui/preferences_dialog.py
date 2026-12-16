@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.core.settings import (
+    APPEARANCES,
     SettingsStore,
     ToolInfo,
     inspect_tools,
@@ -51,6 +52,7 @@ from bdstyler.i18n import (
 
 from .design import icons
 from .design.accent import AccentPicker
+from .design.appearance import APPEARANCE_NAMES
 from .design.dialog import ShellDialog
 from .design.style_dialogs import (
     add_footer_box,
@@ -149,6 +151,13 @@ class PreferencesDialog(ShellDialog):
         body.addWidget(self._status_box)
 
         # --------------------------------------------------------- interface
+        #: Dark, light or the system's.
+        self.appearance_combo = QComboBox()
+        for appearance in APPEARANCES:
+            self.appearance_combo.addItem(tr(APPEARANCE_NAMES[appearance]), appearance)
+        self.appearance_combo.setCurrentIndex(
+            max(self.appearance_combo.findData(store.settings.chosen_appearance()), 0)
+        )
         #: The main color of the interface.
         self.accent_picker = AccentPicker(store.settings.chosen_accent())
         #: The title bar of the system instead of BDStyler's own.
@@ -162,10 +171,12 @@ class PreferencesDialog(ShellDialog):
         grid = QGridLayout()
         grid.setHorizontalSpacing(16)
         grid.setVerticalSpacing(6)
-        grid.addWidget(label(tr("Couleur principale :"), "muted"), 0, 0)
-        grid.addWidget(self.accent_picker, 0, 1)
-        grid.addWidget(self.system_title_bar_check, 1, 1)
-        grid.addWidget(title_bar_note, 2, 1)
+        grid.addWidget(label(tr("Apparence :"), "muted"), 0, 0)
+        grid.addWidget(self.appearance_combo, 0, 1)
+        grid.addWidget(label(tr("Couleur principale :"), "muted"), 1, 0)
+        grid.addWidget(self.accent_picker, 1, 1)
+        grid.addWidget(self.system_title_bar_check, 2, 1)
+        grid.addWidget(title_bar_note, 3, 1)
         grid.setColumnStretch(1, 1)
         self._add_separator()
         body.addWidget(section_title(tr("Interface")))
@@ -214,6 +225,11 @@ class PreferencesDialog(ShellDialog):
         data = self.language_combo.currentData()
         return data if isinstance(data, str) else None
 
+    def chosen_appearance(self) -> str:
+        """Chosen appearance: one of :data:`~bdstyler.core.settings.APPEARANCES`."""
+        data = self.appearance_combo.currentData()
+        return data if isinstance(data, str) else APPEARANCES[0]
+
     def chosen_system_title_bar(self) -> bool:
         """Whether the title bar of the system is asked for."""
         return self.system_title_bar_check.isChecked()
@@ -256,6 +272,8 @@ class PreferencesDialog(ShellDialog):
         error = self._store.set_tools_dir(folder)
         if self.chosen_language() != self._store.settings.language:
             error = self._store.set_language(self.chosen_language()) or error
+        if self.chosen_appearance() != self._store.settings.chosen_appearance():
+            error = self._store.set_appearance(self.chosen_appearance()) or error
         if self.accent_picker.value() != self._store.settings.chosen_accent():
             error = self._store.set_accent(self.accent_picker.value()) or error
         if self.chosen_system_title_bar() != self._store.settings.system_title_bar:

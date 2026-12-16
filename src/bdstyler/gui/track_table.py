@@ -32,11 +32,11 @@ from PySide6.QtWidgets import (
 from bdstyler.i18n import tr
 
 from .design.widgets import icon_button
+from .qt_utils import tone
 
 __all__ = ["CHECK", "DISC", "LANGUAGE", "TRACK", "TrackRow", "TrackTable"]
 
 CHECK, TRACK, LANGUAGE, DISC = range(4)  # columns of the table
-_ERROR_STYLE = "color: #d32f2f;"
 _READ_ONLY = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 
 
@@ -192,7 +192,7 @@ class TrackTable(QWidget):
     def show_message(self, text: str, *, error: bool = False) -> None:
         """A sentence under the table, in red for a refusal; hidden when ``text`` is empty."""
         self.message.setText(text)
-        self.message.setStyleSheet(_ERROR_STYLE if error else "")
+        self.message.setStyleSheet(f"color: {tone('error')};" if error else "")
         self.message.setVisible(bool(text))
 
     # -------------------------------------------------------------- user's changes

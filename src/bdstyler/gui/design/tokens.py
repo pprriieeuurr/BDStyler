@@ -1,8 +1,10 @@
 """The colors and sizes of the interface, from the concept drawings of BDStyler 2.0.
 
-The interface is dark, on every system: the menus being edited, and the videos behind them, read
-best on a dark ground. The main color, blue by default, is the user's choice (:func:`theme`): the
-others that follow from it are made light or dark enough for what they carry to stay readable.
+The interface is dark as the concept drawings show it (the menus being edited, and the videos
+behind them, read best on a dark ground), or light, or as the system is: :data:`DARK` and
+:data:`LIGHT` give the same name to the same part in both. The main color, blue by default, is
+the user's choice (:func:`theme`): the others that follow from it are made light or dark enough
+for what they carry to stay readable on the ground of the scheme chosen.
 """
 
 from __future__ import annotations
@@ -17,6 +19,8 @@ __all__ = [
     "COMFORTABLE",
     "COMPACT",
     "DARK",
+    "LIGHT",
+    "SCHEMES",
     "Metrics",
     "Theme",
     "contrast",
@@ -29,11 +33,17 @@ __all__ = [
     "theme",
 ]
 
+#: The two looks of the interface, by name: what an appearance of the preferences comes down to
+#: once the system has said which it is.
+SCHEMES = ("dark", "light")
+
 
 @dataclass(frozen=True, slots=True)
 class Theme:
     """The colors of the interface, each named for what it paints."""
 
+    #: Whether the surfaces are dark: the only field that is not a color.
+    dark: bool = True
     # -- surfaces ----------------------------------------------------------
     canvas: str = "#131418"  # around the menu being edited, and behind the File view
     header: str = "#1a1b20"  # the title bar, and the dock of the New page
@@ -73,9 +83,57 @@ class Theme:
     danger_strong: str = "#dc2626"
     scrollbar: str = "#3d4150"
     scrollbar_hover: str = "#555a6b"
+    # -- sliders -----------------------------------------------------------
+    handle: str = "#f3f4f6"  # the knob of a slider
+    handle_hover: str = "#ffffff"
 
 
 DARK = Theme()
+
+#: The light look, field for field: the grounds are pale and slightly cool, from the canvas
+#: around the menu (the darkest) to the cards and the fields (white); the text is near-black, its
+#: lighter grays kept above the contrast that the dark ones have on their grounds; the colors of
+#: the states are the deeper ones that a pale ground asks for.
+LIGHT = Theme(
+    dark=False,
+    canvas="#e8eaef",
+    header="#f2f3f6",
+    toolbar="#fbfbfd",
+    panel="#f6f7f9",
+    status="#eef0f3",
+    dialog="#f6f7f9",
+    dialog_header="#eceef2",
+    card="#ffffff",
+    card_selected="#e7efff",
+    field="#ffffff",
+    control="#eceef2",
+    hover="#e3e6eb",
+    pressed="#d6dae1",
+    border="#dcdfe5",
+    field_border="#c3c8d2",
+    text="#16181d",
+    text_soft="#374151",
+    muted="#505a6a",
+    subtle="#5d687a",
+    faint="#7b8494",
+    disabled="#a3a9b5",
+    accent="#3b82f6",
+    accent_strong="#2563eb",
+    accent_pressed="#1d4ed8",
+    accent_soft="#dbe7fd",
+    accent_text="#ffffff",
+    link="#1d4ed8",
+    success="#047857",
+    warning="#cc6d00",
+    warning_soft="#fff4d6",
+    warning_text="#7a3e00",
+    danger="#c62828",
+    danger_strong="#dc2626",
+    scrollbar="#c4c8d1",
+    scrollbar_hover="#9aa1b0",
+    handle="#ffffff",
+    handle_hover="#eef4ff",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,24 +235,38 @@ def _readable(color: str, background: str, ratio: float) -> str:
     return toward
 
 
-def theme(accent: str = DEFAULT_ACCENT) -> Theme:
-    """The colors with ``accent`` as the main one: a name of
-    :data:`~bdstyler.core.settings.ACCENT_COLORS` or "#rrggbb". The default one keeps the
+def theme(accent: str = DEFAULT_ACCENT, scheme: str = "dark") -> Theme:
+    """The colors of ``scheme`` (one of :data:`SCHEMES`) with ``accent`` as the main one: a name
+    of :data:`~bdstyler.core.settings.ACCENT_COLORS` or "#rrggbb". The default one keeps the
     colors of the concept drawings.
     """
+    ground = LIGHT if scheme == "light" else DARK
     if accent == DEFAULT_ACCENT:
-        return DARK
+        return ground
     base = ACCENT_COLORS.get(accent, accent)
-    # A primary button carries white words.
+    # A primary button carries white words, whatever the ground.
     strong = _readable(base, "#ffffff", 4.6)
-    light = _readable(mix(strong, "#ffffff", 0.2), DARK.panel, 3.2)
+    if not ground.dark:
+        # The marks of the color (focus, selection) must stand out from a pale panel: the light
+        # end of the primary buttons is darkened until they do, and white words still read on it.
+        light = _readable(mix(strong, "#ffffff", 0.2), ground.panel, 3.2)
+        return replace(
+            ground,
+            accent=light,
+            accent_strong=strong,
+            accent_pressed=mix(strong, "#000000", 0.18),
+            accent_soft=mix(ground.panel, light, 0.18),
+            card_selected=mix(ground.card, light, 0.1),
+            link=_readable(light, ground.panel, 4.6),
+        )
+    light = _readable(mix(strong, "#ffffff", 0.2), ground.panel, 3.2)
     return replace(
-        DARK,
+        ground,
         accent=light,
         accent_strong=strong,
         accent_pressed=mix(strong, "#000000", 0.18),
-        accent_soft=mix(DARK.panel, light, 0.2),
-        link=_readable(mix(light, "#ffffff", 0.2), DARK.panel, 4.6),
+        accent_soft=mix(ground.panel, light, 0.2),
+        link=_readable(mix(light, "#ffffff", 0.2), ground.panel, 4.6),
     )
 
 

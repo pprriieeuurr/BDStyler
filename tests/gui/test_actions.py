@@ -45,6 +45,7 @@ def our_actions(window: MainWindow) -> dict[str, QAction]:
     ours.update({f"distribute_{axis}": a for axis, a in window.distribute_actions.items()})
     ours.update({f"shape_{kind.value}": a for kind, a in window.shape_actions.items()})
     ours.update({f"accent_{key}": a for key, a in window.accent_actions.items()})
+    ours.update({f"appearance_{key}": a for key, a in window.appearance_actions.items()})
     ours.update({f"grid_step_{step}": a for step, a in window.grid_step_actions.items()})
     return ours
 
@@ -114,7 +115,7 @@ def test_without_a_menu_bar_every_action_has_its_place(window: MainWindow) -> No
 
 def test_the_search_of_the_commands_lists_every_command(window: MainWindow) -> None:
     searched = set(window._searchable_commands())
-    elsewhere = ["act_accent", "act_clear_recent", "act_search"]  # lists, and the search
+    elsewhere = ["act_accent", "act_appearance", "act_clear_recent", "act_search"]  # lists, search
     elsewhere += [f"accent_{key}" for key in ACCENT_COLORS]  # in the list of the View button
     ours = our_actions(window)
     assert sorted(n for n, a in ours.items() if a not in searched) == sorted(elsewhere)

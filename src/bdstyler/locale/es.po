@@ -5526,6 +5526,14 @@ msgid "La couleur de l'interface, bleue à l'origine"
 msgstr "El color de la interfaz, azul al principio"
 
 #: bdstyler/gui/actions.py
+msgid "&Apparence"
+msgstr "&Apariencia"
+
+#: bdstyler/gui/actions.py
+msgid "Interface sombre, claire ou celle du système"
+msgstr "Interfaz oscura, clara o la del sistema"
+
+#: bdstyler/gui/actions.py
 msgid "Ali&gner"
 msgstr "&Alinear"
 
@@ -6547,6 +6555,46 @@ msgstr "Color personalizado"
 #: bdstyler/gui/design/accent.py
 msgid "Autre…"
 msgstr "Otro…"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Sombre"
+msgstr "Oscuro"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Clair"
+msgstr "Claro"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Selon le système"
+msgstr "Según el sistema"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode sombre"
+msgstr "Modo oscuro"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode clair"
+msgstr "Modo claro"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode du système"
+msgstr "Modo del sistema"
+
+#: bdstyler/gui/design/appearance.py
+msgid ""
+"Mode sombre : une interface sombre, qui laisse les menus et les vidéos au "
+"premier plan"
+msgstr ""
+"Modo oscuro: una interfaz oscura que deja los menús y los vídeos en primer "
+"plano"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Mode clair : une interface claire, aux fonds pâles"
+msgstr "Modo claro: una interfaz clara, de fondos pálidos"
+
+#: bdstyler/gui/design/appearance.py
+msgid "Suit le mode clair ou sombre du système, et change avec lui"
+msgstr "Sigue el modo claro u oscuro del sistema y cambia con él"
 
 #: bdstyler/gui/diagnosis_dialog.py
 msgid "Diagnostiquer un disque"
@@ -7653,6 +7701,10 @@ msgstr "Usar la barra de título del sistema"
 #: bdstyler/gui/preferences_dialog.py
 msgid "Prend effet au prochain démarrage."
 msgstr "Se aplica en el próximo inicio."
+
+#: bdstyler/gui/preferences_dialog.py
+msgid "Apparence :"
+msgstr "Apariencia:"
 
 #: bdstyler/gui/preferences_dialog.py
 msgid "Couleur principale :"

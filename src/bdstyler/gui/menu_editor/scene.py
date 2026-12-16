@@ -24,6 +24,7 @@ from bdstyler.i18n import tr
 from bdstyler.models import BackgroundKind, ButtonState, Direction, Menu
 
 from .. import operations as ops
+from ..design.tokens import current
 from ..document import ProjectDocument
 from ..painting import draw_pixmap_fitted, paint_missing
 from ..qt_utils import load_pixmap, to_qcolor, to_rect
@@ -69,9 +70,11 @@ _NUDGE_KEYS = {
     Qt.Key.Key_Left: (-1, 0),
     Qt.Key.Key_Right: (1, 0),
 }
-#: The editor's own lines: the edge of the menu, in sight on a dark one; the safe areas, gray as
-#: in the concept drawing; the grid, white, or black on a light background.
+#: The editor's own lines: the edge of the menu, light on a dark canvas and dark on a light one;
+#: the safe areas, gray as in the concept drawing; the grid, white, or black on a light
+#: background.
 _OUTLINE = QColor(255, 255, 255, 36)
+_OUTLINE_ON_LIGHT = QColor(0, 0, 0, 46)
 _SAFE_AREA = QColor(156, 163, 175, 150)
 _GRID_ON_DARK = QColor(255, 255, 255, 30)
 _GRID_ON_LIGHT = QColor(0, 0, 0, 30)
@@ -706,7 +709,7 @@ class MenuScene(QGraphicsScene):
                 self._paint_playback(painter, self._playback)
             return
         painter.save()
-        pen = QPen(_OUTLINE, 1.0)
+        pen = QPen(_OUTLINE if current().dark else _OUTLINE_ON_LIGHT, 1.0)
         pen.setCosmetic(True)
         painter.setPen(pen)
         painter.setBrush(Qt.BrushStyle.NoBrush)

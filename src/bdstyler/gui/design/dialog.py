@@ -9,8 +9,8 @@ dialog added to it.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QShowEvent
+from PySide6.QtCore import QEvent, QSize, Qt
+from PySide6.QtGui import QEnterEvent, QShowEvent
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -28,25 +28,66 @@ from .chrome import ChromeMixin, custom_chrome_supported
 from .tokens import current
 from .widgets import ElidedLabel
 
-__all__ = ["DialogHeader", "ShellDialog", "app_badge", "window_button"]
+__all__ = ["DialogHeader", "ShellDialog", "WindowButton", "app_badge", "window_button"]
 
 _HEADER_HEIGHT = 52
 #: Size of the close button of a header.
 _BUTTON = QSize(46, _HEADER_HEIGHT - 1)
 
 
-def window_button(icon_name: str, text: str, *, size: QSize = _BUTTON) -> QToolButton:
+class WindowButton(QToolButton):
+    """A button of a title bar: minimize, maximize or close. Its icon is drawn in the colors of
+    the interface, and again when they change; the close button turns red under the pointer, and
+    its cross white.
+    """
+
+    def __init__(
+        self, icon_name: str, text: str, size: QSize = _BUTTON, *, close: bool = False
+    ) -> None:
+        super().__init__()
+        self._icon_name = icon_name
+        self._pointed = False
+        self.setObjectName("windowButton")
+        if close:
+            self.setProperty("close", True)
+        self.setIconSize(QSize(14, 14))
+        self.setFixedSize(size)
+        self.setToolTip(text)
+        self.setAccessibleName(text)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.restyle()
+
+    def set_icon_name(self, icon_name: str) -> None:
+        """Shows another icon (the maximize button becomes the restore one)."""
+        self._icon_name = icon_name
+        self.restyle()
+
+    def restyle(self) -> None:
+        """The colors changed: the icon is drawn again."""
+        colors = current()
+        red = self._pointed and bool(self.property("close"))
+        drawn = colors.accent_text if red else colors.text_soft
+        self.setIcon(icons.icon(self._icon_name, drawn, drawn, colors.disabled))
+
+    def enterEvent(self, event: QEnterEvent) -> None:
+        super().enterEvent(event)
+        self._point(True)
+
+    def leaveEvent(self, event: QEvent) -> None:
+        super().leaveEvent(event)
+        self._point(False)
+
+    def _point(self, pointed: bool) -> None:
+        self._pointed = pointed
+        if self.property("close"):
+            self.restyle()
+
+
+def window_button(
+    icon_name: str, text: str, *, size: QSize = _BUTTON, close: bool = False
+) -> WindowButton:
     """A button of a title bar: minimize, maximize or close."""
-    button = QToolButton()
-    button.setObjectName("windowButton")
-    colors = current()
-    button.setIcon(icons.icon(icon_name, colors.text_soft, colors.text_soft, colors.disabled))
-    button.setIconSize(QSize(14, 14))
-    button.setFixedSize(size)
-    button.setToolTip(text)
-    button.setAccessibleName(text)
-    button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-    return button
+    return WindowButton(icon_name, text, size, close=close)
 
 
 def app_badge(diameter: int) -> QLabel:
@@ -80,8 +121,7 @@ class DialogHeader(QWidget):
         self.extras = QHBoxLayout()
         self.extras.setSpacing(8)
         layout.addLayout(self.extras)
-        self.close_button = window_button("window_close", tr("Fermer"))
-        self.close_button.setProperty("close", True)
+        self.close_button = window_button("window_close", tr("Fermer"), close=True)
         self.close_button.clicked.connect(dialog.reject)
         layout.addWidget(self.close_button)
         dialog.windowTitleChanged.connect(self.title.setText)

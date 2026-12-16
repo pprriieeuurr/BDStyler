@@ -51,8 +51,8 @@ def swatch_icon(color: str, size: int = _SWATCH) -> QIcon:
             painter = QPainter(pixmap)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.scale(scale, scale)
-            # A pale edge: the darker colors stand out from a dark ground.
-            painter.setPen(QPen(QColor(255, 255, 255, 45), 1))
+            # A gray edge, faint on either ground: the colors close to it stand out from it.
+            painter.setPen(QPen(QColor(128, 128, 128, 90), 1))
             painter.setBrush(QColor(color))
             painter.drawRoundedRect(QRectF(1.5, 1.5, size - 3, size - 3), 5, 5)
             if checked:

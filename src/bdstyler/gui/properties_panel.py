@@ -85,7 +85,7 @@ from .commands import SetFieldCommand, Target
 from .descriptions import describe_action
 from .design import icons
 from .design.tokens import current as theme_colors
-from .design.widgets import Dot, clear_layout, separator
+from .design.widgets import Dot, IconButton, clear_layout, separator
 from .document import ProjectDocument, get_by_path
 from .frame_picker import FramePickerDialog
 from .frame_preview import unavailable_text
@@ -254,10 +254,16 @@ class FormSection(QWidget):
         self.foldedChanged.emit(not unfolded)
 
     def _show_fold(self) -> None:
-        unfolded = self.header.isChecked()
-        chevron = "chevron_down" if unfolded else "chevron_right"
+        self._show_chevron()
+        self.box.setVisible(self.header.isChecked())
+
+    def _show_chevron(self) -> None:
+        chevron = "chevron_down" if self.header.isChecked() else "chevron_right"
         self.header.setIcon(icons.muted_icon(chevron, theme_colors()))
-        self.box.setVisible(unfolded)
+
+    def restyle(self) -> None:
+        """The colors changed: the chevron is drawn again."""
+        self._show_chevron()
 
 
 # --------------------------------------------------------------------------- #
@@ -503,8 +509,7 @@ class ActionsEditor(QWidget):
 
     @staticmethod
     def _tool_button(icon: str, tip: str, slot: Callable[[], None]) -> QToolButton:
-        button = QToolButton()
-        button.setIcon(icons.themed_icon(icon, theme_colors()))
+        button = IconButton(icon, muted=False)
         button.setIconSize(QSize(14, 14))
         button.setProperty("variant", "box")
         button.setToolTip(tip)
@@ -790,6 +795,13 @@ class PropertiesPanel(QScrollArea):
             self._layout.insertWidget(0, nothing)
             self._nothing = nothing
             self._show_tab()
+
+    def restyle(self) -> None:
+        """The colors changed: what the form drew with them itself (the dot of the check of the
+        disc) is drawn again; the rest follows the style sheet.
+        """
+        if self._show_check is not None:
+            self._show_check()
 
     def refresh(self) -> None:
         """Reads the model's values again into the existing widgets (without rebuilding)."""
@@ -1150,7 +1162,7 @@ class PropertiesPanel(QScrollArea):
         note = QLabel()
         note.setObjectName("menu-size-note")
         note.setWordWrap(True)
-        note.setStyleSheet(f"color: {theme_colors().danger};")
+        note.setProperty("role", "danger")  # in the colors of the interface, whichever they are
         convert = QPushButton(tr("Convertir au format du disque"))
         convert.setObjectName("menu-convert")
         convert.setToolTip(

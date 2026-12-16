@@ -17,6 +17,7 @@ from bdstyler.core.video_format import (
     cadence,
     disc_rate,
     nearest_rate,
+    picture_name,
     plan_format_change,
     rates_of,
 )
@@ -286,3 +287,22 @@ class TestApplyingIt:
         apply_video_format(sample_project, VideoFormat.HD_720)
         assert play.rect.width == 480 * Fraction(2, 3)
         assert main.resolution is MenuResolution.HD_720
+
+
+@pytest.mark.parametrize(
+    ("video_format", "rate", "name"),
+    [
+        (VideoFormat.HD_1080, FPS_23_976, "1080p"),
+        (VideoFormat.HD_1080, FPS_25, "1080i"),  # 1080 lines at 25 pictures a second: interlaced
+        (VideoFormat.HD_1080, FPS_29_97, "1080i"),
+        (VideoFormat.HD_720, FPS_23_976, "720p"),
+        (VideoFormat.HD_720, FPS_50, "720p"),
+    ],
+)
+def test_the_pictures_of_the_disc_are_named_as_the_gauge_and_the_compile_dialog_do(
+    video_format: VideoFormat, rate: FrameRate, name: str
+) -> None:
+    project = Project.new("Demo")
+    project.disc.video_format = video_format
+    project.disc.frame_rate = rate
+    assert picture_name(project.disc) == name
