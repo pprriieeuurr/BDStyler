@@ -31,6 +31,12 @@ releases of their own, 1.3.3, 1.2.5, 1.1.7 and 1.0.6 ([SECURITY](SECURITY.md)).
   encoding), are those of 1.4.1. Nothing changes for a disc whose copies are all taken, or whose movies
   are all encoded.
 
+### Changed
+
+* The CI logs out of Docker Hub before it pulls the clean Debian and Ubuntu images that the Debian
+  package is installed on: the runner images of GitHub carry credentials that Docker Hub has refused
+  since 2026-12-16, and with them even the pull of a public image failed.
+
 ## 1.4.2 — 2026-12-16
 
 One fix of the menu editor of the desktop application. Nothing changes in what is written on a disc, nor
