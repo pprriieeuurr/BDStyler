@@ -243,8 +243,12 @@ def grown(edges: tuple[int, int, int, int], by: int) -> tuple[int, int, int, int
 
 def colors_of(image: QImage, area: Rect) -> Counter[tuple[int, ...]]:
     """How many pixels of an area of a picture have each color."""
-    part = image.copy(area.x, area.y, area.width, area.height)
-    pixels = bytes(part.convertToFormat(QImage.Format.Format_RGBA8888).constBits())
+    # The picture is kept in a name until its bytes are copied: what constBits gives does not keep
+    # it alive, and read from a temporary one it is freed memory (a crash on Windows x64).
+    part = image.copy(area.x, area.y, area.width, area.height).convertToFormat(
+        QImage.Format.Format_RGBA8888
+    )
+    pixels = bytes(part.constBits())
     return Counter(tuple(pixels[at : at + 3]) for at in range(0, 4 * area.width * area.height, 4))
 
 
