@@ -17,7 +17,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 
 > [!WARNING]
 > **Version 2.0.0b1.** The first beta of 2.0, to try its new interface: the discs it writes are those of
-> 1.4.2, the latest stable version, and what follows is about them. The whole pipeline works and its output
+> 1.4.3, the latest stable version, and what follows is about them. The whole pipeline works and its output
 > is read back by independent software (libbluray, VLC), but **only two set-top players have tried it**,
 > an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
