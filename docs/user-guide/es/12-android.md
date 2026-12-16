@@ -111,7 +111,7 @@ aplicación (la lista de proyectos, la de vídeos, las licencias) toma los color
 * **Oscuro o claro**: **Ver**, en la barra de estado, ofrece **Oscuro** (por defecto), **Claro** o **Según
   el sistema**.
 
-La ventana hace los mismos cambios que el editor del teléfono. Todavía no están, respecto al ordenador:
+La ventana hace los mismos cambios que el editor del teléfono. Todavía no están, respecto al ordenador, entre otras cosas:
 seleccionar varios elementos, copiar y pegar de un menú a otro, tus propias plantillas, la cuadrícula y
 las zonas seguras, las reglas y las guías, agrupar y distribuir elementos, la simulación, la grabación
 y un color principal distinto del azul. Los vídeos que elijas para un menú o un título siguen abriendo

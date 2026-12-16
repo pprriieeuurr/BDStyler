@@ -113,8 +113,8 @@ alone, one operation each, and undone by going back to a copy made before.
   `ebur128` filter nor the `volume` one of the ffmpeg it builds, as it does the filters above.
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
-between menus, the simulation, templates of your own, burning (the tablet window has the same limits, and
-a few more: see [its own section](#the-tablet-window-20)).
+between menus, the simulation, templates of your own, burning (the tablet window has the same limits: the
+full list of what neither has, compared with the computer, is in [its own section](#the-tablet-window-20)).
 
 **Groups and guides** made on the computer ([Grouping](../user-guide/en/06-menus.md#grouping),
 [Rulers and guides](../user-guide/en/06-menus.md#rulers-and-guides)) are kept as they are when the editor
@@ -171,10 +171,12 @@ same file whichever screen edited it. What the two screens share are the fields 
   Escape.
 
 Not in the tablet window, compared with the computer: the **Simulation** (so no **Edit** / **Simulation**
-switch), selecting several elements at once, copy and paste between menus, templates of your own, the grid
-and the safe areas, the rulers and guides, grouping and distributing elements, burning, and a main color
-other than blue. A video chosen for a menu or for a title opens the list of
-videos of the phone, full screen, as on the phone.
+switch), selecting several elements at once, copy and paste between menus, your own templates, the grid and
+the safe areas, the rulers and guides, grouping and distributing elements, burning, and a main color other
+than blue; and, of the **View** menu, snapping that can be switched off, the navigation links and the button
+numbers drawn on the menu (the tablet snaps to 10 pixels, always), nor can a layer be dragged to move it in
+the stack. A video chosen for a menu or for a title opens the list of videos of the phone, full screen, as
+on the phone.
 
 > [!WARNING]
 > **No tablet has run it.** Its screens are compiled and checked by lint, and what can be tested without

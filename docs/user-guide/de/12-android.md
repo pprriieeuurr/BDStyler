@@ -113,9 +113,9 @@ Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des 
   **Wie das System**.
 
 Das Fenster macht dieselben Änderungen wie der Editor des Telefons. Noch nicht dabei, verglichen mit
-dem Computer: mehrere Elemente auswählen, zwischen Menüs kopieren und einfügen, eigene Vorlagen, das
+dem Computer, unter anderem: mehrere Elemente auswählen, zwischen Menüs kopieren und einfügen, eigene Vorlagen, das
 Raster und die Sicherheitsbereiche, die Lineale und Hilfslinien, das Gruppieren und Verteilen von
-Elementen, die Simulation, das Brennen und eine andere Hauptfarbe als Blau. Die Videos, die Sie für ein
+Elementen, die Simulation, das Brennen und eine andere Akzentfarbe als Blau. Die Videos, die Sie für ein
 Menü oder einen Titel wählen, öffnen weiterhin die Liste des Telefons im Vollbild.
 
 > [!WARNING]

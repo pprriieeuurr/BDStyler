@@ -46,7 +46,9 @@ private val ATTRIBUTE = Regex("([\\w-]+)=\"([^\"]*)\"")
 /**
  * The elements of a drawing of [GLYPH_DRAWINGS]: `path`, `rect` and `circle`, with the attributes
  * `d`, `x`, `y`, `width`, `height`, `rx`, `cx`, `cy`, `r`, `fill`, `stroke-width` and
- * `stroke-dasharray` (`tests/test_android_glyphs.py` checks that the drawings use no other).
+ * `stroke-dasharray`. A drawing carries `stroke` too, as on the computer, and it is not read: the
+ * color of an icon is the one that the code gives it. `tests/test_android_glyphs.py` checks that the
+ * drawings use no element and no attribute besides these.
  */
 internal fun parseGlyph(drawing: String): List<GlyphPart> = ELEMENT.findAll(drawing).map { element ->
     val attributes = ATTRIBUTE.findAll(element.groupValues[2]).associate { it.groupValues[1] to it.groupValues[2] }

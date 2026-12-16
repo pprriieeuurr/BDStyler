@@ -239,6 +239,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         _menuId.value = null
         _elementId.value = null
         _titleId.value = null
+        _message.value = null
         _usage.value = null
         _videos.value = null
         _closing.value = false
@@ -302,6 +303,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     fun selectMenu(id: String) {
         _menuId.value = id
         _elementId.value = null
+        _titleId.value = null // the inspector shows the menu, as on the computer
         refreshPictures()
     }
 
@@ -424,6 +426,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         _elementId.value = null
         _menuId.value = null
         _titleId.value = null
+        _message.value = null
         _usage.value = null
         _check.value = null
         _pictures.value = emptyMap()
@@ -485,7 +488,8 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
                 runCatching { parseUsage(call("editor_usage")) }
                     .onFailure { Log.e(TAG, "The size of the disc could not be told", it) }
                     .getOrNull()
-                    ?.let { _usage.value = it }
+                    // The window may have gone, or the project been closed, while the core worked.
+                    ?.let { if (request == usageRequests.get() && usageWanted) _usage.value = it }
             }
         }
     }

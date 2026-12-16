@@ -110,7 +110,7 @@ video, le licenze) prende i colori della finestra.
   **Come il sistema**.
 
 La finestra fa le stesse modifiche dell'editor del telefono. Non ancora presenti, rispetto al
-computer: selezionare più elementi, copiare e incollare da un menu all'altro, i tuoi modelli, la griglia
+computer, tra l'altro: selezionare più elementi, copiare e incollare da un menu all'altro, i tuoi modelli, la griglia
 e le zone di sicurezza, i righelli e le guide, il raggruppamento e la distribuzione degli elementi, la
 simulazione, la masterizzazione e un colore principale diverso dal blu. I video che scegli per un menu
 o un titolo aprono ancora l'elenco del telefono, a schermo intero.

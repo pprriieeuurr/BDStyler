@@ -136,13 +136,24 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
         model.dismissMessage(shown)
     }
 
+    // A pane that goes takes with it the field that had the keyboard: the window takes it first, so
+    // that what was typed is applied and the shortcuts still work.
+    val toggleSidebar: () -> Unit = {
+        toWindow()
+        sidebar = !sidebar
+    }
+    val toggleInspector: () -> Unit = {
+        toWindow()
+        inspector = !inspector
+    }
+
     val commands = windowCommands(
         editor,
         menu,
         element,
         view,
-        toggleSidebar = { sidebar = !sidebar },
-        toggleInspector = { inspector = !inspector },
+        toggleSidebar = toggleSidebar,
+        toggleInspector = toggleInspector,
         openCompile = { compile = true },
     )
 
@@ -213,8 +224,8 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                     toWindow = toWindow,
                     sidebar = sidebar,
                     inspector = inspector,
-                    toggleSidebar = { sidebar = !sidebar },
-                    toggleInspector = { inspector = !inspector },
+                    toggleSidebar = toggleSidebar,
+                    toggleInspector = toggleInspector,
                     openCompile = { compile = true },
                 )
                 if (working) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -230,6 +241,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                             showTitle = {
                                 model.selectTitle(it)
                                 tab = INSPECTOR_TITLE
+                                inspector = true // as on the computer, where the pane shows up
                             },
                             modifier = Modifier.width(metrics.sidebarWidth).takingKeyboardOnPress(toWindow),
                         )
@@ -271,8 +283,8 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                     metrics = metrics,
                     sidebar = sidebar,
                     inspector = inspector,
-                    toggleSidebar = { sidebar = !sidebar },
-                    toggleInspector = { inspector = !inspector },
+                    toggleSidebar = toggleSidebar,
+                    toggleInspector = toggleInspector,
                 )
             }
         }
@@ -290,15 +302,22 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
 
     if (compile) {
         CompileDialog(editor, usage, busy, dismiss = { compile = false }) { issue ->
+            toWindow() // a value typed behind the dialog is applied before the selection moves
             compile = false
             when {
                 issue.menuId != null -> {
                     model.selectMenu(issue.menuId)
                     model.select(issue.elementId)
+                    if (issue.elementId == null) {
+                        // A problem of the menu is listed with the properties of the menu.
+                        tab = INSPECTOR_PROPERTIES
+                        inspector = true
+                    }
                 }
                 issue.titleId != null -> {
                     model.selectTitle(issue.titleId)
                     tab = INSPECTOR_TITLE
+                    inspector = true
                 }
             }
         }

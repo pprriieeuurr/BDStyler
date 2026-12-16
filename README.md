@@ -262,11 +262,11 @@ the lines and their dates. New features only come with the latest release.
   editor is **the window of 2.0**, redrawn for a finger, dark or light: the title bar with its search of
   commands, the toolbar with the gauge of the disc, the menus, titles and layers on the left, the menu
   with its zoom in the middle and the inspector on the right, and the whole application in its colors.
-  It makes the same changes to the same projects as the editor of the phone. Not there, compared with the
-  computer: selecting several elements, copy and paste between menus, your own templates, the grid and
-  the safe areas, the rulers and guides, grouping and distributing elements, the simulation, burning,
-  and a main color other than blue. A smaller window (a phone, a tablet held upright, split screen)
-  keeps the three tabs of the editor. **No tablet has run it yet.**
+  It makes the same changes to the same projects as the editor of the phone. Not there, compared with
+  the computer, among other things: selecting several elements, copy and paste between menus, your own
+  templates, the grid and the safe areas, the rulers and guides, grouping and distributing elements, the
+  simulation, burning, and a main color other than blue. A smaller window (a phone, a tablet held
+  upright, split screen) keeps the three tabs of the editor. **No tablet has run it yet.**
 
 **Where BDStyler keeps its own files**: its preferences (`settings.json`), its journal (`logs/`), the
 copies of unsaved changes (`recovery/`), your templates (`templates/`) and the images and music of the

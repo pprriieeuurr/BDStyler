@@ -113,7 +113,7 @@ fenêtre.
   **Selon le système**.
 
 La fenêtre fait les mêmes modifications que l'éditeur du téléphone. Pas encore là, par rapport à
-l'ordinateur : sélectionner plusieurs éléments, copier et coller d'un menu à l'autre, vos propres
+l'ordinateur, entre autres : sélectionner plusieurs éléments, copier et coller d'un menu à l'autre, vos propres
 modèles, la grille et les zones de sécurité, les règles et les repères, le groupement et la répartition
 des éléments, la simulation, la gravure, et une couleur principale autre que le bleu. Les vidéos que
 vous choisissez pour un menu ou un titre ouvrent toujours la liste du téléphone, en plein écran.

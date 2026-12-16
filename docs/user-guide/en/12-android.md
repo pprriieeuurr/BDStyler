@@ -107,7 +107,7 @@ colors of the window.
   the system**.
 
 The window makes the same changes as the editor of the phone. Not there yet, compared with the
-computer: selecting several elements, copy and paste between menus, your own templates, the grid and
+computer, among other things: selecting several elements, copy and paste between menus, your own templates, the grid and
 the safe areas, the rulers and guides, grouping and distributing elements, the simulation, burning,
 and a main color other than blue. The videos that you choose for a menu or a title still open the list
 of the phone, full screen.

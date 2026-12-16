@@ -53,6 +53,19 @@ def kotlin(name: str) -> str:
     return (KOTLIN / name).read_text(encoding="utf-8")
 
 
+def without_comments(text: str) -> str:
+    """Kotlin without its comments; the strings and characters are kept."""
+    pieces, position = [], 0
+    token = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.S)
+    for match in token.finditer(text):
+        pieces.append(text[position : match.start()])
+        if not match[0].startswith("/"):
+            pieces.append(match[0])
+        position = match.end()
+    pieces.append(text[position:])
+    return "".join(pieces)
+
+
 def palette(source: str, name: str) -> tuple[bool, dict[str, str]]:
     """The ``dark`` flag and the colors (name: ``RRGGBB``) of ``val name = BdPalette(…)``."""
     start = source.index(f"val {name} = BdPalette(")
@@ -110,14 +123,15 @@ def test_every_icon_the_kotlin_code_asks_for_is_in_the_file_of_the_drawings() ->
         (path.name, name)
         for path in KOTLIN.glob("*.kt")
         if path.name != "Glyphs.kt"
-        for name in USES.findall(path.read_text(encoding="utf-8"))
+        for name in USES.findall(without_comments(path.read_text(encoding="utf-8")))
     }
     assert not {(file, name) for file, name in used if name not in drawn}
 
 
 def test_the_dots_of_the_layer_icons_are_those_of_the_window() -> None:
     """``LayerGlyphs.kt`` paints by hand the eye, the padlock and the kinds of layer that
-    ``gui/layer_glyphs.py`` paints: the same circles, at the same places."""
+    ``gui/layer_glyphs.py`` paints: the same circles at the same places, each a filled disc with a
+    round outline (the shape kind alone is an outline), as the painter of the computer does."""
     painter = (ROOT / "src" / "bdstyler" / "gui" / "layer_glyphs.py").read_text(encoding="utf-8")
     desktop = {
         (float(x), float(y), float(radius))
@@ -125,30 +139,54 @@ def test_the_dots_of_the_layer_icons_are_those_of_the_window() -> None:
             r"drawEllipse\(QPointF\((-?[\d.]+), (-?[\d.]+)\), ([\d.]+), \3\)", painter
         )
     }
-    source = kotlin("LayerGlyphs.kt")
+    source = without_comments(kotlin("LayerGlyphs.kt"))
     dots = re.findall(
         r"dot\(color, pen, ([\d.]+)f, (?:Offset\((-?[\d.]+)f, (-?[\d.]+)f\)|Offset\.Zero)\)", source
     )
     outlines = re.findall(r"drawCircle\(color, ([\d.]+)f, Offset\.Zero, style = pen\)", source)
+    assert [float(radius) for radius in outlines] == [6.0]
     android = {(float(x or 0), float(y or 0), float(radius)) for radius, x, y in dots}
     android |= {(0.0, 0.0, float(radius)) for radius in outlines}
     assert len(desktop) == 4
     assert android == desktop
+    # What `dot` draws: the disc, then its outline with the pen.
+    signature = (
+        r"private fun DrawScope\.dot\(color: Color, pen: Stroke, radius: Float, "
+        r"center: Offset\)"
+    )
+    body = (
+        r"\{\s*drawCircle\(color, radius, center\)\s*"
+        r"drawCircle\(color, radius, center, style = pen\)\s*\}"
+    )
+    assert re.search(signature + r"\s*" + body, source)
 
 
 def computed_icons(monkeypatch: pytest.MonkeyPatch) -> set[str]:
-    """The icons that the Kotlin code names without spelling them out: the toolbar draws an order
-    as its key, the commands draw an alignment as ``align_`` and its key (``alignmentIcon`` of
-    ``TabletEditor.kt``), the sidebar a chevron and the status bar a state."""
+    """The icons that the Kotlin code names without spelling out each call: the toolbar draws a
+    move in depth as its key (the four ``Triple`` of ``orderButtons``), the commands draw an
+    alignment as ``align_`` and its key (``alignmentIcon`` of ``TabletEditor.kt``) and a move in
+    depth as its key, the sidebar draws a chevron and the status bar a state. Each is checked
+    against the code that makes it."""
     monkeypatch.syspath_prepend(str(ROOT / "android" / "app" / "src" / "main" / "python"))
     from bdstyler_android import editor
 
-    assert 'private fun alignmentIcon(key: String) = "align_$key"' in kotlin("TabletEditor.kt")
-    assert 'GlyphIcon(if (open) "chevron_down" else "chevron_right"' in kotlin("TabletSidebar.kt")
-    states = set(re.findall(r'->\s*"(state_\w+)"', kotlin("TabletBars.kt")))
+    commands = without_comments(kotlin("TabletEditor.kt"))
+    assert 'private fun alignmentIcon(key: String) = "align_$key"' in commands
+    assert "icon = alignmentIcon(alignment.key)" in commands
+    assert "icon = order.key" in commands
+    sidebar = without_comments(kotlin("TabletSidebar.kt"))
+    assert 'GlyphIcon(if (open) "chevron_down" else "chevron_right"' in sidebar
+    bars = without_comments(kotlin("TabletBars.kt"))
+    states = set(re.findall(r'->\s*"(state_\w+)"', bars))
     assert states == {"state_normal", "state_selected", "state_activated"}
+    buttons = re.findall(
+        r'Triple\("(\w+)", "(\w+)", stringResource\(R\.string\.toolbar_(\w+)\)\)', bars
+    )
+    assert {mode for mode, _, _ in buttons} == set(editor._order_names())
+    assert all(mode == icon == caption for mode, icon, caption in buttons)
     return (
         {f"align_{key}" for key in editor._alignment_names()}
+        | {icon for _, icon, _ in buttons}
         | set(editor._order_names())
         | {"chevron_down", "chevron_right"}
         | states
@@ -164,9 +202,11 @@ def test_the_icons_made_from_a_key_are_in_the_file_of_the_drawings(
 def test_every_icon_of_the_file_of_the_drawings_is_used_by_the_kotlin_code(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """No drawing is carried for nothing: each name is asked for, or made from a key."""
+    """No drawing is carried for nothing: each name is asked for in a call, or made from a key."""
     sources = "\n".join(
-        path.read_text(encoding="utf-8") for path in KOTLIN.glob("*.kt") if path.name != "Glyphs.kt"
+        without_comments(path.read_text(encoding="utf-8"))
+        for path in KOTLIN.glob("*.kt")
+        if path.name != "Glyphs.kt"
     )
     asked = set(USES.findall(sources))
     unused = set(tool.NAMES) - asked - computed_icons(monkeypatch)

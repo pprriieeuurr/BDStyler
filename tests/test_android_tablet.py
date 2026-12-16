@@ -136,29 +136,97 @@ def test_each_language_of_the_guide_names_the_colors_of_the_gauge_as_it_draws_th
         assert said in " ".join(path.read_text(encoding="utf-8").split()), language
 
 
-def test_the_documents_give_one_list_of_what_the_tablet_window_lacks() -> None:
-    """The window makes the changes of the phone's editor and has the rest of the limits of the
-    computer's: every document that lists them lists them all."""
-    limits = (
+#: The sentence that lists what the tablet window lacks, in each document that does: its language
+#: and the words it starts with (in the lower case and on one line).
+LIMIT_SENTENCES = (
+    ("README.md", "en", "not there, compared with the computer"),
+    ("CHANGELOG.md", "en", "not there, compared with the computer"),
+    (
+        "docs/advanced-guide/11-android.md",
+        "en",
+        "not in the tablet window, compared with the computer",
+    ),
+    ("docs/user-guide/en/12-android.md", "en", "not there yet, compared with the computer"),
+    ("docs/user-guide/fr/12-android.md", "fr", "pas encore là, par rapport à l'ordinateur"),
+    ("docs/user-guide/de/12-android.md", "de", "noch nicht dabei, verglichen mit dem computer"),
+    ("docs/user-guide/es/12-android.md", "es", "todavía no están, respecto al ordenador"),
+    ("docs/user-guide/it/12-android.md", "it", "non ancora presenti, rispetto al computer"),
+)
+#: The nine things that the tablet window lacks, in the words of each language: the same nine, in
+#: the same order, in every document. The names are those of the computer's guide.
+LIMITS = {
+    "en": (
         "selecting several elements",
         "copy and paste between menus",
+        "your own templates",
         "the grid and the safe areas",
         "the rulers and guides",
         "grouping and distributing elements",
+        "the simulation",
         "burning",
         "a main color other than blue",
-    )
-    for document in (
-        ROOT / "README.md",
-        ROOT / "CHANGELOG.md",
-        ROOT / "docs" / "advanced-guide" / "11-android.md",
-        ROOT / "docs" / "user-guide" / "en" / "12-android.md",
-    ):
-        text = " ".join(document.read_text(encoding="utf-8").replace("*", "").lower().split())
-        for limit in limits:
-            assert limit in text, (document.name, limit)
-        assert "simulation" in text, document.name
-        assert re.search(r"your own templates|templates of your own", text), document.name
+    ),
+    "fr": (
+        "sélectionner plusieurs éléments",
+        "copier et coller d'un menu à l'autre",
+        "vos propres modèles",
+        "la grille et les zones de sécurité",
+        "les règles et les repères",
+        "le groupement et la répartition des éléments",
+        "la simulation",
+        "la gravure",
+        "une couleur principale autre que le bleu",
+    ),
+    "de": (
+        "mehrere elemente auswählen",
+        "zwischen menüs kopieren und einfügen",
+        "eigene vorlagen",
+        "das raster und die sicherheitsbereiche",
+        "die lineale und hilfslinien",
+        "das gruppieren und verteilen von elementen",
+        "die simulation",
+        "das brennen",
+        "eine andere akzentfarbe als blau",
+    ),
+    "es": (
+        "seleccionar varios elementos",
+        "copiar y pegar de un menú a otro",
+        "tus propias plantillas",
+        "la cuadrícula y las zonas seguras",
+        "las reglas y las guías",
+        "agrupar y distribuir elementos",
+        "la simulación",
+        "la grabación",
+        "un color principal distinto del azul",
+    ),
+    "it": (
+        "selezionare più elementi",
+        "copiare e incollare da un menu all'altro",
+        "i tuoi modelli",
+        "la griglia e le zone di sicurezza",
+        "i righelli e le guide",
+        "il raggruppamento e la distribuzione degli elementi",
+        "la simulazione",
+        "la masterizzazione",
+        "un colore principale diverso dal blu",
+    ),
+}
+
+
+def test_the_documents_give_one_list_of_what_the_tablet_window_lacks() -> None:
+    """The window makes the changes of the phone's editor and has the other limits of the
+    computer's: every document that lists them lists the same nine, in its own words, in the one
+    sentence that does (the same words occur elsewhere in these documents, for the phone)."""
+    assert set(LIMITS) == set(LANGUAGES)
+    for name, language, marker in LIMIT_SENTENCES:
+        text = " ".join((ROOT / name).read_text(encoding="utf-8").replace("*", "").lower().split())
+        assert marker in text, name
+        sentence = text[text.index(marker) :]
+        last = LIMITS[language][-1]
+        assert last in sentence, name
+        sentence = sentence[: sentence.index(last) + len(last)]
+        for limit in LIMITS[language]:
+            assert limit in sentence, (name, limit)
 
 
 def test_each_language_of_the_guide_says_that_no_tablet_has_run_the_window() -> None:
