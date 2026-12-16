@@ -44,6 +44,10 @@ Untertitel und seine Kapitel. Der Titel zeigt dann im linken Bereich eines diese
 * **↻ zu konvertieren**: Das Video wird beim Erstellen der Disc umgewandelt. Das ist bei fast jedem Video
   normal: Telefone, Kameras und das Internet verwenden andere Formate als Blu-ray.
 * **✗ keine Videospur**: Die Datei enthält kein Bild, etwa eine Tondatei.
+* **⚠ erzwungene Kopie**: Das Video wird ohne Neukodierung kopiert, obwohl es die Prüfungen einer Kopie
+  nicht besteht: Sie haben im Bereich **Titel** **Kopie erzwingen** angehakt.
+* **✗ erzwungene Kopie unmöglich**: Die Disc kann dieses Video nicht so übernehmen, die Kompilierung würde
+  abbrechen.
 * **? nicht analysiert**: ffprobe konnte die Datei nicht lesen, oder ffmpeg wurde nicht gefunden. Der
   Titel wird trotzdem hinzugefügt, und die Statusleiste sagt, was schiefging.
 
@@ -101,6 +105,21 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
     fehlt. **Jedes Format ist experimentell**: Ein kopiertes 1080p-Video mit 23,976 wurde von zwei Playern
     abgespielt, und **kein anderes kopiertes Format wurde bisher auf irgendeinem Player ausprobiert**:
     Probieren Sie eine solche Disc auf Ihrem aus.
+
+    Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
+    (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
+    Titel auf **Ohne Neukodierung kopieren** steht). Nur was die Disc deklariert, zählt noch: H.264 sowie
+    Größe, Abtastart und Bildrate eines der Formate oben und ein Stream, der mit einem IDR-Bild beginnt. Die
+    Titelliste zeigt dann **⚠ erzwungene Kopie**. Kann die Disc das Video nicht so übernehmen (ein
+    720p-Video auf einer 1080-Disc zum Beispiel) oder verlangt der Titel, es umzuwandeln (**Immer
+    Deinterlacing**), zeigt der Titel **✗ erzwungene Kopie unmöglich**, und die Kompilierung bricht gleich
+    am Anfang ab und nennt den Grund und was zu tun ist (ist das Video im Format einer anderen Disc als
+    Ihrer, nennt die Meldung die Disc, die im Kompilierfenster zu wählen ist: Ein 1280 × 720-Video mit 50
+    Bildern pro Sekunde braucht eine 720p-Disc mit 50): Anstelle der Kopie wird kein Video kodiert. Dasselbe
+    gilt, wenn die Prüfung des kopierten Clips ergibt, dass er sich nicht verwenden lässt (Kapitel auf
+    demselben Schlüsselbild, ein erstes Bild, das kein IDR-Bild ist). Ohne das Kästchen wird ein Video, das
+    diese Prüfung ablehnt, kodiert; der Bericht der Kompilierung sagt es und sagt auch, wann das Anhaken des
+    Kästchens die Kopie behalten hätte. **Keine erzwungene Kopie wurde auf einem Player ausprobiert.**
 * **Deinterlacing**: was mit einem Video geschieht, das in Halbbildern gefilmt wurde (alte Camcorder,
   Fernsehaufnahmen, DVDs), wenn es umgewandelt wird.
   * **Automatisch (nach der Analyse)**: Das Video wird deinterlaced, wenn die Analyse sagt, dass es
@@ -137,7 +156,8 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
   Das Bild über den Kapiteln ist deinterlaced oder nicht, so wie es eine Kodierung des Titels täte. Ein
   ohne Neukodierung kopiertes Video durchläuft keinen Filter, wird also nicht deinterlaced, und ein
   Interlaced-Video behält seine Halbbilder, was auch immer das Bild über den Kapiteln zeigt. Bei **Immer
-  Deinterlacing** wandelt BDStyler das Video um, statt es zu kopieren, und sagt das.
+  Deinterlacing** wandelt BDStyler das Video um, statt es zu kopieren, und sagt das (bei einem Titel mit
+  erzwungener Kopie bricht die Kompilierung stattdessen ab).
 
 ### Kapitel
 
@@ -327,8 +347,9 @@ Die Liste **Ton der ausgewählten Spur** hat zwei Einträge:
   7.1-LPCM-Spur mit 24 Bit, eine DTS-Express- oder DTS-96/24-Spur …), wird trotzdem in AC-3 umgewandelt.
   Der Grund steht in Orange unter der Liste und im Tooltip der Zelle **Auf der Disc** der Spur.
 
-**Diese Wahl ist experimentell.** Noch niemand hat eine damit erstellte Disc auf einem Blu-ray-Player
-abgespielt, und DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal ausprobieren.
+**Diese Wahl ist experimentell.** Erst ein Blu-ray-Player hat eine damit erstellte Disc abgespielt (ein
+Panasonic DP-UB150, mit einer DTS-5.1- und einer LPCM-5.1-Spur, der Ton ging an einen Fernseher), und
+DTS-HD Master Audio ließ sich dort, wo BDStyler gebaut wird, nicht einmal ausprobieren.
 Erstellen Sie zuerst eine **wiederbeschreibbare Disc** oder einen Ordner und spielen Sie sie auf Ihrem
 eigenen Player ab, bevor Sie eine Disc brennen, die Sie behalten wollen. Drei Dinge sind zu wissen:
 

@@ -209,7 +209,7 @@ class _MenuDelegate(QStyledItemDelegate):
 class _TitleDelegate(QStyledItemDelegate):
     """The state of a title, its name, and its details on a second line."""
 
-    _COLORS = {"✓": "#1e8e3e", "↻": "#b06000", "✗": "#d93025"}
+    _COLORS = {"✓": "#1e8e3e", "↻": "#b06000", "⚠": "#b06000", "✗": "#d93025"}
 
     def __init__(self, theme: Theme, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -507,14 +507,14 @@ class NavigationPane(QFrame):
             project = self._doc.project if self._doc is not None else None
             titles = project.titles if project is not None else []
             for title in titles:
-                symbol, status = title_status(title)
+                assert project is not None
+                disc = project.disc
+                symbol, status = title_status(title, disc.frame_rate, disc.video_format)
                 item = QListWidgetItem(title.name)
                 item.setData(_ID, title.id)
                 item.setData(_SYMBOL, symbol)
                 item.setData(_DETAIL, _title_detail(title, status))
                 item.setData(_SLOT, is_slot(title))
-                assert project is not None
-                disc = project.disc
                 report = describe_title(
                     title, disc.frame_rate, disc.video_format, disc.normalize_loudness
                 )

@@ -45,7 +45,12 @@ reads its video stream: if :func:`~bdstyler.bdmv.video_copy.copy_problems` finds
 off the disc, judged by the row of :mod:`bdstyler.bdmv.copy_rules` that is the format and the
 rate of the disc, or if two chapters would fall on the same IDR picture
 (:func:`~bdstyler.bdmv.video_copy.align_chapters`), the clip is deleted and the video encoded
-after all, with a warning. The copies are made first: "fit to disc" then shares among the movies
+after all, with a warning — and, if the copy could have been forced, a second one that says how.
+A **forced** copy (``TitlePlan.copy_unchecked``) is the user's order not to encode this video:
+the clip is only held to the format that the disc declares for it, what it still fails of the
+checks of a copy is told in a warning (the checks that it skipped), and a copy that cannot go
+onto the disc stops the compilation with the reasons, instead of an encoding of hours that the
+user did not ask for. The copies are made first: "fit to disc" then shares among the movies
 to encode what the copies leave, as measured. A draft copies too (a copy is quicker than any
 encoding).
 
@@ -127,6 +132,8 @@ from bdstyler.bdmv.plan import (
     MenuPlan,
     SubtitlePlan,
     TitlePlan,
+    forced_copy_hint,
+    forced_copy_impossible,
 )
 from bdstyler.bdmv.stream_memory import remembered_streams
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
@@ -300,6 +307,20 @@ class _Copy:
     chapters: tuple[float, ...]  # on its IDR pictures
     video_bps: int  # average rate, measured
     largest_shift: float  # largest move of a chapter (s)
+    #: Of a forced copy: what the examination would have refused (the checks it skipped).
+    overridden: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class _Refused:
+    """A copied video that cannot go onto the disc: why, and whether forcing the copy (the title's
+    ``copy_unchecked``) would have taken it — nothing else stands in the way.
+    """
+
+    problems: tuple[str, ...]
+    forceable: bool = False
+    #: Two chapters would fall on the same IDR picture (among the reasons, or the only one).
+    chapters: bool = False
 
 
 def _clip_command(
@@ -1036,13 +1057,33 @@ class BdmvkitWriter:
                             "déplacés de {seconds:.3f} s au plus, sur ses images IDR."
                         ).format(name=name, seconds=outcome.largest_shift)
                     )
+                if outcome.overridden:  # what the user's risk takes upon itself, for their player
+                    notes.append(
+                        tr(
+                            "« {name} » : copie forcée de la vidéo, malgré ce que l'examen d'une "
+                            "copie lui reproche ({problems})."
+                        ).format(name=name, problems=join_list(outcome.overridden))
+                    )
+            elif job.title.copy_unchecked:
+                raise BackendError(self._forced_copy_failure(name, outcome))
             else:
+                reasons = join_list(outcome.problems)
+                # said now, not at the end: the encoding that follows takes as long as it takes
+                context.report(
+                    tr(
+                        "Copie de la vidéo refusée ({problems}) : la vidéo de « {name} » va être "
+                        "ré-encodée"
+                    ).format(name=name, problems=reasons),
+                    position,
+                )
                 notes.append(
                     tr(
                         "« {name} » : copie de la vidéo refusée après examen ({problems}) ; elle "
                         "a été ré-encodée."
-                    ).format(name=name, problems=join_list(outcome))
+                    ).format(name=name, problems=reasons)
                 )
+                if outcome.forceable and (hint := forced_copy_hint(name)) is not None:
+                    notes.append(hint)
         todo = [replace(job, copy=False) for job in jobs if job.title.number not in measured]
         if copies and plan.video_quality is VideoQuality.FIT and not options.draft:
             everything = [
@@ -1207,9 +1248,11 @@ class BdmvkitWriter:
         context: TaskContext,
         start: float,
         end: float,
-    ) -> _Copy | list[str]:
+    ) -> _Copy | _Refused:
         """Copies the video of ``job`` into ``clip`` and examines the copy: its chapters and
-        its rate, or why it cannot go onto the disc (the clip is then deleted).
+        its rate, or why it cannot go onto the disc (the clip is then deleted). A forced copy
+        (``TitlePlan.copy_unchecked``) is held to what the disc declares of its video only, and
+        says what it skips.
         """
         title = job.title
         message = tr("Copie de la vidéo du film {number}/{count} : {name}").format(
@@ -1231,14 +1274,16 @@ class BdmvkitWriter:
             scan = scan_video(clip, context=context.scaled(middle, end))
         except FfmpegError as exc:
             clip.unlink(missing_ok=True)
-            return [tr("ffmpeg n'a pas pu la copier : {error}").format(error=exc)]
+            return _Refused((tr("ffmpeg n'a pas pu la copier : {error}").format(error=exc),))
         except VideoCopyError as exc:
             clip.unlink(missing_ok=True)
-            return [str(exc)]
+            return _Refused((str(exc),))
         except BaseException:
             clip.unlink(missing_ok=True)  # partial clip of a canceled copy
             raise
-        problems = copy_problems(scan, plan.frame_rate, _max_video_bps(title), plan.video_format)
+        forced = title.copy_unchecked
+        peak = _max_video_bps(title)
+        problems = copy_problems(scan, plan.frame_rate, peak, plan.video_format, forced)
         aligned = align_chapters(title.chapters, scan)
         if aligned.merged is not None:
             first, second = aligned.merged
@@ -1249,9 +1294,29 @@ class BdmvkitWriter:
             )
         if problems:
             clip.unlink(missing_ok=True)
-            return problems
+            # forcing the copy takes it if only what a forced copy skips refuses it
+            forceable = (
+                not forced
+                and aligned.merged is None
+                and not copy_problems(scan, plan.frame_rate, peak, plan.video_format, True)
+            )
+            return _Refused(tuple(problems), forceable, aligned.merged is not None)
+        skipped = copy_problems(scan, plan.frame_rate, peak, plan.video_format) if forced else []
         rate = round(scan.video_bytes * 8 / job.duration_s)
-        return _Copy(aligned.times, rate, aligned.largest_shift)
+        return _Copy(aligned.times, rate, aligned.largest_shift, tuple(skipped))
+
+    @staticmethod
+    def _forced_copy_failure(name: str, refused: _Refused) -> str:
+        """What stops the compilation when a copy that the user forced cannot go onto the disc:
+        why, and what to do — encoding it all the same is not for the writer to decide.
+        """
+        text = forced_copy_impossible(name, refused.problems)
+        if refused.chapters:
+            text += " " + tr(
+                "Éloignez les chapitres cités l'un de l'autre (d'au moins l'écart entre deux "
+                "images IDR de la vidéo) ou supprimez-en un."
+            )
+        return text
 
     def _encode_clip(
         self,

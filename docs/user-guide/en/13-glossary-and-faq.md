@@ -16,7 +16,7 @@
   soundtrack…
 * **Activated**: the look of a button at the moment **OK** is pressed.
 * **Analysis**: what BDStyler learns about a video when it is added: length, picture, sound, subtitles,
-  chapters. Shown by ✓, ↻, ✗, ? or ○.
+  chapters. Shown by ✓, ↻, ⚠, ✗, ? or ○.
 * **Audio track**: one soundtrack of a title (a language, a commentary).
 * **BD-25**, **BD-50**: blank Blu-ray discs of 25 GB (one layer) and 50 GB (two layers).
 * **BD-R**: a Blu-ray disc written once. **BD-RE**: one that can be erased and written again.
@@ -193,7 +193,8 @@ lossless sound is lost in the conversion.
 
 To keep the sound, select the track in the **Audio tracks** table of the title and choose **Original
 sound (experimental)** in **Sound of the selected track**. A DTS track is then copied, and a lossless one
-is written as LPCM. It is **experimental: no disc made so has been tried on a player**, and DTS-HD Master
+is written as LPCM. It is **experimental: only one player has played such a disc** (a Panasonic
+DP-UB150, with a DTS 5.1 and an LPCM 5.1 track, its sound going to a television), and DTS-HD Master
 Audio could not even be tried where BDStyler is built. Those sounds take a lot of room, which the picture
 then lacks, and the size gauge may say **does not fit** because the room of a DTS-HD Master Audio track is
 estimated from above. If the Blu-ray format cannot carry a sound as it is (mono, 44.1 kHz, E-AC-3…), it is

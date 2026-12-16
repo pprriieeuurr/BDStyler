@@ -275,7 +275,7 @@ backend. **The compiler's default output remains the `BDMV/` folder**, which can
 Audio: AC-3, LPCM, DTS, DTS-HD (HR/MA), TrueHD, E-AC3 (secondary). Subtitles: **PGS** (graphics); text
 (SRT) must be converted (tsMuxeR or in-house rendering).
 
-The sound of a title (2026-12-11; the original sound is **experimental: no player has played a disc made with it**).
+The sound of a title (2026-12-11; the original sound is **experimental: one player only has played a disc made with it**, QUALIFICATION §5).
 By default every compliant AC-3 track is copied and any other sound is encoded as AC-3, at 192 kb/s in stereo and
 448 kb/s from 6 channels, or at the rate chosen for the disc (192 to 640 kb/s, the maximum of an AC-3 track). A track
 that asks for **its original sound** (`TrackSelection.audio_mode = keep`) is written as the Blu-ray format allows,
@@ -332,7 +332,8 @@ place of `fake-interlaced=1:pic-struct=1` (the stream is MBAFF, each picture say
 tables of the disc, which declare 1080i at 25 / 29.97 for every clip, stay as `bdmvkit` writes them. Any other title
 that asks for it is treated as in the automatic mode. An interlaced video that is **copied** (below, since 1.3.0) goes
 through no filter and keeps its fields as the source has them, which is what `fields` asks for: a title of the
-`auto`, `off` and `fields` choices copies it, `on` (deinterlace) refuses the copy.
+`auto`, `off` and `fields` choices copies it, `on` (deinterlace) refuses the copy (a forced copy then stops
+the compilation).
 
 On a 1280×720 disc (**experimental**, played in part on one player at 50 only: the disc started and the movie played with its
 subtitles, the checklist not run; not tried at 23.976 and 59.94) there is no 1080i and no `fake-interlaced`: the format has

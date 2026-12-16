@@ -355,7 +355,7 @@ What it does not do:
   fields as the file has them, and neither **Automatic** nor **Do not deinterlace** changes that. Any other
   interlaced video is encoded, and deinterlaced as the title says; so is one that is copied when the
   examination of its clip refuses the copy, and **Always deinterlace** makes BDStyler encode it from the
-  start instead of copying it, and say why.
+  start instead of copying it, and say why (a title whose copy is forced stops the compilation instead).
 * **The fields are written only on request.** With the three choices above the picture is deinterlaced, and the
   disc is marked as interlaced at 25 and 29.97 frames per second only to satisfy the format
   ([above](#the-frame-rate-of-the-disc)). Real 1080i is the fourth choice, below.
@@ -539,6 +539,29 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
 
 ## Copy without re-encoding (experimental)
 
+Since 1.4.0, **Force the copy (at your own risk)**, under the **Video** setting (the box can be ticked while the
+title is set to **Copy without re-encoding**), copies a video that fails the checks described below (level,
+reference frames, announced bit rate, slices, key pictures and the others). Only what the disc declares still
+counts: the video must be H.264 with the size, scan type and frame rate of a row of the table, its frame rate is
+the disc's, whatever the stream announces of its own (for a 1280×720 video at 50 pictures a second, choose a
+720p disc), and the clip must start on an IDR picture, where the first mark of its chapters is. A forced copy is
+made or the compilation stops, with the reason and what to do about it: BDStyler does not encode a video that
+you asked to be copied. Two things can stop it. The plan, before anything is written: a video that the disc
+cannot take (another codec, size, scan type or rate than the disc's, a deinterlacing that is asked for, a
+title that is not analyzed or has no video track) is a blocking error, `title.copy_forced_refused`, whose
+last reason names the disc that would take the video when it is the format of another one (“the disc must be
+720p at 50 fps, to be set in the compile window”), and the title reads **✗ forced copy impossible** in the
+lists of titles and in the panel (a title that is not analyzed reads **? not analyzed** there, and one that
+has no video track **✗ no video track**, the error being the same). Then the examination of the clip: two
+chapters that would fall on the same IDR picture (x264 puts, by default, a key picture every 250 pictures
+and one at a scene change, so two chapters closer than that may share one: move or delete one of them), a
+clip that ffmpeg cannot make, a clip that does not start on an IDR picture, a stream that is not what the
+disc declares. When the copy is made, a warning lists the checks that it went without, and the title reads
+**⚠ forced copy**. Without the box, a copy that the examination refuses is encoded as before; the warning
+says what refused it and, when the box would have lifted every reason, to tick it (`title.copy_forceable`
+for a refusal of the plan, a note of the writer for the examination). No forced copy was tried on a player,
+and a player may refuse it.
+
 **Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
 the file), puts the video on the disc as it is: no loss at all, and much faster. Only the sound and the
 subtitles are made again. Since x264 no longer makes the stream follow the rules, BDStyler checks them
@@ -602,17 +625,19 @@ format and the rate of the disc.
 The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
 moves onto the nearest IDR picture that a player can start from. Two chapters on the same picture would
 shift the numbers of the following ones, and the menus would jump to the wrong scene: the copy is then
-refused. The picture that the chapter editor shows at a chapter is the one of the source video at that
+refused (a forced copy stops the compilation instead, as above). The picture that the chapter editor shows at a chapter is the one of the source video at that
 instant, so for a copy it can differ from the picture the chapter will start on; the editor says so under
 the picture. Chapters found by [the detection](#detecting-chapters-in-the-picture-and-the-sound) are
 ordinary chapters and move in the same way.
 
 A copy that fails the examination is deleted, and the video is encoded after all, **as the title would have been
 encoded**: the deinterlacing it asks for (**Automatic** deinterlaces an interlaced video, **Native 1080i**
-writes its fields) and the format of the disc, with a warning that gives the reasons (“copy of the video refused
-after its check (…); it was re-encoded”). A file from a camera or from television may well meet it, since nothing
-makes such a file follow every rule (a buffer model announced, four slices in each picture…): the reasons say which.
-Copied videos are made first; with **Fitted to the disc**, the other movies share what they leave.
+writes its fields) and the format of the disc. The progress of the compilation says so as soon as the clip is
+refused, before the encoding that follows, and a warning gives the reasons (“copy of the video refused after its
+check (…); it was re-encoded”), with the way to keep the copy anyway, **Force the copy**, when that would have
+kept it. A file from a camera or from television may well meet it, since nothing makes such a file follow every
+rule (a buffer model announced, four slices in each picture…): the reasons say which. Copied videos are made
+first; with **Fitted to the disc**, the other movies share what they leave.
 
 **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is always encoded.
 
@@ -796,7 +821,8 @@ one.
 #### Keeping the original sound (experimental)
 
 With **Original sound**, BDStyler keeps the sound of a track when the Blu-ray format can carry it as the
-file has it. **Nobody has tried a disc made so on a player**, and what DTS-HD Master Audio does could not be
+file has it. **Only one player has tried a disc made so** (a Panasonic DP-UB150, 2026-12-12: a DTS 5.1 and a
+24-bit LPCM 5.1 track, its sound going to a television), and what DTS-HD Master Audio does could not be
 tried at all where BDStyler is built (no sample of that format is available there, so the tests of that
 case check the arithmetic and the plan, not a stream). Every kept track is announced by a warning in the
 checks and in the import report, and the track says in the **On disc** column what it became.
@@ -844,8 +870,8 @@ checks and in the import report, and the track says in the **On disc** column wh
   disc that writes LPCM, with ffmpeg's own message; the copy of a DTS needs no encoder. The `dca` encoder that
   makes the DTS track of the qualification disc is an experimental one in ffmpeg 6.1.1 (`-strict -2`).
 * **Not proven**: whether a player takes the way ffmpeg writes a DTS-HD stream copied from a Matroska file,
-  or an LPCM track of more than two channels. Only the discs of the qualification sheet M can say
-  ([the qualification disc](../QUALIFICATION.md)).
+  and, beyond the one trial above, how other players take a DTS or a multichannel LPCM track. Only the discs
+  of the qualification sheet M can say ([the qualification disc](../QUALIFICATION.md)).
 
 #### What a kept sound takes of the disc
 

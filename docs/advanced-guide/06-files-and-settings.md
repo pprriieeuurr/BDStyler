@@ -10,7 +10,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 {
   "format": "bdstyler-project",
   "schema_version": 6,
-  "app_version": "1.3.1",
+  "app_version": "1.4.2",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -41,7 +41,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   ([the project file](../reference/project-file.md#a-turned-shape)); the menus of an older project are
   drawn as they were, to the pixel. A project from a later version of BDStyler is refused, with a message
   that says so: BDStyler 1.0, which writes schema 3, refuses a schema 4 file the same way, BDStyler 1.1
-  and 1.2, which write schema 4, a schema 5 one, and BDStyler 1.3, which writes schema 5, a schema 6 one,
+  and 1.2, which write schema 4, a schema 5 one, and BDStyler 1.3 and 1.4, which write schema 5, a schema 6 one,
   rather than open it and drop its guides and groups, the deinterlacing of its titles or the effects of
   its elements when it saves it again, or draw its turned shapes another way. Schema 5 also holds the
   video format of the disc (`disc.video_format`, `1080` or `720`), an optional field like the others of

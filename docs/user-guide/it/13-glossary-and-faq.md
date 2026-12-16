@@ -10,7 +10,7 @@
 * **AC-3** (Dolby Digital): il formato audio che BDStyler dà alle tracce audio che converte, letto da
   tutti i lettori Blu-ray, in stereo o in 5.1.
 * **Analisi**: ciò che BDStyler scopre di un video quando viene aggiunto: durata, immagine, audio,
-  sottotitoli, capitoli. È indicata con ✓, ↻, ✗, ? o ○.
+  sottotitoli, capitoli. È indicata con ✓, ↻, ⚠, ✗, ? o ○.
 * **Attivato**: l'aspetto di un pulsante nel momento in cui si preme **OK**.
 * **Azione**: ciò che fa un pulsante quando lo spettatore lo conferma: riprodurre un titolo, mostrare un
   menu, scegliere una traccia audio…
@@ -211,8 +211,9 @@ della qualità di un audio senza perdita si perde nella conversione.
 
 Per mantenere l'audio, seleziona la traccia nella tabella **Tracce audio** del titolo e scegli **Audio
 originale (sperimentale)** in **Audio della traccia selezionata**. Una traccia DTS viene allora copiata, e
-una senza perdita viene scritta come LPCM. È **sperimentale: nessun disco fatto così è stato provato su un
-lettore**, e il DTS-HD Master Audio non si è potuto nemmeno provare dove viene costruito BDStyler. Questi
+una senza perdita viene scritta come LPCM. È **sperimentale: un solo lettore ha riprodotto un disco fatto
+così** (un Panasonic DP-UB150, con una traccia DTS 5.1 e una LPCM 5.1, con l'audio inviato a un
+televisore), e il DTS-HD Master Audio non si è potuto nemmeno provare dove viene costruito BDStyler. Questi
 audio occupano molto spazio, che all'immagine allora manca, e l'indicatore delle dimensioni può dire **non
 entra** perché lo spazio di una traccia DTS-HD Master Audio è stimato per eccesso. Se il formato Blu-ray
 non può portare un audio così com'è (mono, 44,1 kHz, E-AC-3…), viene comunque convertito e la traccia dice

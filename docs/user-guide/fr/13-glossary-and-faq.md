@@ -13,7 +13,7 @@
   choisir une bande-son…
 * **Activé** : l'allure d'un bouton à l'instant où **OK** est pressé.
 * **Analyse** : ce que BDStyler apprend d'une vidéo quand elle est ajoutée : durée, image, son,
-  sous-titres, chapitres. Indiquée par ✓, ↻, ✗, ? ou ○.
+  sous-titres, chapitres. Indiquée par ✓, ↻, ⚠, ✗, ? ou ○.
 * **BD-25**, **BD-50** : des Blu-ray vierges de 25 Go (une couche) et de 50 Go (deux couches).
 * **BD-R** : un Blu-ray qui s'écrit une fois. **BD-RE** : un Blu-ray qui peut être effacé et réécrit.
 * **BDMV** : le dossier qui contient un disque Blu-ray : ses vidéos, ses menus et ses listes de lecture.
@@ -212,8 +212,9 @@ Une partie de la qualité d'un son sans perte est perdue dans la conversion.
 
 Pour garder le son, sélectionnez la piste dans le tableau **Pistes audio** du titre et choisissez **Son
 d'origine (expérimental)** dans **Son de la piste sélectionnée**. Une piste DTS est alors copiée, et une
-piste sans perte est écrite en LPCM. C'est **expérimental : aucun disque ainsi fait n'a été essayé sur un
-lecteur**, et le DTS-HD Master Audio n'a même pas pu être essayé là où BDStyler est construit. Ces sons
+piste sans perte est écrite en LPCM. C'est **expérimental : un seul lecteur a lu un disque ainsi fait** (un
+Panasonic DP-UB150, avec une piste DTS 5.1 et une piste LPCM 5.1, le son envoyé à un téléviseur), et le
+DTS-HD Master Audio n'a même pas pu être essayé là où BDStyler est construit. Ces sons
 prennent beaucoup de place, ce qui manque alors à l'image, et la jauge de taille peut dire **ne tient pas**
 parce que la place d'une piste DTS-HD Master Audio est estimée par le haut. Si le format Blu-ray ne peut
 pas porter un son tel quel (mono, 44,1 kHz, E-AC-3…), il est converti malgré tout et la piste dit

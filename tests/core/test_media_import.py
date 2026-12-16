@@ -293,7 +293,8 @@ class TestPresentation:
                 EncodingMode.REMUX,
                 FPS_25,
                 "conforme — ré-encodée, copie impossible : cadence de 23.976 i/s, celle du "
-                "disque est de 25 i/s",
+                "disque est de 25 i/s ; il faut un disque 1080p à 23.976 i/s, à régler dans "
+                "la fenêtre de compilation",
             ),
         ],
     )
@@ -478,7 +479,8 @@ class TestTheRateOfTheVideo:
         # a copy is refused for a rate that is not the disc's, so this does not arise today; if a
         # later release lets one through, the report does not say that the copy is converted
         monkeypatch.setattr(
-            "bdstyler.bdmv.plan.check_copy", lambda video, disc_rate=None, video_format=None: ()
+            "bdstyler.bdmv.plan.check_copy",
+            lambda video, disc_rate=None, video_format=None, unchecked=False: (),
         )
         lines = report_of(interlaced_media(), FPS_23_976, encoding=EncodingMode.REMUX)
         assert "copiée sans ré-encodage" in "\n".join(lines)

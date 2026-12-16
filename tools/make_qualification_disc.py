@@ -51,7 +51,7 @@ says how it is judged, checklist K of the sheet); it goes with none of the optio
 ``--video-format 720``: the same disc as a 1280x720 disc at 50 pictures a second (experimental, not
 tried on a player yet; ``qualification_720.py``, checklist L), alone too. ``--keep-audio``: the
 movie has two sound tracks more, a DTS 5.1 and a lossless 5.1 that the disc keeps (the DTS copied,
-the other written as LPCM; experimental, not tried on a player yet; ``qualification_audio.py``,
+the other written as LPCM; experimental, tried on one player; ``qualification_audio.py``,
 checklist M), alone too. ``--loudness``: the sounds of the disc at very different levels, and the
 setting that brings them to one level on (the AC-3 tracks that are copied are encoded again;
 not tried on a player yet; ``qualification_loudness.py``, checklist N), alone too, with a music

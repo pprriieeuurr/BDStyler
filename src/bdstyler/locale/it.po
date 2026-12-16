@@ -471,6 +471,24 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"« {name} » : copie forcée de la vidéo, malgré ce que l'examen d'une copie "
+"lui reproche ({problems})."
+msgstr ""
+"«{name}»: copia forzata del video, nonostante ciò che l'esame di una copia "
+"ha da ridire ({problems})."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"Copie de la vidéo refusée ({problems}) : la vidéo de « {name} » va être "
+"ré-encodée"
+msgstr ""
+"Copia del video rifiutata ({problems}): il video di «{name}» verrà "
+"ricodificato"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {name} » : copie de la vidéo refusée après examen ({problems}) ; elle a "
 "été ré-encodée."
 msgstr ""
@@ -517,6 +535,14 @@ msgstr "ffmpeg non è riuscito a copiarlo: {error}"
 #, python-brace-format
 msgid "les chapitres à {first} et à {second} tomberaient sur la même image IDR"
 msgstr "i capitoli a {first} e a {second} cadrebbero sulla stessa immagine IDR"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+msgid ""
+"Éloignez les chapitres cités l'un de l'autre (d'au moins l'écart entre deux "
+"images IDR de la vidéo) ou supprimez-en un."
+msgstr ""
+"Allontana tra loro i capitoli citati (di almeno la distanza tra due immagini "
+"IDR del video) oppure eliminane uno."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -580,6 +606,11 @@ msgid "résolution {width}×{height} non admise"
 msgstr "risoluzione {width}×{height} non ammessa"
 
 #: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
+msgstr "bitrate {rate:.1f} Mbit/s (al massimo 40 Mbit/s)"
+
+#: bdstyler/bdmv/compliance.py
 msgid "inconnue"
 msgstr "sconosciuta"
 
@@ -595,11 +626,6 @@ msgstr "progressiva"
 #, python-brace-format
 msgid "cadence {rate} {scan} non admise en {width}×{height}"
 msgstr "frequenza fotogrammi {rate} {scan} non ammessa in {width}×{height}"
-
-#: bdstyler/bdmv/compliance.py
-#, python-brace-format
-msgid "débit {rate:.1f} Mb/s (40 Mb/s au plus)"
-msgstr "bitrate {rate:.1f} Mbit/s (al massimo 40 Mbit/s)"
 
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
@@ -691,6 +717,11 @@ msgid "durée inconnue"
 msgstr "durata sconosciuta"
 
 #: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{shape} à {rates} i/s"
+msgstr "{shape} a {rates} fps"
+
+#: bdstyler/bdmv/copy_rules.py
 msgid "entrelacé"
 msgstr "interlacciato"
 
@@ -702,11 +733,6 @@ msgstr "progressivo"
 #, python-brace-format
 msgid "(pixels {ratio})"
 msgstr "(pixel {ratio})"
-
-#: bdstyler/bdmv/copy_rules.py
-#, python-brace-format
-msgid "{shape} à {rates} i/s"
-msgstr "{shape} a {rates} fps"
 
 #: bdstyler/bdmv/copy_rules.py
 #, python-brace-format
@@ -1171,6 +1197,10 @@ msgstr ""
 "video conforme, ma ricodificato: copiarlo così com'è è un'opzione "
 "sperimentale del titolo."
 
+#: bdstyler/bdmv/plan.py bdstyler/core/media_import.py
+msgid "aucune piste vidéo"
+msgstr "nessuna traccia video"
+
 #: bdstyler/bdmv/plan.py
 msgid "désentrelacement demandé"
 msgstr "deinterlacciamento richiesto"
@@ -1178,6 +1208,11 @@ msgstr "deinterlacciamento richiesto"
 #: bdstyler/bdmv/plan.py
 msgid "1080i natif demandé"
 msgstr "1080i nativo richiesto"
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "il faut un disque {disc}, à régler dans la fenêtre de compilation"
+msgstr "serve un disco {disc}, da impostare nella finestra di compilazione"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -1211,6 +1246,54 @@ msgstr ""
 "«{title}»: video copiato senza ricodifica ({format}) — sperimentale, da "
 "verificare su un lettore. I suoi capitoli andranno sulle immagini IDR più "
 "vicine; se l'esame della copia lo rifiuta, verrà ricodificato."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {name} » : pour garder la copie malgré tout, cochez « {box} » dans le "
+"panneau du titre."
+msgstr ""
+"«{name}»: per mantenere comunque la copia, seleziona «{box}» nel pannello "
+"del titolo."
+
+#: bdstyler/bdmv/plan.py bdstyler/gui/title_panel.py
+msgid "Forcer la copie (à vos risques)"
+msgstr "Forza la copia (a proprio rischio)"
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {name} » : la copie forcée de la vidéo est impossible ({problems}). "
+"Décochez « {box} » pour que la vidéo soit ré-encodée, ou corrigez ce qui "
+"l'en empêche."
+msgstr ""
+"«{name}»: la copia forzata del video è impossibile ({problems}). Deseleziona "
+"«{box}» perché il video venga ricodificato, oppure correggi ciò che la "
+"impedisce."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — "
+"expérimental, à vos risques : les contrôles du niveau, des images de "
+"référence, du HRD, des tranches et des images clés sont ignorés, une platine "
+"peut la refuser. Ses chapitres iront sur les images IDR les plus proches ; "
+"deux chapitres sur la même image arrêteront la compilation."
+msgstr ""
+"«{title}»: copia forzata del video, senza ricodifica ({format}) — "
+"sperimentale, a proprio rischio: i controlli di livello, immagini di "
+"riferimento, HRD, slice e immagini chiave vengono ignorati e un lettore può "
+"rifiutarla. I suoi capitoli andranno sulle immagini IDR più vicine; due "
+"capitoli sulla stessa immagine interromperanno la compilazione."
+
+#: bdstyler/bdmv/plan.py
+msgid "Les trames de la source sont gardées."
+msgstr "I campi della sorgente vengono mantenuti."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "Contrôles de l'analyse ignorés : {reasons}."
+msgstr "Controlli dell'analisi ignorati: {reasons}."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -1586,6 +1669,10 @@ msgstr ""
 "nessun formato copiabile a {rate} fps su questo disco (ammessi: {formats})"
 
 #: bdstyler/bdmv/video_copy.py
+msgid "ne commence pas par une image IDR"
+msgstr "non inizia con un'immagine IDR"
+
+#: bdstyler/bdmv/video_copy.py
 #, python-brace-format
 msgid "niveau {level} ({maximum} au plus)"
 msgstr "livello {level} (al massimo {maximum})"
@@ -1594,11 +1681,6 @@ msgstr "livello {level} (al massimo {maximum})"
 #, python-brace-format
 msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
 msgstr "campionamento {chroma} a {bits} bit (previsto 4:2:0 a 8 bit)"
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
-msgid "image de {width}×{height} ({sizes} attendu)"
-msgstr "immagine di {width}×{height} (previsto {sizes})"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -1671,8 +1753,9 @@ msgid "tampon de {size:.1f} Mbit annoncé (30 au plus)"
 msgstr "buffer di {size:.1f} Mbit annunciato (al massimo 30)"
 
 #: bdstyler/bdmv/video_copy.py
-msgid "ne commence pas par une image IDR"
-msgstr "non inizia con un'immagine IDR"
+#, python-brace-format
+msgid "image de {width}×{height} ({sizes} attendu)"
+msgstr "immagine di {width}×{height} (previsto {sizes})"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -3614,8 +3697,12 @@ msgid "non analysé"
 msgstr "non analizzato"
 
 #: bdstyler/core/media_import.py
-msgid "aucune piste vidéo"
-msgstr "nessuna traccia video"
+msgid "copie forcée impossible"
+msgstr "copia forzata impossibile"
+
+#: bdstyler/core/media_import.py
+msgid "copie forcée"
+msgstr "copia forzata"
 
 #: bdstyler/core/media_import.py
 msgid "conforme"
@@ -3636,11 +3723,21 @@ msgstr "ricodificato, copia impossibile: {reasons}"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
+msgid "copiée sans ré-encodage ({format}), copie forcée (à vos risques)"
+msgstr "copiato senza ricodifica ({format}), copia forzata (a proprio rischio)"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
 msgid ""
 "copiée sans ré-encodage ({format}) si son examen le permet (expérimental)"
 msgstr ""
 "copiato senza ricodifica ({format}) se il suo esame lo permette "
 "(sperimentale)"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid "copie forcée impossible : {reasons} (la compilation s'arrêtera)"
+msgstr "copia forzata impossibile: {reasons} (la compilazione si fermerà)"
 
 #: bdstyler/core/media_import.py
 msgid ""
@@ -3743,6 +3840,15 @@ msgstr "Non analizzato: riavvia l'analisi (clic destro sul titolo)."
 #: bdstyler/core/media_import.py
 msgid "conteneur inconnu"
 msgstr "contenitore sconosciuto"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid ""
+"{reasons} — mais copiée sans ré-encodage ({format}) : copie forcée (à vos "
+"risques)"
+msgstr ""
+"{reasons} — ma copiato senza ricodifica ({format}): copia forzata (a proprio "
+"rischio)"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -8960,6 +9066,14 @@ msgid "Lecture"
 msgstr "Riproduzione"
 
 #: bdstyler/gui/title_panel.py
+msgid ""
+"Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
+"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
+msgstr ""
+"Copia il video anche se non supera i controlli: un lettore può rifiutarlo. "
+"Codec, dimensioni, scansione e frequenza devono restare quelli del disco."
+
+#: bdstyler/gui/title_panel.py
 msgid "À la fin"
 msgstr "Alla fine"
 
@@ -9039,6 +9153,15 @@ msgstr ""
 #, python-brace-format
 msgid "Chapitres ({count})"
 msgstr "Capitoli ({count})"
+
+#: bdstyler/gui/title_panel.py
+msgid "Disponible quand la vidéo est copiée sans ré-encodage."
+msgstr "Disponibile quando il video viene copiato senza ricodificare."
+
+#: bdstyler/gui/title_panel.py
+msgid "Si la copie est impossible, la compilation s'arrête et dit pourquoi."
+msgstr ""
+"Se la copia è impossibile, la compilazione si ferma e ne spiega il motivo."
 
 #: bdstyler/gui/title_panel.py
 msgid "Retour au menu principal"

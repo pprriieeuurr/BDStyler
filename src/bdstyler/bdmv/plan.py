@@ -20,7 +20,9 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -42,9 +44,10 @@ from bdstyler.bdmv.compliance import (
     check_copy,
     check_video,
     describe_subtitle,
+    skipped_by_forcing,
     subtitle_format,
 )
-from bdstyler.bdmv.copy_rules import describe_copy
+from bdstyler.bdmv.copy_rules import describe_copy, describe_disc, rule_on_some_disc
 from bdstyler.bdmv.disc_format import format_note
 from bdstyler.bdmv.field_coding import (
     disc_note,
@@ -105,10 +108,13 @@ __all__ = [
     "compile_project",
     "copy_refusals",
     "deinterlace_for",
+    "forced_copy_hint",
+    "forced_copy_impossible",
     "normalize_volume_label",
     "plan_from_json",
     "plan_to_json",
     "subtitle_source_for",
+    "without_forced_copy_box",
 ]
 
 #: Maximum number of channels requested from the AC-3 encoder (5.1); beyond that: downmix.
@@ -267,6 +273,8 @@ class TitlePlan:
     #: writer examines the clip it makes (:mod:`bdstyler.bdmv.video_copy`), moves the chapters
     #: onto its IDR pictures, and encodes the video after all if the copy cannot go onto the disc.
     copy_video: bool = False
+    #: With ``copy_video``: the copy is forced (``Title.copy_unchecked``).
+    copy_unchecked: bool = False
     #: Average rate of the copied video according to the analysis (bit/s; ``None``: unknown, or
     #: not copied): what it takes of the disc.
     copy_bps: int | None = None
@@ -532,6 +540,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 default_subtitle=default_subtitle,
                 duration_s=_duration_s(title),
                 copy_video=copy,
+                copy_unchecked=copy and title.copy_unchecked,
                 copy_bps=_copy_bps(title) if copy else None,
                 deinterlace=deinterlaced,
                 field_coding=fields,
@@ -607,6 +616,24 @@ def _blocking_issues(project: Project, *, slots: bool = False) -> list[Issue]:
                     title_id=title.id,
                 )
             )
+        if (
+            not slots
+            and title.source_path is not None
+            and title.copy_unchecked
+            and title.encoding is EncodingMode.REMUX
+        ):
+            # the user forced the copy of this video and the disc cannot take it as it is
+            # (another codec, size, scan type or rate, a deinterlacing asked for, no analysis)
+            refusals = copy_refusals(title, project.disc.frame_rate, project.disc.video_format)
+            if refusals:
+                found.append(
+                    Issue(
+                        Severity.ERROR,
+                        "title.copy_forced_refused",
+                        forced_copy_impossible(title.name, refusals),
+                        title_id=title.id,
+                    )
+                )
         if title.media is not None:  # analyzed: the chosen tracks can be checked
             known = {stream.index for stream in title.media.audio}
             found.extend(
@@ -820,33 +847,65 @@ def _title_notes(
 
 
 def copy_refusals(
-    title: Title, disc_rate: FrameRate | None, video_format: VideoFormat = VideoFormat.HD_1080
+    title: Title,
+    disc_rate: FrameRate | None,
+    video_format: VideoFormat = VideoFormat.HD_1080,
+    forced: bool | None = None,
 ) -> list[str]:
     """Why the video of ``title`` cannot be copied as it is, whatever its encoding says: what the
     analysis finds against a copy onto a disc at ``disc_rate`` (``None``: left out) of
     ``video_format`` (:func:`~bdstyler.bdmv.compliance.check_copy`: the formats of the table of
     :mod:`bdstyler.bdmv.copy_rules`), and an explicit deinterlacing or 1080i coding, which a copy
     cannot do. Empty: nothing stands in the way, as far as the analysis sees. The plan and the
-    report of the analysis tell the same story through this.
+    report of the analysis tell the same story through this. ``forced``: whether the copy is
+    judged as one that the user forces (what the disc declares is all that counts); by default,
+    as the title says it is.
 
     ``Deinterlace.FIELDS`` is no objection for an interlaced video: a copy keeps its fields as
     they are, which is the native 1080i that the choice asks for. It is one for a progressive
     video, whose fields only an encoding can make (:func:`~bdstyler.bdmv.field_coding.
     fields_built`), and for a title that is not analysed.
+
+    A video that is the format of another disc than the project's (a 1280×720 video at 50
+    pictures a second wants a 720p disc at 50, which is not the 1080 disc that a new project
+    has) is told which disc takes it, last: it is what the user has to change.
     """
-    video = title.media.video if title.media is not None else None
-    reasons = (
-        [tr("titre non analysé")]
-        if video is None
-        else list(check_copy(video, disc_rate, video_format))
-    )
+    media = title.media
+    video = media.video if media is not None else None
+    if forced is None:
+        # the forced copy is a choice of the copy: a title that is encoded has none to force
+        forced = title.copy_unchecked and title.encoding is EncodingMode.REMUX
+    reasons: list[str]
+    if media is None:
+        reasons = [tr("titre non analysé")]
+    elif video is None:
+        reasons = [tr("aucune piste vidéo")]
+    else:
+        reasons = list(check_copy(video, disc_rate, video_format, forced))
     if title.deinterlace is Deinterlace.ON:  # asked for, and a copy goes through no filter
         reasons.append(tr("désentrelacement demandé"))
     elif title.deinterlace is Deinterlace.FIELDS and (
         video is None or video.scan_type is not ScanType.INTERLACED
     ):  # asked for, and only an encoding makes the fields of a video that has none
         reasons.append(tr("1080i natif demandé"))
+    if reasons and video is not None:
+        reasons.extend(_other_disc(video, disc_rate, video_format))
     return reasons
+
+
+def _other_disc(
+    video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat
+) -> list[str]:
+    """What to say to a user whose video is the format of a disc that is not the project's: which
+    disc takes it, as its settings say it (nothing: no disc takes it, or this one does).
+    """
+    rule = rule_on_some_disc(video)
+    if rule is None:
+        return []
+    if rule.video_format is video_format and (disc_rate is None or rule.rate == disc_rate):
+        return []
+    text = tr("il faut un disque {disc}, à régler dans la fenêtre de compilation")
+    return [text.format(disc=describe_disc(rule))]
 
 
 def _video_copy(
@@ -863,9 +922,21 @@ def _video_copy(
             "« {title} » : copie de la vidéo impossible ({reasons}), elle sera ré-encodée."
         )
         text = message.format(title=title.name, reasons=join_list(reasons))
-        return False, [Issue(Severity.WARNING, "title.copy_refused", text, title_id=title.id)]
+        refused = [Issue(Severity.WARNING, "title.copy_refused", text, title_id=title.id)]
+        # what stands in the way is what a forced copy lets be: say where to force it (a title
+        # whose copy is forced does not come here, but for the simulation of a disc, which plans
+        # every title: a compilation stops before, :func:`_blocking_issues`)
+        if (
+            not title.copy_unchecked
+            and not copy_refusals(title, disc_rate, video_format, forced=True)
+            and (hint := forced_copy_hint(title.name)) is not None
+        ):
+            refused.append(Issue(Severity.WARNING, "title.copy_forceable", hint, title_id=title.id))
+        return False, refused
     video = title.media.video if title.media is not None else None
     assert video is not None  # an analysis that finds nothing against the copy has the video
+    if title.copy_unchecked:
+        return True, [_forced_copy_issue(title, video, video_format)]
     if video.scan_type is ScanType.INTERLACED:
         message = tr(
             "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
@@ -881,6 +952,74 @@ def _video_copy(
         )
     text = message.format(title=title.name, format=describe_copy(video, video_format))
     return True, [Issue(Severity.WARNING, "title.video_copied", text, title_id=title.id)]
+
+
+#: Whether the application has the box « Forcer la copie (à vos risques) » of the title panel, to
+#: which the plan and the writer send the user (the desktop interface has it, the Android
+#: application has not: :func:`without_forced_copy_box`; the command line keeps the hint, its
+#: projects being made in the interface).
+_BOX_OFFERED: ContextVar[bool] = ContextVar("bdstyler_forced_copy_box", default=True)
+
+
+@contextmanager
+def without_forced_copy_box() -> Iterator[None]:
+    """Within, the plan and the writer do not send the user to the box that forces a copy: the
+    application that runs them has none (the Android application, whose editor sets the
+    encoding of a title and nothing more). What a compilation says is otherwise the same. The
+    command line does not use it: the projects that it compiles are made in the interface, and
+    the hint tells where the box is there.
+    """
+    token = _BOX_OFFERED.set(False)
+    try:
+        yield
+    finally:
+        _BOX_OFFERED.reset(token)
+
+
+def forced_copy_hint(name: str) -> str | None:
+    """How to keep a copy that the checks of a copy refuse: the box of the title panel; ``None``
+    where the application has none (:func:`without_forced_copy_box`): there is nothing to say.
+    """
+    if not _BOX_OFFERED.get():
+        return None
+    return tr(
+        "« {name} » : pour garder la copie malgré tout, cochez « {box} » dans le panneau du titre."
+    ).format(name=name, box=tr("Forcer la copie (à vos risques)"))
+
+
+def forced_copy_impossible(name: str, reasons: Sequence[str]) -> str:
+    """What stops a compilation when the copy that the user forced cannot go onto the disc: why,
+    and what to do — to encode the video all the same is not for BDStyler to decide, it takes
+    hours and is the very thing that the user asked not to have. The plan says it before anything
+    is made (:func:`_blocking_issues`), the writer when the clip is examined.
+    """
+    return tr(
+        "« {name} » : la copie forcée de la vidéo est impossible ({problems}). Décochez « {box} » "
+        "pour que la vidéo soit ré-encodée, ou corrigez ce qui l'en empêche."
+    ).format(name=name, problems=join_list(reasons), box=tr("Forcer la copie (à vos risques)"))
+
+
+def _forced_copy_issue(title: Title, video: VideoStreamInfo, video_format: VideoFormat) -> Issue:
+    """What the user must know of a copy that they forced: which checks it skips (those that the
+    analysis would have made are named), and that the copy goes through or stops the compilation,
+    never to an encoding the user did not want (:meth:`BdmvkitWriter._build_disc`).
+    """
+    message = tr(
+        "« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — expérimental, à "
+        "vos risques : les contrôles du niveau, des images de référence, du HRD, des tranches et "
+        "des images clés sont ignorés, une platine peut la refuser. Ses chapitres iront sur les "
+        "images IDR les plus proches ; deux chapitres sur la même image arrêteront la "
+        "compilation."
+    )
+    text = message.format(title=title.name, format=describe_copy(video, video_format))
+    if video.scan_type is ScanType.INTERLACED:
+        text += " " + tr("Les trames de la source sont gardées.")
+    ignored = skipped_by_forcing(video, video_format)
+    if ignored:
+        text += " " + tr("Contrôles de l'analyse ignorés : {reasons}.").format(
+            reasons=join_list(ignored)
+        )
+    return Issue(Severity.WARNING, "title.video_copied", text, title_id=title.id)
 
 
 def _copy_bps(title: Title) -> int | None:

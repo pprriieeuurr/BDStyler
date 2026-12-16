@@ -113,7 +113,7 @@ schiefgeht](11-troubleshooting.md#hilfe-bekommen).
 ## Der Bereich Menüs und Titel
 
 Links stehen zuerst die **Menüs** als nummerierte Bilder: Klicken Sie auf eines, um es im Editor zu
-öffnen. Vor dem Namen des Hauptmenüs steht ein ★. Darunter die **Titel**: jeder mit seinem Symbol (✓, ↻,
+öffnen. Vor dem Namen des Hauptmenüs steht ein ★. Darunter die **Titel**: jeder mit seinem Symbol (✓, ↻, ⚠,
 ✗, ? oder ○, erklärt in [Videos und Titel](05-videos-and-titles.md#die-analyse-eines-videos)), seiner
 Länge und der Zahl seiner Kapitel. Klicken Sie auf einen Titel, um rechts den Bereich **Titel** zu sehen;
 doppelklicken Sie auf einen Platzhalter (einen Titel ohne Video), um sein Video zu wählen.

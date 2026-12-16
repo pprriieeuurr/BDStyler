@@ -2,8 +2,9 @@
 
 Each title shows the state of its analysis: ✓ compliant (could be kept as is), ↻ to convert,
 ✗ unusable (no video), ? not analyzed, ○ free slot (no video yet, see
-:mod:`bdstyler.core.slots`); the tooltip gives the report. A double click on a free slot asks
-for its video.
+:mod:`bdstyler.core.slots`), ⚠ forced copy (the video goes onto the disc whatever the checks of
+a copy say of it) and ✗ again when the disc cannot take that copy; the tooltip gives the report.
+A double click on a free slot asks for its video.
 """
 
 from __future__ import annotations
@@ -118,7 +119,7 @@ class ProjectTree(QTreeWidget):
                 if chapters
                 else ""
             )
-            symbol, status = title_status(title)
+            symbol, status = title_status(title, disc.frame_rate, disc.video_format)
             child = QTreeWidgetItem([f"{symbol} {title.name}{suffix}"])
             child.setData(0, _ROLE, ("title", title.id))
             report = describe_title(

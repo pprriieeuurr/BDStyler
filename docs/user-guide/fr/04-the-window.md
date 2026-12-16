@@ -112,7 +112,7 @@ pas](11-troubleshooting.md#obtenir-de-laide).
 
 À gauche viennent d'abord les **menus**, en images numérotées : cliquez sur l'un d'eux pour l'ouvrir dans
 l'éditeur. Le menu principal a un ★ devant son nom. En dessous, les **titres** : chacun avec son symbole
-(✓, ↻, ✗, ? ou ○, expliqués dans [Vidéos et titres](05-videos-and-titles.md#lanalyse-dune-vidéo)), sa durée
+(✓, ↻, ⚠, ✗, ? ou ○, expliqués dans [Vidéos et titres](05-videos-and-titles.md#lanalyse-dune-vidéo)), sa durée
 et son nombre de chapitres. Cliquez sur un titre pour voir le volet **Titre** à droite ; double-cliquez
 sur un emplacement (un titre sans vidéo) pour choisir sa vidéo.
 

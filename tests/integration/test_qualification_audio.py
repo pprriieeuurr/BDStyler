@@ -216,10 +216,10 @@ def test_the_quick_disc_with_its_sound_kept_is_built_checked_and_documented(
     ):
         assert line in sheet, line
     # the checklist of these discs, and no other optional one
-    assert "### M. " in sheet and "Not tried on a player yet" in sheet
+    assert "### M. " in sheet and "Tried on one player" in sheet
     for other in "GHIJKL":
         assert f"### {other}. " not in sheet
-    assert "`--keep-audio`, experimental, not tried on a player yet" in sheet
+    assert "`--keep-audio`, experimental, tried on one player" in sheet
     assert not (out / "BDSTYLER_ESSAI.iso").exists()
     # what is on the disc, and in the project that can be opened in the editor
     stream = out / "BDSTYLER_ESSAI" / "BDMV" / "STREAM"

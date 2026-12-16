@@ -1175,11 +1175,16 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         """Menu of a right click on the canvas at ``pos`` (viewport coordinates).
 
         A click on an element outside the selection selects that element alone; a click beside
-        the elements clears the selection. No menu in simulation mode.
+        the elements clears the selection. No menu in simulation mode. A right click while a
+        button is held gives up the gesture going on (a drag, a resize, a rubber band, a guide in
+        hand, the panning) before the menu opens: the menu takes the release of that button. The
+        element under the pointer is picked first, where it is drawn, so that a click on the
+        element being dragged keeps it selected.
         """
         if self._view_settings.simulation:
             return None
         item = _element_item_at(view, pos)
+        view.cancel_gesture()
         scene = view.menu_scene
         if item is None:
             scene.clearSelection()
@@ -1389,7 +1394,8 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         (analysis,) = analyses
         ops.assign_video(self.document, title_id, analysis)
         title = self.document.require_title(title_id)
-        symbol, status = media_import.title_status(title)
+        disc = self.document.project.disc
+        symbol, status = media_import.title_status(title, disc.frame_rate, disc.video_format)
         message = tr("« {name} » : {file} — {symbol} {status}").format(
             name=title.name, file=path.name, symbol=symbol, status=status
         )
@@ -1461,7 +1467,10 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
             self.report_error(tr("Analyse impossible"), analysis.error or tr("Erreur inconnue"))
             return
         ops.apply_analysis(self.document, title_id, analysis.info)
-        symbol, status = media_import.title_status(self.document.require_title(title_id))
+        disc = self.document.project.disc
+        symbol, status = media_import.title_status(
+            self.document.require_title(title_id), disc.frame_rate, disc.video_format
+        )
         self.statusBar().showMessage(
             tr("« {name} » analysé : {symbol} {status}").format(
                 name=title.name, symbol=symbol, status=status
@@ -1485,8 +1494,8 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
     def show_title_report(self, title_id: str) -> None:
         title = self.document.project.get_title(title_id)
         if title is not None:
-            symbol, status = media_import.title_status(title)
             disc = self.document.project.disc
+            symbol, status = media_import.title_status(title, disc.frame_rate, disc.video_format)
             report = media_import.describe_title(
                 title, disc.frame_rate, disc.video_format, disc.normalize_loudness
             )

@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (1.3.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (1.4.2)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -345,7 +345,7 @@
   The plan uses it: **compliant AC-3 is
   copied** as is, the rest is encoded to AC-3 (5.1 or stereo, at the **AC-3 bit rate** of the disc: 192 kb/s in
   stereo and 448 kb/s from 6 channels unless another is chosen) — unless a track asks for **its original
-  sound** (an **experimental** choice, no player has tried it: a DTS or DTS-HD is copied, a lossless sound is
+  sound** (an **experimental** choice, tried on one player only: a DTS or DTS-HD is copied, a lossless sound is
   written as LPCM, see the decision row on the sound of a track) — and it warns about frame-rate conversions,
   losses (TrueHD, DTS-HD MA, PCM → AC-3, only when such a sound is really converted), a kept sound, an original
   sound that was asked for and is converted anyway (with its reason) and compliant videos that get re-encoded. A video the analysis
@@ -461,7 +461,8 @@ burned (2026-12-06) and drew none of their buttons: the palette of the menus, as
 buttons of the discs made since. On 2026-12-08, it followed the subtitle and audio tracks chosen in
 menus, on discs that list the chosen track first (0.16.1, 0.17.1), then the discs of release candidate
 1.0.0rc1: the whole checklist passed there — the video copy and the music of a menu included — but the
-music starting again (H2), fixed in 1.0.0 and not played since.
+music starting again (H2), fixed in 1.0.0 and not played since. On 2026-12-12, the second player, a
+Panasonic DP-UB150, passed the checklist of a disc of 1.3.0 that keeps a DTS and an LPCM sound track.
 
 ## 2. Source tree
 
@@ -514,7 +515,7 @@ BDStyler/
 │                                    and 50, the bar that crosses the movie, the judges (size and rate, the SPS, the position of the
 │                                    bar at every picture, the size of the PGS pictures, what the index, the CLPI, the PlayLists and
 │                                    the menus declare), the banner of the sheet
-├─ tools/qualification_audio.py      its `--keep-audio` variant (experimental, not tried on a player yet): two more sound tracks in the
+├─ tools/qualification_audio.py      its `--keep-audio` variant (experimental, tried on one player): two more sound tracks in the
 │                                    movie, a DTS 5.1 and a lossless 5.1 kept as LPCM, each carrying six tones one after the other;
 │                                    the judges (the four tracks of the clip, each tone heard in its own channel, libbluray, the
 │                                    coding types read by the judge of `diagnostics/`), the banner of the sheet
@@ -1089,7 +1090,7 @@ the others (SPIKE_BDMVKIT §7).
 
 ## 7. Quality and tests
 
-* `pytest`: **15151 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **15607 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion
@@ -1715,7 +1716,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.3.0 and 1.3.1,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.3.0, 1.3.1, 1.3.2, 1.4.0, 1.4.1 and 1.4.2,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1818,7 +1819,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    `opened_image`), numbers that a project file cannot hold (`core/chapters.py`: `MAX_TIMECODE_MS`,
    `encoders/ffprobe.py`: `_QUANTITY_LIMIT`), a template read back before it replaces another
    (`core/user_templates.py`), and the smaller ones that the [CHANGELOG](../CHANGELOG.md) lists. **Left**: what
-   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-131) names
+   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-142) names
    (a video whose sound starts before its picture, the size by which a PGS track is judged). The 1.1 and 1.0 lines have the
    same fixes in 1.1.3 and 1.0.2. Release 1.2.2 (2026-12-12) fixes two faults of the pictures made
    without Qt, met while the next version was being written: a border too wide for its box
@@ -1848,7 +1849,11 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    element's place is rounded once (`gui/menu_editor/drag.py`: `DragSession.released`). After a release
    lost to the context menu (a right click while the button is held), at any zoom, a drag starts from the
    sizes of the model, and a drag that moves nothing puts the elements back where the model has them
-   (`gui/menu_editor/scene.py`); the 1.2, 1.1 and 1.0 lines have the fixes in 1.2.3, 1.1.5 and 1.0.4.
+   (`gui/menu_editor/scene.py`); the 1.2, 1.1 and 1.0 lines have the fixes in 1.2.3, 1.1.5 and 1.0.4. Release 1.4.0 (2026-12-13) adds the forced copy of a video (#30: `Title.copy_unchecked`, no schema change), which no player was tried with. Release 1.4.1 (2026-12-16) fixes what made it look as if it did nothing: its box stayed grey until the title was selected again (`gui/title_panel.py: _show_forced_copy`), a stream whose SPS announced another rate than the disc's was refused once the clip was made (`bdmv/video_copy.py: copy_problems` takes no rate from the stream when the copy is forced) and a refused copy was encoded without a word until the end of the build. A forced copy is now made or stops the compilation with a reason (`BdmvkitWriter._forced_copy_failure`), a refusal is announced when the clip is examined with the way to force it, and the plan, the report of the analysis and the list of titles (`core/media_import.py: title_status`, ⚠ for a forced copy, ✗ when the disc cannot take it) say that a copy is forced. The plan stops (`title.copy_forced_refused`) a forced copy that the disc cannot take and names the disc that would (`bdmv/copy_rules.py: rule_on_some_disc`); an application that has no box (Android) runs the plan inside `plan.without_forced_copy_box()` so that no message sends to it.
+   Release 1.4.2 (2026-12-16): a gesture of the menu editor whose release was lost (a right click while
+   the button is held, another window, a dialog) is given up, and the elements go back where the model has
+   them (`gui/menu_editor/scene.py`: `MenuScene.cancel_gesture`; `view.py`: `MenuView.cancel_gesture`);
+   the 1.3, 1.2, 1.1 and 1.0 lines have the fix in 1.3.2, 1.2.4, 1.1.6 and 1.0.5.
 17. ✅ **Graphic effects for the menu elements** (not released yet,
    [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)): an outline around a text, a shadow under
    a text or a shape, a gradient in a shape, a shape turned by any angle, the opacity of an image, in the

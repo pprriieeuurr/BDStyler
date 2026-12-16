@@ -44,7 +44,9 @@ capitoli. Poi il titolo mostra un simbolo:
 | ○ | **video da scegliere**: uno slot che aspetta ancora il suo video |
 | ✓ | **conforme**: il video può andare sul disco così com'è |
 | ↻ | **da convertire**: il video verrà convertito nel formato Blu-ray durante la creazione del disco (il caso abituale: non c'è niente da fare) |
+| ⚠ | **copia forzata**: il video viene copiato anche se non supera i controlli di una copia, perché hai selezionato **Forza la copia** (vedi [Video e titoli](05-videos-and-titles.md#lanalisi-di-un-video)) |
 | ✗ | **nessuna traccia video**: il file non contiene alcuna immagine che BDStyler possa usare: vedi [Quando qualcosa non va](11-troubleshooting.md#un-video-non-ha-una-traccia-video) |
+| ✗ | **copia forzata impossibile**: il disco non può accettare quel video così com'è, la compilazione si interromperebbe (vedi [Video e titoli](05-videos-and-titles.md#riproduci)) |
 | ? | **non analizzato**: ffprobe non è riuscito a leggere il file, oppure ffmpeg non viene trovato: vedi [Quando qualcosa non va](11-troubleshooting.md#un-video-non-è-stato-analizzato) |
 
 Il menu **Capitoli** del modello ha sei pulsanti dei capitoli. Se il tuo video non ha capitoli propri,

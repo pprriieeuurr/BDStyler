@@ -44,6 +44,9 @@ subtítulos y sus capítulos. Entonces el título muestra uno de estos símbolos
 * **↻ por convertir**: el vídeo se convertirá al crear el disco. Es lo normal en casi todos los vídeos:
   los teléfonos, las cámaras e internet usan otros formatos distintos del Blu-ray.
 * **✗ ninguna pista de vídeo**: el archivo no contiene imagen, por ejemplo un archivo de sonido.
+* **⚠ copia forzada**: el vídeo se copia sin recodificar aunque no pasa las comprobaciones de una copia:
+  has marcado **Forzar copia** en el panel **Título**.
+* **✗ copia forzada imposible**: el disco no puede aceptar ese vídeo tal cual, la compilación se detendría.
 * **? sin analizar**: ffprobe no ha podido leer el archivo, o no se encuentra ffmpeg. El título se añade
   igualmente, y la barra de estado dice qué ha fallado.
 
@@ -100,6 +103,21 @@ deshace con **Ctrl+Z**.
     experimentales**: un vídeo 1080p a 23,976 copiado ha sido reproducido por dos reproductores de salón,
     y **ningún otro formato copiado se ha probado todavía en ningún reproductor**: prueba un disco así
     en el tuyo.
+
+    Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (por tu cuenta y riesgo)**,
+    bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar sin
+    recodificar**). Solo cuenta lo que el disco declara: H.264, el tamaño, el tipo de barrido y la velocidad
+    de imagen de uno de los formatos de arriba, y un flujo que empiece por una imagen IDR. La lista de
+    títulos muestra entonces **⚠ copia forzada**. Si el disco no puede aceptar el vídeo tal cual (un vídeo
+    de 720p en un disco de 1080, por ejemplo) o el título pide convertirlo (**Desentrelazar siempre**), el
+    título muestra **✗ copia forzada imposible** y la compilación se detiene al principio, diciendo por qué
+    y qué hacer (cuando el vídeo tiene el formato de otro disco distinto del tuyo, el mensaje nombra el
+    disco que hay que elegir en la ventana de compilación: un vídeo de 1280 × 720 a 50 imágenes por segundo
+    pide un disco de 720p a 50): no se codifica ningún vídeo en lugar de la copia. Lo mismo ocurre cuando el
+    examen del clip copiado descubre que no se puede usar (capítulos en la misma imagen clave, una primera
+    imagen que no es IDR). Sin la casilla, un vídeo que este examen rechaza se recodifica; el informe de la
+    compilación lo dice, y dice también cuándo marcar la casilla habría conservado la copia. **Ninguna copia
+    forzada se ha probado en un reproductor.**
 * **Desentrelazado**: lo que se hace con un vídeo grabado en medias imágenes (videocámaras antiguas,
   grabaciones de televisión, DVD) cuando se convierte.
   * **Automático (según el análisis)**: el vídeo se desentrelaza si el análisis dice que está entrelazado,
@@ -134,7 +152,8 @@ deshace con **Ctrl+Z**.
   La imagen mostrada sobre los capítulos está desentrelazada, o no, como lo haría una codificación del
   título. Un vídeo copiado sin recodificar no pasa por ningún filtro, así que no se desentrelaza y uno
   entrelazado conserva sus medias imágenes, sea cual sea la imagen que muestre sobre los capítulos. Con
-  **Desentrelazar siempre**, BDStyler convierte el vídeo en lugar de copiarlo, y lo dice.
+  **Desentrelazar siempre**, BDStyler convierte el vídeo en lugar de copiarlo, y lo dice (en un título cuya
+  copia es forzada, la compilación se detiene en su lugar).
 
 ### Capítulos
 
@@ -317,7 +336,8 @@ La lista **Sonido de la pista seleccionada** tiene dos entradas:
   7.1 a 24 bits, una pista DTS Express o DTS 96/24…) se convierte a AC-3 de todos modos. El motivo se
   escribe en naranja bajo la lista, y en la información emergente de la celda **En el disco** de la pista.
 
-**Esta opción es experimental.** Nadie ha reproducido en un reproductor Blu-ray un disco hecho con ella, y
+**Esta opción es experimental.** Solo un reproductor Blu-ray ha reproducido un disco hecho con ella (un
+Panasonic DP-UB150, con una pista DTS 5.1 y otra LPCM 5.1, con el sonido enviado a un televisor), y
 ni siquiera se ha podido probar DTS-HD Master Audio donde se construye BDStyler. Haz primero un **disco
 regrabable** o una carpeta, y reprodúcelo en tu propio reproductor antes de grabar un disco que quieras
 conservar. Tres cosas que conviene saber:
