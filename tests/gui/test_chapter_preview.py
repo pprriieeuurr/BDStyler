@@ -291,6 +291,19 @@ class TestPlacing:
         assert chapter_times(film) == [0, 4_170, SECOND_CHAPTER]
         assert doc.undo_stack.count() == steps
 
+    def test_the_field_of_the_instant_shows_its_format_whole_and_says_the_rest_in_its_tooltip(
+        self, make_panel: MakePanel
+    ) -> None:
+        """The placeholder said the format and what an empty field does: more than the field of
+        a panel of 310 px shows, which cut it.
+        """
+        editor = make_panel().chapters
+        field = editor.time_input
+        assert field.placeholderText() == "HH:MM:SS.mmm"
+        text_area = field.width() - 2 * 8  # the padding of a field
+        assert field.fontMetrics().horizontalAdvance(field.placeholderText()) <= text_area
+        assert "vide" in field.toolTip()
+
     def test_add_here_leaves_what_was_typed_alone(self, make_panel: MakePanel, film: Title) -> None:
         editor = make_panel().chapters
         editor.time_input.setText("00:00:40.000")

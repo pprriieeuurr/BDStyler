@@ -6051,8 +6051,9 @@ msgid "Nom"
 msgstr "Nome"
 
 #: bdstyler/gui/chapter_editor.py
-msgid "HH:MM:SS.mmm (vide : après le dernier)"
-msgstr "HH:MM:SS.mmm (vuoto: dopo l'ultimo)"
+msgid ""
+"L'instant du nouveau chapitre. Laissez vide pour le placer après le dernier."
+msgstr "L'istante del nuovo capitolo. Lascia vuoto per metterlo dopo l'ultimo."
 
 #: bdstyler/gui/chapter_editor.py
 msgid "Ajouter"
@@ -9539,6 +9540,9 @@ msgstr "«{name}» non contiene alcun sottotitolo SRT leggibile."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Piano non supportato: {problems}"
+
+#~ msgid "HH:MM:SS.mmm (vide : après le dernier)"
+#~ msgstr "HH:MM:SS.mmm (vuoto: dopo l'ultimo)"
 
 #, python-brace-format
 #~ msgid ""

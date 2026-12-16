@@ -17,7 +17,14 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QFont, QFontMetricsF, QImage, QStatusTipEvent
-from PySide6.QtWidgets import QApplication, QLabel, QSizePolicy, QStatusBar, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QLabel,
+    QSizePolicy,
+    QStatusBar,
+    QToolButton,
+    QWidget,
+)
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, PlanError, WriteOptions, WriteResult, compile_project
@@ -232,6 +239,20 @@ def squeezed(bar: QWidget) -> list[str]:
     return found
 
 
+def cut_short(bar: QWidget) -> list[str]:
+    """What ``bar`` gives less height than it asks for: a button whose label loses the tails of
+    its letters under its icon, a caption of a group.
+    """
+    return [
+        f"{type(each).__name__} {each.objectName() or each.text()}: {each.height()} < {asked}"
+        for each in bar.findChildren(QWidget)
+        if each.isVisible()
+        and not each.isWindow()
+        and isinstance(each, (QToolButton, QLabel))
+        and each.height() < (asked := each.sizeHint().height())
+    ]
+
+
 def short_title_fits(gauge: DiscGauge) -> bool:
     """The disc and the format of the video are painted whole beside the sizes: in 11 px, 8 px
     from the sides of the gauge and from each other.
@@ -380,6 +401,7 @@ class TestRoom:
             where = (language_code, width, window.width(), toolbar.level())
             assert squeezed(status) == [], where
             assert squeezed(toolbar) == [], where
+            assert cut_short(toolbar) == [], where
             assert gauge.isVisible() and gauge.width() == gauge.sizeHint().width(), where
             assert short_title_fits(gauge), where
             if not position.isVisible():  # it left for want of room, not for nothing

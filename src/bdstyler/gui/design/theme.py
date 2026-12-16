@@ -84,6 +84,7 @@ def palette(colors: Theme) -> QPalette:
 _MARKS = (
     ("check", "check", "accent_text"),
     ("check-disabled", "check", "disabled"),
+    ("menu-check", "check", "text"),
     ("down", "chevron_down", "muted"),
     ("down-disabled", "chevron_down", "disabled"),
     ("up", "chevron_up", "muted"),
@@ -240,7 +241,9 @@ QComboBox:disabled, QPlainTextEdit:disabled {{
     color: {disabled}; border-color: {border}; background: {panel};
 }}
 QLineEdit[readOnly="true"] {{ color: {muted}; }}
-QComboBox {{ padding-right: 24px; min-height: 18px; }}
+/* The arrow takes its own 22 px out of the text: a padding as wide again left a third of a
+   field of the inspector for its text. */
+QComboBox {{ padding-right: 4px; min-height: 18px; }}
 QComboBox::drop-down {{
     subcontrol-origin: padding; subcontrol-position: center right; border: none; width: 22px;
 }}
@@ -303,6 +306,9 @@ QSlider::handle:horizontal {{
     border: 1px solid {accent};
 }}
 QSlider::handle:horizontal:hover {{ background: #ffffff; }}
+QSlider::groove:horizontal:disabled {{ background: {panel}; }}
+QSlider::sub-page:horizontal:disabled {{ background: {disabled}; }}
+QSlider::handle:horizontal:disabled {{ background: {disabled}; border-color: {disabled}; }}
 QProgressBar {{
     background: {control}; border: none; border-radius: 4px; max-height: 8px; min-height: 8px;
     text-align: center; color: transparent;
@@ -334,6 +340,8 @@ QMenu::item:selected {{ background: {accent_soft}; }}
 QMenu::item:disabled {{ color: {disabled}; }}
 QMenu::separator {{ height: 1px; background: {border}; margin: 5px 8px; }}
 QMenu::icon {{ left: 7px; }}
+QMenu::indicator {{ width: 14px; height: 14px; left: 6px; }}
+QMenu::indicator:checked {{ image: url("{menu_check}"); }}
 QMenuBar {{ background: {header}; }}
 QMenuBar::item:selected {{ background: {hover}; }}
 

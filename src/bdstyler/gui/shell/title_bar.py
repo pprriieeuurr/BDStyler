@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import QEvent, QObject, QSize, Qt, Signal
-from PySide6.QtGui import QAction, QActionEvent, QIcon, QResizeEvent
+from PySide6.QtGui import QAction, QActionEvent, QIcon, QKeySequence, QResizeEvent, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -214,7 +214,8 @@ class TitleBar(QWidget):
         history_row.addWidget(self.undo_button)
         history_row.addWidget(separator(Qt.Orientation.Vertical))
         history_row.addWidget(self.redo_button)
-        row.addWidget(history)
+        # Its own height: a layout otherwise stretches the box to the bar, and its frame with it.
+        row.addWidget(history, 0, Qt.AlignmentFlag.AlignVCenter)
         self.history_box = history
         row.addStretch(1)
         outer.addWidget(left, 1)
@@ -251,6 +252,12 @@ class TitleBar(QWidget):
         self._left, self._right = left, right
         self._backstage = False
         self._templates_search = False
+        # Escape leaves the File view from the bar as it does from the pages (the shortcut of the
+        # View does not reach the bar): the search of the templates is emptied first.
+        self._escape = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
+        self._escape.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._escape.activated.connect(self._escape_pressed)
+        self._escape.setEnabled(False)
         self.set_metrics(metrics)
         self.set_backstage(False)
         self._style()
@@ -266,6 +273,7 @@ class TitleBar(QWidget):
         page that lists them; over the editor, the commands of the project.
         """
         self._backstage, self._templates_search = shown, templates
+        self._escape.setEnabled(shown)  # over the editor, the search of commands has its own
         self.back_button.setVisible(shown)
         for widget in (
             self.file_button,
@@ -279,6 +287,12 @@ class TitleBar(QWidget):
         if not shown:
             self.template_search.clear()
         self._show_names()
+
+    def _escape_pressed(self) -> None:
+        if self.template_search.hasFocus() and self.template_search.text():
+            self.template_search.clear()
+        else:
+            self.backRequested.emit()
 
     def set_custom_chrome(self, custom: bool) -> None:
         """Whether the bar stands for the title bar: its window buttons shown only then."""
@@ -302,6 +316,15 @@ class TitleBar(QWidget):
         super().resizeEvent(event)
         # Narrow windows give up the state of the project before the commands.
         self.state_label.setVisible(event.size().width() > 1000 or self._backstage)
+
+    def restyle(self) -> None:
+        """The main color changed: what the bar draws with it is drawn again, the chosen mode
+        first (its color is part of a style sheet, which the application's does not reach).
+        """
+        self._style()
+        self.modes.restyle()
+        self.back_button.setIcon(icons.themed_icon("arrow_left", current()))
+        self.file_button.setIcon(icons.muted_icon("chevron_down", current()))
 
     def _style(self) -> None:
         colors = current()

@@ -17,7 +17,7 @@ from PySide6 import QtGui
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFontMetricsF, QImage, QPalette, QTextDocument
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QMenu, QToolButton, QWidget
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QMenu, QToolButton, QWidget
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan
@@ -26,6 +26,7 @@ from bdstyler.core import disc_choices
 from bdstyler.core.disc_choices import DISC_TYPE, SUBTITLE_SIZE, VIDEO_QUALITY
 from bdstyler.core.pipeline import BD25_BYTES, DiscUsage, UsageLevel, usage_lines
 from bdstyler.gui import size_gauge
+from bdstyler.gui.design.widgets import menu_headings
 from bdstyler.gui.qt_utils import TONES, tone
 from bdstyler.gui.size_gauge import GaugeLook, SizeGauge
 from bdstyler.models import DiscType, Project, VideoQuality
@@ -352,9 +353,8 @@ class TestMenu:
     ) -> None:
         menu = gauge.menu()
         assert isinstance(menu, QMenu)
-        sections = [action.text() for action in menu.actions() if action.isSeparator()]
-        assert sections == ["Type de disque", "Qualité de la vidéo"]
-        entries = [action.text() for action in menu.actions() if not action.isSeparator()]
+        assert menu_headings(menu) == ["Type de disque", "Qualité de la vidéo"]
+        entries = [action.text() for action in menu.actions() if not action.property("menuHeading")]
         assert entries == [
             option.name for each in (DISC_TYPE, VIDEO_QUALITY) for option in each.options
         ]
@@ -363,6 +363,44 @@ class TestMenu:
             for each in (DISC_TYPE, VIDEO_QUALITY)
             for option in each.options
         ]
+
+    def test_the_headings_are_shown_in_the_style_of_the_interface(
+        self, qapp: QApplication, gauge: SizeGauge
+    ) -> None:
+        """A section drawn by a style sheet that styles the separators is a line, and the text of
+        the heading is lost: the two groups of the menu were then run together.
+        """
+        menu = gauge.menu()
+        assert isinstance(menu, QMenu)
+        headings = [a for a in menu.actions() if a.property("menuHeading")]
+        assert len(headings) == 2
+        menu.ensurePolished()
+        menu.resize(menu.sizeHint())
+        for action in headings:
+            geometry = menu.actionGeometry(action)
+            labels = [
+                w
+                for w in menu.findChildren(QLabel)
+                if w.text() == action.text().upper() and geometry.intersects(w.geometry())
+            ]
+            assert len(labels) == 1 and labels[0].isEnabled()
+            assert labels[0].property("role") == "caption" and not labels[0].isHidden()
+            assert labels[0].sizeHint().width() <= geometry.width()  # whole, not cut
+
+    def test_the_arrow_keys_go_past_the_headings(
+        self, qapp: QApplication, gauge: SizeGauge
+    ) -> None:
+        menu = gauge.menu()
+        assert isinstance(menu, QMenu)
+        menu.popup(gauge.mapToGlobal(gauge.rect().bottomLeft()))
+        try:
+            reached = []
+            for _ in range(len(gauge.choice_actions)):
+                QTest.keyClick(menu, Qt.Key.Key_Down)
+                reached.append(menu.activeAction())
+            assert reached == list(gauge.choice_actions.values())
+        finally:
+            menu.hide()
 
     def test_each_entry_is_a_check_mark_and_says_what_it_does(self, gauge: SizeGauge) -> None:
         for (field, key), action in gauge.choice_actions.items():
@@ -390,7 +428,7 @@ class TestMenu:
         assert {field for field, _ in each.choice_actions} == {"disc_type"}
         menu = each.menu()
         assert isinstance(menu, QMenu)
-        assert [a.text() for a in menu.actions() if a.isSeparator()] == ["Type de disque"]
+        assert menu_headings(menu) == ["Type de disque"]
         each.deleteLater()
 
     def test_the_usage_carries_the_value_of_every_setting_the_menu_offers(
@@ -446,10 +484,7 @@ class TestMenu:
         english = SizeGauge()
         menu = english.menu()
         assert isinstance(menu, QMenu)
-        assert [a.text() for a in menu.actions() if a.isSeparator()] == [
-            "Disc type",
-            "Video quality",
-        ]
+        assert menu_headings(menu) == ["Disc type", "Video quality"]
         assert english.choice_actions[("disc_type", "bd50")].text() == "BD-50 (50 GB, two layers)"
         assert english.accessibleName() == "Disc size"
         english.deleteLater()

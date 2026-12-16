@@ -291,6 +291,10 @@ campo). La última fila, **Fondo**, abre los [ajustes del fondo](#el-fondo).
 * **Reordenar**: arrastra una fila entre otras dos; una línea muestra dónde caerá. Selecciona antes
   varias filas para moverlas juntas; conservan su orden. Soltado justo al final de la lista, un elemento pasa
   al fondo.
+* **Duplicar y eliminar**: los dos botones de la cabecera de la lista, antes del embudo, duplican o
+  eliminan los elementos seleccionados, como **Ctrl+D** y **Supr** en el menú. Un clic derecho en la lista
+  abre los comandos del menú: cortar, copiar, pegar, duplicar, eliminar, seleccionar todo, alinear,
+  agrupar, desagrupar y el lugar en la pila.
 
 Cada cambio hecho en la lista es un paso de **Deshacer** propio, como el mismo cambio hecho en el menú.
 

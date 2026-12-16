@@ -41,6 +41,7 @@ from bdstyler.core.disc_choices import DISC_SETTINGS, DiscValue
 from bdstyler.core.pipeline import DiscUsage, UsageLevel, usage_lines
 from bdstyler.i18n import format_size, tr
 
+from .design.widgets import menu_heading
 from .qt_utils import tone
 
 __all__ = ["GaugeLook", "SizeGauge", "StatusRoom"]
@@ -122,7 +123,7 @@ class SizeGauge(QToolButton):
         for setting in DISC_SETTINGS:
             if not setting.affects_size:
                 continue
-            self._menu.addSection(setting.heading)
+            menu_heading(self._menu, setting.heading)
             group = QActionGroup(self)
             self._groups.append(group)
             for option in setting.options:

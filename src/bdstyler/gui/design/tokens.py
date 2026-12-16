@@ -102,11 +102,13 @@ COMFORTABLE = Metrics(
     inspector_width=372,
     thumbnail_width=120,
 )
-#: Tighter, for a laptop that shows its Full HD screen at 150 % (1280 × 752 pixels).
+#: Tighter, for a laptop that shows its Full HD screen at 150 % (1280 × 752 pixels). The toolbar
+#: is as tall as ever: the label of a button, under its icon, and the caption of its group need
+#: 72 pixels, and less cuts the tails of the letters.
 COMPACT = Metrics(
     compact=True,
     title_height=48,
-    toolbar_height=64,
+    toolbar_height=72,
     status_height=32,
     sidebar_width=244,
     inspector_width=316,

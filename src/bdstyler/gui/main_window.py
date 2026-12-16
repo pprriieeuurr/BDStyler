@@ -90,7 +90,7 @@ from .design import theme as design_theme
 from .design import tokens
 from .design.accent import ask_accent
 from .design.chrome import ChromeMixin
-from .design.widgets import ElidedLabel
+from .design.widgets import ElidedLabel, separator
 from .diagnosis_dialog import DiagnosisDialog
 from .document import ProjectDocument
 from .guide_actions import GuideActions
@@ -239,9 +239,16 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._tabs = QTabWidget()
         self._tabs.setDocumentMode(True)
         self._tabs.tabBar().hide()  # the panel on the left shows the menus
+        # The widget stands for its tab bar for the focus, and the bar is hidden: the Tab key
+        # stopped there, and never reached the panel on the right.
+        self._tabs.setFocusProxy(None)  # type: ignore[arg-type]  # the stub has no None
+        self._tabs.setFocusPolicy(Qt.FocusPolicy.NoFocus)
 
         self._build_panels()
         self._build_actions()
+        self._navigation.add_layer_tools(
+            [(self.act_duplicate, "duplicate"), (self.act_delete, "delete")]
+        )
         self._build_menus()
         self._build_window()
         self._build_statusbar()
@@ -267,6 +274,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._props.checkDetailsRequested.connect(self.show_disc_check)
         self._props.paletteRequested.connect(self._on_palette_requested)
         navigation.backgroundRequested.connect(self._show_background)
+        navigation.layersMenuRequested.connect(self._on_layers_menu_requested)
         self._title_panel = TitlePanel()
         self._title_panel.analyzeRequested.connect(self.reanalyze_title)
         self._title_panel.reportRequested.connect(self.show_title_report)
@@ -436,6 +444,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         status.setFixedHeight(self._metrics.status_height)
         #: What to do next (a status message takes its place for a while).
         self._hint_label = ElidedLabel(role="muted")
+        # Its text begins where the messages of the bar do (Qt draws those 6 px from the edge),
+        # and not 2 px from it as the bar places a widget.
+        self._hint_label.setContentsMargins(4, 0, 0, 0)
         status.addWidget(self._hint_label, 1)
         self._menu_label = QLabel()
         status.addWidget(self._menu_label)
@@ -450,9 +461,15 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         row = QHBoxLayout(self._position)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
+        #: A line between the two, once there is a selection: run together, they read as one.
+        self._position_line = separator(Qt.Orientation.Vertical)
+        self._position_line.setFixedHeight(14)
+        self._position_line.hide()
         for label in (self._selection_label, self._cursor_label):
             label.setProperty("role", "muted")
-            row.addWidget(label)
+        row.addWidget(self._selection_label)
+        row.addWidget(self._position_line, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(self._cursor_label)
         status.addPermanentWidget(self._position)
         view_button = ViewButton(
             [
@@ -533,6 +550,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._use_theme()
         self._show_accent()
         self._apply_icons()
+        self._header.restyle()
         self._navigation.restyle()
         if self._backstage is not None:
             self._backstage.restyle()
@@ -883,9 +901,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         if scene is None or self._doc is None:
             self._props.set_context(self._doc, None, [])
             self._selection_label.setText("")
+            self._position_line.hide()
             return
         selected = scene.selected_ids()
         self._props.set_context(self._doc, scene.menu_id, selected)
+        self._position_line.setVisible(bool(selected))
         self._selection_label.setText(
             trn("{count} sélectionné", "{count} sélectionnés", len(selected)).format(
                 count=len(selected)
@@ -940,6 +960,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
     def _update_header(self) -> None:
         if self._alive() and self._doc is not None:
             self._header.set_document(self._doc.display_name(), saved_state(self._doc))
+            if self._backstage_open():  # a save made from the File view: its page says so
+                self.file_view.set_info(self._doc)
 
     def _update_undo_actions(self, *_args: object) -> None:
         if self._doc is None or not self._alive():
@@ -1550,7 +1572,25 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             scene.clearSelection()
         elif not item.isSelected():
             scene.select_ids([item.element_id])
-        menu = QMenu(view)
+        return self._element_menu(view)
+
+    def layers_context_menu(self) -> QMenu | None:
+        """Menu of a right click on the layers: the commands of the canvas, on the layers that
+        are selected (the panel has selected the row clicked). None in simulation mode.
+        """
+        if self._view_settings.simulation:
+            return None
+        return self._element_menu(self._navigation.layers_panel)
+
+    def _on_layers_menu_requested(self, where: QPoint) -> None:
+        menu = self.layers_context_menu() if self._alive() else None
+        if menu is not None:
+            menu.exec(where)
+            menu.deleteLater()
+
+    def _element_menu(self, parent: QWidget) -> QMenu:
+        """The commands on the selected elements, as the canvas and the layers offer them."""
+        menu = QMenu(parent)
         menu.addActions(
             [self.act_cut, self.act_copy, self.act_paste, self.act_duplicate, self.act_delete]
         )

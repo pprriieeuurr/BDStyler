@@ -155,7 +155,12 @@ class ChapterEditor(QWidget):
         self.table.cellClicked.connect(self._on_cell_clicked)
 
         self.time_input = QLineEdit()
-        self.time_input.setPlaceholderText(tr("HH:MM:SS.mmm (vide : après le dernier)"))
+        # Only the format: what an empty field does does not fit in the field of a narrow
+        # panel, and a placeholder that is cut says nothing; the tooltip says it.
+        self.time_input.setPlaceholderText("HH:MM:SS.mmm")
+        self.time_input.setToolTip(
+            tr("L'instant du nouveau chapitre. Laissez vide pour le placer après le dernier.")
+        )
         self.time_input.returnPressed.connect(self._add)
         self.time_input.textChanged.connect(self._on_time_typed)
         self.add_button = QPushButton(tr("Ajouter"))

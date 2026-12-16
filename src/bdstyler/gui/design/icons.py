@@ -157,7 +157,7 @@ ICONS: dict[str, str] = {
     "clock": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
 }
 
-_CACHE: dict[tuple[str, str, str, str], QIcon] = {}
+_CACHE: dict[tuple[str, str, str, str, str], QIcon] = {}
 
 
 def svg(name: str, color: str, accent: str) -> str:
@@ -176,22 +176,33 @@ def _pixmap(document: str, size: int) -> QPixmap:
     return pixmap
 
 
-def icon(name: str, color: str, accent: str, disabled: str) -> QIcon:
-    """The icon ``name`` at all the sizes of :data:`SIZES`, with its disabled version."""
-    key = (name, color, accent, disabled)
+def icon(name: str, color: str, accent: str, disabled: str, checked: str = "") -> QIcon:
+    """The icon ``name`` at all the sizes of :data:`SIZES`, with its disabled version and, when
+    ``checked`` is a color, the one of an action that is checked.
+    """
+    key = (name, color, accent, disabled, checked)
     cached = _CACHE.get(key)
     if cached is None:
         cached = QIcon()
         for size in SIZES:
             cached.addPixmap(_pixmap(svg(name, color, accent), size), QIcon.Mode.Normal)
             cached.addPixmap(_pixmap(svg(name, disabled, disabled), size), QIcon.Mode.Disabled)
+            if checked:
+                cached.addPixmap(
+                    _pixmap(svg(name, checked, checked), size),
+                    QIcon.Mode.Normal,
+                    QIcon.State.On,
+                )
         _CACHE[key] = cached
     return cached
 
 
 def themed_icon(name: str, theme: Theme) -> QIcon:
-    """The icon ``name`` in the colors of ``theme``, in one color as the concept drawings."""
-    return icon(name, theme.text_soft, theme.text_soft, theme.disabled)
+    """The icon ``name`` in the colors of ``theme``, in one color as the concept drawings; in
+    the main color when the action that carries it is checked: a menu shows an action that has
+    an icon without the mark of a check, and this is then all it says of its state.
+    """
+    return icon(name, theme.text_soft, theme.text_soft, theme.disabled, theme.accent)
 
 
 def muted_icon(name: str, theme: Theme) -> QIcon:

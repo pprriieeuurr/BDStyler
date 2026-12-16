@@ -89,6 +89,18 @@ def menu_names(window: MainWindow) -> list[str]:
     return [menus.item(row).text() for row in range(menus.count() - 1)]
 
 
+def main_menus(window: MainWindow) -> list[str]:
+    """The names of the cards that wear the star of the main menu (what a screen reader says)."""
+    menus = window._navigation.menu_list
+    return [
+        menus.item(row).text()
+        for row in range(menus.count() - 1)
+        if str(menus.item(row).data(Qt.ItemDataRole.AccessibleTextRole)).endswith(
+            "(menu principal)"
+        )
+    ]
+
+
 class TestStartup:
     def test_opens_the_main_menu_in_the_editor(self, window: MainWindow) -> None:
         menu = window.document.project.menus[0]
@@ -367,7 +379,8 @@ class TestMenus:
 
         menu = window.document.project.menus[0]
         window.document.apply_menu_field(menu.id, "name", "Films & bonus")
-        assert menu_names(window)[0] == "★ Films & bonus"
+        assert menu_names(window)[0] == "Films & bonus"
+        assert main_menus(window) == ["Films & bonus"]
         assert window._tabs.tabText(0) == "Films && bonus"  # "&&" is how a tab writes "&"
         assert QKeySequence.mnemonic(window._tabs.tabText(0)).isEmpty()
         other = window.document.project.menus[1]  # not open yet: its tab is made with its name
@@ -381,13 +394,15 @@ class TestMenus:
         menu = window.document.project.menus[0]
         window.document.apply_menu_field(menu.id, "name", "Accueil")
         assert window._tabs.tabText(0) == "Accueil"
-        assert menu_names(window)[0] == "★ Accueil"  # the main menu is marked
+        assert menu_names(window)[0] == "Accueil"
+        assert main_menus(window) == ["Accueil"]  # the main menu is marked
 
     def test_set_main_menu_and_panel_content(self, window: MainWindow) -> None:
         second = window.document.project.menus[1]
         window.set_main_menu(second.id)
         assert window.document.project.top_menu_id == second.id
-        assert menu_names(window) == ["Menu principal", "★ Chapitres"]
+        assert menu_names(window) == ["Menu principal", "Chapitres"]
+        assert main_menus(window) == ["Chapitres"]
         navigation = window._navigation
         assert navigation.menus_label.text() == "MENUS (2)"
         assert navigation.titles_label.text() == "TITRES & VIDÉOS (2)"

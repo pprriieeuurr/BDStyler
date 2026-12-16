@@ -296,6 +296,10 @@ ferme le champ). La dernière ligne, **Fond**, ouvre les [réglages du fond](#le
 * **Réordonner** : faites glisser une ligne entre deux autres ; un trait montre où elle ira. Sélectionnez
   d'abord plusieurs lignes pour les déplacer ensemble ; elles gardent leur ordre. Déposé tout en bas, un
   élément passe à l'arrière.
+* **Dupliquer et supprimer** : les deux boutons de l'en-tête de la liste, avant l'entonnoir, dupliquent ou
+  suppriment les éléments sélectionnés, comme **Ctrl+D** et **Suppr** sur le menu. Un clic droit sur la
+  liste ouvre les commandes du menu : couper, copier, coller, dupliquer, supprimer, tout sélectionner,
+  aligner, grouper, dissocier et la place dans la pile.
 
 Chaque changement fait dans la liste est une étape d'**Annuler** à part, comme le même changement fait sur
 le menu.

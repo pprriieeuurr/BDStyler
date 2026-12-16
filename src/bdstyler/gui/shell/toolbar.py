@@ -353,8 +353,14 @@ class Toolbar(QWidget):
         self.set_metrics(metrics)
 
     def set_metrics(self, metrics: Metrics) -> None:
-        self.setFixedHeight(metrics.toolbar_height)
         self.gauge.set_compact(metrics.compact)
+        # As tall as the metrics say, or as every label and caption need if that is more (a font
+        # taller than the usual one would cut the tails of the letters): the height does not
+        # follow the level, the editor under the bar would jump as the window narrows.
+        self._apply(0)
+        layout = self.layout()
+        assert layout is not None
+        self.setFixedHeight(max(metrics.toolbar_height, layout.minimumSize().height()))
         self._fit()
 
     def level(self) -> int:

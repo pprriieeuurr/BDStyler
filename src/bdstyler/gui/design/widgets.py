@@ -14,11 +14,13 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLayout,
+    QMenu,
     QPushButton,
     QSizePolicy,
     QToolButton,
     QVBoxLayout,
     QWidget,
+    QWidgetAction,
 )
 
 from . import icons
@@ -34,6 +36,8 @@ __all__ = [
     "clear_layout",
     "icon_button",
     "label",
+    "menu_heading",
+    "menu_headings",
     "separator",
 ]
 
@@ -45,6 +49,30 @@ def label(text: str = "", role: str = "") -> QLabel:
     if role:
         result.setProperty("role", role)
     return result
+
+
+def menu_heading(menu: QMenu, text: str) -> QWidgetAction:
+    """A small heading over a group of the entries of ``menu``.
+
+    The style sheet of the interface draws the separators of a menu as a line, which is all of
+    what a section (``QMenu.addSection``) then shows: its text is lost. The heading is a label,
+    in a disabled action: the arrow keys go past it.
+    """
+    heading = QWidgetAction(menu)
+    heading.setText(text)
+    heading.setProperty("menuHeading", True)
+    caption = label(text.upper(), "caption")
+    caption.setContentsMargins(14, 9, 14, 3)
+    heading.setDefaultWidget(caption)
+    menu.addAction(heading)
+    heading.setEnabled(False)
+    caption.setEnabled(True)  # the action is disabled for the keys, not to look it
+    return heading
+
+
+def menu_headings(menu: QMenu) -> list[str]:
+    """The texts of the headings that :func:`menu_heading` put in ``menu``."""
+    return [action.text() for action in menu.actions() if action.property("menuHeading")]
 
 
 def separator(orientation: Qt.Orientation = Qt.Orientation.Horizontal) -> QFrame:
@@ -156,6 +184,10 @@ class Pill(QLabel):
         if kind != self._kind:
             self._kind = kind
             self._style()
+
+    def restyle(self) -> None:
+        """The main color changed: the colors baked into the style sheet are taken again."""
+        self._style()
 
     def _style(self) -> None:
         colors = current()
@@ -279,6 +311,10 @@ class SegmentedControl(QFrame):
 
     def value(self) -> str:
         return next((key for key, button in self.buttons.items() if button.isChecked()), "")
+
+    def restyle(self) -> None:
+        """The main color changed: the colors baked into the style sheet are taken again."""
+        self._style()
 
     def _style(self) -> None:
         colors = current()

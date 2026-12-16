@@ -19,14 +19,19 @@ from typing import Any
 import pytest
 import shiboken6
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QAction, QKeySequence, QPalette
+from PySide6.QtGui import QAction, QActionGroup, QColor, QImage, QKeySequence, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QLabel,
     QListWidget,
+    QMenu,
     QMessageBox,
     QPushButton,
+    QSlider,
+    QStyle,
+    QStyleOptionComboBox,
     QWidget,
 )
 
@@ -39,14 +44,16 @@ from bdstyler.core.slots import is_slot
 from bdstyler.core.templates import templates
 from bdstyler.gui import main_window as main_window_module
 from bdstyler.gui.burn_dialog import BurnDialog
+from bdstyler.gui.design import icons, tokens
 from bdstyler.gui.design import theme as design_theme
-from bdstyler.gui.design import tokens
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.shell.file_view import HOME, INFO, NEW, OPEN
 from bdstyler.gui.shell.inspector import NAVIGATION, PROPERTIES, TITLE
+from bdstyler.gui.shell.sidebar import _DETAIL
 from bdstyler.gui.shell.status_bar import ViewButton, slider_position
+from bdstyler.i18n import tr
 from bdstyler.models import (
     FPS_23_976,
     FPS_24,
@@ -330,6 +337,34 @@ class TestFileView:
         QTest.keyClick(window._backstage, Qt.Key.Key_Escape)
         assert not window._backstage_open()
 
+    def test_escape_goes_back_from_the_bar_as_well(self, window: MainWindow) -> None:
+        """The shortcut of the pages did not reach the bar: with the focus on the back button or in
+        the search of the templates, Escape did nothing.
+        """
+        header = window._header
+        window.activateWindow()
+        window.open_backstage(NEW)
+        header.template_search.setFocus()
+        header.template_search.setText("série")
+        QTest.keyClick(header.template_search, Qt.Key.Key_Escape)
+        assert window._backstage_open() and header.template_search.text() == ""  # emptied first
+        QTest.keyClick(header.template_search, Qt.Key.Key_Escape)
+        assert not window._backstage_open()
+        window.open_backstage()
+        header.back_button.setFocus()
+        QTest.keyClick(header.back_button, Qt.Key.Key_Escape)
+        assert not window._backstage_open()
+
+    def test_escape_in_the_search_of_commands_is_left_to_it(self, window: MainWindow) -> None:
+        """The editor is shown: the bar does not take Escape from the field of commands."""
+        window.activateWindow()
+        search = window._header.search
+        search.setFocus()
+        search.setText("grille")
+        QTest.keyClick(search, Qt.Key.Key_Escape)
+        assert not window._backstage_open() and window.isVisible()
+        assert not window._header._escape.isEnabled()
+
     def test_a_new_project_is_chosen_there(self, window: MainWindow) -> None:
         window.act_new.trigger()
         backstage = window._backstage
@@ -420,6 +455,21 @@ class TestFileView:
         assert backstage.info_values["state"].text() == "Enregistré"
         backstage.folder_button.click()
         assert opened_outside == [tmp_path]
+
+    def test_the_information_page_follows_a_save_made_while_it_is_open(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        """Ctrl+S in the File view: the page kept saying that the project was not saved."""
+        backstage = window._backstage
+        assert backstage is not None
+        window.open_backstage(INFO)
+        assert backstage.info_values["state"].text() == "Pas encore enregistré"
+        assert window.save_to(tmp_path / "p.bdstyler")
+        assert window._backstage_open()
+        assert backstage.info_values["state"].text() == "Enregistré"
+        assert backstage.info_values["location"].text() == str(tmp_path)
+        assert backstage.info_name.text() == window.document.display_name()
+        assert backstage.folder_button.isEnabled()
 
     def test_the_information_page_shows_the_frame_rate_of_the_disc_and_follows_it(
         self, window: MainWindow, language: None
@@ -652,6 +702,34 @@ class TestPanels:
         assert not any(is_slot(title) for title in window.document.project.titles)
         assert panel.remove_slots_button.isHidden()
 
+    def test_the_hint_of_the_status_bar_begins_where_its_messages_do(
+        self, window: MainWindow
+    ) -> None:
+        """2 px from the edge of the window, a text that the messages of the bar then left for
+        another place, 6 px from it.
+        """
+        status = window.statusBar()
+        hint = window._hint_label
+        left = hint.mapTo(status, hint.contentsRect().topLeft()).x()
+        assert left == 6
+
+    def test_the_selection_and_the_place_of_the_pointer_do_not_run_together(
+        self, window: MainWindow
+    ) -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        line = window._position_line
+        scene.clearSelection()
+        assert window._selection_label.text() == "" and not line.isVisible()
+        scene.select_ids(["btn-play"])
+        window._on_cursor_moved(120, 40)
+        assert window._selection_label.text() == "1 sélectionné"
+        assert line.isVisible() and window._cursor_label.text() == "120, 40"
+        row = window._position.layout()
+        assert row is not None
+        order = [row.itemAt(i).widget() for i in range(row.count())]
+        assert order == [window._selection_label, line, window._cursor_label]
+
     def test_the_panels_are_closed_and_shown_from_the_status_bar(self, window: MainWindow) -> None:
         listed = view_button(window).menu().actions()
         for action, panel in (
@@ -715,6 +793,130 @@ class TestPanels:
         right_click(window, videos, 0)["Supprimer"].trigger()
         assert window.document.project.titles == [bonus]
 
+    def test_del_in_the_list_of_titles_never_reaches_the_elements_of_the_menu(
+        self, window: MainWindow
+    ) -> None:
+        """No title is current once one is gone: the key then fell through to the command that
+        removes the selected elements of the menu, and a second press removed them too.
+        """
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play"])
+        menu = window.document.project.menus[0]
+        elements = len(menu.elements)
+        videos = window._navigation.video_list
+        videos.setFocus()
+        videos.setCurrentRow(0)
+        QTest.keyClick(videos, Qt.Key.Key_Delete)
+        assert len(window.document.project.titles) == 1 and videos.current_id() == ""
+        QTest.keyClick(videos, Qt.Key.Key_Delete)
+        assert len(window.document.project.titles) == 1
+        assert len(menu.elements) == elements and scene.selected_ids() == ["btn-play"]
+
+    def test_the_main_menu_is_starred_on_its_card_and_keeps_its_whole_name(
+        self, window: MainWindow
+    ) -> None:
+        """The star used to be a character of the name, which then lost its end in a panel of
+        a small screen ("Menu princi…").
+        """
+        menus = window._navigation.menu_list
+        assert [menus.item(row).text() for row in range(2)] == ["Menu principal", "Chapitres"]
+        badge = QColor(tokens.current().accent_strong)
+        picture = menus.viewport().grab().toImage()
+
+        def badges(row: int) -> int:
+            card = menus.visualItemRect(menus.item(row))
+            return sum(
+                picture.pixelColor(x, y) == badge
+                for x in range(card.left(), card.right())
+                for y in range(card.top(), card.bottom())
+            )
+
+        assert badges(0) > 50 and badges(1) == 0
+
+    @pytest.mark.parametrize("language", ["fr", "en", "de", "es", "it"])
+    def test_the_default_name_of_the_main_menu_fits_under_its_card_at_every_width(
+        self, qapp: QApplication, sample_project: Project, language: str
+    ) -> None:
+        i18n.install(language)
+        try:
+            menu = sample_project.menus[0]
+            menu.name = tr("Menu principal")
+            window = make_window(sample_project)
+            menus = window._navigation.menu_list
+            for width in (1000, 1280, 1440, 1920):
+                window.resize(width, 800)
+                qapp.processEvents()
+                item = menus.item(0)
+                card = menus.visualItemRect(item).width() - 4  # what the delegate draws in
+                assert menus.fontMetrics().horizontalAdvance(item.text()) <= card, (language, width)
+        finally:
+            i18n.install("fr")
+
+    def test_the_menus_have_the_room_of_their_cards_and_no_more(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Two rows of cards are all of the room that two menus and the card that adds a menu
+        make; a single menu leaves the room to the lists under it.
+        """
+        monkeypatch.setattr(
+            main_window_module.QMessageBox,
+            "question",
+            lambda *args: QMessageBox.StandardButton.Yes,
+        )
+        navigation = window._navigation
+        menus, section = navigation.menu_list, navigation.menus_section
+
+        def hidden() -> int:
+            last = menus.visualRect(menus.model().index(menus.count() - 1, 0))
+            return max(0, last.bottom() - menus.viewport().height())
+
+        assert menus.count() == 3 and hidden() == 0  # two menus and the card that adds one
+        assert section.height() == section.maximumHeight()
+        two = section.height()
+        window.delete_menu(window.document.project.menus[1].id)
+        qapp = QApplication.instance()
+        assert qapp is not None
+        qapp.processEvents()
+        assert menus.count() == 2 and hidden() == 0
+        assert section.height() < two  # one row: the lists under it have the rest
+        window.new_menu()
+        qapp.processEvents()
+        assert menus.count() == 3 and hidden() == 0 and section.height() == two
+
+    def test_a_video_that_is_not_ready_says_so_in_its_row(self, window: MainWindow) -> None:
+        """The mark before a title is a shape, which not everybody sees: the words come first
+        when the video needs something, and are left out when it is ready.
+        """
+        project = window.document.project
+        film, bonus = project.titles
+        analysed(project)  # 1920 x 1080 at 23.976: ready
+        assert film.media is not None and film.media.video is not None
+        bonus.media = None
+        window.document.titleChanged.emit(film.id)
+        videos = window._navigation.video_list
+        details = [str(videos.item(row).data(_DETAIL)) for row in range(videos.count())]
+        assert details[0] == "1:30:00 · 2 chapitres"  # ready: no word
+        assert details[1] == "non analysé"
+        film.media.video.codec = "mpeg2video"  # to convert
+        window.document.titleChanged.emit(film.id)
+        assert str(videos.item(0).data(_DETAIL)) == "à convertir · 1:30:00 · 2 chapitres"
+
+    def test_the_lists_keep_their_scroll_when_a_title_changes(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        for number in range(40):
+            sample_project.add_title(Title(name=f"Épisode {number}"))
+        window = make_window(sample_project)
+        videos = window._navigation.video_list
+        bar = videos.verticalScrollBar()
+        bar.setValue(bar.maximum())
+        scrolled = bar.value()
+        assert scrolled > 0
+        last = window.document.project.titles[-1]
+        window.document.apply_title_field(last.id, "name", "Fin")
+        assert bar.value() == scrolled
+
     def test_the_navigation_tab_computes_the_navigation(self, window: MainWindow) -> None:
         menu = window.document.project.menus[0]
         play = menu.get_button("btn-play")
@@ -774,6 +976,14 @@ class TestStatusAndTitleBar:
         assert "Nouveau" in header.name_label.text()
         assert header.state_label.text() == "Enregistré"
 
+    def test_the_box_of_undo_and_redo_is_as_high_as_its_buttons(self, window: MainWindow) -> None:
+        """A layout stretched it to the height of the bar: a frame of 64 px around two icons."""
+        header = window._header
+        box = header.history_box
+        assert box.height() == box.sizeHint().height() < header.height() - 10
+        top = box.mapTo(header, box.rect().topLeft()).y()
+        assert abs(top - (header.height() - box.height() - top)) <= 1  # in the middle
+
     def test_over_the_file_view_it_offers_the_way_back(self, window: MainWindow) -> None:
         header = window._header
         backstage = window._backstage
@@ -807,6 +1017,30 @@ class TestStatusAndTitleBar:
         assert "Coller" not in search.search("coller")  # nothing to paste: left out
         assert search.search("   ") == []
 
+    @pytest.mark.parametrize("way", ["enter", "arrows and enter", "click"])
+    def test_a_command_chosen_in_the_list_runs_once(self, window: MainWindow, way: str) -> None:
+        """Enter on a result that the arrows chose reached the field and the list, which both
+        ran it: "New menu" added two menus, "Grid" turned itself on and off (the search of 1.x
+        has the same code).
+        """
+        search = window._header.search
+        menus = len(window.document.project.menus)
+        search.setFocus()
+        QTest.keyClicks(search, "nouveau menu")
+        popup = search.completer().popup()
+        assert popup.isVisible()
+        if way == "enter":
+            QTest.keyClick(search, Qt.Key.Key_Return)
+        elif way == "arrows and enter":
+            QTest.keyClick(popup, Qt.Key.Key_Down)
+            QTest.keyClick(popup, Qt.Key.Key_Return)
+        else:
+            spot = popup.visualRect(popup.model().index(0, 0)).center()
+            QTest.mouseClick(popup.viewport(), Qt.MouseButton.LeftButton, pos=spot)
+        QApplication.processEvents()  # the command runs once the list is closed
+        assert len(window.document.project.menus) == menus + 1
+        assert search.text() == ""
+
     def test_alt_q_goes_to_the_search(self, window: MainWindow) -> None:
         window.open_backstage()
         window.act_search.trigger()
@@ -815,6 +1049,55 @@ class TestStatusAndTitleBar:
 
 
 class TestTheRightClickMenu:
+    def test_the_layers_offer_the_commands_of_the_canvas(self, window: MainWindow) -> None:
+        """A layer had no right click: the commands on the elements were the canvas's alone."""
+        view, scene = window.current_view(), window.current_scene()
+        assert view is not None and scene is not None
+        canvas = window.context_menu(view, QPoint(0, 0))
+        layers = window.layers_context_menu()
+        assert canvas is not None and layers is not None
+
+        def entries(menu: QMenu) -> list[QAction | None]:  # None: a separator
+            return [None if action.isSeparator() else action for action in menu.actions()]
+
+        assert entries(layers) == entries(canvas)
+        assert window.act_duplicate in layers.actions() and window.act_group in layers.actions()
+        # The right click reaches it: the panel asks for the menu where it was clicked.
+        navigation = window._navigation
+        panel = navigation.layers_panel
+        assert navigation.receivers("2layersMenuRequested(QPoint)") == 1  # the window answers
+        navigation.layersMenuRequested.disconnect(window._on_layers_menu_requested)  # no exec()
+        asked: list[QPoint] = []
+        navigation.layersMenuRequested.connect(asked.append)
+        panel.customContextMenuRequested.emit(QPoint(10, 10))
+        assert asked == [panel.viewport().mapToGlobal(QPoint(10, 10))]
+        window._view_settings.simulation = True  # played, not edited: no menu
+        assert window.layers_context_menu() is None
+
+    def test_the_heading_of_the_layers_holds_the_buttons_that_duplicate_and_delete(
+        self, window: MainWindow
+    ) -> None:
+        navigation = window._navigation
+        duplicate, delete = navigation.layer_tools
+        assert duplicate.defaultAction() is window.act_duplicate
+        assert delete.defaultAction() is window.act_delete
+        tools = navigation._layers_heading.tools
+        order = [tools.itemAt(i).widget() for i in range(tools.count())]
+        assert order[1:] == [duplicate, delete, navigation.filter_button]  # the filter last
+        scene = window.current_scene()
+        assert scene is not None
+        menu = window.document.project.menus[0]
+        scene.select_ids([])
+        assert not duplicate.isEnabled() and not delete.isEnabled()
+        scene.select_ids(["btn-play"])
+        elements = len(menu.elements)
+        assert duplicate.isEnabled() and delete.isEnabled()
+        duplicate.click()
+        assert len(menu.elements) == elements + 1
+        delete.click()  # the copy is the selection now
+        assert len(menu.elements) == elements
+        assert "btn-play" in {element.id for element in menu.elements}
+
     def test_once_closed_it_leaves_the_toolbar_whole(
         self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -890,6 +1173,18 @@ class TestMainColor:
         for widget in (view, view.viewport()):
             assert widget.palette().color(QPalette.ColorRole.Base).name() == theme.canvas
 
+    def test_choosing_a_color_changes_the_chosen_mode_of_the_bar_as_well(
+        self, window: MainWindow
+    ) -> None:
+        """The colors of the two modes are part of a style sheet of their own, which the one of
+        the application does not reach: they kept the old color until the next start.
+        """
+        modes = window._header.modes
+        assert tokens.DARK.accent_strong in modes.styleSheet()
+        window.accent_actions["green"].trigger()
+        assert tokens.theme("green").accent_strong in modes.styleSheet()
+        assert tokens.DARK.accent_strong not in modes.styleSheet()
+
     def test_a_color_of_ones_own(self, window: MainWindow, store: SettingsStore) -> None:
         asked: list[str] = []
 
@@ -931,6 +1226,228 @@ class TestMainColor:
         dialog.accept()
         assert tokens.theme("red").accent_strong in qapp.styleSheet()
         assert window.accent_actions["red"].isChecked()
+
+
+def near(image: QImage, color: str, region: tuple[int, int, int, int], within: int = 40) -> int:
+    """How many pixels of ``region`` (left, top, right, bottom) are close to ``color``."""
+    wanted = QColor(color)
+    left, top, right, bottom = region
+    count = 0
+    for x in range(left, right):
+        for y in range(top, bottom):
+            pixel = image.pixelColor(x, y)
+            distance = (
+                abs(pixel.red() - wanted.red())
+                + abs(pixel.green() - wanted.green())
+                + abs(pixel.blue() - wanted.blue())
+            )
+            count += distance <= within
+    return count
+
+
+def drawn(
+    image: QImage, over: str, region: tuple[int, int, int, int], *, blue: bool = False
+) -> int:
+    """How many pixels of ``region`` are drawn on a ground of the color ``over``: those that are
+    not of it, or with ``blue`` those that lean to blue (the main color of the interface).
+    """
+    ground = QColor(over)
+    left, top, right, bottom = region
+    count = 0
+    for x in range(left, right):
+        for y in range(top, bottom):
+            pixel = image.pixelColor(x, y)
+            if blue:
+                count += pixel.blue() - pixel.red() >= 60
+            else:
+                count += abs(pixel.lightness() - ground.lightness()) >= 40
+    return count
+
+
+def best_overlap(image: QImage, sample: QImage, region: tuple[int, int, int, int]) -> float:
+    """How much of the strokes of ``sample`` (the share of its opaque pixels) ``image`` shows
+    drawn, with the sample put at the best place of ``region`` (left, top, right, bottom).
+    """
+    strong = [
+        (x, y)
+        for x in range(sample.width())
+        for y in range(sample.height())
+        if sample.pixelColor(x, y).alpha() >= 200
+    ]
+    left, top, right, bottom = region
+    best = 0
+    for dx in range(left, right - sample.width() + 1):
+        for dy in range(top, bottom - sample.height() + 1):
+            best = max(
+                best, sum(image.pixelColor(dx + x, dy + y).lightness() >= 120 for x, y in strong)
+            )
+    return best / len(strong)
+
+
+class TestControls:
+    """What the style sheet draws of the controls that Qt would otherwise draw itself."""
+
+    @pytest.fixture(autouse=True)
+    def dressed(self, qapp: QApplication) -> None:
+        design_theme.apply(qapp, tokens.DARK)  # no window yet: the interface is not dressed
+
+    def test_a_disabled_slider_is_not_drawn_as_an_enabled_one(self, qapp: QApplication) -> None:
+        colors = tokens.current()
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setRange(0, 100)
+        slider.setValue(80)
+        slider.resize(200, 24)
+        middle = slider.height() // 2
+        before = (50, middle - 1, 51, middle + 1)  # the groove before the handle
+        enabled = slider.grab().toImage()
+        assert near(enabled, colors.accent, before, within=12) > 0
+        slider.setEnabled(False)
+        disabled = slider.grab().toImage()
+        assert near(disabled, colors.accent, before, within=12) == 0
+        assert near(disabled, colors.disabled, before, within=12) > 0
+        handle = (150, middle - 3, 160, middle + 3)  # the handle, at four fifths
+        assert near(enabled, colors.text, handle, within=12) > 0
+        assert near(disabled, colors.text, handle, within=12) == 0
+
+    def test_a_list_leaves_its_width_to_the_text_it_shows(self, qapp: QApplication) -> None:
+        """The arrow takes its own 22 px out of the text; a padding as wide again left 144 of
+        the 200 px of a field of the inspector for its words.
+        """
+        combo = QComboBox()
+        combo.addItems(["Automatique (selon la source)", "Copie sans réencodage"])
+        combo.setFixedWidth(200)
+        combo.show()
+        qapp.processEvents()
+        option = QStyleOptionComboBox()
+        combo.initStyleOption(option)
+        field = combo.style().subControlRect(
+            QStyle.ComplexControl.CC_ComboBox,
+            option,
+            QStyle.SubControl.SC_ComboBoxEditField,
+            combo,
+        )
+        assert field.width() >= 160
+        combo.close()
+
+    def test_a_checked_entry_of_a_menu_has_the_check_mark_of_the_interface(
+        self, qapp: QApplication
+    ) -> None:
+        """Qt drew a bitmap of its own, of a few pixels with jagged edges: the mark is now the
+        check of the icons, in the color of the text.
+        """
+        colors = tokens.current()
+        menu = QMenu()
+        group = QActionGroup(menu)
+        checked, plain = menu.addAction("Oui"), menu.addAction("Non")
+        for action in (checked, plain):
+            action.setCheckable(True)
+            group.addAction(action)
+        checked.setChecked(True)
+        menu.ensurePolished()
+        menu.resize(menu.sizeHint())
+        image = menu.grab().toImage()
+
+        def mark(action: QAction) -> int:
+            row = menu.actionGeometry(action)
+            return drawn(
+                image, colors.control, (row.left() + 4, row.top(), row.left() + 24, row.bottom())
+            )
+
+        assert mark(checked) >= 15 and mark(plain) == 0
+        row = menu.actionGeometry(checked)
+        sample = icons.pixmap("check", colors.text, 14).toImage()
+        region = (row.left() + 2, row.top(), row.left() + 28, row.bottom())
+        assert best_overlap(image, sample, region) >= 0.9
+
+    def test_a_checked_entry_with_an_icon_is_shown_in_the_main_color(
+        self, qapp: QApplication
+    ) -> None:
+        """A menu draws no check mark by an action that has an icon: the icon is all it says of
+        the state of the three panels of the View menu.
+        """
+        colors = tokens.current()
+        menu = QMenu()
+        shown, hidden = (menu.addAction(icons.themed_icon("pane_menus", colors), n) for n in "ab")
+        for action in (shown, hidden):
+            action.setCheckable(True)
+        shown.setChecked(True)
+        menu.ensurePolished()
+        menu.resize(menu.sizeHint())
+        image = menu.grab().toImage()
+
+        def accented(action: QAction) -> int:
+            row = menu.actionGeometry(action)
+            region = (row.left(), row.top(), row.left() + 26, row.bottom())
+            return drawn(image, colors.control, region, blue=True)
+
+        assert accented(shown) >= 8 and accented(hidden) == 0
+
+
+class TestKeyboard:
+    def test_tab_goes_through_every_part_of_the_window_and_comes_back_to_its_start(
+        self, window: MainWindow
+    ) -> None:
+        """The tabs of the editor are hidden but stood for their bar for the focus: Tab stopped on
+        the background of the menu, and neither the panel on the right nor the menu itself could
+        be reached with the keyboard.
+        """
+        window.activateWindow()
+        window.setFocus()
+        reached: list[QWidget] = []
+        for _ in range(200):
+            window.focusNextChild()
+            focus = QApplication.focusWidget()
+            assert focus is not None
+            if focus in reached:
+                break
+            reached.append(focus)
+        assert reached[0] is window._header.file_button  # the cycle closes where it began
+        navigation = window._navigation
+        view = window.current_view()
+        assert view is not None
+        for part in (
+            window._header.modes.buttons["edit"],
+            navigation.menu_list,
+            navigation.video_list,
+            navigation.layers_panel,
+            navigation.background_row,
+            view,
+        ):
+            assert part in reached, part
+        names = {widget.objectName() for widget in reached}
+        assert "inspectorTab" in names and "backgroundRow" in names
+        assert reached.index(navigation.background_row) < reached.index(view)  # not a dead end
+        assert len(reached) > 20
+
+    def test_tab_stops_once_on_each_part_in_the_order_of_the_window(
+        self, window: MainWindow
+    ) -> None:
+        window.activateWindow()
+        window.setFocus()
+        navigation = window._navigation
+        order: list[QWidget] = []
+        for _ in range(200):
+            window.focusNextChild()
+            focus = QApplication.focusWidget()
+            if focus in (
+                window._header.file_button,
+                navigation.menu_list,
+                navigation.video_list,
+                navigation.layers_panel,
+                navigation.background_row,
+                window.current_view(),
+            ):
+                if focus in order:
+                    break
+                order.append(focus)  # type: ignore[arg-type]
+        assert order == [
+            window._header.file_button,
+            navigation.menu_list,
+            navigation.video_list,
+            navigation.layers_panel,
+            navigation.background_row,
+            window.current_view(),
+        ]
 
 
 class TestDialogs:

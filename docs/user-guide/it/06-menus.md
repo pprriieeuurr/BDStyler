@@ -292,6 +292,10 @@ pulsante a forma di imbuto sopra l'elenco tiene solo le righe il cui nome o tipo
 * **Riordinare**: trascina una riga tra altre due; una linea mostra dove andrà a finire. Seleziona prima
   più righe per spostarle insieme; mantengono il loro ordine. Rilasciato in fondo, un elemento va sul
   fondo.
+* **Duplicare ed eliminare**: i due pulsanti nell'intestazione dell'elenco, prima dell'imbuto, duplicano o
+  eliminano gli elementi selezionati, come **Ctrl+D** e **Canc** sul menu. Un clic destro sull'elenco apre
+  i comandi del menu: taglia, copia, incolla, duplica, elimina, seleziona tutto, allinea, raggruppa,
+  separa e la posizione nella pila.
 
 Ogni modifica fatta nell'elenco è un passo di **Annulla** a sé, come la stessa modifica fatta sul menu.
 

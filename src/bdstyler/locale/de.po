@@ -6080,8 +6080,11 @@ msgid "Nom"
 msgstr "Name"
 
 #: bdstyler/gui/chapter_editor.py
-msgid "HH:MM:SS.mmm (vide : après le dernier)"
-msgstr "HH:MM:SS.mmm (leer: nach dem letzten)"
+msgid ""
+"L'instant du nouveau chapitre. Laissez vide pour le placer après le dernier."
+msgstr ""
+"Der Zeitpunkt des neuen Kapitels. Leer lassen, um es nach dem letzten zu "
+"setzen."
 
 #: bdstyler/gui/chapter_editor.py
 msgid "Ajouter"
@@ -6973,22 +6976,22 @@ msgstr "Ausrichten"
 #: bdstyler/gui/main_window.py
 msgctxt "barre d'outils"
 msgid "Premier plan"
-msgstr "Nach vorn"
+msgstr "Vordergrund"
 
 #: bdstyler/gui/main_window.py
 msgctxt "barre d'outils"
 msgid "Arrière-plan"
-msgstr "Nach hinten"
+msgstr "Hintergrund"
 
 #: bdstyler/gui/main_window.py
 msgctxt "barre d'outils"
 msgid "Avancer"
-msgstr "Vor"
+msgstr "Ebene vor"
 
 #: bdstyler/gui/main_window.py
 msgctxt "barre d'outils"
 msgid "Reculer"
-msgstr "Zurück"
+msgstr "Ebene zurück"
 
 #: bdstyler/gui/main_window.py
 msgctxt "barre d'outils"
@@ -6998,7 +7001,7 @@ msgstr "Gruppieren"
 #: bdstyler/gui/main_window.py
 msgctxt "barre d'outils"
 msgid "Dissocier"
-msgstr "Trennen"
+msgstr "Gruppe lösen"
 
 #: bdstyler/gui/main_window.py
 msgid "Aucun menu à afficher."
@@ -9601,6 +9604,9 @@ msgstr "„{name}“ enthält keine lesbaren SRT-Untertitel."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan nicht unterstützt: {problems}"
+
+#~ msgid "HH:MM:SS.mmm (vide : après le dernier)"
+#~ msgstr "HH:MM:SS.mmm (leer: nach dem letzten)"
 
 #, python-brace-format
 #~ msgid ""

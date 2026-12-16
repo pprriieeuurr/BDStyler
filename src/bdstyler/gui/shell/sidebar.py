@@ -10,6 +10,8 @@ only those whose kind or name contain a text.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from PySide6.QtCore import (
     QEvent,
     QModelIndex,
@@ -26,6 +28,7 @@ from PySide6.QtCore import (
     Signal,
 )
 from PySide6.QtGui import (
+    QAction,
     QColor,
     QFont,
     QKeyEvent,
@@ -72,6 +75,7 @@ from ..layers_panel import LayersPanel
 from ..menu_raster import render_menu_preview
 from ..qt_utils import plain_tooltip, to_qcolor
 from .project_menu import fill_context_menu
+from .title_bar import ActionButton
 
 __all__ = ["Sidebar"]
 
@@ -80,6 +84,8 @@ _PICTURE = Qt.ItemDataRole.UserRole + 1
 _DETAIL = Qt.ItemDataRole.UserRole + 2
 _SYMBOL = Qt.ItemDataRole.UserRole + 3
 _SLOT = Qt.ItemDataRole.UserRole + 4
+#: Whether the menu of a card is the main menu (the one the disc opens on).
+_MAIN = Qt.ItemDataRole.UserRole + 6
 #: Id of the card that adds a menu, after the thumbnails.
 NEW_MENU = "+"
 #: Delay (ms) before the thumbnails of changed menus are drawn again.
@@ -107,11 +113,14 @@ def _clock(milliseconds: int) -> str:
     return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
 
 
-def _title_detail(title: Title, status: str) -> str:
-    """What follows the name of a title: its duration and chapters, or what it needs."""
+def _title_detail(title: Title, symbol: str, status: str) -> str:
+    """What follows the name of a title: its duration and chapters, or what it needs. A video
+    that is to convert or unusable says so first: the mark before the name is a shape, and the
+    words are what a person who does not see it is told.
+    """
     if is_slot(title):
         return tr("(à choisir)")
-    facts = []
+    facts = [status] if symbol in ("↻", "✗") else []
     if title.duration_ms:
         facts.append(_clock(title.duration_ms))
     chapters = len(title.chapters)
@@ -146,12 +155,12 @@ class _ProjectList(QListWidget):
 
     def event(self, event: QEvent) -> bool:
         # Del is also the shortcut that removes the selected elements: in this list, it means
-        # the item of the list.
+        # the item of the list, and nothing when there is none (after a deletion no item is
+        # current): a second press must not remove what is selected in the menu instead.
         if (
             event.type() == QEvent.Type.ShortcutOverride
             and isinstance(event, QKeyEvent)
             and event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace)
-            and self.current_id()
         ):
             event.accept()
             return True
@@ -247,6 +256,14 @@ class _MenuDelegate(QStyledItemDelegate):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(colors.header))
         painter.drawEllipse(badge)
+        if index.data(_MAIN):  # the main menu: a star in the main color, on the other corner
+            mark = QRectF(frame.right() - 21, frame.top() + 4, 17, 17)
+            painter.setBrush(QColor(colors.accent_strong))
+            painter.drawEllipse(mark)
+            star = icons.pixmap(
+                "star", colors.accent_text, 11, painter.device().devicePixelRatioF()
+            )
+            painter.drawPixmap(QPointF(mark.left() + 3, mark.top() + 3), star)
         number = QFont(option.font)
         number.setPixelSize(10)
         number.setBold(True)
@@ -255,10 +272,11 @@ class _MenuDelegate(QStyledItemDelegate):
         painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, str(index.row() + 1))
         painter.setFont(option.font)
         painter.setPen(QColor(colors.text if selected else colors.muted))
+        # The name may take the margins of the card too, "Menu principal" is long for 98 pixels.
         label_rect = QRect(
-            int(frame.left()),
+            rect.left() + 2,
             int(frame.bottom()) + 5,
-            int(frame.width()),
+            rect.width() - 4,
             option.fontMetrics.height(),
         )
         text = option.fontMetrics.elidedText(
@@ -490,6 +508,8 @@ class Sidebar(QWidget):
     titleSelected = Signal(str)
     #: The settings of the background of the menu shown were asked for.
     backgroundRequested = Signal()
+    #: A right click on the layers, at this place of the screen: the window has the commands.
+    layersMenuRequested = Signal(QPoint)
 
     def __init__(self, metrics: Metrics, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -499,6 +519,10 @@ class Sidebar(QWidget):
         self._changed: set[str] = set()  # menus whose thumbnail is out of date
         self._metrics = metrics
         self._thumbnail = _thumbnail_width(metrics, metrics.sidebar_width)
+        #: The height that the section of the menus was last given for its cards.
+        self._menus_height = 0
+        #: The buttons of the commands on the layers (``add_layer_tools``).
+        self.layer_tools: list[ActionButton] = []
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(_REFRESH_DELAY)
@@ -548,6 +572,7 @@ class Sidebar(QWidget):
         #: The elements of the menu shown, front first; the window feeds it (``follow``).
         self.layers_panel = LayersPanel()
         layers_heading = _Heading()
+        self._layers_heading = layers_heading
         self.layers_label = layers_heading.label
         self.layers_label.setText(tr("CALQUES"))
         self.filter_button = icon_button("filter", tr("Filtrer les calques"), size=15)
@@ -569,6 +594,8 @@ class Sidebar(QWidget):
         self.layers_panel.itemExpanded.connect(self._fit_layers)
         self.layers_panel.itemCollapsed.connect(self._fit_layers)
         self.layers_panel.installEventFilter(self)  # disabled, it takes its background along
+        self.layers_panel.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.layers_panel.customContextMenuRequested.connect(self._on_layers_menu)
         self._color_layers()
 
         sections = []
@@ -584,8 +611,10 @@ class Sidebar(QWidget):
             column.addWidget(heading)
             for widget in widgets:
                 column.addWidget(widget, 1 if isinstance(widget, (QListWidget, LayersPanel)) else 0)
-            if self.layers_panel in widgets:
-                column.addStretch()  # the background follows the last row while they all fit
+            if self.layers_panel in widgets or self.video_list in widgets:
+                # The background follows the last row while the layers all fit, and the heading
+                # of the titles stays at the top of its section when there is no title to list.
+                column.addStretch()
             sections.append(section)
         splitter = QSplitter(Qt.Orientation.Vertical)
         splitter.setObjectName("sidebarSplitter")
@@ -632,9 +661,43 @@ class Sidebar(QWidget):
             self._thumbnail = thumbnail
             self._menu_delegate.width = self._thumbnail
             self._rebuild_menus()
-        # A row of cards without a scroll bar.
-        line = self.menu_list.fontMetrics().lineSpacing()
-        self.menu_list.setMinimumHeight(self._thumbnail * 9 // 16 + 2 * _CARD + line + 16)
+        self._fit_menus()
+
+    def _fit_menus(self) -> None:
+        """The list of the menus takes the rows of cards that its cards make, two at most (the
+        others scroll), and no more: what it would leave empty goes to the lists under it. The
+        card that adds a menu counts, two cards fit side by side (:func:`_thumbnail_width`).
+        """
+        view = self.menu_list
+        card = self._thumbnail * 9 // 16 + 2 * _CARD + view.fontMetrics().lineSpacing() + 6
+        row = card + view.spacing()
+        view.setMinimumHeight(row + view.spacing() + 2 * view.frameWidth() + 4)
+        rows = min(2, max(1, -(-view.count() // 2)))
+        wanted = rows * row + view.spacing() + 2 * view.frameWidth() + 4
+        view.setMaximumHeight(wanted)
+        column = self.menus_section.layout()
+        heading = self.menus_label.parentWidget()
+        if column is not None and heading is not None:
+            margins = column.contentsMargins()
+            chrome = (
+                margins.top() + margins.bottom() + column.spacing() + heading.sizeHint().height()
+            )
+            self.menus_section.setMaximumHeight(chrome + wanted)
+            if chrome + wanted != self._menus_height:  # rows came or went: the room follows
+                self._menus_height = chrome + wanted
+                self._give_room_to_menus(self._menus_height)
+
+    def _give_room_to_menus(self, wanted: int) -> None:
+        """The section of the menus has ``wanted`` pixels, what the others had is shared again
+        as they shared it: a splitter keeps the sizes it has when a maximum is raised.
+        """
+        sizes = self.splitter.sizes()
+        whole = sum(sizes)
+        if whole <= 0 or sizes[0] == wanted:
+            return
+        others = sizes[1] + sizes[2]
+        titles = round((whole - wanted) * sizes[1] / others) if others > 0 else 0
+        self.splitter.setSizes([wanted, titles, whole - wanted - titles])
 
     def _color_layers(self) -> None:
         """The rows of the layers as those of the lists above."""
@@ -649,6 +712,19 @@ class Sidebar(QWidget):
                 glyph=QColor(colors.muted),
             )
         )
+
+    def add_layer_tools(self, commands: Sequence[tuple[QAction, str]]) -> None:
+        """Buttons of ``commands`` (an action and the name of its icon) that act on the layers
+        selected, in the heading of the layers before the filter.
+        """
+        tools = self._layers_heading.tools
+        for action, icon_name in commands:
+            button = ActionButton(action, icon_name, 15)
+            tools.insertWidget(tools.indexOf(self.filter_button), button)
+            self.layer_tools.append(button)
+
+    def _on_layers_menu(self, position: QPoint) -> None:
+        self.layersMenuRequested.emit(self.layers_panel.viewport().mapToGlobal(position))
 
     def restyle(self) -> None:
         """The main color changed: what shows it is drawn again."""
@@ -721,7 +797,12 @@ class Sidebar(QWidget):
         doc = self._doc
         main = doc.project.main_menu() if doc is not None else None
         is_main = main is not None and main.id == menu.id
-        item.setText(f"★ {menu.name}" if is_main else menu.name)
+        item.setText(menu.name)
+        item.setData(_MAIN, is_main)
+        item.setData(
+            Qt.ItemDataRole.AccessibleTextRole,
+            f"{menu.name} ({tr('menu principal')})" if is_main else menu.name,
+        )
         count = len(menu.buttons())
         item.setToolTip(
             f"{menu.name} — {menu.resolution.value} — "
@@ -729,8 +810,17 @@ class Sidebar(QWidget):
             + (" — " + tr("menu principal") if is_main else "")
         )
 
+    @staticmethod
+    def _keep_scroll(view: QListWidget, value: int) -> None:
+        """A list made again starts at its top and scrolls to its current item: it shows what it
+        showed. The scroll bar knows its range once the items are laid out.
+        """
+        view.doItemsLayout()
+        view.verticalScrollBar().setValue(value)
+
     def _rebuild_menus(self, *_args: object) -> None:
         current_id = self.menu_list.current_id()
+        scrolled = self.menu_list.verticalScrollBar().value()
         blocker = QSignalBlocker(self.menu_list)
         try:
             self.menu_list.clear()
@@ -751,6 +841,8 @@ class Sidebar(QWidget):
                 self.menu_list.setCurrentRow(row)
         finally:
             blocker.unblock()
+        self._keep_scroll(self.menu_list, scrolled)
+        self._fit_menus()
         self._changed.clear()
 
     def _on_menu_changed(self, menu_id: str) -> None:
@@ -791,6 +883,7 @@ class Sidebar(QWidget):
 
     def _rebuild_titles(self, *_args: object) -> None:
         current_id = self.video_list.current_id()
+        scrolled = self.video_list.verticalScrollBar().value()
         blocker = QSignalBlocker(self.video_list)
         try:
             self.video_list.clear()
@@ -802,7 +895,7 @@ class Sidebar(QWidget):
                 item = QListWidgetItem(title.name)
                 item.setData(_ID, title.id)
                 item.setData(_SYMBOL, symbol)
-                item.setData(_DETAIL, _title_detail(title, status))
+                item.setData(_DETAIL, _title_detail(title, symbol, status))
                 slot = is_slot(title)
                 item.setData(_SLOT, slot)
                 if slot:
@@ -831,6 +924,7 @@ class Sidebar(QWidget):
                 self.video_list.setCurrentRow(row)
         finally:
             blocker.unblock()
+        self._keep_scroll(self.video_list, scrolled)
 
     def select_title(self, title_id: str) -> None:
         """Makes the title current in the panel (and emits ``titleSelected``)."""

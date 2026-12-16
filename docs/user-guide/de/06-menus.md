@@ -306,6 +306,10 @@ enthält, was Sie eingeben (**Esc** schließt das Feld). Die letzte Zeile, **Hin
 * **Neu anordnen**: Ziehen Sie eine Zeile zwischen zwei andere; eine Linie zeigt, wo sie landet. Wählen
   Sie vorher mehrere Zeilen aus, um sie zusammen zu verschieben; sie behalten ihre Reihenfolge. Ganz unten
   abgelegt, geht ein Element in den Hintergrund.
+* **Duplizieren und löschen**: Die zwei Schaltflächen in der Kopfzeile der Liste, vor dem Trichter,
+  duplizieren oder löschen die ausgewählten Elemente, wie **Strg+D** und **Entf** im Menü. Ein Rechtsklick
+  auf die Liste öffnet die Befehle des Menüs: ausschneiden, kopieren, einfügen, duplizieren, löschen, alles
+  auswählen, ausrichten, gruppieren, Gruppe lösen und die Stelle im Stapel.
 
 Jede Änderung in der Liste ist ein eigener Schritt von **Rückgängig**, wie dieselbe Änderung im Menü.
 
