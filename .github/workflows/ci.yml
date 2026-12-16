@@ -276,6 +276,10 @@ jobs:
         env:
           IMAGES: ${{ matrix.clean }}
         run: |
+          # The runner images carry Docker Hub credentials that Docker Hub has refused since
+          # 2026-12-16 ("unauthorized: incorrect username or password"): with them, even the
+          # pull of a public image fails; without them, it works.
+          docker logout || true
           for image in $IMAGES; do
             echo "== $image"
             rm -f self-test-clean.json
