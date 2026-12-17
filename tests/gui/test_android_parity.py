@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler import i18n
 from bdstyler.core.disc_choices import DISC_SETTINGS, DISC_TOGGLES, NORMALIZE_LOUDNESS
+from bdstyler.core.disc_start import title_start
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.disc_combos import RateChoice
@@ -25,6 +26,8 @@ from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
+    Action,
+    ActionKind,
     Deinterlace,
     ElementKind,
     Guide,
@@ -364,3 +367,44 @@ def test_a_menu_is_converted_as_on_the_desktop(editor: ModuleType, sample_projec
     assert ops.convert_menu(doc, menu_id)
     session.apply("set_menu", {"menu_id": menu_id, "field": "resolution", "value": "1280x720"})
     assert session.project == doc.project
+
+
+# --------------------------------------------------------------------------- #
+# What starts the disc: a deletion leaves it a start that exists, on the phone as on the desktop
+# --------------------------------------------------------------------------- #
+def start_named(project: Project, name: str) -> Action:
+    film = project.titles[0].id
+    main, other = (menu.id for menu in project.menus)
+    return {
+        "usual": Action(kind=ActionKind.JUMP_MENU),
+        "film": title_start(film),
+        "chapter": Action(kind=ActionKind.PLAY_CHAPTER, title_id=film, chapter_number=2),
+        "other menu": Action(kind=ActionKind.JUMP_MENU, menu_id=other),
+        "main menu": Action(kind=ActionKind.JUMP_MENU, menu_id=main),
+    }[name]
+
+
+@pytest.mark.parametrize("start", ["usual", "film", "chapter", "other menu", "main menu"])
+@pytest.mark.parametrize("deleted", ["film", "bonus", "main menu", "other menu"])
+def test_what_starts_the_disc_follows_a_deletion_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project, start: str, deleted: str
+) -> None:
+    sample_project.first_play = start_named(sample_project, start)
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    ids = {
+        "film": sample_project.titles[0].id,
+        "bonus": sample_project.titles[1].id,
+        "main menu": sample_project.menus[0].id,
+        "other menu": sample_project.menus[1].id,
+    }
+    if deleted in ("film", "bonus"):
+        ops.delete_title(doc, ids[deleted])
+        session.apply("delete_title", {"title_id": ids[deleted]})
+    else:
+        ops.delete_menu(doc, ids[deleted])
+        session.apply("delete_menu", {"menu_id": ids[deleted]})
+    assert session.project == doc.project
+    doc.undo_stack.undo()
+    session.undo()
+    assert session.project == doc.project == sample_project
