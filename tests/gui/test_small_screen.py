@@ -243,6 +243,41 @@ class TestTheCompileDialog:
         dialog.show()
         assert dialog.start()
         assert not dialog._settings_area.isVisible()
+        # and the messages, which had given way while the settings were in view, have their lines
+        assert dialog.log_view.minimumHeight() == 120
+
+    def test_a_dialog_that_grows_when_the_compilation_starts_is_brought_back_inside(
+        self, make: Callable[..., CompileDialog], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog = make()
+        dialog.show()
+        settled()
+        low = LARGE.bottom() + 1 - dialog.frameGeometry().height() - 5  # 5 px above the taskbar
+        dialog.move(dialog.x(), low)
+        settled()
+        assert dialog.start()  # the progress appears: the dialog gets much higher
+        settled()
+        assert dialog._settings_area.isVisible()  # the screen holds it all: nothing is put away
+        assert dialog.frameGeometry().top() < low
+        assert dialog.frameGeometry().bottom() <= LARGE.bottom() + 4
+
+    def test_a_dialog_that_grows_when_the_compilation_ends_is_brought_back_inside(
+        self, make: Callable[..., CompileDialog], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog = make()
+        dialog.show()
+        assert dialog.start()
+        settled()
+        low = LARGE.bottom() + 1 - dialog.frameGeometry().height()  # its bottom on the taskbar
+        dialog.move(dialog.x(), low)
+        settled()
+        dialog.request_cancel()
+        assert dialog.wait()  # the result appears: the dialog is higher by what it takes
+        settled()
+        assert dialog.frameGeometry().top() < low
+        assert dialog.frameGeometry().bottom() <= LARGE.bottom() + 4
 
     def test_where_the_screen_holds_the_dialog_the_settings_stay_and_nothing_scrolls(
         self, make: Callable[..., CompileDialog], on_screen: Callable[[QRect], None]
