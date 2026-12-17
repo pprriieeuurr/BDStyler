@@ -331,10 +331,13 @@ def _parts(widget: QWidget) -> list[Shrinkable]:
 
 
 def natural_height(widget: QWidget) -> int:
-    """The minimum height that ``widget`` has where its parts do not give way."""
-    return widget.minimumSizeHint().height() + sum(
-        part.extra_when_natural() for part in _parts(widget)
-    )
+    """The minimum height that ``widget`` has where its parts do not give way, with the lines that
+    its wrapped texts take at its width (Qt leaves them out of the minimum of a window)."""
+    height = widget.minimumSizeHint().height()
+    layout = widget.layout()
+    if layout is not None:
+        height = max(height, layout.totalMinimumHeightForWidth(widget.width()))
+    return height + sum(part.extra_when_natural() for part in _parts(widget))
 
 
 def too_high(widget: QWidget, extra: int = 0) -> bool:
@@ -404,9 +407,22 @@ class FittedDialog(QDialog):
             self.keep_inside()  # the frame is known now: what was estimated is checked
 
     def make_room(self) -> None:
-        """A part has appeared: the parts give way if the screen can no longer hold the dialog,
-        and the dialog, which has grown to what its layout asks, comes back inside the screen."""
+        """A part has appeared: the parts give way if the screen can no longer hold the dialog, the
+        dialog is as high as its texts need at its width (as far as the screen holds it), and it
+        comes back inside the screen."""
         settle(self)
+        layout = self.layout()
+        if layout is not None:
+            # Qt grows a window to the minimum of its layout, which leaves out the lines that a
+            # wrapped text takes at the width of the window; the layout then takes what is missing
+            # from its biggest part, the settings. The Windows platform grows the window by
+            # itself, the offscreen platform (the tests) does not.
+            wanted = min(
+                layout.totalMinimumHeightForWidth(self.width()),
+                room(available_geometry(self)).height(),
+            )
+            if self.height() < wanted:
+                self.resize(self.width(), wanted)
         self.keep_inside()
 
     def keep_inside(self) -> None:

@@ -91,6 +91,8 @@ def holds(dialog: QWidget, available: QRect) -> None:
 class Waiting(BdmvkitWriter):
     """The real writer for what it refuses and counts; it writes nothing and waits for the stop."""
 
+    ends = False  # True: it does not wait
+
     def missing_requirements(self) -> list[str]:
         return []
 
@@ -107,10 +109,16 @@ class Waiting(BdmvkitWriter):
         (out_dir / "BDMV").mkdir(parents=True)
         context = TaskContext(progress, cancel)
         deadline = time.monotonic() + 20  # a safety net: a test never stays blocked
-        while time.monotonic() < deadline:
+        while not self.ends and time.monotonic() < deadline:
             context.report("Encodage du film 1/2 : Film", 0.25)  # raises once it is canceled
             time.sleep(0.005)
         return WriteResult(disc_dir=out_dir, clips=())
+
+
+class Ending(Waiting):
+    """...and it succeeds at once."""
+
+    ends = True
 
 
 @pytest.mark.usefixtures("sample_media")
@@ -118,12 +126,15 @@ class TestTheCompileDialog:
     @pytest.fixture
     def make(
         self, sample_project: Project, tmp_path: Path, qapp: QApplication
-    ) -> Iterator[Callable[[], CompileDialog]]:
+    ) -> Iterator[Callable[..., CompileDialog]]:
         made: list[CompileDialog] = []
 
-        def build() -> CompileDialog:
+        def build(writer: Waiting | None = None, folder: str = "") -> CompileDialog:
             dialog = CompileDialog(
-                sample_project, base_dir=tmp_path, writer=Waiting(), iso_backend=None
+                sample_project,
+                base_dir=tmp_path / folder,
+                writer=writer or Waiting(),
+                iso_backend=None,
             )
             made.append(dialog)
             return dialog
@@ -146,7 +157,7 @@ class TestTheCompileDialog:
     @pytest.mark.parametrize(("speaks", "points"), LOOKS)
     def test_it_holds_on_a_small_screen_before_during_and_after_the_compilation(
         self,
-        make: Callable[[], CompileDialog],
+        make: Callable[..., CompileDialog],
         on_screen: Callable[[QRect], None],
         look: Callable[[str, float], None],
         speaks: str,
@@ -174,8 +185,57 @@ class TestTheCompileDialog:
         self.reads(dialog)
         assert in_view(dialog.result_label, dialog)
 
+    def test_a_message_that_wraps_in_several_lines_is_given_all_of_them(
+        self, make: Callable[..., CompileDialog], on_screen: Callable[[QRect], None]
+    ) -> None:
+        """The end of a compilation shows where the disc is, a path that wraps: the minimum that
+        Qt gives the window does not count the lines that the width leaves a wrapped text (Windows
+        grows the window by itself, the other platforms do not), and the settings, which have the
+        room that is left, were cut off."""
+        on_screen(LARGE)
+        dialog = make(Ending(), folder="un-dossier-au-nom-assez-long-pour-se-replier-" * 3)
+        dialog.show()
+        assert dialog.start()
+        assert dialog.wait()
+        settled()
+        layout = dialog.layout()
+        assert layout is not None
+        assert dialog.height() >= layout.totalMinimumHeightForWidth(dialog.width())
+        assert dialog._settings_area.verticalScrollBar().maximum() == 0  # all of them are in view
+
+    def test_the_lines_of_a_message_count_in_what_the_screen_holds(
+        self, make: Callable[..., CompileDialog], on_screen: Callable[[QRect], None]
+    ) -> None:
+        """A screen that holds the dialog with a message of one line, and not with the lines that
+        the message takes, is a screen that is too short: the settings give way, and a bar shows
+        what is out of view, instead of the settings being cut off with nothing to scroll."""
+        folder = "un-dossier-au-nom-assez-long-pour-se-replier-" * 3
+        on_screen(LARGE)
+        measured = make(Ending(), folder=folder)
+        measured.show()
+        assert measured.start()
+        assert measured.wait()
+        settled()
+        layout = measured.layout()
+        assert layout is not None
+        plain = layout.totalMinimumSize().height()
+        wrapped = layout.totalMinimumHeightForWidth(measured.width())
+        assert wrapped > plain  # the message takes more than a line
+        usable = QRect(0, 0, 1920, (plain + wrapped) // 2 + FRAME_ROOM.height())
+        on_screen(usable)
+        dialog = make(Ending(), folder=folder)
+        dialog.show()
+        assert dialog.start()
+        assert dialog.wait()
+        settled()
+        area = dialog._settings_area
+        bar = area.verticalScrollBar()
+        assert dialog.height() <= room(usable).height()
+        assert not area.isVisible() or bar.maximum() == 0 or bar.isVisibleTo(area)
+        assert dialog.minimumSizeHint().height() <= room(usable).height()
+
     def test_the_settings_give_their_room_to_the_messages_where_the_screen_is_short(
-        self, make: Callable[[], CompileDialog], on_screen: Callable[[QRect], None]
+        self, make: Callable[..., CompileDialog], on_screen: Callable[[QRect], None]
     ) -> None:
         on_screen(SMALL)
         dialog = make()
@@ -184,7 +244,7 @@ class TestTheCompileDialog:
         assert not dialog._settings_area.isVisible()
 
     def test_where_the_screen_holds_the_dialog_the_settings_stay_and_nothing_scrolls(
-        self, make: Callable[[], CompileDialog], on_screen: Callable[[QRect], None]
+        self, make: Callable[..., CompileDialog], on_screen: Callable[[QRect], None]
     ) -> None:
         on_screen(LARGE)
         dialog = make()
@@ -199,7 +259,15 @@ class TestTheCompileDialog:
         assert area.isVisible()  # the settings stay, locked, as they did
         assert dialog.minimumSizeHint().height() > setup  # and the window grows, as it did
         assert dialog.height() > before
-        assert dialog.height() == dialog.minimumSizeHint().height()  # to the least it asks for
+        layout = dialog.layout()
+        assert layout is not None
+        # To the least that its layout asks, the wrapped texts at the width of the window counted,
+        # and not to the height that it prefers. A window does not shrink when what it asks for
+        # does (an empty label is higher than a label that has its text): a line of slack.
+        least = max(
+            dialog.minimumSizeHint().height(), layout.totalMinimumHeightForWidth(dialog.width())
+        )
+        assert least <= dialog.height() <= least + dialog.fontMetrics().height()
         assert area.verticalScrollBar().maximum() == 0  # nothing of the settings is hidden
         assert dialog.log_view.minimumHeight() == 120
         dialog.request_cancel()
@@ -208,7 +276,7 @@ class TestTheCompileDialog:
         assert area.verticalScrollBar().maximum() == 0
 
     def test_the_settings_are_put_away_only_where_the_screen_cannot_hold_them(
-        self, make: Callable[[], CompileDialog], on_screen: Callable[[QRect], None]
+        self, make: Callable[..., CompileDialog], on_screen: Callable[[QRect], None]
     ) -> None:
         on_screen(LARGE)
         dialog = make()
