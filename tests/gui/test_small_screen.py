@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QApplication, QPlainTextEdit, QWidget
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.gui import screen_fit
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.crash import ErrorDialog, report_details
@@ -407,6 +408,26 @@ class TestTheOthers:
         dialog.show()
         assert dialog.size() == QSize(720, 540)  # as it was
         dialog.close()
+
+    def test_the_error_dialog_is_shown_where_the_screen_cannot_be_asked(
+        self, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """It reports the crashes: it is shown whatever happens, a modal one that is not shown is
+        waited for for ever."""
+
+        def no_screen(widget: QWidget) -> QRect:
+            raise RuntimeError("the screen cannot be asked")
+
+        monkeypatch.setattr(screen_fit, "available_geometry", no_screen)
+        dialog = ErrorDialog(
+            report_details("Traceback\n"),
+            log_dir=tmp_path,
+            open_url=lambda url: None,
+            open_folder=lambda path: None,
+        )
+        dialog.show()
+        assert dialog.isVisible()
+        shiboken6.delete(dialog)
 
     def test_the_error_dialog_holds_where_its_minimum_would_not(
         self, qapp: QApplication, tmp_path: Path, on_screen: Callable[[QRect], None]
