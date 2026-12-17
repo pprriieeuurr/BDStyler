@@ -623,6 +623,32 @@ class TestDeletingWhatStartsTheDisc:
         assert doc.project.top_menu_id == main.id
         assert doc.project.first_play == Action(kind=ActionKind.JUMP_MENU, menu_id=main.id)
 
+    def test_no_signal_is_sent_while_the_start_names_a_menu_that_is_gone(
+        self, doc: ProjectDocument
+    ) -> None:
+        chapters = doc.project.menus[1]
+        doc.project.first_play = Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id)
+        dangling: list[str] = []
+
+        project = doc.project
+
+        def look(*_args: object) -> None:
+            start = project.first_play
+            if (
+                start.kind is ActionKind.JUMP_MENU
+                and start.menu_id is not None
+                and project.get_menu(start.menu_id) is None
+            ):
+                dangling.append(start.menu_id)
+
+        for signal in (doc.menuRemoved, doc.menuAdded, doc.projectChanged):
+            signal.connect(look)
+        ops.delete_menu(doc, chapters.id)
+        doc.undo_stack.undo()
+        doc.undo_stack.redo()
+        doc.undo_stack.undo()
+        assert dangling == []
+
     def test_another_menu_that_is_deleted_leaves_the_start_alone(
         self, doc: ProjectDocument, film: Title
     ) -> None:
