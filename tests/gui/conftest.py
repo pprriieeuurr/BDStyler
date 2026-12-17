@@ -87,10 +87,11 @@ from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, Ta
 #: thread: the CI of v0.7.1 crashed so once.
 #:
 #: The main windows (``MainWindow``, and ``ModernWindow`` with it) are on the list for a second
-#: reason: the collector never frees them, and a test that builds one leaves about 14 MB behind
-#: (measured on Windows, with a collection of the garbage after each test file: no less). The
-#: tests of the windows alone made the test process 10 GB large, and the macOS runner, which has
-#: 7 GB, swapped through the end of the suite and did not finish it in the 30 minutes it has.
+#: reason: the collector does not free them (Qt holds them by the bound methods connected to
+#: their actions, where it cannot see), and each one a test builds leaves about 14 MB behind.
+#: The tests of the windows alone made the test process 10 GB large, 12 GB with the tests of the
+#: menu effects, and the macOS runner, which has 7 GB, swapped through the end of the suite and
+#: did not finish it in the 30 minutes it has.
 FREED_BY_THE_COLLECTOR = (
     BurnDialog,
     CompileDialog,
@@ -132,8 +133,24 @@ def delete_leftover_windows() -> None:
             and widget.parent() is None
             and not (isinstance(widget, (BurnDialog, CompileDialog)) and widget.is_running())
         ):
+            if isinstance(widget, MainWindow):
+                delete_undo_stack_of(widget)
             shiboken6.delete(widget)
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def delete_undo_stack_of(window: MainWindow) -> None:
+    """Deletes the undo stack of the project of a window, while the window still hears it.
+
+    A ``QUndoStack`` empties itself when it dies, and says so by signals. Left to the collector
+    after the window, it did so while the Python objects connected to it were being cleared, and
+    the macOS run of the first attempt to delete the main windows crashed in its destructor.
+    """
+    document = getattr(window, "document", None)
+    if document is not None and shiboken6.isValid(document):
+        stack = document.undo_stack
+        if shiboken6.isValid(stack):
+            shiboken6.delete(stack)
 
 
 @pytest.fixture(autouse=True)
