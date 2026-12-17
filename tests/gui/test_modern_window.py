@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton, QT
 from bdstyler import i18n
 from bdstyler.burn.engine import MmcBackend
 from bdstyler.burn.simulator import SimulatedDrive
+from bdstyler.core.disc_start import main_menu_start, title_start
 from bdstyler.core.media_import import audio_tracks_for
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import ACCENT_COLORS, SettingsStore, read_settings
@@ -736,6 +737,71 @@ class TestTheRightClickMenu:
         scene.select_ids([])
         assert errors == []
         assert aligner.toolTip().startswith("<b>Aligner</b>")
+
+
+class TestTheStartOfTheDisc:
+    """The title that the disc starts with: its toggle in the ribbon and its row on the
+    Information page (the box of the panel, the menu and the rows: ``test_title_start.py``).
+    """
+
+    def test_the_toggle_of_the_ribbon_starts_the_disc_with_the_title_shown(
+        self, window: ModernWindow
+    ) -> None:
+        doc = window.document
+        film, bonus = doc.project.titles
+        toggle = window.act_title_start
+        assert toggle.isCheckable() and not toggle.isEnabled() and not toggle.isChecked()
+        window.show_title(film.id)
+        assert toggle.isEnabled() and not toggle.isChecked()
+        steps = doc.undo_stack.count()
+        toggle.trigger()
+        assert doc.project.first_play == title_start(film.id) and toggle.isChecked()
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Lancement du disque"
+        window.show_title(bonus.id)
+        assert not toggle.isChecked()  # one title at a time
+        window.show_title(film.id)
+        assert toggle.isChecked()
+        toggle.trigger()
+        assert doc.project.first_play == main_menu_start() and not toggle.isChecked()
+
+    def test_the_toggle_follows_undo_redo_and_the_other_ways_to_change_the_start(
+        self, window: ModernWindow
+    ) -> None:
+        doc = window.document
+        film = doc.project.titles[0]
+        window.show_title(film.id)
+        box = window._title_panel.start_check
+        box.click()
+        assert window.act_title_start.isChecked()
+        window.act_undo.trigger()
+        assert not window.act_title_start.isChecked() and not box.isChecked()
+        window.act_redo.trigger()
+        assert window.act_title_start.isChecked() and box.isChecked()
+        window.set_disc_start(film.id, False)  # the right-click menu
+        assert not window.act_title_start.isChecked() and not box.isChecked()
+
+    def test_the_search_of_commands_offers_it_with_a_title_shown(
+        self, window: ModernWindow
+    ) -> None:
+        search = window._header.search
+        assert search.search("démarrage") == []  # without a title, the command is disabled
+        window.show_title(window.document.project.titles[0].id)
+        assert "Lire au démarrage du disque" in search.search("démarrage")
+
+    def test_the_information_page_says_how_the_disc_starts(self, window: ModernWindow) -> None:
+        backstage = window._backstage
+        film = window.document.project.titles[0]
+        window.open_backstage(INFO)
+        assert backstage.info_values["start"].text() == "Aller au menu principal « Menu principal »"
+        assert "Au démarrage du disque" in [
+            label.text() for label in backstage.findChildren(QLabel)
+        ]
+        assert list(backstage.info_values)[7] == "start"  # after the name of the volume
+        window.close_backstage()
+        window.set_disc_start(film.id, True)
+        window.open_backstage(INFO)
+        assert backstage.info_values["start"].text() == "Lire le titre « Film »"
 
 
 def settle_animation(animation: QAbstractAnimation) -> None:
