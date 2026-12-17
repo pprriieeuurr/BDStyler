@@ -30,7 +30,6 @@ from types import TracebackType
 from PySide6.QtCore import QObject, Qt, Signal, Slot
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from PySide6.QtWidgets import (
-    QDialog,
     QDialogButtonBox,
     QLabel,
     QPlainTextEdit,
@@ -44,6 +43,7 @@ from bdstyler.core import logs
 from bdstyler.i18n import tr
 
 from . import links
+from .screen_fit import FittedDialog
 
 __all__ = ["ErrorDialog", "ErrorReporter", "report_details"]
 
@@ -59,7 +59,7 @@ def report_details(trace: str, extra: tuple[tuple[str, str], ...] = ()) -> str:
     return "\n".join([*logs.environment(extra), "", trace.rstrip()]) + "\n"
 
 
-class ErrorDialog(QDialog):
+class ErrorDialog(FittedDialog):
     """Says that an unexpected error happened, what to do, and shows its details."""
 
     def __init__(
