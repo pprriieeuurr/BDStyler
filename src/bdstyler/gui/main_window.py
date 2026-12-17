@@ -677,6 +677,7 @@ class MainWindow(TemplateFiles):
             self.open_menu(main.id)
         if state.title_id is not None and doc.project.get_title(state.title_id) is not None:
             self._title_panel.set_context(doc, state.title_id)
+            self._update_title_actions()  # the commands of the title that the panel shows
 
     def retire(self) -> None:
         """The window gives way to another one on the same project: it goes without asking about
