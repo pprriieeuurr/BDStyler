@@ -641,6 +641,14 @@ kept it. A file from a camera or from television may well meet it, since nothing
 rule (a buffer model announced, four slices in each picture…): the reasons say which. Copied videos are made
 first; with **Fitted to the disc**, the other movies share what they leave.
 
+The bar of the progress was not planned for that encoding (a copy counts for a tenth of an encoding of the same
+length). When a copy is refused, what is left of the bar is shared again, from where it is, between what is left
+to do: the copies to come, this encoding (by the length of the title, like any other), and the writing of the disc
+and the correction of the arrival times, which keep the weight they had. The bar goes on, more slowly, through the
+encoding and never goes back; the writing of the disc and the correction have what the encoding leaves of the last
+fifth of the bar, which is little when the encoding was most of the work. (In 1.4.2 and the versions before it, the
+bar stood at 80 % while the title was encoded when every movie of the disc was to be copied.)
+
 **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is always encoded.
 
 **Played by a player**: only a copied video in 1080p at 23.976. The bonus of the qualification disc passed G1 to

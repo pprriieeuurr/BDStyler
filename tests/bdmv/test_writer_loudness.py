@@ -644,6 +644,35 @@ def test_a_copy_still_weighs_a_tenth_of_an_encoding(
     assert max(f for m, f in seen if m.startswith("Encodage")) == pytest.approx(0.8)
 
 
+def test_a_refused_copy_is_encoded_in_what_the_measure_and_the_copies_left_of_the_bar(
+    fake_kit: SimpleNamespace,
+    fake_loudness: FakeLoudness,
+    prepared: Prepared,
+    three: DiscPlan,
+    avc: SimpleNamespace,
+    tmp_path: Path,
+) -> None:
+    """The film's copy is refused once examined. Its encoding was not in the plan of the bar: what
+    is left of it, after the measures and the copy, is shared again from there."""
+    fake_kit.copied_video = copied_video(avc, tmp_path, idr=False)
+    seen = reports(levelled(three), prepared)
+    fractions = [f for _, f in seen]
+    assert fractions == sorted(fractions) and seen[-1] == ("Dossier BDMV terminé", 1.0)
+    lead = measure_share(0.8, 4.0 * 0.1 + 600.0 + 60.0, 4.0 + 600.0)
+    refused = lead + (0.8 - lead) * 0.4 / 660.4  # the film's copy, at a tenth of the cost
+    # The encodings (the bonus's 600 s, the extra's 60 s and the film's 4 s) and what comes after
+    # the clips, at the cost it had in the plan (a fifth of the bar for 660.4), share what is left.
+    after = 0.2 * 660.4 / (0.8 - lead)
+    scale = (1 - refused) * 664.0 / (664.0 + after)
+    film = [f for m, f in seen if m == "Encodage du film 1/3 : Film"]
+    assert film == pytest.approx([refused, refused + scale * 2 / 664, refused + scale * 4 / 664])
+    end = refused + scale
+    assert end > 0.8  # the clips took the 80 % that they had, the encoding needs more
+    assert max(f for m, f in seen if m.startswith("Encodage")) == pytest.approx(end)
+    (writing,) = [f for m, f in seen if m.startswith("Écriture du disque")]
+    assert writing == pytest.approx(end)
+
+
 class TestThroughThePipeline:
     def test_the_notices_reach_the_report_of_the_compilation(
         self, fake_kit: SimpleNamespace, fake_loudness: FakeLoudness, prepared: Prepared
