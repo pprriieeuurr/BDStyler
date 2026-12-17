@@ -158,7 +158,12 @@ class SpsSpec:
     scaling_lists: bool = False
     log2_max_frame_num: int = 9
     poc_type: int = 0
+    #: Type 0: the bits of ``pic_order_cnt_lsb``; type 1: ``delta_pic_order_always_zero_flag``.
+    log2_max_poc_lsb: int = 6
+    delta_always_zero: bool = False
     max_num_ref_frames: int = 4
+    #: ``gaps_in_frame_num_value_allowed_flag``.
+    gaps_allowed: bool = False
     width_mbs: int = 120
     height_map_units: int = 68
     frame_mbs_only: bool = True
@@ -195,10 +200,10 @@ class SpsSpec:
                             bits.se(0)
         bits.ue(self.log2_max_frame_num - 4).ue(self.poc_type)
         if self.poc_type == 0:
-            bits.ue(2)
+            bits.ue(self.log2_max_poc_lsb - 4)
         elif self.poc_type == 1:
-            bits.flag(False).se(-2).se(1).ue(2).se(3).se(-5)
-        bits.ue(self.max_num_ref_frames).flag(False)
+            bits.flag(self.delta_always_zero).se(-2).se(1).ue(2).se(3).se(-5)
+        bits.ue(self.max_num_ref_frames).flag(self.gaps_allowed)
         bits.ue(self.width_mbs - 1).ue(self.height_map_units - 1).flag(self.frame_mbs_only)
         if not self.frame_mbs_only:
             bits.flag(self.mbaff)
@@ -235,6 +240,35 @@ class SpsSpec:
         if self.restriction is not None:
             bits.flag(True).ue(0).ue(0).ue(16).ue(16)
             bits.ue(self.restriction[0]).ue(self.restriction[1])
+
+
+def pps_nal(
+    *,
+    pps_id: int = 0,
+    sps_id: int = 0,
+    cabac: bool = True,
+    bottom_field_pic_order: bool = False,
+    slice_groups: int = 1,
+    group_map: Callable[[BitWriter], object] | None = None,
+    default_refs: tuple[int, int] = (1, 1),
+    weighted_pred: bool = False,
+    weighted_bipred_idc: int = 0,
+    deblocking_control: bool = True,
+    redundant_pic_cnt: bool = False,
+) -> bytes:
+    """A picture parameter set (§ 7.3.2.2); with several ``slice_groups``, ``group_map`` writes
+    their ``slice_group_map_type`` and what follows it.
+    """
+    bits = BitWriter().ue(pps_id).ue(sps_id).flag(cabac).flag(bottom_field_pic_order)
+    bits.ue(slice_groups - 1)
+    if slice_groups > 1:
+        assert group_map is not None
+        group_map(bits)
+    bits.ue(default_refs[0] - 1).ue(default_refs[1] - 1)
+    bits.flag(weighted_pred).u(2, weighted_bipred_idc)
+    bits.se(0).se(0).se(0)  # pic_init_qp_minus26, pic_init_qs_minus26, chroma_qp_index_offset
+    bits.flag(deblocking_control).flag(False).flag(redundant_pic_cnt)
+    return nal(8, bits.rbsp())
 
 
 #: ``slice_type`` of each kind of slice (the value + 5 says that the whole picture is of it).
@@ -409,6 +443,7 @@ def avc() -> SimpleNamespace:
         BitWriter=BitWriter,
         Sps=SpsSpec,
         nal=nal,
+        pps=pps_nal,
         escape=escape,
         pps=pps_nal,
         annex_b=annex_b,

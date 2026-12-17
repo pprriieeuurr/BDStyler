@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from fractions import Fraction
 from types import SimpleNamespace
 
@@ -10,14 +11,17 @@ import pytest
 from bdstyler.bdmv.h264 import (
     SEI_RECOVERY_POINT,
     AccessUnitHead,
+    BitReader,
     H264Error,
     Hrd,
     NalType,
+    Pps,
     SliceStart,
     SliceType,
     Sps,
     access_unit_head,
     nal_units,
+    parse_pps,
     parse_slice_start,
     parse_sps,
     profile_name,
@@ -569,3 +573,165 @@ class TestFieldPictures:
     def test_the_first_three_fields_are_still_needed(self, avc: SimpleNamespace) -> None:
         with pytest.raises(H264Error, match="tronquée"):
             parse_slice_start(bytes([0x41, 0x00]), self.sps_of(avc))
+
+
+class TestPictureNumbering:
+    """What an SPS says of the numbers of its pictures: ``frame_num`` and the order of display."""
+
+    @pytest.mark.parametrize("bits", [4, 6, 16])
+    def test_the_bits_of_the_order_of_display_of_type_0(
+        self, avc: SimpleNamespace, bits: int
+    ) -> None:
+        sps = parse_sps(avc.Sps(poc_type=0, log2_max_poc_lsb=bits).nal())
+        assert (sps.poc_type, sps.log2_max_poc_lsb) == (0, bits)
+        assert not sps.delta_pic_order_always_zero
+
+    @pytest.mark.parametrize("always_zero", [False, True])
+    def test_type_1_has_no_lsb_and_tells_whether_its_deltas_are_zero(
+        self, avc: SimpleNamespace, always_zero: bool
+    ) -> None:
+        sps = parse_sps(avc.Sps(poc_type=1, delta_always_zero=always_zero).nal())
+        assert (sps.poc_type, sps.log2_max_poc_lsb) == (1, 0)
+        assert sps.delta_pic_order_always_zero is always_zero
+        assert (sps.width, sps.height, sps.max_num_ref_frames) == (1920, 1080, 4)
+
+    def test_type_2_has_nothing_to_say(self, avc: SimpleNamespace) -> None:
+        sps = parse_sps(avc.Sps(poc_type=2).nal())
+        assert (sps.poc_type, sps.log2_max_poc_lsb, sps.delta_pic_order_always_zero) == (
+            2,
+            0,
+            False,
+        )
+
+    @pytest.mark.parametrize("allowed", [False, True])
+    def test_gaps_in_frame_num(self, avc: SimpleNamespace, allowed: bool) -> None:
+        sps = parse_sps(avc.Sps(gaps_allowed=allowed).nal())
+        assert sps.gaps_in_frame_num_allowed is allowed
+        assert (sps.width, sps.height) == (1920, 1080)  # the fields after it are still read right
+
+    def test_a_stream_of_the_usual_kind_has_the_values_of_x264(self, avc: SimpleNamespace) -> None:
+        sps = parse_sps(avc.Sps().nal())
+        assert (sps.poc_type, sps.log2_max_poc_lsb, sps.log2_max_frame_num) == (0, 6, 9)
+        assert not sps.gaps_in_frame_num_allowed
+
+    def test_an_sps_made_by_hand_needs_none_of_these(self) -> None:
+        sps = Sps(
+            profile_idc=100,
+            constraint_flags=0,
+            level_idc=41,
+            sps_id=0,
+            width=1920,
+            height=1080,
+            chroma_format_idc=1,
+            bit_depth_luma=8,
+            bit_depth_chroma=8,
+            max_num_ref_frames=4,
+            log2_max_frame_num=4,
+            frame_mbs_only=True,
+            mb_adaptive_frame_field=False,
+            sar=None,
+            colour=None,
+            timing=None,
+            nal_hrd=None,
+            vcl_hrd=None,
+            pic_struct_present=False,
+        )
+        assert (sps.poc_type, sps.log2_max_poc_lsb, sps.gaps_in_frame_num_allowed) == (0, 0, False)
+
+
+class TestPps:
+    def test_the_usual_pps_of_x264(self, avc: SimpleNamespace) -> None:
+        pps = parse_pps(avc.pps(default_refs=(3, 1), weighted_pred=True, weighted_bipred_idc=2))
+        assert pps == Pps(
+            pps_id=0,
+            sps_id=0,
+            cabac=True,
+            bottom_field_pic_order_present=False,
+            num_slice_groups=1,
+            num_ref_idx_default=(3, 1),
+            weighted_pred=True,
+            weighted_bipred_idc=2,
+            deblocking_filter_control_present=True,
+            redundant_pic_cnt_present=False,
+        )
+
+    def test_every_flag_is_read_where_it_is(self, avc: SimpleNamespace) -> None:
+        pps = parse_pps(
+            avc.pps(
+                pps_id=7,
+                sps_id=3,
+                cabac=False,
+                bottom_field_pic_order=True,
+                deblocking_control=False,
+                redundant_pic_cnt=True,
+                default_refs=(32, 2),
+                weighted_bipred_idc=1,
+            )
+        )
+        assert (pps.pps_id, pps.sps_id) == (7, 3)
+        assert (pps.cabac, pps.bottom_field_pic_order_present) == (False, True)
+        assert (pps.deblocking_filter_control_present, pps.redundant_pic_cnt_present) == (
+            False,
+            True,
+        )
+        assert (pps.num_ref_idx_default, pps.weighted_pred, pps.weighted_bipred_idc) == (
+            (32, 2),
+            False,
+            1,
+        )
+
+    @pytest.mark.parametrize(
+        ("groups", "write"),
+        [
+            (2, lambda bits: bits.ue(0).ue(5).ue(9)),  # type 0: a run length for each group
+            (3, lambda bits: bits.ue(1)),  # type 1: nothing
+            (3, lambda bits: bits.ue(2).ue(1).ue(8).ue(2).ue(7)),  # type 2: two rectangles
+            (2, lambda bits: bits.ue(3).flag(True).ue(4)),  # type 3: box-out
+            (2, lambda bits: bits.ue(4).flag(False).ue(0)),  # type 4: raster scan
+            (2, lambda bits: bits.ue(5).flag(True).ue(9)),  # type 5: wipe
+            (
+                4,
+                lambda bits: bits.ue(6).ue(3).u(2, 3).u(2, 1).u(2, 0).u(2, 2),
+            ),  # type 6: 2 bits each
+        ],
+        ids=["type 0", "type 1", "type 2", "type 3", "type 4", "type 5", "type 6"],
+    )
+    def test_the_slice_groups_are_read_past(
+        self, avc: SimpleNamespace, groups: int, write: Callable[..., object]
+    ) -> None:
+        pps = parse_pps(
+            avc.pps(slice_groups=groups, group_map=write, default_refs=(4, 2), cabac=False)
+        )
+        assert pps.num_slice_groups == groups
+        assert (pps.num_ref_idx_default, pps.cabac, pps.deblocking_filter_control_present) == (
+            (4, 2),
+            False,
+            True,
+        )
+
+    def test_a_pps_cut_short(self, avc: SimpleNamespace) -> None:
+        with pytest.raises(H264Error, match="tronquée"):
+            parse_pps(avc.pps()[:2])
+
+    def test_a_value_the_syntax_does_not_allow(self, avc: SimpleNamespace) -> None:
+        nal = avc.nal(8, avc.BitWriter().ue(0).ue(40).rbsp())
+        with pytest.raises(H264Error, match="seq_parameter_set_id"):
+            parse_pps(nal)
+
+    def test_another_unit_is_no_pps(self, avc: SimpleNamespace) -> None:
+        with pytest.raises(H264Error, match="PPS"):
+            parse_pps(avc.Sps().nal())
+        with pytest.raises(H264Error):
+            parse_pps(b"")
+
+
+class TestBitReader:
+    def test_it_says_how_many_bits_were_read(self) -> None:
+        bits = BitReader(bytes([0b10100110, 0b01000000]))
+        assert bits.position == 0
+        bits.flag()
+        assert bits.position == 1
+        bits.ue()  # 010: 1
+        assert bits.position == 4
+        bits.u(5)
+        assert bits.position == 9

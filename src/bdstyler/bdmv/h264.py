@@ -6,7 +6,10 @@ check what is written *in the stream*, which ffprobe does not report: the sequen
 (SPS, § 7.3.2.1) and its video usability information (VUI, annex E) give the profile, the level,
 the size of the picture, the reference frames, the frame rate and the hypothetical reference
 decoder (HRD: peak rate and buffer, annex C); the header of each slice (§ 7.3.3) says where it
-starts in its picture and its type (I, P, B). Nothing is decoded.
+starts in its picture and its type (I, P, B). Nothing is decoded. The SPS also says how the
+pictures are numbered (``frame_num``, the order of display) and the picture parameter set (PPS,
+§ 7.3.2.2) which tools a slice header goes on with: what ``bdmv/idr_start.py`` needs to renumber a
+stream (``bdmv/h264_headers.py`` reads and writes the whole slice header).
 
 Pure Python, without ffmpeg: the tests write their streams bit by bit.
 """
@@ -23,14 +26,17 @@ from bdstyler.i18n import tr
 __all__ = [
     "SEI_RECOVERY_POINT",
     "AccessUnitHead",
+    "BitReader",
     "H264Error",
     "Hrd",
     "NalType",
+    "Pps",
     "SliceStart",
     "SliceType",
     "Sps",
     "access_unit_head",
     "nal_units",
+    "parse_pps",
     "parse_slice_start",
     "parse_sps",
     "profile_name",
@@ -160,6 +166,16 @@ class Sps:
     max_dec_frame_buffering: int | None = None
     #: The three colour planes of a 4:4:4 picture are coded apart (each slice says which one).
     separate_colour_plane: bool = False
+    #: ``pic_order_cnt_type`` (0, 1 or 2): how the order of display of the pictures is told
+    #: (§ 8.2.1).
+    poc_type: int = 0
+    #: Type 0: the bits of ``pic_order_cnt_lsb`` in each slice header; 0 for the other types.
+    log2_max_poc_lsb: int = 0
+    #: Type 1: ``delta_pic_order_always_zero_flag``.
+    delta_pic_order_always_zero: bool = False
+    #: ``gaps_in_frame_num_value_allowed_flag``: ``frame_num`` may skip values (pictures that the
+    #: stream leaves out on purpose, as a scalable stream does).
+    gaps_in_frame_num_allowed: bool = False
 
     @property
     def profile(self) -> str:
@@ -181,6 +197,30 @@ class Sps:
             return None
         units, scale, _ = self.timing
         return Fraction(scale, 2 * units)
+
+
+@dataclass(frozen=True, slots=True)
+class Pps:
+    """What a picture parameter set says, as far as the header of a slice depends on it."""
+
+    pps_id: int
+    sps_id: int
+    #: ``entropy_coding_mode_flag``: the slice data is CABAC coded (else CAVLC).
+    cabac: bool
+    #: ``bottom_field_pic_order_in_frame_present_flag``: a frame's slice header gives the order
+    #: of its bottom field.
+    bottom_field_pic_order_present: bool
+    #: Slice groups (flexible macroblock ordering, never in a Blu-ray stream): 1 for none.
+    num_slice_groups: int
+    #: Reference pictures of a slice that does not say otherwise: lists 0 and 1.
+    num_ref_idx_default: tuple[int, int]
+    #: ``weighted_pred_flag`` (P slices) and ``weighted_bipred_idc`` (B slices: 0 none, 1
+    #: explicit, 2 implicit).
+    weighted_pred: bool
+    weighted_bipred_idc: int
+    deblocking_filter_control_present: bool
+    #: ``redundant_pic_cnt_present_flag``: a slice header counts a redundant coded picture.
+    redundant_pic_cnt_present: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -307,7 +347,7 @@ def _note_parameter_set(nal: bytes, sps_ids: set[int], pps_names: dict[int, int]
     (§ 7.3.2.2), its ``pic_parameter_set_id`` goes into ``pps_names`` with the SPS that it names.
     A set that cannot be read is no set that a slice can refer to: nothing is noted.
     """
-    bits = _Bits(unescape(nal[1:_SET_START_BYTES]))
+    bits = BitReader(unescape(nal[1:_SET_START_BYTES]))
     try:
         if nal[0] & 0x1F == NalType.SPS:
             bits.u(24)  # profile_idc, the constraint flags, level_idc
@@ -323,7 +363,7 @@ def parse_sps(nal: bytes | bytearray) -> Sps:
     """The sequence parameter set of the NAL unit ``nal`` (its header byte included)."""
     if not nal or nal[0] & 0x1F != NalType.SPS:
         raise H264Error(tr("ce n'est pas un jeu de paramètres de séquence (SPS)"))
-    bits = _Bits(unescape(nal[1:]))
+    bits = BitReader(unescape(nal[1:]))
     profile_idc, constraint_flags, level_idc = bits.u(8), bits.u(8), bits.u(8)
     sps_id = _at_most(bits.ue(), 31, "seq_parameter_set_id")
     chroma_format_idc, depth_luma, depth_chroma, separate_planes = 1, 8, 8, False
@@ -340,16 +380,17 @@ def parse_sps(nal: bytes | bytearray) -> Sps:
                     _skip_scaling_list(bits, 16 if index < 6 else 64)
     log2_max_frame_num = 4 + _at_most(bits.ue(), 12, "log2_max_frame_num_minus4")
     poc_type = _at_most(bits.ue(), 2, "pic_order_cnt_type")
+    log2_max_poc_lsb, always_zero = 0, False
     if poc_type == 0:
-        _at_most(bits.ue(), 12, "log2_max_pic_order_cnt_lsb_minus4")
+        log2_max_poc_lsb = 4 + _at_most(bits.ue(), 12, "log2_max_pic_order_cnt_lsb_minus4")
     elif poc_type == 1:
-        bits.flag()  # delta_pic_order_always_zero_flag
+        always_zero = bits.flag()  # delta_pic_order_always_zero_flag
         bits.se()  # offset_for_non_ref_pic
         bits.se()  # offset_for_top_to_bottom_field
         for _ in range(_at_most(bits.ue(), 255, "num_ref_frames_in_pic_order_cnt_cycle")):
             bits.se()  # offset_for_ref_frame
     max_num_ref_frames = bits.ue()
-    bits.flag()  # gaps_in_frame_num_value_allowed_flag
+    gaps_allowed = bits.flag()  # gaps_in_frame_num_value_allowed_flag
     width_mbs = bits.ue() + 1
     height_map_units = bits.ue() + 1
     frame_mbs_only = bits.flag()
@@ -390,6 +431,50 @@ def parse_sps(nal: bytes | bytearray) -> Sps:
         max_num_reorder_frames=vui.max_num_reorder_frames,
         max_dec_frame_buffering=vui.max_dec_frame_buffering,
         separate_colour_plane=separate_planes,
+        poc_type=poc_type,
+        log2_max_poc_lsb=log2_max_poc_lsb,
+        delta_pic_order_always_zero=always_zero,
+        gaps_in_frame_num_allowed=gaps_allowed,
+    )
+
+
+def parse_pps(nal: bytes | bytearray) -> Pps:
+    """The picture parameter set of the NAL unit ``nal`` (its header byte included), up to the
+    fields that a slice header depends on (§ 7.3.2.2); what follows (the quantizers, the
+    constrained intra prediction, the extension of the High profiles) is left unread.
+    """
+    if not nal or nal[0] & 0x1F != NalType.PPS:
+        raise H264Error(tr("ce n'est pas un jeu de paramètres d'image (PPS)"))
+    bits = BitReader(unescape(nal[1:]))
+    pps_id = _at_most(bits.ue(), 255, "pic_parameter_set_id")
+    sps_id = _at_most(bits.ue(), 31, "seq_parameter_set_id")
+    cabac = bits.flag()
+    bottom_field_pic_order_present = bits.flag()
+    groups = 1 + _at_most(bits.ue(), 7, "num_slice_groups_minus1")
+    if groups > 1:
+        _skip_slice_groups(bits, groups)
+    num_ref_idx_default = (
+        1 + _at_most(bits.ue(), 31, "num_ref_idx_l0_default_active_minus1"),
+        1 + _at_most(bits.ue(), 31, "num_ref_idx_l1_default_active_minus1"),
+    )
+    weighted_pred = bits.flag()
+    weighted_bipred_idc = bits.u(2)
+    for _ in range(3):
+        bits.se()  # pic_init_qp_minus26, pic_init_qs_minus26, chroma_qp_index_offset
+    deblocking_filter_control_present = bits.flag()
+    bits.flag()  # constrained_intra_pred_flag
+    redundant_pic_cnt_present = bits.flag()
+    return Pps(
+        pps_id=pps_id,
+        sps_id=sps_id,
+        cabac=cabac,
+        bottom_field_pic_order_present=bottom_field_pic_order_present,
+        num_slice_groups=groups,
+        num_ref_idx_default=num_ref_idx_default,
+        weighted_pred=weighted_pred,
+        weighted_bipred_idc=weighted_bipred_idc,
+        deblocking_filter_control_present=deblocking_filter_control_present,
+        redundant_pic_cnt_present=redundant_pic_cnt_present,
     )
 
 
@@ -404,7 +489,7 @@ def parse_slice_start(nal: bytes | bytearray, sps: Sps | None = None) -> SliceSt
     """
     if not nal or nal[0] & 0x1F not in (NalType.SLICE, NalType.IDR):
         raise H264Error(tr("ce n'est pas une tranche d'image"))
-    bits = _Bits(unescape(nal[1:_SLICE_START_BYTES]))
+    bits = BitReader(unescape(nal[1:_SLICE_START_BYTES]))
     first_mb = bits.ue()
     slice_type = _at_most(bits.ue(), 9, "slice_type")
     pps_id = _at_most(bits.ue(), 255, "pic_parameter_set_id")
@@ -415,8 +500,10 @@ def parse_slice_start(nal: bytes | bytearray, sps: Sps | None = None) -> SliceSt
 # --------------------------------------------------------------------------- #
 # Reading
 # --------------------------------------------------------------------------- #
-class _Bits:
-    """The bits of an RBSP, read from the high bit of its first byte (§ 7.2)."""
+class BitReader:
+    """The bits of an RBSP, read from the high bit of its first byte (§ 7.2). It holds the bytes
+    as one number: give it the start of a long RBSP, not all of it.
+    """
 
     __slots__ = ("_position", "_size", "_value")
 
@@ -424,6 +511,11 @@ class _Bits:
         self._value = int.from_bytes(data, "big")
         self._size = 8 * len(data)
         self._position = 0
+
+    @property
+    def position(self) -> int:
+        """The number of bits read."""
+        return self._position
 
     def u(self, count: int) -> int:
         """``u(n)``: an unsigned number of ``count`` bits."""
@@ -465,7 +557,7 @@ def _coded_number(data: bytes, at: int) -> tuple[int, int] | None:
     return None
 
 
-def _field_pic(bits: _Bits, sps: Sps) -> bool | None:
+def _field_pic(bits: BitReader, sps: Sps) -> bool | None:
     """``field_pic_flag`` of a slice header whose first three fields are read; ``None`` if the
     header is too short to hold it.
     """
@@ -488,7 +580,27 @@ def _at_most(value: int, limit: int, name: str) -> int:
     return value
 
 
-def _skip_scaling_list(bits: _Bits, size: int) -> None:
+def _skip_slice_groups(bits: BitReader, groups: int) -> None:
+    """The slice groups of a PPS (§ 7.3.2.2), read and forgotten: a stream that has them is told
+    by ``Pps.num_slice_groups``, what follows them is what matters here.
+    """
+    map_type = _at_most(bits.ue(), 6, "slice_group_map_type")
+    if map_type == 0:
+        for _ in range(groups):
+            bits.ue()  # run_length_minus1
+    elif map_type == 2:
+        for _ in range(groups - 1):
+            bits.ue()  # top_left
+            bits.ue()  # bottom_right
+    elif map_type in (3, 4, 5):
+        bits.flag()  # slice_group_change_direction_flag
+        bits.ue()  # slice_group_change_rate_minus1
+    elif map_type == 6:
+        for _ in range(_at_most(bits.ue(), 139_263, "pic_size_in_map_units_minus1") + 1):
+            bits.u((groups - 1).bit_length())  # slice_group_id
+
+
+def _skip_scaling_list(bits: BitReader, size: int) -> None:
     """``scaling_list()`` (§ 7.3.2.1.1.1): read and forgotten, the copy does not need it."""
     last = following = 8
     for _ in range(size):
@@ -509,7 +621,7 @@ class _Vui:
     max_dec_frame_buffering: int | None = None
 
 
-def _read_vui(bits: _Bits) -> _Vui:
+def _read_vui(bits: BitReader) -> _Vui:
     """``vui_parameters()`` (E.1.1)."""
     sar = None
     if bits.flag():  # aspect_ratio_info_present_flag
@@ -554,7 +666,7 @@ def _read_vui(bits: _Bits) -> _Vui:
     )
 
 
-def _read_hrd(bits: _Bits) -> Hrd:
+def _read_hrd(bits: BitReader) -> Hrd:
     """``hrd_parameters()`` (E.1.2): rates and buffers in bits, as E.2.2 scales them."""
     count = _at_most(bits.ue(), 31, "cpb_cnt_minus1") + 1
     rate_scale, size_scale = bits.u(4), bits.u(4)
