@@ -233,6 +233,22 @@ class TestTheParts:
         QApplication.processEvents()
         assert dialog.minimumSizeHint().height() < narrow  # fewer lines
 
+    def test_the_area_paints_nothing_of_its_own_so_that_the_background_of_the_dialog_shows(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        """The modern interface gives its dialogs a background by a style sheet, not by the
+        palette: an area that filled its viewport with the palette's would be a patch of another
+        color in the dialog."""
+        on_screen(LARGE)
+        dialog = toy()
+        dialog.setStyleSheet("QDialog { background: #123456; }")
+        dialog.show()
+        QApplication.processEvents()
+        image = dialog.grab().toImage()
+        margin_of_the_form = dialog.area.widget().mapTo(dialog, QPoint(2, 2))
+        assert image.pixelColor(2, 2).name() == "#123456"  # the margin of the dialog
+        assert image.pixelColor(margin_of_the_form).name() == "#123456"
+
     def test_the_log_hints_at_its_minimum_and_says_what_a_text_box_asks_above_it(
         self, qapp: QApplication
     ) -> None:
