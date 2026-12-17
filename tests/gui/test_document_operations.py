@@ -7,10 +7,13 @@ from pathlib import Path
 import pytest
 
 from bdstyler.core.chapters import ChapterError, chapters_from_marks
+from bdstyler.core.disc_start import main_menu_start, title_start
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument, get_by_path, set_by_path
 from bdstyler.models import (
+    Action,
+    ActionKind,
     Button,
     Chapter,
     ElementKind,
@@ -20,11 +23,21 @@ from bdstyler.models import (
     Rect,
     TextElement,
     Title,
+    validate_project,
 )
 
 
 def main_menu_id(doc: ProjectDocument) -> str:
     return doc.project.menus[0].id
+
+
+def start_issues(doc: ProjectDocument) -> list[str]:
+    """What the checks of the project say of the start of its disc (nothing if it is sound)."""
+    return [
+        issue.message
+        for issue in validate_project(doc.project)
+        if issue.message.startswith("Lancement du disque")
+    ]
 
 
 class TestPaths:
@@ -434,6 +447,134 @@ class TestMenusAndTitles:
         assert len(doc.project.titles) == count
         doc.undo_stack.undo()
         assert doc.project.get_title(title_id) is not None
+
+
+class TestDeletingWhatStartsTheDisc:
+    """A disc that starts with a title or on a menu that is deleted starts on its main menu: the
+    project never names what is gone (it could not be compiled), and undo gives the start back.
+    """
+
+    @pytest.fixture
+    def film(self, doc: ProjectDocument) -> Title:
+        return doc.project.titles[0]
+
+    def test_a_deleted_title_that_started_the_disc_leaves_it_on_the_main_menu(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        doc.project.first_play = title_start(film.id)
+        ops.delete_title(doc, film.id)
+        assert doc.project.first_play == main_menu_start()
+        assert start_issues(doc) == []
+
+    def test_undo_gives_back_the_title_and_its_start_in_the_same_step(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        doc.project.first_play = title_start(film.id)
+        steps = doc.undo_stack.count()
+        ops.delete_title(doc, film.id)
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Supprimer le titre"
+        doc.undo_stack.undo()
+        assert doc.project.get_title(film.id) is film
+        assert doc.project.first_play == title_start(film.id)
+        doc.undo_stack.redo()
+        assert doc.project.get_title(film.id) is None
+        assert doc.project.first_play == main_menu_start()
+        doc.undo_stack.undo()
+        assert doc.project.first_play == title_start(film.id)
+
+    def test_a_start_from_a_chapter_comes_back_as_it_was(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        doc.project.first_play = Action(
+            kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2
+        )
+        ops.delete_title(doc, film.id)
+        assert doc.project.first_play == main_menu_start()
+        doc.undo_stack.undo()
+        assert doc.project.first_play == Action(
+            kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2
+        )
+
+    def test_no_signal_is_sent_while_the_start_names_a_title_that_is_gone(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        doc.project.first_play = title_start(film.id)
+        dangling: list[str] = []
+
+        project = doc.project
+
+        def look(*_args: object) -> None:
+            start = project.first_play
+            if start.kind is ActionKind.JUMP_TITLE and project.get_title(start.title_id) is None:
+                dangling.append(str(start.title_id))
+
+        for signal in (doc.titleRemoved, doc.titleAdded, doc.projectChanged):
+            signal.connect(look)
+        ops.delete_title(doc, film.id)
+        doc.undo_stack.undo()
+        doc.undo_stack.redo()
+        doc.undo_stack.undo()
+        assert dangling == []
+
+    def test_another_title_that_is_deleted_leaves_the_start_alone(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        bonus = doc.project.titles[1]
+        doc.project.first_play = title_start(film.id)
+        changed: list[bool] = []
+        doc.projectChanged.connect(lambda: changed.append(True))
+        ops.delete_title(doc, bonus.id)
+        doc.undo_stack.undo()
+        assert doc.project.first_play == title_start(film.id)
+        assert changed == []
+
+    def test_the_usual_start_stays_when_a_title_is_deleted(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        changed: list[bool] = []
+        doc.projectChanged.connect(lambda: changed.append(True))
+        ops.delete_title(doc, film.id)
+        doc.undo_stack.undo()
+        assert doc.project.first_play == main_menu_start()
+        assert changed == []
+
+    def test_a_deleted_menu_that_started_the_disc_leaves_it_on_the_main_menu(
+        self, doc: ProjectDocument
+    ) -> None:
+        chapters = doc.project.menus[1]
+        doc.project.first_play = Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id)
+        steps = doc.undo_stack.count()
+        ops.delete_menu(doc, chapters.id)
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.project.first_play == main_menu_start()
+        assert start_issues(doc) == []
+        doc.undo_stack.undo()
+        assert doc.project.get_menu(chapters.id) is chapters
+        assert doc.project.first_play == Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id)
+        doc.undo_stack.redo()
+        assert doc.project.first_play == main_menu_start()
+
+    def test_a_start_that_names_the_main_menu_goes_to_the_one_that_replaces_it(
+        self, doc: ProjectDocument
+    ) -> None:
+        main, chapters = doc.project.menus
+        doc.project.first_play = Action(kind=ActionKind.JUMP_MENU, menu_id=main.id)
+        ops.delete_menu(doc, main.id)
+        assert doc.project.top_menu_id == chapters.id
+        assert doc.project.first_play == main_menu_start()
+        assert start_issues(doc) == []
+        doc.undo_stack.undo()
+        assert doc.project.top_menu_id == main.id
+        assert doc.project.first_play == Action(kind=ActionKind.JUMP_MENU, menu_id=main.id)
+
+    def test_another_menu_that_is_deleted_leaves_the_start_alone(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        doc.project.first_play = title_start(film.id)
+        ops.delete_menu(doc, doc.project.menus[1].id)
+        doc.undo_stack.undo()
+        assert doc.project.first_play == title_start(film.id)
 
 
 class TestDetectedChapters:
