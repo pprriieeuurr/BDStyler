@@ -66,15 +66,16 @@ used on a phone yet ([Android in depth](11-android.md)).
 The windows that report on a long operation (**Compile disc**, **Burn the disc**, **Diagnose a disc** and the
 window of an unexpected error) are made to hold on a small screen: each opens no larger than the usable part
 of its screen, with its messages and its buttons in view, and where the screen cannot hold the settings of the
-compilation or of the burn together with its progress, the settings are hidden while the operation runs. The
-tests simulate a screen of 1024 × 576 points (a 1280 × 720 screen scaled to 125 %, less a taskbar of 40
-points), one of 1920 × 1080, and for the window of an error one of 911 × 512 (a 1366 × 768 screen scaled to
-150 %); the compile and burn windows were tried in the five languages with the text at 9 points and in German
-at 11.25 points. **No real small screen was used**: everything above was seen on simulated screens. The two
-main windows also open no larger than their screen when the size that they kept was made on a screen of
-another size. They cannot be made smaller than 724 × 616 points (modern interface) and 529 × 275 points
-(legacy interface), measured with Segoe UI at 9 points: on a screen of 1024 × 576 points the modern window is
-taller than the 536 points that the screen leaves it. The other windows were not changed.
+compilation or of the burn together with its progress, the settings are hidden while the operation runs.
+Before it starts, where the screen is too short for all of the settings, they scroll in a part of the window of
+their own. The tests simulate a screen of 1024 × 576 points (a 1280 × 720 screen scaled to 125 %, less a
+taskbar of 40 points), one of 1920 × 1080, and for the window of an error one of 911 × 512 (a 1366 × 768
+screen scaled to 150 %); the compile and burn windows were tried in the five languages with the text at 9
+points and in German at 11.25 points. **No real small screen was used**: everything above was seen on
+simulated screens. The two main windows also open no larger than their screen when the size that they kept was
+made on a screen of another size. They cannot be made smaller than 724 × 616 points (modern interface) and
+529 × 275 points (legacy interface), measured with Segoe UI at 9 points: on a screen of 1024 × 576 points the
+modern window is taller than the 536 points that the screen leaves it. The other windows were not changed.
 
 ## What BDStyler 1.0 does not do
 
