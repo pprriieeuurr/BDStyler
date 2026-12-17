@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterator
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QPoint, QPointF, QRect, QSize
+from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFormLayout,
     QLabel,
+    QLineEdit,
     QPlainTextEdit,
     QVBoxLayout,
     QWidget,
@@ -292,6 +293,62 @@ class TestTheParts:
         assert SMALL.contains(dialog.frameGeometry()), dialog.frameGeometry()
 
 
+class TestTheKeyboard:
+    def test_the_area_is_no_stop_of_the_keyboard(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        """The first control has the focus when a dialog opens, as without the area, and Tab goes
+        from one control to the next: the area is not one of the stops."""
+        on_screen(LARGE)
+        dialog = toy()
+        dialog.show()
+        dialog.activateWindow()
+        QApplication.processEvents()
+        assert dialog.focusWidget() is dialog.combo
+        assert dialog.area.focusPolicy() == Qt.FocusPolicy.NoFocus
+
+    def test_a_control_that_shift_tab_reaches_from_below_the_area_is_brought_into_view(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        """Qt scrolls an area to the control that Tab reaches inside it, not to the one that
+        Shift+Tab reaches from the control after it."""
+        on_screen(SHORT)
+        dialog = toy()
+        last = QLineEdit()
+        dialog.form.addRow("Fin :", last)
+        dialog.log.setReadOnly(True)  # as the logs of the dialogs are: Tab leaves them
+        QWidget.setTabOrder(last, dialog.log)  # the end of the form, then the log
+        dialog.show()
+        dialog.activateWindow()
+        QApplication.processEvents()
+        area = dialog.area
+        assert area.verticalScrollBar().maximum() > 0
+        assert area.verticalScrollBar().value() == 0  # the end of the form is out of view
+        dialog.log.setFocus()
+        QTest.keyClick(dialog.log, Qt.Key.Key_Backtab)
+        assert dialog.focusWidget() is last
+        assert area.verticalScrollBar().value() > 0
+        top_left = last.mapTo(area.viewport(), QPoint(0, 0))
+        assert area.viewport().rect().contains(QRect(top_left, last.size()))
+
+    def test_a_click_does_not_move_the_form_under_the_pointer(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        """A control that is partly in view and is clicked takes the focus where it is: the form
+        does not slide under the pointer, which would make the click miss."""
+        on_screen(SHORT)
+        dialog = toy()
+        last = QLineEdit()
+        dialog.form.addRow("Fin :", last)
+        dialog.show()
+        dialog.activateWindow()
+        QApplication.processEvents()
+        last.setFocus(Qt.FocusReason.MouseFocusReason)
+        QApplication.processEvents()
+        assert dialog.focusWidget() is last
+        assert dialog.area.verticalScrollBar().value() == 0
+
+
 class TestTheWheel:
     @staticmethod
     def turn_over(dialog: QDialog, widget: QWidget) -> None:
@@ -307,6 +364,8 @@ class TestTheWheel:
         on_screen(SHORT)
         dialog = toy()
         dialog.show()
+        dialog.activateWindow()
+        dialog.log.setFocus()
         QApplication.processEvents()
         assert not dialog.combo.hasFocus()
         self.turn_over(dialog, dialog.combo)
