@@ -231,9 +231,12 @@ class FitScrollArea(Shrinkable, QScrollArea):
 
     Where the screen holds the window, the area is as high as its contents at the minimum and
     hints at the height of its contents (a plain scroll area stops at 24 lines of text): the
-    window is what it would be without the area. Where it does not, the minimum is a few lines,
-    so that the other parts keep their room. The area is no stop of the keyboard: its controls
-    are, as they would be without it, and the one that is reached is brought into view.
+    window is what it would be without the area, and no bar is shown: it would narrow the
+    contents, a wrapped text would take a line more, and the area, which asks for the lines of
+    the width that it has, would ask for too little for ever. Where it does not, the minimum is a
+    few lines, so that the other parts keep their room, and the area scrolls. The area is no stop
+    of the keyboard: its controls are, as they would be without it, and the one that is reached
+    is brought into view.
     """
 
     def __init__(self, content: QWidget, parent: QWidget | None = None) -> None:
@@ -247,6 +250,7 @@ class FitScrollArea(Shrinkable, QScrollArea):
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._guard = _WheelGuard(self)
         self._follower = _FocusFollower(self)
         self._filtered = False
@@ -282,6 +286,11 @@ class FitScrollArea(Shrinkable, QScrollArea):
         return QSize(width, self.current_minimum())
 
     def minimum_changed(self) -> None:
+        self.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded
+            if self._shrunk
+            else Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
         self.updateGeometry()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
