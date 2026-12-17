@@ -632,16 +632,26 @@ recovery point SEI message and the parameter sets (SPS, PPS) ahead of them, whic
 starts there needs. A P picture (an intra refresh makes such key pictures), an I picture without the message
 and an I picture without the sets take no chapter.
 
-x264 writes the parameter sets of a stream into a Matroska or MP4 file once, and ffmpeg puts them back ahead
-of the IDR pictures only (and of the pictures that carry a buffering period message, which x264 writes in its
-Blu-ray mode: a film coded for a disc needs nothing more). When two chapters would share a key picture for
-that reason alone, the writer makes the copy a second time with the sets repeated ahead of every key picture
-(the filters `h264_mp4toannexb,filter_units=remove_types=9,dump_extra=freq=keyframe`), examines the new clip,
-and keeps it only if it holds the same pictures, each with its delimiter in front, with the sets ahead of
-every I picture that lacked them and nothing else changed; otherwise the first clip stays, the chapters stay
-refused, and the message says why. A copy that needs no second pass gives the clip that it always gave. The
-notes of the compilation say when a chapter sits on an I picture that is not an IDR picture, and when the
-second copy was made: no player was tried with either.
+x264 writes the parameter sets of a stream into a Matroska or MP4 file once, in its header, and ffmpeg puts
+them back ahead of the IDR pictures only (and, from its version 7.1, ahead of the pictures that carry a
+buffering period message, which x264 writes in its Blu-ray mode: with that ffmpeg a film coded for a disc needs
+nothing more, and with an older one it is copied a second time as well). In a transport stream x264 writes
+them ahead of every key picture itself. When two chapters would share a key picture and some I pictures lack
+the sets, and nothing else keeps the copy from the disc at the level of a forced copy (a size that the table
+has for the rate of the disc, a clip that starts on an IDR picture: the rest, the level, the HRD, the slices
+and the key pictures, is what **Force the copy** leaves to the user), the writer makes the copy a second time
+with the sets written once ahead of every key picture (the filters
+`h264_mp4toannexb,filter_units=remove_types=7|8|9,dump_extra=freq=keyframe`: the sets that a filter or the
+stream had put in the pictures are taken out, and those of the header of the stream are written ahead of each
+key picture), examines the new clip, and keeps it only if it holds the same pictures, each with its delimiter
+in front, with the sets ahead of every I picture that lacked them, none written twice and none of the first
+clip lost, and nothing else changed; otherwise the first clip stays, the chapters stay refused, and the
+message says why. A copy that is not forced and that the checks that a forced copy skips refuse (the HRD, the
+slices…) is made a second time all the same: the second copy cannot lift those reasons, but it says whether
+**Force the copy** would keep the copy, and the title is then encoded after it. A copy that needs no second
+pass gives the clip that it always gave. The notes of the compilation say when a chapter sits on an I picture
+that is not an IDR picture, and when the second copy was made: no player was tried with either. An IDR picture
+is a place for a chapter as it always was, whatever stands ahead of it.
 
 Two chapters on the same picture would shift the numbers of the following ones, and the menus would jump to
 the wrong scene: the copy is then refused (a forced copy stops the compilation instead, as above), and the
@@ -667,7 +677,9 @@ to do: the copies to come, this encoding (by the length of the title, like any o
 and the correction of the arrival times, which keep the weight they had. The bar goes on, more slowly, through the
 encoding and never goes back; the writing of the disc and the correction have what the encoding leaves of the last
 fifth of the bar, which is little when the encoding was most of the work. (In 1.4.2 and the versions before it, the
-bar stood at 80 % while the title was encoded when every movie of the disc was to be copied.)
+bar stood at 80 % while the title was encoded when every movie of the disc was to be copied.) The second copy of a
+clip (above) is planned in the same way: it counts as a copy more, and as the encoding of its title too when the
+checks that a forced copy skips refuse the copy whatever the second copy does.
 
 **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`) in 1.0: the video is always encoded.
 

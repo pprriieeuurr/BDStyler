@@ -355,8 +355,10 @@ slices per picture, at most 4 reference frames, an IDR picture first then a key 
 (`bdmv/video_copy.py`, whose docstring lists them all). A refused copy is re-encoded as its title would be
 encoded, with a warning that says why, and the chapters of a copy move onto the nearest key picture where a
 decoder can start: an IDR picture, or an I picture that opens an open GOP when it carries a recovery point SEI
-message and the parameter sets (not tried on a player). When two chapters would share a key picture only for want
-of those sets, the copy is made a second time with them repeated at the key pictures.
+message and the parameter sets (not tried on a player). When two chapters would share a key picture and some I
+pictures lack those sets, and the checks that a forced copy keeps pass (the size, the start on an IDR picture), the
+copy is made a second time with the sets written once ahead of every key picture (also when the checks that a forced
+copy skips refuse it, to tell whether forcing would keep it).
 
 What a copy accepts, one row of `bdmv/copy_rules.py` each (the one table that the analysis, the examination of the
 clip, the plan, the report of the analysis and the qualification tool read; **none of these numbers comes from the
