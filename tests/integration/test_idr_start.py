@@ -1,0 +1,406 @@
+"""The first picture of a copied video made an IDR picture (``bdmv/idr_start.py``, issue #33), with
+the real x264 and ffmpeg: a film cut in an open GOP, which starts on an I picture that is not an IDR
+picture, then the pictures that lead it.
+
+What is proven, for each shape of stream: the clip that results starts on an IDR picture and the
+examination of the copy (``copy_problems``) finds nothing more to say of it; its pictures, once
+decoded, are those of the clip that was cut, where the decoder of ffmpeg says nothing of them and a
+judge that shares no code with the module (``marking_support``) finds the numbers and the marking of
+the pictures right; the time stamps of the pictures that stay, and everything after the next IDR
+picture, are what they were; the sound is not touched; and what cannot be done is refused, the
+clip left as it was.
+
+Where the numbers had to be made again from the first picture to the end of the video, the
+decoder is run over windows of it by the module itself (``ffmpeg=`` of ``make_first_picture_idr``):
+the module's own check of the pictures, which refuses a difference, is therefore on real streams
+in all of these tests.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from bdstyler.bdmv.idr_start import (
+    IdrStartRefused,
+    IdrStartResult,
+    first_picture_problem,
+    make_first_picture_idr,
+)
+from bdstyler.bdmv.pes_check import PesStamp, pes_stamps
+from bdstyler.bdmv.video_copy import VIDEO_PID, copy_problems, scan_video
+from bdstyler.models import FPS_23_976, FPS_50, FrameRate, ScanType, VideoFormat
+from bdstyler.tasks import OperationCancelled
+
+from .copy_support import (
+    FFMPEG,
+    bluray_source,
+    cut_at_non_idr,
+    framemd5,
+    has_libx264,
+    open_gop_source,
+    remux,
+    remux_with_sound,
+    with_sound,
+)
+from .marking_support import (
+    decoder_complaints,
+    elementary_stream,
+    last_idr_access_unit,
+    marking_problems,
+)
+
+pytest.importorskip("bdmvkit")
+pytestmark = [
+    pytest.mark.integration,
+    pytest.mark.skipif(not has_libx264(), reason="ffmpeg with libx264 required"),
+]
+
+HD_1080, HD_720 = VideoFormat.HD_1080, VideoFormat.HD_720
+PACKET = 192
+AUDIO_PID = 0x1100
+NOT_IDR = "ne commence pas par une image IDR"
+
+
+@dataclass(frozen=True)
+class Case:
+    """A shape of stream: how x264 codes it, and the disc that would take it."""
+
+    name: str
+    video_format: VideoFormat
+    frame_rate: FrameRate
+    #: What the source is made of: the arguments of ``open_gop_source``.
+    source: dict[str, Any] = field(default_factory=dict)
+    #: The video has another IDR picture after its first one.
+    idr_later: bool = True
+
+
+CASES = [
+    # case (a): an IDR picture comes later, at the picture 60 of the source
+    Case("idr-later", HD_1080, FPS_23_976, {"idr_at": 60}),
+    # case (b): there is none, and the numbers are made again to the end of the video
+    Case("no-idr-later", HD_1080, FPS_23_976, {}, idr_later=False),
+    Case("cavlc", HD_1080, FPS_23_976, {"idr_at": 60, "settings": "cabac=0"}),
+    Case("no-b-pyramid", HD_1080, FPS_23_976, {"idr_at": 60, "settings": "b-pyramid=none"}),
+    Case("four-references", HD_1080, FPS_23_976, {"idr_at": 60, "settings": "ref=4:weightp=0"}),
+    Case(
+        "720p50",
+        HD_720,
+        FPS_50,
+        {"size": (1280, 720), "rate": (50, 1), "frames": 140, "idr_at": 100},
+    ),
+    # more than twice the window that the module decodes: it decodes others, spread over the video
+    Case("long", HD_720, FPS_23_976, {"size": (1280, 720), "frames": 190}, idr_later=False),
+]
+
+
+@dataclass(frozen=True)
+class Converted:
+    """A clip cut in the middle of a GOP, and the same clip once it starts on an IDR picture."""
+
+    case: Case
+    original: Path
+    clip: Path
+    result: IdrStartResult
+
+
+def cut_clip(folder: Path, case: Case) -> Path:
+    """The video of ``case`` cut at its second key picture, in a clip."""
+    source = open_gop_source(folder / "source.mkv", **case.source)
+    return remux(cut_at_non_idr(source, folder / "cut.mkv"), folder / "original.m2ts")
+
+
+@pytest.fixture(scope="module", params=CASES, ids=lambda case: case.name)
+def converted(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> Converted:
+    case: Case = request.param
+    folder = tmp_path_factory.mktemp(case.name)
+    original = cut_clip(folder, case)
+    clip = folder / "clip.m2ts"
+    shutil.copyfile(original, clip)
+    result = make_first_picture_idr(clip, ffmpeg=FFMPEG)
+    return Converted(case, original, clip, result)
+
+
+@pytest.fixture(scope="module")
+def cut(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A clip that starts on an I picture that is not an IDR picture; the tests that follow work
+    on a copy of it, as the module works on the clip of a disc.
+    """
+    return cut_clip(tmp_path_factory.mktemp("cut"), CASES[0])
+
+
+def leading(stamps: list[PesStamp]) -> list[int]:
+    """The numbers of the pictures that stand before the first one in the order of display."""
+    assert stamps[0].pts is not None
+    return [
+        number
+        for number, stamp in enumerate(stamps)
+        if number and stamp.pts is not None and stamp.pts < stamps[0].pts
+    ]
+
+
+def arrivals(clip: Path, stamps: list[PesStamp]) -> list[bytes]:
+    """The arrival time stamp of the source packet that opens each of the pictures ``stamps``."""
+    data = clip.read_bytes()
+    return [data[stamp.packet * PACKET : stamp.packet * PACKET + 4] for stamp in stamps]
+
+
+class TestTheClipThatResults:
+    def test_it_starts_with_an_idr_picture(self, converted: Converted) -> None:
+        before, after = scan_video(converted.original), scan_video(converted.clip)
+        assert not before.starts_with_idr
+        assert after.starts_with_idr
+        assert not first_picture_problem(converted.original)
+        assert first_picture_problem(converted.clip) == "la première image est déjà une image IDR"
+
+    def test_the_copy_has_nothing_more_to_say_of_it(self, converted: Converted) -> None:
+        case = converted.case
+        before = scan_video(converted.original)
+        after = scan_video(converted.clip)
+        for unchecked in (True, False):
+            problems = copy_problems(
+                before, case.frame_rate, video_format=case.video_format, unchecked=unchecked
+            )
+            assert NOT_IDR in problems
+            now = copy_problems(
+                after, case.frame_rate, video_format=case.video_format, unchecked=unchecked
+            )
+            assert NOT_IDR not in now
+            # the IDR picture was all that kept the clip from being copied: nothing is new
+            assert [problem for problem in now if problem not in problems] == []
+        assert (
+            copy_problems(after, case.frame_rate, video_format=case.video_format, unchecked=True)
+            == []
+        )
+
+    def test_the_pictures_are_the_same_but_the_leading_ones(self, converted: Converted) -> None:
+        stamps = pes_stamps(converted.original, VIDEO_PID)
+        old, new = framemd5(converted.original), framemd5(converted.clip)
+        assert old
+        assert new == old
+        assert len(new) == len(stamps) - converted.result.dropped
+        assert scan_video(converted.clip).pictures == len(stamps) - converted.result.dropped
+
+    def test_the_decoder_has_nothing_to_say_of_it(self, converted: Converted) -> None:
+        assert decoder_complaints(converted.clip) == []
+
+    def test_the_numbers_and_the_marking_are_right(self, converted: Converted) -> None:
+        # the judge finds what is wrong in the clip that was cut, so that its silence means
+        assert "the stream does not start with an IDR picture" in marking_problems(
+            converted.original
+        )
+        assert marking_problems(converted.clip) == []
+
+    def test_the_leading_pictures_are_left_out_and_the_others_stay(
+        self, converted: Converted
+    ) -> None:
+        old = pes_stamps(converted.original, VIDEO_PID)
+        new = pes_stamps(converted.clip, VIDEO_PID)
+        gone = leading(old)
+        assert gone
+        assert converted.result.dropped == len(gone)
+        stays = [stamp for number, stamp in enumerate(old) if number not in gone]
+        assert [(stamp.pts, stamp.dts) for stamp in new] == [
+            (stamp.pts, stamp.dts) for stamp in stays
+        ]
+        assert arrivals(converted.clip, new) == arrivals(converted.original, stays)
+
+    def test_the_clip_is_a_whole_number_of_units_of_6144_bytes(self, converted: Converted) -> None:
+        assert converted.original.stat().st_size % 6144 == 0
+        assert converted.clip.stat().st_size % 6144 == 0
+
+    def test_the_numbers_are_made_again_up_to_the_next_idr_picture(
+        self, converted: Converted
+    ) -> None:
+        before, after = scan_video(converted.original), scan_video(converted.clip)
+        result = converted.result
+        if not converted.case.idr_later:
+            assert result.until is None
+            assert after.idr_entries == (after.first_pts,)
+            assert result.renumbered == after.pictures
+            return
+        assert result.until is not None
+        assert before.idr_entries
+        assert after.first_pts is not None
+        assert result.until == pytest.approx(
+            (before.idr_entries[0] - after.first_pts) / 90_000, abs=1e-3
+        )
+        # the IDR pictures of the source are still where they were, and the clip has one more
+        assert after.idr_entries == (after.first_pts, *before.idr_entries)
+        assert 0 < result.renumbered < after.pictures
+        # from the next IDR picture on, the clip is the clip that was cut, byte for byte
+        old = last_idr_access_unit(elementary_stream(converted.original))
+        assert last_idr_access_unit(elementary_stream(converted.clip)) == old
+
+    def test_the_result_tells_the_work(self, converted: Converted) -> None:
+        result = converted.result
+        assert result.dropped > 0
+        assert result.renumbered > 1
+        assert result.seconds > 0
+
+
+@pytest.fixture(scope="module")
+def with_a_sound(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
+    """A clip with an AC-3 sound next to its video, as it was cut, and the same clip made to start
+    on an IDR picture.
+    """
+    assert FFMPEG is not None
+    folder = tmp_path_factory.mktemp("with-sound")
+    video = open_gop_source(folder / "video.mkv", idr_at=60)
+    movie = folder / "sine.mka"
+    command = [
+        FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", "-f", "lavfi",
+        "-i", "sine=frequency=440:sample_rate=48000:duration=4",
+        "-c:a", "ac3", str(movie),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=120)
+    both = with_sound(video, movie, folder / "both.mkv")
+    original = remux_with_sound(cut_at_non_idr(both, folder / "cut.mkv"), folder / "o.m2ts")
+    clip = folder / "clip.m2ts"
+    shutil.copyfile(original, clip)
+    make_first_picture_idr(clip, ffmpeg=FFMPEG)
+    return original, clip
+
+
+class TestTheOtherStreamsOfTheClip:
+    @staticmethod
+    def others(clip: Path) -> list[bytes]:
+        """The source packets of the clip that carry neither the video nor padding."""
+        data = clip.read_bytes()
+        packets = (data[at : at + PACKET] for at in range(0, len(data), PACKET))
+        return [
+            packet
+            for packet in packets
+            if ((packet[5] & 0x1F) << 8 | packet[6]) not in (VIDEO_PID, 0x1FFF)
+        ]
+
+    def test_the_other_packets_are_the_same_ones(self, with_a_sound: tuple[Path, Path]) -> None:
+        original, clip = with_a_sound
+        before = self.others(original)
+        assert len(before) > 100
+        assert {(packet[5] & 0x1F) << 8 | packet[6] for packet in before} >= {0, AUDIO_PID}
+        assert self.others(clip) == before
+
+    def test_the_sound_has_the_time_stamps_that_it_had(
+        self, with_a_sound: tuple[Path, Path]
+    ) -> None:
+        original, clip = with_a_sound
+        # (the packets that open them are not where they were: the video before them is shorter)
+        stamps = [(stamp.pts, stamp.dts, stamp.first) for stamp in pes_stamps(original, AUDIO_PID)]
+        assert stamps
+        assert [(s.pts, s.dts, s.first) for s in pes_stamps(clip, AUDIO_PID)] == stamps
+
+    def test_the_video_is_the_same_as_without_the_sound(
+        self, with_a_sound: tuple[Path, Path]
+    ) -> None:
+        original, clip = with_a_sound
+        assert scan_video(clip).starts_with_idr
+        assert framemd5(clip) == framemd5(original)
+        assert marking_problems(clip) == []
+
+
+class TestWhatCannotBeDone:
+    """The clip stays as it was, and no file is left next to it."""
+
+    @staticmethod
+    def untouched(clip: Path, before: bytes) -> None:
+        assert clip.read_bytes() == before
+        assert not list(clip.parent.glob("*.idr"))
+
+    @pytest.fixture
+    def clip(self, cut: Path, tmp_path: Path) -> Path:
+        return Path(shutil.copyfile(cut, tmp_path / "clip.m2ts"))
+
+    def test_a_video_that_has_no_numbers_to_follow_in_its_order_of_display(
+        self, tmp_path: Path
+    ) -> None:
+        # no B picture: the order of display is that of the decoding (type 2), x264 says so
+        source = open_gop_source(tmp_path / "source.mkv", settings="bframes=0", idr_at=60)
+        clip = remux(cut_at_non_idr(source, tmp_path / "cut.mkv"), tmp_path / "clip.m2ts")
+        before = clip.read_bytes()
+        reason = "ordre d'affichage de type 2 (seul le type 0 est géré)"
+        assert first_picture_problem(clip) == reason
+        with pytest.raises(IdrStartRefused) as refused:
+            make_first_picture_idr(clip, ffmpeg=FFMPEG)
+        assert refused.value.reason == reason
+        self.untouched(clip, before)
+
+    def test_an_interlaced_video(self, tmp_path: Path) -> None:
+        source = bluray_source(tmp_path / "source.mkv", scan=ScanType.INTERLACED, frames=48)
+        clip = remux(source, tmp_path / "clip.m2ts")
+        before = clip.read_bytes()
+        reason = "images codées par champs ou en MBAFF (vidéo entrelacée)"
+        assert first_picture_problem(clip) == reason
+        with pytest.raises(IdrStartRefused) as refused:
+            make_first_picture_idr(clip, ffmpeg=FFMPEG)
+        assert refused.value.reason == reason
+        self.untouched(clip, before)
+
+    def test_a_video_that_starts_on_an_idr_picture_already(self, tmp_path: Path) -> None:
+        source = bluray_source(tmp_path / "source.mkv", frames=48)
+        clip = remux(source, tmp_path / "clip.m2ts")
+        before = clip.read_bytes()
+        assert scan_video(clip).starts_with_idr
+        with pytest.raises(IdrStartRefused, match="déjà une image IDR"):
+            make_first_picture_idr(clip, ffmpeg=FFMPEG)
+        self.untouched(clip, before)
+
+    def test_a_check_that_cannot_be_made_is_a_refusal(self, clip: Path) -> None:
+        before = clip.read_bytes()
+        gone = str(clip.parent / "no-such-ffmpeg")
+        with pytest.raises(IdrStartRefused, match="la relecture de contrôle"):
+            make_first_picture_idr(clip, ffmpeg=gone)
+        self.untouched(clip, before)
+
+    def test_no_check_is_made_without_ffmpeg(self, clip: Path) -> None:
+        # the numbers alone are made again: the decoding of the new clip is the caller's to prove
+        result = make_first_picture_idr(clip)
+        assert result.dropped > 0
+        assert scan_video(clip).starts_with_idr
+        assert [path.name for path in clip.parent.iterdir()] == [clip.name]
+
+    def test_a_stop_while_the_new_clip_is_written(self, clip: Path) -> None:
+        before = clip.read_bytes()
+        reported: list[float] = []
+        asked = 0
+
+        def stop() -> None:
+            nonlocal asked
+            asked += 1
+            if asked > 3:
+                raise OperationCancelled
+
+        with pytest.raises(OperationCancelled):
+            make_first_picture_idr(clip, ffmpeg=FFMPEG, progress=reported.append, check=stop)
+        assert max(reported) < 0.9
+        self.untouched(clip, before)
+
+    def test_a_stop_while_the_pictures_are_compared(self, clip: Path) -> None:
+        # the new clip is written, and the decoder is running when the stop comes: it is killed
+        before = clip.read_bytes()
+        reported: list[float] = []
+
+        def stop() -> None:
+            if reported and reported[-1] >= 0.9:
+                raise OperationCancelled
+
+        with pytest.raises(OperationCancelled):
+            make_first_picture_idr(clip, ffmpeg=FFMPEG, progress=reported.append, check=stop)
+        assert 0.9 <= reported[-1] < 1.0
+        self.untouched(clip, before)
+
+    def test_the_progress_goes_forward_to_the_end(self, clip: Path) -> None:
+        reported: list[float] = []
+        make_first_picture_idr(clip, ffmpeg=FFMPEG, progress=reported.append)
+        assert reported == sorted(reported)
+        assert reported[0] < 0.01  # the tables of the clip come first
+        assert reported[-1] == 1.0
+        # the checking of the pictures is the last tenth of the work, and it is told
+        assert any(0.9 <= value < 1.0 for value in reported)
