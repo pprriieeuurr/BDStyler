@@ -414,6 +414,96 @@ class TestMenusAndTitles:
         assert doc.project.get_title(title_id) is not None
 
 
+class TestTheStartOfTheDisc:
+    """``set_disc_start``: the disc starts by playing a title, or on its main menu again."""
+
+    @pytest.fixture
+    def film(self, doc: ProjectDocument) -> Title:
+        return doc.project.titles[0]
+
+    def test_a_title_starts_the_disc_in_one_undo_step(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        steps = doc.undo_stack.count()
+        ops.set_disc_start(doc, film.id, True)
+        assert doc.project.first_play == title_start(film.id)
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Lancement du disque"
+        doc.undo_stack.undo()
+        assert doc.project.first_play == main_menu_start()
+        doc.undo_stack.redo()
+        assert doc.project.first_play == title_start(film.id)
+
+    def test_the_title_gives_the_start_back_to_the_main_menu_in_one_undo_step(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        doc.project.first_play = title_start(film.id)
+        steps = doc.undo_stack.count()
+        ops.set_disc_start(doc, film.id, False)
+        assert doc.project.first_play == main_menu_start()
+        assert doc.undo_stack.count() == steps + 1
+        doc.undo_stack.undo()
+        assert doc.project.first_play == title_start(film.id)
+
+    @pytest.mark.parametrize("start", ["usual", "the other title", "a menu", "a chapter"])
+    def test_a_title_takes_the_start_whoever_had_it(
+        self, doc: ProjectDocument, film: Title, start: str
+    ) -> None:
+        bonus = doc.project.titles[1]
+        doc.project.first_play = {
+            "usual": main_menu_start(),
+            "the other title": title_start(bonus.id),
+            "a menu": Action(kind=ActionKind.JUMP_MENU, menu_id=doc.project.menus[1].id),
+            "a chapter": Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2),
+        }[start]
+        ops.set_disc_start(doc, film.id, True)
+        assert doc.project.first_play == title_start(film.id)
+
+    @pytest.mark.parametrize("start", ["usual", "the other title", "a menu", "nothing"])
+    def test_a_title_does_not_take_back_a_start_that_is_not_its_own(
+        self, doc: ProjectDocument, film: Title, start: str
+    ) -> None:
+        bonus = doc.project.titles[1]
+        doc.project.first_play = {
+            "usual": main_menu_start(),
+            "the other title": title_start(bonus.id),
+            "a menu": Action(kind=ActionKind.JUMP_MENU, menu_id=doc.project.menus[1].id),
+            "nothing": Action(kind=ActionKind.NONE),
+        }[start]
+        before = doc.project.first_play
+        steps = doc.undo_stack.count()
+        ops.set_disc_start(doc, film.id, False)
+        assert doc.project.first_play == before
+        assert doc.undo_stack.count() == steps and not doc.is_modified
+
+    def test_a_start_from_a_chapter_goes_back_to_the_main_menu_with_the_title(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        doc.project.first_play = Action(
+            kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2
+        )
+        ops.set_disc_start(doc, film.id, False)
+        assert doc.project.first_play == main_menu_start()
+
+    def test_the_start_that_the_title_has_already_is_not_an_undo_step(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        doc.project.first_play = title_start(film.id)
+        steps = doc.undo_stack.count()
+        ops.set_disc_start(doc, film.id, True)
+        assert doc.undo_stack.count() == steps and not doc.is_modified
+
+    def test_it_signals_a_change_of_the_project_and_of_no_title(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        project_changes: list[bool] = []
+        title_changes: list[str] = []
+        doc.projectChanged.connect(lambda: project_changes.append(True))
+        doc.titleChanged.connect(title_changes.append)
+        ops.set_disc_start(doc, film.id, True)
+        assert project_changes == [True] and title_changes == []
+
+
 class TestDeletingWhatStartsTheDisc:
     """A disc that starts with a title or on a menu that is deleted starts on its main menu: the
     project never names what is gone (it could not be compiled), and undo gives the start back.
