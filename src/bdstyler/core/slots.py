@@ -44,6 +44,9 @@ _MIN_CHAPTER_MS = 1000
 
 _TITLE_KINDS = (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER)
 
+#: Actions that lead somewhere; the others (a stop, a setting alone) cannot start a disc.
+_DESTINATION_KINDS = (*_TITLE_KINDS, ActionKind.JUMP_MENU)
+
 
 def is_slot(title: Title) -> bool:
     """True if the title still waits for its video."""
@@ -197,5 +200,9 @@ def plan_slot_removal(project: Project) -> SlotRemoval:
                 removal.end_actions[title.id] = action
     first_play = _skipping(project, project.first_play, removed)
     if first_play != project.first_play:
+        if first_play.kind not in _DESTINATION_KINDS:
+            # The plan makes a stop of it and bdmvkit writes a jump to the first title for a
+            # stop: the main menu instead, as for a loop of removed titles.
+            first_play = Action(kind=ActionKind.JUMP_MENU)
         removal.first_play = first_play
     return removal
