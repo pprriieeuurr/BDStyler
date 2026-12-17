@@ -145,7 +145,9 @@ La [referencia de las comprobaciones](../../reference/checks.md) (en inglés) en
 Haz clic en **Compilar**. La parte **Progreso** muestra el porcentaje, el paso en curso (la conversión de
 cada título, el dibujo de los menús y los subtítulos, la escritura del disco, la creación de la imagen, su
 relectura), el tiempo transcurrido y una estimación del tiempo restante. El registro de debajo anota cada
-paso.
+paso. En una pantalla pequeña, la ventana se abre sin superar la pantalla, y si la pantalla no puede
+mostrar los ajustes junto con el progreso, los ajustes se ocultan en cuanto empieza la compilación, para
+que el progreso, el registro y los botones sigan a la vista.
 
 * La conversión de los vídeos es la parte larga: cuenta más o menos con lo que duran los vídeos, más en
   un ordenador modesto o en alta calidad.
