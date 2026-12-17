@@ -63,7 +63,6 @@ from PySide6.QtGui import QCloseEvent, QGuiApplication, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDialog,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -108,6 +107,7 @@ from .burn import Burner
 from .burn_series import Series
 from .burn_workers import BurnWorker, Look, Sight, VerifyWorker, look_at
 from .qt_utils import tone
+from .screen_fit import FitLog, FitScrollArea, FittedDialog, bounded_height, settle, too_high
 
 __all__ = ["BurnDialog", "BurnWorker", "Look", "Sight", "VerifyWorker", "look_at"]
 
@@ -144,7 +144,7 @@ def _examine(source: Path, folder: bool) -> tuple[int, str]:
 # --------------------------------------------------------------------------- #
 # Dialog
 # --------------------------------------------------------------------------- #
-class BurnDialog(QDialog):
+class BurnDialog(FittedDialog):
     """Burns a disc image, or a disc folder: open it with ``open()`` (modal for its parent).
 
     ``image`` is the ISO image, or the folder that holds ``BDMV``; ``backend`` burns
@@ -193,6 +193,7 @@ class BurnDialog(QDialog):
         self._looked = False  # a first look came back
         self._worker: BurnWorker | VerifyWorker | None = None
         self._busy = False  # a burn, or the check of a disc, is in progress
+        self._folded = False  # the settings are folded away while it runs (a small screen)
         self._verifying = False  # ... and it is the check
         self._series: Series | None = None  # the copies being burned; None: no series
         self._asking = False  # whether the disc may be erased is being asked
@@ -255,6 +256,10 @@ class BurnDialog(QDialog):
             self.folder_note.setStyleSheet(f"color: {tone('error')};")
         layout.addWidget(self.folder_note)
 
+        settings = QWidget()  # the choices before a burn: scroll where the screen is small
+        settings_layout = QVBoxLayout(settings)
+        settings_layout.setContentsMargins(0, 0, 0, 0)
+
         drive_box = QGroupBox(tr("Graveur"))
         form = QFormLayout(drive_box)
         self.drive_combo = QComboBox()
@@ -269,7 +274,7 @@ class BurnDialog(QDialog):
         self.disc_label = QLabel(tr("Recherche des graveurs…"))
         self.disc_label.setWordWrap(True)
         form.addRow(tr("Disque :"), self.disc_label)
-        layout.addWidget(drive_box)
+        settings_layout.addWidget(drive_box)
 
         options_box = QGroupBox(tr("Options"))
         form = QFormLayout(options_box)
@@ -298,7 +303,7 @@ class BurnDialog(QDialog):
         self.eject_check = QCheckBox(tr("Éjecter le disque à la fin"))
         self.eject_check.setChecked(True)
         form.addRow("", self.eject_check)
-        layout.addWidget(options_box)
+        settings_layout.addWidget(options_box)
         self._fill_speeds(())
 
         self.note_label = QLabel(
@@ -309,7 +314,9 @@ class BurnDialog(QDialog):
             )
         )
         self.note_label.setWordWrap(True)
-        layout.addWidget(self.note_label)
+        settings_layout.addWidget(self.note_label)
+        self._settings_area = FitScrollArea(settings)
+        layout.addWidget(self._settings_area)
 
         self.progress_box = QGroupBox(tr("Progression"))
         progress_layout = QVBoxLayout(self.progress_box)
@@ -320,9 +327,8 @@ class BurnDialog(QDialog):
         self.progress_bar.setValue(0)
         self.progress_bar.setFormat("0,0 %")
         self.time_label = QLabel("")
-        self.log_view = QPlainTextEdit()
+        self.log_view = FitLog(110)
         self.log_view.setReadOnly(True)
-        self.log_view.setMinimumHeight(110)
         self.log_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         for widget in (self.step_label, self.progress_bar, self.time_label, self.log_view):
             progress_layout.addWidget(widget)
@@ -464,6 +470,7 @@ class BurnDialog(QDialog):
         waiting = self._waiting
         for widget in (self.refresh_button, self.speed_combo, self.verify_check, self.eject_check):
             widget.setEnabled(idle)
+        self._settings_area.setVisible(idle or not self._folded)
         self.drive_combo.setEnabled(idle and not waiting)  # the copies are burned on one drive
         self.copies_spin.setEnabled(idle and not waiting and not self._unknown())
         self.copies_spin.setToolTip(
@@ -529,12 +536,24 @@ class BurnDialog(QDialog):
         # events: they are delivered first, as QWidget.adjustSize does
         QCoreApplication.sendPostedEvents(None, QEvent.Type.LayoutRequest.value)
         layout.activate()
+        settle(self)  # the settings scroll only where the screen is short
+        layout.activate()
         width = self.width()
-        self.setMinimumHeight(layout.totalMinimumHeightForWidth(width))
+        # -1 for the second where no wrapped text is left outside the settings (the scroll area
+        # that holds them asks for no lines): the first is then the minimum
+        self.setMinimumHeight(
+            max(layout.totalMinimumSize().height(), layout.totalMinimumHeightForWidth(width))
+        )
         if roomy:
-            wanted = layout.totalHeightForWidth(width)
+            asked = layout.totalHeightForWidth(width)
+            if asked < 0:  # no wrapped text in view: what the layout prefers
+                asked = layout.totalSizeHint().height()
+            if self.log_view.isVisibleTo(self):
+                asked += self.log_view.comfort()  # the log is roomy: its hint is its minimum
+            wanted = bounded_height(self, asked)
             if wanted > self.height():
                 self.resize(width, wanted)
+            self.keep_inside()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -804,6 +823,13 @@ class BurnDialog(QDialog):
         self._started = time.monotonic()
         self._step = ""
         self.result_label.setVisible(False)
+        # Where the screen holds no more, the settings, locked now, give their room to the messages.
+        # First: showing a part makes the window as high as its layout asks, at once.
+        extra = 0
+        if not self.progress_box.isVisibleTo(self):
+            extra = self.progress_box.minimumSizeHint().height() + max(0, self._layout.spacing())
+        self._folded = too_high(self, extra)
+        self._settings_area.setVisible(not self._folded)
         self.progress_box.setVisible(True)
         self._show_fraction(0.0)
 
