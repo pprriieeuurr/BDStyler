@@ -73,9 +73,11 @@ signed.
   a clip that holds its background picture on screen, with an IG stream for its buttons. A menu without
   music is a clip of one second whose last picture stays on screen; a menu with music is a clip as long as
   its music, repeated to last at least five minutes ([Menus in depth](04-menus-in-depth.md#music)).
-* **First Play**, what the disc does when it is put in, shows the main menu — or, for a project made
-  from the **Direct play** template, plays its first movie. **Top Menu**, the key of the remote, shows
-  the main menu; on a disc without a menu, it plays the first movie.
+* **First Play**, what the disc does when it is put in, shows the main menu — or plays a title: the one
+  that has **Play when the disc starts** ticked, such as the movie of a project made from the **Direct
+  play** template ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)). When that
+  title ends, the disc goes where its **At the end** says. **Top Menu**, the key of the remote, shows the
+  main menu; on a disc without a menu, it plays the first movie.
 
 The menus are *always-on* menus, each in a title of its own. BDStyler 1.0 makes no *pop-up* menu, the
 kind that some discs show over a movie: the **Pop-up Menu** key of a remote has nothing to show on its

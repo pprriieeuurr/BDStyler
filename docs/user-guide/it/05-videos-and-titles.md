@@ -30,7 +30,8 @@ titoli, in fondo all'elenco.
   riempiti quattro, l'episodio 4 torna allora al menu invece di passare a un episodio 5 vuoto.
 * **Titoli › Elimina** elimina il titolo selezionato. I pulsanti che portavano a esso restano senza
   destinazione: la loro azione si legge **Riproduci un titolo (non trovato)** nel riquadro **Proprietà**,
-  e sul disco non farebbero nulla. Dai loro un'altra azione, oppure eliminali anche loro.
+  e sul disco non farebbero nulla. Dai loro un'altra azione, oppure eliminali anche loro. Se il titolo
+  avviava il disco ([qui sotto](#riproduci)), il disco torna ad avviarsi dal menu principale.
 
 ## L'analisi di un video
 
@@ -60,7 +61,7 @@ video), e per un video fatto di mezze immagini se verrà deinterlacciato (**Dein
 Seleziona un titolo nel riquadro di sinistra: il riquadro di destra mostra tutto ciò che lo riguarda. Ogni
 modifica si annulla con **Ctrl+Z**.
 
-![Il riquadro Titolo: il nome, il file e la sua analisi, che cosa succede alla fine, i capitoli e le tracce audio e di sottotitoli](../../images/title-panel.png)
+![Il riquadro Titolo: il nome, il file e la sua analisi, se il titolo avvia il disco e che cosa succede alla sua fine, i capitoli e le tracce audio e di sottotitoli](../../images/title-panel.png)
 
 ### Nome, file e analisi
 
@@ -71,6 +72,16 @@ modifica si annulla con **Ctrl+Z**.
 
 ### Riproduci
 
+* **Riproduci all'avvio del disco**: il disco comincia con questo titolo, prima di qualsiasi menu:
+  un'introduzione seguita dal menu, oppure il film stesso. Quando il titolo finisce, il lettore va dove
+  dice **Alla fine** (il menu principale, per impostazione predefinita), e il tasto **Top Menu** mostra
+  sempre il menu principale. Un solo titolo alla volta avvia il disco: se spunti la casella su un altro
+  titolo, l'avvio passa a quello; se la togli, il disco torna ad avviarsi dal menu principale. Il comando
+  è anche nel menu del clic destro sul titolo (e in **Titoli › Titolo selezionato**, nell'interfaccia
+  moderna), e il riquadro di sinistra scrive **avvia il disco** sul titolo che lo avvia. BDStyler
+  non blocca alcun tasto del telecomando durante quel titolo: a seconda del lettore, lo spettatore
+  potrebbe riuscire a saltarlo. **Un disco che si avvia con un titolo non è ancora stato provato su un
+  lettore**; anche la simulazione non lo riproduce, perché parte dal menu aperto.
 * **Alla fine**: che cosa fa il lettore quando il titolo finisce:
   * **Torna al menu principale** (la scelta abituale);
   * **Menu «…»**: un altro menu, come quello dei capitoli o degli extra;

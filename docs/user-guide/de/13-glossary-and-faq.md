@@ -45,7 +45,8 @@
 * **Größenanzeige**: der Text mit Balken, in der Statusleiste und über den Titeln, der sagt, wie voll die
   Disc werden darf. Siehe [Die Größenanzeige](04-the-window.md#die-größenanzeige).
 * **H.264**: das Videoformat der Discs, die BDStyler erstellt, umgewandelt mit x264.
-* **Hauptmenü**: das Menü, das beim Start der Disc erscheint und wenn der Zuschauer **Top Menu** drückt.
+* **Hauptmenü**: das Menü, das beim Start der Disc erscheint (außer ein Titel startet sie) und wenn der
+  Zuschauer **Top Menu** drückt.
 * **Hilfslinie**: eine Linie quer über ein Menü, die Sie aus einem Lineal ziehen, um Elemente auszurichten:
   Sie rasten daran ein. Sie ist nur eine Hilfe des Editors und wird nicht gebrannt. Siehe [Lineale und
   Hilfslinien](06-menus.md#lineale-und-hilfslinien).
@@ -165,8 +166,18 @@ mit der Vorlage **Film und Extras**.
 
 ### Kann ich eine Disc erstellen, die den Film sofort startet, ohne Menü?
 
-Ja: Beginnen Sie mit der Vorlage **Direkte Wiedergabe**. Der Film startet, sobald die Disc eingelegt ist,
-und die Taste **Top Menu** zeigt sein Menü.
+Ja: Beginnen Sie mit der Vorlage **Direkte Wiedergabe**, oder setzen Sie in einem beliebigen Projekt das
+Häkchen **Beim Start der Disc abspielen** beim Film ([Videos und Titel](05-videos-and-titles.md#abspielen)).
+Der Film startet, sobald die Disc eingelegt ist, und die Taste **Top Menu** zeigt das Hauptmenü.
+
+### Kann ich eine Disc erstellen, die zuerst ein Intro spielt und dann das Menü zeigt?
+
+Ja: Fügen Sie das Intro als Titel hinzu, wählen Sie es aus und setzen Sie im Bereich **Titel** das Häkchen
+bei **Beim Start der Disc abspielen**. Die Disc spielt das Intro, sobald sie eingelegt ist, und zeigt dann
+das Hauptmenü, denn das sagt **Am Ende** des Intros standardmäßig. Nur ein Titel startet die Disc; ohne
+Häkchen startet die Disc wieder mit dem Hauptmenü. Die Fernbedienung ist während des Intros nicht
+gesperrt, je nach Player kann der Zuschauer es also womöglich überspringen. Noch keine Disc, die mit einem
+Titel startet, wurde auf einem Player ausprobiert.
 
 ### Kann ich den Namen der Disc wählen?
 

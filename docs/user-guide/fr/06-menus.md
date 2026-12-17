@@ -10,9 +10,10 @@ les boutons, qui ont [leur propre chapitre](07-buttons.md).
 * **Accueil › Renommer** et **Accueil › Supprimer** agissent sur le menu affiché dans l'éditeur (aussi
   dans **Création › Menu**, et d'un clic droit sur un menu dans le volet de gauche).
 * **Accueil › Menu principal** fait du menu affiché le **menu principal** : celui que le disque montre
-  à son démarrage, celui que ramène la touche **Top Menu** de la télécommande, et celui où mène « retour
-  au menu principal ». Le menu principal a un ★ dans le volet de gauche. Un disque en a toujours un : le
-  premier menu, sauf si vous en choisissez un autre.
+  à son démarrage (sauf si un titre démarre le disque : [Vidéos et titres](05-videos-and-titles.md#lecture)),
+  celui que ramène la touche **Top Menu** de la télécommande, et celui où mène « retour au menu
+  principal ». Le menu principal a un ★ dans le volet de gauche. Un disque en a toujours un : le premier
+  menu, sauf si vous en choisissez un autre.
 
 Un disque peut avoir autant de menus que vous voulez : un pour les chapitres, un pour les langues, un pour
 les bonus… Des boutons mènent de l'un à l'autre.

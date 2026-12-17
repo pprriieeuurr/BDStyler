@@ -17,7 +17,7 @@ one has three **color schemes**; the first one is its usual look.
 | **Movie and extras** (`movie-bonuses`) | Main menu (3), Chapters (5), Extras (4) | Movie: 4 chapters; Extra 1 to 3, which go back to the extras | Navy, Burgundy, Emerald |
 | **Series** (`series`) | Main menu (7) | Episode 1 to 6, each one going on to the next; **Play all** | Teal, Amber, Purple |
 | **Memories** (`memories`) | Main menu (8) | Video 1 to 8 | Coral, Ocean, Summer night |
-| **Direct play** (`direct-play`) | Main menu (7) | Movie: 6 chapters; it starts as soon as the disc is put in | Black, White, Slate |
+| **Direct play** (`direct-play`) | Main menu (7) | Movie: 6 chapters; it starts as soon as the disc is put in (**Play when the disc starts** does the same for a title of any project) | Black, White, Slate |
 | **Concert** (`concert`) | Main menu (2), Songs (11) | Concert: 10 songs | Neon, Electric, Embers |
 | **Wedding** (`wedding`) | Main menu (5) | The ceremony, The reception, The dinner, The party, each one going on to the next | Ivory, Blush, Sage |
 | **Birthday** (`birthday`) | Main menu (4) | The party, The cake, The presents, The messages | Confetti, Blue, Party night |

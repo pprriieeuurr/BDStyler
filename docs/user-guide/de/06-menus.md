@@ -10,9 +10,10 @@ außer den Schaltflächen, die [ein eigenes Kapitel](07-buttons.md) haben.
 * **Start › Umbenennen** und **Start › Löschen** wirken auf das Menü im Editor (auch unter **Entwurf ›
   Menü** und mit einem Rechtsklick auf ein Menü im linken Bereich).
 * **Start › Hauptmenü** macht das angezeigte Menü zum **Hauptmenü**: dem Menü, das die Disc beim Start
-  zeigt, das die Taste **Top Menu** der Fernbedienung zurückholt und zu dem „Zurück zum Hauptmenü“
-  führt. Das Hauptmenü hat im linken Bereich einen ★. Eine Disc hat immer eines: das erste Menü, außer
-  Sie wählen ein anderes.
+  zeigt (außer ein Titel startet die Disc: [Videos und Titel](05-videos-and-titles.md#abspielen)), das
+  die Taste **Top Menu** der Fernbedienung zurückholt und zu dem „Zurück zum Hauptmenü“ führt. Das
+  Hauptmenü hat im linken Bereich einen ★. Eine Disc hat immer eines: das erste Menü, außer Sie wählen
+  ein anderes.
 
 Eine Disc kann beliebig viele Menüs haben: eines für die Kapitel, eines für die Sprachen, eines für die
 Extras … Schaltflächen führen von einem zum anderen.

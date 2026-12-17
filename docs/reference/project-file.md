@@ -37,7 +37,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `titles` | list of [titles](#title) | `[]` | the titles, in their order on the disc: title 1 first |
 | `menus` | list of [menus](#menu) | `[]` | the menus |
 | `top_menu_id` | id or `null` | `null` | the **main menu**: the one shown at the start, at the end of a title, and by the **Top Menu** key; `null`: the first menu |
-| `first_play` | [action](#action) | `{"kind": "jump_menu"}` | what the disc does when it is put in: the main menu by default, or a title |
+| `first_play` | [action](#action) | `{"kind": "jump_menu"}` | what the disc does when it is put in: the main menu by default, or a title (the **Play when the disc starts** box of a title writes it), another menu, or a chapter of a title |
 | `coloring` | [coloring](#coloring) or `null` | `null` | the colors of the template the project was made from |
 
 ## disc

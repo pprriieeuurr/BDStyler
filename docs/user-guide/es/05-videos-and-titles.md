@@ -32,7 +32,8 @@ convierten en títulos nuevos, al final de la lista.
   llenado cuatro, el episodio 4 vuelve entonces al menú en lugar de pasar a un episodio 5 vacío.
 * **Títulos › Eliminar** elimina el título seleccionado. Los botones que llevaban a él se quedan sin
   destino: su acción se lee **Reproducir un título (no encontrado)** en el panel **Propiedades**, y en el
-  disco no harían nada. Dales otra acción, o elimínalos también.
+  disco no harían nada. Dales otra acción, o elimínalos también. Si el título iniciaba el disco
+  ([más abajo](#reproducir)), el disco vuelve a iniciarse en el menú principal.
 
 ## El análisis de un vídeo
 
@@ -61,7 +62,7 @@ a analizar** vuelve a leer el archivo, después de sustituirlo o de reparar ffmp
 Selecciona un título en el panel izquierdo: el panel derecho muestra todo lo que le afecta. Cada cambio se
 deshace con **Ctrl+Z**.
 
-![El panel Título: el nombre, el archivo y su análisis, lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
+![El panel Título: el nombre, el archivo y su análisis, si el título inicia el disco y lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
 
 ### Nombre, archivo y análisis
 
@@ -72,6 +73,16 @@ deshace con **Ctrl+Z**.
 
 ### Reproducir
 
+* **Reproducir al iniciar el disco**: el disco empieza por este título, antes de cualquier menú: una
+  introducción a la que sigue el menú, o la propia película. Cuando el título termina, el reproductor va
+  adonde dice **Al final** (el menú principal, por defecto), y la tecla **Top Menu** sigue mostrando el
+  menú principal. Un solo título a la vez inicia el disco: si marcas la casilla en otro título, este se
+  queda con el inicio, y si la desmarcas, el disco vuelve a iniciarse en el menú principal. El comando
+  también está en el menú del clic derecho sobre el título (y en **Títulos › Título seleccionado**, en la
+  interfaz moderna), y el panel izquierdo escribe **inicia el disco** en el título que lo inicia.
+  BDStyler no bloquea ninguna tecla del mando durante ese título, así que, según el reproductor, el
+  espectador podría saltárselo. **Un disco que se inicia con un título todavía no se ha probado en un
+  reproductor**; la simulación tampoco lo reproduce, porque parte del menú abierto.
 * **Al final**: lo que hace el reproductor cuando termina el título:
   * **Volver al menú principal** (la opción habitual);
   * **Menú «…»**: otro menú, como el de capítulos o el de extras;

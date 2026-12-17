@@ -32,7 +32,8 @@ vidéos en trop deviennent de nouveaux titres, en fin de liste.
   quatre, l'épisode 4 revient alors au menu au lieu d'enchaîner sur un épisode 5 vide.
 * **Titres › Supprimer** supprime le titre sélectionné. Les boutons qui y menaient restent sans
   destination : leur action se lit **Lire un titre (introuvable)** dans le volet **Propriétés**, et ils ne
-  feraient rien sur le disque. Donnez-leur une autre action, ou supprimez-les aussi.
+  feraient rien sur le disque. Donnez-leur une autre action, ou supprimez-les aussi. Si le titre
+  démarrait le disque ([plus bas](#lecture)), le disque démarre de nouveau sur le menu principal.
 
 ## L'analyse d'une vidéo
 
@@ -62,7 +63,7 @@ après que vous l'avez remplacé ou que vous avez réparé ffmpeg.
 Sélectionnez un titre dans le volet de gauche : le volet de droite montre tout ce qui le concerne. Chaque
 changement s'annule avec **Ctrl+Z**.
 
-![Le volet Titre : le nom, le fichier et son analyse, ce qui se passe à la fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
+![Le volet Titre : le nom, le fichier et son analyse, si le titre démarre le disque et ce qui se passe à sa fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
 
 ### Nom, fichier et analyse
 
@@ -73,6 +74,17 @@ changement s'annule avec **Ctrl+Z**.
 
 ### Lecture
 
+* **Lire au démarrage du disque** : le disque commence par ce titre, avant tout menu : une introduction
+  que le menu suit, ou le film lui-même. Quand le titre se termine, le lecteur va où **À la fin** le dit
+  (le menu principal, par défaut), et la touche **Top Menu** montre toujours le menu principal. Un seul
+  titre à la fois démarre le disque : si vous cochez la case d'un autre titre, le départ passe à celui-là ;
+  si vous décochez celle-ci, le disque démarre de nouveau sur le menu principal. La commande est aussi
+  dans le menu du clic droit sur le titre (et dans **Titres › Titre sélectionné**, dans l'interface
+  moderne), et le volet de gauche écrit **démarre le disque** sur le titre qui démarre le disque.
+  BDStyler ne verrouille aucune touche de la télécommande pendant ce titre : selon le lecteur, le
+  spectateur pourra peut-être le passer.
+  **Un disque qui démarre par un titre n'a pas encore été essayé sur un lecteur** ; la simulation ne le
+  joue pas non plus, puisqu'elle part du menu ouvert.
 * **À la fin** : ce que fait le lecteur quand le titre se termine :
   * **Retour au menu principal** (le choix habituel) ;
   * **Menu « … »** : un autre menu, comme le menu des chapitres ou celui des bonus ;

@@ -29,7 +29,8 @@ of the list.
   episode 4 then goes back to the menu instead of going on to an empty episode 5.
 * **Titles › Delete** removes the selected title. Buttons that led to it are left without a
   destination: their action reads **Play a title (not found)** in the **Properties** pane, and they would
-  do nothing on the disc. Give them another action, or delete them too.
+  do nothing on the disc. Give them another action, or delete them too. If the title started the disc
+  ([below](#play)), the disc starts on the main menu again.
 
 ## The analysis of a video
 
@@ -58,7 +59,7 @@ more, after you replaced it or fixed ffmpeg.
 Select a title in the left pane: the right pane shows everything about it. Every change can be undone
 with **Ctrl+Z**.
 
-![The Title pane: the name, the file and its analysis, what happens at the end, the chapters, and the audio and subtitle tracks](../../images/title-panel.png)
+![The Title pane: the name, the file and its analysis, whether the title starts the disc and what happens at its end, the chapters, and the audio and subtitle tracks](../../images/title-panel.png)
 
 ### Name, file and analysis
 
@@ -69,6 +70,15 @@ with **Ctrl+Z**.
 
 ### Play
 
+* **Play when the disc starts**: the disc begins with this title, before any menu: an intro that the menu
+  follows, or the film itself. When the title ends, the player goes where **At the end** says (the main
+  menu, by default), and the **Top Menu** key still shows the main menu. One title at a time starts the
+  disc: ticking this box on another title takes the start from this one, and unticking it makes the disc
+  start on the main menu again. The command is also in the right-click menu of the title (and in
+  **Titles › Selected title**, in the modern interface), and the left pane says **starts the disc** on the
+  title that has it. BDStyler locks no key of the remote during that title, so, depending on the player,
+  the viewer may be able to skip it. **A disc that starts with a title has not been tried on a player
+  yet**; the simulation does not play it either, as it starts from the menu that is open.
 * **At the end**: what the player does when the title ends:
   * **Back to main menu** (the usual choice);
   * **Menu "…"**: another menu, such as the chapters menu or the extras menu;

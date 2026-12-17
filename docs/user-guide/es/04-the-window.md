@@ -39,7 +39,8 @@ al proyecto**, para volver). Sus páginas:
   `.bdtemplate`).
 * **Abrir**: tus proyectos recientes (diez como máximo) y **Abrir un proyecto…**.
 * **Información**: el proyecto de un vistazo: su **Ubicación**, su **Estado**, su **Tipo de disco**, su
-  **Nombre del volumen**, su número de **Menús** y de **Títulos**, y **Abrir la carpeta del proyecto**.
+  **Nombre del volumen**, lo que el disco reproduce primero (**Al iniciar el disco**: el menú principal o
+  un título), su número de **Menús** y de **Títulos**, y **Abrir la carpeta del proyecto**.
 * **Ayuda**: los enlaces de ayuda, como en la pestaña **Ayuda**.
 
 A la izquierda, bajo las páginas, están los comandos **Guardar**, **Guardar como**, **Guardar como
@@ -79,7 +80,7 @@ Los comandos de todos los días:
 | Grupo | Comandos |
 |---|---|
 | **Vídeos** | **Añadir vídeos**, **Quitar los huecos vacíos** (los títulos todavía sin vídeo y los botones que llevan a ellos) |
-| **Título seleccionado** | **Elegir el vídeo**, **Volver a analizar**, **Informe de análisis**, **Renombrar**, **Eliminar** |
+| **Título seleccionado** | **Elegir el vídeo**, **Volver a analizar**, **Informe de análisis**, **Renombrar**, **Eliminar**, **Reproducir al iniciar el disco** (pulsado en el título que inicia el disco) |
 
 ### Disco
 
@@ -112,8 +113,9 @@ mal](11-troubleshooting.md#obtener-ayuda).
 A la izquierda aparecen primero los **menús**, en imágenes numeradas: haz clic en uno para abrirlo en el
 editor. El menú principal lleva una ★ delante de su nombre. Debajo, los **títulos**: cada uno con su
 símbolo (✓, ↻, ⚠, ✗, ? u ○, explicados en [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)),
-su duración y su número de capítulos. Haz clic en un título para ver el panel **Título** a la derecha; haz
-doble clic en un hueco (un título sin vídeo) para elegir su vídeo.
+su duración y su número de capítulos; el título que inicia el disco dice además **inicia el disco**
+([Reproducir](05-videos-and-titles.md#reproducir)). Haz clic en un título para ver el panel **Título** a
+la derecha; haz doble clic en un hueco (un título sin vídeo) para elegir su vídeo.
 
 Encima de los títulos, el **medidor de tamaño** dice hasta qué punto puede llenarse el disco
 ([más abajo](#el-medidor-de-tamaño)).
@@ -212,8 +214,9 @@ Cada comando existe en las dos interfaces. En la clásica:
 | **Ver** | el zoom, **Cuadrícula**, **Magnetismo**, **Zonas seguras**, **Enlaces de navegación**, **Números de los botones**, **Reglas y guías**, **Borrar guías**, **Paso de la cuadrícula**, los tres estados de los botones, **Modo simulación (mando a distancia)**, los paneles, **Interfaz moderna** |
 | **Ayuda** | **Documentación en línea**, **Última versión en línea**, **Informar de un problema…**, **Abrir la carpeta del registro**, **Acerca de BDStyler**, **Acerca de Qt** |
 
-Los comandos de un título (elegir su vídeo, volver a analizarlo, renombrarlo, eliminarlo) están en el menú
-que se abre con un clic derecho sobre el título en el árbol del proyecto.
+Los comandos de un título (elegir su vídeo, volver a analizarlo, renombrarlo, eliminarlo, reproducirlo al
+iniciar el disco) están en el menú que se abre con un clic derecho sobre el título en el árbol del
+proyecto.
 
 La [referencia de comandos](../../reference/commands.md) (en inglés) enumera cada comando con su lugar en
 las dos interfaces y su atajo.

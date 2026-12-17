@@ -33,6 +33,8 @@ Benennen Sie Ihre Dateien in der gewünschten Reihenfolge, oder füllen Sie die 
 * **Titel › Löschen** löscht den ausgewählten Titel. Die Schaltflächen, die zu ihm führten, bleiben ohne
   Ziel: Ihre Aktion lautet im Bereich **Eigenschaften** **Einen Titel abspielen (nicht gefunden)**, und
   auf der Disc würden sie nichts tun. Geben Sie ihnen eine andere Aktion oder löschen Sie sie ebenfalls.
+  Wenn der Titel die Disc gestartet hat ([weiter unten](#abspielen)), startet die Disc wieder mit dem
+  Hauptmenü.
 
 ## Die Analyse eines Videos
 
@@ -63,7 +65,7 @@ haben.
 Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, was ihn betrifft. Jede
 Änderung lässt sich mit **Strg+Z** rückgängig machen.
 
-![Der Bereich Titel: Name, Datei und ihre Analyse, was am Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/title-panel.png)
+![Der Bereich Titel: Name, Datei und ihre Analyse, ob der Titel die Disc startet und was an seinem Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/title-panel.png)
 
 ### Name, Datei und Analyse
 
@@ -74,6 +76,16 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
 
 ### Abspielen
 
+* **Beim Start der Disc abspielen**: Die Disc beginnt mit diesem Titel, vor jedem Menü: ein Intro, auf das
+  das Menü folgt, oder der Film selbst. Wenn der Titel endet, geht der Player dorthin, wohin **Am Ende** es
+  sagt (standardmäßig zum Hauptmenü), und die Taste **Top Menu** zeigt weiterhin das Hauptmenü. Nur ein
+  Titel startet die Disc: Wenn Sie das Häkchen bei einem anderen Titel setzen, übernimmt dieser den Start;
+  entfernen Sie es, startet die Disc wieder mit dem Hauptmenü. Der Befehl steht auch im Rechtsklickmenü
+  des Titels (und in der modernen Oberfläche unter **Titel › Ausgewählter Titel**), und der linke Bereich
+  vermerkt **startet die Disc** bei dem Titel, der die Disc startet. BDStyler sperrt während dieses Titels
+  keine Taste der Fernbedienung; je nach Player kann der Zuschauer ihn also womöglich überspringen. **Eine
+  Disc, die mit einem Titel startet, wurde noch nicht auf einem Player ausprobiert**; die Simulation
+  spielt ihn auch nicht ab, denn sie beginnt mit dem geöffneten Menü.
 * **Am Ende**: was der Player tut, wenn der Titel endet:
   * **Zurück zum Hauptmenü** (die übliche Wahl);
   * **Menü „…“**: ein anderes Menü, etwa das Kapitelmenü oder das der Extras;

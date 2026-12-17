@@ -184,17 +184,17 @@ that cannot be read is left where it is, never deleted.
 
 ## Settings the interface does not show yet
 
-Two settings of the disc have no field in the desktop interface of BDStyler. The **Disc** tab of the
-Android application shows them; on a computer, change them in the project file. (The frame rate of the disc,
-`disc.frame_rate`, has had a list in the **Compile disc** dialog since 1.3.0: see
-[Video and audio](02-video-and-audio.md#the-frame-rate-of-the-disc).)
+One setting of the disc has no field in the desktop interface of BDStyler: the name of the disc. The
+**Disc** tab of the Android application shows it; on a computer, change it in the project file. (The frame
+rate of the disc, `disc.frame_rate`, has had a list in the **Compile disc** dialog since 1.3.0: see
+[Video and audio](02-video-and-audio.md#the-frame-rate-of-the-disc). What the disc does when it is put in
+has a box in the **Title** pane: [below](#what-the-disc-does-when-it-is-put-in).)
 
 | Setting | Field | Default | Values |
 |---|---|---|---|
 | Name of the disc | `disc.volume_label` | `"BDSTYLER"` | any text; on the disc, letters A–Z, digits and `_`, 32 characters at most ([How a disc is built](01-how-a-disc-is-built.md#the-iso-image)) |
-| What the disc does when it is put in | `first_play` | the main menu | an action ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)) |
 
-To change them safely:
+To change it safely:
 
 1. Save the project and close it in BDStyler (or quit BDStyler).
 2. Make a copy of the `.bdstyler` file.
@@ -212,22 +212,28 @@ A disc named after the wedding:
 }
 ```
 
-A disc that plays a title as soon as it is put in, instead of showing the main menu: give `first_play` the
-`id` of that title, taken from its entry in `titles`:
+The volume label can be checked without compiling: `bdstyler-cli validate` warns when it is changed for the
+disc ([The command line](07-command-line.md)).
+
+## What the disc does when it is put in
+
+The **Play when the disc starts** box of a title makes it the start of the disc, and unticking it puts back
+the main menu ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)). The project file
+takes what the box does not offer: a start on a **chapter** of a title (the box of that title then shows
+ticked). Do as for the volume label (steps 1 to 4 above) and give `first_play` the `id` of the title, taken
+from its entry in `titles`, and the number of the chapter:
 
 ```json
 "first_play": {
-  "kind": "jump_title",
+  "kind": "play_chapter",
   "title_id": "491a82817921474d9c694e6fa82186dd",
   "menu_id": null,
-  "chapter_number": 1,
+  "chapter_number": 2,
   "stream_number": null
 }
 ```
 
-`"kind": "jump_menu"` with `"menu_id": null` puts back the main menu.
-
-The volume label can be checked without compiling: `bdstyler-cli validate` warns when it is changed for the
-disc ([The command line](07-command-line.md)).
+`"kind": "jump_title"` plays the title from its start, as the box does. `"kind": "jump_menu"` with
+`"menu_id": null` puts back the main menu, and with the `id` of a menu goes to that menu.
 
 Next: [The command line](07-command-line.md).

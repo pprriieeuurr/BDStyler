@@ -72,7 +72,8 @@
   [Creare il disco](09-making-the-disc.md#codifica).
 * **Masterizzare**: scrivere un'immagine ISO su un disco vergine. **Masterizzatore**: l'unità che lo fa.
 * **Menu**: una schermata del disco con dei pulsanti.
-* **Menu principale**: il menu mostrato all'avvio del disco e quando lo spettatore preme **Top Menu**.
+* **Menu principale**: il menu mostrato all'avvio del disco (a meno che lo avvii un titolo) e quando lo
+  spettatore preme **Top Menu**.
 * **Modalità bozza**: una compilazione rapida che non segue le regole del Blu-ray, solo per prove.
 * **Modello**: un progetto già pronto: menu già disegnati, pulsanti già collegati a degli slot.
 * **Navigazione**: il pulsante a cui porta ogni freccia del telecomando.
@@ -165,8 +166,18 @@ extra**.
 
 ### Posso fare un disco che avvia subito il film, senza menu?
 
-Sì: parti dal modello **Riproduzione diretta**. Il film inizia appena il disco viene inserito, e il tasto
-**Top Menu** mostra il suo menu.
+Sì: parti dal modello **Riproduzione diretta**, oppure spunta **Riproduci all'avvio del disco** sul film di
+un progetto qualsiasi ([Video e titoli](05-videos-and-titles.md#riproduci)). Il film inizia appena il disco
+viene inserito, e il tasto **Top Menu** mostra il menu principale.
+
+### Posso fare un disco che riproduce prima un'introduzione e poi mostra il menu?
+
+Sì: aggiungi l'introduzione come titolo, selezionala e spunta **Riproduci all'avvio del disco** nel suo
+riquadro **Titolo**. Il disco riproduce l'introduzione appena viene inserito, poi mostra il menu
+principale, che è ciò che dice **Alla fine** dell'introduzione per impostazione predefinita. Un solo
+titolo avvia il disco; togliendo la spunta l'avvio torna al menu principale. Il telecomando non è bloccato
+durante l'introduzione, quindi, a seconda del lettore, lo spettatore potrebbe riuscire a saltarla. Nessun
+disco che si avvia con un titolo è stato ancora provato su un lettore.
 
 ### Posso scegliere il nome del disco?
 

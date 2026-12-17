@@ -69,8 +69,8 @@
   **Compiler le disque** amène tout son que BDStyler encode à -23 LUFS (le niveau que l'EBU R128
   recommande pour un programme). Voir [Fabriquer le disque](09-making-the-disc.md#encodage).
 * **Menu** : un écran du disque avec des boutons.
-* **Menu principal** : le menu affiché au démarrage du disque et quand le spectateur appuie sur **Top
-  Menu**.
+* **Menu principal** : le menu affiché au démarrage du disque (sauf si un titre le démarre) et quand le
+  spectateur appuie sur **Top Menu**.
 * **Mode brouillon** : une compilation rapide qui ne suit pas les règles du Blu-ray, pour les essais
   seulement.
 * **Modèle** : un projet tout prêt : des menus déjà dessinés, des boutons déjà reliés à des emplacements.
@@ -166,8 +166,18 @@ bonus**.
 
 ### Puis-je faire un disque qui lance le film tout de suite, sans menu ?
 
-Oui : partez du modèle **Lecture directe**. Le film démarre dès que le disque est inséré, et la touche
-**Top Menu** montre son menu.
+Oui : partez du modèle **Lecture directe**, ou cochez **Lire au démarrage du disque** sur le film de
+n'importe quel projet ([Vidéos et titres](05-videos-and-titles.md#lecture)). Le film démarre dès que le
+disque est inséré, et la touche **Top Menu** montre le menu principal.
+
+### Puis-je faire un disque qui joue d'abord une introduction, puis montre le menu ?
+
+Oui : ajoutez l'introduction comme un titre, sélectionnez-la et cochez **Lire au démarrage du disque**
+dans son volet **Titre**. Le disque joue l'introduction dès qu'il est inséré, puis montre le menu
+principal, ce que dit **À la fin** de l'introduction par défaut. Un seul titre démarre le disque ;
+décocher la case rend le départ au menu principal. La télécommande n'est pas verrouillée pendant
+l'introduction : selon le lecteur, le spectateur pourra peut-être la passer. Aucun disque qui démarre par
+un titre n'a encore été essayé sur un lecteur.
 
 ### Puis-je choisir le nom du disque ?
 

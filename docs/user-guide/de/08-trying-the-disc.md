@@ -9,7 +9,7 @@ Ende jedes Titels folgt und was die Taste **Top Menu** bewirkt.
 
 Drücken Sie **F5** oder klicken Sie auf **Simulation** auf der Registerkarte **Ansicht** oder in der
 Statusleiste. Der Editor hört auf zu bearbeiten: Das angezeigte Menü wird zum Fernsehbild, seine
-Standardschaltfläche ist hervorgehoben. Drücken Sie **Pos1**, um wie die Disc beim Hauptmenü zu beginnen.
+Standardschaltfläche ist hervorgehoben. Drücken Sie **Pos1**, um wie mit der Taste **Top Menu** beim Hauptmenü zu beginnen.
 Drücken Sie erneut **F5** oder klicken Sie auf **Bearbeiten**, um zum Bearbeiten zurückzukehren.
 
 ## Die Tasten
@@ -55,7 +55,8 @@ Eine gute Probe vor jeder Disc:
 6. Die Texte sind lesbar und bleiben in den Sicherheitsbereichen (**Ansicht › Sicherheitsbereiche**).
 
 Die Simulation spielt weder die Videos noch die Musik der Menüs noch die Untertitel, und sie kann nicht
-sagen, wie sich ein bestimmter Player verhält. Die gebrannte Disc auf Ihrem Player anzusehen bleibt die
-letzte Probe.
+sagen, wie sich ein bestimmter Player verhält. Sie beginnt mit dem geöffneten Menü, spielt also auch den
+Titel nicht ab, der die Disc startet ([Videos und Titel](05-videos-and-titles.md#abspielen)). Die
+gebrannte Disc auf Ihrem Player anzusehen bleibt die letzte Probe.
 
 Weiter: [Die Disc erstellen](09-making-the-disc.md).

@@ -161,12 +161,26 @@ clip of five minutes and the kept selection answer both; they wait to be played 
 
 * **Home › Main menu** (the main menu of the project, `top_menu_id`) makes a menu the first one on the disc,
   the one that **Top Menu** shows, and the one that **(main menu)** means.
-* **When the disc starts** (`first_play`) shows the main menu, or plays the first movie for a project made
-  from the **Direct play** template. The desktop interface of BDStyler 1.0 does not show this setting; the
-  **Disc** tab on Android does, and so does the project file
-  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)).
+* **When the disc starts** (`first_play`) is what the disc does when it is put in: it shows the main menu
+  (the default), plays a title, or goes to another menu.
+  * On a computer, the **Play when the disc starts** box of a title makes it the start of the disc, before
+    any menu ([Videos and titles](../user-guide/en/05-videos-and-titles.md#play); the box is also in the
+    right-click menu of the title and, in the modern interface, in **Titles › Selected title**). A project
+    made from the **Direct play** template has such a start. Unticking the box gives the start back to the
+    main menu, and only when the title has it: a start on another title or on a menu stays.
+  * The title that starts the disc goes on to its **At the end** (the main menu, by default), as after a
+    button. BDStyler locks no key of the remote during it, so a player may let the viewer skip it.
+  * The title that starts the disc says **starts the disc** in the left pane, and so does a menu that
+    starts it, if it is not the main menu. In the modern interface, the **Info** page of the **File**
+    view says in words what starts the disc.
+  * The **Disc** tab on Android offers the main menu, any menu or any title. The project file takes any
+    action, a chapter of a title included, and the box of that title then shows ticked
+    ([Files and settings](06-files-and-settings.md#what-the-disc-does-when-it-is-put-in)).
+  * Deleting the title or the menu that starts the disc gives the start back to the main menu, and
+    **Undo** brings both back (on Android too).
 * A disc without any menu must start on a movie: with the start left on the main menu, the checks stop on
-  "there is no menu to go to". On a computer, keep a menu, or set the start in the project file. On such
-  a disc, **Top Menu** plays the first movie.
+  "there is no menu to go to". On a computer, keep a menu, or tick **Play when the disc starts** on a
+  movie and give every title an **At the end** that goes to no menu (**Stop playback**, or another
+  title). On such a disc, **Top Menu** plays the first movie.
 
 Next: [Templates](05-templates.md).
