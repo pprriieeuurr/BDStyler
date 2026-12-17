@@ -185,6 +185,24 @@ class TestRemoval:
         removal = plan_slot_removal(project)
         assert removal.first_play == Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
 
+    @pytest.mark.parametrize("goes_on_to", ["a menu", "a chapter"])
+    def test_a_start_that_goes_on_to_a_menu_or_a_chapter_goes_there(self, goes_on_to: str) -> None:
+        """A menu and a chapter lead somewhere, as a title does: the disc starts there, not on
+        the main menu that a start without destination becomes.
+        """
+        project = Project.new()
+        chapters = Menu(name="Chapitres")
+        project.add_menu(chapters)
+        film = Title(name="Film", source_path=Path("film.mkv"))
+        end = {
+            "a menu": Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id),
+            "a chapter": Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2),
+        }[goes_on_to]
+        intro = Title(name="Intro", end_action=end)
+        project.titles = [intro, film]
+        project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=intro.id)
+        assert plan_slot_removal(project).first_play == end
+
     @pytest.mark.parametrize(
         "end",
         [
