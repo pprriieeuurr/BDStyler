@@ -402,11 +402,13 @@ class TestTheOthers:
         dialog.show()
         holds(dialog, SMALL)
         assert dialog.minimumWidth() == 720
+        assert dialog.minimumHeight() <= room(SMALL).height()  # lowered to what the screen holds
         dialog.close()
         on_screen(LARGE)
         dialog = DiagnosisDialog(None, base_dir=tmp_path)
         dialog.show()
         assert dialog.size() == QSize(720, 540)  # as it was
+        assert dialog.minimumSize() == QSize(720, 540)  # and it cannot be made smaller, as it was
         dialog.close()
 
     def test_the_error_dialog_is_shown_where_the_screen_cannot_be_asked(
