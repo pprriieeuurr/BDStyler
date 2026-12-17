@@ -334,7 +334,9 @@ Then send the sheet back: through the "What it tests" column, each **KO** points
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
 after the grid, G to N: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
 of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
-disc whose sounds were brought to one level (`--loudness`, not tried on a player yet).
+disc whose sounds were brought to one level (`--loudness`, not tried on a player yet). **O**, the one of a disc whose
+start is a title, is in no sheet: no option of the tool builds that disc, which comes out of BDStyler from a project, and
+**no player has tried it yet**.
 
 <!-- grille -->
 ## Test checklist
@@ -633,6 +635,30 @@ disc copies (film French, bonus) were re-encoded and announced as such. Verified
 | N4 | Before burning, in the BDStyler compile window or in the report of the build, read the warnings | There is one warning per AC-3 track that was copied before and is re-encoded now (film French track, bonus), naming the title, the track and the rate; none for the other tracks | a copied AC-3 is announced as re-encoded (title.audio_reencoded_loudness). Not tried on a player yet | | |
 | N5 | Say which player, amplifier or TV, and whether it applies dialnorm, night mode or its own downmix; note whether the three levels (music, film, bonus) still sound equal with those settings | free text | whether a player-side dynamic setting changes the result: BDStyler leaves dialnorm at -31 dB and fixes the level in the samples. Not tried on a player yet | | |
 <!-- /loudness -->
+
+### O. A title that starts the disc (made in BDStyler; NOT YET TRIED on any player)
+
+**Not yet tried: no disc of this kind has been burned or played.** When a title starts the disc (the box **Play
+when the disc starts** of the title, `first_play` in the project), the "First Playback" entry of the index jumps to
+that title instead of the main menu, and the end of the title goes where its **At the end** says. The independent
+judges read this on a written disc (`tests/integration/test_first_play.py`: First Playback leads to the title, the end
+of each movie and the Top Menu key lead to the main menu); nothing of it has been seen on a player. The disc comes out of
+BDStyler like the others: open `essai.bdstyler` (§1), set the title named in the case, compile and burn as usual. This
+section is in no sheet, since the tool does not build such a disc. Once the main menu is on the screen, sections B to E
+apply as they are; A and F start differently, since the main menu comes up after the title that starts the disc, not by
+itself (A2, F1).
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| O1 | **Case "film, then menu"**: tick **Play when the disc starts** on title 1 "Film d'essai". Insert the disc, wait | The movie starts by itself, with no menu before it: "TITRE 1 · FILM D'ESSAI", "CHAPITRE 1 / 4", time from 00:00:00, the continuous 440 Hz | First Playback jumps to a movie (`JUMP_TITLE`), the first one here. NOT YET TRIED | | |
+| O2 | Let the movie finish (⏭ up to chapter 4, as in C14) | At 4:00 the main menu shows up, "Lire le film" selected, as in A2 | the end of the title that started the disc leads to the main menu, as the end of any movie does (C14). NOT YET TRIED | | |
+| O3 | During the movie, Top Menu key, then OK on "Lire le film" | The main menu shows (C13), then the movie starts again from 00:00:00 | the Top Menu key still works on a disc whose First Playback is a movie. NOT YET TRIED | | |
+| O4 | Eject and reinsert the disc | The movie starts by itself again | the start does not depend on a menu having been shown first. NOT YET TRIED | | |
+| O5 | **Case "intro, then menu, then film"**: on the project of the disc, tick the box on title 2 "Bonus" (3 min 05 s), the intro, and set its **At the end** to **Back to main menu** (on the disc of §1 it leads to the "Chapitres" menu). Insert the disc, wait | "TITRE 2 · BONUS" plays by itself, 660 Hz, with the **English** subtitles from 0:01, as in D3 | First Playback jumps to a movie that is not the first one, which sets its own "at start" subtitle track. NOT YET TRIED | | |
+| O6 | Let the bonus finish (⏭ to its chapter 2, 2:50, as in D4) | At 3:05 the main menu shows up, "Lire le film" selected | the end of the intro leads to the main menu: intro, then menu. NOT YET TRIED | | |
+| O7 | OK on "Lire le film" | The movie starts as in B4 | the film is offered by the menu after the intro. NOT YET TRIED | | |
+| O8 | During the intro (O5), press ⏭ (next chapter), then the Menu key. Note what the player does | free text: BDStyler locks no key of the remote, so the player may go to the next chapter, show the menu, or refuse the key; say which | whether a player lets the viewer skip a title that starts the disc. NOT YET TRIED | | |
+| O9 | Say which player and which firmware | free text | | | |
 
 ## 4. After the trials
 
