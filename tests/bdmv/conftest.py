@@ -238,7 +238,11 @@ class SpsSpec:
 
 
 #: ``slice_type`` of each kind of slice (the value + 5 says that the whole picture is of it).
-_SLICE_TYPES = {"P": 0, "B": 1, "I": 2}
+_SLICE_TYPES = {"P": 0, "B": 1, "I": 2, "SI": 4}
+#: The recovery point message of an SEI (payload type 6), as x264 writes it at the first picture of
+#: an open GOP: recovery_frame_cnt 0, exact_match_flag 1, broken_link_flag 0,
+#: changing_slice_group_idc 0, then the bit that ends the payload and its alignment (§ D.1.8).
+RECOVERY_POINT = (6, b"\xc4")
 #: Bytes standing for the coded macroblocks: zero runs that the escaping must keep apart.
 _SLICE_DATA = b"\x5a\x00\x00\x00\x01\x02\x00\x00\x03\xa5" * 3
 
@@ -273,6 +277,18 @@ def slice_nal(
     return nal(5 if idr else 1, head.rbsp() + _SLICE_DATA, ref_idc=0 if kind == "B" else 2)
 
 
+def sei(*messages: tuple[int, bytes]) -> bytes:
+    """An SEI NAL unit that holds ``messages`` (payload type, payload), each as § 7.3.2.3.1 writes
+    it: its type, then its size, each as many bytes of 0xFF as it takes (255 each) and a last one.
+    """
+    body = bytearray()
+    for kind, payload in messages:
+        for number in (kind, len(payload)):
+            body += b"\xff" * (number // 255) + bytes([number % 255])
+        body += payload
+    return nal(6, bytes(body) + b"\x80", ref_idc=0)
+
+
 def access_unit(
     kind: str = "P",
     *,
@@ -280,16 +296,24 @@ def access_unit(
     slices: int = 4,
     aud: bool = True,
     sps: bytes | None = None,
+    pps: bool | None = None,
+    recovery: bool = False,
     macroblocks: int = 8160,
     field_pic: bool | None = None,
     bottom_field: bool = False,
 ) -> bytes:
     """A picture as a stream carries it: its delimiter, the parameter sets before an IDR picture
-    (``sps``), its slices spread over its ``macroblocks``; ``field_pic``: see :func:`slice_nal`.
+    (``sps``, and the PPS that goes with it unless ``pps`` is false; ``pps`` true: a PPS alone),
+    a recovery point SEI message if it is the first picture of an open GOP (``recovery``), its
+    slices spread over its ``macroblocks``; ``field_pic``: see :func:`slice_nal`.
     """
     units = [nal(9, BitWriter().u(3, 7).rbsp(), ref_idc=0)] if aud else []
     if sps is not None:
-        units += [sps, nal(8, BitWriter().ue(0).ue(0).flag(True).rbsp())]
+        units.append(sps)
+    if sps is not None if pps is None else pps:
+        units.append(nal(8, BitWriter().ue(0).ue(0).flag(True).rbsp()))
+    if recovery:
+        units.append(sei(RECOVERY_POINT))
     units += [
         slice_nal(
             index * macroblocks // slices,
@@ -365,6 +389,8 @@ def avc() -> SimpleNamespace:
         Sps=SpsSpec,
         nal=nal,
         escape=escape,
+        sei=sei,
+        recovery_point=RECOVERY_POINT,
         slice=slice_nal,
         access_unit=access_unit,
         ts_packet=ts_packet,
@@ -374,5 +400,7 @@ def avc() -> SimpleNamespace:
 
 
 # The fixtures of the tests of the writer (a simulated bdmvkit, the plan of the sample project):
-# defined in writer_support.py, which the tests of the 720 writer use as well.
+# defined in writer_support.py, which the tests of the 720 writer use as well. The plan of a movie
+# whose copy has an open GOP: open_gop_support.py.
+from .open_gop_support import copying  # noqa: E402, F401
 from .writer_support import fake_kit, fake_loudness, prepared  # noqa: E402, F401

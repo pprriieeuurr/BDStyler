@@ -21,19 +21,27 @@ from fractions import Fraction
 from bdstyler.i18n import tr
 
 __all__ = [
+    "SEI_RECOVERY_POINT",
+    "AccessUnitHead",
     "H264Error",
     "Hrd",
     "NalType",
     "SliceStart",
     "SliceType",
     "Sps",
+    "access_unit_head",
     "nal_units",
     "parse_slice_start",
     "parse_sps",
     "profile_name",
+    "sei_payload_types",
     "unescape",
 ]
 
+#: ``payloadType`` of the recovery point SEI message (annex D, table D-1): the picture that it
+#: goes with is a place where decoding may start, which an I picture that is not an IDR picture
+#: (the first of an open GOP) needs to say, as nothing else in its NAL unit types does.
+SEI_RECOVERY_POINT = 6
 _START_CODE = b"\x00\x00\x01"
 _EMULATION_PREVENTION = b"\x00\x00\x03"
 #: Profiles whose SPS gives the chroma format, the bit depths and the scaling matrices.
@@ -185,6 +193,24 @@ class SliceStart:
     field_pic: bool | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class AccessUnitHead:
+    """What an access unit carries ahead of its first slice (§ 7.4.1.2.3), where a decoder that
+    starts at its picture reads what it needs to decode it (:func:`access_unit_head`).
+    """
+
+    #: An access unit delimiter: the start of the picture.
+    delimiter: bool = False
+    #: The delimiter is the first NAL unit, as the format wants it: nothing comes before it.
+    delimiter_first: bool = False
+    #: A sequence parameter set and a picture parameter set: with them in the access unit itself,
+    #: a decoder can start there, whatever it has been given before.
+    sps: bool = False
+    pps: bool = False
+    #: A recovery point SEI message (:data:`SEI_RECOVERY_POINT`).
+    recovery_point: bool = False
+
+
 def profile_name(profile_idc: int) -> str:
     """Usual name of a profile ("High"), or its number if it has none here."""
     return _PROFILE_NAMES.get(profile_idc, str(profile_idc))
@@ -208,6 +234,46 @@ def nal_units(stream: bytes | bytearray) -> Iterator[tuple[int, int]]:
             end -= 1
         if end > start:
             yield start, end
+
+
+def sei_payload_types(nal: bytes | bytearray) -> list[int]:
+    """The type of each message of the SEI NAL unit ``nal`` (its header byte included), in
+    order (§ 7.3.2.3.1, table D-1: 5 is user data, 6 a recovery point). The messages are walked
+    by their sizes, so that a byte of a payload that looks like a type is not taken for one; a
+    NAL unit that ends inside a message does not list it.
+    """
+    data = unescape(nal[1:])
+    types: list[int] = []
+    at = 0
+    while at < len(data) - 1:  # the last byte holds the trailing bits of the RBSP
+        kind = _coded_number(data, at)
+        size = None if kind is None else _coded_number(data, kind[1])
+        if kind is None or size is None or size[1] + size[0] > len(data):
+            break
+        types.append(kind[0])
+        at = size[1] + size[0]
+    return types
+
+
+def access_unit_head(unit: bytes | bytearray) -> AccessUnitHead:
+    """What the NAL units of the access unit ``unit`` (an annex B byte stream) hold ahead of its
+    first slice: its delimiter, its parameter sets and its recovery point.
+    """
+    delimiter = first = sps = pps = recovery = False
+    for index, (start, end) in enumerate(nal_units(unit)):
+        kind = unit[start] & 0x1F
+        if kind in (NalType.SLICE, NalType.IDR):
+            break
+        if kind == NalType.AUD:
+            delimiter = True
+            first = first or index == 0
+        elif kind == NalType.SPS:
+            sps = True
+        elif kind == NalType.PPS:
+            pps = True
+        elif kind == NalType.SEI and SEI_RECOVERY_POINT in sei_payload_types(unit[start:end]):
+            recovery = True
+    return AccessUnitHead(delimiter, first, sps, pps, recovery)
 
 
 def parse_sps(nal: bytes | bytearray) -> Sps:
@@ -340,6 +406,20 @@ class _Bits:
         """``se(v)``: a signed Exp-Golomb code (§ 9.1.1)."""
         code = self.ue()
         return (code + 1) // 2 if code % 2 else -(code // 2)
+
+
+def _coded_number(data: bytes, at: int) -> tuple[int, int] | None:
+    """A ``payloadType`` or a ``payloadSize`` (§ 7.3.2.3.1): as many bytes of 0xFF as it takes
+    (255 each), then a last byte; its value and where it ends; ``None`` if ``data`` ends first.
+    """
+    value = 0
+    while at < len(data):
+        byte = data[at]
+        value += byte
+        at += 1
+        if byte != 0xFF:
+            return value, at
+    return None
 
 
 def _field_pic(bits: _Bits, sps: Sps) -> bool | None:

@@ -1172,7 +1172,7 @@ class TestVideoCopy:
             "-map", "0:0", "-map", "[a0]", "-map", "0:1", "-map", "1:s:0",
         ]  # fmt: skip
         assert option(command, "-c:v") == "copy" and option(command, "-c:a:1") == "copy"
-        assert not {"-crf", "-b:v", "-keys", "-preset"} & set(command)
+        assert not {"-crf", "-b:v", "-keys", "-preset", "-bsf:v"} & set(command)  # not touched
         assert option(command, "-t") == "4.000"
         assert command[command.index("-streamid") :][:2] == ["-streamid", "0:4113"]
 
@@ -1193,18 +1193,19 @@ class TestVideoCopy:
         assert "-filter_complex" not in command
         assert command[command.index("-map") :][:4] == ["-map", "0:0", "-map", "0:1"]
 
-    def test_a_copy_that_passes_goes_onto_the_disc_its_chapters_on_idr_pictures(
+    def test_a_copy_that_passes_goes_onto_the_disc_its_chapters_on_key_pictures(
         self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
     ) -> None:
         result = self.write(copying, prepared)
         copy, bonus = (call["command"] for call in fake_kit.encodes)
         assert option(copy, "-c:v") == "copy" and option(bonus, "-c:v") == "x264"
+        assert "-bsf:v" not in copy  # nothing is asked of ffmpeg that a copy never was
         film, _ = FakeDisc.instances[0].titles
         assert Path(film["clip"]).name == "title01.m2ts"
         assert film["chapters"] == [0.0, 2.002]  # the IDR picture of the third second
         assert result.warnings == (
             "« Film » : vidéo copiée sans ré-encodage ; ses chapitres ont été déplacés de "
-            "0.098 s au plus, sur ses images IDR.",
+            "0.098 s au plus, sur ses images clés.",
         )
 
     def test_chapters_already_on_idr_pictures_are_not_mentioned(
@@ -1247,7 +1248,7 @@ class TestVideoCopy:
         )
         assert result.warnings[0].endswith(") ; elle a été ré-encodée.")
 
-    def test_two_chapters_on_the_same_idr_picture_refuse_the_copy(
+    def test_two_chapters_on_the_same_key_picture_refuse_the_copy(
         self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
     ) -> None:
         film, bonus = copying.titles
@@ -1259,7 +1260,9 @@ class TestVideoCopy:
         assert FakeDisc.instances[0].titles[0]["chapters"] == [0.0, 1.9, 2.1]
         assert result.warnings == (
             "« Film » : copie de la vidéo refusée après examen (les chapitres à 00:00:01.900 "
-            "et à 00:00:02.100 tomberaient sur la même image IDR) ; elle a été ré-encodée.",
+            "et à 00:00:02.100 tomberaient sur la même image clé ; la vidéo a 4 images clés où "
+            "un chapitre puisse aller, avec au plus 1.001 s d'écart entre deux voisines) ; elle "
+            "a été ré-encodée.",
         )
 
     def test_a_copy_whose_peak_leaves_no_room_for_a_kept_sound_is_encoded(
@@ -1347,6 +1350,7 @@ class TestVideoCopy:
             TaskContext(),
             0.0,
             1.0,
+            lambda: (0.0, 1.0),  # the plan of a second pass, which nothing here asks for
         )
         assert isinstance(copied, bdmvkit_writer._Copy)  # not refused
         ((scan, frame_rate, peak, asked_format, unchecked),) = asked
@@ -1662,7 +1666,7 @@ class TestVideoCopy:
     @pytest.fixture
     def all_copied(self, fake_kit: SimpleNamespace, copying: DiscPlan) -> DiscPlan:
         """Every movie of the disc is to be copied: the film (4 s) and the bonus (8 s). The copy of
-        the film is refused once its clip is examined (two of its chapters fall on the same IDR
+        the film is refused once its clip is examined (two of its chapters fall on the same key
         picture), the bonus's is taken.
         """
         fake_kit.media["bonus.mkv"] = media(Path("bonus.mkv"), seconds=8.0)

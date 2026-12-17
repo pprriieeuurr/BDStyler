@@ -123,7 +123,8 @@ class TestCopiedClip:
 
 class TestCopiedDisc:
     """The writer copies the video of a movie: no encoding, the copy examined, its chapters on
-    its IDR pictures in the playlist that bdmvkit writes.
+    its key pictures (the IDR pictures of a stream of closed GOPs) in the playlist that bdmvkit
+    writes.
     """
 
     def test_a_movie_copied_onto_a_disc(self, tmp_path: Path) -> None:
@@ -170,5 +171,5 @@ class TestCopiedDisc:
         assert [scan.idr_entries[0] // 2, scan.idr_entries[2] // 2] in marks
         assert result.warnings == (
             "« Film » : vidéo copiée sans ré-encodage ; ses chapitres ont été déplacés de "
-            "0.098 s au plus, sur ses images IDR.",
+            "0.098 s au plus, sur ses images clés.",
         )

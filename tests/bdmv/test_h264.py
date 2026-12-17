@@ -8,16 +8,20 @@ from types import SimpleNamespace
 import pytest
 
 from bdstyler.bdmv.h264 import (
+    SEI_RECOVERY_POINT,
+    AccessUnitHead,
     H264Error,
     Hrd,
     NalType,
     SliceStart,
     SliceType,
     Sps,
+    access_unit_head,
     nal_units,
     parse_slice_start,
     parse_sps,
     profile_name,
+    sei_payload_types,
     unescape,
 )
 
@@ -231,6 +235,114 @@ class TestSliceStart:
     def test_a_parameter_set_is_no_slice(self, avc: SimpleNamespace) -> None:
         with pytest.raises(H264Error, match="tranche"):
             parse_slice_start(avc.Sps().nal())
+
+
+START_CODE = b"\x00\x00\x00\x01"
+
+
+class TestSei:
+    """The messages of an SEI NAL unit, walked by their sizes (§ 7.3.2.3.1)."""
+
+    def test_the_recovery_point_that_x264_writes(self) -> None:
+        assert sei_payload_types(bytes.fromhex("060601c480")) == [SEI_RECOVERY_POINT]
+
+    def test_a_unit_without_a_message(self) -> None:
+        assert sei_payload_types(b"\x06\x80") == []
+        assert sei_payload_types(b"\x06") == []
+
+    def test_every_message_in_order(self, avc: SimpleNamespace) -> None:
+        unit = avc.sei((1, b"\x00\x00\x00\x00\x00"), (5, bytes(16)), avc.recovery_point)
+        assert sei_payload_types(unit) == [1, 5, 6]
+
+    def test_the_bytes_of_a_payload_are_not_taken_for_messages(self, avc: SimpleNamespace) -> None:
+        """A user data message that holds what a recovery point looks like (06 01 c4)."""
+        unit = avc.sei((5, b"\x06\x01\xc4"), (1, b"\x00\x00"))
+        assert sei_payload_types(unit) == [5, 1]
+
+    def test_a_type_and_a_size_of_255_or_more_take_more_bytes(self, avc: SimpleNamespace) -> None:
+        unit = avc.sei((300, b"\x01"), (5, bytes(600)), avc.recovery_point)
+        assert unit[1:4] == b"\xff\x2d\x01"  # 255 + 45, then the size
+        assert sei_payload_types(unit) == [300, 5, 6]
+
+    def test_the_emulation_prevention_bytes_are_not_part_of_a_size(
+        self, avc: SimpleNamespace
+    ) -> None:
+        """00 00 00 in a payload is written 00 00 03 00: the message is five bytes long, not six,
+        and the one after it is where the five bytes end."""
+        unit = avc.sei((5, bytes(5)), avc.recovery_point)
+        assert b"\x00\x00\x03" in unit and len(unit) > 1 + 2 + 5 + 3 + 1
+        assert sei_payload_types(unit) == [5, 6]
+
+    def test_a_message_that_the_unit_ends_inside_of_is_not_listed(
+        self, avc: SimpleNamespace
+    ) -> None:
+        unit = avc.sei((5, bytes(40)), avc.recovery_point)
+        assert sei_payload_types(unit[:-1]) == [5, 6]  # the trailing bits are not what is read
+        assert sei_payload_types(unit[:-2]) == [5]  # the payload of the second is not there
+        assert sei_payload_types(unit[:20]) == []  # the first message is cut
+        assert sei_payload_types(unit[:2]) == []  # its size is not there
+        assert sei_payload_types(b"\x06\xff\xff") == []  # a type that does not end
+
+
+class TestAccessUnitHead:
+    """What stands ahead of the first slice of a picture."""
+
+    def test_the_idr_picture_of_a_stream_made_for_a_disc(self, avc: SimpleNamespace) -> None:
+        unit = avc.access_unit("I", idr=True, sps=avc.Sps().nal())
+        assert access_unit_head(unit) == AccessUnitHead(
+            delimiter=True, delimiter_first=True, sps=True, pps=True
+        )
+
+    def test_the_first_picture_of_an_open_gop_that_carries_everything(
+        self, avc: SimpleNamespace
+    ) -> None:
+        unit = avc.access_unit("I", sps=avc.Sps().nal(), recovery=True)
+        assert access_unit_head(unit) == AccessUnitHead(True, True, True, True, True)
+
+    def test_the_same_picture_as_x264_writes_it_into_a_matroska_file(
+        self, avc: SimpleNamespace
+    ) -> None:
+        """The parameter sets are in the header of the file, not in the picture."""
+        unit = avc.access_unit("I", recovery=True)
+        assert access_unit_head(unit) == AccessUnitHead(True, True, False, False, True)
+
+    def test_a_picture_that_is_none_of_that(self, avc: SimpleNamespace) -> None:
+        assert access_unit_head(avc.access_unit("P")) == AccessUnitHead(True, True)
+        assert access_unit_head(avc.access_unit("P", aud=False)) == AccessUnitHead()
+
+    @pytest.mark.parametrize(("sets", "expected"), [("sps", (True, False)), ("pps", (False, True))])
+    def test_one_parameter_set_is_not_both(
+        self, avc: SimpleNamespace, sets: str, expected: tuple[bool, bool]
+    ) -> None:
+        unit = (
+            avc.access_unit("I", idr=True, sps=avc.Sps().nal(), pps=False)
+            if sets == "sps"
+            else avc.access_unit("I", pps=True)
+        )
+        head = access_unit_head(unit)
+        assert (head.sps, head.pps) == expected
+
+    def test_an_sei_message_may_come_before_the_delimiter(self, avc: SimpleNamespace) -> None:
+        """What ffmpeg does to the first picture of an x264 stream: it still has its delimiter."""
+        unit = START_CODE + avc.sei((5, bytes(8))) + avc.access_unit("I", idr=True, recovery=True)
+        head = access_unit_head(unit)
+        assert (head.delimiter, head.delimiter_first, head.recovery_point) == (True, False, True)
+
+    def test_an_sei_that_is_not_a_recovery_point_is_no_recovery_point(
+        self, avc: SimpleNamespace
+    ) -> None:
+        unit = START_CODE.join([b"", avc.nal(9, b"\xf0", ref_idc=0), avc.sei((1, b"\x00\x00\x00"))])
+        unit += avc.access_unit("I", aud=False)
+        assert not access_unit_head(unit).recovery_point
+
+    def test_what_comes_after_the_first_slice_is_not_the_head(self, avc: SimpleNamespace) -> None:
+        """A packet that holds two pictures: the sets and the message of the second are its own."""
+        unit = avc.access_unit("P") + avc.access_unit("I", sps=avc.Sps().nal(), recovery=True)
+        assert access_unit_head(unit) == AccessUnitHead(True, True)
+
+    def test_nothing_in_nothing(self) -> None:
+        assert access_unit_head(b"") == AccessUnitHead()
+        assert access_unit_head(b"no start code") == AccessUnitHead()
 
 
 def header_bytes(avc: SimpleNamespace, *, frame_num_bits: int = 0, slice_type: int = 7) -> bytes:

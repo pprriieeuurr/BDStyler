@@ -292,6 +292,7 @@ class TestAnInterlacedTitle:
     ) -> None:
         film_of(sample_project, key)
         text = warning(compile_project(sample_project), "title.video_copied")
+        assert "ses chapitres iront sur les images clés les plus proches" in text
         assert text.endswith(
             "si l'examen de la copie la refuse, elle sera ré-encodée comme le désentrelacement "
             "du titre le demande."

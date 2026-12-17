@@ -271,7 +271,7 @@ class TitlePlan:
     duration_s: float | None = None
     #: The video is copied as it is, not encoded (``EncodingMode.REMUX``, experimental): the
     #: writer examines the clip it makes (:mod:`bdstyler.bdmv.video_copy`), moves the chapters
-    #: onto its IDR pictures, and encodes the video after all if the copy cannot go onto the disc.
+    #: onto its key pictures, and encodes the video after all if the copy cannot go onto the disc.
     copy_video: bool = False
     #: With ``copy_video``: the copy is forced (``Title.copy_unchecked``).
     copy_unchecked: bool = False
@@ -941,13 +941,13 @@ def _video_copy(
         message = tr(
             "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
             "une platine. Les trames de la source sont gardées et ses chapitres iront sur les "
-            "images IDR les plus proches ; si l'examen de la copie la refuse, elle sera ré-encodée "
-            "comme le désentrelacement du titre le demande."
+            "images clés les plus proches ; si l'examen de la copie la refuse, elle sera "
+            "ré-encodée comme le désentrelacement du titre le demande."
         )
     else:
         message = tr(
             "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
-            "une platine. Ses chapitres iront sur les images IDR les plus proches ; si l'examen "
+            "une platine. Ses chapitres iront sur les images clés les plus proches ; si l'examen "
             "de la copie la refuse, elle sera ré-encodée."
         )
     text = message.format(title=title.name, format=describe_copy(video, video_format))

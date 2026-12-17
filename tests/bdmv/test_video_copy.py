@@ -1,13 +1,16 @@
-"""The video of a clip judged for a copy onto the disc, and its chapters moved onto its IDR
+"""The video of a clip judged for a copy onto the disc, and its chapters moved onto its key
 pictures — on clips written picture by picture (``avc``, tests/bdmv/conftest.py). The formats of
 the table of the copy have their own file, ``test_video_copy_formats.py``.
 """
 
 from __future__ import annotations
 
+import random
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -17,6 +20,7 @@ from bdstyler.bdmv.video_copy import (
     VideoScan,
     align_chapters,
     copy_problems,
+    repeat_problem,
     scan_video,
 )
 from bdstyler.models import FPS_23_976, FPS_25
@@ -43,13 +47,85 @@ class TestScan:
     def test_it_has_no_problem(self, avc: SimpleNamespace, tmp_path: Path) -> None:
         assert copy_problems(scan_of(avc, tmp_path), FPS_23_976) == []
 
-    def test_open_gop_key_pictures_are_entries_but_no_chapter_goes_there(
+    def test_the_first_picture_of_an_open_gop_is_a_place_for_a_chapter_if_a_decoder_can_start_there(
         self, avc: SimpleNamespace, tmp_path: Path
     ) -> None:
-        scan = scan_of(avc, tmp_path, GOP + "I" + GOP[1:] + GOP)
-        assert scan.idr_entries == (pts(0), pts(48))
+        scan = scan_of(avc, tmp_path, GOP + "O" + GOP[1:] + GOP)
+        assert scan.idr_entries == (pts(0), pts(48))  # what it always was
+        assert scan.chapter_entries == (pts(0), pts(24), pts(48))
+        assert (scan.entries_without_recovery, scan.entries_without_parameters) == (0, 0)
+        assert scan.longest_gop == pts(24) - pts(0)  # it is a key picture of the clip, as ever
+        assert copy_problems(scan, FPS_23_976) == []
+
+    @pytest.mark.parametrize(
+        ("letter", "without_recovery", "without_parameters"),
+        [
+            ("R", 0, 1),  # x264 into a Matroska or an MP4 file: the sets are in the header
+            ("H", 1, 0),  # the sets, no message that says a decoder can start
+            ("I", 1, 0),  # nothing but a random access flag
+            ("S", 0, 1),  # an SPS without a PPS: a decoder cannot start there
+            ("T", 0, 1),  # a PPS without an SPS
+        ],
+    )
+    def test_an_i_picture_that_a_decoder_cannot_start_at_is_no_place_for_a_chapter(
+        self,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+        letter: str,
+        without_recovery: int,
+        without_parameters: int,
+    ) -> None:
+        scan = scan_of(avc, tmp_path, GOP + letter + GOP[1:] + GOP)
+        assert scan.idr_entries == scan.chapter_entries == (pts(0), pts(48))
+        assert (scan.entries_without_recovery, scan.entries_without_parameters) == (
+            without_recovery,
+            without_parameters,
+        )
+        # it is a key picture all the same: the clip is as good a copy as with a place for a chapter
         assert scan.longest_gop == pts(24) - pts(0)
         assert copy_problems(scan, FPS_23_976) == []
+
+    def test_an_si_picture_is_an_i_picture_for_that(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        scan = scan_of(avc, tmp_path, GOP + "J" + GOP[1:])
+        assert scan.chapter_entries == (pts(0), pts(24))
+        assert (scan.entries_not_intra, scan.entries_without_recovery) == (0, 0)
+
+    def test_a_p_picture_that_is_a_random_access_point_is_no_place_for_a_chapter(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """What an intra refresh makes of the first picture of a wave: not a place to start from
+        (a decoder that starts there lacks the pictures that it refers to), even if it says so."""
+        scan = scan_of(avc, tmp_path, GOP + "Q" + GOP[1:])
+        assert scan.chapter_entries == (pts(0),)
+        assert scan.entries_not_intra == 1
+        assert (scan.entries_without_recovery, scan.entries_without_parameters) == (0, 0)
+        assert copy_problems(scan, FPS_23_976) == ["1 image clé n'est pas une image I"]
+
+    def test_an_idr_picture_needs_nothing_more_than_it_ever_did(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """No sets and no message in the second: it is the same place for a chapter."""
+        units = [(avc.access_unit("I", idr=True, sps=avc.Sps().nal()), pts(0), True)]
+        units += [(avc.access_unit("P"), pts(n), False) for n in range(1, 24)]
+        units += [(avc.access_unit("I", idr=True), pts(24), True)]
+        scan = scan_video(avc.clip(tmp_path / "clip.m2ts", units))
+        assert scan.idr_entries == scan.chapter_entries == (pts(0), pts(24))
+        assert (scan.entries_without_recovery, scan.entries_without_parameters) == (0, 0)
+
+    def test_a_picture_that_is_not_flagged_random_access_is_no_place_for_a_chapter(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """What the flag of the transport stream says is what bdmvkit makes an entry of, and the
+        chapters are put on its entries."""
+        sets = avc.Sps().nal()
+        units = [(avc.access_unit("I", idr=True, sps=sets), pts(0), True)]
+        units += [(avc.access_unit("P"), pts(n), False) for n in range(1, 24)]
+        units += [(avc.access_unit("I", sps=sets, recovery=True), pts(24), False)]
+        scan = scan_video(avc.clip(tmp_path / "clip.m2ts", units))
+        assert scan.chapter_entries == (pts(0),)
+        assert (scan.entries_without_recovery, scan.entries_without_parameters) == (0, 0)
 
     def test_the_stream_is_read_through_its_packets_only(
         self, avc: SimpleNamespace, tmp_path: Path
@@ -198,9 +274,9 @@ class TestProblems:
         ]
 
     def test_pictures_without_their_delimiter(self, avc: SimpleNamespace, tmp_path: Path) -> None:
-        assert copy_problems(scan_of(avc, tmp_path, GOP, aud=False), FPS_23_976) == [
-            "24 images sans délimiteur d'unité d'accès"
-        ]
+        scan = scan_of(avc, tmp_path, GOP, aud=False)
+        assert copy_problems(scan, FPS_23_976) == ["24 images sans délimiteur d'unité d'accès"]
+        assert (scan.missing_delimiters, scan.late_delimiters) == (24, 0)
 
     def test_an_sei_may_come_before_the_delimiter(
         self, avc: SimpleNamespace, tmp_path: Path
@@ -210,7 +286,10 @@ class TestProblems:
         clip = tmp_path / "clip.m2ts"
         units = [(sei + avc.access_unit("I", idr=True, sps=avc.Sps().nal()), pts(0), True)]
         units += [(avc.access_unit("P"), pts(n), False) for n in range(1, 24)]
-        assert copy_problems(scan_video(avc.clip(clip, units)), FPS_23_976) == []
+        scan = scan_video(avc.clip(clip, units))
+        assert copy_problems(scan, FPS_23_976) == []
+        # the delimiter is there but not first: told apart from a picture that has none
+        assert (scan.late_delimiters, scan.missing_delimiters) == (1, 0)
 
     def test_a_sequence_that_changes(self, avc: SimpleNamespace, tmp_path: Path) -> None:
         other = avc.Sps(level_idc=40).nal()
@@ -257,31 +336,267 @@ class TestProblems:
 class TestChapters:
     @pytest.fixture
     def scan(self, avc: SimpleNamespace, tmp_path: Path) -> VideoScan:
-        """IDR pictures at 0, 1.001 and 2.002 s; an open-GOP key picture at 3.003 s."""
-        return scan_of(avc, tmp_path, GOP * 3 + "I" + GOP[1:])
+        """IDR pictures at 0, 1.001 and 2.002 s; the first picture of an open GOP, where a decoder
+        can start, at 3.003 s; another one, that lacks the message that says so, at 4.004 s."""
+        return scan_of(avc, tmp_path, GOP * 3 + "O" + GOP[1:] + "I" + GOP[1:])
 
     @staticmethod
     def seconds(number: int) -> float:
         return (pts(number) - START) / 90_000
 
-    def test_each_chapter_goes_to_the_nearest_idr_picture(self, scan: VideoScan) -> None:
+    def test_each_chapter_goes_to_the_nearest_key_picture(self, scan: VideoScan) -> None:
         aligned = align_chapters([0.0, 1.0, 1.6], scan)
         assert aligned.times == (0.0, self.seconds(24), self.seconds(48))
         assert aligned.largest_shift == pytest.approx(self.seconds(48) - 1.6)
-        assert aligned.merged is None
+        assert aligned.merged is None and aligned.open_gop == 0
 
-    def test_an_open_gop_key_picture_takes_no_chapter(self, scan: VideoScan) -> None:
+    def test_a_key_picture_that_opens_a_gop_takes_a_chapter(self, scan: VideoScan) -> None:
         aligned = align_chapters([0.0, 3.0], scan)
-        assert aligned.times == (0.0, self.seconds(48))
+        assert aligned.times == (0.0, self.seconds(72))
+        assert aligned.open_gop == 1
+
+    def test_an_i_picture_that_a_decoder_cannot_start_at_takes_none(self, scan: VideoScan) -> None:
+        aligned = align_chapters([0.0, 4.1], scan)
+        assert aligned.times == (0.0, self.seconds(72))  # not 4.004 s: the nearest is the other
+        assert aligned.largest_shift == pytest.approx(4.1 - self.seconds(72))
+
+    def test_the_chapters_on_idr_pictures_and_on_the_others_are_told_apart(
+        self, scan: VideoScan
+    ) -> None:
+        assert align_chapters([0.0, 1.0, 3.0], scan).open_gop == 1
+        assert align_chapters([0.0, 1.0, 2.0], scan).open_gop == 0
 
     def test_two_chapters_on_the_same_picture(self, scan: VideoScan) -> None:
         aligned = align_chapters([0.0, 0.9, 1.1, 2.0], scan)
         assert aligned.merged == (0.9, 1.1)
 
+    def test_two_chapters_on_the_same_open_gop_picture(self, scan: VideoScan) -> None:
+        assert align_chapters([0.0, 2.9, 3.2], scan).merged == (2.9, 3.2)
+
+    def test_a_chapter_that_shares_the_first_picture_with_the_first_chapter(
+        self, scan: VideoScan
+    ) -> None:
+        """bdmvkit puts its first mark on the first picture, and drops the next one that falls
+        there."""
+        assert align_chapters([0.0, 0.4, 2.0], scan).merged == (0.0, 0.4)
+
     def test_halfway_goes_to_the_earlier_picture(self, scan: VideoScan) -> None:
         halfway = (self.seconds(24) + self.seconds(48)) / 2
         assert align_chapters([0.0, halfway], scan).times == (0.0, self.seconds(24))
+        halfway = (self.seconds(48) + self.seconds(72)) / 2  # an IDR picture, an open GOP's
+        assert align_chapters([0.0, halfway], scan).times == (0.0, self.seconds(48))
 
-    def test_without_an_idr_picture_nothing_moves(self) -> None:
+    def test_the_first_chapter_stays_at_the_start_of_the_clip(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """Where bdmvkit puts its first mark, whatever the first key picture is: a clip that does
+        not start on one (refused all the same) has no chapter taken off the first picture."""
+        scan = scan_of(avc, tmp_path, "P" + GOP[1:] + GOP)  # a key picture at 1.001 s, not before
+        aligned = align_chapters([0.0, 0.5], scan)
+        assert aligned.times == (0.0, self.seconds(24)) and aligned.merged is None
+
+    def test_the_gap_between_the_key_pictures_is_told(self, scan: VideoScan) -> None:
+        """The key pictures of the fixture are a second apart: so are two chapters that part."""
+        assert align_chapters([0.0, 1.0], scan).key_gap == pytest.approx(self.seconds(24))
+
+    def test_the_largest_gap_is_the_largest(self) -> None:
+        scan = VideoScan(
+            first_pts=START,
+            chapter_entries=(START, START + 90_000, START + 450_000, START + 540_000),
+        )
+        assert align_chapters([0.0], scan).key_gap == pytest.approx(4.0)
+
+    def test_the_key_pictures_need_not_come_in_order(self) -> None:
+        """The pictures are in the order of the stream, which is not the order of the clock."""
+        scan = VideoScan(
+            first_pts=START,
+            idr_entries=(START,),
+            chapter_entries=(START + 450_000, START, START + 90_000),
+        )
+        aligned = align_chapters([0.0, 1.2, 4.4], scan)
+        assert aligned.times == (0.0, 1.0, 5.0) and aligned.key_gap == pytest.approx(4.0)
+
+    def test_one_key_picture_is_no_gap(self) -> None:
+        scan = VideoScan(first_pts=START, chapter_entries=(START,), idr_entries=(START,))
+        aligned = align_chapters([0.0, 2.0], scan)
+        assert aligned.key_gap is None and aligned.merged == (0.0, 2.0)
+
+    def test_without_a_key_picture_nothing_moves(self) -> None:
         chapters: Sequence[float] = (0.0, 12.5)
         assert align_chapters(chapters, VideoScan()) == ChapterAlignment((0.0, 12.5))
+        scan = VideoScan(first_pts=START, idr_entries=(), chapter_entries=())
+        assert align_chapters(chapters, scan) == ChapterAlignment((0.0, 12.5))
+
+
+class TestTheSecondCopy:
+    """``repeat_problem``: whether the clip of a video copied a second time, with the parameter
+    sets repeated at its key pictures, may replace the first one."""
+
+    #: x264 into a Matroska or MP4 file: the sets with the IDR pictures only; and the same
+    #: pictures once the sets are repeated.
+    BARE = GOP + "R" + GOP[1:] + "R" + GOP[1:]
+    REPEATED = GOP + "O" + GOP[1:] + "O" + GOP[1:]
+
+    @staticmethod
+    def scans(avc: SimpleNamespace, tmp_path: Path, first: str, second: str) -> tuple[Any, Any]:
+        return (
+            scan_video(write_clip(avc, tmp_path / "first.m2ts", first)),
+            scan_video(write_clip(avc, tmp_path / "second.m2ts", second)),
+        )
+
+    def test_the_sets_are_where_they_were_missing_and_nothing_else_changed(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        assert first.entries_without_parameters == 2 and second.entries_without_parameters == 0
+        assert second.video_bytes > first.video_bytes  # the room of the sets
+        assert repeat_problem(first, second) is None
+
+    @pytest.mark.parametrize(
+        ("second", "expected"),
+        [
+            (BARE, "2 images I n'ont toujours pas de jeux de paramètres"),
+            (
+                GOP + "O" + GOP[1:] + "R" + GOP[1:],
+                "1 image I n'a toujours pas de jeux de paramètres",
+            ),
+            (
+                GOP + "O" + GOP[1:] + "S" + GOP[1:],
+                "1 image I n'a toujours pas de jeux de paramètres",
+            ),
+            (
+                GOP + "O" + GOP[1:] + "T" + GOP[1:],
+                "1 image I n'a toujours pas de jeux de paramètres",
+            ),
+        ],
+        ids=["none", "one", "an SPS only", "a PPS only"],
+    )
+    def test_the_sets_are_not_where_they_were_missing(
+        self, avc: SimpleNamespace, tmp_path: Path, second: str, expected: str
+    ) -> None:
+        first, again = self.scans(avc, tmp_path, self.BARE, second)
+        assert repeat_problem(first, again) == expected
+
+    def test_the_pictures_are_not_the_same(self, avc: SimpleNamespace, tmp_path: Path) -> None:
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED[:-1])
+        assert (
+            repeat_problem(first, second)
+            == "elle n'a pas les mêmes images (72 images avant, 71 après)"
+        )
+
+    def test_the_delimiters_are_in_front_of_the_pictures_still(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        first = scan_video(write_clip(avc, tmp_path / "first.m2ts", self.BARE))
+        second = scan_video(write_clip(avc, tmp_path / "second.m2ts", self.REPEATED, aud=False))
+        assert repeat_problem(first, second) == (
+            "des images n'ont plus leur délimiteur d'unité d'accès en tête"
+        )
+
+    def test_a_delimiter_that_is_pushed_back_is_a_worse_clip_too(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        assert repeat_problem(first, replace(second, late_delimiters=1)) == (
+            "des images n'ont plus leur délimiteur d'unité d'accès en tête"
+        )
+
+    def test_a_delimiter_that_is_put_in_front_is_no_harm(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """The SEI message that x264 writes ahead of the delimiter of its first picture: the
+        filters that repeat the sets write the delimiter first, as the muxer does."""
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        assert repeat_problem(replace(first, late_delimiters=1), second) is None
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"sps_changes": 1},
+            {"longest_gop": 90_000},
+            {"last_gop": 90_000},
+            {"entries_not_intra": 1},
+            {"entries_without_recovery": 1},
+            {"slices": ((1, 72),)},
+            {"longest_b_run": 4},
+            {"odd_packets": 1},
+            {"other_layers": 1},
+            {"field_pictures": 1},
+            {"unreadable": 1},
+            {"first_pts": START + 3003},
+            {"last_pts": START + 3003},
+            {"idr_entries": (START, START + 90_000)},
+            {"starts_with_idr": False},
+        ],
+        ids=lambda change: next(iter(change)),
+    )
+    def test_anything_else_that_is_not_the_same(
+        self, avc: SimpleNamespace, tmp_path: Path, change: dict[str, Any]
+    ) -> None:
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        assert repeat_problem(first, replace(second, **change)) == (
+            "elle diffère de la première par autre chose que les jeux de paramètres"
+        )
+
+    def test_the_places_for_a_chapter_are_those_of_the_first_and_the_pictures_that_lacked_the_sets(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        assert second.chapter_entries == (*first.chapter_entries, pts(24), pts(48))
+        fewer = second.chapter_entries[:2]  # one of the pictures did not get its sets
+        assert repeat_problem(first, replace(second, chapter_entries=fewer)) == (
+            "elle diffère de la première par autre chose que les jeux de paramètres"
+        )
+
+    def test_a_place_of_the_first_that_the_second_has_lost_is_a_difference(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """The count is right, but it is not the same pictures: the IDR picture that opens the
+        clip is no place any more."""
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        other = (pts(49), *second.chapter_entries[1:])
+        assert repeat_problem(first, replace(second, chapter_entries=other)) == (
+            "elle diffère de la première par autre chose que les jeux de paramètres"
+        )
+
+
+class TestChaptersAreWhereBdmvkitPutsItsMarks:
+    """bdmvkit makes the marks of the playlist from the times it is given, on the key pictures of
+    its own scan (``bdmvkit.nav.chapter_marks``): the times of a copy are those of pictures that
+    it finds, and a chapter that lands on the picture of the one before is a mark it drops."""
+
+    @pytest.fixture(autouse=True)
+    def nav(self) -> Any:
+        return pytest.importorskip("bdmvkit.nav")
+
+    @staticmethod
+    def marks(nav: Any, chapters: Sequence[float], entries: Sequence[int]) -> list[int]:
+        scan = SimpleNamespace(first_pts=START, entries=[(pts, 0, 0) for pts in entries])
+        marks: list[int] = nav.chapter_marks(chapters, scan)
+        return marks
+
+    @pytest.mark.parametrize("seed", range(40))
+    def test_a_mark_is_dropped_where_two_chapters_are_merged(self, nav: Any, seed: int) -> None:
+        rng = random.Random(seed)
+        entries = [START]
+        for _ in range(rng.randint(1, 9)):
+            entries.append(entries[-1] + rng.randint(1, 8) * 22_500)
+        chapters = sorted({0.0, *(rng.randint(1, 120) * 0.25 for _ in range(rng.randint(0, 6)))})
+        scan = VideoScan(
+            first_pts=START, idr_entries=tuple(entries), chapter_entries=tuple(entries)
+        )
+        aligned = align_chapters(chapters, scan)
+        marks = self.marks(nav, chapters, entries)
+        assert (len(marks) == len(chapters)) == (aligned.merged is None)
+        if aligned.merged is None:
+            wanted = [START // 2] + [(START + round(t * 90_000)) // 2 for t in aligned.times[1:]]
+            assert marks == wanted
+
+    def test_halfway_between_two_pictures_is_the_earlier_one_for_both(self, nav: Any) -> None:
+        entries = [START + 180_000 * n for n in range(4)]  # 2 s apart
+        scan = VideoScan(
+            first_pts=START, idr_entries=tuple(entries), chapter_entries=tuple(entries)
+        )
+        chapters = [0.0, 3.0, 5.0]  # each exactly between two pictures
+        assert align_chapters(chapters, scan).times == (0.0, 2.0, 4.0)
+        assert self.marks(nav, chapters, entries) == [(START + 90_000 * s) // 2 for s in (0, 2, 4)]
