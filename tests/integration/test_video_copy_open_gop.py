@@ -1,7 +1,9 @@
 """The copy of a video whose key pictures are not all IDR pictures (an open GOP, ``open-gop`` of
 x264), with the real x264, ffmpeg and ``bdmvkit``: a chapter goes on the I picture that opens a GOP
-when a decoder can start there, and a film that x264 coded for a disc, which repeats the parameter
-sets at all of its key pictures, is copied once, as it always was.
+when a decoder can start there, and a film that x264 coded for a disc is copied once when its
+key pictures carry the parameter sets (in a transport stream x264 writes them ahead of all of
+them; ffmpeg puts them back ahead of the pictures that carry a buffering period message only since
+its version 7.1, so a Matroska file is copied once or twice by the ffmpeg that has to do it).
 
 The forced copy of a film that x264 made with its own settings, the one of the report, has its own
 file: ``test_video_copy_open_gop_forced.py``. Nothing has been tried on a player.
@@ -39,6 +41,16 @@ pytestmark = [
 ]
 
 
+MOVED = (
+    "« Film » : vidéo copiée sans ré-encodage ; ses chapitres ont été déplacés de 0.098 s au plus, "
+    "sur ses images clés."
+)
+OPEN = (
+    "« Film » : 1 chapitre est sur une image I qui n'est pas une image IDR (GOP ouvert) ; pas "
+    "essayé sur une platine."
+)
+
+
 class TestAFilmMadeForTheDisc:
     """A film that x264 coded for a Blu-ray with an open GOP is a copy that passes every check:
     its key pictures that are not IDR pictures carry the sets, and ask for no second copy."""
@@ -46,7 +58,9 @@ class TestAFilmMadeForTheDisc:
     def test_its_chapters_go_on_its_key_pictures_and_it_is_copied_once(
         self, tmp_path: Path
     ) -> None:
-        source = open_gop_for_the_disc(tmp_path / "film.mkv")
+        """In a transport stream, as a disc has it, x264 writes the sets ahead of every key
+        picture itself: ffmpeg only passes them on, whatever its version."""
+        source = open_gop_for_the_disc(tmp_path / "film.ts", muxer="mpegts")
         with spying() as commands:
             copied = write_copy(tmp_path, source, FPS_23_976, configure=chapters_at(0, 2.1))
         assert not copied.encoded() and len(copies(commands)) == 1
@@ -56,12 +70,34 @@ class TestAFilmMadeForTheDisc:
         assert len(scan.idr_entries) == 1 and len(scan.chapter_entries) == 4
         keys = key_pictures(copied.clip(1))
         assert playlist_marks(copied) == [keys[0] // 2, keys[2] // 2]
-        assert copied.result.warnings == (
-            "« Film » : vidéo copiée sans ré-encodage ; ses chapitres ont été déplacés de "
-            "0.098 s au plus, sur ses images clés.",
-            "« Film » : 1 chapitre est sur une image I qui n'est pas une image IDR (GOP ouvert) ; "
-            "pas essayé sur une platine.",
-        )
+        assert copied.result.warnings == (MOVED, OPEN)
+        assert judged(copied) == []
+
+    def test_in_a_matroska_file_it_is_copied_once_or_twice_by_what_ffmpeg_gives_it(
+        self, tmp_path: Path
+    ) -> None:
+        """x264 writes the sets of a Matroska file into its header, and what ffmpeg puts back ahead
+        of the key pictures when it copies the film depends on its version: ahead of IDR pictures
+        always, and, since 7.1, of the pictures that carry a buffering period message too (the film
+        has one at each key picture: it needs no second copy). With an older ffmpeg the I pictures
+        of its open GOPs lack the sets, and the copy is made a second time to give them.
+        Either way, the clip that is kept is the same."""
+        source = open_gop_for_the_disc(tmp_path / "film.mkv")
+        plain = scan_video(remux(source, tmp_path / "plain.m2ts"))  # what ffmpeg does by itself
+        again = plain.entries_without_parameters > 0
+        with spying() as commands:
+            copied = write_copy(tmp_path, source, FPS_23_976, configure=chapters_at(0, 2.1))
+        assert not copied.encoded() and len(copies(commands)) == 1 + again
+        assert ("-bsf:v" in copies(commands)[-1]) == again
+        assert framemd5(copied.clip(1)) == framemd5(source)
+        scan = scan_video(copied.clip(1))
+        assert len(scan.idr_entries) == 1 and len(scan.chapter_entries) == 4
+        assert not scan.entries_without_parameters and scan.repeated_sets == 0
+        keys = key_pictures(copied.clip(1))
+        assert playlist_marks(copied) == [keys[0] // 2, keys[2] // 2]
+        moved, open_gop, *repeated = copied.result.warnings
+        assert (moved, open_gop) == (MOVED, OPEN)
+        assert len(repeated) == again and all("seconde fois" in note for note in repeated)
         assert judged(copied) == []
 
 

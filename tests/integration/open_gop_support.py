@@ -73,12 +73,16 @@ def open_gop_film(
     return out
 
 
-def open_gop_for_the_disc(out: Path) -> Path:
-    """What BDStyler itself writes (bdmvkit's Blu-ray settings) with an open GOP: HRD, four slices,
-    a key picture every 24 pictures, the parameter sets that ``bluray-compat`` makes x264 repeat."""
+def open_gop_for_the_disc(out: Path, *, muxer: str = "matroska") -> Path:
+    """What BDStyler itself writes (bdmvkit's Blu-ray settings) with an open GOP: HRD (and so a
+    buffering period message ahead of each key picture), four slices, a key picture every 24
+    pictures. In a transport stream (``muxer="mpegts"``) x264 writes the parameter sets ahead of
+    every key picture itself. In a Matroska file they are in the header only, and what ffmpeg puts
+    ahead of the key pictures when it copies the film depends on its version: the IDR pictures
+    always, the pictures that carry a buffering period message since 7.1."""
     options = bluray_options(fast=True)
     options[options.index("-x264-params") + 1] += ":open-gop=1"
-    return encode(out, options, frames=96, muxer="matroska")
+    return encode(out, options, frames=96, muxer=muxer)
 
 
 def option(command: list[str], name: str) -> str:
