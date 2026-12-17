@@ -131,6 +131,8 @@ class Pic:
     field: bool = False
     #: Every slice says its own type (a ``slice_type`` below 5).
     mixed_types: bool = False
+    #: The type of each slice, when they are not all ``kind``.
+    kinds: tuple[str, ...] | None = None
     #: Bytes that stand for the macroblocks of a slice; ``None``: made from ``seed``, which also
     #: gives the weights of a ``pred_weight_table``.
     data: bytes | None = None
@@ -172,13 +174,15 @@ def slice_nal(
     first_mb: int = 0,
     index: int = 0,
     kind: str | None = None,
+    pps_id: int = 0,
 ) -> bytes:
-    """The NAL unit of one slice of ``pic`` whose ``frame_num`` is ``frame_num``: its whole
-    header (§ 7.3.3), then the data that stands for its macroblocks.
+    """The NAL unit of one slice of ``pic`` whose ``frame_num`` is ``frame_num`` (and whose
+    picture parameter set is the one of the number ``pps_id``): its whole header (§ 7.3.3), then
+    the data that stands for its macroblocks.
     """
     kind = kind or pic.kind
     bits = BitWriter().ue(first_mb)
-    bits.ue(_SLICE_TYPES[kind] + (0 if pic.mixed_types else 5)).ue(0)
+    bits.ue(_SLICE_TYPES[kind] + (0 if pic.mixed_types else 5)).ue(pps_id)
     if coding.separate_planes:
         bits.u(2, 0)  # colour_plane_id
     bits.u(coding.log2_max_frame_num, frame_num)
@@ -300,7 +304,12 @@ def access_units(
         for index in range(pic.slices):
             nals.append(
                 slice_nal(
-                    pic, coding, frame_num=frame_num, first_mb=index * _MB_PER_SLICE, index=index
+                    pic,
+                    coding,
+                    frame_num=frame_num,
+                    first_mb=index * _MB_PER_SLICE,
+                    index=index,
+                    kind=pic.kinds[index] if pic.kinds else None,
                 )
             )
         nals += pic.after
@@ -354,3 +363,41 @@ def slice_data(header: SliceHeader, *, cabac: bool) -> bytes | str:
         return header.rbsp[(header.data_at + 7) >> 3 :]
     bits = bin(int.from_bytes(header.rbsp, "big") | 1 << 8 * len(header.rbsp))[3:]
     return bits[header.data_at :].rstrip("0")
+
+
+def marking_problems(pictures: Sequence[SliceHeader], coding: Coding) -> list[str]:
+    """What is wrong in the numbers and the marking of the pictures of a stream, given the first
+    slice header of each, in the order of decoding: a ``frame_num`` that is not the one that the
+    chain asks for, an operation that unmarks a picture that is not a reference, more reference
+    pictures than the SPS allows. (Written after what a decoder keeps, not after the code under
+    test: it does not look at anything but the headers.)
+    """
+    problems: list[str] = []
+    references: list[int] = []  # ``frame_num`` of the short-term pictures, the oldest first
+    previous: int | None = None
+    for number, header in enumerate(pictures):
+        if header.is_idr:
+            references, previous = [], 0
+            if header.frame_num:
+                problems.append(f"picture {number}: an IDR picture of frame_num {header.frame_num}")
+        elif previous is not None:
+            wanted = (previous + 1) % coding.max_frame_num
+            if header.frame_num != wanted:
+                problems.append(f"picture {number}: frame_num {header.frame_num}, not {wanted}")
+        if not header.nal_ref_idc:
+            continue
+        if header.adaptive_marking:
+            for kind, *arguments in header.operations:
+                assert kind == 1, kind
+                target = (header.frame_num - arguments[0] - 1) % coding.max_frame_num
+                if target in references:
+                    references.remove(target)
+                else:
+                    problems.append(f"picture {number}: an operation unmarks {target}: absent")
+        elif not header.is_idr and len(references) >= coding.max_refs:
+            references.pop(0)
+        references.append(header.frame_num)
+        previous = header.frame_num
+        if len(references) > coding.max_refs:
+            problems.append(f"picture {number}: {len(references)} reference pictures")
+    return problems
