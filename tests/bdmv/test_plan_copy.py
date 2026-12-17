@@ -628,8 +628,8 @@ class TestAForcedCopy:
             f"« Film » : copie forcée de la vidéo, sans ré-encodage ({FORMATS[key][3]}) — "
             "expérimental, à vos risques : les contrôles du niveau, des images de référence, "
             "du HRD, des tranches et des images clés sont ignorés, une platine peut la refuser. "
-            "Ses chapitres iront sur les images IDR les plus proches ; deux chapitres sur la "
-            "même image arrêteront la compilation."
+            "Ses chapitres iront sur les images clés les plus proches ; deux chapitres sur la "
+            "même image clé arrêteront la compilation."
         )
         assert "Contrôles de l'analyse ignorés" not in text  # the analysis found nothing
         assert "title.copy_refused" not in film_warnings(plan, film)

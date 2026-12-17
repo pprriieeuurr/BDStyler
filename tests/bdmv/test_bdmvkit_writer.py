@@ -1477,7 +1477,7 @@ class TestVideoCopy:
         assert option(copy, "-c:v") == "copy" and option(bonus, "-c:v") == "x264"
         film, _ = FakeDisc.instances[0].titles
         assert Path(film["clip"]).name == "title01.m2ts"
-        assert film["chapters"] == [0.0, 2.002]  # on its IDR pictures, as any copy
+        assert film["chapters"] == [0.0, 2.002]  # on its key pictures, as any copy
         moved, skipped = result.warnings
         assert moved.startswith("« Film » : vidéo copiée sans ré-encodage ; ses chapitres")
         assert skipped == (
@@ -1495,7 +1495,7 @@ class TestVideoCopy:
         assert self.write(plan, prepared).warnings == ()
         assert [option(call["command"], "-c:v") for call in fake_kit.encodes] == ["copy", "x264"]
 
-    def test_a_forced_copy_whose_chapters_share_an_idr_picture_stops_the_compilation(
+    def test_a_forced_copy_whose_chapters_share_a_key_picture_stops_the_compilation(
         self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan
     ) -> None:
         """Not an encoding of the movie that the user asked not to have: the compilation stops."""
@@ -1510,9 +1510,10 @@ class TestVideoCopy:
         message = str(refused.value)
         assert message.startswith(
             "« Film » : la copie forcée de la vidéo est impossible (les chapitres à "
-            "00:00:01.900 et à 00:00:02.100 tomberaient sur la même image IDR). Décochez "
-            "« Forcer la copie (à vos risques) » pour que la vidéo soit ré-encodée, ou corrigez "
-            "ce qui l'en empêche."
+            "00:00:01.900 et à 00:00:02.100 tomberaient sur la même image clé ; la vidéo a 4 "
+            "images clés où un chapitre puisse aller, avec au plus 1.001 s d'écart entre deux "
+            "voisines). Décochez « Forcer la copie (à vos risques) » pour que la vidéo soit "
+            "ré-encodée, ou corrigez ce qui l'en empêche."
         )
         assert message.endswith("ou supprimez-en un.")  # what to do about the chapters
         assert len(fake_kit.encodes) == 1  # the copy, and no encoding after it
@@ -1638,7 +1639,8 @@ class TestVideoCopy:
             copying, titles=(dataclasses.replace(film, chapters=(0.0, 1.9, 2.1)), bonus)
         )
         (refused,) = self.write(plan, prepared).warnings  # the chapters: forcing is no help
-        assert "tomberaient sur la même image IDR" in refused
+        assert "tomberaient sur la même image clé" in refused
+        assert "Forcer la copie" not in refused
 
     def test_a_forced_copy_is_held_to_the_declarations_then_asked_what_it_went_without(
         self,

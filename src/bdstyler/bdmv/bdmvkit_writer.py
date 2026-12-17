@@ -1595,7 +1595,7 @@ class BdmvkitWriter:
         if refused.chapters:
             text += " " + tr(
                 "Éloignez les chapitres cités l'un de l'autre (d'au moins l'écart entre deux "
-                "images IDR de la vidéo) ou supprimez-en un."
+                "images clés de la vidéo) ou supprimez-en un."
             )
         return text
 

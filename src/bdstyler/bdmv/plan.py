@@ -1008,7 +1008,7 @@ def _forced_copy_issue(title: Title, video: VideoStreamInfo, video_format: Video
         "« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — expérimental, à "
         "vos risques : les contrôles du niveau, des images de référence, du HRD, des tranches et "
         "des images clés sont ignorés, une platine peut la refuser. Ses chapitres iront sur les "
-        "images IDR les plus proches ; deux chapitres sur la même image arrêteront la "
+        "images clés les plus proches ; deux chapitres sur la même image clé arrêteront la "
         "compilation."
     )
     text = message.format(title=title.name, format=describe_copy(video, video_format))
