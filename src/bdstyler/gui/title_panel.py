@@ -112,6 +112,25 @@ def _disc_tip(number: int, decision: AudioDecision, normalize: bool = False) -> 
     return tip
 
 
+def _subtitle_fate(source: SubtitleSource, number: int) -> tuple[str, str]:
+    """What the "On the disc" cell of a subtitle track that is burned says (after its number),
+    and its tooltip: the track is copied, converted from pictures (EXPERIMENTAL), or drawn from
+    a text.
+    """
+    if source is SubtitleSource.PGS:
+        tip = tr("Piste {number} du disque : flux PGS repris tel quel")
+        return tr("copiée"), tip.format(number=number)
+    if source is SubtitleSource.BITMAP:
+        tip = tr(
+            "Piste {number} du disque : images DVD ou DVB converties en PGS à la compilation. "
+            "EXPÉRIMENTAL : jamais essayé sur une platine (images agrandies, plusieurs couleurs "
+            "par image)."
+        )
+        return tr("convertie"), tip.format(number=number)
+    tip = tr("Piste {number} du disque : texte dessiné en images PGS à la compilation")
+    return tr("rendue"), tip.format(number=number)
+
+
 def _hint(text: str) -> QLabel:
     """A greyed explanation under a list of tracks."""
     label = QLabel(text)
@@ -290,7 +309,8 @@ class TitlePanel(QScrollArea):
             _hint(
                 tr(
                     "Les pistes texte (fichiers SRT, sous-titres texte de la vidéo) sont dessinées "
-                    "en images à la compilation ; les pistes PGS sont reprises telles quelles. "
+                    "en images à la compilation ; les pistes PGS sont reprises telles quelles ; "
+                    "les pistes image (DVD, DVB) sont converties en PGS (expérimental). "
                     "Seules les pistes cochées sont gravées, dans cet ordre : « Choisir les "
                     "sous-titres n » vise ces numéros, et le disque retient le numéro d'un titre à "
                     "l'autre."
@@ -513,24 +533,18 @@ class TitlePanel(QScrollArea):
             if track.enabled and source is None:
                 disc = tr("ignorée")
                 disc_tip = tr(
-                    "Ce format n'est pas encore gravé (images DVD/DVB, fichier autre que SRT, "
-                    "piste inconnue ou PGS d'une autre taille d'image)."
+                    "Ce format n'est pas gravé (XSUB, fichier autre que SRT, piste inconnue ou "
+                    "PGS d'une autre taille d'image)."
                 )
-            elif track.enabled:
+            elif track.enabled and source is not None:
                 number += 1
-                becomes = tr("copiée") if source is SubtitleSource.PGS else tr("rendue")
+                becomes, disc_tip = _subtitle_fate(source, number)
                 disc = f"{number} · {becomes}"
-                if source is SubtitleSource.PGS:
-                    tip = tr("Piste {number} du disque : flux PGS repris tel quel")
-                else:
-                    tip = tr(
-                        "Piste {number} du disque : texte dessiné en images PGS à la compilation"
-                    )
-                disc_tip = tip.format(number=number)
-                # a copied track keeps its pictures: what it holds of a look is not applied
+                # a track with its own pictures, copied or converted: what it holds of a look is
+                # not applied
                 look = (
                     look_summary(track.color, track.size)
-                    if source is not SubtitleSource.PGS
+                    if source in (SubtitleSource.FILE, SubtitleSource.TEXT)
                     else ""
                 )
                 if look:  # on a second line: the column must not take the room of the track's name
@@ -749,7 +763,8 @@ class TitlePanel(QScrollArea):
     def _show_subtitle_look(self) -> None:
         """Shows, under the table, the color and the size of the subtitle track selected. Its
         lists are disabled when no track is selected, when the track is not burned, and when it
-        is copied from the video (they say so: it keeps the pictures it has).
+        has its own pictures, copied from the video or converted from a DVD or a DVB recording
+        (they say so: it keeps the pictures it has).
         """
         title = self._title()
         row = self.subtitle_tracks.selected_row()
@@ -763,6 +778,11 @@ class TitlePanel(QScrollArea):
             reason = tr(
                 "Cette piste PGS est reprise telle quelle : elle garde l'aspect qu'elle a, "
                 "on ne peut pas le changer ici."
+            )
+        elif track.enabled and source is SubtitleSource.BITMAP:
+            reason = tr(
+                "Cette piste image est convertie en PGS avec ses couleurs : on ne peut pas "
+                "changer son aspect ici."
             )
         self.subtitle_track_box.show_track(
             track.color,

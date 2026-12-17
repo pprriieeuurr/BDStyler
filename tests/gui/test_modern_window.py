@@ -22,7 +22,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton, QT
 from bdstyler import i18n
 from bdstyler.burn.engine import MmcBackend
 from bdstyler.burn.simulator import SimulatedDrive
-from bdstyler.core.media_import import audio_tracks_for
+from bdstyler.core.media_import import audio_tracks_for, subtitle_tracks_for
 from bdstyler.core.project_io import save_project
 from bdstyler.core.settings import ACCENT_COLORS, SettingsStore, read_settings
 from bdstyler.core.templates import templates
@@ -51,6 +51,7 @@ from bdstyler.models import (
     EncodingMode,
     MediaInfo,
     Project,
+    SubtitleStreamInfo,
     Title,
     VideoStreamInfo,
 )
@@ -537,6 +538,35 @@ class TestPanes:
         assert film.audio_tracks[0].audio_mode is AudioMode.AUTO
         item = panel.audio_tracks.table.item(0, 3)
         assert item is not None and item.text() == "1 · AC-3 5.1"
+
+    def test_a_picture_track_of_a_dvd_is_shown_as_converted_in_the_panel_of_the_window(
+        self,
+        window: ModernWindow,
+        analysed_title: Callable[..., Title],
+    ) -> None:
+        """The window shows the same panel as the other one: the picture tracks of a DVD or of a TV
+        recording are converted (EXPERIMENTAL), say so, and have no look of their own to choose."""
+        film = window.document.project.titles[0]
+        made = analysed_title()
+        assert made.media is not None
+        film.source_path, film.media = made.source_path, made.media
+        film.media.subtitles = [
+            SubtitleStreamInfo(index=3, codec="dvd_subtitle", language="fre"),
+            SubtitleStreamInfo(index=4, codec="dvb_subtitle", language="eng"),
+            SubtitleStreamInfo(index=5, codec="xsub", language="ger"),
+        ]
+        film.subtitle_tracks = subtitle_tracks_for(film.media)
+        window.show_title(film.id)
+        panel = window._title_panel
+        table = panel.subtitle_tracks.table
+        cells = [table.item(row, 3) for row in range(3)]
+        assert all(cell is not None for cell in cells)
+        assert [cell.text() for cell in cells if cell] == ["1 · convertie", "2 · convertie", "—"]
+        assert cells[0] is not None and "EXPÉRIMENTAL" in cells[0].toolTip()
+        table.selectRow(0)
+        box = panel.subtitle_track_box
+        assert not box.color_combo.isEnabled() and not box.size_combo.isEnabled()
+        assert "convertie en PGS avec ses couleurs" in box.reason.text()
 
     def test_the_note_about_a_copied_video_follows_the_video_combo(
         self,

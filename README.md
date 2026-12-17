@@ -111,13 +111,19 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   `--keep-audio`). An audio track chosen with a menu button plays in every title started
   afterwards that has it (the disc remembers the number of the track, not its language), also on a set-top
   player that plays the first track listed whatever number is asked for.
-* **Subtitles**: the video's own tracks (text or PGS) and SRT files. Text is rendered to images and written
+* **Subtitles**: the video's own tracks (text, PGS, or the pictures of a DVD or a TV recording) and SRT
+  files. Text is rendered to images and written
   in the Blu-ray format (PGS), italics, bold and top placement included, in the size (small, normal,
   large), the color (white or yellow), the outline (thin, normal, thick), the distance to the edge of the
   picture (small, normal, large) and, on a computer, the font chosen for the disc, with a **preview** in
   the Compile window; a **box behind the text** is an **experimental** option, and a track drawn from a
   text can have a color and a size of its own. No player has been tried with any of these looks (qualification
-  discs for them: `--subtitle-look`, [QUALIFICATION](docs/QUALIFICATION.md)). Subtitles chosen with a menu
+  discs for them: `--subtitle-look`, [QUALIFICATION](docs/QUALIFICATION.md)). The **picture subtitles of a
+  DVD** (VobSub, `dvd_subtitle`) **or of a DVB recording** (`dvb_subtitle`) are **converted to PGS** when the
+  disc is compiled, scaled onto the picture of the video with the colors they have (**experimental**, new
+  in 1.5.0: tried only on streams made by ffmpeg's own encoders, not on real DVDs or recordings, and no
+  player has played them; the XSUB subtitles of DivX files are still not burned; the qualification disc has
+  a variant for them, `--bitmap-subtitles`). Subtitles chosen with a menu
   button stay on from one title to the next (the disc remembers the number of the track, not its
   language), also on a set-top player that shows the first track listed whatever number is asked for.
 * **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`

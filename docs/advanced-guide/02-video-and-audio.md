@@ -519,7 +519,9 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
   picture) and margins likewise. Picture subtitles (PGS) are copied only when they were made for the picture
   of the disc, 1280 × 720 here: the usual ones, made for 1920 × 1080, are not burned, and the plan names the
   two sizes (“PGS subtitles #3 made for a 1920×1080 picture, the disc is 1280×720: not burned”); use a text
-  version of them.
+  version of them. The picture subtitles of a DVD or a TV recording are converted for the picture of the
+  disc, so they land on the 1280 × 720 picture (experimental, since 1.5.0:
+  [Subtitles](03-subtitles.md#picture-subtitles-dvd-dvb)).
 * **The checks of a finished disc** look for what a 720p disc declares: format 5 and the rate code of the
   disc (1 for 23.976, 6 for 50, 7 for 59.94) in `index.bdmv`, in every clip and every PlayList, and the
   rate code in every menu. A disc at 1080 is checked as it always has been.

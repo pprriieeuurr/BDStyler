@@ -42,6 +42,11 @@ whole display set in each PES packet and no DTS: a set-top player showed nothing
 
 Pixel-by-pixel computations go through ``bytes.translate`` and big integers: C speed, without
 any dependency.
+
+A picture that has colors of its own (the subtitles of a DVD or a TV recording, converted at
+compile time) is not made of white letters: ``bdmv/pgs_bitmap.py`` quantizes it to a palette of
+its own and writes it with the segments, the timestamps and the run-length coding of this module
+(the names listed under "Used by pgs_bitmap" below); nothing in this module depends on it.
 """
 
 from __future__ import annotations
@@ -51,19 +56,31 @@ import struct
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 from bdstyler.i18n import tr
 from bdstyler.subtitles import Picture
 
 __all__ = [
     "MIN_GAP_S",
+    "VISIBLE_FROM",
     "Display",
     "PgsError",
     "PgsStats",
+    "Segment",
+    "VisibleBox",
+    "clear_window",
+    "opening",
+    "padded",
     "palette",
     "quantize",
     "rle",
+    "show_coded",
+    "stamp",
+    "ticks",
+    "visible_box",
     "write_pgs",
+    "ycrcb",
 ]
 
 #: Minimum gap (s) between two compositions: a player's decoder needs about five frames to
@@ -152,9 +169,22 @@ def palette(fill: str, outline: str) -> list[tuple[int, int, int, int, int]]:
     return entries
 
 
-def quantize(picture: Picture) -> tuple[bytes, int, int, int, int] | None:
-    """RGBA image (white outlined with black) → (palette indexes, w, h, x, y), cropped to what
-    is visible and placed in the image; ``None`` if nothing is visible.
+class VisibleBox(NamedTuple):
+    """Where the visible pixels of a picture are: the opacity and the visibility (1 or 0) of
+    every pixel, row-major, then the first and last row and column that hold a visible pixel.
+    """
+
+    alpha: bytes
+    visible: bytes
+    top: int
+    bottom: int
+    left: int
+    right: int
+
+
+def visible_box(picture: Picture) -> VisibleBox | None:
+    """The box of the pixels of ``picture`` that count (opacity of at least ``_VISIBLE_FROM``),
+    or ``None`` if there is none. Raises :class:`PgsError` if the pixels do not fit the size.
     """
     width, height = picture.width, picture.height
     if len(picture.rgba) != width * height * 4:
@@ -173,6 +203,18 @@ def quantize(picture: Picture) -> tuple[bytes, int, int, int, int] | None:
         start, end = line.find(1), line.rfind(1)
         if start >= 0:
             left, right = min(left, start), max(right, end)
+    return VisibleBox(alpha, visible, top, bottom, left, right)
+
+
+def quantize(picture: Picture) -> tuple[bytes, int, int, int, int] | None:
+    """RGBA image (white outlined with black) → (palette indexes, w, h, x, y), cropped to what
+    is visible and placed in the image; ``None`` if nothing is visible.
+    """
+    box = visible_box(picture)
+    if box is None:
+        return None
+    alpha, visible, top, bottom, left, right = box
+    width = picture.width
     crop_w, crop_h = right - left + 1, bottom - top + 1
     red = picture.rgba[0::4]
     rows_mix, rows_opacity, rows_mask = [], [], []
@@ -288,6 +330,23 @@ def _show(
     (ODS, end) after its decoding, window presented one transfer before the composition.
     """
     indices, width, height, x, y = obj
+    return _show_coded(pts, size, number, rle(indices, width, height), width, height, x, y, entries)
+
+
+def _show_coded(
+    pts: int,
+    size: tuple[int, int],
+    number: int,
+    coded: bytes,
+    width: int,
+    height: int,
+    x: int,
+    y: int,
+    entries: Sequence[tuple[int, int, int, int, int]],
+) -> list[_Segment]:
+    """:func:`_show` for an object already run-length coded (``coded``, ``width`` × ``height``
+    pixels at (``x``, ``y``)): the timing, the segments and the palette are the same.
+    """
     plane = _duration(size[0] * size[1], _COMPOSITION_RATE)
     transfer = _duration(width * height, _COMPOSITION_RATE)
     decode = _duration(width * height, _DECODING_RATE)
@@ -298,7 +357,6 @@ def _show(
         (_WDS, pts - transfer, start, _window(x, y, width, height)),
         (_PDS, start, start, bytes([0, 0]) + b"".join(bytes(entry) for entry in entries)),
     ]
-    coded = rle(indices, width, height)
     data = (len(coded) + 4).to_bytes(3, "big") + struct.pack(">HH", width, height) + coded
     step = _MAX_SEGMENT - 4  # room left for the identifier, the version and the flag
     chunks = [data[offset : offset + step] for offset in range(0, len(data), step)]
@@ -389,6 +447,22 @@ def write_pgs(
 
 def _pts(seconds: float) -> int:
     return round(seconds * 90_000)
+
+
+# --------------------------------------------------------------------------- #
+# Used by pgs_bitmap
+# --------------------------------------------------------------------------- #
+# The writer of pictures with colors of their own (``bdmv/pgs_bitmap.py``) assembles its stream
+# from these: the same segments, timestamps and padding as the text path, not copies of them.
+Segment = _Segment
+VISIBLE_FROM = _VISIBLE_FROM
+show_coded = _show_coded
+clear_window = _clear
+opening = _opening
+stamp = _stamp
+ticks = _pts
+padded = _padded
+ycrcb = _ycrcb
 
 
 # --------------------------------------------------------------------------- #

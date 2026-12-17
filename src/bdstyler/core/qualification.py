@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from bdstyler.core import media_import
+from bdstyler.core import qualification_bitmap as bitmaps
 from bdstyler.core import qualification_subtitles as looks
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.qualification_copy import chosen, configure
@@ -301,6 +302,7 @@ def build_project(
     loudness: bool = False,
     copy_variant: str | None = None,
     subtitle_look: str | None = None,
+    bitmap_subtitles: bool = False,
 ) -> Project:
     """The disc's project: two titles (three with an interlaced source, four with a source at
     twice the rate of the disc), three menus (main, chapters, language tests).
@@ -321,15 +323,13 @@ def build_project(
     the sources made by the tool then run at that rate, the plan converts none).
     ``cadence_rate`` (``--cadence``, experimental): the disc is at 25 or 29.97 frames per second
     (the movie and the bonus run at that rate too) and two more titles, one source at twice that
-    rate (``sources.cadence``, ``cadence_info``: its analysis) played twice with their own button
-    in the "Langues (essais)" menu: the plan drops one picture in two of the first
-    (``Deinterlace.AUTO``), and builds real fields from the pictures of the second
-    (``Deinterlace.FIELDS``). The menu then holds its six buttons: no music, no interlaced
-    title, no copied bonus.
+    rate (``sources.cadence``, ``cadence_info``: its analysis) played twice with a button each in
+    the "Langues (essais)" menu: the plan drops one picture in two of the first
+    (``Deinterlace.AUTO``) and builds real fields from the second (``Deinterlace.FIELDS``). The
+    menu then holds its six buttons: no music, no interlaced title, no copied bonus.
     ``video_format`` (``--video-format 720``, experimental, not tried on a player yet): the same
     disc as a 1280 x 720 disc at 50 pictures a second, its menus converted as the editor converts
-    them (``core.menu_scaling``) and its media made at that size and rate by the tool; it goes
-    with none of the other variants either.
+    them (``core.menu_scaling``), its media made at that size and rate by the tool; alone too.
     ``keep_audio`` (``--keep-audio``, experimental, not tried on a player yet): the movie has two
     sound tracks more, a DTS 5.1 (track 3) and a lossless 5.1 (track 4), that the disc **keeps**
     (``AudioMode.KEEP``: the DTS copied, the other written as LPCM) instead of converting them to
@@ -346,6 +346,8 @@ def build_project(
     ``subtitle_look`` (``--subtitle-look low|high``, since 1.5.0, not tried on a player yet): a
     box, the thick outline and a margin for the subtitles, and a look of their own for the English
     track of the movie (``qualification_subtitles``). Alone too.
+    ``bitmap_subtitles`` (``--bitmap-subtitles``, since 1.5.0, not tried on a player yet): the movie
+    has two picture tracks more, a DVD and a DVB one (``qualification_bitmap``). Alone too.
     """
     alone = any((music, sources.interlaced, cadence_rate, native_fields, keep_audio, loudness))
     copying = chosen(
@@ -390,10 +392,8 @@ def build_project(
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL
     project.disc.normalize_loudness = loudness
-    if native_fields:
-        project.disc.frame_rate = FPS_25
-    if cadence_rate is not None:
-        project.disc.frame_rate = cadence_rate
+    if native_fields or cadence_rate is not None:
+        project.disc.frame_rate = cadence_rate or FPS_25  # 1080i keeps 25; a cadence has its own
 
     film = _title(sources.film, film_info, FILM_NAME, spec.film_chapters)
     film.subtitle_tracks.insert(0, subtitle_file_track(sources.film_srt))  # FR = track 1
@@ -518,6 +518,8 @@ def build_project(
         configure(project, copying)
     if subtitle_look is not None:
         looks.configure(project, subtitle_look)
+    if bitmap_subtitles:
+        bitmaps.configure(project)
     return project
 
 

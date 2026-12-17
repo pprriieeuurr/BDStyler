@@ -229,12 +229,22 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 **The subtitles**
 
-* No DVD (VobSub) or television (DVB) picture subtitles, no PGS made for another picture size, no file in
-  another format than SRT; 32 tracks per title at most.
+* The picture subtitles of a DVD (VobSub) or of a television recording (DVB) are **converted** to PGS
+  (**experimental**, since 1.5.0). No player has played such a track (pictures scaled up from 480 or 576
+  lines, with several colors each, are bigger than the ones of a text), and the conversion was tried on streams
+  made by ffmpeg's own encoders, **not on real DVD rips or recordings**: forced subpictures (converted, the
+  flag is not carried over), several DVB regions, display definition segments (HD DVB), subpictures with no
+  end, a VOB without its palette and jumps in the timestamps of a source may differ
+  ([Subtitles](03-subtitles.md#picture-subtitles-dvd-dvb)). It reads the video one more time, and a
+  film of 1,500 subtitles takes about two minutes more on one core of a computer (more on a phone). The
+  qualification disc `--bitmap-subtitles` ([QUALIFICATION.md](../QUALIFICATION.md), checklist P) has two
+  converted tracks, one made as a DVD makes them and one as a DVB recording does, to try on a player.
+* No XSUB (DivX), closed caption or teletext picture subtitles, no PGS made for another picture size, no
+  file in another format than SRT; 32 tracks per title at most.
 * The look is one for the whole disc (three sizes, white or yellow, three outlines, three margins, a box that
   is experimental, a font of the computer), except for the color and the size of a track drawn from a text,
-  which a track may have of its own. A PGS track copied from a video keeps its own look. None of it has been
-  tried on a player.
+  which a track may have of its own. A PGS track copied from a video, and a picture track converted from a
+  DVD or a TV recording, keep their own pictures. None of it has been tried on a player.
 
 **The menus**
 

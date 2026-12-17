@@ -11,7 +11,14 @@ from typing import Any
 import pytest
 
 from bdstyler.bdmv.compliance import Verdict, check_media
-from bdstyler.encoders.ffprobe import ProbeError, parse_probe, probe_command, probe_media
+from bdstyler.encoders.ffprobe import (
+    ProbeError,
+    find_ffprobe,
+    parse_probe,
+    probe_command,
+    probe_media,
+    run_probe,
+)
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
@@ -510,6 +517,50 @@ class TestRun:
         )
         with pytest.raises(ProbeError, match=r"« abime\.mkv » : Invalid data found"):
             probe_media(source, ffprobe="ffprobe")
+
+    def test_the_executable_that_is_given_is_not_looked_up(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(shutil, "which", lambda *a, **k: pytest.fail("looked up"))
+        assert find_ffprobe("/opt/ffprobe") == "/opt/ffprobe"
+
+    def test_the_executable_is_the_first_on_the_path(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(shutil, "which", lambda name, *a, **k: f"/usr/bin/{name}")
+        assert find_ffprobe() == "/usr/bin/ffprobe"
+        monkeypatch.setattr(shutil, "which", lambda *a, **k: None)
+        with pytest.raises(BackendUnavailableError, match="ffprobe"):
+            find_ffprobe()
+
+    def test_the_answer_is_given_unread(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """What a reader other than ``probe_media`` takes from ffprobe: the text, as it came."""
+        source = tmp_path / "film.vob"
+        source.write_bytes(b"x")
+        seen: dict[str, Any] = {}
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            seen.update(kwargs, command=command)
+            return subprocess.CompletedProcess(command, 0, "  not json at all\n", "")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        assert run_probe(source, ffprobe="probe", timeout=7) == "  not json at all\n"
+        assert seen["command"] == probe_command(source, "probe") and seen["timeout"] == 7
+
+    def test_the_errors_of_the_run_are_those_of_the_analysis(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        with pytest.raises(ProbeError, match="introuvable"):
+            run_probe(tmp_path / "absent.vob", ffprobe="probe")
+        source = tmp_path / "film.vob"
+        source.write_bytes(b"x")
+        monkeypatch.setattr(
+            subprocess,
+            "run",
+            lambda command, **kw: subprocess.CompletedProcess(command, 1, "", "Invalid data\n"),
+        )
+        with pytest.raises(ProbeError, match="Invalid data"):
+            run_probe(source, ffprobe="probe")
 
     def test_timeout_and_launch_errors(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path

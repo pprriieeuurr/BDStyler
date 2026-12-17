@@ -16,8 +16,9 @@ The **Compile disc** dialog and `bdstyler-cli compile` go through the same steps
    ([Menus in depth](04-menus-in-depth.md)).
 3. **Subtitles.** Each subtitle track made of text — an SRT file, or a text track of the video — is drawn
    screen by screen and written as a PGS stream (`.sup`); a PGS track of the video keeps its pictures, and
-   is extracted and given the same timestamps when the disc is written
-   ([Subtitles](03-subtitles.md)).
+   is extracted and given the same timestamps when the disc is written; a picture track of a DVD or a TV
+   recording is decoded, scaled onto the picture and written as a PGS stream too (experimental, since
+   1.5.0) ([Subtitles](03-subtitles.md)).
 4. **Clips.** Each movie is encoded by ffmpeg and x264 into a Blu-ray transport stream (`.m2ts`), with
    its sound and its subtitles, or its video is copied as it is ([Video and audio](02-video-and-audio.md)).
    This is the long part, with real progress for each movie.

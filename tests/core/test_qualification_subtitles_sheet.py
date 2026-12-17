@@ -494,7 +494,7 @@ class TestGrid:
     def test_the_checklists_before_the_grid_point_at_it(self) -> None:
         text = GRID.read_text(encoding="utf-8")
         before = " ".join(text.split("<!-- grille -->")[0].split())
-        assert "G to O" in before and "**O** the one of a disc whose subtitles have a box" in before
+        assert "G to P" in before and "**O** the one of a disc whose subtitles have a box" in before
         landmarks = text.split("### A. Recognition")[0]
         assert "`--subtitle-look`" in landmarks and "(section O)" in landmarks
 

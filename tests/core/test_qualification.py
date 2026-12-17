@@ -255,6 +255,21 @@ class TestDisc:
             assert not {"disc.subtitle_box_experimental", "title.subtitle_look_ignored"} & codes
         assert usual.disc == asked.disc
 
+    def test_the_usual_disc_has_no_picture_subtitle_track_and_converts_nothing(
+        self, sources: q.QualificationSources
+    ) -> None:
+        """Without ``--bitmap-subtitles`` (1.5.0): the movie has its three subtitle tracks and no
+        picture track, and the plan has no conversion to announce."""
+        film, bonus = analyses(sources)
+        usual = q.build_project(sources, film_info=film, bonus_info=bonus)
+        asked = q.build_project(sources, film_info=film, bonus_info=bonus, bitmap_subtitles=False)
+        for project in (usual, asked):
+            assert len(project.titles[0].subtitle_tracks) == 3
+            plan = compile_project(project)
+            kinds = {track.source for title in plan.titles for track in title.subtitles}
+            assert SubtitleSource.BITMAP not in kinds
+            assert "title.subtitle_converted_experimental" not in {w.code for w in plan.warnings}
+
     def test_where_titles_end(self, plan: DiscPlan) -> None:
         film, bonus = plan.titles
         assert (film.end.kind, film.end.number) == (DestinationKind.MENU, 1)  # main menu

@@ -12,8 +12,10 @@ pixels inside objects that every disc already has; they have no warning, and the
 that they were not tried on a player either.
 
 A subtitle track may have a color and a size of its own (``SubtitleTrack.color`` and ``size``).
-They are for the tracks that are drawn from a text: a PGS track of the video is copied, and keeps
-the pictures it has. The plan then drops what the track asked for and says so
+They are for the tracks that are drawn from a text: a PGS track of the video is copied, and a
+picture track of a DVD or a DVB recording is converted (:mod:`bdstyler.bdmv.subtitle_bitmap`);
+both keep the pictures they have, and none of the look of the disc applies to them (the box
+behind the text included). The plan then drops what the track asked for and says so
 (:func:`look_ignored_note`).
 
 No Qt and no ``bdmvkit`` here, as the plan that reads this module.
@@ -33,14 +35,16 @@ __all__ = ["SUBTITLE_BOX_EXPERIMENTAL", "SUBTITLE_LOOK_IGNORED", "box_note", "lo
 
 #: The code of the warning about the box behind the subtitles (``Issue.code``).
 SUBTITLE_BOX_EXPERIMENTAL = "disc.subtitle_box_experimental"
-#: The code of the warning about the look asked for a track that is copied (``Issue.code``).
+#: The code of the warning about the look asked for a track that has its own pictures, copied
+#: or converted (``Issue.code``).
 SUBTITLE_LOOK_IGNORED = "title.subtitle_look_ignored"
 
 
 def box_note(box: bool, titles: Iterable[TitlePlan]) -> tuple[str, str] | None:
     """The warning (code, text) about the box behind the subtitles of a disc; ``None`` when the
-    disc has no box, or when nothing is drawn from a text (the tracks that are copied keep the
-    pictures they have, and a box that is drawn on nothing is not worth a sentence).
+    disc has no box, or when nothing is drawn from a text (the tracks that are copied or
+    converted keep the pictures they have, and a box that is drawn on nothing is not worth a
+    sentence).
     """
     if not box or not any(track.rendered for title in titles for track in title.subtitles):
         return None
@@ -51,11 +55,19 @@ def box_note(box: bool, titles: Iterable[TitlePlan]) -> tuple[str, str] | None:
     )
 
 
-def look_ignored_note(number: int) -> tuple[str, str]:
-    """The warning (code, text) about a track of the disc, ``number`` (from 1), that is copied as
-    it is from the video and to which the project gives a color or a size of its own: its pictures
-    are not drawn again, so nothing of it changes. The plan puts the title in front of it.
+def look_ignored_note(number: int, *, converted: bool = False) -> tuple[str, str]:
+    """The warning (code, text) about a track of the disc, ``number`` (from 1), that has its own
+    pictures and to which the project gives a color or a size of its own: they are not drawn
+    again, so nothing of it changes. The track is copied as it is from the video, or, with
+    ``converted``, converted from the pictures of a DVD or a DVB recording. The plan puts the
+    title in front of it.
     """
+    if converted:
+        return SUBTITLE_LOOK_IGNORED, tr(
+            "la piste de sous-titres {number} est une piste image (DVD ou DVB) convertie en PGS "
+            "avec ses propres couleurs : la couleur et la taille choisies pour cette piste ne "
+            "servent à rien."
+        ).format(number=number)
     return SUBTITLE_LOOK_IGNORED, tr(
         "la piste de sous-titres {number} est une piste PGS reprise telle quelle : elle garde son "
         "aspect, la couleur et la taille choisies pour cette piste ne servent à rien."

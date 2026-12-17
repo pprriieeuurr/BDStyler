@@ -232,6 +232,25 @@ class TestTheAssessment:
         assert about_the_font(assess(sample_project, writer=Writer(), fonts=machine).warnings) == []
         assert machine.asked == 0
 
+    def test_the_pictures_of_a_dvd_or_a_dvb_recording_are_not_drawn_either(
+        self, sample_project: Project
+    ) -> None:
+        """They are converted, with their own colors and letters: a disc that has nothing else
+        has no use for the font of the disc, and is not told that it is missing."""
+        film = sample_project.titles[0]
+        film.media = video_with(
+            SubtitleStreamInfo(index=3, codec="dvd_subtitle", language="fre"),
+            SubtitleStreamInfo(index=4, codec="dvb_subtitle", language="eng"),
+        )
+        film.subtitle_tracks = [
+            SubtitleTrack(stream_index=3, language="fre"),
+            SubtitleTrack(stream_index=4, language="eng"),
+        ]
+        sample_project.disc.subtitle_font = MISSING
+        machine = Machine()
+        assert about_the_font(assess(sample_project, writer=Writer(), fonts=machine).warnings) == []
+        assert machine.asked == 0
+
     def test_a_text_track_of_a_video_counts_as_drawn(self, sample_project: Project) -> None:
         film = sample_project.titles[0]
         film.media = video_with(SubtitleStreamInfo(index=3, codec="subrip", language="eng"))

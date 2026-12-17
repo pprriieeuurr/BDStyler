@@ -11,9 +11,9 @@ analyzed" and the error is reported to the user.
 Default choices on import (can be changed afterwards):
 
 * **all the audio tracks** of the file are kept, the first one by default;
-* the **subtitles** that can be burned (text, rendered as PGS images, or PGS) are checked, the
-  others (DVD/DVB images) listed but unchecked; a "forced" track of the file is shown at
-  startup;
+* the **subtitles** that can be burned (text, rendered as PGS images, PGS, or the pictures of a
+  DVD or a DVB recording, converted to PGS: EXPERIMENTAL) are checked, the others listed but
+  unchecked; a "forced" track of the file is shown at startup;
 * the **file's chapters** (MKV, MP4…) are taken over if the title has none.
 """
 
@@ -27,6 +27,7 @@ from typing import Any
 from bdstyler.bdmv.audio_chain import sound_name
 from bdstyler.bdmv.compliance import (
     ComplianceReport,
+    StreamCheck,
     SubtitleFormat,
     Verdict,
     check_copy,
@@ -42,7 +43,13 @@ from bdstyler.bdmv.field_coding import (
     fields_built,
     first_field_name,
 )
-from bdstyler.bdmv.plan import audio_decision, copy_refusals, deinterlace_for
+from bdstyler.bdmv.plan import (
+    SubtitleSource,
+    audio_decision,
+    copy_refusals,
+    deinterlace_for,
+    subtitle_source_for,
+)
 from bdstyler.bdmv.rate_conversion import conversion_of, effective_rate, report_line
 from bdstyler.core.video_format import cadence, disc_rate
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
@@ -58,6 +65,7 @@ from bdstyler.models import (
     MediaInfo,
     MenuMusic,
     ScanType,
+    SubtitleStreamInfo,
     SubtitleTrack,
     Title,
     TrackSelection,
@@ -168,7 +176,11 @@ def subtitle_tracks_for(info: MediaInfo) -> list[SubtitleTrack]:
     tracks: list[SubtitleTrack] = []
     default_taken = False
     for stream in info.subtitles:
-        usable = subtitle_format(stream.codec) in (SubtitleFormat.TEXT, SubtitleFormat.PGS)
+        usable = subtitle_format(stream.codec) in (
+            SubtitleFormat.TEXT,
+            SubtitleFormat.PGS,
+            SubtitleFormat.BITMAP,
+        )
         default = usable and stream.forced and not default_taken
         default_taken = default_taken or default
         tracks.append(
@@ -489,6 +501,44 @@ def _audio_fate(
     return action, reasons
 
 
+def _subtitle_fate(
+    title: Title,
+    info: MediaInfo,
+    stream: SubtitleStreamInfo,
+    check: StreamCheck,
+    frame: tuple[int, int],
+) -> str:
+    """What becomes of the subtitle stream ``stream`` (``check``: the analysis of it), on a disc
+    whose pictures are ``frame`` in size, as the plan decides it
+    (:func:`~bdstyler.bdmv.plan.subtitle_source_for`): left out when its track is not checked,
+    copied, or why it is drawn again or converted, or why it is not burned.
+    """
+    track = next(
+        (t for t in title.subtitle_tracks if t.path is None and t.stream_index == stream.index),
+        None,
+    )
+    if track is None or not track.enabled:
+        return tr("non retenus")
+    source = subtitle_source_for(track, info, frame)
+    if source is SubtitleSource.PGS:
+        return tr("repris tels quels")
+    if (
+        source is None
+        and subtitle_format(stream.codec) is SubtitleFormat.PGS
+        and info.video is not None
+    ):
+        return tr(
+            "non gravés : faits pour une image de {width}×{height}, le disque est en "
+            "{disc_width}×{disc_height}"
+        ).format(
+            width=info.video.width,
+            height=info.video.height,
+            disc_width=frame[0],
+            disc_height=frame[1],
+        )
+    return join_list(check.reasons)
+
+
 def describe_title(
     title: Title,
     disc_rate: FrameRate | None = None,
@@ -565,10 +615,12 @@ def describe_title(
             )
         )
     lines.extend(
-        tr("Sous-titres #{index} : {description} — pas encore gravés").format(
-            index=check.index, description=check.description
+        tr("Sous-titres #{index} : {description} — {fate}").format(
+            index=check.index,
+            description=check.description,
+            fate=_subtitle_fate(title, info, stream, check, video_format.size),
         )
-        for check in report.subtitles
+        for stream, check in zip(info.subtitles, report.subtitles, strict=True)
     )
     if info.chapters:
         lines.append(tr("Chapitres dans le fichier : {count}").format(count=len(info.chapters)))

@@ -250,6 +250,33 @@ run them without `--draft`. The font is not judged: the pixels of a font depend 
 drawn with the one the tool finds. The checks measure the pictures that BDStyler writes, **not what a player shows**: no
 player was tried with a box, with the palette entry it uses, or with a picture of that size.
 
+`--bitmap-subtitles` makes **the same disc, whose movie has two subtitle tracks more that are pictures**, as a DVD and a
+TV recording have them, and which BDStyler **converts to PGS** (since 1.5.0, **not tried on a player yet**; the
+conversion is **experimental**). The tool draws six cues for each track with the renderer that needs no Qt (yellow, cyan,
+red, white, yellow, cyan; one of them at the top of the picture, the last with a small square near each of the four
+corners of the canvas, which makes its picture as big as the canvas) and lets ffmpeg's own `dvdsub` and `dvbsub` encoders
+make a track of each: a **DVD** track (`dvd_subtitle`, the VobSub of a DVD, a canvas of 720 × 480, track 4 of the movie)
+and a **DVB** track (`dvb_subtitle`, 720 × 576, track 5). Both are scaled up to the 1920 × 1080 picture (2.67 × 2.25 and
+2.67 × 1.88) and each picture gets a palette of its own of up to 254 colours. The tool needs an ffmpeg that has both
+encoders (most builds do). The software checks take each of the two tracks out of the clip it was written to (ffmpeg, as a
+`.sup` file, with its times counted from the start of the picture), read its pictures and its palettes with `bdmvkit.pgs.decode` (which shares no code with the writing) and
+judge them against the cues and against the pictures the tool made: **six pictures** for each track, **each where its
+source is** (the source's picture stretched over the whole frame by plain arithmetic: within 24 px, 2 px measured), the
+**colour** of its letters that of its cue (Cb and Cr within 30 levels, 0 to 10 measured), **several colours** (more than 3
+opaque ones in the palettes: 511 and 796 measured, a VobSub has four), **the times** (each picture shown at its cue's start
+and cleared at its end, within 0.1 s, 0.007 s measured), and **palettes of at most 255 entries with the entry 255 left
+alone**. The plan must also announce the conversion (`title.subtitle_converted_experimental`, once, for tracks 4 and 5 of
+the movie), and the usual checks apply to the five PGS tracks of the movie (timestamps of the decoder model, subtitles
+shown by ffmpeg's decoder at their moment, the languages of the playlist, libbluray's count). They fail on a disc made
+without the two tracks, as a test shows. The sheet adds checklist P (§3). `--bitmap-subtitles` does not go with `--copy`,
+`--music`, `--interlaced`, `--fields`, `--cadence`, `--keep-audio`, `--loudness`, `--subtitle-look` nor
+`--video-format 720` (one experiment at a time): the tool refuses them. Make it a disc of its own
+(`--out out\qualification-bitmap`), and run it without `--draft`. The checks measure the pictures that BDStyler writes,
+**not what a player shows**: no player was tried with a palette of several colours, with a picture scaled up from 480 or
+576 lines, or with an object as big as the picture. And the decoding was tried on tracks that **ffmpeg's own encoders**
+made, **not on a real DVD or a real recording**: those may hold forced subpictures, several regions, display definitions,
+subpictures with no end, or breaks in their timestamps (`docs/advanced-guide/03-subtitles.md`).
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -357,10 +384,11 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to O: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
+after the grid, G to P: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
 of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
 disc whose sounds were brought to one level (`--loudness`, not tried on a player yet), **O** the one of a disc whose
-subtitles have a box, the thick outline and a margin (`--subtitle-look`, not tried on a player yet).
+subtitles have a box, the thick outline and a margin (`--subtitle-look`, not tried on a player yet), **P** the one of a disc
+whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not tried on a player yet).
 
 <!-- grille -->
 ## Test checklist
@@ -407,7 +435,9 @@ stands (the tones, the titles, the subtitles) but the sounds are at very differe
 menu plays a music, three rising notes (262, 330 and 392 Hz, 5 s each) then 5 s of silence, again and again; BDStyler
 brought all these sounds to the same level (section N). On a disc made with `--subtitle-look`, everything above stands but
 the subtitles that BDStyler draws (tracks 1 and 2 of the movie, both tracks of the bonus) have a box behind the text, the
-thick outline and a low or a high margin, and track 2 is yellow and larger (section O).
+thick outline and a low or a high margin, and track 2 is yellow and larger (section O). On a disc made with
+`--bitmap-subtitles`, everything above stands but the movie has two more subtitle tracks, 4 (a DVD one) and 5 (a DVB one),
+which are converted pictures of four colours: a subtitle player lists them after the German one (section P).
 
 ### A. Recognition and startup
 
@@ -687,6 +717,32 @@ software on the written clips (the pictures of each track read back, §1); **not
 | O6 | Say which player, which television and which picture size / overscan setting you used, and note any subtitle that is cut off at an edge | free text | whether a player or a television changes what the margin shows; whether a player draws the box at 60 % or opaque or not at all. Not tried on a player yet | | |
 <!-- /subtitle-look -->
 
+<!-- bitmap-subtitles -->
+### P. Picture subtitles of a DVD and of a DVB recording (discs made with `--bitmap-subtitles` only)
+
+On these discs the movie has two subtitle tracks more that are **pictures** converted to PGS (since 1.5.0, **not tried on a
+player yet**; the conversion is **experimental**): **track 4**, made as a DVD makes its subtitles (a canvas of 720 × 480),
+and **track 5**, made as a DVB recording does (720 × 576), each with the same six cues, 6 s apart and 4 s long: no. 1
+**yellow** (0:05), no. 2 **cyan** on two lines (0:11), no. 3 **red** at the **top** of the picture (0:17), no. 4 **white**
+(0:23), no. 5 yellow (0:29) and no. 6 cyan (0:35), which has a small **square near each of the four corners** of the
+picture, so that its picture is as big as the picture (the biggest object the disc can hold). Each says "DVD n° k — prévu
+à m:ss" or "DVB n° k — …". The pictures are drawn at the size of a DVD or a DVB canvas and **scaled up** to the picture
+(2.67 × 2.25 and 2.67 × 1.88), each with a palette of its own of up to 254 colours (the edge of the letters is smooth);
+none of that was tried on a player. The player lists the tracks by language, after the German one: track 4 is announced
+as French and track 5 as English. The picture, the sound and the navigation are those of the other discs: sections A to F
+apply as they are (the movie has five subtitle tracks, not three). Verified by software on the written clip (the pictures
+of both tracks read back and judged, §1); **not tried on a player yet**.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| P1 | "Lire le film", Subtitles → track 4 (the DVD one), and watch from 0:05 to 0:40: no. 1 (0:05), no. 2 on two lines (0:11), no. 6 (0:35, the picture with the corner squares) | Each "DVD n° k — prévu à m:ss" appears when the burned-in time shows m:ss (± ½ s) and goes with it 4 s later. It is **whole** (no part missing, no block, no stripe), appears and disappears at once, and nothing flashes before or after it. No. 6, as big as the picture, appears and goes as cleanly as the others | converted subtitles on time, whole, with no flash: the pictures are scaled up from 480 lines and the last is as big as the whole picture, so there is the most to decode before it (the decoder model of `bdmv/pgs.py` gives a whole picture 194.4 ms at most, below the 0.2 s that two screens keep apart) and a longer packet. Not tried on a player yet | | |
+| P2 | Same track, look at each colour and at the edge of the letters on the bright part of the test pattern and on the dark one | no. 1 and no. 5 **yellow**, no. 2 and no. 6 **cyan**, no. 3 **red**, no. 4 **white**, every one with a black outline all around, **smooth** (no steps or stripes on the diagonals, no halo of another colour, no colour that changes during the 4 s) | the palette of each picture (up to 254 colours with their opacities: the edge of a scaled letter is a blend) and the scaling made in premultiplied colours (a letter scaled without it has a dark or a coloured edge). Not tried on a player yet | | |
+| P3 | Same track: where is each picture? Look at no. 1, no. 3 (0:17) and no. 6 (0:35) | No. 1, 2, 4 and 5 at the **bottom centre** of the picture, like the other tracks; no. 3 at the **top**, centred, over the title and the time burned into the top of the picture (expected); no. 6: **a square in each of the four corners** of the picture, each as far from its corner as the others (about 4 % in: the two at the top cover the burned-in title and time, and a television that overscans may hide any of them, say so in P6) | the position: the canvas of the source stretched over the whole picture, with the geometry of the writer (`bdmv/subtitle_geometry.py`: a DVD of 16:9 fills the frame). Not tried on a player yet | | |
+| P4 | Subtitles → track 5 (the DVB one), and the same three questions (P1 to P3) over the same minute | The same cues in the same colours at the same places and times, with "DVB n° k"; the squares of no. 6 in the corners, as far from them as on track 4 | a second canvas (720 × 576, scaled 2.67 × 1.88) and the same writing for a track that came from a recording. Not tried on a player yet | | |
+| P5 | During a subtitle, change the subtitle track with the remote (1 → 4 → 5 → 2 → 3 → 1), then turn the subtitles off | The previous track's picture goes **at once** and the next track's comes at its own times: nothing of a picture stays on the screen after a change, nor after "off" | the display sets of the five tracks and their clearing (a picture that is not erased would stay). Not tried on a player yet | | |
+| P6 | Say which player, which television and which picture size / overscan setting you used, and note any subtitle that is cut off at an edge, late, wrongly coloured or missing | free text | whether a player or a television changes what a converted picture shows; whether a palette of several colours and a picture of that size are drawn at all. Not tried on a player yet | | |
+<!-- /bitmap-subtitles -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -792,6 +848,26 @@ software on the written clips (the pictures of each track read back, §1); **not
   copy was drawn again. **O5**: a box left on the screen is the clearing display set of the track that was playing. Until O1
   to O6 pass on a player, the box stays experimental and every other look setting stays "not tried on a player yet" in every
   text that describes it.
+* **P1 to P6** (`--bitmap-subtitles` disc): the pictures of both tracks were read back from the clip before burning
+  (their count, their place, their colours, their times and their palettes: `core/qualification_bitmap.py`), so a failure is
+  the player's before it is the drawing's. **P1** (a picture that flashes, shows in part, has blocks or stays after its end)
+  points first at the **size and the palette of the object**: a converted picture is up to the size of the whole frame (no. 6:
+  1.8 million pixels where a line of text is about 0.05 million) and has up to 254 colours instead of the 241 of the text tracks
+  of the disc (`bdmv/pgs_bitmap.py`; the decoder model of `bdmv/pgs.py` gives it 194.4 ms at most, which a player may not
+  need or may need more of), so compare with C8 to C11 (the text tracks) and with track 3 (a PGS track made by BDStyler's
+  text path); a pre-roll that is too short for the player's decoder shows as a flash on no. 6 only. **P2** (a wrong or a
+  dull colour, a dark or a coloured edge) points at the palette of the picture (`quantize_bitmap`: the colour of an entry is
+  the straight colour, the mean of its pixels weighted by their opacity, converted to BT.709) and at the scaling that ffmpeg
+  does in premultiplied colours (`encoders/sub2video.py`), not at the DVD: the cues were made as the dvdsub and dvbsub
+  encoders make them. **P3** (a picture that is not where its canvas says, squares that are not at the corners) points at
+  the geometry (`bdmv/subtitle_geometry.py`, the canvas stretched over the rectangle where the video lands, here the whole
+  picture) and at the canvas that ffmpeg gave the track (720 × 480 for the DVD one, 720 × 576 for the DVB one:
+  `encoders/sub2video.py`, `canvas_override`), and a television that overscans may hide the squares. **P4** with **P1** to
+  **P3** fine means that only the DVB canvas or its decoding is at fault (a real recording may have a display definition
+  that sets another canvas: `docs/advanced-guide/03-subtitles.md`). **P5**: a picture left on the screen is the clearing
+  display set of the track that was playing. Until P1 to P6 pass on a player, the conversion stays experimental and "not tried
+  on a player yet" in every text that describes it; and it has been tried on tracks that ffmpeg's own encoders made, not on a
+  real DVD or a real recording.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are

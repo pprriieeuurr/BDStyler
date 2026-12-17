@@ -1611,7 +1611,8 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
                 "file": track.is_file,
                 "number": number,
                 # the look of its own ("" is the disc's), and whether it can have one: only a
-                # track that is drawn from a text, a copied PGS track keeps its pictures
+                # track that is drawn from a text can (a copied PGS track and a converted DVD or
+                # DVB track keep their pictures)
                 "color": "" if track.color is None else track.color.value,
                 "size": "" if track.size is None else track.size.value,
                 "drawn": subtitle_source_for(track, title.media, project.disc.video_format.size)

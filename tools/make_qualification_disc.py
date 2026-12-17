@@ -2,7 +2,8 @@
 
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
         [--copy [FORMAT]] [--music] [--interlaced | --fields | --cadence {25,29.97} |
-        --video-format 720 | --keep-audio | --loudness | --subtitle-look {low,high}]
+        --video-format 720 | --keep-audio | --loudness | --subtitle-look {low,high} |
+        --bitmap-subtitles]
 
 Steps:
 
@@ -58,7 +59,10 @@ not tried on a player yet; ``qualification_loudness.py``, checklist N), alone to
 of its own in the main menu. ``--subtitle-look low`` or ``high``: the subtitles with a box behind
 the text (experimental), the thick outline, a low or a high margin and a look of their own for the
 English track of the movie, yellow and larger (since 1.5.0, not tried on a player yet;
-``qualification_subtitles.py``, checklist O), alone too. Return code: 0 if all the checks pass.
+``qualification_subtitles.py``, checklist O), alone too. ``--bitmap-subtitles``: two picture
+subtitle tracks more in the movie, a DVD one and a DVB one, converted to PGS (since 1.5.0,
+experimental, not tried on a player yet; ``qualification_bitmap.py``, checklist P), alone too.
+Return code: 0 if all the checks pass.
 """
 
 from __future__ import annotations
@@ -77,6 +81,7 @@ import subprocess
 import sys
 import time
 from array import array
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -85,6 +90,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" el
 
 import qualification_720 as hd720_tool
 import qualification_audio as audio_tool
+import qualification_bitmap as bitmap_tool
 import qualification_cadence as cadence_tool
 import qualification_copy as copy_tool
 import qualification_loudness as loudness_tool
@@ -228,6 +234,7 @@ def make_media(
     video720: bool = False,
     keep_audio: bool = False,
     loudness: bool = False,
+    bitmap: bool = False,
 ) -> q.QualificationSources:
     """The test media; ``copy``: the bonus encoded the way a Blu-ray wants it in the format of
     that variant (bdmvkit's settings, a key picture on its chapter), to be copied onto the disc as
@@ -238,7 +245,8 @@ def make_media(
     at its rate, the movie and the bonus too, and a fourth movie runs at twice that rate;
     ``video720``: the movie and the bonus are 1280x720 at 50 pictures a second;
     ``keep_audio``: two sound tracks more in the movie, a DTS 5.1 and a lossless 5.1;
-    ``loudness``: each sound at a level of its own, and the music of the main menu.
+    ``loudness``: each sound at a level of its own, and the music of the main menu;
+    ``bitmap``: two picture subtitle tracks more in the movie, a DVD and a DVB one.
     """
     rate, field_rate = (FPS_25_TEXT, FIELDS_50_TEXT) if fields else (FPS, FIELDS)
     if cadence is not None:
@@ -280,6 +288,13 @@ def make_media(
     more_inputs, more_maps, more_options = (
         audio_tool.film_arguments(spec.film_seconds, first_input=5) if keep_audio else ([], [], [])
     )
+    picture_maps: list[str] = []  # the picture subtitle tracks come after the three others
+    if bitmap:
+        print("  picture subtitle tracks…", flush=True)
+        added_inputs, picture_maps, added_options = bitmap_tool.film_arguments(
+            bitmap_tool.make_tracks(folder), first_input=5
+        )
+        more_inputs, more_options = more_inputs + added_inputs, more_options + added_options
     run(
         [
             ffmpeg, "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", film_graph,
@@ -287,6 +302,7 @@ def make_media(
             *sine(q.FILM_ENGLISH_TONE, spec.film_seconds, beeps=True, gain_db=levels.film_english),
             "-i", english.name, "-i", german.name, *more_inputs,
             "-map", "0:v", "-map", "1:a", "-map", "2:a", *more_maps, "-map", "3:s", "-map", "4:s",
+            *picture_maps,
             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18", "-pix_fmt", "yuv420p",
             "-c:a:0", "ac3", "-b:a:0", "192k", "-ac:a:0", "2",
             "-c:a:1", "aac", "-b:a:1", "384k", "-ac:a:1", "6",
@@ -431,12 +447,18 @@ def subtitle_visible(clip: Path, at: float, subtitle: int) -> int:
     return sum(1 for a, b in zip(plain, covered, strict=False) if abs(a - b) > 40)
 
 
-def check_subtitles(film: Path, bonus: Path) -> list[Check]:
-    """ffmpeg's PGS decoder shows each track during a subtitle, and nothing in between."""
+def check_subtitles(film: Path, bonus: Path, more: Sequence[tuple[int, str]] = ()) -> list[Check]:
+    """ffmpeg's PGS decoder shows each track during a subtitle, and nothing in between (``more``:
+    the tracks of the movie that a variant adds, their position and name)."""
     checks = []
     first = 5.0  # first numbered subtitle of each track of the movie: 0:05 → 0:09
-    for track, label in ((0, "FR (SRT file)"), (1, "EN (video's text track)"), (2, "DE (PGS)")):
-        shown, hidden = subtitle_visible(film, first + 1, track), subtitle_visible(film, 2.0, track)
+    tracks = ((0, "FR (SRT file)"), (1, "EN (video's text track)"), (2, "DE (PGS)"), *more)
+    for track, label in tracks:
+        try:
+            shown, hidden = (subtitle_visible(film, at, track) for at in (first + 1, 2.0))
+        except subprocess.CalledProcessError:  # a disc made without the track: the clip lacks it
+            checks.append(Check(f"movie: {label} subtitles shown on time", False, "no such track"))
+            continue
         checks.append(
             Check(
                 f"movie: {label} subtitles shown on time",
@@ -639,12 +661,15 @@ def check_pes(stream_dir: Path) -> list[Check]:
 
 
 #: PG tracks of the movie: the French and English ones drawn by BDStyler, the German one (0x1202)
-#: a PGS track of the video, extracted then written again (``bdmv/pgs.py`` for the three).
+#: a PGS track of the video, extracted then written again (``bdmv/pgs.py`` for the three); a disc
+#: made with ``--bitmap-subtitles`` has two more, converted pictures (``bdmv/pgs_bitmap.py``).
 MOVIE_PG = {0x1200: "FR", 0x1201: "EN", 0x1202: "DE"}
 PLANE_CLEARING_MS = 64.8  # clearing a 1920 × 1080 plane at 256 Mb/s (PG decoder model)
 
 
-def check_pg_timing(film: Path, size: tuple[int, int] = (1920, 1080)) -> list[Check]:
+def check_pg_timing(
+    film: Path, size: tuple[int, int] = (1920, 1080), tracks: dict[int, str] = MOVIE_PG
+) -> list[Check]:
     """The PG tracks of the movie carry, in the finished clip, the timestamps of the decoder
     model: each composition (PCS) is decoded before it is displayed (DTS), a screen at least the
     plane clearing time ahead, and the decoding times never go backwards. Disc no. 2 had no DTS;
@@ -656,7 +681,7 @@ def check_pg_timing(film: Path, size: tuple[int, int] = (1920, 1080)) -> list[Ch
     """
     checks = []
     clearing = PLANE_CLEARING_MS * (size[0] * size[1] / (1920 * 1080))  # a smaller plane: less
-    for pid, label in MOVIE_PG.items():
+    for pid, label in tracks.items():
         stamps = pes_stamps(film, pid)
         decoded = [s.dts if s.dts is not None else s.pts for s in stamps]
         ordered = None not in decoded and all(
@@ -693,9 +718,11 @@ def check_libbluray(
     disc: Path,
     *,
     more: dict[str, int] | None = None,
+    subtitles: int = 3,
 ) -> list[Check]:
     """libbluray (via ``ffprobe bluray:``): titles listed with their duration, movie tracks
-    (``more``: the length of the titles after the movie and the bonus, by clip).
+    (``more``: the length of the titles after the movie and the bonus, by clip; ``subtitles``: how
+    many PG tracks the movie has).
 
     libbluray lists as a title of its own a copy of a PlayList that lists its sound or subtitle
     tracks in another order (``bdmv/stream_memory.py``): the titles are told apart by their clip,
@@ -736,7 +763,7 @@ def check_libbluray(
     checks.append(
         Check(
             f"libbluray ({target.name}): tracks of the movie",
-            codecs.count("ac3") == 2 and codecs.count("hdmv_pgs_subtitle") == 3,
+            codecs.count("ac3") == 2 and codecs.count("hdmv_pgs_subtitle") == subtitles,
             ", ".join(map(str, codecs)) or "none",
         )
     )
@@ -862,6 +889,7 @@ def write_sheet(
     keep_audio: bool = False,
     loudness: bool = False,
     subtitle_look: str | None = None,
+    bitmap: bool = False,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -908,6 +936,8 @@ def write_sheet(
         lines += loudness_tool.banner()
     elif subtitle_look is not None:
         lines += subtitles_tool.banner(subtitle_look)
+    elif bitmap:
+        lines += bitmap_tool.banner()
     elif interlaced:
         lines += [
             "> **Interlaced source** (`--interlaced`, experimental, not tried on a player yet): a"
@@ -963,6 +993,8 @@ def write_sheet(
         lines += [grid(loudness_tool.START, loudness_tool.END), ""]
     elif subtitle_look is not None:
         lines += [grid(subtitles_tool.START, subtitles_tool.END), ""]
+    elif bitmap:
+        lines += [grid(bitmap_tool.START, bitmap_tool.END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -995,6 +1027,7 @@ def main(argv: list[str] | None = None) -> int:
     audio_tool.add_arguments(parser)
     loudness_tool.add_arguments(parser)
     subtitles_tool.add_arguments(parser)
+    bitmap_tool.add_arguments(parser)
     args = parser.parse_args(argv)
     copy = copy_tool.selected(args)
     cadence = cadence_tool.selected(args)
@@ -1002,6 +1035,7 @@ def main(argv: list[str] | None = None) -> int:
     keep_audio = audio_tool.selected(args)
     loudness = loudness_tool.selected(args)
     subtitle_look = subtitles_tool.selected(args)
+    bitmap = bitmap_tool.selected(args)
     why = (
         copy_tool.refusal(args)
         or cadence_tool.refusal(args)
@@ -1009,6 +1043,7 @@ def main(argv: list[str] | None = None) -> int:
         or audio_tool.refusal(args)
         or loudness_tool.refusal(args)
         or subtitles_tool.refusal(args)
+        or bitmap_tool.refusal(args)
     )
     if why is not None:
         print(f"ERROR: {why}", file=sys.stderr)
@@ -1035,6 +1070,8 @@ def main(argv: list[str] | None = None) -> int:
             audio_tool.require_encoders()
         if loudness:
             loudness_tool.require_filters()
+        if bitmap:
+            bitmap_tool.require_encoders()
         _app = QGuiApplication.instance() or QGuiApplication([])  # kept alive until the end
         if not QFontDatabase.families():
             QFontDatabase.addApplicationFont(str(font))
@@ -1051,6 +1088,7 @@ def main(argv: list[str] | None = None) -> int:
             video720=video720,
             keep_audio=keep_audio,
             loudness=loudness,
+            bitmap=bitmap,
         )
 
         print("2/4 Project and compilation", flush=True)
@@ -1083,6 +1121,7 @@ def main(argv: list[str] | None = None) -> int:
             keep_audio=keep_audio,
             loudness=loudness,
             subtitle_look=subtitle_look,
+            bitmap_subtitles=bitmap,
         )
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
@@ -1116,7 +1155,8 @@ def main(argv: list[str] | None = None) -> int:
         stream_dir = disc / "BDMV" / "STREAM"
         film_clip, bonus_clip = stream_dir / "00001.m2ts", stream_dir / "00002.m2ts"
         frame = (copy.video_format if copy else VideoFormat(args.video_format)).size
-        checks = check_clip(film_clip, audio={"0x1100": 2, "0x1101": 6}, subtitles=3, size=frame)
+        pg = 3 + (len(bitmap_tool.PG_NAMES) if bitmap else 0)  # the PG tracks of the movie
+        checks = check_clip(film_clip, audio={"0x1100": 2, "0x1101": 6}, subtitles=pg, size=frame)
         checks += check_clip(
             bonus_clip, audio={"0x1100": 2}, subtitles=2, size=copy.size if copy else frame
         )
@@ -1139,15 +1179,21 @@ def main(argv: list[str] | None = None) -> int:
             checks += loudness_tool.checks(job.plan, stream_dir, sources)
         if subtitle_look is not None:
             checks += subtitles_tool.checks(job.plan, film_clip, subtitle_look)
+        if bitmap:
+            checks += bitmap_tool.checks(job.plan, film_clip, sources.film.parent)
         checks += check_pes(stream_dir)
-        checks += check_pg_timing(film_clip, frame)
-        checks += check_subtitles(film_clip, bonus_clip)
+        checks += check_pg_timing(
+            film_clip, frame, {**MOVIE_PG, **bitmap_tool.PG_NAMES} if bitmap else MOVIE_PG
+        )
+        checks += check_subtitles(film_clip, bonus_clip, bitmap_tool.SHOWN if bitmap else ())
         if copy is not None:
             checks += copy_tool.checks(copy, job.plan, bonus_clip, sources.bonus, steps, disc)
         if args.music:
             checks += check_music(job.plan, stream_dir, spec)
-        film_languages = {**LANGUAGES, "00001.mpls": audio_tool.FILM_LANGUAGES}
-        checks += check_languages(disc, film_languages if keep_audio else LANGUAGES)
+        film_languages = audio_tool.FILM_LANGUAGES if keep_audio else bitmap_tool.FILM_LANGUAGES
+        checks += check_languages(
+            disc, {**LANGUAGES, "00001.mpls": film_languages} if keep_audio or bitmap else LANGUAGES
+        )
         checks += check_judges(
             job.plan, disc, report.iso.path if report.iso is not None else None, sounds=keep_audio
         )
@@ -1155,9 +1201,9 @@ def main(argv: list[str] | None = None) -> int:
             more = {"00003": spec.interlaced_seconds} if sources.interlaced else {}
             if cadence is not None:
                 more = cadence_tool.durations(spec)
-            checks += check_libbluray(disc, spec, disc, more=more)
+            checks += check_libbluray(disc, spec, disc, more=more, subtitles=pg)
             if iso is not None:
-                checks += check_libbluray(iso, spec, disc, more=more)
+                checks += check_libbluray(iso, spec, disc, more=more, subtitles=pg)
             if keep_audio:
                 checks.append(audio_tool.check_libbluray(disc))
         if report.iso is not None:
@@ -1190,6 +1236,7 @@ def main(argv: list[str] | None = None) -> int:
             keep_audio=keep_audio,
             loudness=loudness,
             subtitle_look=subtitle_look,
+            bitmap=bitmap,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

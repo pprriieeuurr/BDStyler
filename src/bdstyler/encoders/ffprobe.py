@@ -1,14 +1,16 @@
 """Analysis of a video file with ``ffprobe`` → :class:`~bdstyler.models.media.MediaInfo`.
 
-Three stages, testable separately:
+Four stages, testable separately:
 
 * :func:`probe_command` builds the command line (pure);
 * :func:`parse_probe` translates ffprobe's JSON answer (pure: testable without ffprobe, on
   recorded answers) — tolerant of missing or "N/A" fields, as ffprobe produces them;
-* :func:`probe_media` runs ffprobe (argument list, never a shell), with a timeout, and
-  translates its failures into :class:`ProbeError` /
-  :class:`~bdstyler.tasks.BackendUnavailableError`. For a video above 40 pictures a second it
-  runs ffprobe again on the times of the packets read at three places of the file
+* :func:`run_probe` runs ffprobe (argument list, never a shell), with a timeout, and gives its
+  answer unread; it translates its failures into :class:`ProbeError` /
+  :class:`~bdstyler.tasks.BackendUnavailableError` (another reader of the answer:
+  :mod:`bdstyler.encoders.sub2video`);
+* :func:`probe_media` puts the two together. For a video above 40 pictures a second it runs
+  ffprobe again on the times of the packets read at three places of the file
   (:func:`timing_command`, :func:`parse_timing`), to see whether the pictures really come at
   that rate.
 
@@ -44,10 +46,12 @@ from bdstyler.tasks import BackendUnavailableError, ToolError
 
 __all__ = [
     "ProbeError",
+    "find_ffprobe",
     "parse_probe",
     "parse_timing",
     "probe_command",
     "probe_media",
+    "run_probe",
     "timing_command",
 ]
 
@@ -108,13 +112,28 @@ def probe_command(path: Path, ffprobe: str = "ffprobe") -> list[str]:
     ]  # fmt: skip
 
 
-def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0) -> MediaInfo:
-    """Analyzes ``path``; ``ffprobe``: executable to use (by default, the one on the ``PATH``)."""
+def find_ffprobe(ffprobe: str | None = None) -> str:
+    """The ffprobe executable to run: ``ffprobe`` if one is given (it is not looked up), else the
+    first one on the PATH.
+
+    Raises :class:`~bdstyler.tasks.BackendUnavailableError` if there is none.
+    """
     executable = ffprobe or shutil.which("ffprobe")
     if executable is None:
         raise BackendUnavailableError(
             tr("« ffprobe » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
         )
+    return executable
+
+
+def run_probe(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0) -> str:
+    """Runs ffprobe on ``path`` and returns its JSON answer (:func:`probe_command`), unread;
+    ``ffprobe``: executable to use (by default, the one on the ``PATH``).
+
+    Raises :class:`ProbeError` (the file is missing, ffprobe did not answer in time or could not
+    read it) or :class:`~bdstyler.tasks.BackendUnavailableError` (no ffprobe).
+    """
+    executable = find_ffprobe(ffprobe)
     if not path.is_file():
         raise ProbeError(tr("Fichier introuvable : {path}").format(path=path))
     try:
@@ -148,7 +167,14 @@ def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
                 name=path.name, detail=detail
             )
         )
-    info = parse_probe(done.stdout, path)
+    return done.stdout
+
+
+def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0) -> MediaInfo:
+    """Analyzes ``path``; ``ffprobe``: executable to use (by default, the one on the ``PATH``)."""
+    executable = find_ffprobe(ffprobe)
+    answer = run_probe(path, ffprobe=executable, timeout=timeout)
+    info = parse_probe(answer, path)
     video = info.video
     if video is not None and _is_timed(video):
         length = info.duration_ms or video.duration_ms  # 0: the format says nothing

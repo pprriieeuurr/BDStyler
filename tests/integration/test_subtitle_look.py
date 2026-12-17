@@ -25,8 +25,6 @@ sheet O).
 
 from __future__ import annotations
 
-import shutil
-import subprocess
 from collections import Counter
 from dataclasses import dataclass
 from itertools import pairwise
@@ -57,8 +55,9 @@ from bdstyler.models import (
 )
 from bdstyler.subtitles import BOX_OPACITY, Block, Picture, SubtitleStyle
 
+from .subtitle_support import FFMPEG, FFPROBE, changed, gray, pgs_stream, run
+
 kit = pytest.importorskip("bdmvkit.pgs")
-FFMPEG, FFPROBE = shutil.which("ffmpeg"), shutil.which("ffprobe")
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="ffmpeg and ffprobe required"),
@@ -78,10 +77,6 @@ HIGH_MARGIN = 120
 #: The black of the box in the palette, and where its entry is.
 BOX_INDEX = 9
 BOX_ENTRY = (16, 128, 128, BOX_OPACITY)
-
-
-def run(*args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(args, capture_output=True, text=True, timeout=300, check=True)
 
 
 @dataclass
@@ -185,12 +180,7 @@ def compile_disc(
     clip = folder / "BDMV" / "STREAM" / "00001.m2ts"
     streams = {}
     for track in (1, 2):
-        out = film["root"] / f"{name}-{track}.sup"
-        run(
-            FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(clip),
-            "-map", f"0:#0x{0x1200 + track - 1:04x}", "-c:s", "copy", "-f", "sup", str(out),
-        )  # fmt: skip
-        streams[track] = out.read_bytes()
+        streams[track] = pgs_stream(clip, 0x1200 + track - 1, film["root"] / f"{name}-{track}.sup")
     return Disc(job, clip, styles, streams)
 
 
@@ -207,31 +197,6 @@ def written(film: dict[str, Path], qapp: QApplication) -> Disc:
 @pytest.fixture(scope="module")
 def looked(film: dict[str, Path], qapp: QApplication) -> Disc:
     return compile_disc(film, "looked", qapp, look=True)
-
-
-def gray(clip: Path, at: float, track: int | None) -> bytes:
-    assert FFMPEG is not None
-    graph = (
-        f"[0:v:0][0:s:{track - 1}]overlay,scale=192:108[v]"
-        if track is not None
-        else "[0:v:0]scale=192:108[v]"
-    )
-    done = subprocess.run(
-        [
-            FFMPEG, "-hide_banner", "-v", "error", "-i", str(clip), "-filter_complex", graph,
-            "-map", "[v]", "-ss", f"{at}", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray",
-            "-",
-        ],
-        capture_output=True, timeout=120, check=True,
-    )  # fmt: skip
-    return done.stdout
-
-
-def changed(clip: Path, at: float, track: int) -> int:
-    """How many pixels ffmpeg's decoder changes at ``at`` s by showing the subtitle track ``track``
-    (a 192 x 108 picture): none when the track shows nothing."""
-    plain, covered = gray(clip, at, None), gray(clip, at, track)
-    return sum(1 for a, b in zip(plain, covered, strict=True) if abs(a - b) > 10)
 
 
 # --------------------------------------------------------------------------- #

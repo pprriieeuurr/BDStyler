@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import i18n
@@ -32,8 +33,9 @@ from bdstyler.models import (
 Panel = Callable[..., TitlePanel]
 Choose = Callable[..., None]
 
-#: The rows of the table: a PGS track of the video, a text track of it, an SRT file, an unknown one.
-COPIED, TEXT, FILE, IGNORED = 0, 1, 2, 3
+#: The rows of the table: a PGS track of the video, a text track of it, an SRT file, a format that
+#: is not burned (XSUB) and a picture track of a DVD (converted).
+COPIED, TEXT, FILE, IGNORED, CONVERTED = 0, 1, 2, 3, 4
 
 
 @pytest.fixture
@@ -50,18 +52,20 @@ def film(sample_project: Project, tmp_path: Path) -> Title:
         subtitles=[
             SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre"),
             SubtitleStreamInfo(index=4, codec="subrip", language="eng"),
-            SubtitleStreamInfo(index=5, codec="dvd_subtitle", language="ger"),
+            SubtitleStreamInfo(index=5, codec="xsub", language="ger"),
+            SubtitleStreamInfo(index=6, codec="dvd_subtitle", language="ita"),
         ],
     )
     film.subtitle_tracks = [
         *media_import.subtitle_tracks_for(film.media),
         SubtitleTrack(path=srt, language="spa", label=srt.name),
     ]
-    # the order of the rows: PGS, text, unknown (a DVD picture), file; put the file third
-    film.subtitle_tracks[2], film.subtitle_tracks[3] = (
-        film.subtitle_tracks[3],
+    # the order of the rows: PGS, text, XSUB, DVD, file; put the file third, the DVD last
+    film.subtitle_tracks[2:] = [
+        film.subtitle_tracks[4],
         film.subtitle_tracks[2],
-    )
+        film.subtitle_tracks[3],
+    ]
     film.subtitle_tracks[IGNORED].enabled = True  # checked, but not a format that is burned
     return film
 
@@ -98,11 +102,12 @@ def panel(make_panel: Panel) -> TitlePanel:
 
 class TestTheLists:
     def test_the_rows_are_what_the_fixture_says(self, panel: TitlePanel) -> None:
-        assert [cell(panel, row) for row in range(4)] == [
+        assert [cell(panel, row) for row in range(5)] == [
             "1 · copiée",
             "2 · rendue",
             "3 · rendue",
             "ignorée",
+            "4 · convertie",
         ]
 
     def test_without_a_selected_track_they_are_disabled(self, panel: TitlePanel) -> None:
@@ -125,6 +130,51 @@ class TestTheLists:
         assert box.reason.isVisible()
         assert "reprise telle quelle" in box.reason.text()
         assert "garde l'aspect qu'elle a" in box.reason.text()
+
+    def test_a_converted_track_keeps_its_pictures_and_says_so(self, panel: TitlePanel) -> None:
+        panel.subtitle_tracks.table.selectRow(CONVERTED)
+        box = panel.subtitle_track_box
+        assert not box.color_combo.isEnabled() and not box.size_combo.isEnabled()
+        assert box.reason.isVisible()
+        assert "convertie en PGS avec ses couleurs" in box.reason.text()
+        assert "ne peut pas changer son aspect" in box.reason.text()
+
+    def test_no_look_can_be_chosen_for_a_converted_track_but_one_can_for_a_text_track(
+        self, panel: TitlePanel, doc: ProjectDocument, film: Title
+    ) -> None:
+        """A key pressed on a list that is enabled moves it and pushes a step; on the lists of a
+        converted track, which are disabled, nothing happens, and nothing is pushed."""
+        box = panel.subtitle_track_box
+        panel.subtitle_tracks.table.selectRow(TEXT)
+        steps = doc.undo_stack.count()
+        QTest.keyClick(box.color_combo, Qt.Key.Key_Down)
+        assert doc.undo_stack.count() == steps + 1 and look(film, TEXT)[0] is not None
+        panel.subtitle_tracks.table.selectRow(CONVERTED)
+        steps = doc.undo_stack.count()
+        for combo in (box.color_combo, box.size_combo):
+            QTest.keyClick(combo, Qt.Key.Key_Down)
+        assert doc.undo_stack.count() == steps
+        assert look(film, CONVERTED) == (None, None)
+
+    def test_what_a_converted_track_holds_of_a_look_stays_but_is_not_announced(
+        self, panel: TitlePanel, film: Title, qapp: QApplication
+    ) -> None:
+        """The plan drops it (with a warning), the table does not announce it, and unticking and
+        ticking the track does not lose it: it is what the project file holds."""
+        film.subtitle_tracks[CONVERTED].color = SubtitleColor.YELLOW
+        panel.refresh()
+        assert cell(panel, CONVERTED) == "4 · convertie"
+        assert "Aspect propre" not in tip(panel, CONVERTED)
+        panel.subtitle_tracks.table.selectRow(CONVERTED)
+        assert lists(panel)[0] is SubtitleColor.YELLOW  # still what the project holds
+        assert not panel.subtitle_track_box.color_combo.isEnabled()
+        for state in (Qt.CheckState.Unchecked, Qt.CheckState.Checked):
+            item = panel.subtitle_tracks.table.item(CONVERTED, 0)
+            assert item is not None
+            item.setCheckState(state)
+            qapp.processEvents()
+        assert look(film, CONVERTED) == (SubtitleColor.YELLOW, None)
+        assert not panel.subtitle_track_box.color_combo.isEnabled()
 
     def test_a_track_that_is_not_burned_at_all_cannot_be_given_one_either(
         self, panel: TitlePanel
@@ -223,10 +273,11 @@ class TestChoosing:
     ) -> None:
         panel.subtitle_tracks.table.selectRow(FILE)
         choose_look(panel, color=SubtitleColor.YELLOW, size=SubtitleSize.LARGE)
-        assert [look(film, row) for row in range(4)] == [
+        assert [look(film, row) for row in range(5)] == [
             (None, None),
             (None, None),
             (SubtitleColor.YELLOW, SubtitleSize.LARGE),
+            (None, None),
             (None, None),
         ]
 
@@ -333,6 +384,7 @@ class TestTheTrackKeepsItsLook:
             (None, None),
             (None, None),
             ("yellow", "large"),
+            (None, None),
             (None, None),
         ]
 

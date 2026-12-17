@@ -9,6 +9,7 @@ import pytest
 
 from bdstyler.bdmv.compliance import (
     VIDEO_FORMATS,
+    SubtitleFormat,
     Verdict,
     check_audio,
     check_copy,
@@ -18,6 +19,7 @@ from bdstyler.bdmv.compliance import (
     describe_audio,
     describe_video,
     is_lossless,
+    subtitle_format,
 )
 from bdstyler.bdmv.copy_rules import COPY_RULES, CopyRule, has_rule_at
 from bdstyler.models import (
@@ -389,7 +391,9 @@ class TestSubtitles:
             ("hdmv_pgs_subtitle", Verdict.KEEP, ""),
             ("subrip", Verdict.CONVERT, "texte"),
             ("ass", Verdict.CONVERT, "texte"),
-            ("dvd_subtitle", Verdict.CONVERT, "image"),
+            ("dvd_subtitle", Verdict.CONVERT, "convertis en PGS à la compilation"),
+            ("dvb_subtitle", Verdict.CONVERT, "convertis en PGS à la compilation"),
+            ("xsub", Verdict.CONVERT, "non convertis"),
             ("eia_608", Verdict.CONVERT, "non admis"),
         ],
     )
@@ -398,8 +402,43 @@ class TestSubtitles:
             SubtitleStreamInfo(index=3, codec=codec, language="eng", forced=True)
         )
         assert check.verdict is verdict
+        assert bool(check.reasons) is (verdict is Verdict.CONVERT)
         assert all(fragment in reason for reason in check.reasons)
         assert check.description.endswith("eng · forcés")
+
+    @pytest.mark.parametrize("codec", ["dvd_subtitle", "dvb_subtitle"])
+    def test_a_picture_track_is_converted_and_labelled_experimental(self, codec: str) -> None:
+        (reason,) = check_subtitle(SubtitleStreamInfo(index=3, codec=codec)).reasons
+        assert reason == (
+            "sous-titres image (DVD, DVB) : convertis en PGS à la compilation (expérimental, "
+            "jamais essayé sur une platine)"
+        )
+
+    def test_xsub_has_its_own_sentence(self) -> None:
+        check = check_subtitle(SubtitleStreamInfo(index=3, codec="xsub", language="eng"))
+        assert check.reasons == (
+            "sous-titres image DivX (XSUB) : non convertis en PGS, non gravés",
+        )
+        assert check.description == "XSUB · eng"
+
+    def test_the_families_of_the_picture_formats(self) -> None:
+        assert subtitle_format("dvd_subtitle") is SubtitleFormat.BITMAP
+        assert subtitle_format("dvb_subtitle") is SubtitleFormat.BITMAP
+        assert subtitle_format("xsub") is SubtitleFormat.OTHER  # not converted
+        assert subtitle_format("dvb_teletext") is SubtitleFormat.OTHER
+        assert subtitle_format("eia_608") is SubtitleFormat.OTHER
+
+    def test_a_picture_track_does_not_touch_what_the_video_and_sound_allow(self) -> None:
+        """Subtitles never count in ``remux_possible``: the verdict of the stream says CONVERT
+        (the stream itself is not copied) and the file can still be kept as it is."""
+        info = MediaInfo(
+            path=Path("film.mkv"),
+            duration_ms=60_000,
+            video=video(),
+            audio=[audio(index=1)],
+            subtitles=[SubtitleStreamInfo(index=3, codec="dvd_subtitle")],
+        )
+        assert check_media(info).remux_possible
 
 
 class TestReport:

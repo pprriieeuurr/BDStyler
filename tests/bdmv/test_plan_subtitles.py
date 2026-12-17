@@ -106,9 +106,10 @@ class TestSources:
     @pytest.mark.parametrize(
         ("stream", "size", "code"),
         [
-            (SubtitleStreamInfo(index=3, codec="dvd_subtitle"), (1920, 1080), "unsupported"),
+            (SubtitleStreamInfo(index=3, codec="xsub"), (1920, 1080), "unsupported"),
             (SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle"), (1280, 720), "pgs_resized"),
             (SubtitleStreamInfo(index=3, codec="eia_608"), (1920, 1080), "unsupported"),
+            (SubtitleStreamInfo(index=3, codec="dvb_teletext"), (1920, 1080), "unsupported"),
         ],
     )
     def test_what_cannot_be_burnt_is_skipped_and_said(

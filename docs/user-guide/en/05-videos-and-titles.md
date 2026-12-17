@@ -387,11 +387,24 @@ disc**, is what every track has until it is given another one. Each choice is on
 the **On disc** column says it under the track's number (*2 · rendered / yellow, large*). It is meant for a
 film with, say, yellow subtitles for one language and white ones for another. Only a track that BDStyler
 draws from a text (an SRT file, a text track of the video) can have one: a PGS track copied from a Blu-ray
-video keeps the pictures it has, and the list says so. The outline, the margin, the box and the font stay
+video, and a picture track converted from a DVD or a TV recording (see below), keep the pictures they
+have, and the list says so. The outline, the margin, the box and the font stay
 those of the disc. Like the rest of the look, this has not been tried on a player yet.
 
-Some subtitles cannot go on the disc yet: picture subtitles from DVDs or TV recordings, and Blu-ray
-subtitles made for another picture size. The table marks them **Not burned**.
+**Picture subtitles from DVDs and TV recordings (experimental, since 1.5.0).** A video that comes from a DVD
+(its subtitles are pictures, the *VobSub* of Matroska files and of DVD files) or from a TV recording (the
+*DVB* subtitles) has tracks that BDStyler **converts to the Blu-ray format** when it compiles the disc:
+they are ticked like the others, and the **On disc** column says *3 · converted*. The pictures are scaled
+onto the picture of the video, so they stay where they were, and keep the colors they have. This is
+**experimental**: no player has played such a track (pictures scaled up from 480 or 576 lines, with
+several colors each, are bigger than the pictures of a text), and BDStyler's conversion was tried on
+streams made by ffmpeg's own encoders, **not on real DVDs or recordings**, which may differ (forced
+subpictures, several regions, subpictures with no end). The compilation reads the video one more time
+for them, which takes longer on a large file. [Details](../../advanced-guide/03-subtitles.md#picture-subtitles-dvd-dvb).
+
+Some subtitles cannot go on the disc: the XSUB subtitles of DivX files, any other picture format, a
+subtitle file that is not SRT, and Blu-ray subtitles made for another picture size. The table marks them
+**ignored**, and its tip says why.
 
 ## Good to know
 

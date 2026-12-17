@@ -58,6 +58,7 @@ from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, measure
 from bdstyler.bdmv.pgs import Display, PgsError, write_pgs
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
+from bdstyler.core.bitmap_subtitles import produce as produce_bitmap_subtitles
 from bdstyler.core.subtitle_look import InstalledFonts, font_note, subtitle_style
 from bdstyler.encoders.ffmpeg import extract_text_subtitles
 from bdstyler.encoders.iso import IsoBackend, IsoResult, UdfkitBackend
@@ -833,10 +834,10 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
     created = not disc_dir.exists()
     cleanable = _usable_folder(disc_dir)
     share = _WRITE_SHARE if job.iso_backend is not None and iso_path is not None else 1.0
-    subtitles = _SUBTITLE_SHARE * share if _rendered(job.plan) else 0.0
+    subtitles = _SUBTITLE_SHARE * share if _produced(job.plan) else 0.0
     try:
         context.check()
-        _produce_subtitles(job, context.scaled(0.0, subtitles))
+        subtitle_notes = _produce_subtitles(job, context.scaled(0.0, subtitles))
     except BaseException as exc:
         if isinstance(exc, OperationCancelled):
             return clock.report(
@@ -874,7 +875,7 @@ def _run(job: CompileJob, context: TaskContext, clock: _Clock) -> CompileReport:
     content = _content(disc_dir)
     disc = job.plan.disc_type
     notes = _capacity_notes(image_size(content), disc) if content is not None else ()
-    warnings = (*job.warnings, *result.warnings)
+    warnings = (*job.warnings, *subtitle_notes, *result.warnings)
     done = tr("Disque compilé en {duration} : {disc_dir}").format(
         duration=format_duration(clock.elapsed()), disc_dir=disc_dir
     )
@@ -978,21 +979,52 @@ def _rendered(plan: DiscPlan) -> bool:
     return any(sub.rendered for title in plan.titles for sub in title.subtitles)
 
 
-def _produce_subtitles(job: CompileJob, context: TaskContext) -> None:
-    """Writes, in the images folder, the PGS stream of each text subtitle track.
+def _produced(plan: DiscPlan) -> bool:
+    """True if a PGS stream is made for at least one subtitle track before the disc is written
+    (text rendered as images, picture subtitles converted)."""
+    return any(sub.produced for title in plan.titles for sub in title.subtitles)
 
-    The video's text tracks are first extracted to SRT (one read per source file, all tracks
-    together), then each track is read, flattened into screens (:func:`screens`), rendered
-    screen by screen and written as ``.sup`` under the name the plan gives it.
+
+def _produce_subtitles(job: CompileJob, context: TaskContext) -> tuple[str, ...]:
+    """Writes, in the images folder, the PGS stream of each subtitle track that is not copied;
+    returns the warnings of the conversion of the picture tracks (``core.bitmap_subtitles``).
+
+    The text tracks (:func:`_render_subtitles`) and the picture tracks (converted, one read of
+    the source for the tracks of a movie) share the progress in proportion to their number.
     """
     tasks = [
         (title, number, sub)
         for title in job.plan.titles
         for number, sub in enumerate(title.subtitles, 1)
-        if sub.rendered and sub.asset is not None
+        if sub.produced and sub.asset is not None
     ]
     if not tasks:
-        return
+        return ()
+    text = [task for task in tasks if task[2].rendered]
+    converted = [task for task in tasks if not task[2].rendered]
+    middle = len(text) / len(tasks)
+    if text:
+        _render_subtitles(job, text, context.scaled(0.0, middle) if converted else context)
+    notes: list[str] = []
+    if converted:
+        folder = job.assets_dir / "subtitles"
+        folder.mkdir(parents=True, exist_ok=True)
+        notes = produce_bitmap_subtitles(job, converted, folder, context.scaled(middle, 1.0))
+    context.report(tr("Sous-titres prêts"), 1.0)
+    return tuple(notes)
+
+
+def _render_subtitles(
+    job: CompileJob,
+    tasks: Sequence[tuple[TitlePlan, int, SubtitlePlan]],
+    context: TaskContext,
+) -> None:
+    """Writes the PGS stream of each text subtitle track of ``tasks``.
+
+    The video's text tracks are first extracted to SRT (one read per source file, all tracks
+    together), then each track is read, flattened into screens (:func:`screens`), rendered
+    screen by screen and written as ``.sup`` under the name the plan gives it.
+    """
     render = job.render_subtitles
     if render is None:  # guaranteed by prepare; safeguard
         raise PipelineError([tr("aucun moteur de rendu n'est fourni pour les sous-titres texte")])
@@ -1066,7 +1098,6 @@ def _produce_subtitles(job: CompileJob, context: TaskContext) -> None:
             outline=style.outline,
         )
         step += 1
-    context.report(tr("Sous-titres prêts"), 1.0)
 
 
 # --------------------------------------------------------------------------- #

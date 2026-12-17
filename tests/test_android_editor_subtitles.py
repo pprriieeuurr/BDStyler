@@ -1,6 +1,6 @@
 """The look of one subtitle track on the phone (release 1.5): the color and the size that the
 editor sets, saves and shows, and the tracks that cannot have them (a PGS track that the disc
-copies keeps the pictures it has).
+copies and a DVD or DVB picture track that it converts keep the pictures they have).
 """
 
 from __future__ import annotations
@@ -82,9 +82,16 @@ class TestTheState:
         self, session: Any
     ) -> None:
         """A text track of the video and an SRT file are drawn; a PGS track is copied, and a DVD
-        picture is not burned at all.
+        picture is converted (EXPERIMENTAL): the last two have their own pictures.
         """
         assert [track["drawn"] for track in tracks(session)] == [False, True, False, True]
+
+    def test_a_dvd_track_is_checked_and_numbered_like_the_others(self, session: Any) -> None:
+        """Picture tracks are converted, so they are on the disc by default and take a number;
+        what the phone shows of them (its list, its switch) is that of any track."""
+        dvd = tracks(session)[DVD]
+        assert (dvd["enabled"], dvd["number"], dvd["drawn"]) == (True, 3, False)
+        assert [track["number"] for track in tracks(session)] == [1, 2, 3, 4]
 
     def test_a_pgs_track_made_for_another_size_of_picture_is_not_drawn_either(
         self, session: Any
@@ -127,6 +134,18 @@ class TestSettingIt:
         assert looks(session)[FILE] == ("white", "small")
         track = session.project.titles[0].subtitle_tracks[FILE]
         assert (track.color, track.size) == (SubtitleColor.WHITE, SubtitleSize.SMALL)
+
+    @pytest.mark.parametrize("position", [PGS, DVD], ids=["copied", "converted"])
+    def test_a_track_with_its_own_pictures_keeps_the_choice_but_is_not_drawn(
+        self, session: Any, position: int
+    ) -> None:
+        """The editor stores what it is told (the file keeps it, a text track of the same title
+        may need it later); the phone does not offer it, since the disc does not apply it."""
+        look(session, position, color="yellow", size="large")
+        assert looks(session)[position] == ("yellow", "large")
+        assert tracks(session)[position]["drawn"] is False
+        track = session.project.titles[0].subtitle_tracks[position]
+        assert (track.color, track.size) == (SubtitleColor.YELLOW, SubtitleSize.LARGE)
 
     def test_the_empty_text_gives_the_look_of_the_disc_back(self, session: Any) -> None:
         look(session, TEXT, color="yellow", size="large")

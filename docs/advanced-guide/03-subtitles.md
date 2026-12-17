@@ -3,13 +3,14 @@
 ## What can go on the disc
 
 A Blu-ray shows subtitles as pictures: the **PGS** format (Presentation Graphics). BDStyler makes them
-from three kinds of sources:
+from four kinds of sources:
 
 | Source | In the project | On the disc |
 |---|---|---|
 | an **SRT file**, added with **Add SRT…** | `path` | drawn by BDStyler, written as PGS |
 | a **text track** of the video: SubRip, ASS/SSA, WebVTT, `mov_text` (MP4), plain text | `stream_index` | extracted as SRT by ffmpeg, then drawn and written as PGS |
 | a **PGS track** of the video (from a Blu-ray copy) | `stream_index` | its pictures kept as they are, if the video is 1920 × 1080; extracted by ffmpeg, then written again by BDStyler |
+| a **picture track** of the video from a DVD (VobSub, `dvd_subtitle`) or a TV recording (`dvb_subtitle`) | `stream_index` | decoded by ffmpeg, scaled onto the picture of the video, then written as PGS with palettes of its own (**experimental**, since 1.5.0: [below](#picture-subtitles-dvd-dvb)) |
 
 A PGS track of the video keeps its pictures, their colors, their places and their times: BDStyler draws
 nothing. But it does not go onto the disc as the video holds it. A Matroska file keeps each subtitle — its
@@ -21,10 +22,11 @@ before the clip is made (one more read of the video, for all its PGS tracks at o
 it writes the tracks it draws: one segment per packet, each with the time at which a player must decode it
 and the time at which its effect shows, and a picture too large for one packet split in several.
 
-What cannot go on the disc yet is listed in the **Title** pane as **Not burned**: picture subtitles from
-DVDs (VobSub) and from television (DVB), PGS tracks made for another picture size, and subtitle files in
-another format than SRT (convert an `.ass` or `.vtt` file to SRT first, for instance with
-`ffmpeg -i film.ass film.srt`).
+What cannot go on the disc is listed in the **Title** pane as **ignored**, with a tip that says why: the
+XSUB picture subtitles of DivX files and the other picture formats (closed captions, teletext), PGS tracks
+made for another picture size (BDStyler does not scale them: a text version of them can be drawn for the
+picture of the disc), and subtitle files in another format than SRT (convert an `.ass` or `.vtt` file to
+SRT first, for instance with `ffmpeg -i film.ass film.srt`).
 
 A title holds **32 subtitle tracks** at most. Their number on the disc is their row in the **On disc**
 column; their language is the three-letter code of the **Language** column.
@@ -138,8 +140,10 @@ Android, **Letter color** and **Letter size** under each track.
   the margins of **that** size, as a disc of that size would, and the stream it writes (the `.sup` of the
   track) has its own palette, so two tracks of one disc can be white and yellow.
 * Only the tracks **drawn from a text** have a look of their own. A PGS track copied from a video keeps
-  the pictures it has, and the plan drops what the track asked for and says so (*subtitle track n is a PGS
-  track copied as it is: it keeps its own look…*, `title.subtitle_look_ignored`); the title panel shows its
+  the pictures it has, and so does a picture track converted from a DVD or a TV recording
+  ([below](#picture-subtitles-dvd-dvb)); the plan drops what such a track asked for and says so (*subtitle
+  track n is a PGS track copied as it is: it keeps its own look…*, or *…is an image track (DVD or DVB)
+  converted to PGS with its own colors…*, `title.subtitle_look_ignored`); the title panel shows its
   lists disabled with the same sentence.
 * The outline, the margin, the box and the font stay the disc's. The preview of the Compile dialog shows
   the disc's look, not that of a track.
@@ -147,6 +151,151 @@ Android, **Letter color** and **Letter size** under each track.
   video is analyzed again, and an SRT file keeps it when the video is replaced; a track that comes from a
   new video starts with the disc's look. A template keeps no track, so no look of a track.
 * Not tried on a player yet, like the rest of the look.
+
+## Picture subtitles (DVD, DVB)
+
+Since 1.5.0 BDStyler **converts** the picture subtitles of a DVD (VobSub: `S_VOBSUB` in a Matroska file,
+the subtitle stream of a `.vob`) and of a TV recording (DVB subtitles, in Matroska or in an MPEG
+transport stream) to PGS when it compiles the disc. The track is ticked like the others and the **On
+disc** column says *3 · converted*; there is nothing to choose, the track is converted because it is
+ticked. XSUB (DivX), closed captions and teletext are not converted: the table says **ignored**.
+
+**EXPERIMENTAL.** No player has played what this writes: pictures scaled up from 480 or 576 lines, with
+up to 254 colors each, and big objects are new on a disc of BDStyler. And the conversion was tried on
+streams that **ffmpeg's own `dvdsub` and `dvbsub` encoders made** from cues of this repository, **not on
+real DVD rips or broadcasts**, which may differ (the list is [below](#what-was-tried-and-what-may-differ)).
+The plan says so for each title that has such a track (`title.subtitle_converted_experimental`), the
+check of the track says *converted to PGS when compiling (experimental, never tried on a player)*, and the
+qualification disc `--bitmap-subtitles` ([QUALIFICATION.md](../QUALIFICATION.md), sheet P) exists to try
+it. No compatibility is claimed.
+
+### How it is read
+
+For each **title** that has picture tracks (the reading is per title, not per file: two titles of one file
+may take different sounds and be copied or encoded):
+
+1. **one `ffprobe` call** reads what the source says of how its picture and its subtitles fit together:
+   the size of the picture and the shape of its pixels, the size of the subtitle canvas, and where the
+   clock of the file starts for the picture and for the sounds that the clip takes;
+2. **one run of ffmpeg** decodes *all* the picture tracks of the title together (one more read of the
+   source: with a large film this is the part that takes minutes, the disk being the limit) and writes
+   one PNG file for each change of what a track shows, in a folder of the compilation per track (the file
+   name is its time, in sixteenths of a millisecond: the pictures that the decoder makes at one moment,
+   which it does for a subtitle with no stop command, keep a name each and their order; about 25 kB a file
+   at most, read one at a time and removed as they are read; a cancelled compilation removes them all);
+3. BDStyler reads them in order of time, finds the **displays** and their times, cuts out the part of
+   each picture that is visible, gives it a palette, and writes the track's `.sup` stream with the
+   segments and the time stamps of the decoder model, like the tracks it draws itself
+   ([below](#the-pgs-stream)).
+
+Only ffmpeg's decoders and filters, and a PNG reader of the standard library, are involved: no new
+dependency. The phone does the same with its own ffmpeg, which needs the `dvdsub` and `dvbsub` decoders,
+the filters `format`, `premultiply`, `unpremultiply`, `scale`, `pad`, `settb` and `setpts`, the `png` encoder
+and the `image2` muxer (the build of the application has them), and an ffmpeg of version 5.1 or newer on a
+computer (a readable message says so otherwise).
+
+### Where the picture lands
+
+A subtitle of a DVD is drawn on a canvas (720 × 480 or 720 × 576, or the size the stream declares) and the
+player **stretches that canvas over the picture of the video**, whatever the shape of its pixels. The disc
+gets a PGS stream on a frame of 1920 × 1080 (1280 × 720 on a 720 disc), so BDStyler stretches the canvas
+over the **rectangle that the video picture takes on that frame** and leaves the rest of the frame
+transparent. That rectangle is computed as the video goes through the same steps to the disc: a picture
+whose pixels are not square (a 16:9 DVD of 720 × 480) becomes the shape it is shown in, then it is fitted
+inside the frame without changing its shape and centered. So:
+
+* a 16:9 DVD, a 1920 × 1080 file: the whole frame;
+* a **4:3** DVD (720 × 480 pixels 8:9 wide, or 720 × 576 pixels 16:15 wide): the 1440 × 1080 picture in
+  the middle of the frame (`x` from 240 to 1680), the subtitle stretched over *it*, with a black bar of
+  240 pixels at each side where the subtitle never goes;
+* a letterboxed film (a 1920 × 800 file): the 800 lines in the middle, the subtitle over them (the canvas
+  of the DVD convention is the picture, not the black bars);
+* a video that the disc **copies** without re-encoding: the whole frame, as the player stretches the
+  stream over it.
+
+The frame is the disc's, never a fixed size. A mark of a subtitle lands where the same mark of the video
+lands: to the pixel for the sizes that the tests compare through the real video chain (ten usual shapes
+of picture, from the DVD to the scope film, and four more, on 1080 and 720 discs). The rule is computed,
+not measured, so for an odd size or an extreme ratio ffmpeg's scaler may round a pixel or two otherwise,
+which makes no difference for a subtitle. The canvas is scaled by ffmpeg's `scale` filter (bicubic), in
+premultiplied colors and brought back, so that the edge of a colored letter is not darkened.
+
+### Colors and objects
+
+A VobSub has four colors and four opacities. Scaled up, its pictures have about 800 to 900 distinct
+values (the edges are smooth). BDStyler **keeps the opacity levels of the edges** and gives each display
+**a palette of its own**: the picture is cropped to the pixels that are visible (opacity of 8 or more of
+255, at least 8 × 8 pixels), and when it has more than **254** distinct values they are reduced by a
+deterministic **median cut** (the same picture always gives the same bytes), in premultiplied space so that
+the color noise of a nearly transparent pixel weighs nothing; the entries are converted to BT.709 YCbCr,
+studio range, like the rest of the disc. Entry 0 is transparent and entry 255 is never written (some
+decoders keep it). A VobSub of white letters on black gives something like 50 dB against the source over
+grey; a picture with large smooth areas of many colors (a full-frame subpicture, rare) can look posterized
+with 254 entries. Only **one object** per display is written: the several regions of a DVB page are put
+together by ffmpeg, and BDStyler writes the one picture they make.
+
+### Time
+
+The start of each display is when the stream shows it, and its end is when the stream clears it. What is
+done with what the stream says, in order:
+
+* the times are put on the **clock of the clip**: the earliest start of the picture and of the sounds that
+  the clip takes is 0, less the delay of the encoder of a sound (an AAC or AC-3 track of a file starts 21 or
+  5 ms before 0 and the decoder drops that delay, so it is not a lead of the sound) (a VOB whose picture
+  starts at 0.533 s and whose first subtitle comes a second after it has its first subtitle at 1.0 s, not
+  1.533 or 0). Not corrected: a source whose times jump,
+  as the cells of a VOB put end to end do;
+* a picture like the one that is up is a repeat (ffmpeg repeats the canvas before a change); a picture of
+  nothing visible ends the display; of several pictures at one moment, the last is what is shown from
+  then on;
+* **a subpicture that no stop command ends** (a VobSub with no stop command at all, or one that stops
+  after no time, as some authoring tools write them) is shown by the decoder for no time: its picture and
+  the empty one that takes it away come at the same moment. That empty picture is no end: the display has
+  none, and lasts until the next one, or **10 seconds** at most;
+* **an end more than 20 seconds after the start is not believed**: the decoder of a VobSub whose stop
+  command says 0xFFFF (what ffmpeg's own encoder writes for a cue it is not told the length of) ends it
+  745.6 seconds later, a DVB one at its 30-second page time-out, so such a display lasts until the next
+  one, or **10 seconds** at most; and a display never goes past the end of the video. A subtitle that a
+  stream really keeps for more than 20 seconds (a held caption, lyrics) is shortened that way too, and
+  the log says how many were (*2 over 20 s shortened*);
+* a screen shorter than **0.2 seconds** is dropped (a decoder needs about five frames between two
+  compositions, and the clearing of the one before is one), as it is for text; two touching screens that
+  show the same picture are **merged**; a screen that starts after the end of the video is cut.
+
+None of this is a plan warning (the plan is made before the stream is read): the **log** of the
+compilation says what was done for each track, *Subtitles of title 1, track 2 (fre): 1482 screens, 3
+merged, 1 dropped*, and the **report** carries a warning only when screens were lost (*1 screen could not
+be burned (1 under 0.2 s)*). A track with no picture still gets a valid, empty stream.
+
+### Size and time of the conversion
+
+Measured with ffmpeg 6.1.1 on one core of the development machine, on a stream of **1500 subtitles over
+89 minutes** (a source made of subtitles only, 720 × 480 scaled to 1920 × 1080): 128 seconds (ffmpeg 51,
+BDStyler 78, about 85 ms a subtitle), 210 MB of memory at the most, and a stream of **46.35 MB**, which is
+**31 kB a subtitle or 69 kbit/s**. The size bound of the disc keeps **256 kbit/s** for each subtitle
+track, so a converted track uses a quarter of it, and a film with about 5,500 such subtitles in 90 minutes
+would reach it (a text track of the same film takes about 24 kB a subtitle). A real film adds the
+**sequential read of its whole source**, which depends on the disk and the size of the file (minutes for a
+large rip); a phone is slower than a computer.
+
+### What was tried, and what may differ
+
+* **Tried**: streams made by ffmpeg's own `dvdsub` and `dvbsub` encoders from cues drawn by BDStyler, in
+  Matroska, in a VOB and in an MPEG transport stream, decoded by ffmpeg 6.1.1 (the CI's); the same
+  frames, names and pixels from an ffmpeg 9.0.3 (the one of the Android build) built with only the
+  components named above; the written streams read back by `bdmvkit.pgs.decode` and by ffmpeg's own PGS
+  decoder (position, colors, times, the palette of each display); a VobSub written byte by byte, with
+  subpictures that have **no stop command** or a stop after no time (the encoder of ffmpeg always writes
+  one); a disc compiled in draft whose picture tracks show at their times and nowhere else.
+* **Not tried**: any player, real DVD rips (`VIDEO_TS` of a disc, with its own timestamps and cells), real
+  TV recordings, and in them: **forced subpictures** (they are converted like the others; the *forced*
+  flag is not carried over), **several DVB regions** or pages that overlap, **display definition
+  segments** (the HD canvas of a DVB stream is not read: ffmpeg's own rule applies, and a canvas smaller
+  than the one the stream was made for moves or clips the picture without a word), **subpictures with
+  no end** that a real authoring tool made (only ones written by hand were read), a VOB **without its
+  palette** (a `.vob` file has none: ffmpeg draws it in grey levels), a Matroska file whose video was
+  **cropped** but whose subtitle kept the 720 × 480 canvas (it is stretched over the cropped picture, the
+  DVD convention), and **jumps in the timestamps**.
 
 ## The PGS stream
 

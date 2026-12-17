@@ -700,9 +700,17 @@ msgid "sous-titres texte : rendus en images PGS à la compilation"
 msgstr "Textuntertitel: werden beim Kompilieren als PGS-Bilder gerendert"
 
 #: bdstyler/bdmv/compliance.py
-msgid "sous-titres image (DVD, DVB) : pas encore convertis en PGS, non gravés"
+msgid ""
+"sous-titres image (DVD, DVB) : convertis en PGS à la compilation "
+"(expérimental, jamais essayé sur une platine)"
 msgstr ""
-"Bilduntertitel (DVD, DVB): noch nicht in PGS umgewandelt, werden nicht "
+"Bilduntertitel (DVD, DVB): werden beim Kompilieren in PGS umgewandelt "
+"(experimentell, noch nie auf einem Player ausprobiert)"
+
+#: bdstyler/bdmv/compliance.py
+msgid "sous-titres image DivX (XSUB) : non convertis en PGS, non gravés"
+msgstr ""
+"DivX-Bilduntertitel (XSUB): werden nicht in PGS umgewandelt und nicht "
 "gebrannt"
 
 #: bdstyler/bdmv/compliance.py
@@ -1018,22 +1026,22 @@ msgstr "Inkonsistentes Bild: Die Pixeldaten passen nicht zu den Abmessungen."
 msgid "Segment PGS trop long."
 msgstr "PGS-Segment zu lang."
 
-#: bdstyler/bdmv/pgs.py
+#: bdstyler/bdmv/pgs.py bdstyler/bdmv/pgs_bitmap.py
 #, python-brace-format
 msgid "Image hors du cadre {width}×{height} à {start:.3f} s."
 msgstr "Bild außerhalb des Rahmens {width}×{height} bei {start:.3f} s."
 
-#: bdstyler/bdmv/pgs.py
+#: bdstyler/bdmv/pgs.py bdstyler/bdmv/pgs_bitmap.py
 #, python-brace-format
 msgid "Écran sans durée à {start:.3f} s."
 msgstr "Untertitelanzeige ohne Dauer bei {start:.3f} s."
 
-#: bdstyler/bdmv/pgs.py
+#: bdstyler/bdmv/pgs.py bdstyler/bdmv/pgs_bitmap.py
 #, python-brace-format
 msgid "Écrans trop rapprochés à {start:.3f} s."
 msgstr "Untertitelanzeigen zu dicht beieinander bei {start:.3f} s."
 
-#: bdstyler/bdmv/pgs.py
+#: bdstyler/bdmv/pgs.py bdstyler/bdmv/pgs_bitmap.py
 #, python-brace-format
 msgid "Écrans qui se chevauchent à {start:.3f} s."
 msgstr "Überlappende Untertitelanzeigen bei {start:.3f} s."
@@ -1639,6 +1647,25 @@ msgid ""
 msgstr ""
 "Bildrate: {source} fps in {disc} fps für die Disc umgewandelt — {sentence}"
 
+#: bdstyler/bdmv/subtitle_bitmap.py
+#, python-brace-format
+msgid ""
+"la piste de sous-titres image {numbers} (DVD ou DVB) est convertie en PGS à "
+"la compilation : expérimental, jamais essayé sur une platine (images "
+"agrandies, plusieurs couleurs par image)."
+msgid_plural ""
+"les pistes de sous-titres image {numbers} (DVD ou DVB) sont converties en "
+"PGS à la compilation : expérimental, jamais essayé sur une platine (images "
+"agrandies, plusieurs couleurs par image)."
+msgstr[0] ""
+"die Bilduntertitel-Spur {numbers} (DVD oder DVB) wird beim Kompilieren in "
+"PGS umgewandelt: experimentell, noch nie auf einem Player ausprobiert "
+"(vergrößerte Bilder, mehrere Farben pro Bild)."
+msgstr[1] ""
+"die Bilduntertitel-Spuren {numbers} (DVD oder DVB) werden beim Kompilieren "
+"in PGS umgewandelt: experimentell, noch nie auf einem Player ausprobiert "
+"(vergrößerte Bilder, mehrere Farben pro Bild)."
+
 #: bdstyler/bdmv/subtitle_look.py
 msgid ""
 "Fond derrière les sous-titres : expérimental, jamais essayé sur une platine "
@@ -1648,6 +1675,17 @@ msgstr ""
 "Kasten hinter den Untertiteln: experimentell, noch nie auf einem Player "
 "ausprobiert (das Bild jedes Untertitels ist größer, und sein schwarzer "
 "Kasten nutzt eine teilweise Deckkraft der Palette des Streams)."
+
+#: bdstyler/bdmv/subtitle_look.py
+#, python-brace-format
+msgid ""
+"la piste de sous-titres {number} est une piste image (DVD ou DVB) convertie "
+"en PGS avec ses propres couleurs : la couleur et la taille choisies pour "
+"cette piste ne servent à rien."
+msgstr ""
+"Die Untertitelspur {number} ist eine in PGS umgewandelte Bildspur (DVD oder "
+"DVB) mit eigenen Farben: Die für diese Spur gewählte Farbe und Größe bleiben "
+"ohne Wirkung."
 
 #: bdstyler/bdmv/subtitle_look.py
 #, python-brace-format
@@ -2958,6 +2996,81 @@ msgstr ""
 "Lautstärkenormalisierung (Kompilierfenster) fasst einen behaltenen Ton nicht "
 "an; ein umgewandelter Ton wird wie die anderen normalisiert."
 
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid "Lecture des sous-titres image du film {film}"
+msgstr "Bilduntertitel von Titel {film} werden gelesen"
+
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid ""
+"La piste de sous-titres {track} du film {film} n'est plus un sous-titre "
+"image de « {name} » : le fichier a changé depuis son analyse. Relancez "
+"l'analyse (clic droit sur le titre)."
+msgstr ""
+"Die Untertitelspur {track} von Titel {film} ist in „{name}“ kein "
+"Bilduntertitel mehr: Die Datei hat sich seit ihrer Analyse geändert. Starten "
+"Sie die Analyse erneut (Rechtsklick auf den Titel)."
+
+#: bdstyler/core/bitmap_subtitles.py bdstyler/core/pipeline.py
+#, python-brace-format
+msgid "Sous-titres du film {film}, piste {track} ({language})"
+msgstr "Untertitel von Titel {film}, Spur {track} ({language})"
+
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid "{name} : {detail}"
+msgstr "{name}: {detail}"
+
+#: bdstyler/core/bitmap_subtitles.py
+msgid "aucun sous-titre"
+msgstr "keine Untertitel"
+
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid "{count} écran"
+msgid_plural "{count} écrans"
+msgstr[0] "{count} Bild"
+msgstr[1] "{count} Bilder"
+
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid "{count} fusionné"
+msgid_plural "{count} fusionnés"
+msgstr[0] "{count} zusammengeführt"
+msgstr[1] "{count} zusammengeführt"
+
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid "{count} abandonné"
+msgid_plural "{count} abandonnés"
+msgstr[0] "{count} verworfen"
+msgstr[1] "{count} verworfen"
+
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid "{count} de plus de {limit} s raccourci"
+msgid_plural "{count} de plus de {limit} s raccourcis"
+msgstr[0] "{count} über {limit} s gekürzt"
+msgstr[1] "{count} über {limit} s gekürzt"
+
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid "{count} après la fin de la vidéo"
+msgstr "{count} nach dem Ende des Videos"
+
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid "{count} de moins de 0,2 s"
+msgstr "{count} unter 0,2 s"
+
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid "{count} écran n'a pas pu être gravé ({causes})"
+msgid_plural "{count} écrans n'ont pas pu être gravés ({causes})"
+msgstr[0] "{count} Bild konnte nicht gebrannt werden ({causes})"
+msgstr[1] "{count} Bilder konnten nicht gebrannt werden ({causes})"
+
 #: bdstyler/core/chapter_detection.py
 msgid "Images noires"
 msgstr "Schwarzbilder"
@@ -3968,6 +4081,23 @@ msgid "le son d'origine ne peut pas être gardé : {reason}"
 msgstr "der Originalton kann nicht beibehalten werden: {reason}"
 
 #: bdstyler/core/media_import.py
+msgid "non retenus"
+msgstr "nicht ausgewählt"
+
+#: bdstyler/core/media_import.py
+msgid "repris tels quels"
+msgstr "unverändert übernommen"
+
+#: bdstyler/core/media_import.py
+#, python-brace-format
+msgid ""
+"non gravés : faits pour une image de {width}×{height}, le disque est en "
+"{disc_width}×{disc_height}"
+msgstr ""
+"nicht gebrannt: für ein Bild von {width}×{height} gemacht, die Disc hat "
+"{disc_width}×{disc_height}"
+
+#: bdstyler/core/media_import.py
 msgid ""
 "Emplacement libre : choisissez sa vidéo (clic droit sur le titre). Les "
 "boutons qui mènent à ce titre la liront."
@@ -4019,8 +4149,8 @@ msgstr "Audio #{index}: {description} — {action}{reasons}"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
-msgid "Sous-titres #{index} : {description} — pas encore gravés"
-msgstr "Untertitel #{index}: {description} — noch nicht gebrannt"
+msgid "Sous-titres #{index} : {description} — {fate}"
+msgstr "Untertitel #{index}: {description} — {fate}"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
@@ -4382,14 +4512,13 @@ msgid "Disque compilé en {duration} : {disc_dir} — image ISO : {image}"
 msgstr "Disc in {duration} kompiliert: {disc_dir} — ISO-Abbild: {image}"
 
 #: bdstyler/core/pipeline.py
-#, python-brace-format
-msgid "Extraction des sous-titres de {name}"
-msgstr "Untertitel werden aus {name} extrahiert"
+msgid "Sous-titres prêts"
+msgstr "Untertitel bereit"
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
-msgid "Sous-titres du film {film}, piste {track} ({language})"
-msgstr "Untertitel von Titel {film}, Spur {track} ({language})"
+msgid "Extraction des sous-titres de {name}"
+msgstr "Untertitel werden aus {name} extrahiert"
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
@@ -4399,10 +4528,6 @@ msgid ""
 msgstr ""
 "der Untertitel bei {start:.3f} s konnte nicht gezeichnet werden (keine "
 "Schriftart verfügbar?)"
-
-#: bdstyler/core/pipeline.py
-msgid "Sous-titres prêts"
-msgstr "Untertitel bereit"
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
@@ -5319,12 +5444,12 @@ msgstr "Rückgabecode {returncode}"
 msgid "ffprobe n'a pas pu lire « {name} » : {detail}"
 msgstr "ffprobe konnte „{name}“ nicht lesen: {detail}"
 
-#: bdstyler/encoders/ffprobe.py
+#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
 #, python-brace-format
 msgid "Réponse de ffprobe illisible pour « {name} »."
 msgstr "Unlesbare Antwort von ffprobe für „{name}“."
 
-#: bdstyler/encoders/ffprobe.py
+#: bdstyler/encoders/ffprobe.py bdstyler/encoders/sub2video.py
 #, python-brace-format
 msgid "Réponse de ffprobe inattendue pour « {name} »."
 msgstr "Unerwartete Antwort von ffprobe für „{name}“."
@@ -5415,6 +5540,45 @@ msgstr "„{name}“ wurde mit einem Fehler beendet (Code {returncode}): {detail
 msgid "« {name} » n'a pas terminé en {seconds:g} s : il a été arrêté."
 msgstr ""
 "„{name}“ ist nach {seconds:g} s nicht fertig geworden und wurde abgebrochen."
+
+#: bdstyler/encoders/sub2video.py
+msgid ""
+"Cette version de ffmpeg est trop ancienne pour convertir les sous-titres "
+"image : il faut la 5.1 ou une plus récente."
+msgstr ""
+"Diese ffmpeg-Version ist zu alt, um Bilduntertitel umzuwandeln: Version 5.1 "
+"oder neuer wird benötigt."
+
+#: bdstyler/encoders/sub2video.py
+msgid "le fichier ne peut pas être lu"
+msgstr "die Datei kann nicht gelesen werden"
+
+#: bdstyler/encoders/sub2video.py
+msgid "ce n'est pas une image PNG"
+msgstr "es ist kein PNG-Bild"
+
+#: bdstyler/encoders/sub2video.py
+msgid "l'image est incomplète ou abîmée"
+msgstr "das Bild ist unvollständig oder beschädigt"
+
+#: bdstyler/encoders/sub2video.py
+#, python-brace-format
+msgid "sa taille est {found_width} × {found_height} et non {width} × {height}"
+msgstr ""
+"seine Größe ist {found_width} × {found_height} statt {width} × {height}"
+
+#: bdstyler/encoders/sub2video.py
+msgid "ce n'est pas une image RGBA de 8 bits non entrelacée"
+msgstr "es ist kein nicht verschachteltes 8-Bit-RGBA-Bild"
+
+#: bdstyler/encoders/sub2video.py
+msgid "ses lignes sont filtrées, ce que cette lecture ne gère pas"
+msgstr "seine Zeilen sind gefiltert, was dieses Lesen nicht unterstützt"
+
+#: bdstyler/encoders/sub2video.py
+#, python-brace-format
+msgid "L'image de sous-titre « {name} » est illisible : {detail}."
+msgstr "Das Untertitelbild „{name}“ ist nicht lesbar: {detail}."
 
 #: bdstyler/encoders/tools.py
 msgid ""
@@ -9314,6 +9478,36 @@ msgstr ""
 "angefasst"
 
 #: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Piste {number} du disque : flux PGS repris tel quel"
+msgstr "Disc-Spur {number}: PGS-Datenstrom unverändert übernommen"
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"Piste {number} du disque : images DVD ou DVB converties en PGS à la "
+"compilation. EXPÉRIMENTAL : jamais essayé sur une platine (images agrandies, "
+"plusieurs couleurs par image)."
+msgstr ""
+"Disc-Spur {number}: DVD- oder DVB-Bilder, die beim Kompilieren in PGS "
+"umgewandelt werden. EXPERIMENTELL: noch nie auf einem Player ausprobiert "
+"(vergrößerte Bilder, mehrere Farben pro Bild)."
+
+#: bdstyler/gui/title_panel.py
+msgid "convertie"
+msgstr "umgewandelt"
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Piste {number} du disque : texte dessiné en images PGS à la compilation"
+msgstr ""
+"Disc-Spur {number}: Text wird beim Kompilieren als PGS-Bilder gezeichnet"
+
+#: bdstyler/gui/title_panel.py
+msgid "rendue"
+msgstr "gerendert"
+
+#: bdstyler/gui/title_panel.py
 msgid "Sélectionnez un titre dans l'arbre du projet."
 msgstr "Wählen Sie einen Titel in der Projektstruktur aus."
 
@@ -9392,15 +9586,17 @@ msgstr "Beim Start"
 msgid ""
 "Les pistes texte (fichiers SRT, sous-titres texte de la vidéo) sont "
 "dessinées en images à la compilation ; les pistes PGS sont reprises telles "
-"quelles. Seules les pistes cochées sont gravées, dans cet ordre : « Choisir "
-"les sous-titres n » vise ces numéros, et le disque retient le numéro d'un "
-"titre à l'autre."
+"quelles ; les pistes image (DVD, DVB) sont converties en PGS (expérimental). "
+"Seules les pistes cochées sont gravées, dans cet ordre : « Choisir les "
+"sous-titres n » vise ces numéros, et le disque retient le numéro d'un titre "
+"à l'autre."
 msgstr ""
 "Textspuren (SRT-Dateien, Textuntertitel des Videos) werden beim Kompilieren "
-"als Bilder gezeichnet; PGS-Spuren werden unverändert übernommen. Nur "
-"aktivierte Spuren werden gebrannt, in dieser Reihenfolge: „Untertitel n "
-"wählen“ bezieht sich auf diese Nummern, und die Disc merkt sich die Nummer "
-"von einem Titel zum nächsten."
+"als Bilder gezeichnet; PGS-Spuren werden unverändert übernommen; Bildspuren "
+"(DVD, DVB) werden in PGS umgewandelt (experimentell). Nur aktivierte Spuren "
+"werden gebrannt, in dieser Reihenfolge: „Untertitel n wählen“ bezieht sich "
+"auf diese Nummern, und die Disc merkt sich die Nummer von einem Titel zum "
+"nächsten."
 
 #: bdstyler/gui/title_panel.py
 msgid "aucun pour l'instant"
@@ -9464,26 +9660,11 @@ msgstr "ignoriert"
 
 #: bdstyler/gui/title_panel.py
 msgid ""
-"Ce format n'est pas encore gravé (images DVD/DVB, fichier autre que SRT, "
-"piste inconnue ou PGS d'une autre taille d'image)."
+"Ce format n'est pas gravé (XSUB, fichier autre que SRT, piste inconnue ou "
+"PGS d'une autre taille d'image)."
 msgstr ""
-"Dieses Format wird noch nicht gebrannt (DVD-/DVB-Bilder, andere Datei als "
-"SRT, unbekannte Spur oder PGS für eine andere Bildgröße)."
-
-#: bdstyler/gui/title_panel.py
-msgid "rendue"
-msgstr "gerendert"
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Piste {number} du disque : flux PGS repris tel quel"
-msgstr "Disc-Spur {number}: PGS-Datenstrom unverändert übernommen"
-
-#: bdstyler/gui/title_panel.py
-#, python-brace-format
-msgid "Piste {number} du disque : texte dessiné en images PGS à la compilation"
-msgstr ""
-"Disc-Spur {number}: Text wird beim Kompilieren als PGS-Bilder gezeichnet"
+"Dieses Format wird nicht gebrannt (XSUB, andere Datei als SRT, unbekannte "
+"Spur oder PGS für eine andere Bildgröße)."
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
@@ -9533,6 +9714,14 @@ msgid ""
 msgstr ""
 "Diese PGS-Spur wird unverändert übernommen: Sie behält ihr Aussehen, das "
 "sich hier nicht ändern lässt."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Cette piste image est convertie en PGS avec ses couleurs : on ne peut pas "
+"changer son aspect ici."
+msgstr ""
+"Diese Bildspur wird mit ihren Farben in PGS umgewandelt: Ihr Aussehen lässt "
+"sich hier nicht ändern."
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format

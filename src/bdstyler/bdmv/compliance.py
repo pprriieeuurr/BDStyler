@@ -89,7 +89,10 @@ _VIDEO_PROFILES = {
 }
 _H264_MAX_LEVEL = 4.1
 _TEXT_SUBTITLES = frozenset({"subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text"})
-_BITMAP_SUBTITLES = frozenset({"dvd_subtitle", "dvb_subtitle", "xsub"})
+#: Picture subtitles that are converted to PGS when the disc is compiled (since 1.5.0).
+_BITMAP_SUBTITLES = frozenset({"dvd_subtitle", "dvb_subtitle"})
+#: Picture subtitles of DivX files: not converted, not burned.
+_UNCONVERTED_SUBTITLES = frozenset({"xsub"})
 _NAMES = {
     "h264": "H.264",
     "hevc": "HEVC",
@@ -129,8 +132,8 @@ class SubtitleFormat(StrEnum):
 
     PGS = "pgs"  # the Blu-ray format: kept as is
     TEXT = "text"  # SRT, ASS, WebVTT…, rendered as PGS images at compile time
-    BITMAP = "bitmap"  # DVD / DVB images: not convertible yet
-    OTHER = "other"  # unknown
+    BITMAP = "bitmap"  # DVD / DVB images, converted to PGS at compile time (EXPERIMENTAL)
+    OTHER = "other"  # unknown, and the picture formats that are not converted (XSUB)
 
 
 def subtitle_format(codec: str) -> SubtitleFormat:
@@ -404,7 +407,14 @@ def check_subtitle(subtitle: SubtitleStreamInfo) -> StreamCheck:
     if family is SubtitleFormat.TEXT:
         reasons.append(tr("sous-titres texte : rendus en images PGS à la compilation"))
     elif family is SubtitleFormat.BITMAP:
-        reasons.append(tr("sous-titres image (DVD, DVB) : pas encore convertis en PGS, non gravés"))
+        reasons.append(
+            tr(
+                "sous-titres image (DVD, DVB) : convertis en PGS à la compilation (expérimental, "
+                "jamais essayé sur une platine)"
+            )
+        )
+    elif subtitle.codec in _UNCONVERTED_SUBTITLES:
+        reasons.append(tr("sous-titres image DivX (XSUB) : non convertis en PGS, non gravés"))
     elif family is SubtitleFormat.OTHER:
         reasons.append(tr("format {name} non admis : non gravé").format(name=_name(subtitle.codec)))
     return _check(subtitle.index, describe_subtitle(subtitle), reasons)

@@ -168,20 +168,26 @@ class TestFromMediaToTitle:
                 SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre"),
                 SubtitleStreamInfo(index=4, codec="subrip", language="eng"),
                 SubtitleStreamInfo(index=5, codec="dvd_subtitle", language="ger"),
+                SubtitleStreamInfo(index=6, codec="dvb_subtitle", language="spa"),
+                SubtitleStreamInfo(index=7, codec="xsub", language="ita"),
+                SubtitleStreamInfo(index=8, codec="eia_608", language="eng"),
             ]
         )
         tracks = subtitle_tracks_for(info)
         assert [(t.stream_index, t.enabled, t.language, t.path) for t in tracks] == [
             (3, True, "fre", None),
             (4, True, "eng", None),
-            (5, False, "ger", None),  # DVD pictures: not converted yet
+            (5, True, "ger", None),  # DVD pictures: converted to PGS (EXPERIMENTAL)
+            (6, True, "spa", None),  # DVB pictures too
+            (7, False, "ita", None),  # DivX pictures: not converted
+            (8, False, "eng", None),
         ]
         assert not any(t.default for t in tracks)
 
     def test_a_forced_track_is_shown_at_start(self) -> None:
         info = media(
             subtitles=[
-                SubtitleStreamInfo(index=3, codec="dvd_subtitle", forced=True),  # cannot be burned
+                SubtitleStreamInfo(index=3, codec="xsub", forced=True),  # cannot be burned
                 SubtitleStreamInfo(index=4, codec="subrip", language="fre"),
                 SubtitleStreamInfo(index=5, codec="subrip", language="fre", forced=True),
                 SubtitleStreamInfo(index=6, codec="ass", language="eng", forced=True),
@@ -258,7 +264,8 @@ class TestPresentation:
         assert "Vidéo : H.264 High@4.1 · 1920×1080 · 23.976p — conforme — ré-encodée" in text
         assert "Audio #1 : AC-3 5.1 · 448 kb/s · 48 kHz · fre — copiée telle quelle" in text
         assert "Audio #2 : TrueHD 7.1 · 48 kHz · eng — encodée en AC-3 6 canaux (TrueHD" in text
-        assert "Sous-titres #3 : PGS · fre — pas encore gravés" in text
+        assert "Sous-titres #3 : PGS · fre — repris tels quels" in text
+        assert "pas encore gravés" not in text
         assert "Chapitres dans le fichier : 4" in text
 
     def test_report_marks_unselected_tracks_and_forced_transcoding(self) -> None:

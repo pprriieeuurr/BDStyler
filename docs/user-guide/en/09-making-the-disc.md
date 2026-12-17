@@ -71,7 +71,8 @@ These settings are saved with the project.
   used). A font that your computer lacks, because the project was made on another one, stays chosen in the
   list as **missing**, and the checks say that the subtitles will be drawn with the usual font; choose
   another one, or open the project on a computer that has it (the project keeps the name). Each choice is
-  one step for **Ctrl+Z**. Subtitles copied from a Blu-ray video keep their own look. The outline, the
+  one step for **Ctrl+Z**. Subtitles copied from a Blu-ray video, and picture subtitles converted from a
+  DVD or a TV recording (experimental, since 1.5.0), keep their own look. The outline, the
   margin and the font have not been tried on a player yet, and **the box is experimental**: its pictures are bigger and its black
   is one of the partial opacities of the palette of the stream, two things that no player has been tried
   with (the checks say so when it is on). With the usual look, **Normal** and no box, the disc is the one

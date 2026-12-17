@@ -69,7 +69,8 @@
 * **Normalize the volume**: bring every sound that BDStyler encodes to the same level (-23 LUFS), so that
   the volume does not jump from one title or menu to the next. Off by default, since 1.3.0. See
   [the volume of the disc](05-videos-and-titles.md#the-volume-of-the-disc).
-* **PGS**: the picture format of Blu-ray subtitles. BDStyler draws text subtitles into PGS.
+* **PGS**: the picture format of Blu-ray subtitles. BDStyler draws text subtitles into PGS, and converts the
+  picture subtitles of DVDs and TV recordings to it (experimental).
 * **Project**: your work in BDStyler, saved in a `.bdstyler` file.
 * **Safe areas**: the parts of the picture that every television shows; their edges may be cut off.
 * **Selected**: the look of the button that the arrows have highlighted.
