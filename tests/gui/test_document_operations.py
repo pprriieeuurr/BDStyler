@@ -658,6 +658,50 @@ class TestDeletingWhatStartsTheDisc:
         assert doc.project.first_play == title_start(film.id)
 
 
+class TestRemovingTheEmptySlotThatStartsTheDisc:
+    """Removing the empty slots moves the start of the disc from a slot to where the slot went on,
+    in the same undo step; the repair of a deleted title, which only knows the main menu, comes
+    after and finds nothing left to repair.
+    """
+
+    @pytest.mark.parametrize("goes_on_to", ["a title", "a menu", "a chapter"])
+    def test_the_start_goes_where_the_slot_went_on(
+        self, doc: ProjectDocument, goes_on_to: str
+    ) -> None:
+        film = doc.project.titles[0]
+        chapters = doc.project.menus[1]
+        end = {
+            "a title": title_start(film.id),
+            "a menu": Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id),
+            "a chapter": Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2),
+        }[goes_on_to]
+        intro = Title(name="Intro", end_action=end)  # no video yet: an empty slot
+        doc.project.add_title(intro, 0)
+        doc.project.first_play = title_start(intro.id)
+        steps = doc.undo_stack.count()
+        removal = ops.remove_empty_slots(doc)
+        assert removal.titles == [intro.id]
+        assert doc.project.first_play == end
+        assert start_issues(doc) == []
+        assert doc.undo_stack.count() == steps + 1
+        doc.undo_stack.undo()
+        assert doc.project.get_title(intro.id) is intro
+        assert doc.project.first_play == title_start(intro.id)
+        doc.undo_stack.redo()
+        assert doc.project.first_play == end
+
+    def test_a_slot_that_ends_on_a_stop_leaves_the_disc_on_the_main_menu(
+        self, doc: ProjectDocument
+    ) -> None:
+        intro = Title(name="Intro", end_action=Action(kind=ActionKind.NONE))
+        doc.project.add_title(intro, 0)
+        doc.project.first_play = title_start(intro.id)
+        ops.remove_empty_slots(doc)
+        assert doc.project.first_play == main_menu_start()
+        doc.undo_stack.undo()
+        assert doc.project.first_play == title_start(intro.id)
+
+
 class TestDetectedChapters:
     """``detect_chapter_title``: what a detection found replaces the chapters, in one step."""
 
