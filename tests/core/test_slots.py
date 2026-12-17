@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from bdstyler.core.media_import import Analysis
 from bdstyler.core.slots import (
     chapters_needed,
@@ -172,6 +174,46 @@ class TestRemoval:
         removal = plan_slot_removal(build_template("direct-play"))
         assert removal.first_play == Action(kind=ActionKind.JUMP_MENU)
         assert removal.button_count == 7  # "Play" and the six chapters
+
+    def test_a_start_that_goes_on_with_a_title_kept_follows_it(self) -> None:
+        project = Project.new()
+        intro = Title(name="Intro")
+        film = Title(name="Film", source_path=Path("film.mkv"))
+        intro.end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
+        project.titles = [intro, film]
+        project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=intro.id)
+        removal = plan_slot_removal(project)
+        assert removal.first_play == Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
+
+    @pytest.mark.parametrize(
+        "end",
+        [
+            Action(kind=ActionKind.NONE),
+            Action(kind=ActionKind.SET_AUDIO, stream_number=2),
+            Action(kind=ActionKind.SET_SUBTITLE, stream_number=1),
+        ],
+        ids=["stop", "audio", "subtitles"],
+    )
+    def test_a_start_left_without_destination_goes_to_the_menu(self, end: Action) -> None:
+        """The plan makes a stop of them, which bdmvkit writes as a jump to the first title."""
+        project = Project.new()
+        intro = Title(name="Intro", end_action=end)
+        project.titles = [intro, Title(name="Film", source_path=Path("film.mkv"))]
+        project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=intro.id)
+        removal = plan_slot_removal(project)
+        assert removal.first_play == Action(kind=ActionKind.JUMP_MENU)
+        # the end of a title kept that went on to the removed one is not a start: it stays as is
+        project.titles[1].end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=intro.id)
+        assert plan_slot_removal(project).end_actions == {project.titles[1].id: end}
+
+    def test_a_start_that_is_not_a_removed_title_is_left_alone(self) -> None:
+        project = Project.new()
+        film = Title(name="Film", source_path=Path("film.mkv"))
+        project.titles = [Title(name="Vide", end_action=Action(kind=ActionKind.NONE)), film]
+        project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
+        assert plan_slot_removal(project).first_play is None
+        project.first_play = Action(kind=ActionKind.NONE)  # the user's own choice
+        assert plan_slot_removal(project).first_play is None
 
     def test_a_loop_of_removed_titles_ends_on_the_menu(self) -> None:
         project = Project.new()
