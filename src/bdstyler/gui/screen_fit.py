@@ -206,6 +206,10 @@ class FitScrollArea(Shrinkable, QScrollArea):
         QScrollArea.__init__(self, parent)
         self._content = content
         self.setWidget(content)
+        # Nothing of its own is painted: the background is the dialog's, which the palette does not
+        # always tell (the modern interface gives it by a style sheet). setWidget turns it on.
+        content.setAutoFillBackground(False)
+        self.viewport().setAutoFillBackground(False)
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
         self._guard = _WheelGuard(self)
