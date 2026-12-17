@@ -4,8 +4,10 @@ under the gauge of the size of the disc.
 A click shows a menu in the editor or a title in the format pane; a right click offers the same
 entries as the project tree of the legacy interface, and the pane emits the same requests. Del
 removes the chosen item and F2 renames it. The thumbnails are drawn again shortly after their
-menu changes. Under the titles, the layers of the menu shown (:class:`LayersPanel`), which is
-the one part of the pane that changes the project itself, through the undo stack.
+menu changes. The title that starts the disc says so, and so does a menu other than the main one
+when the disc starts on it. Under the titles, the layers of the menu shown
+(:class:`LayersPanel`), which is the one part of the pane that changes the project itself,
+through the undo stack.
 """
 
 from __future__ import annotations
@@ -40,11 +42,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bdstyler.core.disc_start import menu_starts_disc, starts_disc
 from bdstyler.core.media_import import describe_title, title_status
 from bdstyler.core.slots import empty_slots, is_slot
 from bdstyler.i18n import tr, trn
 from bdstyler.models import Menu, Title
 
+from ..descriptions import start_mark
 from ..document import ProjectDocument
 from ..layer_delegate import LayerColors
 from ..layers_panel import LayersPanel
@@ -82,9 +86,11 @@ def _clock(milliseconds: int) -> str:
     return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
 
 
-def _title_detail(title: Title, status: str) -> str:
-    """The second line of a title: what becomes of it, its duration, its chapters."""
-    facts = [status]
+def _title_detail(title: Title, status: str, *, starts: bool) -> str:
+    """The second line of a title: whether the disc starts with it, what becomes of it, its
+    duration, its chapters.
+    """
+    facts = [start_mark(), status] if starts else [status]
     if title.duration_ms:
         facts.append(_clock(title.duration_ms))
     chapters = len(title.chapters)
@@ -436,12 +442,15 @@ class NavigationPane(QFrame):
         doc = self._doc
         main = doc.project.main_menu() if doc is not None else None
         is_main = main is not None and main.id == menu.id
-        item.setText(f"★ {menu.name}" if is_main else menu.name)
+        starts = doc is not None and menu_starts_disc(doc.project, menu.id)
+        label = f"★ {menu.name}" if is_main else menu.name
+        item.setText(label + "  —  " + start_mark() if starts else label)
         count = len(menu.buttons())
         item.setToolTip(
             f"{menu.resolution.value} — "
             + trn("{count} bouton", "{count} boutons", count).format(count=count)
             + (" — " + tr("menu principal") if is_main else "")
+            + (" — " + start_mark() if starts else "")
         )
 
     def _rebuild_menus(self, *_args: object) -> None:
@@ -511,15 +520,17 @@ class NavigationPane(QFrame):
                 assert project is not None
                 disc = project.disc
                 symbol, status = title_status(title, disc.frame_rate, disc.video_format)
+                starts = starts_disc(project, title.id)
                 item = QListWidgetItem(title.name)
                 item.setData(_ID, title.id)
                 item.setData(_SYMBOL, symbol)
-                item.setData(_DETAIL, _title_detail(title, status))
+                item.setData(_DETAIL, _title_detail(title, status, starts=starts))
                 item.setData(_SLOT, is_slot(title))
                 report = describe_title(
                     title, disc.frame_rate, disc.video_format, disc.normalize_loudness
                 )
-                item.setToolTip(plain_tooltip(f"{title.name} — {status}", *report))
+                heading = f"{title.name} — {status}" + (" — " + start_mark() if starts else "")
+                item.setToolTip(plain_tooltip(heading, *report))
                 self.video_list.addItem(item)
             self.titles_label.setText(tr("Titres ({count})").format(count=len(titles)))
             free = len(empty_slots(project)) if project is not None else 0

@@ -1,6 +1,7 @@
 """The start of the disc in the "Title" panel: the box that says whether the title starts the disc,
 what ticking it does, its place and its width among the rows of the group of the playback, and the
-two windows that hold the panel, with the right-click menu of a title in each of them.
+two windows that hold the panel, with the right-click menu of a title and the rows that tell which
+title or menu starts the disc, in each of them.
 
 What the start is made of: ``tests/core/test_disc_start.py``; what the disc does with it:
 ``tests/integration/test_first_play.py``; the other places of the command (the ribbon, the
@@ -13,14 +14,17 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QFormLayout, QGroupBox, QMenu
 
 from bdstyler import i18n
 from bdstyler.core.disc_start import main_menu_start, title_start
 from bdstyler.core.settings import SettingsStore
+from bdstyler.gui import operations as ops
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.modern import navigation
 from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.project_tree import fill_context_menu
 from bdstyler.gui.title_panel import TitlePanel
@@ -324,3 +328,70 @@ class TestTheMenuOfATitle:
         main = window.document.project.menus[0]
         entries = [action.text() for action in right_click(window, "menu", main.id).actions()]
         assert entries and "Lire au démarrage du disque" not in entries
+
+
+# --------------------------------------------------------------------------- #
+# The rows of the titles and of the menus
+# --------------------------------------------------------------------------- #
+def row(window: MainWindow, kind: str, identifier: str) -> tuple[str, str]:
+    """What the row of the title or of the menu ``identifier`` says, and its tooltip, in the
+    list where the window shows it (a title of the pane has a second line).
+    """
+    if isinstance(window, ModernWindow):
+        pane = window._navigation
+        view = pane.video_list if kind == "title" else pane.menu_list
+        item = view.item(view.row_of(identifier))
+        second = item.data(navigation._DETAIL) if kind == "title" else ""
+        return f"{item.text()} {second}", item.toolTip()
+    root = window._tree.topLevelItem(0 if kind == "title" else 1)
+    assert root is not None
+    for position in range(root.childCount()):
+        child = root.child(position)
+        if child.data(0, Qt.ItemDataRole.UserRole) == (kind, identifier):
+            return child.text(0), child.toolTip(0)
+    raise AssertionError(f"{kind} {identifier} is not in the tree")
+
+
+def marked(window: MainWindow, kind: str, identifier: str) -> bool:
+    """The row says that the disc starts with it, and so does its tooltip (or neither does)."""
+    text, tooltip = row(window, kind, identifier)
+    assert ("démarre le disque" in text) == ("démarre le disque" in tooltip)
+    return "démarre le disque" in text
+
+
+class TestTheRows:
+    def test_the_title_that_starts_the_disc_says_so(self, window: MainWindow) -> None:
+        doc = window.document
+        film, bonus = doc.project.titles
+        assert not marked(window, "title", film.id) and not marked(window, "title", bonus.id)
+        ops.set_disc_start(doc, film.id, True)
+        assert marked(window, "title", film.id) and not marked(window, "title", bonus.id)
+        ops.set_disc_start(doc, bonus.id, True)
+        assert not marked(window, "title", film.id) and marked(window, "title", bonus.id)
+        doc.undo_stack.undo()
+        assert marked(window, "title", film.id) and not marked(window, "title", bonus.id)
+        doc.undo_stack.undo()
+        assert not marked(window, "title", film.id) and not marked(window, "title", bonus.id)
+
+    def test_a_start_from_a_chapter_is_the_title_of_that_chapter(self, window: MainWindow) -> None:
+        project = window.document.project
+        film, bonus = project.titles
+        window.document.apply_project_field(
+            "first_play", start_named(project, "a chapter of the film")
+        )
+        assert marked(window, "title", film.id) and not marked(window, "title", bonus.id)
+
+    def test_the_menu_that_starts_the_disc_says_so_unless_it_is_the_main_one(
+        self, window: MainWindow
+    ) -> None:
+        project = window.document.project
+        main, other = project.menus
+        assert not marked(window, "menu", main.id) and not marked(window, "menu", other.id)
+        window.document.apply_project_field("first_play", start_named(project, "a menu"))
+        assert marked(window, "menu", other.id) and not marked(window, "menu", main.id)
+        # The main menu named by its identifier is the usual start: nothing to say of it.
+        named = Action(kind=ActionKind.JUMP_MENU, menu_id=main.id)
+        window.document.apply_project_field("first_play", named)
+        assert not marked(window, "menu", main.id) and not marked(window, "menu", other.id)
+        window.document.apply_project_field("first_play", start_named(project, "the film"))
+        assert not marked(window, "menu", main.id) and not marked(window, "menu", other.id)

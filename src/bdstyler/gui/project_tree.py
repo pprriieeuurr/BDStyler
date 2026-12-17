@@ -4,7 +4,8 @@ Each title shows the state of its analysis: ✓ compliant (could be kept as is),
 ✗ unusable (no video), ? not analyzed, ○ free slot (no video yet, see
 :mod:`bdstyler.core.slots`), ⚠ forced copy (the video goes onto the disc whatever the checks of
 a copy say of it) and ✗ again when the disc cannot take that copy; the tooltip gives the report.
-A double click on a free slot asks for its video.
+A double click on a free slot asks for its video. The title that starts the disc says so, and so
+does a menu other than the main one when the disc starts on it.
 """
 
 from __future__ import annotations
@@ -15,11 +16,12 @@ from PySide6.QtCore import QPoint, QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QMenu, QTreeWidget, QTreeWidgetItem, QWidget
 
-from bdstyler.core.disc_start import starts_disc
+from bdstyler.core.disc_start import menu_starts_disc, starts_disc
 from bdstyler.core.media_import import describe_title, title_status
 from bdstyler.core.slots import empty_slots, is_slot
 from bdstyler.i18n import tr, trn
 
+from .descriptions import start_mark
 from .document import ProjectDocument
 from .qt_utils import plain_tooltip
 
@@ -114,6 +116,7 @@ class ProjectTree(QTreeWidget):
         titles_root.setData(0, _ROLE, ("titles", ""))
         titles_root.setFont(0, bold)
         for title in project.titles:
+            starts = starts_disc(project, title.id)
             chapters = len(title.chapters)
             suffix = (
                 "  —  "
@@ -121,13 +124,16 @@ class ProjectTree(QTreeWidget):
                 if chapters
                 else ""
             )
+            if starts:
+                suffix = "  —  " + start_mark() + suffix
             symbol, status = title_status(title, disc.frame_rate, disc.video_format)
             child = QTreeWidgetItem([f"{symbol} {title.name}{suffix}"])
             child.setData(0, _ROLE, ("title", title.id))
             report = describe_title(
                 title, disc.frame_rate, disc.video_format, disc.normalize_loudness
             )
-            child.setToolTip(0, plain_tooltip(f"{title.name} — {status}", *report))
+            heading = f"{title.name} — {status}" + (" — " + start_mark() if starts else "")
+            child.setToolTip(0, plain_tooltip(heading, *report))
             if is_slot(title):
                 child.setFont(0, italic)
             titles_root.addChild(child)
@@ -138,7 +144,9 @@ class ProjectTree(QTreeWidget):
         main = project.main_menu()
         for menu in project.menus:
             is_main = main is not None and menu.id == main.id
-            child = QTreeWidgetItem([f"★ {menu.name}" if is_main else menu.name])
+            starts = menu_starts_disc(project, menu.id)
+            label = f"★ {menu.name}" if is_main else menu.name
+            child = QTreeWidgetItem([label + "  —  " + start_mark() if starts else label])
             child.setData(0, _ROLE, ("menu", menu.id))
             child.setToolTip(
                 0,
@@ -146,7 +154,8 @@ class ProjectTree(QTreeWidget):
                 + trn("{count} bouton", "{count} boutons", len(menu.buttons())).format(
                     count=len(menu.buttons())
                 )
-                + (" — " + tr("menu principal") if is_main else ""),
+                + (" — " + tr("menu principal") if is_main else "")
+                + (" — " + start_mark() if starts else ""),
             )
             menus_root.addChild(child)
 
