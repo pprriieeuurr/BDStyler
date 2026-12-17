@@ -112,6 +112,19 @@ class Toy(FittedDialog):
         self.setMinimumWidth(480)
 
 
+class Message(FittedDialog):
+    """A dialog with a text of its own that wraps (the result of an operation) and a log."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        layout = QVBoxLayout(self)
+        self.message = QLabel("court")
+        self.message.setWordWrap(True)
+        layout.addWidget(self.message)
+        layout.addWidget(FitLog(120), 1)
+        self.setMinimumWidth(400)
+
+
 class Plain(QDialog):
     """``Toy`` as it would be without this module: the form and the log in the layout."""
 
@@ -321,6 +334,51 @@ class TestTheParts:
         dialog.keep_inside()
         QApplication.processEvents()
         assert SMALL.contains(dialog.frameGeometry()), dialog.frameGeometry()
+
+
+class TestTheLinesOfAText:
+    """Qt leaves the lines that a wrapped text takes out of the minimum of a window."""
+
+    @staticmethod
+    def lines(dialog: Message) -> tuple[int, int]:
+        """The minimum that the dialog has, and what its layout asks at its width."""
+        layout = dialog.layout()
+        assert layout is not None
+        return layout.totalMinimumSize().height(), layout.totalMinimumHeightForWidth(dialog.width())
+
+    def test_a_dialog_is_made_as_high_as_its_texts_need_where_the_screen_holds_it(
+        self, qapp: QApplication, on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog = Message()
+        dialog.show()
+        dialog.message.setText(WRAPPED)
+        QApplication.processEvents()
+        plain, wrapped = self.lines(dialog)
+        assert wrapped > plain + 40  # a few lines more than the minimum
+        dialog.make_room()
+        assert dialog.height() >= wrapped
+        shiboken6.delete(dialog)
+
+    def test_and_never_higher_than_the_screen_holds(
+        self, qapp: QApplication, on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(SHORT)  # where the log has given way: what the dialog asks for at least
+        dialog = Message()
+        dialog.show()
+        dialog.message.setText(WRAPPED)
+        dialog.make_room()
+        plain, wrapped = self.lines(dialog)
+        shiboken6.delete(dialog)
+        assert wrapped > plain + 40
+        usable = QRect(0, 0, 1920, (plain + wrapped) // 2 + FRAME_ROOM.height())
+        on_screen(usable)  # holds that minimum of the dialog, and not what its texts need
+        dialog = Message()
+        dialog.show()
+        dialog.message.setText(WRAPPED)
+        dialog.make_room()
+        assert plain <= dialog.height() <= room(usable).height()
+        shiboken6.delete(dialog)
 
 
 class TestTheKeyboard:
