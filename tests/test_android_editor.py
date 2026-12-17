@@ -806,6 +806,35 @@ def test_the_titles(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None:
     assert [each["id"] for each in session.state()["titles"]] == [a]
 
 
+def test_a_disc_that_started_with_a_deleted_title_starts_on_the_main_menu(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    film, bonus = (title.id for title in sample_project.titles)
+    session.apply("set_first_play", {"action": {"kind": "jump_title", "title_id": film}})
+    session.apply("delete_title", {"title_id": bonus})
+    assert session.state()["first_play"]["title_id"] == film  # another title: the start stays
+    session.apply("delete_title", {"title_id": film})
+    start = session.state()["first_play"]
+    assert (start["kind"], start["title_id"], start["menu_id"]) == ("jump_menu", None, None)
+    session.undo()  # one step, as on the desktop: the title and the start come back
+    assert session.state()["first_play"]["title_id"] == film
+
+
+def test_a_disc_that_started_on_a_deleted_menu_starts_on_the_main_menu(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    session = editor.Editor(sample_project)
+    main, chapters = (menu.id for menu in sample_project.menus)
+    session.apply("set_first_play", {"action": {"kind": "jump_menu", "menu_id": chapters}})
+    session.apply("delete_menu", {"menu_id": chapters})
+    start = session.state()["first_play"]
+    assert (start["kind"], start["title_id"], start["menu_id"]) == ("jump_menu", None, None)
+    assert session.state()["top_menu_id"] == main
+    session.undo()
+    assert session.state()["first_play"]["menu_id"] == chapters
+
+
 def test_the_deinterlacing_of_a_title(editor: ModuleType, sample_project: Project) -> None:
     session = editor.Editor(sample_project)
     film, bonus = (title.id for title in sample_project.titles[:2])
