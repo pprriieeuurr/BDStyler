@@ -53,7 +53,7 @@ The action of a button, of the end of a title, or of the start of the disc. The 
 |---|---|
 | … the target title does not exist. | The title was deleted: choose another action. |
 | … the target menu does not exist. | The menu was deleted: choose another action. |
-| … there is no menu to go to. | The action goes to the main menu, and the project has no menu. Add a menu; or, for a disc without menus, make the disc start on a title (see [Files and settings](../advanced-guide/06-files-and-settings.md#settings-the-interface-does-not-show-yet)). |
+| … there is no menu to go to. | The action goes to the main menu, and the project has no menu. Add a menu; or, for a disc without menus, tick **Play when the disc starts** on a title and give every title an **At the end** that goes to no menu (see [Menus in depth](../advanced-guide/04-menus-in-depth.md#main-menu-first-play-and-top-menu)). |
 | … chapter *number* requested, “*name*” only has *count*. | Choose a chapter that exists, or add chapters to the title. |
 | … audio track number missing. | Choose the number of the audio track in the action, or another action. |
 
