@@ -75,7 +75,7 @@ by the player).
 `--copy [FORMAT]` makes a disc whose **bonus video is copied without re-encoding** (experimental): the tool
 encodes the bonus the way a Blu-ray wants it (bdmvkit's settings, a key picture on its second chapter) and asks
 for its copy ("Copier sans ré-encoder (expérimental)"); the writing examines the copied clip picture by picture
-(`bdmv/video_copy.py`) and moves its chapters onto its IDR pictures. `--copy` alone is the disc that it has
+(`bdmv/video_copy.py`) and moves its chapters onto its key pictures. `--copy` alone is the disc that it has
 always made, a bonus in **1080p at 23.976** (`1080p23.976`): a player has played such a copy (§5). **Since
 1.3.0**, `--copy FORMAT` makes the same disc in another format that the copy accepts, one for each row of the
 table of `bdmv/copy_rules.py`: `1440x1080p23.976` (anamorphic: 1440×1080 pixels flagged 4:3, a 16:9 picture on a
@@ -468,7 +468,7 @@ been tried on any player**: the row of each other format says so, and the copy s
 | No. | Do | Expected result | What it tests | OK / KO | Notes |
 | --- | --- | --- | --- | --- | --- |
 | G1 | "Bonus", watch it to the end (3:05) | Smooth picture all along, as in the movie: no stutter, freeze or blocks; the burned-in time runs without jumps | the copied stream decoded by the player (H.264 High 4.1, HRD and slices as its SPS/VUI announce them) | | |
-| G2 | "Bonus", then ⏭ | At once "CHAPITRE 2 / 2", time ≈ 00:02:50 (to within a second) | a chapter mark on an IDR picture of the copy | | |
+| G2 | "Bonus", then ⏭ | At once "CHAPITRE 2 / 2", time ≈ 00:02:50 (to within a second) | a chapter mark on a key picture of the copy (the bonus of the tool has IDR pictures only) | | |
 | G3 | During the bonus: fast forward and rewind | They work; the picture resumes correctly, with its sound | entry point map of the copied clip | | |
 | G4 | (disc made with `--copy 1440x1080p23.976`) "Bonus", watch it for 30 s | The picture fills the 16:9 screen as the movie does: the bars go from edge to edge, and the letters of the title and of the time are neither stretched nor squeezed. Smooth, without blocks | an **anamorphic** copy: a picture of 1440×1080 pixels, pixels flagged 4:3 in the SPS (SAR), that the player must widen to 16:9 on a disc declared 1080p. Not tried on a player yet | | |
 | G5 | (disc made with `--copy 1080i25`) "Bonus", watch the white bar cross the picture for 30 s | The bonus **plays**: no error message, no black screen, no freeze. If the player or the TV shows the video format, it says 1080i (50 Hz). The bar moves **smoothly**, at a steady speed, 50 steps a second; it never goes back and forth or shakes | a copied 1080i video at 25 (real fields, MBAFF, picture timing SEI, top field first) on a disc whose three kinds of file declare 1080i at 25. A shaking bar means the fields come in the wrong order. Not tried on a player yet | | |
@@ -651,8 +651,10 @@ disc copies (film French, bonus) were re-encoded and announced as such. Verified
   them (`bdmv/stream_memory.py`, completing those of `bdmvkit`).
 * **A1**: file system (`udfkit`) or burning — burn again with verification before concluding.
 * **G1 to G3** (`--copy` disc, in every format): the copied stream, as `bdmv/h264.py` reads it and
-  `bdmv/video_copy.py` judges it, or its chapters moved onto IDR pictures. They passed for 1080p at 23.976 on the
-  LG BD350 (§5); the copy stays experimental.
+  `bdmv/video_copy.py` judges it, or its chapters moved onto key pictures. They passed for 1080p at 23.976 on the
+  LG BD350 (§5); the copy stays experimental. A chapter on an I picture that is not an IDR picture (a video
+  coded with an open GOP, whose parameter sets may have been repeated by a second copy) has **not been tried on
+  any player**: the bonus that the tool makes has IDR pictures only, so no row of this grid covers it yet.
 * **G4 to G9** (`--copy FORMAT` disc, one row for each other format, **none tried on a player yet**): a disc that does
   not start, or a bonus that shows no picture, points at what the disc declares (`index.bdmv`, the CLPI and the
   PlayLists say the video format and the rate of the row: 6 and 1 for 1440×1080 at 23.976, 4 and 3 or 4 for 1080i at

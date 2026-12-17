@@ -553,9 +553,10 @@ last reason names the disc that would take the video when it is the format of an
 720p at 50 fps, to be set in the compile window”), and the title reads **✗ forced copy impossible** in the
 lists of titles and in the panel (a title that is not analyzed reads **? not analyzed** there, and one that
 has no video track **✗ no video track**, the error being the same). Then the examination of the clip: two
-chapters that would fall on the same IDR picture (x264 puts, by default, a key picture every 250 pictures
-and one at a scene change, so two chapters closer than that may share one: move or delete one of them), a
-clip that ffmpeg cannot make, a clip that does not start on an IDR picture, a stream that is not what the
+chapters that would fall on the same key picture (x264 puts, by default, a key picture every 250 pictures
+and one at a scene change, so two chapters closer than that may share one: move or delete one of them; the
+message says how many key pictures the video has and how far apart they are), a clip that ffmpeg cannot
+make, a clip that does not start on an IDR picture, a stream that is not what the
 disc declares. When the copy is made, a warning lists the checks that it went without, and the title reads
 **⚠ forced copy**. Without the box, a copy that the examination refuses is encoded as before; the warning
 says what refused it and, when the box would have lifted every reason, to tick it (`title.copy_forceable`
@@ -623,12 +624,33 @@ of the table to a rate the library declares); 1440 × 1080 interlaced; field pic
 format and the rate of the disc.
 
 The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
-moves onto the nearest IDR picture that a player can start from. Two chapters on the same picture would
-shift the numbers of the following ones, and the menus would jump to the wrong scene: the copy is then
-refused (a forced copy stops the compilation instead, as above). The picture that the chapter editor shows at a chapter is the one of the source video at that
-instant, so for a copy it can differ from the picture the chapter will start on; the editor says so under
-the picture. Chapters found by [the detection](#detecting-chapters-in-the-picture-and-the-sound) are
-ordinary chapters and move in the same way.
+moves onto the nearest key picture that a player can start from (the first stays at the start of the clip,
+and a chapter halfway between two key pictures goes on the earlier one, as `bdmvkit` puts its marks). Those
+are the IDR pictures and, in a video coded with an open GOP (`open-gop` of x264, where the I picture that
+opens a GOP is not an IDR picture), the I pictures that are random access points in the clip and carry a
+recovery point SEI message and the parameter sets (SPS, PPS) ahead of them, which is what a decoder that
+starts there needs. A P picture (an intra refresh makes such key pictures), an I picture without the message
+and an I picture without the sets take no chapter.
+
+x264 writes the parameter sets of a stream into a Matroska or MP4 file once, and ffmpeg puts them back ahead
+of the IDR pictures only (and of the pictures that carry a buffering period message, which x264 writes in its
+Blu-ray mode: a film coded for a disc needs nothing more). When two chapters would share a key picture for
+that reason alone, the writer makes the copy a second time with the sets repeated ahead of every key picture
+(the filters `h264_mp4toannexb,filter_units=remove_types=9,dump_extra=freq=keyframe`), examines the new clip,
+and keeps it only if it holds the same pictures, each with its delimiter in front, with the sets ahead of
+every I picture that lacked them and nothing else changed; otherwise the first clip stays, the chapters stay
+refused, and the message says why. A copy that needs no second pass gives the clip that it always gave. The
+notes of the compilation say when a chapter sits on an I picture that is not an IDR picture, and when the
+second copy was made: no player was tried with either.
+
+Two chapters on the same picture would shift the numbers of the following ones, and the menus would jump to
+the wrong scene: the copy is then refused (a forced copy stops the compilation instead, as above), and the
+message says how many key pictures the video has where a chapter can go, how far apart they are at most, and
+what leaves an I picture aside. The picture that the chapter editor shows at a chapter is the one of the
+source video at that instant, so for a copy it can differ from the picture the chapter will start on; the
+editor says so under the picture. Chapters found by
+[the detection](#detecting-chapters-in-the-picture-and-the-sound) are ordinary chapters and move in the
+same way.
 
 A copy that fails the examination is deleted, and the video is encoded after all, **as the title would have been
 encoded**: the deinterlacing it asks for (**Automatic** deinterlaces an interlaced video, **Native 1080i**
@@ -666,10 +688,12 @@ This section says what it does.
 
 The result is a list of ordinary chapters. The project file holds no more than with chapters typed in, and
 the disc is made from them in the same way: for a video copied without re-encoding, each chapter moves onto
-the nearest IDR picture ([above](#copy-without-re-encoding-experimental)). The field of the minimum gap
+the nearest key picture ([above](#copy-without-re-encoding-experimental)). The field of the minimum gap
 does not go below 30 seconds, and a copy that passes the examination has a key picture at least every
-second, so two detected chapters share an IDR picture only if two IDR pictures in a row are 30 seconds
-or more apart. A key picture need not be an IDR picture, so the examination does not make this
+second, so two detected chapters share a key picture only if two key pictures where a chapter can go are 30
+seconds or more apart. The examination counts every key picture, and a chapter does not go on every one:
+an I picture that is not an IDR picture takes a chapter only with its recovery point message and its
+parameter sets ([above](#copy-without-re-encoding-experimental)), so the examination does not make this
 impossible, only unlikely. Chapters typed in closer than that can still land on the same picture, and
 the copy is then refused.
 
