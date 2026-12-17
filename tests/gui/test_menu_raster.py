@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -418,8 +419,10 @@ class TestEffects:
             opacity=opacity,
         )
         image = render_background(menu_of(element, color="#0000FF"))
-        assert rgb(image, 140, 120) == pytest.approx(shown, abs=1)
-        assert rgb(image, 101, 101) == pytest.approx(shown, abs=1)
+        # Qt blends as its platform does: the macOS runner (Arm) is two off at 20 %.
+        close = 2 if sys.platform == "darwin" else 1
+        assert rgb(image, 140, 120) == pytest.approx(shown, abs=close)
+        assert rgb(image, 101, 101) == pytest.approx(shown, abs=close)
         assert rgb(image, 99, 120) == rgb(image, 140, 141) == (0, 0, 255)
 
     def test_the_marker_of_a_missing_picture_is_never_dimmed(
