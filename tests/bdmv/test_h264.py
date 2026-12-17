@@ -290,14 +290,14 @@ class TestAccessUnitHead:
     def test_the_idr_picture_of_a_stream_made_for_a_disc(self, avc: SimpleNamespace) -> None:
         unit = avc.access_unit("I", idr=True, sps=avc.Sps().nal())
         assert access_unit_head(unit) == AccessUnitHead(
-            delimiter=True, delimiter_first=True, sps=True, pps=True
+            delimiter=True, delimiter_first=True, sps=True, pps=True, parameters=True
         )
 
     def test_the_first_picture_of_an_open_gop_that_carries_everything(
         self, avc: SimpleNamespace
     ) -> None:
         unit = avc.access_unit("I", sps=avc.Sps().nal(), recovery=True)
-        assert access_unit_head(unit) == AccessUnitHead(True, True, True, True, True)
+        assert access_unit_head(unit) == AccessUnitHead(True, True, True, True, True, True)
 
     def test_the_same_picture_as_x264_writes_it_into_a_matroska_file(
         self, avc: SimpleNamespace
@@ -321,6 +321,7 @@ class TestAccessUnitHead:
         )
         head = access_unit_head(unit)
         assert (head.sps, head.pps) == expected
+        assert not head.parameters
 
     def test_an_sei_message_may_come_before_the_delimiter(self, avc: SimpleNamespace) -> None:
         """What ffmpeg does to the first picture of an x264 stream: it still has its delimiter."""
@@ -343,6 +344,71 @@ class TestAccessUnitHead:
     def test_nothing_in_nothing(self) -> None:
         assert access_unit_head(b"") == AccessUnitHead()
         assert access_unit_head(b"no start code") == AccessUnitHead()
+
+
+class TestTheSetsThatTheFirstSliceNames:
+    """A decoder that starts at a picture needs the PPS that its slices name and the SPS that this
+    PPS names: parameter sets of other numbers, or only one of the two, are of no use to it."""
+
+    def test_the_sets_of_the_numbers_that_the_slice_names(self, avc: SimpleNamespace) -> None:
+        unit = avc.access_unit(
+            "I", sps=avc.Sps(sps_id=2).nal(), pps=avc.pps(1, 2), pps_id=1, recovery=True
+        )
+        assert access_unit_head(unit).parameters
+
+    def test_a_pps_of_another_number_than_the_slice_names(self, avc: SimpleNamespace) -> None:
+        """The head has a PPS and an SPS, but the slice names PPS 1 and the head has PPS 0."""
+        unit = avc.access_unit("I", sps=avc.Sps().nal(), pps_id=1, recovery=True)
+        head = access_unit_head(unit)
+        assert (head.sps, head.pps, head.parameters) == (True, True, False)
+
+    def test_an_sps_of_another_number_than_the_pps_names(self, avc: SimpleNamespace) -> None:
+        """PPS 0 names SPS 1, and the SPS that stands ahead of it is SPS 0."""
+        unit = avc.access_unit("I", sps=avc.Sps().nal(), pps=avc.pps(0, 1), recovery=True)
+        head = access_unit_head(unit)
+        assert (head.sps, head.pps, head.parameters) == (True, True, False)
+        unit = avc.access_unit("I", sps=avc.Sps(sps_id=1).nal(), pps=avc.pps(0, 1), recovery=True)
+        assert access_unit_head(unit).parameters
+
+    def test_the_numbers_are_found_among_several_sets(self, avc: SimpleNamespace) -> None:
+        """Two SPS and two PPS ahead of a slice that names PPS 1, which names SPS 1."""
+        sets = avc.Sps().nal(), avc.Sps(sps_id=1).nal(), avc.pps(0, 0), avc.pps(1, 1)
+        unit = avc.annex_b(*sets, avc.slice(0, "I", pps_id=1))
+        assert access_unit_head(unit).parameters
+        unit = avc.annex_b(*sets[:3], avc.slice(0, "I", pps_id=1))  # without PPS 1
+        assert not access_unit_head(unit).parameters
+        unit = avc.annex_b(sets[0], *sets[2:], avc.slice(0, "I", pps_id=1))  # without SPS 1
+        assert not access_unit_head(unit).parameters
+
+    def test_the_last_pps_of_a_number_is_the_one_that_counts(self, avc: SimpleNamespace) -> None:
+        """A PPS of the same number that names another SPS, written after: the later one is in
+        force, and its SPS is not there."""
+        unit = avc.annex_b(
+            avc.Sps().nal(), avc.pps(0, 0), avc.pps(0, 1), avc.slice(0, "I", pps_id=0)
+        )
+        assert not access_unit_head(unit).parameters
+
+    @pytest.mark.parametrize("sets", [(), ("sps",), ("pps",)])
+    def test_a_slice_with_less_than_the_two_sets_has_none(
+        self, avc: SimpleNamespace, sets: tuple[str, ...]
+    ) -> None:
+        parts = {"sps": avc.Sps().nal(), "pps": avc.pps()}
+        unit = avc.annex_b(*(parts[name] for name in sets), avc.slice(0, "I"))
+        assert not access_unit_head(unit).parameters
+
+    def test_sets_that_cannot_be_read_are_none(self, avc: SimpleNamespace) -> None:
+        """An SPS and a PPS cut short, and a slice whose header is: nothing can be said."""
+        cut = avc.annex_b(b"\x67\x64", b"\x68", avc.slice(0, "I"))
+        assert not access_unit_head(cut).parameters
+        ends_before_its_pps = b"\x65\x88"
+        unit = avc.annex_b(avc.Sps().nal(), avc.pps(), ends_before_its_pps)
+        assert not access_unit_head(unit).parameters
+
+    def test_a_set_that_comes_after_the_first_slice_is_not_in_the_head(
+        self, avc: SimpleNamespace
+    ) -> None:
+        unit = avc.annex_b(avc.slice(0, "I"), avc.Sps().nal(), avc.pps())
+        assert not access_unit_head(unit).parameters
 
 
 def header_bytes(avc: SimpleNamespace, *, frame_num_bits: int = 0, slice_type: int = 7) -> bytes:

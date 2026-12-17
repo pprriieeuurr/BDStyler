@@ -31,11 +31,12 @@ player has played it, and only 1080p at 23.976 has (docs/QUALIFICATION.md, G1 to
 The chapters cannot become key pictures where the project places them, as an encoding makes
 them: :func:`align_chapters` moves each one onto the nearest key picture that a decoder can start
 from — an IDR picture, or the I picture that opens a GOP without being one (an open GOP, which
-x264 makes with ``open-gop``) when it says so by a recovery point SEI message and carries the
-parameter sets itself. bdmvkit puts each mark on the key picture nearest to the time it is given,
-and drops a mark that falls on the same picture as the previous one; two chapters on the same key
-picture would therefore shift the numbers of the following ones, and the menus would jump to the
-wrong scene: :class:`ChapterAlignment` says so, and the copy is then refused.
+x264 makes with ``open-gop``) when it says so by a recovery point SEI message and has in front of
+its first slice the parameter sets that the slice names (the PPS, and the SPS of that PPS).
+bdmvkit puts each mark on the key picture nearest to the time it is given, and drops a mark that
+falls on the same picture as the previous one; two chapters on the same key picture would
+therefore shift the numbers of the following ones, and the menus would jump to the wrong scene:
+:class:`ChapterAlignment` says so, and the copy is then refused.
 """
 
 from __future__ import annotations
@@ -133,14 +134,16 @@ class VideoScan:
     #: PTS of the key pictures where a chapter can go, in the order of the stream: the IDR pictures
     #: of ``idr_entries``, and the random access points that are I pictures without being IDR
     #: pictures (the first picture of an open GOP) when a decoder can start there: a recovery
-    #: point SEI message says that it can, and the parameter sets are in the picture itself.
+    #: point SEI message says that it can, and the parameter sets that its first slice names (the
+    #: PPS, and the SPS of that PPS) are in the picture itself.
     chapter_entries: tuple[int, ...] = ()
     #: Random access points that are I pictures, not IDR pictures, and no place for a chapter: for
     #: want of a recovery point SEI message…
     entries_without_recovery: int = 0
-    #: …or, with the message, for want of the SPS and the PPS in the picture itself (an encoder
-    #: writes them with the IDR pictures only: x264 without ``repeat-headers``, from a Matroska or
-    #: MP4 file, whose parameter sets are in the header of the file).
+    #: …or, with the message, for want of the SPS and the PPS that the picture needs in the
+    #: picture itself (an encoder writes them with the IDR pictures only: x264 without
+    #: ``repeat-headers``, from a Matroska or MP4 file, whose parameter sets are in the header of
+    #: the file).
     entries_without_parameters: int = 0
     #: Longest time between two random access points, and from the last one to the last picture
     #: shown (to which one picture must be added).
@@ -673,11 +676,12 @@ class _Judge:
     def _open_gop_entry(self, pts: int, head: AccessUnitHead) -> None:
         """A random access point that is an I picture without being an IDR picture, the first
         of an open GOP: a chapter can go there if a decoder can start there (§ D.2.8: a recovery
-        point SEI message says that it can, with the parameter sets that it needs ahead of it).
+        point SEI message says that it can, with the parameter sets that its first slice names
+        ahead of it).
         """
         if not head.recovery_point:
             self.entries_without_recovery += 1
-        elif not (head.sps and head.pps):
+        elif not head.parameters:
             self.entries_without_parameters += 1
         else:
             self.chapter_entries.append(pts)

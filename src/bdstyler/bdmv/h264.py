@@ -80,6 +80,8 @@ _EXTENDED_SAR = 255
 _CHROMA_SUBSAMPLING = {1: (2, 2), 2: (2, 1), 3: (1, 1)}
 #: Bytes of a slice NAL unit read for its first fields: far more than they ever take.
 _SLICE_START_BYTES = 32
+#: Bytes of an SPS or a PPS read for its number: far more than the number ever takes.
+_SET_START_BYTES = 16
 
 
 class H264Error(ValueError):
@@ -203,12 +205,15 @@ class AccessUnitHead:
     delimiter: bool = False
     #: The delimiter is the first NAL unit, as the format wants it: nothing comes before it.
     delimiter_first: bool = False
-    #: A sequence parameter set and a picture parameter set: with them in the access unit itself,
-    #: a decoder can start there, whatever it has been given before.
+    #: A sequence parameter set and a picture parameter set, whichever they are.
     sps: bool = False
     pps: bool = False
     #: A recovery point SEI message (:data:`SEI_RECOVERY_POINT`).
     recovery_point: bool = False
+    #: The sets that the first slice needs are there: the PPS that it names, and the SPS that this
+    #: PPS names. With them in the access unit itself, a decoder can start there, whatever it has
+    #: been given before; with the sets of other numbers, or only one of them, it cannot.
+    parameters: bool = False
 
 
 def profile_name(profile_idc: int) -> str:
@@ -257,23 +262,55 @@ def sei_payload_types(nal: bytes | bytearray) -> list[int]:
 
 def access_unit_head(unit: bytes | bytearray) -> AccessUnitHead:
     """What the NAL units of the access unit ``unit`` (an annex B byte stream) hold ahead of its
-    first slice: its delimiter, its parameter sets and its recovery point.
+    first slice: its delimiter, its parameter sets (and whether they are those that the slice
+    needs) and its recovery point.
     """
     delimiter = first = sps = pps = recovery = False
+    sps_ids: set[int] = set()
+    pps_names: dict[int, int] = {}  # pic_parameter_set_id → seq_parameter_set_id
+    needed: int | None = None  # the PPS that the first slice names
     for index, (start, end) in enumerate(nal_units(unit)):
         kind = unit[start] & 0x1F
         if kind in (NalType.SLICE, NalType.IDR):
+            needed = _slice_pps_id(unit[start:end])
             break
         if kind == NalType.AUD:
             delimiter = True
             first = first or index == 0
-        elif kind == NalType.SPS:
-            sps = True
-        elif kind == NalType.PPS:
-            pps = True
+        elif kind in (NalType.SPS, NalType.PPS):
+            sps = sps or kind == NalType.SPS
+            pps = pps or kind == NalType.PPS
+            _note_parameter_set(bytes(unit[start:end]), sps_ids, pps_names)
         elif kind == NalType.SEI and SEI_RECOVERY_POINT in sei_payload_types(unit[start:end]):
             recovery = True
-    return AccessUnitHead(delimiter, first, sps, pps, recovery)
+    parameters = needed is not None and pps_names.get(needed) in sps_ids
+    return AccessUnitHead(delimiter, first, sps, pps, recovery, parameters)
+
+
+def _slice_pps_id(nal: bytes | bytearray) -> int | None:
+    """``pic_parameter_set_id`` of the slice ``nal``; ``None`` if its header cannot be read."""
+    try:
+        return parse_slice_start(nal).pps_id
+    except H264Error:
+        return None
+
+
+def _note_parameter_set(nal: bytes, sps_ids: set[int], pps_names: dict[int, int]) -> None:
+    """Notes the number of the parameter set ``nal`` (its header byte included): the
+    ``seq_parameter_set_id`` of an SPS (§ 7.3.2.1.1) goes into ``sps_ids``; for a PPS
+    (§ 7.3.2.2), its ``pic_parameter_set_id`` goes into ``pps_names`` with the SPS that it names.
+    A set that cannot be read is no set that a slice can refer to: nothing is noted.
+    """
+    bits = _Bits(unescape(nal[1:_SET_START_BYTES]))
+    try:
+        if nal[0] & 0x1F == NalType.SPS:
+            bits.u(24)  # profile_idc, the constraint flags, level_idc
+            sps_ids.add(_at_most(bits.ue(), 31, "seq_parameter_set_id"))
+        else:
+            pps_id = _at_most(bits.ue(), 255, "pic_parameter_set_id")
+            pps_names[pps_id] = _at_most(bits.ue(), 31, "seq_parameter_set_id")
+    except H264Error:
+        pass
 
 
 def parse_sps(nal: bytes | bytearray) -> Sps:

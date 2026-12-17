@@ -247,6 +247,17 @@ RECOVERY_POINT = (6, b"\xc4")
 _SLICE_DATA = b"\x5a\x00\x00\x00\x01\x02\x00\x00\x03\xa5" * 3
 
 
+def pps_nal(pps_id: int = 0, sps_id: int = 0) -> bytes:
+    """A picture parameter set (§ 7.3.2.2): number ``pps_id``, naming the SPS ``sps_id``."""
+    return nal(8, BitWriter().ue(pps_id).ue(sps_id).flag(True).rbsp())
+
+
+def annex_b(*units: bytes) -> bytes:
+    """NAL units one after the other, each behind its start code (an access unit, as ffmpeg
+    writes it, when they are the units of a picture)."""
+    return b"".join(b"\x00\x00\x00\x01" + unit for unit in units)
+
+
 def slice_nal(
     first_mb: int,
     kind: str = "P",
@@ -257,8 +268,10 @@ def slice_nal(
     bottom_field: bool = False,
     frame_num_bits: int = 9,
     colour_plane: int | None = None,
+    pps_id: int = 0,
 ) -> bytes:
-    """A slice: its first fields (where it starts, its type, PPS 0), then stand-in data.
+    """A slice: its first fields (where it starts, its type, the PPS ``pps_id`` that it names),
+    then stand-in data.
 
     ``field_pic``: when it is given the header goes on as the syntax of a stream that may be
     interlaced has it (§ 7.3.3): ``colour_plane`` (``colour_plane_id``, with separate colour
@@ -266,7 +279,7 @@ def slice_nal(
     ``bottom_field_flag``. Left out, the bytes after the PPS id are a stand-in.
     """
     slice_type = _SLICE_TYPES[kind] + (5 if same else 0)
-    head = BitWriter().ue(first_mb).ue(slice_type).ue(0)
+    head = BitWriter().ue(first_mb).ue(slice_type).ue(pps_id)
     if field_pic is not None:
         if colour_plane is not None:
             head.u(2, colour_plane)
@@ -296,22 +309,24 @@ def access_unit(
     slices: int = 4,
     aud: bool = True,
     sps: bytes | None = None,
-    pps: bool | None = None,
+    pps: bool | bytes | None = None,
+    pps_id: int = 0,
     recovery: bool = False,
     macroblocks: int = 8160,
     field_pic: bool | None = None,
     bottom_field: bool = False,
 ) -> bytes:
     """A picture as a stream carries it: its delimiter, the parameter sets before an IDR picture
-    (``sps``, and the PPS that goes with it unless ``pps`` is false; ``pps`` true: a PPS alone),
-    a recovery point SEI message if it is the first picture of an open GOP (``recovery``), its
-    slices spread over its ``macroblocks``; ``field_pic``: see :func:`slice_nal`.
+    (``sps``, and the PPS that goes with it unless ``pps`` is false; ``pps`` true: a PPS alone,
+    PPS 0 of SPS 0, and ``pps`` as bytes: that NAL unit, see :func:`pps_nal`), a recovery point
+    SEI message if it is the first picture of an open GOP (``recovery``), its slices spread over
+    its ``macroblocks`` and naming the PPS ``pps_id``; ``field_pic``: see :func:`slice_nal`.
     """
     units = [nal(9, BitWriter().u(3, 7).rbsp(), ref_idc=0)] if aud else []
     if sps is not None:
         units.append(sps)
-    if sps is not None if pps is None else pps:
-        units.append(nal(8, BitWriter().ue(0).ue(0).flag(True).rbsp()))
+    if pps or (pps is None and sps is not None):
+        units.append(pps if isinstance(pps, bytes) else pps_nal())
     if recovery:
         units.append(sei(RECOVERY_POINT))
     units += [
@@ -321,10 +336,11 @@ def access_unit(
             idr=idr,
             field_pic=field_pic,
             bottom_field=bottom_field,
+            pps_id=pps_id,
         )
         for index in range(slices)
     ]
-    return b"".join(b"\x00\x00\x00\x01" + unit for unit in units)
+    return annex_b(*units)
 
 
 VIDEO_PID = 0x1011
@@ -389,6 +405,8 @@ def avc() -> SimpleNamespace:
         Sps=SpsSpec,
         nal=nal,
         escape=escape,
+        pps=pps_nal,
+        annex_b=annex_b,
         sei=sei,
         recovery_point=RECOVERY_POINT,
         slice=slice_nal,

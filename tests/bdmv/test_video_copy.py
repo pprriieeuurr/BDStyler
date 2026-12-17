@@ -127,6 +127,39 @@ class TestScan:
         assert scan.chapter_entries == (pts(0),)
         assert (scan.entries_without_recovery, scan.entries_without_parameters) == (0, 0)
 
+    @pytest.mark.parametrize(
+        ("sps_id", "pps", "named", "fits"),
+        [
+            (0, (0, 0), 0, True),
+            (3, (2, 3), 2, True),  # the numbers are no more 0 than the stream says
+            (0, (0, 0), 1, False),  # the slices name PPS 1, the picture carries PPS 0
+            (0, (0, 1), 0, False),  # PPS 0 names SPS 1, the picture carries SPS 0
+            (1, (0, 0), 0, False),  # the picture carries SPS 1, PPS 0 names SPS 0
+        ],
+        ids=["zeros", "other numbers", "another PPS", "another SPS", "an SPS of another number"],
+    )
+    def test_the_sets_that_a_decoder_needs_are_the_ones_that_the_first_slice_names(
+        self,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+        sps_id: int,
+        pps: tuple[int, int],
+        named: int,
+        fits: bool,
+    ) -> None:
+        """A picture that carries an SPS and a PPS is no place to start from if they are not the
+        ones that its slices need: the decoder has no PPS 1 there, or no SPS 1."""
+        sps, numbered = avc.Sps(sps_id=sps_id).nal(), avc.pps(*pps)
+        idr = avc.access_unit("I", idr=True, sps=sps, pps=numbered, pps_id=named)
+        opening = avc.access_unit("I", sps=sps, pps=numbered, pps_id=named, recovery=True)
+        units = [(idr, pts(0), True)]
+        units += [(avc.access_unit("P"), pts(n), False) for n in range(1, 24)]
+        units += [(opening, pts(24), True)]
+        scan = scan_video(avc.clip(tmp_path / "clip.m2ts", units))
+        assert scan.chapter_entries == ((pts(0), pts(24)) if fits else (pts(0),))
+        assert scan.entries_without_parameters == (0 if fits else 1)
+        assert copy_problems(scan, FPS_23_976) == []  # a key picture all the same
+
     def test_the_stream_is_read_through_its_packets_only(
         self, avc: SimpleNamespace, tmp_path: Path
     ) -> None:
