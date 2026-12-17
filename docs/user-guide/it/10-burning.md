@@ -62,6 +62,10 @@ In basso, **Strumento del sistema…** affida l'immagine al programma di masteri
 masterizzato in precedenza (vedi [Verificare un disco](#verificare-un-disco)) e **Masterizza** avvia la
 masterizzazione.
 
+Su uno schermo piccolo, la finestra si apre senza superare lo schermo e, se lo schermo non può contenere le
+impostazioni insieme all'avanzamento, queste vengono nascoste mentre un disco viene masterizzato o
+verificato, così l'avanzamento, il registro e i pulsanti restano in vista; tornano quando ha finito.
+
 ### Scelte memorizzate
 
 La finestra ritrova il tuo **masterizzatore**, la tua **velocità** e l'**espulsione** dell'ultima

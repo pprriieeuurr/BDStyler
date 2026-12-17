@@ -146,7 +146,9 @@ Il [riferimento delle verifiche](../../reference/checks.md) (in inglese) elenca 
 Fai clic su **Compila**. La parte **Avanzamento** mostra la percentuale, il passaggio in corso (la
 conversione di ogni titolo, il disegno dei menu e dei sottotitoli, la scrittura del disco, la creazione
 dell'immagine, la sua rilettura), il tempo trascorso e una stima del tempo rimanente. Il registro sotto
-annota ogni passaggio.
+annota ogni passaggio. Su uno schermo piccolo, la finestra si apre senza superare lo schermo e, se lo
+schermo non può contenere le impostazioni insieme all'avanzamento, le impostazioni vengono nascoste appena
+inizia la compilazione, così l'avanzamento, il registro e i pulsanti restano in vista.
 
 * La conversione dei video è la parte lunga: conta all'incirca la durata dei video, di più su un computer
   modesto o in alta qualità.
