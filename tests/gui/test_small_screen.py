@@ -1,6 +1,6 @@
-"""The compile dialog holds on a small screen (issue #32), before, during and after a compilation.
-On a screen of 1024x576 points (a taskbar of 40 px) it fits, its messages are in view and its
-buttons are reachable; on a large screen it is what it was.
+"""The compile dialog and the burn dialog hold on a small screen (issue #32), in each of the states
+where they show messages. On a screen of 1024x576 points (a taskbar of 40 px) each fits, its
+messages are in view and its buttons are reachable; on a large screen each is what it was.
 
 The screen is simulated (``on_screen``, see ``test_screen_fit.py``): the offscreen platform has one
 screen of 800x800.
@@ -11,16 +11,18 @@ from __future__ import annotations
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import shiboken6
 from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QFont
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QPlainTextEdit, QWidget
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.screen_fit import FRAME_ROOM, room
 from bdstyler.models import Project
@@ -224,3 +226,95 @@ class TestTheCompileDialog:
             assert again.height() <= room(usable).height()
             again.request_cancel()
             assert again.wait()
+
+
+# ---------------------------------------------------------------------- the burn dialog
+@pytest.mark.usefixtures("looking_by_hand", "no_waiting_for_images")
+class TestTheBurnDialog:
+    @pytest.fixture
+    def in_state(
+        self,
+        make_burn_dialog: Callable[..., BurnDialog],
+        burning: SimpleNamespace,
+        pump: Callable[..., None],
+    ) -> Callable[[str], BurnDialog]:
+        """``in_state("idle" | "burning" | "stopped")``: a dialog, its log a few lines long."""
+
+        def build(state: str) -> BurnDialog:
+            dialog = make_burn_dialog(burning.blank(seconds_per_megabyte=4.0))
+            if state == "idle":
+                return dialog
+            dialog.copies_spin.setValue(3)
+            dialog.burn_button.click()
+            pump(dialog.progress_box.isVisible)
+            for number in range(12):
+                dialog._log(
+                    f"ligne {number} du journal de la gravure, assez longue pour se replier"
+                )
+            if state == "stopped":
+                dialog.cancel_button.click()
+                assert dialog.wait()
+            settled()
+            return dialog
+
+        return build
+
+    @pytest.mark.parametrize("state", ["idle", "burning", "stopped"])
+    @pytest.mark.parametrize(("speaks", "points"), LOOKS)
+    def test_it_holds_on_a_small_screen_in_each_state(
+        self,
+        in_state: Callable[[str], BurnDialog],
+        on_screen: Callable[[QRect], None],
+        look: Callable[[str, float], None],
+        speaks: str,
+        points: float,
+        state: str,
+    ) -> None:
+        look(speaks, points)
+        on_screen(SMALL)
+        dialog = in_state(state)
+        holds(dialog, SMALL)
+        assert in_view(dialog.close_button, dialog)
+        if state == "idle":
+            assert in_view(dialog.burn_button, dialog)
+        else:
+            log = dialog.log_view
+            assert in_view(log, dialog) and log.height() >= 4 * log.fontMetrics().lineSpacing()
+            for widget in (dialog.progress_bar, dialog.step_label):
+                assert in_view(widget, dialog)
+        if state == "burning":
+            assert in_view(dialog.cancel_button, dialog)  # the stop is reachable
+        if state == "stopped":
+            assert in_view(dialog.result_label, dialog)
+
+    def test_where_the_screen_holds_the_dialog_the_settings_stay_and_the_log_is_roomy(
+        self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog = in_state("burning")
+        area, log = dialog._settings_area, dialog.log_view
+        assert area.isVisible()
+        assert area.verticalScrollBar().maximum() == 0  # nothing of the settings is hidden
+        assert log.height() >= QPlainTextEdit.sizeHint(log).height() - 5  # as high as a text box
+
+    def test_where_the_screen_leaves_the_least_that_it_asks_for_the_settings_do_not_scroll(
+        self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        least = in_state("burning").minimumHeight()
+        usable = QRect(0, 0, 1920, least + FRAME_ROOM.height() + 20)
+        on_screen(usable)
+        dialog = in_state("burning")
+        assert dialog.height() <= room(usable).height()
+        assert dialog._settings_area.isVisible()  # they fit, so they stay
+        assert dialog._settings_area.verticalScrollBar().maximum() == 0
+
+    def test_where_the_screen_is_short_the_settings_give_their_room_while_it_burns(
+        self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(SMALL)
+        dialog = in_state("burning")
+        assert not dialog._settings_area.isVisible()
+        dialog.cancel_button.click()
+        assert dialog.wait()
+        assert dialog._settings_area.isVisible()  # another disc can be burned: they are back
