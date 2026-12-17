@@ -474,6 +474,25 @@ class TestWhatIsToldWhenChaptersCannotGoAnywhere:
             "entre deux voisines" in refused
         )
 
+    def test_the_places_that_are_counted_are_those_of_open_gops_too(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """An IDR picture and three I pictures that open a GOP, a second (1.001 s) apart: four
+        places for a chapter, not one."""
+        plan = with_chapters(copying, 0.0, 1.9, 2.1)
+        refused = self.refused(fake_kit, prepared, plan, stream(avc, tmp_path, REPEATED))
+        assert refused == (
+            "« Film » : copie de la vidéo refusée après examen (les chapitres à 00:00:01.900 et à "
+            "00:00:02.100 tomberaient sur la même image clé ; la vidéo a 4 images clés où un "
+            "chapitre puisse aller, avec au plus 1.001 s d'écart entre deux voisines) ; elle a "
+            "été ré-encodée."
+        )
+
     @pytest.mark.parametrize(
         ("letters", "told"),
         [

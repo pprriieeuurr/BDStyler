@@ -128,6 +128,23 @@ class TestScan:
         assert scan.chapter_entries == (pts(0),)
         assert (scan.entries_without_recovery, scan.entries_without_parameters) == (0, 0)
 
+    def test_an_sei_message_of_another_kind_is_no_recovery_point(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """An I picture ahead of which stands an SEI NAL unit that holds a recovery point's bytes
+        in a user data message: the picture says nothing of where a decoder can start."""
+        look_alike = avc.sei((5, b"\x06\x01\xc4"), (1, bytes(6)))
+        slices = [avc.slice(number * 2040, "I") for number in range(4)]
+        opening = avc.annex_b(
+            avc.nal(9, b"\xf0", ref_idc=0), avc.Sps().nal(), avc.pps(), look_alike, *slices
+        )
+        units = [(avc.access_unit("I", idr=True, sps=avc.Sps().nal()), pts(0), True)]
+        units += [(avc.access_unit("P"), pts(n), False) for n in range(1, 24)]
+        units += [(opening, pts(24), True)]
+        scan = scan_video(avc.clip(tmp_path / "clip.m2ts", units))
+        assert scan.chapter_entries == (pts(0),)
+        assert (scan.entries_without_recovery, scan.entries_without_parameters) == (1, 0)
+
     @pytest.mark.parametrize(
         ("sps_id", "pps", "named", "fits"),
         [
@@ -583,6 +600,17 @@ class TestTheSecondCopy:
         filters that repeat the sets write the delimiter first, as the muxer does."""
         first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
         assert repeat_problem(replace(first, late_delimiters=1), second) is None
+
+    def test_pictures_that_have_their_delimiter_now_are_no_harm_either(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """A clip that lacked delimiters and has them is not a worse clip: it is not the number
+        of pictures without one that is held to be the same, it is that none is added."""
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        assert repeat_problem(replace(first, missing_delimiters=5), second) is None
+        assert repeat_problem(first, replace(second, missing_delimiters=1)) == (
+            "des images n'ont plus leur délimiteur d'unité d'accès en tête"
+        )
 
     def test_a_set_written_twice_is_a_worse_clip(
         self, avc: SimpleNamespace, tmp_path: Path

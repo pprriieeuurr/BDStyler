@@ -336,6 +336,24 @@ class TestAccessUnitHead:
         unit += avc.access_unit("I", aud=False)
         assert not access_unit_head(unit).recovery_point
 
+    @pytest.mark.parametrize(
+        "messages",
+        [
+            [(5, b"\x06\x01\xc4")],
+            [(5, bytes(6))],
+            [(1, b"\x00\x06\x00"), (5, b"\x06" * 4)],
+        ],
+        ids=["looks-like-one", "size-is-six", "type-is-not-six"],
+    )
+    def test_a_six_in_the_bytes_of_an_sei_is_no_recovery_point(
+        self, avc: SimpleNamespace, messages: list[tuple[int, bytes]]
+    ) -> None:
+        """The NAL unit type of an SEI is 6, and so can be a byte of what it says: the messages are
+        read by their types, not the bytes by their values."""
+        unit = avc.annex_b(avc.nal(9, b"\xf0", ref_idc=0), avc.sei(*messages), avc.slice(0, "I"))
+        assert b"\x06" in avc.sei(*messages)[1:]
+        assert not access_unit_head(unit).recovery_point
+
     def test_what_comes_after_the_first_slice_is_not_the_head(self, avc: SimpleNamespace) -> None:
         """A packet that holds two pictures: the sets and the message of the second are its own."""
         unit = avc.access_unit("P") + avc.access_unit("I", sps=avc.Sps().nal(), recovery=True)
