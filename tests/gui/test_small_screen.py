@@ -1,6 +1,7 @@
-"""The compile dialog and the burn dialog hold on a small screen (issue #32), in each of the states
-where they show messages. On a screen of 1024x576 points (a taskbar of 40 px) each fits, its
-messages are in view and its buttons are reachable; on a large screen each is what it was.
+"""The dialogs that report on a long operation hold on a small screen (issue #32): the compile
+dialog, the burn dialog, the diagnosis dialog and the error dialog, in each of the states where
+they show messages. On a screen of 1024x576 points (a taskbar of 40 px) each fits, its messages are
+in view and its buttons are reachable; on a large screen each is what it was.
 
 The screen is simulated (``on_screen``, see ``test_screen_fit.py``): the offscreen platform has one
 screen of 800x800.
@@ -15,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QPoint, QRect
+from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication, QPlainTextEdit, QWidget
 
@@ -24,6 +25,8 @@ from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
+from bdstyler.gui.crash import ErrorDialog, report_details
+from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.screen_fit import FRAME_ROOM, room
 from bdstyler.models import Project
 from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext
@@ -318,3 +321,34 @@ class TestTheBurnDialog:
         dialog.cancel_button.click()
         assert dialog.wait()
         assert dialog._settings_area.isVisible()  # another disc can be burned: they are back
+
+
+# ---------------------------------------------------------------------- the others
+class TestTheOthers:
+    def test_the_diagnosis_dialog_opens_smaller_where_the_screen_holds_less(
+        self, qapp: QApplication, tmp_path: Path, on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(SMALL)
+        dialog = DiagnosisDialog(None, base_dir=tmp_path)
+        dialog.show()
+        holds(dialog, SMALL)
+        assert dialog.minimumWidth() == 720
+        dialog.close()
+        on_screen(LARGE)
+        dialog = DiagnosisDialog(None, base_dir=tmp_path)
+        dialog.show()
+        assert dialog.size() == QSize(720, 540)  # as it was
+        dialog.close()
+
+    def test_the_error_dialog_holds_where_its_minimum_would_not(
+        self, qapp: QApplication, tmp_path: Path, on_screen: Callable[[QRect], None]
+    ) -> None:
+        screen = QRect(0, 0, 911, 472)  # 1366x768 at 150 %
+        on_screen(screen)
+        details = report_details("Traceback\n" + "ligne\n" * 40)
+        dialog = ErrorDialog(
+            details, log_dir=tmp_path, open_url=lambda url: None, open_folder=lambda path: None
+        )
+        dialog.show()
+        holds(dialog, screen)
+        shiboken6.delete(dialog)
