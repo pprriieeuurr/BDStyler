@@ -404,6 +404,15 @@ class TestTheBurnDialog:
         assert area.verticalScrollBar().maximum() == 0  # nothing of the settings is hidden
         assert log.height() >= QPlainTextEdit.sizeHint(log).height() - 5  # as high as a text box
 
+    def test_the_log_has_its_lines_and_the_dialog_opens_as_high_as_it_asks(
+        self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        assert in_state("idle").log_view.minimumHeight() == 110  # as it was
+        on_screen(SMALL)
+        dialog = in_state("idle")
+        assert dialog.height() < room(SMALL).height()  # not stretched to all that the screen leaves
+
     def test_where_the_screen_leaves_the_least_that_it_asks_for_the_settings_do_not_scroll(
         self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
     ) -> None:

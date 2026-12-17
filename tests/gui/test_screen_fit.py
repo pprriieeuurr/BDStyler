@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from bdstyler.gui import screen_fit
+from bdstyler.gui import main_window, screen_fit
 from bdstyler.gui.screen_fit import (
     FRAME_ROOM,
     FitLog,
@@ -73,6 +73,10 @@ class TestRectangles:
         self, frame: QRect, moved: QRect
     ) -> None:
         assert moved_inside(frame, SMALL) == moved
+
+    def test_the_estimate_of_a_frame_is_the_one_of_the_main_window(self) -> None:
+        """The two cannot import each other (this module is copied as it is): they must agree."""
+        assert FRAME_ROOM == main_window._FRAME_ROOM
 
     def test_a_screen_that_does_not_start_at_the_origin(self) -> None:
         second = QRect(1920, 0, 1280, 680)  # to the right of the first, a taskbar on top: y 40
@@ -185,6 +189,9 @@ class TestTheParts:
         lines = 4 * dialog.log.fontMetrics().lineSpacing()
         assert lines <= dialog.log.minimumHeight() < 120  # the log gives way, to a few lines
         assert dialog.log.height() >= lines
+        form = 4 * dialog.area.fontMetrics().height()  # and the form keeps a few lines in view
+        assert dialog.area.minimumSizeHint().height() >= form
+        assert dialog.area.height() >= form
 
     def test_the_parts_come_back_to_what_they_were_when_the_screen_holds_them_again(
         self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
@@ -197,6 +204,7 @@ class TestTheParts:
         settle(dialog)
         assert dialog.minimumSizeHint().height() > shrunk
         assert dialog.minimumSizeHint().height() == natural_height(dialog)
+        assert dialog.minimumHeight() == dialog.minimumSizeHint().height()  # at once, not later
         assert dialog.log.minimumHeight() == 120
 
     def test_the_bar_of_the_area_has_its_room_only_where_the_area_scrolls(
@@ -312,6 +320,22 @@ class TestTheParts:
         QApplication.processEvents()
         assert dialog.width() <= BUDGET.width() and dialog.height() <= BUDGET.height()
         assert SMALL.contains(dialog.frameGeometry()), dialog.frameGeometry()
+
+    def test_a_dialog_that_needs_little_opens_as_small_where_the_screen_is_short(
+        self, qapp: QApplication, on_screen: Callable[[QRect], None]
+    ) -> None:
+        """Not stretched to the room that the screen leaves, where Qt would not have made it so
+        big: the default size of a window (640x480) is not what it is bounded to."""
+        sizes: list[QSize] = []
+        for usable in (LARGE, SMALL):
+            on_screen(usable)
+            dialog = FittedDialog()
+            QVBoxLayout(dialog).addWidget(QLabel("x"))
+            dialog.show()
+            sizes.append(dialog.size())
+            shiboken6.delete(dialog)
+        assert sizes[0] == sizes[1]
+        assert sizes[1].height() < BUDGET.height() // 2
 
     def test_a_minimum_that_the_window_set_itself_is_lowered_to_what_the_screen_holds(
         self, qapp: QApplication, on_screen: Callable[[QRect], None]
