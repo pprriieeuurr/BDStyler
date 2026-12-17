@@ -23,7 +23,14 @@ them: the scaling of the screen (125 %, 150 %) is already in them.
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
-from PySide6.QtGui import QCursor, QGuiApplication, QResizeEvent, QScreen, QShowEvent
+from PySide6.QtGui import (
+    QCursor,
+    QFocusEvent,
+    QGuiApplication,
+    QResizeEvent,
+    QScreen,
+    QShowEvent,
+)
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QComboBox,
@@ -58,6 +65,12 @@ FRAME_ROOM = QSize(32, 64)
 #: The lines of text that a scroll area, or a log, keeps at least when the window is squeezed.
 _MIN_LINES = 4
 _MIN_LOG_LINES = 5
+#: What brings the focus to a control from the keyboard.
+_BY_KEYBOARD = (
+    Qt.FocusReason.TabFocusReason,
+    Qt.FocusReason.BacktabFocusReason,
+    Qt.FocusReason.ShortcutFocusReason,
+)
 
 
 # ---------------------------------------------------------------------- pure functions
@@ -193,13 +206,34 @@ class _WheelGuard(QObject):
         return False
 
 
+class _FocusFollower(QObject):
+    """Brings into view the control that the keyboard reaches. Qt does it for a Tab pressed inside a
+    scroll area, not for the Shift+Tab pressed in the control that follows the area. A click does
+    not scroll: a control that is half in view would slide away from under the pointer."""
+
+    def __init__(self, area: QScrollArea) -> None:
+        super().__init__(area)
+        self._area = area
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (
+            event.type() == QEvent.Type.FocusIn
+            and isinstance(watched, QWidget)
+            and isinstance(event, QFocusEvent)
+            and event.reason() in _BY_KEYBOARD
+        ):
+            self._area.ensureWidgetVisible(watched)
+        return False
+
+
 class FitScrollArea(Shrinkable, QScrollArea):
     """The part of a window that scrolls where the screen is too short for everything.
 
     Where the screen holds the window, the area is as high as its contents at the minimum and
     hints at the height of its contents (a plain scroll area stops at 24 lines of text): the
     window is what it would be without the area. Where it does not, the minimum is a few lines,
-    so that the other parts keep their room.
+    so that the other parts keep their room. The area is no stop of the keyboard: its controls
+    are, as they would be without it, and the one that is reached is brought into view.
     """
 
     def __init__(self, content: QWidget, parent: QWidget | None = None) -> None:
@@ -212,8 +246,10 @@ class FitScrollArea(Shrinkable, QScrollArea):
         self.viewport().setAutoFillBackground(False)
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self._guard = _WheelGuard(self)
-        self._guarded = False
+        self._follower = _FocusFollower(self)
+        self._filtered = False
         self._asked = (0, 0)
         content.installEventFilter(self)
 
@@ -262,8 +298,11 @@ class FitScrollArea(Shrinkable, QScrollArea):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
-        if not self._guarded:
-            self._guarded = True
+        if not self._filtered:
+            self._filtered = True
+            for control in self._content.findChildren(QWidget):
+                if control.focusPolicy() != Qt.FocusPolicy.NoFocus:
+                    control.installEventFilter(self._follower)
             boxes = self._content.findChildren(QComboBox) + self._content.findChildren(
                 QAbstractSpinBox
             )
