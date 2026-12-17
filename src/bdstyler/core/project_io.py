@@ -64,6 +64,17 @@ it, such as the colour and the size of one subtitle track, and whatever the bitm
 ASS and WebVTT files, the time offset and the forced flag need. A value that is not in a list, or
 not a text where a text is expected, is refused with its place, as before.
 
+A subtitle track of a schema 6 file may also carry a time offset (``titles[].subtitle_tracks[].
+offset_ms``: a whole number of milliseconds, at most an hour either way, ``0`` without it, so that a
+file saved before the offset existed is shown as it was). A value that is not such a number is
+refused with its place. It may also carry the forced flag (``titles[].subtitle_tracks[].forced``,
+true or false, ``false`` without it, EXPERIMENTAL): the pictures that BDStyler writes for the track
+are flagged as forced subtitles; a value that is not a boolean is refused with its place. Last, it
+may carry the choice to keep the styles of an ASS or SSA file or stream
+(``titles[].subtitle_tracks[].keep_styles``, true or false, ``false`` without it, EXPERIMENTAL):
+the track is drawn in the colors and at the places its file says; a value that is not a boolean is
+refused with its place.
+
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
 """

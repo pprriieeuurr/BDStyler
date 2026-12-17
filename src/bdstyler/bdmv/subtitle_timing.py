@@ -26,6 +26,12 @@ what it did (:class:`TimingReport`), where the pipeline would otherwise raise at
 Whatever is kept ends after it starts, before the next one starts, and starts at least
 ``min_gap`` — :data:`~bdstyler.bdmv.pgs.MIN_GAP_S` — after the previous one starts: what
 ``write_bitmap_pgs`` requires.
+
+The time offset of a track (:func:`shifted_spans`) comes before all this: a span that a negative
+shift puts wholly before the start of the video is removed there and counted
+(:attr:`TimingReport.early`), for ``normalise`` would take a span whose end is not after its start
+for one with no end and show it for :data:`OPEN_END_S` seconds from 0. A span that a positive shift
+puts after the end of the video needs nothing of the kind: it is the **cut** of step 2.
 """
 
 from __future__ import annotations
@@ -37,7 +43,15 @@ from typing import Generic, TypeVar
 from bdstyler.bdmv.pgs import MIN_GAP_S
 from bdstyler.subtitles import MIN_DISPLAY_S
 
-__all__ = ["OPEN_END_S", "STATED_END_MAX_S", "Span", "Timed", "TimingReport", "normalise"]
+__all__ = [
+    "OPEN_END_S",
+    "STATED_END_MAX_S",
+    "Span",
+    "Timed",
+    "TimingReport",
+    "normalise",
+    "shifted_spans",
+]
 
 #: How long (s) a screen that has no end stays when nothing follows it: a few lines of text are
 #: read in much less, and a stream that forgot to clear its last picture must not leave it
@@ -78,6 +92,9 @@ class TimingReport:
     missing or moved to the next start, to the end of the video or to ``OPEN_END_S``) loses
     no span, and neither does ``shortened`` (spans that were given an end more than
     ``longest`` after their start, which was not believed; counted in ``clamped`` too).
+    ``early`` is not from :func:`normalise` but from :func:`shifted_spans`, which runs before it
+    (the spans that the offset of the track left before the start of the video: they were not
+    given to ``normalise``, so they are in no other count); ``normalise`` leaves it at 0.
     """
 
     kept: int = 0
@@ -86,11 +103,32 @@ class TimingReport:
     cut: int = 0
     clamped: int = 0
     shortened: int = 0
+    early: int = 0
 
     @property
     def lost(self) -> int:
-        """Spans that are not on the disc and not in another one: dropped or cut."""
-        return self.dropped + self.cut
+        """Spans that are not on the disc and not in another one: dropped, cut, or left before
+        the start of the video by the offset."""
+        return self.dropped + self.cut + self.early
+
+
+def shifted_spans(spans: Sequence[Span[T]], seconds: float) -> tuple[list[Span[T]], int]:
+    """``spans`` moved by ``seconds`` (positive: later), and how many of them the shift left wholly
+    before the start of the video — those whose end is known and, once shifted, is at or before
+    0 — which are removed. A span with no end stays: it has none to be before 0. A shift of 0
+    returns the spans as they are, and counts nothing.
+    """
+    if seconds == 0:
+        return list(spans), 0
+    result: list[Span[T]] = []
+    early = 0
+    for span in spans:
+        end = None if span.end is None else span.end + seconds
+        if end is not None and end <= 0:
+            early += 1
+        else:
+            result.append(Span(span.start + seconds, end, span.payload))
+    return result, early
 
 
 def normalise(

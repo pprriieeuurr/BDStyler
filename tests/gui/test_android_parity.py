@@ -40,14 +40,17 @@ from bdstyler.models import (
     ElementKind,
     Guide,
     GuideOrientation,
+    MediaInfo,
     Menu,
     MenuElement,
     Project,
     ShapeKind,
     SubtitleColor,
     SubtitleSize,
+    SubtitleStreamInfo,
     SubtitleTrack,
     VideoFormat,
+    VideoStreamInfo,
     to_jsonable,
 )
 
@@ -310,6 +313,298 @@ def test_the_look_of_a_track_is_set_on_the_phone_as_on_the_desktop(
     session.undo()
     assert session.project == doc.project
     assert session.project.titles[0].subtitle_tracks[0].size is SubtitleSize.LARGE
+
+
+def test_the_offset_of_a_track_is_set_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project, tmp_path: Path
+) -> None:
+    srt = tmp_path / "film.fr.srt"
+    srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nBonjour\n", encoding="utf-8")
+    sample_project.titles[0].subtitle_tracks = [
+        SubtitleTrack(path=srt, language="fre"),
+        SubtitleTrack(path=tmp_path / "other.srt", language="eng"),
+    ]
+    film = sample_project.titles[0].id
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    for value in (1500, -800, 0):
+        ops.set_subtitle_track_offset(doc, film, 1, value)
+        session.apply("set_subtitle", {"title_id": film, "position": 1, "offset_ms": value})
+        assert session.project == doc.project  # the same project, the same file
+    ops.set_subtitle_track_offset(doc, film, 0, 250)
+    session.apply("set_subtitle", {"title_id": film, "position": 0, "offset_ms": 250})
+    assert session.project == doc.project
+    doc.undo_stack.undo()
+    session.undo()
+    assert session.project == doc.project
+    assert session.project.titles[0].subtitle_tracks[0].offset_ms == 0
+
+
+@pytest.mark.parametrize("language_name", ["fr", "en"])
+def test_the_panel_and_the_phone_shift_the_same_tracks(
+    qapp: QApplication,
+    editor: ModuleType,
+    sample_project: Project,
+    tmp_path: Path,
+    language_name: str,
+    language: None,
+) -> None:
+    """The rule of the offset, for each kind of track and each state of its check: on the panel and
+    on the phone, it can be changed for a track that is checked and goes to the disc, a copied one
+    included, and for none other; and both show the value that the project holds."""
+    assert i18n.install(language_name) == language_name
+    srt = tmp_path / "film.fr.srt"
+    srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nBonjour\n", encoding="utf-8")
+    film = sample_project.titles[0]
+    film.media = MediaInfo(
+        path=Path("films/demo.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(index=0, codec="h264", width=1920, height=1080),
+        subtitles=[
+            SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre"),
+            SubtitleStreamInfo(index=4, codec="subrip", language="eng"),
+            SubtitleStreamInfo(index=5, codec="xsub", language="ger"),
+            SubtitleStreamInfo(index=6, codec="dvd_subtitle", language="ita"),
+        ],
+    )
+    film.subtitle_tracks = [
+        SubtitleTrack(stream_index=3, language="fre", offset_ms=40),
+        SubtitleTrack(stream_index=4, language="eng", offset_ms=-250),
+        SubtitleTrack(stream_index=5, language="ger", offset_ms=900),
+        SubtitleTrack(stream_index=6, language="ita", offset_ms=1500),
+        SubtitleTrack(path=srt, language="spa", offset_ms=-3_600_000),
+        SubtitleTrack(stream_index=4, language="eng", enabled=False, offset_ms=70),
+    ]
+    session = editor.Editor(copy.deepcopy(sample_project))
+    [phone] = [each for each in session.state()["titles"] if each["subtitles"]]
+    panel = TitlePanel()
+    panel.set_context(ProjectDocument(copy.deepcopy(sample_project)), film.id)
+    for row, track in enumerate(phone["subtitles"]):
+        panel.subtitle_tracks.table.selectRow(row)
+        spin = panel.subtitle_track_box.offset_spin
+        assert spin.value() == track["offset_ms"] == film.subtitle_tracks[row].offset_ms, row
+        assert spin.isEnabled() == (track["enabled"] and track["on_disc"]), row
+    assert [each["enabled"] and each["on_disc"] for each in phone["subtitles"]] == [
+        True,  # copied
+        True,  # text
+        False,  # XSUB: not burned
+        True,  # converted
+        True,  # file
+        False,  # not checked
+    ]
+
+
+def test_the_forced_flag_of_a_track_is_set_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project, tmp_path: Path
+) -> None:
+    srt = tmp_path / "film.fr.srt"
+    srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nBonjour\n", encoding="utf-8")
+    sample_project.titles[0].subtitle_tracks = [
+        SubtitleTrack(path=srt, language="fre"),
+        SubtitleTrack(path=tmp_path / "other.srt", language="eng"),
+    ]
+    film = sample_project.titles[0].id
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    for value in (True, False, True):
+        ops.set_subtitle_track_forced(doc, film, 1, value)
+        session.apply("set_subtitle", {"title_id": film, "position": 1, "forced": value})
+        assert session.project == doc.project  # the same project, the same file
+    ops.set_subtitle_track_forced(doc, film, 0, True)
+    session.apply("set_subtitle", {"title_id": film, "position": 0, "forced": True})
+    assert session.project == doc.project
+    doc.undo_stack.undo()
+    session.undo()
+    assert session.project == doc.project
+    assert not session.project.titles[0].subtitle_tracks[0].forced
+    assert session.project.titles[0].subtitle_tracks[1].forced
+
+
+@pytest.mark.parametrize("language_name", ["fr", "en"])
+def test_the_panel_and_the_phone_force_the_same_tracks(
+    qapp: QApplication,
+    editor: ModuleType,
+    sample_project: Project,
+    tmp_path: Path,
+    language_name: str,
+    language: None,
+) -> None:
+    """The rule of the forced flag, for each kind of track and each state of its check: on the
+    panel and on the phone, it can be changed for a track that is checked and that BDStyler writes
+    (a text, a file, a converted picture track), and for none other (not a copied PGS track, not an
+    XSUB track that the disc does not take, not a track that is not checked); and both show the
+    value that the project holds."""
+    assert i18n.install(language_name) == language_name
+    srt = tmp_path / "film.fr.srt"
+    srt.write_text("1\n00:00:01,000 --> 00:00:02,000\nBonjour\n", encoding="utf-8")
+    film = sample_project.titles[0]
+    film.media = MediaInfo(
+        path=Path("films/demo.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(index=0, codec="h264", width=1920, height=1080),
+        subtitles=[
+            SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre"),
+            SubtitleStreamInfo(index=4, codec="subrip", language="eng"),
+            SubtitleStreamInfo(index=5, codec="xsub", language="ger"),
+            SubtitleStreamInfo(index=6, codec="dvd_subtitle", language="ita"),
+        ],
+    )
+    film.subtitle_tracks = [
+        SubtitleTrack(stream_index=3, language="fre", forced=True),
+        SubtitleTrack(stream_index=4, language="eng", forced=True),
+        SubtitleTrack(stream_index=5, language="ger", forced=True),
+        SubtitleTrack(stream_index=6, language="ita"),
+        SubtitleTrack(path=srt, language="spa", forced=True),
+        SubtitleTrack(stream_index=4, language="eng", enabled=False, forced=True),
+    ]
+    session = editor.Editor(copy.deepcopy(sample_project))
+    [phone] = [each for each in session.state()["titles"] if each["subtitles"]]
+    panel = TitlePanel()
+    panel.set_context(ProjectDocument(copy.deepcopy(sample_project)), film.id)
+    for row, track in enumerate(phone["subtitles"]):
+        panel.subtitle_tracks.table.selectRow(row)
+        check = panel.subtitle_track_box.forced_check
+        assert check.isChecked() == track["forced"] == film.subtitle_tracks[row].forced, row
+        assert check.isEnabled() == (track["enabled"] and track["forceable"]), row
+    assert [each["enabled"] and each["forceable"] for each in phone["subtitles"]] == [
+        False,  # copied: keeps its own flags
+        True,  # text
+        False,  # XSUB: not burned
+        True,  # converted
+        True,  # file
+        False,  # not checked
+    ]
+    # and the sentence of the panel is for the copied track alone, as the plan's warning is
+    sentences = []
+    for row in range(len(phone["subtitles"])):
+        panel.subtitle_tracks.table.selectRow(row)
+        sentences.append(panel.subtitle_track_box.forced_reason.isVisibleTo(panel))
+    assert sentences == [True, False, False, False, False, False]
+
+
+def test_keeping_the_styles_of_a_track_is_set_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project, tmp_path: Path
+) -> None:
+    ass = tmp_path / "film.fr.ass"
+    ass.write_text("[Events]\n", encoding="utf-8")
+    sample_project.titles[0].subtitle_tracks = [
+        SubtitleTrack(path=ass, language="fre"),
+        SubtitleTrack(path=tmp_path / "other.ass", language="eng"),
+    ]
+    film = sample_project.titles[0].id
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    for value in (True, False, True):
+        ops.set_subtitle_track_keep_styles(doc, film, 1, value)
+        session.apply("set_subtitle", {"title_id": film, "position": 1, "keep_styles": value})
+        assert session.project == doc.project  # the same project, the same file
+    ops.set_subtitle_track_keep_styles(doc, film, 0, True)
+    session.apply("set_subtitle", {"title_id": film, "position": 0, "keep_styles": True})
+    assert session.project == doc.project
+    doc.undo_stack.undo()
+    session.undo()
+    assert session.project == doc.project
+    assert not session.project.titles[0].subtitle_tracks[0].keep_styles
+    assert session.project.titles[0].subtitle_tracks[1].keep_styles
+
+
+@pytest.mark.parametrize("language_name", ["fr", "en"])
+def test_the_panel_and_the_phone_keep_the_styles_of_the_same_tracks(
+    qapp: QApplication,
+    editor: ModuleType,
+    sample_project: Project,
+    tmp_path: Path,
+    language_name: str,
+    language: None,
+) -> None:
+    """The rule of keeping the styles, for each kind of track and each state of its check: on the
+    panel and on the phone, the choice can be changed for a track that is checked and that is an
+    ASS or SSA file or stream, and for none other; both show the value that the project holds, and
+    the list of colors is the panel's to disable when the styles are kept."""
+    assert i18n.install(language_name) == language_name
+    ass, srt = tmp_path / "film.fr.ass", tmp_path / "film.fr.srt"
+    for path in (ass, srt):
+        path.write_text("x", encoding="utf-8")
+    film = sample_project.titles[0]
+    film.media = MediaInfo(
+        path=Path("films/demo.mkv"),
+        duration_ms=3_600_000,
+        video=VideoStreamInfo(index=0, codec="h264", width=1920, height=1080),
+        subtitles=[
+            SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre"),
+            SubtitleStreamInfo(index=4, codec="subrip", language="eng"),
+            SubtitleStreamInfo(index=5, codec="ass", language="jpn"),
+            SubtitleStreamInfo(index=6, codec="ssa", language="ger"),
+            SubtitleStreamInfo(index=7, codec="dvd_subtitle", language="ita"),
+            SubtitleStreamInfo(index=8, codec="xsub", language="rus"),
+        ],
+    )
+    film.subtitle_tracks = [
+        SubtitleTrack(stream_index=3, language="fre", keep_styles=True),
+        SubtitleTrack(stream_index=4, language="eng", keep_styles=True),
+        SubtitleTrack(stream_index=5, language="jpn", keep_styles=True),
+        SubtitleTrack(stream_index=6, language="ger"),
+        SubtitleTrack(stream_index=7, language="ita", keep_styles=True),
+        SubtitleTrack(stream_index=8, language="rus", keep_styles=True),
+        SubtitleTrack(path=ass, language="fre", keep_styles=True),
+        SubtitleTrack(path=srt, language="spa", keep_styles=True),
+        SubtitleTrack(path=ass, language="fre", enabled=False, keep_styles=True),
+    ]
+    session = editor.Editor(copy.deepcopy(sample_project))
+    [phone] = [each for each in session.state()["titles"] if each["subtitles"]]
+    panel = TitlePanel()
+    panel.set_context(ProjectDocument(copy.deepcopy(sample_project)), film.id)
+    for row, track in enumerate(phone["subtitles"]):
+        panel.subtitle_tracks.table.selectRow(row)
+        check = panel.subtitle_track_box.styles_check
+        assert check.isChecked() == track["keep_styles"] == film.subtitle_tracks[row].keep_styles
+        assert check.isEnabled() == (track["enabled"] and track["styled"]), row
+    assert [each["enabled"] and each["styled"] for each in phone["subtitles"]] == [
+        False,  # copied PGS
+        False,  # SRT stream
+        True,  # ASS stream
+        True,  # SSA stream
+        False,  # converted DVD track
+        False,  # XSUB: not burned
+        True,  # ASS file
+        False,  # SRT file
+        False,  # not checked
+    ]
+
+
+def test_the_panel_and_the_phone_take_the_same_subtitle_files(
+    qapp: QApplication, editor: ModuleType, sample_project: Project, tmp_path: Path
+) -> None:
+    """A subtitle file is taken by its suffix, in any case, SRT, ASS, SSA or WebVTT: the column of
+    the panel ("On the disc") and the state of the phone say the same of each file."""
+    names = ["a.srt", "b.ass", "c.SSA", "d.Vtt", "e.txt", "f.sub", "g"]
+    film = sample_project.titles[0]
+    film.subtitle_tracks = []
+    for name in names:
+        path = tmp_path / name
+        path.write_text("x", encoding="utf-8")
+        film.subtitle_tracks.append(SubtitleTrack(path=path, language="fre"))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    [phone] = [each for each in session.state()["titles"] if each["subtitles"]]
+    panel = TitlePanel()
+    panel.set_context(ProjectDocument(copy.deepcopy(sample_project)), film.id)
+    column = []
+    for row in range(len(names)):
+        item = panel.subtitle_tracks.table.item(row, 3)
+        assert item is not None
+        column.append(item.text())
+    assert [each["on_disc"] for each in phone["subtitles"]] == [True] * 4 + [False] * 3
+    assert [each["number"] if each["on_disc"] else None for each in phone["subtitles"]] == [
+        1,
+        2,
+        3,
+        4,
+        None,
+        None,
+        None,
+    ]
+    assert [text.endswith("rendue") for text in column] == [True] * 4 + [False] * 3
+    assert column[4:] == ["ignorée"] * 3
 
 
 # --------------------------------------------------------------------------- #

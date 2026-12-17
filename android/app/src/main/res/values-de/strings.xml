@@ -194,6 +194,12 @@
     <string name="subtitle_track_color">Buchstabenfarbe</string>
     <string name="subtitle_track_size">Buchstabengröße</string>
     <string name="subtitle_track_not_drawn">Nur eine aus einem Text gezeichnete Spur kann eine eigene Farbe und Größe haben.</string>
+    <string name="subtitle_track_offset">Verschiebung (ms)</string>
+    <string name="subtitle_track_offset_hint">Eine positive Zahl verzögert die Spur, eine negative zieht sie vor. Die Tasten − und + ändern den Wert um 100 ms (die Zifferntastatur hat kein Minuszeichen). Bilder, die vor den Anfang oder hinter das Ende des Videos geschoben werden, werden nicht gebrannt.</string>
+    <string name="subtitle_track_forced">Erzwungene Untertitel (experimentell)</string>
+    <string name="subtitle_track_forced_hint">Markiert jeden Untertitel dieser Spur als erzwungen. Auf keinem Player ausprobiert. Ob ein Player eine erzwungene Spur bei ausgeschalteten Untertiteln zeigt, hängt von der Untertitelspur ab, die er ausgewählt lässt; BDStyler steuert das nicht. Eine unverändert übernommene PGS-Spur behält ihre eigenen Kennzeichen.</string>
+    <string name="subtitle_track_keep_styles">Stile der Datei behalten (experimentell)</string>
+    <string name="subtitle_track_keep_styles_hint">Nur für eine ASS- oder SSA-Untertitelspur: zeichnet sie mit den Farben und an den Stellen, die ihre Datei vorgibt, statt mit dem Aussehen der Disc. Auf keinem Player ausprobiert. Nicht übernommen werden: Transparenz, Kontur- und Schattenfarben, Schriften und Größen, Bewegungen, Überblendungen, Karaoke, Zeichnungen, Drehung und Skalierung. Die oben gewählte Farbe wird nicht verwendet. Das Bild des Skripts wird über das ganze Bild der Disc gezogen, und der Text bleibt innerhalb der Ränder der Disc.</string>
     <string name="language_undetermined">Unbestimmt</string>
     <string name="subtitles_at_start">Beim Start</string>
     <string name="subtitles_off">Aus</string>

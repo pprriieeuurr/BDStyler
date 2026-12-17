@@ -7,7 +7,7 @@ from four kinds of sources:
 
 | Source | In the project | On the disc |
 |---|---|---|
-| an **SRT file**, added with **Add SRT…** | `path` | drawn by BDStyler, written as PGS |
+| a **subtitle file**, added with **Add…**: SRT, ASS, SSA or WebVTT (`.srt`, `.ass`, `.ssa`, `.vtt`; ASS, SSA and WebVTT since 1.5.0) | `path` | read by BDStyler, drawn by it, written as PGS |
 | a **text track** of the video: SubRip, ASS/SSA, WebVTT, `mov_text` (MP4), plain text | `stream_index` | extracted as SRT by ffmpeg, then drawn and written as PGS |
 | a **PGS track** of the video (from a Blu-ray copy) | `stream_index` | its pictures kept as they are, if the video is 1920 × 1080; extracted by ffmpeg, then written again by BDStyler |
 | a **picture track** of the video from a DVD (VobSub, `dvd_subtitle`) or a TV recording (`dvb_subtitle`) | `stream_index` | decoded by ffmpeg, scaled onto the picture of the video, then written as PGS with palettes of its own (**experimental**, since 1.5.0: [below](#picture-subtitles-dvd-dvb)) |
@@ -25,8 +25,8 @@ and the time at which its effect shows, and a picture too large for one packet s
 What cannot go on the disc is listed in the **Title** pane as **ignored**, with a tip that says why: the
 XSUB picture subtitles of DivX files and the other picture formats (closed captions, teletext), PGS tracks
 made for another picture size (BDStyler does not scale them: a text version of them can be drawn for the
-picture of the disc), and subtitle files in another format than SRT (convert an `.ass` or `.vtt` file to
-SRT first, for instance with `ffmpeg -i film.ass film.srt`).
+picture of the disc), and files that are not subtitle files: a name that does not end in `.srt`, `.ass`,
+`.ssa` or `.vtt` (any other format, such as `.sub` or `.sup`, must be converted to one of these first).
 
 A title holds **32 subtitle tracks** at most. Their number on the disc is their row in the **On disc**
 column; their language is the three-letter code of the **Language** column.
@@ -35,18 +35,33 @@ column; their language is the three-letter code of the **Language** column.
 
 * the burnable tracks of the video are ticked, the others listed and unticked;
 * a track that the file marks as **forced** (the lines in a foreign language that everybody must read) is
-  shown **At start**;
-* the language of an SRT file is guessed from the end of its name: `film.fr.srt`, `film.fre.srt`,
+  shown **At start**; and, for a text or a picture (DVD, DVB) track, it is also written as a forced track (see
+  [Forced subtitles](#forced-subtitles)); a PGS track keeps the flags it has;
+* the language of a subtitle file is guessed from the end of its name: `film.fr.srt`, `film.fre.srt`,
   `film.French.srt` and `film_FRA.srt` are all French. What may follow the language is passed over
   (`film.en.forced.srt`, `film.en.sdh.srt`), and so is the region of a tag (`film.pt-BR.srt` is
   Portuguese); a word of the title is not a language (`La.Vie.en.Rose.srt` has none). The codes are
   brought to their bibliographic form, the one that discs use: `fra` becomes `fre`, `deu` becomes `ger`.
+* a `forced` word in the end of the name of a subtitle file makes its track a **forced** one: the run of
+  words at the end of the name that are languages (with their region or script: `pt-BR`, `es-419`,
+  `zh-Hant`) or flags (`forced`, `sdh`, `hi`, `cc`, `default`, `full`) is read, as it is for the language, so
+  `film.forced.fr.srt`, `film.fr.forced.srt` and `film.forced.pt-BR.srt` are forced, while
+  `The.Forced.Hand.fr.srt` and `forced.fr.srt` are not (the first word is the title, and so is *Forced* in
+  the middle of it).
 
 **At start** shows a track as soon as the title starts. A button can choose another track, or none, and
 the disc then remembers that choice for the following titles
 ([How a disc is built](01-how-a-disc-is-built.md#commands)).
 
-## How an SRT file is read
+## How a subtitle file is read
+
+The suffix of the file says which reader it gets (in capitals as well): `.srt`, `.ass` and `.ssa`, `.vtt`.
+The text subtitles of a video are not read this way: ffmpeg converts them to SRT first, whatever their
+format, and that SRT is read as below. BDStyler is the only one to read an ASS, SSA or WebVTT **file**;
+the conversion of ffmpeg loses every cue of a WebVTT file that has a `STYLE` block before its first cue
+(and says nothing), which is why the files are read here and not converted.
+
+### An SRT file
 
 The reading is tolerant: blocks without an empty line between them, missing numbers, one-digit hours, a
 dot instead of a comma, microseconds. The text may be in UTF-8, UTF-16 or Windows-1252. What cannot be
@@ -63,6 +78,130 @@ before it starts, an empty text, or a text made only of characters that draw not
 * **Very short screens**: a screen of less than 0.2 seconds is dropped, too short to be read and for a
   player to decode it; the previous one stays until the next one.
 * What goes beyond the end of the video is cut.
+
+### An ASS or SSA file
+
+The sections `[V4+ Styles]` (and `[V4 Styles]`, for SSA) and `[Events]` are read, with the order of the
+fields that their `Format:` lines give (without one, the usual order); `[Script Info]`, `[Fonts]`,
+`[Graphics]` and the lines `Comment:` are not looked at. Only the lines `Dialogue:` of `[Events]` are
+subtitles; the text is what is left of the line, commas included. Times are `H:MM:SS.cc`, with one to
+three digits after the dot. A style is found without regard to case, with or without the star that some tools
+write before its name; a line whose style does not exist takes the style `Default`, and a file with none has
+plain text at the bottom.
+
+* **Kept**: the text; **italic, bold and underline**, from the style of the line and from the tags
+  `{\i1}`, `{\b1}` (and a weight of 600 or more, `{\b700}`) and `{\u1}`, which `{\r}` and `{\rStyle}` give
+  back to those of a style; and the **alignment**: the `Alignment` of the style and the tags `{\anN}` and,
+  for SSA, `{\aN}`, numbered like the keys of a numeric keypad (the alignments of a `[V4 Styles]` section
+  are those of SSA, 5 to 7 at the top and 9 to 11 in the middle, and are converted). The first alignment
+  tag of a line wins, as for the players that draw ASS.
+* **Read and not drawn**: colors, fonts and sizes, outlines and shadows, margins, `{\pos}`, `{\move}`,
+  `{\fad}`, `{\t}` animations (what is inside the parentheses of a tag is one argument and is not read
+  as tags of the line), karaoke, rotation, scaling: the text is shown plainly, and the compilation says that the
+  colors, fonts and positions of an ASS or SSA track are not kept. (A track that is set to keep its styles
+  draws the colors and the places, [below](#keeping-the-styles-of-an-ass-or-ssa-track-experimental).)
+* **Left out**: drawings (text between `{\p1}` and `{\p0}` is not text), so a line made of a drawing alone
+  is not a subtitle. (ffmpeg's conversion of an ASS stream of a video leaves the commands of a drawing as
+  visible text, and BDStyler still converts such a stream with ffmpeg: a drawing in a *stream* of a video
+  shows up as the letters of its commands, a drawing in a *file* does not.)
+* **Layers**: the `Layer` of a line is not drawn (BDStyler draws one text at a time and the most recent above
+  at the bottom, whatever the layer). It is read for one case only: a script that gives a text a shadow or an
+  outline of its own writes the line twice, a thick black copy on a low layer under the line itself, and drawn
+  as two lines the text would show twice. A line whose text, times, alignment and place (when the places are
+  kept) are those of a line of a *higher* layer is that copy and is left out, and the line on top is the one that
+  is drawn, with its colors. Two lines of the **same** layer are both kept (two voices that say the same
+  word), and nothing is counted as unreadable for a copy that is left out. The ASS stream of a video, converted
+  by ffmpeg, has no such rule: it has the two lines.
+* `\N` and `\n` are line breaks (libass shows `\n` as a space unless the script says `WrapStyle: 2`; the
+  conversion of ffmpeg, which the text tracks of a video went through, breaks the line for both, and so does
+  BDStyler), `\h` is a no-break space.
+* **A file and the same script in a video are not read by the same code**, and three details differ (measured on
+  ffmpeg 6.1.1): ffmpeg's conversion writes the alignment of the style and ignores an `{\an}` tag when the style
+  is not at the bottom centre, it loses the underline of a bold and underlined style at `{\b0}`, and it writes
+  the copy of a line on a lower layer as a second line of text; the reader of BDStyler follows the players that
+  draw ASS on the first two and leaves the copy out ([Layers](#an-ass-or-ssa-file), above). The text, the italic
+  and the bold are the same.
+
+What cannot be read is counted and left out: a line with fewer fields than its format, a time that is none or
+an end that is not after the start, a text of which nothing can be seen. A file in which no subtitle can be
+read is an error that names it.
+
+### Keeping the styles of an ASS or SSA track (experimental)
+
+A track from an ASS or SSA file, or from an ASS or SSA stream of a video, can keep **the colors and the places**
+that its script says, in place of the look of the disc. It is a choice of the track: **Keep styles (experimental)**
+under the table of the subtitle tracks in the title panel, a switch on the phone, `keep_styles` in the project
+file. The box is enabled for a track that is on the disc and is an ASS or SSA one; for any other track the
+choice changes nothing, and the compilation says so (`title.subtitle_keep_styles_ignored`). A track that does
+not ask for it is written exactly as before.
+
+* **Colors**: the `PrimaryColour` of the style of each line and the tags `{\c}` and `{\1c}`, from one piece of the
+  line to the next (`{\c}` with no color and `{\r}` give back the color of the style, `{\rStyle}` that of
+  another style). A color is `&HBBGGRR&` in a tag, `&HAABBGGRR` in an ASS style and a decimal number in an SSA
+  style; the short forms and the missing ampersands are read, and what is no color is ignored. The **opacity is
+  not kept**: the letters are opaque whatever the alpha byte or `{\alpha}` say (a translucent letter over the
+  black outline would not look translucent, and the two renderers would not agree on it). The outline stays
+  black and the colors of the outline and of the shadow (`{\3c}`, `{\4c}`) are not read, so a text whose
+  color is black or very dark (a script that writes black letters in a white outline) is lost in the black
+  outline: the letters lose their edge, and over a dark scene they vanish. The color chosen for
+  the disc or for the track in the interface is not used for such a track (the list is disabled, and says so);
+  its size is.
+* **Places**: the alignment (kept for every ASS track), the margins `MarginL`, `MarginR` and `MarginV` of the
+  style, replaced by those of the line when they are not 0, and the point of `{\pos(x,y)}` (the first one of a
+  line wins). Everything is a share of the picture of the script, `PlayResX` by `PlayResY`, brought to the
+  picture of the disc, 1920×1080 or 1280×720, and never a pixel constant. A script that says only one of the
+  two, or none, is read as libass reads it: with only `PlayResX`, the height is three quarters of it (1280 gives
+  1024); with only `PlayResY`, the width is four thirds of it (1024 gives 1280); with none, 384×288. A value that
+  is no number, zero or absurd counts as missing. The picture of the script is stretched over **the whole
+  picture of the disc**, not over the rectangle that a video with black bars fills.
+* **The margins of the disc are a minimum**: a cue is never nearer to an edge than the look of the disc says (the
+  title safe area, and the padding of the box when there is one), so a text at the very edge in the script is
+  brought in. A margin of the script that is larger than the disc's is kept, and the edge of the box (not of
+  the text) is then at that margin. The middle alignments (4 to 6) have no vertical margin. A left or centered
+  line is placed in the area between the margins. With `{\pos}`, the anchor of the alignment (left, center or
+  right of each line; bottom, middle or top of the block) is put on the point, and the block is moved, if it
+  goes out, into the area that the margins of the disc leave; if it does not fit, its left and its top stay in.
+  A margin so large that the text would leave the picture on the other side is cut back the same way, and a
+  `{\pos}` farther than a million pixels of the script is ignored. libass does not move a text that is near an
+  edge.
+* **One picture**: the cues that are shown together at several places (a line at the top and one at the bottom)
+  are **one picture** that covers both, written as one object, since a screen of the disc has one object here.
+  Several cues of one alignment whose places the margins of the disc bring to the same spot (two margins that
+  are both smaller than the disc's) are stacked as the cues of one place are, the one that began last above at
+  the bottom; those that the script puts really apart are drawn where it says, over each other if they meet:
+  libass would move them apart, BDStyler does not.
+* **Not kept**: transparency, outline and shadow colors, fonts and sizes, `{\move}`, `{\fad}`, karaoke,
+  drawings, rotation and scaling. A WebVTT cue keeps nothing of its settings (`line`, `position`, `align`).
+* **What is written**: the pictures have real colors, which no fixed palette holds, so each screen goes through
+  the writer of the picture subtitles of a DVD or a DVB recording: a palette of its own for each screen, up to 254
+  colors and the transparent one, always the same palette for the same screen. The flag of a forced track,
+  the time offset and the look of the disc (size, outline, margin, box, font) apply as for any other track. For a
+  stream of a video, ffmpeg writes the ASS stream back as it is (`-c:s copy -f ass`), whole, with its header and its
+  styles, and BDStyler reads that file as it reads one that you add; a stream whose track keeps nothing is still
+  converted to SRT by ffmpeg.
+
+All of it is **experimental and was never tried on a player**: a player that has not met a palette of up to 254
+colors for each screen from BDStyler, or a picture that covers two places at once, is not known to draw it. The
+sheet Q of the [qualification checklist](../QUALIFICATION.md) asks for it, with a disc made by
+`tools/make_qualification_disc.py --subtitle-formats`. The compilation says it once for each movie
+(`title.subtitle_styles_experimental`) with the numbers of the tracks.
+
+### A WebVTT file
+
+* **Kept**: the text, `<b>`, `<i>` and `<u>`. The tags `<c>`, `<v>`, `<lang>`, `<ruby>`, `<rt>`, the
+  time stamps and every other tag are removed and their text kept; `&amp;`, `&lt;`, `&gt;`, `&nbsp;`,
+  `&lrm;` and `&rlm;` are the characters they name.
+* **Skipped**: the header, the blocks `NOTE`, `STYLE` and `REGION`, and the identifier of a cue.
+* **Not read: the settings of a cue** (`line`, `position`, `align`, `size`, `vertical`, `region`): every cue is
+  at the bottom, in the center, as an SRT subtitle is. The CSS of a `STYLE` block is not read either.
+
+Hours may be missing from a time (`00:01.500`), and a comma is taken for the dot. A cue stops at the first
+empty line, as the standard says, and also at a timing line, so that a file with no empty line between two cues
+is read cue by cue (a line of digits just before the timing line is the number of the cue, as in SRT, not text);
+a block with no timing line, a time that is none and a cue with no text are counted and left out.
+
+Neither format was tried on a player: what BDStyler writes is a PGS stream, as for an SRT file, with the same
+drawing, so the compatibility of a track from an ASS or WebVTT file is that of any track drawn from a text.
 
 ## How the text is drawn
 
@@ -151,6 +290,77 @@ Android, **Letter color** and **Letter size** under each track.
   video is analyzed again, and an SRT file keeps it when the video is replaced; a track that comes from a
   new video starts with the disc's look. A template keeps no track, so no look of a track.
 * Not tried on a player yet, like the rest of the look.
+
+## Shifting a track in time
+
+Since 1.5.0 a subtitle track can be shown later or earlier than its file or its video says, by a whole number of
+milliseconds: the `offset_ms` of the [subtitle track](../reference/project-file.md#subtitle-track) (`0` by
+default, at most an hour either way; schema 6, optional), the **Offset** box under the table of the subtitle
+tracks of the title panel, **Offset (ms)** under each track on Android. **A positive number delays the track, a
+negative one advances it.** It is the cure for a subtitle file that was made for another cut of the film. It
+moves what a disc already has and is not experimental, but it was **not tried on a player yet**, like the rest of
+the subtitles of 1.5.0.
+
+It applies to every kind of track, and an offset of `0` changes nothing: the same cues, the same bytes.
+
+* **A track drawn from a text** (an SRT, ASS, SSA or WebVTT file, or a text stream of a video): the times of the
+  cues are moved before the screens are made. A cue that ends at or before 0 after the shift, and one that starts
+  at or after the end of the video, are left out and **counted**; a cue that straddles 0 is shown from 0.
+* **A picture track converted from a DVD or a DVB recording**: the spans are moved before their times are made
+  acceptable to the decoder model ([Time](#time)), and what ends at or before 0 is counted with the other
+  pictures that are dropped (*n before the start of the video*).
+* **A PGS track copied from a video**: every display set of the stream is moved (the stamps of the decoder model
+  are worked out again from the new time, exactly), so the offset **does apply** to it. A set that the shift
+  pushes before 0 is dropped whole, and so are the sets after it that cannot show without it (the screens of the
+  same epoch that only change what it showed); one pushed to or past the end of the video is dropped too; the
+  stream gets an opening at 0 if it needs one. A copied screen cannot be cut in two, so one that would straddle 0
+  is dropped where a text screen would start at 0: a difference that the log shows.
+
+What the shift took out of the video is said in the log of the compilation and in its warnings, only when there
+is something to say: *n subtitles pushed out of the video by the offset of +1500 ms: not burned*, *n screens…* for
+a copied track, *n before the start of the video* for a converted one. A cue that is left with less than 0.2 s
+inside the video is dropped like any screen that short, without being counted there.
+
+## Forced subtitles
+
+Since 1.5.0 (**experimental**, never tried on a player) a subtitle track can be marked as **forced**: a subtitle
+meant to be shown even when the viewer has switched the subtitles off, such as the lines of a foreign
+language in a film. In the project file it is the `forced` of the
+[subtitle track](../reference/project-file.md#subtitle-track) (`false` by default; schema 6, optional); in the
+title panel, the box **Forced track (experimental)** under the offset of the track selected; on Android, **Forced
+subtitles (experimental)** under each track.
+
+* **Where it comes from.** When a video is added, a text or a picture (DVD, DVB) stream that the file marks as
+  forced is a forced track; a PGS stream is not set (it is copied with the flags of its own pictures, see
+  below), so a forced PGS stream of a Blu-ray rip raises no warning. A subtitle file is forced when its name
+  says so ([How they are chosen](#how-they-are-chosen-when-a-video-is-added)). Either can be changed in the panel.
+* **What is written.** The PGS stream is made of compositions, and each composition lists its objects: the one
+  picture of a screen, with an 8-byte record that holds, as its fourth byte, the flags of the object (`0x80`
+  cropped, `0x40` **forced**). A forced track has `0x40` there on the object of **every** screen; the
+  clearings and the opening have no object. A track that is not forced has 0 there, byte for byte what every
+  earlier disc has. Nothing else of the stream changes (`bdmv/pgs.py: write_pgs(..., forced=True)`, and
+  `bdmv/pgs_bitmap.py: write_bitmap_pgs(..., forced=True)` for the pictures of a DVD or a DVB recording).
+* **A copied PGS track** (a PGS stream of the video, taken as it is) keeps the flags of its own objects: its
+  stream is rewritten with new times, not new flags. The panel disables the box for it, and the plan says so
+  if a project marks it all the same (*subtitle track n is a PGS track copied as it is: it keeps its own
+  flags…*, `title.subtitle_forced_ignored`).
+* **The plan** says once for each title which of its tracks are written forced, and that it is experimental
+  (`title.subtitle_forced_experimental`).
+* **The offset and the look** are independent of it: a forced track can be shifted and can have its own color
+  and size.
+
+**What is not known.** The flag changes no command of the disc. A title with subtitle tracks starts with one
+command that shows its **At start** track, or none (no number written, the display switched off), and the
+button action *Subtitles off* writes that same command: nothing makes the player select a forced track or show
+it while the subtitles are off ([the commands in detail](../BLURAY_MENUS.md#103-hdmv-navigation-command-12-bytes--insn-4-bytes--dst-4-bytes--src-4-bytes)).
+So whether a player shows a forced track **with the subtitles off** depends on which subtitle track it keeps
+selected and on whether it shows a flagged object at all in that case, and **neither was tried**: the
+qualification disc is to say it, on a player. What was measured is the flag itself: ffmpeg's PGS decoder
+(`-forced_subs_only`) shows a stream written with it and not the same stream without it. The libbluray 1.3.4
+library contains the trace message *forced_on_flag not implemented* (read with `strings`, not run), and nothing
+was run with VLC or with ffmpeg's `bluray:` protocol. A forced track that is shown **At start**, with the
+subtitles on, is the one case that does not depend on any of this. Row Q5 of the sheet of the disc made with
+`--subtitle-formats` ([QUALIFICATION.md](../QUALIFICATION.md)) is where a player is to say it.
 
 ## Picture subtitles (DVD, DVB)
 
@@ -288,8 +498,8 @@ large rip); a phone is slower than a computer.
   subpictures that have **no stop command** or a stop after no time (the encoder of ffmpeg always writes
   one); a disc compiled in draft whose picture tracks show at their times and nowhere else.
 * **Not tried**: any player, real DVD rips (`VIDEO_TS` of a disc, with its own timestamps and cells), real
-  TV recordings, and in them: **forced subpictures** (they are converted like the others; the *forced*
-  flag is not carried over), **several DVB regions** or pages that overlap, **display definition
+  TV recordings, and in them: **forced subpictures** (the *forced* flag of a whole stream is carried over,
+  see [Forced subtitles](#forced-subtitles); the flag of a single subpicture inside a stream is not), **several DVB regions** or pages that overlap, **display definition
   segments** (the HD canvas of a DVB stream is not read: ffmpeg's own rule applies, and a canvas smaller
   than the one the stream was made for moves or clips the picture without a word), **subpictures with
   no end** that a real authoring tool made (only ones written by hand were read), a VOB **without its
@@ -331,5 +541,10 @@ on the qualification discs and in the tests.
   first track listed ([Checks and diagnosis](08-checks-and-diagnosis.md)).
 * VLC and other software players show PGS subtitles: a quick way to check their timing and their look on a
   disc folder or an ISO image.
+* The qualification disc has a variant for each new kind of track: `--subtitle-look` (the look, sheet O),
+  `--bitmap-subtitles` (the picture tracks, sheet P) and `--subtitle-formats` (an ASS file that keeps its styles,
+  a WebVTT file, a track delayed by 1500 ms and a forced track, sheet Q), each judged by software on the written
+  clip (the pictures, their colors, places and times, and the flag byte of the objects) and each **not tried on
+  a player yet** ([QUALIFICATION.md](../QUALIFICATION.md)).
 
 Next: [Menus in depth](04-menus-in-depth.md).

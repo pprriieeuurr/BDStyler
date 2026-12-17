@@ -196,6 +196,12 @@
     <string name="subtitle_track_color">Colore delle lettere</string>
     <string name="subtitle_track_size">Dimensione delle lettere</string>
     <string name="subtitle_track_not_drawn">Solo una traccia disegnata a partire da un testo può avere un colore e una dimensione propri.</string>
+    <string name="subtitle_track_offset">Sfasamento (ms)</string>
+    <string name="subtitle_track_offset_hint">Un numero positivo ritarda la traccia, uno negativo la anticipa. I pulsanti − e + lo cambiano di 100 ms (la tastiera numerica non ha il segno meno). Le schermate spostate prima dell’inizio o dopo la fine del video non vengono masterizzate.</string>
+    <string name="subtitle_track_forced">Sottotitoli forzati (sperimentale)</string>
+    <string name="subtitle_track_forced_hint">Contrassegna ogni sottotitolo di questa traccia come forzato. Mai provato su un lettore. Se un lettore mostra una traccia forzata a sottotitoli disattivati dipende dalla traccia di sottotitoli che tiene selezionata, cosa che BDStyler non controlla. Una traccia PGS copiata così com’è mantiene i propri indicatori.</string>
+    <string name="subtitle_track_keep_styles">Mantieni gli stili del file (sperimentale)</string>
+    <string name="subtitle_track_keep_styles_hint">Solo per una traccia di sottotitoli ASS o SSA: la disegna con i colori e nei punti che dice il suo file, al posto dell’aspetto del disco. Mai provato su un lettore. Non vengono mantenuti: la trasparenza, i colori del contorno e dell’ombra, i caratteri e le dimensioni, gli spostamenti, le dissolvenze, il karaoke, i disegni, la rotazione e la scala. Il colore scelto sopra non viene usato. L’immagine dello script viene stirata su tutta l’immagine del disco, e il testo resta dentro i margini del disco.</string>
     <string name="language_undetermined">Non determinata</string>
     <string name="subtitles_at_start">All’avvio</string>
     <string name="subtitles_off">Disattivati</string>

@@ -14,6 +14,7 @@ from bdstyler.encoders.ffmpeg import (
     extraction_command,
     pgs_extraction_command,
 )
+from bdstyler.subtitle_ass import read_ass
 from bdstyler.subtitles import Span, read_srt
 from bdstyler.tasks import BackendUnavailableError
 
@@ -64,6 +65,59 @@ def test_the_command_maps_each_stream_to_its_own_file() -> None:
     ]  # fmt: skip
 
 
+def test_a_stream_that_keeps_its_styles_is_written_as_it_is_as_an_ass_file() -> None:
+    command = extraction_command(
+        "ffmpeg", Path("film.mkv"), {3: Path("a.srt")}, styled={5: Path("b.ass")}
+    )
+    assert command[8:] == [
+        "-map", "0:3", "-c:s", "srt", "-f", "srt", "a.srt",
+        "-map", "0:5", "-c:s", "copy", "-f", "ass", "b.ass",
+    ]  # fmt: skip
+
+
+def test_a_stream_may_be_written_both_ways_when_two_tracks_ask_it_differently() -> None:
+    command = extraction_command(
+        "ffmpeg", Path("film.mkv"), {3: Path("a.srt")}, styled={3: Path("a.ass")}
+    )
+    assert command[8:] == [
+        "-map", "0:3", "-c:s", "srt", "-f", "srt", "a.srt",
+        "-map", "0:3", "-c:s", "copy", "-f", "ass", "a.ass",
+    ]  # fmt: skip
+
+
+def test_only_styled_streams_are_a_command_of_their_own() -> None:
+    command = extraction_command("ffmpeg", Path("film.mkv"), {}, {2: Path("x.ass")})
+    assert command[8:] == ["-map", "0:2", "-c:s", "copy", "-f", "ass", "x.ass"]
+
+
+@pytest.mark.parametrize("styled", [None, {}])
+def test_without_a_stream_that_keeps_its_styles_the_command_is_what_it_has_always_been(
+    styled: dict[int, Path] | None,
+) -> None:
+    outputs = {3: Path("a.srt"), 5: Path("b.srt")}
+    assert extraction_command("ffmpeg", Path("film.mkv"), outputs, styled) == extraction_command(
+        "ffmpeg", Path("film.mkv"), outputs
+    )
+    assert extraction_command("ffmpeg", Path("film.mkv"), outputs)[8:] == [
+        "-map", "0:3", "-c:s", "srt", "-f", "srt", "a.srt",
+        "-map", "0:5", "-c:s", "srt", "-f", "srt", "b.srt",
+    ]  # fmt: skip
+
+
+def test_styled_streams_alone_start_ffmpeg_and_none_at_all_starts_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ran: list[list[str]] = []
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda command, **k: ran.append(command))
+    extract_text_subtitles(Path("film.mkv"), {}, styled={}, duration_s=1.0, ffmpeg="ffmpeg")
+    assert ran == []
+    extract_text_subtitles(
+        Path("film.mkv"), {}, styled={2: Path("x.ass")}, duration_s=1.0, ffmpeg="ffmpeg"
+    )
+    assert len(ran) == 1
+    assert ran[0][-7:] == ["-map", "0:2", "-c:s", "copy", "-f", "ass", "x.ass"]
+
+
 def test_the_pgs_command_copies_each_stream_into_its_own_sup_file() -> None:
     outputs = {3: Path("a.sup"), 5: Path("b.sup")}
     command = pgs_extraction_command("ffmpeg", Path("film.mkv"), outputs)
@@ -112,3 +166,59 @@ def test_real_srt_and_ass_streams_become_readable_srt_files(tmp_path: Path) -> N
     (second,) = read_srt(outputs[2]).cues
     assert (second.start, second.end, second.alignment) == (2.0, 3.5, 8)
     assert second.lines == ((Span("En haut, "), Span("gras", bold=True)),)
+
+
+KEPT_ASS = "\n".join(
+    [
+        "[Script Info]",
+        "ScriptType: v4.00+",
+        "PlayResX: 640",
+        "PlayResY: 360",
+        "",
+        "[V4+ Styles]",
+        f"Format: {_STYLE_FIELDS}",
+        "Style: Default,Arial,54,&H0000FFFF,&H000000FF,&H00000000,&H00000000,"
+        "0,0,0,0,100,100,0,0,1,3,0,2,64,32,36,1",
+        "",
+        "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+        r"Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,"
+        r"Yellow {\c&H0000FF&}red{\r} {\pos(320,90)}",
+        "",
+    ]
+)
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg not in the PATH")
+def test_a_real_ass_stream_is_written_back_whole_and_read_with_its_colors_and_places(
+    tmp_path: Path,
+) -> None:
+    """The extraction as an ASS file keeps what the SRT conversion drops: the colors of the style
+    and of the tags, the margins, the points. The same stream is written both ways at once."""
+    executable = shutil.which("ffmpeg")
+    assert executable is not None
+    (tmp_path / "b.ass").write_text(KEPT_ASS, encoding="utf-8")
+    film = tmp_path / "film.mkv"
+    subprocess.run(
+        [
+            executable, "-hide_banner", "-v", "error", "-y",
+            "-f", "lavfi", "-i", "color=c=black:size=320x180:rate=25:duration=4",
+            "-i", str(tmp_path / "b.ass"),
+            "-map", "0", "-map", "1", "-c:v", "libx264", "-preset", "ultrafast",
+            "-c:s", "ass", str(film),
+        ],
+        check=True, timeout=60,
+    )  # fmt: skip
+    srt, ass = tmp_path / "piste1.srt", tmp_path / "piste1.ass"
+    extract_text_subtitles(film, {1: srt}, styled={1: ass}, duration_s=4.0)
+    plain = read_srt(srt).cues[0]
+    assert plain.text == "Yellow red"  # the conversion keeps the words and loses the colors
+    parsed = read_ass(ass, keep_styles=True)
+    (cue,) = parsed.cues
+    assert [(span.text, span.color) for span in cue.lines[0]] == [
+        ("Yellow ", "#FFFF00"),  # the PrimaryColour of the style
+        ("red", "#FF0000"),  # the tag; the blank that follows {\r} is the end of the line
+    ]
+    assert cue.place is not None and cue.place.point == (0.5, 0.25)
+    assert (cue.place.left, cue.place.right, cue.place.vertical) == (64 / 640, 32 / 640, 36 / 360)
+    assert (cue.start, cue.end) == (1.0, 2.5)

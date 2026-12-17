@@ -12,6 +12,13 @@ outline, and then only laid over the others. Two things make that fast:
   have the sum of their densities;
 * a line of pixels is one integer, with 64 bits for each pixel (the density of the black, then that
   of the white): an addition lays a line over another.
+
+The letters are white and the palette gives them the color of the look. A piece of text that has a
+color of its own (a track that keeps the styles of its file, release 1.5.0, EXPERIMENTAL) is drawn
+in it: the screen is then made of one lane of black and one lane of white for each color, mixed
+pixel by pixel (:func:`_colored_picture`), as the renderer with Qt, which only changes the pen of
+its pass of the letters. The place of a block comes from :mod:`bdstyler.subtitle_layout`, which both
+renderers ask.
 """
 
 from __future__ import annotations
@@ -20,11 +27,12 @@ import math
 import re
 import struct
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import cache, lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
+from bdstyler.subtitle_layout import block_origin, text_width
 from bdstyler.subtitles import (
     BOX_OPACITY,
     Block,
@@ -33,6 +41,7 @@ from bdstyler.subtitles import (
     SubtitleError,
     SubtitleStyle,
     box_rectangles,
+    merged_blocks,
     outline_directions,
 )
 
@@ -45,6 +54,10 @@ __all__ = ["render_screen"]
 #: Density of each opacity (0 to 255), in hundredths; that of 255 is not infinite, only high.
 _DENSITIES = [round(-100 * math.log(1 - opacity / 255.01)) for opacity in range(256)]
 _EVERYWHERE = (-(10**6), -(10**6), 10**6, 10**6)
+#: The "color" of what has no letters (the box): it lays black only.
+_NO_FILL = ""
+#: The lower 32 bits of a lane of 64: the density of the black (the white is in the upper half).
+_LOW_HALF = 0xFFFFFFFF
 
 
 class _Ink(NamedTuple):
@@ -56,49 +69,58 @@ class _Ink(NamedTuple):
 
 
 class _Word(NamedTuple):
-    """A word, or the spaces between two words: what it draws, with the x of each thing."""
+    """A word, or the spaces between two words: what it draws, with the x of each thing, and the
+    color of its letters (``None``: that of the look)."""
 
     inks: list[tuple[_Ink, float]]
     width: float
     blank: bool
+    color: str | None = None
+
+
+class _Placed(NamedTuple):
+    """Something to lay on the picture: its ink, its x, its baseline (the top, for a box) and the
+    color of its letters: ``None`` for letters of the look, :data:`_NO_FILL` for the box, which has
+    none."""
+
+    ink: _Ink
+    x: int
+    baseline: int
+    color: str | None
 
 
 def render_screen(blocks: Sequence[Block], style: SubtitleStyle, fonts: Path) -> Picture | None:
     """Picture of a subtitle screen; ``None`` if nothing is visible."""
     ascent = read_face(fonts).ascent(style.size_px)
     line_height = (ascent + read_face(fonts).descent(style.size_px)) * style.line_spacing
-    placed: list[tuple[_Ink, int, int]] = []
+    placed: list[_Placed] = []
     rooms: list[tuple[float, float, float, float]] = []  # the room each row takes, for the box
-    for block in blocks:
-        rows = [row for line in block.lines for row in _rows(line, style, fonts)]
+    for block in merged_blocks(blocks, style):
+        max_width = text_width(block.place, style)
+        rows = [row for line in block.lines for row in _rows(line, style, fonts, max_width)]
         height = line_height * len(rows)
-        top = (
-            style.frame_height - style.margin_bottom - height,
-            (style.frame_height - height) / 2,
-            style.margin_top,
-        )[(block.alignment - 1) // 3]
-        for number, row in enumerate(rows):
-            width = sum(word.width for word in row)
-            x = (
-                style.margin_side,
-                (style.frame_width - width) / 2,
-                style.frame_width - style.margin_side - width,
-            )[(block.alignment - 1) % 3]
+        widths = [sum(word.width for word in row) for row in rows]
+        top, lefts = block_origin(block.alignment, block.place, style, widths, height)
+        for number, (row, width, x) in enumerate(zip(rows, widths, lefts, strict=True)):
             baseline = round(top + number * line_height + ascent)
             rooms.append(
                 (x, top + number * line_height, x + width, top + (number + 1) * line_height)
             )
             for word in row:
-                placed += [(ink, round(x + at) + ink.left, baseline) for ink, at in word.inks]
+                placed += [
+                    _Placed(ink, round(x + at) + ink.left, baseline, word.color)
+                    for ink, at in word.inks
+                ]
                 x += word.width
     if style.box:
         for left, top, right, bottom in box_rectangles(rooms, style):
-            placed.append((_box(right - left, bottom - top), left, top))
+            placed.append(_Placed(_box(right - left, bottom - top), left, top, _NO_FILL))
     return _picture(placed, style)
 
 
-def _rows(line: Line, style: SubtitleStyle, fonts: Path) -> list[list[_Word]]:
-    """Splits a too-wide line between two words (a lone word that is too wide stays whole)."""
+def _rows(line: Line, style: SubtitleStyle, fonts: Path, max_width: float) -> list[list[_Word]]:
+    """Splits a line wider than ``max_width`` between two words (a lone word that is too wide
+    stays whole)."""
     rows: list[list[_Word]] = [[]]
     for span in line:
         face = read_face(fonts, span.bold, span.italic)
@@ -116,9 +138,9 @@ def _rows(line: Line, style: SubtitleStyle, fonts: Path) -> list[list[_Word]]:
                 inks.append((_ink([bar], style.outline_px), 0.0))
             blank = text.isspace()
             used = sum(word.width for word in rows[-1])
-            if not blank and used + width > style.frame_width - 2 * style.margin_side:
+            if not blank and used + width > max_width:
                 rows.append([])
-            rows[-1].append(_Word(inks, width, blank))
+            rows[-1].append(_Word(inks, width, blank, span.color))
     for row in rows:
         while row and row[-1].blank:  # no space at the end of a line
             row.pop()
@@ -171,17 +193,22 @@ def _ink(polygons: list[Polygon], radius: float) -> _Ink:
     return _Ink(left, right - left, lines)
 
 
-def _picture(placed: list[tuple[_Ink, int, int]], style: SubtitleStyle) -> Picture | None:
-    """Everything that was placed (x, baseline), cut to the frame."""
+def _picture(placed: list[_Placed], style: SubtitleStyle) -> Picture | None:
+    """Everything that was placed (x, baseline), cut to the frame. White letters, whatever the
+    colors of the look: those are the palette's; letters that have colors of their own (a track
+    that keeps the styles of its file) are drawn in them (:func:`_colored_picture`).
+    """
+    if any(color for *_, color in placed):
+        return _colored_picture(placed, style)
     lines: defaultdict[int, int] = defaultdict(int)
-    origin = min((x for _, x, _ in placed), default=0)
-    for ink, x, baseline in placed:
+    origin = min((item.x for item in placed), default=0)
+    for ink, x, baseline, _ in placed:
         for y, pixels in ink.lines.items():
             lines[baseline + y] += pixels << 64 * (x - origin)
     if not lines:
         return None
     left, top = max(0, origin), max(0, min(lines))
-    right = min(style.frame_width, max(x + ink.width for ink, x, _ in placed))
+    right = min(style.frame_width, max(item.x + item.ink.width for item in placed))
     bottom = min(style.frame_height, max(lines) + 1)
     if left >= right or top >= bottom:
         return None
@@ -192,6 +219,75 @@ def _picture(placed: list[tuple[_Ink, int, int]], style: SubtitleStyle) -> Pictu
         line = struct.unpack(f"<{width}Q", pixels.to_bytes(8 * width, "little"))
         rgba += b"".join(map(_pixel, line))
     return Picture(rgba=bytes(rgba), width=width, height=bottom - top, x=left, y=top)
+
+
+def _colored_picture(placed: list[_Placed], style: SubtitleStyle) -> Picture | None:
+    """The same, in the colors of the letters. The black (outline and box) is one lane of
+    densities; the letters are one lane for each color, kept apart so that a pixel can be mixed
+    (:func:`_mixer`): the picture is the colors laid one over the other, in the order of their
+    names, over the black. A letter that has no color of its own takes ``style.fill``.
+    """
+    names = sorted({color or style.fill for *_, color in placed if color != _NO_FILL})
+    classes = {name: number for number, name in enumerate(names)}
+    black: defaultdict[int, int] = defaultdict(int)
+    fills: list[defaultdict[int, int]] = [defaultdict(int) for _ in names]
+    origin = min((item.x for item in placed), default=0)
+    for ink, x, baseline, color in placed:
+        shift = 64 * (x - origin)
+        mask = _lanes(ink.width) * _LOW_HALF
+        fill = None if color == _NO_FILL else fills[classes[color or style.fill]]
+        for y, pixels in ink.lines.items():
+            black[baseline + y] += (pixels & mask) << shift
+            if fill is not None:
+                fill[baseline + y] += ((pixels >> 32) & mask) << shift
+    if not black:
+        return None
+    left, top = max(0, origin), max(0, min(black))
+    right = min(style.frame_width, max(item.x + item.ink.width for item in placed))
+    bottom = min(style.frame_height, max(black) + 1)
+    if left >= right or top >= bottom:
+        return None
+    width = right - left
+    mix = _mixer(tuple(names))
+    rgba = bytearray()
+    for y in range(top, bottom):
+        lanes = []
+        for source in (black, *fills):
+            pixels = source.get(y, 0) >> 64 * (left - origin) & (1 << 64 * width) - 1
+            lanes.append(struct.unpack(f"<{width}Q", pixels.to_bytes(8 * width, "little")))
+        rgba += b"".join(map(mix, *lanes))
+    return Picture(rgba=bytes(rgba), width=width, height=bottom - top, x=left, y=top)
+
+
+@lru_cache(maxsize=64)
+def _lanes(width: int) -> int:
+    """1 in the lowest bit of each of ``width`` lanes of 64 bits."""
+    return (1 << 64 * width) // ((1 << 64) - 1)
+
+
+@lru_cache(maxsize=32)
+def _mixer(names: tuple[str, ...]) -> Callable[..., bytes]:
+    """The function that makes the four bytes of a pixel from the density of the black and the
+    densities of the colors ``names``: the opacity is that of all the densities together, and the
+    color is the colors laid over each other, divided by it (a single color gives what ``_pixel``
+    gives of the same density).
+    """
+    rgb = [tuple(int(name[i : i + 2], 16) for i in (1, 3, 5)) for name in names]
+
+    @lru_cache(maxsize=1 << 15)
+    def mix(black: int, *fills: int) -> bytes:
+        opacity = 1 - math.exp(-(black + sum(fills)) / 100)
+        if not opacity:
+            return bytes(4)
+        premultiplied = [0.0, 0.0, 0.0]
+        for density, color in zip(fills, rgb, strict=True):
+            share = 1 - math.exp(-density / 100)
+            premultiplied = [
+                share * c + (1 - share) * p for c, p in zip(color, premultiplied, strict=True)
+            ]
+        return bytes((*(round(p / opacity) for p in premultiplied), round(255 * opacity)))
+
+    return mix
 
 
 @lru_cache(maxsize=1 << 16)

@@ -14,7 +14,11 @@ nothing to draw. Three movies are compiled:
 * **4:3**: a 720x480 picture whose pixels are 8:9 wide (a 4:3 DVD): the picture is 1440x1080 in
   the middle of the frame and the track is stretched over it, not over the frame;
 * **a DVD file**: a VOB whose picture starts at 0.533 s and whose first subtitle comes a second
-  after it: the cues must come at their times on the clock of the clip.
+  after it: the cues must come at their times on the clock of the clip;
+* **the 16:9 movie again with the track delayed (+1000 ms) and flagged as forced, then advanced
+  (-2000 ms)**: the displays move by that much, the one that the advance pushes across the start of
+  the video begins at 0, and every object of a forced track carries the forced flag (a track that
+  is not forced, none).
 
 The stream is taken out of the finished clip by ffmpeg and read by ``bdmvkit.pgs.decode``, the
 judge of ``diagnostics`` reads the disc against its plan, and **ffmpeg's decoder** shows each cue
@@ -54,6 +58,7 @@ from bdstyler.gui.menu_raster import render_menu_assets
 from bdstyler.models import Action, ActionKind, Button, Project, Rect
 
 from ..bdmv.pgs_bitmap_support import to_rgb
+from ..bdmv.pgs_flags_support import FORCED, compositions
 from ..encoders.bitmap_stream_support import BitmapStreams, Cue
 from .subtitle_support import FFMPEG, FFPROBE, changed, pgs_stream, run
 
@@ -158,10 +163,21 @@ def start_time(path: Path, stream: str) -> float:
     return float(done.stdout.split()[0])
 
 
-def compile_disc(root: Path, source: Path, name: str, qapp: QApplication) -> Disc:
-    """The disc of one movie, with no renderer for the text: nothing of it is drawn."""
+def compile_disc(
+    root: Path,
+    source: Path,
+    name: str,
+    qapp: QApplication,
+    *,
+    offset_ms: int = 0,
+    forced: bool = False,
+) -> Disc:
+    """The disc of one movie, with no renderer for the text: nothing of it is drawn. The picture
+    track is delayed by ``offset_ms`` (advanced if negative) and flagged as forced if ``forced``."""
     title = media_import.new_title(source, media_import.analyze(source))
     title.name = "Film"
+    title.subtitle_tracks[0].offset_ms = offset_ms
+    title.subtitle_tracks[0].forced = forced
     project = Project.new("Images")
     project.add_title(title)
     project.menus[0].elements.append(
@@ -204,6 +220,20 @@ def narrow(root: Path, stream: Path, qapp: QApplication) -> Disc:
     """A 4:3 DVD: 720x480 pixels that are 8:9 wide."""
     film = make_film(root, "narrow", size=(720, 480), sar="8/9", subtitles=stream)
     return compile_disc(root, film, "narrow", qapp)
+
+
+@pytest.fixture(scope="module")
+def later(root: Path, stream: Path, qapp: QApplication) -> Disc:
+    """The 16:9 movie whose track is delayed by a second and flagged as forced."""
+    film = make_film(root, "later", size=(1920, 1080), sar="1", subtitles=stream)
+    return compile_disc(root, film, "later", qapp, offset_ms=1000, forced=True)
+
+
+@pytest.fixture(scope="module")
+def earlier(root: Path, stream: Path, qapp: QApplication) -> Disc:
+    """The 16:9 movie whose track is advanced by two seconds (not forced)."""
+    film = make_film(root, "earlier", size=(1920, 1080), sar="1", subtitles=stream)
+    return compile_disc(root, film, "earlier", qapp, offset_ms=-2000)
 
 
 @pytest.fixture(scope="module")
@@ -381,3 +411,65 @@ class TestTheClockOfTheClip:
     def test_ffmpeg_shows_the_first_cue_at_its_time(self, vob: Disc) -> None:
         assert changed(vob.clip, SHOWN[0], 1) >= SEEN
         assert changed(vob.clip, HIDDEN[0], 1) == 0
+
+
+# --------------------------------------------------------------------------- #
+# The offset and the forced flag of a converted track
+# --------------------------------------------------------------------------- #
+def flags(disc: Disc) -> list[int]:
+    """The flags of every object that the stream shows, read by a reader that shares no code with
+    the writer."""
+    return [obj.flags for each in compositions(disc.stream) for obj in each.objects]
+
+
+class TestTheOffsetAndTheForcedFlag:
+    def test_a_delayed_track_shows_each_display_that_much_later(
+        self, later: Disc, wide: Disc
+    ) -> None:
+        shown = later.displays
+        assert len(shown) == len(CUES)  # the last one starts at 7.5 s of a video of 8 s
+        for display, (start, _, _, _) in zip(shown, CUES, strict=True):
+            assert display.start == pytest.approx(start + 1.0, abs=TOLERANCE_S)
+        for each, plain in zip(shown, wide.displays, strict=True):
+            assert each.box == plain.box and each.color == plain.color  # the same pictures
+
+    def test_the_last_display_of_a_delayed_track_is_cut_at_the_end_of_the_video(
+        self, later: Disc
+    ) -> None:
+        assert later.displays[-1].end == pytest.approx(8.0, abs=TOLERANCE_S)
+        assert not [w for w in later.report.warnings if "n'a pas pu être gravé" in w]
+
+    def test_every_object_of_a_forced_track_has_the_forced_flag_and_a_plain_track_none(
+        self, later: Disc, wide: Disc
+    ) -> None:
+        assert flags(later) == [FORCED] * len(CUES)
+        assert flags(wide) == [0] * len(CUES)
+
+    def test_ffmpeg_shows_the_delayed_cue_at_its_new_time_and_not_at_the_old_one(
+        self, later: Disc
+    ) -> None:
+        assert changed(later.clip, SHOWN[0] + 1.0, 1) >= SEEN
+        assert changed(later.clip, HIDDEN[1] - 1.0, 1) == 0
+
+    def test_an_advanced_track_moves_every_display_and_the_first_begins_at_zero(
+        self, earlier: Disc
+    ) -> None:
+        shown = earlier.displays
+        # 1.0-2.5 s becomes -1.0-0.5 s: it begins with the video; the others move by two seconds
+        assert [d.start for d in shown[:1]] == [pytest.approx(0.0, abs=TOLERANCE_S)]
+        assert shown[0].end == pytest.approx(0.5, abs=TOLERANCE_S)
+        for display, (start, _, _, _) in zip(shown[1:], CUES[1:], strict=True):
+            assert display.start == pytest.approx(start - 2.0, abs=TOLERANCE_S)
+        assert len(shown) == len(CUES)
+        assert flags(earlier) == [0] * len(CUES)
+
+    def test_an_advance_that_takes_a_display_out_of_the_video_is_counted(
+        self, root: Path, stream: Path, qapp: QApplication
+    ) -> None:
+        film = make_film(root, "advanced-far", size=(1920, 1080), sar="1", subtitles=stream)
+        far = compile_disc(root, film, "advanced-far", qapp, offset_ms=-5000)
+        # the cues end at 2.5, 4.5, 6.0 and 7.5 s: the first two end before the start of the video
+        (warning,) = [w for w in far.report.warnings if "avant le début de la vidéo" in w]
+        assert "2 écrans n'ont pas pu être gravés (2 avant le début de la vidéo)" in warning
+        starts = [display.start for display in far.displays]
+        assert starts == [pytest.approx(0.0, abs=TOLERANCE_S), pytest.approx(1.5, abs=TOLERANCE_S)]

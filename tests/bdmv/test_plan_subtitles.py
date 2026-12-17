@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -16,12 +17,14 @@ from bdstyler.bdmv.plan import (
     plan_from_json,
     plan_to_json,
     subtitle_source_for,
+    subtitle_styled,
 )
 from bdstyler.models import (
     Action,
     ActionKind,
     MediaInfo,
     Project,
+    Severity,
     SubtitleStreamInfo,
     SubtitleTrack,
     Title,
@@ -129,14 +132,79 @@ class TestSources:
         plan = compile_project(sample_project)
         assert plan.titles[0].subtitles == () and "title.subtitle_unknown" in codes(plan)
 
-    def test_a_file_that_is_not_srt_is_skipped(
-        self, sample_project: Project, tmp_path: Path
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "film.srt",
+            "film.ass",
+            "film.ssa",
+            "film.vtt",
+            "FILM.SRT",
+            "Film.Ass",
+            "film.SSA",
+            "x.VTT",
+        ],
+    )
+    def test_the_four_subtitle_formats_are_accepted_whatever_the_case(
+        self, sample_project: Project, tmp_path: Path, name: str
     ) -> None:
-        other = tmp_path / "film.ass"
-        other.write_text("[Script Info]", encoding="utf-8")
+        """A file that is not an SRT one used to be skipped: the plan now takes the ASS, SSA and
+        WebVTT files as well (their suffix, in any case), and draws them like an SRT one."""
+        path = tmp_path / name
+        path.write_text("x", encoding="utf-8")
+        sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=path)]
+        plan = compile_project(sample_project)
+        (only,) = plan.titles[0].subtitles
+        assert (only.source, only.path, only.rendered) == (SubtitleSource.FILE, path, True)
+        assert "title.subtitle_unsupported" not in codes(plan)
+
+    @pytest.mark.parametrize(
+        "name", ["film.txt", "film.sub", "film.sup", "film.idx", "film", "ass"]
+    )
+    def test_another_file_is_skipped_and_the_four_formats_are_named(
+        self, sample_project: Project, tmp_path: Path, name: str
+    ) -> None:
+        other = tmp_path / name
+        other.write_text("x", encoding="utf-8")
         sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=other)]
         plan = compile_project(sample_project)
-        assert plan.titles[0].subtitles == () and "title.subtitle_unsupported" in codes(plan)
+        assert plan.titles[0].subtitles == ()
+        (issue,) = [i for i in plan.warnings if i.code == "title.subtitle_unsupported"]
+        assert name in issue.message
+        assert all(word in issue.message for word in ("SRT", "ASS", "SSA", "WebVTT"))
+
+    def test_an_ass_file_says_that_its_styles_are_simplified_once(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        ass, ssa = tmp_path / "film.ass", tmp_path / "other.SSA"
+        for path in (ass, ssa):
+            path.write_text("x", encoding="utf-8")
+        sample_project.titles[0].subtitle_tracks = [
+            SubtitleTrack(path=ass),
+            SubtitleTrack(path=ssa),
+        ]
+        plan = compile_project(sample_project)
+        said = [i for i in plan.warnings if i.code == "title.subtitle_styles_simplified"]
+        assert len(said) == 2  # one for each file, with its name
+        assert "film.ass" in said[0].message and "other.SSA" in said[1].message
+        assert all(issue.severity is Severity.WARNING for issue in said)
+
+    @pytest.mark.parametrize("name", ["film.srt", "film.vtt"])
+    def test_an_srt_or_webvtt_file_has_no_styles_to_simplify(
+        self, sample_project: Project, tmp_path: Path, name: str
+    ) -> None:
+        path = tmp_path / name
+        path.write_text("x", encoding="utf-8")
+        sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=path)]
+        assert "title.subtitle_styles_simplified" not in codes(compile_project(sample_project))
+
+    def test_an_unchecked_ass_file_says_nothing(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "film.ass"
+        path.write_text("x", encoding="utf-8")
+        sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=path, enabled=False)]
+        assert "title.subtitle_styles_simplified" not in codes(compile_project(sample_project))
 
     def test_a_missing_srt_file_blocks_the_compilation(
         self, sample_project: Project, tmp_path: Path
@@ -215,6 +283,94 @@ class TestNumbering:
         ]
         plan = compile_project(sample_project)
         assert plan_from_json(plan_to_json(plan)) == plan
+
+
+class TestTheOffset:
+    """``SubtitleTrack.offset_ms`` reaches the plan, whatever the source of the track."""
+
+    def film(self, project: Project, srt: Path, offsets: tuple[int, int, int, int]) -> None:
+        film = analyzed(
+            project.titles[0],
+            SubtitleStreamInfo(index=3, codec="subrip", language="eng"),
+            SubtitleStreamInfo(index=4, codec="hdmv_pgs_subtitle", language="fre"),
+            SubtitleStreamInfo(index=5, codec="dvd_subtitle", language="ger"),
+        )
+        film.subtitle_tracks = [
+            SubtitleTrack(path=srt, language="fre", offset_ms=offsets[0]),
+            SubtitleTrack(stream_index=3, language="eng", offset_ms=offsets[1]),
+            SubtitleTrack(stream_index=4, language="fre", offset_ms=offsets[2]),
+            SubtitleTrack(stream_index=5, language="ger", offset_ms=offsets[3]),
+        ]
+
+    def test_a_track_that_is_not_shifted_has_an_offset_of_zero(
+        self, sample_project: Project, srt: Path
+    ) -> None:
+        self.film(sample_project, srt, (0, 0, 0, 0))
+        plan = compile_project(sample_project)
+        assert [sub.offset_ms for sub in plan.titles[0].subtitles] == [0, 0, 0, 0]
+
+    def test_each_kind_of_track_carries_its_offset(
+        self, sample_project: Project, srt: Path
+    ) -> None:
+        self.film(sample_project, srt, (1500, -800, 250, -3_600_000))
+        file, text, pgs, bitmap = compile_project(sample_project).titles[0].subtitles
+        assert [sub.source for sub in (file, text, pgs, bitmap)] == [
+            SubtitleSource.FILE,
+            SubtitleSource.TEXT,
+            SubtitleSource.PGS,
+            SubtitleSource.BITMAP,
+        ]
+        assert [sub.offset_ms for sub in (file, text, pgs, bitmap)] == [1500, -800, 250, -3_600_000]
+
+    def test_the_offset_follows_its_track_when_another_one_is_left_out(
+        self, sample_project: Project, srt: Path
+    ) -> None:
+        self.film(sample_project, srt, (1500, -800, 250, 40))
+        sample_project.titles[0].subtitle_tracks[1].enabled = False
+        plan = compile_project(sample_project)
+        assert [(sub.language, sub.offset_ms) for sub in plan.titles[0].subtitles] == [
+            ("fre", 1500),
+            ("fre", 250),
+            ("ger", 40),
+        ]
+
+    def test_a_track_that_the_disc_does_not_take_carries_nothing(
+        self, sample_project: Project
+    ) -> None:
+        film = analyzed(sample_project.titles[0], SubtitleStreamInfo(index=3, codec="xsub"))
+        film.subtitle_tracks = [SubtitleTrack(stream_index=3, offset_ms=900)]
+        plan = compile_project(sample_project)
+        assert plan.titles[0].subtitles == ()
+
+    def test_the_plan_survives_json_with_its_offsets(
+        self, sample_project: Project, srt: Path
+    ) -> None:
+        self.film(sample_project, srt, (1500, -800, 250, 40))
+        plan = compile_project(sample_project)
+        again = plan_from_json(plan_to_json(plan))
+        assert again == plan
+        assert [sub.offset_ms for sub in again.titles[0].subtitles] == [1500, -800, 250, 40]
+        written = json.loads(plan_to_json(plan))["titles"][0]["subtitles"]
+        assert [sub["offset_ms"] for sub in written] == [1500, -800, 250, 40]
+
+    def test_a_plan_written_before_the_offset_existed_loads_without_one(
+        self, sample_project: Project, srt: Path
+    ) -> None:
+        self.film(sample_project, srt, (0, 0, 0, 0))
+        plan = compile_project(sample_project)
+        data = json.loads(plan_to_json(plan))
+        for sub in data["titles"][0]["subtitles"]:
+            del sub["offset_ms"]
+        assert plan_from_json(json.dumps(data)) == plan
+
+    def test_an_offset_makes_no_warning_whatever_the_track(
+        self, sample_project: Project, srt: Path
+    ) -> None:
+        """The offset is meant for every track, a copied one too: nothing is refused or said."""
+        self.film(sample_project, srt, (0, 0, 0, 0))
+        before = codes(compile_project(sample_project))
+        self.film(sample_project, srt, (1500, -800, 250, 40))
+        assert codes(compile_project(sample_project)) == before
 
 
 class TestButtons:
@@ -400,13 +556,75 @@ class TestSharedRule:
             SubtitleStreamInfo(index=6, codec="ass"),
             size=size,
         )
-        other = tmp_path / "film.ass"
-        other.write_text("[Script Info]", encoding="utf-8")
+        others = [tmp_path / name for name in ("film.ass", "film.vtt", "film.SSA", "film.txt")]
+        for other in others:
+            other.write_text("x", encoding="utf-8")
         film.subtitle_tracks = [
             *(SubtitleTrack(stream_index=index) for index in (3, 4, 5, 6, 9)),
             SubtitleTrack(path=srt),
-            SubtitleTrack(path=other),
+            *(SubtitleTrack(path=other) for other in others),
         ]
         expected = [subtitle_source_for(track, film.media) for track in film.subtitle_tracks]
         planned = compile_project(sample_project).titles[0].subtitles
         assert [plan.source for plan in planned] == [s for s in expected if s is not None]
+
+
+class TestStyled:
+    """``subtitle_styled``: a track that is a SubStation Alpha one, file or stream."""
+
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("film.ass", True),
+            ("film.ssa", True),
+            ("FILM.ASS", True),
+            ("film.fr.Ssa", True),
+            ("film.srt", False),
+            ("film.vtt", False),
+            ("film.txt", False),
+            ("ass", False),  # a name, not a suffix
+        ],
+    )
+    def test_a_file_by_its_suffix(self, name: str, expected: bool) -> None:
+        assert subtitle_styled(SubtitleTrack(path=Path(name)), None) is expected
+
+    @pytest.mark.parametrize(
+        ("codec", "expected"),
+        [
+            ("ass", True),
+            ("ssa", True),
+            ("subrip", False),
+            ("webvtt", False),
+            ("mov_text", False),
+            ("hdmv_pgs_subtitle", False),
+            ("dvd_subtitle", False),
+        ],
+    )
+    def test_a_stream_by_its_codec(
+        self, sample_project: Project, codec: str, expected: bool
+    ) -> None:
+        film = analyzed(sample_project.titles[0], SubtitleStreamInfo(index=3, codec=codec))
+        assert subtitle_styled(SubtitleTrack(stream_index=3), film.media) is expected
+
+    def test_a_stream_the_analysis_does_not_know_is_not_styled(
+        self, sample_project: Project
+    ) -> None:
+        film = analyzed(sample_project.titles[0], SubtitleStreamInfo(index=3, codec="ass"))
+        assert not subtitle_styled(SubtitleTrack(stream_index=4), film.media)  # another stream
+        assert not subtitle_styled(SubtitleTrack(stream_index=3), None)  # no analysis
+        assert not subtitle_styled(SubtitleTrack(), film.media)  # neither stream nor file
+
+    def test_the_stream_rule_is_the_one_the_plan_warns_with(self, sample_project: Project) -> None:
+        film = analyzed(
+            sample_project.titles[0],
+            SubtitleStreamInfo(index=3, codec="ass"),
+            SubtitleStreamInfo(index=4, codec="subrip"),
+        )
+        film.subtitle_tracks = [SubtitleTrack(stream_index=3), SubtitleTrack(stream_index=4)]
+        said = [
+            i
+            for i in compile_project(sample_project).warnings
+            if i.code == "title.subtitle_styles_simplified"
+        ]
+        assert len(said) == 1  # for the ASS stream (its sentence is the one of the streams)
+        assert "#3" in said[0].message

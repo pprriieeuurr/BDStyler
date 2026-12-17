@@ -27,9 +27,11 @@ from typing import Any, TypeVar
 
 from bdstyler.bdmv.audio_chain import describe
 from bdstyler.bdmv.plan import (
+    FORCEABLE_SOURCES,
     SubtitleSource,
     audio_decision,
     subtitle_source_for,
+    subtitle_styled,
     without_forced_copy_box,
 )
 from bdstyler.core import media_import
@@ -91,8 +93,11 @@ from bdstyler.core.tracks import (
     with_audio_mode,
     with_default_at,
     with_enabled,
+    with_forced_at,
+    with_keep_styles_at,
     with_language,
     with_look_at,
+    with_offset_at,
     without_at,
 )
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS
@@ -129,6 +134,7 @@ from bdstyler.models import (
     SubtitleMargin,
     SubtitleOutline,
     SubtitleSize,
+    SubtitleTrack,
     TextAlign,
     TextElement,
     Title,
@@ -137,6 +143,7 @@ from bdstyler.models import (
     new_id,
     normalize_color,
     to_jsonable,
+    valid_subtitle_offset,
     validate_project,
 )
 from bdstyler_android import films_disc
@@ -975,10 +982,18 @@ class Editor:
         language: str | None = None,
         color: str | None = None,
         size: str | None = None,
+        offset_ms: int | None = None,
+        forced: bool | None = None,
+        keep_styles: bool | None = None,
     ) -> None:
-        """Checks the track, changes its language, and/or the color and the size of its letters
+        """Checks the track, changes its language, the color and the size of its letters
         (``color``: ``"white"``, ``"yellow"``; ``size``: ``"small"``, ``"normal"``, ``"large"``; the
-        empty text: the disc's; ``None``: unchanged).
+        empty text: the disc's; ``None``: unchanged), shifts it in time (``offset_ms``, a whole
+        number of milliseconds, positive to delay it, within an hour either way), and/or flags its
+        subtitles as forced (``forced``, EXPERIMENTAL; a copied PGS track keeps its own flags and
+        the plan says so), and/or have an ASS or SSA track keep the colors and the places of its
+        file or stream (``keep_styles``, EXPERIMENTAL; the plan says that a track of another kind
+        has none to keep).
         """
         title = self._title(title_id)
         if enabled is not None:
@@ -995,6 +1010,20 @@ class Editor:
                 track.size if size is None else _look_value(SubtitleSize, size),
             )
             title.subtitle_tracks = with_look_at(tracks, int(position), *look)
+        if offset_ms is not None:
+            if not valid_subtitle_offset(offset_ms):
+                raise EditError(f"unknown subtitle offset: {offset_ms!r}")
+            title.subtitle_tracks = with_offset_at(title.subtitle_tracks, int(position), offset_ms)
+        if forced is not None:
+            if not isinstance(forced, bool):
+                raise EditError(f"unknown subtitle forced flag: {forced!r}")
+            title.subtitle_tracks = with_forced_at(title.subtitle_tracks, int(position), forced)
+        if keep_styles is not None:
+            if not isinstance(keep_styles, bool):
+                raise EditError(f"unknown subtitle keep styles flag: {keep_styles!r}")
+            title.subtitle_tracks = with_keep_styles_at(
+                title.subtitle_tracks, int(position), keep_styles
+            )
 
     def op_move_subtitle(self, title_id: str, position: int, delta: int) -> None:
         title = self._title(title_id)
@@ -1603,25 +1632,45 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
         "source_chapters": len(title.media.chapters) if title.media is not None else 0,
         "audio": _audio_state(title, project.disc.normalize_loudness),
         "subtitles": [
-            {
-                "enabled": track.enabled,
-                "language": track.language,
-                "label": track.label,
-                "default": track.default,
-                "file": track.is_file,
-                "number": number,
-                # the look of its own ("" is the disc's), and whether it can have one: only a
-                # track that is drawn from a text can (a copied PGS track and a converted DVD or
-                # DVB track keep their pictures)
-                "color": "" if track.color is None else track.color.value,
-                "size": "" if track.size is None else track.size.value,
-                "drawn": subtitle_source_for(track, title.media, project.disc.video_format.size)
-                in (SubtitleSource.FILE, SubtitleSource.TEXT),
-            }
+            _subtitle_state(track, number, title, project)
             for track, number in zip(
                 title.subtitle_tracks, numbering(title.subtitle_tracks), strict=True
             )
         ],
+    }
+
+
+def _subtitle_state(
+    track: SubtitleTrack, number: int | None, title: Title, project: Project
+) -> dict[str, Any]:
+    """What the screens show of one subtitle track of a title (``number``: on the disc)."""
+    source = subtitle_source_for(track, title.media, project.disc.video_format.size)
+    return {
+        "enabled": track.enabled,
+        "language": track.language,
+        "label": track.label,
+        "default": track.default,
+        "file": track.is_file,
+        "number": number,
+        # the look of its own ("" is the disc's), and whether it can have one: only a track that
+        # is drawn from a text can (a copied PGS track and a converted DVD or DVB track keep
+        # their pictures)
+        "color": "" if track.color is None else track.color.value,
+        "size": "" if track.size is None else track.size.value,
+        "drawn": source in (SubtitleSource.FILE, SubtitleSource.TEXT),
+        # the time shift of the track (whole milliseconds), and whether it has one to set: any
+        # track that goes to the disc can be shifted, a copied one too
+        "offset_ms": track.offset_ms,
+        "on_disc": source is not None,
+        # the forced flag (EXPERIMENTAL), and whether the track can have it: a track that is drawn
+        # or converted can; a copied PGS track keeps the flags of its own pictures
+        "forced": track.forced,
+        "forceable": source in FORCEABLE_SOURCES,
+        # keeping the colors and the places of an ASS or SSA track (EXPERIMENTAL), and whether the
+        # track has any to keep: a track that is drawn from an ASS or SSA file or stream
+        "keep_styles": track.keep_styles,
+        "styled": source in (SubtitleSource.FILE, SubtitleSource.TEXT)
+        and subtitle_styled(track, title.media),
     }
 
 

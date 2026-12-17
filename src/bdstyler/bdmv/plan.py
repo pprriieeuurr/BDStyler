@@ -59,6 +59,14 @@ from bdstyler.bdmv.field_coding import (
 from bdstyler.bdmv.rate_conversion import Conversion, conversion_of, frame_pick, resample_note
 from bdstyler.bdmv.subtitle_bitmap import converted_note
 from bdstyler.bdmv.subtitle_look import box_note, look_ignored_note
+from bdstyler.bdmv.subtitle_notes import (
+    SUBTITLE_STYLES_SIMPLIFIED,
+    forced_ignored_note,
+    forced_note,
+    keep_styles_ignored_note,
+    styles_experimental_note,
+    styles_simplified_note,
+)
 from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import (
     TERMINOLOGIC_LANGUAGES,
@@ -92,8 +100,10 @@ from bdstyler.models import (
     to_jsonable,
     validate_project,
 )
+from bdstyler.subtitle_files import is_styled_file, is_subtitle_file
 
 __all__ = [
+    "FORCEABLE_SOURCES",
     "MAX_SUBTITLE_TRACKS",
     "STOP",
     "AudioPlan",
@@ -118,6 +128,7 @@ __all__ = [
     "plan_from_json",
     "plan_to_json",
     "subtitle_source_for",
+    "subtitle_styled",
     "without_forced_copy_box",
 ]
 
@@ -229,12 +240,17 @@ class AudioPlan:
 class SubtitleSource(StrEnum):
     """Where the images of a disc subtitle track come from."""
 
-    FILE = "file"  # separate SRT file, rendered as PGS images
+    FILE = "file"  # separate SRT, ASS, SSA or WebVTT file, rendered as PGS images
     TEXT = "text"  # text stream of the source (SRT, ASS…), extracted then rendered as PGS images
     PGS = "pgs"  # PGS stream of the source, copied as is
     #: Picture stream of a DVD or a TV recording (VobSub, DVB): decoded, scaled onto the picture
     #: and written again as PGS images when the disc is compiled (since 1.5.0, EXPERIMENTAL).
     BITMAP = "bitmap"
+
+
+#: The sources whose pictures the compilation writes, so that it can flag them as forced; a copied
+#: PGS track keeps the flags of its own pictures. One rule for the plan and the interfaces.
+FORCEABLE_SOURCES = (SubtitleSource.FILE, SubtitleSource.TEXT, SubtitleSource.BITMAP)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -247,7 +263,14 @@ class SubtitlePlan:
     the disc (``core.pipeline``), as it produces the menu images. ``color`` and ``size`` (``FILE``
     and ``TEXT``): the look of the letters of this track in place of the disc's, ``None`` for the
     disc's; a track that has its own pictures, copied (``PGS``) or converted (``BITMAP``), never
-    has them.
+    has them. ``offset_ms``: every screen of the track is shown that many milliseconds later
+    (earlier, if negative) than it was, whatever the source (since 1.5.0). ``forced``
+    (``FILE``, ``TEXT`` and ``BITMAP``): the pictures of the track are written flagged as forced
+    subtitles (since 1.5.0, EXPERIMENTAL); a copied track (``PGS``) keeps its own flags, so it
+    never has it. ``keep_styles`` (``FILE`` and ``TEXT`` of an ASS or SSA file or stream): the
+    colors and the places that the file says are drawn, in place of the look of the disc (since
+    1.5.0, EXPERIMENTAL); the track is then written with the palette of a picture that has colors
+    of its own, and the ``color`` it holds is not used.
     """
 
     source: SubtitleSource
@@ -257,6 +280,9 @@ class SubtitlePlan:
     asset: str | None = None
     color: SubtitleColor | None = None
     size: SubtitleSize | None = None
+    offset_ms: int = 0
+    forced: bool = False
+    keep_styles: bool = False
 
     @property
     def produced(self) -> bool:
@@ -1243,7 +1269,7 @@ def subtitle_source_for(
     Rule shared by the plan and the interface (the "On the disc" column of the "Title" panel).
     """
     if track.path is not None:
-        return SubtitleSource.FILE if track.path.suffix.lower() == ".srt" else None
+        return SubtitleSource.FILE if is_subtitle_file(track.path) else None
     stream = next(
         (
             s
@@ -1263,6 +1289,17 @@ def subtitle_source_for(
     if family is SubtitleFormat.PGS and (video is None or (video.width, video.height) == frame):
         return SubtitleSource.PGS
     return None
+
+
+def subtitle_styled(track: SubtitleTrack, media: MediaInfo | None) -> bool:
+    """Whether a subtitle track is a SubStation Alpha one, which has colors, fonts and positions
+    of its own: an ``.ass`` or ``.ssa`` file, or a stream of the video whose codec is ``ass`` or
+    ``ssa``. Rule shared by the plan and the interface, like :func:`subtitle_source_for`.
+    """
+    if track.path is not None:
+        return is_styled_file(track.path)
+    streams = media.subtitles if media is not None else []
+    return any(s.index == track.stream_index and s.codec in _STYLED_TEXT for s in streams)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1299,12 +1336,12 @@ def _subtitle_plans(
     """Checked subtitle tracks → disc tracks, numbered in order; then the one at start, the
     warnings, and what each track says of itself.
 
-    SRT file and text stream of the source: rendered as PGS images; picture stream of a DVD or
-    a DVB recording: converted to PGS images when the disc is compiled (EXPERIMENTAL, said once
-    for the title); PGS stream of the source: copied if it is made for a picture of the size of
-    the disc, ``frame`` (otherwise its positions would be wrong). The rest (the other picture
-    formats, the files that are not SRT, unknown tracks of an unanalyzed title) is discarded
-    and reported.
+    Subtitle file (SRT, ASS, SSA or WebVTT) and text stream of the source: rendered as PGS
+    images; picture stream of a DVD or a DVB recording: converted to PGS images when the disc is
+    compiled (EXPERIMENTAL, said once for the title); PGS stream of the source: copied if it is
+    made for a picture of the size of the disc, ``frame`` (otherwise its positions would be
+    wrong). The rest (the other picture formats, the files that are not subtitle files, unknown
+    tracks of an unanalyzed title) is discarded and reported.
     """
     notes: list[Issue] = []
 
@@ -1322,15 +1359,18 @@ def _subtitle_plans(
             continue
         name = ""  # of a file, its name: nothing to compare
         if track.path is not None:
-            if track.path.suffix.lower() != ".srt":
+            if not is_subtitle_file(track.path):
                 note(
                     "title.subtitle_unsupported",
                     tr(
-                        "« {name} » n'est pas un fichier SRT : piste de sous-titres ignorée."
+                        "« {name} » n'est pas un fichier de sous-titres reconnu (SRT, ASS, SSA "
+                        "ou WebVTT) : piste de sous-titres ignorée."
                     ).format(name=track.path.name),
                 )
                 continue
             source = SubtitleSource.FILE
+            if subtitle_styled(track, title.media) and not track.keep_styles:
+                note(*styles_simplified_note(track.path.name))
         else:
             stream = streams.get(track.stream_index) if track.stream_index is not None else None
             if stream is None:
@@ -1346,9 +1386,9 @@ def _subtitle_plans(
             family = subtitle_format(stream.codec)
             if family is SubtitleFormat.TEXT:
                 source = SubtitleSource.TEXT
-                if stream.codec in _STYLED_TEXT:
+                if stream.codec in _STYLED_TEXT and not track.keep_styles:
                     note(
-                        "title.subtitle_styles_simplified",
+                        SUBTITLE_STYLES_SIMPLIFIED,
                         tr(
                             "sous-titres #{index} ({subtitle}) : couleurs, polices et positions "
                             "ASS ne sont pas reprises (texte, italique, gras, haut ou bas de "
@@ -1386,6 +1426,11 @@ def _subtitle_plans(
         if not drawn and (track.color is not None or track.size is not None):
             # a picture track, copied or converted, keeps the pictures it has
             note(*look_ignored_note(k, converted=source is SubtitleSource.BITMAP))
+        if track.forced and source is SubtitleSource.PGS:
+            note(*forced_ignored_note(k))  # a copied track keeps the flags of its own objects
+        styled = drawn and subtitle_styled(track, title.media)
+        if track.keep_styles and not styled:
+            note(*keep_styles_ignored_note(k))  # nothing of an SRT, a picture or a PGS to keep
         plans.append(
             SubtitlePlan(
                 source=source,
@@ -1395,6 +1440,9 @@ def _subtitle_plans(
                 asset=f"subtitles/t{number:02d}_s{k:02d}.sup" if produced else None,
                 color=track.color if drawn else None,
                 size=track.size if drawn else None,
+                offset_ms=track.offset_ms,
+                forced=track.forced and source in FORCEABLE_SOURCES,
+                keep_styles=track.keep_styles and styled,
             )
         )
         kept.append(_Burned(TERMINOLOGIC_LANGUAGES.get(track.language, track.language), name))
@@ -1402,6 +1450,10 @@ def _subtitle_plans(
             default = k
     if converted := [k for k, plan in enumerate(plans, 1) if plan.source is SubtitleSource.BITMAP]:
         note(*converted_note(converted))
+    if forced := [k for k, plan in enumerate(plans, 1) if plan.forced]:
+        note(*forced_note(forced))
+    if styled_tracks := [k for k, plan in enumerate(plans, 1) if plan.keep_styles]:
+        note(*styles_experimental_note(styled_tracks))
     return tuple(plans), default, notes, tuple(kept)
 
 

@@ -73,6 +73,41 @@ class TestSetField:
             )
         assert doc.undo_stack.count() == 2
 
+    def test_edits_with_the_same_key_merge_and_those_with_another_do_not(
+        self, doc: ProjectDocument
+    ) -> None:
+        """A field that holds several things (the subtitle tracks of a title) merges the changes
+        of one of them: the key says which."""
+        title = doc.project.titles[0]
+
+        def push(text: str, key: object) -> None:
+            command = SetFieldCommand.for_title(
+                doc, title.id, "name", text, "Nom", mergeable=True, merge_key=key
+            )
+            doc.undo_stack.push(command)
+
+        push("A", ("piste", 0))
+        push("B", ("piste", 0))
+        assert doc.undo_stack.count() == 1
+        push("C", ("piste", 1))
+        assert doc.undo_stack.count() == 2
+        push("D", ("piste", 1))
+        assert doc.undo_stack.count() == 2
+        push("E", None)  # no key: not the key of the others
+        assert doc.undo_stack.count() == 3
+        doc.undo_stack.undo()
+        assert title.name == "D"
+        doc.undo_stack.undo()
+        assert title.name == "B"
+
+    def test_a_key_does_not_make_an_edit_mergeable(self, doc: ProjectDocument) -> None:
+        title = doc.project.titles[0]
+        for text in ("A", "B"):
+            doc.undo_stack.push(
+                SetFieldCommand.for_title(doc, title.id, "name", text, "Nom", merge_key=("p", 0))
+            )
+        assert doc.undo_stack.count() == 2
+
     def test_value_is_copied(self, doc: ProjectDocument) -> None:
         menu_id = main_menu_id(doc)
         nav = Navigation(down="btn-extras")

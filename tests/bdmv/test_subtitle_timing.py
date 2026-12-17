@@ -17,6 +17,7 @@ from bdstyler.bdmv.subtitle_timing import (
     Timed,
     TimingReport,
     normalise,
+    shifted_spans,
 )
 from bdstyler.subtitles import MIN_DISPLAY_S
 
@@ -244,3 +245,84 @@ class TestWhatIsKept:
     def test_the_same_input_always_gives_the_same_output(self) -> None:
         spans, duration = spans_from(11)
         assert normalise(spans, duration=duration) == normalise(list(spans), duration=duration)
+
+
+class TestShiftedSpans:
+    """The offset of a track, applied to its spans before the timing is settled."""
+
+    def test_a_shift_of_zero_changes_nothing_and_counts_nothing(self) -> None:
+        spans = [Span(1.0, 2.0, A), Span(3.0, None, B), Span(-4.0, -1.0, C)]
+        moved, early = shifted_spans(spans, 0)
+        assert moved == spans
+        assert early == 0
+
+    def test_a_positive_shift_delays_starts_and_ends(self) -> None:
+        moved, early = shifted_spans([Span(1.0, 2.5, A), Span(4.0, None, B)], 1.5)
+        assert moved == [Span(2.5, 4.0, A), Span(5.5, None, B)]
+        assert early == 0
+
+    def test_a_negative_shift_advances_them(self) -> None:
+        moved, early = shifted_spans([Span(3.0, 4.0, A), Span(7.0, None, B)], -2.5)
+        assert moved == [Span(0.5, 1.5, A), Span(4.5, None, B)]
+        assert early == 0
+
+    def test_a_span_that_ends_at_or_before_zero_is_removed_and_counted(self) -> None:
+        moved, early = shifted_spans(
+            [Span(1.0, 2.0, A), Span(1.0, 2.5, B), Span(0.5, 1.0, A), Span(3.0, 4.0, C)], -2.0
+        )
+        assert early == 2  # the one that ends at 0 exactly, and the one that ends before it
+        assert moved == [Span(-1.0, 0.5, B), Span(1.0, 2.0, C)]
+
+    def test_a_span_that_ends_just_after_zero_stays_and_starts_before_it(self) -> None:
+        moved, early = shifted_spans([Span(1.0, 2.001, A)], -2.0)
+        assert early == 0
+        assert moved[0].start == pytest.approx(-1.0)
+        assert moved[0].end == pytest.approx(0.001)
+
+    def test_a_span_with_no_end_has_none_to_be_before_zero(self) -> None:
+        moved, early = shifted_spans([Span(1.0, None, A)], -50.0)
+        assert moved == [Span(-49.0, None, A)]
+        assert early == 0
+
+    def test_the_trap_a_span_that_ends_before_zero_is_not_made_a_screen_at_zero(self) -> None:
+        """``normalise`` takes an end that is not after the start for no end: shown for ten
+        seconds from 0. Taken out first, a span that the offset put before the video is lost,
+        which is the truth, instead of being shown for ten seconds."""
+        spans = [Span(1.0, 2.0, A), Span(30.0, 31.0, B)]
+        wrong, _ = normalise([Span(-1.0, -0.5, A), spans[1]], duration=100.0)
+        assert (wrong[0].start, wrong[0].end) == (0.0, OPEN_END_S)  # the trap
+        moved, early = shifted_spans(spans, -10.0)
+        right, report = normalise(moved, duration=100.0)
+        assert early == 1
+        assert [(each.start, each.end, each.payload) for each in right] == [(20.0, 21.0, B)]
+        assert report == TimingReport(kept=1)
+
+    def test_what_is_lost_counts_what_the_shift_left_before_the_video(self) -> None:
+        report = TimingReport(kept=2, dropped=1, cut=3, early=4)
+        assert report.lost == 8
+        assert TimingReport(kept=2, dropped=1, cut=3).lost == 4
+
+    def test_normalise_never_says_anything_of_the_offset(self) -> None:
+        _, report = normalise([Span(1.0, 2.0, A)], duration=None)
+        assert report.early == 0
+
+    @pytest.mark.parametrize("seed", range(60))
+    def test_the_counts_of_a_shifted_list_add_up(self, seed: int) -> None:
+        spans, duration = spans_from(seed)
+        seconds = random.Random(seed).choice([0.0, -3.7, 2.2, -0.4, 12.0, -25.0])
+        moved, early = shifted_spans(spans, seconds)
+        assert len(moved) + early == len(spans)
+        kept, report = normalise(moved, duration=duration)
+        assert len(moved) == report.kept + report.merged + report.dropped + report.cut
+        total = TimingReport(
+            kept=report.kept,
+            merged=report.merged,
+            dropped=report.dropped,
+            cut=report.cut,
+            early=early,
+        )
+        assert total.lost == report.lost + early
+        if seconds == 0:
+            assert early == 0
+        for each in kept:
+            assert each.end > each.start >= 0

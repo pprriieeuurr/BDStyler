@@ -10,7 +10,8 @@ Here, the outline and the margin of the subtitles of the disc (``disc.subtitle_o
 ``disc.subtitle_margin``), the box behind them (``disc.subtitle_box``) and the family of their font
 (``disc.subtitle_font``), and the color and the size that a subtitle track may have of its own
 (``color`` and ``size`` of ``titles[].subtitle_tracks[]``): optional, the look that every disc had
-until then without them.
+until then without them; and the time offset of a subtitle track (``offset_ms`` of the same
+tracks), optional too: 0, which shows a track as the file or the video says.
 """
 
 from __future__ import annotations
@@ -58,7 +59,8 @@ def as_schema_5(project: Project) -> dict[str, Any]:
         del data["project"]["disc"][key]
     for title in data["project"]["titles"]:
         for track in title["subtitle_tracks"]:
-            del track["color"], track["size"]
+            del track["color"], track["size"], track["offset_ms"], track["forced"]
+            del track["keep_styles"]
     return data
 
 
@@ -403,6 +405,249 @@ class TestTheLookOfATrack:
         monkeypatch.setattr(Project, "SCHEMA_VERSION", 5)
         with pytest.raises(ProjectFormatError, match="plus récente"):
             load_project(path)
+
+
+class TestTheOffset:
+    """``SubtitleTrack.offset_ms``: the time shift of one track, in whole milliseconds."""
+
+    @pytest.fixture
+    def project(self, sample_project: Project) -> Project:
+        sample_project.titles[0].subtitle_tracks = [
+            SubtitleTrack(stream_index=3, language="fre"),
+            SubtitleTrack(path=Path("film.en.srt"), language="eng"),
+            SubtitleTrack(path=Path("film.de.srt"), language="ger"),
+        ]
+        return sample_project
+
+    def tracks(self, data: dict[str, Any]) -> list[dict[str, Any]]:
+        return list(data["project"]["titles"][0]["subtitle_tracks"])
+
+    def test_a_track_is_not_shifted_by_default_and_the_file_says_zero(
+        self, project: Project
+    ) -> None:
+        assert [t.offset_ms for t in project.titles[0].subtitle_tracks] == [0, 0, 0]
+        assert [t["offset_ms"] for t in self.tracks(project_to_dict(project))] == [0, 0, 0]
+
+    def test_a_file_saved_before_the_offset_existed_loads_with_none(
+        self, project: Project, tmp_path: Path
+    ) -> None:
+        """Schema 6 was already the one of the file when #9 added the field: no migration."""
+        data = project_to_dict(project)
+        for track in self.tracks(data):
+            del track["offset_ms"]
+        loaded = load_project(written(data, tmp_path / "before.bdstyler"))
+        assert [t.offset_ms for t in loaded.titles[0].subtitle_tracks] == [0, 0, 0]
+        assert project_from_dict(data) == project
+
+    def test_an_offset_survives_a_save_and_a_load(self, project: Project, tmp_path: Path) -> None:
+        project.titles[0].subtitle_tracks[0].offset_ms = -1500
+        project.titles[0].subtitle_tracks[2].offset_ms = 2500
+        path = tmp_path / "p.bdstyler"
+        save_project(project, path)
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        assert saved["schema_version"] == 6
+        assert [t["offset_ms"] for t in self.tracks(saved)] == [-1500, 0, 2500]
+        loaded = load_project(path)
+        assert [t.offset_ms for t in loaded.titles[0].subtitle_tracks] == [-1500, 0, 2500]
+        save_project(loaded, path)  # the second save writes what the first wrote
+        assert json.loads(path.read_text(encoding="utf-8")) == saved
+
+    def test_the_other_fields_of_the_track_are_not_touched_by_the_offset(
+        self, project: Project
+    ) -> None:
+        before = project_to_dict(project)
+        project.titles[0].subtitle_tracks[1].offset_ms = 40
+        after = project_to_dict(project)
+        track = self.tracks(after)[1]
+        assert {k for k in track if track[k] != self.tracks(before)[1][k]} == {"offset_ms"}
+        assert self.tracks(after)[0] == self.tracks(before)[0]
+        assert self.tracks(after)[2] == self.tracks(before)[2]
+
+    def test_a_schema_5_file_loads_with_no_offset(self, project: Project) -> None:
+        data = as_schema_5(project)
+        assert all("offset_ms" not in t for t in self.tracks(data))
+        assert [t.offset_ms for t in project_from_dict(data).titles[0].subtitle_tracks] == [0] * 3
+
+    @pytest.mark.parametrize("value", [-3_600_000, 3_600_000, 0, 1])
+    def test_the_bounds_are_an_hour_either_way(
+        self, project: Project, tmp_path: Path, value: int
+    ) -> None:
+        data = project_to_dict(project)
+        self.tracks(data)[1]["offset_ms"] = value
+        loaded = load_project(written(data, tmp_path / "x.bdstyler"))
+        assert loaded.titles[0].subtitle_tracks[1].offset_ms == value
+
+    def test_a_decimal_that_is_a_whole_number_is_read_as_one(
+        self, project: Project, tmp_path: Path
+    ) -> None:
+        data = project_to_dict(project)
+        self.tracks(data)[1]["offset_ms"] = 3.0
+        loaded = load_project(written(data, tmp_path / "x.bdstyler"))
+        offset = loaded.titles[0].subtitle_tracks[1].offset_ms
+        assert offset == 3
+        assert isinstance(offset, int)
+        assert not isinstance(offset, bool)
+
+    @pytest.mark.parametrize("value", ["1500", None, True, False, 1.5, [1], {"a": 1}])
+    def test_a_value_that_is_not_a_whole_number_is_reported_with_its_place(
+        self, project: Project, tmp_path: Path, value: object
+    ) -> None:
+        data = project_to_dict(project)
+        self.tracks(data)[1]["offset_ms"] = value
+        with pytest.raises(ProjectFormatError, match=re.escape("subtitle_tracks[1].offset_ms")):
+            load_project(written(data, tmp_path / "x.bdstyler"))
+
+    @pytest.mark.parametrize("value", [3_600_001, -3_600_001, 10**9])
+    def test_a_number_out_of_range_is_reported_with_the_track_and_the_field(
+        self, project: Project, tmp_path: Path, value: int
+    ) -> None:
+        data = project_to_dict(project)
+        self.tracks(data)[2]["offset_ms"] = value
+        with pytest.raises(ProjectFormatError, match=re.escape("subtitle_tracks[2]")) as refused:
+            load_project(written(data, tmp_path / "x.bdstyler"))
+        assert "offset_ms" in str(refused.value)
+        assert "3600000" in str(refused.value)
+
+    def test_a_track_cannot_be_made_with_a_wrong_offset(self) -> None:
+        for value in (3_600_001, -3_600_001, True, 1.5, "1"):
+            with pytest.raises(ValueError, match="offset_ms"):
+                SubtitleTrack(path=Path("a.srt"), offset_ms=value)  # type: ignore[arg-type]
+
+
+class TestTheForcedFlag:
+    """``SubtitleTrack.forced``: the track is written flagged as forced (EXPERIMENTAL)."""
+
+    @pytest.fixture
+    def project(self, sample_project: Project) -> Project:
+        sample_project.titles[0].subtitle_tracks = [
+            SubtitleTrack(stream_index=3, language="fre"),
+            SubtitleTrack(path=Path("film.forced.en.srt"), language="eng", forced=True),
+            SubtitleTrack(path=Path("film.de.srt"), language="ger"),
+        ]
+        return sample_project
+
+    def tracks(self, data: dict[str, Any]) -> list[dict[str, Any]]:
+        return list(data["project"]["titles"][0]["subtitle_tracks"])
+
+    def test_a_track_is_not_forced_by_default_and_the_file_says_so(self) -> None:
+        assert SubtitleTrack(path=Path("a.srt")).forced is False
+
+    def test_a_file_saved_before_the_flag_existed_loads_with_none(
+        self, project: Project, tmp_path: Path
+    ) -> None:
+        """Schema 6 was already the one of the file when #9 added the field: no migration."""
+        data = project_to_dict(project)
+        assert data["schema_version"] == 6
+        for track in self.tracks(data):
+            del track["forced"]
+        loaded = load_project(written(data, tmp_path / "before.bdstyler"))
+        assert [t.forced for t in loaded.titles[0].subtitle_tracks] == [False] * 3
+        assert project_from_dict(data).titles[0].subtitle_tracks[1] == SubtitleTrack(
+            path=Path("film.forced.en.srt"), language="eng"
+        )
+
+    def test_a_flag_survives_a_save_and_a_load(self, project: Project, tmp_path: Path) -> None:
+        path = tmp_path / "p.bdstyler"
+        save_project(project, path)
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        assert saved["schema_version"] == 6
+        assert [t["forced"] for t in self.tracks(saved)] == [False, True, False]
+        loaded = load_project(path)
+        assert [t.forced for t in loaded.titles[0].subtitle_tracks] == [False, True, False]
+        save_project(loaded, path)  # the second save writes what the first wrote
+        assert json.loads(path.read_text(encoding="utf-8")) == saved
+
+    def test_the_other_fields_of_the_track_are_not_touched_by_the_flag(
+        self, project: Project
+    ) -> None:
+        before = project_to_dict(project)
+        project.titles[0].subtitle_tracks[2].forced = True
+        after = project_to_dict(project)
+        track = self.tracks(after)[2]
+        assert {k for k in track if track[k] != self.tracks(before)[2][k]} == {"forced"}
+
+    def test_a_schema_5_file_loads_without_it(self, project: Project) -> None:
+        data = as_schema_5(project)
+        assert all("forced" not in t for t in self.tracks(data))
+        assert [t.forced for t in project_from_dict(data).titles[0].subtitle_tracks] == [False] * 3
+
+    @pytest.mark.parametrize("value", ["yes", "true", 1, 0, None, 1.0, [True], {"a": 1}])
+    def test_a_value_that_is_not_a_boolean_is_reported_with_its_place(
+        self, project: Project, tmp_path: Path, value: object
+    ) -> None:
+        data = project_to_dict(project)
+        self.tracks(data)[1]["forced"] = value
+        with pytest.raises(ProjectFormatError, match=re.escape("subtitle_tracks[1].forced")):
+            load_project(written(data, tmp_path / "x.bdstyler"))
+
+
+class TestKeepStyles:
+    """``SubtitleTrack.keep_styles``: an ASS or SSA track keeps the colors and the places of its
+    file or stream (EXPERIMENTAL)."""
+
+    @pytest.fixture
+    def project(self, sample_project: Project) -> Project:
+        sample_project.titles[0].subtitle_tracks = [
+            SubtitleTrack(stream_index=3, language="fre"),
+            SubtitleTrack(path=Path("film.styled.ass"), language="eng", keep_styles=True),
+            SubtitleTrack(path=Path("film.de.srt"), language="ger"),
+        ]
+        return sample_project
+
+    def tracks(self, data: dict[str, Any]) -> list[dict[str, Any]]:
+        return list(data["project"]["titles"][0]["subtitle_tracks"])
+
+    def test_a_track_does_not_keep_its_styles_by_default(self) -> None:
+        assert SubtitleTrack(path=Path("a.ass")).keep_styles is False
+
+    def test_a_file_saved_before_the_choice_existed_loads_with_none(
+        self, project: Project, tmp_path: Path
+    ) -> None:
+        """Schema 6 was already the one of the file when #9 added the field: no migration."""
+        data = project_to_dict(project)
+        assert data["schema_version"] == 6
+        for track in self.tracks(data):
+            del track["keep_styles"]
+        loaded = load_project(written(data, tmp_path / "before.bdstyler"))
+        assert [t.keep_styles for t in loaded.titles[0].subtitle_tracks] == [False] * 3
+        assert project_from_dict(data).titles[0].subtitle_tracks[1] == SubtitleTrack(
+            path=Path("film.styled.ass"), language="eng"
+        )
+
+    def test_the_choice_survives_a_save_and_a_load(self, project: Project, tmp_path: Path) -> None:
+        path = tmp_path / "p.bdstyler"
+        save_project(project, path)
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        assert saved["schema_version"] == 6
+        assert [t["keep_styles"] for t in self.tracks(saved)] == [False, True, False]
+        loaded = load_project(path)
+        assert [t.keep_styles for t in loaded.titles[0].subtitle_tracks] == [False, True, False]
+        save_project(loaded, path)  # the second save writes what the first wrote
+        assert json.loads(path.read_text(encoding="utf-8")) == saved
+
+    def test_the_other_fields_of_the_track_are_not_touched_by_the_choice(
+        self, project: Project
+    ) -> None:
+        before = project_to_dict(project)
+        project.titles[0].subtitle_tracks[2].keep_styles = True
+        after = project_to_dict(project)
+        track = self.tracks(after)[2]
+        assert {k for k in track if track[k] != self.tracks(before)[2][k]} == {"keep_styles"}
+
+    def test_a_schema_5_file_loads_without_it(self, project: Project) -> None:
+        data = as_schema_5(project)
+        assert all("keep_styles" not in t for t in self.tracks(data))
+        loaded = project_from_dict(data).titles[0].subtitle_tracks
+        assert [t.keep_styles for t in loaded] == [False] * 3
+
+    @pytest.mark.parametrize("value", ["yes", "true", 1, 0, None, 1.0, [True], {"a": 1}])
+    def test_a_value_that_is_not_a_boolean_is_reported_with_its_place(
+        self, project: Project, tmp_path: Path, value: object
+    ) -> None:
+        data = project_to_dict(project)
+        self.tracks(data)[1]["keep_styles"] = value
+        with pytest.raises(ProjectFormatError, match=re.escape("subtitle_tracks[1].keep_styles")):
+            load_project(written(data, tmp_path / "x.bdstyler"))
 
 
 class TestNewerFiles:

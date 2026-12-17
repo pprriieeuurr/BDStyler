@@ -4,7 +4,9 @@ Each integration test skips itself when what it needs is missing — ffmpeg and 
 libx264 encoder, the DTS, LPCM and FLAC encoders that make the sources of the tests of a kept
 sound, the ``ebur128`` filter that reads the loudness of a written disc, the dvdsub and dvbsub
 encoders that make the sources of the picture subtitles and the decoders, filters and image muxer
-that convert them, the libbluray protocol, bdmvkit, udfkit —, which suits a development machine.
+that convert them, the SubStation Alpha and WebVTT formats that the tests of the subtitle files
+read back, the option of the PGS decoder that shows only the forced subtitles, the libbluray
+protocol, bdmvkit, udfkit —, which suits a development machine.
 The CI job that installs them ("tests-ffmpeg") sets ``BDSTYLER_REQUIRE_INTEGRATION=1``: a missing
 tool then fails here, instead of turning the real encodings into skipped tests without a word.
 """
@@ -105,3 +107,34 @@ def test_ffmpeg_writes_and_reads_the_sup_files_that_the_tests_judge_the_pgs_stre
     # the PGS streams give ffmpeg's decoder a ``.sup`` file to read (``-f sup -i``).
     assert not listed(ffmpeg_list("-muxers"), ("sup",)), "ffmpeg has no sup muxer"
     assert not listed(ffmpeg_list("-demuxers"), ("sup",)), "ffmpeg has no sup demuxer"
+
+
+def test_ffmpeg_has_the_subtitle_formats_that_the_tests_of_the_subtitle_files_use() -> None:
+    # tests/integration/test_subtitle_formats_real.py: an ASS stream put in a Matroska file (the
+    # ``ass`` encoder), taken out as it is (the ``ass`` muxer) and converted to SRT (the ``srt``
+    # encoder and muxer) to compare what BDStyler reads with what ffmpeg makes of it, and a WebVTT
+    # file that ffmpeg reads (the ``webvtt`` demuxer). The ``ass`` muxer is also the compilation's:
+    # a track that keeps the styles of an ASS stream has it written as it is
+    # (``extraction_command(..., styled=...)``: ``-c:s copy -f ass``), so the ffmpeg of the
+    # application (the Android build too) must have it.
+    assert not listed(ffmpeg_list("-encoders"), ("ass", "srt")), "ffmpeg has no ass or srt encoder"
+    assert not listed(ffmpeg_list("-muxers"), ("ass", "srt")), "ffmpeg has no ass or srt muxer"
+    assert not listed(ffmpeg_list("-demuxers"), ("ass", "webvtt")), (
+        "ffmpeg has no ass or webvtt demuxer"
+    )
+
+
+def test_ffmpeg_s_pgs_decoder_has_the_option_that_shows_only_the_forced_subtitles() -> None:
+    # tests/bdmv/test_pgs_forced.py and tests/integration/test_subtitle_forced.py judge the forced
+    # flag of the streams that BDStyler writes with the ``forced_subs_only`` option of the
+    # ``pgssub`` decoder: with it, only the objects that are flagged are shown.
+    ffmpeg = shutil.which("ffmpeg")
+    assert ffmpeg is not None
+    help_text = subprocess.run(
+        [ffmpeg, "-hide_banner", "-h", "decoder=pgssub"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    ).stdout
+    assert "forced_subs_only" in help_text, "ffmpeg's pgssub decoder has no forced_subs_only"

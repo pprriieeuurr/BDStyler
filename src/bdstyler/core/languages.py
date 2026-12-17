@@ -13,7 +13,7 @@ from pathlib import Path
 
 from bdstyler.models import TERMINOLOGIC_LANGUAGES
 
-__all__ = ["UNDETERMINED", "guess_language", "language_code"]
+__all__ = ["UNDETERMINED", "guess_language", "has_forced_token", "language_code"]
 
 UNDETERMINED = "und"
 
@@ -85,6 +85,31 @@ def guess_language(path: Path) -> str:
     # Then what was passed over, when nothing before it is a language: "hi" is Hindi too.
     candidates += [language_code(flag) for flag in flags]
     return next((code for code in candidates if code is not None), UNDETERMINED)
+
+
+def has_forced_token(path: Path) -> bool:
+    """True if the name of a subtitle file says that its subtitles are forced: a ``forced`` word
+    in the run that ends the name and is made of what a name may say after its title, flags and
+    languages (``film.forced.fr.srt``, ``film.fr.forced.srt``, ``film.forced.pt-BR.srt``,
+    ``film.forced.zh-Hant.srt``). A ``forced`` word of the title is no flag, and the first word
+    always is the title: ``The.Forced.Hand.fr.srt`` and ``forced.fr.srt`` are not forced. Read as
+    :func:`guess_language` reads the name, so the two agree on where the title ends.
+    """
+    stem = path.stem
+    tokens = list(_TOKEN.finditer(stem))[1:]
+    forced = False
+    while tokens:
+        last = tokens[-1]
+        word = last[0].lower()
+        if word in _FLAGS:
+            forced = forced or word == "forced"
+        elif language_code(word) is None and not (
+            len(tokens) > 1
+            and any(_tag_language(stem, tokens[-2], last, sign) is not None for sign in "-_")
+        ):
+            break  # a word of the title: what is before it is not said after the title
+        tokens.pop()
+    return forced
 
 
 def _tag_language(stem: str, before: re.Match[str], last: re.Match[str], sign: str) -> str | None:

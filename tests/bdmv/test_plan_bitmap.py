@@ -351,8 +351,10 @@ class TestThePlanJson:
     def test_a_plan_without_a_picture_track_has_nothing_new_in_it(
         self, sample_project: Project, srt: Path
     ) -> None:
-        """No field is added to the plan: the converter reads what it needs from the source when
-        it runs, so the plan of every disc without a picture track is what it was."""
+        """Nothing of the picture tracks is added to the plan: the converter reads what it needs
+        from the source when it runs, so the plan of every disc without a picture track is what it
+        was, but for the time offset, the forced flag and the choice to keep the styles
+        that every track of the plan carries since 1.5.0."""
         film = film_with(sample_project, SubtitleStreamInfo(index=3, codec="subrip"))
         film.subtitle_tracks.append(SubtitleTrack(path=srt, language="fre"))
         data = json.loads(plan_to_json(compile_project(sample_project)))
@@ -366,4 +368,7 @@ class TestThePlanJson:
                 "asset",
                 "color",
                 "size",
+                "offset_ms",
+                "forced",
+                "keep_styles",
             }

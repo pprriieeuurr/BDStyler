@@ -13,7 +13,9 @@ For each movie of the disc that has such tracks (:func:`produce`):
    (:func:`~bdstyler.encoders.sub2video.extract_bitmap_frames`): a PNG file per change of what is
    shown, in a folder per track;
 3. for each track, the pictures are read in order of time, one at a time (:func:`frame_spans`),
-   and become spans of time with a quantized object each; the timing is settled once and counted
+   and become spans of time with a quantized object each; the offset of the track is applied
+   (:func:`~bdstyler.bdmv.subtitle_timing.shifted_spans`: what it leaves before the start of the
+   video is counted), the timing is settled once and counted
    (:func:`~bdstyler.bdmv.subtitle_timing.normalise`), and the ``.sup`` stream is written under
    the name that the plan gave the track (:func:`~bdstyler.bdmv.pgs_bitmap.write_bitmap_pgs`).
 
@@ -38,6 +40,7 @@ from __future__ import annotations
 
 import contextlib
 from collections.abc import Callable, Collection, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -49,6 +52,7 @@ from bdstyler.bdmv.subtitle_timing import (
     Span,
     TimingReport,
     normalise,
+    shifted_spans,
 )
 from bdstyler.encoders.sub2video import (
     BitmapTrack,
@@ -250,23 +254,31 @@ def _convert_track(
     name = tr("Sous-titres du film {film}, piste {track} ({language})").format(
         film=title.number, track=number, language=sub.language
     )
+    shown = name  # the offset is said only when there is one
+    if sub.offset_ms:
+        shown = tr("{name}, décalage de {offset:+d} ms").format(name=name, offset=sub.offset_ms)
     low, high = window
 
     def tick(done: int, total: int) -> None:
         if done % _REPORT_EVERY == 0:
-            context.report(name, low + (high - low) * done / max(1, total))
+            context.report(shown, low + (high - low) * done / max(1, total))
         else:
             context.check()  # a stop takes effect from the next picture
 
     spans = frame_spans(frame_files(pictures), frame, origin_s=facts.origin_s, tick=tick)
+    spans, early = shifted_spans(spans, sub.offset_ms / 1000)
     timed, report = normalise(spans, duration=title.duration_s)
+    report = replace(report, early=early)
     target = job.assets_dir / sub.asset
     target.parent.mkdir(parents=True, exist_ok=True)
     write_bitmap_pgs(
-        target, [BitmapDisplay(shot.start, shot.end, shot.payload) for shot in timed], size=frame
+        target,
+        [BitmapDisplay(shot.start, shot.end, shot.payload) for shot in timed],
+        size=frame,
+        forced=sub.forced,
     )
     said = tr("{name} : {detail}")
-    context.report(said.format(name=name, detail=_summary(report)), high)
+    context.report(said.format(name=shown, detail=_summary(report)), high)
     return [said.format(name=name, detail=_loss(report))] if report.lost else []
 
 
@@ -298,6 +310,8 @@ def _summary(report: TimingReport) -> str:
                 report.shortened,
             ).format(count=report.shortened, limit=round(STATED_END_MAX_S))
         )
+    if report.early:
+        parts.append(tr("{count} avant le début de la vidéo").format(count=report.early))
     if report.cut:
         parts.append(tr("{count} après la fin de la vidéo").format(count=report.cut))
     return ", ".join(parts)
@@ -308,6 +322,8 @@ def _loss(report: TimingReport) -> str:
     causes: list[str] = []
     if report.dropped:
         causes.append(tr("{count} de moins de 0,2 s").format(count=report.dropped))
+    if report.early:
+        causes.append(tr("{count} avant le début de la vidéo").format(count=report.early))
     if report.cut:
         causes.append(tr("{count} après la fin de la vidéo").format(count=report.cut))
     text = trn(

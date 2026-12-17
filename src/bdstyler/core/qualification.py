@@ -31,6 +31,7 @@ from pathlib import Path
 
 from bdstyler.core import media_import
 from bdstyler.core import qualification_bitmap as bitmaps
+from bdstyler.core import qualification_formats as formats
 from bdstyler.core import qualification_subtitles as looks
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.qualification_copy import chosen, configure
@@ -172,6 +173,7 @@ class QualificationSources:
     music: Path | None = None  # music of the main menu (``--music``): three notes, a silence
     interlaced: Path | None = None  # source coded with fields (``--interlaced``) + AC-3 tone
     cadence: Path | None = None  # progressive source at twice the rate of the disc (``--cadence``)
+    formats: tuple[Path, ...] = ()  # the files of ``--subtitle-formats``, as ``formats.TRACKS``
 
 
 # --------------------------------------------------------------------------- #
@@ -303,6 +305,7 @@ def build_project(
     copy_variant: str | None = None,
     subtitle_look: str | None = None,
     bitmap_subtitles: bool = False,
+    subtitle_formats: bool = False,
 ) -> Project:
     """The disc's project: two titles (three with an interlaced source, four with a source at
     twice the rate of the disc), three menus (main, chapters, language tests).
@@ -322,11 +325,10 @@ def build_project(
     is written as 1080i (``Deinterlace.FIELDS``) on a disc at 25 frames per second (``FPS_25``:
     the sources made by the tool then run at that rate, the plan converts none).
     ``cadence_rate`` (``--cadence``, experimental): the disc is at 25 or 29.97 frames per second
-    (the movie and the bonus run at that rate too) and two more titles, one source at twice that
-    rate (``sources.cadence``, ``cadence_info``: its analysis) played twice with a button each in
-    the "Langues (essais)" menu: the plan drops one picture in two of the first
-    (``Deinterlace.AUTO``) and builds real fields from the second (``Deinterlace.FIELDS``). The
-    menu then holds its six buttons: no music, no interlaced title, no copied bonus.
+    (movie and bonus too) and two more titles, a source at twice that rate (``sources.cadence``,
+    analysed in ``cadence_info``) played twice with a button each in the "Langues (essais)" menu:
+    the plan drops one picture in two of the first (``Deinterlace.AUTO``) and builds real fields
+    from the second (``Deinterlace.FIELDS``). Six buttons: no music, no interlaced title, no bonus.
     ``video_format`` (``--video-format 720``, experimental, not tried on a player yet): the same
     disc as a 1280 x 720 disc at 50 pictures a second, its menus converted as the editor converts
     them (``core.menu_scaling``), its media made at that size and rate by the tool; alone too.
@@ -334,20 +336,18 @@ def build_project(
     sound tracks more, a DTS 5.1 (track 3) and a lossless 5.1 (track 4), that the disc **keeps**
     (``AudioMode.KEEP``: the DTS copied, the other written as LPCM) instead of converting them to
     AC-3 (``film_info``: the analysis of a movie that has them, in that order). Alone too.
-    ``loudness`` (``--loudness``, since 1.3.0, not tried on a player yet): the setting that
-    brings every sound the disc encodes to one level is on (``DiscSettings.normalize_loudness``)
-    and the main menu plays ``music``, which the tool makes at a level of its own, as it makes
-    the other sounds (``qualification_loudness.LOUDNESS_LEVELS``). The AC-3 tracks that a disc
-    copies are then encoded again. It goes with none of the other variants either.
+    ``loudness`` (``--loudness``, since 1.3.0, not tried on a player yet): every sound the disc
+    encodes is brought to one level (``DiscSettings.normalize_loudness``; the AC-3 tracks that a
+    disc copies are encoded again) and the main menu plays ``music``, which the tool makes at a
+    level of its own (``qualification_loudness.LOUDNESS_LEVELS``). Alone too.
     ``copy_variant`` (``--copy FORMAT``, since 1.3.0): the bonus copied is of that row of the table
     of the copy (``qualification_copy.KEYS``), and so are the disc and its rate; ``copy_bonus`` is
-    the first row (both is an error). Any other row is tried alone: the first goes on with a music
-    and an interlaced source, as it always has.
-    ``subtitle_look`` (``--subtitle-look low|high``, since 1.5.0, not tried on a player yet): a
-    box, the thick outline and a margin for the subtitles, and a look of their own for the English
-    track of the movie (``qualification_subtitles``). Alone too.
-    ``bitmap_subtitles`` (``--bitmap-subtitles``, since 1.5.0, not tried on a player yet): the movie
-    has two picture tracks more, a DVD and a DVB one (``qualification_bitmap``). Alone too.
+    the first row (both is an error). The others are tried alone: the first goes on with a music
+    and an interlaced source.
+    ``subtitle_look``, ``bitmap_subtitles`` and ``subtitle_formats`` (``--subtitle-look low|high``,
+    ``--bitmap-subtitles``, ``--subtitle-formats``; since 1.5.0, not tried on a player yet): a look
+    of the subtitles, two picture tracks, four subtitle files (``sources.formats``); each alone,
+    each in its module (``qualification_subtitles``, ``_bitmap``, ``_formats``).
     """
     alone = any((music, sources.interlaced, cadence_rate, native_fields, keep_audio, loudness))
     copying = chosen(
@@ -520,13 +520,13 @@ def build_project(
         looks.configure(project, subtitle_look)
     if bitmap_subtitles:
         bitmaps.configure(project)
+    if subtitle_formats:
+        formats.add_files(project, sources.formats)
     return project
 
 
 def _check_keep_audio(info: MediaInfo | None) -> None:
-    """The movie of ``--keep-audio`` has four sound tracks: the two of every disc, then a DTS and
-    a lossless one (FLAC) that the disc keeps.
-    """
+    """The movie of ``--keep-audio`` has four sound tracks: the two of every disc, a DTS, a FLAC."""
     if info is None:
         raise ValueError("keep_audio needs the analysis of a movie that has four sound tracks")
     codecs = [stream.codec for stream in info.audio]

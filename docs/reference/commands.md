@@ -103,7 +103,10 @@ item are set in the **Properties** pane.
 | **Rename the title…** | Titles › Selected title › **Rename**; right-click (**Rename…**) | right-click (**Rename…**) |
 | **Delete title** | Titles › Selected title › **Delete**; right-click (**Delete**) | right-click (**Delete**) |
 
-The chapters, the tracks, the subtitles, the encoding and the end of a title are set in the **Title** pane.
+The chapters, the tracks, the subtitles, the encoding and the end of a title are set in the **Title** pane; the
+time offset, the forced flag and the styles kept of a subtitle track (release 1.5) are under the table of its
+subtitle tracks, and the command line has no option for them: they are `offset_ms`, `forced` and `keep_styles` of
+the project file, which `validate` and `compile` read ([the command line](../advanced-guide/07-command-line.md#the-offset-the-forced-flag-and-the-styles-of-a-subtitle-track-have-no-option)).
 
 ## View
 

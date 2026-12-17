@@ -62,12 +62,13 @@ which a set-top player did not show (docs/QUALIFICATION.md, C11 on a Panasonic D
 extracted into a ``.sup`` file of the working folder, one read of the video for all its PGS
 tracks, and written again by :func:`~bdstyler.bdmv.pgs.rewrite_pgs`: the same pictures at the
 same instants, one segment per PES packet, bounded, with the timestamps of the decoder model
-(:meth:`BdmvkitWriter._own_subtitles`). Both kinds are then multiplexed as is (``-c:s copy``)
-with the PID the playlists give them. The sound track and the subtitles chosen in a menu are
-kept by the disc, which ``bdmvkit`` alone does not do: its navigation is completed while step 3
-runs, and copies of PlayLists that list a chosen track first are added to the disc, for the
-players that play or show the first track listed whatever number is asked for
-(:mod:`bdstyler.bdmv.stream_memory`).
+(:meth:`BdmvkitWriter._own_subtitles`), which is also where the time offset of such a track is
+applied, one file per stream and offset (:func:`~bdstyler.bdmv.pgs_offset.shift_sets`). Both kinds
+are then multiplexed as is (``-c:s copy``) with the PID the playlists give them. The sound track
+and the subtitles chosen in a menu are kept by the disc, which ``bdmvkit`` alone does not do: its
+navigation is completed while step 3 runs, and copies of PlayLists that list a chosen track first
+are added to the disc, for the players that play or show the first track listed whatever number
+is asked for (:mod:`bdstyler.bdmv.stream_memory`).
 
 Music of a menu (``MenuPlan.music``, **experimental**): ``bdmvkit`` makes the clip of the menu as
 long as the sound file it is given (its first audio track, encoded in AC-3 stereo), its picture
@@ -123,6 +124,7 @@ from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.kept_selection import kept_selection
 from bdstyler.bdmv.loudness import volume_filter
 from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
+from bdstyler.bdmv.pgs_offset import lost_note, shifted_suffix
 from bdstyler.bdmv.plan import (
     AudioPlan,
     ButtonPlan,
@@ -286,6 +288,8 @@ class _ClipSubtitle:
 
     sup: Path | None = None
     stream: int | None = None
+    #: With ``stream``: how much later (earlier, if negative) its screens are shown (ms).
+    offset_ms: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -716,7 +720,7 @@ def _clip_subtitle(
                 "« {title} » : le flux {stream} n'est pas une piste de sous-titres PGS de {file}"
             ).format(title=title.name, stream=subtitle.stream_index, file=title.source.name)
         )
-    return _ClipSubtitle(stream=subtitle.stream_index)
+    return _ClipSubtitle(stream=subtitle.stream_index, offset_ms=subtitle.offset_ms)
 
 
 def _fitted(
@@ -1080,7 +1084,11 @@ class BdmvkitWriter:
             else (plan.frame_rate.numerator, plan.frame_rate.denominator)
         )
         slugs = {menu.number: menu.slug for menu in plan.menus}
-        jobs = [self._own_subtitles(ffmpeg, plan, job, work_dir, context, lead) for job in jobs]
+        notes: list[str] = []
+        owned = [self._own_subtitles(ffmpeg, plan, job, work_dir, context, lead) for job in jobs]
+        jobs = [job for job, _ in owned]
+        for _, found in owned:
+            notes += found
         disc = kit.Disc(
             first_play=_action(plan.first_play, slugs),
             title_key=_action(plan.top_menu, slugs) if plan.top_menu is not None else None,
@@ -1099,7 +1107,6 @@ class BdmvkitWriter:
         bar = _ClipsBar(lead, _encode_cost(jobs))
         encodings = [job for job in jobs if not job.copy]  # the titles to encode, so far
         measured: dict[int, int] = {}  # number → average rate of a copied video
-        notes: list[str] = []
         for number, job in enumerate(copies, 1):
             start = bar.position
             end = bar.copied(job.duration_s)
@@ -1212,17 +1219,23 @@ class BdmvkitWriter:
         work_dir: Path,
         context: TaskContext,
         at: float,
-    ) -> _ClipJob:
+    ) -> tuple[_ClipJob, list[str]]:
         """``job`` with each PGS track of its source as a ``.sup`` file of the working folder,
         written the way BDStyler writes the tracks it draws (see the module): ffmpeg extracts
         them all in one read of the video, :func:`~bdstyler.bdmv.pgs.rewrite_pgs` gives them
-        their timestamps. A job without such a track comes back as it is. ``at``: the progress
-        where the clips begin (what the measure of the loudness has taken, 0 without it), so that
-        the bar never goes back.
+        their timestamps — and their time offset: one file for each stream and offset that the
+        tracks ask for, named as it has always been when the offset is 0. A job without such a
+        track comes back as it is. ``at``: the progress where the clips begin (what the measure
+        of the loudness has taken, 0 without it), so that the bar never goes back.
+
+        Also returns what the user must know: the screens that an offset took out of the video.
         """
-        streams = list(dict.fromkeys(s.stream for s in job.subtitles if s.stream is not None))
-        if not streams:
-            return job
+        wanted = list(
+            dict.fromkeys((s.stream, s.offset_ms) for s in job.subtitles if s.stream is not None)
+        )
+        if not wanted:
+            return job, []
+        streams = list(dict.fromkeys(stream for stream, _ in wanted))
         title = job.title
         context.report(
             tr("Préparation des sous-titres PGS du film {number}/{count} : {name}").format(
@@ -1232,7 +1245,10 @@ class BdmvkitWriter:
         )
         stem = f"title{title.number:02d}-pgs"
         extracted = {stream: work_dir / f"{stem}{stream}-source.sup" for stream in streams}
-        ready = {stream: work_dir / f"{stem}{stream}.sup" for stream in streams}
+        ready = {
+            (stream, offset): work_dir / f"{stem}{stream}{shifted_suffix(offset)}.sup"
+            for stream, offset in wanted
+        }
         try:
             run_ffmpeg(
                 pgs_extraction_command(ffmpeg, title.source, extracted),
@@ -1246,10 +1262,17 @@ class BdmvkitWriter:
                     "({error})."
                 ).format(title=title.name, file=title.source.name, error=exc)
             ) from exc
-        for stream in streams:
+        notes: list[str] = []
+        for stream, offset in wanted:
             context.check()
             try:
-                rewrite_pgs(extracted[stream], ready[stream], plan.frame_size)
+                stats = rewrite_pgs(
+                    extracted[stream],
+                    ready[stream, offset],
+                    plan.frame_size,
+                    offset_ms=offset,
+                    end_s=job.duration_s,
+                )
             except PgsError as exc:
                 raise BackendError(
                     tr(
@@ -1257,12 +1280,23 @@ class BdmvkitWriter:
                         "est illisible ({error})."
                     ).format(title=title.name, stream=stream, file=title.source.name, error=exc)
                 ) from exc
+            if stats.lost:
+                number = next(
+                    k
+                    for k, each in enumerate(job.subtitles, 1)
+                    if (each.stream, each.offset_ms) == (stream, offset)
+                )
+                track = job.title.subtitles[number - 1]
+                notes.append(lost_note(title.number, number, track.language, offset, stats.lost))
+        for stream in streams:
             extracted[stream].unlink(missing_ok=True)
         subtitles = tuple(
-            subtitle if subtitle.stream is None else _ClipSubtitle(sup=ready[subtitle.stream])
+            subtitle
+            if subtitle.stream is None
+            else _ClipSubtitle(sup=ready[subtitle.stream, subtitle.offset_ms])
             for subtitle in job.subtitles
         )
-        return replace(job, subtitles=subtitles)
+        return replace(job, subtitles=subtitles), notes
 
     def _looped_music(
         self, ffmpeg: str, menu: MenuPlan, music: Path, work_dir: Path, context: TaskContext

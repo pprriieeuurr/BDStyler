@@ -11,7 +11,7 @@ live model.
 from __future__ import annotations
 
 import copy
-from collections.abc import Sequence
+from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -40,7 +40,9 @@ class SetFieldCommand(QUndoCommand):
     """Replaces the value of a field (dotted path) of an element, menu, title or the project.
 
     With ``mergeable=True``, consecutive changes of the *same* field of the *same* object merge
-    into a single undo step (keyboard input, arrow keys).
+    into a single undo step (keyboard input, arrow keys). ``merge_key``: two changes merge only if
+    their keys are equal, for a field that holds several things that change one at a time (the
+    list of the subtitle tracks of a title: the key is the track that is changed).
     """
 
     def __init__(
@@ -52,12 +54,14 @@ class SetFieldCommand(QUndoCommand):
         text: str,
         *,
         mergeable: bool = False,
+        merge_key: Hashable = None,
     ) -> None:
         super().__init__(text)
         self._doc = doc
         self._target = target
         self._field = field
         self._mergeable = mergeable
+        self._merge_key = merge_key
         self._old = copy.deepcopy(get_by_path(self._object(), field))
         self._new = copy.deepcopy(new_value)
 
@@ -100,8 +104,10 @@ class SetFieldCommand(QUndoCommand):
         text: str,
         *,
         mergeable: bool = False,
+        merge_key: Hashable = None,
     ) -> SetFieldCommand:
-        return cls(doc, Target("title", title_id=title_id), field, value, text, mergeable=mergeable)
+        target = Target("title", title_id=title_id)
+        return cls(doc, target, field, value, text, mergeable=mergeable, merge_key=merge_key)
 
     @classmethod
     def for_project(
@@ -159,6 +165,7 @@ class SetFieldCommand(QUndoCommand):
             or not (self._mergeable and other._mergeable)
             or other._target != self._target
             or other._field != self._field
+            or other._merge_key != self._merge_key
         ):
             return False
         self._new = other._new  # the original old value is kept for undo

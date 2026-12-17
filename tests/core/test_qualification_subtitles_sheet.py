@@ -27,6 +27,7 @@ from bdstyler.core import qualification_subtitles as looks
 from bdstyler.core.subtitle_look import subtitle_style
 from bdstyler.models import FPS_23_976, DiscSettings
 from bdstyler.raster import subtitles as raster
+from bdstyler.subtitle_layout import text_width
 from bdstyler.subtitles import parse_srt, screens
 
 from .qualification_subtitles_support import LOW, looks_disc, reading, shot
@@ -420,8 +421,9 @@ class TestGrid:
     def rows_of(blocks: Any, disc: DiscSettings, fonts: Path) -> int:
         """How many rows the renderer without Qt wraps the lines of ``blocks`` to."""
         style = subtitle_style(disc)
+        width = text_width(None, style)  # the blocks of a cue have no place of their own
         return sum(
-            len(raster._rows(line, style, fonts)) for block in blocks for line in block.lines
+            len(raster._rows(line, style, fonts, width)) for block in blocks for line in block.lines
         )
 
     def test_no_4_is_three_rows_with_the_box_and_without_it_as_the_sheet_says(
@@ -494,7 +496,7 @@ class TestGrid:
     def test_the_checklists_before_the_grid_point_at_it(self) -> None:
         text = GRID.read_text(encoding="utf-8")
         before = " ".join(text.split("<!-- grille -->")[0].split())
-        assert "G to P" in before and "**O** the one of a disc whose subtitles have a box" in before
+        assert "G to Q" in before and "**O** the one of a disc whose subtitles have a box" in before
         landmarks = text.split("### A. Recognition")[0]
         assert "`--subtitle-look`" in landmarks and "(section O)" in landmarks
 

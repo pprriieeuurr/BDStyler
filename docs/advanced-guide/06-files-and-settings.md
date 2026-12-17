@@ -60,7 +60,14 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   look that every disc had, and is written again with all four. BDStyler 1.4 and the releases before it refuse a schema 6 file
   rather than open it and drop what it holds when they save it again, and every file saved by this release
   says schema 6, whatever the project uses. It is the one bump of the release: the fields that its other
-  features add are optional with a default, and share it.
+  features add are optional with a default, and share it. Four of them belong to a subtitle track
+  (`titles[].subtitle_tracks[]`): the `color` and the `size` of the track (`null`: the disc's), its
+  `offset_ms` (whole milliseconds, `0`: positive delays the track, negative advances it, an hour either way at
+  most), its `forced` flag (`false`, experimental) and its `keep_styles` (`false`, experimental; an ASS or SSA
+  track keeps its colors and places). A file saved without them loads with the defaults and compiles to the disc
+  it always did; a value of the wrong kind is refused with its path, and an `offset_ms` that is a whole number
+  but out of range is refused with the path of the track and a message that names `offset_ms`. The
+  [reference](../reference/project-file.md#subtitle-track) lists them.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 

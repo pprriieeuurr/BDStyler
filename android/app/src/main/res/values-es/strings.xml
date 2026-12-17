@@ -196,6 +196,12 @@
     <string name="subtitle_track_color">Color de las letras</string>
     <string name="subtitle_track_size">Tamaño de las letras</string>
     <string name="subtitle_track_not_drawn">Solo una pista dibujada a partir de un texto puede tener un color y un tamaño propios.</string>
+    <string name="subtitle_track_offset">Desfase (ms)</string>
+    <string name="subtitle_track_offset_hint">Un número positivo retrasa la pista y uno negativo la adelanta. Los botones − y + lo cambian de 100 en 100 ms (el teclado numérico no tiene signo menos). Las pantallas que quedan antes del inicio o después del final del vídeo no se graban.</string>
+    <string name="subtitle_track_forced">Subtítulos forzados (experimental)</string>
+    <string name="subtitle_track_forced_hint">Marca cada subtítulo de esta pista como forzado. Nunca probado en un reproductor. Que un reproductor muestre una pista forzada con los subtítulos desactivados depende de la pista de subtítulos que mantenga seleccionada, algo que BDStyler no controla. Una pista PGS copiada tal cual conserva sus propios indicadores.</string>
+    <string name="subtitle_track_keep_styles">Mantener los estilos del archivo (experimental)</string>
+    <string name="subtitle_track_keep_styles_hint">Solo para una pista de subtítulos ASS o SSA: la dibuja con los colores y en los lugares que dice su archivo, en lugar del aspecto del disco. Nunca probado en un reproductor. No se conservan: la transparencia, los colores del contorno y de la sombra, las fuentes y los tamaños, los movimientos, los fundidos, el karaoke, los dibujos, la rotación y la escala. El color elegido arriba no se usa. La imagen del guion se estira sobre toda la imagen del disco, y el texto se queda dentro de los márgenes del disco.</string>
     <string name="language_undetermined">Indeterminado</string>
     <string name="subtitles_at_start">Al inicio</string>
     <string name="subtitles_off">Desactivados</string>

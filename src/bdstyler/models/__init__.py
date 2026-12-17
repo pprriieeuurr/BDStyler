@@ -53,7 +53,14 @@ from .media import (
 from .menu import Background, Menu, MenuElement, MenuMusic
 from .project import DiscSettings, Project
 from .serialization import SerializationError, from_jsonable, to_jsonable
-from .title import Chapter, SubtitleTrack, Title, TrackSelection
+from .title import (
+    MAX_SUBTITLE_OFFSET_MS,
+    Chapter,
+    SubtitleTrack,
+    Title,
+    TrackSelection,
+    valid_subtitle_offset,
+)
 from .validation import Issue, Severity, validate_project
 
 __all__ = [
@@ -64,6 +71,7 @@ __all__ = [
     "FPS_29_97",
     "FPS_50",
     "FPS_59_94",
+    "MAX_SUBTITLE_OFFSET_MS",
     "RGBA",
     "STANDARD_FRAME_RATES",
     "TERMINOLOGIC_LANGUAGES",
@@ -130,6 +138,7 @@ __all__ = [
     "new_id",
     "normalize_color",
     "to_jsonable",
+    "valid_subtitle_offset",
     "validate_project",
     "with_alpha",
 ]

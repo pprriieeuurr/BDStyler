@@ -171,16 +171,15 @@ def audio_tracks_for(info: MediaInfo) -> list[TrackSelection]:
 
 def subtitle_tracks_for(info: MediaInfo) -> list[SubtitleTrack]:
     """Subtitle tracks of the file: checked if they can be burned; the first "forced" track that
-    can be burned is shown when the title starts (that is the role of such a track).
+    can be burned is shown when the title starts (that is the role of such a track). A forced
+    track that is drawn or converted is flagged forced on the disc too (since 1.5.0,
+    EXPERIMENTAL); a copied PGS one keeps the flags it has.
     """
     tracks: list[SubtitleTrack] = []
     default_taken = False
     for stream in info.subtitles:
-        usable = subtitle_format(stream.codec) in (
-            SubtitleFormat.TEXT,
-            SubtitleFormat.PGS,
-            SubtitleFormat.BITMAP,
-        )
+        family = subtitle_format(stream.codec)
+        usable = family in (SubtitleFormat.TEXT, SubtitleFormat.PGS, SubtitleFormat.BITMAP)
         default = usable and stream.forced and not default_taken
         default_taken = default_taken or default
         tracks.append(
@@ -190,6 +189,8 @@ def subtitle_tracks_for(info: MediaInfo) -> list[SubtitleTrack]:
                 language=stream.language,
                 label=stream.title or describe_subtitle(stream),
                 default=default,
+                # a PGS stream is copied with the flags of its own objects: nothing to set
+                forced=stream.forced and family in (SubtitleFormat.TEXT, SubtitleFormat.BITMAP),
             )
         )
     return tracks
@@ -240,7 +241,7 @@ def refreshed_fields(title: Title, info: MediaInfo) -> dict[str, Any]:
     subtitle_ids = {stream.index for stream in info.subtitles}
     embedded = [t for t in title.subtitle_tracks if not t.is_file]
     if not embedded or any(t.stream_index not in subtitle_ids for t in embedded):
-        # tracks of the file redone; the SRT files added by hand are kept, after them
+        # tracks of the file redone; the subtitle files added by hand are kept, after them
         files = [t for t in title.subtitle_tracks if t.is_file]
         fresh = subtitle_tracks_for(info)
         if any(t.default for t in files):

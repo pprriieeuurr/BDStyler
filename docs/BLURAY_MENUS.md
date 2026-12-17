@@ -578,6 +578,45 @@ audio track after the first one that a title has, BDStyler keeps that choice the
 Seen to work on that player (2026-12-08, [QUALIFICATION §5](QUALIFICATION.md#5-results), trial disc
 ESSAI_VOIX): the audio and subtitle tracks chosen held from one title to the next, and at a chapter.
 
+**Forced subtitles: what BDStyler writes and what is not known (release 1.5.0, EXPERIMENTAL).** A subtitle
+track marked as forced (`SubtitleTrack.forced`: set from a stream that the video says is forced, or from a
+`forced` word in the name of a subtitle file) is written with the **forced flag of the PCS composition object**:
+an object is 8 bytes of a composition segment, its identifier (2), its window (1), **its flags (1: `0x80` cropped,
+`0x40` forced)**, then its x and y; BDStyler writes `0x40` there for the one object of every composition that
+shows a picture, and nothing for the clearings and the opening, which have no object. A track that is not forced
+has the byte at 0, as it always had; a PGS track copied from a video keeps the flags of its own objects, whatever
+the project says. Judged by ffmpeg's `pgssub` decoder, whose option `forced_subs_only` shows only the flagged
+objects (level **D**: measured on streams of the writer, a flagged stream is shown and the same stream without
+the flag is not, `tests/bdmv/test_pgs_forced.py`), and by a reader of the compositions, in the tests, that shares no
+code with the writer.
+
+*What the navigation does with it: nothing, and that is the open point.* The forced flag changes no command.
+Read in `bdmvkit` (`hdmv.set_subtitles`, `nav.py: _start`) and in `bdmv/stream_memory.py`:
+
+* a title with subtitle tracks starts with one `SET_STREAM` of the PG field, `0xC000 | n` when track `n` is
+  the title's **At start** track (bit 15, the number is valid, and bit 14, it is shown), and `0` when no track is: the
+  number is not written and the display flag is cleared (above, level **A** in libbluray 1.5.0). A title without
+  subtitle tracks has none. The button action `subtitle:off` writes the same `0`, and the register of the
+  choice kept (`GPR[100]`) holds `0x1000` for "off";
+* a track other than the first one that a title shows at start or that a button chose is listed **first** in the
+  STN table of a copy of the PlayList and asked for as track 1 (the LG BD350 showed the first PG stream of the
+  table whatever number it was asked for);
+* no command selects a forced track, or shows one, while the subtitles are off.
+
+So a forced track is shown with the subtitles off **only if the player itself keeps showing forced objects of the
+PG stream that stays selected**, and **BDStyler does not choose which stream that is**: with the number untouched,
+it is whatever the player had (a copy of the PlayList that lists a forced track first is made only for a track
+that is chosen at start or by a button). **Not known, and not tried**: whether any player shows an object
+flagged forced while the display flag of PSR2 is off, for which stream, and whether it does so for a flagged
+stream that is not the selected one. **What was found out**: the
+libbluray 1.3.4 shared library of the development machine contains the trace messages
+`_render_pg(): forced_on_flag not implemented` and `_render_textst(): forced_on_flag: not implemented`
+(level **B**: text found in a binary with `strings`, not the source, and the behavior was not run), which suggests
+that its own overlay gives the flag no special treatment; **nothing was run with VLC or with ffmpeg's `bluray:`
+protocol**, so nothing is known of how they treat it. Nothing of it was played on a player: the flag is labelled
+EXPERIMENTAL everywhere, and a player's sheet is to say what it does with a forced track, with the subtitles on and
+with them off.
+
 ### 10.4 IG stream (`igs.py`)
 
 Segments: `ICS` = `0x18`, `PDS` = `0x14`, `ODS` = `0x15`, `END` = `0x80`. In a `.sup` file each segment is

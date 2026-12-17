@@ -14,7 +14,7 @@ The **Compile disc** dialog and `bdstyler-cli compile` go through the same steps
    that is not a button, flattened in stacking order) and three pictures for each button (normal,
    selected, activated). The pictures of the buttons of a menu share one palette of 254 colors
    ([Menus in depth](04-menus-in-depth.md)).
-3. **Subtitles.** Each subtitle track made of text — an SRT file, or a text track of the video — is drawn
+3. **Subtitles.** Each subtitle track made of text — a subtitle file (SRT, ASS, SSA or WebVTT), or a text track of the video — is drawn
    screen by screen and written as a PGS stream (`.sup`); a PGS track of the video keeps its pictures, and
    is extracted and given the same timestamps when the disc is written; a picture track of a DVD or a TV
    recording is decoded, scaled onto the picture and written as a PGS stream too (experimental, since

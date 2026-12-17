@@ -27,8 +27,15 @@ therefore calls this rendering from its worker thread, screen by screen. A
 
 Layout: each line is centered (or aligned left or right, depending on ``{\\anN}``); a line
 too long for the safe area is split between two words; the bottom blocks rest on the bottom
-margin, the top ones on the top margin. Plain text uses the regular face of the font, ``<b>``
-its bold face.
+margin, the top ones on the top margin. The place of a block, its width and the left edge of each
+row come from :mod:`bdstyler.subtitle_layout`, which the renderer of ``raster/subtitles.py`` asks
+too; a block that has a place of its own (a track that keeps the styles of an ASS file) is put
+there. Plain text uses the regular face of the font, ``<b>`` its bold face.
+
+Colors: the letters are white and the palette gives them the color of the look, unless a piece of
+text has a color of its own (a track that keeps the styles of its file): the screen is then drawn
+in true colors, each piece in its own (``style.fill`` for one that has none), and the outline stays
+black. Only the pen of the pass of the letters changes.
 
 A line is drawn word by word, so the words are put in the order in which they are read on
 screen (:func:`visual_order`): from the right for Arabic or Hebrew, the Latin words and the
@@ -54,6 +61,7 @@ from PySide6.QtGui import (
 )
 
 from bdstyler.i18n import tr
+from bdstyler.subtitle_layout import block_origin, text_width
 from bdstyler.subtitles import (
     BOX_OPACITY,
     Block,
@@ -63,6 +71,7 @@ from bdstyler.subtitles import (
     Span,
     SubtitleStyle,
     box_rectangles,
+    merged_blocks,
     outline_directions,
 )
 
@@ -80,11 +89,13 @@ class RasterError(RuntimeError):
 
 @dataclass(slots=True)
 class _Piece:
-    """Piece of a laid-out line: text, font (underline included), width."""
+    """Piece of a laid-out line: text, font (underline included), width, and the color of its
+    letters when the file gives one (``None``: the look's)."""
 
     text: str
     font: QFont
     width: float
+    color: str | None = None
 
 
 @dataclass(slots=True)
@@ -102,30 +113,17 @@ def render_screen(blocks: Sequence[Block], style: SubtitleStyle) -> Picture | No
         raise RasterError(tr("Aucune police n'est disponible pour dessiner les sous-titres."))
     metrics = QFontMetricsF(_font(style, Span("")))
     line_height = metrics.height() * style.line_spacing
-    max_width = style.frame_width - 2 * style.margin_side
     placed: list[_Placed] = []
     rooms: list[tuple[float, float, float, float]] = []  # the room each row takes, for the box
-    for block in blocks:
+    for block in merged_blocks(blocks, style):
+        max_width = text_width(block.place, style)
         rows = [row for line in block.lines for row in _wrapped(line, style, max_width)]
         if not rows:
             continue
         height = line_height * len(rows)
-        vertical = (block.alignment - 1) // 3  # 0 bottom, 1 middle, 2 top
-        if vertical == 0:
-            top = style.frame_height - style.margin_bottom - height
-        elif vertical == 2:
-            top = float(style.margin_top)
-        else:
-            top = (style.frame_height - height) / 2
-        horizontal = (block.alignment - 1) % 3  # 0 left, 1 center, 2 right
-        for number, row in enumerate(rows):
-            width = sum(piece.width for piece in row)
-            if horizontal == 0:
-                x = float(style.margin_side)
-            elif horizontal == 2:
-                x = style.frame_width - style.margin_side - width
-            else:
-                x = (style.frame_width - width) / 2
+        widths = [sum(piece.width for piece in row) for row in rows]
+        top, lefts = block_origin(block.alignment, block.place, style, widths, height)
+        for number, (row, width, x) in enumerate(zip(rows, widths, lefts, strict=True)):
             baseline = top + number * line_height + metrics.ascent()
             rooms.append(
                 (x, top + number * line_height, x + width, top + (number + 1) * line_height)
@@ -177,10 +175,16 @@ def _paint(
              radius * math.sin(2 * math.pi * k / directions))
             for k in range(directions)
         ] if radius > 0 else []  # fmt: skip
-        for color, shifts in ((QColor("black"), offsets), (QColor("white"), [(0.0, 0.0)])):
-            painter.setPen(color)
+        # White letters, whatever the colors of the look: those are the palette's. Letters that
+        # have colors of their own (a track that keeps the styles of its file) are drawn in them,
+        # and the ones that have none take the fill of the look; only the pen of that pass changes.
+        true_colors = any(item.piece.color for item in placed)
+        for outline_pass, shifts in ((True, offsets), (False, [(0.0, 0.0)])):
+            painter.setPen(QColor("black" if outline_pass else "white"))
             for dx, dy in shifts:
                 for item in placed:
+                    if true_colors and not outline_pass:
+                        painter.setPen(QColor(item.piece.color or style.fill))
                     painter.setFont(item.piece.font)
                     painter.drawText(QPointF(item.x + dx, item.baseline + dy), item.piece.text)
     finally:
@@ -217,7 +221,7 @@ def _wrapped(line: Line, style: SubtitleStyle, max_width: float) -> list[list[_P
         font = _font(style, span)
         metrics = QFontMetricsF(font)
         for token in _tokens(span.text):
-            words.append(_Piece(token, font, metrics.horizontalAdvance(token)))
+            words.append(_Piece(token, font, metrics.horizontalAdvance(token), span.color))
     rows: list[list[_Piece]] = [[]]
     width = 0.0
     for word in words:

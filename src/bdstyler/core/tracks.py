@@ -5,7 +5,7 @@ title (the one a player usually starts with, for audio) and it is this number th
 buttons' "Choose audio track n" and "Choose subtitles n" actions target.
 
 Audio tracks are designated by their stream in the source (``stream_index``); subtitle
-tracks, which can also be SRT files without a stream, by their **rank** in the list.
+tracks, which can also be subtitle files without a stream, by their **rank** in the list.
 
 Pure functions: they return a *new* list and raise :class:`TrackError` (message meant for
 the user) for an impossible request; the interface then pushes the result through an
@@ -23,8 +23,13 @@ from typing import TypeVar
 from bdstyler.i18n import tr
 
 from ..models.enums import AudioMode, SubtitleColor, SubtitleSize
-from ..models.title import SubtitleTrack, TrackSelection
-from .languages import guess_language
+from ..models.title import (
+    MAX_SUBTITLE_OFFSET_MS,
+    SubtitleTrack,
+    TrackSelection,
+    valid_subtitle_offset,
+)
+from .languages import guess_language, has_forced_token
 
 __all__ = [
     "TrackError",
@@ -38,8 +43,11 @@ __all__ = [
     "with_audio_mode",
     "with_default_at",
     "with_enabled",
+    "with_forced_at",
+    "with_keep_styles_at",
     "with_language",
     "with_look_at",
+    "with_offset_at",
     "without_at",
 ]
 
@@ -110,8 +118,16 @@ def numbering(tracks: Sequence[_Track]) -> list[int | None]:
 # Subtitles
 # --------------------------------------------------------------------------- #
 def subtitle_file_track(path: Path) -> SubtitleTrack:
-    """Track for an SRT file: checked, language guessed from the file name."""
-    return SubtitleTrack(path=path, enabled=True, language=guess_language(path), label=path.name)
+    """Track for a subtitle file (SRT, ASS, SSA or WebVTT): checked, language guessed from the
+    file name, forced if the name says so (``film.forced.fr.srt``).
+    """
+    return SubtitleTrack(
+        path=path,
+        enabled=True,
+        language=guess_language(path),
+        label=path.name,
+        forced=has_forced_token(path),
+    )
 
 
 def without_at(tracks: Sequence[SubtitleTrack], position: int) -> list[SubtitleTrack]:
@@ -152,6 +168,58 @@ def with_look_at(
     result = copy.deepcopy(list(tracks))
     result[position].color = color
     result[position].size = size
+    return result
+
+
+def with_offset_at(
+    tracks: Sequence[SubtitleTrack], position: int, offset_ms: int
+) -> list[SubtitleTrack]:
+    """The time shift of one subtitle track (release 1.5.0), in whole milliseconds: positive
+    delays it, negative advances it, at most :data:`~bdstyler.models.MAX_SUBTITLE_OFFSET_MS` either
+    way. The other tracks, and what the track is otherwise, are left as they are.
+    """
+    _check_position(tracks, position)
+    if not valid_subtitle_offset(offset_ms):
+        raise TrackError(
+            tr(
+                "Le décalage d'une piste de sous-titres est un nombre entier de millisecondes, "
+                "de {minimum} à {maximum}."
+            ).format(minimum=-MAX_SUBTITLE_OFFSET_MS, maximum=MAX_SUBTITLE_OFFSET_MS)
+        )
+    result = copy.deepcopy(list(tracks))
+    result[position].offset_ms = offset_ms
+    return result
+
+
+def with_forced_at(
+    tracks: Sequence[SubtitleTrack], position: int, forced: bool
+) -> list[SubtitleTrack]:
+    """One subtitle track flagged as forced, or not (release 1.5.0, EXPERIMENTAL): the pictures
+    it has written are given the flag of a forced subtitle, which is a choice for the tracks that
+    are drawn or converted; a copied one keeps the flags it has, and the plan says so. The other
+    tracks, and what the track is otherwise, are left as they are.
+    """
+    _check_position(tracks, position)
+    if not isinstance(forced, bool):
+        raise TrackError(tr("Une piste de sous-titres est forcée ou ne l'est pas."))
+    result = copy.deepcopy(list(tracks))
+    result[position].forced = forced
+    return result
+
+
+def with_keep_styles_at(
+    tracks: Sequence[SubtitleTrack], position: int, keep_styles: bool
+) -> list[SubtitleTrack]:
+    """One subtitle track told to keep the colors and the places of its ASS or SSA file or stream,
+    or not (release 1.5.0, EXPERIMENTAL). A track that is not an ASS or SSA one can hold the choice
+    (nothing draws it), and the plan says so. The other tracks, and what the track is otherwise,
+    are left as they are.
+    """
+    _check_position(tracks, position)
+    if not isinstance(keep_styles, bool):
+        raise TrackError(tr("Une piste de sous-titres garde les styles de son fichier ou non."))
+    result = copy.deepcopy(list(tracks))
+    result[position].keep_styles = keep_styles
     return result
 
 

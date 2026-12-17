@@ -211,14 +211,19 @@ def _median_cut(colors: list[_Color], limit: int) -> list[list[_Color]]:
 # Writing
 # --------------------------------------------------------------------------- #
 def write_bitmap_pgs(
-    path: Path, displays: Sequence[BitmapDisplay], *, size: tuple[int, int] = (1920, 1080)
+    path: Path,
+    displays: Sequence[BitmapDisplay],
+    *,
+    size: tuple[int, int] = (1920, 1080),
+    forced: bool = False,
 ) -> PgsStats:
     """Writes the ``.sup`` stream of the screens ``displays`` (in order, without overlap, at
     least :data:`~bdstyler.bdmv.pgs.MIN_GAP_S` apart), each with its own palette, as
     :func:`~bdstyler.bdmv.pgs.write_pgs` writes text: a screen replaces the previous one at once
     if it comes less than ``MIN_GAP_S`` after its end, otherwise the window is cleared first.
     Raises :class:`PgsError` for what cannot be written (outside the frame, no duration, too
-    close, overlapping); a screen with nothing visible is skipped.
+    close, overlapping); a screen with nothing visible is skipped. ``forced``: the object of every
+    screen is flagged forced (:func:`~bdstyler.bdmv.pgs.write_pgs`).
     """
     shown = [(display, display.obj) for display in displays if display.obj is not None]
     segments = pgs.opening(size)
@@ -249,6 +254,7 @@ def write_bitmap_pgs(
             x,
             y,
             obj.entries,
+            forced,
         )
         number, compositions = number + 1, compositions + 1
         previous_start = display.start

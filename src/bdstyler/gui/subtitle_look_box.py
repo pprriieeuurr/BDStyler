@@ -1,5 +1,5 @@
 """The "Subtitles" group of the Compile dialog: the look of the subtitles that BDStyler draws from
-a text (SRT files, text tracks of a video), and the preview of it.
+a text (subtitle files, text tracks of a video), and the preview of it.
 
 One list for the size of the letters, one for their color, one for the width of their outline and
 one for the distance to the edge of the picture, from
@@ -58,9 +58,9 @@ class SubtitleLookBox(QGroupBox):
         self.setToolTip(
             plain_tooltip(
                 tr(
-                    "Aspect des sous-titres dessinés à partir d'un texte (fichiers SRT, pistes "
-                    "texte des vidéos) : taille, couleur, contour, marge, fond et police. Une "
-                    "piste PGS copiée d'une vidéo garde le sien."
+                    "Aspect des sous-titres dessinés à partir d'un texte (fichiers de sous-titres, "
+                    "pistes texte des vidéos) : taille, couleur, contour, marge, fond et police. "
+                    "Une piste PGS copiée d'une vidéo garde le sien."
                 )
             )
         )

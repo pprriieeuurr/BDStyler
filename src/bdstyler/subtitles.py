@@ -1,7 +1,11 @@
-"""Text subtitles: reading SRT files and flattening the timing.
+"""Text subtitles: the model of a cue, reading SRT files and flattening the timing.
 
 Leaf module, like ``tasks.py``: it imports nothing from the project nor from Qt, to serve the
 interface (preview, number of subtitles) as well as the compilation (rendering as PGS images).
+The other text formats read into the same model: ASS and SSA (:mod:`bdstyler.subtitle_ass`),
+WebVTT (:mod:`bdstyler.subtitle_vtt`), chosen by the suffix of the file
+(:mod:`bdstyler.subtitle_files`); their readers build their lines with :class:`LineBuilder` and
+:func:`cue_lines` of this module.
 
 Three steps:
 
@@ -28,10 +32,11 @@ import math
 import re
 import unicodedata
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from bdstyler.i18n import tr
+from bdstyler.subtitle_layout import Place, block_origin
 
 __all__ = [
     "BOX_OPACITY",
@@ -39,17 +44,23 @@ __all__ = [
     "Block",
     "Cue",
     "Line",
+    "LineBuilder",
     "ParsedSubtitles",
     "Picture",
+    "Place",
     "Rect",
     "Screen",
     "Span",
     "SubtitleError",
     "SubtitleStyle",
     "box_rectangles",
+    "clock_seconds",
+    "cue_lines",
     "decode_text",
+    "merged_blocks",
     "outline_directions",
     "parse_srt",
+    "read_file_bytes",
     "read_srt",
     "screens",
 ]
@@ -83,12 +94,16 @@ class SubtitleError(ValueError):
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True, slots=True)
 class Span:
-    """Piece of a line in a single style."""
+    """Piece of a line in a single style. ``color`` (``#RRGGBB``) is the color of its letters when
+    the file says one and the track keeps it (an ASS or SSA file whose styles are kept, release
+    1.5.0, EXPERIMENTAL); ``None``: the color of the look of the track.
+    """
 
     text: str
     italic: bool = False
     bold: bool = False
     underline: bool = False
+    color: str | None = None
 
 
 #: A subtitle line: pieces of possibly different styles.
@@ -103,6 +118,9 @@ class Cue:
     end: float
     lines: tuple[Line, ...]
     alignment: int = BOTTOM_CENTER  # numeric keypad: 1–3 bottom, 4–6 middle, 7–9 top
+    #: Where the file puts the cue (its margins, its ``\pos``) when the track keeps the styles of
+    #: the file; ``None``: where the look of the disc puts the alignment.
+    place: Place | None = None
 
     @property
     def text(self) -> str:
@@ -115,11 +133,13 @@ class Block:
 
     alignment: int
     lines: tuple[Line, ...]
+    place: Place | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class Screen:
-    """What is on screen from ``start`` to ``end``: one or more blocks (one per alignment)."""
+    """What is on screen from ``start`` to ``end``: one or more blocks (one per alignment and
+    place)."""
 
     start: float
     end: float
@@ -255,29 +275,33 @@ class Picture:
 # --------------------------------------------------------------------------- #
 def decode_text(data: bytes) -> str:
     """Bytes of a text file → text: UTF-8/UTF-16 byte order mark, otherwise UTF-8, otherwise
-    Windows-1252 (old French files).
+    Windows-1252 (old French files). It never fails: a file that starts with a UTF-8 mark but
+    holds Windows-1252 bytes (a hand-edited script) is read as Windows-1252, and what a UTF-16
+    file has of truncated or unpaired bytes becomes the replacement character.
     """
-    for bom, encoding in (
-        (codecs.BOM_UTF8, "utf-8-sig"),
-        (codecs.BOM_UTF16_LE, "utf-16"),
-        (codecs.BOM_UTF16_BE, "utf-16"),
-    ):
-        if data.startswith(bom):
-            return data.decode(encoding)
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return data.decode("utf-16", errors="replace")
+    if data.startswith(codecs.BOM_UTF8):
+        data = data[len(codecs.BOM_UTF8) :]
     try:
         return data.decode("utf-8")
     except UnicodeDecodeError:
         return data.decode("cp1252", errors="replace")
 
 
-def read_srt(path: Path) -> ParsedSubtitles:
-    """Reads and parses an SRT file; raises :class:`SubtitleError` if it is unreadable."""
+def read_file_bytes(path: Path) -> bytes:
+    """The content of a subtitle file; raises :class:`SubtitleError` if it cannot be read."""
     try:
-        data = path.read_bytes()
+        return path.read_bytes()
     except OSError as exc:
         raise SubtitleError(
             tr("Lecture impossible de « {name} » : {error}").format(name=path.name, error=exc)
         ) from exc
+
+
+def read_srt(path: Path) -> ParsedSubtitles:
+    """Reads and parses an SRT file; raises :class:`SubtitleError` if it is unreadable."""
+    data = read_file_bytes(path)
     parsed = parse_srt(decode_text(data))
     if not parsed.cues and data.strip():
         raise SubtitleError(
@@ -321,9 +345,10 @@ def parse_srt(text: str) -> ParsedSubtitles:
     return ParsedSubtitles(tuple(cues), skipped)
 
 
-def _seconds(text: str) -> float | None:
-    """``HH:MM:SS,mmm`` (or ``MM:SS.mmm``…) → seconds; what follows the milliseconds (the
-    microseconds some tools write) is dropped.
+def clock_seconds(text: str) -> float | None:
+    """``HH:MM:SS,mmm`` (or ``MM:SS.mmm``, ``H:MM:SS.cc``…) → seconds; what follows the
+    milliseconds (the microseconds some tools write) is dropped; ``None`` for a time that is
+    none (minutes or seconds of 60 or more, no number).
     """
     whole, _, fraction = text.replace(",", ".").partition(".")
     parts = whole.split(":")
@@ -334,6 +359,8 @@ def _seconds(text: str) -> float | None:
         return None
     if len(numbers) == 2:
         numbers.insert(0, 0)
+    if len(numbers) != 3 or min(numbers) < 0:
+        return None
     hours, minutes, seconds = numbers
     if minutes >= 60 or seconds >= 60:
         return None
@@ -341,7 +368,7 @@ def _seconds(text: str) -> float | None:
 
 
 def _cue(timing: re.Match[str], body: list[str]) -> Cue | None:
-    start, end = _seconds(timing.group("start")), _seconds(timing.group("end"))
+    start, end = clock_seconds(timing.group("start")), clock_seconds(timing.group("end"))
     while body and not body[-1].strip():
         body.pop()
     while body and not body[0].strip():
@@ -349,9 +376,6 @@ def _cue(timing: re.Match[str], body: list[str]) -> Cue | None:
     if start is None or end is None or end <= start or not body:
         return None
     lines, alignment = _styled_lines("\n".join(body))
-    # A line of characters that draw nothing is no line: a screen of them alone would leave the
-    # renderer without a picture, which the compilation takes for a broken rendering.
-    lines = tuple(line for line in lines if any(_visible(span.text) for span in line))
     if not lines:
         return None
     return Cue(start=start, end=end, lines=lines, alignment=alignment)
@@ -369,27 +393,10 @@ def _styled_lines(text: str) -> tuple[tuple[Line, ...], int]:
     text = text.replace("\\N", "\n").replace("\\n", "\n").replace("\\h", "\u00a0")
     italic = bold = underline = False
     alignment = BOTTOM_CENTER
-    lines: list[list[Span]] = [[]]
+    builder = LineBuilder()
     position = 0
-
-    def add(chunk: str) -> None:
-        for k, piece in enumerate(chunk.split("\n")):
-            if k:
-                lines.append([])
-            if piece:
-                current = lines[-1]
-                last = current[-1] if current else None
-                if last is not None and (last.italic, last.bold, last.underline) == (
-                    italic,
-                    bold,
-                    underline,
-                ):
-                    current[-1] = Span(last.text + piece, italic, bold, underline)
-                else:
-                    current.append(Span(piece, italic, bold, underline))
-
     for match in _TAG.finditer(text):
-        add(text[position : match.start()])
+        builder.add(text[position : match.start()], italic=italic, bold=bold, underline=underline)
         position = match.end()
         closing, name, override = match.groups()
         if name is not None:
@@ -402,7 +409,7 @@ def _styled_lines(text: str) -> tuple[tuple[Line, ...], int]:
             elif tag == "u":
                 underline = state
             elif tag == "br":
-                add("\n")
+                builder.add("\n")
         elif override is not None:
             for key, value in _OVERRIDE.findall(override):
                 if key == "an" and value and 1 <= int(value) <= 9:
@@ -413,8 +420,54 @@ def _styled_lines(text: str) -> tuple[tuple[Line, ...], int]:
                     bold = value != "0"
                 elif key == "u" and value:
                     underline = value != "0"
-    add(text[position:])
-    return tuple(tuple(_trimmed(line)) for line in lines), alignment
+    builder.add(text[position:], italic=italic, bold=bold, underline=underline)
+    return builder.lines(), alignment
+
+
+class LineBuilder:
+    """Pieces of text, each in a style, laid in lines: what the readers of the text formats build
+    the lines of a cue with. Neighbouring pieces of the same style are one piece, and a line
+    break in a piece starts a new line. The text of a piece is kept in a list and joined once, so
+    that a line of many small pieces is read in linear time.
+    """
+
+    def __init__(self) -> None:
+        self._lines: list[list[tuple[tuple[bool, bool, bool, str | None], list[str]]]] = [[]]
+
+    def add(
+        self,
+        text: str,
+        *,
+        italic: bool = False,
+        bold: bool = False,
+        underline: bool = False,
+        color: str | None = None,
+    ) -> None:
+        style = (italic, bold, underline, color)
+        for k, piece in enumerate(text.split("\n")):
+            if k:
+                self._lines.append([])
+            if piece:
+                line = self._lines[-1]
+                if line and line[-1][0] == style:
+                    line[-1][1].append(piece)
+                else:
+                    line.append((style, [piece]))
+
+    def lines(self) -> tuple[Line, ...]:
+        """The lines of the cue, as :func:`cue_lines` makes them."""
+        return cue_lines(
+            tuple(Span("".join(chunks), *style) for style, chunks in line) for line in self._lines
+        )
+
+
+def cue_lines(lines: Iterable[Sequence[Span]]) -> tuple[Line, ...]:
+    """The lines of a cue from the lines that were read: the blanks at the ends of each line
+    removed, and the lines that draw nothing dropped. A screen of such lines alone would leave the
+    renderer without a picture, which the compilation takes for a broken rendering.
+    """
+    trimmed = (tuple(_trimmed(line)) for line in lines)
+    return tuple(line for line in trimmed if any(_visible(span.text) for span in line))
 
 
 def _trimmed(spans: Sequence[Span]) -> list[Span]:
@@ -425,10 +478,8 @@ def _trimmed(spans: Sequence[Span]) -> list[Span]:
     while result and not result[-1].text.strip():
         result.pop()
     if result:
-        first = result[0]
-        result[0] = Span(first.text.lstrip(), first.italic, first.bold, first.underline)
-        last = result[-1]  # read again: may be the same piece as the first one
-        result[-1] = Span(last.text.rstrip(), last.italic, last.bold, last.underline)
+        result[0] = replace(result[0], text=result[0].text.lstrip())
+        result[-1] = replace(result[-1], text=result[-1].text.rstrip())  # may be the first one
     return result
 
 
@@ -475,16 +526,49 @@ def screens(
     return [screen for screen in result if screen.end - screen.start >= min_display - 1e-9]
 
 
+def merged_blocks(blocks: Sequence[Block], style: SubtitleStyle) -> list[Block]:
+    """The blocks of a screen that ``style`` puts at the same place made one block, their lines
+    one after the other. A script may give two styles margins that are different and both smaller
+    than what the look of the disc leaves (the title safe area): the two blocks then land on the
+    same pixels and would be drawn over each other, where one block stacks them. The blocks come
+    in the order in which their first cues began, and a block that comes later goes above the
+    earlier ones at the bottom (alignments 1 to 3) and below them elsewhere, as the cues of one
+    place do (:func:`_blocks`). The blocks that sit at a point (``\\pos``) are never merged, and
+    neither are blocks of two alignments: they are where the script puts them, over each other if
+    it says so. Both renderers call this first.
+    """
+    merged: list[Block] = []
+    where: dict[tuple[int, float, float], int] = {}
+    for block in blocks:
+        if block.place is not None and block.place.point is not None:
+            merged.append(block)
+            continue
+        top, (left,) = block_origin(block.alignment, block.place, style, [0.0], 0.0)
+        key = (block.alignment, round(top, 3), round(left, 3))
+        if key not in where:
+            where[key] = len(merged)
+            merged.append(block)
+        else:
+            first = merged[where[key]]
+            lines = block.lines + first.lines if block.alignment <= 3 else first.lines + block.lines
+            merged[where[key]] = Block(first.alignment, lines, first.place)
+    return merged
+
+
 def _blocks(active: Sequence[Cue]) -> tuple[Block, ...]:
-    """Groups the active subtitles by alignment; at the bottom, the most recent one above."""
-    groups: dict[int, list[Cue]] = {}
+    """Groups the active subtitles by alignment and place; at the bottom, the most recent one
+    above. The blocks are in the order of the alignments, and, for one alignment, of the first cue
+    of each place (a place and the absence of one are not compared: the sort looks at the
+    alignment only).
+    """
+    groups: dict[tuple[int, Place | None], list[Cue]] = {}
     for cue in active:  # already sorted by start
-        groups.setdefault(cue.alignment, []).append(cue)
+        groups.setdefault((cue.alignment, cue.place), []).append(cue)
     blocks = []
-    for alignment in sorted(groups):
-        ordered = groups[alignment]
+    for alignment, place in sorted(groups, key=lambda key: key[0]):  # stable
+        ordered = groups[(alignment, place)]
         if alignment <= 3:  # at the bottom: each new text stacks above the previous ones
             ordered = list(reversed(ordered))
         lines = tuple(line for cue in ordered for line in cue.lines)
-        blocks.append(Block(alignment, lines))
+        blocks.append(Block(alignment, lines, place))
     return tuple(blocks)

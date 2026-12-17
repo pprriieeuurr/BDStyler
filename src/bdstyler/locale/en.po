@@ -1045,6 +1045,33 @@ msgstr "Unreadable PGS object."
 msgid "Fenêtre PGS illisible."
 msgstr "Unreadable PGS window."
 
+#: bdstyler/bdmv/pgs_offset.py bdstyler/core/bitmap_subtitles.py
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid "Sous-titres du film {film}, piste {track} ({language})"
+msgstr "Subtitles of title {film}, track {track} ({language})"
+
+#: bdstyler/bdmv/pgs_offset.py
+#, python-brace-format
+msgid ""
+"{count} écran repoussé hors de la vidéo par le décalage de {offset:+d} ms : "
+"non gravé"
+msgid_plural ""
+"{count} écrans repoussés hors de la vidéo par le décalage de {offset:+d} ms "
+": non gravés"
+msgstr[0] ""
+"{count} screen pushed out of the video by the {offset:+d} ms offset: not "
+"burned"
+msgstr[1] ""
+"{count} screens pushed out of the video by the {offset:+d} ms offset: not "
+"burned"
+
+#: bdstyler/bdmv/pgs_offset.py bdstyler/core/bitmap_subtitles.py
+#: bdstyler/core/subtitle_reading.py
+#, python-brace-format
+msgid "{name} : {detail}"
+msgstr "{name}: {detail}"
+
 #: bdstyler/bdmv/plan.py
 msgid "Destination : les numéros commencent à 1"
 msgstr "Destination: numbers start at 1"
@@ -1286,8 +1313,12 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
-msgid "« {name} » n'est pas un fichier SRT : piste de sous-titres ignorée."
-msgstr "“{name}” is not an SRT file: subtitle track ignored."
+msgid ""
+"« {name} » n'est pas un fichier de sous-titres reconnu (SRT, ASS, SSA ou "
+"WebVTT) : piste de sous-titres ignorée."
+msgstr ""
+"“{name}” is not a recognized subtitle file (SRT, ASS, SSA or WebVTT): "
+"subtitle track ignored."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -1659,6 +1690,100 @@ msgid ""
 msgstr ""
 "subtitle track {number} is a PGS track copied as it is: it keeps its own "
 "look, the color and size chosen for this track have no effect."
+
+#: bdstyler/bdmv/subtitle_notes.py
+#, python-brace-format
+msgid ""
+"fichier de sous-titres « {name} » : couleurs, polices et positions ASS ne "
+"sont pas reprises (texte, italique, gras, haut ou bas de l'image seulement)."
+msgstr ""
+"subtitle file “{name}”: ASS colors, fonts and positions are not kept (text, "
+"italics, bold, top or bottom of the picture only)."
+
+#: bdstyler/bdmv/subtitle_notes.py
+#, python-brace-format
+msgid ""
+"la piste de sous-titres {numbers} est marquée comme forcée : expérimental, "
+"jamais essayé sur une platine (un lecteur peut afficher une piste forcée "
+"alors que les sous-titres sont coupés, ou non : cela dépend de la piste "
+"qu'il garde sélectionnée, ce que BDStyler ne commande pas)."
+msgid_plural ""
+"les pistes de sous-titres {numbers} sont marquées comme forcées : "
+"expérimental, jamais essayé sur une platine (un lecteur peut afficher une "
+"piste forcée alors que les sous-titres sont coupés, ou non : cela dépend de "
+"la piste qu'il garde sélectionnée, ce que BDStyler ne commande pas)."
+msgstr[0] ""
+"subtitle track {numbers} is marked as forced: experimental, never tried on a "
+"player (a player may show a forced track while the subtitles are off, or "
+"not: it depends on the track it keeps selected, which BDStyler does not "
+"control)."
+msgstr[1] ""
+"subtitle tracks {numbers} are marked as forced: experimental, never tried on "
+"a player (a player may show a forced track while the subtitles are off, or "
+"not: it depends on the track it keeps selected, which BDStyler does not "
+"control)."
+
+#: bdstyler/bdmv/subtitle_notes.py
+#, python-brace-format
+msgid ""
+"la piste de sous-titres {number} est une piste PGS reprise telle quelle : "
+"elle garde ses propres indicateurs, le choix « forcée » de cette piste ne "
+"change rien."
+msgstr ""
+"subtitle track {number} is a PGS track copied as it is: it keeps its own "
+"flags, so the “forced” choice of this track changes nothing."
+
+#: bdstyler/bdmv/subtitle_notes.py
+#, python-brace-format
+msgid ""
+"la piste de sous-titres {numbers} garde les styles de son fichier ASS ou SSA "
+": expérimental, jamais essayé sur une platine. Gardés : les couleurs du "
+"texte, l'alignement, les marges et les positions, ramenés à l'image du "
+"disque et jamais plus près d'un bord que les marges du disque. Pas gardés : "
+"la transparence, les couleurs du contour et de l'ombre (le contour reste "
+"noir : un texte noir ou très foncé s'y perd), les polices et les tailles, "
+"les déplacements, les fondus, le karaoké, les dessins, la rotation et "
+"l'échelle ; l'image du script est étirée sur toute l'image du disque ; la "
+"couleur choisie pour le disque ou pour la piste ne sert plus."
+msgid_plural ""
+"les pistes de sous-titres {numbers} gardent les styles de leur fichier ASS "
+"ou SSA : expérimental, jamais essayé sur une platine. Gardés : les couleurs "
+"du texte, l'alignement, les marges et les positions, ramenés à l'image du "
+"disque et jamais plus près d'un bord que les marges du disque. Pas gardés : "
+"la transparence, les couleurs du contour et de l'ombre (le contour reste "
+"noir : un texte noir ou très foncé s'y perd), les polices et les tailles, "
+"les déplacements, les fondus, le karaoké, les dessins, la rotation et "
+"l'échelle ; l'image du script est étirée sur toute l'image du disque ; la "
+"couleur choisie pour le disque ou pour la piste ne sert plus."
+msgstr[0] ""
+"subtitle track {numbers} keeps the styles of its ASS or SSA file: "
+"experimental, never tried on a player. Kept: the colors of the text, the "
+"alignment, the margins and the positions, brought to the picture of the disc "
+"and never nearer to an edge than the margins of the disc. Not kept: "
+"transparency, the colors of the outline and of the shadow (the outline stays "
+"black: black or very dark text is lost in it), fonts and sizes, moves, "
+"fades, karaoke, drawings, rotation and scaling; the picture of the script is "
+"stretched over the whole picture of the disc; the color chosen for the disc "
+"or for the track is no longer used."
+msgstr[1] ""
+"subtitle tracks {numbers} keep the styles of their ASS or SSA file: "
+"experimental, never tried on a player. Kept: the colors of the text, the "
+"alignment, the margins and the positions, brought to the picture of the disc "
+"and never nearer to an edge than the margins of the disc. Not kept: "
+"transparency, the colors of the outline and of the shadow (the outline stays "
+"black: black or very dark text is lost in it), fonts and sizes, moves, "
+"fades, karaoke, drawings, rotation and scaling; the picture of the script is "
+"stretched over the whole picture of the disc; the color chosen for the disc "
+"or for the track is no longer used."
+
+#: bdstyler/bdmv/subtitle_notes.py
+#, python-brace-format
+msgid ""
+"la piste de sous-titres {number} n'est pas un fichier ou un flux ASS ou SSA "
+": le choix « garder les styles » de cette piste ne change rien."
+msgstr ""
+"subtitle track {number} is not an ASS or SSA file or stream: the “keep the "
+"styles” choice of this track changes nothing."
 
 #: bdstyler/bdmv/video_chain.py
 #, python-brace-format
@@ -2935,13 +3060,8 @@ msgstr ""
 
 #: bdstyler/core/bitmap_subtitles.py bdstyler/core/pipeline.py
 #, python-brace-format
-msgid "Sous-titres du film {film}, piste {track} ({language})"
-msgstr "Subtitles of title {film}, track {track} ({language})"
-
-#: bdstyler/core/bitmap_subtitles.py
-#, python-brace-format
-msgid "{name} : {detail}"
-msgstr "{name}: {detail}"
+msgid "{name}, décalage de {offset:+d} ms"
+msgstr "{name}, offset by {offset:+d} ms"
 
 #: bdstyler/core/bitmap_subtitles.py
 msgid "aucun sous-titre"
@@ -2974,6 +3094,11 @@ msgid "{count} de plus de {limit} s raccourci"
 msgid_plural "{count} de plus de {limit} s raccourcis"
 msgstr[0] "{count} over {limit} s shortened"
 msgstr[1] "{count} over {limit} s shortened"
+
+#: bdstyler/core/bitmap_subtitles.py
+#, python-brace-format
+msgid "{count} avant le début de la vidéo"
+msgstr "{count} before the start of the video"
 
 #: bdstyler/core/bitmap_subtitles.py
 #, python-brace-format
@@ -4419,13 +4544,6 @@ msgstr "Extracting subtitles from {name}"
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
-msgid ""
-"le sous-titre de {start:.3f} s n'a pas pu être dessiné (aucune police "
-"disponible ?)"
-msgstr "the subtitle at {start:.3f} s could not be drawn (no font available?)"
-
-#: bdstyler/core/pipeline.py
-#, python-brace-format
 msgid "Le disque occupe {size}, {excess} de plus qu'un BD-50 n'en contient."
 msgstr "The disc takes {size}, {excess} more than a BD-50 holds."
 
@@ -4631,6 +4749,28 @@ msgid ""
 msgstr ""
 "The subtitle font “{font}” is not installed on this device: the subtitles "
 "drawn from a text will be written with the usual font."
+
+#: bdstyler/core/subtitle_reading.py
+#, python-brace-format
+msgid ""
+"{count} sous-titre repoussé hors de la vidéo par le décalage de {offset:+d} "
+"ms : non gravé"
+msgid_plural ""
+"{count} sous-titres repoussés hors de la vidéo par le décalage de "
+"{offset:+d} ms : non gravés"
+msgstr[0] ""
+"{count} subtitle pushed out of the video by the {offset:+d} ms offset: not "
+"burned"
+msgstr[1] ""
+"{count} subtitles pushed out of the video by the {offset:+d} ms offset: not "
+"burned"
+
+#: bdstyler/core/subtitle_streams.py
+#, python-brace-format
+msgid ""
+"le sous-titre de {start:.3f} s n'a pas pu être dessiné (aucune police "
+"disponible ?)"
+msgstr "the subtitle at {start:.3f} s could not be drawn (no font available?)"
 
 #: bdstyler/core/templates.py
 msgid "Décor"
@@ -5120,6 +5260,23 @@ msgstr ""
 #: bdstyler/core/tracks.py
 msgid "Seule une piste cochée peut s'afficher au lancement du titre."
 msgstr "Only a checked track can be shown when the title starts."
+
+#: bdstyler/core/tracks.py
+#, python-brace-format
+msgid ""
+"Le décalage d'une piste de sous-titres est un nombre entier de "
+"millisecondes, de {minimum} à {maximum}."
+msgstr ""
+"The offset of a subtitle track is a whole number of milliseconds, from "
+"{minimum} to {maximum}."
+
+#: bdstyler/core/tracks.py
+msgid "Une piste de sous-titres est forcée ou ne l'est pas."
+msgstr "A subtitle track is forced or it is not."
+
+#: bdstyler/core/tracks.py
+msgid "Une piste de sous-titres garde les styles de son fichier ou non."
+msgstr "A subtitle track keeps the styles of its file or it does not."
 
 #: bdstyler/core/tracks.py
 #, python-brace-format
@@ -8171,6 +8328,18 @@ msgid "Aspect d'une piste de sous-titres"
 msgstr "Look of a subtitle track"
 
 #: bdstyler/gui/operations.py
+msgid "Décalage d'une piste de sous-titres"
+msgstr "Offset of a subtitle track"
+
+#: bdstyler/gui/operations.py
+msgid "Sous-titres forcés d'une piste"
+msgstr "Forced subtitles of a track"
+
+#: bdstyler/gui/operations.py
+msgid "Styles gardés d'une piste de sous-titres"
+msgstr "Styles kept by a subtitle track"
+
+#: bdstyler/gui/operations.py
 msgid "Sous-titres au lancement"
 msgstr "Subtitles at start"
 
@@ -8953,11 +9122,11 @@ msgstr "Click to choose the disc and the video quality."
 
 #: bdstyler/gui/subtitle_look_box.py
 msgid ""
-"Aspect des sous-titres dessinés à partir d'un texte (fichiers SRT, pistes "
-"texte des vidéos) : taille, couleur, contour, marge, fond et police. Une "
-"piste PGS copiée d'une vidéo garde le sien."
+"Aspect des sous-titres dessinés à partir d'un texte (fichiers de "
+"sous-titres, pistes texte des vidéos) : taille, couleur, contour, marge, "
+"fond et police. Une piste PGS copiée d'une vidéo garde le sien."
 msgstr ""
-"Look of the subtitles drawn from a text (SRT files, text tracks of the "
+"Look of the subtitles drawn from a text (subtitle files, text tracks of the "
 "videos): size, color, outline, margin, box and font. A PGS track copied from "
 "a video keeps its own."
 
@@ -9015,8 +9184,67 @@ msgid "Aucune police n'est disponible pour dessiner les sous-titres."
 msgstr "No font is available to draw the subtitles."
 
 #: bdstyler/gui/subtitle_track_box.py
-msgid "Aspect de la piste sélectionnée"
-msgstr "Look of the selected track"
+msgid "Réglages de la piste sélectionnée"
+msgstr "Settings of the selected track"
+
+#: bdstyler/gui/subtitle_track_box.py
+msgid "Décalage"
+msgstr "Offset"
+
+#: bdstyler/gui/subtitle_track_box.py
+msgid ""
+"Décale toute la piste, en millisecondes : un nombre positif retarde les "
+"sous-titres, un nombre négatif les avance. Ce que le décalage pousse avant "
+"le début de la vidéo ou après sa fin n'est pas gravé ; la compilation en "
+"donne le nombre."
+msgstr ""
+"Shifts the whole track in time, in milliseconds: a positive number delays "
+"the subtitles, a negative one advances them. What the offset pushes before "
+"the start of the video or after its end is not burned; the compilation gives "
+"the count."
+
+#: bdstyler/gui/subtitle_track_box.py
+msgid "Piste forcée (expérimental)"
+msgstr "Forced track (experimental)"
+
+#: bdstyler/gui/subtitle_track_box.py
+msgid ""
+"Marque chaque sous-titre de la piste comme « forcé » (expérimental : jamais "
+"essayé sur une platine). Qu'une platine affiche une piste forcée quand les "
+"sous-titres sont coupés dépend de la piste de sous-titres qu'elle garde "
+"sélectionnée, ce que BDStyler ne commande pas (voir le guide avancé, en "
+"anglais : « Compatibility and limits »). Une piste PGS reprise de la vidéo "
+"garde ses propres indicateurs."
+msgstr ""
+"Marks every subtitle of the track as “forced” (experimental: never tried on "
+"a player). Whether a player shows a forced track while the subtitles are off "
+"depends on the subtitle track it keeps selected, which BDStyler does not "
+"control (see the advanced guide, “Compatibility and limits”). A PGS track "
+"copied from the video keeps its own flags."
+
+#: bdstyler/gui/subtitle_track_box.py
+msgid "Garder les styles (expérimental)"
+msgstr "Keep styles (experimental)"
+
+#: bdstyler/gui/subtitle_track_box.py
+msgid ""
+"Dessine la piste ASS ou SSA avec les couleurs, l'alignement, les marges et "
+"les positions de son fichier, au lieu de l'aspect du disque (expérimental : "
+"jamais essayé sur une platine). Ne sont pas repris : la transparence, les "
+"couleurs du contour et de l'ombre, les polices et les tailles, les "
+"déplacements, les fondus, le karaoké, les dessins, la rotation et l'échelle. "
+"L'image du script est étirée sur toute l'image du disque et le texte reste "
+"dans les marges du disque. La couleur choisie plus haut ne sert plus. Seules "
+"les pistes ASS et SSA ont des styles à garder."
+msgstr ""
+"Draws the ASS or SSA track with the colors, the alignment, the margins and "
+"the positions of its file, instead of the look of the disc (experimental: "
+"never tried on a player). Not kept: transparency, the colors of the outline "
+"and of the shadow, fonts and sizes, moves, fades, karaoke, drawings, "
+"rotation and scaling. The picture of the script is stretched over the whole "
+"picture of the disc, and the text stays inside the margins of the disc. The "
+"color chosen above is no longer used. Only ASS and SSA tracks have styles to "
+"keep."
 
 #: bdstyler/gui/template_dialog.py
 #, python-brace-format
@@ -9361,16 +9589,17 @@ msgstr ""
 "track n” actions refer to."
 
 #: bdstyler/gui/title_panel.py
-msgid "Ajouter SRT…"
-msgstr "Add SRT…"
+msgid "Ajouter…"
+msgstr "Add…"
 
 #: bdstyler/gui/title_panel.py
-msgid "Ajouter des fichiers de sous-titres SRT à ce titre"
-msgstr "Add SRT subtitle files to this title"
+msgid ""
+"Ajouter des fichiers de sous-titres (SRT, ASS, SSA ou WebVTT) à ce titre"
+msgstr "Add subtitle files (SRT, ASS, SSA or WebVTT) to this title"
 
 #: bdstyler/gui/title_panel.py
-msgid "Retirer le fichier SRT sélectionné"
-msgstr "Remove the selected SRT file"
+msgid "Retirer le fichier de sous-titres sélectionné"
+msgstr "Remove the selected subtitle file"
 
 #: bdstyler/gui/title_panel.py
 msgid ""
@@ -9390,18 +9619,18 @@ msgstr "At start"
 
 #: bdstyler/gui/title_panel.py
 msgid ""
-"Les pistes texte (fichiers SRT, sous-titres texte de la vidéo) sont "
-"dessinées en images à la compilation ; les pistes PGS sont reprises telles "
-"quelles ; les pistes image (DVD, DVB) sont converties en PGS (expérimental). "
-"Seules les pistes cochées sont gravées, dans cet ordre : « Choisir les "
-"sous-titres n » vise ces numéros, et le disque retient le numéro d'un titre "
-"à l'autre."
+"Les pistes texte (fichiers SRT, ASS, SSA ou WebVTT, sous-titres texte de la "
+"vidéo) sont dessinées en images à la compilation ; les pistes PGS sont "
+"reprises telles quelles ; les pistes image (DVD, DVB) sont converties en PGS "
+"(expérimental). Seules les pistes cochées sont gravées, dans cet ordre : « "
+"Choisir les sous-titres n » vise ces numéros, et le disque retient le numéro "
+"d'un titre à l'autre."
 msgstr ""
-"Text tracks (SRT files, text subtitles of the video) are drawn as images "
-"when compiling; PGS tracks are copied as is; image tracks (DVD, DVB) are "
-"converted to PGS (experimental). Only checked tracks are burned, in this "
-"order: “Choose subtitles n” refers to these numbers, and the disc remembers "
-"the number from one title to the next."
+"Text tracks (SRT, ASS, SSA or WebVTT files, text subtitles of the video) are "
+"drawn as images when compiling; PGS tracks are copied as is; image tracks "
+"(DVD, DVB) are converted to PGS (experimental). Only checked tracks are "
+"burned, in this order: “Choose subtitles n” refers to these numbers, and the "
+"disc remembers the number from one title to the next."
 
 #: bdstyler/gui/title_panel.py
 msgid "aucun pour l'instant"
@@ -9464,16 +9693,38 @@ msgstr "ignored"
 
 #: bdstyler/gui/title_panel.py
 msgid ""
-"Ce format n'est pas gravé (XSUB, fichier autre que SRT, piste inconnue ou "
-"PGS d'une autre taille d'image)."
+"Ce format n'est pas gravé (XSUB, fichier de sous-titres inconnu, piste "
+"inconnue ou PGS d'une autre taille d'image)."
 msgstr ""
-"This format is not burned (XSUB, a file other than SRT, an unknown track or "
-"PGS made for another picture size)."
+"This format is not burned (XSUB, an unknown subtitle file, an unknown track "
+"or PGS made for another picture size)."
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Aspect propre à cette piste : {look} (le reste suit le disque)."
 msgstr "This track's own look: {look} (the rest follows the disc)."
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"Décalage de cette piste : {offset:+d} ms (un nombre positif la retarde)."
+msgstr "Offset of this track: {offset:+d} ms (a positive number delays it)."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Piste forcée (expérimental) : chaque sous-titre porte l'indicateur « forcé » "
+"(jamais essayé sur une platine)."
+msgstr ""
+"Forced track (experimental): every subtitle carries the “forced” flag (never "
+"tried on a player)."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Styles du fichier gardés (expérimental) : couleurs, alignement, marges et "
+"positions (jamais essayé sur une platine)."
+msgstr ""
+"Styles of the file kept (experimental): colors, alignment, margins and "
+"positions (never tried on a player)."
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format
@@ -9528,6 +9779,19 @@ msgstr ""
 "changed here."
 
 #: bdstyler/gui/title_panel.py
+msgid ""
+"Les couleurs viennent du fichier de sous-titres : la couleur choisie ici ne "
+"sert pas."
+msgstr ""
+"The colors come from the subtitle file: the color chosen here is not used."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Cette piste PGS est reprise telle quelle : elle garde ses propres "
+"indicateurs."
+msgstr "This PGS track is copied as it is: it keeps its own flags."
+
+#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "{count} fichier de sous-titres ajouté."
 msgid_plural "{count} fichiers de sous-titres ajoutés."
@@ -9539,8 +9803,9 @@ msgid "Déjà dans la liste."
 msgstr "Already in the list."
 
 #: bdstyler/gui/title_panel.py
-msgid "Sous-titres SRT (*.srt);;Tous les fichiers (*)"
-msgstr "SRT subtitles (*.srt);;All files (*)"
+#, python-brace-format
+msgid "Sous-titres ({patterns});;Tous les fichiers (*)"
+msgstr "Subtitles ({patterns});;All files (*)"
 
 #: bdstyler/gui/track_table.py
 msgid "Gravée"
@@ -9743,6 +10008,15 @@ msgstr "ambiguous union: “kind” field required"
 msgid "Chapter : le temps ne peut pas être négatif"
 msgstr "Chapter: the time cannot be negative"
 
+#: bdstyler/models/title.py
+#, python-brace-format
+msgid ""
+"Piste de sous-titres : offset_ms doit être un nombre entier de "
+"millisecondes, de {minimum} à {maximum}"
+msgstr ""
+"Subtitle track: offset_ms must be a whole number of milliseconds, from "
+"{minimum} to {maximum}"
+
 #: bdstyler/models/validation.py
 msgid "Le projet ne contient aucun titre."
 msgstr "The project contains no title."
@@ -9879,6 +10153,23 @@ msgid ""
 "cyrillique le sont."
 msgstr ""
 "“{text}” cannot be drawn: only the Latin, Greek and Cyrillic alphabets can."
+
+#: bdstyler/subtitle_ass.py
+#, python-brace-format
+msgid "« {name} » ne contient aucun sous-titre ASS lisible."
+msgstr "“{name}” contains no readable ASS subtitles."
+
+#: bdstyler/subtitle_files.py
+#, python-brace-format
+msgid ""
+"« {name} » n'est pas un fichier de sous-titres reconnu (SRT, ASS, SSA ou "
+"WebVTT)."
+msgstr "“{name}” is not a recognized subtitle file (SRT, ASS, SSA or WebVTT)."
+
+#: bdstyler/subtitle_vtt.py
+#, python-brace-format
+msgid "« {name} » ne contient aucun sous-titre WebVTT lisible."
+msgstr "“{name}” contains no readable WebVTT subtitles."
 
 #: bdstyler/subtitles.py
 #, python-brace-format

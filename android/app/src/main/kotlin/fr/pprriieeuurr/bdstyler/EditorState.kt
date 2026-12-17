@@ -173,6 +173,18 @@ data class SubtitleState(
     val size: String,
     /** Whether the track is drawn from a text, so that it can have a color and a size of its own. */
     val drawn: Boolean,
+    /** The time shift of the track in milliseconds: positive delays it, negative advances it. */
+    val offsetMs: Int,
+    /** Whether the track goes to the disc once checked, so that it can be shifted (a copied one too). */
+    val onDisc: Boolean,
+    /** Whether the pictures of the track are flagged as forced subtitles (experimental). */
+    val forced: Boolean,
+    /** Whether the track can be forced: not a copied PGS track, which keeps the flags it has. */
+    val forceable: Boolean,
+    /** Whether the track keeps the colors and the places of its ASS or SSA file (experimental). */
+    val keepStyles: Boolean,
+    /** Whether the track is drawn from an ASS or SSA file or stream, so it has styles to keep. */
+    val styled: Boolean,
 )
 
 data class MissingFile(
@@ -417,6 +429,12 @@ private fun parseTitle(title: JSONObject) = TitleState(
             it.getString("color"),
             it.getString("size"),
             it.getBoolean("drawn"),
+            it.getInt("offset_ms"),
+            it.getBoolean("on_disc"),
+            it.getBoolean("forced"),
+            it.getBoolean("forceable"),
+            it.getBoolean("keep_styles"),
+            it.getBoolean("styled"),
         )
     },
 )

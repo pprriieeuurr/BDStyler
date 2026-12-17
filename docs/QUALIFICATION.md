@@ -277,6 +277,41 @@ without the two tracks, as a test shows. The sheet adds checklist P (§3). `--bi
 made, **not on a real DVD or a real recording**: those may hold forced subpictures, several regions, display definitions,
 subpictures with no end, or breaks in their timestamps (`docs/advanced-guide/03-subtitles.md`).
 
+`--subtitle-formats` makes **the same disc, whose movie has four subtitle files more**, after its three tracks (since
+1.5.0, **not tried on a player yet**; the colours, the places and the forced flag are **experimental**). The tool writes
+the four files, each with six cues 6 s apart and 4 s long (0:05, 0:11, … 0:35), every one saying its track, its number and
+the time it is due at ("ASS n° 3 — prévu à 0:17"): **track 4**, an **ASS** file of a 640 × 360 script that keeps its
+styles (`keep_styles`: red then green in one line, yellow at the top left, cyan at the top right, blue at a point, yellow at
+the bottom with cyan at the top at the same time, white), **track 5**, a **WebVTT** file (a `STYLE` block before its first
+cue, which ffmpeg reads no cue of, identifiers, a note, cue settings and a colour class that BDStyler ignores, so that its
+letters stay white at the bottom centre), **track 6**, an **SRT** file written 1.5 s early that the project delays by
+1500 ms (`offset_ms`: each cue is shown at the time it says, not at the time its file gives) and **track 7**, a **forced**
+SRT file (the flag of a forced subtitle, `0x40`, on every object of its pictures). The player lists the four after the German
+track, announced as Italian, Spanish, Portuguese and French (the language of the movie's sound, the first track of the sound,
+so that a player that picks the subtitle stream by language has a reason to pick the forced one). The software checks take each
+of the seven subtitle tracks of the movie out of the clip it was written to (ffmpeg, as a `.sup` file, with its times counted
+from the start of the picture), read its pictures and its palettes with `bdmvkit.pgs.decode` (which shares no code with the
+writing) and the flag byte of every object from the bytes themselves (`bdmvkit` does not keep it), and judge: **six pictures**
+for each of the four tracks, one object each; for the ASS track **the colours** (each colour of a cue in its picture, at least
+300 pixels, Cb and Cr within 30 levels: 0 measured, 1,800 pixels at least), **the places** (the left edge of no. 2 and the right edge of no. 3
+at the margins of their style, 360 and 1560 px from the left edge of the frame, within 24 px, 5 px measured; the centre of no.
+4 at its point, 1320 and 360 px; the top and the bottom cues of no. 5 in **one** picture, one object, covering both zones; the
+others at the bottom), **palettes** of several colours (more than 3 opaque hues: one for a text track, which is white and black) and of at most 255 entries with the entry 255
+left alone; for the WebVTT track **white letters at the bottom centre**; for all of them **the times** (each picture shown at
+its cue's start and cleared at its end, within 0.1 s, 0.001 s measured); for the delayed track **each picture at the time its
+cue says**, 1.5 s after its file; and **the flag**, on every object of track 7 and on none of the six other tracks. The plan
+must also announce the styles that track 4 keeps and the forced track 7, once each
+(`title.subtitle_styles_experimental`, `title.subtitle_forced_experimental`), and the usual checks apply to the seven PGS
+tracks of the movie (timestamps of the decoder model, subtitles shown by ffmpeg's decoder at their moment, the languages of
+the playlist, libbluray's count). They fail on a disc made without the options (no style kept, no offset, nothing forced),
+as a test shows. The sheet adds checklist Q (§3). `--subtitle-formats` does not go with `--copy`, `--music`, `--interlaced`,
+`--fields`, `--cadence`, `--keep-audio`, `--loudness`, `--subtitle-look`, `--bitmap-subtitles` nor `--video-format 720` (one
+experiment at a time): the tool refuses them. Make it a disc of its own (`--out out\qualification-formats`), and run it
+without `--draft`. The checks measure the pictures that BDStyler writes, **not what a player shows**: no player was tried with
+a palette of several colours, with a picture that covers two places, with a delayed track or with the forced flag, and **what a
+player shows of a forced track while the subtitles are off is not known** (Q5): BDStyler writes no command that selects a forced
+track or shows it with the subtitles off (`docs/BLURAY_MENUS.md`, 10.3).
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -384,11 +419,13 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to P: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
+after the grid, G to Q: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
 of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
 disc whose sounds were brought to one level (`--loudness`, not tried on a player yet), **O** the one of a disc whose
 subtitles have a box, the thick outline and a margin (`--subtitle-look`, not tried on a player yet), **P** the one of a disc
-whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not tried on a player yet).
+whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not tried on a player yet), **Q** the one of a
+disc whose movie has four subtitle files, an ASS, a WebVTT, a delayed and a forced one (`--subtitle-formats`, not tried on a
+player yet).
 
 <!-- grille -->
 ## Test checklist
@@ -437,7 +474,9 @@ brought all these sounds to the same level (section N). On a disc made with `--s
 the subtitles that BDStyler draws (tracks 1 and 2 of the movie, both tracks of the bonus) have a box behind the text, the
 thick outline and a low or a high margin, and track 2 is yellow and larger (section O). On a disc made with
 `--bitmap-subtitles`, everything above stands but the movie has two more subtitle tracks, 4 (a DVD one) and 5 (a DVB one),
-which are converted pictures of four colours: a subtitle player lists them after the German one (section P).
+which are converted pictures of four colours: a subtitle player lists them after the German one (section P). On a disc made
+with `--subtitle-formats`, everything above stands but the movie has four more subtitle tracks, 4 to 7, which are files: an
+ASS file with colours and places, a WebVTT file, a delayed SRT file and a forced SRT file (section Q).
 
 ### A. Recognition and startup
 
@@ -743,6 +782,36 @@ of both tracks read back and judged, §1); **not tried on a player yet**.
 | P6 | Say which player, which television and which picture size / overscan setting you used, and note any subtitle that is cut off at an edge, late, wrongly coloured or missing | free text | whether a player or a television changes what a converted picture shows; whether a palette of several colours and a picture of that size are drawn at all. Not tried on a player yet | | |
 <!-- /bitmap-subtitles -->
 
+<!-- subtitle-formats -->
+### Q. Subtitle files: ASS, WebVTT, a delayed track and a forced track (discs made with `--subtitle-formats` only)
+
+On these discs the movie has **four subtitle files more** after its three tracks (since 1.5.0, **not tried on a player yet**;
+the colours, the places and the forced flag are **experimental**), each with the same six cues, 6 s apart and 4 s long, every
+one saying its track, its number and the time it is due at (0:05, 0:11, 0:17, 0:23, 0:29, 0:35). The player lists them by
+language, after the German one: **track 4** (Italian) is an **ASS file that keeps its styles**: no. 1 (0:05) **red** then
+**green** in one line at the bottom, no. 2 (0:11) **yellow** at the **top left**, no. 3 (0:17) **cyan** at the **top right**,
+no. 4 (0:23) **blue** on two lines **at a point** (two thirds of the way across, a third of the way down), no. 5 (0:29)
+**yellow at the bottom and cyan at the top at the same time** (one picture, almost the height of the frame, with nothing in the
+middle) and no. 6 (0:35) **white**; **track 5** (Spanish) is a **WebVTT file** whose letters are all **white**, at the **bottom
+centre**, whatever its cue settings and its colour class say (no. 2 in italics, no. 4 in bold, no. 6 on two lines);
+**track 6** (Portuguese) is an **SRT file written 1.5 s early** that the project **delays by 1500 ms**: each cue is shown at
+the time it says; and **track 7** (French) is a **forced** SRT file: every object of its pictures carries the flag of a
+forced subtitle. The pictures have palettes of up to 254 colours (track 4) or the usual two-colour palette (the others). The
+picture, the sound and the navigation are those of the other discs: sections A to F apply as they are (the movie has seven
+subtitle tracks, not three). Verified by software on the written clip (the pictures and the flag of the seven tracks read
+back and judged, §1); **not tried on a player yet**.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Q1 | "Lire le film", Subtitles → track 4 (the ASS one), and watch from 0:05 to 0:40: no. 1 (0:05), no. 2 and no. 3 (0:11 and 0:17), no. 4 (0:23) and above all no. 5 (0:29) | Each "ASS n° k — prévu à m:ss" appears when the burned-in time shows m:ss (± ½ s) and goes with it 4 s later, **whole** and with no flash. No. 1 is **red then green**, no. 2 **yellow at the top left** (about a fifth of the frame in from the left edge), no. 3 **cyan at the top right**, no. 4 **blue**, on two lines, right of the centre and near the top, no. 5 **yellow at the bottom and cyan at the top at the same time**, no. 6 white at the bottom. Every one has a black outline, smooth | the colours and the places that an ASS file keeps (`keep_styles`, experimental): a palette of its own for each picture (up to 254 colours, where a text track has 241), a picture that covers the top and the bottom (no. 5: one object about 930 px tall and 1070 wide, with nothing in the middle) and the places of a 640 × 360 script stretched over the frame, never nearer an edge than the margins of the disc. Not tried on a player yet | | |
+| Q2 | Subtitles → track 5 (the WebVTT one), and watch the same minute | Six **white** cues at the **bottom centre**, "VTT n° k — prévu à m:ss", on time: no. 2 in italics, no. 4 in bold, no. 6 on two lines. No. 3 is **not** yellow, and no cue is at the top or at the left whatever its settings said | a WebVTT file read by BDStyler's own reader (a `STYLE` block before the first cue, which ffmpeg reads none of; the cue settings and the colour class are ignored, the italic and the bold are kept). Not tried on a player yet | | |
+| Q3 | Subtitles → track 6 (the delayed one), and watch from 0:05 | Each "OFFSET n° k — prévu à m:ss" appears when the burned-in time shows m:ss (± ½ s): **not** 1.5 s before | the offset of a track (`offset_ms` +1500): the file gives each cue 1.5 s early and the disc shows it later, by shifting the times of the pictures. Not tried on a player yet | | |
+| Q4 | Subtitles → track 7 (the forced one), and watch from 0:05 | Each "FORCED n° k — prévu à m:ss" appears on time, **whole**, with no flash, like the cues of the other tracks | the forced flag (experimental): `0x40` in the flags byte of the object of every composition changes nothing of what is drawn when the track is selected, and a player does not reject the stream. Not tried on a player yet | | |
+| Q5 | **The open point.** Turn the subtitles off ("Langues (essais)" → "Sous-titres coupés, puis menu", then "Lire le film", or the remote's own key) and watch from 0:05 to 0:40. Then do it again after choosing track 7, then track 1, and off | Nothing is expected: **note** whether "FORCED n° k" appears by itself with the subtitles off, which cues of which track appear (if any), and what the player lists as the selected subtitle track. BDStyler writes no command that selects the forced track or shows it while the display is off (`docs/BLURAY_MENUS.md`, 10.3: the number is left alone), so the answer is the player's | whether a player shows the objects flagged as forced while the subtitles are off, and which PG stream it keeps selected: **not known**; libbluray 1.3.4 only contains the trace "forced_on_flag not implemented" (read with `strings`, nothing run), and nothing was run with VLC or with ffmpeg's `bluray:` protocol. Not tried on a player yet | | |
+| Q6 | During a subtitle, change the subtitle track with the remote (1 → 4 → 5 → 6 → 7 → 2 → 3 → 1), then turn the subtitles off | The previous track's picture goes **at once** and the next track's comes at its own times: nothing of a picture stays on the screen after a change, nor after "off" (the picture of no. 5, which covers both the top and the bottom, included) | the display sets of the seven tracks and their clearing (a picture that is not erased would stay). Not tried on a player yet | | |
+| Q7 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a colour that is wrong, a picture that is cut at an edge, late or missing, a flash on no. 5 or on the forced track | free text | whether a player or a television changes what several colours in one palette, a picture that spans two places, a delayed track and a forced track show. Not tried on a player yet | | |
+<!-- /subtitle-formats -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -868,6 +937,24 @@ of both tracks read back and judged, §1); **not tried on a player yet**.
   display set of the track that was playing. Until P1 to P6 pass on a player, the conversion stays experimental and "not tried
   on a player yet" in every text that describes it; and it has been tried on tracks that ffmpeg's own encoders made, not on a
   real DVD or a real recording.
+* **Q1 to Q7** (`--subtitle-formats` disc): the pictures and the flag of the seven tracks were read back from the clip before
+  burning (the count, the colours, the places, the times, the palettes and the flag byte of every object:
+  `core/qualification_formats.py`), so a failure is the player's before it is the drawing's. **Q1** (a colour that is wrong or
+  missing, a picture that flashes, shows in part, or is not where its place says) points first at the **palette**: a track
+  that keeps its styles has up to 254 colours and a palette of its own for each picture (`bdmv/pgs_bitmap.py`, the general
+  palette of the picture tracks) where every other text track of the disc has the two-colour one of `bdmv/pgs.py`, and at the
+  **picture that covers two places** (no. 5: one object, about 930 px tall, which a player has to decode and clear whole);
+  then at the places (`subtitle_layout.py`: the script's picture stretched over the frame of the disc, the margins of the disc
+  as a minimum; the file is `film.styled.ass`). **Q2** points at the reading of the WebVTT file (`subtitle_vtt.py`: an unread
+  `STYLE` block would give no cue at all, which the software check would have caught). **Q3**: a plain shift of the times of
+  the pictures (`subtitle_shift.py`); a cue at its file time means the player ignores the stamps of the stream, which no
+  other track of the disc suggests. **Q4** and **Q5**: the flag is `0x40` in the flags byte of the composition object
+  (`bdmv/pgs.py: write_pgs(..., forced=True)`), and the same writer without it passed C8 to C11 on the discs of §5, so
+  a failure of Q4 alone is the flag; **Q5** is not a failure either way: it says what the player does, and what
+  BDStyler's navigation would have to write if a forced track is to be shown by itself (`docs/BLURAY_MENUS.md`, 10.3: today
+  the PG number is left at 0, the display flag cleared). **Q6**: a picture left on the screen is the clearing display set of
+  the track that was playing. Until Q1 to Q7 pass on a player, the colours, the places and the forced flag stay experimental
+  and every other part (the formats, the offset) stays "not tried on a player yet" in every text that describes them.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are

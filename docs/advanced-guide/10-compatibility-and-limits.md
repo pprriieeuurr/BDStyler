@@ -19,6 +19,7 @@ that come from a video (see the Panasonic):
 | Movie: picture, H.264 High 4.1, arrival time stamps, chapters, fast forward and rewind | works |
 | Sound: an AC-3 track copied, an AAC 5.1 track converted to AC-3 5.1, the audio key | works |
 | Subtitles: an SRT file, a text track of the video, a PGS track of the video (copied as it was, then); on time, in italics, at the top, on two lines, overlapping, with accents | works |
+| Subtitles: an ASS, SSA or WebVTT file (since 1.5.0), drawn like an SRT one | not tried on a player yet |
 | Sound and subtitles chosen in a menu, and remembered for the next titles | works (since 0.16.1 for the subtitles, 0.17.1 for the sound) |
 | End of a title back to a menu; Top Menu; chapters from a menu, after an ejection too | works |
 | A video copied without re-encoding (experimental; 1080p at 23.976 only: no other format has been tried) | works: smooth to its end, chapter and fast forward |
@@ -229,18 +230,47 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 **The subtitles**
 
+* **Forced subtitles** (**experimental**, since 1.5.0): a track marked as forced is written with the forced flag
+  of the PGS format on every picture. **Not tried on a player.** What the flag does is **not known**: a player
+  may show a forced track while the subtitles are off, or not, and which subtitle track it keeps selected then
+  is not something BDStyler chooses (the navigation is unchanged: only the track **At start** is shown for
+  sure). Measured: ffmpeg's PGS decoder honours the flag (`-forced_subs_only`). Found in a binary, not run:
+  libbluray 1.3.4 prints *forced_on_flag not implemented*. Not run at all: VLC, ffmpeg's `bluray:` protocol and
+  any player. A PGS track copied from a video keeps the flags it has
+  ([Subtitles](03-subtitles.md#forced-subtitles), [BLURAY_MENUS.md](../BLURAY_MENUS.md)).
+* **The colors and places of an ASS or SSA track** (**experimental**, since 1.5.0, a choice of the track): drawn in
+  true colors, each screen is written with a palette of its own of up to 254 colors and the transparent one, as the
+  pictures of a DVD are, and a line at the top shown with one at the bottom is **one picture** that covers both.
+  **No player has been tried with it**: a palette of that size for each screen, and a picture that large, are new
+  from BDStyler. The decoder model never refuses such a picture (the pre-roll of a whole frame is 194.4 ms, less
+  than the 0.2 s between two screens), so nothing is dropped for its weight. The picture of the script is stretched
+  over the whole picture of the disc (a script made for a letterboxed video lands differently from a player of
+  ASS), and the text never goes nearer to an edge than the margins of the disc. Several cues of one alignment that
+  the script puts at different places are drawn over each other. A track that does not ask is unchanged
+  ([Subtitles](03-subtitles.md#keeping-the-styles-of-an-ass-or-ssa-track-experimental)).
 * The picture subtitles of a DVD (VobSub) or of a television recording (DVB) are **converted** to PGS
   (**experimental**, since 1.5.0). No player has played such a track (pictures scaled up from 480 or 576
   lines, with several colors each, are bigger than the ones of a text), and the conversion was tried on streams
-  made by ffmpeg's own encoders, **not on real DVD rips or recordings**: forced subpictures (converted, the
-  flag is not carried over), several DVB regions, display definition segments (HD DVB), subpictures with no
+  made by ffmpeg's own encoders, **not on real DVD rips or recordings**: forced subpictures (the flag of a
+  whole stream is carried over, the one of a single subpicture is not), several DVB regions, display definition segments (HD DVB), subpictures with no
   end, a VOB without its palette and jumps in the timestamps of a source may differ
   ([Subtitles](03-subtitles.md#picture-subtitles-dvd-dvb)). It reads the video one more time, and a
   film of 1,500 subtitles takes about two minutes more on one core of a computer (more on a phone). The
   qualification disc `--bitmap-subtitles` ([QUALIFICATION.md](../QUALIFICATION.md), checklist P) has two
   converted tracks, one made as a DVD makes them and one as a DVB recording does, to try on a player.
 * No XSUB (DivX), closed caption or teletext picture subtitles, no PGS made for another picture size, no
-  file in another format than SRT; 32 tracks per title at most.
+  subtitle file in another format than SRT, ASS, SSA or WebVTT (`.sub`, `.sup` and the other formats are
+  ignored); 32 tracks per title at most. An ASS or SSA file or stream keeps its text, italic, bold,
+  underline and top, middle or bottom place, and nothing of its fonts; its colors, margins and points only
+  when the track asks to keep its styles (**experimental**, above); a WebVTT file keeps its text, italic, bold
+  and underline and none of its cue settings or colors.
+* **The time offset of a track** (since 1.5.0, not experimental): it moves the times of what the disc already has,
+  of every kind of track, and it was **not tried on a player yet**. What it pushes before the start of the video
+  or past its end is not burned (and counted in the log); a copied PGS screen that would straddle the start is
+  dropped whole where a text screen starts at 0 ([Subtitles](03-subtitles.md#shifting-a-track-in-time)).
+* **The qualification disc** made with `--subtitle-formats` ([QUALIFICATION.md](../QUALIFICATION.md), checklist Q)
+  has four tracks that try all this on a player: an ASS file that keeps its colors and places, a WebVTT file, a
+  track delayed by 1500 ms and a forced track. Every row of it says **not tried on a player yet**.
 * The look is one for the whole disc (three sizes, white or yellow, three outlines, three margins, a box that
   is experimental, a font of the computer), except for the color and the size of a track drawn from a text,
   which a track may have of its own. A PGS track copied from a video, and a picture track converted from a

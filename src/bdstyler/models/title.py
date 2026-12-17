@@ -12,6 +12,19 @@ from .base import new_id
 from .enums import AudioMode, Deinterlace, EncodingMode, SubtitleColor, SubtitleSize
 from .media import MediaInfo
 
+#: The longest shift (ms), either way, that a subtitle track may be given: an hour is far beyond
+#: any real out-of-sync, and keeps the 90 kHz times of the stream far from the end of their range.
+MAX_SUBTITLE_OFFSET_MS = 3_600_000
+
+
+def valid_subtitle_offset(value: object) -> bool:
+    """True if ``value`` is a whole number of milliseconds that a track may be shifted by."""
+    return (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and abs(value) <= MAX_SUBTITLE_OFFSET_MS
+    )
+
 
 @dataclass(kw_only=True)
 class Chapter:
@@ -42,7 +55,8 @@ class TrackSelection:
 
 @dataclass(kw_only=True)
 class SubtitleTrack:
-    """A subtitle track: a stream of the source file, or a separate SRT file.
+    """A subtitle track: a stream of the source file, or a separate subtitle file (SRT, ASS, SSA or
+    WebVTT).
 
     Exactly one of the two is set: ``stream_index`` (ffprobe stream of the source) or ``path``
     (external file). The order of the checked tracks gives their number on the disc.
@@ -50,6 +64,11 @@ class SubtitleTrack:
     title starts without subtitles. ``color`` and ``size``: the look of the letters of this track
     drawn from a text, in place of the disc's (``DiscSettings.subtitle_color``,
     ``subtitle_size``); ``None``: the disc's. A track that is copied (PGS) keeps the look it has.
+    ``offset_ms``: how much later (positive) or earlier (negative) than the file or the video says
+    the track is shown, in whole milliseconds, whatever kind of track it is. ``forced``: the
+    pictures of the track are written flagged as forced subtitles (EXPERIMENTAL); a track that is
+    copied (PGS) keeps the flags it has. ``keep_styles``: an ASS or SSA track keeps the colors and
+    the places its file or stream says, instead of the look of the disc (EXPERIMENTAL).
     """
 
     stream_index: int | None = None
@@ -62,6 +81,30 @@ class SubtitleTrack:
     color: SubtitleColor | None = None
     #: The height of the letters of this track, or ``None``: the disc's (schema 6, optional).
     size: SubtitleSize | None = None
+    #: A time shift of the whole track, in milliseconds: positive delays it, negative advances it,
+    #: at most :data:`MAX_SUBTITLE_OFFSET_MS` either way; 0 shows it as the file or the video says
+    #: (since 1.5.0, schema 6, optional).
+    offset_ms: int = 0
+    #: The pictures of the track are flagged as forced subtitles, the kind a player may show with
+    #: the subtitles off: set from the stream, or from a ``forced`` word of a file name (since
+    #: 1.5.0, schema 6, optional, EXPERIMENTAL: never tried on a player). A track that is copied
+    #: keeps the flags of its own objects, whatever this says.
+    forced: bool = False
+    #: An ASS or SSA track (a file, or a stream of the video) keeps the colors and the places that
+    #: it says, in place of the look of the disc: the colors of its styles and of its ``{\\c}``
+    #: tags, its alignments, its margins and its ``{\\pos}`` points; fonts, sizes, animations and
+    #: the rest are still dropped (since 1.5.0, schema 6, optional, EXPERIMENTAL: never tried on a
+    #: player). Meaningless for any other track, which the plan says.
+    keep_styles: bool = False
+
+    def __post_init__(self) -> None:
+        if not valid_subtitle_offset(self.offset_ms):
+            raise ValueError(
+                tr(
+                    "Piste de sous-titres : offset_ms doit être un nombre entier de "
+                    "millisecondes, de {minimum} à {maximum}"
+                ).format(minimum=-MAX_SUBTITLE_OFFSET_MS, maximum=MAX_SUBTITLE_OFFSET_MS)
+            )
 
     @property
     def is_file(self) -> bool:

@@ -18,7 +18,7 @@ must run in a worker thread:
    contains immutable data: the project can be modified afterwards without affecting the
    compilation in progress;
 3. :func:`execute` (worker thread, long): produces the PGS subtitle streams (extraction of
-   the video's text tracks, reading of the SRT files, rendering of the screens by the
+   the video's text tracks, reading of the subtitle files, rendering of the screens by the
    ``render_subtitles`` callback — ``gui.subtitle_raster``, usable outside the interface
    thread —, writing by ``bdmv.pgs``), writes the disc folder then, if requested, the ISO
    image, reporting its progress and stopping on request.
@@ -56,10 +56,12 @@ from bdstyler.bdmv import (
 from bdstyler.bdmv.audio_chain import audio_bps
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, measure
-from bdstyler.bdmv.pgs import Display, PgsError, write_pgs
+from bdstyler.bdmv.pgs import Display, PgsError
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
 from bdstyler.core.bitmap_subtitles import produce as produce_bitmap_subtitles
 from bdstyler.core.subtitle_look import InstalledFonts, font_note, subtitle_style
+from bdstyler.core.subtitle_reading import track_cues
+from bdstyler.core.subtitle_streams import not_drawn, write_displays
 from bdstyler.encoders.ffmpeg import extract_text_subtitles
 from bdstyler.encoders.iso import IsoBackend, IsoResult, UdfkitBackend
 from bdstyler.files import remove_all, remove_empty_folder, remove_tree
@@ -72,7 +74,7 @@ from bdstyler.models import (
     Project,
     VideoQuality,
 )
-from bdstyler.subtitles import Block, Picture, SubtitleError, SubtitleStyle, read_srt, screens
+from bdstyler.subtitles import Block, Picture, SubtitleError, SubtitleStyle, screens
 from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, TaskContext, ToolError
 
 __all__ = [
@@ -1003,13 +1005,13 @@ def _produce_subtitles(job: CompileJob, context: TaskContext) -> tuple[str, ...]
     text = [task for task in tasks if task[2].rendered]
     converted = [task for task in tasks if not task[2].rendered]
     middle = len(text) / len(tasks)
-    if text:
-        _render_subtitles(job, text, context.scaled(0.0, middle) if converted else context)
     notes: list[str] = []
+    if text:
+        notes += _render_subtitles(job, text, context.scaled(0.0, middle) if converted else context)
     if converted:
         folder = job.assets_dir / "subtitles"
         folder.mkdir(parents=True, exist_ok=True)
-        notes = produce_bitmap_subtitles(job, converted, folder, context.scaled(middle, 1.0))
+        notes += produce_bitmap_subtitles(job, converted, folder, context.scaled(middle, 1.0))
     context.report(tr("Sous-titres prêts"), 1.0)
     return tuple(notes)
 
@@ -1018,12 +1020,15 @@ def _render_subtitles(
     job: CompileJob,
     tasks: Sequence[tuple[TitlePlan, int, SubtitlePlan]],
     context: TaskContext,
-) -> None:
-    """Writes the PGS stream of each text subtitle track of ``tasks``.
+) -> list[str]:
+    """Writes the PGS stream of each text subtitle track of ``tasks``; returns the warnings of
+    the screens that the offset of a track took out of the video (none for a track that is not
+    shifted).
 
     The video's text tracks are first extracted to SRT (one read per source file, all tracks
-    together), then each track is read, flattened into screens (:func:`screens`), rendered
-    screen by screen and written as ``.sup`` under the name the plan gives it.
+    together), then each track is read and shifted by its offset (:func:`track_cues`), flattened
+    into screens (:func:`screens`), rendered screen by screen and written as ``.sup`` under the
+    name the plan gives it.
     """
     render = job.render_subtitles
     if render is None:  # guaranteed by prepare; safeguard
@@ -1037,17 +1042,27 @@ def _render_subtitles(
             sources.setdefault(title.source, []).append((title, sub))
     steps = len(sources) + len(tasks)
     step = 0
-    extracted: dict[tuple[Path, int], Path] = {}
+    #: What ffmpeg wrote: (source, stream, keeps the styles) -> the file. A stream is written once
+    #: as SRT and once as ASS if two tracks ask for both; a track that keeps nothing never gets
+    #: the ASS, so the extraction of a disc that keeps no styles is what it has always been.
+    extracted: dict[tuple[Path, int, bool], Path] = {}
+    notes: list[str] = []
     for source, items in sources.items():
         outputs: dict[int, Path] = {}
+        styled: dict[int, Path] = {}
         for _, sub in items:
             assert sub.stream_index is not None  # text track of the source: known stream
-            target = folder / f"extrait{len(extracted) + len(outputs) + 1:02d}.srt"
-            outputs.setdefault(sub.stream_index, target)
+            wanted = styled if sub.keep_styles else outputs
+            if sub.stream_index not in wanted:
+                made = len(extracted) + len(outputs) + len(styled) + 1
+                wanted[sub.stream_index] = (
+                    folder / f"extrait{made:02d}.{'ass' if wanted is styled else 'srt'}"
+                )
         duration = max((title.duration_s or 0.0) for title, _ in items) or 1.0
         extract_text_subtitles(
             source,
             outputs,
+            styled=styled,
             duration_s=duration,
             on_fraction=context.window(
                 step / steps,
@@ -1056,22 +1071,36 @@ def _render_subtitles(
             ),
             cancel=context.cancel,
         )
-        extracted.update({(source, index): path for index, path in outputs.items()})
+        extracted.update({(source, index, False): path for index, path in outputs.items()})
+        extracted.update({(source, index, True): path for index, path in styled.items()})
         step += 1
 
     for title, number, sub in tasks:
         style = subtitle_style(job.subtitle_disc, sub)  # the track's own color and size, if any
-        message = tr("Sous-titres du film {film}, piste {track} ({language})").format(
+        name = tr("Sous-titres du film {film}, piste {track} ({language})").format(
             film=title.number, track=number, language=sub.language
         )
+        message = name
+        if sub.offset_ms:  # said only when there is one: the message of a track is what it was
+            message = tr("{name}, décalage de {offset:+d} ms").format(
+                name=name, offset=sub.offset_ms
+            )
         context.report(message, step / steps)
         if sub.source is SubtitleSource.FILE:
             assert sub.path is not None
             text_file = sub.path
         else:
             assert sub.stream_index is not None
-            text_file = extracted[(title.source, sub.stream_index)]
-        shots = screens(read_srt(text_file).cues, duration=title.duration_s)
+            text_file = extracted[(title.source, sub.stream_index, sub.keep_styles)]
+        found = track_cues(
+            text_file,
+            sub.offset_ms,
+            duration=title.duration_s,
+            label=name,
+            keep_styles=sub.keep_styles,
+        )
+        notes += found.notes
+        shots = screens(found.cues, duration=title.duration_s)
         displays: list[Display] = []
         for k, shot in enumerate(shots):
             if k % _REPORT_EVERY == 0:
@@ -1080,24 +1109,14 @@ def _render_subtitles(
                 context.check()  # cancellation takes effect from the next screen
             picture = render(shot.blocks, style)
             if picture is None:  # a screen always has text: nothing drawn = rendering broken
-                raise SubtitleError(
-                    tr(
-                        "le sous-titre de {start:.3f} s n'a pas pu être dessiné (aucune police "
-                        "disponible ?)"
-                    ).format(start=shot.start)
-                )
+                raise not_drawn(shot.start)
             displays.append(Display(shot.start, shot.end, picture))
         assert sub.asset is not None
         target = job.assets_dir / sub.asset
         target.parent.mkdir(parents=True, exist_ok=True)
-        write_pgs(
-            target,
-            displays,
-            size=(style.frame_width, style.frame_height),
-            fill=style.fill,
-            outline=style.outline,
-        )
+        write_displays(target, displays, style, forced=sub.forced, true_colors=sub.keep_styles)
         step += 1
+    return notes
 
 
 # --------------------------------------------------------------------------- #

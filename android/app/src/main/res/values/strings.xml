@@ -205,6 +205,12 @@
     <string name="subtitle_track_color">Letter color</string>
     <string name="subtitle_track_size">Letter size</string>
     <string name="subtitle_track_not_drawn">Only a track drawn from a text can have a color and a size of its own.</string>
+    <string name="subtitle_track_offset">Offset (ms)</string>
+    <string name="subtitle_track_offset_hint">A positive number delays this track, a negative one advances it. The − and + buttons move it by 100 ms (the number keyboard has no minus sign). Screens pushed before the start or after the end of the video are not burned.</string>
+    <string name="subtitle_track_forced">Forced subtitles (experimental)</string>
+    <string name="subtitle_track_forced_hint">Marks every subtitle of this track as forced. Never tried on a player. Whether a player shows a forced track while the subtitles are off depends on the subtitle stream it keeps selected, which BDStyler does not control. A copied PGS track keeps its own flags.</string>
+    <string name="subtitle_track_keep_styles">Keep the styles of the file (experimental)</string>
+    <string name="subtitle_track_keep_styles_hint">For an ASS or SSA subtitle track only: draws it in the colors and at the places its file says, instead of the look of the disc. Never tried on a player. Not kept: transparency, outline and shadow colors, fonts and sizes, moves, fades, karaoke, drawings, rotation and scaling. The color chosen above is not used. The script’s picture is stretched over the whole picture of the disc, and the text stays inside the margins of the disc.</string>
     <string name="language_undetermined">Undetermined</string>
     <string name="subtitles_at_start">At start</string>
     <string name="subtitles_off">Off</string>

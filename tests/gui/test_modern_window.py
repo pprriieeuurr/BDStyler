@@ -52,6 +52,7 @@ from bdstyler.models import (
     MediaInfo,
     Project,
     SubtitleStreamInfo,
+    SubtitleTrack,
     Title,
     VideoStreamInfo,
 )
@@ -567,6 +568,68 @@ class TestPanes:
         box = panel.subtitle_track_box
         assert not box.color_combo.isEnabled() and not box.size_combo.isEnabled()
         assert "convertie en PGS avec ses couleurs" in box.reason.text()
+
+    def test_the_offset_of_a_subtitle_track_is_set_in_the_panel_of_the_window_with_one_undo_step(
+        self, window: ModernWindow
+    ) -> None:
+        film = window.document.project.titles[0]
+        film.subtitle_tracks = [SubtitleTrack(path=Path("film.fr.srt"), language="fre")]
+        window.show_title(film.id)
+        panel = window._title_panel
+        spin = panel.subtitle_track_box.offset_spin
+        assert not spin.isEnabled()  # no track selected yet
+        panel.subtitle_tracks.table.selectRow(0)
+        assert spin.isEnabled() and spin.value() == 0
+        steps = window.document.undo_stack.count()
+        spin.setValue(1500)
+        assert film.subtitle_tracks[0].offset_ms == 1500
+        assert window.document.undo_stack.count() == steps + 1
+        assert window.document.undo_stack.undoText() == "Décalage d'une piste de sous-titres"
+        window.document.undo_stack.undo()
+        assert film.subtitle_tracks[0].offset_ms == 0 and spin.value() == 0
+
+    def test_the_forced_flag_of_a_subtitle_track_is_set_in_the_panel_with_one_undo_step(
+        self, window: ModernWindow
+    ) -> None:
+        film = window.document.project.titles[0]
+        film.subtitle_tracks = [SubtitleTrack(path=Path("film.fr.srt"), language="fre")]
+        window.show_title(film.id)
+        panel = window._title_panel
+        check = panel.subtitle_track_box.forced_check
+        assert not check.isEnabled()  # no track selected yet
+        panel.subtitle_tracks.table.selectRow(0)
+        assert check.isEnabled() and not check.isChecked()
+        steps = window.document.undo_stack.count()
+        check.click()
+        assert film.subtitle_tracks[0].forced
+        assert window.document.undo_stack.count() == steps + 1
+        assert window.document.undo_stack.undoText() == "Sous-titres forcés d'une piste"
+        window.document.undo_stack.undo()
+        assert not film.subtitle_tracks[0].forced and not check.isChecked()
+
+    def test_the_panel_of_the_window_takes_an_ass_and_a_webvtt_file(
+        self, window: ModernWindow, tmp_path: Path
+    ) -> None:
+        film = window.document.project.titles[0]
+        film.subtitle_tracks = []
+        window.show_title(film.id)
+        panel = window._title_panel
+        ass, vtt, txt = tmp_path / "film.fr.ass", tmp_path / "film.en.vtt", tmp_path / "film.txt"
+        for path in (ass, vtt, txt):
+            path.write_text("x", encoding="utf-8")
+        panel.choose_subtitle_files = lambda: [ass, vtt, txt]
+        panel.add_subtitle_button.click()
+        table = panel.subtitle_tracks.table
+        rows = [
+            (table.item(row, 1).text(), table.item(row, 3).text())  # type: ignore[union-attr]
+            for row in range(table.rowCount())
+        ]
+        assert rows == [
+            ("Fichier · film.fr.ass", "1 · rendue"),
+            ("Fichier · film.en.vtt", "2 · rendue"),
+            ("Fichier · film.txt", "ignorée"),
+        ]
+        assert panel.add_subtitle_button.text() == "Ajouter…"
 
     def test_the_note_about_a_copied_video_follows_the_video_combo(
         self,

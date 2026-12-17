@@ -131,6 +131,33 @@ class TestTracks:
         )
         assert track.label == "film.en.srt" and track.stream_index is None
 
+    @pytest.mark.parametrize(
+        ("name", "language"),
+        [
+            ("film.fr.srt", "fre"),
+            ("film.fr.ass", "fre"),
+            ("film.de.ssa", "ger"),
+            ("film.en.vtt", "eng"),
+            ("film.en.hi.vtt", "eng"),  # for the hearing impaired: not in Hindi
+            ("film.forced.fr.ass", "fre"),
+            ("film.pt-BR.vtt", "por"),
+            ("Film Name - English.SSA", "eng"),
+            ("film.ass", "und"),
+            ("film.vtt", "und"),
+        ],
+    )
+    def test_a_file_of_any_format_is_a_checked_track_with_the_language_of_its_name(
+        self, name: str, language: str
+    ) -> None:
+        track = subtitle_file_track(Path("films") / name)
+        assert (track.language, track.enabled, track.is_file, track.label) == (
+            language,
+            True,
+            True,
+            name,
+        )
+        assert (track.offset_ms, track.default, track.color, track.size) == (0, False, None, None)
+
     def test_numbering_skips_unchecked_tracks(self, tracks: list[SubtitleTrack]) -> None:
         assert numbering(tracks) == [1, None, 2]
 

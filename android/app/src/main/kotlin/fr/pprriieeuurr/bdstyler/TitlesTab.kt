@@ -34,6 +34,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
+/** The longest shift of a subtitle track, in milliseconds either way: the bound of the core. */
+private const val MAX_SUBTITLE_OFFSET_MS = 3_600_000
+
+/** What the minus and plus buttons move a shift by: the number keyboard has no minus sign to type. */
+private const val SUBTITLE_OFFSET_STEP_MS = 100
+
 /** The name of a track language: that of Android for the ISO codes it knows. */
 @Composable
 private fun languageName(editor: EditorContext, code: String): String {
@@ -369,6 +375,38 @@ private fun Subtitles(editor: EditorContext, title: TitleState) {
                 if (track.enabled && !track.drawn) {
                     Text(stringResource(R.string.subtitle_track_not_drawn), style = MaterialTheme.typography.bodySmall)
                 }
+                NumberField(
+                    stringResource(R.string.subtitle_track_offset),
+                    track.offsetMs,
+                    -MAX_SUBTITLE_OFFSET_MS..MAX_SUBTITLE_OFFSET_MS,
+                    Triple(editor.generation, title.id, position),
+                    {
+                        model.edit(
+                            "set_subtitle",
+                            "title_id" to title.id,
+                            "position" to position,
+                            "offset_ms" to it,
+                            merge = "subtitle-offset-${title.id}-$position",
+                        )
+                    },
+                    enabled = track.enabled && track.onDisc,
+                    step = SUBTITLE_OFFSET_STEP_MS,
+                )
+                Text(stringResource(R.string.subtitle_track_offset_hint), style = MaterialTheme.typography.bodySmall)
+                SwitchRow(
+                    stringResource(R.string.subtitle_track_forced),
+                    track.forced,
+                    { model.edit("set_subtitle", "title_id" to title.id, "position" to position, "forced" to it) },
+                    enabled = track.enabled && track.forceable,
+                )
+                Text(stringResource(R.string.subtitle_track_forced_hint), style = MaterialTheme.typography.bodySmall)
+                SwitchRow(
+                    stringResource(R.string.subtitle_track_keep_styles),
+                    track.keepStyles,
+                    { model.edit("set_subtitle", "title_id" to title.id, "position" to position, "keep_styles" to it) },
+                    enabled = track.enabled && track.styled,
+                )
+                Text(stringResource(R.string.subtitle_track_keep_styles_hint), style = MaterialTheme.typography.bodySmall)
             }
             SymbolButton("↑", stringResource(R.string.editor_move_up), enabled = position > 0) {
                 model.edit("move_subtitle", "title_id" to title.id, "position" to position, "delta" to -1)
