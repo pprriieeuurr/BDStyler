@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **beta version (2.0.0b2)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **beta version (2.0.0b3)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -1115,7 +1115,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **15607 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **15699 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion
@@ -1745,7 +1745,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 2.0.0b1 and 2.0.0b2,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 2.0.0b1, 2.0.0b2 and 2.0.0b3,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1894,12 +1894,14 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    the left, an inspector with tabs on the right, a File view instead of the File view of the ribbon and of
    the *New project* dialog of the classic window, and a theme, dark or light (from the second beta,
    2.0.0b2; or the system's), around a main color that the user chooses. The features of the disc are
-   those of 1.4: what is written on a disc does not change. The Android application keeps its own
-   screens on a phone and, from 2.0.0b2, has the window of 2.0 on a tablet (`TabletEditor.kt`).
+   those of 1.4 and what is written on a disc does not change, but for the pictures of the menus that
+   use the effects of item 18. The Android application keeps its own screens on a phone and, from
+   2.0.0b2, has the window of 2.0 on a tablet (`TabletEditor.kt`); the effects are in its two editors
+   from 2.0.0b3.
    **Left**: the new window tried by the people who use BDStyler, on macOS and Linux among others, and the
    tablet window run on a tablet.
-18. ✅ **Graphic effects for the menu elements** (2.0.0b3, which is the only version that has them: the
-   lines of 1.x do not, [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)): an outline around a
+18. ✅ **Graphic effects for the menu elements** (first in 2.0.0b3; no stable version has them yet,
+   [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)): an outline around a
    text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, the opacity of
    an image, in the window of the computer and in the Android application (phone and tablet); worked out
    once for both renderers (`core/effects.py`) and flattened into the background picture of the menu. The

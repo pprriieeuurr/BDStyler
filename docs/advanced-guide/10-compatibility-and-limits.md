@@ -7,8 +7,8 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by 2.0.0b1 or 2.0.0b2 has been
-played on a player yet, and no compatibility is promised.
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by 2.0.0b1, 2.0.0b2 or 2.0.0b3 has
+been played on a player yet, and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
 BDStyler 1.4.3 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS
@@ -269,7 +269,7 @@ BDStyler 2.0 makes the same discs, so these are its problems too.
   in the menu shown while it is edited (that of a rectangle or an ellipse has been whole since
   2.0.0b3). The compiled disc has the whole border, as the computer shows it.
 
-## Known limits of 2.0.0b2
+## Known limits of 2.0.0b3
 
 The new window was checked by automated tests and by pictures of it taken without a screen, in the five
 languages of the interface, from a window of 1280 × 750 pixels up to one of 1920 × 1000; **nobody has used
@@ -291,6 +291,13 @@ it for a whole project on a real screen yet**. What was not checked, or is not a
 * **The window of 2.0 on an Android tablet** has run on no tablet: its screens are compiled and checked
   by lint, and its colors, its icons and what it asks of the engine are tested, but its layout, its
   gestures and its looks were never seen on a screen ([The tablet window](11-android.md#the-tablet-window-20)).
+* **The graphic effects** (an outline, a shadow, a gradient, a turned shape, a translucent image) are
+  tested, and their pictures were looked at, but **no player has shown a menu that has one**, and their
+  controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
+  texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
+* **A project saved by 2.0.0b3 no longer opens in 1.x, nor in 2.0.0b1 or 2.0.0b2**: the project file is at
+  schema 6 ([the project file](../reference/project-file.md)). Keep a copy of the projects that you
+  still want to open there.
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.

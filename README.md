@@ -5,7 +5,7 @@
 Installers for Windows, macOS and Linux, and the Android application: the files are under **Assets** on
 that page, and [Download](#download) says which one to take. The beta of 2.0, the new interface, is a pre-release,
 which that link does not lead to: its page is
-[2.0.0b2](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.0.0b2).
+[2.0.0b3](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.0.0b3).
 
 [![CI](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml/badge.svg)](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml)
 
@@ -16,9 +16,13 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.0.0b2.** The second beta of 2.0, to try its new interface, with a light mode and a window
-> for an Android tablet: the discs it writes are those of 1.4.3, the latest stable version, and what
-> follows is about them. The whole pipeline works and its output is read back by independent software
+> **Version 2.0.0b3.** The third beta of 2.0, to try its new interface, with a light mode, a window for
+> an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a turned
+> shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)): the
+> discs it writes are those of 1.4.3, the latest stable version, but for the menus that use an effect,
+> and what follows is about them. **A project saved by this beta no longer opens in 1.x, nor in the
+> first two betas** (the project file is at schema 6). The whole pipeline works and its output is read
+> back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**,
 > an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
