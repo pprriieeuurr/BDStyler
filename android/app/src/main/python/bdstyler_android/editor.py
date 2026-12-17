@@ -51,6 +51,7 @@ from bdstyler.core.disc_choices import (
     frame_rate_key,
     frame_rate_setting,
 )
+from bdstyler.core.disc_start import start_after_menu_removal, start_after_title_removal
 from bdstyler.core.groups import fresh_group_ids
 from bdstyler.core.locations import from_stored, map_paths, project_paths, relink, to_stored
 from bdstyler.core.menu_scaling import apply_menu_changes, scaling_changes
@@ -652,6 +653,9 @@ class Editor:
         if self.project.top_menu_id == menu_id:
             menus = self.project.menus
             self.project.top_menu_id = menus[0].id if menus else None
+        start = start_after_menu_removal(self.project, menu_id)
+        if start is not None:  # the disc started on this menu: it starts on the main menu now
+            self.project.first_play = start
 
     def op_set_menu(self, menu_id: str, field: str, value: Any) -> None:
         menu = self._menu(menu_id)
@@ -859,6 +863,9 @@ class Editor:
 
     def op_delete_title(self, title_id: str) -> None:
         self.project.remove_title(title_id)
+        start = start_after_title_removal(self.project, title_id)
+        if start is not None:  # the disc started with this title: it starts on the main menu now
+            self.project.first_play = start
 
     def op_remove_empty_slots(self) -> None:
         films_disc.remove_empty_slots(self.project)
