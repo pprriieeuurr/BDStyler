@@ -28,9 +28,6 @@ import androidx.compose.ui.unit.dp
 /** Changes one field of a project, or of a menu or an element: `set(field, value, merge)`. */
 internal typealias FieldSetter = (String, Any?, String) -> Unit
 
-/** The rotations of a shape; a rectangle or an ellipse does not turn. */
-private val ROTATIONS = listOf(0, 90, 180, 270)
-
 private fun fileName(path: String?): String = path?.substringAfterLast('/') ?: "—"
 
 @Composable
@@ -218,12 +215,16 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
             TextContentField(content, sync, element, set)
             FontProperties(content.font, sync, element.id, set)
             TextColorFields(editor, content, set)
+            TextOutlineFields(editor, content, sync, element.id, set)
+            ShadowFields(editor, content.shadow, sync, element.id, set)
         }
-        is ElementContent.Picture -> PictureFields(editor, menu, element, content, set)
+        is ElementContent.Picture -> PictureFields(editor, menu, element, content, sync, set)
         is ElementContent.Shape -> {
             ShapeKindField(editor, content, set)
             ShapeStyleFields(editor, content, sync, element.id, set)
-            ShapeRotationField(content, set)
+            ShapeRotationField(content, sync, element.id, set)
+            ShapeGradientFields(editor, content, sync, element.id, set)
+            ShadowFields(editor, content.shadow, sync, element.id, set)
         }
         is ElementContent.Push -> {
             ButtonLabelField(content, sync, element, set)
@@ -251,31 +252,59 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
 @Composable
 internal fun ElementPositionFields(editor: EditorContext, menu: MenuState, element: ElementState) {
     val sync = editor.generation to element.id
-    fun place(x: Int = element.x, y: Int = element.y, width: Int = element.width, height: Int = element.height) =
+
+    // The box that the element shows, with the number of one field changed. The numbers of one
+    // field are one run for the editor, which judges each of them from where the element stood
+    // when the run began, and one step of Undo: the key names the field, so that a number is never
+    // judged from where the element stood when another field was touched.
+    fun place(field: String, number: Int) {
+        fun box(name: String, shown: Int) = if (name == field) number else shown
         editor.model.edit(
             "set_rect",
             "menu_id" to menu.id,
             "element_id" to element.id,
-            "x" to x,
-            "y" to y,
-            "width" to width,
-            "height" to height,
-            merge = "rect-${element.id}",
+            "x" to box("x", element.x),
+            "y" to box("y", element.y),
+            "width" to box("width", element.width),
+            "height" to box("height", element.height),
+            merge = "rect-$field-${element.id}",
         )
+    }
 
+    // A box may start before the menu or be longer than it (a band turned a quarter turn): each
+    // field admits what the menu holds, and the number that it shows when that is beyond, as on
+    // the computer. The editor cuts a side that is changed to the menu, or to the length that it
+    // had when that is longer, and keeps a box inside the menu, around it when it is longer, or no
+    // further beyond the menu than it was.
     val xField: @Composable () -> Unit = {
-        NumberField("X", element.x, 0..menu.width, sync, { place(x = it) }, !element.locked, 10)
+        NumberField(
+            "X",
+            element.x,
+            minOf(0, element.x)..maxOf(menu.width, element.x),
+            sync,
+            { place("x", it) },
+            !element.locked,
+            10,
+        )
     }
     val yField: @Composable () -> Unit = {
-        NumberField("Y", element.y, 0..menu.height, sync, { place(y = it) }, !element.locked, 10)
+        NumberField(
+            "Y",
+            element.y,
+            minOf(0, element.y)..maxOf(menu.height, element.y),
+            sync,
+            { place("y", it) },
+            !element.locked,
+            10,
+        )
     }
     val widthField: @Composable () -> Unit = {
         NumberField(
             stringResource(R.string.property_width),
             element.width,
-            1..menu.width,
+            1..maxOf(menu.width, element.width),
             sync,
-            { place(width = it) },
+            { place("width", it) },
             !element.locked,
             10,
         )
@@ -284,9 +313,9 @@ internal fun ElementPositionFields(editor: EditorContext, menu: MenuState, eleme
         NumberField(
             stringResource(R.string.property_height),
             element.height,
-            1..menu.height,
+            1..maxOf(menu.height, element.height),
             sync,
-            { place(height = it) },
+            { place("height", it) },
             !element.locked,
             10,
         )
@@ -353,17 +382,79 @@ internal fun TextColorFields(editor: EditorContext, content: ElementContent.Word
     )
 }
 
-/** The picture of an image: its file, and how it fits its box. */
+/** The outline of a text: its color and its thickness. */
+@Composable
+internal fun TextOutlineFields(
+    editor: EditorContext,
+    content: ElementContent.Words,
+    sync: Any,
+    elementId: String,
+    set: FieldSetter,
+) {
+    ColorField(stringResource(R.string.property_outline), content.outlineColor, editor.project.palette) {
+        set("outline_color", it, "")
+    }
+    NumberField(
+        stringResource(R.string.property_outline_width),
+        content.outlineWidth,
+        0..50,
+        sync,
+        { set("outline_width", it, "outline-$elementId") },
+    )
+}
+
+/** The shadow of a text or of a shape: whether it has one and, if so, its color, how far it falls
+ * to the right and down, and its blur. */
+@Composable
+internal fun ShadowFields(
+    editor: EditorContext,
+    shadow: ShadowState,
+    sync: Any,
+    elementId: String,
+    set: FieldSetter,
+) {
+    SwitchRow(stringResource(R.string.property_shadow), shadow.shown, { set("shadow", it, "") })
+    if (shadow.shown) {
+        ColorField(stringResource(R.string.property_shadow_color), shadow.color, editor.project.palette) {
+            set("shadow_color", it, "")
+        }
+        NumberField(
+            stringResource(R.string.property_shadow_dx),
+            shadow.dx,
+            -200..200,
+            sync,
+            { set("shadow_dx", it, "shadow-dx-$elementId") },
+        )
+        NumberField(
+            stringResource(R.string.property_shadow_dy),
+            shadow.dy,
+            -200..200,
+            sync,
+            { set("shadow_dy", it, "shadow-dy-$elementId") },
+        )
+        NumberField(
+            stringResource(R.string.property_blur),
+            shadow.blur,
+            0..50,
+            sync,
+            { set("shadow_blur", it, "shadow-blur-$elementId") },
+        )
+    }
+}
+
+/** The picture of an image: its file, how it fits its box, and how opaque it is. */
 @Composable
 internal fun PictureFields(
     editor: EditorContext,
     menu: MenuState,
     element: ElementState,
     content: ElementContent.Picture,
+    sync: Any,
     set: FieldSetter,
 ) {
     PictureFileField(editor, menu, element, content)
     PictureFitField(editor, content, set)
+    PictureOpacityField(content, sync, element.id, set)
 }
 
 /** The file of an image, and a warning if the phone cannot find it. */
@@ -388,6 +479,19 @@ internal fun PictureFitField(editor: EditorContext, content: ElementContent.Pict
         editor.choices.list("fits"),
         content.fit,
         { set("fit", it, "") },
+    )
+}
+
+/** How opaque an image is, in percent. */
+@Composable
+internal fun PictureOpacityField(content: ElementContent.Picture, sync: Any, elementId: String, set: FieldSetter) {
+    NumberField(
+        stringResource(R.string.property_opacity),
+        content.opacity,
+        0..100,
+        sync,
+        { set("opacity", it, "opacity-$elementId") },
+        step = 5,
     )
 }
 
@@ -451,14 +555,42 @@ internal fun ShapeStyleFields(
     }
 }
 
+/** How far a shape is turned, in degrees: past 359, the angle starts again from 0. */
 @Composable
-internal fun ShapeRotationField(shape: ElementContent.Shape, set: FieldSetter) {
-    if (shape.shape != "rectangle" && shape.shape != "ellipse") {
-        ChoiceField(
-            stringResource(R.string.property_rotation),
-            ROTATIONS.map { Choice(it.toString(), "$it°") },
-            shape.rotation.toString(),
-            { set("rotation", it.toInt(), "") },
+internal fun ShapeRotationField(shape: ElementContent.Shape, sync: Any, elementId: String, set: FieldSetter) {
+    NumberField(
+        stringResource(R.string.property_rotation),
+        shape.rotation,
+        0..359,
+        sync,
+        { set("rotation", it, "rotation-$elementId") },
+        step = 15,
+        wraps = true,
+    )
+}
+
+/** The gradient of a shape: whether it has one and, if so, the color it ends with and its angle. */
+@Composable
+internal fun ShapeGradientFields(
+    editor: EditorContext,
+    shape: ElementContent.Shape,
+    sync: Any,
+    elementId: String,
+    set: FieldSetter,
+) {
+    SwitchRow(stringResource(R.string.property_gradient), shape.gradient, { set("gradient", it, "") })
+    if (shape.gradient) {
+        ColorField(stringResource(R.string.property_gradient_color), shape.gradientColor, editor.project.palette) {
+            set("gradient_color", it, "")
+        }
+        NumberField(
+            stringResource(R.string.property_gradient_angle),
+            shape.gradientAngle,
+            0..359,
+            sync,
+            { set("gradient_angle", it, "gradient-angle-$elementId") },
+            step = 15,
+            wraps = true,
         )
     }
 }

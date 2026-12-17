@@ -120,8 +120,11 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
     bounds = menu.bounds
     for element in menu.elements:
         label = element.name or type(element).__name__
-        if not bounds.contains(element.rect):
-            # The objects of an IG stream must fit in the graphics plane.
+        if not element.in_frame(element.rect, bounds):
+            # The objects of an IG stream must fit in the graphics plane: the box of a button, of
+            # a text and of an image lies inside the frame. A shape is only painted into the
+            # background picture, and may go beyond the frame, where it is cut: it is refused
+            # when it is wholly outside, whatever its angle (``ShapeElement.in_frame``).
             issues.append(
                 Issue(
                     Severity.ERROR,

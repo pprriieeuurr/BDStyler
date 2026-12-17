@@ -141,6 +141,16 @@
     <string name="property_thickness">Stärke</string>
     <string name="property_radius">Eckenradius</string>
     <string name="property_rotation">Drehung</string>
+    <string name="property_gradient">Farbverlauf</string>
+    <string name="property_gradient_color">Endfarbe</string>
+    <string name="property_gradient_angle">Verlaufswinkel</string>
+    <string name="property_outline_width">Konturstärke</string>
+    <string name="property_shadow">Schatten</string>
+    <string name="property_shadow_color">Schattenfarbe</string>
+    <string name="property_shadow_dx">Horizontaler Versatz</string>
+    <string name="property_shadow_dy">Vertikaler Versatz</string>
+    <string name="property_blur">Unschärfe</string>
+    <string name="property_opacity">Deckkraft</string>
     <string name="property_position">Position und Größe</string>
     <string name="property_width">Breite</string>
     <string name="property_height">Höhe</string>

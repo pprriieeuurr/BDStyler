@@ -174,11 +174,17 @@ LANGUAGES = (
 #: The fields that can be set on each kind of element, as dotted paths.
 _COMMON = {"name", "visible", "locked"}
 _FONT = {"font.size", "font.bold", "font.italic"}
+_SHADOW = {"shadow", "shadow_color", "shadow_dx", "shadow_dy", "shadow_blur"}
 _ELEMENT_FIELDS: Mapping[type[MenuElement], set[str]] = {
-    TextElement: _COMMON | _FONT | {"text", "color", "align"},
-    ImageElement: _COMMON | {"path", "fit"},
+    TextElement: _COMMON
+    | _FONT
+    | _SHADOW
+    | {"text", "color", "align", "outline_color", "outline_width"},
+    ImageElement: _COMMON | {"path", "fit", "opacity"},
     ShapeElement: _COMMON
-    | {"shape", "fill", "stroke_color", "stroke_width", "corner_radius", "rotation"},
+    | _SHADOW
+    | {"shape", "fill", "stroke_color", "stroke_width", "corner_radius", "rotation"}
+    | {"gradient", "gradient_color", "gradient_angle"},
     Button: _COMMON
     | _FONT
     | {"label", "style.corner_radius", "thumbnail_title_id", "thumbnail_time"}
@@ -257,6 +263,8 @@ class Editor:
         self._counter = 0
         self._saved_revision = -1 if changed else 0
         self._merge: str | None = None
+        # The project as the run of changes being made found it (see apply), None outside one.
+        self._run: Project | None = None
         # A project made from a template by an earlier version records no colors: they are
         # found again once, as the desktop does when the palette is opened.
         self._template_colors = None if project.coloring is not None else infer_coloring(project)
@@ -349,18 +357,25 @@ class Editor:
     # -- changing --------------------------------------------------------------
     def apply(self, operation: str, arguments: Mapping[str, Any], merge: str = "") -> Any:
         """Makes the change ``op_<operation>(**arguments)`` and answers what it answers. A change
-        with the same ``merge`` key as the one before is undone with it (a text being typed).
+        with the same ``merge`` key as the one before is undone with it (a text being typed):
+        both are of one run, and :meth:`op_set_rect` keeps a box by the element as the run found
+        it. The application gives each number of the place and of the size a key of its own, so
+        that a run is the digits and the steps of one field, and a number is never judged from
+        where the element stood when another field was touched.
         """
         method = getattr(self, f"op_{operation}", None)
         if method is None:
             raise EditError(f"unknown operation: {operation}")
         before = (self._revision, copy.deepcopy(self.project))
         shape = self._shape()
+        self._run = self._undo[-1][1] if merge and merge == self._merge and self._undo else None
         try:
             result = method(**arguments)
         except BaseException:
             self.project = before[1]
             raise
+        finally:
+            self._run = None
         if self._shape() == shape:
             return result
         if not merge or merge != self._merge:
@@ -748,7 +763,7 @@ class Editor:
             path=Path(path) if path else None,
             image_size=size,
         )
-        element.rect = _free_place(element.rect, menu)
+        element.rect = _free_place(element, menu)
         menu.elements.append(element)
         return {"element_id": element.id}
 
@@ -776,18 +791,65 @@ class Editor:
     def op_set_rect(
         self, menu_id: str, element_id: str, x: int, y: int, width: int, height: int
     ) -> None:
-        """Moves or resizes an element, kept inside the menu; a locked one stays."""
+        """Moves or resizes an element, kept by the menu (below); a locked one stays. The box given
+        is the one that the state gives: the box by which the element is placed (its ``extent``).
+
+        The width and the height are each looked at on their own, as a field of the desktop
+        changes one number of the box. A side given as long as the element has it keeps that
+        length, even longer than the menu: a shape turned a quarter turn may stand taller than
+        the menu, and stays so when it is moved or made wider. A side given another length is
+        cut to the menu, or to the length that it had when that is longer, as the field of the
+        desktop admits it: one step of − on a band 1920 high in a menu 1080 high gives 1910. So
+        a box of the size that the element has is a move, which never resizes.
+
+        Each way, the box is kept inside the menu, around it when it is longer than the menu, or
+        as far beyond an edge as the element already went, and no further (:func:`_kept`): a
+        shape turned a quarter turn on the spot may start above the menu, and the field of the
+        place admits that start, on the desktop as here. This is so for every kind of element: a
+        text, an image or a button that already lies beyond the frame (the check of the frame
+        refuses it) is not brought back inside by a field or a resize, but kept where it is, as
+        the field of the desktop keeps it; a box that is given inside the menu, as the canvas
+        gives a move, is kept there.
+
+        In a run of changes (:meth:`apply`), the length that a side had and how far the element
+        went are those of the element when the run began: a field commits a number typed at each
+        digit, and the first digits of a number may take the element anywhere, where the field of
+        the desktop keeps its range until its entry is finished. Typed one digit at a time, −50
+        takes an arrow that stands from 91 pixels above the menu to −50, not to −5. The run is
+        that of one field, as its key is: a step of another field starts another one.
+        """
         menu, element = self._element(menu_id, element_id)
         if element.locked:
             return
         bounds = menu.bounds
-        rect = Rect(
-            int(x),
-            int(y),
-            max(1, min(int(width), bounds.width)),
-            max(1, min(int(height), bounds.height)),
+        extent = element.extent
+        was = self._began(menu_id, element_id) or extent
+        across, down = int(width), int(height)
+        if across != extent.width:
+            across = max(1, min(across, max(bounds.width, was.width)))
+        if down != extent.height:
+            down = max(1, min(down, max(bounds.height, was.height)))
+        if (across, down) == (extent.width, extent.height):
+            rect = element.rect.moved(int(x) - extent.x, int(y) - extent.y)
+        else:
+            rect = element.rect_of(Rect(int(x), int(y), across, down))
+        box = element.extent_of(rect)
+        left, top = (
+            _kept(start, length, was_start, was_length, low, high)
+            for start, length, was_start, was_length, low, high in (
+                (box.x, box.width, was.x, was.width, bounds.x, bounds.right),
+                (box.y, box.height, was.y, was.height, bounds.y, bounds.bottom),
+            )
         )
-        element.rect = rect.clamped_into(bounds)
+        element.rect = rect.moved(left - box.x, top - box.y)
+
+    def _began(self, menu_id: str, element_id: str) -> Rect | None:
+        """The box of an element as the run of changes being made found it (:meth:`apply`), or
+        ``None`` outside such a run.
+        """
+        menu = self._run.get_menu(menu_id) if self._run is not None else None
+        element = menu.get_element(element_id) if menu is not None else None
+        return element.extent if element is not None else None
 
     def op_align_element(self, menu_id: str, element_id: str, mode: str) -> None:
         """Aligns an element on the menu, as the desktop does with one element selected."""
@@ -796,8 +858,10 @@ class Editor:
             raise EditError(f"unknown alignment: {mode}")
         if element.locked:
             return
-        target = aligned({element.id: element.rect}, mode, menu.bounds)[element.id]  # type: ignore[arg-type]
-        element.rect = target.clamped_into(menu.bounds)
+        extent = element.extent
+        target = aligned({element.id: extent}, mode, menu.bounds)[element.id]  # type: ignore[arg-type]
+        rect = element.rect.moved(target.x - extent.x, target.y - extent.y)
+        element.rect = element.kept_inside(rect, menu.bounds)
 
     def op_set_element(self, menu_id: str, element_id: str, field: str, value: Any) -> None:
         menu, element = self._element(menu_id, element_id)
@@ -1243,15 +1307,32 @@ def _centered(size: tuple[int, int], bounds: Rect) -> Rect:
     return Rect(round(x - width / 2), round(y - height / 2), width, height).clamped_into(bounds)
 
 
-def _free_place(rect: Rect, menu: Menu) -> Rect:
-    """``rect``, shifted step by step while another element is exactly there."""
-    taken = {element.rect for element in menu.elements}
-    while rect in taken:
-        further = rect.moved(STEP, STEP).clamped_into(menu.bounds)
+def _free_place(element: MenuElement, menu: Menu) -> Rect:
+    """The box of ``element``, shifted step by step while another element is exactly there: the
+    box by which the one is placed on that of the other, which is the box that the phone shows.
+    """
+    rect = element.rect
+    taken = {other.extent for other in menu.elements}
+    while element.extent_of(rect) in taken:
+        further = element.kept_inside(rect.moved(STEP, STEP), menu.bounds)
         if further == rect:
             break
         rect = further
     return rect
+
+
+def _kept(start: int, length: int, was: int, was_length: int, low: int, high: int) -> int:
+    """Where a box ``length`` long that is given at ``start`` along one way of a menu, which goes
+    from ``low`` to ``high`` that way, starts once it is kept (:meth:`Editor.op_set_rect`): the
+    element was ``was_length`` long from ``was``.
+
+    The box stays where it is given when it is inside the menu, around it when it is longer, or
+    no further beyond an edge than the element already went; else it is brought back as far as
+    that.
+    """
+    room = high - length
+    first, last = min(low, room), max(low, room)
+    return max(min(first, was), min(start, max(last, was + was_length - length)))
 
 
 def _copies(
@@ -1266,7 +1347,7 @@ def _copies(
     for source in sources:
         clone = copy.deepcopy(source)
         clone.id = ids[source.id]
-        clone.rect = source.rect.moved(*offset).clamped_into(bounds)
+        clone.rect = source.kept_inside(source.rect.moved(*offset), bounds)
         if isinstance(clone, Button):
             old = clone.navigation
             clone.navigation = Navigation(
@@ -1315,10 +1396,11 @@ def _converted(name: str, value: Any) -> Any:
         return BackgroundKind(value)
     if name in ("path", "image_path", "video_path"):
         return Path(value) if value else None
-    if name in ("bold", "italic", "visible", "locked"):
+    if name in ("bold", "italic", "visible", "locked", "shadow", "gradient"):
         return bool(value)
     numbers = (
         "size", "border_width", "stroke_width", "corner_radius", "rotation", "thumbnail_time_ms",
+        "outline_width", "shadow_dx", "shadow_dy", "shadow_blur", "opacity", "gradient_angle",
     )  # fmt: skip
     if name in numbers:
         return int(value)
@@ -1420,17 +1502,31 @@ def _summary(element: MenuElement) -> str:
     return _shape_names()[element.shape]
 
 
+def _shadow_state(element: TextElement | ShapeElement) -> dict[str, Any]:
+    return {
+        "shadow": element.shadow,
+        "shadow_color": element.shadow_color,
+        "shadow_dx": element.shadow_dx,
+        "shadow_dy": element.shadow_dy,
+        "shadow_blur": element.shadow_blur,
+    }
+
+
 def _element_state(element: MenuElement, lost: set[Path]) -> dict[str, Any]:
-    rect = element.rect
+    """What the editor shows of an element. Its place is the box by which it is placed in the
+    menu (``extent``): the one that a shape turned a quarter turn fills, which
+    :meth:`Editor.op_set_rect` takes back.
+    """
+    box = element.extent
     state: dict[str, Any] = {
         "id": element.id,
         "kind": element.KIND.value,
         "name": element.name,
         "summary": _summary(element),
-        "x": rect.x,
-        "y": rect.y,
-        "width": rect.width,
-        "height": rect.height,
+        "x": box.x,
+        "y": box.y,
+        "width": box.width,
+        "height": box.height,
         "visible": element.visible,
         "locked": element.locked,
     }
@@ -1440,12 +1536,16 @@ def _element_state(element: MenuElement, lost: set[Path]) -> dict[str, Any]:
             font=_font_state(element.font),
             color=element.color,
             align=element.align.value,
+            outline_color=element.outline_color,
+            outline_width=element.outline_width,
+            **_shadow_state(element),
         )
     elif isinstance(element, ImageElement):
         state.update(
             path=_text(element.path),
             fit=element.fit.value,
             missing=element.path is None or element.path in lost,
+            opacity=element.opacity,
         )
     elif isinstance(element, ShapeElement):
         state.update(
@@ -1455,6 +1555,10 @@ def _element_state(element: MenuElement, lost: set[Path]) -> dict[str, Any]:
             stroke_width=element.stroke_width,
             corner_radius=element.corner_radius,
             rotation=element.rotation,
+            gradient=element.gradient,
+            gradient_color=element.gradient_color,
+            gradient_angle=element.gradient_angle,
+            **_shadow_state(element),
         )
     else:
         style = element.style

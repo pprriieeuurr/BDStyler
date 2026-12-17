@@ -51,7 +51,25 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Sie seine Ecke, um die Größe zu ändern. Fügen Sie Texte, Bilder, Formen und Schaltflächen hinzu;
     legen Sie ihre Farben, die Aktionen der Schaltflächen und ihre Navigation fest; den Hintergrund und
     die Musik des Menüs; fügen Sie Menüs hinzu, duplizieren oder löschen Sie sie und wählen Sie das
-    Hauptmenü.
+    Hauptmenü. Auch die Effekte eines Textes, eines Bildes und einer Form werden hier eingestellt, mit
+    denselben Feldern und denselben Grenzen wie auf einem Computer: **Kontur**, **Schatten**,
+    **Deckkraft**, **Drehung** und **Farbverlauf** (siehe [Menüs](06-menus.md#texte)). Das Menü wird mit
+    ihnen gezeichnet. Die Schaltflächen **−** und **+** eines Winkels laufen im Kreis: von 345 auf 0 und
+    von 0 zurück auf 345. Die beiden Versätze eines Schattens können negativ sein: Ihre Felder öffnen
+    deshalb die Buchstabentastatur, auf der das Minuszeichen bei den Symbolen steht (die Zifferntastatur
+    mancher Telefone hat keines); auch die Schaltfläche **−** geht unter null. **X** und **Y** öffnen die
+    Buchstabentastatur ebenfalls, solange das Element vor dem Menü beginnt, was eine um eine
+    Vierteldrehung gedrehte Form tun kann. Die Felder unter **Position und Größe** nehmen an, was sie
+    anzeigen, auch jenseits des Menüs: Ein Element, das über dem Menü beginnt oder höher ist als dieses,
+    behält seine Zahl, und **+** und **−** ändern sie von dort aus: Nach einem Schritt des einen bringt
+    der andere sie zurück, außer wenn dieser Schritt an einem Ende verkürzt wurde (bei 0, bei 1 für eine
+    Größe oder am rechten oder unteren Rand des Menüs): Der andere macht dann einen ganzen Schritt, und
+    die Zahl ist nicht dieselbe wie vorher. Eine Schaltfläche kann ohne Wirkung bleiben oder weniger als
+    einen Schritt bewirken, wenn das Element den rechten oder unteren Rand des Menüs erreicht, wenige
+    Pixel davor endet, über ihn hinausgeht oder länger ist als das Menü, und nachdem das Element anders
+    als durch dieses Feld geändert wurde, etwa durch Ziehen. Wenn Sie die Zahl antippen oder eine Änderung
+    rückgängig machen, werden diese Grenzen neu bestimmt: von der Stelle aus, an der das Element dann
+    steht.
   * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest
     (auch automatische Kapitel oder die der Datei), seine Tonspuren und Untertitel und was an seinem Ende
     geschieht. Unter jeder Tonspur wählt **Ton auf der Disc** wie auf dem Computer zwischen **Bei Bedarf in
@@ -79,7 +97,9 @@ oder ein Bild des Projekts nicht auf dem Telefon, listet die App es unter **Fehl
 Sie sie auf das Telefon, dann **Auf diesem Telefon suchen**; sie werden anhand ihrer Namen gefunden.
 
 Was das Telefon nicht kann: mehrere Elemente gleichzeitig auswählen, zwischen Menüs kopieren und
-einfügen, die Simulation, eigene Vorlagen und das Brennen.
+einfügen, die Simulation, eigene Vorlagen und das Brennen. Eine Form, die um einen anderen Winkel als
+eine Vierteldrehung gedreht ist, wird gedreht gezeichnet, aber der Rahmen um sie, den Sie ziehen und in
+der Größe ändern, ist der ihres Kastens, bevor sie gedreht wird.
 
 ## Auf einem Tablet
 
@@ -108,7 +128,10 @@ Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des 
 * **In der Mitte**: das Menü. Mit zwei Fingern zoomen, mit einem Finger auf dem grauen Hintergrund
   verschieben; die untere Leiste hat den Zoom (5 % bis 800 %), 100 % und **An das Fenster anpassen**.
 * **Rechts**: der **Inspektor**: **Eigenschaften**, **Titel**, **Navigation** und **Stil** dessen, was
-  ausgewählt ist (das Element, sonst das Menü, oder der im Seitenbereich gewählte Titel).
+  ausgewählt ist (das Element, sonst das Menü, oder der im Seitenbereich gewählte Titel). Die Effekte
+  eines Elements ([Menüs](06-menus.md#texte)) stehen auf seiner Registerkarte **Stil**: **Kontur** und
+  **Schatten** eines Textes, **Deckkraft** eines Bildes, **Farbverlauf** und **Schatten** einer Form; die
+  **Drehung** einer Form steht auf der Registerkarte **Eigenschaften**, neben ihrem **Typ**.
 * **Dunkel oder hell**: **Ansicht** in der Statusleiste bietet **Dunkel** (Standard), **Hell** oder
   **Wie das System**.
 

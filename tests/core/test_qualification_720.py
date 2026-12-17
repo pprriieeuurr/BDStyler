@@ -143,6 +143,33 @@ class TestDisc:
             for one, two in zip(before.buttons, after.buttons, strict=True):
                 assert two.rect.width < one.rect.width and two.rect.height < one.rect.height
 
+    def test_the_star_and_the_word_of_test_a4_keep_their_effects_in_proportion(
+        self, sources: q.QualificationSources
+    ) -> None:
+        """The lengths of the effects follow the menu, as its boxes do: the outline of the word,
+        the offsets and the blur of the shadow of the star by 2/3 to the nearest pixel; the angle
+        of the star and of its gradient and every color stay; both stay inside the menu.
+        """
+
+        def effects(project: Project) -> dict[str, Any]:
+            return {e.name: e for e in project.menus[0].elements if e.name in ("étoile", "effets")}
+
+        big, small = effects(at_1080(sources)), effects(at_720(sources))
+        star, word = small["étoile"], small["effets"]
+        assert (star.shadow_dx, star.shadow_dy, star.shadow_blur) == (5, 5, 7)  # 8, 8 and 10
+        assert word.outline_width == 3  # 4
+        assert (star.rotation, star.gradient_angle) == (big["étoile"].rotation, 90)
+        assert (star.fill, star.gradient_color, star.shadow_color) == (
+            big["étoile"].fill,
+            big["étoile"].gradient_color,
+            big["étoile"].shadow_color,
+        )
+        assert word.outline_color == big["effets"].outline_color
+        for element in (star, word):
+            box = element.rect
+            assert box.x >= 0 and box.y >= 0 and box.x + box.width <= FRAME[0]
+            assert box.y + box.height <= FRAME[1]
+
     def test_the_titles_tracks_chapters_and_buttons_are_those_of_the_1080_disc(
         self, sources: q.QualificationSources
     ) -> None:
@@ -240,7 +267,7 @@ class TestOtherDiscsStayWhatTheyWere:
         self, sources: q.QualificationSources
     ) -> None:
         asked, plain = project_to_dict(at_720(sources)), project_to_dict(at_1080(sources))
-        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION == 5
+        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION == 6
         assert key_paths(asked["project"]) == key_paths(plain["project"])
         assert asked["project"]["disc"]["video_format"] == "720"
         assert plain["project"]["disc"]["video_format"] == "1080"

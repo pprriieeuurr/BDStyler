@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -274,19 +275,28 @@ internal fun MenuCanvas(
             val rect = if (dragged != null && element.id == selected?.id) dragged.rect.toRect() else element.bounds()
             return Rect(rect.topLeft * scale, rect.size * scale)
         }
-        for (element in ordered) {
-            if (!element.visible) continue
-            val target = place(element)
-            if (element.content is ElementContent.Picture) {
-                val image = fileImages[element.id]
-                if (image != null) drawFitted(image, target, element.content.fit) else drawHatched(target)
-            } else {
-                val picture = pictures[element.id]
-                val image = picture?.image
-                if (image != null) {
-                    drawImage(image, dstOffset = target.topLeft.rounded(), dstSize = target.size.rounded())
-                } else if (picture?.error != null) {
-                    drawHatched(target)
+        // A shadow or a shape turned may go beyond the menu, where the disc cuts it.
+        clipRect {
+            for (element in ordered) {
+                if (!element.visible) continue
+                val target = place(element)
+                if (element.content is ElementContent.Picture) {
+                    val image = fileImages[element.id]
+                    val opacity = element.content.opacity
+                    if (image == null) {
+                        drawHatched(target)
+                    } else if (opacity > 0) {
+                        drawFitted(image, target, element.content.fit, opacity / 100f)
+                    }
+                } else {
+                    val picture = pictures[element.id] ?: continue
+                    val image = picture.image
+                    if (image != null) {
+                        val shown = picture.placed(target, scale)
+                        drawImage(image, dstOffset = shown.topLeft.rounded(), dstSize = shown.size.rounded())
+                    } else if (picture.error != null) {
+                        drawHatched(target)
+                    }
                 }
             }
         }
@@ -305,6 +315,55 @@ internal fun MenuCanvas(
 private fun ElementState.bounds(): Rect =
     Rect(x.toFloat(), y.toFloat(), (x + width).toFloat(), (y + height).toFloat())
 
+/**
+ * Where a picture goes on the screen when the box of its element is at `box`, a pixel of the menu
+ * being `scale` pixels of the screen: at its place from the corner of the box, at its size.
+ *
+ * A box that is no longer of the size the picture was drawn for (an element being resized, or a
+ * shape that a step of its rotation brings to a quarter turn, until the core has drawn it again)
+ * has its picture placed by one rule for both ways. A picture that covers its box, reaching both
+ * sides of it across and down (a shadow, an outline, a quarter turn, a square turned by 45
+ * degrees), takes each way what the box has gained that way: only the part of it that is the box
+ * is stretched. A picture that falls short of any side of its box (as a long, thin shape does when
+ * it is turned well away from lying flat, but not by a quarter turn: a band 400 by 10 at 30
+ * degrees) keeps its size both ways, its middle as far from the middle of the box as it was. See
+ * [along].
+ */
+private fun ElementPicture.placed(box: Rect, scale: Float): Rect {
+    val covers = left <= 0 && left + width >= boxWidth && top <= 0 && top + height >= boxHeight
+    val (x, across) = along(box.left, box.width, left, width, boxWidth, scale, covers)
+    val (y, down) = along(box.top, box.height, top, height, boxHeight, scale, covers)
+    return Rect(Offset(x, y), Size(across, down))
+}
+
+/**
+ * Where a picture starts and how long it is along one axis of the screen, where the box of its
+ * element starts at `start` and is `length` long. In pixels of the menu, each `scale` pixels of
+ * the screen, the picture is `size` long and starts `offset` from its box, which was `drawnFor`
+ * long when it was drawn.
+ *
+ * A picture that `covers` its box, which it then reaches at both ends along this axis, takes what
+ * the box has gained since along it. One that does not keeps its size, and its middle stays where
+ * it was from the middle of the box. A box that has gained nothing has its picture at its place
+ * and at its size either way, and no length is ever below zero.
+ */
+private fun along(
+    start: Float,
+    length: Float,
+    offset: Int,
+    size: Int,
+    drawnFor: Int,
+    scale: Float,
+    covers: Boolean,
+): Pair<Float, Float> {
+    val gained = length - drawnFor * scale
+    return if (covers) {
+        Pair(start + offset * scale, size * scale + gained)
+    } else {
+        Pair(start + offset * scale + gained / 2, size * scale)
+    }
+}
+
 private fun IntRect.toRect(): Rect = Rect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat())
 
 private fun Offset.rounded() = IntOffset(x.roundToInt(), y.roundToInt())
@@ -316,8 +375,8 @@ private fun snapped(value: Float): Int = (value / SNAP).roundToInt() * SNAP
 /** Where the element goes, dragged by `delta` (pixels of the menu): moved, or resized. */
 private fun movedRect(menu: MenuState, element: ElementState, delta: Offset, resizing: Boolean): IntRect {
     if (resizing) {
-        val width = snapped(element.width + delta.x).coerceIn(1, max(1, menu.width - element.x))
-        val height = snapped(element.height + delta.y).coerceIn(1, max(1, menu.height - element.y))
+        val width = snapped(element.width + delta.x).coerceIn(1, longest(menu.width, element.x, element.width))
+        val height = snapped(element.height + delta.y).coerceIn(1, longest(menu.height, element.y, element.height))
         return IntRect(element.x, element.y, element.x + width, element.y + height)
     }
     val x = snapped(element.x + delta.x).coerceIn(0, max(0, menu.width - element.width))
@@ -325,8 +384,16 @@ private fun movedRect(menu: MenuState, element: ElementState, delta: Offset, res
     return IntRect(x, y, x + element.width, y + element.height)
 }
 
-/** A picture placed as a background or an image element fits it: "cover", "contain", "stretch". */
-private fun DrawScope.drawFitted(image: ImageBitmap, target: Rect, fit: String) {
+/** The longest that a drag makes a side of a box that starts at `start` along a menu `menu` long
+ * and is `length` long: as far as the far edge of the menu, and no longer than what the editor
+ * gives a side that is changed, the menu, or the length that the side already has when that is
+ * longer. A box that starts before the menu has more room than that to the far edge, and the
+ * editor would cut the side to the menu when the finger is lifted. */
+private fun longest(menu: Int, start: Int, length: Int): Int = max(1, minOf(menu - start, max(menu, length)))
+
+/** A picture placed as a background or an image element fits it: "cover", "contain", "stretch";
+ * `alpha`: how opaque it is drawn, from 0 to 1. */
+private fun DrawScope.drawFitted(image: ImageBitmap, target: Rect, fit: String, alpha: Float = 1f) {
     if (target.width < 1f || target.height < 1f) return // nothing to show, and no division by zero
     var from = IntRect(0, 0, image.width, image.height)
     var to = target
@@ -348,6 +415,7 @@ private fun DrawScope.drawFitted(image: ImageBitmap, target: Rect, fit: String) 
         srcSize = IntSize(from.width, from.height),
         dstOffset = to.topLeft.rounded(),
         dstSize = to.size.rounded(),
+        alpha = alpha,
     )
 }
 

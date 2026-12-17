@@ -18,7 +18,9 @@ from bdstyler.models import (
     Navigation,
     Rect,
     ShapeElement,
+    ShapeKind,
     TextElement,
+    to_jsonable,
 )
 
 
@@ -51,7 +53,7 @@ class TestEncoding:
 
     def test_the_content_is_tagged_json(self) -> None:
         content = json.loads(clipboard.encode_elements(one_of_each()[:1]))
-        assert (content["format"], content["version"]) == ("bdstyler-elements", 1)
+        assert (content["format"], content["version"]) == ("bdstyler-elements", 2)
         assert [element["kind"] for element in content["elements"]] == ["shape"]
 
     @pytest.mark.parametrize(
@@ -71,6 +73,79 @@ class TestEncoding:
     )
     def test_anything_else_gives_no_element(self, data: bytes) -> None:
         assert clipboard.decode_elements(data) == []
+
+    @pytest.mark.parametrize("version", [0, 3, 4, "2", None, [2], True, False])
+    def test_elements_of_a_version_it_does_not_know_are_refused(self, version: object) -> None:
+        """Whatever they hold: a later version may mean something else by the same fields."""
+        elements = one_of_each()
+        written = [to_jsonable(element) for element in elements]
+        assert clipboard.decode_elements(payload(elements=written)) == elements
+        assert clipboard.decode_elements(payload(version=version, elements=written)) == []
+
+
+class TestEarlierVersion:
+    """Versions 1.0 to 1.3 copied the elements as their project files held them (version 1 of
+    the content): a shape turned a quarter turn filled its box, a rectangle ignored its rotation.
+    A window of this version pastes them as they were drawn.
+    """
+
+    DRAWN = Rect(100, 100, 301, 100)
+
+    def copied(self, *elements: dict[str, object]) -> bytes:
+        return payload(version=1, elements=list(elements))
+
+    @pytest.mark.parametrize("rotation", [90, 270])
+    def test_an_arrow_turned_a_quarter_turn_is_pasted_where_it_was_drawn(
+        self, rotation: int
+    ) -> None:
+        arrow = {"kind": "shape", "shape": "arrow", "rotation": rotation}
+        [pasted] = clipboard.decode_elements(
+            self.copied({**arrow, "rect": to_jsonable(self.DRAWN)})
+        )
+        assert isinstance(pasted, ShapeElement)
+        assert (pasted.shape, pasted.rotation) == (ShapeKind.ARROW, rotation)
+        assert pasted.rect == Rect(201, 0, 100, 301)  # the box that this version turns
+        assert pasted.extent == self.DRAWN
+
+    @pytest.mark.parametrize("shape", ["rectangle", "ellipse"])
+    @pytest.mark.parametrize("rotation", [90, 180, 270])
+    def test_a_rectangle_or_an_ellipse_comes_without_the_turn_it_ignored(
+        self, shape: str, rotation: int
+    ) -> None:
+        box = {"kind": "shape", "shape": shape, "rotation": rotation}
+        [pasted] = clipboard.decode_elements(self.copied({**box, "rect": to_jsonable(self.DRAWN)}))
+        assert isinstance(pasted, ShapeElement)
+        assert (pasted.shape.value, pasted.rotation, pasted.rect) == (shape, 0, self.DRAWN)
+
+    def test_what_was_not_turned_is_pasted_as_it_was_copied(self) -> None:
+        elements = one_of_each()
+        written = [to_jsonable(element) for element in elements]
+        for element in written:  # none of what this version adds
+            for key in ("gradient", "shadow", "shadow_blur", "outline_width", "opacity"):
+                element.pop(key, None)
+        assert clipboard.decode_elements(self.copied(*written)) == elements
+
+    def test_what_cannot_be_read_gives_no_element(self) -> None:
+        assert clipboard.decode_elements(payload(version=1, elements="none")) == []
+        assert clipboard.decode_elements(self.copied({"kind": "shape", "rotation": 45.5})) == []
+        assert clipboard.decode_elements(payload(version=1)) == []
+
+
+class TestThisVersion:
+    def test_a_turned_shape_is_pasted_with_the_box_and_the_angle_it_has(self) -> None:
+        """Nothing is turned again: what this version copies already turns about its centre."""
+        arrow = ShapeElement(shape=ShapeKind.ARROW, rect=Rect(100, 100, 301, 100), rotation=90)
+        box = ShapeElement(rect=Rect(100, 100, 301, 100), rotation=270, gradient=True)
+        leaning = ShapeElement(shape=ShapeKind.STAR, rect=Rect(5, 5, 90, 90), rotation=33)
+        content = clipboard.encode_elements([arrow, box, leaning])
+        assert json.loads(content)["version"] == clipboard.FORMAT_VERSION == 2
+        pasted = clipboard.decode_elements(content)
+        assert pasted == [arrow, box, leaning]
+        assert [element.extent for element in pasted] == [
+            Rect(200, -1, 100, 301),
+            Rect(200, -1, 100, 301),
+            Rect(5, 5, 90, 90),
+        ]
 
 
 class TestClipboard:

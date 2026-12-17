@@ -12,6 +12,9 @@ has an expected result that can be seen or heard with no other tool than the rem
   the moment it starts again can be heard;
 * the sounds of a disc made with ``--loudness`` sit at very different levels
   (``core/qualification_loudness.py``), so that bringing them to one level can be measured;
+* the main menu shows a star and a word drawn with the graphic effects of the menu elements
+  (a turn, a gradient, a blurred shadow, an outline), to look at closely
+  (``core/qualification_menu.py``);
 * each subtitle announces the instant it must appear at ("FR n° 3 — prévu à 0:25"): comparing
   it with the burned-in time is enough to judge the synchronization.
 
@@ -29,7 +32,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from bdstyler.core import media_import
+from bdstyler.core import media_import, qualification_menu
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.qualification_copy import chosen, configure
 from bdstyler.core.tracks import subtitle_file_track, with_audio_mode
@@ -465,17 +468,7 @@ def build_project(
             ("Langues (essais)", [Action(kind=ActionKind.JUMP_MENU, menu_id=languages.id)]),
         ],
     )
-    if stamp:
-        main.elements.append(
-            TextElement(
-                name="repère",
-                rect=Rect(1180, 960, 620, 50),
-                text=stamp,
-                font=FontStyle(size=28),
-                color="#94A3B8FF",
-                align=TextAlign.RIGHT,
-            )
-        )
+    main.elements.extend(qualification_menu.below_the_buttons(stamp))
     _fill_menu(
         chapters,
         "Chapitres du film",

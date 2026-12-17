@@ -11,7 +11,7 @@ import pytest
 
 from bdstyler.core import recovery
 from bdstyler.core.project_io import ProjectFormatError, project_to_dict
-from bdstyler.models import Project
+from bdstyler.models import Project, Rect, ShapeElement, to_jsonable
 
 
 def test_the_copies_live_in_the_configuration_folder(tmp_path: Path) -> None:
@@ -93,6 +93,27 @@ def test_a_copy_without_a_date_or_a_name_is_still_offered(
     assert found.saved_at is None and found.project_path is None
     assert found.name == "abc.recovery.json"
     assert recovery.read(found).name == "Démo"
+
+
+@pytest.mark.parametrize("schema", [4, 5])
+def test_a_copy_left_by_an_earlier_version_shows_the_menus_it_held(
+    tmp_path: Path, sample_project: Project, schema: int
+) -> None:
+    """A copy holds a project file, of the schema of the version that wrote it: an arrow that
+    version 1.2 (schema 4) or 1.3 (schema 5) turned a quarter turn comes back where it was drawn.
+    """
+    drawn = Rect(100, 100, 301, 100)
+    document = project_to_dict(sample_project)
+    document["schema_version"] = schema
+    arrow = {"kind": "shape", "shape": "arrow", "rotation": 90, "rect": to_jsonable(drawn)}
+    document["project"]["menus"][0]["elements"].append(arrow)
+    data = {"format": recovery.FORMAT_ID, "name": "Démo", "document": document}
+    (tmp_path / "abc.recovery.json").write_text(json.dumps(data), encoding="utf-8")
+    (found,) = recovery.pending(tmp_path)
+    restored = recovery.read(found).menus[0].elements[-1]
+    assert isinstance(restored, ShapeElement)
+    assert (restored.rotation, restored.rect) == (90, Rect(201, 0, 100, 301))
+    assert restored.extent == drawn
 
 
 def test_discard_removes_the_copy_of_its_session_only(

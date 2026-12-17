@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 5,
+      "schema_version": 6,
       "app_version": "2.0.0b2",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -48,6 +48,15 @@ experimental) and what the analysis reads of an audio stream
 old file loads unchanged, and a value that is not in a list, or not a boolean, is refused with its
 place.
 
+Schema 6 adds the graphic effects of the menu elements: the outline and the shadow of a text
+(``outline_…``, ``shadow…``), the opacity of an image (``opacity``), the gradient and the shadow
+of a shape (``gradient…``, ``shadow…``), whose ``rotation`` is now any angle, about the centre of
+its box. A project of schema 5 or before has none of them and looks the same: its shapes turned a
+quarter turn filled their box, so the migration gives each of them the box turned with it, and a
+rectangle or an ellipse, which ignored its rotation, is no longer turned, were it by a half turn (a
+gradient turns with its shape). Versions 1.0 to 1.3 refuse a schema 6 file, as they would drop the
+effects when they saved it again.
+
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
 """
@@ -65,6 +74,7 @@ from typing import Any
 from bdstyler.i18n import tr
 
 from .. import __version__
+from ..models.geometry import Rect
 from ..models.project import Project
 from ..models.serialization import SerializationError, from_jsonable, to_jsonable
 from .locations import from_stored, map_paths, to_stored
@@ -92,6 +102,84 @@ def _unchanged(payload: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
+def _quarter_turns(payload: dict[str, Any]) -> dict[str, Any]:
+    """5 → 6: a shape is turned about the centre of its box, while a quarter turn of schema 5 (and
+    of those before it) made it fill the box. Each shape keeps its picture: see
+    :func:`turned_as_in_schema_5`.
+    """
+    menus = payload.get("menus")
+    if not isinstance(menus, list):  # absent: nothing to turn; invalid: reported later
+        return payload
+    return {**payload, "menus": [_with_shapes_turned_as_before(menu) for menu in menus]}
+
+
+def _with_shapes_turned_as_before(menu: Any) -> Any:
+    elements = menu.get("elements") if isinstance(menu, dict) else None
+    if not isinstance(elements, list):
+        return menu
+    return {**menu, "elements": [turned_as_in_schema_5(element) for element in elements]}
+
+
+def turned_as_in_schema_5(element: Any) -> Any:
+    """The JSON of a menu element written before schema 6, as schema 6 writes what it showed:
+    schema 5 and those before it only turned shapes by quarter turns, and not about the centre of
+    their box.
+
+    A rectangle or an ellipse ignored its rotation: it has none any more, were it a half turn,
+    which shows on no picture of schema 5 but would turn a gradient given later. Any other shape
+    turned by 90° or 270° was made in the box turned with it, then laid in its own: it gets that
+    turned box, at the whole pixels where schema 6 draws it, and the picture is the same to the
+    last bit. What is not such a shape, or is too damaged to tell, is returned as it is, and
+    ``element`` is never changed.
+
+    The migration of a project goes through it, and so does whatever else an earlier version
+    wrote elements in (the clipboard).
+    """
+    if not isinstance(element, dict) or element.get("kind") != "shape":
+        return element
+    rotation = element.get("rotation")  # 90.0 is a quarter turn as well
+    if element.get("shape", "rectangle") in ("rectangle", "ellipse"):
+        return {**element, "rotation": 0} if rotation in (90, 180, 270) else element
+    if rotation not in (90, 270):
+        return element
+    rect = element.get("rect")
+    if not isinstance(rect, dict):
+        return element
+    box = _turned_box(rect)
+    return element if box is None else {**element, "rect": {**rect, **box}}
+
+
+def _turned_box(rect: dict[str, Any]) -> dict[str, int] | None:
+    """The box of a schema 6 shape that covers, turned a quarter turn, what ``rect`` covered;
+    ``None`` unless ``rect`` and that box are rectangles a project may hold.
+    """
+    sides: list[Any] = [rect.get(name) for name in ("x", "y", "width", "height")]
+    if not all(_whole(side) for side in sides):
+        return None
+    x, y, width, height = (int(side) for side in sides)
+    box = {
+        "x": x - (height - width) // 2,
+        "y": y - (width - height) // 2,
+        "width": height,
+        "height": width,
+    }
+    try:
+        Rect(x, y, width, height)
+        Rect(**box)
+    except ValueError:
+        # No rectangle, which is reported later, or one whose turned box goes beyond the limits:
+        # the shape is far out of sight, and stays so where it is.
+        return None
+    return box
+
+
+def _whole(value: Any) -> bool:
+    """A whole number of JSON, as the model reads one: 12 or 12.0, but not ``true``."""
+    if isinstance(value, bool):
+        return False
+    return isinstance(value, int) or (isinstance(value, float) and value.is_integer())
+
+
 #: ``N -> function`` transforming the content of ``"project"`` from schema N to N+1.
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     # 1 → 2: paths relative to the project allowed; the full paths of schema 1 remain valid.
@@ -101,6 +189,8 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     3: _unchanged,
     # 4 → 5: no deinterlacing choice; the field is read with its default.
     4: _unchanged,
+    # 5 → 6: no effect, read with their defaults; the quarter turns of the shapes are rewritten.
+    5: _quarter_turns,
 }
 
 

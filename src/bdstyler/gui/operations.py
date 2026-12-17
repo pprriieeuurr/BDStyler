@@ -183,23 +183,36 @@ def _selected(menu: Menu, element_ids: Sequence[str]) -> list[MenuElement]:
     return [element for element in menu.elements if element.id in wanted]
 
 
-def _moved_together(rects: Sequence[Rect], offset: tuple[int, int], bounds: Rect) -> list[Rect]:
-    """``rects`` moved by ``offset`` as one block that stays inside ``bounds``.
+def _moved_together(
+    elements: Sequence[MenuElement], offset: tuple[int, int], bounds: Rect
+) -> list[Rect]:
+    """The rectangles of ``elements`` once moved by ``offset`` as one block that stays inside
+    ``bounds``.
 
     The box that holds them all is what the frame stops, as when the mouse drags a selection
     (:class:`~.menu_editor.drag.DragSession`): they all move by the same distance and keep
     their layout. Kept inside one by one, those that reach the edge would stop while the others
-    go on, and the block would be crushed against the edge for good. Only a rectangle that was
+    go on, and the block would be crushed against the edge for good. Only an element that was
     outside the frame, or a block larger than the frame, is then brought back in on its own.
+
+    An element is where its extent is: its rectangle, but the box it fills for a shape turned a
+    quarter turn. The block is the box of the extents, and an element brought back in on its own
+    is kept inside by its extent.
     """
-    if not rects:
+    if not elements:
         return []
-    left, top = min(rect.x for rect in rects), min(rect.y for rect in rects)
-    right, bottom = max(rect.right for rect in rects), max(rect.bottom for rect in rects)
-    box = Rect(left, top, right - left, bottom - top)
+    box = enclosing(element.extent for element in elements)
     target = box.moved(*offset).clamped_into(bounds)
     shift = (target.x - box.x, target.y - box.y)
-    return [rect.moved(*shift).clamped_into(bounds) for rect in rects]
+    return [element.kept_inside(element.rect.moved(*shift), bounds) for element in elements]
+
+
+def _put(element: MenuElement, extent: Rect, bounds: Rect) -> Rect:
+    """The rectangle of ``element`` once the box that places it has gone where ``extent`` is,
+    kept inside ``bounds``: what an alignment, which works on extents, gives each element.
+    """
+    now = element.extent
+    return element.kept_inside(element.rect.moved(extent.x - now.x, extent.y - now.y), bounds)
 
 
 def _copies(
@@ -213,7 +226,7 @@ def _copies(
     the group of its original.
     """
     id_map = {source.id: new_id() for source in sources}
-    rects = _moved_together([source.rect for source in sources], offset, bounds)
+    rects = _moved_together(sources, offset, bounds)
     copies: list[MenuElement] = []
     for source, rect in zip(sources, rects, strict=True):
         clone = copy.deepcopy(source)
@@ -271,22 +284,26 @@ def paste_elements(
     """Adds copies of ``elements`` in the foreground of the menu; returns their identifiers.
 
     The pasted group keeps its layout and its place, unless one of its elements would land
-    exactly on an element already there: the group then moves by :data:`PASTE_STEP` pixels
-    as many times as needed, without leaving the frame (against its edge, it stops where it
-    can go no further). As for a duplication, the navigation between pasted buttons is kept
-    and the links to other buttons are cleared. The actions keep their targets: a title or a
-    menu that this project lacks is shown as not found.
+    exactly on an element already there (the extent of one on that of the other): the group
+    then moves by :data:`PASTE_STEP` pixels as many times as needed, without leaving the frame
+    (against its edge, it stops where it can go no further). As for a duplication, the
+    navigation between pasted buttons is kept and the links to other buttons are cleared. The
+    actions keep their targets: a title or a menu that this project lacks is shown as not found.
     """
     if not elements:
         return []
     menu = doc.require_menu(menu_id)
-    taken = {element.rect for element in menu.elements}
+    taken = {element.extent for element in menu.elements}
 
     def placed(shift: int) -> list[Rect]:
-        return _moved_together([element.rect for element in elements], (shift, shift), menu.bounds)
+        return _moved_together(elements, (shift, shift), menu.bounds)
+
+    def on_another(rects: Sequence[Rect]) -> bool:
+        pasted = zip(elements, rects, strict=True)
+        return any(element.extent_of(rect) in taken for element, rect in pasted)
 
     shift, rects = 0, placed(0)
-    while any(rect in taken for rect in rects):
+    while on_another(rects):
         further = placed(shift + PASTE_STEP)
         if further == rects:  # against the edge of the frame: no other place
             break
@@ -369,11 +386,11 @@ def nudge_elements(
     (:func:`bdstyler.core.groups.with_followers`).
     """
     menu = doc.require_menu(menu_id)
-    moving: dict[str, Rect] = {}
+    moving: dict[str, MenuElement] = {}
     for element_id in element_ids:
         element = menu.get_element(element_id)
         if element is not None and not element.locked:
-            moving[element_id] = element.rect
+            moving[element_id] = element
     moved = _moved_together(list(moving.values()), (dx, dy), menu.bounds)
     rects = with_followers(menu.elements, dict(zip(moving, moved, strict=True)), menu.bounds)
     return set_geometries(doc, menu_id, rects, text=tr("Déplacer"), mergeable=True)
@@ -401,16 +418,21 @@ def align_elements(
 
     Several elements align on the rectangle that encloses them all, a single one on the menu.
     Locked elements do not move but count in the enclosing rectangle: the others can be
-    aligned on them.
+    aligned on them. What is aligned is the extent of each element: for a shape turned a quarter
+    turn, the box it fills.
     """
     menu = doc.require_menu(menu_id)
     elements = _selected(menu, element_ids)
     if not elements:
         return 0
-    reference = menu.bounds if len(elements) == 1 else enclosing(e.rect for e in elements)
-    movable = {element.id: element.rect for element in elements if not element.locked}
-    targets = aligned(movable, mode, reference)
-    rects = {element_id: rect.clamped_into(menu.bounds) for element_id, rect in targets.items()}
+    reference = menu.bounds if len(elements) == 1 else enclosing(e.extent for e in elements)
+    movable = {element.id: element for element in elements if not element.locked}
+    extents = {element_id: element.extent for element_id, element in movable.items()}
+    targets = aligned(extents, mode, reference)
+    rects = {
+        element_id: _put(movable[element_id], extent, menu.bounds)
+        for element_id, extent in targets.items()
+    }
     return set_geometries(doc, menu_id, rects, text=tr(ALIGN_LABELS[mode]))
 
 
@@ -419,14 +441,15 @@ def distribute_elements(
 ) -> int:
     """Leaves equal gaps between at least three elements, in a single undo step; returns the
     number of elements moved. The two outermost ones stay in place, locked ones do not move.
+    The gaps are those between the extents of the elements, as for an alignment.
     """
     menu = doc.require_menu(menu_id)
     elements = _selected(menu, element_ids)
     if len(elements) < 3:
         return 0
-    targets = distributed({element.id: element.rect for element in elements}, axis)
+    targets = distributed({element.id: element.extent for element in elements}, axis)
     rects = {
-        element.id: targets[element.id].clamped_into(menu.bounds)
+        element.id: _put(element, targets[element.id], menu.bounds)
         for element in elements
         if not element.locked
     }

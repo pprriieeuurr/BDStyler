@@ -4,16 +4,24 @@ and back.
 A disc has one video format and every menu of it has its size (see
 :class:`~bdstyler.models.enums.VideoFormat`), so a menu made for the other format is converted
 with everything it holds: the rectangles, the size of the letters, the width of the outlines and
-of the borders, the radius of the corners and the guides, all by 2/3 (to 1280 × 720) or by 3/2
-(to 1920 × 1080). The same arithmetic converts the menus of a project when the disc changes its
-format, the templates (written in 1080 coordinates), and one menu on its own.
+of the borders, the radius of the corners, what the effects draw around an element (the outline
+of a text, how far a shadow is moved and how much it is blurred) and the guides, all by 2/3 (to
+1280 × 720) or by 3/2 (to 1920 × 1080). An angle (the turn of a shape, the way of its gradient)
+and the opacity of an image are no lengths: a menu keeps them, and looks the same at either size.
+The same arithmetic converts the menus of a project when the disc changes its format, the
+templates (written in 1080 coordinates), and one menu on its own.
 
 * A rectangle is scaled by its *edges* (its left and its right edge are rounded, then its width
   is what lies between them): two rectangles that touch still touch, and a rectangle that fills
   the plane still fills it. A rectangle is never empty and, if it was in the plane, it still is
-  (the edges of the plane go to the edges of the other plane, and rounding keeps the order).
-* A length (letters, outline, border, radius) is rounded to the nearest pixel, half up (so one
-  that was not zero is at least one pixel, and the model's largest values are held in its limits).
+  (the edges of the plane go to the edges of the other plane, and rounding keeps the order). A
+  shape turned a quarter turn fills the box by which it is placed, its own box turned: that box
+  is scaled so, and the shape takes the own box that it places.
+* A length (letters, outline, border, radius, blur) is rounded to the nearest pixel, half up (so
+  one that was not zero is at least one pixel), and held in the limits of the model, the outline,
+  the offset and the blur of the effects in what the editors offer. The offset of a shadow is a
+  length with a way: its size is rounded so and keeps its sign, so that a shadow moved to the
+  left is still the mirror of one moved as far to the right.
 * There and back again, an edge can move by one pixel (2/3 then 3/2 does not give back 1 exactly):
   the undo of the conversion is the exact way back.
 
@@ -40,7 +48,18 @@ from bdstyler.models import (
     ShapeElement,
     TextElement,
 )
-from bdstyler.models.base import COORDINATE_LIMIT, FONT_SIZE_LIMIT, STROKE_LIMIT
+from bdstyler.models.base import (
+    BLUR_LIMIT,
+    BLUR_OFFERED,
+    COORDINATE_LIMIT,
+    FONT_SIZE_LIMIT,
+    OUTLINE_LIMIT,
+    OUTLINE_OFFERED,
+    SHADOW_OFFSET_LIMIT,
+    SHADOW_OFFSET_OFFERED,
+    STROKE_LIMIT,
+)
+from bdstyler.models.shapes import extent, unturned
 
 __all__ = [
     "LENGTHS",
@@ -65,13 +84,37 @@ class MenuChange:
     value: Any
 
 
+#: The shadow of a text or of a shape: how far it is moved each way (the largest value either
+#: way), and how much it is blurred.
+_SHADOW = (
+    ("shadow_dx", SHADOW_OFFSET_LIMIT),
+    ("shadow_dy", SHADOW_OFFSET_LIMIT),
+    ("shadow_blur", BLUR_LIMIT),
+)
+#: What the editors offer of the lengths of the effects (either way, for an offset): a menu
+#: taken to a larger size keeps them within it, or within what they were if they were beyond it
+#: (a file written by hand). A menu made at 1280 × 720 with the widest of them is thus taken to
+#: 1920 × 1080 with values that the properties show, and that ``core/effects.py`` counts the
+#: pixels for; going down, a length only gets smaller.
+_OFFERED = {
+    "outline_width": OUTLINE_OFFERED,
+    "shadow_dx": SHADOW_OFFSET_OFFERED,
+    "shadow_dy": SHADOW_OFFSET_OFFERED,
+    "shadow_blur": BLUR_OFFERED,
+}
+
 #: The fields that hold a length, by kind of element: the dotted path and the largest value that
-#: the model accepts. The rectangle of an element (``rect``) and the ``guides`` and the
-#: ``resolution`` of the menu are scaled apart. A test lists every number of the model and fails
-#: when a new one is neither here nor declared not to be a length.
+#: the model accepts (either way, for the offset of a shadow, which may be negative). The rectangle
+#: of an element (``rect``) and the ``guides`` and the ``resolution`` of the menu are scaled apart.
+#: A test lists every number of the model and fails when a new one is neither here nor declared
+#: not to be a length.
 LENGTHS: dict[type[ElementBase], tuple[tuple[str, int], ...]] = {
-    TextElement: (("font.size", FONT_SIZE_LIMIT),),
-    ShapeElement: (("stroke_width", STROKE_LIMIT), ("corner_radius", COORDINATE_LIMIT)),
+    TextElement: (("font.size", FONT_SIZE_LIMIT), ("outline_width", OUTLINE_LIMIT), *_SHADOW),
+    ShapeElement: (
+        ("stroke_width", STROKE_LIMIT),
+        ("corner_radius", COORDINATE_LIMIT),
+        *_SHADOW,
+    ),
     Button: (
         ("font.size", FONT_SIZE_LIMIT),
         ("style.corner_radius", COORDINATE_LIMIT),
@@ -99,11 +142,14 @@ def scale_length(value: int, factor: Fraction) -> int:
 
 
 def _scaled_length(value: int, factor: Fraction, high: int) -> int:
-    """A width, a size or a radius: zero stays zero, a positive one stays positive (with a factor
-    of 2/3 or 3/2 the nearest integer of a whole number of at least 1 is at least 1) and none is
-    above ``high``, the largest that the model accepts.
+    """A width, a size, a radius or the offset of a shadow: zero stays zero, a positive one stays
+    positive (with a factor of 2/3 or 3/2 the nearest integer of a whole number of at least 1 is at
+    least 1) and none is above ``high``, the largest that the model accepts. A negative one (an
+    offset to the left or up) is the positive one of its size, with its sign: the same distance
+    the other way, never below ``-high``.
     """
-    return min(scale_length(value, factor), high)
+    size = min(scale_length(abs(value), factor), high)
+    return size if value >= 0 else -size
 
 
 def _edges(start: int, length: int, factor: Fraction) -> tuple[int, int]:
@@ -139,11 +185,19 @@ def _write(target: Any, path: str, value: Any) -> None:
 
 def _element_changes(element: Any, factor: Fraction) -> list[MenuChange]:
     changes: list[MenuChange] = []
-    rect = scale_rect_by_edges(element.rect, factor)
+    if isinstance(element, ShapeElement) and element.rotation % 180 == 90:
+        # turned a quarter turn, a shape fills the box by which it is placed, not its own: that
+        # box is scaled by its edges, as everything the menu shows
+        turn = element.rotation
+        rect = unturned(scale_rect_by_edges(extent(element.rect, turn), factor), turn)
+    else:
+        rect = scale_rect_by_edges(element.rect, factor)
     if rect != element.rect:
         changes.append(MenuChange(element.id, "rect", rect))
     for path, high in LENGTHS.get(type(element), ()):
         old = _read(element, path)
+        if path in _OFFERED:
+            high = min(high, max(_OFFERED[path], abs(old)))
         new = _scaled_length(old, factor, high)
         if new != old:
             changes.append(MenuChange(element.id, path, new))

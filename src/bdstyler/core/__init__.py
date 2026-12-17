@@ -25,6 +25,8 @@ Available modules:
 * :mod:`bdstyler.core.chapter_detection` — chapters found in the video itself (black pictures,
   silences, scene changes): what to detect in a title, the job that runs ffmpeg and merges what
   it finds.
+* :mod:`bdstyler.core.effects`      — what the effects of a menu element add to it (the outline of
+  a text, a shadow, a gradient, the opacity of an image), worked out once for both renderers.
 
 The Blu-ray compliance of media lives with the disc format: :mod:`bdstyler.bdmv.compliance`.
 """

@@ -48,6 +48,22 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
   * **Menus**: touch an item to select it, drag it to move it, drag its corner to resize it. Add texts,
     images, shapes and buttons; set their colors, the actions of the buttons and their navigation; the
     background and the music of the menu; add, duplicate or delete menus, and choose the main menu.
+    The effects of a text, an image and a shape are set here too, with the same fields and the same
+    limits as on a computer: **Outline**, **Shadow**, **Opacity**, **Rotation** and **Gradient** (see
+    [Menus](06-menus.md#texts)). The menu is drawn with them. The **−** and **+** buttons of an angle go
+    round: from 345 on to 0, and from 0 back to 345. The two offsets of a shadow can be negative, so their
+    fields open the keyboard of letters, where the minus sign is among the symbols (the keyboard of
+    numbers of some phones has none); the **−** button goes below zero too. **X** and **Y** open the
+    keyboard of letters too while the item starts before the menu, which a shape turned a quarter turn can
+    do. The fields of **Position and size** admit what they show, even beyond the menu: an item that
+    starts above the menu, or stands taller than it, keeps its number, and **+** and **−** change it from
+    there: after a step of one of them, the other takes it back, unless that step was cut short at an end
+    (at 0, at 1 for a size, or at the right or bottom edge of the menu): the other button then makes a
+    whole step, and the number is not the one it was. A button may give nothing, or less than a step, when
+    the item reaches the right or bottom edge of the menu, ends a few pixels short of it, goes beyond it
+    or is longer than the menu, and after the item was changed by something other than that field, such as
+    a drag. If you touch the number or undo a change, these limits are taken again from where the item
+    stands then.
   * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, or
     those of the file), its audio tracks and subtitles, and what happens at its end. Under each audio track,
     **Sound on the disc** chooses, as on the computer, between **Converted to AC-3 if needed** and **Original
@@ -74,7 +90,8 @@ project is not on the phone, the application lists the **Missing files**: copy t
 **Find them on this phone**; they are found by their names.
 
 What the phone does not do: select several items at once, copy and paste between menus, the simulation,
-your own templates, and burning.
+your own templates, and burning. A shape turned by another angle than a quarter turn is drawn turned, but
+the frame around it, the one that you drag and resize, is that of its box before it turns.
 
 ## On a tablet
 
@@ -102,7 +119,10 @@ colors of the window.
 * **Middle**: the menu. Pinch to zoom, drag a finger on the gray ground to move it; the bar at the
   bottom has the zoom (5 % to 800 %), 100 % and **Fit to the window**.
 * **Right**: the **inspector**: **Properties**, **Title**, **Navigation** and **Style** of what is
-  selected (the element, else the menu, or the title chosen in the side panel).
+  selected (the element, else the menu, or the title chosen in the side panel). The effects of an
+  element ([Menus](06-menus.md#texts)) are on its **Style** tab: **Outline** and **Shadow** of a text,
+  **Opacity** of an image, **Gradient** and **Shadow** of a shape; the **Rotation** of a shape is on the
+  **Properties** tab, next to its **Type**.
 * **Dark or light**: **View**, in the status bar, offers **Dark** (the default), **Light** or **Follow
   the system**.
 

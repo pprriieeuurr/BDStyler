@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
+from functools import partial
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
+from bdstyler.core.alignment import AlignMode, Axis, enclosing
 from bdstyler.core.chapters import ChapterError, chapters_from_marks
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
@@ -18,8 +22,11 @@ from bdstyler.models import (
     Navigation,
     Project,
     Rect,
+    ShapeElement,
+    ShapeKind,
     TextElement,
     Title,
+    validate_project,
 )
 
 
@@ -334,6 +341,456 @@ class TestAlignment:
         scenes.rect = Rect(160, 430, 480, 90)
         scenes.locked = True
         assert ops.distribute_elements(doc, menu_id, ids, "vertical") == 0
+
+
+#: The widths of the arrow of ``TestTurnedShapes``, made lying and 100 pixels high: its sides
+#: differ by an even number of pixels, then by an odd one (its centre is then on a half pixel).
+WIDTHS = (300, 301)
+QUARTER_TURNS = (90, 270)
+OTHER_ANGLES = (0, 30, 180)
+MODES: tuple[AlignMode, ...] = ("left", "hcenter", "right", "top", "vcenter", "bottom")
+AXES: tuple[Axis, ...] = ("horizontal", "vertical")
+
+
+def arrow(doc: ProjectDocument, rect: Rect, rotation: int) -> ShapeElement:
+    """An arrow made in ``rect`` and turned ``rotation`` degrees, added to the main menu."""
+    shape = ShapeElement(id="arrow", shape=ShapeKind.ARROW, rect=rect, rotation=rotation)
+    doc.require_menu(main_menu_id(doc)).elements.append(shape)
+    return shape
+
+
+def is_aligned(box: Rect, mode: AlignMode, reference: Rect) -> bool:
+    """Whether ``box`` is where ``mode`` puts it in ``reference``; a centre, to the half pixel."""
+    if mode == "left":
+        return box.x == reference.x
+    if mode == "right":
+        return box.right == reference.right
+    if mode == "top":
+        return box.y == reference.y
+    if mode == "bottom":
+        return box.bottom == reference.bottom
+    axis = 0 if mode == "hcenter" else 1
+    return abs(box.center[axis] - reference.center[axis]) <= 0.5
+
+
+def gaps(boxes: Iterable[Rect], axis: Axis) -> list[int]:
+    """The room between each box and the next one along ``axis``."""
+    spans = sorted((b.x, b.right) if axis == "horizontal" else (b.y, b.bottom) for b in boxes)
+    return [following[0] - span[1] for span, following in pairwise(spans)]
+
+
+def out_of_the_frame(doc: ProjectDocument) -> list[str | None]:
+    """The elements that the check of the project finds outside the frame of their menu."""
+    issues = validate_project(doc.project)
+    return [issue.element_id for issue in issues if issue.code == "element.outside"]
+
+
+class TestTurnedShapes:
+    """A shape turned a quarter turn is placed by the box it fills (its extent), as it was when
+    that box was its rectangle: an arrow made lying, 300 × 100, stands 100 pixels wide in the
+    middle of its box and goes 100 pixels beyond it, above and below. Turned by any other angle,
+    it is placed by its own box, which does not turn.
+    """
+
+    @pytest.mark.parametrize(("width", "top"), [(300, 100), (301, 101)])
+    @pytest.mark.parametrize("rotation", QUARTER_TURNS)
+    def test_a_nudge_stops_when_what_stands_touches_the_edge(
+        self, doc: ProjectDocument, rotation: int, width: int, top: int
+    ) -> None:
+        menu_id = main_menu_id(doc)
+        shape = arrow(doc, Rect(400, 500, width, 100), rotation)
+
+        def nudged(dx: int, dy: int) -> Rect:
+            ops.nudge_elements(doc, menu_id, ["arrow"], dx, dy)
+            return shape.rect
+
+        assert nudged(-5000, 0) == Rect(-100, 500, width, 100) and shape.extent.x == 0
+        assert ops.nudge_elements(doc, menu_id, ["arrow"], -1, 0) == 0  # against the edge
+        assert nudged(5000, 0) == Rect(1720, 500, width, 100) and shape.extent.right == 1920
+        assert nudged(0, -5000) == Rect(1720, top, width, 100) and shape.extent.y == 0
+        assert nudged(0, 5000) == Rect(1720, 880, width, 100) and shape.extent.bottom == 1080
+        assert ops.nudge_elements(doc, menu_id, ["arrow"], 1, 1) == 0
+        assert doc.undo_stack.count() == 1 and doc.undo_stack.undoText() == "Déplacer"
+        doc.undo_stack.undo()
+        assert shape.rect == Rect(400, 500, width, 100)
+        doc.undo_stack.redo()
+        assert shape.rect == Rect(1720, 880, width, 100)
+
+    @pytest.mark.parametrize("width", WIDTHS)
+    @pytest.mark.parametrize("rotation", OTHER_ANGLES)
+    def test_at_any_other_angle_a_nudge_stops_when_the_box_touches_the_edge(
+        self, doc: ProjectDocument, rotation: int, width: int
+    ) -> None:
+        menu_id = main_menu_id(doc)
+        shape = arrow(doc, Rect(400, 500, width, 100), rotation)
+        ops.nudge_elements(doc, menu_id, ["arrow"], -5000, -5000)
+        assert shape.rect == Rect(0, 0, width, 100)
+        ops.nudge_elements(doc, menu_id, ["arrow"], 5000, 5000)
+        assert shape.rect == Rect(1920 - width, 980, width, 100)
+
+    @pytest.mark.parametrize("mode", MODES)
+    @pytest.mark.parametrize("width", WIDTHS)
+    @pytest.mark.parametrize("rotation", [*QUARTER_TURNS, *OTHER_ANGLES])
+    def test_a_shape_alone_is_aligned_on_the_menu_by_its_extent(
+        self, doc: ProjectDocument, rotation: int, width: int, mode: AlignMode
+    ) -> None:
+        menu = doc.require_menu(main_menu_id(doc))
+        shape = arrow(doc, Rect(400, 500, width, 100), rotation)
+        start, seen = shape.rect, shape.extent
+        assert (seen != start) is (rotation in QUARTER_TURNS)
+        assert ops.align_elements(doc, menu.id, ["arrow"], mode) == 1
+        aligned = shape.rect
+        assert is_aligned(shape.extent, mode, menu.bounds)
+        # Its rectangle went along, by as much and one way only.
+        shift = (aligned.x - start.x, aligned.y - start.y)
+        assert shift == (shape.extent.x - seen.x, shape.extent.y - seen.y) and 0 in shift
+        assert (aligned.width, aligned.height) == (width, 100)
+        assert doc.undo_stack.count() == 1 and doc.undo_stack.undoText() == ops.ALIGN_LABELS[mode]
+        doc.undo_stack.undo()
+        assert shape.rect == start
+        doc.undo_stack.redo()
+        assert shape.rect == aligned
+
+    @pytest.mark.parametrize("rotation", QUARTER_TURNS)
+    def test_the_box_of_a_shape_that_stands_against_an_edge_goes_beyond_it(
+        self, doc: ProjectDocument, rotation: int
+    ) -> None:
+        menu_id = main_menu_id(doc)
+        shape = arrow(doc, Rect(400, 500, 300, 100), rotation)
+        ops.align_elements(doc, menu_id, ["arrow"], "left")
+        assert (shape.extent, shape.rect) == (Rect(0, 400, 100, 300), Rect(-100, 500, 300, 100))
+        ops.align_elements(doc, menu_id, ["arrow"], "bottom")
+        assert (shape.extent, shape.rect) == (Rect(0, 780, 100, 300), Rect(-100, 880, 300, 100))
+        ops.align_elements(doc, menu_id, ["arrow"], "hcenter")
+        assert (shape.extent, shape.rect) == (Rect(910, 780, 100, 300), Rect(810, 880, 300, 100))
+
+    @pytest.mark.parametrize("mode", MODES)
+    @pytest.mark.parametrize("width", WIDTHS)
+    @pytest.mark.parametrize("rotation", [*QUARTER_TURNS, *OTHER_ANGLES])
+    def test_a_selection_is_aligned_on_the_box_around_its_extents(
+        self, doc: ProjectDocument, rotation: int, width: int, mode: AlignMode
+    ) -> None:
+        menu = doc.require_menu(main_menu_id(doc))
+        others = [
+            ShapeElement(id="wide", rect=Rect(520, 300, 400, 60)),
+            ShapeElement(id="small", rect=Rect(700, 800, 80, 80)),
+        ]
+        menu.elements += others
+        chosen = [arrow(doc, Rect(400, 500, width, 100), rotation), *others]
+        before = [element.rect for element in chosen]
+        around = enclosing(element.extent for element in chosen)
+        moved = ops.align_elements(doc, menu.id, ["arrow", "wide", "small"], mode)
+        after = [element.rect for element in chosen]
+        assert all(is_aligned(element.extent, mode, around) for element in chosen)
+        assert around.contains(enclosing(element.extent for element in chosen))
+        assert moved == sum(now != was for now, was in zip(after, before, strict=True)) >= 2
+        assert doc.undo_stack.count() == 1
+        doc.undo_stack.undo()
+        assert [element.rect for element in chosen] == before
+        doc.undo_stack.redo()
+        assert [element.rect for element in chosen] == after
+
+    @pytest.mark.parametrize("rotation", QUARTER_TURNS)
+    def test_a_locked_shape_that_stands_is_a_reference_where_it_is_seen(
+        self, doc: ProjectDocument, rotation: int
+    ) -> None:
+        """The arrow stands from 500 to 600 across and from 400 to 700 down, in a box that lies
+        from 400 to 700 across and from 500 to 600 down.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        wide = ShapeElement(id="wide", rect=Rect(620, 450, 400, 60))
+        menu.elements.append(wide)
+        shape = arrow(doc, Rect(400, 500, 300, 100), rotation)
+        shape.locked = True
+        for mode, corner in (("left", (500, 450)), ("top", (500, 400)), ("bottom", (500, 640))):
+            assert ops.align_elements(doc, menu.id, ["arrow", "wide"], mode) == 1
+            assert (wide.rect.x, wide.rect.y) == corner
+        assert shape.rect == Rect(400, 500, 300, 100)
+
+    @pytest.mark.parametrize(
+        ("rotation", "kept"),
+        [
+            (90, Rect(-100, 500, 300, 100)),
+            (270, Rect(-100, 500, 300, 100)),
+            (0, Rect(0, 500, 300, 100)),
+            (30, Rect(0, 500, 300, 100)),
+            (180, Rect(0, 500, 300, 100)),
+        ],
+    )
+    def test_a_shape_aligned_on_an_element_out_of_the_frame_stays_inside_by_its_extent(
+        self, doc: ProjectDocument, rotation: int, kept: Rect
+    ) -> None:
+        """The reference is a locked element left across the edge, as by a menu made smaller: the
+        arrow goes to it as far as the frame lets what is seen of it go.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        menu.elements.append(ShapeElement(id="astray", rect=Rect(-60, 300, 200, 100), locked=True))
+        shape = arrow(doc, Rect(400, 500, 300, 100), rotation)
+        assert ops.align_elements(doc, menu.id, ["arrow", "astray"], "left") == 1
+        assert shape.rect == kept and shape.extent.x == 0
+
+    #: Where three squares of 100 pixels are, in a row and in a column: the arrow is spread out
+    #: with them, between the first and the second.
+    SQUARES: dict[Axis, tuple[tuple[int, int], ...]] = {
+        "horizontal": ((100, 200), (900, 200), (1600, 200)),
+        "vertical": ((200, 0), (200, 800), (200, 980)),
+    }
+
+    @pytest.mark.parametrize("axis", AXES)
+    @pytest.mark.parametrize("width", WIDTHS)
+    @pytest.mark.parametrize("rotation", [*QUARTER_TURNS, *OTHER_ANGLES])
+    def test_distributing_leaves_equal_gaps_between_the_extents(
+        self, doc: ProjectDocument, rotation: int, width: int, axis: Axis
+    ) -> None:
+        menu = doc.require_menu(main_menu_id(doc))
+        others = [
+            ShapeElement(id=name, rect=Rect(x, y, 100, 100))
+            for name, (x, y) in zip("abc", self.SQUARES[axis], strict=True)
+        ]
+        menu.elements += others
+        chosen = [arrow(doc, Rect(400, 500, width, 100), rotation), *others]
+        before = [element.rect for element in chosen]
+        assert ops.distribute_elements(doc, menu.id, ["arrow", "a", "b", "c"], axis) == 2
+        after = [element.rect for element in chosen]
+        between = gaps((element.extent for element in chosen), axis)
+        assert max(between) - min(between) <= 1 and min(between) > 0  # equal, to the pixel
+        assert (after[1], after[3]) == (before[1], before[3])  # the outermost ones stay
+        assert doc.undo_stack.count() == 1
+        assert doc.undo_stack.undoText() == ops.DISTRIBUTE_LABELS[axis]
+        doc.undo_stack.undo()
+        assert [element.rect for element in chosen] == before
+        doc.undo_stack.redo()
+        assert [element.rect for element in chosen] == after
+
+    @pytest.mark.parametrize("rotation", QUARTER_TURNS)
+    def test_the_gaps_are_counted_from_where_a_shape_that_stands_is_seen(
+        self, doc: ProjectDocument, rotation: int
+    ) -> None:
+        """Four shapes in a row from 100 to 1700, each 100 pixels wide once the arrow stands:
+        1200 pixels of room, 400 between each. Counted from the box of the arrow, 300 wide, the
+        gaps would be 333 pixels and those around the arrow that is seen 100 more.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        row = [
+            ShapeElement(id=name, rect=Rect(x, y, 100, 100))
+            for name, (x, y) in zip("abc", self.SQUARES["horizontal"], strict=True)
+        ]
+        menu.elements += row
+        shape = arrow(doc, Rect(400, 500, 300, 100), rotation)
+        ops.distribute_elements(doc, menu.id, ["arrow", "a", "b", "c"], "horizontal")
+        assert (shape.extent, shape.rect) == (Rect(600, 400, 100, 300), Rect(500, 500, 300, 100))
+        assert [element.rect.x for element in row] == [100, 1100, 1600]
+
+    @pytest.mark.parametrize(
+        ("lying", "copied"),
+        [
+            (Rect(1700, 800, 300, 100), Rect(1720, 824, 300, 100)),
+            (Rect(1700, 800, 301, 100), Rect(1720, 824, 301, 100)),
+        ],
+    )
+    @pytest.mark.parametrize("rotation", QUARTER_TURNS)
+    def test_the_copy_of_a_shape_that_stands_near_an_edge_stands_inside(
+        self, doc: ProjectDocument, rotation: int, lying: Rect, copied: Rect
+    ) -> None:
+        """The arrow stands 20 pixels from the right edge, its box across it: its copy goes
+        these 20 pixels to the right, and 24 down.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        shape = arrow(doc, lying, rotation)
+        assert menu.bounds.contains(shape.extent) and not menu.bounds.contains(lying)
+        (new,) = ops.duplicate_elements(doc, menu.id, ["arrow"])
+        copy = menu.get_element(new)
+        assert isinstance(copy, ShapeElement) and copy.rotation == rotation
+        assert copy.rect == copied and copy.extent == shape.extent.moved(20, 24)
+        assert menu.bounds.contains(copy.extent) and shape.rect == lying
+
+    @pytest.mark.parametrize("rotation", QUARTER_TURNS)
+    def test_the_copy_of_a_shape_that_stands_across_an_edge_is_brought_inside(
+        self, doc: ProjectDocument, rotation: int
+    ) -> None:
+        """Turned in the editor near the top of the menu, the arrow goes 90 pixels beyond it, its
+        box inside. Its copy is where it is wholly seen; the arrow itself stays.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        shape = arrow(doc, Rect(100, 10, 300, 100), rotation)
+        assert shape.extent == Rect(200, -90, 100, 300)
+        (new,) = ops.duplicate_elements(doc, menu.id, ["arrow"])
+        copy = menu.get_element(new)
+        assert copy is not None and copy.extent == Rect(224, 0, 100, 300)
+        assert (copy.rect, shape.rect) == (Rect(124, 100, 300, 100), Rect(100, 10, 300, 100))
+
+    @pytest.mark.parametrize("width", WIDTHS)
+    @pytest.mark.parametrize("rotation", OTHER_ANGLES)
+    def test_at_any_other_angle_a_copy_is_kept_inside_by_its_own_box(
+        self, doc: ProjectDocument, rotation: int, width: int
+    ) -> None:
+        menu = doc.require_menu(main_menu_id(doc))
+        arrow(doc, Rect(1600, 800, width, 100), rotation)
+        (new,) = ops.duplicate_elements(doc, menu.id, ["arrow"])
+        copy = menu.get_element(new)
+        assert copy is not None and copy.rect == Rect(1920 - width, 824, width, 100)
+
+    @pytest.mark.parametrize("width", WIDTHS)
+    @pytest.mark.parametrize("rotation", QUARTER_TURNS)
+    def test_a_shape_that_stands_against_an_edge_is_pasted_where_it_was(
+        self, doc: ProjectDocument, rotation: int, width: int
+    ) -> None:
+        """Copied where it stood against the right edge, its box across it, and pasted into
+        another menu: it stands against the edge there too. Pasted again, it cannot go further
+        right and goes a step down.
+        """
+        chapters = doc.project.menus[1]
+        lying = Rect(1720, 800, width, 100)
+        copied = ShapeElement(shape=ShapeKind.ARROW, rect=lying, rotation=rotation)
+        (first,) = ops.paste_elements(doc, chapters.id, [copied])
+        pasted = doc.require_element(chapters.id, first)
+        assert pasted.rect == lying and pasted.extent.right == chapters.bounds.right
+        (second,) = ops.paste_elements(doc, chapters.id, [copied])
+        assert doc.require_element(chapters.id, second).rect == lying.moved(0, ops.PASTE_STEP)
+
+    @pytest.mark.parametrize("width", WIDTHS)
+    @pytest.mark.parametrize("rotation", [*QUARTER_TURNS, *OTHER_ANGLES])
+    def test_a_pasted_shape_is_brought_into_the_frame_by_its_extent(
+        self, doc: ProjectDocument, rotation: int, width: int
+    ) -> None:
+        """From beyond the bottom right corner of the menu: what stands comes back into that
+        corner, its box across the right edge and 100 pixels above the bottom one; a shape turned
+        otherwise comes back by its box.
+        """
+        chapters = doc.project.menus[1]
+        far = ShapeElement(
+            shape=ShapeKind.ARROW, rect=Rect(3000, 2000, width, 100), rotation=rotation
+        )
+        (new,) = ops.paste_elements(doc, chapters.id, [far])
+        pasted = doc.require_element(chapters.id, new)
+        if rotation in QUARTER_TURNS:
+            assert pasted.rect == Rect(1720, 880, width, 100)
+            assert pasted.extent == Rect(1820, 1080 - width, 100, width)
+        else:
+            assert pasted.rect == pasted.extent == Rect(1920 - width, 980, width, 100)
+
+    @pytest.mark.parametrize("rotation", QUARTER_TURNS)
+    def test_a_paste_moves_a_step_when_it_lands_where_another_element_is_seen(
+        self, doc: ProjectDocument, rotation: int
+    ) -> None:
+        """The arrow that stands exactly where a text is moves a step; the one whose box, which
+        lies, is that of a shape which lies too is not seen where that shape is: it stays.
+        """
+        chapters = doc.project.menus[1]
+        chapters.elements.append(TextElement(id="text", rect=Rect(500, 400, 100, 300)))
+        chapters.elements.append(ShapeElement(id="lying", rect=Rect(900, 500, 300, 100)))
+        on_the_text = ShapeElement(
+            shape=ShapeKind.ARROW, rect=Rect(400, 500, 300, 100), rotation=rotation
+        )
+        (new,) = ops.paste_elements(doc, chapters.id, [on_the_text])
+        assert doc.require_element(chapters.id, new).rect == Rect(424, 524, 300, 100)
+        in_the_same_box = ShapeElement(
+            shape=ShapeKind.ARROW, rect=Rect(900, 500, 300, 100), rotation=rotation
+        )
+        (new,) = ops.paste_elements(doc, chapters.id, [in_the_same_box])
+        assert doc.require_element(chapters.id, new).rect == Rect(900, 500, 300, 100)
+
+    #: Bands wider than the menu is high, down to the one that is as wide as the menu: each one
+    #: lies inside the frame and, turned a quarter turn, fills a box taller than the menu.
+    BANDS = (Rect(210, 490, 1500, 100), Rect(210, 480, 1700, 120), Rect(0, 0, 1920, 220))
+
+    #: What the editor does to a band, by name: the arrow keys, the alignments on the menu and
+    #: "Duplicate".
+    MOVES: dict[str, Callable[[ProjectDocument, str], object]] = {
+        "right": lambda doc, menu_id: ops.nudge_elements(doc, menu_id, ["band"], 1, 0),
+        "left": lambda doc, menu_id: ops.nudge_elements(doc, menu_id, ["band"], -1, 0),
+        "down": lambda doc, menu_id: ops.nudge_elements(doc, menu_id, ["band"], 0, 1),
+        "up": lambda doc, menu_id: ops.nudge_elements(doc, menu_id, ["band"], 0, -1),
+        **{
+            f"align-{mode}": partial(ops.align_elements, element_ids=["band"], mode=mode)
+            for mode in MODES
+        },
+        "duplicate": lambda doc, menu_id: ops.duplicate_elements(doc, menu_id, ["band"]),
+    }
+
+    @pytest.mark.parametrize("move", list(MOVES))
+    @pytest.mark.parametrize("rotation", QUARTER_TURNS)
+    @pytest.mark.parametrize("box", BANDS, ids=["1500x100", "1700x120", "1920x220"])
+    def test_moving_a_standing_band_taller_than_the_menu_never_puts_it_out_of_the_frame(
+        self, doc: ProjectDocument, box: Rect, rotation: int, move: str
+    ) -> None:
+        """No place holds what such a band fills: a move puts the top of it at the top of the
+        menu, and its own box may then lie across an edge. The check of the project accepts it
+        where the editor puts it, and its copy as well.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        band = ShapeElement(id="band", rect=box, rotation=rotation)
+        menu.elements.append(band)
+        assert menu.bounds.contains(box) and band.extent.height > menu.bounds.height
+
+        def out_of_the_frame() -> list[str | None]:
+            issues = validate_project(doc.project)
+            return [issue.element_id for issue in issues if issue.code == "element.outside"]
+
+        assert out_of_the_frame() == []
+        self.MOVES[move](doc, menu.id)
+        assert out_of_the_frame() == []
+        doc.undo_stack.undo()
+        assert band.rect == box and out_of_the_frame() == []
+
+    def test_a_pillar_turned_since_it_stood_in_the_menu_is_aligned_and_stays_in_the_frame(
+        self, doc: ProjectDocument
+    ) -> None:
+        """A pillar of 300 × 1500 that an earlier version made standing: turned a quarter turn, it
+        fills a box inside the menu, and its own box goes 200 pixels above the menu and 220 below.
+        Turned to 45 degrees it is placed by that box, which no place of the menu holds: "Align
+        left" puts it at the left and at the top, where the menu cuts it, and the check of the
+        project accepts it at each step.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        pillar = ShapeElement(id="band", rect=Rect(810, -200, 300, 1500), rotation=90)
+        menu.elements.append(pillar)
+        assert pillar.extent == Rect(210, 400, 1500, 300) and out_of_the_frame(doc) == []
+
+        doc.undo_stack.push(
+            SetFieldCommand.for_element(doc, menu.id, "band", "rotation", 45, "Rotation")
+        )
+        assert pillar.extent == pillar.rect == Rect(810, -200, 300, 1500)
+        assert out_of_the_frame(doc) == []
+        assert ops.align_elements(doc, menu.id, ["band"], "left") == 1
+        assert pillar.rect == Rect(0, 0, 300, 1500)
+        assert out_of_the_frame(doc) == []
+        doc.undo_stack.undo()
+        doc.undo_stack.undo()
+        assert (pillar.rect, pillar.rotation) == (Rect(810, -200, 300, 1500), 90)
+        assert out_of_the_frame(doc) == []
+
+    #: Shapes that go beyond the menu, where they are cut, by name: the box and the angle of
+    #: each. A pillar and an arrow that stood inside the menu when an earlier version made them,
+    #: turned since by another angle; an arrow turned a quarter turn in the editor near the top
+    #: of the menu; a band that stands from the top of the menu, taller than it; a block that
+    #: was dragged across a corner.
+    BEYOND: dict[str, tuple[Rect, int]] = {
+        "pillar": (Rect(810, -200, 300, 1500), 45),
+        "arrow-at-91": (Rect(-370, 470, 800, 60), 91),
+        "arrow-near-the-top": (Rect(100, 10, 300, 100), 90),
+        "band-at-the-left-edge": (Rect(-700, 700, 1500, 100), 270),
+        "block-across-a-corner": (Rect(1800, 1000, 400, 300), 0),
+    }
+
+    @pytest.mark.parametrize("move", list(MOVES))
+    @pytest.mark.parametrize("name", list(BEYOND))
+    def test_moving_a_shape_that_goes_beyond_the_menu_never_puts_it_out_of_the_frame(
+        self, doc: ProjectDocument, name: str, move: str
+    ) -> None:
+        """Whatever the editor does to it, and to its copy: a move brings one of its two boxes
+        into the menu as far as it fits, and never leaves it without a pixel there.
+        """
+        menu = doc.require_menu(main_menu_id(doc))
+        box, rotation = self.BEYOND[name]
+        shape = ShapeElement(id="band", rect=box, rotation=rotation)
+        menu.elements.append(shape)
+        assert not (menu.bounds.contains(box) and menu.bounds.contains(shape.extent))
+        assert out_of_the_frame(doc) == []
+        self.MOVES[move](doc, menu.id)
+        assert out_of_the_frame(doc) == []
+        doc.undo_stack.undo()
+        assert shape.rect == box and out_of_the_frame(doc) == []
 
 
 class TestNavigationOps:

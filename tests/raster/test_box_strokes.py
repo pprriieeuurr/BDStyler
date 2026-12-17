@@ -1,6 +1,6 @@
 """The stroke of a rectangle or an ellipse that takes a pen: as wide as a side of its box or wider,
-or too wide for its corners. Drawn without Qt as the pen of Qt draws it; and a stroke that fits
-well, drawn as it always was.
+or too wide for its corners. Drawn without Qt as the pen of Qt draws it, alone and under a
+gradient; and a stroke that fits well, drawn as it always was.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from bdstyler.core import effects
 from bdstyler.models import (
     Button,
     ButtonState,
@@ -25,6 +26,7 @@ from bdstyler.raster import menus
 from bdstyler.raster.canvas import RGBA, Canvas, Polygon
 
 from .conftest import FONTS
+from .test_menu_effects import same_shapes
 from .test_menus import Pair, box, difference, draw, project_with
 
 ELLIPSE = ShapeKind.ELLIPSE
@@ -68,6 +70,7 @@ LINES: list[dict[str, Any]] = [
     {"shape": ELLIPSE, "rect": Rect(100, 600, 300, 41), "stroke_width": 41},
     {"shape": ELLIPSE, "rect": Rect(500, 600, 40, 200), "stroke_width": 40},
     {"rect": Rect(700, 600, 25, 200), "stroke_width": 25},
+    {"rect": Rect(1000, 700, 200, 25), "stroke_width": 25, "corner_radius": 8, "rotation": 90},
 ]
 #: Round corners and ellipses whose stroke stays in the box, but is wide for the few points of
 #: its corners: the tips of a flat ellipse are round under the pen, and so are corners that are
@@ -83,6 +86,7 @@ FAR: list[dict[str, Any]] = [
     {"rect": Rect(1200, 400, 80, 60), "stroke_width": 59, "corner_radius": 12},
     # Its inner edge has gone through itself: what it holds counts once more under the pen.
     {"shape": ELLIPSE, "rect": Rect(100, 700, 200, 3), "stroke_width": 2},
+    {"shape": ELLIPSE, "rect": Rect(600, 750, 300, 40), "stroke_width": 30, "rotation": 270},
 ]
 #: Strokes that fit well: thin, thick, and the widest that still take no pen.
 FITTING: list[dict[str, Any]] = [
@@ -99,17 +103,8 @@ FITTING: list[dict[str, Any]] = [
 ]
 
 
-def stroked(boxes: list[dict[str, Any]], stroke: str) -> list[ShapeElement]:
-    return [ShapeElement(fill="#FF0000", stroke_color=stroke, **each) for each in boxes]
-
-
-def same_shapes(pair: Pair) -> None:
-    """The two pictures show the same shapes: few channels more than a level apart (the smooth
-    edges, worked out otherwise), and none far apart, as a shape or a color at another place
-    would be.
-    """
-    assert difference(pair, 1) < 0.02
-    assert difference(pair, 12) == 0
+def stroked(boxes: list[dict[str, Any]], stroke: str, **fields: Any) -> list[ShapeElement]:
+    return [ShapeElement(fill="#FF0000", stroke_color=stroke, **each, **fields) for each in boxes]
 
 
 def same_but_for_the_edges(pair: Pair) -> None:
@@ -123,8 +118,20 @@ def same_but_for_the_edges(pair: Pair) -> None:
 
 
 @pytest.mark.parametrize("stroke", ["#FFFFFF", "#FFFFFF80"])
-def test_square_corners(tmp_path: Path, fonts: Path, stroke: str) -> None:
-    background, *_states = draw(project_with(*stroked(SQUARE, stroke)), tmp_path, fonts)
+@pytest.mark.parametrize("gradient", [False, True])
+def test_square_corners(tmp_path: Path, fonts: Path, gradient: bool, stroke: str) -> None:
+    shapes = stroked(SQUARE, stroke, gradient=gradient, gradient_color="#0044FF")
+    background, *_states = draw(project_with(*shapes), tmp_path, fonts)
+    same_shapes(background)
+
+
+@pytest.mark.parametrize("stroke", ["#FFFFFF", "#FFFFFF80"])
+def test_round_corners_and_ellipses_under_a_gradient(
+    tmp_path: Path, fonts: Path, stroke: str
+) -> None:
+    """With a gradient, Qt fills the outlines that are filled without it."""
+    shapes = stroked(ROUND, stroke, gradient=True, gradient_color="#0044FF")
+    background, *_states = draw(project_with(*shapes), tmp_path, fonts)
     same_shapes(background)
 
 
@@ -134,15 +141,17 @@ def test_round_corners_and_ellipses_under_the_pen(tmp_path: Path, fonts: Path, s
     same_but_for_the_edges(background)
 
 
+@pytest.mark.parametrize("gradient", [False, True])
 def test_the_stroke_of_a_band_covers_the_rows_that_the_pen_covers(
-    tmp_path: Path, fonts: Path
+    tmp_path: Path, fonts: Path, gradient: bool
 ) -> None:
     """A band 4 pixels high with a stroke of 10: 16 rows of stroke, 6 above it and 6 below, and
     none of its color.
     """
     band = ShapeElement(
-        rect=Rect(200, 200, 400, 4), fill="#FF0000", stroke_color="#FFEE00", stroke_width=10
-    )
+        rect=Rect(200, 200, 400, 4), fill="#FF0000", stroke_color="#FFEE00", stroke_width=10,
+        gradient=gradient, gradient_color="#FF0000",
+    )  # fmt: skip
     qt, ours = draw(project_with(band), tmp_path, fonts)[0]
     assert box(qt, "#FFEE00") == box(ours, "#FFEE00") == (200, 194, 599, 209)
     for image in (qt, ours):
@@ -151,15 +160,13 @@ def test_the_stroke_of_a_band_covers_the_rows_that_the_pen_covers(
 
 
 @pytest.mark.parametrize("radius", [0, 12, 1000])
-def test_a_button_whose_border_is_wider_than_it(tmp_path: Path, fonts: Path, radius: int) -> None:
-    """Than its height in two of its states, than both its sides in the third. Its picture is as
-    large as the button: what its border has too much is cut.
-    """
-    normal, selected, activated = (
-        StateStyle(fill="#FF000080", border_color="#00FF00", border_width=border)
-        for border in (70, 130, 400)
-    )
-    style = ButtonStyle(normal=normal, selected=selected, activated=activated, corner_radius=radius)
+@pytest.mark.parametrize("border", [70, 130, 400])
+def test_a_button_whose_border_is_wider_than_it(
+    tmp_path: Path, fonts: Path, radius: int, border: int
+) -> None:
+    """Its picture is as large as the button: what its border has too much is cut."""
+    thick = StateStyle(fill="#FF000080", border_color="#00FF00", border_width=border)
+    style = ButtonStyle(normal=thick, selected=thick, activated=thick, corner_radius=radius)
     button = Button(label="", rect=Rect(300, 300, 240, 60), style=style)
     _background, *states = draw(project_with(button), tmp_path, fonts)
     assert len(states) == 3
@@ -168,13 +175,21 @@ def test_a_button_whose_border_is_wider_than_it(tmp_path: Path, fonts: Path, rad
         assert difference(state, 128) == 0  # round corners under so wide a pen: see above
 
 
-def test_no_stroke_is_too_wide_for_the_picture_of_an_element() -> None:
-    """Its picture is as large as the element: what its stroke has too much is cut."""
+@pytest.mark.parametrize("rotation", [0, 90, 33])
+@pytest.mark.parametrize("gradient", [False, True])
+def test_no_stroke_is_too_wide_for_the_picture_of_an_element(rotation: int, gradient: bool) -> None:
+    """The picture holds the stroke whole, as far as it goes out of the box of the shape as it
+    is turned.
+    """
     for each in [*SQUARE, *ROUND]:
         for stroke in (each["stroke_width"], 1000):
-            element = ShapeElement(**{**each, "stroke_width": stroke})
+            element = ShapeElement(
+                **{**each, "stroke_width": stroke}, rotation=rotation, gradient=gradient
+            )
             picture = menus.draw_element(element, FONTS)
-            assert (picture.width, picture.height) == (element.rect.width, element.rect.height)
+            left, top, right, bottom = effects.pixel_box(effects.figure_of(element).outer)
+            assert picture.left <= left and picture.left + picture.width >= right
+            assert picture.top <= top and picture.top + picture.height >= bottom
 
 
 def test_the_picture_of_a_band_is_covered_by_its_stroke() -> None:
@@ -182,7 +197,10 @@ def test_the_picture_of_a_band_is_covered_by_its_stroke() -> None:
         rect=Rect(200, 200, 400, 4), fill="#FF0000", stroke_color="#FFEE00", stroke_width=10
     )
     picture = menus.draw_element(band, FONTS)
-    assert picture.premultiplied() == bytes((255, 238, 0, 255)) * (400 * 4)
+    pixels = picture.premultiplied()
+    for y in range(4):
+        row = 4 * ((y - picture.top) * picture.width - picture.left)
+        assert pixels[row : row + 4 * 400] == bytes((255, 238, 0, 255)) * 400
 
 
 # --------------------------------------------------------------------------- #
@@ -201,8 +219,16 @@ def test_a_stroke_that_takes_a_pen_is_the_one_of_qt(
     same: Callable[[Pair], None],
     stroke: str,
 ) -> None:
-    background, *_states = draw(project_with(*stroked(boxes, stroke)), tmp_path, fonts)
-    same(background)
+    """Under the pen, then with a gradient between twice the same color, which makes Qt fill the
+    outlines that are filled without it: four pictures of the same boxes, and all the same one.
+    """
+    twice = {"gradient": True, "gradient_color": "#FF0000"}
+    pen = draw(project_with(*stroked(boxes, stroke)), tmp_path / "pen", fonts)[0]
+    filled = draw(project_with(*stroked(boxes, stroke, **twice)), tmp_path / "filled", fonts)[0]
+    same(pen)
+    same(filled)
+    for one, other in zip(pen, filled, strict=True):  # those of Qt, then those drawn without it
+        same((one, other))
 
 
 @pytest.mark.parametrize(
@@ -291,7 +317,7 @@ def test_a_stroke_that_fits_is_drawn_as_it_always_was(each: dict[str, Any]) -> N
     shape = ShapeElement(fill="#FF0000C0", stroke_color="#FFFFFF80", **each)
     picture = menus.draw_element(shape, FONTS)
     size = shape.rect.width, shape.rect.height
-    assert (picture.width, picture.height) == size
+    assert (picture.left, picture.top, picture.width, picture.height) == (0, 0, *size)
     radius = math.inf if shape.shape is ELLIPSE else shape.corner_radius
     expected = between_two_edges(*size, "#FF0000C0", radius, "#FFFFFF80", shape.stroke_width)
     assert picture.premultiplied() == expected

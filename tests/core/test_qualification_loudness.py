@@ -100,7 +100,7 @@ class TestProject:
         assert normalized(project_of(sources, song, loudness=True)).replace(
             '"normalize_loudness": true', '"normalize_loudness": false'
         ) == normalized(project_of(sources, song))
-        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION == 5
+        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION == 6
 
     def test_the_titles_keep_the_sound_that_they_always_had(
         self, sources: q.QualificationSources, song: MenuMusic

@@ -4,32 +4,49 @@ Android application (:mod:`bdstyler.raster`) draw the same ones.
 Coordinates are in pixels, y downwards, in a box of the size of the element; the outlines go
 clockwise on the screen. A stroke stays inside the shape; that of a rectangle or an ellipse, which
 is as wide as asked, comes out of it once it is wider than a side (:func:`box_drawing`).
+
+A shape is made in its box and turned about the centre of that box, by any angle: it may go beyond
+the box. A quarter turn keeps to whole pixels: the shape is made in the box turned with it
+(:func:`quarter_box`), by the arithmetic of a shape that is not turned, and is as sharp.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from functools import lru_cache
 from itertools import pairwise
+from typing import NamedTuple, TypeVar
 
+from .base import COORDINATE_LIMIT
 from .enums import ShapeKind
+from .geometry import Rect
 
 __all__ = [
     "ROUNDED",
+    "Figure",
     "Point",
     "box_drawing",
     "box_outline",
     "box_stroke_fits",
+    "corners",
     "drawing",
+    "extent",
+    "figure",
     "inset",
     "outline",
+    "quarter_box",
+    "turned",
+    "unturned",
 ]
 
 Point = tuple[float, float]
+_Size = TypeVar("_Size", int, float)
 
 #: The shapes whose corners take the radius of the element.
 ROUNDED = (ShapeKind.RECTANGLE, ShapeKind.SPEECH_BUBBLE)
+#: The shapes drawn as a box: their stroke is that of a pen, as wide as asked.
+_BOXES = (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE)
 #: The most that the moved edge of a round corner may cut off the true one, in pixels, before it
 #: is given more points: what the smooth edges of the two renderers differ by anyway.
 _MOST_CUT = 0.25
@@ -272,6 +289,152 @@ def box_drawing(
         inner = _round_box(left, top, right, bottom, rx, ry, -half, far=far)
         return area, [outer, inner[::-1]]
     return area, [outer]
+
+
+def quarter_box(width: _Size, height: _Size, rotation: int) -> tuple[_Size, _Size, _Size, _Size]:
+    """The box that a ``width`` × ``height`` one becomes, turned by a multiple of 90° about its
+    centre: its size, then its corner from the corner of the box.
+
+    The corner is at whole pixels: when the sides differ by an odd number, the centre moves by
+    half a pixel rather than every edge by as much.
+    """
+    if rotation % 180 == 0:
+        return width, height, 0, 0
+    return height, width, (width - height) // 2, (height - width) // 2
+
+
+def turned(points: Iterable[Point], width: float, height: float, rotation: int) -> list[Point]:
+    """Where ``points`` of a ``width`` × ``height`` box go when the box is turned ``rotation``
+    degrees clockwise about its centre.
+
+    A quarter turn takes them into the box of :func:`quarter_box`, and rounds nothing.
+    """
+    quarter, rest = divmod(rotation % 360, 90)
+    if rest == 0:
+        own_width, own_height, ox, oy = quarter_box(width, height, rotation)
+        if quarter == 0:
+            return list(points)
+        if quarter == 1:
+            return [((own_width - y) + ox, x + oy) for x, y in points]
+        if quarter == 2:
+            return [(width - x, height - y) for x, y in points]
+        return [(y + ox, (own_height - x) + oy) for x, y in points]
+    angle = math.radians(rotation)
+    cos, sin = math.cos(angle), math.sin(angle)
+    cx, cy = width / 2, height / 2
+    return [
+        (cx + (x - cx) * cos - (y - cy) * sin, cy + (x - cx) * sin + (y - cy) * cos)
+        for x, y in points
+    ]
+
+
+def corners(width: float, height: float, rotation: int) -> tuple[Point, Point, Point, Point]:
+    """The corners of a ``width`` × ``height`` box turned ``rotation`` degrees clockwise about its
+    centre, from the corner it had before: those that were its top left, top right, bottom right
+    and bottom left ones.
+    """
+    box: list[Point] = [(0, 0), (width, 0), (width, height), (0, height)]
+    first, second, third, fourth = turned(box, width, height, rotation)
+    return first, second, third, fourth
+
+
+def extent(rect: Rect, rotation: int) -> Rect:
+    """The box by which a shape turned ``rotation`` degrees is placed in its menu, ``rect`` being
+    its own box.
+
+    Turned a quarter turn (90° or 270°), it is the box that the shape fills, on whole pixels
+    (:func:`quarter_box`). At any other angle it is ``rect`` itself: the box of a shape does not
+    turn with it, and the shape may go beyond it.
+    """
+    if rotation % 180 != 90:
+        return rect
+    width, height, ox, oy = quarter_box(rect.width, rect.height, rotation)
+    left, top = rect.x + ox, rect.y + oy
+    return _within_limits(left, top, left + width, top + height)
+
+
+def unturned(extent: Rect, rotation: int) -> Rect:
+    """The box of the shape turned ``rotation`` degrees that is placed by ``extent``: the one
+    that :func:`extent` gives ``extent`` for.
+    """
+    if rotation % 180 != 90:
+        return extent
+    width, height, ox, oy = quarter_box(extent.width, extent.height, rotation)
+    # An extent is its box moved by the offsets of that box: those of the extent, each along the
+    # other axis (not their opposites, when the sides differ by an odd number).
+    left, top = extent.x - oy, extent.y - ox
+    return _within_limits(left, top, left + width, top + height)
+
+
+def _within_limits(left: int, top: int, right: int, bottom: int) -> Rect:
+    """The rectangle between these edges, cut to what a :class:`Rect` may hold: a shape turned
+    at the very limit of the coordinates, far from any menu, still has an extent.
+    """
+    x = max(-COORDINATE_LIMIT, min(COORDINATE_LIMIT, left))
+    y = max(-COORDINATE_LIMIT, min(COORDINATE_LIMIT, top))
+    width = max(1, min(COORDINATE_LIMIT, right - x))
+    height = max(1, min(COORDINATE_LIMIT, bottom - y))
+    return Rect(x, y, width, height)
+
+
+class Figure(NamedTuple):
+    """What draws a shape turned by any angle, from the corner of its box."""
+
+    #: The outline that holds the color: it goes to the middle of the stroke.
+    area: tuple[Point, ...]
+    #: The stroke: its outer outline, then its inner one reversed, so that filling both leaves a
+    #: ring; for a box, what :func:`box_drawing` gives (the outer one alone, or twice the same
+    #: one); empty without a stroke.
+    ring: tuple[tuple[Point, ...], ...]
+    #: The silhouette: the edge of the shape, its stroke included.
+    outer: tuple[Point, ...]
+
+
+@lru_cache(maxsize=256)
+def figure(
+    shape: ShapeKind,
+    width: int,
+    height: int,
+    radius: int = 0,
+    rotation: int = 0,
+    stroke: int = 0,
+) -> Figure:
+    """What both renderers fill for a shape turned ``rotation`` degrees clockwise about the centre
+    of its ``width`` × ``height`` box, from the corner of that box.
+
+    At a quarter turn, the outlines are those of the shape made in the turned box
+    (:func:`quarter_box`), moved to its place and otherwise the same to the last bit; at any other
+    angle, those of the shape that is not turned, through :func:`turned`.
+    """
+    rotation %= 360
+    if rotation % 90 == 0:
+        own_width, own_height, ox, oy = quarter_box(width, height, rotation)
+        made = _figure_in_a_box(shape, own_width, own_height, radius, rotation, stroke)
+        if (ox, oy) == (0, 0):
+            return made
+        return _placed(made, lambda points: [(x + ox, y + oy) for x, y in points])
+    made = _figure_in_a_box(shape, width, height, radius, 0, stroke)
+    return _placed(made, lambda points: turned(points, width, height, rotation))
+
+
+def _figure_in_a_box(
+    shape: ShapeKind, width: int, height: int, radius: int, rotation: int, stroke: int
+) -> Figure:
+    """The figure of a shape that fills a ``width`` × ``height`` box, turned by quarter turns."""
+    if shape not in _BOXES:
+        area, ring = drawing(shape, width, height, radius, rotation, stroke)
+        return Figure(area, ring, ring[0] if ring else area)
+    corner = math.inf if shape is ShapeKind.ELLIPSE else radius
+    color, stroked = box_drawing(0, 0, width, height, corner, stroke)
+    area, ring = tuple(color), tuple(tuple(part) for part in stroked)
+    return Figure(area, ring, ring[0] if ring else area)
+
+
+def _placed(made: Figure, place: Callable[[tuple[Point, ...]], list[Point]]) -> Figure:
+    """``made`` with each of its outlines taken where ``place`` puts its points."""
+    area = tuple(place(made.area))
+    ring = tuple(tuple(place(part)) for part in made.ring)
+    return Figure(area, ring, ring[0] if ring else area)
 
 
 def _meet(first: tuple[Point, Point], second: tuple[Point, Point]) -> Point:

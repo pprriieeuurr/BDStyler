@@ -51,7 +51,23 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
   * **Menús**: toca un elemento para seleccionarlo, arrástralo para moverlo, arrastra su esquina para
     cambiar su tamaño. Añade textos, imágenes, formas y botones; ajusta sus colores, las acciones de los
     botones y su navegación; el fondo y la música del menú; añade, duplica o elimina menús, y elige el
-    menú principal.
+    menú principal. Los efectos de un texto, de una imagen y de una forma también se ajustan aquí, con
+    los mismos campos y los mismos límites que en un ordenador: **Contorno**, **Sombra**, **Opacidad**,
+    **Rotación** y **Degradado** (consulta [Los menús](06-menus.md#los-textos)). El menú se dibuja con
+    ellos. Los botones **−** y **+** de un ángulo dan la vuelta: de 345 a 0, y de 0 a 345. Los dos
+    desplazamientos de una sombra pueden ser negativos: por eso sus campos abren el teclado de letras,
+    donde el signo menos está entre los símbolos (el teclado numérico de algunos teléfonos no lo tiene);
+    el botón **−** también baja de cero. **X** e **Y** también abren el teclado de letras mientras el
+    elemento empieza antes del menú, algo que puede hacer una forma girada un cuarto de vuelta. Los campos
+    de **Posición y tamaño** aceptan lo que muestran, incluso más allá del menú: un elemento que empieza
+    por encima del menú, o que es más alto que él, conserva su número, y **+** y **−** lo cambian a partir
+    de ahí: tras un paso de uno de ellos, el otro lo devuelve, salvo que ese paso se haya quedado corto en
+    un extremo (en 0, en 1 para un tamaño, o en el borde derecho o inferior del menú): el otro botón da
+    entonces un paso entero, y el número no es el de antes. Un botón puede no hacer nada, o menos que un
+    paso, cuando el elemento llega al borde derecho o inferior del menú, termina unos píxeles antes, lo
+    sobrepasa o es más largo que él, y cuando el elemento fue cambiado por algo distinto de ese campo, por
+    ejemplo al arrastrarlo. Si tocas el número o deshaces un cambio, esos límites se toman de nuevo desde
+    donde está el elemento entonces.
   * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos
     automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final. Bajo cada pista de audio,
     **Sonido en el disco** elige, como en el ordenador, entre **Convertido a AC-3 si hace falta** y
@@ -79,7 +95,9 @@ proyecto no está en el teléfono, la aplicación lo enumera en **Archivos no en
 teléfono y luego **Buscarlos en este teléfono**; se encuentran por su nombre.
 
 Lo que el teléfono no hace: seleccionar varios elementos a la vez, copiar y pegar de un menú a otro, la
-simulación, tus propias plantillas y la grabación.
+simulación, tus propias plantillas y la grabación. Una forma girada con otro ángulo que un cuarto de
+vuelta se dibuja girada, pero el marco que la rodea, el que arrastras y cambias de tamaño, es el de su
+caja antes de girar.
 
 ## En una tableta
 
@@ -107,7 +125,10 @@ aplicación (la lista de proyectos, la de vídeos, las licencias) toma los color
 * **En el centro**: el menú. Pellizca para hacer zoom, arrastra un dedo sobre el fondo gris para
   moverlo; la barra de abajo tiene el zoom (de 5 % a 800 %), 100 % y **Ajustar a la ventana**.
 * **A la derecha**: el **inspector**: **Propiedades**, **Título**, **Navegación** y **Estilo** de lo
-  seleccionado (el elemento, si no el menú, o el título elegido en el panel lateral).
+  seleccionado (el elemento, si no el menú, o el título elegido en el panel lateral). Los efectos de un
+  elemento ([Los menús](06-menus.md#los-textos)) están en su pestaña **Estilo**: **Contorno** y **Sombra**
+  de un texto, **Opacidad** de una imagen, **Degradado** y **Sombra** de una forma; la **Rotación** de una
+  forma está en la pestaña **Propiedades**, junto a su **Tipo**.
 * **Oscuro o claro**: **Ver**, en la barra de estado, ofrece **Oscuro** (por defecto), **Claro** o **Según
   el sistema**.
 

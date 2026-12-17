@@ -135,7 +135,7 @@ def test_a_button_too_small_for_the_sign_of_its_video(
         assert difference(state, 12) == 0
 
 
-@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270, 30, 135])
 def test_every_shape(tmp_path: Path, fonts: Path, rotation: int) -> None:
     """The polygonal shapes, with a translucent color and a stroke, turned every way."""
     shapes = [
@@ -173,13 +173,19 @@ def test_texts_are_at_the_same_place(tmp_path: Path, fonts: Path) -> None:
         text("#FF00FF", Rect(700, 450, 300, 60), "Anticonstitutionnellement", 50),  # cut as well
         text("#00FFFF", Rect(50, 800, 900, 250), "Trois\nlignes\n\nici", 50),
         text("#FFFFFF", Rect(1000, 600, 900, 200), "AVATAR Łódź 100 !", 90, bold=True, italic=True),
+        text("#FF8000", Rect(1300, 430, 560, 90), "Entouré, ombré", 64, bold=True),
     ]
     texts[1].align = texts[5].align = TextAlign.CENTER
     texts[2].align = TextAlign.RIGHT
+    outlined = texts[7]
+    outlined.outline_width, outlined.outline_color = 4, "#8000FF"
+    outlined.shadow, outlined.shadow_color, outlined.shadow_blur = True, "#008080", 0
+    outlined.shadow_dx, outlined.shadow_dy = 12, 9
     font = FontStyle(family="Liberation Sans", size=40, bold=True)
     button = Button(label="Sur deux\nlignes", rect=Rect(1000, 900, 480, 130), font=font)
     background, *states = draw(project_with(*texts, button), tmp_path, fonts)
     colors = [(background, element.color) for element in texts]
+    colors += [(background, outlined.outline_color), (background, outlined.shadow_color)]
     colors += [
         (pair, button.style.for_state(state).text_color)
         for pair, state in zip(states, ButtonState, strict=True)
@@ -221,23 +227,31 @@ def test_pictures(fit: FitMode, tmp_path: Path, fonts: Path) -> None:
     assert picture.save(str(path))
     project = project_with(
         ImageElement(rect=Rect(50, 50, 500, 200), path=path, fit=fit),
+        ImageElement(rect=Rect(700, 50, 500, 200), path=path, fit=fit, opacity=40),
         background=Background(kind=BackgroundKind.IMAGE, image_path=path, fit=fit, color="#203040"),
     )
     assert difference(draw(project, tmp_path, fonts)[0], 8) < 0.01
 
 
 @pytest.mark.parametrize(
-    "content",
-    [None, pytest.param("pas une image", marks=[pytest.mark.integration, NEEDS_FFMPEG])],
-    ids=["missing", "unreadable"],
+    ("content", "opacity"),
+    [
+        (None, 100),
+        (None, 0),
+        pytest.param("pas une image", 100, marks=[pytest.mark.integration, NEEDS_FFMPEG]),
+    ],
+    ids=["missing", "missing, at no opacity", "unreadable"],
 )
 def test_a_marker_takes_the_place_of_a_picture(
-    content: str | None, tmp_path: Path, fonts: Path
+    content: str | None, opacity: int, tmp_path: Path, fonts: Path
 ) -> None:
+    """The marker is not the picture and is never dimmed with it: at opacity 0, where the picture
+    would not be drawn at all, it still tells that the file is missing.
+    """
     path = tmp_path / "image.png"
     if content:
         path.write_text(content)
-    project = project_with(ImageElement(rect=Rect(600, 400, 300, 120), path=path))
+    project = project_with(ImageElement(rect=Rect(600, 400, 300, 120), path=path, opacity=opacity))
     for image in draw(project, tmp_path, fonts)[0]:
         assert box(image, "#203040", other=True) == pytest.approx((600, 400, 900, 520), abs=1)
 

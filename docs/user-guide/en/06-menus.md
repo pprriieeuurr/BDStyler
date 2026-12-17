@@ -29,10 +29,10 @@ itself, in sections: **Menu**, **Background**, **Music** and **Info**.
   [Making the disc](09-making-the-disc.md)). It is shown, not chosen. A menu of the other size (a
   project made for another disc, or with an old version of BDStyler) says so in red under the size,
   and cannot be burned until it is converted: press **Convert to the disc format**. The menu takes the
-  size of the disc, and its items, their text, their borders and your guides are moved and resized in the
-  same proportion, in one step for **Ctrl+Z**. A 1280 × 720 menu converted to 1920 × 1080 and back can
-  end up a pixel off here and there; **Ctrl+Z** is the exact way back. Changing the video format of
-  the disc converts all its menus at once.
+  size of the disc, and its items, their text, their borders, the outlines and the shadows of their
+  effects, and your guides are moved and resized in the same proportion, in one step for **Ctrl+Z**. A
+  1280 × 720 menu converted to 1920 × 1080 and back can end up a pixel off here and there; **Ctrl+Z** is
+  the exact way back. Changing the video format of the disc converts all its menus at once.
 * **Default button**: the button highlighted when the menu appears; **(first button)** means the first
   button of the menu.
 * **Background** and **Music**: see below.
@@ -205,8 +205,11 @@ that it can reach) and shows its pink line; the other edges stay where they are.
 
 **Several items at once.** A selection, or a group, moves as **one box**: the box that holds all the
 items is what snaps (to a line, or to the grid) and what is kept inside the frame, and every item moves
-by the same distance. The items keep their layout among themselves, even if they are not on the grid.
-A **locked** item of the selection stays where it is and takes no part in the box.
+by the same distance. When that box is larger than the menu (a shape may go beyond the menu), it is put
+against the top or left edge of the menu, but no further than the checks allow: an item that they
+accept when you press the mouse is not refused after the drag. The items keep their layout among
+themselves, even if they are not on the grid. A **locked** item of the selection stays where it is and
+takes no part in the box.
 
 **Snapping** off turns everything off: no line, no grid, the item goes where the mouse is (it still
 cannot leave the frame). The arrow keys are not changed.
@@ -310,27 +313,81 @@ A text has its **Content** on the **Properties** tab, and its looks on the **Sty
 * **Color**: click the swatch to choose a color, with its opacity.
 * **Alignment**: **Left**, **Centered** or **Right**, within the frame of the text. The text starts at
   the top of its frame.
+* **Outline** and **Outline thickness**: a line of the chosen color around each letter, from 0 to 50
+  pixels wide; at 0 there is no outline. A dark outline keeps a light text readable on any photo.
+* **Shadow**: tick it to lay a [shadow](#shadows) under the text.
 
 The fonts are those of your computer. The menu is drawn into pictures when the disc is made, so the
 player needs no font; but a project opened on another computer that lacks the font shows another one.
 
 ## Images
 
-Both are on the **Properties** tab:
+**File** and **Scaling** are on the **Properties** tab, **Opacity** on the **Style** tab:
 
 * **File**: the picture, with the **…** button to browse. Pictures with transparency (PNG) keep it.
 * **Scaling**: **Fill (crop)**, **Fit inside** or **Stretch**, as for the background.
+* **Opacity**: from 0 to 100 %. At 100 % the picture is shown as it is; lower, what is under it shows
+  through, for a watermark or a photo that must not draw the eye; at 0 % it is not drawn at all.
 
 ## Shapes
 
 **Type** and **Rotation** are on the **Properties** tab, the rest on the **Style** tab:
 
 * **Type**: one of the fifteen shapes.
+* **Rotation**: any angle from 0 to 359 degrees, clockwise, to point an arrow another way or to tilt a
+  star. See [Turning a shape](#turning-a-shape).
 * **Fill**: the color inside, with its opacity: a half-transparent dark rectangle behind a text makes it
   readable on any photo.
 * **Outline** and **Thickness**: the border.
 * **Corner radius**: rounded corners, for rectangles and speech bubbles.
-* **Rotation**: 0, 90, 180 or 270 degrees, to point an arrow or a chevron another way.
+* **Gradient**: tick it to make the inside of the shape go from the **Fill** color to the **End color**,
+  opacity included (a gradient to a transparent color fades out). **Gradient angle** gives its direction,
+  from 0 to 359 degrees: at 0° it runs from left to right, at 90° from top to bottom, at 180° from right to
+  left. The gradient turns with the shape, and the border keeps its own color.
+* **Shadow**: tick it to lay a [shadow](#shadows) under the shape.
+
+### Turning a shape
+
+A shape turns about the centre of its box, the rectangle that **X**, **Y**, **Width** and **Height**
+give. The box itself does not turn, so a turned shape may go beyond it; what goes beyond the menu is cut
+off on the disc, though the editor shows it around the menu. The frame and the handles of the selection
+turn with the shape: drag a handle to resize the shape along its own sides.
+
+A **quarter turn** (90 or 270 degrees) is handled by the box that the shape then fills, a wide box turned
+into a tall one: that box is the one that **X**, **Y**, **Width** and **Height** then show, that stays
+inside the menu (against its top or left edge when it is larger than the menu), that snaps, and that the
+commands of **Align** go by. At any other angle these go by the box of the shape before it turns, and a
+resize is not attracted by the lines of the menu.
+
+At such an angle a long shape cannot always be brought against an edge of the menu: a long, thin rectangle
+turned by 80 degrees stops well short of the left and right sides, because the box that stays inside the
+menu is the one before it turns. For the same reason, when that box touches an edge of the menu, some
+handles do not enlarge the shape, even on the side away from that edge: move the shape away from the edge
+first. Changing the angle never moves a shape: if it then goes beyond the menu, it is cut off there, and
+the disc can still be made.
+
+Rectangles and ellipses turn like the other shapes. In a project made with BDStyler 1.3 or earlier, the
+shapes look as they did: one that was turned by a quarter is in the same place, and a rectangle or an
+ellipse, which did not turn then, has its rotation back at 0.
+
+## Shadows
+
+A text or a shape can cast a shadow: its own outline in one color, moved and blurred, drawn under it.
+Tick **Shadow** in its properties, then set:
+
+* **Shadow color**: the color of the shadow, with its opacity. A new shadow is black, at 60 %.
+* **Horizontal offset** and **Vertical offset**: how far the shadow is moved to the right and down, from
+  −200 to 200 pixels. A negative number moves it to the left or up; 0 and 0 leave it right under the item,
+  where a blur makes it a halo.
+* **Blur**: over how many pixels the edge of the shadow fades, from 0 to 50; at 0 the edge is sharp.
+
+The shadow of a text follows its letters, with their outline if they have one; the shadow of a shape
+follows the shape as it is turned, border included. A shadow shows through an item that is not opaque.
+
+A shadow and an outline are drawn around their item: they may go beyond its frame, and beyond the menu,
+where they are cut. They do not count when the item is moved, snapped or aligned, and a click on them does
+not select it. Like the rest of the menu they are part of its background picture, in full color; the
+buttons have no such effects ([Menus in depth](../../advanced-guide/04-menus-in-depth.md)).
 
 ## Colors of the whole project
 
@@ -344,6 +401,9 @@ every color that the menus use, each with what it paints, and a preview of a men
   its opacity.
 * For a project made from a template, the **Color schemes** of the template are offered too: one click
   repaints every menu in another scheme. An item that you painted yourself in another color keeps it.
+* The color of an outline, of a shadow or of the end of a gradient is one of the colors of the menus only
+  while that effect is on. Switched off (an outline of 0 pixels, **Shadow** or **Gradient** unticked), it is
+  not listed, and neither a change of color nor a color scheme touches it.
 
 The whole change is one step of **Ctrl+Z**.
 

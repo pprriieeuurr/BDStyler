@@ -13,6 +13,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QFormLayout,
     QLabel,
     QListWidget,
     QMessageBox,
@@ -953,7 +954,7 @@ class TestShapes:
         assert window._toolbar.buttons["Forme"].isEnabled()
         assert all(action.isEnabled() for action in window.shape_actions.values())
 
-    def test_the_rotation_and_the_corners_follow_the_shape(self, window: MainWindow) -> None:
+    def test_every_shape_turns_and_the_corners_follow_the_shape(self, window: MainWindow) -> None:
         window.shape_actions[ShapeKind.RECTANGLE].trigger()
         shape = window.document.project.menus[0].elements[-1]
         assert isinstance(shape, ShapeElement)
@@ -962,6 +963,14 @@ class TestShapes:
         def combo(first: str) -> QComboBox:
             combos = panel.findChildren(QComboBox)
             return next(c for c in combos if c.count() and c.itemText(0) == first)
+
+        def rotation() -> QSpinBox:
+            for spin in panel.findChildren(QSpinBox):
+                form = spin.parentWidget().layout()
+                label = form.labelForField(spin) if isinstance(form, QFormLayout) else None
+                if isinstance(label, QLabel) and label.text() == "Rotation":
+                    return spin
+            raise AssertionError("no row for the rotation")
 
         def radius() -> QSpinBox:
             return next(s for s in panel.findChildren(QSpinBox) if s.maximum() == 500)
@@ -973,22 +982,28 @@ class TestShapes:
 
         # The corners are on the "Style" tab, the shape and its rotation on "Properties".
         window._format_pane.tabs[STYLE].click()
-        assert radius().isVisible() and not combo("Aucune").isVisible()
+        assert radius().isVisible() and not rotation().isVisible()
         window._format_pane.tabs[PROPERTIES].click()
-        assert combo("Aucune").isVisible() and not radius().isVisible()
-        assert not combo("Aucune").isEnabled() and radius().isEnabled()
+        assert rotation().isVisible() and not radius().isVisible()
+        assert rotation().isEnabled() and radius().isEnabled()  # a rectangle turns as well
         choose(combo("Rectangle"), "Étoile")
         assert shape.shape is ShapeKind.STAR
-        assert combo("Aucune").isEnabled() and not radius().isEnabled()
-        choose(combo("Aucune"), "180°")
-        assert shape.rotation == 180
+        assert rotation().isEnabled() and not radius().isEnabled()
+        rotation().setValue(135)
+        assert shape.rotation == 135
         choose(combo("Rectangle"), "Bulle de dialogue")
         assert shape.shape is ShapeKind.SPEECH_BUBBLE
-        assert combo("Aucune").isEnabled() and radius().isEnabled()
+        assert rotation().isEnabled() and radius().isEnabled()
+        choose(combo("Rectangle"), "Ellipse")
+        assert shape.shape is ShapeKind.ELLIPSE
+        assert rotation().isEnabled() and not radius().isEnabled()
+        undo = window.document.undo_stack.undo
+        undo()
+        assert shape.shape is ShapeKind.SPEECH_BUBBLE and radius().isEnabled()
         for _ in range(3):
-            window.document.undo_stack.undo()
+            undo()
         assert shape.shape is ShapeKind.RECTANGLE and shape.rotation == 0
-        assert not combo("Aucune").isEnabled() and radius().isEnabled()
+        assert rotation().value() == 0 and rotation().isEnabled() and radius().isEnabled()
 
 
 class TestActionsEditor:

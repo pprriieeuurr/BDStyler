@@ -29,10 +29,11 @@ muestra el propio menú, en secciones: **Menú**, **Fondo**, **Música** e **Inf
   [Crear el disco](09-making-the-disc.md)). Se muestra, no se elige. Un menú de otro tamaño (un proyecto
   hecho para otro disco, o con una versión antigua de BDStyler) lo dice en rojo bajo el tamaño, y no se
   puede grabar hasta que se convierta: pulsa **Convertir al formato del disco**. El menú toma el tamaño
-  del disco, y sus elementos, sus textos, sus bordes y tus guías se mueven y se redimensionan en la misma
-  proporción, en un solo paso para **Ctrl+Z**. Un menú de 1280 × 720 convertido a 1920 × 1080 y de vuelta
-  puede acabar con un píxel de diferencia aquí y allá; **Ctrl+Z** es la vuelta exacta. Cambiar el formato
-  de vídeo del disco convierte todos sus menús a la vez.
+  del disco, y sus elementos, sus textos, sus bordes, los contornos y las sombras de sus efectos, y tus
+  guías se mueven y se redimensionan en la misma proporción, en un solo paso para **Ctrl+Z**. Un menú de
+  1280 × 720 convertido a 1920 × 1080 y de vuelta puede acabar con un píxel de diferencia aquí y allá;
+  **Ctrl+Z** es la vuelta exacta. Cambiar el formato de vídeo del disco convierte todos sus menús a la
+  vez.
 * **Botón predeterminado**: el botón resaltado cuando aparece el menú; **(primer botón)** significa el
   primer botón del menú.
 * **Fondo** y **Música**: ver más abajo.
@@ -213,9 +214,11 @@ o longitudinales, que puede alcanzar) y muestra su línea rosa; los demás borde
 
 **Varios elementos a la vez.** Una selección, o un grupo, se mueve como **una sola caja**: la caja que
 contiene todos los elementos es lo que se atrae (a una línea, o a la cuadrícula) y lo que se mantiene
-dentro del marco, y cada elemento se mueve la misma distancia. Los elementos conservan su disposición
-entre sí, aunque no estén en la cuadrícula. Un elemento **bloqueado** de la selección se queda donde está
-y no forma parte de la caja.
+dentro del marco, y cada elemento se mueve la misma distancia. Cuando esa caja es más grande que el menú
+(una forma puede salirse del menú), se coloca contra el borde superior o izquierdo del menú, pero no más
+allá de lo que permiten las comprobaciones: un elemento que aceptan cuando pulsas el ratón no se rechaza
+después de arrastrar. Los elementos conservan su disposición entre sí, aunque no estén en la cuadrícula.
+Un elemento **bloqueado** de la selección se queda donde está y no forma parte de la caja.
 
 Con el **Magnetismo** desactivado todo se apaga: ninguna línea, ninguna cuadrícula, el elemento va donde
 está el ratón (sigue sin poder salir del marco). Las flechas del teclado no cambian.
@@ -326,6 +329,9 @@ Un texto tiene su **Contenido** en la pestaña **Propiedades** y su aspecto en l
 * **Color**: haz clic en la muestra para elegir un color, con su opacidad.
 * **Alineación**: **Izquierda**, **Centrado** o **Derecha**, dentro del marco del texto. El texto empieza
   en la parte superior de su marco.
+* **Contorno** y **Grosor del contorno**: un trazo del color elegido alrededor de cada letra, de 0 a 50
+  píxeles; con 0 no hay contorno. Un contorno oscuro mantiene legible un texto claro sobre cualquier foto.
+* **Sombra**: márcala para poner una [sombra](#las-sombras) bajo el texto.
 
 Las fuentes son las de tu ordenador. El menú se dibuja como imágenes al crear el disco, así que el
 reproductor no necesita ninguna fuente; pero un proyecto abierto en otro ordenador que no tiene la fuente
@@ -333,22 +339,78 @@ muestra otra.
 
 ## Las imágenes
 
-Los dos están en la pestaña **Propiedades**:
+**Archivo** y **Ajuste** están en la pestaña **Propiedades**, **Opacidad** en la pestaña **Estilo**:
 
 * **Archivo**: la imagen, con el botón **…** para buscarla. Las imágenes con transparencia (PNG) la
   conservan.
 * **Ajuste**: **Rellenar (recortar)**, **Ajustar dentro** o **Estirar**, como en el fondo.
+* **Opacidad**: de 0 a 100 %. Al 100 % la imagen se muestra tal cual; por debajo, lo que hay bajo ella se
+  ve a través, para una marca de agua o una foto que no debe llamar la atención; al 0 % no se dibuja en
+  absoluto.
 
 ## Las formas
 
 **Tipo** y **Rotación** están en la pestaña **Propiedades**, y el resto en la pestaña **Estilo**:
 
 * **Tipo**: una de las quince formas.
+* **Rotación**: cualquier ángulo de 0 a 359 grados, en el sentido de las agujas del reloj, para apuntar
+  una flecha en otra dirección o inclinar una estrella. Consulta [Girar una forma](#girar-una-forma).
 * **Relleno**: el color del interior, con su opacidad: un rectángulo oscuro semitransparente detrás de un
   texto lo hace legible sobre cualquier foto.
 * **Contorno** y **Grosor**: el borde.
 * **Radio de las esquinas**: esquinas redondeadas, para rectángulos y bocadillos.
-* **Rotación**: 0, 90, 180 o 270 grados, para apuntar una flecha o un galón en otra dirección.
+* **Degradado**: márcalo para que el interior de la forma vaya del color de **Relleno** al **Color
+  final**, opacidad incluida (un degradado hacia un color transparente se desvanece). **Ángulo del
+  degradado** da su dirección, de 0 a 359 grados: con 0° va de izquierda a derecha, con 90° de arriba
+  abajo, con 180° de derecha a izquierda. El degradado gira con la forma, y el borde conserva su propio
+  color.
+* **Sombra**: márcala para poner una [sombra](#las-sombras) bajo la forma.
+
+### Girar una forma
+
+Una forma gira alrededor del centro de su caja, el rectángulo que dan **X**, **Y**, **Ancho** y **Alto**.
+La caja en sí no gira, así que una forma girada puede salirse de ella; lo que se sale del menú se recorta
+en el disco, aunque el editor lo muestra alrededor del menú. El marco y los tiradores de la selección
+giran con la forma: arrastra un tirador para cambiar el tamaño de la forma a lo largo de sus propios
+lados.
+
+Un **cuarto de vuelta** (90 o 270 grados) se trata por la caja que la forma llena entonces, una caja
+ancha convertida en alta: esa caja es la que muestran entonces **X**, **Y**, **Ancho** y **Alto**, la que
+se queda dentro del menú (contra su borde superior o izquierdo cuando es más grande que el menú), la que
+se atrae, y por la que se guían los comandos de **Alinear**. Con cualquier otro ángulo todo eso se guía
+por la caja de la forma antes de girar, y un cambio de tamaño no es atraído por las líneas del menú.
+
+Con un ángulo así, una forma larga no siempre puede llevarse hasta un borde del menú: un rectángulo largo
+y fino girado 80 grados se detiene mucho antes de los bordes izquierdo y derecho, porque la caja que se
+queda dentro del menú es la de antes de girar. Por la misma razón, cuando esa caja toca un borde del menú,
+algunos tiradores no agrandan la forma, ni siquiera en el lado opuesto: aleja primero la forma del borde.
+Cambiar el ángulo nunca mueve una forma: si entonces se sale del menú, se recorta ahí, y el disco se puede
+crear igualmente.
+
+Los rectángulos y las elipses giran como las demás formas. En un proyecto hecho con BDStyler 1.3 o una
+versión anterior, las formas se ven como se veían: la que estaba girada un cuarto de vuelta está en el
+mismo sitio, y un rectángulo o una elipse, que entonces no giraban, vuelve a tener su rotación en 0.
+
+## Las sombras
+
+Un texto o una forma puede proyectar una sombra: su propia silueta en un solo color, desplazada y
+desenfocada, dibujada debajo. Marca **Sombra** en sus propiedades y luego ajusta:
+
+* **Color de la sombra**: el color de la sombra, con su opacidad. Al principio una sombra es negra, al
+  60 %.
+* **Desplazamiento X** y **Desplazamiento Y**: cuánto se mueve la sombra hacia la derecha y hacia abajo,
+  de −200 a 200 píxeles. Un número negativo la mueve hacia la izquierda o hacia arriba; 0 y 0 la dejan
+  justo debajo del elemento, donde un desenfoque la convierte en un halo.
+* **Desenfoque**: a lo largo de cuántos píxeles se difumina el borde de la sombra, de 0 a 50; con 0 el
+  borde es nítido.
+
+La sombra de un texto sigue sus letras, con su contorno si lo tienen; la sombra de una forma sigue la
+forma tal como está girada, borde incluido. Una sombra se ve a través de un elemento que no es opaco.
+
+Una sombra y un contorno se dibujan alrededor de su elemento: pueden salirse de su marco, y del menú,
+donde se recortan. No cuentan cuando el elemento se mueve, se atrae o se alinea, y un clic sobre ellos no
+lo selecciona. Como el resto del menú, forman parte de su imagen de fondo, a todo color; los botones no
+tienen efectos así ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en inglés).
 
 ## Los colores de todo el proyecto
 
@@ -363,6 +425,9 @@ menú. Escribir «paleta» en la [búsqueda de comandos](04-the-window.md#la-bar
 * En un proyecto hecho a partir de una plantilla también se ofrecen las **Combinaciones de colores** de
   la plantilla: un clic vuelve a pintar todos los menús con otra combinación. Un elemento que hayas
   pintado tú de otro color lo conserva.
+* El color de un contorno, de una sombra o del final de un degradado solo es uno de los colores de los
+  menús mientras ese efecto está activo. Desactivado (un contorno de 0 píxeles, **Sombra** o **Degradado**
+  sin marcar), no aparece en la lista, y ni un cambio de color ni una combinación de colores lo tocan.
 
 Todo el cambio se deshace con un solo **Ctrl+Z**.
 

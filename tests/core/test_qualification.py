@@ -13,19 +13,28 @@ from pathlib import Path
 import pytest
 
 from bdstyler.bdmv.plan import DestinationKind, DiscPlan, SubtitleSource, compile_project
+from bdstyler.core import effects
 from bdstyler.core import qualification as q
+from bdstyler.core.qualification_menu import EFFECTS_WORD
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
     AudioStreamInfo,
+    Button,
     Deinterlace,
     EncodingMode,
     FieldOrder,
     FrameRate,
+    ImageElement,
     MediaInfo,
+    Menu,
+    MenuElement,
     MenuMusic,
     Project,
+    Rect,
     ScanType,
+    ShapeElement,
+    ShapeKind,
     SubtitleStreamInfo,
     TextElement,
     VideoStreamInfo,
@@ -164,6 +173,29 @@ def buttons(plan: DiscPlan, menu: str) -> dict[str, object]:
     return {button.label: button for button in found.buttons}
 
 
+def decorated(element: MenuElement) -> bool:
+    """Whether an element has one of the graphic effects: turned, a gradient, a shadow, an
+    outline around its letters, or a picture that is not opaque.
+    """
+    if isinstance(element, ShapeElement):
+        return bool(element.rotation) or element.gradient or element.shadow
+    if isinstance(element, TextElement):
+        return element.outline_width > 0 or element.shadow
+    return isinstance(element, ImageElement) and element.opacity < 100
+
+
+def drawn(element: MenuElement) -> Rect:
+    """The part of the menu that an element may draw on: its box and what its effects add."""
+    left, top, right, bottom = effects.reach(element)
+    rect = element.rect
+    return Rect(rect.x - left, rect.y - top, rect.width + left + right, rect.height + top + bottom)
+
+
+def named(menu: Menu, name: str) -> MenuElement:
+    (found,) = [element for element in menu.elements if element.name == name]
+    return found
+
+
 class TestSubtitleTexts:
     def test_every_numbered_subtitle_announces_its_own_time(self) -> None:
         for text, pattern in (
@@ -289,6 +321,41 @@ class TestDisc:
 
         assert stamps("") == []  # without a stamp, the menu stays the one of the first disc
         assert stamps("fabriqué le 03/12/2026 à 15:42") == ["fabriqué le 03/12/2026 à 15:42"]
+
+    def test_the_main_menu_alone_shows_the_graphic_effects(
+        self, sources: q.QualificationSources
+    ) -> None:
+        project = q.build_project(sources, film_info=None, bonus_info=None)
+        main, *others = project.menus
+        assert [e.name for e in main.elements if decorated(e)] == ["étoile", "effets"]
+        assert [e.name for menu in others for e in menu.elements if decorated(e)] == []
+        star, word = named(main, "étoile"), named(main, "effets")
+        assert isinstance(star, ShapeElement) and isinstance(word, TextElement)
+        # A4: a turned star, a gradient that has two colors, a shadow that is blurred and shows
+        assert (star.shape, star.rotation) == (ShapeKind.STAR, 15)
+        assert star.gradient and star.fill != star.gradient_color
+        assert star.shadow and star.shadow_blur > 0
+        assert (star.shadow_dx, star.shadow_dy) != (0, 0)
+        # … and a word with an outline, which is not the stamp
+        assert (word.text, word.outline_width > 0) == (EFFECTS_WORD, True)
+        assert not star.stroke_width and not word.shadow  # one effect to judge at a time
+        assert effects.has_underlay(star) and effects.has_underlay(word)  # in colors that show
+
+    def test_the_graphic_effects_cover_nothing_else_of_the_main_menu(
+        self, sources: q.QualificationSources
+    ) -> None:
+        stamp = "fabriqué le 03/12/2026 à 15:42"
+        project = q.build_project(sources, film_info=None, bonus_info=None, stamp=stamp)
+        main = project.menus[0]
+        star, word = named(main, "étoile"), named(main, "effets")
+        assert drawn(star) != star.rect and drawn(word) != word.rect  # the shadow, the outline
+        assert not drawn(star).intersects(drawn(word))
+        others = [e for e in main.elements if e is not star and e is not word]
+        assert sum(isinstance(e, Button) for e in others) == 6
+        assert {e.name for e in others} >= {"bandeau", "titre", "aide", "repère"}
+        for decoration in (star, word):
+            assert main.bounds.contains(drawn(decoration))  # nothing of it is cut by the frame
+            assert [e.name for e in others if drawn(decoration).intersects(e.rect)] == []
 
     def test_the_known_behaviours_are_announced_by_the_plan_and_nothing_else(
         self, plan: DiscPlan
@@ -575,6 +642,18 @@ class TestGrid:
         labels = [button.label for p in every for m in p.menus for button in m.buttons]
         missing = [label for label in labels if label not in text and "Chapitre " not in label]
         assert missing == []
+
+    def test_the_grid_has_a_look_at_the_graphic_effects(self) -> None:
+        text = GRID.read_text(encoding="utf-8")
+        block = text[text.index("<!-- grille -->") : text.index("<!-- /grille -->")]
+        rows = [line for line in block.splitlines() if re.match(r"\| A\d+ \|", line)]
+        assert [row.split("|")[1].strip() for row in rows] == ["A1", "A2", "A3", "A4"]
+        landmarks, row = block[: block.index("### A. ")], rows[-1]
+        assert f'"{EFFECTS_WORD}"' in landmarks and f'"{EFFECTS_WORD}"' in row
+        for looked_at in ("star", "gradient", "shadow", "outline"):
+            assert looked_at in landmarks and looked_at in row, looked_at
+        after = text[text.index("## 4. After the trials") : text.index("## 5. Results")]
+        assert "**A4**" in after
 
     def test_the_grid_gives_the_real_landmarks(self) -> None:
         text = GRID.read_text(encoding="utf-8")

@@ -38,9 +38,14 @@ from bdstyler.models import (
     GuideOrientation,
     MediaInfo,
     Project,
+    Rect,
+    ShapeElement,
+    ShapeKind,
     Title,
     VideoQuality,
     VideoStreamInfo,
+    shapes,
+    to_jsonable,
 )
 from bdstyler.tasks import (
     BackendError,
@@ -51,6 +56,10 @@ from bdstyler.tasks import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
+#: What schema 6 adds to the elements of a menu: the keys of their effects.
+EFFECT_KEYS = {"outline_color", "outline_width", "opacity"}
+EFFECT_KEYS |= {"gradient", "gradient_color", "gradient_angle"}
+EFFECT_KEYS |= {"shadow", "shadow_color", "shadow_dx", "shadow_dy", "shadow_blur"}
 #: The logo of the sample project, which is not a picture (``sample_media``).
 UNREADABLE_LOGO = (
     "Menu « Menu principal » : l'image « logo.png » ne peut pas être lue (fichier abîmé ou format "
@@ -323,11 +332,11 @@ class TestValidate:
         ac3_project.disc.normalize_loudness = True
         save_project(ac3_project, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == 5  # a switch of the disc, not a new schema
+        assert data["schema_version"] == 6  # a switch of the disc, not a new schema
         assert data["project"]["disc"]["normalize_loudness"] is True
         assert run("validate", path) == cli.SUCCESS
 
-    def test_a_schema_3_project_and_a_schema_5_one_give_the_same_report(
+    def test_a_schema_3_project_and_a_schema_6_one_give_the_same_report(
         self,
         tools: object,
         sample_project: Project,
@@ -335,7 +344,8 @@ class TestValidate:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         """Version 1.0 wrote schema 3; guides and groups (schema 4) do not touch the disc, nor
-        does the deinterlacing (schema 5) of a title whose source is not known to be interlaced.
+        does the deinterlacing (schema 5) of a title whose source is not known to be interlaced,
+        nor the effects (schema 6) left as a new element has them.
         """
         old, new = sample_media / "v1.bdstyler", sample_media / "v2.bdstyler"
         save_project(sample_project, old)
@@ -345,6 +355,8 @@ class TestValidate:
             del menu["guides"]
             for element in menu["elements"]:
                 del element["group_id"]
+                for key in EFFECT_KEYS & element.keys():
+                    del element[key]
         for title in data["project"]["titles"]:
             del title["deinterlace"]
         old.write_text(json.dumps(data), encoding="utf-8")
@@ -352,7 +364,52 @@ class TestValidate:
         main.guides = [Guide(GuideOrientation.VERTICAL, 960)]
         main.elements[3].group_id = main.elements[4].group_id = "g"
         save_project(sample_project, new)
-        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 5
+        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 6
+        reports = []
+        for path in (old, new):
+            assert run("validate", path, "--json") == cli.SUCCESS
+            reports.append({**output(capsys), "project": None})
+            assert run("validate", path) == cli.SUCCESS
+            reports.append(capsys.readouterr().out)
+        assert reports[0] == reports[2] and reports[1] == reports[3]
+
+    @pytest.mark.parametrize("schema", [4, 5])
+    def test_a_project_of_1_2_or_1_3_and_one_with_effects_give_the_same_report(
+        self,
+        tools: object,
+        sample_project: Project,
+        sample_media: Path,
+        capsys: pytest.CaptureFixture[str],
+        schema: int,
+    ) -> None:
+        """Version 1.2 wrote schema 4, and version 1.3 schema 5; the effects of schema 6 change
+        the look of a menu, not what is said of the disc. An arrow that these versions turned a
+        quarter turn along the edge of the menu is still inside it, though the box that schema 6
+        turns is not.
+        """
+        old, new = sample_media / f"schema-{schema}.bdstyler", sample_media / "effects.bdstyler"
+        drawn = Rect(8, 300, 33, 170)  # the box that the arrow filled, and still fills
+        arrow = ShapeElement(shape=ShapeKind.ARROW, rect=shapes.unturned(drawn, 90), rotation=90)
+        assert arrow.rect == Rect(-60, 369, 170, 33)
+        sample_project.menus[0].elements.append(arrow)
+        save_project(sample_project, old)
+        data = json.loads(old.read_text(encoding="utf-8"))
+        data["schema_version"] = schema
+        for menu in data["project"]["menus"]:
+            for element in menu["elements"]:
+                for key in EFFECT_KEYS & element.keys():
+                    del element[key]
+        if schema == 4:
+            for title in data["project"]["titles"]:
+                del title["deinterlace"]
+        data["project"]["menus"][0]["elements"][-1]["rect"] = to_jsonable(drawn)
+        old.write_text(json.dumps(data), encoding="utf-8")
+        banner, title, logo = sample_project.menus[0].elements[:3]
+        banner.rotation, banner.gradient, banner.shadow = 180, True, True
+        title.outline_width, title.shadow, title.shadow_dx = 6, True, -40
+        logo.opacity = 50
+        save_project(sample_project, new)
+        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 6
         reports = []
         for path in (old, new):
             assert run("validate", path, "--json") == cli.SUCCESS

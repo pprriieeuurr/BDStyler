@@ -5,6 +5,12 @@ is used, or the colors of a variant of the template it was made from
 A color is compared without its opacity: replacing it keeps the opacity of each field, so that a
 faded decoration stays faded. Fully transparent fields paint nothing and are never changed.
 
+The color of an effect that is switched off (an outline of 0 px, a shadow or a gradient that is
+unchecked) is no color of the menus: nobody chose it, it is the one the effect would start with.
+It stays out of the palette, a replacement leaves it alone, and it follows the variants only if
+the template built the effect switched on: a black shadow never turns white with a background
+before it is even switched on. Once the effect is on, its color is one like any other.
+
 Everything here works on the model alone (no Qt): ``gui/operations.py`` turns the changes into
 undoable commands.
 """
@@ -13,7 +19,7 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 
 from bdstyler.models import (
     Button,
@@ -51,7 +57,11 @@ class ColorUse:
     field: str  # "background.color", "color", "fill", "style.selected.fill"…
     kind: str  # "background", "text", "shape.fill", "button.normal.border"…
     color: str  # "#RRGGBBAA"
-    shown: bool  # False: drawn nowhere (hidden element, border of 0 px…)
+    shown: bool  # False: drawn nowhere (hidden element, border of 0 px, effect switched off…)
+    _: KW_ONLY
+    #: The color of an effect that is switched off, whether its element is hidden or not: it is
+    #: no color of the menus, and only changes with a slot that records it.
+    idle: bool = False
 
     @property
     def key(self) -> str:
@@ -89,15 +99,25 @@ def _menu_uses(menu: Menu) -> Iterable[ColorUse]:
     def use(element_id: str, field: str, kind: str, color: str, shown: bool) -> ColorUse:
         return ColorUse(menu.id, element_id, field, kind, color, shown)
 
+    def effect(element: TextElement | ShapeElement, field: str, kind: str, on: bool) -> ColorUse:
+        """The color of an effect of ``element``, which counts only while the effect is ``on``."""
+        color: str = getattr(element, field)
+        shown = element.visible and on
+        return ColorUse(menu.id, element.id, field, kind, color, shown, idle=not on)
+
     yield use("", "background.color", "background", menu.background.color, True)
     for element in menu.elements:
         visible = element.visible
         if isinstance(element, TextElement):
             yield use(element.id, "color", "text", element.color, visible)
+            yield effect(element, "outline_color", "text.outline", element.outline_width > 0)
+            yield effect(element, "shadow_color", "text.shadow", element.shadow)
         elif isinstance(element, ShapeElement):
             stroked = visible and element.stroke_width > 0
             yield use(element.id, "fill", "shape.fill", element.fill, visible)
             yield use(element.id, "stroke_color", "shape.stroke", element.stroke_color, stroked)
+            yield effect(element, "gradient_color", "shape.gradient", element.gradient)
+            yield effect(element, "shadow_color", "shape.shadow", element.shadow)
         elif isinstance(element, Button):
             for state in _STATES:
                 style = getattr(element.style, state)
@@ -118,7 +138,9 @@ def _menu_uses(menu: Menu) -> Iterable[ColorUse]:
 
 
 def color_uses(project: Project) -> list[ColorUse]:
-    """Every field of the menus that holds a color, transparent ones included."""
+    """Every field of the menus that holds a color: transparent ones and those of effects that
+    are switched off included.
+    """
     return [use for menu in project.menus for use in _menu_uses(menu)]
 
 
@@ -142,12 +164,13 @@ def palette_of(project: Project) -> list[PaletteColor]:
 
 def replace_colors(project: Project, replacements: Mapping[str, str]) -> list[Change]:
     """What replacing colors changes: ``replacements`` maps a "#RRGGBB" to the one that takes
-    its place wherever it is used, hidden fields included; each field keeps its opacity.
+    its place wherever it is used, hidden fields included; each field keeps its opacity. An
+    effect that is switched off uses no color: its own is left alone.
     """
     changes: list[Change] = []
     for use in color_uses(project):
         new = replacements.get(rgb_of(use.color))
-        if new is not None and not _transparent(use.color):
+        if new is not None and not use.idle and not _transparent(use.color):
             color = _with_alpha_of(new, use.color)
             if color != use.color:
                 changes.append((use, color))
@@ -169,11 +192,14 @@ def _slot_of(
 ) -> tuple[ColorSlot, bool] | None:
     """The slot that ``use`` follows, and whether it has its very color (opacity included): the
     slot that records it if it still has its color, else one that has the same color, preferably
-    one that paints the same kind of field.
+    one that paints the same kind of field. The color of an effect that is switched off follows
+    the slot that records it and no other: that it looks like a color of the menus means nothing.
     """
     own = recorded.get(use.key)
     if own is not None and own.current == use.color:
         return own, True
+    if use.idle:
+        return None
     for exact in (True, False):
         found = [
             slot
@@ -196,7 +222,8 @@ def use_variant(
 ) -> tuple[list[Change], Coloring]:
     """What giving the menus the colors of ``variant`` changes, and the coloring after it;
     ``KeyError`` if the coloring has no such variant. Fields that follow no slot, painted by hand
-    in other colors, keep them.
+    in other colors, keep them; so does the color of an effect that is switched off, unless a
+    slot records it.
     """
     if variant not in coloring.variants:
         raise KeyError(variant)
@@ -223,9 +250,9 @@ def coloring_of_variants(
     template: str, variants: Sequence[str], builds: Sequence[Project], chosen: int
 ) -> Coloring | None:
     """The coloring of the project ``builds[chosen]``, one of the same project built in each of
-    ``variants``: two fields share a slot if they have the same color in every variant.
-    ``None`` if there is nothing to follow (one variant, or builds that differ in more than
-    their colors).
+    ``variants``: two fields share a slot if they have the same color in every variant; the
+    color of an effect that is switched off in one of the builds is in no slot. ``None`` if
+    there is nothing to follow (one variant, or builds that differ in more than their colors).
     """
     if len(variants) < 2:
         return None
@@ -235,8 +262,9 @@ def coloring_of_variants(
         return None
     slots: dict[tuple[str, ...], ColorSlot] = {}
     for position, use in enumerate(columns[chosen]):
-        colors = tuple(column[position].color for column in columns)
-        if all(_transparent(color) for color in colors):
+        across = [column[position] for column in columns]
+        colors = tuple(found.color for found in across)
+        if any(found.idle for found in across) or all(_transparent(color) for color in colors):
             continue
         slot = slots.get(colors)
         if slot is None:

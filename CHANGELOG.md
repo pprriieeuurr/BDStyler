@@ -11,6 +11,127 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.0.0b3 — 2026-12-17
+
+The third beta of 2.0: the **graphic effects** of the elements of a menu
+([issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)) — an outline around a text, a shadow under a
+text or a shape, a gradient in a shape, a shape turned by any angle, an image made more or less opaque — in
+the window of 2.0, and in the Android application, on a phone and on a tablet. They are drawn into the
+background picture of the menu, with the element that has them; the buttons have none. They were made on the
+1.4 line and are in no stable version yet: 1.4.3 is still the latest. **A project made without any effect
+makes the same disc as in 2.0.0b2**: the pictures of its menus do not change by a pixel, the shapes that it
+had turned by a quarter included. **A project saved by 2.0.0b3 no longer opens in 1.x, nor in the first two
+betas**: the project file is at **schema 6** (see Changed), so keep a copy of the projects that you still want
+to open there. **Not tried yet**: **no player has shown a menu with these effects** (the qualification disc
+now has some to look at); the screens of the Android application that edit them were compiled, **never run on
+a phone or on a tablet**; the new texts in English, German, Spanish and Italian, in the interface and in the
+guide, have **not been reviewed by a native speaker**. It is a beta, to try and to report what is missing or
+wrong. Its installers replace a 1.x version or an earlier beta, and it shares their preferences.
+
+### Added
+
+* **Menu editor: an outline around a text** (**Outline** and **Outline thickness**, on the **Style** tab of
+  the inspector): a line of the chosen color around each letter, up to 50 pixels wide. The letters are drawn over
+  it as before: a text that is not opaque shows its outline through.
+* **Menu editor: a shadow under a text or a shape** (**Shadow**, with **Shadow color**, **Horizontal
+  offset**, **Vertical offset** and **Blur**, on the **Style** tab): the outline of the letters or of the shape — the outline of a
+  text and the border of a shape with it —, in one color, moved by up to 200 pixels each way and blurred over
+  up to 50 pixels. A new shadow is a black at 60 % of opacity, 4 pixels to the right and down, blurred over
+  6 pixels.
+* **Menu editor: a gradient in a shape** (**Gradient**, with **End color** and **Gradient angle**, on the **Style** tab): the
+  inside of the shape goes from its **Fill** color to the end color, opacity included, along the angle
+  chosen (0°: from left to right; 90°: from top to bottom). The gradient turns with its shape; the border
+  keeps its color.
+* **Menu editor: a shape turned by any angle** (**Rotation**, on the **Properties** tab next to the **Type**, 0 to 359
+  degrees, in place of the four quarter turns), about the centre of its box, rectangles and ellipses included. A turned shape may go
+  beyond its box, and what goes beyond the menu is cut off; its selection frame and its handles turn with
+  it. Turning a shape never stops a disc from being made: the check of the frame does not read the angle
+  of a shape, and refuses only a shape that is wholly outside the menu, when neither its box nor the box
+  that it fills at a quarter turn has a part in it. Only these two boxes are read, so a shape that passes
+  may show nothing on the disc, and one with a corner in the menu may be refused. A selection whose box is
+  larger than the menu, as such shapes can make it, is dragged against the top or left edge of the menu,
+  but no further than the place where an element would leave the frame, and never back past the place
+  where the mouse was pressed: an element that the check of the frame accepted when the mouse was pressed
+  is never refused after the drag.
+* **Menu editor: the opacity of an image** (**Opacity**, 0 to 100 %, on the **Style** tab, which an image has now): the picture is blended with what is
+  under it; at 0 % it is not drawn.
+* Each of these is one step of **Undo**. What the editor shows inside the menu is what
+  is burned: the effects are worked out once (`core/effects.py`) for the painter of the computer and for
+  the one of the Android application, which draws without Qt.
+* **Android: the same effects**, on the phone and on the tablet (on the **Style** tab of its inspector, the
+  rotation on the **Properties** tab), with the same fields and the same limits as on the computer, in the
+  properties of a text, an image and a shape, and the menu drawn with them; the **−** and **+** buttons of an angle go
+  round, from 345 on to 0 and back. A shape turned by another angle than a quarter turn keeps, on the
+  phone, the frame of its box before it turns. The fields **X**, **Y**, **Width** and **Height** admit
+  what they show, as on the computer: a shape turned a quarter turn may start above the menu or stand
+  taller than it, one step of **+** takes a band that starts 420 pixels above the menu 10 pixels down
+  and **−** takes it back. A number typed digit by digit (−300, 1500) ends where the same number typed
+  at once ends. **X** and **Y** open the keyboard of letters too while the item starts before the menu,
+  for the minus sign. The box stays inside the menu, around it when it is longer, or no further beyond
+  it than it already was (where the computer's **X** goes up to the width of the menu, and **Y** to its
+  height); a text, an image or a button that already lies beyond the frame stays where it is when one
+  number of its place or size is changed, as a shape does, and is not brought back inside. As on the
+  computer, a number may take a shape wholly beyond the menu (a band that starts 420 pixels above it,
+  made 300 high), and the check of the frame then refuses the disc with its usual error. The handle of
+  the canvas offers no side that the editor would cut when the finger is lifted. The digits and the
+  steps of one field are one step of **Undo**, another field is another step. A button may be offered
+  and give nothing, or less than a step: at an edge of the menu (an item that reaches the far edge, goes
+  beyond it or is longer than the menu gets nothing, one that ends a few pixels short of it gets what is
+  left), at 0 or, for a side, at 1, where the step stops, and after a change that the field did not
+  make, such as a drag. After a step cut short at an end, the other button makes a whole step, and the
+  number is not the one it was. Never run on a phone or on a tablet.
+* **Qualification disc: a star and a word on the main menu** — the star turned by 15 degrees, with a
+  gradient and a blurred shadow, the word "EFFETS" with an outline — and a line **A4** in the checklist that
+  says what to look at ([QUALIFICATION](docs/QUALIFICATION.md)). The discs made before do not have them.
+* **720p discs (experimental, 1.3.0): the effects follow the menu when the video format changes.** The
+  width of an outline, the offsets of a shadow and its blur are scaled with the rest of the menu, by 2/3
+  to 1280 × 720 and by 3/2 back, to the nearest pixel (a shadow moved to the left stays the mirror of one
+  moved as far to the right), and going up no further than the properties offer (50, 200 and 50 pixels);
+  the angles, the opacity of an image and the colors are kept. A shape turned a quarter turn is scaled by
+  the box it fills, as 1.3 scaled it.
+
+### Changed
+
+* **The project file is now at schema 6**, which holds the effects of the elements and a `rotation` of any
+  angle. Projects and templates of earlier versions open as before and look the same; a file saved by this
+  version is refused by every earlier one (1.4.3 and the 1.x lines before it, 2.0.0b1 and 2.0.0b2: "more
+  recent") instead of being opened without its effects and with its turned shapes drawn another way.
+* **A shape turns about the centre of its box**, at a quarter turn as at any other angle. Up to 1.3.1 a
+  shape turned by 90 or 270 degrees was made to fill its box. A project of an earlier version gets, when it
+  opens, the box that gives the same picture: the one of the shape before it turns (in the file, a width of
+  300 and a height of 100 become 100 and 300, around the same centre). Such a shape is still placed by the
+  box that it fills: that box is the one that **X**, **Y**, **Width** and **Height** show, stays inside the
+  menu, snaps, and is aligned and distributed, as before.
+* **Rectangles and ellipses turn too.** They ignored their rotation: one that an earlier project gave them
+  is forgotten when the project opens, so that they look the same.
+* **Color palette, color schemes**: the color of an outline, of a shadow or of the end of a gradient counts
+  among the colors of the menus only while that effect is on. Switched off, it is not listed in the palette,
+  a color replaced leaves it alone, and so does a color scheme of the template (unless the template itself
+  had that effect on, which none of BDStyler's has).
+* **Copy and paste between two windows of different versions**: elements copied in a window of an earlier
+  version are pasted as they looked there, as when its project is opened; a window of an earlier version
+  ignores what this version copies (**Paste** does nothing there).
+
+### Fixed
+
+* **On Android, a border wider than a side of its rectangle or its ellipse was cut at the box of the
+  shape** in the menu shown while it is edited, a known problem of 1.3.1: the picture of a shape is now as
+  large as what it draws, so the phone shows the whole border, as the compiled disc has it. The border of
+  a button too wide for it is still cut there. Never run on a phone or on a tablet.
+
+### Compatibility
+
+Projects are at schema 6. A project or a template of an earlier version opens as before, with none of the
+effects, and its menus are drawn exactly as that version drew them; saved again, it is a schema 6 file,
+which BDStyler 1.4.3 and earlier refuse to open, the 1.4, 1.3, 1.2, 1.1 and 1.0 lines included, and so do
+2.0.0b1 and 2.0.0b2. So is a
+template saved or exported by this version. In a project file, a `rotation` that is not a whole number
+from 0 to 359 is refused when the file opens, like an outline, an offset, a blur or an opacity beyond its
+limits ([the project file](docs/reference/project-file.md)). A shape that goes partly beyond its menu —
+numbers typed in **X**, **Y**, **Width** or **Height** could put it there, as could a project file written
+by hand — was an error of the checks in the earlier versions: it is now drawn, cut at the edge of the
+menu.
+
 ## 2.0.0b2 — 2026-12-16
 
 The second beta of 2.0: a **light mode**, the window of 2.0 on an **Android tablet**, and the fixes that

@@ -73,8 +73,25 @@ data class VideoChoice(
     val error: Throwable? = null,
 )
 
-/** The picture of an element of the menu shown, drawn by the core, or what keeps it from being. */
-data class ElementPicture(val image: ImageBitmap?, val error: String? = null)
+/**
+ * The picture of an element of the menu shown, drawn by the core, or what keeps it from being.
+ *
+ * A picture holds what its element draws beyond its box (a shadow, the outline of a text, a shape
+ * turned): `width` and `height` are its size and `left` and `top` where its corner is from the
+ * corner of that box, in pixels of the menu, the box being `boxWidth` by `boxHeight` when the
+ * picture was drawn. `key` is the name that the core gives the picture, null when it drew none.
+ */
+data class ElementPicture(
+    val image: ImageBitmap?,
+    val error: String? = null,
+    val key: String? = null,
+    val left: Int = 0,
+    val top: Int = 0,
+    val width: Int = 0,
+    val height: Int = 0,
+    val boxWidth: Int = 0,
+    val boxHeight: Int = 0,
+)
 
 /**
  * The editor of a project: the project that the Python core holds (`bridge.editor_*`), what is
@@ -435,13 +452,21 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
 
     // -- pictures ----------------------------------------------------------------------
 
-    /** Draws the elements of the menu shown; only the latest request asked for is served. */
+    /**
+     * Draws the elements of the menu shown; only the latest request asked for is served.
+     *
+     * A picture that the menu shows is taken from the menu, never fetched again: the pictures of
+     * one menu may weigh more than `drawn` keeps, which then forgets each of them in turn.
+     */
     private fun refreshPictures() {
         val request = pictureRequests.incrementAndGet()
         task {
             if (request != pictureRequests.get()) return@task
             val menu = _menuId.value ?: return@task
             val answer = call("editor_pictures", menu, _buttonState.value)
+            val shown = _pictures.value.values
+                .filter { it.key != null && it.image != null }
+                .associate { it.key to it.image }
             val found = HashMap<String, ElementPicture>()
             for (id in answer.keys()) {
                 val picture = answer.getJSONObject(id)
@@ -450,10 +475,21 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
                     continue
                 }
                 val key = picture.getString("key")
-                val image = drawn.get(key)
-                    ?: bitmap(key, picture.getInt("width"), picture.getInt("height"))
-                        ?.also { drawn.put(key, it) }
-                found[id] = ElementPicture(image)
+                val width = picture.getInt("width")
+                val height = picture.getInt("height")
+                val image = shown[key]
+                    ?: drawn.get(key)
+                    ?: bitmap(key, width, height)?.also { drawn.put(key, it) }
+                found[id] = ElementPicture(
+                    image,
+                    key = key,
+                    left = picture.getInt("left"),
+                    top = picture.getInt("top"),
+                    width = width,
+                    height = height,
+                    boxWidth = picture.getInt("box_width"),
+                    boxHeight = picture.getInt("box_height"),
+                )
             }
             _pictures.value = found
         }

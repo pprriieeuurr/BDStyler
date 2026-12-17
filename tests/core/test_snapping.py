@@ -24,7 +24,7 @@ from bdstyler.core.snapping import (
     touching,
     touching_edges,
 )
-from bdstyler.models import Guide, GuideOrientation, Rect, ShapeElement
+from bdstyler.models import Guide, GuideOrientation, Rect, ShapeElement, ShapeKind
 
 GUIDE, ELEMENT, FRAME, SAFE = (
     LineSource.GUIDE,
@@ -77,6 +77,40 @@ class TestElementLines:
         elements = [shape("a", Rect(0, 0, 100, 50)), shape("b", Rect(0, 100, 100, 50))]
         lines = element_lines(elements)
         assert len(lines) == len(set(lines)) == 3 + 6  # the 3 vertical ones are shared
+
+    @pytest.mark.parametrize(
+        ("lying", "across", "down"),
+        [
+            (Rect(100, 200, 300, 100), [200, 250, 300], [100, 250, 400]),
+            (Rect(100, 200, 301, 100), [200, 250, 300], [99, 249.5, 400]),
+        ],
+    )
+    @pytest.mark.parametrize("rotation", [90, 270])
+    def test_a_shape_turned_a_quarter_turn_attracts_by_the_box_it_fills(
+        self, rotation: int, lying: Rect, across: list[float], down: list[float]
+    ) -> None:
+        """An arrow made lying and turned stands: its lines are where it is seen, not around the
+        box it is made in.
+        """
+        arrow = shape("a", lying, shape=ShapeKind.ARROW, rotation=rotation)
+        lines = element_lines([arrow])
+        assert sorted(line.position for line in lines if line.axis == "x") == across
+        assert sorted(line.position for line in lines if line.axis == "y") == down
+        assert lines == element_lines([shape("b", arrow.extent)])
+
+    @pytest.mark.parametrize("rotation", [0, 30, 180])
+    @pytest.mark.parametrize("lying", [Rect(100, 200, 300, 100), Rect(100, 200, 301, 100)])
+    def test_at_any_other_angle_a_shape_attracts_by_its_own_box(
+        self, lying: Rect, rotation: int
+    ) -> None:
+        arrow = shape("a", lying, shape=ShapeKind.ARROW, rotation=rotation)
+        lines = element_lines([arrow])
+        assert sorted(line.position for line in lines if line.axis == "x") == [
+            lying.x,
+            lying.x + lying.width / 2,
+            lying.right,
+        ]
+        assert sorted(line.position for line in lines if line.axis == "y") == [200, 250, 300]
 
     def test_no_element(self) -> None:
         assert element_lines([]) == []

@@ -1407,19 +1407,27 @@ def infer_coloring(project: Project) -> Coloring | None:
     """The coloring of a project made from a template by an earlier version of BDStyler, which
     did not record it: found when its menus still have, field after field, the colors that a
     variant of a template gives them; ``None`` otherwise.
+
+    The color of an effect that is switched off, in the project or in what the template builds,
+    is no color of the menus (:attr:`~bdstyler.core.palette.ColorUse.idle`): the template gives
+    none there, or the project shows none, and whatever the field holds is not compared.
     """
+    wanted = color_uses(project)
 
-    def painted(of: Project) -> list[tuple[str, str]]:
-        return [(use.kind, use.color) for use in color_uses(of)]
+    def painted_alike(build: Project) -> bool:
+        given = color_uses(build)
+        return len(given) == len(wanted) and all(
+            mine.kind == theirs.kind and (mine.idle or theirs.idle or mine.color == theirs.color)
+            for mine, theirs in zip(wanted, given, strict=True)
+        )
 
-    wanted = painted(project)
     for template in templates():
         keys = [look.key for look in template.looks]
         if len(keys) < 2:
             continue
         builds = [template.builder(look.theme) for look in template.looks]
         for chosen, build in enumerate(builds):
-            if painted(build) == wanted:
+            if painted_alike(build):
                 builds[chosen] = project  # its own identifiers
                 return coloring_of_variants(template.key, keys, builds, chosen)
     return None

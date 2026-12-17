@@ -68,8 +68,10 @@ class Project:
     #: element groups; 5: the deinterlacing of a title and the field order of its video (the one
     #: bump of release 1.3.0: the other fields it adds, all with a default, reuse it, such as
     #: the video format of the disc, the AC-3 bit rate of the disc, the loudness normalisation of
-    #: the disc and the sound of each track).
-    SCHEMA_VERSION: ClassVar[int] = 5
+    #: the disc and the sound of each track); 6: the graphic effects of the menu elements (outline
+    #: and shadow of a text, opacity of an image, gradient and shadow of a shape) and shapes turned
+    #: by any angle, about the centre of their box.
+    SCHEMA_VERSION: ClassVar[int] = 6
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)

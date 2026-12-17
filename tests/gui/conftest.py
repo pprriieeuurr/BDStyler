@@ -111,8 +111,12 @@ def delete_leftover_windows() -> None:
     """Deletes on the main thread the windows of BDStyler and those above that a test left
     without a parent; one in which a compilation or a burn still runs is left alone (deleting
     its thread would abort), and ``make_dialog`` deletes its dialogs itself once their work has
-    ended. A ``MainWindow`` is never freed otherwise, and each change of the main color restyles
-    every widget there is: left alive, they made the later tests of the colors slow.
+    ended. A ``MainWindow`` is never freed otherwise: each change of the main color restyles
+    every widget there is, so that left alive they made the later tests of the colors slow, and
+    each one a test builds leaves about 14 MB behind (the collector does not free it: Qt holds
+    it by the bound methods connected to its actions, where the collector cannot see), so that
+    the test process grew to 10 GB, and the macOS runner, which has 7 GB, swapped through the end
+    of the suite and did not finish it in the 30 minutes it has.
 
     Also does what the event loop would have done: deletes the widgets that were told to
     ``deleteLater`` (the inspector drops the labels of its form that way). ``processEvents``
@@ -137,8 +141,28 @@ def delete_leftover_windows() -> None:
             and widget.parent() is None
             and not _working(widget)
         ):
+            if isinstance(widget, main_window.MainWindow):
+                delete_undo_stack_of(widget)
             shiboken6.delete(widget)
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def delete_undo_stack_of(window: main_window.MainWindow) -> None:
+    """Deletes the undo stack of the project of a window, before the window and without a signal.
+
+    A ``QUndoStack`` empties itself when it dies, and says so by signals. Left to the collector
+    after the window, it did so while the Python objects connected to it were being cleared, and
+    the macOS run of the first attempt to delete the main windows crashed in its destructor.
+    Deleted first, it would tell the window, whose slots ask it whether the project is saved:
+    the Python object of a stack that is being deleted is already invalid, and each slot would
+    print an error. So the stack is silenced first: nothing is left to hear it die.
+    """
+    document = getattr(window, "document", None)
+    if document is not None and shiboken6.isValid(document):
+        stack = document.undo_stack
+        if shiboken6.isValid(stack):
+            stack.blockSignals(True)
+            shiboken6.delete(stack)
 
 
 @pytest.fixture(autouse=True)

@@ -39,6 +39,62 @@ Other things to know:
 * the text is antialiased in gray, never with ClearType (whose colored edges are made for a computer
   screen), on every system.
 
+## The effects of the elements
+
+A text can have an **Outline** and a **Shadow**, an image an **Opacity**, a shape a **Rotation** by any
+angle, a **Gradient** and a **Shadow** ([Menus](../user-guide/en/06-menus.md#texts) in the user guide; the
+fields are in [The project file](../reference/project-file.md#elements)). All of them are **flattened into
+the background picture** with the element that has them:
+
+* they are in **full color**: a blurred shadow or a gradient uses as many colors as it needs, and none of
+  the [254 entries](#the-palette-of-the-buttons) of the buttons;
+* they **never change on screen**: like the element, they are the same whatever button is selected;
+* **the buttons have none**. For a shadow under a button, put a shape with a shadow under it: it belongs to
+  the background, and stays when the button changes state.
+
+How they are drawn:
+
+* **Under the element**, first its shadow, then the outline of its text; the element is drawn over them as
+  it is without them. An element that is not opaque shows them through.
+* **The outline of a text** is its letters made wider by the thickness, all round, in one color. **A
+  shadow** is the silhouette of the element — the letters with their outline, a shape with its border, as
+  it is turned — in one color, blurred, then moved by whole pixels.
+* **A gradient** runs across the whole box of the shape, along its angle, and turns with the shape. The
+  two colors are mixed with their opacity. It is cut into bands of one color each, one level of red,
+  green, blue or opacity apart, or a pixel wide where the shape is too short for that: no finer gradient
+  fits in the picture.
+* **A turned shape** is made in its box and turned as a whole about the centre of the box, border and
+  rounded corners with it. A quarter turn is drawn exactly, on whole pixels, as before the effects.
+* **What goes beyond the menu is cut** on the disc; the editor on the computer shows it around the menu.
+  Nothing checks a shadow, an outline or the points of a turned shape: the
+  [check of the frame](../reference/checks.md#menus) reads the box of the element. For a text, an image or
+  a button, that box must be inside the menu. A shape may go beyond the menu: it is refused only when it
+  is wholly outside, when neither its box nor the box that it fills at a quarter turn has a part in the
+  menu, and its angle is not read. Only these two boxes are read, so a shape that passes may show nothing
+  on the disc (a thin upright bar whose box only just reaches into the menu across the bottom edge lies
+  below the menu once turned a quarter turn), and one with a corner in the menu may be refused (a square
+  whose box is just beyond the right edge, turned by 45 degrees). In the editor, a shape gets beyond the
+  menu when it is turned next to an edge, or when numbers typed in **X**, **Y**, **Width** or **Height**
+  put it there. A move by the arrow keys, an alignment, a distribution or a copy brings its box back
+  inside (at a quarter turn, the box that it then fills), unless that box is larger than the menu — as
+  the box of a shape longer than the menu is high can be once the shape is turned to or from a quarter
+  turn —, which such a move puts against the top or left edge of the menu. A drag with the mouse moves
+  the selection as one box, which stays inside the menu, or against its top or left edge when it is
+  larger than the menu, as such a shape can make it; but it goes no further than the place where an
+  element of the selection would leave the frame (a text, an image or a button would cross an edge of the
+  menu, a shape would have no part of its two boxes left in it), and never back past the place where the
+  mouse was pressed. An element that is outside the frame when the mouse is pressed puts no such limit.
+* A shadow or an outline in a wholly transparent color is not drawn.
+
+The editor and the disc show the same thing inside the menu: the effects are worked out once, by the same
+code, for the painter of the computer and for the one of the Android application
+([ARCHITECTURE](../ARCHITECTURE.md)). A menu without any effect is drawn exactly as before them, to the
+pixel.
+
+The background picture is then encoded as video like any other. **No player has shown a menu with these
+effects yet**: how a set-top player shows a soft shadow or a gradient once encoded is what test A4 of
+[QUALIFICATION.md](../QUALIFICATION.md) looks at.
+
 ## A menu in the other format
 
 Choosing the **Video format** of the disc in the **Compile disc** dialog converts **every menu** of the
@@ -52,9 +108,14 @@ The conversion scales everything the menu holds, by 2/3 to go to 1280 × 720 and
 
 * **a rectangle is scaled by its edges**: its left and its right edge are rounded, and its width is what
   lies between them. Two rectangles that touch still touch, one that fills the plane still fills it, and
-  none becomes empty or leaves the plane;
+  none becomes empty or leaves the plane. A shape turned a quarter turn is scaled by the box it fills;
 * **a length is rounded to the nearest pixel, half up**: the size of the letters, the width of an outline
-  or of a border, the radius of a corner. A length that was not zero is at least one pixel;
+  or of a border, the radius of a corner, the offsets and the blur of a shadow. A length that was not zero
+  is at least one pixel, and a shadow moved to the left or up goes as far as the same shadow moved to the
+  right or down. Going up to 1920 × 1080, the outline, the offsets and the blur go no further than the
+  properties offer (50, 200 and 50 pixels), or than they were if a file held more;
+* **the angles** (of a turned shape, of a gradient), **the opacity of an image and the colors** do not
+  change: they are not lengths;
 * **the guides** (the rulers of the editor) are moved by the same factor, their position rounded to the
   nearest pixel;
 * **the order**: a menu that shrinks has its elements converted first and its size last, one that grows

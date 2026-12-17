@@ -60,6 +60,11 @@ software measurement** (ffmpeg's `ebur128` meter, which reads the clips that wer
 precision), **not tried on a player**. What a player does with that sound (its own volume, a night mode, the
 `dialnorm` that the AC-3 stream declares) is not known.
 
+The **graphic effects of the menu elements** (an outline, a shadow, a gradient, a shape turned by any
+angle, a translucent image) came after these trials: **no player has shown a menu that has one**. They are
+part of the background picture of the menu, which both players showed, but no disc played there held such
+an element. The qualification disc now carries two, with a line of its checklist for them (A4).
+
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
@@ -227,6 +232,10 @@ used on a phone yet ([Android in depth](11-android.md)).
 * No real thumbnail on a button yet: a play sign holds its place.
 * No sound on the buttons, no animated buttons.
 * Music is experimental.
+* The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
+  and shapes: a button has none. A gradient is linear, between two colors; a shadow is one color, blurred;
+  an image does not turn, and neither does a text
+  ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)).
 
 **The interface**
 
@@ -234,7 +243,8 @@ used on a phone yet ([Android in depth](11-android.md)).
   ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)); its frame
   rate is chosen in the **Compile disc** dialog.
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
-  copy and paste between menus.
+  copy and paste between menus; a shape turned by another angle than a quarter turn keeps the frame of
+  its box before it turns.
 
 ## Known problems of 1.4.3
 
@@ -256,7 +266,8 @@ BDStyler 2.0 makes the same discs, so these are its problems too.
 * **`bdstyler-cli inspect` of a disc folder whose path is longer than about 245 characters** (Windows)
   reports what libbluray could not open as a fault of the disc.
 * **Android: a border wider than a side of its element is cut at the box of the element** in the menu
-  shown while it is edited. The compiled disc has the whole border, as the computer shows it.
+  shown while it is edited. The compiled disc has the whole border, as the computer shows it. The next
+  version draws the whole border of a rectangle or an ellipse; that of a button is still cut.
 
 ## Known limits of 2.0.0b2
 

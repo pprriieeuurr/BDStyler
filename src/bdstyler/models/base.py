@@ -14,6 +14,19 @@ COORDINATE_LIMIT = 1_000_000
 FONT_SIZE_LIMIT = 2_000
 #: Largest width of an outline or of a border (pixels); the editor offers up to 100.
 STROKE_LIMIT = 1_000
+#: Widest outline of a text (pixels); the editors offer up to :data:`OUTLINE_OFFERED`.
+OUTLINE_LIMIT = 100
+#: Furthest a shadow is moved, each way (pixels); the editors offer up to
+#: :data:`SHADOW_OFFSET_OFFERED`.
+SHADOW_OFFSET_LIMIT = 500
+#: Largest blur of a shadow (pixels); the editors offer up to :data:`BLUR_OFFERED`.
+BLUR_LIMIT = 100
+#: What the properties of the desktop and of the phone offer of the outline, of the offset of a
+#: shadow (each way) and of its blur: the pixels of the effects are counted for these
+#: (``core/effects.py``), and a menu taken to another size keeps its effects within them.
+OUTLINE_OFFERED = 50
+SHADOW_OFFSET_OFFERED = 200
+BLUR_OFFERED = 50
 
 
 def check_range(name: str, value: int, low: int, high: int) -> None:

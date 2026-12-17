@@ -29,11 +29,11 @@ montre le menu lui-même, en sections : **Menu**, **Fond**, **Musique** et **Inf
   [Fabriquer le disque](09-making-the-disc.md)). Elle est affichée, non choisie. Un menu d'une autre
   taille (un projet fait pour un autre disque, ou avec une ancienne version de BDStyler) le dit en rouge
   sous la taille, et ne peut pas être gravé tant qu'il n'est pas converti : cliquez sur **Convertir au
-  format du disque**. Le menu prend la taille du disque, et ses éléments, leur texte, leurs bordures et
-  vos repères sont déplacés et redimensionnés dans la même proportion, en une seule étape pour
-  **Ctrl+Z**. Un menu de 1280 × 720 converti en 1920 × 1080 puis ramené en 1280 × 720 peut se retrouver à un pixel près
-  par endroits ; **Ctrl+Z** est le retour exact. Changer le format vidéo du disque convertit tous ses
-  menus d'un coup.
+  format du disque**. Le menu prend la taille du disque, et ses éléments, leur texte, leurs bordures, les
+  contours et les ombres de leurs effets, et vos repères sont déplacés et redimensionnés dans la même
+  proportion, en une seule étape pour **Ctrl+Z**. Un menu de 1280 × 720 converti en 1920 × 1080 puis
+  ramené en 1280 × 720 peut se retrouver à un pixel près par endroits ; **Ctrl+Z** est le retour exact.
+  Changer le format vidéo du disque convertit tous ses menus d'un coup.
 * **Bouton par défaut** : le bouton en surbrillance quand le menu apparaît ; **(premier bouton)** veut
   dire le premier bouton du menu.
 * **Fond** et **Musique** : voir ci-dessous.
@@ -216,7 +216,10 @@ restent où ils sont.
 
 **Plusieurs éléments à la fois.** Une sélection, ou un groupe, se déplace comme **une seule boîte** : la
 boîte qui contient tous les éléments est ce qui s'accroche (à une ligne, ou à la grille) et ce qui est
-gardé dans le cadre, et chaque élément se déplace de la même distance. Les éléments gardent leur
+gardé dans le cadre, et chaque élément se déplace de la même distance. Quand cette boîte est plus grande
+que le menu (une forme peut dépasser du menu), elle est mise contre le bord du haut ou de gauche du
+menu, mais pas plus loin que ne le permettent les vérifications : un élément qu'elles acceptent quand
+vous appuyez sur le bouton de la souris n'est pas refusé après le glissement. Les éléments gardent leur
 disposition entre eux, même s'ils ne sont pas sur la grille. Un élément **verrouillé** de la sélection
 reste où il est et ne fait pas partie de la boîte.
 
@@ -332,6 +335,10 @@ Un texte a son **Contenu** dans l'onglet **Propriétés**, et son allure dans l'
 * **Couleur** : cliquez sur la pastille pour choisir une couleur, avec son opacité.
 * **Alignement** : **Gauche**, **Centré** ou **Droite**, dans le cadre du texte. Le texte commence en
   haut de son cadre.
+* **Contour** et **Épaisseur du contour** : un trait de la couleur choisie autour de chaque lettre, de 0 à
+  50 pixels ; à 0, pas de contour. Un contour sombre garde un texte clair lisible sur n'importe quelle
+  photo.
+* **Ombre** : cochez-la pour poser une [ombre](#les-ombres) sous le texte.
 
 Les polices sont celles de votre ordinateur. Le menu est dessiné en images à la fabrication du disque :
 le lecteur n'a donc besoin d'aucune police ; mais un projet ouvert sur un autre ordinateur qui n'a pas la
@@ -339,21 +346,80 @@ police en montre une autre.
 
 ## Les images
 
-Les deux sont dans l'onglet **Propriétés** :
+**Fichier** et **Ajustement** sont dans l'onglet **Propriétés**, **Opacité** dans l'onglet **Style** :
 
 * **Fichier** : l'image, avec le bouton **…** pour la choisir. Les images avec transparence (PNG) la gardent.
 * **Ajustement** : **Remplir (rogner)**, **Contenir** ou **Étirer**, comme pour le fond.
+* **Opacité** : de 0 à 100 %. À 100 %, l'image est montrée telle quelle ; en dessous, ce qui est sous elle
+  se voit au travers, pour un filigrane ou une photo qui ne doit pas attirer l'œil ; à 0 %, elle n'est pas
+  dessinée du tout.
 
 ## Les formes
 
 **Type** et **Rotation** sont dans l'onglet **Propriétés**, le reste dans l'onglet **Style** :
 
 * **Type** : l'une des quinze formes.
+* **Rotation** : n'importe quel angle de 0 à 359 degrés, dans le sens des aiguilles d'une montre, pour
+  pointer une flèche dans un autre sens ou pencher une étoile. Voir [Tourner une
+  forme](#tourner-une-forme).
 * **Remplissage** : la couleur de l'intérieur, avec son opacité : un rectangle sombre à demi transparent
   derrière un texte le rend lisible sur n'importe quelle photo.
 * **Contour** et **Épaisseur** : la bordure.
 * **Rayon des coins** : des coins arrondis, pour les rectangles et les bulles de dialogue.
-* **Rotation** : 0, 90, 180 ou 270 degrés, pour pointer une flèche ou un chevron dans un autre sens.
+* **Dégradé** : cochez-le pour que l'intérieur de la forme aille de la couleur de **Remplissage** à la
+  **Couleur de fin**, opacité comprise (un dégradé vers une couleur transparente s'efface). **Angle du
+  dégradé** donne son sens, de 0 à 359 degrés : à 0°, il va de gauche à droite, à 90° de haut en bas, à
+  180° de droite à gauche. Le dégradé tourne avec la forme, et la bordure garde sa propre couleur.
+* **Ombre** : cochez-la pour poser une [ombre](#les-ombres) sous la forme.
+
+### Tourner une forme
+
+Une forme tourne autour du centre de sa boîte, le rectangle que donnent **X**, **Y**, **Largeur** et
+**Hauteur**. La boîte, elle, ne tourne pas : une forme tournée peut donc en dépasser ; ce qui dépasse du
+menu est coupé sur le disque, même si l'éditeur le montre autour du menu. Le cadre et les poignées de la
+sélection tournent avec la forme : faites glisser une poignée pour redimensionner la forme le long de ses
+propres côtés.
+
+Un **quart de tour** (90 ou 270 degrés) est traité par la boîte que la forme remplit alors, une boîte
+large devenue haute : c'est cette boîte que **X**, **Y**, **Largeur** et **Hauteur** montrent alors, qui
+reste dans le menu (contre son bord du haut ou de gauche quand elle est plus grande que lui), qui
+s'accroche, et sur laquelle les commandes d'**Aligner** se règlent. À tout autre angle, tout cela se
+règle sur la boîte de la forme avant qu'elle tourne, et un redimensionnement n'est pas attiré par les
+lignes du menu.
+
+À un tel angle, une forme longue ne peut pas toujours être amenée contre un bord du menu : un rectangle
+long et fin tourné de 80 degrés s'arrête bien avant les bords gauche et droit, car la boîte qui reste dans
+le menu est celle d'avant la rotation. Pour la même raison, quand cette boîte touche un bord du menu,
+certaines poignées n'agrandissent pas la forme, même du côté opposé à ce bord : éloignez d'abord la forme
+du bord. Changer l'angle ne déplace jamais une forme : si elle dépasse alors du menu, elle y est coupée,
+et le disque peut toujours être fabriqué.
+
+Les rectangles et les ellipses tournent comme les autres formes. Dans un projet fait avec BDStyler 1.3 ou
+une version antérieure, les formes ont l'allure qu'elles avaient : celle qui était tournée d'un quart de
+tour est à la même place, et un rectangle ou une ellipse, qui ne tournait pas alors, a sa rotation remise
+à 0.
+
+## Les ombres
+
+Un texte ou une forme peut porter une ombre : son propre contour, d'une seule couleur, décalé et flouté,
+dessiné sous lui. Cochez **Ombre** dans ses propriétés, puis réglez :
+
+* **Couleur de l'ombre** : la couleur de l'ombre, avec son opacité. Au départ, une ombre est noire, à
+  60 %.
+* **Décalage horizontal** et **Décalage vertical** : de combien l'ombre est déplacée vers la droite et
+  vers le bas, de −200 à 200 pixels. Un nombre négatif la déplace vers la gauche ou vers le haut ; 0 et 0
+  la laissent juste sous l'élément, où un flou en fait un halo.
+* **Flou** : sur combien de pixels le bord de l'ombre s'estompe, de 0 à 50 ; à 0, le bord est net.
+
+L'ombre d'un texte suit ses lettres, avec leur contour si elles en ont un ; l'ombre d'une forme suit la
+forme telle qu'elle est tournée, bordure comprise. Une ombre se voit au travers d'un élément qui n'est pas
+opaque.
+
+Une ombre et un contour sont dessinés autour de leur élément : ils peuvent dépasser de son cadre, et du
+menu, où ils sont coupés. Ils ne comptent pas quand l'élément est déplacé, accroché ou aligné, et un clic
+sur eux ne le sélectionne pas. Comme le reste du menu, ils font partie de son image de fond, en pleines
+couleurs ; les boutons n'ont pas de tels effets
+([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en anglais).
 
 ## Les couleurs de tout le projet
 
@@ -368,6 +434,9 @@ menu. Taper « palette » dans la [recherche de commande](04-the-window.md#la-ba
 * Pour un projet fait à partir d'un modèle, les **Coloris** du modèle sont proposés aussi : un clic
   repeint tous les menus dans un autre coloris. Un élément que vous avez peint vous-même d'une autre
   couleur la garde.
+* La couleur d'un contour, d'une ombre ou de la fin d'un dégradé ne fait partie des couleurs des menus que
+  tant que cet effet est actif. Désactivé (un contour de 0 pixel, **Ombre** ou **Dégradé** décoché), elle
+  n'est pas listée, et ni un changement de couleur ni un coloris n'y touche.
 
 Tout le changement s'annule d'un seul **Ctrl+Z**.
 

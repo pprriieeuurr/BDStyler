@@ -222,6 +222,7 @@ private fun ElementPropertiesTab(editor: EditorContext, menu: MenuState, element
         }
         is ElementContent.Shape -> FormSection(stringResource(R.string.element_shape)) {
             ShapeKindField(editor, content, set)
+            ShapeRotationField(content, sync, element.id, set)
         }
         is ElementContent.Push -> {
             FormSection(stringResource(R.string.element_button)) {
@@ -331,14 +332,28 @@ private fun StyleTab(editor: EditorContext, menu: MenuState?, element: ElementSt
         is ElementContent.Words -> {
             FormSection(stringResource(R.string.inspector_font)) { FontProperties(content.font, sync, element.id, set) }
             FormSection(stringResource(R.string.property_color)) { TextColorFields(editor, content, set) }
+            FormSection(stringResource(R.string.property_outline)) {
+                TextOutlineFields(editor, content, sync, element.id, set)
+            }
+            FormSection(stringResource(R.string.property_shadow)) {
+                ShadowFields(editor, content.shadow, sync, element.id, set)
+            }
         }
-        is ElementContent.Picture -> FormSection(stringResource(R.string.property_fit)) {
-            PictureFitField(editor, content, set)
+        is ElementContent.Picture -> {
+            FormSection(stringResource(R.string.property_fit)) { PictureFitField(editor, content, set) }
+            FormSection(stringResource(R.string.property_opacity)) {
+                PictureOpacityField(content, sync, element.id, set)
+            }
         }
         is ElementContent.Shape -> {
             FormSection(stringResource(R.string.element_shape)) {
                 ShapeStyleFields(editor, content, sync, element.id, set)
-                ShapeRotationField(content, set)
+            }
+            FormSection(stringResource(R.string.property_gradient)) {
+                ShapeGradientFields(editor, content, sync, element.id, set)
+            }
+            FormSection(stringResource(R.string.property_shadow)) {
+                ShadowFields(editor, content.shadow, sync, element.id, set)
             }
         }
         is ElementContent.Push -> {

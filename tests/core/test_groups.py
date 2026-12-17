@@ -22,7 +22,7 @@ from bdstyler.core.groups import (
     selection_with_groups,
     with_followers,
 )
-from bdstyler.models import Button, Rect, ShapeElement, TextElement
+from bdstyler.models import Button, Rect, ShapeElement, ShapeKind, TextElement
 
 MODES: tuple[ReorderMode, ...] = ("front", "back", "forward", "backward")
 
@@ -599,6 +599,93 @@ class TestWithFollowers:
         elements.append(placed("b", "g", 200, 100))
         moved = {"a": Rect(600, 100, 100, 50), "b": Rect(700, 100, 100, 50)}
         assert with_followers(elements, moved, FRAME)["h"] == Rect(1820, 1000, 100, 50)
+
+    @pytest.mark.parametrize(
+        ("edge", "shift"),
+        [
+            (Rect(-999_990, 300, 100, 50), (-30, 0)),
+            (Rect(999_900, 300, 100, 50), (150, 0)),
+            (Rect(400, -999_990, 100, 50), (0, -30)),
+            (Rect(400, 999_900, 100, 50), (0, 150)),
+            (Rect(-1_000_000, 999_900, 100, 50), (-1, 150)),
+        ],
+        ids=["left", "right", "top", "bottom", "corner"],
+    )
+    def test_a_follower_that_the_shift_takes_beyond_the_limits_stays_where_it_is(
+        self, edge: Rect, shift: tuple[int, int]
+    ) -> None:
+        """A project file made by hand may put a hidden member at the very limit of the
+        coordinates: the shift of its group gives it no rectangle there, and it is left out of
+        the result, so it stays where it is. The others carry on: the visible members are as they
+        were given, and the other hidden member follows.
+        """
+        at_the_limit = element("edge", "g", rect=edge, visible=False)
+        elements = [
+            placed("a", "g", 100, 100),
+            at_the_limit,
+            placed("h", "g", 400, 300, visible=False),
+            placed("b", "g", 200, 100),
+        ]
+        moved = {
+            "a": Rect(100 + shift[0], 100 + shift[1], 100, 50),
+            "b": Rect(200 + shift[0], 100 + shift[1], 100, 50),
+        }
+        result = with_followers(elements, moved, FRAME)
+        assert result == {**moved, "h": Rect(400 + shift[0], 300 + shift[1], 100, 50)}
+        assert at_the_limit.rect == edge  # asked, not done
+
+    def followed(self, hidden: ShapeElement, dx: int, dy: int) -> Rect:
+        """Where ``hidden`` goes when the two visible members of its group move by that much."""
+        elements = [placed("a", "g", 100, 600), hidden, placed("b", "g", 200, 600)]
+        moved = {"a": Rect(100 + dx, 600 + dy, 100, 50), "b": Rect(200 + dx, 600 + dy, 100, 50)}
+        return with_followers(elements, moved, FRAME)[hidden.id]
+
+    @pytest.mark.parametrize(
+        ("lying", "against_the_right", "against_the_top"),
+        [
+            (Rect(1500, 500, 300, 100), Rect(1720, 500, 300, 100), Rect(1500, 100, 300, 100)),
+            (Rect(1500, 500, 301, 100), Rect(1720, 500, 301, 100), Rect(1500, 101, 301, 100)),
+        ],
+    )
+    @pytest.mark.parametrize("rotation", [90, 270])
+    def test_a_follower_turned_a_quarter_turn_is_kept_inside_by_the_box_it_fills(
+        self, rotation: int, lying: Rect, against_the_right: Rect, against_the_top: Rect
+    ) -> None:
+        """A hidden arrow made lying stands, 100 pixels wide: it goes on to the right until what
+        stands touches the edge, its box already across it, and stops on its way up well before
+        its box reaches the top.
+        """
+        arrow = element(
+            "h", "g", rect=lying, shape=ShapeKind.ARROW, rotation=rotation, visible=False
+        )
+        assert self.followed(arrow, 20, -30) == lying.moved(20, -30)
+        right, top = self.followed(arrow, 500, 0), self.followed(arrow, 0, -500)
+        assert (right, top) == (against_the_right, against_the_top)
+        assert arrow.extent_of(right).right == FRAME.right and right.right > FRAME.right
+        assert arrow.extent_of(top).y == 0 and top.y > 0
+        assert arrow.rect == lying  # asked, not done
+
+    @pytest.mark.parametrize("rotation", [0, 30, 180])
+    @pytest.mark.parametrize("lying", [Rect(1500, 500, 300, 100), Rect(1500, 500, 301, 100)])
+    def test_a_follower_turned_by_another_angle_is_kept_inside_by_its_own_box(
+        self, lying: Rect, rotation: int
+    ) -> None:
+        arrow = element(
+            "h", "g", rect=lying, shape=ShapeKind.ARROW, rotation=rotation, visible=False
+        )
+        assert self.followed(arrow, 500, 0) == Rect(1920 - lying.width, 500, lying.width, 100)
+        assert self.followed(arrow, 0, -500) == Rect(1500, 0, lying.width, 100)
+
+    def test_a_turned_member_is_moved_or_resized_as_its_rectangle_says(self) -> None:
+        """The size that tells a resize from a move is that of the rectangle, turned or not."""
+        elements = [
+            element("a", "g", rect=Rect(300, 300, 300, 100), shape=ShapeKind.ARROW, rotation=90),
+            placed("h", "g", 900, 600, visible=False),
+        ]
+        translated = {"a": Rect(330, 280, 300, 100)}
+        assert with_followers(elements, translated, FRAME)["h"] == Rect(930, 580, 100, 50)
+        swapped = {"a": Rect(400, 200, 100, 300)}  # the box it fills: another size, a resize
+        assert with_followers(elements, swapped, FRAME) == swapped
 
     def test_the_shift_is_that_of_the_first_member_that_really_moved(self) -> None:
         elements = self.three()

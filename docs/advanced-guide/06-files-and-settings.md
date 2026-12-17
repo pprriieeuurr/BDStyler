@@ -9,7 +9,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 5,
+  "schema_version": 6,
   "app_version": "2.0.0b2",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -30,27 +30,33 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 5 is the current one, in 2.0 as in 1.3: a project saved by 2.0 opens in
-  1.3. An older project is brought up to date when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and
+* **Versions**: `schema_version` 6 is the current one, from 2.0.0b3 (the first two betas of 2.0, like
+  1.3 and 1.4, write schema 5, so they do not open a project saved by it). An older project is brought up
+  to date when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and
   the video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the
   guides of the menus and the groups of their elements (a project that had none has none), schema 4 to 5
-  adds the deinterlacing of each title (`auto`, what a title without the choice does). A project
-  from a later version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes
-  schema 3, refuses a schema 4 file the same way, and BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one,
-  rather than open it and drop its guides and groups, or the deinterlacing of its titles, when it saves
-  it again. Schema 5 also holds the video format of the disc (`disc.video_format`, `1080` or `720`), an
-  optional field like the others of that version: a file without it is a 1080 disc, so a project of 1.1
-  opens as it was, and the size of the menus that 1.1 kept in the settings of the disc is no longer read,
-  the menus having their own. Schema 5 holds the sound too, in five more optional fields that change
-  nothing for a file without them: `disc.ac3_bit_rate` (`"auto"`, or `"192"` to `"640"` kb/s: the rate of
-  every track converted to AC-3), `disc.normalize_loudness` (`true` or `false`, since 1.3.0: whether
-  every sound that BDStyler encodes is brought to the same level, -23 LUFS; `false` without it), the
-  `audio_mode` of each audio selection of a title (`"auto"`, or `"keep"` to keep the original sound,
-  experimental), and the `bit_depth` and `channel_layout` of each audio stream of the analysis (`null`
-  when the file does not say, or when it was analyzed before 1.3.0: **Analyze again** fills them). A
-  value of `ac3_bit_rate` or `audio_mode` that is not in the list, or a `normalize_loudness` that is not
-  `true` or `false`, stops the opening, with its path. See
-  [Video and audio](02-video-and-audio.md#what-becomes-of-each-track) and the
+  adds the deinterlacing of each title (`auto`, what a title without the choice does), and schema 5 to 6
+  adds the effects of the elements (none of them is on) and changes what the rotation of a shape means: a
+  shape now turns about the centre of its box, so a shape that was turned by a quarter gets the box that
+  draws the same picture, and a rectangle or an ellipse, which ignored its rotation, loses it
+  ([the project file](../reference/project-file.md#a-turned-shape)); the menus of an older project are
+  drawn as they were, to the pixel. A project from a later version of BDStyler is refused, with a message
+  that says so: BDStyler 1.0, which writes schema 3, refuses a schema 4 file the same way, BDStyler 1.1
+  and 1.2, which write schema 4, a schema 5 one, and BDStyler 1.3, 1.4 and the first two betas of 2.0, which
+  write schema 5, a schema 6 one, rather than open it and drop its guides and groups, the deinterlacing of its titles or the effects of
+  its elements when it saves it again, or draw its turned shapes another way. Schema 5 also holds the
+  video format of the disc (`disc.video_format`, `1080` or `720`), an optional field like the others of
+  that version: a file without it is a 1080 disc, so a project of 1.1 opens as it was, and the size of the
+  menus that 1.1 kept in the settings of the disc is no longer read, the menus having their own. Schema 5
+  holds the sound too, in five more optional fields that change nothing for a file without them:
+  `disc.ac3_bit_rate` (`"auto"`, or `"192"` to `"640"` kb/s: the rate of every track converted to AC-3),
+  `disc.normalize_loudness` (`true` or `false`, since 1.3.0: whether every sound that BDStyler encodes is
+  brought to the same level, -23 LUFS; `false` without it), the `audio_mode` of each audio selection of a
+  title (`"auto"`, or `"keep"` to keep the original sound, experimental), and the `bit_depth` and
+  `channel_layout` of each audio stream of the analysis (`null` when the file does not say, or when it was
+  analyzed before 1.3.0: **Analyze again** fills them). A value of `ac3_bit_rate` or `audio_mode` that is
+  not in the list, or a `normalize_loudness` that is not `true` or `false`, stops the opening, with its
+  path. See [Video and audio](02-video-and-audio.md#what-becomes-of-each-track) and the
   [reference](../reference/project-file.md).
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.

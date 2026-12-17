@@ -1,4 +1,6 @@
-"""A menu at another size: 1920 × 1080 to 1280 × 720 and back, with everything it holds."""
+"""A menu at another size: 1920 × 1080 to 1280 × 720 and back, with everything it holds, the
+effects of its elements included.
+"""
 
 from __future__ import annotations
 
@@ -34,7 +36,18 @@ from bdstyler.models import (
     StateStyle,
     TextElement,
 )
-from bdstyler.models.base import COORDINATE_LIMIT, FONT_SIZE_LIMIT, STROKE_LIMIT
+from bdstyler.models.base import (
+    BLUR_LIMIT,
+    BLUR_OFFERED,
+    COORDINATE_LIMIT,
+    FONT_SIZE_LIMIT,
+    OUTLINE_LIMIT,
+    OUTLINE_OFFERED,
+    SHADOW_OFFSET_LIMIT,
+    SHADOW_OFFSET_OFFERED,
+    STROKE_LIMIT,
+)
+from bdstyler.models.shapes import extent, unturned
 
 TO_720 = MenuResolution.HD_720
 TO_1080 = MenuResolution.HD_1080
@@ -166,13 +179,21 @@ class TestRectangles:
 
 
 def a_menu() -> Menu:
-    """One of each kind of element, with lengths that no rounding leaves as they are."""
+    """One of each kind of element, with lengths that no rounding leaves as they are, and every
+    effect: an outlined text with a shadow up and to the left, a faded image, a shape turned by
+    an angle that is no quarter turn, with a gradient and a shadow.
+    """
     menu = Menu(name="Essai", resolution=TO_1080)
     menu.elements = [
-        TextElement(id="t", rect=Rect(100, 50, 900, 120), font=FontStyle(size=54)),
-        ImageElement(id="i", rect=Rect(1500, 60, 300, 120)),
+        TextElement(
+            id="t", rect=Rect(100, 50, 900, 120), font=FontStyle(size=54), outline_width=4,
+            shadow=True, shadow_dx=-5, shadow_dy=-7, shadow_blur=10,
+        ),
+        ImageElement(id="i", rect=Rect(1500, 60, 300, 120), opacity=40),
         ShapeElement(
-            id="s", rect=Rect(0, 0, 1920, 220), stroke_width=9, corner_radius=30, rotation=90
+            id="s", rect=Rect(0, 0, 1920, 220), stroke_width=9, corner_radius=30, rotation=33,
+            gradient=True, gradient_angle=200, shadow=True, shadow_dx=12, shadow_dy=-9,
+            shadow_blur=8,
         ),
         Button(
             id="b",
@@ -185,7 +206,7 @@ def a_menu() -> Menu:
                 corner_radius=24,
             ),
         ),
-    ]
+    ]  # fmt: skip
     menu.guides = [
         Guide(GuideOrientation.VERTICAL, 960),
         Guide(GuideOrientation.HORIZONTAL, 540),
@@ -204,10 +225,17 @@ class TestWhatChanges:
         assert got == {
             ("t", "rect"): Rect(67, 33, 600, 80),
             ("t", "font.size"): 36,
+            ("t", "outline_width"): 3,  # 2.67
+            ("t", "shadow_dx"): -3,  # -3.33
+            ("t", "shadow_dy"): -5,  # -4.67
+            ("t", "shadow_blur"): 7,  # 6.67
             ("i", "rect"): Rect(1000, 40, 200, 80),
             ("s", "rect"): Rect(0, 0, 1280, 147),
             ("s", "stroke_width"): 6,
             ("s", "corner_radius"): 20,
+            ("s", "shadow_dx"): 8,
+            ("s", "shadow_dy"): -6,
+            ("s", "shadow_blur"): 5,  # 5.33
             ("b", "rect"): Rect(107, 267, 320, 60),
             ("b", "font.size"): 27,
             ("b", "style.corner_radius"): 16,
@@ -232,6 +260,47 @@ class TestWhatChanges:
     def test_what_has_no_length_is_not_in_the_changes(self) -> None:
         fields = {change.field for change in scaling_changes(a_menu(), TO_720)}
         assert not {"rotation", "color", "fill", "text", "label", "actions", "navigation"} & fields
+        # the effects: angles, a share, colors and switches
+        effects = {"gradient_angle", "opacity", "gradient", "shadow", "gradient_color"}
+        assert not {*effects, "shadow_color", "outline_color"} & fields
+
+    def test_the_effects_keep_their_angles_their_opacity_and_their_colors(self) -> None:
+        menu = a_menu()
+        text, image, shape, _button = scaled_menu(menu, TO_720).elements
+        assert isinstance(text, TextElement) and isinstance(shape, ShapeElement)
+        assert isinstance(image, ImageElement) and image.opacity == 40
+        assert (shape.rotation, shape.gradient, shape.gradient_angle) == (33, True, 200)
+        assert (shape.gradient_color, shape.shadow, shape.shadow_color) == (
+            "#1E3A8ACC",
+            True,
+            menu.elements[2].shadow_color,  # type: ignore[union-attr]
+        )
+        assert (text.shadow, text.outline_color) == (True, "#000000FF")
+
+    def test_a_shadow_to_the_left_or_up_is_the_mirror_of_one_to_the_right_or_down(self) -> None:
+        """The offset of a shadow is a distance with a way: rounded by its size, the half up, then
+        given its sign (the half up of -4.5 would be -4, where 4.5 is 5).
+        """
+        for factor in (TWO_THIRDS, THREE_HALVES):
+            for offset in range(-SHADOW_OFFSET_LIMIT, SHADOW_OFFSET_LIMIT + 1):
+                menu = Menu(resolution=TO_1080 if factor == TWO_THIRDS else TO_720)
+                menu.elements = [
+                    ShapeElement(id="r", shadow_dx=abs(offset), shadow_dy=abs(offset)),
+                    ShapeElement(id="l", shadow_dx=-abs(offset), shadow_dy=-abs(offset)),
+                ]
+                target = TO_720 if factor == TWO_THIRDS else TO_1080
+                right, left = scaled_menu(menu, target).elements
+                assert isinstance(right, ShapeElement) and isinstance(left, ShapeElement)
+                assert (left.shadow_dx, left.shadow_dy) == (-right.shadow_dx, -right.shadow_dy)
+                # going up, no further than what the editors offer, or than it was
+                most = (
+                    max(SHADOW_OFFSET_OFFERED, abs(offset)) if factor > 1 else SHADOW_OFFSET_LIMIT
+                )
+                expected = min(scale_length(abs(offset), factor), most)
+                assert right.shadow_dx == expected
+        three = Menu(resolution=TO_720, elements=[TextElement(id="t", shadow_dx=-3, shadow_dy=3)])
+        text = scaled_menu(three, TO_1080).elements[0]
+        assert isinstance(text, TextElement) and (text.shadow_dx, text.shadow_dy) == (-5, 5)
 
     def test_a_menu_of_that_size_has_no_change(self) -> None:
         assert scaling_changes(a_menu(), TO_1080) == []
@@ -244,27 +313,82 @@ class TestWhatChanges:
             ShapeElement(id="b", stroke_width=1, corner_radius=1),
             Button(id="c", font=FontStyle(size=1), style=ButtonStyle(corner_radius=0)),
         ]
+        menu.elements += [
+            TextElement(id="d", outline_width=0, shadow_dx=0, shadow_dy=0, shadow_blur=0),
+            TextElement(id="e", outline_width=1, shadow_dx=-1, shadow_dy=1, shadow_blur=1),
+        ]
         scaled = scaled_menu(menu, TO_720)
         a, b, c = (scaled.get_element(each) for each in "abc")
         assert isinstance(a, ShapeElement) and (a.stroke_width, a.corner_radius) == (0, 0)
         assert isinstance(b, ShapeElement) and (b.stroke_width, b.corner_radius) == (1, 1)
+        d, e = (scaled.get_element(each) for each in "de")
+        assert isinstance(d, TextElement) and isinstance(e, TextElement)
+        assert (d.outline_width, d.shadow_dx, d.shadow_dy, d.shadow_blur) == (0, 0, 0, 0)
+        assert (e.outline_width, e.shadow_dx, e.shadow_dy, e.shadow_blur) == (1, -1, 1, 1)
         assert isinstance(c, Button) and c.font.size == 1 and c.style.corner_radius == 0
         # the borders of a button (2 and 4 pixels) are 1 and 3
         assert (c.style.normal.border_width, c.style.selected.border_width) == (1, 3)
 
     def test_the_limits_of_the_model_are_kept_going_up(self) -> None:
+        # the effects beyond what the editors offer (a file written by hand) stay as they were
         menu = Menu(resolution=TO_720)
         menu.elements = [
-            TextElement(id="t", font=FontStyle(size=FONT_SIZE_LIMIT - 1)),
-            ShapeElement(id="s", stroke_width=STROKE_LIMIT - 1, corner_radius=COORDINATE_LIMIT),
-        ]
+            TextElement(
+                id="t", font=FontStyle(size=FONT_SIZE_LIMIT - 1), outline_width=OUTLINE_LIMIT - 1,
+                shadow_dx=SHADOW_OFFSET_LIMIT - 1, shadow_dy=-SHADOW_OFFSET_LIMIT,
+                shadow_blur=BLUR_LIMIT - 1,
+            ),
+            ShapeElement(
+                id="s", stroke_width=STROKE_LIMIT - 1, corner_radius=COORDINATE_LIMIT,
+                shadow_dx=-SHADOW_OFFSET_LIMIT + 1, shadow_dy=SHADOW_OFFSET_LIMIT,
+                shadow_blur=BLUR_LIMIT,
+            ),
+        ]  # fmt: skip
         menu.guides = [Guide(GuideOrientation.VERTICAL, COORDINATE_LIMIT)]
         scaled = scaled_menu(menu, TO_1080)  # a Rect, a FontStyle, a Guide would refuse more
         text, shape = scaled.elements
         assert isinstance(text, TextElement) and text.font.size == FONT_SIZE_LIMIT
+        assert (text.outline_width, text.shadow_dx, text.shadow_dy, text.shadow_blur) == (
+            OUTLINE_LIMIT - 1,
+            SHADOW_OFFSET_LIMIT - 1,
+            -SHADOW_OFFSET_LIMIT,
+            BLUR_LIMIT - 1,
+        )
         assert isinstance(shape, ShapeElement)
         assert (shape.stroke_width, shape.corner_radius) == (STROKE_LIMIT, COORDINATE_LIMIT)
+        assert (shape.shadow_dx, shape.shadow_dy, shape.shadow_blur) == (
+            -SHADOW_OFFSET_LIMIT + 1,
+            SHADOW_OFFSET_LIMIT,
+            BLUR_LIMIT,
+        )
         assert scaled.guides == [Guide(GuideOrientation.VERTICAL, COORDINATE_LIMIT)]
+
+    def test_the_effects_go_up_to_what_the_editors_offer_and_no_further(self) -> None:
+        # The pixels of the effects are counted for what the editors offer (core/effects.py),
+        # and the properties show no more: a menu of 1280 × 720 at the widest of them keeps it.
+        menu = Menu(resolution=TO_720)
+        menu.elements = [
+            TextElement(
+                id="t", outline_width=OUTLINE_OFFERED, shadow_dx=-SHADOW_OFFSET_OFFERED,
+                shadow_dy=SHADOW_OFFSET_OFFERED - 1, shadow_blur=34,
+            ),
+            ShapeElement(id="s", shadow_dx=134, shadow_dy=-133, shadow_blur=BLUR_OFFERED),
+        ]  # fmt: skip
+        text, shape = scaled_menu(menu, TO_1080).elements
+        assert isinstance(text, TextElement) and isinstance(shape, ShapeElement)
+        assert (text.outline_width, text.shadow_dx, text.shadow_dy, text.shadow_blur) == (
+            OUTLINE_OFFERED,
+            -SHADOW_OFFSET_OFFERED,
+            SHADOW_OFFSET_OFFERED,
+            BLUR_OFFERED,  # 51
+        )
+        assert (shape.shadow_dx, shape.shadow_dy, shape.shadow_blur) == (
+            SHADOW_OFFSET_OFFERED,  # 201
+            -SHADOW_OFFSET_OFFERED,  # 199.5, half up for its size
+            BLUR_OFFERED,
+        )
+        back = scaled_menu(scaled_menu(menu, TO_1080), TO_720).elements[0]  # going down, a
+        assert isinstance(back, TextElement) and back.outline_width == 33  # length only shrinks
 
     def test_a_guide_is_scaled_like_the_rest_whichever_way_it_runs(self) -> None:
         menu = Menu(resolution=TO_1080)
@@ -279,6 +403,64 @@ class TestWhatChanges:
 
     def test_a_menu_without_guides_gets_no_guide_change(self) -> None:
         assert ("", "guides") not in by_field(scaling_changes(Menu(resolution=TO_1080), TO_720))
+
+
+class TestQuarterTurns:
+    """A shape turned a quarter turn fills the box by which it is placed: that box is scaled by
+    its edges, as 1.3 scaled it (its file held that box), and keeps what a box scaled so keeps.
+    """
+
+    @staticmethod
+    def turned(filled: Rect, rotation: int, element_id: str = "q") -> ShapeElement:
+        return ShapeElement(id=element_id, rect=unturned(filled, rotation), rotation=rotation)
+
+    @pytest.mark.parametrize("rotation", [90, 270])
+    @pytest.mark.parametrize("target", [TO_720, TO_1080], ids=["down", "up"])
+    def test_the_box_it_fills_is_scaled_by_its_edges(
+        self, rotation: int, target: MenuResolution
+    ) -> None:
+        source = TO_1080 if target is TO_720 else TO_720
+        factor = ratio(source, target)
+        for filled in (Rect(0, 0, 1920, 220), Rect(341, 77, 799, 50), Rect(-30, 1000, 51, 801)):
+            menu = Menu(resolution=source)
+            menu.elements = [self.turned(filled, rotation)]
+            (shape,) = scaled_menu(menu, target).elements
+            assert extent(shape.rect, rotation) == scale_rect_by_edges(filled, factor), filled
+
+    def test_two_that_touch_still_touch(self) -> None:
+        menu = Menu(resolution=TO_1080)
+        menu.elements = [
+            self.turned(Rect(101, 100, 301, 51), 90, "a"),
+            self.turned(Rect(402, 100, 300, 52), 270, "b"),
+            ShapeElement(id="c", rect=Rect(702, 100, 40, 40)),
+        ]
+        a, b, c = scaled_menu(menu, TO_720).elements
+        assert extent(a.rect, 90).right == extent(b.rect, 270).x
+        assert extent(b.rect, 270).right == c.rect.x
+
+    @pytest.mark.parametrize("target", [TO_720, TO_1080], ids=["down", "up"])
+    def test_one_with_a_row_in_the_menu_is_still_in_its_frame(self, target: MenuResolution) -> None:
+        source = TO_1080 if target is TO_720 else TO_720
+        menu = Menu(resolution=source)
+        menu.elements = [
+            ShapeElement(id="p", rect=Rect(342, -424, 799, 51), rotation=270),  # its last row
+            self.turned(Rect(source_width(source) - 1, 300, 51, 800), 90, "r"),  # its first column
+        ]
+        for element in menu.elements:
+            assert element.in_frame(element.rect, menu.bounds)
+        scaled = scaled_menu(menu, target)
+        for element in scaled.elements:
+            assert element.in_frame(element.rect, scaled.bounds), element.id
+
+    def test_any_other_angle_scales_its_own_box(self) -> None:
+        menu = Menu(resolution=TO_1080)
+        menu.elements = [ShapeElement(id="s", rect=Rect(341, 77, 799, 50), rotation=89)]
+        (shape,) = scaled_menu(menu, TO_720).elements
+        assert shape.rect == scale_rect_by_edges(Rect(341, 77, 799, 50), TWO_THIRDS)
+
+
+def source_width(resolution: MenuResolution) -> int:
+    return 1920 if resolution is TO_1080 else 1280
 
 
 class TestACopyIsMade:
@@ -387,6 +569,8 @@ def _read(target: Any, path: str) -> Any:
 #: menu does not own): the guard test fails when a number is neither here nor scaled.
 NOT_LENGTHS = {
     ("ShapeElement", "rotation"),  # degrees
+    ("ShapeElement", "gradient_angle"),  # degrees
+    ("ImageElement", "opacity"),  # a percentage
     ("Button", "thumbnail_time_ms"),  # a time
     ("MenuMusic", "duration_ms"),  # a time
     ("Action", "chapter_number"),  # a number of the disc

@@ -88,7 +88,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   **Import a template…** (or a drop on the window, or a double click where BDStyler is installed) adds one
   that you received. A template holds no video, subtitle or chapter.
 * **WYSIWYG menu editor** (1920×1080, or 1280×720 on a 720p disc): text, images, shapes (fifteen, from the rectangle to the heart, the
-  star or the speech bubble) and buttons; moving, resizing, snapping (to the other items, the frame, the safe areas, the
+  star or the speech bubble) and buttons; **graphic effects** for what is not a button — an outline around
+  a text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, an image
+  more or less opaque — drawn into the picture of the menu, in full color (no player has shown a menu
+  with them yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
   guides and the grid), rulers with guides you drag out of them, alignment and even spacing, grouping, a layers
   list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
@@ -251,7 +254,7 @@ the lines and their dates. New features only come with the latest release.
   burn it on a computer. The compilation takes about as long as the videos, often longer, and goes on with
   the screen off. The **editor** opens a project made on a computer, makes one from a template, or takes
   over the quick disc above, then changes its menus (texts, images, shapes and buttons, moved and resized
-  with a finger; their colors, actions and navigation), its titles (videos, chapters, audio tracks,
+  with a finger; their colors, their graphic effects, actions and navigation), its titles (videos, chapters, audio tracks,
   subtitles) and the settings and colors of the disc, with undo and redo, and compiles it. A project saved
   back keeps the paths that the computer reads; a file missing on the phone is searched for by its name, or
   chosen by hand (a file that Android gives no path to is copied into `Download/BDStyler/Media`). Not there: selecting several elements, copy and paste between menus, the simulation, your

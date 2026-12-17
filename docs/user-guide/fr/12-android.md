@@ -51,7 +51,24 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
   * **Menus** : touchez un élément pour le sélectionner, faites-le glisser pour le déplacer, faites
     glisser son coin pour le redimensionner. Ajoutez des textes, des images, des formes et des boutons ;
     réglez leurs couleurs, les actions des boutons et leur navigation ; le fond et la musique du menu ;
-    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal.
+    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal. Les effets d'un texte,
+    d'une image et d'une forme se règlent ici aussi, avec les mêmes champs et les mêmes limites que sur
+    un ordinateur : **Contour**, **Ombre**, **Opacité**, **Rotation** et **Dégradé** (voir
+    [Les menus](06-menus.md#les-textes)). Le menu est dessiné avec eux. Les boutons **−** et **+** d'un
+    angle font le tour : de 345 à 0, et de 0 à 345. Les deux décalages d'une ombre peuvent être
+    négatifs : leurs champs ouvrent donc le clavier des lettres, où le signe moins se trouve parmi les
+    symboles (le clavier des chiffres de certains téléphones n'en a pas) ; le bouton **−** descend lui
+    aussi sous zéro. **X** et **Y** ouvrent aussi le clavier des lettres tant que l'élément commence avant
+    le menu, ce qu'une forme tournée d'un quart de tour peut faire. Les champs de **Position et taille**
+    acceptent ce qu'ils affichent, même au-delà du menu : un élément qui commence au-dessus du menu, ou
+    qui est plus haut que lui, garde son nombre, et **+** et **−** le font varier à partir de là : après
+    un pas de l'un des deux, l'autre le ramène, sauf si ce pas a été écourté à une extrémité (à 0, à 1
+    pour une taille, ou au bord droit ou inférieur du menu) : l'autre bouton fait alors un pas entier, et
+    le nombre n'est plus celui d'avant. Un bouton peut ne rien donner, ou moins qu'un pas, quand l'élément
+    atteint le bord droit ou le bord inférieur du menu, s'arrête quelques pixels avant ce bord, le dépasse
+    ou est plus long que le menu, et après que l'élément a été modifié autrement que par ce champ, par
+    exemple en le faisant glisser. Si vous touchez le nombre ou annulez une modification, ces limites sont
+    reprises à partir de l'endroit où se trouve alors l'élément.
   * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des
     chapitres automatiques, ou ceux du fichier), ses pistes audio et ses sous-titres, et ce qui se passe à
     sa fin. Sous chaque piste audio, **Son sur le disque** choisit, comme sur l'ordinateur, entre
@@ -79,7 +96,9 @@ image du projet n'est pas sur le téléphone, l'application liste les **Fichiers
 sur le téléphone, puis **Les retrouver sur ce téléphone** ; ils sont retrouvés par leur nom.
 
 Ce que le téléphone ne fait pas : sélectionner plusieurs éléments à la fois, copier et coller d'un menu à
-l'autre, la simulation, vos propres modèles, et la gravure.
+l'autre, la simulation, vos propres modèles, et la gravure. Une forme tournée d'un autre angle qu'un quart
+de tour est dessinée tournée, mais le cadre autour d'elle, celui que vous faites glisser et que vous
+redimensionnez, est celui de sa boîte avant qu'elle tourne.
 
 ## Sur une tablette
 
@@ -108,7 +127,10 @@ fenêtre.
 * **Au milieu** : le menu. Pincez pour zoomer, faites glisser un doigt sur le fond gris pour le déplacer ;
   la barre du bas a le zoom (de 5 % à 800 %), 100 % et **Ajuster à la fenêtre**.
 * **À droite** : l'**inspecteur** : **Propriétés**, **Titre**, **Navigation** et **Style** de ce qui est
-  sélectionné (l'élément, sinon le menu, ou le titre choisi dans le panneau latéral).
+  sélectionné (l'élément, sinon le menu, ou le titre choisi dans le panneau latéral). Les effets d'un
+  élément ([Les menus](06-menus.md#les-textes)) sont dans son onglet **Style** : **Contour** et **Ombre**
+  d'un texte, **Opacité** d'une image, **Dégradé** et **Ombre** d'une forme ; la **Rotation** d'une forme
+  est dans l'onglet **Propriétés**, à côté de son **Type**.
 * **Sombre ou clair** : **Affichage**, dans la barre d'état, propose **Sombre** (par défaut), **Clair** ou
   **Selon le système**.
 

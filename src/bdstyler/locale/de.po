@@ -8413,8 +8413,16 @@ msgid "Centré"
 msgstr "Zentriert"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Aucune"
-msgstr "Keine"
+msgid "Contour"
+msgstr "Kontur"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Épaisseur du contour"
+msgstr "Konturstärke"
+
+#: bdstyler/gui/properties_panel.py
+msgid " %"
+msgstr " %"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Rotation"
@@ -8429,16 +8437,44 @@ msgid "Remplissage"
 msgstr "Füllung"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Contour"
-msgstr "Kontur"
-
-#: bdstyler/gui/properties_panel.py
 msgid "Épaisseur"
 msgstr "Stärke"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Rayon des coins"
 msgstr "Eckenradius"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Dégradé"
+msgstr "Farbverlauf"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Couleur de fin"
+msgstr "Endfarbe"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Angle du dégradé"
+msgstr "Verlaufswinkel"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Ombre"
+msgstr "Schatten"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Couleur de l'ombre"
+msgstr "Schattenfarbe"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Décalage horizontal"
+msgstr "Horizontaler Versatz"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Décalage vertical"
+msgstr "Vertikaler Versatz"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Flou"
+msgstr "Unschärfe"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Bordure"
@@ -9509,10 +9545,6 @@ msgstr "FontStyle: Die Größe muss ≥ 1 px sein"
 #: bdstyler/models/elements.py
 msgid "ShapeElement : épaisseur et rayon doivent être ≥ 0"
 msgstr "ShapeElement: Stärke und Radius müssen ≥ 0 sein"
-
-#: bdstyler/models/elements.py
-msgid "ShapeElement : la rotation doit être 0, 90, 180 ou 270°"
-msgstr "ShapeElement: Die Drehung muss 0, 90, 180 oder 270° betragen"
 
 #: bdstyler/models/geometry.py
 #, python-brace-format

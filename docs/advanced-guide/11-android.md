@@ -124,6 +124,83 @@ of its own and the same guides; **Bring to front** and the other stacking comman
 can take it out of the run of its group in the stack. The computer puts the group back together the next
 time you use a stacking command on it.
 
+**The effects of the elements** ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)) are
+set on the phone with the same fields and the same limits as on the computer: the outline and the shadow
+of a text, the opacity of an image, the rotation, the gradient and the shadow of a shape. They are worked
+out by the same code as on the computer (`bdstyler.core.effects`, which needs no Qt), so the editor of the
+phone and the menus of a disc made on it show them as the computer does, the font aside. In the editor:
+
+* the picture of an element is as large as what it draws and no larger — the box that it fills, which is
+  not its own once a shape is turned, and what goes beyond it: a shadow, an outline, a border too wide —,
+  and is laid where it belongs; the opacity of an image is applied when its picture is shown;
+* the box that you drag and resize is the one by which the element is placed: for a shape turned by a
+  quarter turn, the box that it fills, as on the computer;
+* a drag of that box moves the element and never resizes it, as on the computer: a band turned by a
+  quarter turn that is longer than the menu is high keeps its length. A width or a height typed alone
+  changes that side alone: the other keeps its length, even longer than the menu. The side changed,
+  typed or stepped, is made no longer than the menu, or than it was when it was longer, as on the
+  computer: one step of **−** on a band that stands 1920 pixels high in a menu of 1080 makes it 1910
+  high. The handle of the canvas offers no side longer than the editor gives, so that the box does not
+  jump when the finger is lifted: a box that starts before the menu has more room to the far edge than
+  the menu is long;
+* **X** and **Y** admit the start of a box that starts before the menu, as on the computer (a shape
+  turned by a quarter turn where it lies may start there), and a number typed or stepped keeps the box
+  inside the menu, around it when the box is longer than the menu, or no further beyond it than it was
+  (when the digits or the steps of that field began, below): one step of **+** takes a band that stands
+  from 420 pixels above the menu 10 pixels down, as on the computer. At the right and the bottom edges
+  the phone differs from the computer, whose **X** goes up to the width of the menu and **Y** to its
+  height: a number that would take the box further beyond such an edge than it was is kept back. It is
+  so for every kind of element: a text, an image or a button that already lies beyond the frame (the
+  check of the frame refuses it, and a project file written by hand can hold one) is not brought back
+  inside by one of these fields or by a resize, but stays where it is, as on the computer, where a field
+  changes one number alone; a drag of the whole box keeps it inside the menu. As on the computer, a
+  number may also take a shape wholly beyond the menu: the band that starts 420 pixels above the menu,
+  made 300 high, lies wholly above it. The editor lets it be, and the check of the frame then refuses
+  the disc, with the error that it gives for any element outside the frame;
+* the fields of the place and of the size keep, while the item stays selected, the range that they had
+  when it was selected or when they took the focus, widened as it widens, as the field of the computer
+  keeps its range while it is used. The two buttons stay offered both ways: after one step of **+** on
+  that band, **−** takes it back. The computer reads the range again when the element is read again
+  (selected again, a change undone or redone, a drag included) and when the entry in the field is
+  finished. The phone reads it again when the item is selected again, when a change is undone or
+  redone, and when the field takes the focus; not after a drag, and not at the end of an entry. So,
+  after one step of **+** on that band, touching the number takes **−** away at once, and a number typed
+  after the touch must lie within the range that the touch showed, from −410 to the height of the menu
+  (widened if the item goes beyond it while the field keeps the focus): **−415** is refused by the
+  field, which leaves the box where the digits before it took it (−41), and the computer takes it. A
+  change that the field did not make does not narrow the range: a box that starts before the menu and
+  is dragged to its top edge still has **−** offered there, and a side that a step made shorter still
+  has **+** offered once another change came between the steps. The editor judges a number by the box as
+  it is, and gives nothing. A button may also give nothing, or less than a step: at the end of a number
+  (0 for **X** and **Y**, 1 for a side) the step stops there, and at the right or the bottom edge, where
+  the rule above keeps the box back, an item that reaches the edge, goes beyond it or is longer than the
+  menu gets nothing, and one that ends a few pixels short of it gets what is left. After a step cut
+  short at one of these ends, the other button makes a whole step, and the number is not the one it was:
+  **X** at 3, **−** gives 0, and **+** then gives 10; **X** at 42 for a box that ends 4 pixels short of
+  the right edge, **+** gives 46, and **−** then gives 36;
+* a number typed is applied at each digit, and a field of the place or of the size has each digit
+  judged from where the item was when the run of that field began (its first step or digit in a row),
+  as the field of the computer keeps its range until its entry is finished. As long as nothing else
+  has changed, a number typed digit by digit ends where the same number typed at once ends: **−300**
+  typed in **Y** brings the top of that band to 300 pixels above the menu. The digits typed and the
+  steps of one field are one step of **Undo**; a number of another field begins another, judged from
+  where the item is then;
+* while a box is resized, a picture that reaches every side of its box (a shadow or an outline around
+  it, a square turned by 45 degrees) has only the box stretched, and one that falls short of a side (as
+  a long, thin shape does when it is turned well away from lying flat, but not by a quarter turn: a band
+  400 by 10 at 30 degrees) keeps its size about the middle of its box, until the element is drawn again
+  at its new size. A step of **Rotation** away from a quarter turn shows the old picture in the new box
+  for that moment;
+* the **−** and **+** buttons of **Rotation** and of **Gradient angle** move by 15 degrees and go round,
+  as the arrows of the computer do past 359 (345 + 15 is 0, 0 − 15 is 345); a number typed must be from 0
+  to 359;
+* the two offsets of a shadow, which may be negative, and **X** and **Y** while the box starts before
+  the menu, are typed on the keyboard of texts, asked without corrections nor capitals: the keyboard of
+  numbers, as Compose asks Android for it, promises no minus sign. Every other number keeps the keyboard
+  of numbers;
+* **a shape turned by another angle** is drawn turned, but its frame and its handle are those of its box
+  before it turns. On the computer they turn with the shape.
+
 > [!WARNING]
 > The editor has not been used on a phone yet: keep a copy of a project before you save over it on the
 > phone.
@@ -161,6 +238,12 @@ same file whichever screen edited it. What the two screens share are the fields 
   one finger on the gray ground or the wheel to move it), `CommandSearch.kt` (the search of commands, as
   `gui/shell/commands.py`, for the main commands only: File, Edit, Add, Arrange, Menu and View, which
   holds the zoom and the looks).
+* **The effects** ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)) are on the **Style**
+  tab: `TextOutlineFields` and `ShadowFields` for a text, `PictureOpacityField` for an image,
+  `ShapeGradientFields` and `ShadowFields` for a shape (each in its own section, as on the computer); the
+  **Rotation** of a shape (`ShapeRotationField`) is on the **Properties** tab, next to its **Type**. They
+  are the functions of `Properties.kt` that the editor of the phone calls too, so the fields, the ranges
+  and the changes (one `Editor.op_*` each) are the same on both screens.
 * **The gauge of the disc** shows what `Editor.usage()` answers (`bridge.editor_usage`): the disc and its
   picture, the room of its type, the most the project may take and how that reads, from the plan and the
   arithmetic of the writer, as `disc_usage` does on the computer. It is asked again 250 ms after the

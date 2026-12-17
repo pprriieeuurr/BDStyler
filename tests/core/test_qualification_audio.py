@@ -186,7 +186,7 @@ class TestOtherDiscsStayWhatTheyWere:
     ) -> None:
         asked = project_to_dict(keeping(sources))
         plain = project_to_dict(q.build_project(sources, **four_tracks(sources)))
-        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION == 5
+        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION == 6
         assert key_paths(asked["project"]) == key_paths(plain["project"])
         modes = [t["audio_mode"] for t in asked["project"]["titles"][0]["audio_tracks"]]
         assert modes == ["auto", "auto", "keep", "keep"]

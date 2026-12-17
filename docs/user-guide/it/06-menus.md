@@ -29,11 +29,11 @@ mostra il menu stesso, in sezioni: **Menu**, **Sfondo**, **Musica** e **Informaz
   [Creare il disco](09-making-the-disc.md)). Viene mostrata, non scelta. Un menu dell'altra dimensione (un
   progetto fatto per un altro disco, o con una vecchia versione di BDStyler) lo dice in rosso sotto la
   dimensione, e non si può masterizzare finché non è convertito: premi **Converti al formato del disco**.
-  Il menu prende la dimensione del disco, e i suoi elementi, il loro testo, i loro bordi e le tue guide
-  vengono spostati e ridimensionati nella stessa proporzione, in un solo passo per **Ctrl+Z**. Un menu
-  1280 × 720 convertito in 1920 × 1080 e di nuovo indietro può ritrovarsi con un pixel di scarto qua e là;
-  **Ctrl+Z** è la via di ritorno esatta. Cambiare il formato video del disco converte tutti i suoi menu in
-  una volta.
+  Il menu prende la dimensione del disco, e i suoi elementi, il loro testo, i loro bordi, i contorni e le
+  ombre dei loro effetti, e le tue guide vengono spostati e ridimensionati nella stessa proporzione, in
+  un solo passo per **Ctrl+Z**. Un menu 1280 × 720 convertito in 1920 × 1080 e di nuovo indietro può
+  ritrovarsi con un pixel di scarto qua e là; **Ctrl+Z** è la via di ritorno esatta. Cambiare il formato
+  video del disco converte tutti i suoi menu in una volta.
 * **Pulsante predefinito**: il pulsante evidenziato quando compare il menu; **(primo pulsante)**
   significa il primo pulsante del menu.
 * **Sfondo** e **Musica**: vedi sotto.
@@ -216,9 +216,11 @@ longitudinali, che può raggiungere) e mostra la sua linea rosa; gli altri bordi
 
 **Più elementi insieme.** Una selezione, o un gruppo, si sposta come **un solo riquadro**: il riquadro che
 contiene tutti gli elementi è ciò che si aggancia (a una linea, o alla griglia) e che viene tenuto dentro
-la cornice, e ogni elemento si sposta della stessa distanza. Gli elementi mantengono la loro disposizione
-reciproca, anche se non sono sulla griglia. Un elemento **bloccato** della selezione resta dov'è e non fa
-parte del riquadro.
+la cornice, e ogni elemento si sposta della stessa distanza. Quando quel riquadro è più grande del menu
+(una forma può uscire dal menu), viene messo contro il bordo superiore o sinistro del menu, ma non oltre
+quanto permettono le verifiche: un elemento che accettano quando premi il mouse non viene rifiutato dopo
+il trascinamento. Gli elementi mantengono la loro disposizione reciproca, anche se non sono sulla griglia.
+Un elemento **bloccato** della selezione resta dov'è e non fa parte del riquadro.
 
 **Magnetismo** disattivato spegne tutto: niente linee, niente griglia, l'elemento va dove si trova il mouse
 (non può comunque uscire dalla cornice). I tasti freccia non cambiano.
@@ -327,6 +329,9 @@ Un testo ha il suo **Contenuto** nella scheda **Proprietà** e il suo aspetto ne
 * **Colore**: fai clic sul campione per scegliere un colore, con la sua opacità.
 * **Allineamento**: **Sinistra**, **Centrato** o **Destra**, all'interno della cornice del testo. Il testo
   inizia in cima alla sua cornice.
+* **Contorno** e **Spessore del contorno**: una linea del colore scelto intorno a ogni lettera, da 0 a 50
+  pixel; a 0 non c'è contorno. Un contorno scuro mantiene leggibile un testo chiaro su qualsiasi foto.
+* **Ombra**: selezionala per mettere un'[ombra](#le-ombre) sotto il testo.
 
 I caratteri sono quelli del tuo computer. Il menu viene disegnato come immagini durante la creazione del
 disco, quindi il lettore non ha bisogno di alcun carattere; ma un progetto aperto su un altro computer che
@@ -334,22 +339,79 @@ non ha il carattere ne mostra un altro.
 
 ## Le immagini
 
-Entrambe sono nella scheda **Proprietà**:
+**File** e **Adattamento** sono nella scheda **Proprietà**, **Opacità** nella scheda **Stile**:
 
 * **File**: l'immagine, con il pulsante **…** per sfogliare. Le immagini con trasparenza (PNG) la
   mantengono.
 * **Adattamento**: **Riempi (ritaglia)**, **Adatta** o **Allunga**, come per lo sfondo.
+* **Opacità**: da 0 a 100 %. Al 100 % l'immagine è mostrata così com'è; al di sotto, ciò che le sta sotto
+  si vede attraverso, per una filigrana o una foto che non deve attirare lo sguardo; allo 0 % non viene
+  disegnata affatto.
 
 ## Le forme
 
 **Tipo** e **Rotazione** sono nella scheda **Proprietà**, il resto nella scheda **Stile**:
 
 * **Tipo**: una delle quindici forme.
+* **Rotazione**: qualsiasi angolo da 0 a 359 gradi, in senso orario, per puntare una freccia in un'altra
+  direzione o inclinare una stella. Vedi [Ruotare una forma](#ruotare-una-forma).
 * **Riempimento**: il colore dell'interno, con la sua opacità: un rettangolo scuro semitrasparente dietro
   un testo lo rende leggibile su qualsiasi foto.
 * **Contorno** e **Spessore**: il bordo.
 * **Raggio degli angoli**: angoli arrotondati, per rettangoli e fumetti.
-* **Rotazione**: 0, 90, 180 o 270 gradi, per puntare una freccia o un gallone in un'altra direzione.
+* **Sfumatura**: selezionala perché l'interno della forma vada dal colore di **Riempimento** al **Colore
+  finale**, opacità compresa (una sfumatura verso un colore trasparente svanisce). **Angolo della
+  sfumatura** ne dà la direzione, da 0 a 359 gradi: a 0° va da sinistra a destra, a 90° dall'alto in
+  basso, a 180° da destra a sinistra. La sfumatura ruota con la forma, e il bordo mantiene il proprio
+  colore.
+* **Ombra**: selezionala per mettere un'[ombra](#le-ombre) sotto la forma.
+
+### Ruotare una forma
+
+Una forma ruota intorno al centro del suo riquadro, il rettangolo dato da **X**, **Y**, **Larghezza** e
+**Altezza**. Il riquadro in sé non ruota, quindi una forma ruotata può uscirne; ciò che esce dal menu
+viene tagliato sul disco, anche se l'editor lo mostra intorno al menu. La cornice e le maniglie della
+selezione ruotano con la forma: trascina una maniglia per ridimensionare la forma lungo i suoi stessi
+lati.
+
+Un **quarto di giro** (90 o 270 gradi) è trattato secondo il riquadro che la forma allora riempie, un
+riquadro largo diventato alto: è quel riquadro che **X**, **Y**, **Larghezza** e **Altezza** allora
+mostrano, che resta dentro il menu (contro il suo bordo superiore o sinistro quando è più grande del
+menu), che si aggancia, e su cui si regolano i comandi di **Allinea**. A qualsiasi altro angolo tutto
+questo si regola sul riquadro della forma prima che ruoti, e un ridimensionamento non viene attirato
+dalle linee del menu.
+
+A un angolo simile, una forma lunga non sempre può essere portata contro un bordo del menu: un rettangolo
+lungo e sottile ruotato di 80 gradi si ferma molto prima dei bordi sinistro e destro, perché il riquadro
+che resta dentro il menu è quello di prima della rotazione. Per la stessa ragione, quando quel riquadro
+tocca un bordo del menu, alcune maniglie non ingrandiscono la forma, nemmeno sul lato opposto: allontana
+prima la forma dal bordo. Cambiare l'angolo non sposta mai una forma: se allora esce dal menu, lì viene
+tagliata, e il disco si può creare lo stesso.
+
+I rettangoli e le ellissi ruotano come le altre forme. In un progetto creato con BDStyler 1.3 o una
+versione precedente, le forme hanno l'aspetto che avevano: quella che era ruotata di un quarto di giro è
+nello stesso posto, e un rettangolo o un'ellisse, che allora non ruotavano, ha di nuovo la rotazione a 0.
+
+## Le ombre
+
+Un testo o una forma può proiettare un'ombra: la propria sagoma in un solo colore, spostata e sfocata,
+disegnata sotto. Seleziona **Ombra** nelle sue proprietà, poi regola:
+
+* **Colore dell'ombra**: il colore dell'ombra, con la sua opacità. All'inizio un'ombra è nera, al 60 %.
+* **Scostamento X** e **Scostamento Y**: di quanto l'ombra è spostata verso destra e verso il basso, da
+  −200 a 200 pixel. Un numero negativo la sposta verso sinistra o verso l'alto; 0 e 0 la lasciano proprio
+  sotto l'elemento, dove una sfocatura ne fa un alone.
+* **Sfocatura**: su quanti pixel il bordo dell'ombra sfuma, da 0 a 50; a 0 il bordo è netto.
+
+L'ombra di un testo segue le sue lettere, con il loro contorno se ne hanno uno; l'ombra di una forma
+segue la forma così com'è ruotata, bordo compreso. Un'ombra si vede attraverso un elemento che non è
+opaco.
+
+Un'ombra e un contorno sono disegnati intorno al loro elemento: possono uscire dalla sua cornice, e dal
+menu, dove vengono tagliati. Non contano quando l'elemento viene spostato, agganciato o allineato, e un
+clic su di essi non lo seleziona. Come il resto del menu, fanno parte della sua immagine di sfondo, a
+colori pieni; i pulsanti non hanno effetti simili
+([Menus in depth](../../advanced-guide/04-menus-in-depth.md), in inglese).
 
 ## I colori di tutto il progetto
 
@@ -365,6 +427,9 @@ un menu. La apre anche la [ricerca dei comandi](04-the-window.md#la-barra-del-ti
 * In un progetto creato da un modello vengono offerte anche le **Combinazioni di colori** del modello: un
   clic ridipinge tutti i menu con un'altra combinazione. Un elemento che hai dipinto tu di un altro colore
   lo mantiene.
+* Il colore di un contorno, di un'ombra o della fine di una sfumatura è uno dei colori dei menu solo
+  finché quell'effetto è attivo. Disattivato (un contorno di 0 pixel, **Ombra** o **Sfumatura**
+  deselezionata), non è elencato, e né un cambio di colore né una combinazione di colori lo toccano.
 
 Tutta la modifica si annulla con un solo **Ctrl+Z**.
 
