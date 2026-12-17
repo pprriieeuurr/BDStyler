@@ -131,7 +131,7 @@ Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des 
   ausgewählt ist (das Element, sonst das Menü, oder der im Seitenbereich gewählte Titel). Die Effekte
   eines Elements ([Menüs](06-menus.md#texte)) stehen auf seiner Registerkarte **Stil**: **Kontur** und
   **Schatten** eines Textes, **Deckkraft** eines Bildes, **Farbverlauf** und **Schatten** einer Form; die
-  **Drehung** einer Form steht auf der Registerkarte **Eigenschaften**, neben ihrem **Typ**.
+  **Drehung** einer Form steht im Abschnitt **Form** der Registerkarte **Eigenschaften**.
 * **Dunkel oder hell**: **Ansicht** in der Statusleiste bietet **Dunkel** (Standard), **Hell** oder
   **Wie das System**.
 
@@ -140,6 +140,10 @@ dem Computer, unter anderem: mehrere Elemente auswählen, zwischen Menüs kopier
 Raster und die Sicherheitsbereiche, die Lineale und Hilfslinien, das Gruppieren und Verteilen von
 Elementen, die Simulation, das Brennen und eine andere Akzentfarbe als Blau. Die Videos, die Sie für ein
 Menü oder einen Titel wählen, öffnen weiterhin die Liste des Telefons im Vollbild.
+
+Wie auf dem Telefon wird eine Form, die um einen anderen Winkel als eine Vierteldrehung gedreht ist,
+gedreht gezeichnet, aber der Rahmen um sie, den Sie ziehen und in der Größe ändern, ist der ihres
+Kastens, bevor sie gedreht wird.
 
 > [!WARNING]
 > Auf einem Tablet wurde dieses Fenster noch nicht ausgeführt: Es wurde nur kompiliert und geprüft.

@@ -407,8 +407,8 @@ Menüs berührt: Schieben Sie die Form zuerst vom Rand weg. Eine Änderung des W
 nie: Ragt sie danach über das Menü hinaus, wird sie dort abgeschnitten, und die Disc kann trotzdem
 erstellt werden.
 
-Rechtecke und Ellipsen drehen sich wie die anderen Formen. In einem Projekt, das mit BDStyler 1.3 oder
-einer früheren Version erstellt wurde, sehen die Formen aus wie zuvor: Eine Form, die um eine
+Rechtecke und Ellipsen drehen sich wie die anderen Formen. In einem Projekt, das mit einer früheren
+Version von BDStyler erstellt wurde, sehen die Formen aus wie zuvor: Eine Form, die um eine
 Vierteldrehung gedreht war, ist an derselben Stelle, und ein Rechteck oder eine Ellipse, die sich damals
 nicht drehten, hat wieder die Drehung 0.
 

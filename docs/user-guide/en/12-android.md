@@ -121,8 +121,8 @@ colors of the window.
 * **Right**: the **inspector**: **Properties**, **Title**, **Navigation** and **Style** of what is
   selected (the element, else the menu, or the title chosen in the side panel). The effects of an
   element ([Menus](06-menus.md#texts)) are on its **Style** tab: **Outline** and **Shadow** of a text,
-  **Opacity** of an image, **Gradient** and **Shadow** of a shape; the **Rotation** of a shape is on the
-  **Properties** tab, next to its **Type**.
+  **Opacity** of an image, **Gradient** and **Shadow** of a shape; the **Rotation** of a shape is in the
+  **Shape** section of the **Properties** tab.
 * **Dark or light**: **View**, in the status bar, offers **Dark** (the default), **Light** or **Follow
   the system**.
 
@@ -131,6 +131,9 @@ computer, among other things: selecting several elements, copy and paste between
 the safe areas, the rulers and guides, grouping and distributing elements, the simulation, burning,
 and a main color other than blue. The videos that you choose for a menu or a title still open the list
 of the phone, full screen.
+
+As on the phone, a shape turned by another angle than a quarter turn is drawn turned, but the frame
+around it, the one that you drag and resize, is that of its box before it turns.
 
 > [!WARNING]
 > No tablet has run this window yet: it has only been compiled and checked. Keep a copy of a project

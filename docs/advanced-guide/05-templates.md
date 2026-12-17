@@ -103,7 +103,7 @@ The project inside refers to its pictures and musics as `assets/imageN.ext` and 
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes: a template saved with the
 [effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) (schema 6) is not read by
-BDStyler 1.3 or earlier. A template of an earlier schema is brought up to date like a project
+any earlier version of BDStyler (1.x, 2.0.0b1 and 2.0.0b2). A template of an earlier schema is brought up to date like a project
 ([Files and settings](06-files-and-settings.md#the-project-file)).
 
 ### Where they are kept

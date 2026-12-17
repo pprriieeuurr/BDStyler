@@ -394,8 +394,8 @@ certaines poignées n'agrandissent pas la forme, même du côté opposé à ce b
 du bord. Changer l'angle ne déplace jamais une forme : si elle dépasse alors du menu, elle y est coupée,
 et le disque peut toujours être fabriqué.
 
-Les rectangles et les ellipses tournent comme les autres formes. Dans un projet fait avec BDStyler 1.3 ou
-une version antérieure, les formes ont l'allure qu'elles avaient : celle qui était tournée d'un quart de
+Les rectangles et les ellipses tournent comme les autres formes. Dans un projet fait avec une version
+antérieure de BDStyler, les formes ont l'allure qu'elles avaient : celle qui était tournée d'un quart de
 tour est à la même place, et un rectangle ou une ellipse, qui ne tournait pas alors, a sa rotation remise
 à 0.
 

@@ -387,8 +387,8 @@ algunos tiradores no agrandan la forma, ni siquiera en el lado opuesto: aleja pr
 Cambiar el ángulo nunca mueve una forma: si entonces se sale del menú, se recorta ahí, y el disco se puede
 crear igualmente.
 
-Los rectángulos y las elipses giran como las demás formas. En un proyecto hecho con BDStyler 1.3 o una
-versión anterior, las formas se ven como se veían: la que estaba girada un cuarto de vuelta está en el
+Los rectángulos y las elipses giran como las demás formas. En un proyecto hecho con una versión anterior
+de BDStyler, las formas se ven como se veían: la que estaba girada un cuarto de vuelta está en el
 mismo sitio, y un rectángulo o una elipse, que entonces no giraban, vuelve a tener su rotación en 0.
 
 ## Las sombras

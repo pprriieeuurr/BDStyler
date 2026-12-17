@@ -7,7 +7,8 @@ primera vez que aparece, y el [glosario](13-glossary-and-faq.md#glosario) las re
 
 La guía sigue **BDStyler 2.0**, cuya ventana es nueva e igual en Windows, Linux y macOS
 ([la ventana](04-the-window.md) muestra sus partes). La versión 2.0 es una beta: crea los mismos discos que
-la versión 1.4, pero su nueva interfaz todavía se está probando
+la versión 1.4, salvo por los efectos de los menús (contornos, sombras, degradados, formas giradas,
+imágenes translúcidas), y su nueva interfaz todavía se está probando
 ([cómo conseguirla](02-installing.md#descargar-bdstyler)).
 
 Esta traducción sigue la [versión inglesa](../en/README.md), que es la de referencia. Las capturas de

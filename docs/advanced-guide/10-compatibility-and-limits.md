@@ -265,9 +265,9 @@ BDStyler 2.0 makes the same discs, so these are its problems too.
   ([Subtitles](03-subtitles.md)).
 * **`bdstyler-cli inspect` of a disc folder whose path is longer than about 245 characters** (Windows)
   reports what libbluray could not open as a fault of the disc.
-* **Android: a border wider than a side of its element is cut at the box of the element** in the menu
-  shown while it is edited. The compiled disc has the whole border, as the computer shows it. The next
-  version draws the whole border of a rectangle or an ellipse; that of a button is still cut.
+* **Android: the border of a button wider than a side of the button is cut at the box of the button**
+  in the menu shown while it is edited (that of a rectangle or an ellipse has been whole since
+  2.0.0b3). The compiled disc has the whole border, as the computer shows it.
 
 ## Known limits of 2.0.0b2
 

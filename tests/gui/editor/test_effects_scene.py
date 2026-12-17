@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from functools import partial
 
 import pytest
@@ -459,7 +459,7 @@ class TestFrameAndHandles:
         corners = corners_of(shape_of(doc, BLOCK))
         xs, ys = [corner.x() for corner in corners], [corner.y() for corner in corners]
         found = frame_pixels(scene, QRect(900, 450, 500, 400))
-        # a dashed line: a corner may be in a gap of it
+        # the line is two pixels wide and the corner of a polygon is a point: a few pixels off
         assert abs(found.left() - min(xs)) <= 3 and abs(found.right() - max(xs)) <= 3
         assert abs(found.top() - min(ys)) <= 3 and abs(found.bottom() - max(ys)) <= 3
         assert found.top() < BLOCK_BOX.y - 60 and found.bottom() > BLOCK_BOX.bottom + 60
@@ -473,6 +473,114 @@ class TestFrameAndHandles:
         found = frame_pixels(scene, QRect(400, 200, 500, 500))
         assert abs(found.left() - 600) <= 1 and abs(found.right() - 700) <= 1
         assert abs(found.top() - 300) <= 1 and abs(found.bottom() - 600) <= 1
+
+
+# --------------------------------------------------------------------------- #
+# The look of a selection
+# --------------------------------------------------------------------------- #
+def rgb(color: QColor) -> tuple[int, int, int]:
+    return color.red(), color.green(), color.blue()
+
+
+def off_the_segment(color: QColor, start: QColor, end: QColor) -> float:
+    """How far ``color`` is, in the red, green and blue, from the colors between ``start`` and
+    ``end``: 0 for a mix of the two."""
+    a, b, c = rgb(start), rgb(end), rgb(color)
+    along = [q - p for p, q in zip(a, b, strict=True)]
+    length = sum(step * step for step in along)
+    share = sum((x - p) * step for x, p, step in zip(c, a, along, strict=True)) / length
+    share = min(1.0, max(0.0, share))
+    return math.dist(c, [p + share * step for p, step in zip(a, along, strict=True)])
+
+
+class TestTheLookOfASelection:
+    """What the canvas draws round a selected element, in the look of 2.0 (the effects were made
+    for another one): a solid line of the main color over a faint halo, or a dashed line with no
+    halo round an element that is locked, and handles that are white with a ring of the main
+    color. The menu is light and the block green, so that the halo shows."""
+
+    MIDDLE = 1100  # a column along the top edge of the block, far from its corners
+
+    @pytest.fixture
+    def light(self, doc: ProjectDocument, scene: MenuScene) -> Iterator[MenuScene]:
+        doc.project.menus[0].background = Background(color="#F0F0F0")
+        again = MenuScene(doc, scene.menu_id)
+        try:
+            yield again
+        finally:
+            again.dispose()
+
+    @staticmethod
+    def selected(doc: ProjectDocument, scene: MenuScene, *, locked: bool) -> QImage:
+        """The scene with the block selected, without its handles."""
+        put(doc, BLOCK, locked=locked)
+        scene.select_ids([BLOCK])
+        item_of(scene, BLOCK).set_handles_visible(False)
+        return render(scene)
+
+    def test_the_frame_of_a_locked_element_is_dashed_and_the_one_of_another_is_solid(
+        self, doc: ProjectDocument, light: MenuScene
+    ) -> None:
+        accent = QColor(current().accent).rgb()
+        solid = self.selected(doc, light, locked=False)
+        dashed = self.selected(doc, light, locked=True)
+        edge = range(BLOCK_BOX.y - 4, BLOCK_BOX.y + 4)
+        top = next(y for y in edge if solid.pixel(self.MIDDLE, y) == accent)
+        row = range(BLOCK_BOX.x + 20, BLOCK_BOX.right - 20)
+        assert all(solid.pixel(x, top) == accent for x in row)
+        drawn_pixels = [x for x in row if dashed.pixel(x, top) == accent]
+        # dashes and gaps, both of them, all along the edge
+        assert 0.5 * len(row) < len(drawn_pixels) < 0.95 * len(row)
+        assert any(dashed.pixel(x, top) != accent for x in range(self.MIDDLE, self.MIDDLE + 40))
+
+    def test_an_element_that_is_not_locked_has_a_faint_halo_under_its_frame(
+        self, doc: ProjectDocument, light: MenuScene
+    ) -> None:
+        accent = QColor(current().accent).rgb()
+        plain = render(light)
+        frame = BLOCK_BOX
+        around = [
+            (x, y)
+            for y in range(frame.y - 6, frame.bottom + 6)
+            for x in range(frame.x - 6, frame.right + 6)
+        ]
+
+        def halo(image: QImage) -> list[tuple[int, int]]:
+            """The pixels that the selection changed but did not color with the main color."""
+            return [
+                (x, y) for x, y in around if image.pixel(x, y) not in (plain.pixel(x, y), accent)
+            ]
+
+        shown = self.selected(doc, light, locked=False)
+        found = halo(shown)
+        assert len(found) > 2 * (frame.width + frame.height) // 2
+        for x, y in found:  # it only darkens
+            assert shown.pixelColor(x, y).lightness() < plain.pixelColor(x, y).lightness()
+        assert halo(self.selected(doc, light, locked=True)) == []
+
+    def test_the_handles_are_white_with_a_ring_of_the_main_color(
+        self, doc: ProjectDocument, light: MenuScene
+    ) -> None:
+        places = handle_places(light, BLOCK)
+        place = places[HandleAnchor.E]
+        x, y = round(place.x()), round(place.y())
+        image = render(light)
+        white, accent = QColor("white"), QColor(current().accent)
+        assert image.pixelColor(x, y) == white
+        # The ring is made of the main color: round the white, the pixels of its edge are mixes
+        # of the two (the edge is smoothed, so none is the main color itself).
+        crop = [image.pixelColor(x + dx, y + dy) for dx in range(-6, 7) for dy in range(-6, 7)]
+        ring = [
+            color
+            for color in crop
+            if off_the_segment(color, accent, white) < 10 and math.dist(rgb(color), rgb(white)) > 30
+        ]
+        assert len(ring) >= 24
+        # the handles of an element that is locked are not there
+        put(doc, BLOCK, locked=True)
+        light.clearSelection()
+        light.select_ids([BLOCK])
+        assert not any(handle.isVisible() for handle in item_of(light, BLOCK).handles())
 
 
 # --------------------------------------------------------------------------- #

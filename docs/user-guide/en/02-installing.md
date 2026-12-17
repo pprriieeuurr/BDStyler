@@ -26,8 +26,8 @@ writes `2.0.0.b1`). Not sure which Windows you have? Open **Settings › System 
 > **Version 2.0, whose window this guide describes, is a beta.** The latest release above is still the last
 > version 1, and so is the page that **Latest version online** opens. To try 2.0, take it from
 > [all the releases](https://github.com/pprriieeuurr/BDStyler/releases), where it is marked **Pre-release**.
-> Installed over a version 1, it replaces it and keeps its preferences; a project it saves still opens in
-> version 1.3.
+> Installed over a version 1, it replaces it and keeps its preferences. A project that it saves is of a
+> newer format than version 1 can read: keep a copy of the projects that you still want to open there.
 
 > [!TIP]
 > `SHA256SUMS.txt`, in the same list, gives a fingerprint of each file. Checking it is optional; it proves

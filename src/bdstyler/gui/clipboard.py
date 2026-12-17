@@ -24,8 +24,8 @@ FORMAT_ID = "bdstyler-elements"
 #: 2: the elements of schema 6 of the project files, whose shapes turn about the centre of their
 #: box. A window of an earlier version ignores them rather than draw them its own way.
 FORMAT_VERSION = 2
-#: What the versions before schema 6 copied (1.0 to 1.3): elements as their project files held
-#: them.
+#: What the versions before schema 6 copied (every version before 2.0.0b3): elements as their
+#: project files held them.
 _SCHEMA_5_VERSION = 1
 
 

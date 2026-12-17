@@ -128,7 +128,7 @@ aplicación (la lista de proyectos, la de vídeos, las licencias) toma los color
   seleccionado (el elemento, si no el menú, o el título elegido en el panel lateral). Los efectos de un
   elemento ([Los menús](06-menus.md#los-textos)) están en su pestaña **Estilo**: **Contorno** y **Sombra**
   de un texto, **Opacidad** de una imagen, **Degradado** y **Sombra** de una forma; la **Rotación** de una
-  forma está en la pestaña **Propiedades**, junto a su **Tipo**.
+  forma está en la sección **Forma** de la pestaña **Propiedades**.
 * **Oscuro o claro**: **Ver**, en la barra de estado, ofrece **Oscuro** (por defecto), **Claro** o **Según
   el sistema**.
 
@@ -137,6 +137,9 @@ seleccionar varios elementos, copiar y pegar de un menú a otro, tus propias pla
 las zonas seguras, las reglas y las guías, agrupar y distribuir elementos, la simulación, la grabación
 y un color principal distinto del azul. Los vídeos que elijas para un menú o un título siguen abriendo
 la lista del teléfono, a pantalla completa.
+
+Como en el teléfono, una forma girada con otro ángulo que un cuarto de vuelta se dibuja girada, pero el
+marco que la rodea, el que arrastras y cambias de tamaño, es el de su caja antes de girar.
 
 > [!WARNING]
 > Ninguna tableta ha ejecutado aún esta ventana: solo se ha compilado y comprobado. Guarda una copia de

@@ -366,9 +366,9 @@ handles do not enlarge the shape, even on the side away from that edge: move the
 first. Changing the angle never moves a shape: if it then goes beyond the menu, it is cut off there, and
 the disc can still be made.
 
-Rectangles and ellipses turn like the other shapes. In a project made with BDStyler 1.3 or earlier, the
-shapes look as they did: one that was turned by a quarter is in the same place, and a rectangle or an
-ellipse, which did not turn then, has its rotation back at 0.
+Rectangles and ellipses turn like the other shapes. In a project made with an earlier version of
+BDStyler, the shapes look as they did: one that was turned by a quarter is in the same place, and a
+rectangle or an ellipse, which did not turn then, has its rotation back at 0.
 
 ## Shadows
 

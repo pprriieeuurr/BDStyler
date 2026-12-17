@@ -388,8 +388,8 @@ tocca un bordo del menu, alcune maniglie non ingrandiscono la forma, nemmeno sul
 prima la forma dal bordo. Cambiare l'angolo non sposta mai una forma: se allora esce dal menu, lì viene
 tagliata, e il disco si può creare lo stesso.
 
-I rettangoli e le ellissi ruotano come le altre forme. In un progetto creato con BDStyler 1.3 o una
-versione precedente, le forme hanno l'aspetto che avevano: quella che era ruotata di un quarto di giro è
+I rettangoli e le ellissi ruotano come le altre forme. In un progetto creato con una versione precedente
+di BDStyler, le forme hanno l'aspetto che avevano: quella che era ruotata di un quarto di giro è
 nello stesso posto, e un rettangolo o un'ellisse, che allora non ruotavano, ha di nuovo la rotazione a 0.
 
 ## Le ombre

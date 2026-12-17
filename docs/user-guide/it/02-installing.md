@@ -27,7 +27,8 @@ indica «processore basato su x64» o «processore basato su ARM».
 > ancora all'ultima versione della serie 1, e così fa la pagina che **Ultima versione online** apre. Per
 > provare la 2.0, prendila da [tutte le versioni](https://github.com/pprriieeuurr/BDStyler/releases), dove è
 > contrassegnata **Pre-release**. Installata sopra una versione 1, la sostituisce e ne conserva le
-> preferenze; un progetto salvato con essa si apre ancora nella versione 1.3.
+> preferenze. Un progetto salvato con essa ha un formato più recente di quello che la versione 1 sa
+> leggere: conserva una copia dei progetti che vuoi ancora aprire lì.
 
 > [!TIP]
 > `SHA256SUMS.txt`, nello stesso elenco, riporta un'impronta di ogni file. Verificarla è facoltativo;

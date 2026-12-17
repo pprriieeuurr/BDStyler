@@ -27,7 +27,8 @@ système** : « Type du système » indique « processeur x64 » ou « processeu
 > encore la dernière version 1, et c'est aussi la page qu'ouvre **Dernière version en ligne**. Pour essayer
 > la 2.0, prenez-la parmi [toutes les versions](https://github.com/pprriieeuurr/BDStyler/releases), où elle
 > est marquée **Pre-release**. Installée par-dessus une version 1, elle la remplace et garde ses
-> préférences ; un projet qu'elle enregistre s'ouvre encore dans la version 1.3.
+> préférences. Un projet qu'elle enregistre est d'un format plus récent que ce que la version 1 sait
+> lire : gardez une copie des projets que vous voulez encore y ouvrir.
 
 > [!TIP]
 > `SHA256SUMS.txt`, dans la même liste, donne une empreinte de chaque fichier. La vérifier est

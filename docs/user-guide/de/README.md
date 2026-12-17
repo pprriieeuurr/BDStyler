@@ -8,7 +8,8 @@ Blu-ray innen funktioniert: Das Handbuch erklärt jeden Begriff, wenn er zum ers
 
 Das Handbuch beschreibt **BDStyler 2.0**, dessen Fenster neu ist und unter Windows, Linux und macOS gleich
 ist ([Das Fenster](04-the-window.md) zeigt seine Teile). Version 2.0 ist eine Beta: Sie erstellt dieselben
-Discs wie Version 1.4, aber ihre neue Oberfläche wird noch erprobt ([wie Sie sie
+Discs wie Version 1.4, abgesehen von den Effekten der Menüs (Konturen, Schatten, Farbverläufe,
+gedrehte Formen, durchscheinende Bilder), und ihre neue Oberfläche wird noch erprobt ([wie Sie sie
 bekommen](02-installing.md#bdstyler-herunterladen)).
 
 Diese Übersetzung folgt der [englischen Fassung](../en/README.md), die maßgeblich ist. Die Bildschirmfotos

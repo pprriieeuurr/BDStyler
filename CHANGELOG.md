@@ -62,7 +62,7 @@ wrong. Its installers replace a 1.x version or an earlier beta, and it shares th
   rotation on the **Properties** tab), with the same fields and the same limits as on the computer, in the
   properties of a text, an image and a shape, and the menu drawn with them; the **−** and **+** buttons of an angle go
   round, from 345 on to 0 and back. A shape turned by another angle than a quarter turn keeps, on the
-  phone, the frame of its box before it turns. The fields **X**, **Y**, **Width** and **Height** admit
+  phone and on the tablet, the frame of its box before it turns. The fields **X**, **Y**, **Width** and **Height** admit
   what they show, as on the computer: a shape turned a quarter turn may start above the menu or stand
   taller than it, one step of **+** takes a band that starts 420 pixels above the menu 10 pixels down
   and **−** takes it back. A number typed digit by digit (−300, 1500) ends where the same number typed
@@ -96,7 +96,7 @@ wrong. Its installers replace a 1.x version or an earlier beta, and it shares th
   angle. Projects and templates of earlier versions open as before and look the same; a file saved by this
   version is refused by every earlier one (1.4.3 and the 1.x lines before it, 2.0.0b1 and 2.0.0b2: "more
   recent") instead of being opened without its effects and with its turned shapes drawn another way.
-* **A shape turns about the centre of its box**, at a quarter turn as at any other angle. Up to 1.3.1 a
+* **A shape turns about the centre of its box**, at a quarter turn as at any other angle. Until now a
   shape turned by 90 or 270 degrees was made to fill its box. A project of an earlier version gets, when it
   opens, the box that gives the same picture: the one of the shape before it turns (in the file, a width of
   300 and a height of 100 become 100 and 300, around the same centre). Such a shape is still placed by the
@@ -116,7 +116,7 @@ wrong. Its installers replace a 1.x version or an earlier beta, and it shares th
 
 * **On Android, a border wider than a side of its rectangle or its ellipse was cut at the box of the
   shape** in the menu shown while it is edited, a known problem of 1.3.1: the picture of a shape is now as
-  large as what it draws, so the phone shows the whole border, as the compiled disc has it. The border of
+  large as what it draws, so the phone and the tablet show the whole border, as the compiled disc has it. The border of
   a button too wide for it is still cut there. Never run on a phone or on a tablet.
 
 ### Compatibility

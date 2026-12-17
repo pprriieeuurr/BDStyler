@@ -130,7 +130,7 @@ fenêtre.
   sélectionné (l'élément, sinon le menu, ou le titre choisi dans le panneau latéral). Les effets d'un
   élément ([Les menus](06-menus.md#les-textes)) sont dans son onglet **Style** : **Contour** et **Ombre**
   d'un texte, **Opacité** d'une image, **Dégradé** et **Ombre** d'une forme ; la **Rotation** d'une forme
-  est dans l'onglet **Propriétés**, à côté de son **Type**.
+  est dans la section **Forme** de l'onglet **Propriétés**.
 * **Sombre ou clair** : **Affichage**, dans la barre d'état, propose **Sombre** (par défaut), **Clair** ou
   **Selon le système**.
 
@@ -139,6 +139,10 @@ l'ordinateur, entre autres : sélectionner plusieurs éléments, copier et colle
 modèles, la grille et les zones de sécurité, les règles et les repères, le groupement et la répartition
 des éléments, la simulation, la gravure, et une couleur principale autre que le bleu. Les vidéos que
 vous choisissez pour un menu ou un titre ouvrent toujours la liste du téléphone, en plein écran.
+
+Comme sur le téléphone, une forme tournée d'un autre angle qu'un quart de tour est dessinée tournée,
+mais le cadre autour d'elle, celui que vous faites glisser et que vous redimensionnez, est celui de sa
+boîte avant qu'elle tourne.
 
 > [!WARNING]
 > Aucune tablette n'a encore fait tourner cette fenêtre : elle a seulement été compilée et vérifiée.

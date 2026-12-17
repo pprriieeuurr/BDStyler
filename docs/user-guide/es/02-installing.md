@@ -26,8 +26,9 @@ sistema» indica «procesador basado en x64» o «procesador basado en ARM».
 > **La versión 2.0, cuya ventana describe esta guía, es una beta.** La última versión del enlace de arriba
 > sigue siendo la última versión 1, igual que la página que abre **Última versión en línea**. Para probar la
 > 2.0, descárgala desde [todas las versiones](https://github.com/pprriieeuurr/BDStyler/releases), donde está
-> marcada **Pre-release**. Instalada encima de una versión 1, la sustituye y conserva sus preferencias; un
-> proyecto que guardes con ella se sigue abriendo en la versión 1.3.
+> marcada **Pre-release**. Instalada encima de una versión 1, la sustituye y conserva sus preferencias. Un
+> proyecto que guardes con ella tiene un formato más reciente de lo que la versión 1 sabe leer: guarda
+> una copia de los proyectos que aún quieras abrir allí.
 
 > [!TIP]
 > `SHA256SUMS.txt`, en la misma lista, da una huella de cada archivo. Comprobarla es opcional; demuestra

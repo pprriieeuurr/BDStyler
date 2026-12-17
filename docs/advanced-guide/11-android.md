@@ -241,7 +241,7 @@ same file whichever screen edited it. What the two screens share are the fields 
 * **The effects** ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)) are on the **Style**
   tab: `TextOutlineFields` and `ShadowFields` for a text, `PictureOpacityField` for an image,
   `ShapeGradientFields` and `ShadowFields` for a shape (each in its own section, as on the computer); the
-  **Rotation** of a shape (`ShapeRotationField`) is on the **Properties** tab, next to its **Type**. They
+  **Rotation** of a shape (`ShapeRotationField`) is on the **Properties** tab, in its **Shape** section. They
   are the functions of `Properties.kt` that the editor of the phone calls too, so the fields, the ranges
   and the changes (one `Editor.op_*` each) are the same on both screens.
 * **The gauge of the disc** shows what `Editor.usage()` answers (`bridge.editor_usage`): the disc and its
@@ -260,6 +260,10 @@ than blue; and, of the **View** menu, snapping that can be switched off, the nav
 numbers drawn on the menu (the tablet snaps to 10 pixels, always), nor can a layer be dragged to move it in
 the stack. A video chosen for a menu or for a title opens the list of videos of the phone, full screen, as
 on the phone.
+
+As on the phone, a shape turned by another angle than a quarter turn is drawn turned, but its frame
+and its handle are those of its box before it turns: the canvas of the tablet is the one of the phone
+(`TabletCanvas.kt` draws the menu with the same `MenuCanvas`).
 
 > [!WARNING]
 > **No tablet has run it.** Its screens are compiled and checked by lint, and what can be tested without

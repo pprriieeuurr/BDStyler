@@ -382,7 +382,7 @@ menu plays a music, three rising notes (262, 330 and 392 Hz, 5 s each) then 5 s 
 brought all these sounds to the same level (section N).
 
 Under the buttons of the main menu, in its middle, two items show the graphic effects of the menu elements
-(discs made with a version of BDStyler later than 1.3.1; the earlier discs, those of §5 included, do not
+(discs made with BDStyler 2.0.0b3 or later; the earlier discs, those of §5 included, do not
 have them): a star tilted to the right (turned by 15 degrees), filled with a gradient that goes from gold
 at its top to orange at its bottom, over a pale blue shadow with soft edges, shifted down and to the right;
 and under it the word "EFFETS" (effects), in white letters with an orange outline. They belong to the
@@ -398,7 +398,7 @@ they are two thirds as large, their outline and their shadow with them.
 | A1 | Insert the disc | Recognized as a Blu-ray video disc, without an error message | UDF 2.50 file system, `index.bdmv` | | |
 | A2 | Wait | The main menu shows up by itself: title, help, 6 buttons; "Lire le film" selected | startup (First Play), navigation objects, IG stream of the menus | | |
 | A3 | Watch the menu for 10 s | Stable picture: no flicker, no missing or distorted button, correct colors | IG stream (timestamps, palette) | | |
-| A4 | Look closely at the star and at the word "EFFETS" under the buttons (discs made after 1.3.1 only) | The star is tilted, its edges straight and clean, without steps; its gradient goes from gold to orange smoothly, without bands or blocks; its pale blue shadow fades out softly, without a visible edge or square; the outline of "EFFETS" is orange, of the same width all round each letter, and the letters stay white. Note what differs, with a photo if you can | the graphic effects of the menu elements (rotation, gradient, shadow, outline of a text), drawn into the picture of the menu; the encoding of that picture as the video of the menu clip (H.264) | | |
+| A4 | Look closely at the star and at the word "EFFETS" under the buttons (discs made with 2.0.0b3 or later only) | The star is tilted, its edges straight and clean, without steps; its gradient goes from gold to orange smoothly, without bands or blocks; its pale blue shadow fades out softly, without a visible edge or square; the outline of "EFFETS" is orange, of the same width all round each letter, and the letters stay white. Note what differs, with a photo if you can | the graphic effects of the menu elements (rotation, gradient, shadow, outline of a text), drawn into the picture of the menu; the encoding of that picture as the video of the menu clip (H.264) | | |
 
 ### B. Navigating the main menu
 

@@ -126,7 +126,7 @@ video, le licenze) prende i colori della finestra.
   selezionato (l'elemento, altrimenti il menu, o il titolo scelto nel pannello laterale). Gli effetti di un
   elemento ([I menu](06-menus.md#i-testi)) sono nella sua scheda **Stile**: **Contorno** e **Ombra** di un
   testo, **Opacità** di un'immagine, **Sfumatura** e **Ombra** di una forma; la **Rotazione** di una forma
-  è nella scheda **Proprietà**, accanto al suo **Tipo**.
+  è nella sezione **Forma** della scheda **Proprietà**.
 * **Scuro o chiaro**: **Visualizza**, nella barra di stato, offre **Scuro** (predefinito), **Chiaro** o
   **Come il sistema**.
 
@@ -135,6 +135,10 @@ computer, tra l'altro: selezionare più elementi, copiare e incollare da un menu
 e le zone di sicurezza, i righelli e le guide, il raggruppamento e la distribuzione degli elementi, la
 simulazione, la masterizzazione e un colore principale diverso dal blu. I video che scegli per un menu
 o un titolo aprono ancora l'elenco del telefono, a schermo intero.
+
+Come sul telefono, una forma ruotata di un angolo diverso da un quarto di giro viene disegnata ruotata,
+ma la cornice intorno a essa, quella che trascini e ridimensioni, è quella del suo riquadro prima che
+ruoti.
 
 > [!WARNING]
 > Nessun tablet ha ancora eseguito questa finestra: è stata solo compilata e controllata. Conserva una

@@ -54,8 +54,8 @@ of a shape (``gradient…``, ``shadow…``), whose ``rotation`` is now any angle
 its box. A project of schema 5 or before has none of them and looks the same: its shapes turned a
 quarter turn filled their box, so the migration gives each of them the box turned with it, and a
 rectangle or an ellipse, which ignored its rotation, is no longer turned, were it by a half turn (a
-gradient turns with its shape). Versions 1.0 to 1.3 refuse a schema 6 file, as they would drop the
-effects when they saved it again.
+gradient turns with its shape). Every version before 2.0.0b3 refuses a schema 6 file, as it
+would drop the effects when it saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
