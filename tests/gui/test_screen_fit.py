@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPlainTextEdit,
+    QScrollBar,
     QVBoxLayout,
     QWidget,
 )
@@ -194,6 +195,35 @@ class TestTheParts:
         on_screen(SHORT)
         settle(dialog)
         assert dialog.area.minimumSizeHint().width() > content  # the bar needs its own room
+
+    def test_an_area_that_has_the_height_it_asks_for_shows_no_bar_for_it_to_ask_less(
+        self, qapp: QApplication
+    ) -> None:
+        """A bar narrows the viewport: a wrapped text takes a line more, and the area, which asks
+        for the lines of the width it has without a bar, would ask for too little for ever. So it
+        shows no bar where it asks for all of its contents, even when it was squeezed for a moment
+        (a part of the dialog that appears)."""
+        text = QLabel(WRAPPED)
+        text.setWordWrap(True)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(text)
+        bar = QScrollBar().sizeHint().width()
+        # a width where the bar costs a line to the text
+        width = next(
+            w for w in range(300, 900) if text.heightForWidth(w - bar) > text.heightForWidth(w)
+        )
+        area = FitScrollArea(content)
+        area.resize(width, 400)
+        area.show()
+        QApplication.processEvents()
+        area.resize(width, 60)  # squeezed
+        QApplication.processEvents()
+        area.resize(width, area.natural_minimum())  # and given what it asks for
+        QApplication.processEvents()
+        assert area.verticalScrollBar().maximum() == 0
+        shiboken6.delete(area)
 
     def test_the_area_asks_for_the_lines_that_a_wrapped_text_takes_at_its_width(
         self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
