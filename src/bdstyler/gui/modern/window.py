@@ -974,9 +974,9 @@ class ModernWindow(MainWindow):
         settings = QSettings("BDStyler", "BDStyler")
         geometry, sizes = settings.value("window/geometry"), settings.value(_SPLITTER_KEY)
         if isinstance(geometry, QByteArray):
+            # Qt gives up unless the width of the screen is 0.8 to 1.25 times that of last time
             self.restoreGeometry(geometry)
-        else:
-            self._fit_the_screen()
+        self._fit_the_screen()
         if isinstance(sizes, QByteArray):
             self._splitter.restoreState(sizes)
         for key, action in self._layout_toggles():
