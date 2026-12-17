@@ -279,6 +279,7 @@ class NavigationPane(QFrame):
     analyzeRequested = Signal(str)
     reportRequested = Signal(str)
     chooseVideoRequested = Signal(str)
+    startRequested = Signal(str, bool)  # title identifier, whether the disc starts with it
     removeSlotsRequested = Signal()
     titleSelected = Signal(str)
 

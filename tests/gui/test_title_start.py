@@ -1,10 +1,10 @@
 """The start of the disc in the "Title" panel: the box that says whether the title starts the disc,
 what ticking it does, its place and its width among the rows of the group of the playback, and the
-two windows that hold the panel.
+two windows that hold the panel, with the right-click menu of a title in each of them.
 
 What the start is made of: ``tests/core/test_disc_start.py``; what the disc does with it:
-``tests/integration/test_first_play.py``; the other places of the command (the right-click menu,
-the rows, the ribbon): ``test_main_window.py`` and ``test_modern_window.py``.
+``tests/integration/test_first_play.py``; the other places of the command (the ribbon, the
+Information page): ``test_modern_window.py``.
 """
 
 from __future__ import annotations
@@ -13,7 +13,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QApplication, QFormLayout, QGroupBox
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import QApplication, QFormLayout, QGroupBox, QMenu
 
 from bdstyler import i18n
 from bdstyler.core.disc_start import main_menu_start, title_start
@@ -21,6 +22,7 @@ from bdstyler.core.settings import SettingsStore
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.modern.window import ModernWindow
+from bdstyler.gui.project_tree import fill_context_menu
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.models import Action, ActionKind, Project, Title
 
@@ -257,3 +259,68 @@ class TestWindows:
         assert not box.isChecked()
         window.document.undo_stack.redo()
         assert box.isChecked()
+
+
+# --------------------------------------------------------------------------- #
+# The right-click menu of a title
+# --------------------------------------------------------------------------- #
+def right_click(window: MainWindow, kind: str, identifier: str) -> QMenu:
+    """The menu of a right click on the title or the menu ``identifier`` (``kind`` "title" or
+    "menu"), in the list where the window shows it: the tree of the legacy window, the pane of
+    the modern one.
+    """
+    if isinstance(window, ModernWindow):
+        pane = window._navigation
+        view = pane.video_list if kind == "title" else pane.menu_list
+        row = view.visualItemRect(view.item(view.row_of(identifier)))
+        return pane.context_menu(view, row.center())
+    menu = QMenu(window)
+    fill_context_menu(menu, window._tree, window.document, kind, identifier)
+    return menu
+
+
+def start_entry(menu: QMenu) -> QAction:
+    """The entry of the menu that makes the title start the disc."""
+    entries = [a for a in menu.actions() if a.text() == "Lire au démarrage du disque"]
+    assert len(entries) == 1 and entries[0].isCheckable()
+    return entries[0]
+
+
+class TestTheMenuOfATitle:
+    def test_it_starts_the_disc_with_the_title_and_gives_the_start_back(
+        self, window: MainWindow
+    ) -> None:
+        doc = window.document
+        film = doc.project.titles[0]
+        entry = start_entry(right_click(window, "title", film.id))
+        assert not entry.isChecked()
+        entry.trigger()
+        assert doc.project.first_play == title_start(film.id)
+        assert doc.undo_stack.undoText() == "Lancement du disque"
+        again = start_entry(right_click(window, "title", film.id))  # at the next right click
+        assert again.isChecked()
+        again.trigger()
+        assert doc.project.first_play == main_menu_start()
+        assert doc.undo_stack.count() == 2
+
+    def test_its_entry_is_ticked_for_the_title_that_starts_the_disc_only(
+        self, window: MainWindow
+    ) -> None:
+        project = window.document.project
+        film = project.titles[0]
+        ticked = {}
+        for start in ("usual", "the film", "a chapter of the film", "the other title", "a menu"):
+            project.first_play = start_named(project, start)
+            ticked[start] = start_entry(right_click(window, "title", film.id)).isChecked()
+        assert ticked == {
+            "usual": False,
+            "the film": True,
+            "a chapter of the film": True,
+            "the other title": False,
+            "a menu": False,
+        }
+
+    def test_the_menu_of_a_menu_does_not_have_it(self, window: MainWindow) -> None:
+        main = window.document.project.menus[0]
+        entries = [action.text() for action in right_click(window, "menu", main.id).actions()]
+        assert entries and "Lire au démarrage du disque" not in entries

@@ -15,6 +15,7 @@ from PySide6.QtCore import QPoint, QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QMenu, QTreeWidget, QTreeWidgetItem, QWidget
 
+from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.media_import import describe_title, title_status
 from bdstyler.core.slots import empty_slots, is_slot
 from bdstyler.i18n import tr, trn
@@ -37,6 +38,7 @@ class ProjectTree(QTreeWidget):
     analyzeRequested = Signal(str)  # title identifier: run ffprobe again
     reportRequested = Signal(str)  # title identifier: show the analysis report
     chooseVideoRequested = Signal(str)  # title identifier: choose (or replace) its video
+    startRequested = Signal(str, bool)  # title identifier, whether the disc starts with it
     removeSlotsRequested = Signal()  # remove the titles without a video and their buttons
     titleSelected = Signal(str)  # a title becomes the current item (click, arrows)
 
@@ -221,6 +223,11 @@ def fill_context_menu(
         )
         for action in (report, analyze):
             action.setEnabled(not slot)
+        menu.addSeparator()
+        start = menu.addAction(tr("Lire au démarrage du disque"))
+        start.setCheckable(True)
+        start.setChecked(doc is not None and starts_disc(doc.project, identifier))
+        start.triggered.connect(lambda on: view.startRequested.emit(identifier, on))
         menu.addSeparator()
         menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("title", identifier))
         menu.addAction(tr("Supprimer"), lambda: view.deleteRequested.emit("title", identifier))
