@@ -10,6 +10,267 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.5.0 — 2026-12-18
+
+The subtitles of a disc, set the way the video and the player ask for them. **The look of the subtitles that
+BDStyler draws from a text can be chosen**: the width of the outline, the distance to the edge of the
+picture, a black box behind the text, the font on a computer, and the color and the size of one track, with
+a preview in the Compile dialog ([#10](https://github.com/pprriieeuurr/BDStyler/issues/10)); **the picture
+subtitles of a DVD and of a TV recording are converted to Blu-ray PGS** instead of being left out
+([#8](https://github.com/pprriieeuurr/BDStyler/issues/8)); and **ASS, SSA and WebVTT files are accepted**
+next to SRT ones, a track can be **shifted in time** and marked as **forced**, and an ASS or SSA track can
+**keep the colors and the places** of its script ([#9](https://github.com/pprriieeuurr/BDStyler/issues/9)).
+
+**Never played, on any player.** Nothing that 1.5.0 adds to the subtitles was tried on a player, and the
+Android editor of this release has not run on a phone. Four things are marked **experimental** in the
+program, in the documentation and in the checks, because they write what no disc of BDStyler held: the **box
+behind the text** (a bigger picture, in a partial opacity of the palette of the stream), the **converted DVD
+and DVB picture tracks** (pictures scaled up from 480 or 576 lines, with several colors each, tried only on
+streams that ffmpeg's own encoders made, not on real DVDs or recordings), the **forced flag** (nobody knows
+whether a player shows a forced track while the subtitles are off) and the **kept styles of an ASS or SSA
+track** (colors and places, a palette of its own for each screen). The rest is not labelled experimental,
+because it only changes the pixels or the times of objects that a disc of BDStyler already has, but no
+player has played it either: the outline, the margin, the color and the size of the letters, the font, the
+look of one track, the time offset (on a copied PGS track too) and the new subtitle file formats. No
+compatibility is claimed with any player. Each of the three issues has its qualification disc and its sheet
+(O, P and Q of [QUALIFICATION](docs/QUALIFICATION.md)), judged by software on the written streams and
+waiting for a player.
+
+### Added
+
+* **The look of the subtitles drawn from a text**
+  ([#10](https://github.com/pprriieeuurr/BDStyler/issues/10)). A **Subtitles** group in the **Compile disc**
+  dialog, the same in both interfaces, replaces the two lists of the size and the color: **Size** and
+  **Color** (as before), **Outline** (**Thin**, **Normal** or **Thick**: 1/36, 1/18 or 1/10 of the height of
+  the letters, **Normal** being the outline of every disc so far), **Margin** (**Small**, **Normal** or
+  **Large**: 60, 72 or 120 pixels from the bottom edge of a 1080-line picture, and from the top edge for a
+  subtitle placed there; 40, 48 or 80 on a 720p disc; **Normal** is the margin of every disc so far),
+  **Font** and **Box behind the text (experimental)** (both below). A **preview** shows a two-line sample
+  drawn the way BDStyler draws it for the disc, recoloured through the real PGS palette and following the
+  720p format, and follows each choice; its dotted line is the title safe area. Every choice is one undo
+  step. The three margins stay inside the title safe area with the usual font, and a thicker outline takes
+  its extra width from the text area, so that the safe area holds. An outline wider than 4 pixels (the thick
+  one, at every size of a 1080 disc) is drawn with 32 shifted copies of the text instead of 16, which
+  scallop at large radii (looked at and measured). The choices are `disc.subtitle_outline`,
+  `disc.subtitle_margin`, `disc.subtitle_box` and `disc.subtitle_font` of the project file: no new command
+  line option, and a template of your own keeps the look of the disc. The defaults (**Normal** outline,
+  **Normal** margin, no box, **Default font**) write the same disc as 1.4.3, byte for byte (see
+  Compatibility). Not tried on a player yet; the box is experimental.
+* **A black box behind the text (experimental)**: **Box behind the text (experimental)**, off by default,
+  draws a black box behind each line of the subtitles drawn from a text. It is 60 % opaque (153 of 255,
+  exactly the ninth of the fifteen levels of opacity that the palette of every stream already has, so the
+  palette is unchanged and the box asks nothing new of it), larger than the line by 30 % of the height of
+  the letters on every side (13, 16 or 20 pixels at the three sizes of a 1080 disc), drawn once where two
+  lines meet (the union of the rectangles, a staircase for a centered text: a translucent box laid twice
+  would be darker where the lines touch) and under the outline. It grows outward from the text, so that its
+  edge is at the margin chosen: the text moves up by the padding, and the lines are narrower by twice the
+  padding (a long subtitle may take one more row). The picture of each subtitle is bigger and its black is a
+  partial opacity of the palette, two things that no player has been tried with: the box is labelled
+  experimental in the interface, in its tooltip, in the plan (`disc.subtitle_box_experimental`) and in the
+  documents. A PGS track copied from a video is not touched.
+* **The font of the subtitles, on a computer**: the **Font** list of the **Subtitles** group offers the
+  families installed on the computer, after **Default font** (the first one installed among Arial,
+  Helvetica, Liberation Sans, DejaVu Sans and Segoe UI: the font of every earlier disc). The family chosen
+  is tried first and the usual ones after it. A family that the computer lacks, because the project was made
+  on another one, stays chosen in the list marked **missing**, is announced as a warning by the Compile
+  dialog, `validate` and `compile`, and the subtitles are drawn with the usual font; the project keeps the
+  name. The font changes the pixels inside pictures that every disc has and depends on the computer: it has
+  not been tried on a player.
+* **A look of its own for one subtitle track**: under the table of the subtitle tracks of the title panel
+  (both windows), **Settings of the selected track** has two lists, **Color** and **Size**, whose first
+  entry, **Like the disc**, is what every track has until it is given another one; the **On disc** column
+  says it under the number of the track (*2 · rendered / yellow, large*). It is meant for a film with, say,
+  yellow subtitles for one language and white ones for another; a track with a size of its own has the
+  outline, the box padding and the margins of that size, and writes its own palette. Only a track that
+  BDStyler draws from a text can have one: a PGS track copied from a video and a converted DVD or DVB track
+  keep the pictures they have, the lists are disabled with a sentence that says so, and the plan says it
+  (`title.subtitle_look_ignored`). The outline, the margin, the box and the font stay those of the disc, and
+  the preview shows the look of the disc, not that of a track. `color` and `size` of the track in the
+  project file. Not tried on a player yet.
+* **DVD and DVB picture subtitles, converted to PGS (experimental)**
+  ([#8](https://github.com/pprriieeuurr/BDStyler/issues/8)). The picture subtitles of a DVD (VobSub,
+  `dvd_subtitle`) and of a TV recording (`dvb_subtitle`) are no longer left out: when a video is added,
+  their tracks are ticked (and one that the file marks as forced can be the track shown **At start**), the
+  **On disc** column says *3 · converted*, and when the disc is compiled they are converted to Blu-ray PGS,
+  scaled onto the rectangle that the video picture takes on the frame of the disc (the whole frame for a
+  16:9 video or a copied one, the middle of it for a 4:3 or a letterboxed one, on a 1080 and on a 720p
+  disc), each picture keeping the colors it has: a palette of its own for each picture, at most 254 colors
+  and the transparent one, in BT.709. ffmpeg decodes and scales them, one run for all the picture tracks of
+  a title (the video is read once more, which takes minutes on a large file), and BDStyler crops, quantizes
+  and writes the stream; there is no new dependency, but ffmpeg must be 5.1 or newer, which the program says
+  when it is not. The times are made fit for the decoder model: a screen shorter than 0.2 s is dropped,
+  touching screens that show the same picture are merged, a subpicture that no stop command ends lasts until
+  the next one (10 seconds at most), an end more than 20 seconds after the start is not believed, and a
+  screen is cut at the end of the video; the log says how many screens were merged, dropped or cut, and the
+  report warns only when screens were lost. **Experimental, and never tried on a player**: it is labelled so
+  in the title panel, in the check of the track, in the plan (`title.subtitle_converted_experimental`) and
+  in the documents, and it was tried only on streams that ffmpeg's own `dvdsub` and `dvbsub` encoders made,
+  not on real DVD rips or recordings, where forced subpictures, several DVB regions, display definition
+  segments (the HD canvas of a DVB stream is not read) and jumps in the timestamps may differ. **Still
+  refused**: XSUB (DivX), closed captions (`eia_608`), teletext, and a PGS track made for another picture
+  size (it is not scaled); the table marks them **ignored**, the plan warns for each
+  (`title.subtitle_unsupported`, `title.subtitle_pgs_resized`) and the report of the analysis of the title
+  gives the reason. Left out: a composition of two objects, the forced flag of a single subpicture inside a
+  stream. Measured on one core of the development machine (ffmpeg 6.1.1): 1500 subtitles over 89 minutes
+  convert in about 130 seconds (128: ffmpeg 51, BDStyler 78), into 46 MB, 31 kB a subtitle or 69 kbit/s,
+  which is 27 % of the 256 kbit/s that the size of the disc counts for a subtitle track (so that figure
+  stays), with a peak of 210 MB of memory.
+* **Subtitle files in four formats**: `.srt`, `.ass`, `.ssa` and `.vtt` (in capitals as well) are accepted
+  wherever a subtitle file is chosen: the plan, the file dialog, the **Add…** button (**Add SRT…** before)
+  and the Android application. The language is guessed from the name as for SRT. They are read by readers of
+  BDStyler's own, not converted by ffmpeg, because ffmpeg 6.1.1 reads no cue at all (and exits with no
+  error) from a `.vtt` file that has a `STYLE` block before its first cue. **From an ASS or SSA file**
+  BDStyler keeps the text, the italic, bold and underline, and where a line is placed (its alignment: left,
+  center or right, at the bottom, in the middle or at the top); colors, fonts and sizes, outlines and
+  shadows, margins, `\pos`, moves, fades, karaoke, rotation and scaling are read and not drawn, and the plan
+  says so for each such track (`title.subtitle_styles_simplified`, as for an ASS stream of a video), unless
+  the track keeps its styles (below); a drawing is left out; the layers are not drawn, except that a line
+  that a line of a higher layer repeats (same text, times and alignment: the copy that gives a text its
+  shadow) is shown once. **From a WebVTT file** it keeps the text, the italic, bold and underline, and every
+  cue is at the bottom center: the `line`, `position` and `align` settings, the `STYLE` blocks and the
+  colors are not read. What cannot be read is counted and left out; a file in which nothing can be read is
+  an error that names it. The text subtitles of a video still go through ffmpeg's conversion to SRT, byte
+  for byte as before, but for the ASS or SSA stream of a track that keeps its styles (below). Not
+  experimental, and not tried on a player yet: a track from such a file is a PGS stream drawn like any track
+  drawn from a text.
+* **A time offset, for every kind of track**: **Offset** in milliseconds, under the table of the subtitle
+  tracks (**Settings of the selected track**), and **Offset (ms)** in the Android editor. A positive number
+  delays the track, a negative one advances it, by an hour either way at most; the arrows move it by 100 ms.
+  It is for a subtitle file, a text track of the video, a converted DVD or DVB track and a **PGS track
+  copied from the video**: the times of the cues, of the converted pictures or of every screen of the copied
+  stream are moved (a copied stream keeps its pictures, and the PTS and DTS of its decoder model are worked
+  out again from the new time). What the shift pushes before the start of the video or past its end is not
+  burned, and the log and the warnings of the compilation say how many (*3 subtitles pushed out of the video
+  by the -1500 ms offset: not burned*; *3 screens…* for a copied track, *3 before the start of the video*
+  for a converted one). A text or picture screen that straddles the start begins at the start; a copied PGS
+  screen that would straddle it is dropped whole, with the screens after it that cannot show without it,
+  because its objects and its palette cannot be cut safely. Each change is one undo step, consecutive
+  changes of one track making one. An offset of 0 writes the same bytes as before. Not experimental (it
+  moves the times of what a disc already has), and not tried on a player yet.
+* **A forced flag, per track (experimental)**: **Forced track (experimental)**, under the offset (**Forced
+  subtitles (experimental)** on the phone), writes the flag of a forced subtitle (`forced_on_flag`, 0x40 of
+  the flags byte of the composition object) on the object of every picture of the track; the clearings have
+  none, and a track that is not forced has the byte at 0, as it always had. It is for the tracks that
+  BDStyler draws (a file, a text track of the video) or converts (DVD, DVB). BDStyler ticks it when a video
+  is added whose text or picture track the file marks as forced, and when a subtitle file is added whose
+  name says `forced` after its title (`film.forced.fr.srt`, `film.fr.forced.srt`, `film.forced.pt-BR.srt`;
+  `The.Forced.Hand.fr.srt` is not forced). A PGS track copied from a video keeps the flags of its own
+  pictures: the box is disabled for it, and the plan says so (`title.subtitle_forced_ignored`) if a project
+  file asks for it all the same. The flag of one subpicture inside a stream is not carried over, only that
+  of the whole track. **Open point, not solved: nobody knows whether a player shows a forced track while the
+  subtitles are off.** That depends on the subtitle track that the player keeps selected, which BDStyler
+  does not choose: the navigation writes 0 to the subtitle field for "off" (no stream number, display flag
+  cleared, so that the stream the player had selected is left alone), and no command selects a forced track
+  or shows one; only a forced track shown **At start**, with the subtitles on, does not depend on it. What
+  was measured is the flag itself: ffmpeg's PGS decoder, with `-forced_subs_only`, shows a stream written
+  with it and not the same stream without it. Experimental, never tried on a player
+  (`title.subtitle_forced_experimental`).
+* **Keeping the styles of an ASS or SSA track (experimental)**: **Keep styles (experimental)**, under the
+  forced box (**Keep the styles of the file (experimental)** on the phone), is a choice of each ASS or SSA
+  track, a file or a stream of the video, off by default: the track is drawn in **the colors and at the
+  places that its script says**, in place of the look of the disc. Kept: the color of each style and of each
+  color tag of the text (several colors in one line work), the alignment, the margins and the `\pos` points,
+  brought from the picture of the script (`PlayResX` by `PlayResY`) to the picture of the disc, 1920 × 1080
+  or 1280 × 720, and never nearer to an edge than the margins of the disc (the title safe area, and the
+  padding of the box when there is one). The letters are opaque and the outline stays black, so black or
+  very dark letters are lost in it; the **Color** list of the track is disabled, with a sentence that says
+  why, and its **Size** still counts. Not kept: transparency, the colors of the outline and of the shadow,
+  fonts and sizes, moves, fades, karaoke, drawings, rotation and scaling; the picture of the script is
+  stretched over the whole picture of the disc, not over the rectangle of a letterboxed video. A line at the
+  top and one at the bottom shown together are written as **one picture** that covers both (a screen of the
+  disc has one object here); lines of one alignment that the script puts really apart are drawn over each
+  other if they meet, where a player of ASS would move them apart. Each screen is written with a palette of
+  its own, up to 254 colors and the transparent one, by the writer of the converted picture tracks; a track
+  that does not ask is written byte for byte as before. For a stream of the video, ffmpeg writes the ASS
+  stream as it is (`-c:s copy -f ass`) and BDStyler reads it as it reads a file. The plan says what is kept
+  and what is not, once for each movie (`title.subtitle_styles_experimental`). **Experimental: a palette of
+  that size for each screen and a picture that covers two places have never been tried on a player.**
+* **New warnings and checks**, all of them warnings that stop nothing: `disc.subtitle_box_experimental`,
+  `title.subtitle_converted_experimental`, `title.subtitle_look_ignored`,
+  `title.subtitle_forced_experimental`, `title.subtitle_forced_ignored`,
+  `title.subtitle_styles_experimental` and `title.subtitle_keep_styles_ignored` (a track that is not ASS or
+  SSA is set to keep its styles), described in the [checks](docs/reference/checks.md); a font that the
+  machine lacks, which the Compile dialog, `validate` and `compile` give; and, in the report of the
+  compilation, the screens that an offset pushed out of the video.
+* **Qualification discs** (`tools/make_qualification_disc.py`, [QUALIFICATION](docs/QUALIFICATION.md)) for
+  the three issues, each judged by software and each with its sheet for the day a player plays it:
+  `--subtitle-look low|high` (O: a box, the thick outline, a margin of 60 or 120 pixels, a yellow and larger
+  English track, the German PGS track copied as it was made), `--bitmap-subtitles` (P: a converted DVD track
+  and a converted DVB track, six cues each) and `--subtitle-formats` (Q: an ASS file that keeps its styles,
+  a WebVTT file, an SRT file delayed by 1500 ms and a forced SRT file; row Q5 is the open point of the
+  forced flag). The judge of each decodes the written `.sup` streams (the pictures, their colors, places and
+  times, and, for Q, the forced byte) and **fails on a disc made without the option**. Every row of the
+  three sheets says *not tried on a player yet*.
+
+### Changed
+
+* **The Compile disc dialog has two columns**: the output and the encoding of the disc at the left, the
+  **Subtitles** group with its preview at the right. It is at least 1000 pixels wide (720 before), so that
+  it is no higher than a 768-line screen allows.
+* **The buttons and the messages of the subtitle files** name the four formats: **Add SRT…** is **Add…**,
+  its file dialog lists the SRT, ASS, SSA and WebVTT files, and the message of a file that is not one of
+  them (`title.subtitle_unsupported`) names the four. The warning that ASS colors, fonts and positions are
+  not kept (`title.subtitle_styles_simplified`) is now given for an `.ass` or `.ssa` file too, once for each
+  such track.
+* **The picture subtitles of a DVD or a TV recording are ticked** when a video is added, where they were
+  listed and unticked, and their check no longer says "not converted to PGS yet, not burned" but that they
+  are converted (experimental); XSUB has a sentence of its own.
+* **A text track that the video marks as forced is now also written with the forced flag** (experimental)
+  when the video is added, where it could only be the track shown **At start** (the first one); a picture
+  track (DVD, TV) that it marks as forced is converted and flagged too. Untick **Forced track
+  (experimental)** to write the track as before.
+* **A project of 1.4.3 that holds what 1.4.3 left out gives another disc**: a title whose project ticks a
+  DVD or DVB picture track, or holds a subtitle file of the `.ass`, `.ssa` or `.vtt` kind, now burns it,
+  where 1.4.3 left it out with a warning (`title.subtitle_unsupported`). No other project of 1.4.3 changes
+  (see Compatibility).
+
+### Fixed
+
+* **The report of the analysis of a title said "not burned yet" of every subtitle track of the video**, the
+  text and PGS tracks that BDStyler does burn included (a defect of 1.4.3, there since 1.0.0 at least). Each
+  subtitle line of the report now says what the plan does with the track: left out when its track is not
+  ticked, copied as it is (PGS), or why it is drawn, converted or not burned (a PGS track made for another
+  picture size names both sizes).
+* **An SRT file that starts with a UTF-8 mark but holds Windows-1252 bytes** (a script edited by hand), and
+  a UTF-16 file cut short, **stopped the compilation with a decoding error** in 1.4.3 (and since 1.0.0 at
+  least). The first is now read as Windows-1252, as a file with no mark is, and what a truncated or unpaired
+  UTF-16 file has of broken bytes becomes the replacement character.
+
+### Compatibility
+
+The project file is at **schema 6** (5 since 1.3.0): it holds the outline, the margin, the box and the font
+of the subtitles (`disc.subtitle_outline`, `disc.subtitle_margin`, `disc.subtitle_box`,
+`disc.subtitle_font`) and, for each subtitle track, its `color`, `size`, `offset_ms`, `forced` and
+`keep_styles`. Projects and templates of the earlier versions open as before and are saved at schema 6 (the
+step from 5 changes nothing in them); **a file saved by 1.5.0, a template included, is refused by 1.4.3 and
+the versions before it** ("created by a newer version of BDStyler"), whatever the project uses, since every
+file it saves says schema 6: a version that does not know these fields would drop them when it saved the
+file again (a disc set to thick letters would be back to normal ones, a color chosen for one track would be
+lost). It is the one bump of the release: the three issues share it. All the new fields are optional, and a
+field that is missing has the value that writes the disc of before. **What a project made with 1.4.3
+writes**: a project that leaves the new choices at their defaults, ticks no DVD or DVB track and holds no
+`.ass`, `.ssa` or `.vtt` file writes the same ffmpeg commands, the same subtitle streams and the same files
+of the disc as before, byte for byte, and the same plan but for the new fields of each subtitle track, at
+their default values. Each of the three changes was checked against the code just before it: the look, on
+1080 and on 720p discs, for SRT files, text tracks of a video and copied PGS tracks, with both renderers, by
+a harness of 72 streams in 43 runs that found them identical and was shown to see a change when there is
+one; the picture tracks, on every project without one (ffmpeg commands, subtitle streams and files of the
+disc); the offset, the formats, the forced flag and the styles, on 1080 and on 720p discs, against an
+archive of the code before. What differs is said in Changed. The command line has no new option: the project
+file carries the choices. The Windows, Linux and macOS applications (macOS 13 and newer, Qt 6.11.3) are
+those of 1.4.3 with the changes above, and no macOS 13 or 14 has started them yet ([README](README.md)).
+**The Android application** has the look in its editor: **Subtitle outline**, **Subtitle margin** and **Box
+behind the subtitles (experimental)** in the **Disc** tab, and, under each subtitle track of the **Titles**
+tab, **Letter color** and **Letter size** (for a track drawn from a text), **Offset (ms)** (with − and +
+buttons that move it by 100 ms), **Forced subtitles (experimental)** and **Keep the styles of the file
+(experimental)**; it takes the four formats of subtitle files and compiles with the same code as the
+computer. It **has no preview and cannot change the font**: a font chosen on a computer is kept and saved by
+the phone, which draws every subtitle with Liberation Sans and says in its checks that the font is missing.
+It has **never run on a phone**: its new choices are held by the tests of its editor, and the continuous
+integration checks, through qemu, that the ffmpeg of its APK has the decoders (`dvdsub`, `dvbsub`), the
+filters (`format`, `premultiply`, `unpremultiply`, `scale`, `pad`, `settb`, `setpts`), the `png` encoder and
+the `image2` muxer that the conversion of DVD and DVB pictures needs.
+
 ## 1.4.3 — 2026-12-16
 
 One fix of the progress bar of the compilation, a known problem of 1.4.1 and 1.4.2. Nothing changes in
@@ -502,7 +763,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-143)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-150)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -760,7 +1021,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-143)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-150)).
 
 ## 1.1.3 — 2026-12-11
 

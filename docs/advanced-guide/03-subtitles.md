@@ -317,7 +317,7 @@ It applies to every kind of track, and an offset of `0` changes nothing: the sam
   is dropped where a text screen would start at 0: a difference that the log shows.
 
 What the shift took out of the video is said in the log of the compilation and in its warnings, only when there
-is something to say: *n subtitles pushed out of the video by the offset of +1500 ms: not burned*, *n screens…* for
+is something to say: *n subtitles pushed out of the video by the +1500 ms offset: not burned*, *n screens…* for
 a copied track, *n before the start of the video* for a converted one. A cue that is left with less than 0.2 s
 inside the video is dropped like any screen that short, without being counted there.
 

@@ -159,7 +159,7 @@ an estimate of the time left. The log below records each step.
 * **Cancel compilation** stops at once and deletes what was written. Closing the dialog asks first.
 * The log also says what the **subtitles** lost, when something was lost (and nothing when not). A track
   with an **offset** (from 1.5.0) that pushes subtitles before the start of the video, or to or past its end,
-  does not burn them, and says how many: *3 subtitles pushed out of the video by the offset of -1500 ms: not
+  does not burn them, and says how many: *3 subtitles pushed out of the video by the -1500 ms offset: not
   burned* for a track drawn from a text, *3 screens…* for a PGS track copied from the video, *3 before the
   start of the video* for a converted DVD or TV track. The same sentences are in the warnings that the dialog
   shows at the end. Subtitles that were not pushed out, and a track with no offset, add nothing.

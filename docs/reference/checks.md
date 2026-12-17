@@ -224,7 +224,7 @@ The message begins with `“title”:`.
 
 The **time offset** of a track has no check: it is accepted for every kind of track, a copied PGS track included. What it
 pushes out of the video is known only when the subtitles are written, so it is a **warning of the report of the
-compilation** and not of the plan: *“*track*: *n* subtitles pushed out of the video by the offset of *±x* ms: not
+compilation** and not of the plan: *“*track*: *n* subtitles pushed out of the video by the *±x* ms offset: not
 burned”* for a track drawn from a text, *n* screens for a copied PGS track, and *n before the start of the video* in the
 line of a converted picture track. Nothing is said when nothing was pushed out, and a track with no offset never says anything.
 

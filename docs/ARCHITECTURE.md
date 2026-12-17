@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (1.4.3)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (1.5.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -1158,7 +1158,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **14581 tests** without a display, **52 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **17345 tests** without a display, **54 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1769,7 +1769,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.4.0, 1.4.1, 1.4.2 and 1.4.3,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.4.0, 1.4.1, 1.4.2, 1.4.3 and 1.5.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1872,7 +1872,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    `opened_image`), numbers that a project file cannot hold (`core/chapters.py`: `MAX_TIMECODE_MS`,
    `encoders/ffprobe.py`: `_QUANTITY_LIMIT`), a template read back before it replaces another
    (`core/user_templates.py`), and the smaller ones that the [CHANGELOG](../CHANGELOG.md) lists. **Left**: what
-   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-143) names
+   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-150) names
    (a video whose sound starts before its picture, the size by which a PGS track is judged). The 1.1 and 1.0 lines have the
    same fixes in 1.1.3 and 1.0.2. Release 1.2.2 (2026-12-12) fixes two faults of the pictures made
    without Qt, met while the next version was being written: a border too wide for its box
@@ -1912,3 +1912,24 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    to be copied (`bdmv/bdmvkit_writer.py`: `_ClipsBar` plans the bar again at each refusal, and
    `_after_the_clips` brings the writing of the disc and the ATS correction into what the clips leave of
    it); the 1.3, 1.2, 1.1 and 1.0 lines have the fix in 1.3.3, 1.2.5, 1.1.7 and 1.0.6.
+17. ✅ **The subtitles of the disc** (2026-12-18, release 1.5.0, issues 8, 9 and 10): the look of the subtitles
+   that BDStyler draws from a text can be chosen (the outline, the margin, a black box that is **experimental**,
+   the font on a computer, the color and the size of one track: `core/subtitle_look.py` holds the tables and
+   `subtitle_style(disc, track=None)`, still the one place that maps the settings to a `SubtitleStyle`, and the
+   two renderers share the layout of `subtitle_layout.py`); the picture subtitles of a DVD (VobSub) and of a DVB
+   recording are converted to PGS (**experimental**: `encoders/sub2video.py` has ffmpeg scale each track onto the
+   rectangle where the video picture lands, `bdmv/subtitle_geometry.py`, and write PNG files, `bdmv/pgs_bitmap.py`
+   quantizes them with a deterministic median cut to at most 254 colors and a palette of its own for each
+   screen, `bdmv/subtitle_timing.py` makes the times fit for the decoder model and `core/bitmap_subtitles.py`
+   joins all this to the pipeline); `.ass`, `.ssa` and `.vtt` files are read by readers of our own
+   (`subtitle_ass.py`, `subtitle_vtt.py`, `subtitle_files.py` for the suffixes), a track can be shifted in time
+   (`subtitle_shift.py`, and `bdmv/pgs_offset.py` inside `rewrite_pgs` for a copied PGS track), marked as forced
+   (**experimental**: `write_pgs(..., forced=True)`) and keep the colors and the places of an ASS script
+   (**experimental**, written by the writer of the picture tracks). The project file went to schema 6 (1.4.3
+   refuses a file of 1.5.0), the one bump of the release. A disc made from a project of 1.4.3 is the same as
+   before, but for what 1.4.3 left out (picture tracks, `.ass`, `.ssa` and `.vtt` files) and for the forced flag
+   that a video added now sets. **Left**: nothing of this was tried on a player (sheets O, P and Q of
+   [QUALIFICATION](QUALIFICATION.md) wait for one), whether a player shows a forced track while the subtitles
+   are off is not known, the display definition segments of a DVB stream are not read, a screen has one object
+   (no composition of two), and the ASS alpha, fonts, moves, fades, karaoke, drawings, rotation and scaling are
+   not kept.

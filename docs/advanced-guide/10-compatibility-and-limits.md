@@ -10,7 +10,7 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.4.3 writes them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.5.0 writes them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -293,8 +293,12 @@ used on a phone yet ([Android in depth](11-android.md)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.4.3
+## Known problems of 1.5.0
 
+* **The subtitles of 1.5.0 were tried on no player**: the box behind the text, the converted DVD and DVB
+  tracks, the forced flag and the kept ASS styles are **experimental**; whether a player shows a forced track while
+  the subtitles are off is not known, and a converted DVD or DVB track was tried only on streams that ffmpeg's own
+  encoders made, not on real DVDs or recordings ([Subtitles](03-subtitles.md)).
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
 * **macOS 13 and 14**: the macOS applications are built for them since 1.2.0, and no Mac that old has
