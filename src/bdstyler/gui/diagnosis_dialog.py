@@ -79,8 +79,7 @@ class DiagnosisDialog(FittedDialog):
         self.choose_image: Callable[[Path], Path | None] = self._choose_image_box
 
         self.setWindowTitle(tr("Diagnostiquer un disque"))
-        self.setMinimumWidth(720)
-        self.resize(720, 540)  # where the screen holds less, the dialog opens smaller (screen_fit)
+        self.setMinimumSize(720, 540)  # where the screen holds less, it is lowered (screen_fit)
         self._build()
         if path is not None:
             self.path_edit.setText(str(path))
