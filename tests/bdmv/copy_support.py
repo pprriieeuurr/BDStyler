@@ -58,18 +58,26 @@ def write_clip(
     rate: FrameRate = FPS_23_976,
     milliseconds: bool = False,
     field_pic: bool | None = None,
+    twice: bool = False,
 ) -> Path:
     """A clip of pictures in decode order: D an IDR picture (with the SPS), the letters of
     :data:`OPEN_GOP` other key pictures, P and B the others, timed one after the other at
     ``rate``; ``extra``: bytes added to a picture; ``field_pic``: what the slices say of their
-    pictures (``avc.slice``).
+    pictures (``avc.slice``); ``twice``: the parameter sets of the pictures that have them written
+    twice (``avc.access_unit``).
     """
     parameters = sps if sps is not None else avc.Sps().nal()
     units = []
     for number, letter in enumerate(letters):
         if letter == "D":
             unit = avc.access_unit(
-                "I", idr=True, slices=slices, aud=aud, sps=parameters, field_pic=field_pic
+                "I",
+                idr=True,
+                slices=slices,
+                aud=aud,
+                sps=parameters,
+                field_pic=field_pic,
+                twice=twice,
             )
         elif letter in OPEN_GOP:
             kind, recovery, with_sps, with_pps = OPEN_GOP[letter]
@@ -81,6 +89,7 @@ def write_clip(
                 pps=with_pps,
                 recovery=recovery,
                 field_pic=field_pic,
+                twice=twice,
             )
         else:
             unit = avc.access_unit(letter, slices=slices, aud=aud, field_pic=field_pic)

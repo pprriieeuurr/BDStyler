@@ -221,12 +221,20 @@ _SHIFT_NOTED = 0.001
 #: The bitstream filters of the second copy of a clip whose key pictures lack the parameter sets
 #: (:meth:`BdmvkitWriter._repeat_parameter_sets`): the stream in the byte stream form that the
 #: other two need (a Matroska or MP4 file keeps its pictures in another; one in the byte stream
-#: form passes through), its access unit delimiters taken out (the muxer puts them back, first in
-#: each picture: ``dump_extra`` would put the sets ahead of a delimiter that is there already), the
-#: sets of the stream written ahead of every key picture. Measured with ffmpeg 9.0.2 on x264
-#: streams of open GOPs from Matroska, MP4 and transport stream files, with or without delimiters
-#: and repeated headers; the picture data stay the same bytes.
-_REPEAT_HEADERS = "h264_mp4toannexb,filter_units=remove_types=9,dump_extra=freq=keyframe"
+#: form passes through), then what stands ahead of the pictures taken out: the access unit
+#: delimiters (the muxer puts them back, first in each picture) and the SPS and PPS that the first
+#: filter, or the stream, put there (a picture with an SEI message ahead of its slices gets them
+#: behind the message; ``dump_extra`` would write them again ahead of it, and the picture would
+#: carry them twice), and last the sets of the header of the stream (the extradata of the codec),
+#: written once ahead of every key picture. Measured with ffmpeg 9.0.2 on x264 streams with an
+#: open GOP, from Matroska, MP4 and transport stream files, with or without delimiters, repeated
+#: headers, a picture timing message ahead of every picture (``pic-struct``) and a buffering period
+#: message ahead of the key pictures: one SPS and one PPS ahead of each key picture and of no other
+#: picture, the data of the pictures the same bytes. A set that the stream carries only in its
+#: pictures, and that the header lacks (the header of a transport stream is what ffmpeg read at its
+#: start), would be gone: :func:`~bdstyler.bdmv.video_copy.repeat_problem` refuses a second copy
+#: that has lost one of the first.
+_REPEAT_HEADERS = "h264_mp4toannexb,filter_units=remove_types=7|8|9,dump_extra=freq=keyframe"
 #: Filter put before ``encode.fit_filter``: a picture whose pixels are not square (a 16:9 DVD is
 #: 720 × 576 pixels 64:45 wide, HDV 1440 × 1080 pixels 4:3 wide) is scaled, in one step, to the
 #: size its *display* aspect takes in the frame, with square pixels; ``fit_filter`` then finds it
@@ -1552,7 +1560,9 @@ class BdmvkitWriter:
         then of no use — the chapters stay refused — and is left as it is.
 
         The sets that ffmpeg repeats are those of the header of the stream, the first of the
-        stream: a stream whose parameter sets change cannot have them repeated.
+        stream: a stream whose parameter sets change cannot have them repeated, and the filters
+        take out the ones that stand in its pictures (what :func:`repeat_problem` finds if the
+        header did not hold them all).
         """
         if first.sps_changes:
             return None, tr("les paramètres de séquence changent en cours de film")

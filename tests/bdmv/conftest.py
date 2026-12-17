@@ -312,6 +312,7 @@ def access_unit(
     pps: bool | bytes | None = None,
     pps_id: int = 0,
     recovery: bool = False,
+    twice: bool = False,
     macroblocks: int = 8160,
     field_pic: bool | None = None,
     bottom_field: bool = False,
@@ -319,16 +320,20 @@ def access_unit(
     """A picture as a stream carries it: its delimiter, the parameter sets before an IDR picture
     (``sps``, and the PPS that goes with it unless ``pps`` is false; ``pps`` true: a PPS alone,
     PPS 0 of SPS 0, and ``pps`` as bytes: that NAL unit, see :func:`pps_nal`), a recovery point
-    SEI message if it is the first picture of an open GOP (``recovery``), its slices spread over
-    its ``macroblocks`` and naming the PPS ``pps_id``; ``field_pic``: see :func:`slice_nal`.
+    SEI message if it is the first picture of an open GOP (``recovery``), the same sets again
+    behind it if ``twice`` (what two filters that each put the sets ahead of a picture make of one
+    that has a message ahead of its slices), its slices spread over its ``macroblocks`` and naming
+    the PPS ``pps_id``; ``field_pic``: see :func:`slice_nal`.
     """
     units = [nal(9, BitWriter().u(3, 7).rbsp(), ref_idc=0)] if aud else []
-    if sps is not None:
-        units.append(sps)
+    sets = [] if sps is None else [sps]
     if pps or (pps is None and sps is not None):
-        units.append(pps if isinstance(pps, bytes) else pps_nal())
+        sets.append(pps if isinstance(pps, bytes) else pps_nal())
+    units += sets
     if recovery:
         units.append(sei(RECOVERY_POINT))
+    if twice:
+        units += sets
     units += [
         slice_nal(
             index * macroblocks // slices,

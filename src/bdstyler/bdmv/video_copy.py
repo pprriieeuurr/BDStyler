@@ -105,6 +105,9 @@ _MAX_B_RUN = 3
 #: 1500 ticks or more (at 60 pictures a second): a millisecond never lets an extra one through.
 _KEY_SLACK = 90
 _CHROMA_NAMES = {0: "4:0:0", 1: "4:2:0", 2: "4:2:2", 3: "4:4:4"}
+#: Parameter sets that :class:`_Judge` keeps apart: a stream has two or three, and what is read is
+#: held in constant memory.
+_MAX_PARAMETER_SETS = 64
 
 
 class VideoCopyError(ValueError):
@@ -154,6 +157,14 @@ class VideoScan:
     #: (slices in a picture, pictures that have so many), by increasing number of slices.
     slices: tuple[tuple[int, int], ...] = ()
     longest_b_run: int = 0
+    #: Pictures that carry the same parameter set (SPS or PPS) twice, byte for byte, ahead of their
+    #: first slice: not what an encoder writes. (Not a reason to refuse a copy, which accepts it;
+    #: the second copy of a clip says by it whether a bitstream filter wrote the sets twice.)
+    repeated_sets: int = 0
+    #: The parameter sets of the stream, each once, as they are written; the first 64 of them if
+    #: it has more, which a stream does not (one SPS and one PPS, as a rule). What the second copy
+    #: of a clip is held to, so that it loses none of the first.
+    parameter_sets: frozenset[bytes] = frozenset()
     #: Pictures without an access unit delimiter in front.
     missing_delimiters: int = 0
     #: Pictures whose delimiter is not the first NAL unit: ffmpeg puts the SEI message that
@@ -378,9 +389,10 @@ def repeat_problem(first: VideoScan, second: VideoScan) -> str | None:
     counted ``entries_without_parameters`` of them) can host a chapter. It does, when the sets
     are there now and nothing else changed but the room they take: the same pictures, none with
     its delimiter further from the front than it was (the filters that repeat the sets may put the
-    delimiter of the first picture, which ffmpeg writes behind a message of x264, in front), the
-    same parameter sets, key pictures in the same places — those that were fit and those that
-    lacked the sets — and so the same findings of :func:`copy_problems`.
+    delimiter of the first picture, which ffmpeg writes behind a message of x264, in front), none
+    with a set written twice where the first copy had it once, every parameter set of the first
+    copy still there, key pictures in the same places — those that were fit and those that lacked
+    the sets — and so the same findings of :func:`copy_problems`.
     """
     if second.entries_without_parameters:
         return trn(
@@ -397,11 +409,24 @@ def repeat_problem(first: VideoScan, second: VideoScan) -> str | None:
         or second.late_delimiters > first.late_delimiters
     ):
         return tr("des images n'ont plus leur délimiteur d'unité d'accès en tête")
+    if second.repeated_sets > first.repeated_sets:
+        return trn(
+            "{count} image porte un jeu de paramètres écrit deux fois",
+            "{count} images portent un jeu de paramètres écrit deux fois",
+            second.repeated_sets,
+        ).format(count=second.repeated_sets)
+    if lost := first.parameter_sets - second.parameter_sets:
+        return trn(
+            "{count} jeu de paramètres de la première copie n'est plus dans la seconde",
+            "{count} jeux de paramètres de la première copie ne sont plus dans la seconde",
+            len(lost),
+        ).format(count=len(lost))
     same = replace(
         second,
         video_bytes=first.video_bytes,
         chapter_entries=first.chapter_entries,
         entries_without_parameters=first.entries_without_parameters,
+        repeated_sets=first.repeated_sets,
         missing_delimiters=first.missing_delimiters,
         late_delimiters=first.late_delimiters,
     )
@@ -606,6 +631,8 @@ class _Judge:
         self.slices: Counter[int] = Counter()
         self.b_run = 0
         self.longest_b_run = 0
+        self.repeated_sets = 0
+        self.parameter_sets: set[bytes] = set()
         self.missing_delimiters = 0
         self.late_delimiters = 0
         self.odd_packets = 0
@@ -632,8 +659,8 @@ class _Judge:
                     counts[-1] += 1
                 else:  # the rest of a picture that started in another packet
                     self.unreadable += 1
-            elif kind == NalType.SPS:
-                self._sps(bytes(data[start:end]))
+            elif kind in (NalType.SPS, NalType.PPS):
+                self._parameter_set(kind, bytes(data[start:end]))
             elif kind in _LAYER_TYPES:
                 self.other_layers += 1
         self.pictures += len(counts)
@@ -650,6 +677,7 @@ class _Judge:
             self.missing_delimiters += 1
         elif not head.delimiter_first:
             self.late_delimiters += 1
+        self.repeated_sets += head.repeated
         self.b_run = self.b_run + 1 if kind is SliceType.B else 0
         self.longest_b_run = max(self.longest_b_run, self.b_run)
         if self.starts_with_idr is None:
@@ -699,6 +727,12 @@ class _Judge:
             self.field_pictures += 1
         return opening.slice_type
 
+    def _parameter_set(self, kind: int, nal: bytes) -> None:
+        if len(self.parameter_sets) < _MAX_PARAMETER_SETS:
+            self.parameter_sets.add(nal)
+        if kind == NalType.SPS:
+            self._sps(nal)
+
     def _sps(self, nal: bytes) -> None:
         if self.sps_bytes is None:
             self.sps_bytes = nal
@@ -726,6 +760,8 @@ class _Judge:
             chapter_entries=tuple(self.chapter_entries),
             entries_without_recovery=self.entries_without_recovery,
             entries_without_parameters=self.entries_without_parameters,
+            repeated_sets=self.repeated_sets,
+            parameter_sets=frozenset(self.parameter_sets),
             longest_gop=self.longest_gop,
             last_gop=last_gop,
             entries_not_intra=self.entries_not_intra,

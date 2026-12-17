@@ -411,6 +411,42 @@ class TestTheSetsThatTheFirstSliceNames:
         assert not access_unit_head(unit).parameters
 
 
+class TestASetWrittenTwice:
+    """What the filters of the second copy did to a picture with an SEI message ahead of its slices
+    (the sets that the first filter put after the message, the sets that the last put before it)."""
+
+    def test_the_same_sets_twice_in_a_picture(self, avc: SimpleNamespace) -> None:
+        sps, pps = avc.Sps().nal(), avc.pps()
+        message = avc.sei(avc.recovery_point)
+        twice = avc.annex_b(avc.nal(9, b"\xf0"), sps, pps, message, sps, pps, avc.slice(0, "I"))
+        head = access_unit_head(twice)
+        assert head.repeated and head.parameters
+        once = avc.annex_b(avc.nal(9, b"\xf0"), sps, pps, message, avc.slice(0, "I"))
+        assert not access_unit_head(once).repeated
+
+    @pytest.mark.parametrize("which", ["sps", "pps"])
+    def test_one_of_the_sets_twice_is_enough(self, avc: SimpleNamespace, which: str) -> None:
+        sps, pps = avc.Sps().nal(), avc.pps()
+        extra = sps if which == "sps" else pps
+        assert access_unit_head(avc.annex_b(sps, pps, extra, avc.slice(0, "I"))).repeated
+
+    def test_sets_that_differ_are_no_repetition(self, avc: SimpleNamespace) -> None:
+        """Two PPS of other numbers, and an SPS of each number, are what a stream may carry."""
+        unit = avc.annex_b(
+            avc.Sps().nal(),
+            avc.Sps(sps_id=1).nal(),
+            avc.pps(0, 0),
+            avc.pps(1, 1),
+            avc.slice(0, "I"),
+        )
+        assert not access_unit_head(unit).repeated
+
+    def test_what_comes_after_the_first_slice_is_not_counted(self, avc: SimpleNamespace) -> None:
+        sps, pps = avc.Sps().nal(), avc.pps()
+        unit = avc.annex_b(sps, pps, avc.slice(0, "I"), sps, pps)
+        assert not access_unit_head(unit).repeated
+
+
 def header_bytes(avc: SimpleNamespace, *, frame_num_bits: int = 0, slice_type: int = 7) -> bytes:
     """A slice NAL unit that ends right after the PPS id (``first_mb`` 0, PPS 0) and then
     ``frame_num_bits`` bits of ``frame_num``: nothing more, not even trailing bits.

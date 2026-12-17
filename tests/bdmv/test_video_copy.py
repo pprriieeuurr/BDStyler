@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from bdstyler.bdmv import video_copy
 from bdstyler.bdmv.video_copy import (
     ChapterAlignment,
     VideoCopyError,
@@ -159,6 +160,47 @@ class TestScan:
         assert scan.chapter_entries == ((pts(0), pts(24)) if fits else (pts(0),))
         assert scan.entries_without_parameters == (0 if fits else 1)
         assert copy_problems(scan, FPS_23_976) == []  # a key picture all the same
+
+    def test_a_set_that_is_written_twice_is_counted_and_is_no_reason_to_refuse_a_copy(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """What the filters of a second copy once wrote into a picture that has an SEI message
+        ahead of its slices: the sets, the message, the same sets again."""
+        sps, pps = avc.Sps().nal(), avc.pps()
+        message = avc.sei((5, bytes(8)))
+        slices = [avc.slice(number * 2040, "I", idr=True) for number in range(4)]
+        twice = avc.annex_b(avc.nal(9, b"\xf0"), sps, pps, message, sps, pps, *slices)
+        units = [(twice, pts(0), True)]
+        units += [(avc.access_unit("P"), pts(n), False) for n in range(1, 24)]
+        scan = scan_video(avc.clip(tmp_path / "clip.m2ts", units))
+        assert scan.repeated_sets == 1
+        assert copy_problems(scan, FPS_23_976) == []
+        assert scan_of(avc, tmp_path).repeated_sets == 0
+
+    def test_the_parameter_sets_of_a_stream_are_each_kept_once(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        sps, pps, other = avc.Sps().nal(), avc.pps(), avc.pps(1, 0)
+        assert scan_of(avc, tmp_path).parameter_sets == {sps, pps}
+        units = [(avc.access_unit("I", idr=True, sps=sps, pps=pps), pts(0), True)]
+        units += [(avc.access_unit("P"), pts(n), False) for n in range(1, 24)]
+        units += [(avc.access_unit("I", idr=True, sps=sps, pps=other), pts(24), True)]
+        scan = scan_video(avc.clip(tmp_path / "other.m2ts", units))
+        assert scan.parameter_sets == {sps, pps, other}
+
+    def test_only_the_first_parameter_sets_are_kept_apart(
+        self, avc: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """What is read is held in constant memory: a stream that has a set for every picture
+        does not fill it."""
+        monkeypatch.setattr(video_copy, "_MAX_PARAMETER_SETS", 2)
+        sps, pps = avc.Sps().nal(), avc.pps()
+        units = [(avc.access_unit("I", idr=True, sps=sps, pps=pps), pts(0), True)]
+        units += [
+            (avc.access_unit("P", sps=avc.Sps(sps_id=n).nal()), pts(n), False) for n in range(1, 24)
+        ]
+        scan = scan_video(avc.clip(tmp_path / "clip.m2ts", units))
+        assert scan.parameter_sets == {sps, pps}
 
     def test_the_stream_is_read_through_its_packets_only(
         self, avc: SimpleNamespace, tmp_path: Path
@@ -541,6 +583,57 @@ class TestTheSecondCopy:
         filters that repeat the sets write the delimiter first, as the muxer does."""
         first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
         assert repeat_problem(replace(first, late_delimiters=1), second) is None
+
+    def test_a_set_written_twice_is_a_worse_clip(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """What a pair of filters that each put the sets ahead of a picture did to the IDR
+        picture that had an SEI message in front: the clip would carry them twice."""
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        assert repeat_problem(first, replace(second, repeated_sets=1)) == (
+            "1 image porte un jeu de paramètres écrit deux fois"
+        )
+        assert repeat_problem(first, replace(second, repeated_sets=3)) == (
+            "3 images portent un jeu de paramètres écrit deux fois"
+        )
+
+    def test_a_set_that_was_written_twice_already_is_no_harm_when_it_is_no_more_often(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """Pictures of the film that carry it so are what the film is: the copy is not made to
+        mend them, only held not to add to them."""
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        twice = replace(first, repeated_sets=2)
+        assert repeat_problem(twice, second) is None
+        assert repeat_problem(twice, replace(second, repeated_sets=2)) is None
+        assert repeat_problem(twice, replace(second, repeated_sets=3)) == (
+            "3 images portent un jeu de paramètres écrit deux fois"
+        )
+
+    def test_every_parameter_set_of_the_first_copy_is_still_there(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """The filters write the sets that the stream announces ahead of every key picture and
+        take the others out of the pictures: a set that the stream did not announce is lost."""
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        sets = sorted(first.parameter_sets)
+        assert len(sets) == 2
+        lost = replace(second, parameter_sets=second.parameter_sets - {sets[0]})
+        assert repeat_problem(first, lost) == (
+            "1 jeu de paramètres de la première copie n'est plus dans la seconde"
+        )
+        assert repeat_problem(first, replace(second, parameter_sets=frozenset())) == (
+            "2 jeux de paramètres de la première copie ne sont plus dans la seconde"
+        )
+
+    def test_a_set_that_the_first_copy_did_not_have_is_not_the_same_film(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
+        more = replace(second, parameter_sets=second.parameter_sets | {b"\x68\xee\x3c\x80"})
+        assert repeat_problem(first, more) == (
+            "elle diffère de la première par autre chose que les jeux de paramètres"
+        )
 
     @pytest.mark.parametrize(
         "change",

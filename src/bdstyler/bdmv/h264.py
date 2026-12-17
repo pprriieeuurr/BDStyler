@@ -214,6 +214,8 @@ class AccessUnitHead:
     #: PPS names. With them in the access unit itself, a decoder can start there, whatever it has
     #: been given before; with the sets of other numbers, or only one of them, it cannot.
     parameters: bool = False
+    #: A parameter set is written twice, byte for byte: not what an encoder writes.
+    repeated: bool = False
 
 
 def profile_name(profile_idc: int) -> str:
@@ -265,7 +267,8 @@ def access_unit_head(unit: bytes | bytearray) -> AccessUnitHead:
     first slice: its delimiter, its parameter sets (and whether they are those that the slice
     needs) and its recovery point.
     """
-    delimiter = first = sps = pps = recovery = False
+    delimiter = first = sps = pps = recovery = repeated = False
+    written: set[bytes] = set()  # the parameter sets, as they are written
     sps_ids: set[int] = set()
     pps_names: dict[int, int] = {}  # pic_parameter_set_id → seq_parameter_set_id
     needed: int | None = None  # the PPS that the first slice names
@@ -278,13 +281,16 @@ def access_unit_head(unit: bytes | bytearray) -> AccessUnitHead:
             delimiter = True
             first = first or index == 0
         elif kind in (NalType.SPS, NalType.PPS):
+            nal = bytes(unit[start:end])
+            repeated = repeated or nal in written
+            written.add(nal)
             sps = sps or kind == NalType.SPS
             pps = pps or kind == NalType.PPS
-            _note_parameter_set(bytes(unit[start:end]), sps_ids, pps_names)
+            _note_parameter_set(nal, sps_ids, pps_names)
         elif kind == NalType.SEI and SEI_RECOVERY_POINT in sei_payload_types(unit[start:end]):
             recovery = True
     parameters = needed is not None and pps_names.get(needed) in sps_ids
-    return AccessUnitHead(delimiter, first, sps, pps, recovery, parameters)
+    return AccessUnitHead(delimiter, first, sps, pps, recovery, parameters, repeated)
 
 
 def _slice_pps_id(nal: bytes | bytearray) -> int | None:

@@ -22,7 +22,6 @@ from pathlib import Path
 import pytest
 
 from bdstyler.bdmv import bdmvkit_writer
-from bdstyler.bdmv.bdmvkit_writer import _REPEAT_HEADERS
 from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.tasks import BackendError
 
@@ -35,7 +34,10 @@ from .open_gop_support import (
     judged,
     key_pictures,
     open_gop_film,
+    open_gop_for_the_disc,
+    open_gop_transport_stream,
     option,
+    parameter_sets_of,
     playlist_marks,
     written,
 )
@@ -48,6 +50,9 @@ pytestmark = [
 
 BOX = "Forcer la copie (à vos risques)"
 RECOVERY_POINT_MESSAGE = 6  # NAL unit type of an SEI message
+#: The filters of the second copy, written out here and not read from the writer: the argument of
+#: ffmpeg is the contract, and it is not the same thing to change it and to change the test.
+REPEAT_HEADERS = "h264_mp4toannexb,filter_units=remove_types=7|8|9,dump_extra=freq=keyframe"
 
 
 @pytest.fixture(scope="module", params=["matroska", "mp4", "mpegts"])
@@ -64,6 +69,17 @@ def film(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactor
 def matroska_film(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The same film in a Matroska file, for what is tried once and not in each kind of file."""
     return open_gop_film(tmp_path_factory.mktemp("open-gop") / "film.mkv")
+
+
+@pytest.fixture(scope="module")
+def source(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Six seconds of 720p50 with a picture timing message ahead of every picture (``pic-struct``)
+    and an IDR picture every 2 s, an I picture of an open GOP between them."""
+    return open_gop_film(
+        tmp_path_factory.mktemp("pic-struct") / "film.mkv",
+        x264=OPEN_GOP + ":pic-struct=1",
+        idr_every_2_s=True,
+    )
 
 
 @pytest.fixture(scope="module")
@@ -84,10 +100,23 @@ class TestTheFilmOfTheReport:
         assert not copied.encoded()
         first, second = copies(commands)
         assert "-bsf:v" not in first  # the copy that was always made
-        assert option(second, "-bsf:v") == _REPEAT_HEADERS
+        assert option(second, "-bsf:v") == REPEAT_HEADERS
         assert second[: second.index("-bsf:v")] == first[: second.index("-bsf:v")]
         (title,) = copied.plan.titles
         assert title.copy_video and title.copy_unchecked
+
+    def test_each_key_picture_has_one_sps_and_one_pps_and_the_others_have_none(
+        self, forced: tuple[Copied, list[list[str]]]
+    ) -> None:
+        """What the sets of the second copy are for, counted by the test itself: the six key
+        pictures (one a second) carry them once each, and no other picture does; the filters
+        that write them ahead of every picture, or a second time ahead of a message, do not
+        pass."""
+        copied, _ = forced
+        sets = parameter_sets_of(copied.clip(1))
+        assert len(sets) == 300
+        assert sets.count((1, 1)) == 6 and sets.count((0, 0)) == 294
+        assert scan_video(copied.clip(1)).repeated_sets == 0
 
     def test_it_holds_the_pictures_of_the_source_and_says_what_it_did(
         self, film: Path, forced: tuple[Copied, list[list[str]]]
@@ -167,6 +196,60 @@ class TestTheFilmOfTheReport:
         assert "-bsf:v" not in only
         assert framemd5(copied.clip(1)) == framemd5(film)
         assert len(copied.result.warnings) == 1  # what a forced copy goes without, only
+
+
+class TestAFilmWithAMessageAheadOfEveryPicture:
+    """With ``pic-struct`` x264 writes a picture timing message ahead of the slices of every
+    picture, the IDR pictures included: the sets that ffmpeg puts there stand behind the message,
+    and the filters that repeat the sets must not write them a second time ahead of it."""
+
+    def test_the_first_copy_has_the_sets_at_its_idr_pictures_only(
+        self, source: Path, tmp_path: Path
+    ) -> None:
+        sets = parameter_sets_of(remux(source, tmp_path / "first.m2ts"))
+        assert sets.count((1, 1)) == 3 and sets.count((0, 0)) == 297
+
+    def test_the_second_copy_has_one_pair_of_sets_at_each_of_its_six_key_pictures(
+        self, source: Path, tmp_path: Path
+    ) -> None:
+        """Chapters at 0 and 1 s, halfway between the first two IDR pictures: they meet until the
+        I picture between has its sets."""
+        copied, commands = written(tmp_path, source, chapters_at(0, 1.0, force=True))
+        assert len(copies(commands)) == 2 and not copied.encoded()
+        sets = parameter_sets_of(copied.clip(1))
+        assert sets.count((1, 1)) == 6 and sets.count((0, 0)) == 294
+        scan = scan_video(copied.clip(1))
+        assert (len(scan.idr_entries), len(scan.chapter_entries)) == (3, 6)
+        assert (scan.repeated_sets, scan.late_delimiters) == (0, 0)
+        assert framemd5(copied.clip(1)) == framemd5(source)
+        assert judged(copied) == []
+
+
+class TestTheFiltersOnTheirOwn:
+    """The chain of filters, whatever the writer asks of it and whatever ffmpeg puts ahead of the
+    pictures by itself (it puts the sets ahead of a buffering period message only since 7.1)."""
+
+    def test_a_film_made_for_the_disc_has_the_sets_once_at_each_key_picture(
+        self, tmp_path: Path
+    ) -> None:
+        """Buffering period and picture timing messages ahead of the key pictures, an I picture
+        that is no IDR picture every 24 pictures."""
+        film = open_gop_for_the_disc(tmp_path / "film.mkv")
+        clip = remux(film, tmp_path / "clip.m2ts", bsf=REPEAT_HEADERS)
+        expected = [(1, 1) if number % 24 == 0 else (0, 0) for number in range(96)]
+        assert parameter_sets_of(clip) == expected
+        assert framemd5(clip) == framemd5(film)
+
+    def test_a_film_whose_sets_are_in_its_pictures_already_keeps_them_once(
+        self, tmp_path: Path
+    ) -> None:
+        """A transport stream that x264 wrote with its sets ahead of every key picture: the ones
+        in the pictures are taken out and the ones of the header written, the same."""
+        source = open_gop_transport_stream(tmp_path / "film.ts")
+        sets = parameter_sets_of(remux(source, tmp_path / "first.m2ts"))
+        assert sets.count((1, 1)) == 6  # what the film is, before
+        again = parameter_sets_of(remux(source, tmp_path / "again.m2ts", bsf=REPEAT_HEADERS))
+        assert again.count((1, 1)) == 6 and again.count((0, 0)) == 294
 
 
 class TestAFilmWhoseDelimitersAreWrittenBehindAMessage:

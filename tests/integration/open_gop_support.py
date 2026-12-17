@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from bdstyler.bdmv import bdmvkit_writer
+from bdstyler.bdmv.h264 import NalType, nal_units
 from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.diagnostics import bdparse, semantics
 from bdstyler.diagnostics.expectations import expectations_from_plan
@@ -34,12 +35,33 @@ def run_ffmpeg(*arguments: str) -> None:
     subprocess.run(command, check=True, timeout=600)
 
 
-def open_gop_film(out: Path, *, x264: str = OPEN_GOP, container: str = "matroska") -> Path:
-    """Six seconds of 720p50 as x264 codes them with its own settings (High, one slice a picture,
-    no HRD) and ``x264`` for the rest, in ``container`` (``mpegts``: a Matroska file, copied)."""
+def _x264_options(x264: str, *, idr_every_2_s: bool = False) -> list[str]:
     video = ["-c:v", "libx264", "-preset", "superfast", "-pix_fmt", "yuv420p"]
     if x264:
         video += ["-x264-params", x264]
+    if idr_every_2_s:
+        video += ["-force_key_frames", "expr:gte(t,n_forced*2)", "-forced-idr", "1"]
+    return video
+
+
+def open_gop_transport_stream(out: Path, *, x264: str = OPEN_GOP) -> Path:
+    """The film of :func:`open_gop_film` coded straight into a transport stream: with no header to
+    put them in, x264 writes its parameter sets ahead of every key picture itself (a stream made
+    for a disc, unlike a Matroska file copied into one, which gets them ahead of its IDR pictures
+    only)."""
+    return encode(
+        out, _x264_options(x264), frames=300, muxer="mpegts", rate=(50, 1), size=(1280, 720)
+    )
+
+
+def open_gop_film(
+    out: Path, *, x264: str = OPEN_GOP, container: str = "matroska", idr_every_2_s: bool = False
+) -> Path:
+    """Six seconds of 720p50 as x264 codes them with its own settings (High, one slice a picture,
+    no HRD) and ``x264`` for the rest, in ``container`` (``mpegts``: a Matroska file, copied).
+    ``idr_every_2_s``: an IDR picture is forced every two seconds (the I pictures of the open GOPs
+    are the key pictures between them)."""
+    video = _x264_options(x264, idr_every_2_s=idr_every_2_s)
     muxer = "matroska" if container == "mpegts" else container
     film = encode(
         out.with_suffix(".mkv") if container == "mpegts" else out,
@@ -98,6 +120,41 @@ def key_pictures(clip: Path) -> list[int]:
 def copies(commands: list[list[str]]) -> list[list[str]]:
     """The commands of ffmpeg that copied a video."""
     return [command for command in commands if option(command, "-c:v") == "copy"]
+
+
+def pictures_of(clip: Path) -> list[bytes]:
+    """The pictures of the video of a BDAV clip, one per PES packet as ffmpeg writes them: read
+    here by the test, apart from the code that judges a clip."""
+    data = clip.read_bytes()
+    pictures: list[bytearray] = []
+    for base in range(0, len(data), 192):
+        packet = data[base + 4 : base + 192]
+        control = packet[3] >> 4 & 3  # the adaptation field and the payload are or are not there
+        if (packet[1] & 0x1F) << 8 | packet[2] != 0x1011 or not control & 1:
+            continue
+        payload = packet[4 + (1 + packet[4] if control & 2 else 0) :]
+        if packet[1] & 0x40:  # the start of a PES packet: its header is not the picture
+            pictures.append(bytearray(payload[9 + payload[8] :]))
+        else:
+            pictures[-1] += payload
+    return [bytes(picture) for picture in pictures]
+
+
+def types_ahead_of_the_slices(picture: bytes) -> list[int]:
+    """The ``nal_unit_type`` of the NAL units that stand ahead of the first slice of a picture."""
+    types = []
+    for start, _ in nal_units(picture):
+        kind = picture[start] & 0x1F
+        if kind in (NalType.SLICE, NalType.IDR):
+            break
+        types.append(kind)
+    return types
+
+
+def parameter_sets_of(clip: Path) -> list[tuple[int, int]]:
+    """How many SPS and PPS each picture of the clip carries ahead of its first slice."""
+    heads = [types_ahead_of_the_slices(picture) for picture in pictures_of(clip)]
+    return [(head.count(NalType.SPS), head.count(NalType.PPS)) for head in heads]
 
 
 @contextmanager

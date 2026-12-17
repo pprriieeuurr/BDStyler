@@ -68,11 +68,14 @@ class TestACopyThatNeedsItsParameterSetsRepeated:
         assert Path(second[-1]).name == "title01.m2ts" == Path(first[-1]).name  # the same clip
 
     def test_the_filters_are_the_ones_that_were_tried(self) -> None:
-        """h264_mp4toannexb puts the sets before IDR pictures only and an access unit delimiter in
-        front of every picture; the delimiters are taken out so that dump_extra, which puts the
-        sets in front of what it is given, does not put them before the delimiter."""
+        """h264_mp4toannexb puts the sets before the IDR pictures, after any SEI message that
+        stands ahead of their slices, and an access unit delimiter in front of every picture; the
+        delimiters and the sets (types 9, 7 and 8) are taken out so that dump_extra, which puts
+        the sets of the stream in front of what it is given, writes them once, and not before a
+        delimiter nor a second time before an SEI message. ``|`` separates the types: a comma
+        would end the list of filters."""
         assert _REPEAT_HEADERS == (
-            "h264_mp4toannexb,filter_units=remove_types=9,dump_extra=freq=keyframe"
+            "h264_mp4toannexb,filter_units=remove_types=7|8|9,dump_extra=freq=keyframe"
         )
 
     def test_the_clip_that_goes_onto_the_disc_is_the_second(
@@ -288,6 +291,45 @@ class TestACopyWhoseSecondCopyIsNotKept:
         assert refused.endswith(
             "ces jeux de paramètres n'ont pas pu y être répétés : elle diffère de la première "
             "par autre chose que les jeux de paramètres) ; elle a été ré-encodée."
+        )
+
+    def test_a_second_copy_that_writes_the_parameter_sets_twice_is_not_kept(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """Two filters that each put the sets ahead of a picture that has an SEI message in front
+        of its slices: every key picture would carry them twice, and the clip would be one that
+        no encoder writes."""
+        fake_kit.repeated_video = stream(avc, tmp_path, REPEATED, twice=True)
+        (refused,) = write(copying, prepared).warnings
+        assert kinds(fake_kit) == ["copy", "repeat", "x264", "x264"]
+        assert refused.endswith(
+            "ces jeux de paramètres n'ont pas pu y être répétés : 4 images portent un jeu de "
+            "paramètres écrit deux fois) ; elle a été ré-encodée."
+        )
+
+    def test_a_second_copy_that_loses_a_parameter_set_of_the_first_is_not_kept(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """The sets that the filters write are those that the stream announces (a transport
+        stream: as ffmpeg read them at its start): one that the first copy had and the stream did
+        not announce would be gone, and the pictures that name it could not be decoded."""
+        other = avc.Sps(level_idc=40).nal()
+        fake_kit.repeated_video = stream(avc, tmp_path, REPEATED, sps=other)
+        (refused,) = write(copying, prepared).warnings
+        assert kinds(fake_kit) == ["copy", "repeat", "x264", "x264"]
+        assert refused.endswith(
+            "ces jeux de paramètres n'ont pas pu y être répétés : 1 jeu de paramètres de la "
+            "première copie n'est plus dans la seconde) ; elle a été ré-encodée."
         )
 
     def test_a_second_copy_that_ffmpeg_cannot_make_is_not_kept(
