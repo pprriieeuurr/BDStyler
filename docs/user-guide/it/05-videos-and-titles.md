@@ -393,10 +393,19 @@ un lettore**. [Dettagli](../../advanced-guide/02-video-and-audio.md#loudness-nor
 
 La tabella elenca i sottotitoli che il video contiene e i file di sottotitoli che aggiungi.
 
-* **Aggiungi SRT…** aggiunge un file di sottotitoli in formato SRT, il più comune. La sua lingua viene
-  dedotta dal nome: `film.it.srt` è in italiano, `film.en.srt` in inglese. Controllala nella colonna
-  **Lingua**.
-* **Rimuovi** rimuove il file SRT selezionato (le tracce proprie del video vengono invece deselezionate).
+* **Aggiungi…** aggiunge dei file di sottotitoli: file SRT, ASS, SSA (SubStation Alpha) e WebVTT,
+  riconosciuti dalla fine del nome (`.srt`, `.ass`, `.ssa`, `.vtt`, anche in maiuscolo). La loro lingua
+  viene dedotta dal nome: `film.it.srt` è in italiano, `film.en.vtt` in inglese. Controllala nella colonna
+  **Lingua**. Da un file ASS o SSA BDStyler mantiene il testo, il corsivo, il grassetto e la sottolineatura,
+  e se una riga sta in alto, al centro o in basso; i colori, i caratteri e le posizioni del file non
+  vengono disegnati, e la compilazione lo dice, a meno che tu non selezioni **Mantieni gli stili
+  (sperimentale)** per la traccia (vedi sotto). I livelli del file non vengono disegnati, tranne in un
+  caso: una riga che una riga di un livello superiore ripete (stesso testo e stessi tempi, la copia che dà
+  un'ombra al testo) viene mostrata una sola volta. Anche un file WebVTT mantiene il suo testo, il corsivo,
+  il grassetto e la sottolineatura, e ogni riga sta in basso: le sue impostazioni `line`, `position` e
+  `align` non vengono lette.
+* **Rimuovi** rimuove il file di sottotitoli selezionato (le tracce proprie del video vengono invece
+  deselezionate).
 * **Masterizzata**, **Lingua**, **Sul disco** e le frecce funzionano come per le tracce audio. Un disco
   contiene al massimo 32 tracce di sottotitoli per titolo.
 * **All'avvio**: una traccia che viene mostrata dall'inizio del titolo, per esempio i sottotitoli in
@@ -405,12 +414,82 @@ La tabella elenca i sottotitoli che il video contiene e i file di sottotitoli ch
 
 BDStyler disegna il testo dei sottotitoli come immagini, la forma di cui hanno bisogno i lettori Blu-ray.
 La loro dimensione (piccoli, normali o grandi) e il loro colore (bianchi o gialli) si scelgono per tutto
-il disco nella finestra **Compila il disco**. Il corsivo e il grassetto vengono mantenuti, e una riga può
-stare nella parte alta dell'immagine.
+il disco nella finestra **Compila il disco**, insieme al loro contorno, al loro margine, a un riquadro
+dietro di essi (sperimentale) e al loro carattere. Il corsivo e il grassetto vengono mantenuti, e una riga
+può stare nella parte alta dell'immagine.
 
-Alcuni sottotitoli non possono ancora andare sul disco: i sottotitoli in immagini dei DVD o delle
-registrazioni televisive, e i sottotitoli Blu-ray fatti per un'altra dimensione d'immagine. La tabella li
-segna come **Non masterizzata**.
+Una traccia può anche avere un **aspetto proprio** (dalla 1.5.0): selezionala nella tabella, e sotto la
+tabella **Impostazioni della traccia selezionata** ha due elenchi, **Colore** e **Dimensione**, la cui
+prima voce, **Come il disco**, è ciò che ogni traccia ha finché non le viene data un'altra voce. Ogni scelta è
+un passo per **Ctrl+Z**, e la colonna **Sul disco** lo dice sotto il numero della traccia (*2 · renderizzata
+/ gialla, grande*). Serve per un film con, per esempio, sottotitoli gialli per una lingua e bianchi per
+un'altra. Solo una traccia che BDStyler disegna da un testo (un file di sottotitoli, una traccia di testo
+del video) può averlo: una traccia PGS copiata da un video Blu-ray, e una traccia a immagini convertita da
+un DVD o da una registrazione televisiva (vedi sotto), mantengono le immagini che hanno, e l'elenco lo
+dice. Il contorno, il margine, il riquadro e il carattere restano quelli del disco. Come il resto
+dell'aspetto, non è ancora stato provato su un lettore.
+
+Una traccia che non è in sincronia con l'immagine si può spostare nel tempo (dalla 1.5.0): sotto la stessa
+intestazione, **Sfasamento** sposta tutta la traccia, in millisecondi. Un numero positivo ritarda i sottotitoli,
+uno negativo li anticipa; le frecce lo spostano di 100 ms e si può scrivere qualsiasi numero intero, fino a
+un'ora in un senso o nell'altro. Vale per ogni traccia che va sul disco, anche per una traccia PGS copiata
+dal video (le sue schermate vengono spostate, le sue immagini non vengono toccate). Ciò che lo sfasamento
+spinge prima dell'inizio del video o dopo la sua fine non viene masterizzato, e la compilazione dice
+quante schermate sono: un sottotitolo di testo che è solo in parte prima dell'inizio comincia all'inizio,
+mentre una schermata PGS copiata che comincerebbe prima viene scartata per intero. Una schermata che lo
+sfasamento lascia con meno di 0,2 s dentro il video non viene mostrata, come per ogni sottotitolo. La
+colonna **Sul disco** non lo dice (il suo suggerimento sì). Ogni modifica è un passo per **Ctrl+Z**, e le
+modifiche consecutive della stessa traccia ne fanno uno solo. Lo sfasamento non è ancora stato provato su
+un lettore.
+
+**Traccia forzata (sperimentale, dalla 1.5.0).** Sotto lo sfasamento, la casella **Traccia forzata
+(sperimentale)** contrassegna ogni sottotitolo della traccia come sottotitolo *forzato*, di quelli che
+vanno mostrati anche quando lo spettatore ha disattivato i sottotitoli, come le battute in una lingua
+straniera in un film. BDStyler la seleziona per te quando una traccia di testo o a immagini (DVD,
+registrazione televisiva) del video è contrassegnata come forzata, e quando si aggiunge un file di
+sottotitoli il cui nome ha la parola **forced** dopo il titolo (`film.forced.it.srt`, `film.it.forced.srt`,
+`film.forced.pt-BR.srt`: `The.Forced.Hand.it.srt` non è forzato, *Forced* fa parte del suo titolo). Non è
+offerta per una traccia PGS copiata da un video Blu-ray, che mantiene gli indicatori che ha; il pannello lo dice,
+e lo dice anche la compilazione. Ogni modifica è un passo per **Ctrl+Z**. **Nessun lettore è stato provato
+con essa, e BDStyler non sa se uno mostra una traccia forzata a sottotitoli disattivati**: dipende dalla
+traccia di sottotitoli che il lettore tiene selezionata, cosa che BDStyler non sceglie, e solo una traccia
+scelta in **All'avvio** viene mostrata di sicuro ([Compatibility and
+limits](../../advanced-guide/10-compatibility-and-limits.md), in inglese).
+
+**Mantenere gli stili di una traccia ASS o SSA (sperimentale, dalla 1.5.0).** Sotto la casella forzata,
+**Mantieni gli stili (sperimentale)** serve per una traccia di un file ASS o SSA, o di una traccia ASS o
+SSA del video: viene disegnata **con i colori e nei punti che il suo script indica** invece dell'aspetto
+del disco. Vengono mantenuti: il colore di ogni stile e di ogni tag di colore del testo (più colori in una
+riga funzionano), l'allineamento, i margini e i punti `\pos`, riportati dalla dimensione dell'immagine
+dello script a quella del disco (1920 × 1080 o 1280 × 720); un testo non è mai più vicino a un bordo di quanto lo siano i margini del disco (l'area sicura dei titoli e, con un riquadro, il suo spessore interno). Le lettere sono
+opache, il contorno resta nero (quindi lettere nere o molto scure si perdono in esso), e l'elenco
+**Colore** è disattivato per la traccia, con una frase che dice perché (l'elenco **Dimensione** conta
+ancora). Non vengono mantenuti: la trasparenza, i colori del contorno e dell'ombra, i caratteri e le
+dimensioni, gli spostamenti, le dissolvenze, il karaoke, i disegni, la rotazione e la scala. Una riga in
+alto e una in basso mostrate insieme vengono disegnate come un'unica immagine; le righe di uno stesso
+allineamento che lo script mette davvero distanti vengono disegnate una sopra l'altra se si incontrano
+(un lettore di ASS le sposterebbe). La compilazione dice che cosa viene mantenuto e che cosa no, una volta
+per ogni film; una traccia che non è ASS o SSA non ha niente da mantenere (la casella è disattivata).
+Ogni modifica è un passo per **Ctrl+Z**. **Nessun lettore è stato provato con essa** (le immagini usano una
+tavolozza propria per ogni schermata, fino a 254 colori), e una traccia che non lo chiede viene scritta
+come prima ([Guida avanzata, Subtitles](../../advanced-guide/03-subtitles.md#keeping-the-styles-of-an-ass-or-ssa-track-experimental), in inglese).
+
+**Sottotitoli a immagini di DVD e registrazioni televisive (sperimentale, dalla 1.5.0).** Un video che
+viene da un DVD (i suoi sottotitoli sono immagini, i *VobSub* dei file Matroska e dei file DVD) o da una
+registrazione televisiva (i sottotitoli *DVB*) ha tracce che BDStyler **converte nel formato Blu-ray**
+quando compila il disco: si selezionano come le altre, e la colonna **Sul disco** dice *3 · convertita*.
+Le immagini vengono scalate sull'immagine del video, così restano dove erano, e mantengono i colori che
+hanno. È **sperimentale**: nessun lettore ha riprodotto una traccia così (immagini ingrandite da 480 o 576
+righe, con più colori ciascuna, sono più grandi delle immagini di un testo), e la conversione di BDStyler è
+stata provata su flussi fatti dai codificatori di ffmpeg, **non su DVD o registrazioni reali**, che possono
+differire (sottoimmagini forzate, più regioni, sottoimmagini senza fine). La compilazione rilegge il video
+una volta in più per esse, il che richiede più tempo su un file grande.
+[Dettagli](../../advanced-guide/03-subtitles.md#picture-subtitles-dvd-dvb) (in inglese).
+
+Alcuni sottotitoli non possono andare sul disco: i sottotitoli XSUB dei file DivX, qualsiasi altro formato
+a immagini, un file che non è un file di sottotitoli (SRT, ASS, SSA o WebVTT) e i sottotitoli Blu-ray fatti
+per un'altra dimensione d'immagine. La tabella li segna come **ignorata**, e il suo suggerimento dice
+perché.
 
 ## Buono a sapersi
 

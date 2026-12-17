@@ -62,9 +62,29 @@ Queste impostazioni vengono salvate con il progetto.
   non si può compilare finché non ne scegli una dell'elenco. Vedi anche
   [la frequenza dei fotogrammi del disco](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) e
   [i dischi 720p](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental).
-* **Sottotitoli**: la dimensione (**Piccoli**, **Normali**, **Grandi**) e il colore (**Bianchi**,
-  **Gialli**) di tutti i sottotitoli disegnati a partire da testo. I sottotitoli copiati da un video
-  Blu-ray mantengono il loro aspetto.
+* **Sottotitoli**: l'aspetto di tutti i sottotitoli disegnati a partire da testo, a destra della finestra,
+  con un'anteprima di un esempio di due righe che segue ogni scelta: la **Dimensione** (**Piccoli**,
+  **Normali**, **Grandi**), il **Colore** (**Bianchi**, **Gialli**), il **Contorno** (**Sottile**,
+  **Normale**, **Spesso**: lo spessore della linea nera intorno alle lettere) e il **Margine**
+  (**Ridotto**, **Normale**, **Grande**: la distanza dal bordo inferiore dell'immagine, e dal bordo
+  superiore per un sottotitolo messo lì; la linea tratteggiata dell'anteprima è l'area sicura dei titoli,
+  entro la quale restano i sottotitoli con il carattere usuale: con un carattere tuo, scegli un margine
+  più grande se i suoi accenti o le sue discendenti ne escono), e una casella, **Riquadro dietro il testo
+  (sperimentale)**: un riquadro nero, opaco al 60 %, dietro ogni riga, che si vede nell'anteprima (il
+  testo sale dello spessore interno del riquadro, così il riquadro resta al margine scelto, e le righe
+  sono più strette del doppio di quello spessore, quindi un sottotitolo lungo può occupare una riga in
+  più). L'elenco **Carattere** offre i caratteri installati sul tuo computer, dopo **Carattere
+  predefinito** (il sans-serif usuale, che ogni disco precedente ha usato). Un carattere che il tuo
+  computer non ha, perché il progetto è stato fatto su un altro, resta scelto nell'elenco come
+  **assente**, e le verifiche dicono che i sottotitoli saranno disegnati con il carattere usuale; scegline
+  un altro, oppure apri il progetto su un computer che lo ha (il progetto ne conserva il nome). Ogni
+  scelta è un passo per **Ctrl+Z**. I sottotitoli copiati da un video Blu-ray, e i sottotitoli a immagini
+  convertiti da un DVD o da una registrazione televisiva (sperimentale, dalla 1.5.0), mantengono il loro
+  aspetto. Il contorno, il margine e il carattere non sono ancora stati provati su un lettore, e **il
+  riquadro è sperimentale**: le sue immagini sono più grandi e il suo nero è una delle opacità parziali
+  della tavolozza del flusso, due cose con cui nessun lettore è stato provato (le verifiche lo dicono
+  quando è attivo). Con l'aspetto usuale, **Normale** e nessun riquadro, il disco è quello che ogni
+  versione precedente ha fatto.
 * **Bitrate AC-3**: quanto spazio occupa ogni audio che BDStyler **converte** in Dolby Digital (AC-3).
   **Automatico (192 / 448 kb/s)**, il valore predefinito, scrive ciò che BDStyler ha sempre scritto: 192
   kb/s per una traccia stereo e 448 kb/s per una traccia 5.1. Le altre voci, da **192 kb/s** a **640 kb/s**
@@ -153,6 +173,13 @@ annota ogni passaggio.
 * Puoi continuare a fare altro. BDStyler si rifiuta di chiudersi mentre compila.
 * **Annulla la compilazione** si ferma subito e cancella ciò che è stato scritto. Chiudere la finestra
   chiede prima una conferma.
+* Il registro dice anche che cosa hanno perso i **sottotitoli**, quando qualcosa è andato perso (e niente
+  quando no). Una traccia con uno **sfasamento** (dalla 1.5.0) che sposta i sottotitoli prima dell'inizio
+  del video, o alla sua fine o oltre, non li masterizza, e dice quanti: *3 sottotitoli spostati fuori dal
+  video dallo sfasamento di -1500 ms: non masterizzati* per una traccia disegnata da un testo, *3
+  schermate…* per una traccia PGS copiata dal video, *3 prima dell'inizio del video* per una traccia DVD o
+  televisiva convertita. Le stesse frasi sono negli avvisi che la finestra mostra alla fine. I sottotitoli
+  che non sono stati spinti fuori, e una traccia senza sfasamento, non aggiungono nulla.
 
 Alla fine, la finestra indica **Completato.** e confronta la dimensione reale del disco con il disco
 scelto: se un disco è troppo grande per un BD-25, viene indicato, con il consiglio di masterizzarlo su un

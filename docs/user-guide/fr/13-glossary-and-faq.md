@@ -14,6 +14,9 @@
 * **Activé** : l'allure d'un bouton à l'instant où **OK** est pressé.
 * **Analyse** : ce que BDStyler apprend d'une vidéo quand elle est ajoutée : durée, image, son,
   sous-titres, chapitres. Indiquée par ✓, ↻, ⚠, ✗, ? ou ○.
+* **ASS**, **SSA** (SubStation Alpha) : un format de fichier de sous-titres avec des styles, des couleurs et des
+  positions ; BDStyler garde le texte, l'italique, le gras, le souligné et la place, en haut, au milieu ou
+  en bas, d'une ligne.
 * **BD-25**, **BD-50** : des Blu-ray vierges de 25 Go (une couche) et de 50 Go (deux couches).
 * **BD-R** : un Blu-ray qui s'écrit une fois. **BD-RE** : un Blu-ray qui peut être effacé et réécrit.
 * **BDMV** : le dossier qui contient un disque Blu-ray : ses vidéos, ses menus et ses listes de lecture.
@@ -34,6 +37,11 @@
   (kb/s). **Automatique** vaut 192 kb/s en stéréo et 448 kb/s en 5.1 ; vous pouvez choisir de 192 à
   640 kb/s dans la boîte **Compiler le disque**. Voir
   [Fabriquer le disque](09-making-the-disc.md#encodage).
+* **Décalage (d'une piste de sous-titres)** : un déplacement dans le temps de toute la piste, en
+  millisecondes, depuis la 1.5.0 : un nombre positif montre les sous-titres plus tard, un nombre négatif
+  plus tôt. Il vaut pour toute sorte de piste de sous-titres. Ce qu'il pousse hors de la vidéo n'est pas
+  gravé, et le journal dit combien. Pas encore essayé sur un lecteur. Voir [Vidéos et
+  titres](05-videos-and-titles.md#sous-titres).
 * **Diagnostic** : la vérification d'un disque terminé, par des vérifications qui ne dépendent pas de la
   façon dont il a été écrit.
 * **Dossier du disque** : le dossier où la compilation écrit le disque (`BDMV` et `CERTIFICATE`).
@@ -54,6 +62,10 @@
   choix par défaut) ou 720p (expérimental). Il se choisit dans la boîte **Compiler le disque**, et il est
   gardé dans le projet.
 * **Full HD** : une image de 1920 × 1080 pixels.
+* **Garder les styles** : pour une piste de sous-titres ASS ou SSA (expérimental), la dessiner avec les
+  couleurs et aux endroits que dit son script au lieu de l'aspect du disque. Le contour reste noir, les
+  lettres sont opaques, et le texte n'est jamais plus près d'un bord que les marges du disque. Voir
+  [Vidéos et titres](05-videos-and-titles.md#sous-titres).
 * **Graver** : écrire une image ISO sur un disque vierge. **Graveur** : le lecteur qui le fait.
 * **H.264** : le format vidéo des disques que fait BDStyler, converti par x264.
 * **Image ISO** : un seul fichier qui contient tout un disque, prêt à graver.
@@ -80,7 +92,8 @@
   volume ne saute pas d'un titre ou d'un menu au suivant. Décoché par défaut, depuis la 1.3.0. Voir
   [le volume du disque](05-videos-and-titles.md#le-volume-du-disque).
 * **PGS** : le format en images des sous-titres Blu-ray. BDStyler dessine les sous-titres en texte en
-  PGS.
+  PGS, et y convertit les sous-titres en images des DVD et des enregistrements de télévision
+  (expérimental).
 * **Piste audio** : l'une des bandes-son d'un titre (une langue, un commentaire).
 * **Piste de sous-titres** : l'un des jeux de sous-titres d'un titre.
 * **Projet** : votre travail dans BDStyler, enregistré dans un fichier `.bdstyler`.
@@ -94,12 +107,18 @@
 * **Sélectionné** : l'allure du bouton que les flèches ont mis en surbrillance.
 * **Simulation** : le mode de l'éditeur qui se comporte comme un lecteur, le clavier tenant lieu de
   télécommande.
+* **Sous-titre forcé** : un sous-titre fait pour être montré même quand le spectateur a coupé les
+  sous-titres (les répliques en langue étrangère d'un film, par exemple). BDStyler peut marquer une piste
+  comme forcée (expérimental) : chacune de ses images porte l'indicateur Blu-ray qui le dit. Qu'une platine
+  la montre quand les sous-titres sont coupés n'est pas connu.
 * **SRT** : le format de fichier de sous-titres le plus courant, un fichier texte avec des instants.
 * **Titre** : une vidéo du disque.
 * **Top Menu** : la touche de la télécommande qui ramène le menu principal.
 * **UDF** : le système de fichiers des disques Blu-ray (version 2.50), celui que contient l'image ISO.
 * **Vérifier un disque** : relire un disque gravé auparavant et le comparer à son image, sans rien écrire
   (voir [Vérifier un disque](10-burning.md#vérifier-un-disque)).
+* **WebVTT** : le format de fichier de sous-titres de la vidéo sur le web, un fichier texte avec des instants ;
+  BDStyler garde le texte, l'italique, le gras et le souligné.
 * **Zones de sécurité** : les parties de l'image que tout téléviseur montre ; leurs bords peuvent être
   coupés.
 

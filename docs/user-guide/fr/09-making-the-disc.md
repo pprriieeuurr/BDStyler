@@ -61,9 +61,28 @@ Ces réglages sont enregistrés avec le projet.
   liste. Voir aussi
   [la cadence du disque](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) et
   [les disques 720p](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) (en anglais).
-* **Sous-titres** : la taille (**Petits**, **Normaux**, **Grands**) et la couleur (**Blancs**, **Jaunes**)
-  de tous les sous-titres dessinés à partir de texte. Les sous-titres copiés d'une vidéo Blu-ray gardent
-  leur propre allure.
+* **Sous-titres** : l'aspect de tous les sous-titres dessinés à partir de texte, à droite de la boîte, avec
+  un aperçu d'un exemple de deux lignes qui suit chaque choix : la **Taille** (**Petits**, **Normaux**,
+  **Grands**), la **Couleur** (**Blancs**, **Jaunes**), le **Contour** (**Fin**, **Normal**, **Épais** :
+  l'épaisseur du trait noir autour des lettres) et la **Marge** (**Réduite**, **Normale**, **Grande** : la
+  distance au bord inférieur de l'image, et au bord supérieur pour un sous-titre placé en haut ; le pointillé
+  de l'aperçu est la zone sûre des titres, que les sous-titres ne quittent pas avec la police habituelle :
+  avec une police à vous, prenez une marge plus grande si ses accents ou ses lettres descendantes en
+  sortent), et une case à cocher, **Fond derrière le texte (expérimental)** : un fond noir, opaque à 60 %,
+  derrière chaque ligne, qui se voit dans l'aperçu (le texte monte de la largeur du fond, qui reste ainsi
+  à la marge choisie, et les lignes sont plus étroites de deux fois cette largeur, si bien qu'un long
+  sous-titre peut prendre une ligne de plus). La liste **Police** offre les polices installées sur votre
+  ordinateur, après **Police par défaut** (la police sans empattement habituelle, celle de tous les disques
+  précédents). Une police que votre ordinateur n'a pas, parce que le projet a été fait sur un autre, reste
+  choisie dans la liste comme **(absente)**, et les vérifications disent que les sous-titres seront dessinés
+  avec la police habituelle ; choisissez-en une autre, ou ouvrez le projet sur un ordinateur qui l'a (le
+  projet garde le nom). Chaque choix est une étape pour **Ctrl+Z**. Les sous-titres copiés d'une vidéo
+  Blu-ray, et les sous-titres en images convertis d'un DVD ou d'un enregistrement de télévision
+  (expérimental, depuis la 1.5.0), gardent leur propre aspect. Le contour, la marge et la police n'ont pas
+  encore été essayés sur un lecteur, et **le fond est expérimental** : ses images sont plus grandes et son
+  noir est l'une des opacités partielles de la palette du flux, deux choses avec lesquelles aucun lecteur
+  n'a été essayé (les vérifications le disent quand il est coché). Avec l'aspect habituel, **Normal** et
+  sans fond, le disque est celui que toute version précédente faisait.
 * **Débit AC-3** : la place que prend chaque son que BDStyler **convertit** en Dolby Digital (AC-3).
   **Automatique (192 / 448 kb/s)**, le choix par défaut, écrit ce que BDStyler a toujours écrit : 192 kb/s
   pour une piste stéréo et 448 kb/s pour une piste 5.1. Les autres entrées, de **192 kb/s** à **640 kb/s**
@@ -153,6 +172,13 @@ note chaque étape.
 * Vous pouvez continuer à faire autre chose. BDStyler refuse de se fermer pendant qu'il compile.
 * **Annuler la compilation** arrête tout de suite et supprime ce qui a été écrit. Fermer la boîte demande
   d'abord confirmation.
+* Le journal dit aussi ce que les **sous-titres** ont perdu, quand quelque chose a été perdu (et rien
+  sinon). Une piste avec un **décalage** (depuis la 1.5.0) qui pousse des sous-titres avant le début de la
+  vidéo, ou à sa fin ou après, ne les grave pas, et dit combien : *3 sous-titres repoussés hors de la vidéo
+  par le décalage de -1500 ms : non gravés* pour une piste dessinée à partir d'un texte, *3 écrans…* pour
+  une piste PGS copiée de la vidéo, *3 avant le début de la vidéo* pour une piste de DVD ou de télévision
+  convertie. Les mêmes phrases sont dans les avertissements que la boîte montre à la fin. Les sous-titres
+  qui n'ont pas été repoussés, et une piste sans décalage, n'ajoutent rien.
 
 À la fin, la boîte indique **Terminé.**, et compare la taille réelle du disque au disque choisi : un
 disque trop grand pour un BD-25 est signalé, avec le conseil de le graver sur un BD-50.

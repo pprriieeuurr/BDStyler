@@ -64,8 +64,29 @@ Diese Einstellungen werden mit dem Projekt gespeichert.
   sie als **nicht unterstützt** und lässt sich nicht kompilieren, bis Sie eine aus der Liste wählen. Siehe
   auch [die Bildrate der Disc](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) und
   [720p-Discs](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) (beide auf Englisch).
-* **Untertitel**: die Größe (**Klein**, **Normal**, **Groß**) und die Farbe (**Weiß**, **Gelb**) aller aus
-  Text gezeichneten Untertitel. Aus einem Blu-ray-Video kopierte Untertitel behalten ihr eigenes Aussehen.
+* **Untertitel**: das Aussehen aller aus Text gezeichneten Untertitel, rechts im Fenster, mit einer Vorschau
+  eines zweizeiligen Beispiels, die jeder Wahl folgt: die **Größe** (**Klein**, **Normal**, **Groß**), die
+  **Farbe** (**Weiß**, **Gelb**), die **Kontur** (**Dünn**, **Normal**, **Dick**: die Breite der schwarzen
+  Linie um die Buchstaben) und der **Rand** (**Klein**, **Normal**, **Groß**: der Abstand vom unteren Rand
+  des Bildes und, bei einem Untertitel, der dort steht, vom oberen Rand; die gepunktete Linie der Vorschau
+  ist der Titelsicherheitsbereich, den die Untertitel mit der üblichen Schrift nicht verlassen; nehmen Sie
+  bei einer eigenen Schrift einen größeren Rand, wenn ihre Akzente oder ihre Unterlängen darüber
+  hinausragen), und ein Kästchen, **Kasten hinter dem Text (experimentell)**: ein schwarzer Kasten, zu 60 %
+  deckend, hinter jeder Zeile, der in der Vorschau zu sehen ist (der Text rückt um den Innenabstand des
+  Kastens nach oben, sodass der Kasten am gewählten Rand bleibt, und die Zeilen sind um das Doppelte dieses
+  Innenabstands schmaler, sodass ein langer Untertitel eine Zeile mehr brauchen kann). Die Liste **Schrift**
+  bietet die auf Ihrem Computer installierten Schriften, nach **Standardschrift** (die übliche serifenlose Schrift,
+  die jede frühere Disc verwendete). Eine Schrift, die Ihrem Computer fehlt, weil das Projekt auf einem
+  anderen erstellt wurde, bleibt in der Liste als **fehlt** gewählt, und die Prüfungen sagen, dass die
+  Untertitel mit der üblichen Schrift gezeichnet werden; wählen Sie eine andere, oder öffnen Sie das Projekt
+  auf einem Computer, der sie hat (das Projekt behält den Namen). Jede Wahl ist ein Schritt für **Strg+Z**.
+  Aus einem Blu-ray-Video kopierte Untertitel und Bild-Untertitel, die aus einer DVD oder einer
+  Fernsehaufnahme umgewandelt wurden (experimentell, seit 1.5.0), behalten ihr eigenes Aussehen. Die Kontur,
+  der Rand und die Schrift wurden noch nicht auf einem Player ausprobiert, und **der Kasten ist
+  experimentell**: Seine Bilder sind größer, und sein Schwarz ist eine der teilweisen Deckkräfte der Palette
+  des Streams, zwei Dinge, mit denen noch kein Player ausprobiert wurde (die Prüfungen sagen das, wenn er
+  an ist). Mit dem üblichen Aussehen, **Normal** und ohne Kasten, ist die Disc die, die jede frühere
+  Version erstellt hat.
 * **AC-3-Bitrate**: wie viel Platz jeder Ton einnimmt, den BDStyler in Dolby Digital (AC-3)
   **umwandelt**. **Automatisch (192 / 448 kbit/s)**, die Vorgabe, schreibt, was BDStyler immer
   geschrieben hat: 192 kbit/s für eine Stereospur und 448 kbit/s für eine 5.1-Spur. Die anderen
@@ -157,6 +178,13 @@ Protokoll darunter hält jeden Schritt fest.
   beenden.
 * **Kompilierung abbrechen** hält sofort an und löscht, was geschrieben wurde. Das Schließen des
   Fensters fragt vorher nach.
+* Das Protokoll sagt auch, was die **Untertitel** verloren haben, wenn etwas verloren ging (und nichts,
+  wenn nicht). Eine Spur mit einer **Verschiebung** (ab 1.5.0), die Untertitel vor den Anfang des Videos
+  oder an sein Ende oder darüber hinaus schiebt, brennt sie nicht und sagt, wie viele: *3 Untertitel durch
+  die Verschiebung um -1500 ms aus dem Video geschoben: nicht gebrannt* für eine aus einem Text gezeichnete
+  Spur, *3 Bilder…* für eine aus dem Video kopierte PGS-Spur, *3 vor dem Anfang des Videos* für eine
+  umgewandelte DVD- oder Fernsehspur. Dieselben Sätze stehen in den Warnungen, die das Fenster am Ende
+  zeigt. Untertitel, die nicht hinausgeschoben wurden, und eine Spur ohne Verschiebung fügen nichts hinzu.
 
 Am Ende zeigt das Fenster **Fertig.** und vergleicht die tatsächliche Größe der Disc mit der gewählten
 Disc: Eine Disc, die für eine BD-25 zu groß ist, wird gemeldet, mit dem Rat, sie auf eine BD-50 zu
