@@ -1,0 +1,367 @@
+"""Keeps a window inside the screen that it is on.
+
+Qt does not make a window smaller than the minimum that its layout asks for. The compile dialog
+asks for 842 px in height while it compiles, more than the usable part of many laptop screens: the
+bottom of the dialog, with the messages and the buttons, stays below the screen. This module is
+what the windows that report on a long operation use to hold on a small screen:
+
+* :func:`room` and :func:`moved_inside` are pure functions on rectangles (what a window may take
+  of a screen, a frame moved inside it): the policy, testable with made-up geometries;
+  :func:`available_geometry` is the one place that asks the screen;
+* :class:`FitScrollArea` and :class:`FitLog` are the parts of a window that give way where the
+  screen is too short for the window as it is: the settings scroll, the log gets a smaller
+  minimum. Where the screen holds the window, they are what they would be without this module
+  (:func:`settle`);
+* :func:`fit_to_screen` gives a window that is about to be shown a size that its screen holds, and
+  :func:`keep_inside` brings back a window that has grown since; :class:`FittedDialog` does both
+  for a dialog.
+
+All the sizes are logical pixels (device independent), as ``QScreen.availableGeometry()`` gives
+them: the scaling of the screen (125 %, 150 %) is already in them.
+"""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
+from PySide6.QtGui import QCursor, QGuiApplication, QResizeEvent, QScreen, QShowEvent
+from PySide6.QtWidgets import (
+    QAbstractSpinBox,
+    QComboBox,
+    QDialog,
+    QFrame,
+    QPlainTextEdit,
+    QScrollArea,
+    QWidget,
+)
+
+__all__ = [
+    "FRAME_ROOM",
+    "FitLog",
+    "FitScrollArea",
+    "FittedDialog",
+    "available_geometry",
+    "bounded_height",
+    "fit_to_screen",
+    "keep_inside",
+    "moved_inside",
+    "natural_height",
+    "room",
+    "settle",
+    "too_high",
+]
+
+#: What the frame of a window (borders, title bar) and the margin of the screen take from the
+#: usable part of the screen: the estimate that is used until the window is shown and its real
+#: frame is known. The main window makes the same estimate (``main_window._FRAME_ROOM``): this
+#: module imports nothing of the interface, so that it can be copied as it is.
+FRAME_ROOM = QSize(32, 64)
+#: The lines of text that a scroll area, or a log, keeps at least when the window is squeezed.
+_MIN_LINES = 4
+_MIN_LOG_LINES = 5
+
+
+# ---------------------------------------------------------------------- pure functions
+def room(available: QRect) -> QSize:
+    """What the contents of a window may take on a screen whose usable part is ``available``."""
+    return QSize(
+        max(1, available.width() - FRAME_ROOM.width()),
+        max(1, available.height() - FRAME_ROOM.height()),
+    )
+
+
+def moved_inside(frame: QRect, available: QRect) -> QRect:
+    """``frame`` (a window with its borders) moved the least to lie inside ``available``.
+
+    A window larger than the screen keeps its top left corner in view: the title bar stays
+    reachable.
+    """
+    width = min(frame.width(), available.width())
+    height = min(frame.height(), available.height())
+    x = min(max(frame.x(), available.x()), available.x() + available.width() - width)
+    y = min(max(frame.y(), available.y()), available.y() + available.height() - height)
+    return QRect(x, y, frame.width(), frame.height())
+
+
+# ---------------------------------------------------------------------- the screen of a window
+def _screen_of(widget: QWidget) -> QScreen:
+    """The screen that ``widget`` is on. For a window that is not shown: the screen of its parent
+    window, else that of the pointer."""
+    window = widget.window()
+    handle = window.windowHandle()
+    if window.isVisible() and handle is not None and handle.screen() is not None:
+        return handle.screen()
+    parent = window.parentWidget()
+    if parent is not None:
+        return _screen_of(parent)
+    return QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+
+
+def available_geometry(widget: QWidget) -> QRect:
+    """The usable part (the taskbar left out) of the screen of ``widget``. The tests replace this
+    function to simulate a small screen."""
+    return _screen_of(widget).availableGeometry()
+
+
+def bounded_height(widget: QWidget, height: int) -> int:
+    """``height`` cut to what the screen of ``widget`` leaves a window."""
+    return min(height, room(available_geometry(widget)).height())
+
+
+# ---------------------------------------------------------------------- the parts that give way
+class Shrinkable:
+    """A part of a window whose minimum height drops where the screen is short."""
+
+    _shrunk = False
+
+    def natural_minimum(self) -> int:
+        """The minimum height of the part where the screen holds the window with the part in
+        full: it is what the window asks for."""
+        raise NotImplementedError
+
+    def shrunk_minimum(self) -> int:
+        """The minimum height of the part where the screen does not."""
+        raise NotImplementedError
+
+    def minimum_changed(self) -> None:
+        """Tells the layout that the minimum is another."""
+        raise NotImplementedError
+
+    def current_minimum(self) -> int:
+        return self.shrunk_minimum() if self._shrunk else self.natural_minimum()
+
+    def extra_when_natural(self) -> int:
+        """What the window asks for in addition once the part is no longer shrunk."""
+        return max(0, self.natural_minimum() - self.current_minimum())
+
+    def shrink(self, shrunk: bool) -> None:
+        if shrunk != self._shrunk:
+            self._shrunk = shrunk
+            self.minimum_changed()
+
+
+class FitLog(Shrinkable, QPlainTextEdit):
+    """The log of an operation: ``natural`` px high at least, a few lines on a short screen.
+
+    It hints at its minimum, not at the 192 px of a text box. The box that holds it is laid out
+    at the height of its hints, whatever its minimum, so that a window that is as small as its
+    layout allows is short of the difference: the layout takes it from the biggest part, which
+    is the settings, and they scroll where nothing needs to. A window that wants a roomier log
+    adds :meth:`comfort`.
+    """
+
+    def __init__(self, natural: int, parent: QWidget | None = None) -> None:
+        QPlainTextEdit.__init__(self, parent)
+        self._natural = natural
+        self.setMinimumHeight(natural)
+
+    def natural_minimum(self) -> int:
+        return self._natural
+
+    def shrunk_minimum(self) -> int:
+        # five lines of text, give or take the frame and the margin of the document
+        return _MIN_LOG_LINES * self.fontMetrics().lineSpacing() + 8
+
+    def minimum_changed(self) -> None:
+        self.setMinimumHeight(self.current_minimum())
+
+    def sizeHint(self) -> QSize:
+        return QSize(super().sizeHint().width(), self._natural)
+
+    def comfort(self) -> int:
+        """What a text box hints at above the minimum of the log."""
+        return max(0, QPlainTextEdit.sizeHint(self).height() - self._natural)
+
+
+class _WheelGuard(QObject):
+    """While the area scrolls, a list or a number box that is only passed over does not take the
+    wheel: it goes to the area that holds it (a wheel turned to scroll must not change a setting).
+    Where the area has nothing to scroll, the boxes are what they always were."""
+
+    def __init__(self, area: QScrollArea) -> None:
+        super().__init__(area)
+        self._area = area
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (
+            event.type() == QEvent.Type.Wheel
+            and isinstance(watched, QWidget)
+            and not watched.hasFocus()
+            and self._area.verticalScrollBar().maximum() > 0
+        ):
+            event.ignore()
+            return True
+        return False
+
+
+class FitScrollArea(Shrinkable, QScrollArea):
+    """The part of a window that scrolls where the screen is too short for everything.
+
+    Where the screen holds the window, the area is as high as its contents at the minimum and
+    hints at the height of its contents (a plain scroll area stops at 24 lines of text): the
+    window is what it would be without the area. Where it does not, the minimum is a few lines,
+    so that the other parts keep their room.
+    """
+
+    def __init__(self, content: QWidget, parent: QWidget | None = None) -> None:
+        QScrollArea.__init__(self, parent)
+        self._content = content
+        self.setWidget(content)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self._guard = _WheelGuard(self)
+        self._guarded = False
+        self._asked = (0, 0)
+        content.installEventFilter(self)
+
+    # what the window asks for
+    def natural_minimum(self) -> int:
+        height = self._content.minimumSizeHint().height()
+        layout = self._content.layout()
+        if layout is not None and layout.hasHeightForWidth() and self.isVisible():
+            # the wrapped texts need the lines that the width of the area leaves them
+            width = max(self.width(), self._content.minimumSizeHint().width())
+            height = max(height, layout.totalMinimumHeightForWidth(width))
+        return height
+
+    def shrunk_minimum(self) -> int:
+        return _MIN_LINES * self.fontMetrics().height()
+
+    def sizeHint(self) -> QSize:
+        hint = self._content.sizeHint()
+        height = hint.height()
+        if self._content.hasHeightForWidth() and self.isVisible() and self.width() > 0:
+            # the wrapped texts take the lines that the width of the area leaves them
+            width = max(self.width(), self._content.minimumSizeHint().width())
+            height = self._content.heightForWidth(width)
+        return QSize(hint.width(), height)
+
+    def minimumSizeHint(self) -> QSize:
+        width = self._content.minimumSizeHint().width()
+        if self._shrunk:  # where it scrolls, the bar needs its room beside the contents
+            width += self.verticalScrollBar().sizeHint().width()
+        return QSize(width, self.current_minimum())
+
+    def minimum_changed(self) -> None:
+        self.updateGeometry()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        asked = (self.sizeHint().height(), self.natural_minimum())
+        if asked != self._asked:  # another width, other lines for the wrapped texts
+            self._asked = asked
+            self.updateGeometry()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self._content and event.type() == QEvent.Type.LayoutRequest:
+            self.updateGeometry()  # the contents changed what they ask for
+        return super().eventFilter(watched, event)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        if not self._guarded:
+            self._guarded = True
+            boxes = self._content.findChildren(QComboBox) + self._content.findChildren(
+                QAbstractSpinBox
+            )
+            for box in boxes:
+                box.installEventFilter(self._guard)
+                box.setFocusPolicy(Qt.FocusPolicy.StrongFocus)  # not by the wheel alone
+
+
+# ---------------------------------------------------------------------- what a window asks for
+def _parts(widget: QWidget) -> list[Shrinkable]:
+    """The parts of ``widget`` that give way and that it shows (or will show)."""
+    return [
+        child
+        for child in widget.findChildren(QWidget)
+        if isinstance(child, Shrinkable) and child.isVisibleTo(widget)
+    ]
+
+
+def natural_height(widget: QWidget) -> int:
+    """The minimum height that ``widget`` has where its parts do not give way."""
+    return widget.minimumSizeHint().height() + sum(
+        part.extra_when_natural() for part in _parts(widget)
+    )
+
+
+def too_high(widget: QWidget, extra: int = 0) -> bool:
+    """Whether ``widget``, once ``extra`` px more are asked of it (a part is about to appear),
+    would be higher than its screen holds if its parts did not give way."""
+    return natural_height(widget) + extra > room(available_geometry(widget)).height()
+
+
+def settle(widget: QWidget) -> None:
+    """Where the screen holds ``widget`` with its parts in full, they are: the window is then what
+    it would be without them. Where it does not, they give way."""
+    allowed = room(available_geometry(widget)).height()
+    natural = natural_height(widget)
+    for child in widget.findChildren(QWidget):
+        if isinstance(child, Shrinkable):
+            child.shrink(natural > allowed)
+    layout = widget.layout()
+    if layout is not None:
+        layout.activate()
+
+
+# ---------------------------------------------------------------------- windows
+def fit_to_screen(widget: QWidget) -> None:
+    """Sizes a window that is about to be shown: what Qt would give it, and never more than the
+    screen holds. A minimum size that the window set above what the screen holds is lowered to
+    it."""
+    allowed = room(available_geometry(widget))
+    if not widget.testAttribute(Qt.WidgetAttribute.WA_Resized):
+        widget.adjustSize()  # what Qt does at the first show: the layout, two thirds of the screen
+    settle(widget)
+    if widget.minimumWidth() > allowed.width():
+        widget.setMinimumWidth(allowed.width())
+    if widget.minimumHeight() > allowed.height():
+        widget.setMinimumHeight(allowed.height())
+    if widget.size() != widget.size().boundedTo(allowed):
+        widget.resize(widget.size().boundedTo(allowed))
+
+
+def keep_inside(widget: QWidget) -> None:
+    """Moves a window that is shown, and has grown, back inside its screen."""
+    if not widget.isVisible():
+        return
+    frame = widget.frameGeometry()
+    target = moved_inside(frame, available_geometry(widget))
+    if target.topLeft() != frame.topLeft():
+        widget.move(widget.pos() + target.topLeft() - frame.topLeft())
+
+
+class FittedDialog(QDialog):
+    """A dialog that opens inside its screen and goes back inside it when what it shows makes it
+    grow (:meth:`make_room`, to be called after such a change)."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._fitted = False
+        self._inside = QTimer(self)
+        self._inside.setSingleShot(True)
+        self._inside.timeout.connect(self._keep_inside_now)
+
+    def setVisible(self, visible: bool) -> None:
+        first = visible and not self._fitted
+        if first:
+            self._fitted = True
+            fit_to_screen(self)  # before Qt places the dialog: it centers the size it has
+        super().setVisible(visible)
+        if first:
+            self.keep_inside()  # the frame is known now: what was estimated is checked
+
+    def make_room(self) -> None:
+        """A part has appeared: the parts give way if the screen can no longer hold the dialog,
+        and the dialog, which has grown to what its layout asks, comes back inside the screen."""
+        settle(self)
+        self.keep_inside()
+
+    def keep_inside(self) -> None:
+        """Called after a change that can make the dialog grow: once the layout has settled, the
+        dialog is brought back inside the screen."""
+        if self.isVisible():
+            self._inside.start(0)
+
+    def _keep_inside_now(self) -> None:
+        keep_inside(self)

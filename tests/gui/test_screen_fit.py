@@ -1,0 +1,323 @@
+"""The parts of a window that hold it inside a small screen (issue #32, ``gui/screen_fit.py``).
+
+The policy is tested with made-up geometries: the offscreen platform has one screen of 800x800,
+so a smaller one is simulated by replacing ``screen_fit.available_geometry`` (``on_screen``), what
+the windows ask. ``SMALL`` is 1024x576 points (1280x720 at 125 %) less a taskbar of 40 px: the
+smallest screen that the windows are held to.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+
+import pytest
+import shiboken6
+from PySide6.QtCore import QPoint, QPointF, QRect, QSize
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QLabel,
+    QPlainTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from bdstyler.gui.screen_fit import (
+    FRAME_ROOM,
+    FitLog,
+    FitScrollArea,
+    FittedDialog,
+    moved_inside,
+    natural_height,
+    room,
+    settle,
+)
+
+#: 1024x576 points (1280x720 at 125 %), a taskbar of 40 px taken out: the smallest target.
+SMALL = QRect(0, 0, 1024, 536)
+#: A 1920x1080 screen at 100 %.
+LARGE = QRect(0, 0, 1920, 1040)
+#: A screen so short that only a few lines of anything are left.
+SHORT = QRect(0, 0, 1024, 300)
+#: What a window may take on SMALL (its frame and the margin of the screen are left out).
+BUDGET = room(SMALL)
+#: A text that wraps in several lines at the width of a dialog.
+WRAPPED = "mot " * 120
+
+
+# ---------------------------------------------------------------------- the pure functions
+class TestRectangles:
+    def test_the_room_of_a_screen_is_what_is_left_of_its_usable_part(self) -> None:
+        assert room(SMALL) == QSize(1024 - FRAME_ROOM.width(), 536 - FRAME_ROOM.height())
+        assert room(QRect(0, 0, 10, 10)) == QSize(1, 1)  # never nothing
+
+    @pytest.mark.parametrize(
+        ("frame", "moved"),
+        [
+            (QRect(100, 100, 400, 300), QRect(100, 100, 400, 300)),  # inside: nowhere to go
+            (QRect(100, 400, 400, 300), QRect(100, 236, 400, 300)),  # its bottom was below
+            (QRect(900, 100, 400, 300), QRect(624, 100, 400, 300)),  # its right was beyond
+            (QRect(-50, -20, 400, 300), QRect(0, 0, 400, 300)),  # its top left was out
+            (QRect(100, 100, 400, 900), QRect(100, 0, 400, 900)),  # taller: the title stays
+            (QRect(100, 100, 2000, 300), QRect(0, 100, 2000, 300)),  # wider: the left stays
+        ],
+    )
+    def test_a_frame_is_moved_the_least_to_lie_inside_the_screen(
+        self, frame: QRect, moved: QRect
+    ) -> None:
+        assert moved_inside(frame, SMALL) == moved
+
+    def test_a_screen_that_does_not_start_at_the_origin(self) -> None:
+        second = QRect(1920, 0, 1280, 680)  # to the right of the first, a taskbar on top: y 40
+        assert moved_inside(QRect(1800, 0, 400, 300), QRect(1920, 40, 1280, 680)) == QRect(
+            1920, 40, 400, 300
+        )
+        assert moved_inside(QRect(2900, 500, 400, 300), second) == QRect(2800, 380, 400, 300)
+
+
+# ---------------------------------------------------------------------- the parts that give way
+def form_rows(rows: int, wrapped: str = "") -> tuple[QWidget, QFormLayout, QComboBox]:
+    """A form of ``rows`` lines, the first of which is a list, and a text that wraps: what a
+    settings box is made of."""
+    content = QWidget()
+    form = QFormLayout(content)
+    combo = QComboBox()
+    combo.addItems(["un", "deux", "trois"])
+    form.addRow("Choix :", combo)
+    for number in range(rows):
+        form.addRow(f"Ligne {number} :", QLabel("valeur"))
+    if wrapped:
+        text = QLabel(wrapped)
+        text.setWordWrap(True)
+        form.addRow(text)
+    return content, form, combo
+
+
+class Toy(FittedDialog):
+    """A dialog with a form that scrolls and a log that is read: what the real ones are made of."""
+
+    def __init__(self, wrapped: str = "") -> None:
+        super().__init__()
+        layout = QVBoxLayout(self)
+        content, self.form, self.combo = form_rows(14, wrapped)
+        self.area = FitScrollArea(content)
+        layout.addWidget(self.area)
+        self.log = FitLog(120)
+        layout.addWidget(self.log, 1)
+        self.setMinimumWidth(480)
+
+
+class Plain(QDialog):
+    """``Toy`` as it would be without this module: the form and the log in the layout."""
+
+    def __init__(self, wrapped: str = "") -> None:
+        super().__init__()
+        layout = QVBoxLayout(self)
+        content, _, _ = form_rows(14, wrapped)
+        layout.addWidget(content)
+        log = QPlainTextEdit()
+        log.setMinimumHeight(120)
+        layout.addWidget(log, 1)
+        self.setMinimumWidth(480)
+
+
+@pytest.fixture
+def toy(qapp: QApplication) -> Iterator[Callable[..., Toy]]:
+    """``toy(wrapped="")``: a dialog, not yet shown (``wrapped``: a text that wraps)."""
+    made: list[QDialog] = []
+
+    def make(wrapped: str = "") -> Toy:
+        dialog = Toy(wrapped)
+        made.append(dialog)
+        return dialog
+
+    yield make
+    for dialog in made:
+        shiboken6.delete(dialog)
+
+
+class TestTheParts:
+    def test_where_the_screen_holds_it_a_dialog_is_what_it_is_without_the_parts(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog, plain = toy(), Plain()
+        try:
+            for window in (dialog, plain):
+                window.show()
+                QApplication.processEvents()
+            assert dialog.minimumSizeHint() == plain.minimumSizeHint()
+            assert dialog.log.minimumHeight() == 120
+            assert dialog.area.verticalScrollBar().maximum() == 0  # all of the form is in view
+        finally:
+            shiboken6.delete(plain)
+
+    def test_where_it_does_not_the_area_scrolls_and_the_log_keeps_a_few_lines(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(SHORT)
+        dialog = toy()
+        dialog.show()
+        QApplication.processEvents()
+        assert dialog.height() <= room(SHORT).height()
+        assert dialog.minimumSizeHint().height() < natural_height(dialog)
+        assert dialog.area.verticalScrollBar().maximum() > 0  # what does not fit is reached
+        lines = 4 * dialog.log.fontMetrics().lineSpacing()
+        assert lines <= dialog.log.minimumHeight() < 120  # the log gives way, to a few lines
+        assert dialog.log.height() >= lines
+
+    def test_the_parts_come_back_to_what_they_were_when_the_screen_holds_them_again(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(SHORT)
+        dialog = toy()
+        dialog.show()
+        shrunk = dialog.minimumSizeHint().height()
+        on_screen(LARGE)
+        settle(dialog)
+        assert dialog.minimumSizeHint().height() > shrunk
+        assert dialog.minimumSizeHint().height() == natural_height(dialog)
+        assert dialog.log.minimumHeight() == 120
+
+    def test_the_bar_of_the_area_has_its_room_only_where_the_area_scrolls(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog = toy()
+        dialog.show()
+        content = dialog.area.widget().minimumSizeHint().width()
+        assert dialog.area.minimumSizeHint().width() == content  # as wide as without the area
+        on_screen(SHORT)
+        settle(dialog)
+        assert dialog.area.minimumSizeHint().width() > content  # the bar needs its own room
+
+    def test_the_area_asks_for_the_lines_that_a_wrapped_text_takes_at_its_width(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog = toy(wrapped=WRAPPED)
+        dialog.show()
+        QApplication.processEvents()
+        area, content = dialog.area, dialog.area.widget()
+        layout = content.layout()
+        assert layout is not None
+        needed = layout.totalMinimumHeightForWidth(area.width())
+        assert needed > content.minimumSizeHint().height()  # the text wraps in more lines
+        assert area.minimumSizeHint().height() == needed
+        assert area.sizeHint().height() == content.heightForWidth(area.width())
+
+    def test_the_dialog_follows_the_contents_of_the_area_when_they_ask_for_more(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog = toy()
+        dialog.show()
+        QApplication.processEvents()
+        before = dialog.minimumSizeHint().height()
+        dialog.form.addRow("Encore :", QLabel("valeur"))
+        QApplication.processEvents()
+        assert dialog.minimumSizeHint().height() > before
+
+    def test_the_dialog_follows_the_width_of_the_area_when_a_wrapped_text_changes_lines(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog = toy(wrapped=WRAPPED)
+        dialog.show()
+        QApplication.processEvents()
+        narrow = dialog.minimumSizeHint().height()
+        dialog.resize(dialog.width() + 600, dialog.height())
+        QApplication.processEvents()
+        assert dialog.minimumSizeHint().height() < narrow  # fewer lines
+
+    def test_the_log_hints_at_its_minimum_and_says_what_a_text_box_asks_above_it(
+        self, qapp: QApplication
+    ) -> None:
+        log = FitLog(120)
+        assert log.sizeHint().height() == log.minimumHeight() == 120
+        assert log.comfort() > 0  # a text box hints at more than that
+        shiboken6.delete(log)
+
+    def test_a_dialog_opens_inside_its_screen(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(SMALL)
+        dialog = toy()
+        dialog.show()
+        QApplication.processEvents()
+        assert dialog.width() <= BUDGET.width() and dialog.height() <= BUDGET.height()
+        assert SMALL.contains(dialog.frameGeometry()), dialog.frameGeometry()
+
+    def test_a_minimum_that_the_window_set_itself_is_lowered_to_what_the_screen_holds(
+        self, qapp: QApplication, on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(SMALL)
+        dialog = FittedDialog()
+        QVBoxLayout(dialog).addWidget(QLabel("x"))
+        dialog.setMinimumSize(1200, 700)  # more than the screen holds
+        dialog.show()
+        assert dialog.minimumSize() == BUDGET
+        assert dialog.size() == BUDGET
+        shiboken6.delete(dialog)
+
+    def test_a_dialog_that_grows_is_brought_back_inside_its_screen(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(SMALL)
+        dialog = toy()
+        dialog.show()
+        dialog.move(300, 380)  # low on the screen
+        dialog.resize(dialog.width(), 470)  # and it has grown
+        dialog.keep_inside()
+        QApplication.processEvents()
+        assert SMALL.contains(dialog.frameGeometry()), dialog.frameGeometry()
+
+
+class TestTheWheel:
+    @staticmethod
+    def turn_over(dialog: QDialog, widget: QWidget) -> None:
+        """A wheel turned over ``widget``: it comes from the window system, as a real one does."""
+        window = dialog.windowHandle()
+        assert window is not None
+        QTest.wheelEvent(window, QPointF(widget.mapTo(dialog, QPoint(5, 5))), QPoint(0, -120))
+        QApplication.processEvents()
+
+    def test_a_list_that_is_only_passed_over_does_not_change_and_the_area_scrolls(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(SHORT)
+        dialog = toy()
+        dialog.show()
+        QApplication.processEvents()
+        assert not dialog.combo.hasFocus()
+        self.turn_over(dialog, dialog.combo)
+        assert dialog.combo.currentIndex() == 0  # a wheel turned to scroll changes no setting
+        assert dialog.area.verticalScrollBar().value() > 0  # it went on to the area
+
+    def test_a_list_that_has_the_focus_takes_the_wheel(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(SHORT)
+        dialog = toy()
+        dialog.show()
+        dialog.activateWindow()
+        dialog.combo.setFocus()
+        QApplication.processEvents()
+        assert dialog.combo.hasFocus()
+        self.turn_over(dialog, dialog.combo)
+        assert dialog.combo.currentIndex() == 1
+        assert dialog.area.verticalScrollBar().value() == 0
+
+    def test_where_nothing_scrolls_the_list_is_what_it_was(
+        self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog = toy()
+        dialog.show()
+        QApplication.processEvents()
+        assert dialog.area.verticalScrollBar().maximum() == 0
+        self.turn_over(dialog, dialog.combo)
+        assert dialog.combo.currentIndex() == 1  # a wheel over a list changes it, as in any window
