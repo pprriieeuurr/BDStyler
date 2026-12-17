@@ -22,6 +22,8 @@ them: the scaling of the screen (125 %, 150 %) is already in them.
 
 from __future__ import annotations
 
+import logging
+
 from PySide6.QtCore import QEvent, QObject, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QCursor,
@@ -56,6 +58,8 @@ __all__ = [
     "settle",
     "too_high",
 ]
+
+_LOG = logging.getLogger(__name__)
 
 #: What the frame of a window (borders, title bar) and the margin of the screen take from the
 #: usable part of the screen: the estimate that is used until the window is shown and its real
@@ -388,7 +392,12 @@ def keep_inside(widget: QWidget) -> None:
 
 class FittedDialog(QDialog):
     """A dialog that opens inside its screen and goes back inside it when what it shows makes it
-    grow (:meth:`make_room`, to be called after such a change)."""
+    grow (:meth:`make_room`, to be called after such a change).
+
+    Fitting is a courtesy of the dialog: it is best effort. A defect in it (a screen that cannot be
+    asked) is written to the journal and leaves the dialog as it would be without it, shown and
+    working: the dialog that reports a crash must show, whatever the screen says.
+    """
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -401,7 +410,10 @@ class FittedDialog(QDialog):
         first = visible and not self._fitted
         if first:
             self._fitted = True
-            fit_to_screen(self)  # before Qt places the dialog: it centers the size it has
+            try:
+                fit_to_screen(self)  # before Qt places the dialog: it centers the size it has
+            except Exception:  # never a modal dialog that is not shown: exec() would wait for it
+                _LOG.exception("A dialog could not be fitted to its screen")
         super().setVisible(visible)
         if first:
             self.keep_inside()  # the frame is known now: what was estimated is checked
@@ -410,19 +422,22 @@ class FittedDialog(QDialog):
         """A part has appeared: the parts give way if the screen can no longer hold the dialog, the
         dialog is as high as its texts need at its width (as far as the screen holds it), and it
         comes back inside the screen."""
-        settle(self)
-        layout = self.layout()
-        if layout is not None:
-            # Qt grows a window to the minimum of its layout, which leaves out the lines that a
-            # wrapped text takes at the width of the window; the layout then takes what is missing
-            # from its biggest part, the settings. The Windows platform grows the window by
-            # itself, the offscreen platform (the tests) does not.
-            wanted = min(
-                layout.totalMinimumHeightForWidth(self.width()),
-                room(available_geometry(self)).height(),
-            )
-            if self.height() < wanted:
-                self.resize(self.width(), wanted)
+        try:
+            settle(self)
+            layout = self.layout()
+            if layout is not None:
+                # Qt grows a window to the minimum of its layout, which leaves out the lines that a
+                # wrapped text takes at the width of the window; the layout then takes what is
+                # missing from its biggest part, the settings. The Windows platform grows the
+                # window by itself, the offscreen platform (the tests) does not.
+                wanted = min(
+                    layout.totalMinimumHeightForWidth(self.width()),
+                    room(available_geometry(self)).height(),
+                )
+                if self.height() < wanted:
+                    self.resize(self.width(), wanted)
+        except Exception:  # the end of an operation is shown whatever the screen says
+            _LOG.exception("A dialog could not be given its room")
         self.keep_inside()
 
     def keep_inside(self) -> None:
@@ -432,4 +447,7 @@ class FittedDialog(QDialog):
             self._inside.start(0)
 
     def _keep_inside_now(self) -> None:
-        keep_inside(self)
+        try:
+            keep_inside(self)
+        except Exception:  # an error out of a timer would be reported as a crash of the program
+            _LOG.exception("A dialog could not be brought back inside its screen")
