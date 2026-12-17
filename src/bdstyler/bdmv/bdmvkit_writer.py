@@ -49,10 +49,13 @@ after all, with a warning — and, if the copy could have been forced, a second 
 A chapter goes on an IDR picture or, in a video of open GOPs (x264's ``open-gop``), on the I
 picture that opens a GOP, where a decoder can start when the picture carries a recovery point SEI
 message and the parameter sets (what an encoder that writes them in the header of a Matroska or
-an MP4 file does for its IDR pictures only). When that is all that keeps two chapters apart, the
-clip is made a second time with the sets repeated at its key pictures
-(:meth:`BdmvkitWriter._repeat_parameter_sets`), and kept if its examination finds nothing else
-changed.
+an MP4 file does for its IDR pictures only). When two chapters would meet and some of those
+pictures lack the sets, and nothing keeps the copy from the disc at the level of a forced copy
+(the format of the picture, the start of the clip), the clip is made a second time with the sets
+written once ahead of each key picture (:meth:`BdmvkitWriter._repeat_parameter_sets`), and kept if
+its examination finds nothing else changed. A copy that is not forced, and that the checks that a
+forced copy skips refuse (the HRD, the slices…), is made a second time all the same: the second
+copy tells whether forcing would keep it, and the title is encoded after it.
 A **forced** copy (``TitlePlan.copy_unchecked``) is the user's order not to encode this video:
 the clip is only held to the format that the disc declares for it, what it still fails of the
 checks of a copy is told in a warning (the checks that it skipped), and a copy that cannot go
@@ -608,13 +611,17 @@ def _after_the_clips(context: TaskContext, end: float) -> TaskContext:
 
 
 def _plan_second_pass(
-    bar: _ClipsBar, work: Sequence[_ClipJob], seconds: float
+    bar: _ClipsBar, work: Sequence[_ClipJob], seconds: float, encoded: bool = False
 ) -> tuple[float, float]:
     """Plans the bar again for a copy that is made a second time, and gives the part of the bar
     that the second pass takes: from where the bar is. ``work``: the clips still to make, that
-    copy included once more (the copies to come, every title to encode); ``seconds``: its length.
+    copy included once more (the copies to come, every title to encode); ``seconds``: its length;
+    ``encoded``: the title is encoded after it all the same, because the checks refuse its copy
+    whatever the second pass does to it: that encoding, which costs ``seconds``, is part of the
+    work (planned for later, it would have only what the second pass left of the bar: for the one
+    movie of a disc, a fifth of the part of the bar that the copy had left).
     """
-    bar.replan(_encode_cost(work))
+    bar.replan(_encode_cost(work) + (seconds if encoded else 0.0))
     start = bar.position
     return start, bar.copied(seconds)
 
@@ -1440,16 +1447,18 @@ class BdmvkitWriter:
         context: TaskContext,
         start: float,
         end: float,
-        again: Callable[[], tuple[float, float]],
+        again: Callable[[bool], tuple[float, float]],
     ) -> _Copy | _Refused:
         """Copies the video of ``job`` into ``clip`` and examines the copy: its chapters and
         its rate, or why it cannot go onto the disc (the clip is then deleted). A forced copy
         (``TitlePlan.copy_unchecked``) is held to what the disc declares of its video only, and
         says what it skips. A copy that nothing keeps from the disc but two chapters on the same
         key picture, because the I pictures that open its GOPs lack the parameter sets, is made
-        a second time (:meth:`_repeat_parameter_sets`). ``start``, ``end``: the part of the
-        progress that the copy takes; ``again``: plans the bar for a second pass and gives its
-        part.
+        a second time (:meth:`_repeat_parameter_sets`) — even if the checks that a forced copy
+        skips refuse it, for the second copy tells whether forcing would keep it. ``start``,
+        ``end``: the part of the progress that the copy takes; ``again``: plans the bar for a
+        second pass and gives its part (whether the title is encoded after it all the same: see
+        :func:`_plan_second_pass`).
         """
         title = job.title
         message = tr("Copie de la vidéo du film {number}/{count} : {name}").format(
@@ -1479,8 +1488,13 @@ class BdmvkitWriter:
             and scan.entries_without_parameters
             and not copy_problems(scan, plan.frame_rate, peak, plan.video_format, True)
         ):  # nothing else keeps the copy from the disc, forced: the sets are all it lacks
+            # Not forced, and refused by what a forced copy skips: the second pass cannot change
+            # that (it must find the same of the new clip), the title is encoded after it.
+            encoded = not forced and bool(
+                copy_problems(scan, plan.frame_rate, peak, plan.video_format)
+            )
             second, why_not = self._repeat_parameter_sets(
-                encode, formats, ffmpeg, plan, job, clip, context, again, scan
+                encode, formats, ffmpeg, plan, job, clip, context, partial(again, encoded), scan
             )
             if second is not None:
                 scan, repeated = second, True

@@ -38,7 +38,7 @@ from .open_gop_support import (
     with_chapters,
     write,
 )
-from .writer_support import FakeDisc, Prepared, copied_video, option, work_dirs
+from .writer_support import FakeDisc, Prepared, copied_video, media, option, work_dirs
 
 
 class TestACopyThatNeedsItsParameterSetsRepeated:
@@ -646,9 +646,57 @@ class TestTheBarOfASecondCopy:
         encodings = [text for text in dict.fromkeys(t for t, _ in seen) if "Encodage" in text]
         assert encodings == ["Encodage du film 1/2 : Film", "Encodage du film 2/2 : Bonus"]
 
-    def test_cancel_during_the_second_copy_removes_its_clip(
-        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, tmp_path: Path
+    def test_a_copy_that_the_checks_refuse_has_its_encoding_in_the_plan_of_its_second_pass(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
     ) -> None:
+        """Both movies are copied (the copies take all of the clips' part of the bar) and refused
+        for the slices, which a forced copy skips: the second copy is made all the same, to say
+        whether forcing would keep the copy, and the movie is encoded after it. The bar plans that
+        encoding from the second pass on, which has the part of a copy of it and not what the
+        copies had left."""
+        film, bonus = copying.titles
+        bonus = dataclasses.replace(bonus, copy_video=True, chapters=film.chapters)
+        both = dataclasses.replace(copying, titles=(film, bonus))
+        fake_kit.media["bonus.mkv"] = media(Path("bonus.mkv"), seconds=4.0)
+        fake_kit.copied_video = stream(avc, tmp_path, BARE, slices=1)
+        fake_kit.repeated_video = stream(avc, tmp_path, REPEATED, slices=1)
+        seen: list[tuple[str, float]] = []
+        write(both, prepared, progress=lambda text, fraction: seen.append((text, fraction)))
+        assert kinds(fake_kit) == ["copy", "repeat", "copy", "repeat", "x264", "x264"]
+        fractions = [fraction for _, fraction in seen]
+        assert fractions == sorted(fractions) and fractions[-1] == 1.0
+        # two copies of 4 s cost 0.8: the first takes half of the 0.8 of the clips
+        first = 0.4
+        # then 0.4 + 0.4 (the copies) and the 4 of the encoding of the first movie share what is
+        # left, with what comes after the clips: a quarter of the 0.8
+        work = 0.4 + 0.4 + 4.0
+        scale = (1 - first) * work / (work + 0.8 / 4)
+        second = first + scale * 0.4 / work
+        again = "Copie de la vidéo du film 1/2 : Film, jeux de paramètres répétés aux images clés"
+        middle = (first + second) / 2
+        assert self.reports(again, seen) == pytest.approx([first, (first + middle) / 2, middle])
+        # and the encoding of that movie has most of what is left of the clips' part
+        encoding = self.reports("Encodage du film 1/2 : Film", seen)
+        assert encoding[0] > second and encoding[-1] - encoding[0] > 0.2  # 0.146 if not planned
+
+    @pytest.mark.parametrize("refused_anyway", [False, True], ids=["kept", "encoded-after"])
+    def test_cancel_during_the_second_copy_removes_its_clip(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+        refused_anyway: bool,
+    ) -> None:
+        if refused_anyway:  # the slices refuse the copy: the title is encoded after the pass
+            fake_kit.copied_video = stream(avc, tmp_path, BARE, slices=1)
+            fake_kit.repeated_video = stream(avc, tmp_path, REPEATED, slices=1)
         mine = tmp_path / "mon-travail"
         stop = {"asked": False}
 
