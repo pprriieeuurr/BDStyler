@@ -8,6 +8,7 @@ smallest screen that the windows are held to.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Iterator
 
 import pytest
@@ -27,6 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bdstyler.gui import screen_fit
 from bdstyler.gui.screen_fit import (
     FRAME_ROOM,
     FitLog,
@@ -334,6 +336,47 @@ class TestTheParts:
         dialog.keep_inside()
         QApplication.processEvents()
         assert SMALL.contains(dialog.frameGeometry()), dialog.frameGeometry()
+
+
+def no_screen(widget: QWidget) -> QRect:
+    raise RuntimeError("the screen cannot be asked")
+
+
+class TestWhereTheScreenCannotBeAsked:
+    """Fitting a dialog is best effort: it is shown, and works, whatever the screen says."""
+
+    @pytest.fixture(autouse=True)
+    def broken(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(screen_fit, "available_geometry", no_screen)
+
+    def test_a_dialog_is_shown_although_it_cannot_be_fitted(
+        self, toy: Callable[..., Toy], caplog: pytest.LogCaptureFixture
+    ) -> None:
+        dialog = toy()
+        with caplog.at_level(logging.ERROR, logger=screen_fit.__name__):
+            dialog.show()
+        assert dialog.isVisible()  # a modal dialog that is not shown is waited for for ever
+        assert "could not be fitted" in caplog.text
+
+    def test_a_dialog_that_cannot_be_given_its_room_is_left_as_it_is(
+        self, toy: Callable[..., Toy], caplog: pytest.LogCaptureFixture
+    ) -> None:
+        dialog = toy()
+        dialog.show()
+        size = dialog.size()
+        with caplog.at_level(logging.ERROR, logger=screen_fit.__name__):
+            dialog.make_room()  # the end of an operation goes on to show its result
+        assert dialog.isVisible() and dialog.size() == size
+        assert "its room" in caplog.text
+
+    def test_a_dialog_that_cannot_be_brought_back_inside_does_not_fail_in_its_timer(
+        self, toy: Callable[..., Toy], caplog: pytest.LogCaptureFixture
+    ) -> None:
+        dialog = toy()
+        dialog.show()
+        with caplog.at_level(logging.ERROR, logger=screen_fit.__name__):
+            dialog._keep_inside_now()  # an error out of a timer is reported as a crash
+        assert "brought back inside" in caplog.text
 
 
 class TestTheLinesOfAText:
