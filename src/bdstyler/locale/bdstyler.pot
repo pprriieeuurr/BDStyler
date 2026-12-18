@@ -296,6 +296,31 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid ""
+"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
+"paramètres (SPS, PPS) répétés à ses images clés, pour que ses chapitres "
+"aient chacun la leur et que sa première image puisse devenir une image IDR ; "
+"pas essayé sur une platine."
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
+"paramètres (SPS, PPS) répétés à ses images clés, pour que sa première image "
+"puisse devenir une image IDR ; pas essayé sur une platine."
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
+"paramètres (SPS, PPS) répétés à ses images clés, pour que ses chapitres "
+"aient chacun la leur ; pas essayé sur une platine."
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "les chapitres à {first} et à {second} tomberaient sur la même image clé"
 msgstr ""
 
@@ -496,14 +521,6 @@ msgid_plural ""
 "images IDR (GOP ouvert) ; pas essayé sur une platine."
 msgstr[0] ""
 msgstr[1] ""
-
-#: bdstyler/bdmv/bdmvkit_writer.py
-#, python-brace-format
-msgid ""
-"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
-"paramètres (SPS, PPS) répétés à ses images clés, pour que ses chapitres "
-"aient chacun la leur ; pas essayé sur une platine."
-msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format

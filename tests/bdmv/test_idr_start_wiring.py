@@ -26,7 +26,7 @@ from bdstyler.bdmv.video_copy import VideoCopyError, scan_video
 from bdstyler.tasks import BackendError, OperationCancelled
 
 from .copy_support import GOP
-from .open_gop_support import forced, kinds, stream, with_chapters, write
+from .open_gop_support import REPEATED_NOTE, forced, kinds, stream, with_chapters, write
 from .writer_support import FakeDisc, Prepared, work_dirs
 
 #: The pictures of a film cut in an open GOP: the first is an I picture that is not an IDR picture,
@@ -51,6 +51,16 @@ NOTE_WHOLE = (
     "vidéo, qui n'a pas d'autre image IDR) ; pas essayé sur une platine."
 )
 NOT_IDR = "ne commence pas par une image IDR"
+SECOND_FOR_THE_FIRST_PICTURE = (
+    "« Film » : la vidéo a été copiée une seconde fois, avec les jeux de paramètres (SPS, PPS) "
+    "répétés à ses images clés, pour que sa première image puisse devenir une image IDR ; pas "
+    "essayé sur une platine."
+)
+SECOND_FOR_BOTH = (
+    "« Film » : la vidéo a été copiée une seconde fois, avec les jeux de paramètres (SPS, PPS) "
+    "répétés à ses images clés, pour que ses chapitres aient chacun la leur et que sa première "
+    "image puisse devenir une image IDR ; pas essayé sur une platine."
+)
 
 
 class FakeIdr:
@@ -518,6 +528,45 @@ class TestTheSecondCopyThatWritesTheParameterSets:
         assert call["ffmpeg"] == "/fake/ffmpeg"
         assert scan_video(disc_clip(prepared)).starts_with_idr
 
+    def test_the_note_of_the_second_copy_says_that_it_was_made_for_the_first_picture(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """No two chapters share a key picture here: the chapters are not the reason."""
+        self.bare(fake_kit, idr, avc, tmp_path)
+        (note,) = [w for w in write(forced(copying), prepared).warnings if "seconde fois" in w]
+        assert note == SECOND_FOR_THE_FIRST_PICTURE
+        assert "chapitres" not in note
+
+    def test_it_says_both_when_the_chapters_needed_the_sets_too(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """The key picture that the film starts on has none, and the one of 1 s is the only one
+        that has them: chapters at 2 and 3 s would land on it together."""
+        fake_kit.copied_video = stream(
+            avc, tmp_path, "R" + GOP[1:] + "O" + GOP[1:] + "R" + GOP[1:] + "R" + GOP[1:]
+        )
+        fake_kit.repeated_video = stream(avc, tmp_path, CUT)
+        lacking = IdrStartRefused(
+            "la première image n'est pas précédée de ses jeux de paramètres", parameters=True
+        )
+        idr.refusal = lambda: lacking if kinds(fake_kit) == ["copy"] else None
+        result = write(forced(with_chapters(copying, 0.0, 2.0, 3.0)), prepared)
+        assert kinds(fake_kit) == ["copy", "repeat", "x264"]
+        (note,) = [w for w in result.warnings if "seconde fois" in w]
+        assert note == SECOND_FOR_BOTH
+
     def test_without_a_second_copy_that_gives_them_the_copy_is_refused_with_both_reasons(
         self,
         monkeypatch: pytest.MonkeyPatch,
@@ -596,6 +645,7 @@ class TestTheSecondCopyThatWritesTheParameterSets:
         assert len(idr.calls) == 2 and idr.seen[1].endswith(fake_kit.repeated_video)
         assert chapters_of_the_disc() == [0.0, 2.002]
         assert result.warnings.count(NOTE) == 1  # said once, of the clip that stays
+        assert REPEATED_NOTE in result.warnings  # the chapters are the reason of this one
         assert scan_video(disc_clip(prepared)).starts_with_idr
 
     def test_the_chapters_are_aligned_on_the_examination_of_the_second_clip_once_converted(

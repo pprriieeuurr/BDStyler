@@ -335,6 +335,41 @@ msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
+msgid ""
+"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
+"paramètres (SPS, PPS) répétés à ses images clés, pour que ses chapitres "
+"aient chacun la leur et que sa première image puisse devenir une image IDR ; "
+"pas essayé sur une platine."
+msgstr ""
+"«{name}»: el vídeo se ha copiado una segunda vez, con los conjuntos de "
+"parámetros (SPS, PPS) repetidos en sus imágenes clave, para que cada uno de "
+"sus capítulos tenga la suya y para que su primera imagen pueda pasar a ser "
+"una imagen IDR; no probado en un reproductor."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
+"paramètres (SPS, PPS) répétés à ses images clés, pour que sa première image "
+"puisse devenir une image IDR ; pas essayé sur une platine."
+msgstr ""
+"«{name}»: el vídeo se ha copiado una segunda vez, con los conjuntos de "
+"parámetros (SPS, PPS) repetidos en sus imágenes clave, para que su primera "
+"imagen pueda pasar a ser una imagen IDR; no probado en un reproductor."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
+"paramètres (SPS, PPS) répétés à ses images clés, pour que ses chapitres "
+"aient chacun la leur ; pas essayé sur une platine."
+msgstr ""
+"«{name}»: el vídeo se ha copiado una segunda vez, con los conjuntos de "
+"parámetros (SPS, PPS) repetidos en sus imágenes clave, para que cada uno de "
+"sus capítulos tenga la suya; no probado en un reproductor."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
 msgid "les chapitres à {first} et à {second} tomberaient sur la même image clé"
 msgstr ""
 "los capítulos en {first} y en {second} caerían en la misma imagen clave"
@@ -563,17 +598,6 @@ msgstr[0] ""
 msgstr[1] ""
 "«{name}»: {count} capítulos están en imágenes I que no son imágenes IDR (GOP "
 "abierto); no probado en un reproductor."
-
-#: bdstyler/bdmv/bdmvkit_writer.py
-#, python-brace-format
-msgid ""
-"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
-"paramètres (SPS, PPS) répétés à ses images clés, pour que ses chapitres "
-"aient chacun la leur ; pas essayé sur une platine."
-msgstr ""
-"«{name}»: el vídeo se ha copiado una segunda vez, con los conjuntos de "
-"parámetros (SPS, PPS) repetidos en sus imágenes clave, para que cada uno de "
-"sus capítulos tenga la suya; no probado en un reproductor."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format

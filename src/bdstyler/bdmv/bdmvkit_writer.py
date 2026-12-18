@@ -368,8 +368,12 @@ class _Copy:
     #: Chapters on a key picture that is not an IDR picture (an open GOP), which no player has
     #: been tried with.
     open_gop: int = 0
-    #: The clip was made a second time, the parameter sets repeated at its key pictures.
+    #: The clip was made a second time, the parameter sets repeated at its key pictures: for the
+    #: chapters that would share a key picture without them, and/or for the first picture, which
+    #: has none in front of it and cannot be made an IDR picture without.
     repeated: bool = False
+    repeated_for_chapters: bool = False
+    repeated_for_start: bool = False
     #: The first picture of the video was not an IDR picture and was made one.
     idr: IdrStartResult | None = None
 
@@ -839,6 +843,29 @@ def _idr_note(name: str, done: IdrStartResult) -> str:
         "est devenue une, sans ré-encodage ({dropped}, numéros des images refaits {scope}) ; pas "
         "essayé sur une platine."
     ).format(name=name, dropped=dropped, scope=scope)
+
+
+def _repeated_note(name: str, copy: _Copy) -> str:
+    """What the user must know of a video that was copied a second time with the parameter sets
+    repeated at its key pictures, and why it was: for its chapters, for its first picture, or both.
+    """
+    if copy.repeated_for_chapters and copy.repeated_for_start:
+        return tr(
+            "« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de paramètres "
+            "(SPS, PPS) répétés à ses images clés, pour que ses chapitres aient chacun la leur "
+            "et que sa première image puisse devenir une image IDR ; pas essayé sur une platine."
+        ).format(name=name)
+    if copy.repeated_for_start:
+        return tr(
+            "« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de paramètres "
+            "(SPS, PPS) répétés à ses images clés, pour que sa première image puisse devenir une "
+            "image IDR ; pas essayé sur une platine."
+        ).format(name=name)
+    return tr(
+        "« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de paramètres (SPS, "
+        "PPS) répétés à ses images clés, pour que ses chapitres aient chacun la leur ; pas essayé "
+        "sur une platine."
+    ).format(name=name)
 
 
 def _merged_problems(aligned: ChapterAlignment, scan: VideoScan, why_not: str | None) -> list[str]:
@@ -1328,13 +1355,7 @@ class BdmvkitWriter:
                         ).format(name=name, count=outcome.open_gop)
                     )
                 if outcome.repeated:
-                    notes.append(
-                        tr(
-                            "« {name} » : la vidéo a été copiée une seconde fois, avec les jeux "
-                            "de paramètres (SPS, PPS) répétés à ses images clés, pour que ses "
-                            "chapitres aient chacun la leur ; pas essayé sur une platine."
-                        ).format(name=name)
-                    )
+                    notes.append(_repeated_note(name, outcome))
                 if outcome.overridden:  # what the user's risk takes upon itself, for their player
                     notes.append(
                         tr(
@@ -1585,6 +1606,7 @@ class BdmvkitWriter:
         why_not: str | None = None  # the second copy was made, and could not be kept
         repeated = False
         merged = aligned.merged is not None and bool(scan.entries_without_parameters)
+        for_start = head.parameters  # (the head is the one of the clip that is copied again)
         if (merged or head.parameters) and (
             # nothing else keeps the copy from the disc, forced: the sets are all it lacks (or all
             # of them, a video cut before its first IDR picture having none at all)
@@ -1646,6 +1668,8 @@ class BdmvkitWriter:
             tuple(skipped),
             aligned.open_gop,
             repeated,
+            merged and repeated,
+            for_start and repeated,
             head.idr,
         )
 
