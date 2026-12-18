@@ -59,12 +59,14 @@ def write_clip(
     milliseconds: bool = False,
     field_pic: bool | None = None,
     twice: bool = False,
+    offsets: dict[int, int] | None = None,
 ) -> Path:
     """A clip of pictures in decode order: D an IDR picture (with the SPS), the letters of
     :data:`OPEN_GOP` other key pictures, P and B the others, timed one after the other at
     ``rate``; ``extra``: bytes added to a picture; ``field_pic``: what the slices say of their
     pictures (``avc.slice``); ``twice``: the parameter sets of the pictures that have them written
-    twice (``avc.access_unit``).
+    twice (``avc.access_unit``); ``offsets``: ticks added to the PTS of a picture (a picture that
+    is shown after those that follow it in the stream, as the first of an open GOP is).
     """
     parameters = sps if sps is not None else avc.Sps().nal()
     units = []
@@ -97,7 +99,7 @@ def write_clip(
         units.append(
             (
                 unit + (extra or {}).get(number, b""),
-                pts(number, rate, milliseconds=milliseconds),
+                pts(number, rate, milliseconds=milliseconds) + (offsets or {}).get(number, 0),
                 entry,
             )
         )

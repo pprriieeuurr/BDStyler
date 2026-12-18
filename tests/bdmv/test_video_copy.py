@@ -491,6 +491,39 @@ class TestChapters:
         halfway = (self.seconds(48) + self.seconds(72)) / 2  # an IDR picture, an open GOP's
         assert align_chapters([0.0, halfway], scan).times == (0.0, self.seconds(48))
 
+    def test_the_clip_that_is_made_to_start_on_its_first_picture_is_looked_at_before_it_is_made(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """A film cut in an open GOP: a picture is shown before the I picture that opens the
+        stream (0.04 s ahead of it). Once the leading pictures are left out, that I picture is the
+        start of the clip, and a chapter that is near it lands on it.
+        """
+        scan = scan_of(avc, tmp_path, "O" + GOP[1:] * 2, offsets={0: 3600 + 3754})
+        assert scan.start_pts == pts(0) + 3600 + 3754 and scan.first_pts == pts(1)
+        raw = align_chapters([0.0, 0.3], scan)
+        assert raw.merged is None  # the first key picture is at 0.04 s of the first picture shown
+        converted = align_chapters([0.0, 0.3], scan, rebased=True)
+        assert converted.merged == (0.0, 0.3) and converted.times == (0.0, 0.0)
+
+    def test_the_first_picture_is_a_key_picture_of_the_clip_that_it_starts(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """Even where a decoder could not start at it as ffmpeg wrote it (no message, no sets):
+        the picture that the module makes an IDR picture is a place for a chapter, the others of
+        the stream are those that the examination found.
+        """
+        scan = scan_of(avc, tmp_path, "I" + GOP[1:] + ("O" + GOP[1:]) * 2, offsets={0: 3600 + 3754})
+        assert len(scan.chapter_entries) == 2 and scan.start_pts not in scan.chapter_entries
+        converted = align_chapters([0.0, 1.0], scan, rebased=True)
+        assert converted.times == pytest.approx((0.0, self.seconds(24) - (3600 + 3754) / 90_000))
+
+    def test_a_scan_that_is_not_looked_at_that_way_is_aligned_as_it_always_was(
+        self, scan: VideoScan
+    ) -> None:
+        assert align_chapters([0.0, 1.0, 1.6], scan, rebased=True) == align_chapters(
+            [0.0, 1.0, 1.6], scan
+        )
+
     def test_the_first_chapter_stays_at_the_start_of_the_clip(
         self, avc: SimpleNamespace, tmp_path: Path
     ) -> None:

@@ -422,6 +422,30 @@ class TestTheLookThatTellsWhetherForcingWouldKeepTheCopy:
         (refused,) = result.warnings  # and nothing is said of what forcing would do
         assert NOT_IDR in refused and "ré-encodée" in refused
 
+    def test_the_advice_counts_the_chapters_of_the_clip_that_forcing_would_make(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """A picture is shown before the I picture that opens the film (0.08 s ahead of it): the
+        second chapter, 0.3 s from the start, has a key picture of its own as the clip is, and
+        shares the first with the first chapter once the leading pictures are left out. Forcing
+        the copy would be refused for that: it is not advised, and the reason is told.
+        """
+        fake_kit.copied_video = stream(avc, tmp_path, CUT, offsets={0: 3600 + 3754})
+        plan = with_chapters(copying, 0.0, 0.3)
+        with pytest.raises(BackendError, match="tomberaient sur la même image clé"):
+            write(forced(plan), prepared)  # what forcing does
+        assert idr.calls  # (the conversion was made, and refused for that)
+        result = write(plan, prepared)  # what the advice has to agree with
+        assert not any("cochez" in warning for warning in result.warnings)
+        (refused,) = result.warnings
+        assert NOT_IDR in refused and "tomberaient sur la même image clé" in refused
+
     def test_a_look_that_fails_stops_a_forced_copy_as_the_error_that_it_is(
         self,
         monkeypatch: pytest.MonkeyPatch,

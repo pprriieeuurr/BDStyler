@@ -130,6 +130,10 @@ class VideoScan:
     #: chapters, as bdmvkit counts them.
     first_pts: int | None = None
     last_pts: int | None = None
+    #: PTS of the first picture in the order of the stream (the one that a clip that starts on an
+    #: I picture that is not an IDR picture is made to start on: the pictures that lead it on the
+    #: screen are left out).
+    start_pts: int | None = None
     #: The first picture is an IDR picture, and a random access point.
     starts_with_idr: bool = False
     #: PTS of the IDR pictures that are random access points.
@@ -358,18 +362,29 @@ def copy_problems(
     return problems
 
 
-def align_chapters(chapters: Sequence[float], scan: VideoScan) -> ChapterAlignment:
+def align_chapters(
+    chapters: Sequence[float], scan: VideoScan, *, rebased: bool = False
+) -> ChapterAlignment:
     """``chapters`` (starts in seconds, increasing, the first at 0) moved each onto the nearest
     key picture of ``scan.chapter_entries`` — the earlier one if two are as near, as bdmvkit
     does — except the first, which stays at the start of the clip, where bdmvkit puts its first
     mark; unchanged if the stream has none, or if it does not start on one
     (:func:`copy_problems` then refuses it, forced or not). A chapter that ends on the picture of
     the previous one is reported (``merged``): bdmvkit would drop its mark.
+
+    ``rebased``: as it would be of the clip that the first picture is made an IDR picture of
+    (:mod:`bdstyler.bdmv.idr_start`), which has no picture that leads it on the screen and starts
+    at it, where the first picture is a key picture: the clip is not made yet, and only its
+    examination is looked at, for what forcing the copy would do.
     """
     first = scan.first_pts
-    if first is None or not scan.chapter_entries:
+    pictures = set(scan.chapter_entries)
+    if rebased and scan.start_pts is not None:
+        first = scan.start_pts
+        pictures.add(first)
+    if first is None or not pictures:
         return ChapterAlignment(tuple(chapters))
-    entries = sorted((pts - first) / _TICKS for pts in scan.chapter_entries)
+    entries = sorted((pts - first) / _TICKS for pts in pictures)
     idr = {(pts - first) / _TICKS for pts in scan.idr_entries}
     times = list(chapters[:1])
     shift = 0.0
@@ -630,6 +645,7 @@ class _Judge:
         self.sps_changes = 0
         self.first_pts: int | None = None
         self.last_pts: int | None = None
+        self.start_pts: int | None = None
         self.starts_with_idr: bool | None = None  # None: no picture yet
         self.idr_entries: list[int] = []
         self.chapter_entries: list[int] = []
@@ -692,6 +708,7 @@ class _Judge:
         self.longest_b_run = max(self.longest_b_run, self.b_run)
         if self.starts_with_idr is None:
             self.starts_with_idr = idr and entry
+            self.start_pts = pts
         if pts is not None:
             self.first_pts = pts if self.first_pts is None else min(self.first_pts, pts)
             self.last_pts = pts if self.last_pts is None else max(self.last_pts, pts)
@@ -765,6 +782,7 @@ class _Judge:
             sps_changes=self.sps_changes,
             first_pts=self.first_pts,
             last_pts=self.last_pts,
+            start_pts=self.start_pts,
             starts_with_idr=bool(self.starts_with_idr),
             idr_entries=tuple(self.idr_entries),
             chapter_entries=tuple(self.chapter_entries),

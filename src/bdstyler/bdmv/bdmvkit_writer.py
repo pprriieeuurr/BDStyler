@@ -1574,7 +1574,14 @@ class BdmvkitWriter:
         later = rewrite or (lambda: (end, end))
         head = self._start_on_idr(ffmpeg, plan, job, clip, context, later, scan, forced)
         first, scan = scan, head.scan  # the copy as ffmpeg made it, and as it stands now
-        aligned = align_chapters(title.chapters, scan)
+
+        def align(scan: VideoScan, head: _Head) -> ChapterAlignment:
+            # A copy that is not forced is not touched: the chapters it would have, if forcing it
+            # made its first picture an IDR picture, are those of the clip that starts on it.
+            would = not forced and not scan.starts_with_idr and head.why is None
+            return align_chapters(title.chapters, scan, rebased=would and not head.unprobed)
+
+        aligned = align(scan, head)
         why_not: str | None = None  # the second copy was made, and could not be kept
         repeated = False
         merged = aligned.merged is not None and bool(scan.entries_without_parameters)
@@ -1598,7 +1605,7 @@ class BdmvkitWriter:
                 repeated = True
                 head = self._start_on_idr(ffmpeg, plan, job, clip, context, later, second, forced)
                 scan = head.scan
-                aligned = align_chapters(title.chapters, scan)
+                aligned = align(scan, head)
         problems = copy_problems(
             scan, plan.frame_rate, peak, plan.video_format, forced, idr_start=head.why is not None
         )
