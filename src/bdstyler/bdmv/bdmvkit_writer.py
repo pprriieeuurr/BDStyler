@@ -1699,8 +1699,7 @@ class BdmvkitWriter:
         except IdrStartRefused as exc:
             return _Head(scan, why=exc.reason, parameters=exc.parameters)
         except VideoCopyError as exc:  # the new clip is not readable: the module does not do that
-            clip.unlink(missing_ok=True)
-            return _Head(scan, why=str(exc))
+            return _Head(scan, why=str(exc))  # (the clip goes with the refusal, as any other)
         except OSError:
             raise
         except BaseException:

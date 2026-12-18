@@ -22,7 +22,7 @@ from bdstyler.bdmv.backend import WriteOptions
 from bdstyler.bdmv.bdmvkit_writer import _ENCODE_SHARE, _ClipsBar, _plan_idr_start
 from bdstyler.bdmv.idr_start import IdrStartRefused, IdrStartResult
 from bdstyler.bdmv.plan import DiscPlan
-from bdstyler.bdmv.video_copy import scan_video
+from bdstyler.bdmv.video_copy import VideoCopyError, scan_video
 from bdstyler.tasks import BackendError, OperationCancelled
 
 from .copy_support import GOP
@@ -352,6 +352,33 @@ class TestWhatTheModuleRefuses:
         (call,) = idr.calls
         call["check"]()
         assert len(asked) == before + 1  # the cancel of the task, not a function that does nothing
+
+
+def test_a_clip_that_cannot_be_read_after_the_work_is_a_refusal_and_goes_away(
+    monkeypatch: pytest.MonkeyPatch,
+    fake_kit: SimpleNamespace,
+    prepared: Prepared,
+    copying: DiscPlan,
+    idr: FakeIdr,
+    tmp_path: Path,
+) -> None:
+    """The module never leaves such a clip; if it did, the copy is refused with what the
+    examination says, and the clip is not kept.
+    """
+    real = bdmvkit_writer.scan_video
+
+    def scan(clip: Path, **kwargs: Any) -> Any:
+        if idr.calls:  # after the work
+            raise VideoCopyError("le flux vidéo n'est pas lisible")
+        return real(clip, **kwargs)
+
+    monkeypatch.setattr(bdmvkit_writer, "scan_video", scan)
+    mine = tmp_path / "mon-travail"
+    with pytest.raises(BackendError) as stopped:
+        write(forced(copying), prepared, options=WriteOptions(work_dir=mine))
+    assert "n'a pas pu en devenir une : le flux vidéo n'est pas lisible" in str(stopped.value)
+    assert len(idr.calls) == 1 and kinds(fake_kit) == ["copy"]
+    assert list(mine.iterdir()) == []
 
 
 class TestTheLookThatTellsWhetherForcingWouldKeepTheCopy:
