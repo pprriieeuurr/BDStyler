@@ -94,6 +94,34 @@ class SlowWriter:
         return WriteResult(disc_dir=out_dir, clips=())
 
 
+#: What the writer says of a forced copy whose video started on an I picture (issue #33).
+FIRST_PICTURE_NOTE = (
+    "« Film » : la vidéo commençait par une image I qui n'est pas une image IDR ; elle en est "
+    "devenue une, sans ré-encodage (1 image retirée, numéros des images refaits sur toute la "
+    "vidéo, qui n'a pas d'autre image IDR) ; pas essayé sur une platine."
+)
+
+
+@dataclasses.dataclass
+class NotingWriter(SlowWriter):
+    """Says what a forced copy did to the first picture of a video, as the real writer does."""
+
+    def write(
+        self,
+        plan: DiscPlan,
+        assets_dir: Path,
+        out_dir: Path,
+        *,
+        options: WriteOptions | None = None,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> WriteResult:
+        result = super().write(
+            plan, assets_dir, out_dir, options=options, progress=progress, cancel=cancel
+        )
+        return dataclasses.replace(result, warnings=(FIRST_PICTURE_NOTE,))
+
+
 @dataclasses.dataclass
 class FittingWriter(SlowWriter):
     """Fits the video to the disc: ``rate`` for each movie, 20 GB at most (60 GB otherwise)."""
@@ -466,6 +494,17 @@ class TestSetup:
 
 
 class TestCompilation:
+    def test_the_note_of_a_forced_copy_that_made_a_first_picture_an_idr_picture_is_in_the_log(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        """The note travels with the other notes of the writer, in both interfaces (they open this
+        dialog): the log of the dialog, and the report (the Android application reads it too)."""
+        dialog = make_dialog(writer=NotingWriter())
+        assert dialog.start() and dialog.wait()
+        report = dialog.report
+        assert report is not None and FIRST_PICTURE_NOTE in report.warnings
+        assert f"Avertissement : {FIRST_PICTURE_NOTE}" in dialog.log_view.toPlainText()
+
     def test_it_runs_in_a_worker_thread_and_reports(
         self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
     ) -> None:
