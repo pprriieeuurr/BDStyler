@@ -160,6 +160,25 @@ class TestAForcedCopyOfAFilmCutInAnOpenGop:
         assert chapters_of_the_disc() == [0.0, 2.002]
         assert scan_video(disc_clip(prepared)).starts_with_idr  # the clip that went onto the disc
 
+    def test_the_chapters_are_aligned_on_the_examination_made_after_the_work(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """The key picture that the second chapter lands on is an I picture that is not an IDR
+        picture in the clip as ffmpeg made it, and an IDR picture in the new clip: what the
+        chapters are counted by (the notes) is the clip that stays.
+        """
+        fake_kit.copied_video = stream(avc, tmp_path, CUT)  # 2.002 s: an open GOP
+        idr.converted = stream(avc, tmp_path, "D" + GOP[1:] + ("O" + GOP[1:]) + "D" + GOP[1:])
+        result = write(forced(copying), prepared)
+        assert chapters_of_the_disc() == [0.0, 2.002]
+        assert not any("GOP ouvert" in warning for warning in result.warnings)
+
     def test_the_user_is_told_what_was_done(
         self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, idr: FakeIdr
     ) -> None:
@@ -554,6 +573,27 @@ class TestTheSecondCopyThatWritesTheParameterSets:
         assert chapters_of_the_disc() == [0.0, 2.002]
         assert result.warnings.count(NOTE) == 1  # said once, of the clip that stays
         assert scan_video(disc_clip(prepared)).starts_with_idr
+
+    def test_the_chapters_are_aligned_on_the_examination_of_the_second_clip_once_converted(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        first = ("O" + GOP[1:]) + ("R" + GOP[1:]) * 3
+        fake_kit.copied_video = stream(avc, tmp_path, first)
+        fake_kit.repeated_video = stream(avc, tmp_path, CUT)
+        idr.converted = [
+            stream(avc, tmp_path, "D" + GOP[1:] + ("R" + GOP[1:]) * 3),
+            stream(avc, tmp_path, "D" + GOP[1:] + ("O" + GOP[1:]) + "D" + GOP[1:] + "O" + GOP[1:]),
+        ]
+        result = write(forced(copying), prepared)
+        assert kinds(fake_kit) == ["copy", "repeat", "x264"] and len(idr.calls) == 2
+        assert chapters_of_the_disc() == [0.0, 2.002]
+        assert not any("GOP ouvert" in warning for warning in result.warnings)
 
 
 class TestTheBar:
