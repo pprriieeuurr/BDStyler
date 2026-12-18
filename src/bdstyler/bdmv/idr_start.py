@@ -35,6 +35,11 @@ every picture. It looks at the first seconds and at windows spread over the pict
 numbered again, each from an I picture (see ``_verify``); where the video gives it none to start
 from, a window shows nothing of either clip and is left out.
 
+Whatever the module refuses, it refuses with one error, :class:`IdrStartRefused`: a stream that
+cannot be read, a header that does not parse and a check that fails or cannot run are all refusals,
+and the only other errors that come out are those of the disk (:class:`OSError`) and of the
+``check`` callback (a cancellation). A caller that copies a clip handles that one error by its name.
+
 The clip is read once, one picture at a time (the memory that it takes does not depend on the
 length of the clip), and written to a file next to it that replaces it when all is done. The time
 stamps, the PCR and the random access flags of the pictures that stay are kept, the video
@@ -141,6 +146,11 @@ _MAX_LEADING = 16
 class IdrStartRefused(ValueError):
     """The first picture of the clip cannot be made an IDR picture; ``reason`` says why, in words
     (the clip is left as it was).
+
+    It is a ``ValueError`` of its own, like ``AtsError`` and ``PgsError``, and neither a
+    ``VideoCopyError`` (the file is no BDAV stream) nor an ``FfmpegError`` (the tools of the check
+    are folded into it): a caller that handles those two names this one too, and shows ``reason``,
+    which is also ``str(error)``.
     """
 
     def __init__(self, reason: str) -> None:
@@ -1086,16 +1096,16 @@ def make_first_picture_idr(
     picture that is no IDR picture) an IDR picture, and the pictures that follow it numbered
     for that, as the module says. ``clip`` is replaced by the new clip when it is complete.
 
-    Raises :class:`IdrStartRefused`, the clip untouched, if it cannot be done (the reason is in
-    words); an :class:`OSError` where the disk fails, likewise. ``ffmpeg``: the program that
-    decodes the video of the clip and of the new clip, to compare them (the same pictures, in the
-    first seconds and, where the pictures that were numbered again last long, in windows spread
-    over them; a sample, not every picture): the new clip replaces the old one only if they are
-    alike. It has no default, so that the check is never left out by leaving the argument out:
-    ``None`` says that no check is wanted, and the new clip is then what the numbers alone make
-    it. ``progress`` takes the part of the work done, from 0 to 1; ``check`` is called at each
-    picture and may raise (a cancellation): the work stops and the new clip is removed, whatever
-    the exception.
+    Raises :class:`IdrStartRefused`, the clip untouched, if it cannot be done, whatever is wrong
+    with the clip (the reason is in words); an :class:`OSError` where the disk fails, likewise.
+    ``ffmpeg``: the program that decodes the video of the clip and of the new clip, to compare them
+    (the same pictures, in the first seconds and, where the pictures that were numbered again last
+    long, in windows spread over them; a sample, not every picture): the new clip replaces the old
+    one only if they are alike. It has no default, so that the check is never left out by leaving
+    the argument out: ``None`` says that no check is wanted, and the new clip is then what the
+    numbers alone make it. ``progress`` takes the part of the work done, from 0 to 1; ``check`` is
+    called at each picture and may raise (a cancellation): the work stops and the new clip is
+    removed, whatever the exception.
     """
     started = time.monotonic()
     report = progress or _ignore

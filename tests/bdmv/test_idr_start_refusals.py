@@ -696,3 +696,54 @@ class TestTheTransportStream:
             units[where] = units[where][: start + 5 + 2]
 
         refuses(tmp_path, open_gop(), "flux H.264 illisible", edit=cut)
+
+
+class TestWhatComesOutOfADamagedClip:
+    """``IdrStartRefused`` is the one error that a caller has to name (the docstring of the
+    module): a bit of the first bytes of a picture, where the headers are, that is not what it was
+    gives a clip or a refusal, and a refusal leaves the clip as it was and nothing next to it.
+    """
+
+    SHAPES = {
+        "CABAC": (bulky(with_idr(), 220), CODING),
+        "CAVLC": (bulky(with_idr(), 220), Coding(cabac=False)),
+        "weights and marking": (
+            [
+                FIRST,
+                Pic("P", poc=22),
+                Pic("B", poc=20, ref=False),
+                Pic("P", poc=28, active=(2, 1), ops=((1, 0),)),
+                Pic("B", poc=26, ref=False, active=(2, 1)),
+            ],
+            Coding(weighted_pred=True, weighted_bipred_idc=1),
+        ),
+    }
+
+    @pytest.mark.parametrize("shape", SHAPES)
+    def test_a_bit_that_is_not_what_it_was_gives_a_clip_or_a_refusal(
+        self, tmp_path: Path, shape: str
+    ) -> None:
+        pictures, coding = self.SHAPES[shape]
+        built = build(tmp_path, pictures, coding)
+        good = built.before()
+        starts = [
+            base
+            for base in range(0, len(good), PACKET)
+            if good[base + 5] & 0x40 and (good[base + 5] & 0x1F) << 8 | good[base + 6] == VIDEO_PID
+        ]
+        refused = converted = 0
+        for number, base in enumerate(starts):
+            for offset in range(8, 8 + 56, 4):
+                data = bytearray(good)
+                data[base + offset] ^= 1 << (offset + number) % 8
+                built.path.write_bytes(data)
+                try:
+                    make_first_picture_idr(built.path, ffmpeg=None)
+                except IdrStartRefused as error:
+                    refused += 1
+                    assert built.path.read_bytes() == data
+                    assert first_picture_problem(built.path) == error.reason == str(error)
+                else:
+                    converted += 1
+                assert leftovers(built.path) == []
+        assert refused and converted  # some of the bits matter, and some do not
