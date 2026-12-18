@@ -578,14 +578,44 @@ class TestTransport:
         times = [int.from_bytes(p.ats, "big") & 0x3FFFFFFF for p in packets]
         assert times == sorted(times)
 
+    @pytest.mark.parametrize("size", [150, 250, 300, 380, 500, 777])
+    @pytest.mark.parametrize("first", [0, 1, 3, 5, 7, 11, 15])
     def test_the_continuity_counters_of_the_video_go_on_from_where_they_were(
-        self, tmp_path: Path
+        self, tmp_path: Path, first: int, size: int
     ) -> None:
-        built = build(tmp_path, bulky(with_idr()), first_counter=11, audio_every=2)
+        # the first counter and the size of the pictures (how many packets each takes, and so by
+        # how much the counters of the clip that is copied from the IDR picture on are shifted)
+        # take every value that matters to the arithmetic modulo 16
+        built = build(tmp_path, bulky(with_idr(), size), first_counter=first, audio_every=2)
         make_first_picture_idr(built.path, ffmpeg=None)
         counters = [p.counter for p in packets_of(built.path) if p.pid == VIDEO_PID]
         assert len(counters) > 20
-        assert counters == [(11 + n) % 16 for n in range(len(counters))]
+        assert counters == [(first + n) % 16 for n in range(len(counters))]
+
+    @pytest.mark.parametrize("first", [0, 5, 11, 15])
+    def test_a_packet_of_the_video_that_holds_a_pcr_and_nothing_else_stays_one_when_counters_move(
+        self, tmp_path: Path, first: int
+    ) -> None:
+        def pcr_only(data: bytearray) -> None:
+            # the last padding packet becomes a packet of the video with an adaptation field and no
+            # payload, which does not count: its counter is the one of the packet before
+            def pid_at(at: int) -> int:
+                return (data[at + 5] & 0x1F) << 8 | data[at + 6]
+
+            ats = range(0, len(data), PACKET)
+            at = max(n for n in ats if pid_at(n) == NULL_PID)
+            before = max(n for n in ats if n < at and pid_at(n) == VIDEO_PID)
+            header = bytes((0x47, VIDEO_PID >> 8, VIDEO_PID & 0xFF, 0x20 | data[before + 7] & 15))
+            data[at + 4 : at + PACKET] = header + bytes((183, 0x10)) + bytes(6) + b"\xff" * 176
+
+        built = build(
+            tmp_path, bulky(with_idr()), first_counter=first, audio_every=2, patch=pcr_only
+        )
+        make_first_picture_idr(built.path, ffmpeg=None)
+        video = [p for p in packets_of(built.path) if p.pid == VIDEO_PID]
+        assert video[-1].raw[7] & 0x30 == 0x20  # an adaptation field, still, and no payload
+        assert video[-1].counter == video[-2].counter  # which does not count, still
+        assert [p.counter for p in video[:-1]] == [(first + n) % 16 for n in range(len(video) - 1)]
 
     def test_a_clip_that_is_a_whole_number_of_units_gets_no_padding(self, tmp_path: Path) -> None:
         # a last picture one packet longer each time: one of the clips is a whole number of units
