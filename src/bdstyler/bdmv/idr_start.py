@@ -98,9 +98,10 @@ _RANDOM_ACCESS = 0x40  # ``random_access_indicator``, in the flags of an adaptat
 _CHUNK_PACKETS = 16_384  # ≈ 3 MiB read at once
 #: What is held in memory at once, a chunk of the clip apart. A picture is held whole, as one PES
 #: packet: a longer one is not a picture (the buffer of a decoder, 30 MB at the highest level,
-#: holds no more) and would not stream. Working on one takes about eleven times its size, whatever
-#: it holds (measured on pictures of 3 to 12 MiB, CABAC and CAVLC, made of zeros, which call for a
-#: byte of 3 at every other byte, or of start codes): some 350 MiB at this limit. The packets of
+#: holds no more) and would not stream. Working on one takes eleven to twelve times its size,
+#: whatever it holds (measured with tracemalloc on pictures of 4 and 12 MiB of data, CABAC and
+#: CAVLC, made of zeros, which call for a byte of 3 at every other byte, or of start codes: 10.9 to
+#: 12.3 times the PES packet): 350 to 400 MiB at this limit. The packets of
 #: the other streams that wait for the next picture are held up to the same size, and the NAL
 #: units of a picture (a slice for each row of macroblocks, 68 at 1080p, and a few more) up to a
 #: number that no picture comes near.
