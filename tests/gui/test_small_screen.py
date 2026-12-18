@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QPoint, QRect, QSize
+from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtGui import QFont, QScreen
 from PySide6.QtWidgets import QApplication, QPlainTextEdit, QWidget
 
@@ -502,6 +502,38 @@ class TestTheBurnDialog:
         dialog.cancel_button.click()
         assert dialog.wait()
         assert dialog._settings_area.isVisible()
+
+    def test_the_settings_scroll_before_the_first_look_where_the_screen_is_short(
+        self,
+        burning: SimpleNamespace,
+        image: Path,
+        on_screen: Callable[[QRect], None],
+        look: Callable[[str, float], None],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The minimum of the dialog is worked out before it is shown, when the lines that its
+        wrapped texts take are not known: it is worked out again once it is shown, not only when
+        the first look at the drive ends (which may take a while), or the end of the settings is
+        cut, with no bar to reach it."""
+        look("de", 11.25)
+        monkeypatch.setattr(BurnDialog, "look", lambda self, *, list_drives=False: None)
+        cut: list[str] = []
+        for height in range(380, 470, 6):  # the usable height of the screen
+            on_screen(QRect(0, 0, 1280, height))
+            dialog = BurnDialog(image, backend=burning.Machine(burning.blank()).backend())
+            try:
+                dialog.show()
+                settled()
+                area = dialog._settings_area
+                bar = area.verticalScrollBar()
+                if (
+                    bar.maximum() > 0
+                    and area.verticalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+                ):
+                    cut.append(f"{height}: {bar.maximum()} px of the settings cannot be reached")
+            finally:
+                shiboken6.delete(dialog)
+        assert cut == []
 
     def test_where_the_screen_is_short_the_settings_give_their_room_while_it_burns(
         self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
