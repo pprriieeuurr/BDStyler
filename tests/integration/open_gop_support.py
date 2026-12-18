@@ -13,11 +13,13 @@ from pathlib import Path
 import pytest
 
 from bdstyler.bdmv import bdmvkit_writer
+from bdstyler.bdmv.backend import WriteOptions
 from bdstyler.bdmv.h264 import NalType, nal_units
 from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.diagnostics import bdparse, semantics
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.models import FPS_50, Chapter, Project, VideoFormat
+from bdstyler.tasks import CancelCheck
 
 from .copy_support import FFMPEG, Copied, bluray_options, encode, write_copy
 
@@ -177,9 +179,15 @@ def spying() -> Iterator[list[list[str]]]:
 
 
 def written(
-    root: Path, source: Path, configure: Callable[[Project], None]
+    root: Path,
+    source: Path,
+    configure: Callable[[Project], None],
+    cancel: CancelCheck | None = None,
+    options: WriteOptions | None = None,
 ) -> tuple[Copied, list[list[str]]]:
     """The disc of a movie of ``source`` at 720p50, and the commands of ffmpeg that made it."""
     with spying() as commands:
-        copied = write_copy(root, source, FPS_50, HD_720, configure=configure)
+        copied = write_copy(
+            root, source, FPS_50, HD_720, configure=configure, cancel=cancel, options=options
+        )
     return copied, commands

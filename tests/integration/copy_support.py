@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from bdstyler.bdmv import disc_720
-from bdstyler.bdmv.backend import WriteResult
+from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.copy_rules import CopyRule
 from bdstyler.bdmv.plan import DiscPlan
@@ -35,6 +35,7 @@ from bdstyler.models import (
     ScanType,
     VideoFormat,
 )
+from bdstyler.tasks import CancelCheck
 
 from .interlace_support import Written, disc_of, project_of
 
@@ -349,12 +350,16 @@ def write_copy(
     force: bool = False,
     deinterlace: Deinterlace = Deinterlace.AUTO,
     configure: Callable[[Project], None] | None = None,
+    cancel: CancelCheck | None = None,
+    options: WriteOptions | None = None,
 ) -> Copied:
     """Writes the disc of :func:`planned` (the preset of the real discs: what an encoding of the
     movie, if the copy is refused, is made with).
 
     ``force``: the plan says the video is copied even where the analysis refuses it, so that what
     refuses it is the examination of the clip that the writer makes, the last word on a copy.
+    ``cancel``: the cancel check of the task that writes the disc; ``options``: those of the
+    writer (a work folder of its own that stays, to see what is left in it).
     """
     plan = planned(source, rate, video_format, deinterlace=deinterlace, configure=configure)
     if force:
@@ -362,6 +367,11 @@ def write_copy(
     disc = root / "disc"
     seen: list[str] = []
     result = BdmvkitWriter().write(
-        plan, root / "images", disc, progress=lambda text, _: seen.append(text)
+        plan,
+        root / "images",
+        disc,
+        progress=lambda text, _: seen.append(text),
+        cancel=cancel,
+        options=options,
     )
     return Copied(plan, disc, result, tuple(dict.fromkeys(seen)))

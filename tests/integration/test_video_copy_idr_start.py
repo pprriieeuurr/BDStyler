@@ -36,10 +36,12 @@ from pathlib import Path
 import pytest
 
 from bdstyler.bdmv import bdmvkit_writer
+from bdstyler.bdmv.backend import WriteOptions
+from bdstyler.bdmv.idr_start import IdrStartRefused, first_picture_refusal, make_first_picture_idr
 from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.diagnostics import bdparse
 from bdstyler.models import FPS_50, VideoFormat
-from bdstyler.tasks import BackendError
+from bdstyler.tasks import BackendError, OperationCancelled
 
 from .copy_support import (
     FFMPEG,
@@ -121,6 +123,31 @@ def plain(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """
     folder = tmp_path_factory.mktemp("plain")
     return cut_at_non_idr(open_gop_film(folder / "film.mkv"), folder / "cut.mkv")
+
+
+def late_refusal_film(folder: Path) -> Path:
+    """The cut film with a picture taken out of its stream (``noise`` bitstream filter), where a
+    picture that is refered to is missing: the head of the clip is fine, and the decoding that
+    checks the conversion says so. Which packet is a reference depends on the encoder, so the
+    first that the module refuses late (with the quick look finding nothing) is the one taken.
+    """
+    folder.mkdir()
+    cut = source_of(folder, frames=140, idr_at=100)
+    for number in (60, 80, 40, 90, 120, 70, 50):
+        dropped = folder / f"without{number}.mkv"
+        command = [
+            FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(cut), "-map", "0",
+            "-c", "copy", "-bsf:v", f"noise=drop='eq(n\\,{number})'", str(dropped),
+        ]  # fmt: skip
+        subprocess.run(command, check=True, timeout=120)
+        clip = remux(dropped, folder / f"without{number}.m2ts")
+        if first_picture_refusal(clip) is not None:
+            continue
+        try:
+            make_first_picture_idr(clip, ffmpeg=FFMPEG)
+        except IdrStartRefused:
+            return dropped
+    pytest.skip("this x264 leaves no picture to take out that the whole pass refuses")
 
 
 def frames_of(clip: Path) -> list[tuple[str, int]]:
@@ -322,6 +349,49 @@ class TestWhatCannotBeDone:
         )
         assert leftovers(root) == []
         assert not list(root.rglob("*.m2ts"))  # not a clip, nothing encoded behind the refusal
+
+    def test_a_refusal_that_only_the_whole_pass_sees_stops_the_compilation_the_same_way(
+        self, tmp_path: Path
+    ) -> None:
+        """The quick look at the head of the clip finds nothing in the way; the conversion, and
+        the decoding that checks it, refuse: the reason is the module's, the clip is deleted.
+        """
+        root = tmp_path / "out"
+        root.mkdir()
+        film = late_refusal_film(tmp_path / "film")
+        with pytest.raises(BackendError) as stopped:
+            written(root, film, chapters_at(0, 1.0, force=True))
+        assert str(stopped.value).startswith(REFUSED)
+        assert "la relecture de contrôle signale des erreurs de décodage" in str(stopped.value)
+        assert leftovers(root) == []
+        assert not list(root.rglob("*.m2ts"))
+
+    def test_a_cancellation_inside_the_module_stops_the_compilation_and_leaves_nothing(
+        self, monkeypatch: pytest.MonkeyPatch, cut: Path, tmp_path: Path
+    ) -> None:
+        inside = {"yes": False}
+        real = bdmvkit_writer.make_first_picture_idr
+
+        def spy(clip: Path, **kwargs: object) -> object:
+            inside["yes"] = True  # from here on, the task is asked to stop
+            return real(clip, **kwargs)  # type: ignore[arg-type]
+
+        monkeypatch.setattr(bdmvkit_writer, "make_first_picture_idr", spy)
+        root = tmp_path / "out"
+        root.mkdir()
+        mine = root / "work"  # a work folder that stays: what the compilation left in it is seen
+        with pytest.raises(OperationCancelled):
+            written(
+                root,
+                cut,
+                chapters_at(0, 1.0, force=True),
+                cancel=lambda: inside["yes"],
+                options=WriteOptions(work_dir=mine),
+            )
+        assert inside["yes"]
+        assert list(mine.iterdir()) == []  # a canceled copy leaves no clip, no .idr file
+        assert not list(root.rglob("*.idr"))
+        assert not list(root.rglob("*.m2ts"))
 
     def test_the_same_film_not_forced_is_encoded_and_the_box_is_no_help(
         self, tmp_path: Path
