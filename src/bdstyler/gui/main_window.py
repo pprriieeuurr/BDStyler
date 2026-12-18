@@ -735,15 +735,17 @@ class MainWindow(TemplateFiles):
         settings = QSettings("BDStyler", "BDStyler")
         geometry, state = settings.value("window/geometry"), settings.value("window/state")
         if isinstance(geometry, QByteArray):
+            # Qt gives up unless the width of the screen is 0.8 to 1.25 times that of last time
             self.restoreGeometry(geometry)
-        else:
-            self._fit_the_screen()
+        self._fit_the_screen()
         if isinstance(state, QByteArray):
             self.restoreState(state)
 
     def _fit_the_screen(self) -> None:
-        """At the first start, a window no larger than the screen, its frame included: a laptop
-        that shows its Full HD screen at 150 % has 1280 × 752 pixels for it.
+        """A window no larger than the screen, its frame included: a laptop that shows its Full HD
+        screen at 150 % has 1280 × 752 pixels for it. It is for the first start, and for the start
+        where restoreGeometry gave up on the geometry that was kept: it does when the width of the
+        screen is under 0.8 or over 1.25 times that of the screen where it was kept.
         """
         screen = self.screen()
         if screen is not None:

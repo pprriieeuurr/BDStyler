@@ -16,7 +16,7 @@ import shiboken6
 from PySide6.QtCore import QAbstractAnimation, QDeadlineTimer, QPoint, QSettings, Qt
 from PySide6.QtGui import QAction, QIcon, QPalette, QStatusTipEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
+from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton, QWidget
 
 from bdstyler import i18n
 from bdstyler.burn.engine import MmcBackend
@@ -729,3 +729,55 @@ class TestLayout:
         QApplication.processEvents()
         room = window.screen().availableGeometry()
         assert window.width() < room.width() and window.height() < room.height()
+
+    @pytest.mark.parametrize("kind", [ModernWindow, MainWindow])
+    def test_a_geometry_kept_on_another_screen_leaves_a_window_that_fits_this_one(
+        self,
+        qapp: QApplication,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        kind: type[MainWindow],
+    ) -> None:
+        """``restoreGeometry`` answers False and changes nothing when the width of the screen is
+        under 0.8 or over 1.25 times that of the screen where the geometry was kept (measured on the
+        offscreen platform). The window then keeps its default size, and must still fit this screen.
+        """
+
+        def kept(*_names: str) -> QSettings:
+            return QSettings(str(tmp_path / "layout.ini"), QSettings.Format.IniFormat)
+
+        monkeypatch.setattr(window_module, "QSettings", kept)  # never the system's
+        monkeypatch.setattr(main_window_module, "QSettings", kept)
+        kept().setValue("window/geometry", QWidget().saveGeometry())  # a geometry was kept
+        monkeypatch.setattr(kind, "restoreGeometry", lambda self, geometry: False)
+        window = kind(restore_state=True)
+        window.show()
+        QApplication.processEvents()
+        room = window.screen().availableGeometry()
+        assert window.width() < room.width() and window.height() < room.height()
+
+    @pytest.mark.parametrize("kind", [ModernWindow, MainWindow])
+    def test_a_geometry_kept_larger_than_this_screen_is_cut_to_it_when_it_is_restored(
+        self,
+        qapp: QApplication,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        kind: type[MainWindow],
+    ) -> None:
+        """The geometry of a window on a larger screen of the same width (a taskbar that has grown,
+        a lower resolution): ``restoreGeometry`` takes it, and the window is higher than this
+        screen holds."""
+
+        def kept(*_names: str) -> QSettings:
+            return QSettings(str(tmp_path / "layout.ini"), QSettings.Format.IniFormat)
+
+        monkeypatch.setattr(window_module, "QSettings", kept)  # never the system's
+        monkeypatch.setattr(main_window_module, "QSettings", kept)
+        bigger = QWidget()
+        bigger.resize(1000, 900)  # the offscreen screen is 800 x 800
+        kept().setValue("window/geometry", bigger.saveGeometry())
+        window = kind(restore_state=True)
+        window.show()
+        QApplication.processEvents()
+        screen = window.screen().availableGeometry()
+        assert screen.contains(window.frameGeometry()), window.frameGeometry()

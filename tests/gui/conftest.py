@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import gc
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 import shiboken6
+from PySide6.QtCore import QRect
 from PySide6.QtGui import QClipboard, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
-from bdstyler.gui import links
+from bdstyler.gui import links, screen_fit
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
@@ -98,3 +99,14 @@ def offscreen_clipboard(qapp: QApplication) -> Iterator[QClipboard]:
     board.clear()
     yield board
     board.clear()
+
+
+@pytest.fixture
+def on_screen(monkeypatch: pytest.MonkeyPatch) -> Callable[[QRect], None]:
+    """``on_screen(rect)``: the windows that fit themselves to their screen
+    (``gui/screen_fit.py``) find ``rect`` as the usable part of it, the taskbar left out."""
+
+    def use(available: QRect) -> None:
+        monkeypatch.setattr(screen_fit, "available_geometry", lambda widget: available)
+
+    return use
