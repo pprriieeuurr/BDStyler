@@ -391,13 +391,16 @@ class _Head:
     """What became of the first picture of a copied video (:meth:`BdmvkitWriter._start_on_idr`):
     ``scan``, the examination of the clip as it is now; ``idr``, what was done if the picture was
     made an IDR picture; ``why``, why it cannot be (in words); ``parameters``: only for want of
-    parameter sets in front of it, which a second copy of the video gives.
+    parameter sets in front of it, which a second copy of the video gives; ``unprobed``: the look
+    that tells whether it could be failed of itself (a copy that is not forced, which is encoded
+    all the same: nothing is said of what forcing it would do).
     """
 
     scan: VideoScan
     idr: IdrStartResult | None = None
     why: str | None = None
     parameters: bool = False
+    unprobed: bool = False
 
 
 def _clip_command(
@@ -1621,6 +1624,7 @@ class BdmvkitWriter:
                 not forced
                 and aligned.merged is None
                 and head.why is None
+                and not head.unprobed
                 and not copy_problems(
                     scan, plan.frame_rate, peak, plan.video_format, True, idr_start=True
                 )
@@ -1664,7 +1668,14 @@ class BdmvkitWriter:
         """
         if scan.starts_with_idr:
             return _Head(scan)
-        refusal = first_picture_refusal(clip)
+        try:
+            refusal = first_picture_refusal(clip)
+        except OSError:
+            raise
+        except Exception:
+            if forced:
+                raise  # an error that the copy cannot go on from is the user's to be told
+            return _Head(scan, unprobed=True)  # an advice that fails is no reason to stop
         if refusal is not None:
             return _Head(scan, why=refusal.reason, parameters=refusal.parameters)
         if not forced:

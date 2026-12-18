@@ -354,6 +354,60 @@ class TestWhatTheModuleRefuses:
         assert len(asked) == before + 1  # the cancel of the task, not a function that does nothing
 
 
+class TestTheLookThatTellsWhetherForcingWouldKeepTheCopy:
+    """A copy that is not forced is encoded as it always was: the look at its first picture is an
+    advice and must not stop a compilation that never needed it."""
+
+    def test_a_look_that_fails_is_no_reason_to_stop_a_copy_that_is_not_forced(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+    ) -> None:
+        def probe(clip: Path) -> IdrStartRefused | None:
+            raise RuntimeError("something nobody foresaw")
+
+        monkeypatch.setattr(bdmvkit_writer, "first_picture_refusal", probe)
+        result = write(copying, prepared)
+        assert kinds(fake_kit) == ["copy", "x264", "x264"]  # the video is encoded, as it was
+        assert idr.calls == []
+        (refused,) = result.warnings  # and nothing is said of what forcing would do
+        assert NOT_IDR in refused and "ré-encodée" in refused
+
+    def test_a_look_that_fails_stops_a_forced_copy_as_the_error_that_it_is(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+    ) -> None:
+        def probe(clip: Path) -> IdrStartRefused | None:
+            raise RuntimeError("something nobody foresaw")
+
+        monkeypatch.setattr(bdmvkit_writer, "first_picture_refusal", probe)
+        with pytest.raises(RuntimeError, match="nobody foresaw"):
+            write(forced(copying), prepared)
+        assert idr.calls == []
+
+    def test_the_disk_failing_in_the_look_stops_a_copy_that_is_not_forced_too(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+    ) -> None:
+        def probe(clip: Path) -> IdrStartRefused | None:
+            raise OSError("disque")
+
+        monkeypatch.setattr(bdmvkit_writer, "first_picture_refusal", probe)
+        with pytest.raises(OSError, match="disque"):
+            write(copying, prepared)
+
+
 class TestTheSecondCopyThatWritesTheParameterSets:
     """A video that comes from a Matroska or an MP4 file has its parameter sets in the header of
     the file: the first picture of a film cut before its first IDR picture has none in front of it,
