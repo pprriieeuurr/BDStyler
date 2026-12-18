@@ -28,7 +28,12 @@ from bdstyler.core.project_io import (
     save_project,
 )
 from bdstyler.core.templates import get_template
-from bdstyler.core.user_templates import TemplateError, read_template, write_template
+from bdstyler.core.user_templates import (
+    TemplateError,
+    TemplateStore,
+    read_template,
+    write_template,
+)
 from bdstyler.models import (
     ImageElement,
     Project,
@@ -111,7 +116,8 @@ def as_schema_6(project: Project) -> dict[str, Any]:
 
 def as_schema_5(project: Project) -> dict[str, Any]:
     """The envelope that releases 1.3 and 1.4 wrote for ``project``: schema 5, none of the keys of
-    the effects, nor the look of the subtitles of schema 6 (read with its defaults).
+    the effects. The keys of the look of the subtitles (schema 6) stay, which a file of 1.4 would
+    not have: the tests of ``test_project_schema_6`` are those of a file without them.
     """
     data = as_schema_6(project)
     data["schema_version"] = 5
@@ -665,10 +671,34 @@ class TestTemplates:
         assert (turned.rotation, turned.rect) == (90, Rect(201, 0, 100, 301))
         assert turned.extent == arrow.rect  # where versions 1.2 to 1.6 drew it
 
+    @pytest.mark.parametrize("schema", [5, 6])
+    def test_a_template_of_an_earlier_version_is_received_once(
+        self, tmp_path: Path, schema: int
+    ) -> None:
+        """The copy that this version keeps of it says schema 7 and the effects: it is the same
+        template as the file that came, which is not received a second time as another one."""
+        plain = get_template("movie").build("gold")
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, plain, "Ancien")
+        with zipfile.ZipFile(path) as archive:
+            old = json.loads(archive.read("template.json"))["project"]
+        for menu in old["menus"]:
+            for element in menu["elements"]:
+                for key in NEW_KEYS[element["kind"]]:
+                    del element[key]
+        sent = rewritten(path, schema_version=schema, project=old, app_version="1.6.0")
+        store = TemplateStore(tmp_path / "store")
+        received = store.import_file(sent)
+        assert received.name == "Ancien"
+        assert store.import_file(sent) == received
+        assert [template.name for template in store.templates()] == ["Ancien"]
+
     def test_a_template_of_schema_8_is_refused(self, movie: Project, tmp_path: Path) -> None:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Futur")
-        with pytest.raises(TemplateError, match="plus récente"):
+        with pytest.raises(
+            TemplateError, match="Ce modèle a été créé par une version plus récente"
+        ):
             read_template(rewritten(path, schema_version=8))
 
 

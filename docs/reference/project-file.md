@@ -54,7 +54,9 @@ A release refuses a schema above the one it writes. The releases before 1.5 and 
 refuse a schema 6 file (whichever of the two kinds it is), and every release before 2.0.0rc1, the 1.x
 releases and the betas of 2.0 alike, refuses a schema 7 file: it would lose the effects of the elements when
 it saved it again. A template (`.bdtemplate`, see [Templates](../advanced-guide/05-templates.md)) holds a
-project and follows the same rules: 2.0.0rc1 and the releases after it write them at schema 7.
+project and follows the same rules: 2.0.0rc1 and the releases after it write them at schema 7. An earlier
+version that is given such a template to import refuses it (“created by a more recent version”); in the list
+of its templates, it shows none of those that 2.0.0rc1 wrote, and says nothing.
 
 ### The files of 2.0.0b3
 
@@ -68,10 +70,13 @@ subtitles. A file that it saved says schema 6, holds the effects, and has none o
 * **1.5 and 1.6** open it too, since it says schema 6, but they know none of the effects: what they save has
   none of them. Nor do they read the rotation as 2.0.0b3 does: a shape turned by `90` or `270` fills its
   `rect` there, as in schema 6 (so it is not the same picture unless its `rect` is a square), and a shape
-  turned by another angle than `0`, `90`, `180` or `270` stops the opening, which names the shape. Open such
+  turned by another angle than `0`, `90`, `180` or `270` stops the opening, whose message gives the place of
+  the shape in the file (`menus[0].elements[0]`). Open such
   a file in 2.0.0rc1 or later, and save it there, before it goes through 1.5 or 1.6.
-* **2.0.0b3** opens a file of 1.5 or 1.6 for the same reason, and drops the look of the subtitles when it
-  saves it again.
+* **2.0.0b3** opens a file of 1.5 or 1.6 for the same reason, drops the look of the subtitles when it
+  saves it again, and has no migration for the shapes: a shape turned a quarter turn, a rectangle or an
+  ellipse that carries a rotation is drawn there as 1.5 and 1.6 never drew it. Open such a file in
+  2.0.0rc1 or later.
 
 ## project
 

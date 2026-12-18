@@ -51,9 +51,11 @@ replace a 1.x version or a beta, and it shares their preferences.
   2.0.0b3), a rectangle or an ellipse forgets the rotation that it ignored. A file of 2.0.0b3, which says
   schema 6 and has its effects, is read as it was written: its shapes are not turned a second time, which
   the effects in its shapes tell. A file or a template saved by this version says schema 7, which every
-  earlier version refuses (“more recent”) instead of opening it without what it holds: 1.5 and 1.6 know
-  schema 6 at most, the betas schema 6 at most. The same goes for the copies of **Copy** and **Paste**
-  between two windows of different versions, as in 2.0.0b3.
+  earlier version refuses (“more recent”) instead of opening it without what it holds: 1.5, 1.6 and
+  2.0.0b3 know schema 6 at most, the first two betas schema 5 at most. A template of this version is
+  refused the same way when an earlier version imports it, and is not listed by one that reads a folder of
+  templates. The same goes for the copies of **Copy** and **Paste** between two windows of different
+  versions, as in 2.0.0b3.
 * **The window of 2.0 has what 1.4.4 to 1.6.0 added to the two interfaces of 1.x**: the Compile disc and
   Burn the disc dialogs, the diagnosis and the report of a crash hold on a small screen (issue 32: a window
   is never taller or wider than the room that the screen leaves, the settings scroll and the log gives way,
