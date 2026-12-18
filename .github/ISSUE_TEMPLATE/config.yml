@@ -1,4 +1,4 @@
-# The page that Help → "Report a problem…" opens (bdstyler.gui.links.ISSUES_URL): the forms of
+# The page that File → Help → "Report a problem…" opens (bdstyler.gui.links.ISSUES_URL): the forms of
 # this folder, a blank issue, and the links below.
 blank_issues_enabled: true
 contact_links:

@@ -502,7 +502,7 @@ BDStyler/
 ├─ CHANGELOG.md                      what each release changed
 ├─ CONTRIBUTING.md                   reporting a problem, testing on a player, translating, changing the code
 ├─ SECURITY.md                       reporting a security problem; what BDStyler does with files and network
-├─ .github/ISSUE_TEMPLATE/           the forms of the page that Help → "Report a problem…" opens
+├─ .github/ISSUE_TEMPLATE/           the forms of the page that File → Help → "Report a problem…" opens
 ├─ docs/
 │  ├─ ARCHITECTURE.md                (this file)
 │  ├─ BLURAY_MENUS.md                verification: IGS, index/MovieObject, tools, UDF

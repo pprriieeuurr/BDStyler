@@ -388,7 +388,10 @@ screen, in the five languages of the interface, from a window of 1280 × 750 pix
 it should be:
 
 * **A window lower than 700 pixels** was not checked: a Full HD laptop screen at 150 % leaves about 670 pixels
-  under its taskbar, and the window then opens no larger than that screen ([Screens](#screens)).
+  under its taskbar, and the window then opens no larger than that screen ([Screens](#screens)). The window
+  asks for at least 665 to 704 × 473 pixels (Segoe UI at 9 points, in the five languages: English is the
+  narrowest, Italian the widest), and for up to 722 × 479 with a text at 11.25 points: on a screen smaller
+  than that, a part of it stays out of the screen.
 * **The title bar that BDStyler draws on Windows** was not used with the mouse (moving, resizing by the
   edges, the Snap Layouts of Windows 11).
 * **The Windows, Linux and macOS applications** were only started by the continuous integration (the
