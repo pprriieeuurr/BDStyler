@@ -69,7 +69,8 @@ class _ResizeHandle(QGraphicsRectItem):
         return self._anchor
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        if event.button() != Qt.MouseButton.LeftButton:
+        # A locked element is resized by nothing, whatever handle it still shows.
+        if event.button() != Qt.MouseButton.LeftButton or self._owner.element.locked:
             event.ignore()
             return
         scene = self._owner.menu_scene()
@@ -141,6 +142,7 @@ class ElementItem(QGraphicsItem):
         self._size = QSizeF(element.rect.width, element.rect.height)
         self._syncing = False  # true when the model moves the item (not the user)
         self._handles: list[_ResizeHandle] = []
+        self._locked = element.locked  # as the handles last took it
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges, True)
         self.apply_interaction_mode(simulation=False)
         self.sync_from_model()
@@ -199,15 +201,22 @@ class ElementItem(QGraphicsItem):
             scene.item_geometry_changed()
 
     def apply_interaction_mode(self, *, simulation: bool) -> None:
-        """Editing: selectable, movable unless locked. Simulation: neither."""
+        """Editing: selectable, movable unless locked. Simulation: neither.
+
+        An element that is locked or unlocked while it is selected loses its handles or gets them
+        back at once, as it does when it is selected: the scene puts them where they belong.
+        """
+        locked = self._element.locked
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, not simulation)
-        self.setFlag(
-            QGraphicsItem.GraphicsItemFlag.ItemIsMovable,
-            not simulation and not self._element.locked,
-        )
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, not simulation and not locked)
         if simulation:
             self.setSelected(False)
             self.set_handles_visible(False)
+        if locked != self._locked:
+            self._locked = locked
+            scene = self.menu_scene()
+            if scene is not None:
+                scene.refresh_handles()
 
     # -- handles --------------------------------------------------------------
     def set_handles_visible(self, visible: bool) -> None:
