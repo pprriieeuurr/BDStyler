@@ -350,6 +350,20 @@ class TestTheLeadingPicturesThatAreNotJustDropped:
         reason = f"image 2 : opération n° {kind} de gestion de la mémoire non gérée"
         refuses(tmp_path, [FIRST, Pic("P", poc=20, ops=(operation(kind),))], reason)
 
+    @pytest.mark.parametrize(
+        "operations",
+        [pytest.param((operation(kind),), id=f"operation {kind}") for kind in (2, 3, 4, 5, 6)]
+        + [pytest.param(((4, 1), (6, 0)), id="a long-term index, then this picture is one")],
+    )
+    def test_the_same_in_the_first_picture(
+        self, tmp_path: Path, operations: tuple[tuple[int, ...], ...]
+    ) -> None:
+        # what the IDR picture does is to take every picture off and be a short-term picture: an
+        # operation that does more (a long-term picture, all pictures taken off) is not carried over
+        first = dataclasses.replace(FIRST, ops=operations)
+        reason = f"image 1 : opération n° {operations[0][0]} de gestion de la mémoire non gérée"
+        refuses(tmp_path, [first, Pic("P", poc=20)], reason)
+
     @pytest.mark.parametrize("kind", [2, 3, 4, 5, 6])
     def test_the_same_in_a_picture_that_is_left_out(self, tmp_path: Path, kind: int) -> None:
         pictures = [FIRST, Pic("P", poc=12, ops=(operation(kind),)), Pic("P", poc=20)]

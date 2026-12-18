@@ -285,6 +285,10 @@ class _Renumbering:
             raise IdrStartRefused(tr("la première image n'est pas une image de référence"))
         if any(header.slice_type is not SliceType.I for header in headers):
             raise IdrStartRefused(tr("la première image n'est pas entièrement codée en I"))
+        # the pictures that its marking takes off are before the cut: the IDR picture takes
+        # everything off. Any other operation (a long-term picture, this one made long-term, all
+        # pictures taken off) changes what the pictures that follow read, and is not carried over.
+        self._unmarked(head)
         assert head.poc_lsb is not None  # order of display of type 0 (checked)
         self._first_lsb = head.poc_lsb
         self._previous = (0, head.poc_lsb)
@@ -385,22 +389,31 @@ class _Renumbering:
         """
         removed: list[_Ref] = []
         if head.adaptive_marking:
-            for kind, *arguments in head.operations:
-                if kind != 1:
-                    raise IdrStartRefused(
-                        self._where(
-                            tr("opération n° {kind} de gestion de la mémoire non gérée").format(
-                                kind=kind
-                            )
-                        )
-                    )
-                ref = self._find((head.frame_num - arguments[0] - 1) % self._max_frame_num)
+            for name in self._unmarked(head):
+                ref = self._find(name)
                 if ref is not None and ref not in removed:  # else: before the cut, not there
                     removed.append(ref)
         elif len(self._dpb) >= self._max_refs:
             removed.append(self._dpb[0])
         self._dpb = [ref for ref in self._dpb if ref not in removed]
         return removed
+
+    def _unmarked(self, head: SliceHeader) -> list[int]:
+        """``frame_num`` of each short-term picture that the operations of the marking of ``head``
+        take off the buffer (§ 8.2.5.4.1); refuses an operation that does anything else.
+        """
+        names: list[int] = []
+        for kind, *arguments in head.operations:
+            if kind != 1:
+                raise IdrStartRefused(
+                    self._where(
+                        tr("opération n° {kind} de gestion de la mémoire non gérée").format(
+                            kind=kind
+                        )
+                    )
+                )
+            names.append((head.frame_num - arguments[0] - 1) % self._max_frame_num)
+        return names
 
     def _find(self, frame_num: int) -> _Ref | None:
         return next((ref for ref in self._dpb if ref.frame_num == frame_num), None)

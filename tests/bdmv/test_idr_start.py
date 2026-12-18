@@ -797,6 +797,17 @@ class TestRenumbering:
         last = renumbered(built)[3]
         assert (last.frame_num, last.adaptive_marking, last.operations) == (3, True, ((1, 2),))
 
+    def test_a_first_picture_that_unmarks_pictures_of_before_the_cut_is_left_as_an_idr_picture(
+        self, tmp_path: Path
+    ) -> None:
+        # what it takes off the buffer is not in the clip, and an IDR picture takes off everything
+        first = dataclasses.replace(FIRST, ops=((1, 0), (1, 3)))
+        built = build(tmp_path, [first, Pic("P", poc=20), Pic("P", poc=24)])
+        assert make_first_picture_idr(built.path, ffmpeg=None).renumbered == 3
+        idr, one, two = renumbered(built)
+        assert (idr.is_idr, idr.operations) == (True, ())
+        assert (one.frame_num, one.adaptive_marking, two.frame_num) == (1, False, 2)
+
     def test_a_picture_that_is_unmarked_twice_is_unmarked_once(self, tmp_path: Path) -> None:
         built = build(tmp_path, [FIRST, Pic("P", poc=20, ops=((1, 0), (1, 0)))])
         make_first_picture_idr(built.path, ffmpeg=None)
