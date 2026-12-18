@@ -140,6 +140,7 @@ def build(
     *,
     sets: tuple[bytes, bytes] | None = None,
     edit: Callable[[list[bytes]], None] | None = None,
+    stamps: Callable[[list[ClipPicture]], None] | None = None,
     patch: Callable[[bytearray], None] | None = None,
     scale: int = 1,
     first_pts: int = FIRST_PTS,
@@ -147,9 +148,10 @@ def build(
     **options: object,
 ) -> Built:
     """Writes a clip of ``pictures`` in ``tmp_path/work``, and a copy of it in
-    ``tmp_path/original``. ``edit`` may change the access units before they are packed, ``patch``
-    the bytes of the clip after; ``scale``, ``first_pts`` and ``decoding_times``: see ``timed``;
-    ``options``: those of ``bdav_clip``.
+    ``tmp_path/original``. ``edit`` may change the access units before they are packed, ``stamps``
+    the pictures of the clip (their time stamps, PCR and random access flag) before they are
+    written, ``patch`` the bytes of the clip after; ``scale``, ``first_pts`` and
+    ``decoding_times``: see ``timed``; ``options``: those of ``bdav_clip``.
     """
     units = access_units(pictures, coding, sets=sets)
     if edit:
@@ -157,6 +159,8 @@ def build(
     (tmp_path / "work").mkdir()
     (tmp_path / "original").mkdir()
     stamped = timed(pictures, units, scale, first_pts=first_pts, decoding_times=decoding_times)
+    if stamps:
+        stamps(stamped)
     path = bdav_clip(tmp_path / "work" / "clip.m2ts", stamped, **options)  # type: ignore[arg-type]
     if patch:
         data = bytearray(path.read_bytes())

@@ -29,6 +29,7 @@ from .clip_support import (
     OTHER_PIDS,
     PACKET,
     UNIT,
+    ClipPicture,
     Packet,
     VideoUnit,
     others_of,
@@ -450,6 +451,24 @@ class TestTransport:
             # a PCR and the random access flag are the first packet's: nothing else carries them
             assert not any(p.adaptation and p.adaptation[0] & 0x50 for p in after.packets[1:])
         assert any(unit.pcr is not None for unit in new) and any(unit.rai for unit in new)
+
+    @pytest.mark.parametrize("pcr", [True, False], ids=["with a PCR", "no adaptation field"])
+    def test_the_new_first_picture_is_a_place_to_start_whatever_the_source_said(
+        self, tmp_path: Path, pcr: bool
+    ) -> None:
+        # the source says nothing of random access in its first packet (it was no IDR picture):
+        # an IDR picture is one, and the scan of the clip wants it said
+        def unmarked(clip: list[ClipPicture]) -> None:
+            clip[0] = dataclasses.replace(clip[0], rai=False, pcr=clip[0].pcr if pcr else None)
+
+        built = build(tmp_path, bulky(open_gop()), stamps=unmarked)
+        old = built.old_units()[0]
+        assert (old.rai, old.pcr is not None, bool(old.first.adaptation)) == (False, pcr, pcr)
+        make_first_picture_idr(built.path, ffmpeg=None)
+        first = built.new_units()[0]
+        assert first.rai and first.pcr == old.pcr
+        assert not any(p.adaptation and p.adaptation[0] & 0x40 for p in first.packets[1:])
+        assert scan_video(built.path).starts_with_idr
 
     def test_the_priority_of_the_packets_of_a_picture_is_the_one_of_its_first(
         self, tmp_path: Path

@@ -79,6 +79,7 @@ _PACKET = 192  # source packet: 4 bytes of ATS, then 188 bytes of transport
 _HEADER = 8  # the ATS and the header of the transport packet
 _PAYLOAD = _PACKET - _HEADER
 _SYNC = 0x47
+_RANDOM_ACCESS = 0x40  # ``random_access_indicator``, in the flags of an adaptation field
 _CHUNK_PACKETS = 16_384  # ≈ 3 MiB read at once
 #: What is held in memory at once, a chunk of the clip apart. A picture is held whole, as one PES
 #: packet: a longer one is not a picture (the buffer of a decoder, 30 MB at the highest level,
@@ -847,6 +848,9 @@ class _Rewriter:
                 raise _structure()
             numbering = self._numbering = _Renumbering(sps, pps)
             numbers = numbering.start(headers)
+            # an IDR picture is a place where a player may start, which the first packet of the
+            # source need not have said (``VideoScan.starts_with_idr`` wants it said)
+            unit.flags |= _RANDOM_ACCESS
             self._out.counter = unit.first[7] & 15
             self.first_pts = pts
         else:
