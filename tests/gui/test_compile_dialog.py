@@ -21,6 +21,8 @@ from PySide6.QtWidgets import QApplication, QDialog
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
+from bdstyler.bdmv.bdmvkit_writer import _idr_note
+from bdstyler.bdmv.idr_start import IdrStartResult
 from bdstyler.burn.engine import MmcBackend
 from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.burn.system_tool import BurnTool
@@ -94,11 +96,10 @@ class SlowWriter:
         return WriteResult(disc_dir=out_dir, clips=())
 
 
-#: What the writer says of a forced copy whose video started on an I picture (issue #33).
-FIRST_PICTURE_NOTE = (
-    "« Film » : la vidéo commençait par une image I qui n'est pas une image IDR ; elle en est "
-    "devenue une, sans ré-encodage (1 image retirée, numéros des images refaits sur toute la "
-    "vidéo, qui n'a pas d'autre image IDR) ; pas essayé sur une platine."
+#: What the writer says of a forced copy whose video started on an I picture (issue #33): made by
+#: the function of the writer that words it, so that the test follows the words of the real note.
+FIRST_PICTURE_NOTE = _idr_note(
+    "Film", IdrStartResult(dropped=1, renumbered=96, until=None, seconds=0.5)
 )
 
 
@@ -497,8 +498,11 @@ class TestCompilation:
     def test_the_note_of_a_forced_copy_that_made_a_first_picture_an_idr_picture_is_in_the_log(
         self, make_dialog: Callable[..., CompileDialog]
     ) -> None:
-        """The note travels with the other notes of the writer, in both interfaces (they open this
-        dialog): the log of the dialog, and the report (the Android application reads it too)."""
+        """The channel of the note, not its making (``tests/bdmv/test_idr_start_wiring.py`` has
+        that): a note that the writer returns, worded as the real writer words it, travels with
+        the other notes in both interfaces (they open this dialog): the log of the dialog, and the
+        report (the Android application reads it too).
+        """
         dialog = make_dialog(writer=NotingWriter())
         assert dialog.start() and dialog.wait()
         report = dialog.report

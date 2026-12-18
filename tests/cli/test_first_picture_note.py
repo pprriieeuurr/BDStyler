@@ -1,5 +1,9 @@
 """``compile``: what the writer says of a forced copy whose video started on an I picture that is
-not an IDR picture (issue #33) is printed with the other notes of the writer, as a warning.
+not an IDR picture (issue #33) is printed with the other notes of the writer, as a warning. This is
+the channel of the note, with a pretend writer that returns a note worded as the real writer words
+it. The making of the note, by the real writer, is in ``tests/bdmv/test_idr_start_wiring.py`` and
+``tests/integration/test_video_copy_idr_start.py``; no test runs the real writer behind the command
+line.
 """
 
 from __future__ import annotations
@@ -13,15 +17,13 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler import cli
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
+from bdstyler.bdmv.bdmvkit_writer import _idr_note
+from bdstyler.bdmv.idr_start import IdrStartResult
 from bdstyler.tasks import CancelCheck, ProgressCallback
 
 from .disc_support import Writer
 
-NOTE = (
-    "« Film » : la vidéo commençait par une image I qui n'est pas une image IDR ; elle en est "
-    "devenue une, sans ré-encodage (2 images retirées, numéros des images refaits jusqu'à la "
-    "prochaine image IDR, à 2.0 s) ; pas essayé sur une platine."
-)
+NOTE = _idr_note("Film", IdrStartResult(dropped=2, renumbered=48, until=2.0, seconds=0.25))
 
 
 @dataclasses.dataclass
