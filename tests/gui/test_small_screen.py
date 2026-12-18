@@ -463,6 +463,22 @@ class TestTheBurnDialog:
         assert dialog._settings_area.isVisible()  # they fit, so they stay
         assert dialog._settings_area.verticalScrollBar().maximum() == 0
 
+    def test_a_dialog_that_grows_when_the_burn_ends_is_brought_back_inside(
+        self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(LARGE)
+        dialog = in_state("burning")
+        dialog.resize(dialog.minimumSize())  # the user made it as small as it goes
+        settled()
+        low = LARGE.bottom() + 1 - dialog.frameGeometry().height()  # its bottom on the taskbar
+        dialog.move(dialog.x(), low)
+        settled()
+        dialog.cancel_button.click()
+        assert dialog.wait()  # the result appears: the dialog is higher by what it takes
+        settled()
+        assert dialog.frameGeometry().top() < low
+        assert dialog.frameGeometry().bottom() <= LARGE.bottom() + 4
+
     def test_where_the_screen_is_short_the_settings_give_their_room_while_it_burns(
         self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
     ) -> None:
