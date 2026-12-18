@@ -7,9 +7,10 @@ button or an end of playback that pointed at nothing.
 
 from __future__ import annotations
 
+import gc
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
@@ -182,8 +183,19 @@ class TestEndsOfPlayback:
 
 
 def windows_shown() -> set[int]:
-    """The windows that the application shows."""
-    return {id(widget) for widget in QApplication.topLevelWidgets() if widget.isVisible()}
+    """The windows that the application shows. The collector is kept off while they are listed:
+    it may start halfway, free a window that is still to be listed (the tests leave some without
+    a parent) and leave a bare ``QObject`` in the list, which looks like what failed once in the CI
+    of the tag v1.2.6, on Python 3.11."""
+    gc.disable()
+    try:
+        return {
+            id(widget)
+            for widget in QApplication.topLevelWidgets()
+            if isinstance(widget, QWidget) and widget.isVisible()
+        }
+    finally:
+        gc.enable()
 
 
 def test_a_form_replaced_at_once_is_not_shown_as_windows(window: MainWindow) -> None:
