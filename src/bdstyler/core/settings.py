@@ -75,9 +75,10 @@ ACCENT_COLORS = {
 }
 DEFAULT_ACCENT = "blue"
 #: How the interface looks: dark (the concept drawings), light, or as the system is, and as it
-#: becomes when the system changes ("system").
+#: becomes when the system changes ("system"). It is the system's until the user chooses (dark
+#: until 2.0.0b3): where the system does not say, dark, as the interface always was.
 APPEARANCES = ("dark", "light", "system")
-DEFAULT_APPEARANCE = "dark"
+DEFAULT_APPEARANCE = "system"
 #: The steps of the grid of the menu editor that can be chosen, in pixels of the menu, and the one
 #: that is used until another is chosen.
 GRID_STEPS = (5, 10, 20, 40)
@@ -102,7 +103,7 @@ class Settings:
     #: :data:`DEFAULT_ACCENT`.
     accent: str | None = None
     #: Dark or light interface, or that of the system: one of :data:`APPEARANCES`; ``None``:
-    #: :data:`DEFAULT_APPEARANCE`.
+    #: :data:`DEFAULT_APPEARANCE`, the system's.
     appearance: str | None = None
     #: Keep the title bar of the system instead of the one BDStyler draws (on Windows; other
     #: systems always keep theirs). Taken into account at startup.
@@ -127,7 +128,7 @@ class Settings:
         return self.accent or DEFAULT_ACCENT
 
     def chosen_appearance(self) -> str:
-        """Dark, light or the system's: the one chosen, or the default one."""
+        """Dark, light or the system's: the one chosen, or the system's."""
         return self.appearance or DEFAULT_APPEARANCE
 
 
@@ -311,7 +312,7 @@ class SettingsStore:
 
     def set_appearance(self, appearance: str | None) -> str | None:
         """Dark, light or the system's interface (:data:`APPEARANCES`); ``None``: the default
-        one.
+        one, the system's.
         """
         if appearance is not None and appearance not in APPEARANCES:
             raise ValueError(f"unknown appearance: {appearance!r}")

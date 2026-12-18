@@ -135,8 +135,9 @@ da lì.
 
 Le **Preferenze** (**File › Preferenze**) contengono anche:
 
-* **Aspetto**: **Scuro** (predefinito), **Chiaro** o **Come il sistema**, che prende la modalità chiara o
-  scura del sistema e cambia con essa. Lo cambia anche **Visualizza › Aspetto**, in basso nella finestra.
+* **Aspetto**: **Come il sistema** (predefinito), che prende la modalità chiara o scura del sistema e
+  cambia con essa, **Scuro** o **Chiaro**. Lo cambia anche **Visualizza › Aspetto**, in basso nella
+  finestra.
 * **Colore principale**: il colore della finestra di BDStyler, mai quello del tuo disco; ne vengono
   proposti otto, e **Altro…** ne accetta qualsiasi altro. Lo cambia anche **Visualizza › Colore
   principale**, in basso nella finestra.

@@ -131,8 +131,8 @@ fenêtre.
   élément ([Les menus](06-menus.md#les-textes)) sont dans son onglet **Style** : **Contour** et **Ombre**
   d'un texte, **Opacité** d'une image, **Dégradé** et **Ombre** d'une forme ; la **Rotation** d'une forme
   est dans la section **Forme** de l'onglet **Propriétés**.
-* **Sombre ou clair** : **Affichage**, dans la barre d'état, propose **Sombre** (par défaut), **Clair** ou
-  **Selon le système**.
+* **Sombre ou clair** : **Affichage**, dans la barre d'état, propose **Selon le système** (par défaut),
+  **Sombre** ou **Clair**.
 
 La fenêtre fait les mêmes modifications que l'éditeur du téléphone. Pas encore là, par rapport à
 l'ordinateur, entre autres : sélectionner plusieurs éléments, copier et coller d'un menu à l'autre, vos propres

@@ -1,8 +1,8 @@
 """The colors and sizes of the interface, from the concept drawings of BDStyler 2.0.
 
 The interface is dark as the concept drawings show it (the menus being edited, and the videos
-behind them, read best on a dark ground), or light, or as the system is: :data:`DARK` and
-:data:`LIGHT` give the same name to the same part in both. The main color, blue by default, is
+behind them, read best on a dark ground), or light, or as the system is, which it is until the
+user chooses: :data:`DARK` and :data:`LIGHT` give the same name to the same part in both. The main color, blue by default, is
 the user's choice (:func:`theme`): the others that follow from it are made light or dark enough
 for what they carry to stay readable on the ground of the scheme chosen.
 """

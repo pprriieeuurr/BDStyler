@@ -8,7 +8,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
  * The look of the window of 2.0 (`core.settings.APPEARANCES`): dark, as in the concept drawings, light,
- * or as the system is. Dark until the user chooses, as on the desktop.
+ * or as the system is. As the system is until the user chooses, as on the desktop.
  */
 enum class Appearance(val key: String) {
     DARK("dark"),
@@ -24,8 +24,8 @@ enum class Appearance(val key: String) {
     }
 
     companion object {
-        /** The appearance saved under `key`: dark if there is none, or if it is not one of ours. */
-        fun of(key: String?): Appearance = entries.firstOrNull { it.key == key } ?: DARK
+        /** The appearance saved under `key`: the system's if there is none, or if it is not one of ours. */
+        fun of(key: String?): Appearance = entries.firstOrNull { it.key == key } ?: SYSTEM
     }
 }
 

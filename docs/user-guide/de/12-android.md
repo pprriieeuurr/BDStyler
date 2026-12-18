@@ -132,8 +132,8 @@ Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des 
   eines Elements ([Menüs](06-menus.md#texte)) stehen auf seiner Registerkarte **Stil**: **Kontur** und
   **Schatten** eines Textes, **Deckkraft** eines Bildes, **Farbverlauf** und **Schatten** einer Form; die
   **Drehung** einer Form steht im Abschnitt **Form** der Registerkarte **Eigenschaften**.
-* **Dunkel oder hell**: **Ansicht** in der Statusleiste bietet **Dunkel** (Standard), **Hell** oder
-  **Wie das System**.
+* **Dunkel oder hell**: **Ansicht** in der Statusleiste bietet **Wie das System** (Standard),
+  **Dunkel** oder **Hell**.
 
 Das Fenster macht dieselben Änderungen wie der Editor des Telefons. Noch nicht dabei, verglichen mit
 dem Computer, unter anderem: mehrere Elemente auswählen, zwischen Menüs kopieren und einfügen, eigene Vorlagen, das

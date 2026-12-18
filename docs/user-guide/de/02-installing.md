@@ -138,9 +138,9 @@ beginnt dort.
 
 Die **Einstellungen** (**Datei › Einstellungen**) enthalten außerdem:
 
-* **Darstellung**: **Dunkel** (Standard), **Hell** oder **Wie das System**, das den hellen oder dunklen
-  Modus des Systems übernimmt und mit ihm wechselt. **Ansicht › Darstellung** unten im Fenster ändert sie
-  ebenfalls.
+* **Darstellung**: **Wie das System** (Standard), das den hellen oder dunklen Modus des Systems
+  übernimmt und mit ihm wechselt, **Dunkel** oder **Hell**. **Ansicht › Darstellung** unten im Fenster
+  ändert sie ebenfalls.
 * **Akzentfarbe**: die Farbe des Fensters von BDStyler selbst, nie Ihrer Disc: Acht stehen zur Wahl, und
   **Andere…** nimmt jede Farbe an. **Ansicht › Akzentfarbe** unten im Fenster ändert sie ebenfalls.
 * **Titelleiste des Systems verwenden** (nur Windows): behält die Titelleiste von Windows statt der, die

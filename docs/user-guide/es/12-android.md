@@ -129,8 +129,8 @@ aplicación (la lista de proyectos, la de vídeos, las licencias) toma los color
   elemento ([Los menús](06-menus.md#los-textos)) están en su pestaña **Estilo**: **Contorno** y **Sombra**
   de un texto, **Opacidad** de una imagen, **Degradado** y **Sombra** de una forma; la **Rotación** de una
   forma está en la sección **Forma** de la pestaña **Propiedades**.
-* **Oscuro o claro**: **Ver**, en la barra de estado, ofrece **Oscuro** (por defecto), **Claro** o **Según
-  el sistema**.
+* **Oscuro o claro**: **Ver**, en la barra de estado, ofrece **Según el sistema** (por defecto),
+  **Oscuro** o **Claro**.
 
 La ventana hace los mismos cambios que el editor del teléfono. Todavía no están, respecto al ordenador, entre otras cosas:
 seleccionar varios elementos, copiar y pegar de un menú a otro, tus propias plantillas, la cuadrícula y

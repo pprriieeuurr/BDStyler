@@ -123,8 +123,8 @@ colors of the window.
   element ([Menus](06-menus.md#texts)) are on its **Style** tab: **Outline** and **Shadow** of a text,
   **Opacity** of an image, **Gradient** and **Shadow** of a shape; the **Rotation** of a shape is in the
   **Shape** section of the **Properties** tab.
-* **Dark or light**: **View**, in the status bar, offers **Dark** (the default), **Light** or **Follow
-  the system**.
+* **Dark or light**: **View**, in the status bar, offers **Follow the system** (the default), **Dark**
+  or **Light**.
 
 The window makes the same changes as the editor of the phone. Not there yet, compared with the
 computer, among other things: selecting several elements, copy and paste between menus, your own templates, the grid and

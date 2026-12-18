@@ -191,10 +191,10 @@ class TestAccent:
 
 
 class TestAppearance:
-    def test_dark_without_a_choice(self, tmp_path: Path) -> None:
+    def test_the_system_s_without_a_choice(self, tmp_path: Path) -> None:
         settings = read_settings(tmp_path / "absent.json")
         assert settings.appearance is None
-        assert settings.chosen_appearance() == DEFAULT_APPEARANCE == "dark"
+        assert settings.chosen_appearance() == DEFAULT_APPEARANCE == "system"
         assert APPEARANCES == ("dark", "light", "system")
 
     @pytest.mark.parametrize("stored", APPEARANCES)
@@ -218,8 +218,8 @@ class TestAppearance:
         assert read_settings(path).appearance == "light"
         assert store.set_appearance("system") is None
         assert read_settings(path).appearance == "system"
-        assert store.set_appearance(None) is None  # the default again
-        assert read_settings(path).chosen_appearance() == "dark"
+        assert store.set_appearance(None) is None  # the default again: the system's
+        assert read_settings(path).chosen_appearance() == "system"
 
     def test_the_store_refuses_an_unknown_appearance(self, tmp_path: Path) -> None:
         store = SettingsStore(tmp_path / "settings.json", environ={"PATH": ""})

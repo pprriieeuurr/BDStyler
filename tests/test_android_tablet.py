@@ -36,9 +36,10 @@ def test_the_looks_to_choose_from_are_those_of_the_computer() -> None:
     source = kotlin("UiSettings.kt")
     declared = re.findall(r'^\s+([A-Z]+)\("(\w+)"\)', source, re.MULTILINE)
     assert tuple(key for _, key in declared) == settings.APPEARANCES
-    # The first of the three is the one that the window has until the user chooses.
-    assert declared[0][1] == settings.DEFAULT_APPEARANCE
-    assert "?: DARK" in source
+    # The window has the one of the computer until the user chooses: the system's.
+    default = next(name for name, key in declared if key == settings.DEFAULT_APPEARANCE)
+    assert default == "SYSTEM"
+    assert f"?: {default}" in source
 
 
 def test_a_phone_keeps_the_scheme_of_the_system_and_a_tablet_takes_the_window() -> None:

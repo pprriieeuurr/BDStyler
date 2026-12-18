@@ -269,11 +269,34 @@ class TestSchemes:
 # The window
 # --------------------------------------------------------------------------- #
 class TestWindow:
-    def test_it_is_dark_without_a_choice(self, window: MainWindow) -> None:
-        assert DEFAULT_APPEARANCE == "dark"
+    def test_it_is_dark_where_the_system_says_nothing(
+        self, qapp: QApplication, sample_project: Project, store: SettingsStore
+    ) -> None:
+        # Without a choice the window is the system's; offscreen the system says nothing, which is
+        # the dark one, as the window always was.
+        assert DEFAULT_APPEARANCE == "system"
+        assert QGuiApplication.styleHints().colorScheme() == Qt.ColorScheme.Unknown
+        window = make_window(sample_project, store)
         assert tokens.current() == DARK
-        assert checked(window) == ["dark"]
+        assert checked(window) == ["system"]
         assert window.palette().color(QPalette.ColorRole.Window).lightness() < 80
+
+    @pytest.mark.parametrize(("system", "colors"), [("light", LIGHT), ("dark", DARK)])
+    def test_it_takes_the_mode_of_the_system_without_a_choice(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        store: SettingsStore,
+        monkeypatch: pytest.MonkeyPatch,
+        system: str,
+        colors: tokens.Theme,
+    ) -> None:
+        monkeypatch.setattr(design_theme, "system_scheme", lambda: system)
+        assert store.settings.appearance is None  # nothing was chosen, and nothing is written
+        window = make_window(sample_project, store)
+        assert tokens.current() == colors
+        assert checked(window) == ["system"]
+        assert store.settings.appearance is None and not store.path.exists()
 
     def test_it_starts_in_the_mode_that_was_chosen(
         self, qapp: QApplication, sample_project: Project, store: SettingsStore
@@ -581,10 +604,10 @@ class TestPreferences:
         assert [combo.itemText(row) for row in range(combo.count())] == [
             tr(APPEARANCE_NAMES[key]) for key in APPEARANCES
         ]
-        assert dialog.chosen_appearance() == "dark"
-        store.set_appearance("system")
+        assert dialog.chosen_appearance() == "system"  # what the window is without a choice
+        store.set_appearance("dark")
         again = PreferencesDialog(store, inspect=lambda folder: [])
-        assert again.chosen_appearance() == "system"
+        assert again.chosen_appearance() == "dark"
 
     def test_accepting_keeps_the_choice_and_nothing_else_changes(
         self, qapp: QApplication, store: SettingsStore

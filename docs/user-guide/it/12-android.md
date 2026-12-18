@@ -127,8 +127,8 @@ video, le licenze) prende i colori della finestra.
   elemento ([I menu](06-menus.md#i-testi)) sono nella sua scheda **Stile**: **Contorno** e **Ombra** di un
   testo, **Opacità** di un'immagine, **Sfumatura** e **Ombra** di una forma; la **Rotazione** di una forma
   è nella sezione **Forma** della scheda **Proprietà**.
-* **Scuro o chiaro**: **Visualizza**, nella barra di stato, offre **Scuro** (predefinito), **Chiaro** o
-  **Come il sistema**.
+* **Scuro o chiaro**: **Visualizza**, nella barra di stato, offre **Come il sistema** (predefinito),
+  **Scuro** o **Chiaro**.
 
 La finestra fa le stesse modifiche dell'editor del telefono. Non ancora presenti, rispetto al
 computer, tra l'altro: selezionare più elementi, copiare e incollare da un menu all'altro, i tuoi modelli, la griglia

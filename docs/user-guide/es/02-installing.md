@@ -135,8 +135,8 @@ página **Inicio** con las primeras plantillas y, más adelante, tus proyectos r
 
 Las **Preferencias** (**Archivo › Preferencias**) contienen además:
 
-* **Apariencia**: **Oscuro** (por defecto), **Claro** o **Según el sistema**, que adopta el modo claro u
-  oscuro del sistema y cambia con él. **Ver › Apariencia**, abajo en la ventana, también la cambia.
+* **Apariencia**: **Según el sistema** (por defecto), que adopta el modo claro u oscuro del sistema y
+  cambia con él, **Oscuro** o **Claro**. **Ver › Apariencia**, abajo en la ventana, también la cambia.
 * **Color principal**: el color de la propia ventana de BDStyler, nunca el de tu disco: se ofrecen ocho, y
   **Otro…** acepta cualquier otro. **Ver › Color principal**, abajo en la ventana, también lo cambia.
 * **Usar la barra de título del sistema** (solo en Windows): conserva la barra de título de Windows en
