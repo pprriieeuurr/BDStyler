@@ -23,11 +23,11 @@ The slice data is never decoded or changed (a CABAC slice keeps its bytes, a CAV
 by the bits that its header gained or lost, if they make whole bytes: the samples of an I_PCM
 macroblock, which the module cannot find without decoding, are padded up to a byte): the pictures
 that remain are the very pictures of the source. What the module cannot prove it refuses, and the
-clip is then left as it was: it takes a stream that has only progressive frames, an order of
-display of type 0, one set of parameters, no gap in ``frame_num``, marking by sliding window or by
-operations of type 1, no leading picture that a picture which stays depends on, and, if it is
-coded in CAVLC, headers whose length changes by whole bytes only (:class:`IdrStartRefused` says
-which).
+clip is then left as it was: it takes whole frames (no fields, no MBAFF) of a video that is not
+flagged as interlaced, an order of display of type 0, one set of parameters, no gap in
+``frame_num``, marking by sliding window or by operations of type 1, no leading picture that a
+picture which stays depends on, and, if it is coded in CAVLC, headers whose length changes by whole
+bytes only (:class:`IdrStartRefused` says which).
 
 A decoder (``ffmpeg`` given to :func:`make_first_picture_idr`) then shows the pictures of the clip
 and of the new clip, which must be the same: a net for what the planner got wrong, not a proof of
