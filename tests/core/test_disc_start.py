@@ -7,8 +7,14 @@ panels that use it: ``tests/gui``.
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
+import bdstyler
 from bdstyler.core.disc_start import (
     main_menu_start,
     menu_starts_disc,
@@ -164,3 +170,17 @@ class TestWhatReplacesTheStartOfARemovedMenu:
     def test_a_title_start_stays(self, sample_project: Project) -> None:
         sample_project.first_play = title_start(sample_project.titles[0].id)
         assert start_after_menu_removal(sample_project, sample_project.menus[1].id) is None
+
+
+def test_the_module_needs_no_qt() -> None:
+    """The Android editor imports ``core/disc_start.py`` and bundles ``core/`` without Qt."""
+    source = Path(bdstyler.__file__).resolve().parents[1]  # the folder of the package under test
+    code = (
+        "import sys, bdstyler.core.disc_start;"
+        "assert not any(name.startswith(('PySide6', 'shiboken6')) for name in sys.modules)"
+    )
+    environment = {**os.environ, "PYTHONPATH": str(source)}
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, env=environment
+    )
+    assert done.returncode == 0, done.stderr
