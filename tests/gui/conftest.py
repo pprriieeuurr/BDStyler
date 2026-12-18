@@ -69,6 +69,7 @@ from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_picker import FramePickerDialog
 from bdstyler.gui.frame_preview import FramePreview, PreviewState
+from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.title_panel import TitlePanel
@@ -86,15 +87,24 @@ from bdstyler.models import (
 from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, TaskContext
 
 #: Windows held by reference cycles of their own: only the cyclic garbage collector frees them
-#: (in the tests, ``MainWindow`` is never freed and ``TrackTable`` at once). Without a parent,
-#: such a window would die on whatever thread runs the collector, maybe the worker of a later
-#: test, while Qt widgets must die on their own thread: the CI of v0.7.1 crashed so once.
+#: (``TrackTable`` at once). Without a parent, such a window would die on whatever thread runs
+#: the collector, maybe the worker of a later test, while Qt widgets must die on their own
+#: thread: the CI of v0.7.1 crashed so once.
+#:
+#: The main windows (``MainWindow``, and ``ModernWindow`` with it) are on the list for a second
+#: reason: the collector does not free them (Qt holds them by the bound methods connected to
+#: their actions, where it cannot see), and each one a test builds leaves about 14 MB behind.
+#: The tests of this folder made the test process 7 GB large (measured on Windows), and the macOS
+#: runner, which has 7 GB, went through the end of the suite at a crawl: the tests of the
+#: candidate of 1.6.0 took 43 minutes there (the whole job of 1.5.0 took 32), and the job, which
+#: has 45, was cut off while the process was exiting.
 FREED_BY_THE_COLLECTOR = (
     BurnDialog,
     CompileDialog,
     DiagnosisDialog,
     FramePickerDialog,
     FramePreview,
+    MainWindow,
     PreferencesDialog,
     RecoveryDialog,
     TitlePanel,
@@ -129,8 +139,24 @@ def delete_leftover_windows() -> None:
             and widget.parent() is None
             and not (isinstance(widget, (BurnDialog, CompileDialog)) and widget.is_running())
         ):
+            if isinstance(widget, MainWindow):
+                delete_undo_stack_of(widget)
             shiboken6.delete(widget)
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def delete_undo_stack_of(window: MainWindow) -> None:
+    """Deletes the undo stack of the project of a window, while the window still hears it.
+
+    A ``QUndoStack`` empties itself when it dies, and says so by signals. Left to the collector
+    after the window, it did so while the Python objects connected to it were being cleared, and
+    the macOS run of the first attempt to delete the main windows crashed in its destructor.
+    """
+    document = getattr(window, "document", None)
+    if document is not None and shiboken6.isValid(document):
+        stack = document.undo_stack
+        if shiboken6.isValid(stack):
+            shiboken6.delete(stack)
 
 
 @pytest.fixture(autouse=True)
