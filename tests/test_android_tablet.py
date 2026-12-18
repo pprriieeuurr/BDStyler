@@ -74,6 +74,43 @@ def test_a_narrow_window_is_compact_where_the_desktop_says() -> None:
     assert f"COMPACT_BELOW = {tokens._COMPACT_BELOW}.dp" in kotlin("Theme.kt")
 
 
+def function(source: str, name: str) -> str:
+    """A function of a Kotlin file, from its declaration to the brace that closes it."""
+    start = source.index(f"fun {name}(")
+    return source[start : source.index("\n}\n", start)]
+
+
+def number(pattern: str, source: str) -> int:
+    found = re.search(pattern, source)
+    assert found is not None, pattern
+    return int(found[1])
+
+
+def test_the_names_of_the_groups_of_the_toolbar_have_the_room_they_ask_for() -> None:
+    """A text that gives its size alone has the line of the theme, 24 sp: a button of the toolbar
+    (its icon, its name) and the name of its group were 80 dp tall in a toolbar of 72, and the name
+    of the group, which comes last, was cut at its foot. Each line is now given, the whole fits
+    the toolbar of the desktop, and the toolbar grows with a larger font in place of cutting."""
+    widgets, bars = kotlin("TabletWidgets.kt"), kotlin("TabletBars.kt")
+    button, caption, toolbar = (
+        function(widgets, "ToolButton"),
+        function(widgets, "CaptionText"),
+        function(bars, "TabletToolbar"),
+    )
+    assert "lineHeight = TOOL_LABEL_LINE" in button
+    assert "lineHeight = CAPTION_LINE" in caption
+    label = number(r"val TOOL_LABEL_LINE = (\d+)\.sp", widgets)
+    name = number(r"val CAPTION_LINE = (\d+)\.sp", widgets)
+    icon = number(r"GlyphIcon\(icon, tint = color, size = (\d+)\.dp\)", button)
+    between = number(r"spacedBy\((\d+)\.dp\)", button)
+    inside = number(r"padding\(horizontal = \d+\.dp, vertical = (\d+)\.dp\)", button)
+    around = number(r"padding\(horizontal = \d+\.dp, vertical = (\d+)\.dp\)", toolbar)
+    group = 2 * around + 2 * inside + icon + between + label + name
+    assert group <= tokens.COMPACT.toolbar_height == tokens.COMFORTABLE.toolbar_height
+    assert "heightIn(min = metrics.toolbarHeight)" in toolbar
+    assert ".height(metrics.toolbarHeight)" not in toolbar
+
+
 def test_the_gauge_draws_each_level_that_the_core_gives() -> None:
     state = kotlin("EditorState.kt")
     documented = re.search(r"`level` is ((?:`\w+`(?:, | or )?)+)", state)

@@ -76,6 +76,10 @@ internal fun IconAction(
     }
 }
 
+/** The line of the name of a button of the toolbar, and of the name of a group (see [CaptionText]). */
+internal val TOOL_LABEL_LINE = 14.sp
+internal val CAPTION_LINE = 12.sp
+
 /** A button of the toolbar: its icon over its name. */
 @Composable
 internal fun ToolButton(
@@ -98,7 +102,8 @@ internal fun ToolButton(
     ) {
         GlyphIcon(icon, tint = color, size = 22.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = color, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // A line of its own: a text that gives its size alone has the 24 sp line of the theme.
+            Text(label, color = color, fontSize = 11.sp, lineHeight = TOOL_LABEL_LINE, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (dropdown) GlyphIcon("chevron_down", tint = color, size = 12.dp)
         }
     }
@@ -128,6 +133,7 @@ internal fun CaptionText(text: String, modifier: Modifier = Modifier) {
         modifier,
         color = LocalBd.current.subtle,
         fontSize = 10.sp,
+        lineHeight = CAPTION_LINE,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.8.sp,
         maxLines = 1,

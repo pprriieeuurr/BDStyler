@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -227,12 +228,14 @@ internal fun TabletToolbar(
     val menuId = menu?.id
 
     Column(Modifier.fillMaxWidth().background(bd.toolbar)) {
+        // As tall as the desktop's, and taller where its texts need it (a larger font): a text
+        // that has less room than it asks for is cut, as the names of the groups were.
         Row(
-            Modifier.fillMaxWidth().height(metrics.toolbarHeight),
+            Modifier.fillMaxWidth().heightIn(min = metrics.toolbarHeight),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ToolGroup(stringResource(R.string.toolbar_add)) {
