@@ -1047,12 +1047,12 @@ msgid "ordre d'affichage propre à la trame du bas"
 msgstr ""
 
 #: bdstyler/bdmv/idr_start.py
-msgid ""
-"tranches qui ne vont pas ensemble, ou plusieurs images dans une même unité"
+msgid "la première image est déjà une image IDR"
 msgstr ""
 
 #: bdstyler/bdmv/idr_start.py
-msgid "la première image est déjà une image IDR"
+msgid ""
+"tranches qui ne vont pas ensemble, ou plusieurs images dans une même unité"
 msgstr ""
 
 #: bdstyler/bdmv/idr_start.py

@@ -514,15 +514,20 @@ class TestWhatCannotBeDone:
     def test_a_video_that_has_no_numbers_to_follow_in_its_order_of_display(
         self, tmp_path: Path
     ) -> None:
-        # no B picture: the order of display is that of the decoding (type 2), x264 says so
+        # no B picture: the order of display is that of the decoding (type 2), x264 says so; x264
+        # has no I picture that is not an IDR picture then (an open GOP needs B pictures), so the
+        # film starts on an IDR picture: the module has nothing to do for it and says that, not
+        # that its order of display is not one that it follows (the unit tests have the other)
         source = open_gop_source(tmp_path / "source.mkv", settings="bframes=0", idr_at=60)
         clip = remux(cut_at_non_idr(source, tmp_path / "cut.mkv"), tmp_path / "clip.m2ts")
+        scan = scan_video(clip)
+        assert scan.sps is not None and scan.sps.poc_type == 2
         before = clip.read_bytes()
-        reason = "ordre d'affichage de type 2 (seul le type 0 est géré)"
+        reason = "la première image est déjà une image IDR"
         assert first_picture_problem(clip) == reason
         with pytest.raises(IdrStartRefused) as refused:
             make_first_picture_idr(clip, ffmpeg=FFMPEG)
-        assert refused.value.reason == reason
+        assert refused.value.reason == reason and refused.value.already_idr
         self.untouched(clip, before)
 
     @pytest.mark.parametrize(
@@ -568,15 +573,47 @@ class TestWhatCannotBeDone:
         assert "champs" not in refused.value.reason and "MBAFF ou images entières" in INTERLACED
         self.untouched(clip, before)
 
-    def test_an_interlaced_video(self, tmp_path: Path) -> None:
+    def test_a_video_flagged_interlaced_that_starts_on_an_idr_picture_is_refused_for_that_alone(
+        self, tmp_path: Path
+    ) -> None:
+        """The film is flagged interlaced (the SPS of a 25 fps film) and starts on an IDR picture
+        whose first packet does not say that a player may start there: the module has nothing to do
+        for it, and that is what it says, not that its sets are in the way.
+        """
+        source = open_gop_source(tmp_path / "source.mkv", rate=(25, 1), frames=60)
+        clip = remux(source, tmp_path / "clip.m2ts")
+        data = bytearray(clip.read_bytes())
+        for base in range(0, len(data), PACKET):
+            packet = data[base + 4 : base + PACKET]
+            if (packet[1] & 0x1F) << 8 | packet[2] == VIDEO_PID and packet[1] & 0x40:
+                assert packet[3] & 0x20 and packet[5] & 0x40  # an adaptation field, random access
+                data[base + 9] &= 0xBF
+                break
+        clip.write_bytes(data)
+        scan = scan_video(clip)
+        assert scan.sps is not None and not scan.sps.frame_mbs_only and not scan.starts_with_idr
+        before = clip.read_bytes()
+        refusal = idr_start.first_picture_refusal(clip)
+        assert refusal is not None and refusal.already_idr
+        assert refusal.reason == "la première image est déjà une image IDR"
+        with pytest.raises(IdrStartRefused) as refused:
+            make_first_picture_idr(clip, ffmpeg=FFMPEG)
+        assert refused.value.already_idr and refused.value.reason == refusal.reason
+        self.untouched(clip, before)
+
+    def test_an_interlaced_video_that_starts_on_an_idr_picture(self, tmp_path: Path) -> None:
+        # coded as interlaced, it starts on an IDR picture (the sets are in the way of nothing:
+        # there is nothing to do for the first picture, and that is all that the module says)
         source = bluray_source(tmp_path / "source.mkv", scan=ScanType.INTERLACED, frames=48)
         clip = remux(source, tmp_path / "clip.m2ts")
+        scan = scan_video(clip)
+        assert scan.sps is not None and not scan.sps.frame_mbs_only
         before = clip.read_bytes()
-        reason = INTERLACED
+        reason = "la première image est déjà une image IDR"
         assert first_picture_problem(clip) == reason
         with pytest.raises(IdrStartRefused) as refused:
             make_first_picture_idr(clip, ffmpeg=FFMPEG)
-        assert refused.value.reason == reason
+        assert refused.value.reason == reason and refused.value.already_idr
         self.untouched(clip, before)
 
     def test_a_video_that_starts_on_an_idr_picture_already(self, tmp_path: Path) -> None:

@@ -263,6 +263,10 @@ def _picture_of(headers: Sequence[SliceHeader]) -> SliceHeader:
     return head
 
 
+def _already_idr() -> IdrStartRefused:
+    return IdrStartRefused(tr("la première image est déjà une image IDR"), already_idr=True)
+
+
 def _several() -> IdrStartRefused:
     return IdrStartRefused(
         tr("tranches qui ne vont pas ensemble, ou plusieurs images dans une même unité")
@@ -325,7 +329,7 @@ class _Renumbering:
         head = _picture_of(headers)
         self.pictures = self.kept = 1
         if head.is_idr:
-            raise IdrStartRefused(tr("la première image est déjà une image IDR"), already_idr=True)
+            raise _already_idr()
         if not head.nal_ref_idc:
             raise IdrStartRefused(tr("la première image n'est pas une image de référence"))
         if any(header.slice_type is not SliceType.I for header in headers):
@@ -931,6 +935,8 @@ class _Rewriter:
         if numbering is None:
             if pts is None:  # the time of the first picture is what the work is told by
                 raise _structure()
+            if headers[0].is_idr:  # nothing to do, whatever the rest says: the planner is not asked
+                raise _already_idr()
             numbering = self._numbering = _Renumbering(sps, pps)
             numbers = numbering.start(headers)
             # an IDR picture is a place where a player may start, which the first packet of the

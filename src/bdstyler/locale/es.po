@@ -1168,13 +1168,13 @@ msgid "ordre d'affichage propre à la trame du bas"
 msgstr "orden de visualización propio del campo inferior"
 
 #: bdstyler/bdmv/idr_start.py
+msgid "la première image est déjà une image IDR"
+msgstr "la primera imagen ya es una imagen IDR"
+
+#: bdstyler/bdmv/idr_start.py
 msgid ""
 "tranches qui ne vont pas ensemble, ou plusieurs images dans une même unité"
 msgstr "slices que no van juntos, o varias imágenes en una misma unidad"
-
-#: bdstyler/bdmv/idr_start.py
-msgid "la première image est déjà une image IDR"
-msgstr "la primera imagen ya es una imagen IDR"
 
 #: bdstyler/bdmv/idr_start.py
 msgid "la première image n'est pas une image de référence"

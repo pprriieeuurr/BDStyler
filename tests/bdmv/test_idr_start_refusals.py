@@ -207,6 +207,37 @@ class TestTheStreamsThatTheCopyCannotRenumber:
     def test_the_sequence_parameter_set(self, tmp_path: Path, coding: Coding, reason: str) -> None:
         refuses(tmp_path, [FIRST, Pic("P", poc=20)], reason, coding)
 
+    @pytest.mark.parametrize(
+        "coding",
+        [
+            pytest.param(Coding(poc_type=1), id="order type 1"),
+            pytest.param(Coding(frame_mbs_only=False), id="interlaced"),
+            pytest.param(Coding(gaps_allowed=True), id="gaps in frame_num"),
+            pytest.param(Coding(separate_planes=True), id="colour planes"),
+        ],
+    )
+    def test_a_first_picture_that_is_an_idr_picture_is_refused_for_that_whatever_the_sets_say(
+        self, tmp_path: Path, coding: Coding
+    ) -> None:
+        """The module has nothing to do for a clip that starts on an IDR picture, and that is all
+        a caller needs to be told: not that the video is interlaced (it need not be refused for a
+        picture that stays as it is).
+        """
+        refusal = refuses(tmp_path, [IDR_FIRST, Pic("P", poc=2)], "déjà une image IDR", coding)
+        assert refusal.already_idr and not refusal.parameters
+        (tmp_path / "again").mkdir()
+        built = build(tmp_path / "again", [IDR_FIRST, Pic("P", poc=2)], coding)
+        quick = idr_start.first_picture_refusal(built.path)
+        assert quick is not None and quick.already_idr
+
+    def test_a_first_picture_that_is_not_an_idr_picture_keeps_the_refusal_of_the_sets(
+        self, tmp_path: Path
+    ) -> None:
+        refusal = refuses(
+            tmp_path, [FIRST, Pic("P", poc=20)], "entrelacée", Coding(frame_mbs_only=False)
+        )
+        assert not refusal.already_idr
+
     def test_slice_groups(self, tmp_path: Path) -> None:
         sets = (CODING.sps(), pps_nal(slice_groups=2, group_map=lambda bits: bits.ue(1)))
         refuses(tmp_path, [FIRST, Pic("P", poc=20)], "groupes de tranches", sets=sets)
@@ -249,9 +280,6 @@ class TestTheStreamsThatTheCopyCannotRenumber:
                 5,
                 id="other operations",
             ),
-            pytest.param(
-                IDR_FIRST, dataclasses.replace(IDR_FIRST, idr_pic_id=1), 0, id="idr_pic_id"
-            ),
         ],
     )
     def test_slices_that_do_not_go_together(
@@ -261,6 +289,16 @@ class TestTheStreamsThatTheCopyCannotRenumber:
         foreign = slice_nal(other, CODING, frame_num=frame_num, first_mb=8, index=1)
         pictures = [dataclasses.replace(first, after=(foreign,)), Pic("P", poc=20)]
         refuses(tmp_path, pictures, "ne vont pas ensemble")
+
+    def test_slices_of_an_idr_picture_that_do_not_go_together_are_left_to_the_player(
+        self, tmp_path: Path
+    ) -> None:
+        # a first picture that is an IDR picture needs nothing of the module, which says so and
+        # reads no further (what a decoder makes of the slices is its own business)
+        other = dataclasses.replace(IDR_FIRST, idr_pic_id=1)
+        foreign = slice_nal(other, CODING, frame_num=0, first_mb=8, index=1)
+        pictures = [dataclasses.replace(IDR_FIRST, after=(foreign,)), Pic("P", poc=20)]
+        assert refuses(tmp_path, pictures, "déjà une image IDR").already_idr
 
     def test_a_delimiter_in_the_middle_of_a_unit(self, tmp_path: Path) -> None:
         delimiter = bytes([NalType.AUD, 0xF0])
