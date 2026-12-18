@@ -609,8 +609,9 @@ fields, in MBAFF, or whole frames that are only flagged, as BDStyler itself writ
 `frame_num`, a leading picture that a picture which stays depends on, more than one set of
 parameters, a stream whose first picture has no parameter sets ahead of it, or a decoder that does not show
 the same pictures. A film from a Matroska or MP4 file (x264 puts the sets into its header) has none ahead of
-its first picture: the copy with the sets repeated, described below, is then made first, and it is that clip
-that is rewritten. **No forced copy was tried on a player, and none of these rewritten clips either**: only
+its first picture, unless ffmpeg puts them back (it does for the IDR pictures and, from its version 7.1, for a
+picture that carries a buffering period message): the copy with the sets repeated, described below, is then
+made first, and it is that clip that is rewritten. **No forced copy was tried on a player, and none of these rewritten clips either**: only
 ffmpeg, libbluray (`ffprobe bluray:`) and the judges of the diagnosis have read them.
 
 **Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
@@ -688,15 +689,18 @@ buffering period message, which x264 writes in its Blu-ray mode: with that ffmpe
 nothing more, and with an older one it is copied a second time as well). In a transport stream x264 writes
 them ahead of every key picture itself. When two chapters would share a key picture and some I pictures lack
 the sets, and nothing else keeps the copy from the disc at the level of a forced copy (a size that the table
-has for the rate of the disc, a clip that starts on an IDR picture, or whose first picture a forced copy can make one: the rest, the level, the HRD, the slices
-and the key pictures, is what **Force the copy** leaves to the user), the writer makes the copy a second time
+has for the rate of the disc: the rest, the level, the HRD, the slices and the key pictures, is what
+**Force the copy** leaves to the user, and the start of the clip is not looked at here, its first picture
+being dealt with once the second copy is made), the writer makes the copy a second time
 with the sets written once ahead of every key picture (the filters
 `h264_mp4toannexb,filter_units=remove_types=7|8|9,dump_extra=freq=keyframe`: the sets that a filter or the
 stream had put in the pictures are taken out, and those of the header of the stream are written ahead of each
 key picture), examines the new clip, and keeps it only if it holds the same pictures, each with its delimiter
 in front, with the sets ahead of every I picture that lacked them, none written twice and none of the first
 clip lost, and nothing else changed; otherwise the first clip stays, the chapters stay refused, and the
-message says why. A copy that is not forced and that the checks that a forced copy skips refuse (the HRD, the
+message says why. The second copy is made before anything is rewritten when the first picture lacks the sets
+too, the usual case of a film cut before its first IDR picture; when the first picture has them, the clip is
+rewritten first and its second copy is rewritten in its turn. A copy that is not forced and that the checks that a forced copy skips refuse (the HRD, the
 slices…) is made a second time all the same: the second copy cannot lift those reasons, but it says whether
 **Force the copy** would keep the copy, and the title is then encoded after it. A copy that needs no second
 pass gives the clip that it always gave. The notes of the compilation say when a chapter sits on an I picture

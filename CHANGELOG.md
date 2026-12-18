@@ -2,7 +2,7 @@
 
 What each release of BDStyler changed, by version, the highest first: a release that brings later fixes
 to an earlier version (1.1.2, 1.0.1) is at the place of its number. Since 1.0, a minor version receives
-the fixes of the later ones for one month after the version that follows it
+the fixes of the later ones for one week after the version that follows it
 ([SECURITY](SECURITY.md#supported-versions)). The notes of a release, with its downloads, are on its
 page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versions follow
 `major.minor.patch`, a version ending in `rc` being a release candidate. Before 1.0.0, BDStyler was
