@@ -203,6 +203,18 @@ def plan_slot_removal(project: Project) -> SlotRemoval:
         if first_play.kind not in _DESTINATION_KINDS:
             # The plan makes a stop of it and bdmvkit writes a jump to the first title for a
             # stop: the main menu instead, as for a loop of removed titles.
-            first_play = Action(kind=ActionKind.JUMP_MENU)
+            first_play = _start_that_goes_somewhere(project, removed, first_play)
         removal.first_play = first_play
     return removal
+
+
+def _start_that_goes_somewhere(project: Project, removed: set[str], start: Action) -> Action:
+    """What starts a disc whose start led nowhere: its main menu; where it has none (the check of
+    the project refuses a jump to a menu that does not exist), the first title that is kept; where
+    nothing is kept either, ``start`` as it was."""
+    if project.main_menu() is not None:
+        return Action(kind=ActionKind.JUMP_MENU)
+    for title in project.titles:
+        if title.id not in removed:
+            return Action(kind=ActionKind.JUMP_TITLE, title_id=title.id)
+    return start

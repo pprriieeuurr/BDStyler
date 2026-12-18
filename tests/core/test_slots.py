@@ -224,6 +224,31 @@ class TestRemoval:
         project.titles[1].end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=intro.id)
         assert plan_slot_removal(project).end_actions == {project.titles[1].id: end}
 
+    def test_a_start_left_without_destination_goes_to_the_first_title_kept_where_there_is_no_menu(
+        self,
+    ) -> None:
+        """A jump to a menu that does not exist is an error of the project (the check refuses the
+        compilation): a disc without a menu starts on its first film, as the stop made it do."""
+        project = Project.new()
+        project.menus, project.top_menu_id = [], None
+        intro = Title(name="Intro", end_action=Action(kind=ActionKind.NONE))
+        film = Title(name="Film", source_path=Path("film.mkv"))
+        project.titles = [intro, film]
+        project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=intro.id)
+        assert plan_slot_removal(project).first_play == Action(
+            kind=ActionKind.JUMP_TITLE, title_id=film.id
+        )
+
+    def test_where_there_is_no_menu_and_nothing_is_kept_the_start_is_what_the_plan_made_of_it(
+        self,
+    ) -> None:
+        project = Project.new()
+        project.menus, project.top_menu_id = [], None
+        intro = Title(name="Intro", end_action=Action(kind=ActionKind.NONE))
+        project.titles = [intro]
+        project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=intro.id)
+        assert plan_slot_removal(project).first_play == Action(kind=ActionKind.NONE)
+
     def test_a_start_that_is_not_a_removed_title_is_left_alone(self) -> None:
         project = Project.new()
         film = Title(name="Film", source_path=Path("film.mkv"))
