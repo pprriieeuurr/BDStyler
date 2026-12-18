@@ -117,7 +117,7 @@ modifica si annulla con **Ctrl+Z**.
     Un video che non supera i controlli può essere copiato comunque: seleziona **Forza la copia (a proprio
     rischio)**, sotto l'impostazione **Video** (la casella è disponibile finché il titolo è su **Copia senza
     ricodificare**). Conta solo ciò che il disco dichiara: H.264, la dimensione, il tipo di scansione e la
-    frequenza di fotogrammi di uno dei formati sopra, e un flusso che inizia con un'immagine IDR. L'elenco
+    frequenza di fotogrammi di uno dei formati sopra. L'elenco
     dei titoli mostra allora **⚠ copia forzata**. Se il disco non può accettare il video così com'è (un
     video 720p su un disco 1080, per esempio) o il titolo chiede di convertirlo (**Deinterlacciare
     sempre**), il titolo mostra **✗ copia forzata impossibile** e la compilazione si interrompe subito,
@@ -125,9 +125,21 @@ modifica si annulla con **Ctrl+Z**.
     messaggio nomina il disco da scegliere nella finestra di compilazione: un video 1280 × 720 a 50
     fotogrammi al secondo vuole un disco 720p a 50): nessun video viene codificato al posto della copia. Lo
     stesso vale quando l'esame del clip copiato rivela che non si può usare (capitoli sulla stessa immagine
-    chiave, una prima immagine che non è IDR). Senza la casella, un video che questo esame rifiuta viene
+    chiave, una prima immagine che non può diventare IDR). Senza la casella, un video che questo esame rifiuta viene
     ricodificato; il rapporto della compilazione lo dice, e dice anche quando selezionare la casella avrebbe
     mantenuto la copia. **Nessuna copia forzata è stata provata su un lettore.**
+
+    Un video che inizia con un'immagine I che non è un'immagine IDR (un film tagliato nel mezzo di un gruppo
+    di immagini, come lo lascia uno strumento che taglia senza codificare) non può avviare un disco così
+    com'è. Una copia forzata fa di quella prima immagine un'immagine IDR, senza ricodificare nulla: l'inizio
+    del video viene riscritto (la numerazione delle sue immagini, fino alla prossima immagine IDR) e le
+    poche immagini che precedono la prima sullo schermo, al massimo 16, vengono eliminate; le altre immagini
+    sono esattamente quelle della sorgente. Richiede un po' di tempo (il video viene letto e scritto una
+    volta in più, e ciò che è stato riscritto viene verificato decodificandone fino a 15 secondi), e una
+    nota dice quante immagini sono state eliminate. Quando non è possibile (un video codificato in CAVLC,
+    in campi, o la cui prima immagine manca di ciò che serve), la compilazione si interrompe e dice perché.
+    Senza la casella, un video così viene ricodificato, come prima. **Neanche questo è stato provato su un
+    lettore.**
 * **Deinterlacciamento**: che cosa si fa di un video filmato in mezze immagini (vecchie videocamere,
   registrazioni televisive, DVD) quando viene convertito.
   * **Automatico (in base all'analisi)**: il video viene deinterlacciato se l'analisi dice che è

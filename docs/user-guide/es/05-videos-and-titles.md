@@ -118,7 +118,7 @@ deshace con **Ctrl+Z**.
     Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (por tu cuenta y riesgo)**,
     bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar sin
     recodificar**). Solo cuenta lo que el disco declara: H.264, el tamaño, el tipo de barrido y la velocidad
-    de imagen de uno de los formatos de arriba, y un flujo que empiece por una imagen IDR. La lista de
+    de imagen de uno de los formatos de arriba. La lista de
     títulos muestra entonces **⚠ copia forzada**. Si el disco no puede aceptar el vídeo tal cual (un vídeo
     de 720p en un disco de 1080, por ejemplo) o el título pide convertirlo (**Desentrelazar siempre**), el
     título muestra **✗ copia forzada imposible** y la compilación se detiene al principio, diciendo por qué
@@ -126,9 +126,20 @@ deshace con **Ctrl+Z**.
     disco que hay que elegir en la ventana de compilación: un vídeo de 1280 × 720 a 50 imágenes por segundo
     pide un disco de 720p a 50): no se codifica ningún vídeo en lugar de la copia. Lo mismo ocurre cuando el
     examen del clip copiado descubre que no se puede usar (capítulos en la misma imagen clave, una primera
-    imagen que no es IDR). Sin la casilla, un vídeo que este examen rechaza se recodifica; el informe de la
+    imagen que no puede pasar a ser IDR). Sin la casilla, un vídeo que este examen rechaza se recodifica; el informe de la
     compilación lo dice, y dice también cuándo marcar la casilla habría conservado la copia. **Ninguna copia
     forzada se ha probado en un reproductor.**
+
+    Un vídeo que empieza con una imagen I que no es una imagen IDR (una película cortada en mitad de un
+    grupo de imágenes, como la deja una herramienta que corta sin codificar) no puede iniciar un disco tal
+    cual. Una copia forzada convierte esa primera imagen en una imagen IDR, sin recodificar nada: se
+    reescribe el principio del vídeo (la numeración de sus imágenes, hasta la siguiente imagen IDR) y se
+    eliminan las pocas imágenes que preceden a la primera en pantalla, 16 como máximo; las demás imágenes
+    son exactamente las de la fuente. Lleva algo de tiempo (el vídeo se lee y se escribe una vez más, y lo
+    reescrito se comprueba decodificando hasta 15 segundos), y una nota dice cuántas imágenes se
+    eliminaron. Cuando no es posible (un vídeo codificado en CAVLC, en campos, o cuya primera imagen carece
+    de lo que necesita), la compilación se detiene y dice por qué. Sin la casilla, un vídeo así se
+    recodifica, como antes. **Tampoco esto se ha probado en un reproductor.**
 * **Desentrelazado**: lo que se hace con un vídeo grabado en medias imágenes (videocámaras antiguas,
   grabaciones de televisión, DVD) cuando se convierte.
   * **Automático (según el análisis)**: el vídeo se desentrelaza si el análisis dice que está entrelazado,

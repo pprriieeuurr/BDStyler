@@ -356,7 +356,7 @@ slices per picture, at most 4 reference frames, an IDR picture first then a key 
 encoded, with a warning that says why, and the chapters of a copy move onto the nearest key picture where a
 decoder can start: an IDR picture, or an I picture that opens an open GOP when it carries a recovery point SEI
 message and the parameter sets (not tried on a player). When two chapters would share a key picture and some I
-pictures lack those sets, and the checks that a forced copy keeps pass (the size, the start on an IDR picture), the
+pictures lack those sets, and the checks that a forced copy keeps pass (the size, the start on an IDR picture, or on an I picture that a forced copy can make one), the
 copy is made a second time with the sets written once ahead of every key picture (also when the checks that a forced
 copy skips refuse it, to tell whether forcing would keep it).
 

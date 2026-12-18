@@ -119,7 +119,7 @@ changement s'annule avec **Ctrl+Z**.
     Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
     risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
     ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, la taille, le type de balayage et
-    la cadence de l'un des formats ci-dessus, et un flux qui commence par une image IDR. La liste des titres
+    la cadence de l'un des formats ci-dessus. La liste des titres
     affiche alors **⚠ copie forcée**. Si le disque ne peut pas prendre la vidéo telle quelle (une vidéo 720p
     sur un disque 1080, par exemple) ou si le titre demande qu'elle soit convertie (**Toujours
     désentrelacer**), le titre affiche **✗ copie forcée impossible** et la compilation s'arrête dès le
@@ -127,9 +127,20 @@ changement s'annule avec **Ctrl+Z**.
     message nomme le disque à choisir dans la fenêtre de compilation : une vidéo 1280 × 720 à 50 images par
     seconde veut un disque 720p à 50) : aucune vidéo n'est encodée à la place de la copie. Il en va de même
     quand l'examen du clip copié trouve qu'il ne peut pas servir (chapitres sur la même image clé, première
-    image qui n'est pas une image IDR). Sans la case, une vidéo que cet examen refuse est ré-encodée ; le
+    image qui ne peut pas devenir une image IDR). Sans la case, une vidéo que cet examen refuse est ré-encodée ; le
     rapport de la compilation le dit, et dit aussi quand cocher la case aurait gardé la copie. **Aucune
     copie forcée n'a été essayée sur une platine.**
+
+    Une vidéo qui commence par une image I qui n'est pas une image IDR (un film coupé au milieu d'un groupe
+    d'images, comme le laisse un outil qui coupe sans encoder) ne peut pas démarrer un disque telle quelle.
+    Une copie forcée fait de cette première image une image IDR, sans rien ré-encoder : le début de la vidéo
+    est réécrit (les numéros de ses images, jusqu'à la prochaine image IDR) et les quelques images qui
+    précèdent la première à l'écran, 16 au plus, sont retirées ; les autres images sont exactement celles de
+    la source. Cela prend un peu de temps (la vidéo est lue et écrite une fois de plus, et ce qui a été
+    réécrit est vérifié en décodant jusqu'à 15 secondes), et une note dit combien d'images ont été
+    retirées. Quand c'est impossible (une vidéo codée en CAVLC, en trames, ou dont la première image
+    manque de ce dont elle a besoin), la compilation s'arrête et dit pourquoi. Sans la case, une telle
+    vidéo est ré-encodée, comme avant. **Cela n'a pas non plus été essayé sur une platine.**
 * **Désentrelacement** : ce qui est fait d'une vidéo filmée en demi-images (anciens caméscopes,
   enregistrements de télévision, DVD) quand elle est convertie.
   * **Automatique (selon l'analyse)** : la vidéo est désentrelacée si l'analyse dit qu'elle est

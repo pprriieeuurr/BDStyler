@@ -111,16 +111,27 @@ with **Ctrl+Z**.
     A video that fails the checks can be copied all the same: tick **Force the copy (at your own risk)**,
     under the **Video** setting (the box is available while the title is set to **Copy without
     re-encoding**). Only what the disc declares still counts: H.264, the size, the scan type and the frame
-    rate of one of the formats above, and a stream that starts on an IDR picture. The list of titles then
+    rate of one of the formats above. The list of titles then
     shows **⚠ forced copy**. If the disc cannot take the video as it is (a 720p video on a 1080 disc, for
     example) or if the title asks for it to be converted (**Always deinterlace**), the title shows **✗
     forced copy impossible** and the compilation stops at the start, saying why and what to do (when the
     video is the format of another disc than yours, the message names the disc to choose in the compile
     window: a 1280 × 720 video at 50 pictures a second wants a 720p disc at 50): no video is encoded in
     place of the copy. The same goes when the examination of the copied clip finds that it cannot be used
-    (chapters on the same key picture, a first picture that is not an IDR one). Without the box, a video
+    (chapters on the same key picture, a first picture that cannot be made an IDR one). Without the box, a video
     that this examination refuses is encoded; the report of the compilation says so, and says when ticking
     the box would have kept the copy. **No forced copy has been tried on a player.**
+
+    A video that starts on an I picture that is not an IDR picture (a film cut in the middle of a group of
+    pictures, as a tool that cuts without encoding leaves it) cannot start a disc as it is. A forced copy
+    makes that first picture an IDR picture, without encoding anything again: the beginning of the video
+    is rewritten (the numbers of its pictures, up to the next IDR picture) and the few pictures that lead
+    the first one on the screen, up to 16, are dropped; the rest of the pictures are the very pictures of
+    the source. It takes a little time (the video is read and written once more, and what was rewritten is
+    checked by decoding up to 15 seconds of it), and a note says how many pictures were dropped. When it
+    cannot be done (a video coded in CAVLC, in fields, or whose first picture lacks what it needs), the
+    compilation stops and says why. Without the box, such a video is encoded, as before. **This has not
+    been tried on a player either.**
 * **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is

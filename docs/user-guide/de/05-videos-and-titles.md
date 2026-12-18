@@ -121,7 +121,7 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
     Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
     (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
     Titel auf **Ohne Neukodierung kopieren** steht). Nur was die Disc deklariert, zählt noch: H.264 sowie
-    Größe, Abtastart und Bildrate eines der Formate oben und ein Stream, der mit einem IDR-Bild beginnt. Die
+    Größe, Abtastart und Bildrate eines der Formate oben. Die
     Titelliste zeigt dann **⚠ erzwungene Kopie**. Kann die Disc das Video nicht so übernehmen (ein
     720p-Video auf einer 1080-Disc zum Beispiel) oder verlangt der Titel, es umzuwandeln (**Immer
     Deinterlacing**), zeigt der Titel **✗ erzwungene Kopie unmöglich**, und die Kompilierung bricht gleich
@@ -129,9 +129,21 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
     Ihrer, nennt die Meldung die Disc, die im Kompilierfenster zu wählen ist: Ein 1280 × 720-Video mit 50
     Bildern pro Sekunde braucht eine 720p-Disc mit 50): Anstelle der Kopie wird kein Video kodiert. Dasselbe
     gilt, wenn die Prüfung des kopierten Clips ergibt, dass er sich nicht verwenden lässt (Kapitel auf
-    demselben Schlüsselbild, ein erstes Bild, das kein IDR-Bild ist). Ohne das Kästchen wird ein Video, das
+    demselben Schlüsselbild, ein erstes Bild, das sich nicht zu einem IDR-Bild machen lässt). Ohne das Kästchen wird ein Video, das
     diese Prüfung ablehnt, kodiert; der Bericht der Kompilierung sagt es und sagt auch, wann das Anhaken des
     Kästchens die Kopie behalten hätte. **Keine erzwungene Kopie wurde auf einem Player ausprobiert.**
+
+    Ein Video, das mit einem I-Bild beginnt, das kein IDR-Bild ist (ein mitten in einer Bildgruppe
+    geschnittener Film, wie ihn ein Werkzeug hinterlässt, das ohne Kodierung schneidet), kann eine Disc so
+    nicht starten. Eine erzwungene Kopie macht dieses erste Bild zu einem IDR-Bild, ohne etwas neu zu
+    kodieren: der Anfang des Videos wird neu geschrieben (die Nummern seiner Bilder bis zum nächsten
+    IDR-Bild), und die wenigen Bilder, die dem ersten auf dem Bildschirm vorausgehen, höchstens 16, werden
+    entfernt; die übrigen Bilder sind genau die der Quelle. Das braucht etwas Zeit (das Video wird einmal
+    mehr gelesen und geschrieben, und das Neugeschriebene wird durch Dekodieren von bis zu 15 Sekunden
+    geprüft), und ein Hinweis sagt, wie viele Bilder entfernt wurden. Ist das nicht möglich (ein in CAVLC
+    oder in Halbbildern kodiertes Video, oder eines, dem für das erste Bild etwas fehlt), bricht die
+    Kompilierung ab und nennt den Grund. Ohne das Kästchen wird ein solches Video wie bisher kodiert.
+    **Auch das wurde auf keinem Player ausprobiert.**
 * **Deinterlacing**: was mit einem Video geschieht, das in Halbbildern gefilmt wurde (alte Camcorder,
   Fernsehaufnahmen, DVDs), wenn es umgewandelt wird.
   * **Automatisch (nach der Analyse)**: Das Video wird deinterlaced, wenn die Analyse sagt, dass es
