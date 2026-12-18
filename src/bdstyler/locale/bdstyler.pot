@@ -271,6 +271,30 @@ msgid ""
 msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
+msgid "sur toute la vidéo, qui n'a pas d'autre image IDR"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "jusqu'à la prochaine image IDR, à {seconds:.1f} s"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "{count} image retirée"
+msgid_plural "{count} images retirées"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : la vidéo commençait par une image I qui n'est pas une image IDR "
+"; elle en est devenue une, sans ré-encodage ({dropped}, numéros des images "
+"refaits {scope}) ; pas essayé sur une platine."
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid "les chapitres à {first} et à {second} tomberaient sur la même image clé"
 msgstr ""
@@ -534,6 +558,20 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid "ffmpeg n'a pas pu la copier : {error}"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"ne commence pas par une image IDR, et sa première image n'a pas pu en "
+"devenir une : {reason}"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"Début de la vidéo du film {number}/{count} : {name}, la première image "
+"devient une image IDR"
 msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py
@@ -1389,6 +1427,13 @@ msgid ""
 "référence, du HRD, des tranches et des images clés sont ignorés, une platine "
 "peut la refuser. Ses chapitres iront sur les images clés les plus proches ; "
 "deux chapitres sur la même image clé arrêteront la compilation."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+msgid ""
+"Si la vidéo commence par une image I qui n'est pas une image IDR, cette "
+"image devient une image IDR sans ré-encodage (les images qui la précèdent à "
+"l'écran sont retirées) ; si c'est impossible, la compilation s'arrête."
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -8626,6 +8671,13 @@ msgstr ""
 
 #: bdstyler/gui/title_panel.py
 msgid "Disponible quand la vidéo est copiée sans ré-encodage."
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Une vidéo qui commence par une image I qui n'est pas une image IDR (un film "
+"coupé au milieu d'un groupe d'images) en voit la première image devenir une, "
+"sans ré-encodage."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py

@@ -308,6 +308,33 @@ msgstr ""
 "così com'è ({reason}). Analizza di nuovo il titolo."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
+msgid "sur toute la vidéo, qui n'a pas d'autre image IDR"
+msgstr "su tutto il video, che non ha altre immagini IDR"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "jusqu'à la prochaine image IDR, à {seconds:.1f} s"
+msgstr "fino alla prossima immagine IDR, a {seconds:.1f} s"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "{count} image retirée"
+msgid_plural "{count} images retirées"
+msgstr[0] "{count} immagine eliminata"
+msgstr[1] "{count} immagini eliminate"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : la vidéo commençait par une image I qui n'est pas une image IDR "
+"; elle en est devenue une, sans ré-encodage ({dropped}, numéros des images "
+"refaits {scope}) ; pas essayé sur une platine."
+msgstr ""
+"«{name}»: il video iniziava con un'immagine I che non è un'immagine IDR; lo "
+"è diventata, senza ricodifica ({dropped}, numerazione delle immagini rifatta "
+"{scope}); non provato su un lettore."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid "les chapitres à {first} et à {second} tomberaient sur la même image clé"
 msgstr ""
@@ -611,6 +638,24 @@ msgstr "Copia del video del titolo {number}/{count}: {name}"
 #, python-brace-format
 msgid "ffmpeg n'a pas pu la copier : {error}"
 msgstr "ffmpeg non è riuscito a copiarlo: {error}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"ne commence pas par une image IDR, et sa première image n'a pas pu en "
+"devenir une : {reason}"
+msgstr ""
+"non inizia con un'immagine IDR, e la sua prima immagine non ha potuto "
+"diventarlo: {reason}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"Début de la vidéo du film {number}/{count} : {name}, la première image "
+"devient une image IDR"
+msgstr ""
+"Inizio del video del film {number}/{count}: {name}, la prima immagine "
+"diventa un'immagine IDR"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 msgid "les paramètres de séquence changent en cours de film"
@@ -1550,6 +1595,17 @@ msgstr ""
 "riferimento, HRD, slice e immagini chiave vengono ignorati e un lettore può "
 "rifiutarla. I suoi capitoli andranno sulle immagini chiave più vicine; due "
 "capitoli sulla stessa immagine chiave interromperanno la compilazione."
+
+#: bdstyler/bdmv/plan.py
+msgid ""
+"Si la vidéo commence par une image I qui n'est pas une image IDR, cette "
+"image devient une image IDR sans ré-encodage (les images qui la précèdent à "
+"l'écran sont retirées) ; si c'est impossible, la compilation s'arrête."
+msgstr ""
+"Se il video inizia con un'immagine I che non è un'immagine IDR, "
+"quell'immagine diventa un'immagine IDR senza ricodifica (le immagini che la "
+"precedono sullo schermo vengono eliminate); se è impossibile, la "
+"compilazione si interrompe."
 
 #: bdstyler/bdmv/plan.py
 msgid "Les trames de la source sont gardées."
@@ -9449,6 +9505,16 @@ msgstr "Capitoli ({count})"
 #: bdstyler/gui/title_panel.py
 msgid "Disponible quand la vidéo est copiée sans ré-encodage."
 msgstr "Disponibile quando il video viene copiato senza ricodificare."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Une vidéo qui commence par une image I qui n'est pas une image IDR (un film "
+"coupé au milieu d'un groupe d'images) en voit la première image devenir une, "
+"sans ré-encodage."
+msgstr ""
+"In un video che inizia con un'immagine I che non è un'immagine IDR (un film "
+"tagliato nel mezzo di un gruppo di immagini), la prima immagine diventa "
+"un'immagine IDR, senza ricodifica."
 
 #: bdstyler/gui/title_panel.py
 msgid "Si la copie est impossible, la compilation s'arrête et dit pourquoi."
