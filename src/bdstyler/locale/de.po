@@ -597,10 +597,10 @@ msgid_plural ""
 "images IDR (GOP ouvert) ; pas essayé sur une platine."
 msgstr[0] ""
 "„{name}“: {count} Kapitel liegt auf einem I-Bild, das kein IDR-Bild ist "
-"(offenes GOP); auf einem Player nicht getestet."
+"(offene GOP); auf einem Player nicht getestet."
 msgstr[1] ""
 "„{name}“: {count} Kapitel liegen auf I-Bildern, die keine IDR-Bilder sind "
-"(offenes GOP); auf einem Player nicht getestet."
+"(offene GOP); auf einem Player nicht getestet."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
