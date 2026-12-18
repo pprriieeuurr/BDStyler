@@ -272,6 +272,7 @@ def copy_problems(
     peak_limit: int = MAX_VIDEO_BIT_RATE,
     video_format: VideoFormat = VideoFormat.HD_1080,
     unchecked: bool = False,
+    idr_start: bool = False,
 ) -> list[str]:
     """Why the video of ``scan`` cannot go as it is onto a disc of ``video_format`` at
     ``frame_rate``, in words; empty if it can. The size, the pixels, the coding and the limits of
@@ -285,6 +286,9 @@ def copy_problems(
     stream announces of itself — its profile, its level, its HRD, its slices, its key pictures,
     the rate of its timing information (a time base, often) — is left to the user's risk: the
     disc declares its own rate, and a player follows the timestamps of the transport stream.
+    ``idr_start``: a clip that does not start on an IDR picture is no reason to report here: the
+    caller makes its first picture one (:mod:`bdstyler.bdmv.idr_start`, a forced copy) or says
+    why it cannot, in words of its own.
     """
     sps = scan.sps
     if not scan.pictures:
@@ -306,7 +310,7 @@ def copy_problems(
         # the marks of the chapters are on key pictures, the first at the start of the clip: a clip
         # that starts on another picture would have more marks, or fewer, than the plan has chapters
         declared_problems = [] if rule is not None else [_size_problem(sps, rows)]
-        if not scan.starts_with_idr:
+        if not scan.starts_with_idr and not idr_start:
             declared_problems.append(tr("ne commence pas par une image IDR"))
         return declared_problems
     row = rule or rows[0]  # a size that has no row is judged by the first for the rest
@@ -350,7 +354,7 @@ def copy_problems(
         problems.append(tr("paramètres de séquence qui changent en cours de film"))
     if scan.other_layers:
         problems.append(tr("couches SVC ou vue MVC (3D) présentes"))
-    problems += _picture_problems(scan, frame_rate, row)
+    problems += _picture_problems(scan, frame_rate, row, idr_start)
     return problems
 
 
@@ -538,9 +542,11 @@ def _size_problem(sps: Sps, rows: Sequence[CopyRule]) -> str:
     )
 
 
-def _picture_problems(scan: VideoScan, frame_rate: FrameRate, rule: CopyRule) -> list[str]:
+def _picture_problems(
+    scan: VideoScan, frame_rate: FrameRate, rule: CopyRule, idr_start: bool = False
+) -> list[str]:
     problems: list[str] = []
-    if not scan.starts_with_idr:
+    if not scan.starts_with_idr and not idr_start:
         problems.append(tr("ne commence pas par une image IDR"))
     few = sum(pictures for count, pictures in scan.slices if count < rule.min_slices)
     if few:

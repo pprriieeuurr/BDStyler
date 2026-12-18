@@ -357,6 +357,19 @@ class TestProblems:
         problems = copy_problems(scan_of(avc, tmp_path, "I" + GOP[1:] + GOP), FPS_23_976)
         assert problems == ["ne commence pas par une image IDR"]
 
+    def test_a_stream_that_does_not_start_with_an_idr_picture_is_no_problem_if_it_is_made_to(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """The checked copy too: only the caller that makes its first picture an IDR picture asks
+        for this, and nothing else is left out.
+        """
+        scan = scan_of(avc, tmp_path, "I" + GOP[1:] + GOP)
+        assert copy_problems(scan, FPS_23_976, idr_start=True) == []
+        late = scan_of(avc, tmp_path, "I" + GOP[1:] + "D" + "P" * 29)
+        assert copy_problems(late, FPS_23_976, idr_start=True) == [
+            "1.251 s entre deux images clés (1 s au plus)"
+        ]
+
     def test_a_key_picture_that_is_no_i_picture(self, avc: SimpleNamespace, tmp_path: Path) -> None:
         clip = tmp_path / "clip.m2ts"
         units = [(avc.access_unit("I", idr=True, sps=avc.Sps().nal()), pts(0), True)]
