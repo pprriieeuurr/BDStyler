@@ -37,7 +37,7 @@ import java.util.Locale
 /** The longest shift of a subtitle track, in milliseconds either way: the bound of the core. */
 private const val MAX_SUBTITLE_OFFSET_MS = 3_600_000
 
-/** What the minus and plus buttons move a shift by: the number keyboard has no minus sign to type. */
+/** What the minus and plus buttons move a shift by, in milliseconds. */
 private const val SUBTITLE_OFFSET_STEP_MS = 100
 
 /** The name of a track language: that of Android for the ISO codes it knows. */
@@ -386,17 +386,34 @@ internal fun Subtitles(editor: EditorContext, title: TitleState, titled: Boolean
     val model = editor.model
     if (titled) SectionTitle(stringResource(R.string.title_subtitles))
     title.subtitles.forEachIndexed { position, track ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = track.enabled, onCheckedChange = {
-                model.edit("set_subtitle", "title_id" to title.id, "position" to position, "enabled" to it)
-            })
-            Column(Modifier.weight(1f)) {
+        // The settings of a track take the whole width, under the row of its checkbox, its name and its
+        // buttons: beside them they had what the buttons leave (62 to 176 dp on a phone), too little for a
+        // list or for a number with its two buttons.
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = track.enabled, onCheckedChange = {
+                    model.edit("set_subtitle", "title_id" to title.id, "position" to position, "enabled" to it)
+                })
                 Text(
                     listOfNotNull(
                         track.number?.let { stringResource(R.string.track_number, it) },
                         track.label.ifEmpty { null },
                     ).joinToString(" — ").ifEmpty { "—" },
+                    Modifier.weight(1f),
                 )
+                SymbolButton("↑", stringResource(R.string.editor_move_up), enabled = position > 0) {
+                    model.edit("move_subtitle", "title_id" to title.id, "position" to position, "delta" to -1)
+                }
+                SymbolButton("↓", stringResource(R.string.editor_move_down), enabled = position < title.subtitles.size - 1) {
+                    model.edit("move_subtitle", "title_id" to title.id, "position" to position, "delta" to 1)
+                }
+                if (track.file) {
+                    SymbolButton("✕", stringResource(R.string.editor_remove)) {
+                        model.edit("remove_subtitle", "title_id" to title.id, "position" to position)
+                    }
+                }
+            }
+            Column(Modifier.padding(start = 16.dp)) {
                 LanguageField(editor, track.language) {
                     model.edit("set_subtitle", "title_id" to title.id, "position" to position, "language" to it)
                 }
@@ -449,17 +466,6 @@ internal fun Subtitles(editor: EditorContext, title: TitleState, titled: Boolean
                     enabled = track.enabled && track.styled,
                 )
                 Text(stringResource(R.string.subtitle_track_keep_styles_hint), style = MaterialTheme.typography.bodySmall)
-            }
-            SymbolButton("↑", stringResource(R.string.editor_move_up), enabled = position > 0) {
-                model.edit("move_subtitle", "title_id" to title.id, "position" to position, "delta" to -1)
-            }
-            SymbolButton("↓", stringResource(R.string.editor_move_down), enabled = position < title.subtitles.size - 1) {
-                model.edit("move_subtitle", "title_id" to title.id, "position" to position, "delta" to 1)
-            }
-            if (track.file) {
-                SymbolButton("✕", stringResource(R.string.editor_remove)) {
-                    model.edit("remove_subtitle", "title_id" to title.id, "position" to position)
-                }
             }
         }
     }

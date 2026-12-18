@@ -207,7 +207,7 @@
     <string name="subtitle_track_size">Tamaño de las letras</string>
     <string name="subtitle_track_not_drawn">Solo una pista dibujada a partir de un texto puede tener un color y un tamaño propios.</string>
     <string name="subtitle_track_offset">Desfase (ms)</string>
-    <string name="subtitle_track_offset_hint">Un número positivo retrasa la pista y uno negativo la adelanta. Los botones − y + lo cambian de 100 en 100 ms (el teclado numérico no tiene signo menos). Las pantallas que quedan antes del inicio o después del final del vídeo no se graban.</string>
+    <string name="subtitle_track_offset_hint">Un número positivo retrasa la pista y uno negativo la adelanta (escribe primero el signo menos). Los botones − y + lo cambian de 100 en 100 ms. Las pantallas que quedan antes del inicio o después del final del vídeo no se graban.</string>
     <string name="subtitle_track_forced">Subtítulos forzados (experimental)</string>
     <string name="subtitle_track_forced_hint">Marca cada subtítulo de esta pista como forzado. Nunca probado en un reproductor. Que un reproductor muestre una pista forzada con los subtítulos desactivados depende de la pista de subtítulos que mantenga seleccionada, algo que BDStyler no controla. Una pista PGS copiada tal cual conserva sus propios indicadores.</string>
     <string name="subtitle_track_keep_styles">Mantener los estilos del archivo (experimental)</string>

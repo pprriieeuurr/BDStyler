@@ -215,10 +215,10 @@ phone and the menus of a disc made on it show them as the computer does, the fon
 * the **−** and **+** buttons of **Rotation** and of **Gradient angle** move by 15 degrees and go round,
   as the arrows of the computer do past 359 (345 + 15 is 0, 0 − 15 is 345); a number typed must be from 0
   to 359;
-* the two offsets of a shadow, which may be negative, and **X** and **Y** while the box starts before
-  the menu, are typed on the keyboard of texts, asked without corrections nor capitals: the keyboard of
-  numbers, as Compose asks Android for it, promises no minus sign. Every other number keeps the keyboard
-  of numbers;
+* the two offsets of a shadow, which may be negative, **Offset (ms)** of a subtitle track, and **X** and
+  **Y** while the box starts before the menu, are typed on the keyboard of texts, asked without
+  corrections nor capitals: the keyboard of numbers, as Compose asks Android for it, promises no minus
+  sign. Every other number keeps the keyboard of numbers;
 * **a shape turned by another angle** is drawn turned, but its frame and its handle are those of its box
   before it turns. On the computer they turn with the shape.
 

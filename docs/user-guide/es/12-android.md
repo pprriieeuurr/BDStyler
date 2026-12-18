@@ -74,8 +74,8 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     **Color de las letras** y **Tamaño de las letras** le dan un aspecto propio en lugar del del disco (desde
     la 1.5.0); una pista de imágenes copiada conserva las imágenes que tiene, y una nota lo dice. **Desfase
     (ms)** mueve toda la pista en el tiempo, para cualquier pista que va al disco, también una copiada: un
-    número positivo la retrasa, uno negativo la adelanta. El teclado numérico del teléfono no tiene signo
-    menos, así que usa los botones **−** y **+**, que la mueven de 100 en 100 ms (un número negativo escrito
+    número positivo la retrasa, uno negativo la adelanta. El campo abre el teclado de letras, donde el signo
+    menos está entre los símbolos, y los botones **−** y **+** la mueven de 100 en 100 ms (un número negativo escrito
     en el ordenador se muestra y se conserva). **Subtítulos forzados (experimental)** marca la pista como
     forzada, para una pista que BDStyler dibuja o convierte (una pista PGS copiada conserva sus propios
     indicadores, y el interruptor está desactivado para ella); ningún reproductor se ha probado con ello, y no

@@ -77,8 +77,8 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     elle au lieu de celui du disque (depuis la 1.5.0) ; une piste en images copiée garde les images
     qu'elle a, et une note le dit. **Décalage (ms)** déplace toute la piste dans le temps, pour toute piste
     qui va sur le disque, une piste copiée aussi : un nombre positif la retarde, un nombre négatif
-    l'avance. Le clavier numérique du téléphone n'a pas de signe moins : employez les boutons **−** et
-    **+**, qui le changent de 100 ms (un nombre négatif saisi sur l'ordinateur est montré et gardé).
+    l'avance. Le champ ouvre le clavier des lettres, où le signe moins se trouve parmi les symboles, et les
+    boutons **−** et **+** le changent de 100 ms (un nombre négatif saisi sur l'ordinateur est montré et gardé).
     **Sous-titres forcés (expérimental)** marque la piste comme forcée, pour une piste que BDStyler dessine
     ou convertit (une piste PGS copiée garde ses propres indicateurs, et l'interrupteur est désactivé
     pour elle) ; aucune platine n'a été essayée avec lui, et ce qu'une platine fait d'une piste forcée

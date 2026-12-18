@@ -73,8 +73,9 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     testo del video), **Colore delle lettere** e **Dimensione delle lettere** le danno un aspetto proprio
     invece di quello del disco (dalla 1.5.0); una traccia a immagini copiata mantiene le immagini che ha, e
     una nota lo dice. **Sfasamento (ms)** sposta tutta la traccia nel tempo, per ogni traccia che va sul
-    disco, anche una copiata: un numero positivo la ritarda, uno negativo la anticipa. La tastiera numerica
-    del telefono non ha il segno meno, quindi usa i pulsanti **−** e **+**, che la spostano di 100 ms (un
+    disco, anche una copiata: un numero positivo la ritarda, uno negativo la anticipa. Il campo apre la
+    tastiera delle lettere, dove il segno meno si trova tra i simboli, e i pulsanti **−** e **+** la spostano
+    di 100 ms (un
     numero negativo scritto sul computer viene mostrato e conservato). **Sottotitoli forzati
     (sperimentale)** contrassegna la traccia come forzata, per una traccia che BDStyler disegna o converte
     (una traccia PGS copiata mantiene i propri indicatori, e l'interruttore è spento per essa); nessun

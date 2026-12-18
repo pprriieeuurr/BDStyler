@@ -49,6 +49,11 @@ import androidx.compose.ui.unit.sp
 
 // -- the title bar ----------------------------------------------------------------------
 
+/** The lines of the name of the project and of its state: a text that gives its size alone has the
+ * line of the theme, 24 sp, and the two asked for 48 dp in a bar of 52. */
+private val NAME_LINE = 18.sp
+private val STATE_LINE = 14.sp
+
 /** The name of the project, what became of it, the file menu, the search and the panes. */
 @Composable
 internal fun TabletTitleBar(
@@ -102,6 +107,7 @@ internal fun TabletTitleBar(
                 stringResource(R.string.tablet_title, name),
                 color = bd.text,
                 fontSize = 14.sp,
+                lineHeight = NAME_LINE,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -110,6 +116,7 @@ internal fun TabletTitleBar(
                 stringResource(state),
                 color = if (project.dirty) bd.warning else bd.subtle,
                 fontSize = 11.sp,
+                lineHeight = STATE_LINE,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

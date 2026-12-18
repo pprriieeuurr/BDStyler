@@ -207,7 +207,7 @@
     <string name="subtitle_track_size">Dimensione delle lettere</string>
     <string name="subtitle_track_not_drawn">Solo una traccia disegnata a partire da un testo può avere un colore e una dimensione propri.</string>
     <string name="subtitle_track_offset">Sfasamento (ms)</string>
-    <string name="subtitle_track_offset_hint">Un numero positivo ritarda la traccia, uno negativo la anticipa. I pulsanti − e + lo cambiano di 100 ms (la tastiera numerica non ha il segno meno). Le schermate spostate prima dell’inizio o dopo la fine del video non vengono masterizzate.</string>
+    <string name="subtitle_track_offset_hint">Un numero positivo ritarda la traccia, uno negativo la anticipa (scrivi prima il segno meno). I pulsanti − e + lo cambiano di 100 ms. Le schermate spostate prima dell’inizio o dopo la fine del video non vengono masterizzate.</string>
     <string name="subtitle_track_forced">Sottotitoli forzati (sperimentale)</string>
     <string name="subtitle_track_forced_hint">Contrassegna ogni sottotitolo di questa traccia come forzato. Mai provato su un lettore. Se un lettore mostra una traccia forzata a sottotitoli disattivati dipende dalla traccia di sottotitoli che tiene selezionata, cosa che BDStyler non controlla. Una traccia PGS copiata così com’è mantiene i propri indicatori.</string>
     <string name="subtitle_track_keep_styles">Mantieni gli stili del file (sperimentale)</string>

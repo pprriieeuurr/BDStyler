@@ -71,8 +71,8 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     size** give it a look of its own instead of the disc's (since 1.5.0); a copied picture track keeps the
     pictures it has, and a note says so. **Offset (ms)** moves the whole track in time, for any track that
     goes on the disc, a copied one too: a positive number delays it, a negative one advances it. The
-    phone's number keyboard has no minus sign, so use the **−** and **+** buttons, which move it by 100 ms
-    (a negative number that was typed on the computer is shown and kept). **Forced subtitles
+    field opens the keyboard of letters, where the minus sign is among the symbols, and the **−** and **+**
+    buttons move it by 100 ms (a negative number that was typed on the computer is shown and kept). **Forced subtitles
     (experimental)** marks the track as a forced one, for a track that BDStyler draws or converts (a copied
     PGS track keeps its own flags, and the switch is off for it); no player has been tried with it, and what a
     player does with a forced track while the subtitles are off is not known. **Keep the styles of the file

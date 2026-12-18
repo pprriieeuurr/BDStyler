@@ -77,9 +77,9 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Textspur des Videos), geben **Buchstabenfarbe** und **Buchstabengröße** ihr ein eigenes Aussehen statt
     dem der Disc (seit 1.5.0); eine kopierte Bildspur behält ihre Bilder, und ein Hinweis sagt das.
     **Verschiebung (ms)** verschiebt die ganze Spur zeitlich, für jede Spur, die auf die Disc kommt, auch
-    eine kopierte: Eine positive Zahl verzögert sie, eine negative zieht sie vor. Die Zifferntastatur des
-    Telefons hat kein Minuszeichen, verwenden Sie also die Tasten **−** und **+**, die den Wert um 100 ms
-    ändern (eine negative Zahl, die auf dem Computer eingegeben wurde, wird angezeigt und behalten).
+    eine kopierte: Eine positive Zahl verzögert sie, eine negative zieht sie vor. Das Feld öffnet die
+    Buchstabentastatur, auf der das Minuszeichen bei den Symbolen steht, und die Tasten **−** und **+**
+    ändern den Wert um 100 ms (eine negative Zahl, die auf dem Computer eingegeben wurde, wird angezeigt und behalten).
     **Erzwungene Untertitel (experimentell)** markiert die Spur als erzwungen, für eine Spur, die BDStyler
     zeichnet oder umwandelt (eine kopierte PGS-Spur behält ihre eigenen Kennzeichen, und der Schalter ist
     für sie aus); kein Player wurde damit ausprobiert, und was ein Player mit einer erzwungenen Spur

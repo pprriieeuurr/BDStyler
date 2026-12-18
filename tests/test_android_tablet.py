@@ -111,6 +111,18 @@ def test_the_names_of_the_groups_of_the_toolbar_have_the_room_they_ask_for() -> 
     assert ".height(metrics.toolbarHeight)" not in toolbar
 
 
+def test_the_two_lines_of_the_title_of_the_project_fit_the_title_bar() -> None:
+    """The name of the project and its state, one over the other, gave their size alone: each had
+    the line of the theme, 24 sp, and the two asked for 48 dp in a bar of 52 (more with a larger
+    font, and then they went over the toolbar). Each line is now given."""
+    bars = kotlin("TabletBars.kt")
+    title = function(bars, "TabletTitleBar")
+    assert "lineHeight = NAME_LINE" in title and "lineHeight = STATE_LINE" in title
+    lines = number(r"val NAME_LINE = (\d+)\.sp", bars) + number(r"val STATE_LINE = (\d+)\.sp", bars)
+    smallest = min(metrics(kotlin("Theme.kt"), name)[0] for name in ("COMFORTABLE", "COMPACT"))
+    assert lines <= smallest
+
+
 def test_the_gauge_draws_each_level_that_the_core_gives() -> None:
     state = kotlin("EditorState.kt")
     documented = re.search(r"`level` is ((?:`\w+`(?:, | or )?)+)", state)
