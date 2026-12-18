@@ -1602,10 +1602,12 @@ class BdmvkitWriter:
 
         A forced copy of a video that does not start on an IDR picture whose chapters would meet
         on one key picture is refused at once, whatever the conversion would do
-        (:meth:`_refuse_before_conversion`). Otherwise, a video that does not start on an IDR
-        picture has its first picture made one, if the copy is forced
-        (:meth:`_start_on_idr`), and the clip is examined again; one that is not forced
-        is refused as it always was, and told that forcing it would keep it if the module that
+        (:meth:`_refuse_before_conversion`): as ffmpeg made it if no key picture lacks the
+        parameter sets, otherwise as the second copy makes it, before that one is converted (the
+        second copy is made first, for it may part the chapters). Otherwise, a video that does
+        not start on an IDR picture has its first picture made one, if the copy is forced
+        (:meth:`_start_on_idr`), and the clip is examined again; one that is not forced is
+        refused as it always was, and told that forcing it would keep it if the module that
         makes the picture an IDR picture finds nothing in the way. A video whose first picture
         lacks the parameter sets, which the module needs, is copied a second time first.
 
@@ -1668,6 +1670,11 @@ class BdmvkitWriter:
                 encode, formats, ffmpeg, plan, job, clip, context, partial(again, encoded), first
             )
             if second is not None:
+                # the conversion of the second clip is the whole work that the first early look
+                # spared: its chapters are known now that the sets are written
+                early = self._refuse_before_conversion(clip, plan, job, second, peak, repeated=True)
+                if early is not None:
+                    return early
                 repeated = True
                 head = self._start_on_idr(ffmpeg, plan, job, clip, context, later, second, forced)
                 scan = head.scan
@@ -1727,7 +1734,13 @@ class BdmvkitWriter:
 
     @staticmethod
     def _refuse_before_conversion(
-        clip: Path, plan: DiscPlan, job: _ClipJob, scan: VideoScan, peak: int
+        clip: Path,
+        plan: DiscPlan,
+        job: _ClipJob,
+        scan: VideoScan,
+        peak: int,
+        *,
+        repeated: bool = False,
     ) -> _Refused | None:
         """The refusal that a forced copy would end with for two chapters on the same key picture,
         given before the clip is converted (:meth:`_start_on_idr`), whose work would be for
@@ -1739,11 +1752,16 @@ class BdmvkitWriter:
         key pictures of ``scan`` and the first picture, which starts it, and
         :func:`scan_after_idr_start` gives them (the counts that the refusal quotes are theirs).
         The second copy changes none of them when no key picture lacks the parameter sets
-        (``entries_without_parameters``); a copy that has such pictures is left to the usual way,
-        for the sets may part the chapters. The first picture is looked at, as the conversion does
-        (:func:`first_picture_refusal`): a refusal of the module is told by the usual way, with its
-        reason, and only the lack of parameter sets in front of the first picture does not stop
-        this one (the second copy gives them, and no chapter moves).
+        (``entries_without_parameters``); a copy that has such pictures is not looked at here, for
+        the sets may part the chapters: it is made a second time, and this look is given the
+        second clip (``repeated``), which the writer keeps only if it has the sets everywhere
+        (:func:`repeat_problem`), before it is converted. A scan that still has such pictures
+        is left to the usual way, as the first one is. The first picture is looked at, as the
+        conversion does (:func:`first_picture_refusal`): a refusal of the module is told by the
+        usual way, with its reason, and only the lack of parameter sets in front of the first
+        picture of the first copy does not stop this one (the second copy gives them, and no
+        chapter moves). Of the second clip nothing is expected to be in the way: any refusal
+        leaves it to the usual way, whose words are those of the conversion's own refusal.
         """
         title = job.title
         if (
@@ -1759,7 +1777,7 @@ class BdmvkitWriter:
         if aligned.merged is None:
             return None
         refusal = first_picture_refusal(clip)  # an error that stops the copy is the user's to know
-        if refusal is not None and not refusal.parameters:
+        if refusal is not None and (repeated or not refusal.parameters):
             return None
         problems = copy_problems(
             scan, plan.frame_rate, peak, plan.video_format, True, idr_start=True

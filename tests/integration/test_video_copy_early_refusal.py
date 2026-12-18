@@ -3,6 +3,10 @@ key picture is refused before the clip is converted (``BdmvkitWriter._refuse_bef
 real x264 films cut in an open GOP, the real examination, the real module, and the writer's own
 ``_copy_clip``.
 
+A film whose key pictures lack the parameter sets (x264 into a Matroska or an MP4 file) is looked
+at after its second copy, the one with the sets, which may part the chapters, and before that one
+is converted: the whole film is rewritten where it has no other IDR picture.
+
 What is proven, row by row of a matrix of films and chapter layouts: wherever the clip is not
 converted, the compilation would have been refused for those chapters had it been (the same
 ``_Refused``, word for word: the counts of the key pictures and the gap are those of the converted
@@ -43,6 +47,7 @@ from .open_gop_support import (
     open_gop_film,
     open_gop_transport_stream,
     option,
+    run_ffmpeg,
 )
 
 pytest.importorskip("bdmvkit")
@@ -62,6 +67,16 @@ LAYOUTS = [
     (0.0, 1.5, 2.0),
     (0.0, 2.0, 2.2),
 ]
+#: A few layouts for the film of an MP4 file (the sets are in its header, as in a Matroska file's):
+#: chapters that meet on one key picture although the sets are written (refused), and chapters that
+#: the second copy parts (kept).
+MP4_LAYOUTS = [(0.0, 0.5), (0.0, 1.0, 1.1), (0.0, 1.0, 2.0), (0.0, 2.0, 2.2)]
+
+
+def as_mp4(film: Path, out: Path) -> Path:
+    """The video of ``film`` copied into an MP4 file: its parameter sets are in the header only."""
+    run_ffmpeg("-i", str(film), "-map", "0:v", "-c", "copy", str(out))
+    return out
 
 
 @pytest.fixture(scope="module")
@@ -69,8 +84,8 @@ def films(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     """Films cut at their second key picture (an I picture that is no IDR picture), nothing coded
     again: the way bdmvkit codes a disc (HRD, four slices: the sets stand ahead of the key
     pictures, and the first picture has its own), the way x264 codes a film of its own into a
-    Matroska file (no sets but in its header), and into a transport stream (sets ahead of every
-    key picture).
+    Matroska file (no sets but in its header) or an MP4 file (the same), and into a transport
+    stream (sets ahead of every key picture).
     """
     folder = tmp_path_factory.mktemp("films")
     disc = open_gop_source(
@@ -83,6 +98,12 @@ def films(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         ),
         "transport": cut_at_non_idr(
             open_gop_transport_stream(folder / "ts-source.ts"), folder / "ts.mkv"
+        ),
+        "mp4": as_mp4(
+            cut_at_non_idr(
+                open_gop_film(folder / "mp4-source.mp4", container="mp4"), folder / "mp4-cut.mkv"
+            ),
+            folder / "mp4.mp4",
         ),
         # an IDR picture every two seconds, and between them I pictures that are no IDR pictures
         # (with no sets in front of them): two chapters meet on an IDR picture until the sets are
@@ -173,7 +194,7 @@ def rows(
     work = tmp_path_factory.mktemp("matrix")
     rows: list[dict[str, object]] = []
     for name, film in films.items():
-        for layout in LAYOUTS:
+        for layout in MP4_LAYOUTS if name == "mp4" else LAYOUTS:
             new, spy, clip = copy_clip(film, layout, work, force=True)
             old, before, _ = copy_clip(film, layout, work, force=True, early=False)
             rows.append(
@@ -214,8 +235,30 @@ class TestTheMatrix:
             assert isinstance(new, _Refused) and isinstance(old, _Refused), row
             assert old.chapters and MEETING in old.problems[0], row  # refused for those chapters
             assert new == old, row  # the problems, the counts, forceable and chapters
-            assert isinstance(spy, Spy)
-            assert spy.copies == 1, row  # no second copy
+            before = row["before"]
+            assert isinstance(spy, Spy) and isinstance(before, Spy)
+            # the copies are the ones that the writer without the look made: one, or two for a
+            # film whose key pictures lack the sets (the second is what the look is given)
+            assert spy.copies == before.copies and spy.copies in (1, 2), row
+
+    def test_it_fires_for_the_second_copy_of_a_film_whose_key_pictures_lack_the_sets(
+        self, rows: list[dict[str, object]]
+    ) -> None:
+        """The film of x264's own settings, in a Matroska or an MP4 file: it is made a second time
+        and the refusal is given before that clip is converted, not after (the stage that the
+        conversion is, with the check by decoding, took longer than the copy)."""
+        for film in ("matroska", "mp4"):
+            fired = [row for row in rows if row["film"] == film and self.fired(row)]
+            assert len(fired) >= 3, film
+            for row in fired:
+                spy = row["spy"]
+                assert isinstance(spy, Spy) and spy.copies == 2, row
+        # a film that has the sets does not make a second copy: the first look is the one
+        assert any(
+            self.fired(row) and isinstance(row["spy"], Spy) and row["spy"].copies == 1
+            for row in rows
+            if row["film"] in ("disc", "transport")
+        )
 
     def test_everywhere_else_the_outcome_is_the_one_of_the_writer_without_the_look(
         self, rows: list[dict[str, object]]
@@ -252,6 +295,18 @@ class TestTheMatrix:
         assert saved, "no row where the second copy parts the chapters"
         for row in saved:
             assert isinstance(row["new"], _Copy) and row["new"].repeated_for_chapters  # type: ignore[union-attr]
+
+    def test_a_film_without_the_sets_whose_second_copy_parts_the_chapters_is_converted_and_kept(
+        self, rows: list[dict[str, object]]
+    ) -> None:
+        for film in ("matroska", "mp4"):
+            kept = [row for row in rows if row["film"] == film and isinstance(row["old"], _Copy)]
+            assert len(kept) >= 1, film
+            for row in kept:
+                new, spy = row["new"], row["spy"]
+                assert isinstance(new, _Copy) and isinstance(spy, Spy), row
+                assert new.repeated and new.idr is not None, row  # copied again, then converted
+                assert (spy.copies, spy.conversions) == (2, 1), row
 
     def test_the_prediction_is_the_alignment_of_the_clip_that_the_conversion_makes(
         self, films: dict[str, Path], tmp_path: Path

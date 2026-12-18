@@ -888,6 +888,206 @@ class TestTheSecondCopyThatWritesTheParameterSets:
         assert not any("GOP ouvert" in warning for warning in result.warnings)
 
 
+class TestChaptersThatWouldMeetOnTheSecondCopyAreRefusedBeforeItIsConverted:
+    """A film whose key pictures lack the parameter sets (x264 into a Matroska or MP4 file) is
+    copied a second time with the sets written, which may part two chapters that meet. The look
+    that refuses before the conversion (``_refuse_before_conversion``) steps aside for the first
+    copy, and looks at the second one: when the chapters still meet, the clip is not converted,
+    which would rewrite the whole film for a refusal; when they are parted, all is as it was.
+    """
+
+    MEETING = "les chapitres à 00:00:00.000 et à 00:00:00.300 tomberaient sur la même image clé"
+    LACKING = "la première image n'est pas précédée de ses jeux de paramètres"
+
+    def bare(
+        self, fake_kit: SimpleNamespace, idr: FakeIdr, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """The film as x264 writes it into a Matroska file (the sets are in the header only), and
+        the second copy that has them ahead of every key picture."""
+        fake_kit.copied_video = stream(avc, tmp_path, CUT_BARE)
+        fake_kit.repeated_video = stream(avc, tmp_path, CUT_REPEATED)
+        lacking = IdrStartRefused(self.LACKING, parameters=True)
+        idr.refusal = lambda: lacking if "repeat" not in kinds(fake_kit) else None
+
+    def refused(self, prepared: Prepared, plan: DiscPlan) -> str:
+        with pytest.raises(BackendError) as stopped:
+            write(forced(plan), prepared)
+        return str(stopped.value)
+
+    def test_the_second_clip_is_not_converted_and_nothing_is_left(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        self.bare(fake_kit, idr, avc, tmp_path)
+        message = self.refused(prepared, with_chapters(copying, 0.0, 0.3))
+        assert self.MEETING in message
+        assert idr.calls == [] and idr.events == ["probe", "probe"]  # the looks, no conversion
+        assert kinds(fake_kit) == ["copy", "repeat"]  # the second copy is made, no encoding
+        assert work_dirs(prepared.out) == []
+
+    def test_the_work_folder_that_the_user_keeps_is_left_empty(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        self.bare(fake_kit, idr, avc, tmp_path)
+        mine = tmp_path / "mon-travail"
+        with pytest.raises(BackendError):
+            write(
+                forced(with_chapters(copying, 0.0, 0.3)),
+                prepared,
+                options=WriteOptions(work_dir=mine),
+            )
+        assert list(mine.iterdir()) == []
+
+    def test_the_words_are_those_of_the_refusal_that_the_conversion_would_have_ended_with(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        self.bare(fake_kit, idr, avc, tmp_path)
+        plan = with_chapters(copying, 0.0, 0.3)
+        early = self.refused(prepared, plan)
+        assert idr.calls == []
+        monkeypatch.setattr(BdmvkitWriter, "_refuse_before_conversion", lambda *a, **k: None)
+        fake_kit.encodes.clear()
+        idr.events.clear()
+        late = self.refused(prepared, plan)
+        assert len(idr.calls) == 1 and idr.seen[0].endswith(fake_kit.repeated_video)  # converted
+        assert kinds(fake_kit) == ["copy", "repeat"]
+        assert early == late
+
+    def test_the_counts_are_those_of_the_clip_that_the_conversion_would_make(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        self.bare(fake_kit, idr, avc, tmp_path)
+        message = self.refused(prepared, with_chapters(copying, 0.0, 0.3))
+        assert message.startswith(
+            f"« Film » : la copie forcée de la vidéo est impossible ({self.MEETING} ; "
+            "la vidéo a 4 images clés où un chapitre puisse aller, avec au plus 1.001 s d'écart "
+            "entre deux voisines). "
+        )
+        assert "jeux de paramètres" not in message  # the sets are there, in the second copy
+
+    def test_a_second_copy_that_parts_the_chapters_is_converted_and_kept_as_it_was(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """The chapters at 0 and 0.3 s meet on the first key picture of the clip as ffmpeg made it
+        (the others lack the sets: none is a place for a chapter), not once the sets are there."""
+        self.bare(fake_kit, idr, avc, tmp_path)
+        result = write(forced(with_chapters(copying, 0.0, 2.1)), prepared)
+        assert kinds(fake_kit) == ["copy", "repeat", "x264"]
+        (call,) = idr.calls
+        assert idr.seen[0].endswith(fake_kit.repeated_video) and call["ffmpeg"] == "/fake/ffmpeg"
+        assert chapters_of_the_disc() == [0.0, 2.002]
+        assert SECOND_FOR_THE_FIRST_PICTURE in result.warnings
+        assert scan_video(disc_clip(prepared)).starts_with_idr
+
+    def test_a_second_copy_that_still_lacks_the_sets_is_looked_at_the_usual_way(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """The look steps aside, as it does for the first copy, whatever the chapters: the clip
+        that would be refused is one that the writer never keeps (``repeat_problem``), but the
+        look does not rely on that."""
+        fake_kit.copied_video = stream(avc, tmp_path, CUT_BARE)
+        bare = write_scan_clip(fake_kit, tmp_path)
+        scan = scan_video(bare)
+        assert scan.entries_without_parameters and not scan.starts_with_idr
+        plan = forced(with_chapters(copying, 0.0, 0.3))
+        job = SimpleNamespace(title=plan.titles[0])
+        look = BdmvkitWriter._refuse_before_conversion(bare, plan, job, scan, 0)  # type: ignore[arg-type]
+        assert look is None and bare.exists()
+
+    def test_a_second_clip_whose_first_picture_is_refused_is_left_to_the_usual_way(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """Whatever the module finds in the way of the first picture of the second clip, the
+        refusal is the one that the conversion's own gives, with its reason, not the one for the
+        chapters alone."""
+        self.bare(fake_kit, idr, avc, tmp_path)
+        idr.refusal = IdrStartRefused(self.LACKING, parameters=True)  # the second one too
+        message = self.refused(prepared, with_chapters(copying, 0.0, 0.3))
+        assert idr.calls == [] and kinds(fake_kit) == ["copy", "repeat"]
+        assert f"ne peut pas en devenir une : {self.LACKING}" in message
+        assert self.MEETING in message
+
+    def test_a_copy_that_is_not_forced_is_not_touched(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        self.bare(fake_kit, idr, avc, tmp_path)
+        result = write(with_chapters(copying, 0.0, 0.3), prepared)
+        assert idr.calls == [] and kinds(fake_kit) == ["copy", "repeat", "x264", "x264"]
+        (refused,) = result.warnings
+        assert self.MEETING in refused and "ré-encodée" in refused
+
+    def test_the_bar_goes_on_to_the_second_pass_and_never_back(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        self.bare(fake_kit, idr, avc, tmp_path)
+        seen: list[tuple[str, float]] = []
+        with pytest.raises(BackendError):
+            write(
+                forced(with_chapters(copying, 0.0, 0.3)),
+                prepared,
+                progress=lambda text, fraction: seen.append((text, fraction)),
+            )
+        fractions = [fraction for _, fraction in seen]
+        assert fractions == sorted(fractions)
+        texts = [text for text, _ in seen]
+        assert any("jeux de paramètres répétés" in text for text in texts)  # the second pass
+        assert not any(text.startswith("Début de la vidéo") for text in texts)  # no conversion
+
+
 class TestTheBar:
     def test_the_work_has_a_part_of_the_bar_that_never_goes_back(
         self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, idr: FakeIdr
