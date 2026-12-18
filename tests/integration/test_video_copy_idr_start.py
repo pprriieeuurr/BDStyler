@@ -75,7 +75,7 @@ NOT_IDR = "ne commence pas par une image IDR"
 BOX = "Forcer la copie (à vos risques)"
 REFUSED = (
     "« Film » : la copie forcée de la vidéo est impossible (ne commence pas par une image IDR, et "
-    "sa première image n'a pas pu en devenir une : "
+    "sa première image ne peut pas en devenir une : "
 )
 NOTE = (
     "« Film » : la vidéo commençait par une image I qui n'est pas une image IDR ; elle en est "

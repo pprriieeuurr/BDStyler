@@ -665,11 +665,11 @@ msgstr "ffmpeg no ha podido copiarlo: {error}"
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
-"ne commence pas par une image IDR, et sa première image n'a pas pu en "
+"ne commence pas par une image IDR, et sa première image ne peut pas en "
 "devenir une : {reason}"
 msgstr ""
-"no empieza con una imagen IDR, y su primera imagen no ha podido pasar a "
-"serlo: {reason}"
+"no empieza con una imagen IDR, y su primera imagen no puede pasar a serlo: "
+"{reason}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -677,8 +677,8 @@ msgid ""
 "Début de la vidéo du film {number}/{count} : {name}, la première image "
 "devient une image IDR"
 msgstr ""
-"Inicio del vídeo de la película {number}/{count}: {name}, la primera imagen "
-"pasa a ser una imagen IDR"
+"Inicio del vídeo del título {number}/{count}: {name}, la primera imagen pasa "
+"a ser una imagen IDR"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 msgid "les paramètres de séquence changent en cours de film"

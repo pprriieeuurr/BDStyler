@@ -234,7 +234,7 @@ class TestAForcedCopyOfAFilmCutInAnOpenGop:
         assert idr.calls == []
         assert "Forcer la copie" not in refused
         assert (
-            f"ne commence pas par une image IDR, et sa première image n'a pas pu en devenir une "
+            f"ne commence pas par une image IDR, et sa première image ne peut pas en devenir une "
             f": {REFUSAL}"
         ) in refused
 
@@ -265,7 +265,7 @@ class TestWhatTheModuleRefuses:
             write(forced(copying), prepared)
         assert str(stopped.value).startswith(
             "« Film » : la copie forcée de la vidéo est impossible (ne commence pas par une "
-            f"image IDR, et sa première image n'a pas pu en devenir une : {REFUSAL}). "
+            f"image IDR, et sa première image ne peut pas en devenir une : {REFUSAL}). "
             "Décochez « Forcer la copie (à vos risques) » pour que la vidéo soit ré-encodée"
         )
         assert idr.events == ["probe", "make"] and kinds(fake_kit) == ["copy"]
@@ -290,7 +290,7 @@ class TestWhatTheModuleRefuses:
     ) -> None:
         idr.refusal = IdrStartRefused("la première image n'est pas entièrement codée en I")
         with pytest.raises(
-            BackendError, match="n'a pas pu en devenir une : la première image n'est"
+            BackendError, match="ne peut pas en devenir une : la première image n'est"
         ):
             write(forced(copying), prepared)
         assert idr.calls == [] and work_dirs(prepared.out) == []
@@ -405,7 +405,7 @@ def test_a_clip_that_cannot_be_read_after_the_work_is_a_refusal_and_goes_away(
     mine = tmp_path / "mon-travail"
     with pytest.raises(BackendError) as stopped:
         write(forced(copying), prepared, options=WriteOptions(work_dir=mine))
-    assert "n'a pas pu en devenir une : le flux vidéo n'est pas lisible" in str(stopped.value)
+    assert "ne peut pas en devenir une : le flux vidéo n'est pas lisible" in str(stopped.value)
     assert len(idr.calls) == 1 and kinds(fake_kit) == ["copy"]
     assert list(mine.iterdir()) == []
 
@@ -582,7 +582,7 @@ class TestTheSecondCopyThatWritesTheParameterSets:
         with pytest.raises(BackendError) as stopped:
             write(forced(copying), prepared)
         message = str(stopped.value)
-        assert "n'a pas pu en devenir une : la première image n'est pas précédée de ses jeux" in (
+        assert "ne peut pas en devenir une : la première image n'est pas précédée de ses jeux" in (
             message
         )
         assert "ces jeux de paramètres n'ont pas pu y être répétés : 4 images I n'ont" in message

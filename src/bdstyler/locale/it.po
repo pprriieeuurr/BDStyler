@@ -320,8 +320,8 @@ msgstr "fino alla prossima immagine IDR, a {seconds:.1f} s"
 #, python-brace-format
 msgid "{count} image retirée"
 msgid_plural "{count} images retirées"
-msgstr[0] "{count} immagine eliminata"
-msgstr[1] "{count} immagini eliminate"
+msgstr[0] "{count} immagine rimossa"
+msgstr[1] "{count} immagini rimosse"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -666,11 +666,11 @@ msgstr "ffmpeg non è riuscito a copiarlo: {error}"
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
-"ne commence pas par une image IDR, et sa première image n'a pas pu en "
+"ne commence pas par une image IDR, et sa première image ne peut pas en "
 "devenir une : {reason}"
 msgstr ""
-"non inizia con un'immagine IDR, e la sua prima immagine non ha potuto "
-"diventarlo: {reason}"
+"non inizia con un'immagine IDR, e la sua prima immagine non può diventarlo: "
+"{reason}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -678,7 +678,7 @@ msgid ""
 "Début de la vidéo du film {number}/{count} : {name}, la première image "
 "devient une image IDR"
 msgstr ""
-"Inizio del video del film {number}/{count}: {name}, la prima immagine "
+"Inizio del video del titolo {number}/{count}: {name}, la prima immagine "
 "diventa un'immagine IDR"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
@@ -1628,8 +1628,8 @@ msgid ""
 msgstr ""
 "Se il video inizia con un'immagine I che non è un'immagine IDR, "
 "quell'immagine diventa un'immagine IDR senza ricodifica (le immagini che la "
-"precedono sullo schermo vengono eliminate); se è impossibile, la "
-"compilazione si interrompe."
+"precedono sullo schermo vengono rimosse); se è impossibile, la compilazione "
+"si interrompe."
 
 #: bdstyler/bdmv/plan.py
 msgid "Les trames de la source sont gardées."

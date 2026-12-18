@@ -334,9 +334,9 @@ msgid ""
 "; elle en est devenue une, sans ré-encodage ({dropped}, numéros des images "
 "refaits {scope}) ; pas essayé sur une platine."
 msgstr ""
-"„{name}“: Das Video begann mit einem I-Bild, das kein IDR-Bild ist; es ist "
-"ohne Neukodierung zu einem geworden ({dropped}, Bildnummern neu vergeben "
-"{scope}); auf einem Player nicht getestet."
+"„{name}“: Das Video begann mit einem I-Bild, das kein IDR-Bild ist; dieses "
+"Bild ist ohne Neukodierung zu einem IDR-Bild geworden ({dropped}, "
+"Bildnummern neu vergeben {scope}); auf einem Player nicht getestet."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -671,10 +671,10 @@ msgstr "ffmpeg konnte es nicht kopieren: {error}"
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
-"ne commence pas par une image IDR, et sa première image n'a pas pu en "
+"ne commence pas par une image IDR, et sa première image ne peut pas en "
 "devenir une : {reason}"
 msgstr ""
-"beginnt nicht mit einem IDR-Bild, und sein erstes Bild konnte keines werden: "
+"beginnt nicht mit einem IDR-Bild, und sein erstes Bild kann keines werden: "
 "{reason}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
@@ -683,8 +683,8 @@ msgid ""
 "Début de la vidéo du film {number}/{count} : {name}, la première image "
 "devient une image IDR"
 msgstr ""
-"Anfang des Videos von Film {number}/{count}: {name}, das erste Bild wird zum "
-"IDR-Bild"
+"Anfang des Videos von Titel {number}/{count}: {name}, das erste Bild wird "
+"zum IDR-Bild"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 msgid "les paramètres de séquence changent en cours de film"

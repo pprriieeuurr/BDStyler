@@ -1561,7 +1561,7 @@ class TestVideoCopy:
         message = str(refused.value)
         assert message.startswith(
             "« Film » : la copie forcée de la vidéo est impossible (ne commence pas par une "
-            "image IDR, et sa première image n'a pas pu en devenir une : "
+            "image IDR, et sa première image ne peut pas en devenir une : "
         )
         assert message.endswith(
             "). Décochez « Forcer la copie (à vos risques) » pour que la vidéo soit "

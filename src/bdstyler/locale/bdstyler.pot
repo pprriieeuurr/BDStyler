@@ -580,7 +580,7 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
-"ne commence pas par une image IDR, et sa première image n'a pas pu en "
+"ne commence pas par une image IDR, et sa première image ne peut pas en "
 "devenir une : {reason}"
 msgstr ""
 

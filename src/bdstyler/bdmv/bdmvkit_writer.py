@@ -1634,7 +1634,7 @@ class BdmvkitWriter:
         if head.why is not None:
             problems.append(
                 tr(
-                    "ne commence pas par une image IDR, et sa première image n'a pas pu en "
+                    "ne commence pas par une image IDR, et sa première image ne peut pas en "
                     "devenir une : {reason}"
                 ).format(reason=head.why)
             )
