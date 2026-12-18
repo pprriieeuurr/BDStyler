@@ -17,8 +17,8 @@ the 1.2 line). Since 1.0.0:
 | Line | Latest release | Fixes until |
 |---|---|---|
 | 1.6 | 1.6.0 | one week after the publication of 1.7.0 |
-| 1.5 | 1.5.0 | 2026-12-25 (1.6.0 was published on 2026-12-18) |
-| 1.4 | 1.4.4 | 2026-12-25 (1.5.0 was published on 2026-12-18) |
+| 1.5 | 1.5.1 | 2026-12-25 (1.6.0 was published on 2026-12-18) |
+| 1.4 | 1.4.5 | 2026-12-25 (1.5.0 was published on 2026-12-18) |
 | 1.3 | 1.3.4 | 2026-12-18 (1.4.0 was published on 2026-12-13) |
 | 1.2 | 1.2.6 | 2026-12-18 (1.3.0 was published on 2026-12-12) |
 | 1.1 | 1.1.8 | 2026-12-18 (1.2.0 was published on 2026-12-11) |

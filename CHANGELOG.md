@@ -241,6 +241,33 @@ pictures that open them, where they were on IDR pictures (or the copy was refuse
 a video that starts on an I picture that is not an IDR picture starts on an IDR picture, which stopped
 the compilation before.
 
+## 1.5.1 — 2026-12-18
+
+The fix for those who stay on 1.5: the line receives the fixes of the later versions until 2026-12-25,
+one week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). Deleting the title or the menu that
+starts the disc left the disc without a start in 1.5.0, and in the versions before it: the fix is in
+1.6.0 and 1.4.5, and the lines before 1.4 are no longer followed, so they do not have it. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **Deleting the title or the menu that starts the disc no longer leaves the disc without a start** (on
+  the computer and in the Android editor). A disc can start with a title, or on a menu other than the
+  main one: the **Direct play** template starts it on its film, and the project file or a phone can say
+  so for any title or menu. Deleting that title or that menu left the start of the disc naming what was
+  gone: the check of the project reported an error (“Disc startup: the target title does not exist.”),
+  the disc could not be compiled, and nothing in the desktop interface could set the start again. The
+  start now goes back to the main menu, in the same step of **Undo** as the deletion (**Undo** gives back
+  the title or the menu and the start); a start on another title or menu, and the usual start, are left
+  alone.
+
+### Changed
+
+* **A test of the windows is firmer.** The test of the lists that follow the project listed the windows
+  that the application shows while the garbage collector could run, and one job of the continuous
+  integration failed once on it (on Windows with Python 3.11) and passed when it was run again; it now
+  lists them with the collector off. The program is not concerned.
+
 ## 1.5.0 — 2026-12-18
 
 The subtitles of a disc, set the way the video and the player ask for them. **The look of the subtitles that
@@ -506,6 +533,33 @@ It has **never run on a phone**: its new choices are held by the tests of its ed
 integration checks, through qemu, that the ffmpeg of its APK has the decoders (`dvdsub`, `dvbsub`), the
 filters (`format`, `premultiply`, `unpremultiply`, `scale`, `pad`, `settb`, `setpts`), the `png` encoder and
 the `image2` muxer that the conversion of DVD and DVB pictures needs.
+
+## 1.4.5 — 2026-12-18
+
+The fix for those who stay on 1.4: the line receives the fixes of the later versions until 2026-12-25,
+one week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). Deleting the title or the menu that
+starts the disc left the disc without a start in 1.4.4, and in the versions before it: the fix is in
+1.6.0 and 1.5.1, and the lines before 1.4 are no longer followed, so they do not have it. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **Deleting the title or the menu that starts the disc no longer leaves the disc without a start** (on
+  the computer and in the Android editor). A disc can start with a title, or on a menu other than the
+  main one: the **Direct play** template starts it on its film, and the project file or a phone can say
+  so for any title or menu. Deleting that title or that menu left the start of the disc naming what was
+  gone: the check of the project reported an error (“Disc startup: the target title does not exist.”),
+  the disc could not be compiled, and nothing in the desktop interface could set the start again. The
+  start now goes back to the main menu, in the same step of **Undo** as the deletion (**Undo** gives back
+  the title or the menu and the start); a start on another title or menu, and the usual start, are left
+  alone.
+
+### Changed
+
+* **A test of the windows is firmer.** The test of the lists that follow the project listed the windows
+  that the application shows while the garbage collector could run, and one job of the continuous
+  integration failed once on it (on Windows with Python 3.11) and passed when it was run again; it now
+  lists them with the collector off. The program is not concerned.
 
 ## 1.4.4 — 2026-12-18
 
