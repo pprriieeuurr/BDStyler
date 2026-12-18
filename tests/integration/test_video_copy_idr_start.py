@@ -48,6 +48,7 @@ from bdstyler.tasks import BackendError, OperationCancelled
 
 from .copy_support import (
     FFMPEG,
+    REPEAT_HEADERS,
     Copied,
     cut_at_non_idr,
     framemd5,
@@ -132,7 +133,10 @@ def late_refusal_film(folder: Path) -> Path:
     """The cut film with a picture taken out of its stream (``noise`` bitstream filter), where a
     picture that is refered to is missing: the head of the clip is fine, and the decoding that
     checks the conversion says so. Which packet is a reference depends on the encoder, so the
-    first that the module refuses late (with the quick look finding nothing) is the one taken.
+    first that the module refuses late (with the quick look finding nothing) is the one taken. The
+    clips that are tried have the parameter sets ahead of their key pictures
+    (``REPEAT_HEADERS``), as the second copy of the writer has: without them the quick look
+    refuses every one of them, whatever the picture that is taken out.
     """
     folder.mkdir()
     cut = source_of(folder, frames=140, idr_at=100)
@@ -143,14 +147,17 @@ def late_refusal_film(folder: Path) -> Path:
             "-c", "copy", "-bsf:v", f"noise=drop='eq(n\\,{number})'", str(dropped),
         ]  # fmt: skip
         subprocess.run(command, check=True, timeout=120)
-        clip = remux(dropped, folder / f"without{number}.m2ts")
+        clip = remux(dropped, folder / f"without{number}.m2ts", bsf=REPEAT_HEADERS)
         if first_picture_refusal(clip) is not None:
             continue
         try:
             make_first_picture_idr(clip, ffmpeg=FFMPEG)
         except IdrStartRefused:
             return dropped
-    pytest.skip("this x264 leaves no picture to take out that the whole pass refuses")
+    message = "this x264 leaves no picture to take out that the whole pass refuses"
+    if os.environ.get("BDSTYLER_REQUIRE_INTEGRATION"):  # the CI job: no silent skip
+        pytest.fail(message)
+    pytest.skip(message)
 
 
 def frames_of(clip: Path) -> list[tuple[str, int]]:
@@ -190,14 +197,23 @@ class TestAForcedCopyOfAFilmCutInAnOpenGop:
         assert scan.pictures and not scan.starts_with_idr
 
     def test_the_clip_of_the_disc_starts_on_an_idr_picture_and_the_video_was_not_encoded(
-        self, forced: tuple[Copied, list[list[str]]]
+        self, forced: tuple[Copied, list[list[str]]], cut: Path, tmp_path: Path
     ) -> None:
         copied, commands = forced
         scan = scan_video(copied.clip(1))
         assert scan.starts_with_idr and scan.idr_entries
         assert not copied.encoded()
-        (only,) = copies(commands)  # the first picture has its sets: one copy is enough
-        assert "-bsf:v" not in only and option(only, "-c:v") == "copy"
+        # What ffmpeg writes ahead of a key picture that is not an IDR picture depends on its
+        # version. Where its own copy has the sets in front of the first picture (a recent one),
+        # one copy is enough; where it has not (the one of Ubuntu 24.04), the film is copied a
+        # second time with them, and the copy that stays is that one.
+        refusal = first_picture_refusal(remux(cut, tmp_path / "probe.m2ts"))
+        sets_missing = refusal is not None and refusal.parameters
+        made = copies(commands)
+        assert len(made) == (2 if sets_missing else 1)
+        assert "-bsf:v" not in made[0] and option(made[0], "-c:v") == "copy"
+        if sets_missing:
+            assert option(made[1], "-bsf:v") == REPEAT_HEADERS
 
     def test_no_picture_is_shown_before_the_first_one_and_the_first_is_the_idr_picture(
         self, forced: tuple[Copied, list[list[str]]]

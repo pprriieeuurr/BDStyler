@@ -44,6 +44,7 @@ from ..bdmv.idr_support import build, open_gop
 from ..bdmv.stream_support import Coding
 from .copy_support import (
     FFMPEG,
+    REPEAT_HEADERS,
     bluray_source,
     cut_at_non_idr,
     framemd5,
@@ -115,9 +116,14 @@ class Converted:
 
 
 def cut_clip(folder: Path, case: Case) -> Path:
-    """The video of ``case`` cut at its second key picture, in a clip."""
+    """The video of ``case`` cut at its second key picture, in a clip, with the parameter sets
+    ahead of its key pictures (``REPEAT_HEADERS``: the module needs those of the first picture,
+    and ffmpeg does not always write them there).
+    """
     source = open_gop_source(folder / "source.mkv", **case.source)
-    return remux(cut_at_non_idr(source, folder / "cut.mkv"), folder / "original.m2ts")
+    return remux(
+        cut_at_non_idr(source, folder / "cut.mkv"), folder / "original.m2ts", bsf=REPEAT_HEADERS
+    )
 
 
 @pytest.fixture(scope="module", params=CASES, ids=lambda case: case.name)
@@ -267,7 +273,9 @@ def with_a_sound(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
     ]  # fmt: skip
     subprocess.run(command, check=True, timeout=120)
     both = with_sound(video, movie, folder / "both.mkv")
-    original = remux_with_sound(cut_at_non_idr(both, folder / "cut.mkv"), folder / "o.m2ts")
+    original = remux_with_sound(
+        cut_at_non_idr(both, folder / "cut.mkv"), folder / "o.m2ts", bsf=REPEAT_HEADERS
+    )
     clip = folder / "clip.m2ts"
     shutil.copyfile(original, clip)
     make_first_picture_idr(clip, ffmpeg=FFMPEG)
@@ -358,7 +366,9 @@ def small_clip(folder: Path, **source: Any) -> Path:
     the tests that use it are about): ``source`` are the arguments of ``open_gop_source``.
     """
     stream = open_gop_source(folder / "source.mkv", size=(320, 180), **source)
-    return remux(cut_at_non_idr(stream, folder / "cut.mkv"), folder / "clip.m2ts")
+    return remux(
+        cut_at_non_idr(stream, folder / "cut.mkv"), folder / "clip.m2ts", bsf=REPEAT_HEADERS
+    )
 
 
 class Windows:
@@ -519,7 +529,9 @@ class TestWhatCannotBeDone:
         # film starts on an IDR picture: the module has nothing to do for it and says that, not
         # that its order of display is not one that it follows (the unit tests have the other)
         source = open_gop_source(tmp_path / "source.mkv", settings="bframes=0", idr_at=60)
-        clip = remux(cut_at_non_idr(source, tmp_path / "cut.mkv"), tmp_path / "clip.m2ts")
+        clip = remux(
+            cut_at_non_idr(source, tmp_path / "cut.mkv"), tmp_path / "clip.m2ts", bsf=REPEAT_HEADERS
+        )
         scan = scan_video(clip)
         assert scan.sps is not None and scan.sps.poc_type == 2
         before = clip.read_bytes()
@@ -547,7 +559,9 @@ class TestWhatCannotBeDone:
         # a number of bits that is not a multiple of 8, and the samples of its I_PCM macroblocks,
         # if it has any, would not be where they were
         source = open_gop_source(tmp_path / "source.mkv", settings=settings, idr_at=60)
-        clip = remux(cut_at_non_idr(source, tmp_path / "cut.mkv"), tmp_path / "clip.m2ts")
+        clip = remux(
+            cut_at_non_idr(source, tmp_path / "cut.mkv"), tmp_path / "clip.m2ts", bsf=REPEAT_HEADERS
+        )
         before = clip.read_bytes()
         reason = f"image {picture} : données CAVLC à décaler d'un nombre de bits qui n'est pas un"
         assert re.match(reason, first_picture_problem(clip) or "")
@@ -561,7 +575,9 @@ class TestWhatCannotBeDone:
         that its pictures are coded as fields or in MBAFF: they are not.
         """
         source = open_gop_source(tmp_path / "source.mkv", rate=(25, 1), frames=60, idr_at=30)
-        clip = remux(cut_at_non_idr(source, tmp_path / "cut.mkv"), tmp_path / "clip.m2ts")
+        clip = remux(
+            cut_at_non_idr(source, tmp_path / "cut.mkv"), tmp_path / "clip.m2ts", bsf=REPEAT_HEADERS
+        )
         scan = scan_video(clip)
         assert scan.sps is not None and not scan.sps.frame_mbs_only and not scan.field_pictures
         assert not scan.sps.mb_adaptive_frame_field  # whole frames, not MBAFF

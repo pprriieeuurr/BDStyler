@@ -17,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from bdstyler.bdmv import disc_720
+from bdstyler.bdmv import bdmvkit_writer, disc_720
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.copy_rules import CopyRule
@@ -41,6 +41,13 @@ from .interlace_support import Written, disc_of, project_of
 
 FFMPEG = shutil.which("ffmpeg")
 FPS = (24000, 1001)
+#: What the writer gives ffmpeg to copy a clip a second time, with the parameter sets of the stream
+#: ahead of every key picture. What ffmpeg writes by itself, from a Matroska or MP4 file, depends
+#: on its version: a recent one puts the sets ahead of every key picture, the one of Ubuntu 24.04
+#: (6.1) ahead of the IDR pictures only, so that the first picture of a film that is cut in an open
+#: GOP has none in front of it. A test that needs the sets there (the module that makes the first
+#: picture an IDR picture refuses a picture without them) asks for them, as the writer does.
+REPEAT_HEADERS: str = bdmvkit_writer._REPEAT_HEADERS
 #: What bdmvkit adds to the options of the x264 of a 1080i rate: whole pictures flagged interlaced.
 _FAKE_INTERLACED = ":fake-interlaced=1:pic-struct=1"
 #: The video format (1080p 6, 1080i 4, 720p 5) and the rate code (1: 23.976, 3: 25, 4: 29.97,
@@ -199,14 +206,16 @@ def remux(source: Path, out: Path, *, bsf: str | None = None) -> Path:
     return out
 
 
-def remux_with_sound(source: Path, out: Path) -> Path:
+def remux_with_sound(source: Path, out: Path, *, bsf: str | None = None) -> Path:
     """The video and the sound of ``source`` copied into a BDAV clip: the video on the PID the
-    playlists give it (0x1011), the sound on theirs (0x1100).
+    playlists give it (0x1011), the sound on theirs (0x1100); ``bsf``: a bitstream filter for the
+    video, as in :func:`remux`.
     """
     assert FFMPEG is not None
     command = [
         FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source),
-        "-map", "0:v", "-map", "0:a", "-c", "copy", "-streamid", "0:4113", "-streamid", "1:4352",
+        "-map", "0:v", "-map", "0:a", "-c", "copy", *(["-bsf:v", bsf] if bsf else []),
+        "-streamid", "0:4113", "-streamid", "1:4352",
         "-f", "mpegts", "-mpegts_m2ts_mode", "1", "-mpegts_pmt_start_pid", "256", str(out),
     ]  # fmt: skip
     subprocess.run(command, check=True, timeout=300)
