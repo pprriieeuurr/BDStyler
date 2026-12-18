@@ -403,3 +403,45 @@ def test_a_frame_rate_unit_of_the_sources_is_fps_in_every_catalog(language: str)
         if "fps" not in translation or re.search(r"\b[iB]/s\b", translation)
     ]
     assert wrong == []
+
+
+# The labels of the bar that name a movie of the disc ("… du film {number}/{count} : {name}") say
+# *title* in every translation; one that says "movie" ("Film", "película", "film") reads as another
+# thing in the same sequence of messages.
+TITLE_WORD = {"en": "title", "de": "Titel", "es": "título", "it": "titolo"}
+
+
+@pytest.mark.parametrize("language", sorted(TITLE_WORD))
+def test_the_labels_of_the_bar_name_a_movie_of_the_disc_a_title(language: str) -> None:
+    text = (tool.LOCALE / f"{language}.po").read_text(encoding="utf-8")
+    labels = [
+        message
+        for message in parse_po(text)
+        if not message.is_header
+        and not message.obsolete
+        and "du film {number}/{count} : {name}" in message.msgid
+    ]
+    assert len(labels) > 5, "the sources no longer carry such labels: adapt this test"
+    wrong = [
+        f"{message.msgid[:50]!r}: {translation[:80]!r}"
+        for message in labels
+        for translation in message.translations
+        if TITLE_WORD[language].lower() not in translation.lower()
+    ]
+    assert wrong == []
+
+
+# A French "retirée" (a picture that is dropped from the clip) is "rimossa" in Italian, as in the
+# texts of the module that rewrites the first picture, and not "eliminata".
+def test_a_dropped_picture_is_rimossa_in_italian_and_not_eliminata() -> None:
+    text = (tool.LOCALE / "it.po").read_text(encoding="utf-8")
+    wrong = [
+        f"{message.msgid[:50]!r}: {translation[:80]!r}"
+        for message in parse_po(text)
+        if not message.is_header
+        and not message.obsolete
+        and re.search(r"\bimages? retirées?\b", message.msgid)
+        for translation in message.translations
+        if "elimin" in translation
+    ]
+    assert wrong == []
