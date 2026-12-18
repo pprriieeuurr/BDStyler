@@ -10,6 +10,76 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.4.4 — 2026-12-18
+
+Fixes of the desktop application: the windows that report on a long operation hold on a small screen
+(issue #32), a disc no longer starts on nothing after the empty slots are removed, and the commands of
+the title that is shown come with it when the interface is changed. Nothing changes in what is written on
+a disc, but for the start of a disc whose first title was an empty slot that stopped. The 1.3, 1.2, 1.1
+and 1.0 lines had the same defects and receive the fixes in releases of their own, 1.3.4, 1.2.6, 1.1.8
+and 1.0.7 ([SECURITY](SECURITY.md)).
+
+### Fixed
+
+* **The windows that report on a long operation hold on a small screen** (issue #32). While it compiled,
+  the Compile disc dialog asked for 842 px in height, and the Burn the disc dialog for 592 to 678 px
+  while a disc was burned or checked and after it (Segoe UI, 9 pt): more than many laptop screens leave a
+  window, so that the log, the messages and the buttons of a modal window were below the screen. Both
+  dialogs now open inside the usable part of the screens that were tried, but for one case (below). Where
+  the screen cannot hold the settings together with the progress, the settings (the output and the
+  encoding of a compilation; the drive, the options and the note of a burn), which are locked at that
+  moment, are put away while the operation runs, and what is left is made to fit: the log gives up room
+  where it must (down to five lines of text), and the dialog stays inside the screen when the result
+  appears, as high as its messages need. Where the screen is too short for the settings alone, they
+  scroll in a part of the window of their own, which keeps the background of the window, is not a stop of
+  the keyboard (Tab goes from field to field as before, and the field that it reaches is brought into
+  view) and shows no scroll bar where it needs none. The burn dialog gets its settings back when the burn
+  or the check is over. Where the screen holds the dialog with everything in it, the minimum heights are
+  the same as before (compile 599, 842 and 864 px; burn 359 to 429 px at rest and 592 to 678 px with an
+  operation; Segoe UI at 9 pt, in the five languages), the settings do not scroll, and the compile dialog
+  (setup) and the burn dialog (idle, disc folder) open 16 to 40 px taller than before, according to the
+  language and the font. The window of an unexpected error (640 × 420 at least) and the Diagnose a disc
+  window (720 × 540 at least) open inside a small screen too: where the screen leaves them less than
+  their minimum, the minimum is lowered to what the screen holds. If a dialog cannot be fitted to its
+  screen, it is shown as it is, and the reason is written to the journal. This was tried on simulated
+  screens (1024 × 576 and 1920 × 1080 points in the tests, in the five languages, and 911 × 512 for the
+  window of an error; seven screens from 911 × 512 to 1536 × 864 with three fonts at 9 and 11.25 points
+  in a matrix of measurements, in French) and on the Windows platform of Qt on one real screen (1280 ×
+  800 points at 150 %, 752 of them usable), where the four windows stay inside the screen to within a
+  pixel; no real screen as small as the simulated ones was used. One case is not held: on the smallest
+  simulated screen, 911 × 512 points, with the text at 11.25 points, the window of a finished burn is 7
+  px too high (27 px for a finished check): the log and the settings are then at the least that they
+  keep, and the frame of a real window comes on top. The modern main window still cannot be made lower
+  than 616 points (Segoe UI at 9 points).
+* **The main window fits the screen when Qt does not restore the size that it had kept.** Qt's
+  `restoreGeometry` gives up, and changes nothing, when the width of the screen is under 0.8 or over 1.25
+  times that of the screen where the geometry was kept (measured on the offscreen platform of the tests;
+  a laptop panel 1366 pixels wide after a 1920-wide monitor, or a change of the scaling, would be such a
+  case: not seen on a real system). The window then kept its default size, 1440 × 900, whatever its
+  screen, because it was fitted to the screen at the very first start only. Both interfaces now fit the
+  window to the screen after restoring it, in every case.
+* **Removing the empty slots no longer leaves a disc that starts on nothing.** When the start of a disc
+  played a slot that was removed, and that slot ended with **Stop playback** (or with a change of audio
+  track or subtitles alone, which leads nowhere), the start became "no action": the written disc then
+  began with its first movie and the check of the disc reported "First Playback: no jump". The start now
+  goes to the main menu in that case (to the first title that is kept, on a disc that has no menu), as it
+  already did for a loop of removed titles; a start that goes on to a title that is kept still follows
+  it, and a start that is not on a removed slot is not touched.
+* **Switching to the modern interface with a title shown no longer leaves the commands of that title
+  unavailable.** When the interface was changed from the classic one to the modern one while the
+  **Title** pane showed a title, the commands of the **Selected title** group of the **Titles** tab
+  (choose the video, analyze again, analysis report, rename, delete) stayed grayed out until a title was
+  shown again or the project changed, although the pane beside them showed that title. The window that
+  takes over now enables the ones that apply to the title of the pane. Nothing changes in the project
+  file.
+
+### Changed
+
+* The CI gives the tests of each system 45 minutes, not 30: the tests of one commit (that of 1.4.3) took
+  26 minutes on the macOS runner of GitHub in the run of its tag and 16 in the run of the main branch
+  that started at the same time, and a job that is stopped at its limit holds back the release job of a
+  tag.
+
 ## 1.4.3 — 2026-12-16
 
 One fix of the progress bar of the compilation, a known problem of 1.4.1 and 1.4.2. Nothing changes in
@@ -131,6 +201,66 @@ turn it on.
   the disc declares, so a 1280×720 video at 50 pictures a second needs a 720p disc. Off by default. **No
   forced copy was tried on a player, and a player may refuse it.** An earlier version of BDStyler ignores
   the option. The Android application does not show it.
+
+## 1.3.4 — 2026-12-18
+
+The fixes of 1.4.4, for those who stay on 1.3: the line receives the fixes of the later versions until
+2027-01-13 ([SECURITY](SECURITY.md)). These defects were in 1.3.3 too. Nothing changes in what is written
+on a disc, but for the start of a disc whose first title was an empty slot that stopped.
+
+### Fixed
+
+* **The windows that report on a long operation hold on a small screen** (issue #32). While it compiled,
+  the Compile disc dialog asked for more height than a small screen leaves a window, and so did the Burn
+  the disc dialog while a disc was burned or checked: the log, the messages and the buttons of a modal
+  window were below the screen. Both dialogs now open inside the usable part of the screens that were
+  tried, but for one case (below). Where the screen cannot hold the settings together with the progress,
+  the settings (the output and the encoding of a compilation; the drive, the options and the note of a
+  burn), which are locked at that moment, are put away while the operation runs, and what is left is made
+  to fit: the log gives up room where it must, and the dialog stays inside the screen when the result
+  appears, as high as its messages need. Where the screen is too short for the settings alone, they
+  scroll in a part of the window of their own, which keeps the background of the window, is not a stop of
+  the keyboard (Tab goes from field to field as before, and the field that it reaches is brought into
+  view) and shows no scroll bar where it needs none. The burn dialog gets its settings back when the burn
+  or the check is over. Where the screen holds the dialog with everything in it, the settings stay in
+  view and do not scroll. The window of an unexpected error and the Diagnose a disc window open inside a
+  small screen too: where the screen leaves them less than their minimum, the minimum is lowered to what
+  the screen holds. If a dialog cannot be fitted to its screen, it is shown as it is, and the reason is
+  written to the journal. This was tried on simulated screens (1024 × 576 and 1920 × 1080 points in the
+  tests, in the five languages, and 911 × 512 for the window of an error) and on the Windows platform of
+  Qt on one real screen (1280 × 800 points at 150 %, 752 of them usable), where the four windows stay
+  inside the screen to within a pixel; no real screen as small as the simulated ones was used. One case
+  is not held: on the smallest simulated screen, 911 × 512 points, with the text at 11.25 points, the
+  window of a finished burn is 7 px too high (27 px for a finished check). The modern main window still
+  cannot be made lower than 616 points (Segoe UI at 9 points).
+* **The main window fits the screen when Qt does not restore the size that it had kept.** Qt's
+  `restoreGeometry` gives up, and changes nothing, when the width of the screen is under 0.8 or over 1.25
+  times that of the screen where the geometry was kept (measured on the offscreen platform of the tests;
+  a laptop panel 1366 pixels wide after a 1920-wide monitor, or a change of the scaling, would be such a
+  case: not seen on a real system). The window then kept its default size, 1440 × 900, whatever its
+  screen, because it was fitted to the screen at the very first start only. Both interfaces now fit the
+  window to the screen after restoring it, in every case.
+* **Removing the empty slots no longer leaves a disc that starts on nothing.** When the start of a disc
+  played a slot that was removed, and that slot ended with **Stop playback** (or with a change of audio
+  track or subtitles alone, which leads nowhere), the start became "no action": the written disc then
+  began with its first movie and the check of the disc reported "First Playback: no jump". The start now
+  goes to the main menu in that case (to the first title that is kept, on a disc that has no menu), as it
+  already did for a loop of removed titles; a start that goes on to a title that is kept still follows
+  it, and a start that is not on a removed slot is not touched.
+* **Switching to the modern interface with a title shown no longer leaves the commands of that title
+  unavailable.** When the interface was changed from the classic one to the modern one while the
+  **Title** pane showed a title, the commands of the **Selected title** group of the **Titles** tab
+  (choose the video, analyze again, analysis report, rename, delete) stayed grayed out until a title was
+  shown again or the project changed, although the pane beside them showed that title. The window that
+  takes over now enables the ones that apply to the title of the pane. Nothing changes in the project
+  file.
+
+### Changed
+
+* The CI gives the tests of each system 45 minutes, not 30, as it does on the main line: the tests of one
+  commit of the main line (that of 1.4.3) took 26 minutes on the macOS runner of GitHub in one run and 16
+  in another that started at the same time, and a job that is stopped at its limit holds back the release
+  job of a tag.
 
 ## 1.3.3 — 2026-12-16
 
@@ -390,6 +520,67 @@ changes above; no macOS 13 or 14 has started them yet ([README](README.md)). The
 1.3.0 has not been started on a phone either: its new choices are held by the tests of its editor, and its
 APK was built and its ffmpeg checked by the continuous integration only.
 
+## 1.2.6 — 2026-12-18
+
+The fixes of 1.4.4, for those who stay on 1.2: the line receives the fixes of the later versions until
+2027-01-12 ([SECURITY](SECURITY.md)). These defects were in 1.2.5 too. Nothing changes in what is written
+on a disc, but for the start of a disc whose first title was an empty slot that stopped.
+
+### Fixed
+
+* **The windows that report on a long operation hold on a small screen** (issue #32). While it compiled,
+  the Compile disc dialog asked for more height than a small screen leaves a window, and so did the Burn
+  the disc dialog while a disc was burned or checked: the log, the messages and the buttons of a modal
+  window were below the screen. Both dialogs now open inside the usable part of the screens that were
+  tried, but for one case (below). Where the screen cannot hold the settings together with the progress,
+  the settings (the output and the encoding of a compilation; the drive, the options and the note of a
+  burn), which are locked at that moment, are put away while the operation runs, and what is left is made
+  to fit: the log gives up room where it must, and the dialog stays inside the screen when the result
+  appears, as high as its messages need. Where the screen is too short for the settings alone, they
+  scroll in a part of the window of their own, which keeps the background of the window, is not a stop of
+  the keyboard (Tab goes from field to field as before, and the field that it reaches is brought into
+  view) and shows no scroll bar where it needs none. The burn dialog gets its settings back when the burn
+  or the check is over. Where the screen holds the dialog with everything in it, the settings stay in
+  view and do not scroll. The window of an unexpected error and the Diagnose a disc window open inside a
+  small screen too: where the screen leaves them less than their minimum, the minimum is lowered to what
+  the screen holds. If a dialog cannot be fitted to its screen, it is shown as it is, and the reason is
+  written to the journal. This was tried on simulated screens (1024 × 576 and 1920 × 1080 points in the
+  tests, in the five languages, and 911 × 512 for the window of an error) and on the Windows platform of
+  Qt on one real screen (1280 × 800 points at 150 %, 752 of them usable), where the four windows stay
+  inside the screen to within a pixel; no real screen as small as the simulated ones was used. One case
+  is not held: on the smallest simulated screen, 911 × 512 points, with the text at 11.25 points, the
+  window of a finished burn is 7 px too high (27 px for a finished check). The modern main window still
+  cannot be made lower than 616 points (Segoe UI at 9 points).
+* **The main window fits the screen when Qt does not restore the size that it had kept.** Qt's
+  `restoreGeometry` gives up, and changes nothing, when the width of the screen is under 0.8 or over 1.25
+  times that of the screen where the geometry was kept (measured on the offscreen platform of the tests;
+  a laptop panel 1366 pixels wide after a 1920-wide monitor, or a change of the scaling, would be such a
+  case: not seen on a real system). The window then kept its default size, 1440 × 900, whatever its
+  screen, because it was fitted to the screen at the very first start only. Both interfaces now fit the
+  window to the screen after restoring it, in every case.
+* **Removing the empty slots no longer leaves a disc that starts on nothing.** When the start of a disc
+  played a slot that was removed, and that slot ended with **Stop playback** (or with a change of audio
+  track or subtitles alone, which leads nowhere), the start became "no action": the written disc then
+  began with its first movie and the check of the disc reported "First Playback: no jump". The start now
+  goes to the main menu in that case (to the first title that is kept, on a disc that has no menu), as it
+  already did for a loop of removed titles; a start that goes on to a title that is kept still follows
+  it, and a start that is not on a removed slot is not touched.
+* **Switching to the modern interface with a title shown no longer leaves the commands of that title
+  unavailable.** When the interface was changed from the classic one to the modern one while the
+  **Title** pane showed a title, the commands of the **Selected title** group of the **Titles** tab
+  (choose the video, analyze again, analysis report, rename, delete) stayed grayed out until a title was
+  shown again or the project changed, although the pane beside them showed that title. The window that
+  takes over now enables the ones that apply to the title of the pane. Nothing changes in the project
+  file.
+
+### Changed
+
+* The CI gives the tests of each system 45 minutes, not 20, and the tests with ffmpeg 60, not 30, as it
+  does on the main line: the tests of one commit of the main line (that of 1.4.3) took 26 minutes on the
+  macOS runner of GitHub in one run and 16 in another that started at the same time, and the tests of
+  this line, which take 14 minutes there, would have gone past their 20 minutes on a runner as slow as
+  the first (a job that is stopped at its limit holds back the release job of a tag).
+
 ## 1.2.5 — 2026-12-16
 
 The fix of the progress bar of 1.4.3, for those who stay on 1.2: the line receives the fixes of the
@@ -502,7 +693,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-143)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-144)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -647,6 +838,67 @@ Projects and discs are unchanged (schema 4, as in 1.1.0). The Windows, Linux and
 those of 1.1.1 but for the fix above. On macOS 14 and newer, the application now runs on Qt 6.11.3 instead
 of 6.12.1.
 
+## 1.1.8 — 2026-12-18
+
+The fixes of 1.4.4, for those who stay on 1.1: the line receives the fixes of the later versions until
+2027-01-11 ([SECURITY](SECURITY.md)). These defects were in 1.1.7 too. Nothing changes in what is written
+on a disc, but for the start of a disc whose first title was an empty slot that stopped.
+
+### Fixed
+
+* **The windows that report on a long operation hold on a small screen** (issue #32). While it compiled,
+  the Compile disc dialog asked for more height than a small screen leaves a window, and so did the Burn
+  the disc dialog while a disc was burned or checked: the log, the messages and the buttons of a modal
+  window were below the screen. Both dialogs now open inside the usable part of the screens that were
+  tried, but for one case (below). Where the screen cannot hold the settings together with the progress,
+  the settings (the output and the encoding of a compilation; the drive, the options and the note of a
+  burn), which are locked at that moment, are put away while the operation runs, and what is left is made
+  to fit: the log gives up room where it must, and the dialog stays inside the screen when the result
+  appears, as high as its messages need. Where the screen is too short for the settings alone, they
+  scroll in a part of the window of their own, which keeps the background of the window, is not a stop of
+  the keyboard (Tab goes from field to field as before, and the field that it reaches is brought into
+  view) and shows no scroll bar where it needs none. The burn dialog gets its settings back when the burn
+  or the check is over. Where the screen holds the dialog with everything in it, the settings stay in
+  view and do not scroll. The window of an unexpected error and the Diagnose a disc window open inside a
+  small screen too: where the screen leaves them less than their minimum, the minimum is lowered to what
+  the screen holds. If a dialog cannot be fitted to its screen, it is shown as it is, and the reason is
+  written to the journal. This was tried on simulated screens (1024 × 576 and 1920 × 1080 points in the
+  tests, in the five languages, and 911 × 512 for the window of an error) and on the Windows platform of
+  Qt on one real screen (1280 × 800 points at 150 %, 752 of them usable), where the four windows stay
+  inside the screen to within a pixel; no real screen as small as the simulated ones was used. One case
+  is not held: on the smallest simulated screen, 911 × 512 points, with the text at 11.25 points, the
+  window of a finished burn is 7 px too high (27 px for a finished check). The modern main window still
+  cannot be made lower than 616 points (Segoe UI at 9 points).
+* **The main window fits the screen when Qt does not restore the size that it had kept.** Qt's
+  `restoreGeometry` gives up, and changes nothing, when the width of the screen is under 0.8 or over 1.25
+  times that of the screen where the geometry was kept (measured on the offscreen platform of the tests;
+  a laptop panel 1366 pixels wide after a 1920-wide monitor, or a change of the scaling, would be such a
+  case: not seen on a real system). The window then kept its default size, 1440 × 900, whatever its
+  screen, because it was fitted to the screen at the very first start only. Both interfaces now fit the
+  window to the screen after restoring it, in every case.
+* **Removing the empty slots no longer leaves a disc that starts on nothing.** When the start of a disc
+  played a slot that was removed, and that slot ended with **Stop playback** (or with a change of audio
+  track or subtitles alone, which leads nowhere), the start became "no action": the written disc then
+  began with its first movie and the check of the disc reported "First Playback: no jump". The start now
+  goes to the main menu in that case (to the first title that is kept, on a disc that has no menu), as it
+  already did for a loop of removed titles; a start that goes on to a title that is kept still follows
+  it, and a start that is not on a removed slot is not touched.
+* **Switching to the modern interface with a title shown no longer leaves the commands of that title
+  unavailable.** When the interface was changed from the classic one to the modern one while the
+  **Title** pane showed a title, the commands of the **Selected title** group of the **Titles** tab
+  (choose the video, analyze again, analysis report, rename, delete) stayed grayed out until a title was
+  shown again or the project changed, although the pane beside them showed that title. The window that
+  takes over now enables the ones that apply to the title of the pane. Nothing changes in the project
+  file.
+
+### Changed
+
+* The CI gives the tests of each system 45 minutes, not 20, and the tests with ffmpeg 60, not 30, as it
+  does on the main line: the tests of one commit of the main line (that of 1.4.3) took 26 minutes on the
+  macOS runner of GitHub in one run and 16 in another that started at the same time, and the tests of
+  this line, which take 14 minutes there, would have gone past their 20 minutes on a runner as slow as
+  the first (a job that is stopped at its limit holds back the release job of a tag).
+
 ## 1.1.7 — 2026-12-16
 
 The fix of the progress bar of 1.4.3, for those who stay on 1.1: the line receives the fixes of the
@@ -760,7 +1012,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-143)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-144)).
 
 ## 1.1.3 — 2026-12-11
 
@@ -978,6 +1230,59 @@ with simulated events only. The project file is at **schema 4** (see Changed).
 
 * **Menu editor: moving an element with Ctrl pressed, when it was not selected, moved it on the screen but
   did not keep the move**: the element went back to its place when the mouse was released.
+
+## 1.0.7 — 2026-12-18
+
+The fixes of 1.4.4, for those who stay on 1.0: the line receives the fixes of the later versions until
+2027-01-10 ([SECURITY](SECURITY.md)). These defects were in 1.0.6 too. Nothing changes in what is written
+on a disc, but for the start of a disc whose first title was an empty slot that stopped.
+
+### Fixed
+
+* **The windows that report on a long operation hold on a small screen** (issue #32). While it compiled,
+  the Compile disc dialog asked for more height than a small screen leaves a window, and so did the Burn
+  the disc dialog while a disc was burned: the log, the messages and the buttons of a modal window were
+  below the screen. Both dialogs now open inside the usable part of the screens that were tried, but for
+  one case (below). Where the screen cannot hold the settings together with the progress, the settings
+  (the output and the encoding of a compilation; the drive, the options and the note of a burn), which
+  are locked at that moment, are put away while the operation runs, and what is left is made to fit: the
+  log gives up room where it must, and the dialog stays inside the screen when the result appears, as
+  high as its messages need. Where the screen is too short for the settings alone, they scroll in a part
+  of the window of their own, which keeps the background of the window, is not a stop of the keyboard
+  (Tab goes from field to field as before, and the field that it reaches is brought into view) and shows
+  no scroll bar where it needs none. The burn dialog gets its settings back when the burn is over. Where
+  the screen holds the dialog with everything in it, the settings stay in view and do not scroll. The
+  window of an unexpected error and the Diagnose a disc window open inside a small screen too: where the
+  screen leaves them less than their minimum, the minimum is lowered to what the screen holds. If a
+  dialog cannot be fitted to its screen, it is shown as it is, and the reason is written to the journal.
+  This was tried on simulated screens (1024 × 576 and 1920 × 1080 points in the tests, in the five
+  languages, and 911 × 512 for the window of an error) and on the Windows platform of Qt on one real
+  screen (1280 × 800 points at 150 %, 752 of them usable), where the four windows stay inside the screen
+  to within a pixel; no real screen as small as the simulated ones was used. One case is not held: on the
+  smallest simulated screen, 911 × 512 points, with the text at 11.25 points, the window of a finished
+  burn is 7 px too high. The modern main window still cannot be made lower than 580 points (Segoe UI at 9
+  points).
+* **The main window fits the screen when Qt does not restore the size that it had kept.** Qt's
+  `restoreGeometry` gives up, and changes nothing, when the width of the screen is under 0.8 or over 1.25
+  times that of the screen where the geometry was kept (measured on the offscreen platform of the tests;
+  a laptop panel 1366 pixels wide after a 1920-wide monitor, or a change of the scaling, would be such a
+  case: not seen on a real system). The window then kept its default size, 1440 × 900, whatever its
+  screen, because it was fitted to the screen at the very first start only. Both interfaces now fit the
+  window to the screen after restoring it, in every case.
+* **Removing the empty slots no longer leaves a disc that starts on nothing.** When the start of a disc
+  played a slot that was removed, and that slot ended with **Stop playback** (or with a change of audio
+  track or subtitles alone, which leads nowhere), the start became "no action": the written disc then
+  began with its first movie and the check of the disc reported "First Playback: no jump". The start now
+  goes to the main menu in that case (to the first title that is kept, on a disc that has no menu), as it
+  already did for a loop of removed titles; a start that goes on to a title that is kept still follows
+  it, and a start that is not on a removed slot is not touched.
+* **Switching to the modern interface with a title shown no longer leaves the commands of that title
+  unavailable.** When the interface was changed from the classic one to the modern one while the
+  **Title** pane showed a title, the commands of the **Selected title** group of the **Titles** tab
+  (choose the video, analyze again, analysis report, rename, delete) stayed grayed out until a title was
+  shown again or the project changed, although the pane beside them showed that title. The window that
+  takes over now enables the ones that apply to the title of the pane. Nothing changes in the project
+  file.
 
 ## 1.0.6 — 2026-12-16
 

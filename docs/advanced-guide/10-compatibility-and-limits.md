@@ -10,7 +10,7 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.4.3 writes them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.4.4 writes them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -92,19 +92,19 @@ The windows that report on a long operation (**Compile disc**, **Burn the disc**
 window of an unexpected error) are made to hold on a small screen: each opens no larger than the usable part
 of its screen, with its messages and its buttons in view, and where the screen cannot hold the settings of the
 compilation or of the burn together with its progress, the settings are hidden while the operation runs.
-Before it starts, where the screen is too short for all of the settings, they scroll in a part of the window of
-their own. The tests simulate a screen of 1024 × 576 points (a 1280 × 720 screen scaled to 125 %, less a
+Before it starts, where the screen is too short for all of the settings, they scroll in a part of the window
+of their own. The tests simulate a screen of 1024 × 576 points (a 1280 × 720 screen scaled to 125 %, less a
 taskbar of 40 points), one of 1920 × 1080, and for the window of an error one of 911 × 512 (a 1366 × 768
 screen scaled to 150 %); the compile and burn windows were tried in the five languages with the text at 9
-points and in German at 11.25 points. The Windows platform of Qt was also tried on one real screen of
-1280 × 752 points (150 %), where the compile and burn windows stay inside the screen (to within a pixel).
+points and in German at 11.25 points. The Windows platform of Qt was also tried on one real screen of 1280 ×
+800 points (150 %), 752 of them usable, where the four windows stay inside the screen (to within a pixel).
 **No real small screen was used**: everything else was seen on simulated screens. On the simulated screen of
 911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended is still a
-few pixels too high (see the known problems below). The two main windows also open no larger than their
-screen when the size that they kept was made on a screen of another size. They cannot be made smaller than
-616 points in height (modern interface, 702 to 747 points wide according to the language, 724 in French) and
-529 × 275 points (legacy interface), measured with Segoe UI at 9 points: on a screen of 1024 × 576 points the
-modern window is taller than the 536 points that the screen leaves it. The other windows were not changed.
+few pixels too high (see the known problems below). The two main windows also open no larger than their screen
+when the size that they kept was made on a screen of another size. They cannot be made smaller than 616 points
+in height (modern interface, 702 to 747 points wide according to the language, 724 in French) and 529 × 275
+points (legacy interface), measured with Segoe UI at 9 points: on a screen of 1024 × 576 points the modern
+window is taller than the 536 points that the screen leaves it. The other windows were not changed.
 
 ## What BDStyler 1.0 does not do
 
@@ -255,7 +255,7 @@ modern window is taller than the 536 points that the screen leaves it. The other
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.4.3
+## Known problems of 1.4.4
 
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
@@ -274,6 +274,14 @@ modern window is taller than the 536 points that the screen leaves it. The other
   reports what libbluray could not open as a fault of the disc.
 * **Android: a border wider than a side of its element is cut at the box of the element** in the menu
   shown while it is edited. The compiled disc has the whole border, as the computer shows it.
+* **The modern main window cannot be made lower than 616 points** (702 to 747 wide according to the language,
+  724 in French; the legacy window, 275 high and 529 wide; Segoe UI at 9 points): on a screen that leaves it
+  less than 616 points of height, its bottom is below the screen ([Screens](#screens)).
+* **On the smallest screens, with large text, the window of a burn or of a check that has ended can still be a
+  few pixels too high**: on a simulated screen of 911 × 512 points with the text at 11.25 points it is 7 px
+  too high after a burn and 27 px after a check, the log being at the five lines that it keeps at the least
+  (the frame of a real window comes on top), so that its bottom buttons can be partly below the screen. At 9
+  points, and on every other screen that was tried, it holds ([Screens](#screens)).
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.

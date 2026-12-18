@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (1.4.3)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (1.4.4)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -307,7 +307,9 @@
   (`BurnDialog.verify_obstacle`), hidden while a series waits, and stopped at once, with no question, by
   Stop or by closing: it writes nothing. The two ride on the same busy flag, so a look at the drive never
   starts during either. Layout: the dialog's minimum width stays 640 px in the five languages, which
-  `tests/gui/test_burn_dialog_layout.py` holds in each state.
+  `tests/gui/test_burn_dialog_layout.py` holds in each state. On a screen too short for it the settings
+  are put away while a burn or a check runs, and they scroll before it where the screen is too short for
+  them alone (`gui/screen_fit.py`; `tests/gui/test_small_screen.py` on simulated screens).
   **Tried for real on Windows only**, with one drive (HL-DT-ST BU40N, USB) and CMC Magnetics discs of
   25 GB: one BD-R given up to the trials of the engine, then four BD-R burned and verified with the finished
   one, through the command line and through the dialog, with images of 313 MB; and a BD-RE formatted, burned
@@ -761,6 +763,7 @@ BDStyler/
 │     ├─ properties_panel.py         ✅ inspector: menu, text, image, shape, button, action editor
 │     ├─ project_tree.py             ✅ titles / menus tree of the legacy interface; the right-click menu
 │     ├─ descriptions.py · qt_utils.py   ✅
+│     ├─ screen_fit.py               ✅ windows that hold on a small screen: `room`, `moved_inside`, `FitScrollArea` (no stop of the keyboard, no bar where it asks for all its contents, the background of its dialog) and `FitLog` (parts that give way where the screen is short), `FittedDialog` (opens inside its screen, as high as its wrapped texts need, comes back inside it; best effort: a failure is logged and the dialog is shown); imports nothing of `gui`, so that it is copied as it is onto the older lines
 │     ├─ menu_editor/
 │     │  ├─ scene.py                 ✅ MenuScene: model → items, selection (a group is selected as one), snapping,
 │     │  │                              simulation (movie over it)
@@ -948,6 +951,8 @@ bdmv.bdmvkit_writer ─▶ bdmv.writer_loudness ─▶ bdmv.loudness, encoders.l
 | **The image's SHA-256 manifest and its read-back computed by BDStyler** (`encoders/iso.py`), not by `udfkit` | `udfkit.manifest.write_manifest` and `verify` each read the whole image without progress or cancellation: on a BD-50, minutes with the bar frozen at 60 % then 80 %, and Cancel without effect. BDStyler reads the image itself, block after block (progress, cancellation, then the image and its manifest removed), and writes the same two files **byte for byte** (a test compares them with `write_manifest`'s): `udfkit verify` still reads them. `udfkit` itself is unchanged. |
 | **Preparation in the interface thread, execution in a `QThread`** | The painters (`QPixmap`) require the menus to be rasterized in the interface thread; `prepare` does it (a few tenths of a second) and returns a `CompileJob` of immutable data: the project can change afterwards without effect. `CompileWorker` is a `QThread` whose `run` calls `execute` — nothing is moved from one thread to another — and its signals reach the interface thread through a queue. |
 | **The compile dialog does not close while working** | Esc or the close button ask whether to interrupt: hours of encoding are not lost to a keystroke. The main window refuses to quit while a compilation is running. |
+| **A dialog that cannot hold on its screen puts its settings away while the operation runs; before it, they scroll** (`gui/screen_fit.py`, `gui/compile_dialog.py`, `gui/burn_dialog.py`) | Qt never makes a window smaller than its layout asks, and the compile dialog asks for 842 px while it compiles (Segoe UI, 9 points). While an operation runs the settings are locked: what the user needs is the progress, the log and the button that stops it. The settings are a `FitScrollArea` (no stop of the keyboard, paints nothing of its own, no bar where it asks for all its contents), the log a `FitLog`; where the screen holds everything nothing changes (same minimum heights, no scroll), where it does not the settings are put away from the start of the operation. `FittedDialog.make_room` grows a dialog to the height its wrapped texts need (Qt leaves those lines out of the minimum of a window; the Windows platform adds them itself, the offscreen platform does not). `screen_fit.py` imports nothing of `gui` so that the fix can be copied onto the release lines. |
+| **Fitting a dialog to its screen is best effort** (`gui/screen_fit.py`) | The error dialog reports a crash and its `exec()` waits for a window that must show: a screen that cannot be asked must never keep a dialog from showing. `FittedDialog.setVisible`, `make_room` and the timer that brings the dialog back inside its screen catch the exception, write it to the journal (`_LOG.exception`) and leave the dialog as it would be without the module. The query of the screen itself (`available_geometry`), which the dialogs make in the middle of an operation (the start of a compilation or of a burn, its end), never fails: a screen that cannot be asked puts no limit on a window, and the reason is written to the journal once. |
 | **The size gauge reads the plan only, once per pause, on the interface thread** (`core.pipeline.disc_usage`, `MainWindow.update_size_gauge`, `gui/size_gauge.py`) | It is asked after every edit, so it cannot be `assess`, which also looks for the tools (`shutil.which`), for every video (`Path.is_file`) and, for the dialog, for the menu pictures. `disc_usage` calls `compile_project`, `writer.size_bound` and `writer.video_rates` and nothing else, the last two through `_sizes`, the helper `assess` uses: the numbers cannot differ, and a test compares them with the real writer for both discs, the three encodings and several lengths. Measured on the development machine: `compile_project` takes 0.2 to 0.6 ms for a template, 10 ms for 99 titles and 30 menus of 12 buttons (360 buttons), 93 ms for 6,000 buttons, and the arithmetic of the writer less than 0.4 ms. One single-shot timer of 200 ms, restarted by the ten signals of the document that `_bind` already listens to, makes a drag (an element changes at the rate of the mouse) cost one computation, which feeds every gauge of the window; a worker thread was left out, and with it a widget destroyed while a worker runs. Element signals are kept though the size never depends on an element: an element that leaves its menu or aims at nothing makes the project impossible to compile (`validate_project`), and without those signals a gauge that reads "size unknown" for that reason would keep reading it after the element is put right. **A limit**: `compile_project` also stats (`Path.is_file`) every enabled external subtitle file and every menu music, on the interface thread, at each pause after any edit, drags included: a network share that does not answer could freeze the window each time. Left as it is, since the dialog does the same and a gauge without those checks could disagree with it. The number is an upper bound (constant quality counts every movie at 40 Mbit/s), shown as such: "≤", a hatched bar, what the fitted video would give in the tooltip; amber past 90 % of the room, with the sentence that such a disc has never been burned. The choice goes through the same undoable command as the dialog's, and is refused while the dialog is shown: the dialog assesses the project again only when its own combos change, so a change made behind its back would leave its checks out of date. |
 | **Video analysis and the search for lost files in a `QThread`, behind a modal dialog** (`gui/background.py`) | ffprobe can take up to a minute on a file that does not answer, and the search walks up to 200,000 files: in the interface thread, under a wait cursor, the window froze and nothing could stop them. `run_task` runs the task in a worker thread and returns its result, so the calling code stays sequential; the dialog, modal from the start, shows what the task reports through the same `TaskContext` as the compilation, and Cancel (Escape, the close button) asks it to stop. The dialog stays until the task has stopped, and a stop the task did not notice still cancels: a stopped analysis changes nothing in the project. ffprobe itself is not interrupted: the stop takes effect between two files. |
 | **Our own PGS encoder** (`bdmv/pgs.py`) rather than `bdmvkit.pgs` | `bdmvkit`'s API stays confined to the writer, and the future native writer will need one. It is judged by **two independent decoders**: `bdmvkit.pgs.decode` (unit tests) and ffmpeg's, which shows our subtitles at the right moment on the burned clip (integration tests); libbluray lists the track. Notable choices: an empty composition at 0 s opens the stream (ffmpeg brings each input back to 0: without it, everything would be shifted), at least 0.2 s between two compositions, cropped object of at least 8 × 8, segments of at most 0xFFEF bytes (every PES stays bounded: a longer segment made a player lose its subtitles, QUALIFICATION §5), PTS/DTS timestamps following the decoder model like tsMuxeR — decoding starts early enough to clear the plane (64.8 ms) and transfer the window before display; without DTS, a player showed only a flash of the subtitles with a large object and of those after them (QUALIFICATION §5). |
@@ -1068,7 +1073,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **12828 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **12938 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1675,7 +1680,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.4.0, 1.4.1, 1.4.2 and 1.4.3,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3 and 1.4.4,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1778,7 +1783,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    `opened_image`), numbers that a project file cannot hold (`core/chapters.py`: `MAX_TIMECODE_MS`,
    `encoders/ffprobe.py`: `_QUANTITY_LIMIT`), a template read back before it replaces another
    (`core/user_templates.py`), and the smaller ones that the [CHANGELOG](../CHANGELOG.md) lists. **Left**: what
-   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-143) names
+   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-144) names
    (a video whose sound starts before its picture, the size by which a PGS track is judged). The 1.1 and 1.0 lines have the
    same fixes in 1.1.3 and 1.0.2. Release 1.2.2 (2026-12-12) fixes two faults of the pictures made
    without Qt, met while the next version was being written: a border too wide for its box
@@ -1818,3 +1823,10 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    to be copied (`bdmv/bdmvkit_writer.py`: `_ClipsBar` plans the bar again at each refusal, and
    `_after_the_clips` brings the writing of the disc and the ATS correction into what the clips leave of
    it); the 1.3, 1.2, 1.1 and 1.0 lines have the fix in 1.3.3, 1.2.5, 1.1.7 and 1.0.6.
+   Release 1.4.4 (2026-12-18): the windows that report on a long operation hold on a small screen
+   (`gui/screen_fit.py`: the compile, burn, diagnosis and error dialogs open inside their screen, their
+   settings are put away while the operation runs where the screen cannot hold them with the progress, and
+   scroll before it where the screen is too short for them alone), both main windows are fitted to the
+   screen after their geometry is restored, `core/slots.py: plan_slot_removal` no longer leaves a disc that
+   starts on nothing, and `MainWindow.take_over` enables the commands of the title that the panel shows; the
+   1.3, 1.2, 1.1 and 1.0 lines have the fixes in 1.3.4, 1.2.6, 1.1.8 and 1.0.7.
