@@ -22,13 +22,18 @@ What this module does is the cheapest change that makes the picture an IDR pictu
 The slice data is never decoded or changed (a CABAC slice keeps its bytes, a CAVLC slice is shifted
 by the bits that its header gained or lost, if they make whole bytes: the samples of an I_PCM
 macroblock, which the module cannot find without decoding, are padded up to a byte): the pictures
-that remain are the very pictures of the source, which a comparison of their decoding checks
-(``ffmpeg`` given to :func:`make_first_picture_idr`). What the module cannot prove it refuses, and
-the clip is then left as it was: it takes a stream that has only progressive frames, an order of
+that remain are the very pictures of the source. What the module cannot prove it refuses, and the
+clip is then left as it was: it takes a stream that has only progressive frames, an order of
 display of type 0, one set of parameters, no gap in ``frame_num``, marking by sliding window or by
 operations of type 1, no leading picture that a picture which stays depends on, and, if it is
 coded in CAVLC, headers whose length changes by whole bytes only (:class:`IdrStartRefused` says
 which).
+
+A decoder (``ffmpeg`` given to :func:`make_first_picture_idr`) then shows the pictures of the clip
+and of the new clip, which must be the same: a net for what the planner got wrong, not a proof of
+every picture. It looks at the first seconds and at windows spread over the pictures that were
+numbered again, each from an I picture (see ``_verify``); where the video gives it none to start
+from, a window shows nothing of either clip and is left out.
 
 The clip is read once, one picture at a time (the memory that it takes does not depend on the
 length of the clip), and written to a file next to it that replaces it when all is done. The time
@@ -115,10 +120,16 @@ _RECOVERY_POINT, _MARKING_REPETITION = 6, 7
 _FIRST_SEI = frozenset({_RECOVERY_POINT, _MARKING_REPETITION})
 _SEI = frozenset({_MARKING_REPETITION})
 #: What the check decodes: windows of that many seconds, the first at the start of the video and,
-#: if the whole video was numbered again, that many others spread over it; ``ffmpeg`` may take
-#: that long to decode one.
+#: where the pictures that were numbered again last more than two windows, up to ``_SAMPLES`` others
+#: spread over them, each at an I picture (a decoder can only start at one, and ``ffmpeg`` seeks to
+#: about the time that it is given, not to a picture: a window at any time shows nothing in a video
+#: whose I pictures are further apart than the window is long); ``_LEAD``: how long before the I
+#: picture a window starts, so that it starts before the picture in the order of decoding too (and
+#: before it in the new clip, which starts later than the old one by the leading pictures).
+#: ``ffmpeg`` may take ``_DECODE_TIMEOUT`` seconds to decode one.
 _WINDOW = 3.0
 _SAMPLES = 4
+_LEAD = 0.5
 _DECODE_TIMEOUT = 300.0
 
 #: Leading pictures that a clip may have: a cut sits on the key picture of a GOP, and a GOP does
@@ -852,11 +863,16 @@ class _Rewriter:
         self._numbering: _Renumbering | None = None
         #: PES packets seen.
         self.pictures = 0
-        #: PTS of the first picture, of the last one seen, and of the IDR picture where the
-        #: renumbering stopped.
+        #: PTS of the first picture, of the last one seen, of the first one that is shown (a
+        #: leading picture is before the first one), and of the IDR picture where the renumbering
+        #: stopped.
         self.first_pts: int | None = None
         self.last_pts: int | None = None
+        self.earliest_pts: int | None = None
         self.stop_pts: int | None = None
+        #: PTS of some I pictures of the copy after the first, at least ``_WINDOW`` seconds apart
+        #: (the places where the check may start a window).
+        self.restarts: list[int] = []
 
     @property
     def numbering(self) -> _Renumbering | None:
@@ -903,6 +919,9 @@ class _Rewriter:
             numbers = numbering.follow(headers)
         if pts is not None:
             self.last_pts = pts if self.last_pts is None else max(self.last_pts, pts)
+            self.earliest_pts = pts if self.earliest_pts is None else min(self.earliest_pts, pts)
+            if numbers is not None and all(header.is_intra for header in headers):
+                self._restart(pts)
         if numbers is not None:
             drop = _FIRST_SEI if first else _SEI
             pictures = dict(zip(slices, zip(headers, numbers, strict=True), strict=True))
@@ -913,6 +932,13 @@ class _Rewriter:
                     tr("données CAVLC à décaler d'un nombre de bits qui n'est pas un multiple de 8")
                 ) from exc
         return True
+
+    def _restart(self, pts: int) -> None:
+        """Notes the I picture of the copy at ``pts``, if the last one noted is a window behind."""
+        last = self.restarts[-1] if self.restarts else self.first_pts
+        assert last is not None
+        if pts - last >= _WINDOW * _TICKS:
+            self.restarts.append(pts)
 
     def _stop(
         self, numbering: _Renumbering, sets: tuple[Sps, Pps], records: list[tuple[bytes, bytes]]
@@ -1063,12 +1089,13 @@ def make_first_picture_idr(
     Raises :class:`IdrStartRefused`, the clip untouched, if it cannot be done (the reason is in
     words); an :class:`OSError` where the disk fails, likewise. ``ffmpeg``: the program that
     decodes the video of the clip and of the new clip, to compare them (the same pictures, in the
-    first seconds and, when the whole video had to be numbered again, in four other places): the
-    new clip replaces the old one only if they are alike. It has no default, so that the check is
-    never left out by leaving the argument out: ``None`` says that no check is wanted, and the
-    new clip is then what the numbers alone make it. ``progress`` takes the part of the
-    work done, from 0 to 1; ``check`` is called at each picture and may raise (a cancellation): the
-    work stops and the new clip is removed, whatever the exception.
+    first seconds and, where the pictures that were numbered again last long, in windows spread
+    over them; a sample, not every picture): the new clip replaces the old one only if they are
+    alike. It has no default, so that the check is never left out by leaving the argument out:
+    ``None`` says that no check is wanted, and the new clip is then what the numbers alone make
+    it. ``progress`` takes the part of the work done, from 0 to 1; ``check`` is called at each
+    picture and may raise (a cancellation): the work stops and the new clip is removed, whatever
+    the exception.
     """
     started = time.monotonic()
     report = progress or _ignore
@@ -1146,7 +1173,9 @@ def _first_difference(old: list[str], new: list[str], slack: int) -> int | None:
     most (the two windows do not start on the same picture: the pictures that were left out stand
     in front of one); else the number of the first picture of ``new`` that differs, at the shift
     that matches the most. Nearly all the pictures of the longer window must be compared: a window
-    that stops early (the decoder gave up) is not the same pictures.
+    that stops early (the decoder gave up) is not the same pictures. Nor is a window with no
+    picture at all (``0``), against another that has none either: whether such a window is worth
+    asking for is for the caller to say.
     """
     best = 0
     for shift in range(-slack, slack + 1):
@@ -1156,6 +1185,19 @@ def _first_difference(old: list[str], new: list[str], slack: int) -> int | None:
             return None
         best = max(best, equal)
     return best
+
+
+def _spread(restarts: Sequence[float], duration: float, lead: float) -> list[float]:
+    """The windows that the check decodes beside the first: for each of the ``_SAMPLES`` places
+    that cut ``duration`` seconds in equal parts, the start of a window (``lead`` seconds before
+    the I picture, among ``restarts``, that is the nearest to the place); no two windows are the
+    same. ``restarts``: the times of I pictures, in seconds from the first picture.
+    """
+    if not restarts:
+        return []
+    places = [duration * (k + 1) / (_SAMPLES + 1) for k in range(_SAMPLES)]
+    nearest = {min(restarts, key=lambda at: abs(at - place)) for place in places}
+    return sorted(at - lead for at in nearest)
 
 
 def _verify(
@@ -1168,17 +1210,24 @@ def _verify(
 ) -> None:
     """Checks that ``converted`` shows the pictures of ``original`` (``IdrStartRefused`` if not):
     the first seconds, where the numbers were made again from nothing and the pictures were left
-    out, and, if the whole video was numbered again, windows spread over it. The clip must
-    also be read without a word of complaint from the decoder at its start, which the original
-    cannot be (it begins in the middle of a GOP).
+    out, and, if the pictures that were numbered again (up to the next IDR picture, or to the end
+    of the video) last more than two windows, windows spread over them, each from an I picture. It
+    looks at a sample: the pictures between the windows are not compared. The first window must
+    show pictures, and the clip must be read without a word of complaint from the decoder there
+    (the original cannot be: it begins in the middle of a GOP). A window further on where the
+    decoder shows nothing of either clip is left out (it had no picture to start from, which says
+    nothing of the clips); a window where it shows nothing of only one is a difference.
     """
     numbering = rewriter.numbering
     assert numbering is not None and rewriter.first_pts is not None
-    assert rewriter.last_pts is not None
+    assert rewriter.last_pts is not None and rewriter.earliest_pts is not None
     duration = (rewriter.last_pts - rewriter.first_pts) / _TICKS
     starts = [0.0]
-    if rewriter.stop_pts is None and duration > 2 * _WINDOW:
-        starts += [duration * (k + 1) / (_SAMPLES + 1) for k in range(_SAMPLES)]
+    if duration > 2 * _WINDOW:
+        restarts = [(pts - rewriter.first_pts) / _TICKS for pts in rewriter.restarts]
+        # the leading pictures that the copy leaves out are before its first picture in time
+        lead = _LEAD + (rewriter.first_pts - rewriter.earliest_pts) / _TICKS
+        starts += _spread(restarts, duration, lead)
     for number, start in enumerate(starts):
         check()
         progress(number / len(starts))
@@ -1186,6 +1235,8 @@ def _verify(
         # the copy does: the same instant is not quite the same picture in both
         old, _ = _decoded(ffmpeg, original, start, check)
         new, complaints = _decoded(ffmpeg, converted, start, check)
+        if start and not old and not new:
+            continue  # no I picture to start from in either clip: there is nothing to compare
         if not start and complaints:
             raise IdrStartRefused(tr("la relecture de contrôle signale des erreurs de décodage"))
         difference = _first_difference(old, new, numbering.dropped + 2)

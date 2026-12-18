@@ -9,6 +9,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import inspect
+import io
 import os
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -20,6 +21,7 @@ from bdstyler.bdmv import idr_start
 from bdstyler.bdmv.idr_start import (
     IdrStartRefused,
     _first_difference,
+    _spread,
     first_picture_problem,
     make_first_picture_idr,
 )
@@ -49,6 +51,7 @@ class FakeDecoder:
         corrupt: tuple[float, int] | None = None,
         lost: tuple[float, int] | None = None,
         shown: bool = True,
+        silent: tuple[float, ...] = (),
         error: Exception | None = None,
     ) -> None:
         self.coding = coding
@@ -62,6 +65,9 @@ class FakeDecoder:
         #: (window, count): the new clip shows its first ``count`` pictures of that window no more.
         self.lost = lost
         self.shown = shown
+        #: The windows (by their start) where it shows nothing of any clip: it found no I picture
+        #: to start from.
+        self.silent = silent
         self.error = error
         self.calls: list[tuple[str, float]] = []
         self.commands: list[list[str]] = []
@@ -97,7 +103,9 @@ class FakeDecoder:
         hashes = [
             self.picture(unit)
             for unit in units
-            if self.shown and start <= (unit.pts - units[0].pts) / 90_000 < start + length
+            if self.shown
+            and start not in self.silent
+            and start <= (unit.pts - units[0].pts) / 90_000 < start + length
         ]
         if new and self.corrupt == (start, 0) and hashes:
             hashes[0] = "0" * 32
@@ -117,15 +125,26 @@ def decode_with(monkeypatch: pytest.MonkeyPatch, **options: Any) -> FakeDecoder:
     return decoder
 
 
-def long_stream(*, leading: bool) -> list[Pic]:
-    """A clip of a little more than six seconds, whose pictures all differ: an I picture, perhaps
-    leading pictures, and 150 P pictures.
+def long_stream(*, leading: bool, count: int = 150, intra_at: Sequence[int] = ()) -> list[Pic]:
+    """A clip of a little more than six seconds (24 pictures to the second), whose pictures all
+    differ: an I picture, perhaps leading pictures, and ``count`` P pictures. ``intra_at``: the
+    orders of display, from the first picture, where an I picture that is no IDR picture stands (48
+    to the second): in the place of the P picture there, or as one more picture where there is none.
     """
     pictures = [FIRST]
     if leading:
         pictures += [Pic("B", poc=12, ref=False), Pic("B", poc=14, ref=False)]
-    pictures += [Pic("P", poc=16 + 2 * k) for k in range(1, 151)]
+    shown = sorted({2 * k for k in range(1, count + 1)} | set(intra_at))
+    pictures += [Pic("I" if at in intra_at else "P", poc=16 + at) for at in shown]
     return [dataclasses.replace(p, seed=n + 1) for n, p in enumerate(pictures)]
+
+
+#: A clip of 18.75 seconds with an I picture every 3.125 s: the check looks at four more windows.
+EVERY_75 = {"count": 450, "intra_at": tuple(150 * n for n in range(1, 7))}
+#: Where the check starts them: the places that cut the 18.75 seconds in five are at 3.75, 7.5,
+#: 11.25 and 15 s, and the I pictures that are nearest are at 3.125, 6.25, 12.5 and 15.625 s, half a
+#: second before which the windows start.
+WINDOWS = [0.0, 2.625, 5.75, 12.0, 15.125]
 
 
 class TestTheDecodedPicturesAreTheSame:
@@ -157,46 +176,78 @@ class TestTheDecodedPicturesAreTheSame:
             assert float(command[command.index("-t") + 1]) == 3.0
             assert "-nostdin" in command and "-ss" not in command
 
-    def test_when_the_whole_video_was_numbered_again_it_is_looked_at_in_other_places_too(
+    def test_when_the_pictures_numbered_again_last_long_it_is_looked_at_in_other_places_too(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         decoder = decode_with(monkeypatch)
-        built = build(tmp_path, long_stream(leading=True))
+        built = build(tmp_path, long_stream(leading=False, **EVERY_75))
         make_first_picture_idr(built.path, ffmpeg="ffmpeg")
         starts = [start for _, start in decoder.calls]
-        assert starts == [0.0, 0.0, 1.25, 1.25, 2.5, 2.5, 3.75, 3.75, 5.0, 5.0]
+        assert starts == [start for start in WINDOWS for _ in range(2)]
         assert [name for name, _ in decoder.calls] == ["clip.m2ts", "clip.m2ts.idr"] * 5
         assert ["-ss" in command for command in decoder.commands] == [False] * 2 + [True] * 8
+        for command in decoder.commands[2:]:  # the time is where the decoder goes to, not skips to
+            assert command.index("-ss") < command.index("-i")
 
-    def test_when_the_next_idr_picture_ends_the_work_only_the_start_is_looked_at(
+    def test_a_window_starts_before_its_i_picture_by_the_time_that_the_leading_pictures_take(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # the two leading pictures are a twelfth of a second before the first one: the new clip
+        # starts that much later than the old one, and a decoder that goes to the same number of
+        # seconds in both would be a twelfth of a second further on in the new one
+        decoder = decode_with(monkeypatch)
+        built = build(tmp_path, long_stream(leading=True, **EVERY_75))
+        make_first_picture_idr(built.path, ffmpeg="ffmpeg")
+        starts = [start for _, start in decoder.calls][::2]
+        assert starts == pytest.approx([w - 1 / 12 if w else w for w in WINDOWS], abs=0.001)
+
+    def test_the_windows_beyond_the_first_start_where_the_i_pictures_are(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # I pictures at 1.25 s (too near the start), 3.125, 4.17 (too near the last one) and 6.25
+        # s; of the four places that cut the 12.5 seconds in five, one is nearest to the second
+        # of them and three to the last one
+        decoder = decode_with(monkeypatch)
+        pictures = long_stream(leading=False, count=300, intra_at=(60, 150, 200, 300))
+        make_first_picture_idr(build(tmp_path, pictures).path, ffmpeg="ffmpeg")
+        assert [start for _, start in decoder.calls][::2] == [0.0, 2.625, 5.75]
+
+    def test_when_the_next_idr_picture_ends_the_work_the_pictures_before_it_are_looked_at_too(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         decoder = decode_with(monkeypatch)
-        built = build(tmp_path, with_idr(), scale=100)  # the first picture to the IDR: 40 s
-        make_first_picture_idr(built.path, ffmpeg="ffmpeg")
-        assert [start for _, start in decoder.calls] == [0.0, 0.0]
+        pictures = [*long_stream(leading=False, **EVERY_75), *with_idr()[10:]]
+        built = build(tmp_path, pictures)
+        assert make_first_picture_idr(built.path, ffmpeg="ffmpeg").until is not None
+        assert [start for _, start in decoder.calls][::2] == WINDOWS
 
     def test_the_windows_are_laid_over_the_longest_time_the_video_lasts(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # the last picture of the stream is not the last one that is shown
+        # the last picture of the stream, a B picture, is shown a unit (a 48th of a second) before
+        # the one that was decoded before it. Of the places that cut the 18.75 seconds in five, the
+        # last is at 15 s, where the I picture at 17.479 s is nearer than the one at 12.5 s by
+        # 0.02 s; if the video ended at the last picture of the stream, it would not be
         decoder = decode_with(monkeypatch)
-        pictures = [*long_stream(leading=True), Pic("B", poc=16 + 2 * 150 - 1, ref=False)]
-        built = build(tmp_path, pictures)
+        pictures = long_stream(leading=False, count=450, intra_at=(150, 330, 600, 839))
+        built = build(tmp_path, [*pictures, Pic("B", poc=16 + 899, ref=False, seed=999)])
         make_first_picture_idr(built.path, ffmpeg="ffmpeg")
-        assert [start for _, start in decoder.calls][::2] == [0.0, 1.25, 2.5, 3.75, 5.0]
+        starts = [start for _, start in decoder.calls][::2]
+        assert starts == pytest.approx([0.0, 2.625, 6.375, 12.0, 16.979], abs=0.001)
 
     def test_a_clip_of_two_windows_exactly_is_looked_at_once(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         decoder = decode_with(monkeypatch)
-        built = build(tmp_path, [FIRST, *[Pic("P", poc=16 + 2 * k) for k in range(1, 145)]])
+        built = build(tmp_path, long_stream(leading=False, count=144, intra_at=(160,)))
         old = built.old_units()
         assert (old[-1].pts - old[0].pts) / 90_000 == 6.0
         make_first_picture_idr(built.path, ffmpeg="ffmpeg")
         assert len(decoder.calls) == 2
 
-    @pytest.mark.parametrize("pictures", [open_gop(), long_stream(leading=True)[:100]])
+    @pytest.mark.parametrize(
+        "pictures", [open_gop(), long_stream(leading=True, count=98, intra_at=(160,))]
+    )
     def test_a_clip_of_less_than_two_windows_is_looked_at_once(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pictures: list[Pic]
     ) -> None:
@@ -228,12 +279,14 @@ class TestTheDecodedPicturesAreTheSame:
         assert built.path.read_bytes() == built.before()
         assert decoder.calls == [] and leftovers(built.path) == []
 
-    @pytest.mark.parametrize("window", [0.0, 1.25, 5.0])
+    @pytest.mark.parametrize("later_idr", [False, True], ids=["to the end", "to an IDR picture"])
+    @pytest.mark.parametrize("window", WINDOWS)
     def test_a_picture_that_is_not_the_same_ends_it(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, window: float
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, window: float, later_idr: bool
     ) -> None:
         decode_with(monkeypatch, corrupt=(window, 0))
-        built = build(tmp_path, long_stream(leading=True))
+        pictures = long_stream(leading=False, **EVERY_75)
+        built = build(tmp_path, [*pictures, *with_idr()[10:]] if later_idr else pictures)
         with pytest.raises(IdrStartRefused, match=r"diffère de l'original"):
             make_first_picture_idr(built.path, ffmpeg="ffmpeg")
         assert built.path.read_bytes() == built.before()
@@ -270,7 +323,7 @@ class TestTheDecodedPicturesAreTheSame:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         decoder = decode_with(monkeypatch)
-        built = build(tmp_path, long_stream(leading=False))
+        built = build(tmp_path, long_stream(leading=False, **EVERY_75))
         make_first_picture_idr(built.path, ffmpeg="ffmpeg")
         assert len(decoder.timeouts) == 10 and min(decoder.timeouts) >= 60
 
@@ -282,6 +335,46 @@ class TestTheDecodedPicturesAreTheSame:
         with pytest.raises(IdrStartRefused, match=r"diffère de l'original"):
             make_first_picture_idr(built.path, ffmpeg="ffmpeg")
         assert built.path.read_bytes() == built.before()
+
+    def test_a_first_window_that_shows_nothing_is_no_proof_whatever_comes_after(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        decode_with(monkeypatch, silent=(0.0,))
+        built = build(tmp_path, long_stream(leading=False, **EVERY_75))
+        with pytest.raises(IdrStartRefused, match=r"diffère de l'original \(image 1\)"):
+            make_first_picture_idr(built.path, ffmpeg="ffmpeg")
+        assert built.path.read_bytes() == built.before()
+
+    def test_a_window_where_the_decoder_shows_nothing_of_either_clip_is_left_out(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # it found no I picture to start from, as it does not in a video whose I pictures are
+        # further apart than the window is long: that says nothing of the clips
+        decoder = decode_with(monkeypatch, silent=tuple(WINDOWS[1:]))
+        built = build(tmp_path, long_stream(leading=False, **EVERY_75))
+        assert make_first_picture_idr(built.path, ffmpeg="ffmpeg").dropped == 0
+        assert [start for _, start in decoder.calls][::2] == WINDOWS  # they were all tried
+        assert scan_video(built.path).starts_with_idr
+
+    def test_the_windows_that_show_something_are_still_compared_when_others_do_not(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        decode_with(monkeypatch, silent=(2.625, 5.75, 12.0), corrupt=(15.125, 0))
+        built = build(tmp_path, long_stream(leading=False, **EVERY_75))
+        with pytest.raises(IdrStartRefused, match=r"diffère de l'original"):
+            make_first_picture_idr(built.path, ffmpeg="ffmpeg")
+        assert built.path.read_bytes() == built.before()
+
+    @pytest.mark.parametrize("window", WINDOWS[1:])
+    def test_a_window_where_the_decoder_shows_nothing_of_only_the_new_clip_is_a_difference(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, window: float
+    ) -> None:
+        decode_with(monkeypatch, lost=(window, 10_000))
+        built = build(tmp_path, long_stream(leading=False, **EVERY_75))
+        with pytest.raises(IdrStartRefused, match=r"diffère de l'original"):
+            make_first_picture_idr(built.path, ffmpeg="ffmpeg")
+        assert built.path.read_bytes() == built.before()
+        assert leftovers(built.path) == []
 
     def test_a_complaint_of_the_decoder_about_the_new_clip_ends_it(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -297,9 +390,10 @@ class TestTheDecodedPicturesAreTheSame:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # a window that starts inside the video starts where a decoder may have to guess
-        decode_with(monkeypatch, complaint="[h264 @ 0x1] error", complaint_from=1.0)
-        built = build(tmp_path, long_stream(leading=True))
+        decoder = decode_with(monkeypatch, complaint="[h264 @ 0x1] error", complaint_from=1.0)
+        built = build(tmp_path, long_stream(leading=True, **EVERY_75))
         assert make_first_picture_idr(built.path, ffmpeg="ffmpeg").dropped == 2
+        assert len(decoder.calls) == 10
 
     def test_a_complaint_about_the_original_does_not(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -328,6 +422,65 @@ class TestTheDecodedPicturesAreTheSame:
         assert leftovers(built.path) == []
 
 
+class TestTheRestartsOfTheWindows:
+    @staticmethod
+    def restarts(tmp_path: Path, pictures: list[Pic]) -> list[float]:
+        """The I pictures that the work notes, in seconds from the first picture."""
+        built = build(tmp_path, pictures)
+        with built.path.open("rb") as source:
+            rewriter = idr_start._convert(
+                source,
+                io.BytesIO(),
+                built.path.stat().st_size,
+                idr_start.VIDEO_PID,
+                lambda _: None,
+                lambda: None,
+            )
+        assert rewriter.first_pts is not None
+        return [(pts - rewriter.first_pts) / 90_000 for pts in rewriter.restarts]
+
+    def test_the_i_pictures_a_window_apart_are_noted(self, tmp_path: Path) -> None:
+        pictures = long_stream(leading=True, **EVERY_75)
+        assert self.restarts(tmp_path, pictures) == [3.125, 6.25, 9.375, 12.5, 15.625, 18.75]
+
+    def test_one_less_than_a_window_after_the_last_one_noted_is_not(self, tmp_path: Path) -> None:
+        # the window that starts at an I picture is not one of the next, however near they are
+        pictures = long_stream(leading=False, count=300, intra_at=(60, 150, 200, 250, 300, 600))
+        assert self.restarts(tmp_path, pictures) == [3.125, 6.25, 12.5]
+
+    def test_a_picture_that_is_not_an_i_picture_is_not_noted(self, tmp_path: Path) -> None:
+        assert self.restarts(tmp_path, long_stream(leading=True, count=450)) == []
+
+    def test_a_picture_with_a_slice_that_is_not_an_i_slice_is_not_noted(
+        self, tmp_path: Path
+    ) -> None:
+        pictures = long_stream(leading=False, count=300, intra_at=(150, 300))
+        at = next(n for n, picture in enumerate(pictures) if picture.poc == 16 + 150)
+        pictures[at] = dataclasses.replace(
+            pictures[at], kind="P", slices=2, kinds=("I", "P"), mixed_types=True
+        )
+        assert self.restarts(tmp_path, pictures) == [6.25]
+
+    def test_an_idr_picture_ends_the_pictures_that_are_noted(self, tmp_path: Path) -> None:
+        pictures = [*long_stream(leading=False, count=200, intra_at=(150,)), *with_idr()[10:]]
+        assert self.restarts(tmp_path, pictures) == [3.125]
+
+
+class TestTheWindowsThatAreSpreadOverTheVideo:
+    def test_a_video_without_an_i_picture_has_none(self) -> None:
+        assert _spread([], 30.0, 0.5) == []
+
+    def test_each_place_takes_the_nearest_i_picture_and_a_window_starts_before_it(self) -> None:
+        # the places that cut 15 seconds in five: 3, 6, 9 and 12
+        assert _spread([3.5, 7.0, 13.0], 15.0, 0.5) == [3.0, 6.5, 12.5]
+
+    def test_an_i_picture_that_is_the_nearest_to_two_places_is_one_window(self) -> None:
+        assert _spread([5.0], 20.0, 0.5) == [4.5]
+
+    def test_the_lead_is_taken_off_each_start(self) -> None:
+        assert _spread([5.0, 15.0], 20.0, 1.25) == [3.75, 13.75]
+
+
 class TestFirstDifference:
     PICTURES = [f"picture {n}" for n in range(40)]
 
@@ -352,8 +505,11 @@ class TestFirstDifference:
         assert _first_difference(self.PICTURES, new, 4) == 10
 
     def test_nothing_is_not_the_same_pictures(self) -> None:
+        # nothing against pictures, and nothing against nothing (which is no proof of anything):
+        # which windows are asked for, and which are left out, is for ``_verify`` to say
         assert _first_difference(self.PICTURES, [], 4) == 0
         assert _first_difference([], [], 4) == 0
+        assert _first_difference([], self.PICTURES, 4) == 0
 
     @pytest.mark.parametrize("kept", [0, 5, 10])
     def test_a_window_that_stops_early_is_not_the_same_pictures(self, kept: int) -> None:
@@ -489,7 +645,7 @@ class TestProgress:
     ) -> None:
         decoder = decode_with(monkeypatch)
         seen: list[tuple[int, float]] = []
-        built = build(tmp_path, long_stream(leading=True))
+        built = build(tmp_path, long_stream(leading=True, **EVERY_75))
         make_first_picture_idr(
             built.path, ffmpeg="ffmpeg", progress=lambda v: seen.append((len(decoder.calls), v))
         )

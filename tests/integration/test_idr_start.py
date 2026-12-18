@@ -10,10 +10,10 @@ the pictures right; the time stamps of the pictures that stay, and everything af
 picture, are what they were; the sound is not touched; and what cannot be done is refused, the
 clip left as it was.
 
-Where the numbers had to be made again from the first picture to the end of the video, the
-decoder is run over windows of it by the module itself (``ffmpeg=`` of ``make_first_picture_idr``):
-the module's own check of the pictures, which refuses a difference, is therefore on real streams
-in all of these tests.
+The decoder is run over the first seconds of the video, and over windows of the pictures that
+were numbered again if they last long, by the module itself (``ffmpeg=`` of
+``make_first_picture_idr``): the module's own check of the pictures, which refuses a difference, is
+therefore on real streams in all of these tests.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from typing import Any
 
 import pytest
 
+from bdstyler.bdmv import idr_start
 from bdstyler.bdmv.idr_start import (
     IdrStartRefused,
     IdrStartResult,
@@ -349,6 +350,109 @@ class TestTheSamplesOfIPcmMacroblocks:
         old, new = pcm_clips
         assert not scan_video(old).starts_with_idr
         assert scan_video(new).starts_with_idr
+
+
+class Windows:
+    """The windows that the module has the decoder look at, and the pictures that it shows of each
+    in the clip and in the new one: (clip, ``-ss``, number of pictures).
+    """
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.seen: list[tuple[str, float, int]] = []
+        capture = idr_start.run_capture
+
+        def spy(command: Any, **options: Any) -> Any:
+            arguments = [str(argument) for argument in command]
+            at = float(arguments[arguments.index("-ss") + 1]) if "-ss" in arguments else 0.0
+            result = capture(command, **options)
+            pictures = [line for line in result.stdout.decode().splitlines() if line[:1] != "#"]
+            name = Path(arguments[arguments.index("-i") + 1]).name
+            self.seen.append((name, at, len(pictures)))
+            return result
+
+        monkeypatch.setattr(idr_start, "run_capture", spy)
+
+    def starts(self) -> list[float]:
+        return [at for name, at, _ in self.seen if name == "clip.m2ts"]
+
+    def shown(self, name: str) -> list[int]:
+        return [count for seen, _, count in self.seen if seen == name]
+
+
+class TestTheWindowsOfTheCheck:
+    """The module decodes the first seconds of the video and windows spread over the pictures
+    that it numbered again, from an I picture each: a decoder starts at one, and ``-ss`` goes to
+    about the time that it is given. A video whose I pictures are further apart than a window is
+    long (a key picture every ten seconds is what x264 does by default) shows nothing in windows
+    that are put anywhere else.
+    """
+
+    SIZE = (320, 180)  # the decoder, not the picture, is what these tests are about
+
+    def cut(self, folder: Path, **source: Any) -> Path:
+        stream = open_gop_source(folder / "source.mkv", size=self.SIZE, **source)
+        return remux(cut_at_non_idr(stream, folder / "cut.mkv"), folder / "clip.m2ts")
+
+    def test_a_video_whose_i_pictures_are_far_apart_is_looked_at_where_they_are(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # a key picture every 250 pictures (10.4 s): a cut at the first, and the next one 10.4 s on
+        clip = self.cut(tmp_path, frames=540, settings="keyint=250:min-keyint=250:scenecut=0")
+        before = framemd5(clip)
+        windows = Windows(monkeypatch)
+        result = make_first_picture_idr(clip, ffmpeg=FFMPEG)
+        assert result.until is None and result.renumbered > 250
+        # the first seconds, and a window that starts a little before the second I picture: where
+        # a window that was put at 2.4 s, 4.8 s, 7.3 s or 9.7 s shows nothing of either clip
+        assert len(windows.starts()) == 2 and windows.starts()[0] == 0.0
+        assert 9.0 < windows.starts()[1] < 10.4
+        assert all(count > 20 for count in windows.shown("clip.m2ts"))
+        assert windows.shown("clip.m2ts") == windows.shown("clip.m2ts.idr")
+        assert framemd5(clip) == before
+
+    def test_a_clip_that_a_later_idr_picture_ends_is_looked_at_beyond_its_first_seconds(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # the cut is at the key picture 120, the IDR picture at 290 (7.1 s on), an I picture
+        # between them 5 s from the cut
+        settings = "keyint=120:min-keyint=60:scenecut=0"
+        clip = self.cut(tmp_path, frames=400, settings=settings, idr_at=290)
+        windows = Windows(monkeypatch)
+        result = make_first_picture_idr(clip, ffmpeg=FFMPEG)
+        assert result.until is not None and result.until > 2 * 3.0
+        assert len(windows.starts()) == 2 and 4.0 < windows.starts()[1] < 5.0
+        assert all(count > 20 for count in windows.shown("clip.m2ts"))
+
+    @pytest.mark.parametrize(
+        "picture", [60, 150], ids=["in the first window", "in the second window"]
+    )
+    def test_a_numbering_that_goes_wrong_late_is_found(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, picture: int
+    ) -> None:
+        # the order of display of the pictures from the ``picture``-th on is two pictures later
+        # than it was, which only a window that has that picture in it can see
+        clip = self.cut(
+            tmp_path, frames=400, settings="keyint=120:min-keyint=60:scenecut=0", idr_at=290
+        )
+        before = clip.read_bytes()
+        written = [0]
+        feed, rewrite = idr_start._Rewriter.feed, idr_start.rewrite_slice
+
+        def counting(self: Any, unit: Any) -> bool:
+            written[0] += 1
+            return feed(self, unit)
+
+        def spoilt(header: Any, sps: Any, pps: Any, **options: Any) -> bytes:
+            if written[0] >= picture and options.get("poc_lsb") is not None:
+                options["poc_lsb"] = (options["poc_lsb"] + 4) % (1 << sps.log2_max_poc_lsb)
+            return rewrite(header, sps, pps, **options)
+
+        monkeypatch.setattr(idr_start._Rewriter, "feed", counting)
+        monkeypatch.setattr(idr_start, "rewrite_slice", spoilt)
+        with pytest.raises(IdrStartRefused, match=r"diffère de l'original"):
+            make_first_picture_idr(clip, ffmpeg=FFMPEG)
+        assert clip.read_bytes() == before
+        assert not list(clip.parent.glob("*.idr"))
 
 
 class TestWhatCannotBeDone:
