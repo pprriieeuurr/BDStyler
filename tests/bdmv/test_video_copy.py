@@ -658,7 +658,9 @@ class TestTheSecondCopy:
         self, avc: SimpleNamespace, tmp_path: Path
     ) -> None:
         first, second = self.scans(avc, tmp_path, self.BARE, self.REPEATED)
-        more = replace(second, parameter_sets=second.parameter_sets | {b"\x68\xee\x3c\x80"})
+        other = b"\x68\xce\x3c\x80"  # not the PPS that the clips of the tests carry (68 ee 3c 80)
+        assert other not in second.parameter_sets
+        more = replace(second, parameter_sets=second.parameter_sets | {other})
         assert repeat_problem(first, more) == (
             "elle diffère de la première par autre chose que les jeux de paramètres"
         )

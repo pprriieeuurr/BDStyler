@@ -243,9 +243,9 @@ class SpsSpec:
 
 
 def pps_nal(
-    *,
     pps_id: int = 0,
     sps_id: int = 0,
+    *,
     cabac: bool = True,
     bottom_field_pic_order: bool = False,
     slice_groups: int = 1,
@@ -256,8 +256,9 @@ def pps_nal(
     deblocking_control: bool = True,
     redundant_pic_cnt: bool = False,
 ) -> bytes:
-    """A picture parameter set (§ 7.3.2.2); with several ``slice_groups``, ``group_map`` writes
-    their ``slice_group_map_type`` and what follows it.
+    """A picture parameter set (§ 7.3.2.2): number ``pps_id``, naming the SPS ``sps_id``; with
+    several ``slice_groups``, ``group_map`` writes their ``slice_group_map_type`` and what follows
+    it.
     """
     bits = BitWriter().ue(pps_id).ue(sps_id).flag(cabac).flag(bottom_field_pic_order)
     bits.ue(slice_groups - 1)
@@ -279,11 +280,6 @@ _SLICE_TYPES = {"P": 0, "B": 1, "I": 2, "SI": 4}
 RECOVERY_POINT = (6, b"\xc4")
 #: Bytes standing for the coded macroblocks: zero runs that the escaping must keep apart.
 _SLICE_DATA = b"\x5a\x00\x00\x00\x01\x02\x00\x00\x03\xa5" * 3
-
-
-def pps_nal(pps_id: int = 0, sps_id: int = 0) -> bytes:
-    """A picture parameter set (§ 7.3.2.2): number ``pps_id``, naming the SPS ``sps_id``."""
-    return nal(8, BitWriter().ue(pps_id).ue(sps_id).flag(True).rbsp())
 
 
 def annex_b(*units: bytes) -> bytes:
@@ -445,7 +441,6 @@ def avc() -> SimpleNamespace:
         nal=nal,
         pps=pps_nal,
         escape=escape,
-        pps=pps_nal,
         annex_b=annex_b,
         sei=sei,
         recovery_point=RECOVERY_POINT,
