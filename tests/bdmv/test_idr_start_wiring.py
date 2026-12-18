@@ -306,6 +306,34 @@ class TestWhatTheModuleRefuses:
             write(forced(copying), prepared)
         assert "MBAFF" in str(stopped.value)
 
+    def test_a_copy_without_a_picture_is_told_so_and_nothing_else(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, idr: FakeIdr
+    ) -> None:
+        """There is no first picture to make an IDR picture of: the clip is not looked at for it,
+        and the refusal does not say that the picture 'cannot become one' on top of it (1.4.4:
+        "aucune image vidéo lisible" alone).
+        """
+        fake_kit.copied_video = b""  # a clip with no picture at all
+        idr.refusal = IdrStartRefused("aucune image vidéo")  # what the look would say of it
+        with pytest.raises(BackendError) as stopped:
+            write(forced(copying), prepared)
+        assert str(stopped.value).startswith(
+            "« Film » : la copie forcée de la vidéo est impossible (aucune image vidéo lisible). "
+        )
+        assert NOT_IDR not in str(stopped.value)
+        assert idr.probed == [] and idr.calls == [] and kinds(fake_kit) == ["copy"]
+        assert work_dirs(prepared.out) == []
+
+    def test_a_copy_without_a_picture_that_is_not_forced_is_encoded_with_that_reason_only(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, idr: FakeIdr
+    ) -> None:
+        fake_kit.copied_video = b""
+        result = write(copying, prepared)
+        (refused,) = result.warnings  # no advice either: forcing would not keep it
+        assert "(aucune image vidéo lisible)" in refused and "ré-encodée" in refused
+        assert NOT_IDR not in refused
+        assert idr.probed == [] and idr.calls == []
+
     def test_the_disk_failing_is_no_refusal_and_leaves_the_clip_as_it_was(
         self,
         fake_kit: SimpleNamespace,

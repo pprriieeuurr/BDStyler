@@ -1699,8 +1699,11 @@ class BdmvkitWriter:
         clip is as it was. An :class:`OSError` (the disk, a file held open on Windows) is no
         refusal and goes on as the error that it is, the clip as the module left it; a
         cancellation removes the clip, as any canceled copy does.
+
+        A clip with no readable picture has no first picture to look at: it is refused for that
+        alone (:func:`copy_problems`).
         """
-        if scan.starts_with_idr:
+        if scan.starts_with_idr or not scan.pictures:
             return _Head(scan)
         try:
             refusal = first_picture_refusal(clip)
