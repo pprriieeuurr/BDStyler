@@ -9,6 +9,7 @@ screen of 800x800.
 
 from __future__ import annotations
 
+import dataclasses
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import QApplication, QPlainTextEdit, QWidget
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.encoders.iso import IsoConformance, IsoResult
 from bdstyler.gui import screen_fit
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
@@ -30,7 +32,7 @@ from bdstyler.gui.crash import ErrorDialog, report_details
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
 from bdstyler.gui.screen_fit import FRAME_ROOM, room
 from bdstyler.models import Project
-from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext
+from bdstyler.tasks import CancelCheck, ProgressCallback, TaskContext, ToolError
 
 #: 1024x576 points (1280x720 at 125 %), a taskbar of 40 px taken out: the smallest target.
 SMALL = QRect(0, 0, 1024, 536)
@@ -143,6 +145,75 @@ class Ending(Waiting):
     ends = True
 
 
+class Imaging(Ending):
+    """...leaving a few files in the disc folder, as a real disc has them: it can be imaged."""
+
+    def write(
+        self,
+        plan: DiscPlan,
+        assets_dir: Path,
+        out_dir: Path,
+        *,
+        options: WriteOptions | None = None,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> WriteResult:
+        result = super().write(
+            plan, assets_dir, out_dir, options=options, progress=progress, cancel=cancel
+        )
+        (out_dir / "BDMV" / "STREAM").mkdir()
+        (out_dir / "BDMV" / "index.bdmv").write_bytes(b"INDX0200" + bytes(148))
+        (out_dir / "BDMV" / "STREAM" / "00001.m2ts").write_bytes(bytes(range(256)) * 400)
+        return result
+
+
+@dataclasses.dataclass
+class QuickImage:
+    """The image of the disc, made at once and read back."""
+
+    name: str = "image simulée"
+    conformance: IsoConformance = IsoConformance.BD_ROM
+
+    def missing_requirements(self) -> list[str]:
+        return []
+
+    def build(
+        self,
+        folder: Path,
+        label: str,
+        out_iso: Path,
+        *,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> IsoResult:
+        TaskContext(progress, cancel).report("Écriture de l'image ISO", 1.0)
+        out_iso.write_bytes(b"\0" * 4096)
+        return IsoResult(out_iso, 4096, 2, 1, 1, "abc", verified=True)
+
+
+#: What a tool that fails says of it: its last lines (ffmpeg gives six), in one message.
+_WHAT_THE_TOOL_SAID = " | ".join(
+    ["[h264 @ 0x55d0c8a0] error while decoding MB 12 34, bytestream -5"] * 4
+)
+
+
+class Failing(Ending):
+    """...and it fails with what the tool said."""
+
+    def write(
+        self,
+        plan: DiscPlan,
+        assets_dir: Path,
+        out_dir: Path,
+        *,
+        options: WriteOptions | None = None,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> WriteResult:
+        (out_dir / "BDMV").mkdir(parents=True)
+        raise ToolError(_WHAT_THE_TOOL_SAID)
+
+
 @pytest.mark.usefixtures("sample_media")
 class TestTheCompileDialog:
     @pytest.fixture
@@ -151,12 +222,14 @@ class TestTheCompileDialog:
     ) -> Iterator[Callable[..., CompileDialog]]:
         made: list[CompileDialog] = []
 
-        def build(writer: Waiting | None = None, folder: str = "") -> CompileDialog:
+        def build(
+            writer: Waiting | None = None, folder: str = "", image: QuickImage | None = None
+        ) -> CompileDialog:
             dialog = CompileDialog(
                 sample_project,
                 base_dir=tmp_path / folder,
                 writer=writer or Waiting(),
-                iso_backend=None,
+                iso_backend=image,
             )
             made.append(dialog)
             return dialog
@@ -224,6 +297,64 @@ class TestTheCompileDialog:
         assert layout is not None
         assert dialog.height() >= layout.totalMinimumHeightForWidth(dialog.width())
         assert dialog._settings_area.verticalScrollBar().maximum() == 0  # all of them are in view
+
+    @pytest.mark.parametrize(("speaks", "points"), LOOKS)
+    def test_a_failure_that_says_much_is_given_its_lines_where_the_screen_is_short(
+        self,
+        make: Callable[..., CompileDialog],
+        on_screen: Callable[[QRect], None],
+        look: Callable[[str, float], None],
+        speaks: str,
+        points: float,
+    ) -> None:
+        """What a tool that fails said takes several lines, which the log has too: the log gives
+        way (two lines are all that it keeps), the checks are a row, and the result is whole,
+        under a progress that is not squeezed."""
+        look(speaks, points)
+        on_screen(SMALL)
+        dialog = make(Failing())
+        dialog.show()
+        assert dialog.start()
+        assert dialog.wait()
+        holds(dialog, SMALL)
+        self.shown_whole(dialog)
+
+    @pytest.mark.parametrize(("speaks", "points"), LOOKS[:5])
+    def test_a_disc_that_is_compiled_with_its_image_is_given_its_lines_too(
+        self,
+        make: Callable[..., CompileDialog],
+        on_screen: Callable[[QRect], None],
+        look: Callable[[str, float], None],
+        speaks: str,
+        points: float,
+    ) -> None:
+        """The most that a compilation that ends well says: where the disc is and where its image
+        is, each on its line, and that it was read back."""
+        look(speaks, points)
+        on_screen(SMALL)
+        dialog = make(Imaging(), image=QuickImage())
+        dialog.show()
+        assert dialog.start()
+        assert dialog.wait()
+        assert dialog.report is not None and dialog.report.iso is not None
+        holds(dialog, SMALL)
+        self.shown_whole(dialog)
+
+    @staticmethod
+    def shown_whole(dialog: CompileDialog) -> None:
+        """The result is in view with all its lines, the progress is not squeezed (a label that is
+        given less than it asks for loses the foot of its letters), and the log keeps two lines."""
+        layout = dialog.layout()
+        assert layout is not None
+        assert dialog.height() >= layout.totalMinimumHeightForWidth(dialog.width())
+        assert in_view(dialog.result_label, dialog)
+        label = dialog.result_label
+        assert label.height() >= label.heightForWidth(label.width())
+        for widget in (dialog.step_label, dialog.time_label, dialog.percent_label):
+            assert in_view(widget, dialog)
+            assert widget.height() >= widget.minimumSizeHint().height(), widget.objectName()
+        assert in_view(dialog.close_button, dialog)
+        assert dialog.log_view.height() >= 2 * dialog.log_view.fontMetrics().lineSpacing()
 
     def test_the_lines_of_a_message_count_in_what_the_screen_holds(
         self, make: Callable[..., CompileDialog], on_screen: Callable[[QRect], None]

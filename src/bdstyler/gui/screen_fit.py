@@ -199,14 +199,24 @@ class FitLog(Shrinkable, QPlainTextEdit):
     def __init__(self, natural: int, parent: QWidget | None = None) -> None:
         QPlainTextEdit.__init__(self, parent)
         self._natural = natural
+        self._lines = _MIN_LOG_LINES
         self.setMinimumHeight(natural)
 
     def natural_minimum(self) -> int:
         return self._natural
 
     def shrunk_minimum(self) -> int:
-        # five lines of text, give or take the frame and the margin of the document
-        return _MIN_LOG_LINES * self.fontMetrics().lineSpacing() + 8
+        # a few lines of text, give or take the frame and the margin of the document
+        return self._lines * self.fontMetrics().lineSpacing() + 8
+
+    def keep_lines(self, lines: int) -> None:
+        """The lines that the log keeps where the screen is short: five, which a log that is read
+        by scrolling it needs, or fewer once what it says is also on show elsewhere (the message
+        that ends an operation is both in the log and under it)."""
+        if lines != self._lines:
+            self._lines = lines
+            if self._shrunk:
+                self.minimum_changed()
 
     def minimum_changed(self) -> None:
         self.setMinimumHeight(self.current_minimum())

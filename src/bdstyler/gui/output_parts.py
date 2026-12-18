@@ -1,6 +1,6 @@
 """The parts that the dialogs of compiling, burning and diagnosing share: the headings of their
 groups, the pill of their header, their forms and buttons, the rows of the checks, the size in the
-footer and the log that shrinks on a short screen. Their look is in
+footer and the log and the checks that shrink on a short screen. Their look is in
 :mod:`bdstyler.gui.design.style_output`.
 """
 
@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QListView,
+    QListWidget,
     QPlainTextEdit,
     QPushButton,
     QSizePolicy,
@@ -35,10 +36,11 @@ from .design import icons
 from .design.tokens import current
 from .design.widgets import Dot, ElidedLabel, GaugeBar, label
 from .qt_utils import tone
-from .screen_fit import FitLog
+from .screen_fit import FitLog, Shrinkable, ask_again
 
 __all__ = [
     "CheckDelegate",
+    "CheckList",
     "Estimate",
     "HeaderPill",
     "LogView",
@@ -113,6 +115,44 @@ class LogView(FitLog):
         super().resizeEvent(event)
         if at_end:
             bar.setValue(bar.maximum())
+
+
+class CheckList(Shrinkable, QListWidget):
+    """The checks of a dialog, a tinted row each: ``natural`` px high at least where the screen
+    holds the dialog, ``shrunk`` where it does not (:class:`~bdstyler.gui.screen_fit.Shrinkable`:
+    a row, which the list scrolls). It gives way only once the dialog says so with
+    :meth:`set_minimums`: until then the list keeps its ``natural`` minimum on a short screen too.
+    """
+
+    def __init__(self, natural: int, parent: QWidget | None = None) -> None:
+        QListWidget.__init__(self, parent)
+        self._natural = natural
+        self._shrunk_to: int | None = None
+        self.setMinimumHeight(natural)
+
+    def set_minimums(self, natural: int, shrunk: int) -> None:
+        """The least that the list asks for where the screen holds the dialog, and where it does
+        not (``shrunk`` is never above ``natural``)."""
+        self._natural = natural
+        self._shrunk_to = shrunk
+        self.minimum_changed()
+
+    def natural_minimum(self) -> int:
+        return self._natural
+
+    def shrunk_minimum(self) -> int:
+        if self._shrunk_to is None:
+            return self._natural
+        return min(self._natural, self._shrunk_to)
+
+    def minimum_changed(self) -> None:
+        self.setMinimumHeight(self.current_minimum())
+        ask_again(self)
+
+    def one_row(self) -> int:
+        """A row of the list, its frame included: what it keeps on a short screen."""
+        row = self.sizeHintForRow(0) if self.count() else self.fontMetrics().lineSpacing() + 18
+        return row + 2 * self.frameWidth()
 
 
 def settings_form(holder: QWidget) -> QFormLayout:

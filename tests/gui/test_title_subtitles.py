@@ -379,6 +379,24 @@ class TestTheRoomOfConvertedTracks:
         language: None,
         name: str,
     ) -> None:
+        self.check(doc, film, qapp, name)
+
+    @pytest.mark.parametrize("name", i18n.available_languages())
+    def test_it_holds_in_a_font_as_wide_as_dejavu_sans(
+        self,
+        wider_font: None,
+        doc: ProjectDocument,
+        film: Title,
+        qapp: QApplication,
+        language: None,
+        name: str,
+    ) -> None:
+        """What holds with Segoe UI must hold where the font is wider, as on Linux: the title of
+        the first column ("Masterizzata" in Italian, which holds a box) is what gives way, not
+        the word of the track."""
+        self.check(doc, film, qapp, name)
+
+    def check(self, doc: ProjectDocument, film: Title, qapp: QApplication, name: str) -> None:
         assert i18n.install(name) == name
         converted = self.narrow(doc, film, "dvd_subtitle", qapp)
         drawn = self.narrow(doc, film, "subrip", qapp)  # same rows, same scroll bar

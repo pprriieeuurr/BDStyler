@@ -8,7 +8,8 @@ arrows (the subtitles' "Add…" and "Remove") and its own rows below them ("At s
 
 The "Track" column takes the room that the others leave; the "On the disc" column asks for the
 width of its longest text, and no more than leaves the "Track" column its minimum: the table
-never scrolls sideways because of it (a text that is cut is whole in the tooltip of its cell).
+never scrolls sideways because of it (a text that is cut is whole in the tooltip of its cell). The
+title of the first column, which holds a box, gives way before the words of a track do.
 """
 
 from __future__ import annotations
@@ -69,8 +70,11 @@ class TrackTable(QWidget):
             [tr("Gravée"), tr("Piste"), tr("Langue"), tr("Sur le disque")]
         )
         header = self.table.horizontalHeader()
-        for column in (CHECK, LANGUAGE, DISC):
+        for column in (LANGUAGE, DISC):
             header.setSectionResizeMode(column, QHeaderView.ResizeMode.ResizeToContents)
+        # its width is worked out by ``_fit_columns``: the title of a box is no reason to take the
+        # room of a text ("Masterizzata" does not leave "3 · convertita" its own, in a narrow panel)
+        header.setSectionResizeMode(CHECK, QHeaderView.ResizeMode.Fixed)
         header.setSectionResizeMode(TRACK, QHeaderView.ResizeMode.Stretch)
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -146,19 +150,22 @@ class TrackTable(QWidget):
         """Gives each column but "Track" the width of its contents, and the "On the disc" one no
         more than leaves the "Track" column its minimum width. The table is then never wider
         than its room, whatever the language, the font or the text of a cell.
+
+        The first column holds a box, and its title can be long ("Masterizzata"): where the room
+        is short, the title is cut (down to the box) before the words of a track are.
         """
         header = self.table.horizontalHeader()
+        least = header.minimumSectionSize()
         header.setMaximumSectionSize(-1)  # Qt's default: the limit of the last time no longer holds
-        for column in (CHECK, LANGUAGE, DISC):  # even if the table is not displayed yet
+        for column in (LANGUAGE, DISC):  # even if the table is not displayed yet
             self.table.resizeColumnToContents(column)
-        room = (
-            self.table.viewport().width()
-            - header.sectionSize(CHECK)
-            - header.sectionSize(LANGUAGE)
-            - header.minimumSectionSize()
-        )
+        box = max(self.table.sizeHintForColumn(CHECK), least)
+        titled = max(box, header.sectionSizeHint(CHECK))
+        shared = self.table.viewport().width() - header.sectionSize(LANGUAGE) - least
+        header.resizeSection(CHECK, min(titled, max(shared - header.sectionSize(DISC), box)))
+        room = shared - header.sectionSize(CHECK)
         if header.sectionSize(DISC) > room:
-            header.setMaximumSectionSize(max(room, header.minimumSectionSize()))
+            header.setMaximumSectionSize(max(room, least))
             self.table.resizeColumnToContents(DISC)
 
     def _fit_height(self) -> None:

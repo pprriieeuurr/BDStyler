@@ -62,7 +62,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListView,
-    QListWidget,
     QListWidgetItem,
     QMessageBox,
     QProgressBar,
@@ -133,6 +132,7 @@ from .loudness_box import LoudnessBox
 from .menu_raster import render_menu_assets
 from .output_parts import (
     CheckDelegate,
+    CheckList,
     Estimate,
     HeaderPill,
     LogView,
@@ -144,7 +144,7 @@ from .output_parts import (
 )
 from .qt_utils import installed_fonts as machine_fonts
 from .qt_utils import picture_readable, plain_tooltip, tone
-from .screen_fit import FitScrollArea, ask_again, too_high
+from .screen_fit import FitScrollArea, too_high
 from .subtitle_look_box import SubtitleLookBox
 from .subtitle_raster import render_screen
 
@@ -164,6 +164,9 @@ MIN_WIDTH = 1000
 _STEPS = 1000
 #: How high the list of the checks is at least while the compilation runs: two or three lines.
 _RUNNING_CHECKS_HEIGHT = 64
+#: The lines of the log that stay in view where the screen is short and the result is shown: the
+#: message of the result is the last line of the log, and the rest of it scrolls.
+_LOG_LINES_AT_THE_END = 2
 _DRAFT_NOTE = tr_noop(  # translated when displayed
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — à ne pas graver."
 )
@@ -469,7 +472,7 @@ class CompileDialog(ShellDialog):
         heading.row.addWidget(self.errors_pill)
         heading.row.addWidget(self.warnings_pill)
         checks_layout.addWidget(heading)
-        self.checks_list = QListWidget()
+        self.checks_list = CheckList(96)
         self.checks_list.setObjectName("checkList")
         self.checks_list.setWordWrap(True)
         self.checks_list.setItemDelegate(CheckDelegate(self.checks_list))
@@ -477,7 +480,6 @@ class CompileDialog(ShellDialog):
         self.checks_list.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.checks_list.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.checks_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.checks_list.setMinimumHeight(96)
         checks_layout.addWidget(self.checks_list)
         layout.addWidget(self._checks_box, 1)
 
@@ -854,12 +856,13 @@ class CompileDialog(ShellDialog):
         # The checks were made: while it works, their list is a few lines that scroll, which
         # leaves more of the screen to the progress and the messages; what the dialog asks for in
         # addition is worked out with it (the layout asks for it only once the events are handled).
-        gives_back = max(0, self.checks_list.minimumHeight() - _RUNNING_CHECKS_HEIGHT)
+        gives_back = max(0, self.checks_list.natural_minimum() - _RUNNING_CHECKS_HEIGHT)
         extra = self.progress_box.minimumSizeHint().height() + max(0, self._layout.spacing())
         if too_high(self, extra - gives_back):
             self._settings_area.setVisible(False)
-        self.checks_list.setMinimumHeight(_RUNNING_CHECKS_HEIGHT)
-        ask_again(self.checks_list)
+        # ... and where the screen is short, a row is all that they keep: the rest of the room
+        # goes to the progress and to the result, which the dialog is for now
+        self.checks_list.set_minimums(_RUNNING_CHECKS_HEIGHT, self.checks_list.one_row())
         self.checks_list.setMaximumHeight(96)
         self._layout.setStretchFactor(self._checks_box, 0)
         self.progress_box.setVisible(True)
@@ -961,7 +964,9 @@ class CompileDialog(ShellDialog):
         # "Disc compiled…: <folder> — ISO image: <image>": one line per path
         self.result_label.setText(f"{symbol}  " + report.message.replace(" — ", "\n"))
         self.result_label.setStyleSheet(f"color: {color};" if color else "")
-        # the result takes room: where the screen holds no more, the messages give way first
+        # the result takes room: where the screen holds no more, the messages give way first, down
+        # to the two lines of a log that says again what the result says
+        self.log_view.keep_lines(_LOG_LINES_AT_THE_END)
         self.give_way(self.result_label.sizeHint().height() + max(0, self._layout.spacing()))
         self.result_label.setVisible(True)
         self.make_room()
