@@ -22,6 +22,7 @@ from bdstyler.bdmv.video_copy import (
     align_chapters,
     copy_problems,
     repeat_problem,
+    scan_after_idr_start,
     scan_video,
 )
 from bdstyler.models import FPS_23_976, FPS_25
@@ -516,6 +517,73 @@ class TestChapters:
         assert len(scan.chapter_entries) == 2 and scan.start_pts not in scan.chapter_entries
         converted = align_chapters([0.0, 1.0], scan, rebased=True)
         assert converted.times == pytest.approx((0.0, self.seconds(24) - (3600 + 3754) / 90_000))
+
+    @pytest.mark.parametrize("first", ["O", "R", "H", "I", "S", "T"])
+    def test_the_clip_that_the_first_picture_made_an_idr_picture_is_predicted_exactly(
+        self, avc: SimpleNamespace, tmp_path: Path, first: str
+    ) -> None:
+        """What the examination of the converted clip would find of its chapters, from the one of
+        the clip as it is: the first picture is a key picture of its own, one of those counted for
+        want of a message or of sets no more, and the others are as they were (the clip is
+        written once with the picture as it is and once as the IDR picture that it becomes).
+        """
+        tail = GOP[1:] + "O" + GOP[1:] + "R" + GOP[1:] + "I" + GOP[1:] + "O" + GOP[1:]
+        cut = scan_of(avc, tmp_path, first + tail)
+        made = scan_of(avc, tmp_path, "D" + tail)
+        assert not cut.starts_with_idr and made.starts_with_idr
+        predicted = scan_after_idr_start(cut)
+        assert predicted.starts_with_idr and predicted.first_pts == made.first_pts
+        assert sorted(predicted.chapter_entries) == sorted(made.chapter_entries)
+        assert predicted.idr_entries == made.idr_entries
+        assert predicted.entries_without_recovery == made.entries_without_recovery
+        assert predicted.entries_without_parameters == made.entries_without_parameters
+        assert (predicted.start_without_recovery, predicted.start_without_parameters) == (
+            False,
+            False,
+        )
+        chapters = [0.0, 0.3, 1.0, 1.2, 2.0, 2.9, 3.1]
+        assert align_chapters(chapters, predicted) == align_chapters(chapters, made)
+        rebased = align_chapters(chapters, cut, rebased=True)
+        assert (rebased.times, rebased.merged) == (
+            align_chapters(chapters, made).times,
+            align_chapters(chapters, made).merged,
+        )
+
+    def test_a_first_picture_that_was_counted_for_want_of_a_message_is_counted_no_more(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        tail = GOP[1:] + ("O" + GOP[1:]) * 2
+        for letter, recovery, parameters in (("I", True, False), ("R", False, True)):
+            cut = scan_of(avc, tmp_path, letter + tail)
+            assert (cut.start_without_recovery, cut.start_without_parameters) == (
+                recovery,
+                parameters,
+            )
+            predicted = scan_after_idr_start(cut)
+            assert predicted.entries_without_recovery == cut.entries_without_recovery - recovery
+            assert predicted.entries_without_parameters == cut.entries_without_parameters - (
+                parameters
+            )
+            assert len(predicted.chapter_entries) == len(cut.chapter_entries) + 1
+
+    def test_the_pictures_that_lead_the_first_one_are_not_the_start_of_the_clip(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """A picture is shown before the I picture that opens the stream: once it is left out
+        the clip starts at the I picture, which is the origin of the chapters."""
+        scan = scan_of(avc, tmp_path, "O" + GOP[1:] * 2, offsets={0: 3600 + 3754})
+        predicted = scan_after_idr_start(scan)
+        assert scan.first_pts == pts(1) and predicted.first_pts == scan.start_pts
+        assert predicted.chapter_entries[0] == scan.start_pts
+
+    def test_a_scan_that_has_no_conversion_to_predict_is_given_back(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        idr = scan_of(avc, tmp_path)
+        assert scan_after_idr_start(idr) is idr
+        assert scan_after_idr_start(VideoScan()) == VideoScan()
+        nameless = replace(scan_of(avc, tmp_path, "O" + GOP[1:]), start_pts=None)
+        assert scan_after_idr_start(nameless) is nameless
 
     def test_a_scan_that_is_not_looked_at_that_way_is_aligned_as_it_always_was(
         self, scan: VideoScan

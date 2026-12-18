@@ -168,6 +168,7 @@ from bdstyler.bdmv.video_copy import (
     align_chapters,
     copy_problems,
     repeat_problem,
+    scan_after_idr_start,
     scan_video,
 )
 from bdstyler.bdmv.writer_loudness import measure_all
@@ -1565,8 +1566,11 @@ class BdmvkitWriter:
         a second time (:meth:`_repeat_parameter_sets`) — even if the checks that a forced copy
         skips refuse it, for the second copy tells whether forcing would keep it.
 
-        A video that does not start on an IDR picture has its first picture made one, if the copy
-        is forced (:meth:`_start_on_idr`), and the clip is examined again; one that is not forced
+        A forced copy of a video that does not start on an IDR picture whose chapters would meet
+        on one key picture is refused at once, whatever the conversion would do
+        (:meth:`_refuse_before_conversion`). Otherwise, a video that does not start on an IDR
+        picture has its first picture made one, if the copy is forced
+        (:meth:`_start_on_idr`), and the clip is examined again; one that is not forced
         is refused as it always was, and told that forcing it would keep it if the module that
         makes the picture an IDR picture finds nothing in the way. A video whose first picture
         lacks the parameter sets, which the module needs, is copied a second time first.
@@ -1597,6 +1601,8 @@ class BdmvkitWriter:
         forced = title.copy_unchecked
         peak = _max_video_bps(title)
         later = rewrite or (lambda: (end, end))
+        if (early := self._refuse_before_conversion(clip, plan, job, scan, peak)) is not None:
+            return early
         head = self._start_on_idr(ffmpeg, plan, job, clip, context, later, scan, forced)
         first, scan = scan, head.scan  # the copy as ffmpeg made it, and as it stands now
 
@@ -1684,6 +1690,49 @@ class BdmvkitWriter:
             for_start and repeated,
             head.idr,
         )
+
+    @staticmethod
+    def _refuse_before_conversion(
+        clip: Path, plan: DiscPlan, job: _ClipJob, scan: VideoScan, peak: int
+    ) -> _Refused | None:
+        """The refusal that a forced copy would end with for two chapters on the same key picture,
+        given before the clip is converted (:meth:`_start_on_idr`), whose work would be for
+        nothing: it rewrites the whole stretch that is numbered again, which is the whole film
+        where it has no other IDR picture, and the copy a second time with the parameter sets
+        written takes as long as the first. ``None``: the copy goes on as it was.
+
+        What the chapters will be is known without the conversion: the clip that it makes has the
+        key pictures of ``scan`` and the first picture, which starts it, and
+        :func:`scan_after_idr_start` gives them (the counts that the refusal quotes are theirs).
+        The second copy changes none of them when no key picture lacks the parameter sets
+        (``entries_without_parameters``); a copy that has such pictures is left to the usual way,
+        for the sets may part the chapters. The first picture is looked at, as the conversion does
+        (:func:`first_picture_refusal`): a refusal of the module is told by the usual way, with its
+        reason, and only the lack of parameter sets in front of the first picture does not stop
+        this one (the second copy gives them, and no chapter moves).
+        """
+        title = job.title
+        if (
+            not title.copy_unchecked
+            or scan.starts_with_idr
+            or not scan.pictures
+            or scan.start_pts is None
+            or scan.entries_without_parameters
+        ):
+            return None
+        after = scan_after_idr_start(scan)
+        aligned = align_chapters(title.chapters, after)
+        if aligned.merged is None:
+            return None
+        refusal = first_picture_refusal(clip)  # an error that stops the copy is the user's to know
+        if refusal is not None and not refusal.parameters:
+            return None
+        problems = copy_problems(
+            scan, plan.frame_rate, peak, plan.video_format, True, idr_start=True
+        )
+        problems += _merged_problems(aligned, after, None)
+        clip.unlink(missing_ok=True)
+        return _Refused(tuple(problems), False, True)
 
     def _start_on_idr(
         self,

@@ -81,6 +81,7 @@ __all__ = [
     "align_chapters",
     "copy_problems",
     "repeat_problem",
+    "scan_after_idr_start",
     "scan_video",
 ]
 
@@ -152,6 +153,11 @@ class VideoScan:
     #: ``repeat-headers``, from a Matroska or MP4 file, whose parameter sets are in the header of
     #: the file).
     entries_without_parameters: int = 0
+    #: The first picture of the stream is one of those counted in ``entries_without_recovery`` or in
+    #: ``entries_without_parameters``: a clip that starts there and is made to start on an IDR
+    #: picture no longer has it among them (:func:`scan_after_idr_start`).
+    start_without_recovery: bool = False
+    start_without_parameters: bool = False
     #: Longest time between two random access points, and from the last one to the last picture
     #: shown (to which one picture must be added).
     longest_gop: int = 0
@@ -401,6 +407,35 @@ def align_chapters(
     return ChapterAlignment(tuple(times), shift, merged, open_gop, gap)
 
 
+def scan_after_idr_start(scan: VideoScan) -> VideoScan:
+    """``scan`` as the examination of its clip would find it once the first picture is made an
+    IDR picture (:mod:`bdstyler.bdmv.idr_start`), as far as the chapters go, without making the
+    clip. The picture that is shown first is then the one that starts the clip (the pictures that
+    lead it on the screen are left out): a random access point and a key picture where a chapter
+    can go whatever its messages and its parameter sets were, and no longer one of the I pictures
+    counted for want of them. The other key pictures are as they were: the module numbers the
+    pictures again and leaves their messages and their sets alone. Only what the places of the
+    chapters depend on changes, so that :func:`align_chapters` of the result is what the converted
+    clip gives (:func:`align_chapters` with ``rebased``, which does not tell the counts).
+    ``scan`` is given back as it is if it starts on an IDR picture already or its first picture has
+    no time stamp (the module refuses such a clip).
+    """
+    start = scan.start_pts
+    if scan.starts_with_idr or start is None or not scan.pictures:
+        return scan
+    return replace(
+        scan,
+        starts_with_idr=True,
+        first_pts=start,
+        idr_entries=(start, *scan.idr_entries),
+        chapter_entries=(start, *(pts for pts in scan.chapter_entries if pts != start)),
+        entries_without_recovery=scan.entries_without_recovery - scan.start_without_recovery,
+        entries_without_parameters=scan.entries_without_parameters - scan.start_without_parameters,
+        start_without_recovery=False,
+        start_without_parameters=False,
+    )
+
+
 def repeat_problem(first: VideoScan, second: VideoScan) -> str | None:
     """Why the clip of ``second`` cannot replace the one of ``first``, in words; ``None`` if it
     can. ``second`` is the examination of the same video copied a second time with the parameter
@@ -449,6 +484,7 @@ def repeat_problem(first: VideoScan, second: VideoScan) -> str | None:
         video_bytes=first.video_bytes,
         chapter_entries=first.chapter_entries,
         entries_without_parameters=first.entries_without_parameters,
+        start_without_parameters=first.start_without_parameters,
         repeated_sets=first.repeated_sets,
         missing_delimiters=first.missing_delimiters,
         late_delimiters=first.late_delimiters,
@@ -651,6 +687,8 @@ class _Judge:
         self.chapter_entries: list[int] = []
         self.entries_without_recovery = 0
         self.entries_without_parameters = 0
+        self.start_without_recovery = False
+        self.start_without_parameters = False
         self.last_entry: int | None = None
         self.longest_gop = 0
         self.entries_not_intra = 0
@@ -706,7 +744,8 @@ class _Judge:
         self.repeated_sets += head.repeated
         self.b_run = self.b_run + 1 if kind is SliceType.B else 0
         self.longest_b_run = max(self.longest_b_run, self.b_run)
-        if self.starts_with_idr is None:
+        first = self.starts_with_idr is None
+        if first:
             self.starts_with_idr = idr and entry
             self.start_pts = pts
         if pts is not None:
@@ -726,9 +765,9 @@ class _Judge:
             self.idr_entries.append(pts)
             self.chapter_entries.append(pts)
         elif intra:  # a P picture, as an intra refresh makes them, is no place for a chapter
-            self._open_gop_entry(pts, head)
+            self._open_gop_entry(pts, head, first)
 
-    def _open_gop_entry(self, pts: int, head: AccessUnitHead) -> None:
+    def _open_gop_entry(self, pts: int, head: AccessUnitHead, first: bool) -> None:
         """A random access point that is an I picture without being an IDR picture, the first
         of an open GOP: a chapter can go there if a decoder can start there (§ D.2.8: a recovery
         point SEI message says that it can, with the parameter sets that its first slice names
@@ -736,8 +775,10 @@ class _Judge:
         """
         if not head.recovery_point:
             self.entries_without_recovery += 1
+            self.start_without_recovery = self.start_without_recovery or first
         elif not head.parameters:
             self.entries_without_parameters += 1
+            self.start_without_parameters = self.start_without_parameters or first
         else:
             self.chapter_entries.append(pts)
 
@@ -788,6 +829,8 @@ class _Judge:
             chapter_entries=tuple(self.chapter_entries),
             entries_without_recovery=self.entries_without_recovery,
             entries_without_parameters=self.entries_without_parameters,
+            start_without_recovery=self.start_without_recovery,
+            start_without_parameters=self.start_without_parameters,
             repeated_sets=self.repeated_sets,
             parameter_sets=frozenset(self.parameter_sets),
             longest_gop=self.longest_gop,

@@ -19,7 +19,12 @@ import pytest
 
 from bdstyler.bdmv import bdmvkit_writer
 from bdstyler.bdmv.backend import WriteOptions
-from bdstyler.bdmv.bdmvkit_writer import _ENCODE_SHARE, _ClipsBar, _plan_idr_start
+from bdstyler.bdmv.bdmvkit_writer import (
+    _ENCODE_SHARE,
+    BdmvkitWriter,
+    _ClipsBar,
+    _plan_idr_start,
+)
 from bdstyler.bdmv.idr_start import IdrStartRefused, IdrStartResult
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.bdmv.video_copy import VideoCopyError, scan_video
@@ -134,6 +139,13 @@ def idr(
     fake = FakeIdr(monkeypatch, fake_kit)
     fake.converted = stream(avc, tmp_path, MADE)
     return fake
+
+
+def write_scan_clip(fake_kit: SimpleNamespace, folder: Path) -> Path:
+    """The clip that the copy of the simulated kit makes, to look at its examination."""
+    clip = folder / "scan.m2ts"
+    clip.write_bytes(fake_kit.copied_video)
+    return clip
 
 
 def chapters_of_the_disc() -> list[float]:
@@ -560,7 +572,7 @@ class TestTheLookThatTellsWhetherForcingWouldKeepTheCopy:
         plan = with_chapters(copying, 0.0, 0.3)
         with pytest.raises(BackendError, match="tomberaient sur la même image clé"):
             write(forced(plan), prepared)  # what forcing does
-        assert idr.calls  # (the conversion was made, and refused for that)
+        assert idr.calls == []  # (refused for that before the clip is converted)
         result = write(plan, prepared)  # what the advice has to agree with
         assert not any("cochez" in warning for warning in result.warnings)
         (refused,) = result.warnings
@@ -596,6 +608,102 @@ class TestTheLookThatTellsWhetherForcingWouldKeepTheCopy:
         monkeypatch.setattr(bdmvkit_writer, "first_picture_refusal", probe)
         with pytest.raises(OSError, match="disque"):
             write(copying, prepared)
+
+
+class TestChaptersThatWouldMeetAreRefusedBeforeTheConversion:
+    """Two chapters that would fall on the same key picture refuse a forced copy whatever the
+    conversion of its first picture does: the clip is not converted (the conversion rewrites the
+    whole stretch that is numbered again, which is the whole film where it has no other IDR
+    picture), and the refusal says what it would have said of the converted clip.
+    """
+
+    MEETING = "les chapitres à 00:00:00.000 et à 00:00:00.300 tomberaient sur la même image clé"
+
+    def refused(self, prepared: Prepared, plan: DiscPlan) -> str:
+        with pytest.raises(BackendError) as stopped:
+            write(forced(plan), prepared)
+        return str(stopped.value)
+
+    def test_the_clip_is_not_converted_and_nothing_is_left(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, idr: FakeIdr
+    ) -> None:
+        message = self.refused(prepared, with_chapters(copying, 0.0, 0.3))
+        assert self.MEETING in message
+        assert idr.calls == [] and idr.events == ["probe"]  # a look at the head, no more
+        assert kinds(fake_kit) == ["copy"]  # no second copy, no encoding
+        assert work_dirs(prepared.out) == []
+
+    def test_the_work_folder_that_the_user_keeps_is_left_empty(
+        self, prepared: Prepared, copying: DiscPlan, idr: FakeIdr, tmp_path: Path
+    ) -> None:
+        mine = tmp_path / "mon-travail"
+        with pytest.raises(BackendError):
+            write(
+                forced(with_chapters(copying, 0.0, 0.3)),
+                prepared,
+                options=WriteOptions(work_dir=mine),
+            )
+        assert list(mine.iterdir()) == []
+
+    def test_the_words_are_those_of_the_refusal_that_the_conversion_would_have_ended_with(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+    ) -> None:
+        plan = with_chapters(copying, 0.0, 0.3)
+        early = self.refused(prepared, plan)
+        assert idr.calls == []
+        monkeypatch.setattr(BdmvkitWriter, "_refuse_before_conversion", lambda *a, **k: None)
+        late = self.refused(prepared, plan)
+        assert idr.calls  # the conversion was made, this time
+        assert early == late
+        assert early.endswith(
+            "Éloignez les chapitres cités l'un de l'autre (d'au moins l'écart entre deux "
+            "images clés de la vidéo) ou supprimez-en un."
+        )
+
+    def test_the_counts_are_those_of_the_clip_that_the_conversion_would_make(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        copying: DiscPlan,
+        idr: FakeIdr,
+        avc: SimpleNamespace,
+        tmp_path: Path,
+    ) -> None:
+        """The first picture of the film is an I picture with no recovery point message and no
+        parameter sets in front of it: it is no place for a chapter as it is, and it is one (and no
+        longer one of the I pictures that lack a message) once it is the IDR picture that starts
+        the clip.
+        """
+        fake_kit.copied_video = stream(avc, tmp_path, "I" + GOP[1:] + ("O" + GOP[1:]) * 3)
+        scan = scan_video(write_scan_clip(fake_kit, tmp_path))
+        assert len(scan.chapter_entries) == 3 and scan.entries_without_recovery == 1
+        message = self.refused(prepared, with_chapters(copying, 0.0, 0.3))
+        assert idr.calls == []
+        assert message.startswith(
+            f"« Film » : la copie forcée de la vidéo est impossible ({self.MEETING} ; "
+            "la vidéo a 4 images clés où un chapitre puisse aller, avec au plus 1.001 s d'écart "
+            "entre deux voisines). "
+        )
+        assert "n'a pas de message SEI" not in message and "n'ont pas de message SEI" not in message
+
+    def test_the_chapters_of_a_copy_that_goes_through_are_not_touched(
+        self, prepared: Prepared, copying: DiscPlan, idr: FakeIdr
+    ) -> None:
+        result = write(forced(with_chapters(copying, 0.0, 1.0, 2.1)), prepared)
+        assert chapters_of_the_disc() == [0.0, 1.001, 2.002]
+        assert result.warnings[0] == NOTE and len(idr.calls) == 1
+
+    def test_a_copy_that_is_not_forced_is_not_looked_at_differently(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, idr: FakeIdr
+    ) -> None:
+        result = write(with_chapters(copying, 0.0, 0.3), prepared)
+        assert idr.calls == [] and kinds(fake_kit) == ["copy", "x264", "x264"]
+        (refused,) = result.warnings
+        assert self.MEETING in refused and "ré-encodée" in refused
 
 
 class TestTheSecondCopyThatWritesTheParameterSets:
