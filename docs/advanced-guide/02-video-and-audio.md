@@ -571,7 +571,7 @@ x264 with `open-gop` ends its groups of pictures on an I picture that is not an 
 there by a tool that copies the video (a trim without encoding) starts on one: the pictures that lead it on
 the screen refer to what the cut removed, and a disc starts a clip on an IDR picture, where the first mark of
 its chapters is. A copy that is not forced is refused for it (“does not start with an IDR picture”) and the
-video is encoded, as it always was. A **forced** copy (since 1.5.0) makes the first picture an IDR picture
+video is encoded, as it always was. A **forced** copy (since 1.6.0) makes the first picture an IDR picture
 instead, without encoding anything again (`bdmv/idr_start.py`, called by the writer once ffmpeg has copied the
 clip and before the arrival times are corrected, then the clip is examined again, its chapters aligned, and
 the rest goes on as for any copy):
