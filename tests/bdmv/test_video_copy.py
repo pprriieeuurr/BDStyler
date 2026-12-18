@@ -557,6 +557,18 @@ class TestTheSecondCopy:
         assert second.video_bytes > first.video_bytes  # the room of the sets
         assert repeat_problem(first, second) is None
 
+    def test_a_first_copy_that_has_no_sets_at_all_gets_them_from_the_second(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """A film cut before its first IDR picture, in a Matroska or an MP4 file, has no parameter
+        set in its clip: the second copy is what gives it the first (issue #33).
+        """
+        first, second = self.scans(avc, tmp_path, ("R" + GOP[1:]) * 2, ("O" + GOP[1:]) * 2)
+        assert not first.parameter_sets and second.parameter_sets
+        assert repeat_problem(first, second) is None
+        again = scan_video(write_clip(avc, tmp_path / "again.m2ts", ("R" + GOP[1:]) * 2))
+        assert repeat_problem(first, again) == "2 images I n'ont toujours pas de jeux de paramètres"
+
     @pytest.mark.parametrize(
         ("second", "expected"),
         [

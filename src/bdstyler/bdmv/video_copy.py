@@ -425,6 +425,10 @@ def repeat_problem(first: VideoScan, second: VideoScan) -> str | None:
             "{count} jeux de paramètres de la première copie ne sont plus dans la seconde",
             len(lost),
         ).format(count=len(lost))
+    # a first copy that has no parameter sets at all (a Matroska or an MP4 file whose film was cut
+    # before its first IDR picture) gets them from the second: that is what it is made for
+    if not first.parameter_sets:
+        second = replace(second, sps=None, sps_error=None, parameter_sets=frozenset())
     same = replace(
         second,
         video_bytes=first.video_bytes,
