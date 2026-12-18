@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import dataclasses
 import hashlib
+import inspect
 import os
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -209,8 +210,23 @@ class TestTheDecodedPicturesAreTheSame:
     ) -> None:
         decoder = decode_with(monkeypatch)
         built = build(tmp_path, long_stream(leading=True))
-        make_first_picture_idr(built.path)
+        make_first_picture_idr(built.path, ffmpeg=None)
         assert decoder.calls == []
+
+    def test_the_argument_that_names_the_decoder_cannot_be_left_out(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # a caller that forgets the argument must not get a clip that nothing was compared with
+        decoder = decode_with(monkeypatch)
+        built = build(tmp_path, long_stream(leading=True))
+        convert: Any = make_first_picture_idr
+        with pytest.raises(TypeError, match="ffmpeg"):
+            convert(built.path)
+        parameter = inspect.signature(make_first_picture_idr).parameters["ffmpeg"]
+        assert parameter.default is inspect.Parameter.empty
+        assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
+        assert built.path.read_bytes() == built.before()
+        assert decoder.calls == [] and leftovers(built.path) == []
 
     @pytest.mark.parametrize("window", [0.0, 1.25, 5.0])
     def test_a_picture_that_is_not_the_same_ends_it(
@@ -360,7 +376,7 @@ def total_checks(tmp_path: Path, pictures: list[Pic]) -> int:
     folder.mkdir(parents=True)
     built = build(folder, pictures)
     calls: list[None] = []
-    make_first_picture_idr(built.path, check=lambda: calls.append(None))
+    make_first_picture_idr(built.path, check=lambda: calls.append(None), ffmpeg=None)
     return len(calls)
 
 
@@ -398,7 +414,7 @@ class TestStoppingAndFailing:
             built = build(folder, pictures)
             check, seen = stop_at(number, built.path.with_name(built.path.name + ".idr"))
             with pytest.raises(Stop):
-                make_first_picture_idr(built.path, check=check)
+                make_first_picture_idr(built.path, check=check, ffmpeg=None)
             assert len(seen) == number and all(seen)  # the new clip was there to be removed
             assert built.path.read_bytes() == built.before()
             assert leftovers(built.path) == []
@@ -407,7 +423,7 @@ class TestStoppingAndFailing:
         built = build(tmp_path, with_idr())
         check, _ = stop_at(5, built.path.with_name(built.path.name + ".idr"), KeyboardInterrupt)
         with pytest.raises(KeyboardInterrupt):
-            make_first_picture_idr(built.path, check=check)
+            make_first_picture_idr(built.path, check=check, ffmpeg=None)
         assert built.path.read_bytes() == built.before()
         assert leftovers(built.path) == []
 
@@ -439,13 +455,13 @@ class TestStoppingAndFailing:
 
         monkeypatch.setattr(os, "replace", refuse)
         with pytest.raises(PermissionError):
-            make_first_picture_idr(built.path)
+            make_first_picture_idr(built.path, ffmpeg=None)
         assert built.path.read_bytes() == built.before()
         assert leftovers(built.path) == []
 
     def test_a_clip_that_is_not_there(self, tmp_path: Path) -> None:
         with pytest.raises(FileNotFoundError):
-            make_first_picture_idr(tmp_path / "nothing.m2ts")
+            make_first_picture_idr(tmp_path / "nothing.m2ts", ffmpeg=None)
         assert list(tmp_path.iterdir()) == []
 
 
@@ -453,7 +469,7 @@ class TestProgress:
     @staticmethod
     def reports(built: Built, **options: Any) -> list[float]:
         values: list[float] = []
-        make_first_picture_idr(built.path, progress=values.append, **options)
+        make_first_picture_idr(built.path, progress=values.append, **options, ffmpeg=None)
         return values
 
     @pytest.mark.parametrize("pictures", [open_gop(), with_idr()], ids=["open GOP", "with an IDR"])
@@ -544,5 +560,5 @@ class TestTheQuickLook:
             f"image {number} : trou dans la numérotation des images" if seen else None
         )
         with pytest.raises(IdrStartRefused, match=f"image {number} : trou dans la numérotation"):
-            make_first_picture_idr(built.path)
+            make_first_picture_idr(built.path, ffmpeg=None)
         assert built.path.read_bytes() == built.before()

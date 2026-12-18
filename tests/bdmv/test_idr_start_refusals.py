@@ -38,7 +38,7 @@ def refuses(
     """
     built = build(tmp_path, pictures, coding, **options)
     with pytest.raises(IdrStartRefused, match=reason) as caught:
-        make_first_picture_idr(built.path)
+        make_first_picture_idr(built.path, ffmpeg=None)
     assert built.path.read_bytes() == built.before()
     assert leftovers(built.path) == []
     assert first_picture_problem(built.path) == caught.value.reason == str(caught.value)
@@ -176,7 +176,7 @@ class TestTheStreamsThatTheCopyCannotRenumber:
     def test_fields_that_are_there_but_say_nothing_are_taken(self, tmp_path: Path) -> None:
         coding = Coding(bottom_field_pic_order=True, redundant_pic_cnt=True)
         built = build(tmp_path, open_gop(), coding)
-        assert make_first_picture_idr(built.path).renumbered == 8
+        assert make_first_picture_idr(built.path, ffmpeg=None).renumbered == 8
         for seen in built.new():
             assert (seen.headers[0].redundant_pic_cnt, seen.headers[0].delta_poc_bottom) == (0, 0)
 
@@ -341,7 +341,7 @@ class TestTheLeadingPicturesThatAreNotJustDropped:
             refuses(tmp_path, pictures, "image 4 : une image s'appuie sur une image retirée")
         else:
             built = build(tmp_path, pictures)
-            assert make_first_picture_idr(built.path).dropped == 1
+            assert make_first_picture_idr(built.path, ffmpeg=None).dropped == 1
 
     @pytest.mark.parametrize("kind", [2, 3, 4, 5, 6])
     def test_an_operation_that_is_not_the_unmarking_of_a_short_term_picture(
@@ -469,7 +469,7 @@ class TestTheTransportStream:
         monkeypatch.setattr(idr_start, "_CHUNK_PACKETS", 4)
         built = build(tmp_path, bulky(with_idr()), patch=a_byte_too_many)
         with pytest.raises(IdrStartRefused, match="flux de transport inhabituel"):
-            make_first_picture_idr(built.path)
+            make_first_picture_idr(built.path, ffmpeg=None)
         assert built.path.read_bytes() == built.before()
         assert leftovers(built.path) == []
 
@@ -483,10 +483,10 @@ class TestTheTransportStream:
             idr_start, "_MAX_PICTURE", max(len(unit.pes) for unit in built.old_units()) + room
         )
         if not refused:
-            assert make_first_picture_idr(built.path).dropped == 2
+            assert make_first_picture_idr(built.path, ffmpeg=None).dropped == 2
             return
         with pytest.raises(IdrStartRefused, match="flux de transport inhabituel") as caught:
-            make_first_picture_idr(built.path)
+            make_first_picture_idr(built.path, ffmpeg=None)
         assert built.path.read_bytes() == built.before()
         assert leftovers(built.path) == []
         assert first_picture_problem(built.path) == caught.value.reason
@@ -503,7 +503,7 @@ class TestTheTransportStream:
         monkeypatch.setattr(idr_start, "_MAX_PICTURE", len(before) + room)
         reason = "flux de transport inhabituel" if refused else "aucune image vidéo"
         with pytest.raises(IdrStartRefused, match=reason) as caught:
-            make_first_picture_idr(path)
+            make_first_picture_idr(path, ffmpeg=None)
         assert path.read_bytes() == before
         assert leftovers(path) == []
         assert first_picture_problem(path) == caught.value.reason
@@ -529,10 +529,10 @@ class TestTheTransportStream:
         run = longest_run_of_other_packets(built.before())
         monkeypatch.setattr(idr_start, "_MAX_PICTURE", run * PACKET + room)
         if not refused:
-            assert make_first_picture_idr(built.path).dropped == 2
+            assert make_first_picture_idr(built.path, ffmpeg=None).dropped == 2
             return
         with pytest.raises(IdrStartRefused, match="flux de transport inhabituel") as caught:
-            make_first_picture_idr(built.path)
+            make_first_picture_idr(built.path, ffmpeg=None)
         assert built.path.read_bytes() == built.before()
         assert leftovers(built.path) == []
         assert first_picture_problem(built.path) == caught.value.reason
@@ -550,10 +550,10 @@ class TestTheTransportStream:
         )
         monkeypatch.setattr(idr_start, "_MAX_NAL_UNITS", most + room)
         if not refused:
-            assert make_first_picture_idr(built.path).dropped == 2
+            assert make_first_picture_idr(built.path, ffmpeg=None).dropped == 2
             return
         with pytest.raises(IdrStartRefused, match="flux de transport inhabituel") as caught:
-            make_first_picture_idr(built.path)
+            make_first_picture_idr(built.path, ffmpeg=None)
         assert built.path.read_bytes() == built.before()
         assert leftovers(built.path) == []
         assert first_picture_problem(built.path) == caught.value.reason
@@ -561,7 +561,7 @@ class TestTheTransportStream:
     def test_a_clip_that_is_empty(self, tmp_path: Path) -> None:
         built = build(tmp_path, open_gop(), patch=bytearray.clear)
         with pytest.raises(IdrStartRefused, match="flux de transport inhabituel"):
-            make_first_picture_idr(built.path)
+            make_first_picture_idr(built.path, ffmpeg=None)
         assert leftovers(built.path) == []
         assert first_picture_problem(built.path) == "aucune image vidéo"
 
@@ -579,7 +579,7 @@ class TestTheTransportStream:
         path = bdav_clip(tmp_path / "sound.m2ts", [], audio_first=5)
         before = path.read_bytes()
         with pytest.raises(IdrStartRefused, match="aucune image vidéo"):
-            make_first_picture_idr(path)
+            make_first_picture_idr(path, ffmpeg=None)
         assert path.read_bytes() == before
         assert first_picture_problem(path) == "aucune image vidéo"
 

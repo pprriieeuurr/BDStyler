@@ -361,7 +361,7 @@ class TestWhatCannotBeDone:
 
     def test_no_check_is_made_without_ffmpeg(self, clip: Path) -> None:
         # the numbers alone are made again: the decoding of the new clip is the caller's to prove
-        result = make_first_picture_idr(clip)
+        result = make_first_picture_idr(clip, ffmpeg=None)
         assert result.dropped > 0
         assert scan_video(clip).starts_with_idr
         assert [path.name for path in clip.parent.iterdir()] == [clip.name]

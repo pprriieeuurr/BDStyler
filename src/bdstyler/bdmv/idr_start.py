@@ -983,7 +983,7 @@ def first_picture_problem(clip: Path, *, pid: int = VIDEO_PID, pictures: int = 6
 def make_first_picture_idr(
     clip: Path,
     *,
-    ffmpeg: str | None = None,
+    ffmpeg: str | None,
     pid: int = VIDEO_PID,
     progress: Callable[[float], None] | None = None,
     check: Callable[[], None] | None = None,
@@ -996,7 +996,9 @@ def make_first_picture_idr(
     words); an :class:`OSError` where the disk fails, likewise. ``ffmpeg``: the program that
     decodes the video of the clip and of the new clip, to compare them (the same pictures, in the
     first seconds and, when the whole video had to be numbered again, in four other places): the
-    new clip replaces the old one only if they are alike. ``progress`` takes the part of the
+    new clip replaces the old one only if they are alike. It has no default, so that the check is
+    never left out by leaving the argument out: ``None`` says that no check is wanted, and the
+    new clip is then what the numbers alone make it. ``progress`` takes the part of the
     work done, from 0 to 1; ``check`` is called at each picture and may raise (a cancellation): the
     work stops and the new clip is removed, whatever the exception.
     """

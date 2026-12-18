@@ -217,7 +217,7 @@ def check(seed: int, tmp_path: Path) -> list[str]:
     dropped = {traced.ident for traced in source[1:] if traced.poc < first}
     expected = first_violation(source, dropped, coding)
     try:
-        result = make_first_picture_idr(built.path)
+        result = make_first_picture_idr(built.path, ffmpeg=None)
     except IdrStartRefused as refusal:
         assert expected is not None, (seed, refusal.reason)
         number, kinds = expected
