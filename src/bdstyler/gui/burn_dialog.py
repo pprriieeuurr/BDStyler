@@ -269,6 +269,9 @@ class BurnDialog(FittedDialog):
         self._clock = QTimer(self)
         self._clock.setInterval(1000)
         self._clock.timeout.connect(self._update_time)
+        self._shown = QTimer(self)  # the room that the dialog needs, once it is shown
+        self._shown.setSingleShot(True)
+        self._shown.timeout.connect(self._make_room)
 
     # ------------------------------------------------------------------ construction
     def _build(self) -> None:
@@ -484,6 +487,11 @@ class BurnDialog(FittedDialog):
     # ------------------------------------------------------------------ the drives
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
+        # The minimum of the dialog was worked out before it was shown, when the lines that its
+        # wrapped texts take were not known: it is worked out again now, not only when the first
+        # look at the drive ends (which may take a while), or on a short screen the end of the
+        # settings would be cut until then, with no bar to reach it.
+        self._shown.start(0)
         if not self._looked and self._look is None:
             self.look(list_drives=True)
 
