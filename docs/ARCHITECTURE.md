@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **first stable version with later fixes (1.0.6)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **first stable version with later fixes (1.0.7)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -509,6 +509,7 @@ BDStyler/
 │     ├─ properties_panel.py         ✅ inspector: menu, text, image, shape, button, action editor
 │     ├─ project_tree.py             ✅ titles / menus tree of the legacy interface; the right-click menu
 │     ├─ descriptions.py · qt_utils.py   ✅
+│     ├─ screen_fit.py               ✅ windows that hold on a small screen: `room`, `moved_inside`, `FitScrollArea` (no stop of the keyboard, no bar where it asks for all its contents, the background of its dialog) and `FitLog` (parts that give way where the screen is short), `FittedDialog` (opens inside its screen, as high as its wrapped texts need, comes back inside it; best effort: a failure is logged and the dialog is shown); imports nothing of `gui`, so that it is copied as it is onto the older lines
 │     ├─ menu_editor/
 │     │  ├─ scene.py                 ✅ MenuScene: model → items, selection, snapping, simulation (movie over it)
 │     │  ├─ view.py                  ✅ MenuView: zoom, panning, fitting, image drop
@@ -748,7 +749,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **3847 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **3945 tests** without a display, **18 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1065,7 +1066,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5 and 1.0.6,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6 and 1.0.7,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux and macOS under 3.15,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
