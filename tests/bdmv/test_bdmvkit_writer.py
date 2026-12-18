@@ -1318,8 +1318,8 @@ class TestVideoCopy:
     ) -> None:
         asked: list[tuple[Any, ...]] = []
 
-        def copy_problems(*arguments: Any) -> list[str]:
-            asked.append(arguments)
+        def copy_problems(*arguments: Any, **options: Any) -> list[str]:
+            asked.append(arguments)  # what is asked, not how the first picture is dealt with
             return []
 
         monkeypatch.setattr(bdmvkit_writer, "copy_problems", copy_problems)
@@ -1551,14 +1551,20 @@ class TestVideoCopy:
         avc: SimpleNamespace,
         tmp_path: Path,
     ) -> None:
-        """Its chapters would go on other pictures than the ones that the plan counts."""
+        """Its chapters would go on other pictures than the ones that the plan counts, unless its
+        first picture is made an IDR picture (``bdmv/idr_start.py``): this clip has no I picture
+        that the module can take, and the reason is the module's.
+        """
         fake_kit.copied_video = copied_video(avc, tmp_path, idr=False)
         with pytest.raises(BackendError) as refused:
             self.write(self.forced(copying), prepared)
         message = str(refused.value)
         assert message.startswith(
             "« Film » : la copie forcée de la vidéo est impossible (ne commence pas par une "
-            "image IDR). Décochez « Forcer la copie (à vos risques) » pour que la vidéo soit "
+            "image IDR, et sa première image n'a pas pu en devenir une : "
+        )
+        assert message.endswith(
+            "). Décochez « Forcer la copie (à vos risques) » pour que la vidéo soit "
             "ré-encodée, ou corrigez ce qui l'en empêche."
         )
         assert len(fake_kit.encodes) == 1  # the copy, and no encoding after it
@@ -1651,7 +1657,7 @@ class TestVideoCopy:
     ) -> None:
         asked: list[bool] = []
 
-        def copy_problems(*arguments: Any) -> list[str]:
+        def copy_problems(*arguments: Any, **options: Any) -> list[str]:
             asked.append(bool(arguments[4:]) and bool(arguments[4]))
             return []
 
