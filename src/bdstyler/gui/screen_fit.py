@@ -1,9 +1,10 @@
 """Keeps a window inside the screen that it is on.
 
 Qt does not make a window smaller than the minimum that its layout asks for. The compile dialog
-asks for 842 px in height while it compiles, more than the usable part of many laptop screens: the
-bottom of the dialog, with the messages and the buttons, stays below the screen. This module is
-what the windows that report on a long operation use to hold on a small screen:
+asks for 842 px in height while it compiles (Segoe UI, 9 points), more than the usable part of many
+laptop screens: the bottom of the dialog, with the messages and the buttons, stays below the
+screen. This module is what the windows that report on a long operation use to hold on a small
+screen:
 
 * :func:`room` and :func:`moved_inside` are pure functions on rectangles (what a window may take
   of a screen, a frame moved inside it): the policy, testable with made-up geometries;
@@ -66,6 +67,10 @@ _LOG = logging.getLogger(__name__)
 #: frame is known. The main window makes the same estimate (``main_window._FRAME_ROOM``): this
 #: module imports nothing of the interface, so that it can be copied as it is.
 FRAME_ROOM = QSize(32, 64)
+#: The usable part of a screen that cannot be asked: more than any screen holds, so that nothing
+#: is too high (:func:`available_geometry`), and whether that has been written to the journal.
+_NO_LIMIT = QRect(0, 0, 1 << 16, 1 << 16)
+_no_screen_reported = False
 #: The lines of text that a scroll area, or a log, keeps at least when the window is squeezed.
 _MIN_LINES = 4
 _MIN_LOG_LINES = 5
@@ -115,8 +120,22 @@ def _screen_of(widget: QWidget) -> QScreen:
 
 def available_geometry(widget: QWidget) -> QRect:
     """The usable part (the taskbar left out) of the screen of ``widget``. The tests replace this
-    function to simulate a small screen."""
-    return _screen_of(widget).availableGeometry()
+    function to simulate a small screen.
+
+    It never fails: the dialogs ask it in the middle of what they do (the start of a compilation,
+    of a burn, the end of one), where an error would leave a dialog that can neither go on nor be
+    closed. A screen that cannot be asked (Qt says that there may be none, or the query fails)
+    puts no limit on the window, which is then what it would be without this module; the reason
+    is written to the journal, once.
+    """
+    global _no_screen_reported
+    try:
+        return _screen_of(widget).availableGeometry()
+    except Exception:  # best effort, as the rest of this module (see FittedDialog)
+        if not _no_screen_reported:
+            _no_screen_reported = True
+            _LOG.exception("The screen of a window could not be asked: its size is not limited")
+        return _NO_LIMIT
 
 
 def bounded_height(widget: QWidget, height: int) -> int:
