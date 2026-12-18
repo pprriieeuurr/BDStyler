@@ -70,6 +70,7 @@ HD_1080, HD_720 = VideoFormat.HD_1080, VideoFormat.HD_720
 PACKET = 192
 AUDIO_PID = 0x1100
 NOT_IDR = "ne commence pas par une image IDR"
+INTERLACED = "vidéo signalée entrelacée (trames, MBAFF ou images entières)"
 
 
 @dataclass(frozen=True)
@@ -549,11 +550,29 @@ class TestWhatCannotBeDone:
             make_first_picture_idr(clip, ffmpeg=FFMPEG)
         self.untouched(clip, before)
 
+    def test_a_video_whose_whole_pictures_are_flagged_interlaced(self, tmp_path: Path) -> None:
+        """What BDStyler itself writes at 25 and 29.97 (x264's ``fake-interlaced``): whole frames,
+        which the SPS says may hold fields (``frame_mbs_only_flag`` 0). The reason does not say
+        that its pictures are coded as fields or in MBAFF: they are not.
+        """
+        source = open_gop_source(tmp_path / "source.mkv", rate=(25, 1), frames=60, idr_at=30)
+        clip = remux(cut_at_non_idr(source, tmp_path / "cut.mkv"), tmp_path / "clip.m2ts")
+        scan = scan_video(clip)
+        assert scan.sps is not None and not scan.sps.frame_mbs_only and not scan.field_pictures
+        assert not scan.sps.mb_adaptive_frame_field  # whole frames, not MBAFF
+        before = clip.read_bytes()
+        assert first_picture_problem(clip) == INTERLACED
+        with pytest.raises(IdrStartRefused) as refused:
+            make_first_picture_idr(clip, ffmpeg=FFMPEG)
+        assert refused.value.reason == INTERLACED
+        assert "champs" not in refused.value.reason and "MBAFF ou images entières" in INTERLACED
+        self.untouched(clip, before)
+
     def test_an_interlaced_video(self, tmp_path: Path) -> None:
         source = bluray_source(tmp_path / "source.mkv", scan=ScanType.INTERLACED, frames=48)
         clip = remux(source, tmp_path / "clip.m2ts")
         before = clip.read_bytes()
-        reason = "images codées par champs ou en MBAFF (vidéo entrelacée)"
+        reason = INTERLACED
         assert first_picture_problem(clip) == reason
         with pytest.raises(IdrStartRefused) as refused:
             make_first_picture_idr(clip, ffmpeg=FFMPEG)

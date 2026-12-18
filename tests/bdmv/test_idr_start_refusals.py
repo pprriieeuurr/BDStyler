@@ -221,7 +221,9 @@ class TestTheStreamsThatTheCopyCannotRenumber:
 
     def test_an_order_of_display_of_the_bottom_field(self, tmp_path: Path) -> None:
         coding = Coding(bottom_field_pic_order=True)
-        refuses(tmp_path, [FIRST, Pic("P", poc=20, delta_bottom=2)], "champ du bas", coding)
+        refuses(
+            tmp_path, [FIRST, Pic("P", poc=20, delta_bottom=2)], "propre à la trame du bas", coding
+        )
 
     def test_fields_that_are_there_but_say_nothing_are_taken(self, tmp_path: Path) -> None:
         coding = Coding(bottom_field_pic_order=True, redundant_pic_cnt=True)

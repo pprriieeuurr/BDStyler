@@ -1128,8 +1128,8 @@ msgid "ce n'est pas un message SEI"
 msgstr "no es un mensaje SEI"
 
 #: bdstyler/bdmv/idr_start.py
-msgid "images codées par champs ou en MBAFF (vidéo entrelacée)"
-msgstr "imágenes codificadas por campos o en MBAFF (vídeo entrelazado)"
+msgid "vidéo signalée entrelacée (trames, MBAFF ou images entières)"
+msgstr "vídeo marcado como entrelazado (campos, MBAFF o fotogramas completos)"
 
 #: bdstyler/bdmv/idr_start.py
 #, python-brace-format
@@ -1157,7 +1157,7 @@ msgid "images redondantes"
 msgstr "imágenes redundantes"
 
 #: bdstyler/bdmv/idr_start.py
-msgid "ordre d'affichage propre au champ du bas"
+msgid "ordre d'affichage propre à la trame du bas"
 msgstr "orden de visualización propio del campo inferior"
 
 #: bdstyler/bdmv/idr_start.py

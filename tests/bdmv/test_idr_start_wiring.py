@@ -301,7 +301,9 @@ class TestWhatTheModuleRefuses:
         """The reason of the module is the one that is said, not 'does not start on an IDR picture'
         alone (that was all a forced copy told before issue #33).
         """
-        idr.refusal = IdrStartRefused("images codées par champs ou en MBAFF (vidéo entrelacée)")
+        idr.refusal = IdrStartRefused(
+            "vidéo signalée entrelacée (trames, MBAFF ou images entières)"
+        )
         with pytest.raises(BackendError) as stopped:
             write(forced(copying), prepared)
         assert "MBAFF" in str(stopped.value)

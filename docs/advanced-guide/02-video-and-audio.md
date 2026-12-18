@@ -599,8 +599,9 @@ encoding of the same length, planned as the second copy is: the right size for t
 the others. A note after the copy says how many pictures were dropped and up to where the numbers were made
 again; the plan text of a forced copy and the tooltip of the box say that it is done. What is refused stops
 the compilation, with the reason of the module and what to do about it: CAVLC data whose header would change
-by a number of bits that is not a multiple of 8 (x264 without `cabac`), pictures coded as fields or in MBAFF,
-a gap in `frame_num`, a leading picture that a picture which stays depends on, more than one set of
+by a number of bits that is not a multiple of 8 (x264 without `cabac`), a video flagged as interlaced (coded as
+fields, in MBAFF, or whole frames that are only flagged, as BDStyler itself writes at 25 and 29.97), a gap in
+`frame_num`, a leading picture that a picture which stays depends on, more than one set of
 parameters, a stream whose first picture has no parameter sets ahead of it, or a decoder that does not show
 the same pictures. A film from a Matroska or MP4 file (x264 puts the sets into its header) has none ahead of
 its first picture: the copy with the sets repeated, described below, is then made first, and it is that clip

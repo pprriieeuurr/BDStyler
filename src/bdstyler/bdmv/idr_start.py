@@ -231,7 +231,7 @@ def _msb(lsb: int, previous: tuple[int, int], max_lsb: int) -> int:
 def _check_parameter_sets(sps: Sps, pps: Pps) -> None:
     """Refuses the streams whose slice headers the copy does not know how to renumber."""
     if not sps.frame_mbs_only:
-        raise IdrStartRefused(tr("images codées par champs ou en MBAFF (vidéo entrelacée)"))
+        raise IdrStartRefused(tr("vidéo signalée entrelacée (trames, MBAFF ou images entières)"))
     if sps.poc_type != 0:
         raise IdrStartRefused(
             tr("ordre d'affichage de type {kind} (seul le type 0 est géré)").format(
@@ -257,7 +257,7 @@ def _picture_of(headers: Sequence[SliceHeader]) -> SliceHeader:
         if header.redundant_pic_cnt:
             raise IdrStartRefused(tr("images redondantes"))
         if header.delta_poc_bottom:
-            raise IdrStartRefused(tr("ordre d'affichage propre au champ du bas"))
+            raise IdrStartRefused(tr("ordre d'affichage propre à la trame du bas"))
         if _picture_key(header) != _picture_key(head):
             raise _several()
     return head
