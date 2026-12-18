@@ -301,11 +301,21 @@ class MenuScene(QGraphicsScene):
         self._chosen = self._settled_selection()
         if self._drag is None:
             self.set_hit_lines(())
+        self.refresh_handles()
+        self.update()
+
+    def refresh_handles(self) -> None:
+        """Puts the handles on the one element that is selected, unless it is locked (or the
+        remote control is simulated): they follow the selection, and the lock of the element that
+        is selected, which an element asks for when it is locked or unlocked
+        (:meth:`ElementItem.apply_interaction_mode`).
+        """
+        if self._rebuilding:
+            return
         selected = self._selected_items()
         single = selected[0] if len(selected) == 1 and not self.simulation else None
         for item in self._items.values():
             item.set_handles_visible(item is single and not item.element.locked)
-        self.update()
 
     # --------------------------------------------------------------- selection
     def _selected_items(self) -> list[ElementItem]:
