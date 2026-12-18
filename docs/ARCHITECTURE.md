@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version (1.5.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version with later fixes (1.5.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -611,6 +611,7 @@ BDStyler/
 │  │  ├─ templates.py                ✅ the templates of a new project and their variants (colors): menus drawn
 │  │  │                                 with the editor's elements
 │  │  ├─ slots.py                    ✅ video slots: a video for a slot, chapters for its buttons, removal
+│  │  ├─ disc_start.py               ✅ what the disc plays first (`first_play`): the title or the menu that it leads to, and the start that a removed title or menu leaves; no Qt
 │  │  ├─ palette.py                  ✅ colors of the menus: what paints them, replacing one, a variant
 │  │  ├─ user_templates.py           ✅ templates of the user: .bdtemplate files, written, checked, kept
 │  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself; its `--cadence` variant: a disc at 25
@@ -1163,7 +1164,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **17455 tests** without a display, **54 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **17511 tests** without a display, **54 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1774,7 +1775,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4 and 1.5.0,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.5.0 and 1.5.1,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1863,7 +1864,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    "oldest macOS"). **Left**: the applications started on a real macOS 13, on Apple silicon and Intel.
 13. ✅ **Lines that keep receiving fixes** (2026-12-11, releases 1.0.1 and 1.1.2): since 1.0, each minor
    version has a branch (`1.0.x`, `1.1.x`) that receives the fixes of the later versions for one month
-   after the publication of the version that follows it (`SECURITY.md`, the steps in `CONTRIBUTING.md`).
+   after the publication of the version that follows it, **for one week since 2026-12-18, when the lines
+   1.0 to 1.3 stopped** (`SECURITY.md`, the steps in `CONTRIBUTING.md`).
    1.0.1 has the fixes of 1.1.0 (a Ctrl drag in the menu editor) and of 1.1.1 (the PGS tracks of a
    video); 1.1.2 the one of 1.2.0 (the time left for the picture of a video). macOS 13 is not a fix and
    stays with 1.2.
@@ -1877,7 +1879,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    `opened_image`), numbers that a project file cannot hold (`core/chapters.py`: `MAX_TIMECODE_MS`,
    `encoders/ffprobe.py`: `_QUANTITY_LIMIT`), a template read back before it replaces another
    (`core/user_templates.py`), and the smaller ones that the [CHANGELOG](../CHANGELOG.md) lists. **Left**: what
-   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-150) names
+   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-151) names
    (a video whose sound starts before its picture, the size by which a PGS track is judged). The 1.1 and 1.0 lines have the
    same fixes in 1.1.3 and 1.0.2. Release 1.2.2 (2026-12-12) fixes two faults of the pictures made
    without Qt, met while the next version was being written: a border too wide for its box
@@ -1947,3 +1949,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    are off is not known, the display definition segments of a DVB stream are not read, a screen has one object
    (no composition of two), and the ASS alpha, fonts, moves, fades, karaoke, drawings, rotation and scaling are
    not kept.
+   Release 1.5.1 (2026-12-18) brings the fix of 1.6.0: deleting the title or the menu that starts the disc
+   no longer leaves the disc without a start (`core/disc_start.py: start_after_title_removal` and
+   `start_after_menu_removal`, used by `gui/commands.py: RemoveTitleCommand` and `RemoveMenuCommand`, which
+   keep the old start for Undo, and by `op_delete_title` and `op_delete_menu` of the Android editor); the
+   1.4 line has it in 1.4.5, and the lines before 1.4 no longer receive fixes.
