@@ -386,7 +386,9 @@ class TestTheBurnDialog:
     def in_state(
         self, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> Iterator[Callable[[str], BurnDialog]]:
-        """``in_state("idle" | "burning" | "stopped")``: a dialog, its log a few lines long."""
+        """``in_state("idle" | "burning" | "stopped" | "burned")``: a dialog, its log a few lines
+        long where it burns; "stopped" is a burn that the user stopped, "burned" one that went on
+        to its end."""
         # the dialog looks at its drive by itself every two seconds: only the looks of the test
         monkeypatch.setattr(burn_dialog, "_LOOK_EVERY_MS", 3_600_000)
         made: list[BurnDialog] = []
@@ -394,7 +396,8 @@ class TestTheBurnDialog:
         def build(state: str) -> BurnDialog:
             image = tmp_path / f"film{len(made)}.iso"
             image.write_bytes(bytes(range(256)) * 8 * 3000 + b"fin")  # 6 MB: it burns for 25 s
-            simulated = SimulatedDrive(settle_polls=0, seconds_per_megabyte=4.0)
+            speed = 0.0 if state == "burned" else 4.0
+            simulated = SimulatedDrive(settle_polls=0, seconds_per_megabyte=speed)
             dialog = BurnDialog(image, backend=one_burner(simulated))
             dialog.confirm_cancel = lambda: pytest.fail("confirmation inattendue")
             dialog.confirm_overwrite = lambda disc: pytest.fail("effacement demandé sans raison")
@@ -404,6 +407,10 @@ class TestTheBurnDialog:
             if state == "idle":
                 return dialog
             dialog.burn_button.click()
+            if state == "burned":
+                assert dialog.wait()
+                settled()
+                return dialog
             process_until(dialog.progress_box.isVisible)
             for number in range(12):
                 dialog._log(
@@ -425,7 +432,7 @@ class TestTheBurnDialog:
             if ended:
                 shiboken6.delete(dialog)
 
-    @pytest.mark.parametrize("state", ["idle", "burning", "stopped"])
+    @pytest.mark.parametrize("state", ["idle", "burning", "stopped", "burned"])
     @pytest.mark.parametrize(("speaks", "points"), LOOKS)
     def test_it_holds_on_a_small_screen_in_each_state(
         self,
@@ -450,8 +457,8 @@ class TestTheBurnDialog:
                 assert in_view(widget, dialog)
         if state == "burning":
             assert in_view(dialog.cancel_button, dialog)  # the stop is reachable
-        if state == "stopped":
-            assert in_view(dialog.result_label, dialog)
+        if state in ("stopped", "burned"):
+            assert in_view(dialog.result_label, dialog)  # the result is read
 
     def test_where_the_screen_holds_the_dialog_the_settings_stay_and_the_log_is_roomy(
         self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
