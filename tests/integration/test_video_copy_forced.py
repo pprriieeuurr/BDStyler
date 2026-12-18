@@ -467,25 +467,33 @@ class TestAStreamThatDoesNotStartOnAnIdrPicture:
             "ne commence pas par une image IDR"
         ]
 
-    def test_a_forced_copy_of_it_stops_the_compilation(
+    def test_a_forced_copy_of_it_makes_the_first_picture_an_idr_picture(
         self, cut_in_an_open_gop: Path, tmp_path: Path
     ) -> None:
-        with pytest.raises(BackendError) as stopped:
-            write_copy(tmp_path, cut_in_an_open_gop, FPS_50, HD_720, configure=forced_with(0, 5))
-        message = str(stopped.value)
-        assert message.startswith(
-            "« Film » : la copie forcée de la vidéo est impossible (ne commence pas par une "
-            f"image IDR). Décochez « {BOX} » pour que la vidéo soit ré-encodée"
+        """Until issue #33 this stopped the compilation ("ne commence pas par une image IDR"):
+        the first picture is now made an IDR picture, without encoding anything again (what is
+        proven of it is in ``test_video_copy_idr_start.py``; what is still refused, there too).
+        """
+        copied = write_copy(
+            tmp_path, cut_in_an_open_gop, FPS_50, HD_720, configure=forced_with(0, 5)
         )
-        assert not (tmp_path / "disc" / "BDMV" / "STREAM" / "00001.m2ts").exists()
+        assert not copied.encoded() and scan_video(copied.clip(1)).starts_with_idr
+        assert framemd5(copied.clip(1)) == framemd5(cut_in_an_open_gop)
+        assert judged(copied) == []
+        assert copied.result.warnings[0].startswith(
+            "« Film » : la vidéo commençait par une image I qui n'est pas une image IDR ; elle en "
+            "est devenue une, sans ré-encodage ("
+        )
 
-    def test_the_same_stream_not_forced_is_encoded_and_the_box_is_no_help(
+    def test_the_same_stream_not_forced_is_encoded_and_told_that_the_box_would_keep_the_copy(
         self, cut_in_an_open_gop: Path, tmp_path: Path
     ) -> None:
+        """Until issue #33 the box was no help for it: a forced copy stopped the compilation. It
+        keeps the copy now, and the advice to tick it is true."""
         copied = write_copy(
             tmp_path, cut_in_an_open_gop, FPS_50, HD_720, configure=chapters_at(0, 5)
         )
         assert copied.encoded() and judged(copied) == []
         (refused,) = [w for w in copied.result.warnings if "refusée après examen" in w]
         assert "ne commence pas par une image IDR" in refused
-        assert not any("cochez" in w for w in copied.result.warnings)
+        assert any(f"cochez « {BOX} »" in w for w in copied.result.warnings)
