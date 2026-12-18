@@ -45,6 +45,16 @@ length of the clip), and written to a file next to it that replaces it when all 
 stamps, the PCR and the random access flags of the pictures that stay are kept, the video
 continuity counters are counted again, the other streams are copied as they are, and the clip
 stays a whole number of 6144-byte units (32 source packets): what a disc needs.
+
+The PCR that the leading pictures carried go with them: after the first picture, the next PCR is
+the one of the first picture that stays that carries one, so that the time between two PCR grows
+there by what the dropped pictures lasted. Measured on twelve real x264 films (2 to 13 pictures
+dropped), the longest time between two PCR was 0.083 to 0.125 s in the clip that ffmpeg made, and
+0.125 to 0.21 s with 2 or 3 pictures dropped, 0.29 s with 5 and 0.63 s with 13 in the clip made
+here. A packet of its own that carried the PCR of a dropped picture was tried and not kept: it
+brings the PCR back, but on the films whose first PCR after the IDR picture sits several pictures
+later it makes the arrival times that the PCR give to the pictures that stay worse (a peak of 147
+against 87 Mbit/s over 100 ms in one film, 208 against 85 in another). Not tried on a player.
 """
 
 from __future__ import annotations

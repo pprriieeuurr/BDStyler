@@ -584,7 +584,10 @@ the rest goes on as for any copy):
   pictures) are made again up to the next IDR picture, or to the end of the video when it has none;
 * the slice data is never decoded or changed (a CABAC slice keeps its bytes; a CAVLC slice is shifted by the
   bits its header gained or lost, if they make whole bytes), so the pictures that stay are the very pictures
-  of the source, and the time stamps, the PCR and the sound are kept.
+  of the source, and their time stamps, their PCR and the sound are kept. The PCR that the dropped pictures
+  carried go with them, so that the time between two PCR is longer after the first picture by what those
+  pictures lasted (measured: at most 0.63 s, with 13 pictures dropped; the clip that ffmpeg makes has up to
+  0.125 s); this was not tried on a player.
 
 What it costs: the clip is read and written once more, with no decoding and no encoding apart from a check of
 the result. The work is done by the program, not by the disk, so a faster disk does not help. Measured on
