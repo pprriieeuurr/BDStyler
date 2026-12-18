@@ -83,7 +83,12 @@ class Traced:
 
     ident: int
     poc: int
+    frame_num: int
     reference: bool
+    #: The type of each slice ("I", "P" or "B"), and the reference pictures that the decoder held
+    #: when it decoded the picture (before its marking).
+    kinds: tuple[str, ...]
+    buffer: tuple[Held, ...]
     #: For each slice, its two lists as far as ``num_ref_idx_active`` goes (``None``: no picture).
     lists: tuple[tuple[tuple[int | None, ...], tuple[int | None, ...]], ...]
     #: For each slice, the pictures that the operations on each list name, in order.
@@ -118,6 +123,7 @@ class Model:
         if info.idr:
             self._previous = (0, 0)
         poc, msb = self._order_of_display(info.poc_lsb)
+        buffer = tuple(self.held)
         lists, named = [], []
         for slice_info in info.slices:
             both, names = self._lists(slice_info, info.frame_num, poc, problems)
@@ -132,7 +138,10 @@ class Model:
         return Traced(
             ident,
             poc,
+            info.frame_num,
             info.reference,
+            tuple(slice_info.kind for slice_info in info.slices),
+            buffer,
             tuple(lists),
             tuple(named),
             frozenset(h.ident for h in self.held),
@@ -161,17 +170,7 @@ class Model:
     ]:
         if info.kind == "I":
             return ((), ()), ((), ())
-        if info.kind == "P":
-            by_number = sorted(self.held, key=lambda h: self.pic_num(h, frame_num), reverse=True)
-            initial = [by_number, []]
-        else:
-            before = sorted(
-                (h for h in self.held if h.poc < poc), key=lambda h: h.poc, reverse=True
-            )
-            after = sorted((h for h in self.held if h.poc > poc), key=lambda h: h.poc)
-            initial = [before + after, after + before]
-            if len(initial[1]) > 1 and initial[1] == initial[0]:
-                initial[1][0], initial[1][1] = initial[1][1], initial[1][0]
+        initial = self.initial_lists(self.held, info.kind, frame_num, poc)
         finals: list[tuple[int | None, ...]] = []
         names: list[tuple[int, ...]] = []
         for number in (0, 1):
@@ -183,6 +182,21 @@ class Model:
             names.append(named)
         return (finals[0], finals[1]), (names[0], names[1])
 
+    def initial_lists(
+        self, held: Sequence[Held], kind: str, frame_num: int, poc: int
+    ) -> list[list[Held]]:
+        """The lists 0 and 1 of a slice of ``kind`` ("P" or "B") before their modification, for a
+        decoder that holds the reference pictures ``held`` (8.2.4.2.1, 8.2.4.2.3, 8.2.4.2.4).
+        """
+        if kind == "P":
+            return [sorted(held, key=lambda h: self.pic_num(h, frame_num), reverse=True), []]
+        before = sorted((h for h in held if h.poc < poc), key=lambda h: h.poc, reverse=True)
+        after = sorted((h for h in held if h.poc > poc), key=lambda h: h.poc)
+        initial = [before + after, after + before]
+        if len(initial[1]) > 1 and initial[1] == initial[0]:
+            initial[1][0], initial[1][1] = initial[1][1], initial[1][0]
+        return initial
+
     def _modified(
         self,
         initial: list[Held],
@@ -191,13 +205,12 @@ class Model:
         frame_num: int,
         problems: list[str],
     ) -> tuple[tuple[int | None, ...], tuple[int, ...]]:
-        """``RefPicListX`` of ``size`` places: the initial list, cut or left short, then the
-        operations of ``ref_pic_list_modification`` (8.2.4.3.1), each on a list one place longer.
+        """``RefPicListX`` of ``size`` places once the operations of ``ref_pic_list_modification``
+        (8.2.4.3.1) have named the pictures that they name, which are those that it returns too.
         """
         max_pic_num = self.coding.max_frame_num
-        places: list[Held | None] = [*initial[:size]] + [None] * (size + 1 - len(initial[:size]))
-        names: list[int] = []
-        prediction, index = frame_num, 0
+        targets: list[Held] = []
+        prediction = frame_num
         for idc, value in operations:
             difference = value + 1
             if idc == 0:
@@ -216,18 +229,30 @@ class Model:
             if target is None:
                 problems.append(f"a list names the picture {number}, which is not held")
                 continue
-            names.append(target.ident)
+            targets.append(target)
+        final = self.reordered(initial, size, targets, frame_num)
+        return final, tuple(target.ident for target in targets)
+
+    def reordered(
+        self, initial: Sequence[Held], size: int, targets: Sequence[Held], frame_num: int
+    ) -> tuple[int | None, ...]:
+        """``RefPicListX`` of ``size`` places: the initial list, cut or left short, and the
+        ``targets`` that the operations name put at its start one after the other, each on a
+        list one place longer (8.2.4.3.1).
+        """
+        places: list[Held | None] = [*initial[:size]] + [None] * (size + 1 - len(initial[:size]))
+        for index, target in enumerate(targets):
+            number = self.pic_num(target, frame_num)
             for place in range(size, index, -1):
                 places[place] = places[place - 1]
             places[index] = target
-            index += 1
-            kept = index
-            for place in range(index, size + 1):
+            kept = index + 1
+            for place in range(kept, size + 1):
                 held = places[place]
                 if held is None or self.pic_num(held, frame_num) != number:
                     places[kept] = held
                     kept += 1
-        return tuple(held.ident if held else None for held in places[:size]), tuple(names)
+        return tuple(held.ident if held else None for held in places[:size])
 
     # ------------------------------------------------------------------ 8.2.5
     def _mark(self, info: PictureInfo, ident: int, poc: int, problems: list[str]) -> set[int]:

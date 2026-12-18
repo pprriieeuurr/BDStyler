@@ -309,6 +309,34 @@ class TestTheLeadingPicturesThatAreNotJustDropped:
         pictures = [FIRST, Pic("P", poc=12), Pic("B", poc=20, ref=False)]
         refuses(tmp_path, pictures, "image 3 : une image s'appuie sur une image retirée")
 
+    @pytest.mark.parametrize(
+        ("mods", "refused"),
+        [
+            pytest.param((((0, 0), (0, 0)), ()), True, id="the second list is left as it is"),
+            pytest.param((((0, 0), (0, 0)), ((0, 0), (0, 0))), False, id="both lists are named"),
+        ],
+    )
+    def test_the_second_list_of_a_b_picture_is_swapped_in_the_copy_and_not_in_the_source(
+        self, tmp_path: Path, mods: tuple[tuple[tuple[int, int], ...], ...], refused: bool
+    ) -> None:
+        # the leading picture (6) is shown before the last one: with it the lists 0 and 1 of that
+        # one differ ([6, 8, 7] and [8, 7, 6]), and operations make the first [8, 7]. Without it
+        # the two would be alike ([8, 7]), and a decoder makes the second from the first with its
+        # first two entries swapped (8.2.4.2.4): [7, 8], unless operations name 8 and 7 for it too
+        pictures = [
+            FIRST,  # 5
+            Pic("I", poc=8),  # leading, and a reference picture: 6
+            Pic("P", poc=32, active=(1, 1), mods=(((0, 1),), ())),  # 7: starts with the I picture
+            Pic("B", poc=28, active=(1, 1)),  # 8: a reference picture, which takes the I one off
+            Pic("B", poc=24, ref=False, active=(2, 2), mods=mods),  # 9
+        ]
+        if refused:
+            reason = "image 5 : les listes de références changeraient sans les images retirées"
+            refuses(tmp_path, pictures, reason)
+        else:
+            built = build(tmp_path, pictures)
+            assert make_first_picture_idr(built.path, ffmpeg=None).dropped == 1
+
     def test_a_list_that_names_the_picture_it_starts_with_still_holds_the_one_behind_it(
         self, tmp_path: Path
     ) -> None:

@@ -428,12 +428,17 @@ class _Renumbering:
         self, header: SliceHeader, poc: int, frame_num: int
     ) -> tuple[tuple[Modification, ...], tuple[Modification, ...]] | None:
         """The reordering of the reference lists of a slice, for the copy, which must name the
-        pictures that the source's names; also checks that no list of the slice has a picture that
-        the copy leaves out where the slice could use it.
+        pictures that the source's names; also checks that the lists of the slice, as far as it
+        uses them, hold the same pictures in the copy as in the source: none that the copy leaves
+        out, and in the order that the copy makes of them (a decoder that holds fewer pictures may
+        start from other lists: the second one is made from the first when they would be alike).
         """
         if header.slice_type not in (SliceType.P, SliceType.B):
             return None
-        lists = self._initial_lists(header, poc)
+        lists = self._initial_lists(header, poc, self._dpb)
+        stays = [ref for ref in self._dpb if ref.new_frame_num is not None]
+        # the lists that the copy starts from, if its buffer holds fewer pictures than the source's
+        own = self._initial_lists(header, poc, stays) if len(stays) < len(self._dpb) else None
         translated: list[tuple[Modification, ...]] = []
         for number, operations in enumerate(header.modifications):
             names = self._names(header.frame_num, operations)
@@ -443,11 +448,18 @@ class _Renumbering:
                     self._where(tr("le réordonnancement des listes nomme une image qui manque"))
                 )
             translated.append(self._translate(frame_num, [t for t in targets if t is not None]))
-            if any(ref.new_frame_num is None for ref in self._dpb):
-                final = self._reordered(lists[number], header.num_ref_idx_active[number], targets)
+            if own is not None:
+                size = header.num_ref_idx_active[number]
+                final = self._reordered(lists[number], size, targets)
                 if any(ref.new_frame_num is None for ref in final):
                     raise IdrStartRefused(
                         self._where(tr("une image s'appuie sur une image retirée"))
+                    )
+                if final != self._reordered(own[number], size, targets):
+                    raise IdrStartRefused(
+                        self._where(
+                            tr("les listes de références changeraient sans les images retirées")
+                        )
                     )
         if not any(translated):
             return None
@@ -482,14 +494,16 @@ class _Renumbering:
             frame_num = target.new_frame_num
         return tuple(operations)
 
-    def _initial_lists(self, header: SliceHeader, poc: int) -> tuple[list[_Ref], list[_Ref]]:
-        """The lists 0 and 1 of the reference pictures of a slice before their reordering, as the
-        source has them (§ 8.2.4.2.1 and 8.2.4.2.3; no long-term picture).
+    def _initial_lists(
+        self, header: SliceHeader, poc: int, refs: list[_Ref]
+    ) -> tuple[list[_Ref], list[_Ref]]:
+        """The lists 0 and 1 of a slice before their reordering, for a decoder that holds the
+        reference pictures ``refs`` (§ 8.2.4.2.1 and 8.2.4.2.3; no long-term picture).
         """
         if header.slice_type is SliceType.P:
             current = header.frame_num
             order = sorted(
-                self._dpb,
+                refs,
                 key=lambda ref: (
                     ref.frame_num - self._max_frame_num
                     if ref.frame_num > current
@@ -498,8 +512,8 @@ class _Renumbering:
                 reverse=True,
             )
             return order, []
-        before = sorted((ref for ref in self._dpb if ref.poc < poc), key=_poc, reverse=True)
-        after = sorted((ref for ref in self._dpb if ref.poc > poc), key=_poc)
+        before = sorted((ref for ref in refs if ref.poc < poc), key=_poc, reverse=True)
+        after = sorted((ref for ref in refs if ref.poc > poc), key=_poc)
         first, second = before + after, after + before
         if len(second) > 1 and second == first:
             second[0], second[1] = second[1], second[0]
