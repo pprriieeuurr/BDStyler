@@ -10,6 +10,7 @@ ffmpeg and ffprobe, with libx264, must be in the PATH.
 from __future__ import annotations
 
 import importlib
+import json
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -17,7 +18,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from bdstyler.bdmv import disc_720
-from bdstyler.bdmv.backend import WriteResult
+from bdstyler.bdmv.backend import WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.copy_rules import CopyRule
 from bdstyler.bdmv.plan import DiscPlan
@@ -34,6 +35,7 @@ from bdstyler.models import (
     ScanType,
     VideoFormat,
 )
+from bdstyler.tasks import CancelCheck
 
 from .interlace_support import Written, disc_of, project_of
 
@@ -197,6 +199,72 @@ def remux(source: Path, out: Path, *, bsf: str | None = None) -> Path:
     return out
 
 
+def remux_with_sound(source: Path, out: Path) -> Path:
+    """The video and the sound of ``source`` copied into a BDAV clip: the video on the PID the
+    playlists give it (0x1011), the sound on theirs (0x1100).
+    """
+    assert FFMPEG is not None
+    command = [
+        FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source),
+        "-map", "0:v", "-map", "0:a", "-c", "copy", "-streamid", "0:4113", "-streamid", "1:4352",
+        "-f", "mpegts", "-mpegts_m2ts_mode", "1", "-mpegts_pmt_start_pid", "256", str(out),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=300)
+    return out
+
+
+def open_gop_source(
+    out: Path,
+    *,
+    size: tuple[int, int] = (1920, 1080),
+    rate: tuple[int, int] = FPS,
+    frames: int = 84,
+    settings: str = "",
+    idr_at: int | None = None,
+) -> Path:
+    """A real stream as :func:`bluray_source` codes it, in *open* GOPs (x264's ``open-gop``): every
+    key picture after the first is an I picture that is not an IDR picture, and the B pictures
+    that follow it in the stream precede it on the screen (``b-adapt=0``: with a fixed number of
+    B pictures, x264 does not leave them out where the content lets it). ``settings``: more
+    settings of x264 (``cabac=0``, ``b-pyramid=none``, ``ref=4``…), which win over those;
+    ``idr_at``: the number of a picture that is forced to be an IDR picture.
+    """
+    options = video_options(rate, fast=True)
+    at = options.index("-x264-params") + 1
+    options[at] = ":".join(filter(None, [options[at], "open-gop=1:b-adapt=0", settings]))
+    del options[options.index("-aspect") : options.index("-aspect") + 2]  # setsar decides
+    if idr_at is not None:
+        options += ["-force_key_frames", f"expr:eq(n,{idr_at})"]
+    return encode(
+        out, ["-vf", "setsar=1", *options], frames=frames, muxer="matroska", rate=rate, size=size
+    )
+
+
+def cut_at_non_idr(source: Path, out: Path, *, key: int = 1) -> Path:
+    """The streams of ``source`` (Matroska) from its ``key``-th key picture on (the key picture 0
+    is the IDR picture that it starts with), nothing coded again: what a film cut in an open GOP
+    is, an I picture that is not an IDR picture, then the pictures that lead it.
+    """
+    ffprobe = shutil.which("ffprobe")
+    assert FFMPEG is not None and ffprobe is not None
+    command = [
+        ffprobe, "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "packet=dts_time,flags", "-of", "json", str(source),
+    ]  # fmt: skip
+    done = subprocess.run(command, capture_output=True, text=True, check=True, timeout=120)
+    keys = [packet for packet in json.loads(done.stdout)["packets"] if "K" in packet["flags"]]
+    # ffmpeg starts at the first key packet that its decoding time stamp does not precede (and
+    # keeps the pictures that lead it, whatever their own time stamps are): a little before the
+    # one of the packet that is wanted
+    start = float(keys[key]["dts_time"]) - 0.0005
+    command = [
+        FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source),
+        "-ss", f"{start:.4f}", "-map", "0", "-c", "copy", "-f", "matroska", str(out),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=300)
+    return out
+
+
 def framemd5(path: Path) -> list[str]:
     """The md5 of each picture of the first video stream of ``path``, once decoded, in order
     (ffmpeg's ``framemd5``; the clock of the pictures is left out, a clip starts at 1.4 s). Two
@@ -282,12 +350,16 @@ def write_copy(
     force: bool = False,
     deinterlace: Deinterlace = Deinterlace.AUTO,
     configure: Callable[[Project], None] | None = None,
+    cancel: CancelCheck | None = None,
+    options: WriteOptions | None = None,
 ) -> Copied:
     """Writes the disc of :func:`planned` (the preset of the real discs: what an encoding of the
     movie, if the copy is refused, is made with).
 
     ``force``: the plan says the video is copied even where the analysis refuses it, so that what
     refuses it is the examination of the clip that the writer makes, the last word on a copy.
+    ``cancel``: the cancel check of the task that writes the disc; ``options``: those of the
+    writer (a work folder of its own that stays, to see what is left in it).
     """
     plan = planned(source, rate, video_format, deinterlace=deinterlace, configure=configure)
     if force:
@@ -295,6 +367,11 @@ def write_copy(
     disc = root / "disc"
     seen: list[str] = []
     result = BdmvkitWriter().write(
-        plan, root / "images", disc, progress=lambda text, _: seen.append(text)
+        plan,
+        root / "images",
+        disc,
+        progress=lambda text, _: seen.append(text),
+        cancel=cancel,
+        options=options,
     )
     return Copied(plan, disc, result, tuple(dict.fromkeys(seen)))

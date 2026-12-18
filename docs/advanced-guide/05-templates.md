@@ -17,7 +17,7 @@ one has three **color schemes**; the first one is its usual look.
 | **Movie and extras** (`movie-bonuses`) | Main menu (3), Chapters (5), Extras (4) | Movie: 4 chapters; Extra 1 to 3, which go back to the extras | Navy, Burgundy, Emerald |
 | **Series** (`series`) | Main menu (7) | Episode 1 to 6, each one going on to the next; **Play all** | Teal, Amber, Purple |
 | **Memories** (`memories`) | Main menu (8) | Video 1 to 8 | Coral, Ocean, Summer night |
-| **Direct play** (`direct-play`) | Main menu (7) | Movie: 6 chapters; it starts as soon as the disc is put in | Black, White, Slate |
+| **Direct play** (`direct-play`) | Main menu (7) | Movie: 6 chapters; it starts as soon as the disc is put in (**Play when the disc starts** does the same for a title of any project) | Black, White, Slate |
 | **Concert** (`concert`) | Main menu (2), Songs (11) | Concert: 10 songs | Neon, Electric, Embers |
 | **Wedding** (`wedding`) | Main menu (5) | The ceremony, The reception, The dinner, The party, each one going on to the next | Ivory, Blush, Sage |
 | **Birthday** (`birthday`) | Main menu (4) | The party, The cake, The presents, The messages | Confetti, Blue, Party night |
@@ -40,8 +40,9 @@ A slot is a title without its video, shown **○ video to choose** in the list o
   many, spread evenly over its length. The chapters of a video are never replaced.
 * A slot left empty stops the compilation. **Titles › Remove the empty slots** removes them, with the
   buttons that lead to them, in one step that **Ctrl+Z** undoes: the titles that went on to a removed one
-  go on to what followed it, the disc starts on the main menu if it started a removed title, and the
-  navigation of the menus that lost buttons is computed again.
+  go on to what followed it, the disc that started on a removed title starts on what that title went on
+  to (where it went nowhere: on the main menu, or on the first title that is kept on a disc without
+  menus), and the navigation of the menus that lost buttons is computed again.
 * The simulation plays a slot as a movie of a single chapter.
 
 ## Colors

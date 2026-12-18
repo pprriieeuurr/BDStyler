@@ -38,7 +38,8 @@ project**, to come back). Its pages:
   **Import a template…** adds a template that someone gave you (a `.bdtemplate` file).
 * **Open**: your recent projects (ten at most) and **Open a project…**.
 * **Info**: the project at a glance: its **Location**, its **Status**, its **Disc type**, its **Volume
-  name**, how many **Menus** and **Titles** it has, and **Open the project folder**.
+  name**, what the disc plays first (**When the disc starts**: the main menu, or a title), how many
+  **Menus** and **Titles** it has, and **Open the project folder**.
 * **Help**: the help links, as in the **Help** tab.
 
 On the left, under the pages, are the commands **Save**, **Save as**, **Save as template**, **Compile
@@ -77,7 +78,7 @@ videos**): everything that adds something to the project.
 | Group | Commands |
 |---|---|
 | **Videos** | **Add videos**, **Remove the empty slots** (the titles still without a video, and the buttons that lead to them) |
-| **Selected title** | **Choose the video**, **Analyze again**, **Analysis report**, **Rename**, **Delete** |
+| **Selected title** | **Choose the video**, **Analyze again**, **Analysis report**, **Rename**, **Delete**, **Play when the disc starts** (pressed for the title that starts the disc) |
 
 ### Disc
 
@@ -109,8 +110,9 @@ videos**): everything that adds something to the project.
 On the left, the **menus** come first, as numbered pictures: click one to open it in the editor. The main
 menu has a ★ before its name. Below them, the **titles**: each one with its symbol (✓, ↻, ⚠, ✗, ? or ○, explained in
 [Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)), its length and its number of
-chapters. Click a title to see the **Title** pane on the right; double-click a slot (a title without a
-video) to choose its video.
+chapters; the title that starts the disc also says **starts the disc**
+([Play](05-videos-and-titles.md#play)). Click a title to see the **Title** pane on the right;
+double-click a slot (a title without a video) to choose its video.
 
 Above the titles, the **size gauge** says how full the disc may get
 ([below](#the-size-gauge)).
@@ -203,8 +205,8 @@ Every command exists in both interfaces. In the classic one:
 | **View** | the zoom, **Grid**, **Snapping**, **Safe areas**, **Navigation links**, **Button numbers**, **Rulers and guides**, **Clear guides**, **Grid step**, the three button states, **Simulation mode (remote control)**, the panels, **Modern interface** |
 | **Help** | **Online documentation**, **Latest version online**, **Report a problem…**, **Open the log folder**, **About BDStyler**, **About Qt** |
 
-The commands of a single title (choose its video, analyze it again, rename it, delete it) are in the
-menu that opens with a right-click on the title in the project tree.
+The commands of a single title (choose its video, analyze it again, rename it, delete it, play it when
+the disc starts) are in the menu that opens with a right-click on the title in the project tree.
 
 The [reference of commands](../../reference/commands.md) lists every command with its place in both
 interfaces and its shortcut.

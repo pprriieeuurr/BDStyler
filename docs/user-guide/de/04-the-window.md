@@ -41,8 +41,8 @@ Sie auf **Zurück zum Projekt**, um zurückzukehren). Ihre Seiten:
   `.bdtemplate`-Datei).
 * **Öffnen**: Ihre letzten Projekte (höchstens zehn) und **Projekt öffnen…**.
 * **Informationen**: das Projekt auf einen Blick: sein **Speicherort**, sein **Status**, sein
-  **Disc-Typ**, sein **Volumename**, die Zahl seiner **Menüs** und **Titel** und **Projektordner
-  öffnen**.
+  **Disc-Typ**, sein **Volumename**, was die Disc zuerst abspielt (**Beim Start der Disc**: das
+  Hauptmenü oder ein Titel), die Zahl seiner **Menüs** und **Titel** und **Projektordner öffnen**.
 * **Hilfe**: die Hilfe-Links, wie auf der Registerkarte **Hilfe**.
 
 Links unter den Seiten stehen die Befehle **Speichern**, **Speichern unter**, **Als Vorlage speichern**,
@@ -82,7 +82,7 @@ Die Befehle für jeden Tag:
 | Gruppe | Befehle |
 |---|---|
 | **Videos** | **Videos hinzufügen**, **Leere Platzhalter entfernen** (die Titel noch ohne Video und die Schaltflächen, die zu ihnen führen) |
-| **Ausgewählter Titel** | **Video auswählen**, **Erneut analysieren**, **Analysebericht**, **Umbenennen**, **Löschen** |
+| **Ausgewählter Titel** | **Video auswählen**, **Erneut analysieren**, **Analysebericht**, **Umbenennen**, **Löschen**, **Beim Start der Disc abspielen** (gedrückt beim Titel, der die Disc startet) |
 
 ### Disc
 
@@ -115,8 +115,10 @@ schiefgeht](11-troubleshooting.md#hilfe-bekommen).
 Links stehen zuerst die **Menüs** als nummerierte Bilder: Klicken Sie auf eines, um es im Editor zu
 öffnen. Vor dem Namen des Hauptmenüs steht ein ★. Darunter die **Titel**: jeder mit seinem Symbol (✓, ↻, ⚠,
 ✗, ? oder ○, erklärt in [Videos und Titel](05-videos-and-titles.md#die-analyse-eines-videos)), seiner
-Länge und der Zahl seiner Kapitel. Klicken Sie auf einen Titel, um rechts den Bereich **Titel** zu sehen;
-doppelklicken Sie auf einen Platzhalter (einen Titel ohne Video), um sein Video zu wählen.
+Länge und der Zahl seiner Kapitel; der Titel, der die Disc startet, sagt außerdem **startet die Disc**
+([Abspielen](05-videos-and-titles.md#abspielen)). Klicken Sie auf einen Titel, um rechts den Bereich
+**Titel** zu sehen; doppelklicken Sie auf einen Platzhalter (einen Titel ohne Video), um sein Video zu
+wählen.
 
 Über den Titeln sagt die **Größenanzeige**, wie voll die Disc werden darf
 ([weiter unten](#die-größenanzeige)).
@@ -218,8 +220,8 @@ Jeden Befehl gibt es in beiden Oberflächen. In der klassischen:
 | **Ansicht** | der Zoom, **Raster**, **Einrasten**, **Sicherheitsbereiche**, **Navigationslinks**, **Schaltflächennummern**, **Lineale und Hilfslinien**, **Hilfslinien löschen**, **Rasterweite**, die drei Zustände der Schaltflächen, **Simulationsmodus (Fernbedienung)**, die Bereiche, **Moderne Oberfläche** |
 | **Hilfe** | **Online-Dokumentation**, **Neueste Version online**, **Problem melden…**, **Protokollordner öffnen**, **Über BDStyler**, **Über Qt** |
 
-Die Befehle eines Titels (sein Video wählen, erneut analysieren, umbenennen, löschen) stehen im Menü, das
-sich mit einem Rechtsklick auf den Titel im Projektbaum öffnet.
+Die Befehle eines Titels (sein Video wählen, erneut analysieren, umbenennen, löschen, beim Start der Disc
+abspielen) stehen im Menü, das sich mit einem Rechtsklick auf den Titel im Projektbaum öffnet.
 
 Die [Referenz der Befehle](../../reference/commands.md) (auf Englisch) listet jeden Befehl mit seinem
 Platz in beiden Oberflächen und seiner Tastenkombination.

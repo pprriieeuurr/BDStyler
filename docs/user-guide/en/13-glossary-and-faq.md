@@ -70,7 +70,8 @@
   does not tell. The **Normalize the volume** box of the **Compile disc** dialog brings every sound that
   BDStyler encodes to -23 LUFS (the level that EBU R128 recommends for a program). See
   [Making the disc](09-making-the-disc.md#encoding).
-* **Main menu**: the menu shown when the disc starts and when the viewer presses **Top Menu**.
+* **Main menu**: the menu shown when the disc starts (unless a title starts it) and when the viewer
+  presses **Top Menu**.
 * **Menu**: a screen of the disc with buttons.
 * **Navigation**: which button each arrow of the remote leads to.
 * **Normalize the volume**: bring every sound that BDStyler encodes to the same level (-23 LUFS), so that
@@ -164,8 +165,17 @@ template.
 
 ### Can I make a disc that starts the film at once, without a menu?
 
-Yes: start from the **Direct play** template. The film starts as soon as the disc is inserted, and the
-**Top Menu** key shows its menu.
+Yes: start from the **Direct play** template, or tick **Play when the disc starts** on the film of any
+project ([Videos and titles](05-videos-and-titles.md#play)). The film starts as soon as the disc is
+inserted, and the **Top Menu** key shows the main menu.
+
+### Can I make a disc that plays an intro first, then shows the menu?
+
+Yes: add the intro as a title, select it and tick **Play when the disc starts** in its **Title** pane.
+The disc plays the intro when it is inserted, then shows the main menu, which is what **At the end** of
+the intro says by default. Only one title starts the disc; unticking the box gives the start back to the
+main menu. The remote is not locked during the intro, so a viewer may be able to skip it, depending on
+the player. No disc that starts with a title has been tried on a player yet.
 
 ### Can I choose the name of the disc?
 

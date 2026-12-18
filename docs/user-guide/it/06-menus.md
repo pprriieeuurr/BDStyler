@@ -10,7 +10,8 @@ hanno [un capitolo a sé](07-buttons.md).
 * **Home › Rinomina** e **Home › Elimina** agiscono sul menu mostrato dall'editor (anche in
   **Progettazione › Menu**, e con un clic destro su un menu nel riquadro di sinistra).
 * **Home › Menu principale** rende il menu mostrato il **menu principale**: quello che il disco mostra
-  all'avvio, quello che il tasto **Top Menu** del telecomando mostra di nuovo e a cui porta «torna al menu
+  all'avvio (a meno che un titolo non avvii il disco: [Video e titoli](05-videos-and-titles.md#riproduci)),
+  quello che il tasto **Top Menu** del telecomando mostra di nuovo e a cui porta «torna al menu
   principale». Il menu principale ha una ★ nel riquadro di sinistra. Un disco ne ha sempre uno: il primo
   menu, a meno che tu non ne scelga un altro.
 

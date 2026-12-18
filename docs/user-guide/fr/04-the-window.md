@@ -39,8 +39,8 @@ Le changement d'onglet est animé, sauf si votre système désactive les animati
   crée. **Importer un modèle…** ajoute un modèle que quelqu'un vous a donné (un fichier `.bdtemplate`).
 * **Ouvrir** : vos projets récents (dix au plus) et **Ouvrir un projet…**.
 * **Informations** : le projet d'un coup d'œil : son **Emplacement**, son **État**, son **Type de
-  disque**, son **Nom du volume**, son nombre de **Menus** et de **Titres**, et **Ouvrir le dossier du
-  projet**.
+  disque**, son **Nom du volume**, ce que le disque joue d'abord (**Au démarrage du disque** : le menu
+  principal, ou un titre), son nombre de **Menus** et de **Titres**, et **Ouvrir le dossier du projet**.
 * **Aide** : les liens d'aide, comme dans l'onglet **Aide**.
 
 À gauche, sous les pages, se trouvent les commandes **Enregistrer**, **Enregistrer sous**, **Enregistrer
@@ -80,7 +80,7 @@ Les commandes de tous les jours :
 | Groupe | Commandes |
 |---|---|
 | **Vidéos** | **Ajouter des vidéos**, **Retirer les emplacements vides** (les titres encore sans vidéo, et les boutons qui y mènent) |
-| **Titre sélectionné** | **Choisir la vidéo**, **Analyser à nouveau**, **Rapport d'analyse**, **Renommer**, **Supprimer** |
+| **Titre sélectionné** | **Choisir la vidéo**, **Analyser à nouveau**, **Rapport d'analyse**, **Renommer**, **Supprimer**, **Lire au démarrage du disque** (enfoncé pour le titre qui démarre le disque) |
 
 ### Disque
 
@@ -113,8 +113,9 @@ pas](11-troubleshooting.md#obtenir-de-laide).
 À gauche viennent d'abord les **menus**, en images numérotées : cliquez sur l'un d'eux pour l'ouvrir dans
 l'éditeur. Le menu principal a un ★ devant son nom. En dessous, les **titres** : chacun avec son symbole
 (✓, ↻, ⚠, ✗, ? ou ○, expliqués dans [Vidéos et titres](05-videos-and-titles.md#lanalyse-dune-vidéo)), sa durée
-et son nombre de chapitres. Cliquez sur un titre pour voir le volet **Titre** à droite ; double-cliquez
-sur un emplacement (un titre sans vidéo) pour choisir sa vidéo.
+et son nombre de chapitres ; le titre qui démarre le disque dit aussi **démarre le disque**
+([Lecture](05-videos-and-titles.md#lecture)). Cliquez sur un titre pour voir le volet **Titre** à droite ;
+double-cliquez sur un emplacement (un titre sans vidéo) pour choisir sa vidéo.
 
 Au-dessus des titres, la **jauge de taille** dit jusqu'où le disque peut se remplir
 ([plus bas](#la-jauge-de-taille)).
@@ -215,8 +216,8 @@ Chaque commande existe dans les deux interfaces. Dans la classique :
 | **Affichage** | le zoom, **Grille**, **Magnétisme**, **Zones de sécurité**, **Liens de navigation**, **Numéros des boutons**, **Règles et repères**, **Effacer les repères**, **Pas de la grille**, les trois états des boutons, **Mode simulation (télécommande)**, les panneaux, **Interface moderne** |
 | **Aide** | **Documentation en ligne**, **Dernière version en ligne**, **Signaler un problème…**, **Ouvrir le dossier du journal**, **À propos de BDStyler**, **À propos de Qt** |
 
-Les commandes d'un titre (choisir sa vidéo, l'analyser à nouveau, le renommer, le supprimer) sont dans le
-menu qui s'ouvre d'un clic droit sur le titre dans l'arbre du projet.
+Les commandes d'un titre (choisir sa vidéo, l'analyser à nouveau, le renommer, le supprimer, le lire au
+démarrage du disque) sont dans le menu qui s'ouvre d'un clic droit sur le titre dans l'arbre du projet.
 
 La [référence des commandes](../../reference/commands.md) (en anglais) liste chaque commande avec sa place
 dans les deux interfaces et son raccourci.

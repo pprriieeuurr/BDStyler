@@ -1,5 +1,5 @@
-"""The copy of a video that the user forces (``Title.copy_unchecked``, issues #30 and #31), with the
-real x264, ffmpeg and ``bdmvkit``: the box "Forcer la copie (à vos risques)" of a title copied
+"""The copy of a video that the user forces (``Title.copy_unchecked``, issue #30), with the real
+x264, ffmpeg and ``bdmvkit``: the box "Forcer la copie (à vos risques)" of a title copied
 without re-encoding, on the streams that a copy refuses by default — a film that x264 made for
 another use (no HRD, one slice a picture, a key picture every ten seconds) is what a person has.
 
@@ -266,7 +266,13 @@ class TestTheChaptersOfAForcedCopy:
             write_copy(tmp_path, one_key_picture, FPS_50, HD_720, configure=forced_with(0, 2, 4))
         message = str(stopped.value)
         assert message.startswith("« Film » : la copie forcée de la vidéo est impossible (")
-        assert "tomberaient sur la même image IDR" in message
+        assert "tomberaient sur la même image clé" in message
+        # how many places the chapters have, and how far apart: the key pictures that x264 makes
+        # with its own settings are the IDR pictures a keyint (250 pictures, 5 s) apart
+        assert (
+            "la vidéo a 2 images clés où un chapitre puisse aller, avec au plus 5.000 s d'écart "
+            "entre deux voisines" in message
+        )
         assert f"Décochez « {BOX} » pour que la vidéo soit ré-encodée" in message
         assert message.endswith("ou supprimez-en un.")
         assert not (tmp_path / "disc" / "BDMV" / "STREAM" / "00001.m2ts").exists()
@@ -279,7 +285,7 @@ class TestTheChaptersOfAForcedCopy:
         )
         assert copied.encoded()
         (refused,) = [w for w in copied.result.warnings if "refusée après examen" in w]
-        assert "tomberaient sur la même image IDR" in refused
+        assert "tomberaient sur la même image clé" in refused
         # forcing would not help: the chapters, not the checks, are what is in the way
         assert not any("cochez" in w for w in copied.result.warnings)
         assert judged(copied) == []
@@ -461,25 +467,33 @@ class TestAStreamThatDoesNotStartOnAnIdrPicture:
             "ne commence pas par une image IDR"
         ]
 
-    def test_a_forced_copy_of_it_stops_the_compilation(
+    def test_a_forced_copy_of_it_makes_the_first_picture_an_idr_picture(
         self, cut_in_an_open_gop: Path, tmp_path: Path
     ) -> None:
-        with pytest.raises(BackendError) as stopped:
-            write_copy(tmp_path, cut_in_an_open_gop, FPS_50, HD_720, configure=forced_with(0, 5))
-        message = str(stopped.value)
-        assert message.startswith(
-            "« Film » : la copie forcée de la vidéo est impossible (ne commence pas par une "
-            f"image IDR). Décochez « {BOX} » pour que la vidéo soit ré-encodée"
+        """Until issue #33 this stopped the compilation ("ne commence pas par une image IDR"):
+        the first picture is now made an IDR picture, without encoding anything again (what is
+        proven of it is in ``test_video_copy_idr_start.py``; what is still refused, there too).
+        """
+        copied = write_copy(
+            tmp_path, cut_in_an_open_gop, FPS_50, HD_720, configure=forced_with(0, 5)
         )
-        assert not (tmp_path / "disc" / "BDMV" / "STREAM" / "00001.m2ts").exists()
+        assert not copied.encoded() and scan_video(copied.clip(1)).starts_with_idr
+        assert framemd5(copied.clip(1)) == framemd5(cut_in_an_open_gop)
+        assert judged(copied) == []
+        assert copied.result.warnings[0].startswith(
+            "« Film » : la vidéo commençait par une image I qui n'est pas une image IDR ; elle en "
+            "est devenue une, sans ré-encodage ("
+        )
 
-    def test_the_same_stream_not_forced_is_encoded_and_the_box_is_no_help(
+    def test_the_same_stream_not_forced_is_encoded_and_told_that_the_box_would_keep_the_copy(
         self, cut_in_an_open_gop: Path, tmp_path: Path
     ) -> None:
+        """Until issue #33 the box was no help for it: a forced copy stopped the compilation. It
+        keeps the copy now, and the advice to tick it is true."""
         copied = write_copy(
             tmp_path, cut_in_an_open_gop, FPS_50, HD_720, configure=chapters_at(0, 5)
         )
         assert copied.encoded() and judged(copied) == []
         (refused,) = [w for w in copied.result.warnings if "refusée après examen" in w]
         assert "ne commence pas par une image IDR" in refused
-        assert not any("cochez" in w for w in copied.result.warnings)
+        assert any(f"cochez « {BOX} »" in w for w in copied.result.warnings)

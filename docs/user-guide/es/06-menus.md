@@ -10,9 +10,10 @@ tienen [su propio capítulo](07-buttons.md).
 * **Inicio › Renombrar** e **Inicio › Eliminar** actúan sobre el menú que muestra el editor (también en
   **Diseño › Menú**, y con un clic derecho sobre un menú en el panel izquierdo).
 * **Inicio › Menú principal** convierte el menú mostrado en el **menú principal**: el que el disco
-  muestra al iniciarse, el que vuelve a mostrar la tecla **Top Menu** del mando y al que lleva «volver al
-  menú principal». El menú principal lleva una ★ en el panel izquierdo. Un disco siempre tiene uno: el
-  primer menú, salvo que elijas otro.
+  muestra al iniciarse (salvo que un título inicie el disco: [Vídeos y títulos](05-videos-and-titles.md#reproducir)),
+  el que vuelve a mostrar la tecla **Top Menu** del mando y al que lleva «volver al menú principal». El
+  menú principal lleva una ★ en el panel izquierdo. Un disco siempre tiene uno: el primer menú, salvo
+  que elijas otro.
 
 Un disco puede tener todos los menús que quieras: uno para los capítulos, otro para los idiomas, otro para
 los extras… Los botones llevan de uno a otro.

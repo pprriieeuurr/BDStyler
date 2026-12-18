@@ -32,7 +32,8 @@ vidéos en trop deviennent de nouveaux titres, en fin de liste.
   quatre, l'épisode 4 revient alors au menu au lieu d'enchaîner sur un épisode 5 vide.
 * **Titres › Supprimer** supprime le titre sélectionné. Les boutons qui y menaient restent sans
   destination : leur action se lit **Lire un titre (introuvable)** dans le volet **Propriétés**, et ils ne
-  feraient rien sur le disque. Donnez-leur une autre action, ou supprimez-les aussi.
+  feraient rien sur le disque. Donnez-leur une autre action, ou supprimez-les aussi. Si le titre
+  démarrait le disque ([plus bas](#lecture)), le disque démarre de nouveau sur le menu principal.
 
 ## L'analyse d'une vidéo
 
@@ -62,7 +63,7 @@ après que vous l'avez remplacé ou que vous avez réparé ffmpeg.
 Sélectionnez un titre dans le volet de gauche : le volet de droite montre tout ce qui le concerne. Chaque
 changement s'annule avec **Ctrl+Z**.
 
-![Le volet Titre : le nom, le fichier et son analyse, ce qui se passe à la fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
+![Le volet Titre : le nom, le fichier et son analyse, si le titre démarre le disque et ce qui se passe à sa fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
 
 ### Nom, fichier et analyse
 
@@ -73,6 +74,17 @@ changement s'annule avec **Ctrl+Z**.
 
 ### Lecture
 
+* **Lire au démarrage du disque** : le disque commence par ce titre, avant tout menu : une introduction
+  que le menu suit, ou le film lui-même. Quand le titre se termine, le lecteur va où **À la fin** le dit
+  (le menu principal, par défaut), et la touche **Top Menu** montre toujours le menu principal. Un seul
+  titre à la fois démarre le disque : si vous cochez la case d'un autre titre, le départ passe à celui-là ;
+  si vous décochez celle-ci, le disque démarre de nouveau sur le menu principal. La commande est aussi
+  dans le menu du clic droit sur le titre (et dans **Titres › Titre sélectionné**, dans l'interface
+  moderne), et le volet de gauche écrit **démarre le disque** sur le titre qui démarre le disque.
+  BDStyler ne verrouille aucune touche de la télécommande pendant ce titre : selon le lecteur, le
+  spectateur pourra peut-être le passer.
+  **Un disque qui démarre par un titre n'a pas encore été essayé sur un lecteur** ; la simulation ne le
+  joue pas non plus, puisqu'elle part du menu ouvert.
 * **À la fin** : ce que fait le lecteur quand le titre se termine :
   * **Retour au menu principal** (le choix habituel) ;
   * **Menu « … »** : un autre menu, comme le menu des chapitres ou celui des bonus ;
@@ -107,7 +119,7 @@ changement s'annule avec **Ctrl+Z**.
     Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
     risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
     ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, la taille, le type de balayage et
-    la cadence de l'un des formats ci-dessus, et un flux qui commence par une image IDR. La liste des titres
+    la cadence de l'un des formats ci-dessus. La liste des titres
     affiche alors **⚠ copie forcée**. Si le disque ne peut pas prendre la vidéo telle quelle (une vidéo 720p
     sur un disque 1080, par exemple) ou si le titre demande qu'elle soit convertie (**Toujours
     désentrelacer**), le titre affiche **✗ copie forcée impossible** et la compilation s'arrête dès le
@@ -115,9 +127,26 @@ changement s'annule avec **Ctrl+Z**.
     message nomme le disque à choisir dans la fenêtre de compilation : une vidéo 1280 × 720 à 50 images par
     seconde veut un disque 720p à 50) : aucune vidéo n'est encodée à la place de la copie. Il en va de même
     quand l'examen du clip copié trouve qu'il ne peut pas servir (chapitres sur la même image clé, première
-    image qui n'est pas une image IDR). Sans la case, une vidéo que cet examen refuse est ré-encodée ; le
+    image qui ne peut pas devenir une image IDR). Sans la case, une vidéo que cet examen refuse est ré-encodée ; le
     rapport de la compilation le dit, et dit aussi quand cocher la case aurait gardé la copie. **Aucune
     copie forcée n'a été essayée sur une platine.**
+
+    Une vidéo qui commence par une image I qui n'est pas une image IDR (un film coupé au milieu d'un
+    groupe d'images, comme le laisse un outil qui coupe sans encoder) ne peut pas démarrer un disque telle
+    quelle. Une copie forcée fait de cette première image une image IDR, sans rien ré-encoder : les
+    numéros des images sont réécrits depuis la première jusqu'à la prochaine image IDR, c'est-à-dire, pour
+    la plupart de ces films (coupés dans un encodage x264 en GOP ouverts), toute la vidéo ; les quelques
+    images qui précèdent la première à l'écran, 16 au plus, sont retirées ; les autres images sont
+    exactement celles de la source. Rien n'est décodé ni encodé, mais la vidéo est lue et écrite une fois
+    de plus : comptez environ une minute pour 3 ou 4 Go de vidéo quand toute la vidéo est réécrite
+    (plusieurs minutes pour un long métrage), bien moins quand une autre image IDR suit de près le début,
+    et une dizaine de secondes de plus pour la vérification (le décodage de jusqu'à 15 secondes du
+    résultat). Pendant qu'elle dure, l'opération demande dans le dossier de travail la place d'une copie
+    de plus de la vidéo. Une note dit combien d'images ont été retirées et jusqu'où les numéros ont été
+    réécrits. Quand c'est impossible (la plupart des vidéos en CAVLC, que x264 écrit avec cabac=0, des
+    images codées en trames, ou une première image dont les jeux de paramètres manquent et qu'une seconde
+    copie de la vidéo ne peut pas fournir), la compilation s'arrête et dit pourquoi. Sans la case, une
+    telle vidéo est ré-encodée, comme avant. **Cela n'a pas non plus été essayé sur une platine.**
 * **Désentrelacement** : ce qui est fait d'une vidéo filmée en demi-images (anciens caméscopes,
   enregistrements de télévision, DVD) quand elle est convertie.
   * **Automatique (selon l'analyse)** : la vidéo est désentrelacée si l'analyse dit qu'elle est

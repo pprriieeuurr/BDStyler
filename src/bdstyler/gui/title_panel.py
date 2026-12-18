@@ -1,4 +1,5 @@
-"""Panel of a title: name, file and analysis, end of playback, video, chapters, tracks.
+"""Panel of a title: name, file and analysis, whether it starts the disc, end of playback, video,
+chapters, tracks.
 
 Like the properties panel, it is never the source of truth: each change goes through an
 undoable command, and it reads itself again from the model when the model changes elsewhere
@@ -51,6 +52,7 @@ from bdstyler.bdmv.plan import (
     subtitle_styled,
 )
 from bdstyler.core.chapters import format_timecode
+from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.media_import import title_status
 from bdstyler.core.subtitle_choices import look_summary
 from bdstyler.core.tracks import TrackError, disc_numbers
@@ -227,6 +229,15 @@ class TitlePanel(QScrollArea):
     def _build_playback(self) -> QGroupBox:
         box = QGroupBox(tr("Lecture"))
         form = QFormLayout(box)
+        self.start_check = QCheckBox(tr("Lire au démarrage du disque"))
+        self.start_check.setToolTip(
+            tr(
+                "Le disque démarre par ce titre, avant tout menu ; ensuite, il suit « À la fin » "
+                "(par défaut, le menu principal). Un seul titre à la fois ; décoché, le disque "
+                "démarre sur le menu principal."
+            )
+        )
+        self.start_check.clicked.connect(self._on_start_clicked)
         self.end_combo = ValueCombo()
         self.end_combo.activated.connect(self._on_end_activated)
         self.encoding_combo = ValueCombo()
@@ -247,6 +258,7 @@ class TitlePanel(QScrollArea):
         for index, option in enumerate(DEINTERLACE_OPTIONS):  # as the lists of the Compile dialog
             self.deinterlace_combo.setItemData(index, option.tooltip, Qt.ItemDataRole.ToolTipRole)
         self.deinterlace_combo.activated.connect(self._on_deinterlace_activated)
+        form.addRow(self.start_check)
         form.addRow(tr("À la fin"), self.end_combo)
         form.addRow(tr("Vidéo"), self.encoding_combo)
         form.addRow(self.unchecked_check)
@@ -404,6 +416,7 @@ class TitlePanel(QScrollArea):
             self._show_status(title)
             self.analyze_button.setEnabled(source is not None)
             self.report_button.setEnabled(source is not None)
+            self.start_check.setChecked(starts_disc(self._doc.project, title.id))
             self._fill_end_actions(title)
             self.encoding_combo.select_value(title.encoding)
             self._show_forced_copy(title)
@@ -438,8 +451,13 @@ class TitlePanel(QScrollArea):
             "Codec, taille, balayage et cadence doivent rester ceux du disque."
         )
         when = tr("Disponible quand la vidéo est copiée sans ré-encodage.")
+        starts = tr(
+            "Une vidéo qui commence par une image I qui n'est pas une image IDR (un film coupé au "
+            "milieu d'un groupe d'images) en voit la première image devenir une, sans ré-encodage."
+        )
         stops = tr("Si la copie est impossible, la compilation s'arrête et dit pourquoi.")
-        self.unchecked_check.setToolTip(f"{what} {stops}" if copied else f"{what} {stops} {when}")
+        both = f"{what} {starts} {stops}"
+        self.unchecked_check.setToolTip(both if copied else f"{both} {when}")
 
     def _refresh_end_actions(self) -> None:
         """The ends of playback alone, read again: the rest of the panel shows the title only,
@@ -630,6 +648,15 @@ class TitlePanel(QScrollArea):
     def _on_name_edited(self, text: str) -> None:
         if not self._loading and text.strip():
             self._push("name", text, tr("Renommer le titre"), mergeable=True)
+
+    def _on_start_clicked(self, checked: bool) -> None:
+        if self._loading or self._doc is None or self._title_id is None:
+            return
+        self._pushing = True  # the box shows the result itself, as for the changes of the title
+        try:
+            ops.set_disc_start(self._doc, self._title_id, checked)
+        finally:
+            self._pushing = False
 
     def _on_end_activated(self, index: int) -> None:
         action = self.end_combo.value_at(index)

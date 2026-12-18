@@ -29,19 +29,23 @@ x264's Blu-ray settings as bdmvkit and BDStyler write them and from knowledge of
 player has played it, and only 1080p at 23.976 has (docs/QUALIFICATION.md, G1 to G3).
 
 The chapters cannot become key pictures where the project places them, as an encoding makes
-them: :func:`align_chapters` moves each one onto the nearest IDR picture that is a random access
-point. bdmvkit puts each mark on the key picture nearest to the time it is given, and drops a
-mark that falls on the same picture as the previous one; two chapters on the same IDR picture
-would therefore shift the numbers of the following ones, and the menus would jump to the wrong
-scene: :class:`ChapterAlignment` says so, and the copy is then refused.
+them: :func:`align_chapters` moves each one onto the nearest key picture that a decoder can start
+from — an IDR picture, or the I picture that opens a GOP without being one (an open GOP, which
+x264 makes with ``open-gop``) when it says so by a recovery point SEI message and has in front of
+its first slice the parameter sets that the slice names (the PPS, and the SPS of that PPS).
+bdmvkit puts each mark on the key picture nearest to the time it is given, and drops a mark that
+falls on the same picture as the previous one; two chapters on the same key picture would
+therefore shift the numbers of the following ones, and the menus would jump to the wrong scene:
+:class:`ChapterAlignment` says so, and the copy is then refused.
 """
 
 from __future__ import annotations
 
 import bisect
+import itertools
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from pathlib import Path
 
@@ -54,11 +58,13 @@ from bdstyler.bdmv.copy_rules import (
     rules_for,
 )
 from bdstyler.bdmv.h264 import (
+    AccessUnitHead,
     H264Error,
     NalType,
     SliceStart,
     SliceType,
     Sps,
+    access_unit_head,
     nal_units,
     parse_slice_start,
     parse_sps,
@@ -74,6 +80,8 @@ __all__ = [
     "VideoScan",
     "align_chapters",
     "copy_problems",
+    "repeat_problem",
+    "scan_after_idr_start",
     "scan_video",
 ]
 
@@ -98,6 +106,9 @@ _MAX_B_RUN = 3
 #: 1500 ticks or more (at 60 pictures a second): a millisecond never lets an extra one through.
 _KEY_SLACK = 90
 _CHROMA_NAMES = {0: "4:0:0", 1: "4:2:0", 2: "4:2:2", 3: "4:4:4"}
+#: Parameter sets that :class:`_Judge` keeps apart: a stream has two or three, and what is read is
+#: held in constant memory.
+_MAX_PARAMETER_SETS = 64
 
 
 class VideoCopyError(ValueError):
@@ -120,10 +131,33 @@ class VideoScan:
     #: chapters, as bdmvkit counts them.
     first_pts: int | None = None
     last_pts: int | None = None
+    #: PTS of the first picture in the order of the stream (the one that a clip that starts on an
+    #: I picture that is not an IDR picture is made to start on: the pictures that lead it on the
+    #: screen are left out).
+    start_pts: int | None = None
     #: The first picture is an IDR picture, and a random access point.
     starts_with_idr: bool = False
-    #: PTS of the IDR pictures that are random access points: where a chapter can go.
+    #: PTS of the IDR pictures that are random access points.
     idr_entries: tuple[int, ...] = ()
+    #: PTS of the key pictures where a chapter can go, in the order of the stream: the IDR pictures
+    #: of ``idr_entries``, and the random access points that are I pictures without being IDR
+    #: pictures (the first picture of an open GOP) when a decoder can start there: a recovery
+    #: point SEI message says that it can, and the parameter sets that its first slice names (the
+    #: PPS, and the SPS of that PPS) are in the picture itself.
+    chapter_entries: tuple[int, ...] = ()
+    #: Random access points that are I pictures, not IDR pictures, and no place for a chapter: for
+    #: want of a recovery point SEI message…
+    entries_without_recovery: int = 0
+    #: …or, with the message, for want of the SPS and the PPS that the picture needs in the
+    #: picture itself (an encoder writes them with the IDR pictures only: x264 without
+    #: ``repeat-headers``, from a Matroska or MP4 file, whose parameter sets are in the header of
+    #: the file).
+    entries_without_parameters: int = 0
+    #: The first picture of the stream is one of those counted in ``entries_without_recovery`` or in
+    #: ``entries_without_parameters``: a clip that starts there and is made to start on an IDR
+    #: picture no longer has it among them (:func:`scan_after_idr_start`).
+    start_without_recovery: bool = False
+    start_without_parameters: bool = False
     #: Longest time between two random access points, and from the last one to the last picture
     #: shown (to which one picture must be added).
     longest_gop: int = 0
@@ -133,8 +167,21 @@ class VideoScan:
     #: (slices in a picture, pictures that have so many), by increasing number of slices.
     slices: tuple[tuple[int, int], ...] = ()
     longest_b_run: int = 0
+    #: Pictures that carry the same parameter set (SPS or PPS) twice, byte for byte, ahead of their
+    #: first slice: not what an encoder writes. (Not a reason to refuse a copy, which accepts it;
+    #: the second copy of a clip says by it whether a bitstream filter wrote the sets twice.)
+    repeated_sets: int = 0
+    #: The parameter sets of the stream, each once, as they are written; the first 64 of them if
+    #: it has more, which a stream does not (one SPS and one PPS, as a rule). What the second copy
+    #: of a clip is held to, so that it loses none of the first.
+    parameter_sets: frozenset[bytes] = frozenset()
     #: Pictures without an access unit delimiter in front.
     missing_delimiters: int = 0
+    #: Pictures whose delimiter is not the first NAL unit: ffmpeg puts the SEI message that
+    #: x264 writes with its version ahead of the delimiter of the first picture. (Not a reason to
+    #: refuse a copy, which accepts it; the second copy of a clip says by it whether a bitstream
+    #: filter put anything ahead of the delimiters.)
+    late_delimiters: int = 0
     #: PES packets that carry no picture, or several.
     odd_packets: int = 0
     #: NAL units of another layer or view (SVC, MVC).
@@ -149,12 +196,17 @@ class VideoScan:
 class ChapterAlignment:
     """Where the chapters of a copied movie go (:func:`align_chapters`)."""
 
-    #: Starts in seconds from the first picture shown, on IDR pictures: what bdmvkit is given.
+    #: Starts in seconds from the first picture shown, on key pictures: what bdmvkit is given.
     times: tuple[float, ...]
     #: Largest move of a chapter, in seconds.
     largest_shift: float = 0.0
     #: Starts (seconds, as the project gives them) of two chapters that fall on the same picture.
     merged: tuple[float, float] | None = None
+    #: Chapters that go onto a key picture that is not an IDR picture (an open GOP).
+    open_gop: int = 0
+    #: Largest time, in seconds, between two key pictures where a chapter can go; ``None`` if the
+    #: stream has fewer than two: what tells how far apart two chapters must be to part.
+    key_gap: float | None = None
 
 
 def scan_video(
@@ -230,6 +282,7 @@ def copy_problems(
     peak_limit: int = MAX_VIDEO_BIT_RATE,
     video_format: VideoFormat = VideoFormat.HD_1080,
     unchecked: bool = False,
+    idr_start: bool = False,
 ) -> list[str]:
     """Why the video of ``scan`` cannot go as it is onto a disc of ``video_format`` at
     ``frame_rate``, in words; empty if it can. The size, the pixels, the coding and the limits of
@@ -243,6 +296,9 @@ def copy_problems(
     stream announces of itself — its profile, its level, its HRD, its slices, its key pictures,
     the rate of its timing information (a time base, often) — is left to the user's risk: the
     disc declares its own rate, and a player follows the timestamps of the transport stream.
+    ``idr_start``: a clip that does not start on an IDR picture is no reason to report here: the
+    caller makes its first picture one (:mod:`bdstyler.bdmv.idr_start`, a forced copy) or says
+    why it cannot, in words of its own.
     """
     sps = scan.sps
     if not scan.pictures:
@@ -261,10 +317,10 @@ def copy_problems(
         ]
     rule = rule_for(video_format, frame_rate, (sps.width, sps.height))
     if unchecked:
-        # the marks of the chapters are on IDR pictures, the first at the start of the clip: a clip
+        # the marks of the chapters are on key pictures, the first at the start of the clip: a clip
         # that starts on another picture would have more marks, or fewer, than the plan has chapters
         declared_problems = [] if rule is not None else [_size_problem(sps, rows)]
-        if not scan.starts_with_idr:
+        if not scan.starts_with_idr and not idr_start:
             declared_problems.append(tr("ne commence pas par une image IDR"))
         return declared_problems
     row = rule or rows[0]  # a size that has no row is judged by the first for the rest
@@ -308,32 +364,136 @@ def copy_problems(
         problems.append(tr("paramètres de séquence qui changent en cours de film"))
     if scan.other_layers:
         problems.append(tr("couches SVC ou vue MVC (3D) présentes"))
-    problems += _picture_problems(scan, frame_rate, row)
+    problems += _picture_problems(scan, frame_rate, row, idr_start)
     return problems
 
 
-def align_chapters(chapters: Sequence[float], scan: VideoScan) -> ChapterAlignment:
+def align_chapters(
+    chapters: Sequence[float], scan: VideoScan, *, rebased: bool = False
+) -> ChapterAlignment:
     """``chapters`` (starts in seconds, increasing, the first at 0) moved each onto the nearest
-    IDR picture that is a random access point — the earlier one if two are as near; unchanged
-    if the stream has none, or if it does not start on one (:func:`copy_problems` then refuses
-    it, forced or not).
+    key picture of ``scan.chapter_entries`` — the earlier one if two are as near, as bdmvkit
+    does — except the first, which stays at the start of the clip, where bdmvkit puts its first
+    mark; unchanged if the stream has none, or if it does not start on one
+    (:func:`copy_problems` then refuses it, forced or not). A chapter that ends on the picture of
+    the previous one is reported (``merged``): bdmvkit would drop its mark.
+
+    ``rebased``: as it would be of the clip that the first picture is made an IDR picture of
+    (:mod:`bdstyler.bdmv.idr_start`), which has no picture that leads it on the screen and starts
+    at it, where the first picture is a key picture: the clip is not made yet, and only its
+    examination is looked at, for what forcing the copy would do.
     """
     first = scan.first_pts
-    if first is None or not scan.idr_entries:
+    pictures = set(scan.chapter_entries)
+    if rebased and scan.start_pts is not None:
+        first = scan.start_pts
+        pictures.add(first)
+    if first is None or not pictures:
         return ChapterAlignment(tuple(chapters))
-    entries = [(pts - first) / _TICKS for pts in scan.idr_entries]
-    times: list[float] = []
+    entries = sorted((pts - first) / _TICKS for pts in pictures)
+    idr = {(pts - first) / _TICKS for pts in scan.idr_entries}
+    times = list(chapters[:1])
     shift = 0.0
+    open_gop = 0
     merged: tuple[float, float] | None = None
-    previous: int | None = None
-    for number, chapter in enumerate(chapters):
-        index = _nearest(entries, chapter)
-        if index == previous and merged is None:
+    for number, chapter in enumerate(chapters[1:], 1):
+        time = entries[_nearest(entries, chapter)]
+        if time <= times[-1] and merged is None:
             merged = (chapters[number - 1], chapter)
-        previous = index
-        times.append(entries[index])
-        shift = max(shift, abs(entries[index] - chapter))
-    return ChapterAlignment(tuple(times), shift, merged)
+        times.append(time)
+        shift = max(shift, abs(time - chapter))
+        open_gop += time not in idr
+    gap = max((after - before for before, after in itertools.pairwise(entries)), default=None)
+    return ChapterAlignment(tuple(times), shift, merged, open_gop, gap)
+
+
+def scan_after_idr_start(scan: VideoScan) -> VideoScan:
+    """``scan`` as the examination of its clip would find it once the first picture is made an
+    IDR picture (:mod:`bdstyler.bdmv.idr_start`), as far as the chapters go, without making the
+    clip. The picture that is shown first is then the one that starts the clip (the pictures that
+    lead it on the screen are left out): a random access point and a key picture where a chapter
+    can go whatever its messages and its parameter sets were, and no longer one of the I pictures
+    counted for want of them. The other key pictures are as they were: the module numbers the
+    pictures again and leaves their messages and their sets alone. Only what the places of the
+    chapters depend on changes, so that :func:`align_chapters` of the result is what the converted
+    clip gives (:func:`align_chapters` with ``rebased``, which does not tell the counts).
+    ``scan`` is given back as it is if it starts on an IDR picture already or its first picture has
+    no time stamp (the module refuses such a clip).
+    """
+    start = scan.start_pts
+    if scan.starts_with_idr or start is None or not scan.pictures:
+        return scan
+    return replace(
+        scan,
+        starts_with_idr=True,
+        first_pts=start,
+        idr_entries=(start, *scan.idr_entries),
+        chapter_entries=(start, *(pts for pts in scan.chapter_entries if pts != start)),
+        entries_without_recovery=scan.entries_without_recovery - scan.start_without_recovery,
+        entries_without_parameters=scan.entries_without_parameters - scan.start_without_parameters,
+        start_without_recovery=False,
+        start_without_parameters=False,
+    )
+
+
+def repeat_problem(first: VideoScan, second: VideoScan) -> str | None:
+    """Why the clip of ``second`` cannot replace the one of ``first``, in words; ``None`` if it
+    can. ``second`` is the examination of the same video copied a second time with the parameter
+    sets repeated at its key pictures, so that the I pictures that open its GOPs (``first``
+    counted ``entries_without_parameters`` of them) can host a chapter. It does, when the sets
+    are there now and nothing else changed but the room they take: the same pictures, none with
+    its delimiter further from the front than it was (the filters that repeat the sets may put the
+    delimiter of the first picture, which ffmpeg writes behind a message of x264, in front), none
+    with a set written twice where the first copy had it once, every parameter set of the first
+    copy still there, key pictures in the same places — those that were fit and those that lacked
+    the sets — and so the same findings of :func:`copy_problems`.
+    """
+    if second.entries_without_parameters:
+        return trn(
+            "{count} image I n'a toujours pas de jeux de paramètres",
+            "{count} images I n'ont toujours pas de jeux de paramètres",
+            second.entries_without_parameters,
+        ).format(count=second.entries_without_parameters)
+    if second.pictures != first.pictures:
+        return tr("elle n'a pas les mêmes images ({before} images avant, {after} après)").format(
+            before=first.pictures, after=second.pictures
+        )
+    if (
+        second.missing_delimiters > first.missing_delimiters
+        or second.late_delimiters > first.late_delimiters
+    ):
+        return tr("des images n'ont plus leur délimiteur d'unité d'accès en tête")
+    if second.repeated_sets > first.repeated_sets:
+        return trn(
+            "{count} image porte un jeu de paramètres écrit deux fois",
+            "{count} images portent un jeu de paramètres écrit deux fois",
+            second.repeated_sets,
+        ).format(count=second.repeated_sets)
+    if lost := first.parameter_sets - second.parameter_sets:
+        return trn(
+            "{count} jeu de paramètres de la première copie n'est plus dans la seconde",
+            "{count} jeux de paramètres de la première copie ne sont plus dans la seconde",
+            len(lost),
+        ).format(count=len(lost))
+    # a first copy that has no parameter sets at all (a Matroska or an MP4 file whose film was cut
+    # before its first IDR picture) gets them from the second: that is what it is made for
+    if not first.parameter_sets:
+        second = replace(second, sps=None, sps_error=None, parameter_sets=frozenset())
+    same = replace(
+        second,
+        video_bytes=first.video_bytes,
+        chapter_entries=first.chapter_entries,
+        entries_without_parameters=first.entries_without_parameters,
+        start_without_parameters=first.start_without_parameters,
+        repeated_sets=first.repeated_sets,
+        missing_delimiters=first.missing_delimiters,
+        late_delimiters=first.late_delimiters,
+    )
+    fit = len(first.chapter_entries) + first.entries_without_parameters
+    kept = set(first.chapter_entries) <= set(second.chapter_entries)
+    if same != first or len(second.chapter_entries) != fit or not kept:
+        return tr("elle diffère de la première par autre chose que les jeux de paramètres")
+    return None
 
 
 # --------------------------------------------------------------------------- #
@@ -437,9 +597,11 @@ def _size_problem(sps: Sps, rows: Sequence[CopyRule]) -> str:
     )
 
 
-def _picture_problems(scan: VideoScan, frame_rate: FrameRate, rule: CopyRule) -> list[str]:
+def _picture_problems(
+    scan: VideoScan, frame_rate: FrameRate, rule: CopyRule, idr_start: bool = False
+) -> list[str]:
     problems: list[str] = []
-    if not scan.starts_with_idr:
+    if not scan.starts_with_idr and not idr_start:
         problems.append(tr("ne commence pas par une image IDR"))
     few = sum(pictures for count, pictures in scan.slices if count < rule.min_slices)
     if few:
@@ -519,15 +681,24 @@ class _Judge:
         self.sps_changes = 0
         self.first_pts: int | None = None
         self.last_pts: int | None = None
+        self.start_pts: int | None = None
         self.starts_with_idr: bool | None = None  # None: no picture yet
         self.idr_entries: list[int] = []
+        self.chapter_entries: list[int] = []
+        self.entries_without_recovery = 0
+        self.entries_without_parameters = 0
+        self.start_without_recovery = False
+        self.start_without_parameters = False
         self.last_entry: int | None = None
         self.longest_gop = 0
         self.entries_not_intra = 0
         self.slices: Counter[int] = Counter()
         self.b_run = 0
         self.longest_b_run = 0
+        self.repeated_sets = 0
+        self.parameter_sets: set[bytes] = set()
         self.missing_delimiters = 0
+        self.late_delimiters = 0
         self.odd_packets = 0
         self.other_layers = 0
         self.field_pictures = 0
@@ -537,13 +708,11 @@ class _Judge:
         """One PES packet: a picture, its delimiter first, maybe the parameter sets."""
         kinds: list[SliceType | None] = []  # type of the first slice of each picture
         counts: list[int] = []  # slices of each picture
-        idr = delimiter = False
+        idr = False
         self.video_bytes += len(data)
         for start, end in nal_units(data):
             kind = data[start] & 0x1F
-            if kind == NalType.AUD and not counts:
-                delimiter = True  # ahead of the picture (an SEI may come first: ffmpeg + libx264)
-            elif kind in (NalType.SLICE, NalType.IDR):
+            if kind in (NalType.SLICE, NalType.IDR):
                 idr = idr or kind == NalType.IDR
                 if end - start < 2:
                     self.unreadable += 1
@@ -554,8 +723,8 @@ class _Judge:
                     counts[-1] += 1
                 else:  # the rest of a picture that started in another packet
                     self.unreadable += 1
-            elif kind == NalType.SPS:
-                self._sps(bytes(data[start:end]))
+            elif kind in (NalType.SPS, NalType.PPS):
+                self._parameter_set(kind, bytes(data[start:end]))
             elif kind in _LAYER_TYPES:
                 self.other_layers += 1
         self.pictures += len(counts)
@@ -563,23 +732,29 @@ class _Judge:
         if len(counts) != 1:
             self.odd_packets += 1
             return
-        self._picture(kinds[0], idr, delimiter, pts, entry)
+        self._picture(kinds[0], idr, access_unit_head(data), pts, entry)
 
     def _picture(
-        self, kind: SliceType | None, idr: bool, delimiter: bool, pts: int | None, entry: bool
+        self, kind: SliceType | None, idr: bool, head: AccessUnitHead, pts: int | None, entry: bool
     ) -> None:
-        if not delimiter:
+        if not head.delimiter:  # an SEI may come first: ffmpeg + libx264 do it to the first picture
             self.missing_delimiters += 1
+        elif not head.delimiter_first:
+            self.late_delimiters += 1
+        self.repeated_sets += head.repeated
         self.b_run = self.b_run + 1 if kind is SliceType.B else 0
         self.longest_b_run = max(self.longest_b_run, self.b_run)
-        if self.starts_with_idr is None:
+        first = self.starts_with_idr is None
+        if first:
             self.starts_with_idr = idr and entry
+            self.start_pts = pts
         if pts is not None:
             self.first_pts = pts if self.first_pts is None else min(self.first_pts, pts)
             self.last_pts = pts if self.last_pts is None else max(self.last_pts, pts)
         if not entry:
             return
-        if kind not in (SliceType.I, SliceType.SI):
+        intra = kind in (SliceType.I, SliceType.SI)
+        if not intra:
             self.entries_not_intra += 1
         if pts is None:
             return
@@ -588,6 +763,24 @@ class _Judge:
         self.last_entry = pts
         if idr:
             self.idr_entries.append(pts)
+            self.chapter_entries.append(pts)
+        elif intra:  # a P picture, as an intra refresh makes them, is no place for a chapter
+            self._open_gop_entry(pts, head, first)
+
+    def _open_gop_entry(self, pts: int, head: AccessUnitHead, first: bool) -> None:
+        """A random access point that is an I picture without being an IDR picture, the first
+        of an open GOP: a chapter can go there if a decoder can start there (§ D.2.8: a recovery
+        point SEI message says that it can, with the parameter sets that its first slice names
+        ahead of it).
+        """
+        if not head.recovery_point:
+            self.entries_without_recovery += 1
+            self.start_without_recovery = self.start_without_recovery or first
+        elif not head.parameters:
+            self.entries_without_parameters += 1
+            self.start_without_parameters = self.start_without_parameters or first
+        else:
+            self.chapter_entries.append(pts)
 
     def _opening_slice(self, data: bytearray, start: int, end: int) -> SliceType | None:
         """The type of the slice that opens a picture; counts the pictures coded as fields."""
@@ -601,6 +794,12 @@ class _Judge:
         if opening.field_pic:
             self.field_pictures += 1
         return opening.slice_type
+
+    def _parameter_set(self, kind: int, nal: bytes) -> None:
+        if len(self.parameter_sets) < _MAX_PARAMETER_SETS:
+            self.parameter_sets.add(nal)
+        if kind == NalType.SPS:
+            self._sps(nal)
 
     def _sps(self, nal: bytes) -> None:
         if self.sps_bytes is None:
@@ -624,14 +823,23 @@ class _Judge:
             sps_changes=self.sps_changes,
             first_pts=self.first_pts,
             last_pts=self.last_pts,
+            start_pts=self.start_pts,
             starts_with_idr=bool(self.starts_with_idr),
             idr_entries=tuple(self.idr_entries),
+            chapter_entries=tuple(self.chapter_entries),
+            entries_without_recovery=self.entries_without_recovery,
+            entries_without_parameters=self.entries_without_parameters,
+            start_without_recovery=self.start_without_recovery,
+            start_without_parameters=self.start_without_parameters,
+            repeated_sets=self.repeated_sets,
+            parameter_sets=frozenset(self.parameter_sets),
             longest_gop=self.longest_gop,
             last_gop=last_gop,
             entries_not_intra=self.entries_not_intra,
             slices=tuple(sorted(self.slices.items())),
             longest_b_run=self.longest_b_run,
             missing_delimiters=self.missing_delimiters,
+            late_delimiters=self.late_delimiters,
             odd_packets=self.odd_packets,
             other_layers=self.other_layers,
             field_pictures=self.field_pictures,

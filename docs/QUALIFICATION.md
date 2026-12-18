@@ -75,7 +75,7 @@ by the player).
 `--copy [FORMAT]` makes a disc whose **bonus video is copied without re-encoding** (experimental): the tool
 encodes the bonus the way a Blu-ray wants it (bdmvkit's settings, a key picture on its second chapter) and asks
 for its copy ("Copier sans ré-encoder (expérimental)"); the writing examines the copied clip picture by picture
-(`bdmv/video_copy.py`) and moves its chapters onto its IDR pictures. `--copy` alone is the disc that it has
+(`bdmv/video_copy.py`) and moves its chapters onto its key pictures. `--copy` alone is the disc that it has
 always made, a bonus in **1080p at 23.976** (`1080p23.976`): a player has played such a copy (§5). **Since
 1.3.0**, `--copy FORMAT` makes the same disc in another format that the copy accepts, one for each row of the
 table of `bdmv/copy_rules.py`: `1440x1080p23.976` (anamorphic: 1440×1080 pixels flagged 4:3, a 16:9 picture on a
@@ -425,7 +425,8 @@ disc whose sounds were brought to one level (`--loudness`, not tried on a player
 subtitles have a box, the thick outline and a margin (`--subtitle-look`, not tried on a player yet), **P** the one of a disc
 whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not tried on a player yet), **Q** the one of a
 disc whose movie has four subtitle files, an ASS, a WebVTT, a delayed and a forced one (`--subtitle-formats`, not tried on a
-player yet).
+player yet). **R**, the one of a disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes
+out of BDStyler from a project, and **no player has tried it yet**.
 
 <!-- grille -->
 ## Test checklist
@@ -565,7 +566,7 @@ been tried on any player**: the row of each other format says so, and the copy s
 | No. | Do | Expected result | What it tests | OK / KO | Notes |
 | --- | --- | --- | --- | --- | --- |
 | G1 | "Bonus", watch it to the end (3:05) | Smooth picture all along, as in the movie: no stutter, freeze or blocks; the burned-in time runs without jumps | the copied stream decoded by the player (H.264 High 4.1, HRD and slices as its SPS/VUI announce them) | | |
-| G2 | "Bonus", then ⏭ | At once "CHAPITRE 2 / 2", time ≈ 00:02:50 (to within a second) | a chapter mark on an IDR picture of the copy | | |
+| G2 | "Bonus", then ⏭ | At once "CHAPITRE 2 / 2", time ≈ 00:02:50 (to within a second) | a chapter mark on a key picture of the copy (the bonus of the tool has IDR pictures only) | | |
 | G3 | During the bonus: fast forward and rewind | They work; the picture resumes correctly, with its sound | entry point map of the copied clip | | |
 | G4 | (disc made with `--copy 1440x1080p23.976`) "Bonus", watch it for 30 s | The picture fills the 16:9 screen as the movie does: the bars go from edge to edge, and the letters of the title and of the time are neither stretched nor squeezed. Smooth, without blocks | an **anamorphic** copy: a picture of 1440×1080 pixels, pixels flagged 4:3 in the SPS (SAR), that the player must widen to 16:9 on a disc declared 1080p. Not tried on a player yet | | |
 | G5 | (disc made with `--copy 1080i25`) "Bonus", watch the white bar cross the picture for 30 s | The bonus **plays**: no error message, no black screen, no freeze. If the player or the TV shows the video format, it says 1080i (50 Hz). The bar moves **smoothly**, at a steady speed, 50 steps a second; it never goes back and forth or shakes | a copied 1080i video at 25 (real fields, MBAFF, picture timing SEI, top field first) on a disc whose three kinds of file declare 1080i at 25. A shaking bar means the fields come in the wrong order. Not tried on a player yet | | |
@@ -812,6 +813,30 @@ back and judged, §1); **not tried on a player yet**.
 | Q7 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a colour that is wrong, a picture that is cut at an edge, late or missing, a flash on no. 5 or on the forced track | free text | whether a player or a television changes what several colours in one palette, a picture that spans two places, a delayed track and a forced track show. Not tried on a player yet | | |
 <!-- /subtitle-formats -->
 
+### R. A title that starts the disc (made in BDStyler; NOT YET TRIED on any player)
+
+**Not yet tried: no disc of this kind has been burned or played.** When a title starts the disc (the box **Play
+when the disc starts** of the title, `first_play` in the project), the "First Playback" entry of the index jumps to
+that title instead of the main menu, and the end of the title goes where its **At the end** says. The independent
+judges read this on a written disc (`tests/integration/test_first_play.py`: First Playback leads to the title, the end
+of each movie and the Top Menu key lead to the main menu); nothing of it has been seen on a player. The disc comes out of
+BDStyler like the others: open `essai.bdstyler` (§1), set the title named in the case, compile and burn as usual. This
+section is in no sheet, since the tool does not build such a disc. Once the main menu is on the screen, sections B to E
+apply as they are; A and F start differently, since the main menu comes up after the title that starts the disc, not by
+itself (A2, F1).
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| R1 | **Case "film, then menu"**: tick **Play when the disc starts** on title 1 "Film d'essai". Insert the disc, wait | The movie starts by itself, with no menu before it: "TITRE 1 · FILM D'ESSAI", "CHAPITRE 1 / 4", time from 00:00:00, the continuous 440 Hz | First Playback jumps to a movie (`JUMP_TITLE`), the first one here. NOT YET TRIED | | |
+| R2 | Let the movie finish (⏭ up to chapter 4, as in C14) | At 4:00 the main menu shows up, "Lire le film" selected, as in A2 | the end of the title that started the disc leads to the main menu, as the end of any movie does (C14). NOT YET TRIED | | |
+| R3 | During the movie, Top Menu key, then OK on "Lire le film" | The main menu shows (C13), then the movie starts again from 00:00:00 | the Top Menu key still works on a disc whose First Playback is a movie. NOT YET TRIED | | |
+| R4 | Eject and reinsert the disc | The movie starts by itself again | the start does not depend on a menu having been shown first. NOT YET TRIED | | |
+| R5 | **Case "intro, then menu, then film"**: on the project of the disc, tick the box on title 2 "Bonus" (3 min 05 s), the intro, and set its **At the end** to **Back to main menu** (on the disc of §1 it leads to the "Chapitres" menu). Insert the disc, wait | "TITRE 2 · BONUS" plays by itself, 660 Hz, with the **English** subtitles from 0:01, as in D3 | First Playback jumps to a movie that is not the first one, which sets its own "at start" subtitle track. NOT YET TRIED | | |
+| R6 | Let the bonus finish (⏭ to its chapter 2, 2:50, as in D4) | At 3:05 the main menu shows up, "Lire le film" selected | the end of the intro leads to the main menu: intro, then menu. NOT YET TRIED | | |
+| R7 | OK on "Lire le film" | The movie starts as in B4 | the film is offered by the menu after the intro. NOT YET TRIED | | |
+| R8 | During the intro (R5), press ⏭ (next chapter), then the Menu key. Note what the player does | free text: BDStyler locks no key of the remote, so the player may go to the next chapter, show the menu, or refuse the key; say which | whether a player lets the viewer skip a title that starts the disc. NOT YET TRIED | | |
+| R9 | Say which player and which firmware | free text | | | |
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -829,8 +854,10 @@ back and judged, §1); **not tried on a player yet**.
   them (`bdmv/stream_memory.py`, completing those of `bdmvkit`).
 * **A1**: file system (`udfkit`) or burning — burn again with verification before concluding.
 * **G1 to G3** (`--copy` disc, in every format): the copied stream, as `bdmv/h264.py` reads it and
-  `bdmv/video_copy.py` judges it, or its chapters moved onto IDR pictures. They passed for 1080p at 23.976 on the
-  LG BD350 (§5); the copy stays experimental.
+  `bdmv/video_copy.py` judges it, or its chapters moved onto key pictures. They passed for 1080p at 23.976 on the
+  LG BD350 (§5); the copy stays experimental. A chapter on an I picture that is not an IDR picture (a video
+  coded with an open GOP, whose parameter sets may have been repeated by a second copy) has **not been tried on
+  any player**: the bonus that the tool makes has IDR pictures only, so no row of this grid covers it yet.
 * **G4 to G9** (`--copy FORMAT` disc, one row for each other format, **none tried on a player yet**): a disc that does
   not start, or a bonus that shows no picture, points at what the disc declares (`index.bdmv`, the CLPI and the
   PlayLists say the video format and the rate of the row: 6 and 1 for 1440×1080 at 23.976, 4 and 3 or 4 for 1080i at

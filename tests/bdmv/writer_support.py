@@ -171,7 +171,12 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         media={"film.mkv": media(Path("film.mkv"), seconds=1800.0), "bonus.mkv": None},
         ffmpeg_error=None,
         copied_video=b"",  # packets of the video stream that a copy (-c:v copy) carries
+        #: …and what the same copy made with the parameter sets repeated (``-bsf:v``) carries
+        #: instead, if it is not the same
+        repeated_video=None,
         copy_error=None,
+        #: The error of the copy made with the sets repeated, which the first copy does not have
+        repeat_error=None,
         extractions=[],  # commands that extract the PGS tracks of a source
         extracted=PGS_OF_THE_SOURCE,  # what ffmpeg finds in each of them
         extraction_error=None,
@@ -196,12 +201,18 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         state.encodes.append({"command": command, "out": out, "duration_s": duration_s})
         shutil.copy(FakeDisc.template, out)  # the clip exists from the start of the encoding
         copy = "-c:v" in command and option(command, "-c:v") == "copy"
+        repeated = copy and "-bsf:v" in command
         if copy:
+            video = (
+                state.repeated_video if repeated and state.repeated_video else state.copied_video
+            )
             with out.open("ab") as clip:
-                clip.write(state.copied_video)
+                clip.write(video)
         if state.ffmpeg_error is not None:
             raise FfmpegError(state.ffmpeg_error)
-        if copy and state.copy_error is not None:
+        if repeated and state.repeat_error is not None:
+            raise FfmpegError(state.repeat_error)
+        if copy and not repeated and state.copy_error is not None:
             raise FfmpegError(state.copy_error)
         if on_fraction is not None:
             on_fraction(0.5)  # a cancellation point, like ffmpeg's real progress report
@@ -400,18 +411,33 @@ def copied_video(
     slices: int = 4,
     idr: bool = True,
     sps: bytes | None = None,
+    open_gop: bool = False,
+    repeat_headers: bool = False,
+    name: str = "copied-video.m2ts",
 ) -> bytes:
     """Packets of the video stream that a copy carries, as ffmpeg muxes them: a key picture each
     second (an IDR picture with the SPS — ``sps``, a Blu-ray one by default —, unless ``idr`` is
-    false), P pictures between.
+    false), P pictures between. ``open_gop``: the key pictures after the first are I pictures that
+    are not IDR pictures and say by a recovery point SEI message that decoding can start there; the
+    parameter sets are with them only if ``repeat_headers`` (what x264 writes into a Matroska or
+    MP4 file for its IDR pictures only, and into a transport stream for every key picture).
     """
     units = []
     for number in range(24 * seconds):
         key = number % 24 == 0
+        opening = key and open_gop and number > 0
         parameters = (sps if sps is not None else avc.Sps().nal()) if key else None
-        unit = avc.access_unit("I" if key else "P", idr=key and idr, slices=slices, sps=parameters)
+        if opening and not repeat_headers:
+            parameters = None
+        unit = avc.access_unit(
+            "I" if key else "P",
+            idr=key and idr and not opening,
+            slices=slices,
+            sps=parameters,
+            recovery=opening,
+        )
         units.append((unit, 126_000 + round(number * FRAME), key))
-    return bytes(avc.clip(folder / "copied-video.m2ts", units).read_bytes())
+    return bytes(avc.clip(folder / name, units).read_bytes())
 
 
 def with_sound(prepared: Prepared, *tracks: AudioPlan) -> DiscPlan:

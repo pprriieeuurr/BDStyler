@@ -102,6 +102,7 @@ item are set in the **Properties** pane.
 | **Analysis report…**: what ffprobe found in the file | Titles › **Selected title**; right-click | right-click on the title |
 | **Rename the title…** | Titles › Selected title › **Rename**; right-click (**Rename…**) | right-click (**Rename…**) |
 | **Delete title** | Titles › Selected title › **Delete**; right-click (**Delete**) | right-click (**Delete**) |
+| **Play when the disc starts**: a box; the disc begins with this title, before any menu (one title at a time; unticked, the disc starts on the main menu) | Titles › Selected title › **Play when the disc starts**; the **Title** pane (**Playback**); right-click on the title | the **Title** panel (**Playback**); right-click on the title |
 
 The chapters, the tracks, the subtitles, the encoding and the end of a title are set in the **Title** pane; the
 time offset, the forced flag and the styles kept of a subtitle track (release 1.5) are under the table of its

@@ -363,6 +363,7 @@ def main_window_texts(qapp: QApplication, project: Project) -> list[str]:
     window.resize(1400, 850)
     window.show()
     qapp.processEvents()
+    ops.set_disc_start(window.document, project.titles[0].id, True)  # its row says so
     seen = texts(window)  # form of the menu (nothing selected)
     scene = window.current_scene()
     assert scene is not None
@@ -413,6 +414,7 @@ def modern_window_texts(qapp: QApplication, project: Project) -> list[str]:
     window.resize(1400, 850)
     window.show()
     qapp.processEvents()
+    ops.set_disc_start(window.document, project.titles[0].id, True)  # its row says so
     seen = modern_texts(window)
     scene = window.current_scene()
     assert scene is not None

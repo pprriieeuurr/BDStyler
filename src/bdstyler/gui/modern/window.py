@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.core.alignment import AlignMode, Axis
+from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.settings import ACCENT_COLORS, MODERN_INTERFACE
 from bdstyler.core.slots import is_slot
 from bdstyler.i18n import tr
@@ -107,6 +108,7 @@ _ICONS = {
     "act_title_report": "report",
     "act_title_rename": "menu_rename",
     "act_title_delete": "delete",
+    "act_title_start": "play",
     "act_zoom_in": "zoom_in",
     "act_zoom_out": "zoom_out",
     "act_zoom_fit": "zoom_fit",
@@ -269,6 +271,12 @@ class ModernWindow(MainWindow):
         self.act_title_report = a(tr("&Rapport d'analyse…"), self._report_selected_title)
         self.act_title_rename = a(tr("Re&nommer le titre…"), self._rename_selected_title)
         self.act_title_delete = a(tr("&Supprimer le titre"), self._delete_selected_title)
+        # Not made by ``a``, which follows ``toggled``: the box shows what the project says, and
+        # must not push a command when it is set to it.
+        self.act_title_start = QAction(tr("Lire au démarrage du disque"), self)
+        self.act_title_start.setStatusTip(tr("Le disque démarre par ce titre, avant tout menu"))
+        self.act_title_start.setCheckable(True)
+        self.act_title_start.triggered.connect(self._start_with_selected_title)
         self._build_accent_actions()
         self._apply_icons()
         # Without a menu bar, an action's shortcut works once the window holds the action
@@ -484,7 +492,11 @@ class ModernWindow(MainWindow):
         group.add_large(self.act_title_video, _short(self.act_title_video))
         group.add_column([(a, _short(a)) for a in (self.act_title_analyze, self.act_title_report)])
         group.add_column(
-            [(self.act_title_rename, tr("Renommer")), (self.act_title_delete, tr("Supprimer"))]
+            [
+                (self.act_title_rename, tr("Renommer")),
+                (self.act_title_delete, tr("Supprimer")),
+                (self.act_title_start, _short(self.act_title_start)),
+            ]
         )
 
     def _fill_disc_tab(self, page: RibbonPage) -> None:
@@ -840,6 +852,10 @@ class ModernWindow(MainWindow):
             action.setEnabled(title is not None)
         for action in (self.act_title_analyze, self.act_title_report):
             action.setEnabled(title is not None and not is_slot(title))
+        self.act_title_start.setEnabled(title is not None)
+        self.act_title_start.setChecked(
+            title is not None and starts_disc(self.document.project, title.id)
+        )
 
     def show_title(self, title_id: str) -> None:
         super().show_title(title_id)
@@ -864,6 +880,10 @@ class ModernWindow(MainWindow):
     def _delete_selected_title(self) -> None:
         if (title := self._selected_title()) is not None:
             self._delete_requested("title", title.id)
+
+    def _start_with_selected_title(self, on: bool) -> None:
+        if (title := self._selected_title()) is not None:
+            self.set_disc_start(title.id, on)
 
     def _with_undo_advice(self, message: str) -> str:
         keys = self.act_undo.shortcut().toString(QKeySequence.SequenceFormat.NativeText)

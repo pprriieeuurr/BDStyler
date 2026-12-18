@@ -156,6 +156,23 @@ class TestTakingOver:
             assert action.isEnabled(), action.text()
         assert unexpected == []
 
+    def test_the_toggle_of_the_start_comes_ticked_with_the_title_of_the_panel(
+        self, switcher: InterfaceSwitcher, unexpected: list[BaseException]
+    ) -> None:
+        legacy = switcher.switch(LEGACY_INTERFACE)
+        delete_retired_windows()
+        film = legacy.document.project.titles[0]
+        legacy.show_title(film.id)
+        legacy.set_disc_start(film.id, True)
+
+        modern = switcher.switch(MODERN_INTERFACE)
+        delete_retired_windows()
+        assert isinstance(modern, ModernWindow)
+        toggle = modern.act_title_start
+        assert toggle.isEnabled() and toggle.isChecked()
+        assert modern._title_panel.start_check.isChecked()  # the box and the toggle agree
+        assert unexpected == []
+
     def test_the_grid_step_goes_with_the_project(
         self, switcher: InterfaceSwitcher, unexpected: list[BaseException]
     ) -> None:

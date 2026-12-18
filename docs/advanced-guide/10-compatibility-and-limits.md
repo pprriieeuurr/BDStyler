@@ -310,9 +310,12 @@ window is taller than the 536 points that the screen leaves it. The other window
 
 **The interface**
 
-* On a computer, the name of the disc and what it does when it is put in have no field yet
+* On a computer, the name of the disc has no field yet
   ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)); its frame
-  rate is chosen in the **Compile disc** dialog.
+  rate is chosen in the **Compile disc** dialog. What the disc does when it is put in has a box in the
+  **Title** pane, **Play when the disc starts**, which offers a title or the main menu; another menu or a
+  chapter is set in the project file, and the **Disc** tab on Android offers a menu too
+  ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 

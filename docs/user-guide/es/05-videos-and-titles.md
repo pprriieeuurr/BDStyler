@@ -32,7 +32,8 @@ convierten en títulos nuevos, al final de la lista.
   llenado cuatro, el episodio 4 vuelve entonces al menú en lugar de pasar a un episodio 5 vacío.
 * **Títulos › Eliminar** elimina el título seleccionado. Los botones que llevaban a él se quedan sin
   destino: su acción se lee **Reproducir un título (no encontrado)** en el panel **Propiedades**, y en el
-  disco no harían nada. Dales otra acción, o elimínalos también.
+  disco no harían nada. Dales otra acción, o elimínalos también. Si el título iniciaba el disco
+  ([más abajo](#reproducir)), el disco vuelve a iniciarse en el menú principal.
 
 ## El análisis de un vídeo
 
@@ -61,7 +62,7 @@ a analizar** vuelve a leer el archivo, después de sustituirlo o de reparar ffmp
 Selecciona un título en el panel izquierdo: el panel derecho muestra todo lo que le afecta. Cada cambio se
 deshace con **Ctrl+Z**.
 
-![El panel Título: el nombre, el archivo y su análisis, lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
+![El panel Título: el nombre, el archivo y su análisis, si el título inicia el disco y lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
 
 ### Nombre, archivo y análisis
 
@@ -72,6 +73,16 @@ deshace con **Ctrl+Z**.
 
 ### Reproducir
 
+* **Reproducir al iniciar el disco**: el disco empieza por este título, antes de cualquier menú: una
+  introducción a la que sigue el menú, o la propia película. Cuando el título termina, el reproductor va
+  adonde dice **Al final** (el menú principal, por defecto), y la tecla **Top Menu** sigue mostrando el
+  menú principal. Un solo título a la vez inicia el disco: si marcas la casilla en otro título, este se
+  queda con el inicio, y si la desmarcas, el disco vuelve a iniciarse en el menú principal. El comando
+  también está en el menú del clic derecho sobre el título (y en **Títulos › Título seleccionado**, en la
+  interfaz moderna), y el panel izquierdo escribe **inicia el disco** en el título que lo inicia.
+  BDStyler no bloquea ninguna tecla del mando durante ese título, así que, según el reproductor, el
+  espectador podría saltárselo. **Un disco que se inicia con un título todavía no se ha probado en un
+  reproductor**; la simulación tampoco lo reproduce, porque parte del menú abierto.
 * **Al final**: lo que hace el reproductor cuando termina el título:
   * **Volver al menú principal** (la opción habitual);
   * **Menú «…»**: otro menú, como el de capítulos o el de extras;
@@ -107,7 +118,7 @@ deshace con **Ctrl+Z**.
     Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (por tu cuenta y riesgo)**,
     bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar sin
     recodificar**). Solo cuenta lo que el disco declara: H.264, el tamaño, el tipo de barrido y la velocidad
-    de imagen de uno de los formatos de arriba, y un flujo que empiece por una imagen IDR. La lista de
+    de imagen de uno de los formatos de arriba. La lista de
     títulos muestra entonces **⚠ copia forzada**. Si el disco no puede aceptar el vídeo tal cual (un vídeo
     de 720p en un disco de 1080, por ejemplo) o el título pide convertirlo (**Desentrelazar siempre**), el
     título muestra **✗ copia forzada imposible** y la compilación se detiene al principio, diciendo por qué
@@ -115,9 +126,26 @@ deshace con **Ctrl+Z**.
     disco que hay que elegir en la ventana de compilación: un vídeo de 1280 × 720 a 50 imágenes por segundo
     pide un disco de 720p a 50): no se codifica ningún vídeo en lugar de la copia. Lo mismo ocurre cuando el
     examen del clip copiado descubre que no se puede usar (capítulos en la misma imagen clave, una primera
-    imagen que no es IDR). Sin la casilla, un vídeo que este examen rechaza se recodifica; el informe de la
+    imagen que no puede pasar a ser IDR). Sin la casilla, un vídeo que este examen rechaza se recodifica; el informe de la
     compilación lo dice, y dice también cuándo marcar la casilla habría conservado la copia. **Ninguna copia
     forzada se ha probado en un reproductor.**
+
+    Un vídeo que empieza con una imagen I que no es una imagen IDR (una película cortada en mitad de un
+    grupo de imágenes, como la deja una herramienta que corta sin codificar) no puede iniciar un disco tal
+    cual. Una copia forzada convierte esa primera imagen en una imagen IDR, sin recodificar nada: la
+    numeración de las imágenes se reescribe desde la primera hasta la siguiente imagen IDR, es decir, para
+    la mayoría de estas películas (cortadas de una codificación x264 con GOP abiertos), en todo el vídeo;
+    las pocas imágenes que preceden a la primera en pantalla, 16 como máximo, se eliminan; las demás
+    imágenes son exactamente las de la fuente. No se decodifica ni se codifica nada, pero el vídeo se lee
+    y se escribe una vez más: cuente con aproximadamente un minuto por cada 3 o 4 GB de vídeo cuando se
+    reescribe todo el vídeo (varios minutos para un largometraje), con mucho menos cuando otra imagen IDR
+    sigue de cerca al principio, y con unos diez segundos más para la comprobación (decodificar hasta 15
+    segundos del resultado). Mientras dura, el paso necesita en la carpeta de trabajo espacio para una
+    copia más del vídeo. Una nota dice cuántas imágenes se eliminaron y hasta dónde se reescribió la
+    numeración. Cuando no es posible (la mayoría de los vídeos en CAVLC, que x264 escribe con cabac=0,
+    imágenes codificadas en campos, o una primera imagen a la que le faltan los conjuntos de parámetros y
+    que una segunda copia del vídeo no puede proporcionar), la compilación se detiene y dice por qué. Sin
+    la casilla, un vídeo así se recodifica, como antes. **Tampoco esto se ha probado en un reproductor.**
 * **Desentrelazado**: lo que se hace con un vídeo grabado en medias imágenes (videocámaras antiguas,
   grabaciones de televisión, DVD) cuando se convierte.
   * **Automático (según el análisis)**: el vídeo se desentrelaza si el análisis dice que está entrelazado,

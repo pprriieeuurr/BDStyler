@@ -61,10 +61,12 @@ alone, one operation each, and undone by going back to a copy made before.
   on this phone** looks for them by their names.
 * **Recovery**: while a project has unsaved changes, a copy is kept in the storage of the application, from
   which they come back (**Resume**) if Android stops the application.
-* **The Disc tab** shows two settings that the desktop interface does not show yet: the **Volume label** and
-  **When the disc starts**
-  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)). The frame rate,
-  the video format and the **AC-3 bit rate** are in the **Compile disc** dialog of the computer too.
+* **The Disc tab** shows a setting that the desktop interface does not show yet, the **Volume label**
+  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)), and **When the
+  disc starts**: the main menu, any menu or any title. On a computer, the **Play when the disc starts** box
+  of a title does the same for a title
+  ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)). The frame rate, the video
+  format and the **AC-3 bit rate** are in the **Compile disc** dialog of the computer too.
 * **Video format (720p, experimental)**: the Python engine of the editor already does what the **Compile
   disc** dialog of the computer does ([720p discs](02-video-and-audio.md#720p-discs-experimental)):
   `set_disc` takes a `video_format` (`1080` or `720`), moves the frame rate to the rate of the same

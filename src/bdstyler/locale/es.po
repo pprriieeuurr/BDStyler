@@ -307,6 +307,122 @@ msgstr ""
 "cual ({reason}). Vuelve a analizar el título."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
+msgid "sur toute la vidéo, qui n'a pas d'autre image IDR"
+msgstr "en todo el vídeo, que no tiene otra imagen IDR"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "jusqu'à la prochaine image IDR, à {seconds:.1f} s"
+msgstr "hasta la siguiente imagen IDR, a {seconds:.1f} s"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "{count} image retirée"
+msgid_plural "{count} images retirées"
+msgstr[0] "{count} imagen eliminada"
+msgstr[1] "{count} imágenes eliminadas"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : la vidéo commençait par une image I qui n'est pas une image IDR "
+"; elle en est devenue une, sans ré-encodage ({dropped}, numéros des images "
+"refaits {scope}) ; pas essayé sur une platine."
+msgstr ""
+"«{name}»: el vídeo empezaba con una imagen I que no es una imagen IDR; ha "
+"pasado a serlo, sin recodificar ({dropped}, numeración de las imágenes "
+"rehecha {scope}); no probado en un reproductor."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
+"paramètres (SPS, PPS) répétés à ses images clés, pour que ses chapitres "
+"aient chacun la leur et que sa première image puisse devenir une image IDR ; "
+"pas essayé sur une platine."
+msgstr ""
+"«{name}»: el vídeo se ha copiado una segunda vez, con los conjuntos de "
+"parámetros (SPS, PPS) repetidos en sus imágenes clave, para que cada uno de "
+"sus capítulos tenga la suya y para que su primera imagen pueda pasar a ser "
+"una imagen IDR; no probado en un reproductor."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
+"paramètres (SPS, PPS) répétés à ses images clés, pour que sa première image "
+"puisse devenir une image IDR ; pas essayé sur une platine."
+msgstr ""
+"«{name}»: el vídeo se ha copiado una segunda vez, con los conjuntos de "
+"parámetros (SPS, PPS) repetidos en sus imágenes clave, para que su primera "
+"imagen pueda pasar a ser una imagen IDR; no probado en un reproductor."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de "
+"paramètres (SPS, PPS) répétés à ses images clés, pour que ses chapitres "
+"aient chacun la leur ; pas essayé sur une platine."
+msgstr ""
+"«{name}»: el vídeo se ha copiado una segunda vez, con los conjuntos de "
+"parámetros (SPS, PPS) repetidos en sus imágenes clave, para que cada uno de "
+"sus capítulos tenga la suya; no probado en un reproductor."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "les chapitres à {first} et à {second} tomberaient sur la même image clé"
+msgstr ""
+"los capítulos en {first} y en {second} caerían en la misma imagen clave"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+msgid "la vidéo n'a qu'une image clé où un chapitre puisse aller"
+msgstr "el vídeo solo tiene una imagen clave donde pueda ir un capítulo"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"la vidéo a {count} images clés où un chapitre puisse aller, avec au plus "
+"{seconds:.3f} s d'écart entre deux voisines"
+msgstr ""
+"el vídeo tiene {count} imágenes clave donde puede ir un capítulo, con una "
+"separación de {seconds:.3f} s como máximo entre dos vecinas"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"{count} image I qui n'est pas une image IDR n'a pas de message SEI de point "
+"de reprise : un chapitre ne peut pas y aller"
+msgid_plural ""
+"{count} images I qui ne sont pas des images IDR n'ont pas de message SEI de "
+"point de reprise : un chapitre ne peut pas y aller"
+msgstr[0] ""
+"{count} imagen I que no es una imagen IDR no tiene mensaje SEI de punto de "
+"recuperación: no puede ir un capítulo ahí"
+msgstr[1] ""
+"{count} imágenes I que no son imágenes IDR no tienen mensaje SEI de punto de "
+"recuperación: no puede ir un capítulo ahí"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"{count} image I qui n'est pas une image IDR n'a pas de jeux de paramètres "
+"(SPS, PPS) : un chapitre ne peut pas y aller"
+msgid_plural ""
+"{count} images I qui ne sont pas des images IDR n'ont pas de jeux de "
+"paramètres (SPS, PPS) : un chapitre ne peut pas y aller"
+msgstr[0] ""
+"{count} imagen I que no es una imagen IDR no tiene conjuntos de parámetros "
+"(SPS, PPS): no puede ir un capítulo ahí"
+msgstr[1] ""
+"{count} imágenes I que no son imágenes IDR no tienen conjuntos de parámetros "
+"(SPS, PPS): no puede ir un capítulo ahí"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "ces jeux de paramètres n'ont pas pu y être répétés : {reason}"
+msgstr "esos conjuntos de parámetros no se han podido repetir ahí: {reason}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
 "« {title} » : le flux {stream} n'est pas une piste de sous-titres PGS de "
@@ -463,10 +579,25 @@ msgstr "No se encuentra «ffmpeg»: {hint}."
 #, python-brace-format
 msgid ""
 "« {name} » : vidéo copiée sans ré-encodage ; ses chapitres ont été déplacés "
-"de {seconds:.3f} s au plus, sur ses images IDR."
+"de {seconds:.3f} s au plus, sur ses images clés."
 msgstr ""
 "«{name}»: vídeo copiado sin recodificar; sus capítulos se han desplazado "
-"{seconds:.3f} s como máximo, a sus imágenes IDR."
+"{seconds:.3f} s como máximo, a sus imágenes clave."
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"« {name} » : {count} chapitre est sur une image I qui n'est pas une image "
+"IDR (GOP ouvert) ; pas essayé sur une platine."
+msgid_plural ""
+"« {name} » : {count} chapitres sont sur des images I qui ne sont pas des "
+"images IDR (GOP ouvert) ; pas essayé sur une platine."
+msgstr[0] ""
+"«{name}»: {count} capítulo está en una imagen I que no es una imagen IDR "
+"(GOP abierto); no probado en un reproductor."
+msgstr[1] ""
+"«{name}»: {count} capítulos están en imágenes I que no son imágenes IDR (GOP "
+"abierto); no probado en un reproductor."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -532,17 +663,58 @@ msgid "ffmpeg n'a pas pu la copier : {error}"
 msgstr "ffmpeg no ha podido copiarlo: {error}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
+msgid ""
+"sa première image est une image IDR, mais le premier paquet de transport ne "
+"dit pas qu'un lecteur peut y commencer (l'indicateur d'accès aléatoire "
+"manque)"
+msgstr ""
+"su primera imagen es una imagen IDR, pero el primer paquete de transporte no "
+"indica que un reproductor pueda empezar ahí (falta el indicador de acceso "
+"aleatorio)"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
-msgid "les chapitres à {first} et à {second} tomberaient sur la même image IDR"
-msgstr "los capítulos en {first} y en {second} caerían en la misma imagen IDR"
+msgid ""
+"ne commence pas par une image IDR, et sa première image ne peut pas en "
+"devenir une : {reason}"
+msgstr ""
+"no empieza con una imagen IDR, y su primera imagen no puede pasar a serlo: "
+"{reason}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"Début de la vidéo du film {number}/{count} : {name}, la première image "
+"devient une image IDR"
+msgstr ""
+"Inicio del vídeo del título {number}/{count}: {name}, la primera imagen pasa "
+"a ser una imagen IDR"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+msgid "les paramètres de séquence changent en cours de film"
+msgstr "los parámetros de secuencia cambian durante la película"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
+"Copie de la vidéo du film {number}/{count} : {name}, jeux de paramètres "
+"répétés aux images clés"
+msgstr ""
+"Copiando el vídeo del título {number}/{count}: {name}, conjuntos de "
+"parámetros repetidos en las imágenes clave"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "ffmpeg n'a pas pu refaire la copie : {error}"
+msgstr "ffmpeg no ha podido rehacer la copia: {error}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 msgid ""
 "Éloignez les chapitres cités l'un de l'autre (d'au moins l'écart entre deux "
-"images IDR de la vidéo) ou supprimez-en un."
+"images clés de la vidéo) ou supprimez-en un."
 msgstr ""
 "Aleja entre sí los capítulos citados (al menos la separación entre dos "
-"imágenes IDR del vídeo) o elimina uno de ellos."
+"imágenes clave del vídeo) o elimina uno de ellos."
 
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
@@ -934,10 +1106,14 @@ msgid "ce n'est pas un jeu de paramètres de séquence (SPS)"
 msgstr "no es un conjunto de parámetros de secuencia (SPS)"
 
 #: bdstyler/bdmv/h264.py
+msgid "ce n'est pas un jeu de paramètres d'image (PPS)"
+msgstr "no es un conjunto de parámetros de imagen (PPS)"
+
+#: bdstyler/bdmv/h264.py bdstyler/bdmv/h264_headers.py
 msgid "ce n'est pas une tranche d'image"
 msgstr "no es un slice de imagen"
 
-#: bdstyler/bdmv/h264.py
+#: bdstyler/bdmv/h264.py bdstyler/bdmv/h264_headers.py
 msgid "unité NAL tronquée"
 msgstr "unidad NAL truncada"
 
@@ -945,10 +1121,174 @@ msgstr "unidad NAL truncada"
 msgid "code Exp-Golomb trop long"
 msgstr "código Exp-Golomb demasiado largo"
 
-#: bdstyler/bdmv/h264.py
+#: bdstyler/bdmv/h264.py bdstyler/bdmv/h264_headers.py
 #, python-brace-format
 msgid "{name} = {value}, hors des valeurs permises"
 msgstr "{name} = {value}, fuera de los valores permitidos"
+
+#: bdstyler/bdmv/h264_headers.py
+msgid "tranche sans bit d'arrêt"
+msgstr "slice sin bit de parada"
+
+#: bdstyler/bdmv/h264_headers.py
+msgid "ce n'est pas un message SEI"
+msgstr "no es un mensaje SEI"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "vidéo signalée entrelacée (trames, MBAFF ou images entières)"
+msgstr "vídeo marcado como entrelazado (campos, MBAFF o fotogramas completos)"
+
+#: bdstyler/bdmv/idr_start.py
+#, python-brace-format
+msgid "ordre d'affichage de type {kind} (seul le type 0 est géré)"
+msgstr "orden de visualización de tipo {kind} (solo se admite el tipo 0)"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "numérotation des images qui admet des trous"
+msgstr "numeración de imágenes que admite huecos"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "plans de couleur codés séparément"
+msgstr "planos de color codificados por separado"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "groupes de tranches (FMO)"
+msgstr "grupos de slices (FMO)"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "tranches de commutation (SP ou SI)"
+msgstr "slices de conmutación (SP o SI)"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "images redondantes"
+msgstr "imágenes redundantes"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "ordre d'affichage propre à la trame du bas"
+msgstr "orden de visualización propio del campo inferior"
+
+#: bdstyler/bdmv/idr_start.py
+msgid ""
+"tranches qui ne vont pas ensemble, ou plusieurs images dans une même unité"
+msgstr "slices que no van juntos, o varias imágenes en una misma unidad"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "la première image est déjà une image IDR"
+msgstr "la primera imagen ya es una imagen IDR"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "la première image n'est pas une image de référence"
+msgstr "la primera imagen no es una imagen de referencia"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "la première image n'est pas entièrement codée en I"
+msgstr "la primera imagen no está codificada por completo en I"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "trou dans la numérotation des images"
+msgstr "hueco en la numeración de las imágenes"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "deux images IDR de suite portant le même identifiant"
+msgstr "dos imágenes IDR seguidas con el mismo identificador"
+
+#: bdstyler/bdmv/idr_start.py
+#, python-brace-format
+msgid "plus de {count} images avant la première dans l'ordre d'affichage"
+msgstr ""
+"más de {count} imágenes antes de la primera en el orden de visualización"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "une image retirée libère une image qui reste en mémoire"
+msgstr "una imagen eliminada libera una imagen que se queda en memoria"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "ordre d'affichage qui ne se déduit pas des nouveaux numéros"
+msgstr "orden de visualización que no se deduce de los nuevos números"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "trop d'images de référence en mémoire"
+msgstr "demasiadas imágenes de referencia en memoria"
+
+#: bdstyler/bdmv/idr_start.py
+#, python-brace-format
+msgid "opération n° {kind} de gestion de la mémoire non gérée"
+msgstr "operación n.º {kind} de gestión de la memoria no admitida"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "le réordonnancement des listes nomme une image qui manque"
+msgstr "la reordenación de las listas nombra una imagen que falta"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "une image s'appuie sur une image retirée"
+msgstr "una imagen se apoya en una imagen eliminada"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "les listes de références changeraient sans les images retirées"
+msgstr "las listas de referencia cambiarían sin las imágenes eliminadas"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "réordonnancement des listes par image à long terme"
+msgstr "reordenación de las listas por imagen a largo plazo"
+
+#: bdstyler/bdmv/idr_start.py
+#, python-brace-format
+msgid "image {number} : {reason}"
+msgstr "imagen {number}: {reason}"
+
+#: bdstyler/bdmv/idr_start.py
+msgid ""
+"flux de transport inhabituel (paquets, en-têtes PES ou champs d'adaptation)"
+msgstr ""
+"flujo de transporte inusual (paquetes, cabeceras PES o campos de adaptación)"
+
+#: bdstyler/bdmv/idr_start.py
+#, python-brace-format
+msgid "unité NAL de type {kind} non gérée"
+msgstr "unidad NAL de tipo {kind} no admitida"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "jeu de paramètres d'image introuvable"
+msgstr "conjunto de parámetros de imagen no encontrado"
+
+#: bdstyler/bdmv/idr_start.py
+msgid ""
+"données CAVLC à décaler d'un nombre de bits qui n'est pas un multiple de 8"
+msgstr "datos CAVLC a desplazar un número de bits que no es múltiplo de 8"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "jeux de paramètres qui changent en cours de route ou se multiplient"
+msgstr "conjuntos de parámetros que cambian por el camino o se multiplican"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "la première image n'est pas précédée de ses jeux de paramètres"
+msgstr "la primera imagen no va precedida de sus conjuntos de parámetros"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "jeu de paramètres de séquence introuvable"
+msgstr "conjunto de parámetros de secuencia no encontrado"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "aucune image vidéo"
+msgstr "ninguna imagen de vídeo"
+
+#: bdstyler/bdmv/idr_start.py
+#, python-brace-format
+msgid "flux H.264 illisible : {error}"
+msgstr "flujo H.264 ilegible: {error}"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "la relecture de contrôle de la vidéo a échoué"
+msgstr "la decodificación de control del vídeo ha fallado"
+
+#: bdstyler/bdmv/idr_start.py
+msgid "la relecture de contrôle signale des erreurs de décodage"
+msgstr "la decodificación de control señala errores"
+
+#: bdstyler/bdmv/idr_start.py
+#, python-brace-format
+msgid "la relecture de contrôle diffère de l'original (image {number})"
+msgstr "la decodificación de control difiere del original (imagen {number})"
 
 #: bdstyler/bdmv/loudness.py
 #, python-brace-format
@@ -1124,7 +1464,8 @@ msgstr "El proyecto no se puede compilar: {shown}{more}"
 msgid "Fin du titre « {name} »"
 msgstr "Fin del título «{name}»"
 
-#: bdstyler/bdmv/plan.py bdstyler/models/validation.py
+#: bdstyler/bdmv/plan.py bdstyler/gui/operations.py
+#: bdstyler/models/validation.py
 msgid "Lancement du disque"
 msgstr "Inicio del disco"
 
@@ -1254,25 +1595,25 @@ msgstr "«{title}»: el vídeo no se puede copiar ({reasons}), se recodificará.
 msgid ""
 "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à "
 "vérifier sur une platine. Les trames de la source sont gardées et ses "
-"chapitres iront sur les images IDR les plus proches ; si l'examen de la "
+"chapitres iront sur les images clés les plus proches ; si l'examen de la "
 "copie la refuse, elle sera ré-encodée comme le désentrelacement du titre le "
 "demande."
 msgstr ""
 "«{title}»: vídeo copiado sin recodificar ({format}) — experimental, hay que "
 "comprobarlo en un reproductor. Se conservan los campos de la fuente y sus "
-"capítulos irán a las imágenes IDR más cercanas; si el examen de la copia lo "
-"rechaza, se recodificará como lo pide la elección de desentrelazado del "
+"capítulos irán a las imágenes clave más cercanas; si el examen de la copia "
+"lo rechaza, se recodificará como lo pide la elección de desentrelazado del "
 "título."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
 "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à "
-"vérifier sur une platine. Ses chapitres iront sur les images IDR les plus "
+"vérifier sur une platine. Ses chapitres iront sur les images clés les plus "
 "proches ; si l'examen de la copie la refuse, elle sera ré-encodée."
 msgstr ""
 "«{title}»: vídeo copiado sin recodificar ({format}) — experimental, hay que "
-"comprobarlo en un reproductor. Sus capítulos irán a las imágenes IDR más "
+"comprobarlo en un reproductor. Sus capítulos irán a las imágenes clave más "
 "cercanas; si el examen de la copia lo rechaza, se recodificará."
 
 #: bdstyler/bdmv/plan.py
@@ -1304,14 +1645,25 @@ msgid ""
 "« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — "
 "expérimental, à vos risques : les contrôles du niveau, des images de "
 "référence, du HRD, des tranches et des images clés sont ignorés, une platine "
-"peut la refuser. Ses chapitres iront sur les images IDR les plus proches ; "
-"deux chapitres sur la même image arrêteront la compilation."
+"peut la refuser. Ses chapitres iront sur les images clés les plus proches ; "
+"deux chapitres sur la même image clé arrêteront la compilation."
 msgstr ""
 "«{title}»: copia forzada del vídeo, sin recodificar ({format}) — "
 "experimental, por tu cuenta y riesgo: se omiten los controles del nivel, de "
 "las imágenes de referencia, del HRD, de los slices y de las imágenes clave, "
-"y un reproductor puede rechazarla. Sus capítulos irán a las imágenes IDR más "
-"cercanas; dos capítulos en la misma imagen detendrán la compilación."
+"y un reproductor puede rechazarla. Sus capítulos irán a las imágenes clave "
+"más cercanas; dos capítulos en la misma imagen clave detendrán la "
+"compilación."
+
+#: bdstyler/bdmv/plan.py
+msgid ""
+"Si la vidéo commence par une image I qui n'est pas une image IDR, cette "
+"image devient une image IDR sans ré-encodage (les images qui la précèdent à "
+"l'écran sont retirées) ; si c'est impossible, la compilation s'arrête."
+msgstr ""
+"Si el vídeo empieza con una imagen I que no es una imagen IDR, esa imagen "
+"pasa a ser una imagen IDR sin recodificar (se eliminan las imágenes que la "
+"preceden en pantalla); si es imposible, la compilación se detiene."
 
 #: bdstyler/bdmv/plan.py
 msgid "Les trames de la source sont gardées."
@@ -1876,6 +2228,48 @@ msgstr "parámetros de secuencia que cambian durante la película"
 #: bdstyler/bdmv/video_copy.py
 msgid "couches SVC ou vue MVC (3D) présentes"
 msgstr "capas SVC o vista MVC (3D) presentes"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} image I n'a toujours pas de jeux de paramètres"
+msgid_plural "{count} images I n'ont toujours pas de jeux de paramètres"
+msgstr[0] "{count} imagen I sigue sin conjuntos de parámetros"
+msgstr[1] "{count} imágenes I siguen sin conjuntos de parámetros"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "elle n'a pas les mêmes images ({before} images avant, {after} après)"
+msgstr ""
+"no tiene las mismas imágenes ({before} imágenes antes, {after} después)"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "des images n'ont plus leur délimiteur d'unité d'accès en tête"
+msgstr ""
+"a algunas imágenes ya no les queda el delimitador de unidad de acceso al "
+"principio"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "{count} image porte un jeu de paramètres écrit deux fois"
+msgid_plural "{count} images portent un jeu de paramètres écrit deux fois"
+msgstr[0] "{count} imagen lleva un conjunto de parámetros escrito dos veces"
+msgstr[1] "{count} imágenes llevan un conjunto de parámetros escrito dos veces"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"{count} jeu de paramètres de la première copie n'est plus dans la seconde"
+msgid_plural ""
+"{count} jeux de paramètres de la première copie ne sont plus dans la seconde"
+msgstr[0] ""
+"{count} conjunto de parámetros de la primera copia ya no está en la segunda"
+msgstr[1] ""
+"{count} conjuntos de parámetros de la primera copia ya no están en la segunda"
+
+#: bdstyler/bdmv/video_copy.py
+msgid "elle diffère de la première par autre chose que les jeux de paramètres"
+msgstr ""
+"se diferencia de la primera en algo más que los conjuntos de parámetros"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -7043,6 +7437,10 @@ msgstr "Elegir los subtítulos {stream_number}"
 msgid " puis "
 msgstr " y luego "
 
+#: bdstyler/gui/descriptions.py
+msgid "démarre le disque"
+msgstr "inicia el disco"
+
 #: bdstyler/gui/diagnosis_dialog.py
 msgid "Diagnostiquer un disque"
 msgstr "Diagnosticar un disco"
@@ -7863,6 +8261,10 @@ msgstr "Estado"
 msgid "Nom du volume"
 msgstr "Nombre del volumen"
 
+#: bdstyler/gui/modern/backstage.py
+msgid "Au démarrage du disque"
+msgstr "Al iniciar el disco"
+
 #: bdstyler/gui/modern/backstage.py bdstyler/gui/modern/window.py
 msgid "Menus"
 msgstr "Menús"
@@ -8001,6 +8403,15 @@ msgstr "Re&nombrar el título…"
 #: bdstyler/gui/modern/window.py
 msgid "&Supprimer le titre"
 msgstr "&Eliminar el título"
+
+#: bdstyler/gui/modern/window.py bdstyler/gui/project_tree.py
+#: bdstyler/gui/title_panel.py
+msgid "Lire au démarrage du disque"
+msgstr "Reproducir al iniciar el disco"
+
+#: bdstyler/gui/modern/window.py
+msgid "Le disque démarre par ce titre, avant tout menu"
+msgstr "El disco se inicia con este título, antes de cualquier menú"
 
 #: bdstyler/gui/modern/window.py
 msgid "Autre c&ouleur principale…"
@@ -9675,6 +10086,16 @@ msgstr "Reproducción"
 
 #: bdstyler/gui/title_panel.py
 msgid ""
+"Le disque démarre par ce titre, avant tout menu ; ensuite, il suit « À la "
+"fin » (par défaut, le menu principal). Un seul titre à la fois ; décoché, le "
+"disque démarre sur le menu principal."
+msgstr ""
+"El disco se inicia con este título, antes de cualquier menú; después sigue "
+"«Al final» (por defecto, el menú principal). Solo un título a la vez; sin "
+"marcar, el disco se inicia en el menú principal."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
 "refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
 msgstr ""
@@ -9769,6 +10190,16 @@ msgstr "Capítulos ({count})"
 #: bdstyler/gui/title_panel.py
 msgid "Disponible quand la vidéo est copiée sans ré-encodage."
 msgstr "Disponible cuando el vídeo se copia sin recodificar."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Une vidéo qui commence par une image I qui n'est pas une image IDR (un film "
+"coupé au milieu d'un groupe d'images) en voit la première image devenir une, "
+"sans ré-encodage."
+msgstr ""
+"En un vídeo que empieza con una imagen I que no es una imagen IDR (una "
+"película cortada en mitad de un grupo de imágenes), la primera imagen pasa a "
+"ser una imagen IDR, sin recodificar."
 
 #: bdstyler/gui/title_panel.py
 msgid "Si la copie est impossible, la compilation s'arrête et dit pourquoi."

@@ -308,6 +308,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
         tree.reportRequested.connect(self.show_title_report)
         tree.titleSelected.connect(self.show_title)
         tree.chooseVideoRequested.connect(self.choose_title_video)
+        tree.startRequested.connect(self.set_disc_start)
         tree.removeSlotsRequested.connect(self.remove_empty_slots)
 
     def _build_panels(self) -> None:
@@ -1361,6 +1362,10 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
                     self.document, "top_menu_id", target, tr("Menu principal")
                 )
             )
+
+    def set_disc_start(self, title_id: str, on: bool) -> None:
+        """The disc starts by playing the title (``on``), or on its main menu again."""
+        ops.set_disc_start(self.document, title_id, on)
 
     def add_titles(self) -> None:
         chosen, _ = QFileDialog.getOpenFileNames(

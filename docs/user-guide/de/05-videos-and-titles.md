@@ -33,6 +33,8 @@ Benennen Sie Ihre Dateien in der gewünschten Reihenfolge, oder füllen Sie die 
 * **Titel › Löschen** löscht den ausgewählten Titel. Die Schaltflächen, die zu ihm führten, bleiben ohne
   Ziel: Ihre Aktion lautet im Bereich **Eigenschaften** **Einen Titel abspielen (nicht gefunden)**, und
   auf der Disc würden sie nichts tun. Geben Sie ihnen eine andere Aktion oder löschen Sie sie ebenfalls.
+  Wenn der Titel die Disc gestartet hat ([weiter unten](#abspielen)), startet die Disc wieder mit dem
+  Hauptmenü.
 
 ## Die Analyse eines Videos
 
@@ -63,7 +65,7 @@ haben.
 Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, was ihn betrifft. Jede
 Änderung lässt sich mit **Strg+Z** rückgängig machen.
 
-![Der Bereich Titel: Name, Datei und ihre Analyse, was am Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/title-panel.png)
+![Der Bereich Titel: Name, Datei und ihre Analyse, ob der Titel die Disc startet und was an seinem Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/title-panel.png)
 
 ### Name, Datei und Analyse
 
@@ -74,6 +76,16 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
 
 ### Abspielen
 
+* **Beim Start der Disc abspielen**: Die Disc beginnt mit diesem Titel, vor jedem Menü: ein Intro, auf das
+  das Menü folgt, oder der Film selbst. Wenn der Titel endet, geht der Player dorthin, wohin **Am Ende** es
+  sagt (standardmäßig zum Hauptmenü), und die Taste **Top Menu** zeigt weiterhin das Hauptmenü. Nur ein
+  Titel startet die Disc: Wenn Sie das Häkchen bei einem anderen Titel setzen, übernimmt dieser den Start;
+  entfernen Sie es, startet die Disc wieder mit dem Hauptmenü. Der Befehl steht auch im Rechtsklickmenü
+  des Titels (und in der modernen Oberfläche unter **Titel › Ausgewählter Titel**), und der linke Bereich
+  vermerkt **startet die Disc** bei dem Titel, der die Disc startet. BDStyler sperrt während dieses Titels
+  keine Taste der Fernbedienung; je nach Player kann der Zuschauer ihn also womöglich überspringen. **Eine
+  Disc, die mit einem Titel startet, wurde noch nicht auf einem Player ausprobiert**; die Simulation
+  spielt ihn auch nicht ab, denn sie beginnt mit dem geöffneten Menü.
 * **Am Ende**: was der Player tut, wenn der Titel endet:
   * **Zurück zum Hauptmenü** (die übliche Wahl);
   * **Menü „…“**: ein anderes Menü, etwa das Kapitelmenü oder das der Extras;
@@ -109,7 +121,7 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
     Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
     (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
     Titel auf **Ohne Neukodierung kopieren** steht). Nur was die Disc deklariert, zählt noch: H.264 sowie
-    Größe, Abtastart und Bildrate eines der Formate oben und ein Stream, der mit einem IDR-Bild beginnt. Die
+    Größe, Abtastart und Bildrate eines der Formate oben. Die
     Titelliste zeigt dann **⚠ erzwungene Kopie**. Kann die Disc das Video nicht so übernehmen (ein
     720p-Video auf einer 1080-Disc zum Beispiel) oder verlangt der Titel, es umzuwandeln (**Immer
     Deinterlacing**), zeigt der Titel **✗ erzwungene Kopie unmöglich**, und die Kompilierung bricht gleich
@@ -117,9 +129,27 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
     Ihrer, nennt die Meldung die Disc, die im Kompilierfenster zu wählen ist: Ein 1280 × 720-Video mit 50
     Bildern pro Sekunde braucht eine 720p-Disc mit 50): Anstelle der Kopie wird kein Video kodiert. Dasselbe
     gilt, wenn die Prüfung des kopierten Clips ergibt, dass er sich nicht verwenden lässt (Kapitel auf
-    demselben Schlüsselbild, ein erstes Bild, das kein IDR-Bild ist). Ohne das Kästchen wird ein Video, das
+    demselben Schlüsselbild, ein erstes Bild, das sich nicht zu einem IDR-Bild machen lässt). Ohne das Kästchen wird ein Video, das
     diese Prüfung ablehnt, kodiert; der Bericht der Kompilierung sagt es und sagt auch, wann das Anhaken des
     Kästchens die Kopie behalten hätte. **Keine erzwungene Kopie wurde auf einem Player ausprobiert.**
+
+    Ein Video, das mit einem I-Bild beginnt, das kein IDR-Bild ist (ein mitten in einer Bildgruppe
+    geschnittener Film, wie ihn ein Werkzeug hinterlässt, das ohne Kodierung schneidet), kann eine Disc so
+    nicht starten. Eine erzwungene Kopie macht dieses erste Bild zu einem IDR-Bild, ohne etwas neu zu
+    kodieren: Die Nummern der Bilder werden vom ersten bis zum nächsten IDR-Bild neu geschrieben, bei den
+    meisten solcher Filme (geschnitten aus einer x264-Kodierung mit offenen GOPs) also im ganzen Video;
+    die wenigen Bilder, die dem ersten auf dem Bildschirm vorausgehen, höchstens 16, werden entfernt; die
+    übrigen Bilder sind genau die der Quelle. Es wird nichts dekodiert oder kodiert, aber das Video wird
+    einmal mehr gelesen und geschrieben: Rechnen Sie mit etwa einer Minute je 3 bis 4 GB Video, wenn das
+    ganze Video neu geschrieben wird (mehrere Minuten für einen Spielfilm), mit viel weniger, wenn bald
+    nach dem Anfang ein weiteres IDR-Bild folgt, und mit etwa zehn Sekunden mehr für die Prüfung (das
+    Dekodieren von bis zu 15 Sekunden des Ergebnisses). Solange er läuft, braucht der Schritt im
+    Arbeitsordner Platz für eine weitere Kopie des Videos. Ein Hinweis sagt, wie viele Bilder entfernt
+    wurden und bis wohin die Nummern neu geschrieben wurden. Ist das nicht möglich (die meisten Videos in
+    CAVLC, die x264 mit cabac=0 schreibt, in Halbbildern kodierte Bilder oder ein erstes Bild, dem die
+    Parametersätze fehlen und die eine zweite Kopie des Videos nicht liefern kann), bricht die
+    Kompilierung ab und nennt den Grund. Ohne das Kästchen wird ein solches Video wie bisher kodiert.
+    **Auch das wurde auf keinem Player ausprobiert.**
 * **Deinterlacing**: was mit einem Video geschieht, das in Halbbildern gefilmt wurde (alte Camcorder,
   Fernsehaufnahmen, DVDs), wenn es umgewandelt wird.
   * **Automatisch (nach der Analyse)**: Das Video wird deinterlaced, wenn die Analyse sagt, dass es

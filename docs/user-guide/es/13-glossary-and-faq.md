@@ -80,8 +80,8 @@
 * **Medidor de tamaño**: el texto y la barra, en la barra de estado y encima de los títulos, que dicen
   hasta qué punto puede llenarse el disco. Consulta [El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño).
 * **Menú**: una pantalla del disco con botones.
-* **Menú principal**: el menú que se muestra al iniciar el disco y cuando el espectador pulsa **Top
-  Menu**.
+* **Menú principal**: el menú que se muestra al iniciar el disco (salvo que lo inicie un título) y cuando
+  el espectador pulsa **Top Menu**.
 * **Modo borrador**: una compilación rápida que no sigue las reglas del Blu-ray, solo para pruebas.
 * **Navegación**: el botón al que lleva cada flecha del mando a distancia.
 * **Nombre del volumen**: el nombre del disco, que muestra un ordenador cuando se introduce el disco.
@@ -179,8 +179,18 @@ Sí: cada película es un título. Haz un menú con un botón para cada una, o p
 
 ### ¿Puedo hacer un disco que empiece la película enseguida, sin menú?
 
-Sí: parte de la plantilla **Reproducción directa**. La película empieza en cuanto se introduce el disco,
-y la tecla **Top Menu** muestra su menú.
+Sí: parte de la plantilla **Reproducción directa**, o marca **Reproducir al iniciar el disco** en la
+película de cualquier proyecto ([Vídeos y títulos](05-videos-and-titles.md#reproducir)). La película
+empieza en cuanto se introduce el disco, y la tecla **Top Menu** muestra el menú principal.
+
+### ¿Puedo hacer un disco que reproduzca primero una introducción y luego muestre el menú?
+
+Sí: añade la introducción como un título, selecciónala y marca **Reproducir al iniciar el disco** en su
+panel **Título**. El disco reproduce la introducción en cuanto se introduce y luego muestra el menú
+principal, que es lo que dice **Al final** de la introducción por defecto. Solo un título inicia el
+disco; desmarcar la casilla devuelve el inicio al menú principal. El mando no se bloquea durante la
+introducción, así que, según el reproductor, el espectador podría saltársela. Ningún disco que se inicie
+con un título se ha probado todavía en un reproductor.
 
 ### ¿Puedo elegir el nombre del disco?
 

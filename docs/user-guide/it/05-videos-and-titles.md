@@ -30,7 +30,8 @@ titoli, in fondo all'elenco.
   riempiti quattro, l'episodio 4 torna allora al menu invece di passare a un episodio 5 vuoto.
 * **Titoli › Elimina** elimina il titolo selezionato. I pulsanti che portavano a esso restano senza
   destinazione: la loro azione si legge **Riproduci un titolo (non trovato)** nel riquadro **Proprietà**,
-  e sul disco non farebbero nulla. Dai loro un'altra azione, oppure eliminali anche loro.
+  e sul disco non farebbero nulla. Dai loro un'altra azione, oppure eliminali anche loro. Se il titolo
+  avviava il disco ([qui sotto](#riproduci)), il disco torna ad avviarsi dal menu principale.
 
 ## L'analisi di un video
 
@@ -60,7 +61,7 @@ video), e per un video fatto di mezze immagini se verrà deinterlacciato (**Dein
 Seleziona un titolo nel riquadro di sinistra: il riquadro di destra mostra tutto ciò che lo riguarda. Ogni
 modifica si annulla con **Ctrl+Z**.
 
-![Il riquadro Titolo: il nome, il file e la sua analisi, che cosa succede alla fine, i capitoli e le tracce audio e di sottotitoli](../../images/title-panel.png)
+![Il riquadro Titolo: il nome, il file e la sua analisi, se il titolo avvia il disco e che cosa succede alla sua fine, i capitoli e le tracce audio e di sottotitoli](../../images/title-panel.png)
 
 ### Nome, file e analisi
 
@@ -71,6 +72,16 @@ modifica si annulla con **Ctrl+Z**.
 
 ### Riproduci
 
+* **Riproduci all'avvio del disco**: il disco comincia con questo titolo, prima di qualsiasi menu:
+  un'introduzione seguita dal menu, oppure il film stesso. Quando il titolo finisce, il lettore va dove
+  dice **Alla fine** (il menu principale, per impostazione predefinita), e il tasto **Top Menu** mostra
+  sempre il menu principale. Un solo titolo alla volta avvia il disco: se spunti la casella su un altro
+  titolo, l'avvio passa a quello; se la togli, il disco torna ad avviarsi dal menu principale. Il comando
+  è anche nel menu del clic destro sul titolo (e in **Titoli › Titolo selezionato**, nell'interfaccia
+  moderna), e il riquadro di sinistra scrive **avvia il disco** sul titolo che lo avvia. BDStyler
+  non blocca alcun tasto del telecomando durante quel titolo: a seconda del lettore, lo spettatore
+  potrebbe riuscire a saltarlo. **Un disco che si avvia con un titolo non è ancora stato provato su un
+  lettore**; anche la simulazione non lo riproduce, perché parte dal menu aperto.
 * **Alla fine**: che cosa fa il lettore quando il titolo finisce:
   * **Torna al menu principale** (la scelta abituale);
   * **Menu «…»**: un altro menu, come quello dei capitoli o degli extra;
@@ -106,7 +117,7 @@ modifica si annulla con **Ctrl+Z**.
     Un video che non supera i controlli può essere copiato comunque: seleziona **Forza la copia (a proprio
     rischio)**, sotto l'impostazione **Video** (la casella è disponibile finché il titolo è su **Copia senza
     ricodificare**). Conta solo ciò che il disco dichiara: H.264, la dimensione, il tipo di scansione e la
-    frequenza di fotogrammi di uno dei formati sopra, e un flusso che inizia con un'immagine IDR. L'elenco
+    frequenza di fotogrammi di uno dei formati sopra. L'elenco
     dei titoli mostra allora **⚠ copia forzata**. Se il disco non può accettare il video così com'è (un
     video 720p su un disco 1080, per esempio) o il titolo chiede di convertirlo (**Deinterlacciare
     sempre**), il titolo mostra **✗ copia forzata impossibile** e la compilazione si interrompe subito,
@@ -114,9 +125,27 @@ modifica si annulla con **Ctrl+Z**.
     messaggio nomina il disco da scegliere nella finestra di compilazione: un video 1280 × 720 a 50
     fotogrammi al secondo vuole un disco 720p a 50): nessun video viene codificato al posto della copia. Lo
     stesso vale quando l'esame del clip copiato rivela che non si può usare (capitoli sulla stessa immagine
-    chiave, una prima immagine che non è IDR). Senza la casella, un video che questo esame rifiuta viene
+    chiave, una prima immagine che non può diventare IDR). Senza la casella, un video che questo esame rifiuta viene
     ricodificato; il rapporto della compilazione lo dice, e dice anche quando selezionare la casella avrebbe
     mantenuto la copia. **Nessuna copia forzata è stata provata su un lettore.**
+
+    Un video che inizia con un'immagine I che non è un'immagine IDR (un film tagliato nel mezzo di un
+    gruppo di immagini, come lo lascia uno strumento che taglia senza codificare) non può avviare un disco
+    così com'è. Una copia forzata fa di quella prima immagine un'immagine IDR, senza ricodificare nulla:
+    la numerazione delle immagini viene riscritta dalla prima fino alla prossima immagine IDR, cioè, per
+    la maggior parte di questi film (tagliati da una codifica x264 con GOP aperti), in tutto il video; le
+    poche immagini che precedono la prima sullo schermo, al massimo 16, vengono rimosse; le altre immagini
+    sono esattamente quelle della sorgente. Non si decodifica né si codifica nulla, ma il video viene
+    letto e scritto una volta in più: calcolate circa un minuto ogni 3 o 4 GB di video quando viene
+    riscritto tutto il video (diversi minuti per un lungometraggio), molto meno quando un'altra immagine
+    IDR segue poco dopo l'inizio, e circa dieci secondi in più per la verifica (la decodifica di fino a 15
+    secondi del risultato). Finché dura, il passaggio richiede nella cartella di lavoro lo spazio per una
+    copia in più del video. Una nota dice quante immagini sono state rimosse e fino a dove è stata
+    riscritta la numerazione. Quando non è possibile (la maggior parte dei video in CAVLC, che x264 scrive
+    con cabac=0, immagini codificate in campi, o una prima immagine a cui mancano gli insiemi di parametri
+    e che una seconda copia del video non può fornire), la compilazione si interrompe e dice perché. Senza
+    la casella, un video così viene ricodificato, come prima. **Neanche questo è stato provato su un
+    lettore.**
 * **Deinterlacciamento**: che cosa si fa di un video filmato in mezze immagini (vecchie videocamere,
   registrazioni televisive, DVD) quando viene convertito.
   * **Automatico (in base all'analisi)**: il video viene deinterlacciato se l'analisi dice che è

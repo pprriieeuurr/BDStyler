@@ -22,6 +22,7 @@ from bdstyler.core.chapters import (
     validate_chapters,
 )
 from bdstyler.core.disc_choices import frame_rate_name, setting
+from bdstyler.core.disc_start import main_menu_start, starts_disc, title_start
 from bdstyler.core.groups import ReorderMode, fresh_group_ids, group_of, reordered, with_followers
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
 from bdstyler.core.menu_scaling import MenuChange, scaling_changes
@@ -608,6 +609,22 @@ def apply_analysis(doc: ProjectDocument, title_id: str, info: MediaInfo) -> list
 
 def delete_title(doc: ProjectDocument, title_id: str) -> None:
     doc.undo_stack.push(RemoveTitleCommand(doc, title_id))
+
+
+def set_disc_start(doc: ProjectDocument, title_id: str, on: bool) -> None:
+    """The disc starts by playing this title (``on``, which takes the start from the title or the
+    menu that had it), or on its main menu again: one undo step, or none if nothing changes. A
+    start that is not this title's (a menu, another title) is not its to take back.
+    """
+    if on:
+        start = title_start(title_id)
+    elif starts_disc(doc.project, title_id):
+        start = main_menu_start()
+    else:
+        return
+    command = SetFieldCommand.for_project(doc, "first_play", start, tr("Lancement du disque"))
+    if not command.changes_nothing:
+        doc.undo_stack.push(command)
 
 
 # --------------------------------------------------------------------------- #

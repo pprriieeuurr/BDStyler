@@ -158,7 +158,12 @@ class SpsSpec:
     scaling_lists: bool = False
     log2_max_frame_num: int = 9
     poc_type: int = 0
+    #: Type 0: the bits of ``pic_order_cnt_lsb``; type 1: ``delta_pic_order_always_zero_flag``.
+    log2_max_poc_lsb: int = 6
+    delta_always_zero: bool = False
     max_num_ref_frames: int = 4
+    #: ``gaps_in_frame_num_value_allowed_flag``.
+    gaps_allowed: bool = False
     width_mbs: int = 120
     height_map_units: int = 68
     frame_mbs_only: bool = True
@@ -195,10 +200,10 @@ class SpsSpec:
                             bits.se(0)
         bits.ue(self.log2_max_frame_num - 4).ue(self.poc_type)
         if self.poc_type == 0:
-            bits.ue(2)
+            bits.ue(self.log2_max_poc_lsb - 4)
         elif self.poc_type == 1:
-            bits.flag(False).se(-2).se(1).ue(2).se(3).se(-5)
-        bits.ue(self.max_num_ref_frames).flag(False)
+            bits.flag(self.delta_always_zero).se(-2).se(1).ue(2).se(3).se(-5)
+        bits.ue(self.max_num_ref_frames).flag(self.gaps_allowed)
         bits.ue(self.width_mbs - 1).ue(self.height_map_units - 1).flag(self.frame_mbs_only)
         if not self.frame_mbs_only:
             bits.flag(self.mbaff)
@@ -237,10 +242,50 @@ class SpsSpec:
             bits.ue(self.restriction[0]).ue(self.restriction[1])
 
 
+def pps_nal(
+    pps_id: int = 0,
+    sps_id: int = 0,
+    *,
+    cabac: bool = True,
+    bottom_field_pic_order: bool = False,
+    slice_groups: int = 1,
+    group_map: Callable[[BitWriter], object] | None = None,
+    default_refs: tuple[int, int] = (1, 1),
+    weighted_pred: bool = False,
+    weighted_bipred_idc: int = 0,
+    deblocking_control: bool = True,
+    redundant_pic_cnt: bool = False,
+) -> bytes:
+    """A picture parameter set (§ 7.3.2.2): number ``pps_id``, naming the SPS ``sps_id``; with
+    several ``slice_groups``, ``group_map`` writes their ``slice_group_map_type`` and what follows
+    it.
+    """
+    bits = BitWriter().ue(pps_id).ue(sps_id).flag(cabac).flag(bottom_field_pic_order)
+    bits.ue(slice_groups - 1)
+    if slice_groups > 1:
+        assert group_map is not None
+        group_map(bits)
+    bits.ue(default_refs[0] - 1).ue(default_refs[1] - 1)
+    bits.flag(weighted_pred).u(2, weighted_bipred_idc)
+    bits.se(0).se(0).se(0)  # pic_init_qp_minus26, pic_init_qs_minus26, chroma_qp_index_offset
+    bits.flag(deblocking_control).flag(False).flag(redundant_pic_cnt)
+    return nal(8, bits.rbsp())
+
+
 #: ``slice_type`` of each kind of slice (the value + 5 says that the whole picture is of it).
-_SLICE_TYPES = {"P": 0, "B": 1, "I": 2}
+_SLICE_TYPES = {"P": 0, "B": 1, "I": 2, "SI": 4}
+#: The recovery point message of an SEI (payload type 6), as x264 writes it at the first picture of
+#: an open GOP: recovery_frame_cnt 0, exact_match_flag 1, broken_link_flag 0,
+#: changing_slice_group_idc 0, then the bit that ends the payload and its alignment (§ D.1.8).
+RECOVERY_POINT = (6, b"\xc4")
 #: Bytes standing for the coded macroblocks: zero runs that the escaping must keep apart.
 _SLICE_DATA = b"\x5a\x00\x00\x00\x01\x02\x00\x00\x03\xa5" * 3
+
+
+def annex_b(*units: bytes) -> bytes:
+    """NAL units one after the other, each behind its start code (an access unit, as ffmpeg
+    writes it, when they are the units of a picture)."""
+    return b"".join(b"\x00\x00\x00\x01" + unit for unit in units)
 
 
 def slice_nal(
@@ -253,8 +298,10 @@ def slice_nal(
     bottom_field: bool = False,
     frame_num_bits: int = 9,
     colour_plane: int | None = None,
+    pps_id: int = 0,
 ) -> bytes:
-    """A slice: its first fields (where it starts, its type, PPS 0), then stand-in data.
+    """A slice: its first fields (where it starts, its type, the PPS ``pps_id`` that it names),
+    then stand-in data.
 
     ``field_pic``: when it is given the header goes on as the syntax of a stream that may be
     interlaced has it (§ 7.3.3): ``colour_plane`` (``colour_plane_id``, with separate colour
@@ -262,7 +309,7 @@ def slice_nal(
     ``bottom_field_flag``. Left out, the bytes after the PPS id are a stand-in.
     """
     slice_type = _SLICE_TYPES[kind] + (5 if same else 0)
-    head = BitWriter().ue(first_mb).ue(slice_type).ue(0)
+    head = BitWriter().ue(first_mb).ue(slice_type).ue(pps_id)
     if field_pic is not None:
         if colour_plane is not None:
             head.u(2, colour_plane)
@@ -273,6 +320,18 @@ def slice_nal(
     return nal(5 if idr else 1, head.rbsp() + _SLICE_DATA, ref_idc=0 if kind == "B" else 2)
 
 
+def sei(*messages: tuple[int, bytes]) -> bytes:
+    """An SEI NAL unit that holds ``messages`` (payload type, payload), each as § 7.3.2.3.1 writes
+    it: its type, then its size, each as many bytes of 0xFF as it takes (255 each) and a last one.
+    """
+    body = bytearray()
+    for kind, payload in messages:
+        for number in (kind, len(payload)):
+            body += b"\xff" * (number // 255) + bytes([number % 255])
+        body += payload
+    return nal(6, bytes(body) + b"\x80", ref_idc=0)
+
+
 def access_unit(
     kind: str = "P",
     *,
@@ -280,16 +339,31 @@ def access_unit(
     slices: int = 4,
     aud: bool = True,
     sps: bytes | None = None,
+    pps: bool | bytes | None = None,
+    pps_id: int = 0,
+    recovery: bool = False,
+    twice: bool = False,
     macroblocks: int = 8160,
     field_pic: bool | None = None,
     bottom_field: bool = False,
 ) -> bytes:
     """A picture as a stream carries it: its delimiter, the parameter sets before an IDR picture
-    (``sps``), its slices spread over its ``macroblocks``; ``field_pic``: see :func:`slice_nal`.
+    (``sps``, and the PPS that goes with it unless ``pps`` is false; ``pps`` true: a PPS alone,
+    PPS 0 of SPS 0, and ``pps`` as bytes: that NAL unit, see :func:`pps_nal`), a recovery point
+    SEI message if it is the first picture of an open GOP (``recovery``), the same sets again
+    behind it if ``twice`` (what two filters that each put the sets ahead of a picture make of one
+    that has a message ahead of its slices), its slices spread over its ``macroblocks`` and naming
+    the PPS ``pps_id``; ``field_pic``: see :func:`slice_nal`.
     """
     units = [nal(9, BitWriter().u(3, 7).rbsp(), ref_idc=0)] if aud else []
-    if sps is not None:
-        units += [sps, nal(8, BitWriter().ue(0).ue(0).flag(True).rbsp())]
+    sets = [] if sps is None else [sps]
+    if pps or (pps is None and sps is not None):
+        sets.append(pps if isinstance(pps, bytes) else pps_nal())
+    units += sets
+    if recovery:
+        units.append(sei(RECOVERY_POINT))
+    if twice:
+        units += sets
     units += [
         slice_nal(
             index * macroblocks // slices,
@@ -297,10 +371,11 @@ def access_unit(
             idr=idr,
             field_pic=field_pic,
             bottom_field=bottom_field,
+            pps_id=pps_id,
         )
         for index in range(slices)
     ]
-    return b"".join(b"\x00\x00\x00\x01" + unit for unit in units)
+    return annex_b(*units)
 
 
 VIDEO_PID = 0x1011
@@ -364,7 +439,11 @@ def avc() -> SimpleNamespace:
         BitWriter=BitWriter,
         Sps=SpsSpec,
         nal=nal,
+        pps=pps_nal,
         escape=escape,
+        annex_b=annex_b,
+        sei=sei,
+        recovery_point=RECOVERY_POINT,
         slice=slice_nal,
         access_unit=access_unit,
         ts_packet=ts_packet,
@@ -374,5 +453,7 @@ def avc() -> SimpleNamespace:
 
 
 # The fixtures of the tests of the writer (a simulated bdmvkit, the plan of the sample project):
-# defined in writer_support.py, which the tests of the 720 writer use as well.
+# defined in writer_support.py, which the tests of the 720 writer use as well. The plan of a movie
+# whose copy has an open GOP: open_gop_support.py.
+from .open_gop_support import copying  # noqa: E402, F401
 from .writer_support import fake_kit, fake_loudness, prepared  # noqa: E402, F401

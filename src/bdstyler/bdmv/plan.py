@@ -320,7 +320,7 @@ class TitlePlan:
     duration_s: float | None = None
     #: The video is copied as it is, not encoded (``EncodingMode.REMUX``, experimental): the
     #: writer examines the clip it makes (:mod:`bdstyler.bdmv.video_copy`), moves the chapters
-    #: onto its IDR pictures, and encodes the video after all if the copy cannot go onto the disc.
+    #: onto its key pictures, and encodes the video after all if the copy cannot go onto the disc.
     copy_video: bool = False
     #: With ``copy_video``: the copy is forced (``Title.copy_unchecked``).
     copy_unchecked: bool = False
@@ -992,13 +992,13 @@ def _video_copy(
         message = tr(
             "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
             "une platine. Les trames de la source sont gardées et ses chapitres iront sur les "
-            "images IDR les plus proches ; si l'examen de la copie la refuse, elle sera ré-encodée "
-            "comme le désentrelacement du titre le demande."
+            "images clés les plus proches ; si l'examen de la copie la refuse, elle sera "
+            "ré-encodée comme le désentrelacement du titre le demande."
         )
     else:
         message = tr(
             "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
-            "une platine. Ses chapitres iront sur les images IDR les plus proches ; si l'examen "
+            "une platine. Ses chapitres iront sur les images clés les plus proches ; si l'examen "
             "de la copie la refuse, elle sera ré-encodée."
         )
     text = message.format(title=title.name, format=describe_copy(video, video_format))
@@ -1059,10 +1059,16 @@ def _forced_copy_issue(title: Title, video: VideoStreamInfo, video_format: Video
         "« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — expérimental, à "
         "vos risques : les contrôles du niveau, des images de référence, du HRD, des tranches et "
         "des images clés sont ignorés, une platine peut la refuser. Ses chapitres iront sur les "
-        "images IDR les plus proches ; deux chapitres sur la même image arrêteront la "
+        "images clés les plus proches ; deux chapitres sur la même image clé arrêteront la "
         "compilation."
     )
     text = message.format(title=title.name, format=describe_copy(video, video_format))
+    # what the analysis cannot see (it reads no picture): the compilation does it, or refuses
+    text += " " + tr(
+        "Si la vidéo commence par une image I qui n'est pas une image IDR, cette image devient "
+        "une image IDR sans ré-encodage (les images qui la précèdent à l'écran sont retirées) ; "
+        "si c'est impossible, la compilation s'arrête."
+    )
     if video.scan_type is ScanType.INTERLACED:
         text += " " + tr("Les trames de la source sont gardées.")
     ignored = skipped_by_forcing(video, video_format)

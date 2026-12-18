@@ -40,7 +40,8 @@ progetto**, per tornare). Le sue pagine:
   `.bdtemplate`).
 * **Apri**: i tuoi progetti recenti (dieci al massimo) e **Apri un progetto…**.
 * **Informazioni**: il progetto in sintesi: il suo **Percorso**, il suo **Stato**, il suo **Tipo di
-  disco**, il suo **Nome del volume**, il numero di **Menu** e di **Titoli**, e **Apri la cartella del
+  disco**, il suo **Nome del volume**, ciò che il disco riproduce per primo (**All'avvio del disco**: il
+  menu principale, o un titolo), il numero di **Menu** e di **Titoli**, e **Apri la cartella del
   progetto**.
 * **Aiuto**: i collegamenti di aiuto, come nella scheda **Aiuto**.
 
@@ -81,7 +82,7 @@ I comandi di tutti i giorni:
 | Gruppo | Comandi |
 |---|---|
 | **Video** | **Aggiungi video**, **Rimuovi gli slot vuoti** (i titoli ancora senza video e i pulsanti che portano a essi) |
-| **Titolo selezionato** | **Scegli il video**, **Analizza di nuovo**, **Rapporto di analisi**, **Rinomina**, **Elimina** |
+| **Titolo selezionato** | **Scegli il video**, **Analizza di nuovo**, **Rapporto di analisi**, **Rinomina**, **Elimina**, **Riproduci all'avvio del disco** (premuto sul titolo che avvia il disco) |
 
 ### Disco
 
@@ -114,8 +115,9 @@ va](11-troubleshooting.md#ottenere-aiuto).
 A sinistra compaiono prima i **menu**, in immagini numerate: fai clic su uno per aprirlo nell'editor. Il
 menu principale ha una ★ davanti al nome. Sotto, i **titoli**: ciascuno con il suo simbolo (✓, ↻, ⚠, ✗, ? o
 ○, spiegati in [Video e titoli](05-videos-and-titles.md#lanalisi-di-un-video)), la sua durata e il suo
-numero di capitoli. Fai clic su un titolo per vedere il riquadro **Titolo** a destra; fai doppio clic su
-uno slot (un titolo senza video) per sceglierne il video.
+numero di capitoli; il titolo che avvia il disco dice anche **avvia il disco**
+([Riproduci](05-videos-and-titles.md#riproduci)). Fai clic su un titolo per vedere il riquadro **Titolo**
+a destra; fai doppio clic su uno slot (un titolo senza video) per sceglierne il video.
 
 Sopra i titoli, l'**indicatore delle dimensioni** dice quanto può riempirsi il disco
 ([qui sotto](#lindicatore-delle-dimensioni)).
@@ -216,8 +218,8 @@ Ogni comando esiste nelle due interfacce. In quella classica:
 | **Visualizza** | lo zoom, **Griglia**, **Magnetismo**, **Zone di sicurezza**, **Collegamenti di navigazione**, **Numeri dei pulsanti**, **Righelli e guide**, **Cancella guide**, **Passo della griglia**, i tre stati dei pulsanti, **Modalità simulazione (telecomando)**, i riquadri, **Interfaccia moderna** |
 | **Aiuto** | **Documentazione online**, **Ultima versione online**, **Segnala un problema…**, **Apri la cartella del registro**, **Informazioni su BDStyler**, **Informazioni su Qt** |
 
-I comandi di un titolo (sceglierne il video, rianalizzarlo, rinominarlo, eliminarlo) si trovano nel menu
-che si apre con un clic destro sul titolo nell'albero del progetto.
+I comandi di un titolo (sceglierne il video, rianalizzarlo, rinominarlo, eliminarlo, riprodurlo all'avvio
+del disco) si trovano nel menu che si apre con un clic destro sul titolo nell'albero del progetto.
 
 Il [riferimento dei comandi](../../reference/commands.md) (in inglese) elenca ogni comando con la sua
 posizione nelle due interfacce e la sua scorciatoia.

@@ -29,7 +29,8 @@ of the list.
   episode 4 then goes back to the menu instead of going on to an empty episode 5.
 * **Titles › Delete** removes the selected title. Buttons that led to it are left without a
   destination: their action reads **Play a title (not found)** in the **Properties** pane, and they would
-  do nothing on the disc. Give them another action, or delete them too.
+  do nothing on the disc. Give them another action, or delete them too. If the title started the disc
+  ([below](#play)), the disc starts on the main menu again.
 
 ## The analysis of a video
 
@@ -58,7 +59,7 @@ more, after you replaced it or fixed ffmpeg.
 Select a title in the left pane: the right pane shows everything about it. Every change can be undone
 with **Ctrl+Z**.
 
-![The Title pane: the name, the file and its analysis, what happens at the end, the chapters, and the audio and subtitle tracks](../../images/title-panel.png)
+![The Title pane: the name, the file and its analysis, whether the title starts the disc and what happens at its end, the chapters, and the audio and subtitle tracks](../../images/title-panel.png)
 
 ### Name, file and analysis
 
@@ -69,6 +70,15 @@ with **Ctrl+Z**.
 
 ### Play
 
+* **Play when the disc starts**: the disc begins with this title, before any menu: an intro that the menu
+  follows, or the film itself. When the title ends, the player goes where **At the end** says (the main
+  menu, by default), and the **Top Menu** key still shows the main menu. One title at a time starts the
+  disc: ticking this box on another title takes the start from this one, and unticking it makes the disc
+  start on the main menu again. The command is also in the right-click menu of the title (and in
+  **Titles › Selected title**, in the modern interface), and the left pane says **starts the disc** on the
+  title that has it. BDStyler locks no key of the remote during that title, so, depending on the player,
+  the viewer may be able to skip it. **A disc that starts with a title has not been tried on a player
+  yet**; the simulation does not play it either, as it starts from the menu that is open.
 * **At the end**: what the player does when the title ends:
   * **Back to main menu** (the usual choice);
   * **Menu "…"**: another menu, such as the chapters menu or the extras menu;
@@ -101,16 +111,32 @@ with **Ctrl+Z**.
     A video that fails the checks can be copied all the same: tick **Force the copy (at your own risk)**,
     under the **Video** setting (the box is available while the title is set to **Copy without
     re-encoding**). Only what the disc declares still counts: H.264, the size, the scan type and the frame
-    rate of one of the formats above, and a stream that starts on an IDR picture. The list of titles then
+    rate of one of the formats above. The list of titles then
     shows **⚠ forced copy**. If the disc cannot take the video as it is (a 720p video on a 1080 disc, for
     example) or if the title asks for it to be converted (**Always deinterlace**), the title shows **✗
     forced copy impossible** and the compilation stops at the start, saying why and what to do (when the
     video is the format of another disc than yours, the message names the disc to choose in the compile
     window: a 1280 × 720 video at 50 pictures a second wants a 720p disc at 50): no video is encoded in
     place of the copy. The same goes when the examination of the copied clip finds that it cannot be used
-    (chapters on the same key picture, a first picture that is not an IDR one). Without the box, a video
+    (chapters on the same key picture, a first picture that cannot be made an IDR one). Without the box, a video
     that this examination refuses is encoded; the report of the compilation says so, and says when ticking
     the box would have kept the copy. **No forced copy has been tried on a player.**
+
+    A video that starts on an I picture that is not an IDR picture (a film cut in the middle of a group of
+    pictures, as a tool that cuts without encoding leaves it) cannot start a disc as it is. A forced copy
+    makes that first picture an IDR picture, without encoding anything again: the numbers of the pictures
+    are rewritten from the first one up to the next IDR picture, which for most of these films (cut from
+    an x264 encoding with open GOPs) means the whole video; the few pictures that lead the first one on
+    the screen, up to 16, are dropped; the pictures that stay are the very pictures of the source. Nothing
+    is decoded or encoded, but the video is read and written once more: expect about a minute for every 3
+    or 4 GB of video when the whole video is rewritten (several minutes for a feature film), much less
+    when another IDR picture comes soon after the start, and about ten seconds more for the check
+    (decoding up to 15 seconds of the result). While it runs, the step needs room in the work folder for
+    one more copy of the video. A note says how many pictures were dropped and how far the numbers were
+    rewritten. When it cannot be done (most CAVLC videos, which x264 writes with cabac=0, pictures coded
+    in fields, or a first picture that lacks its parameter sets and cannot get them from a second copy of
+    the video), the compilation stops and says why. Without the box, such a video is encoded, as before.
+    **This has not been tried on a player either.**
 * **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is

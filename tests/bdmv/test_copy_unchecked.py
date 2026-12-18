@@ -143,6 +143,21 @@ class TestExamination:
         ]
         assert copy_problems(scan_of(avc, tmp_path), FPS_23_976, unchecked=True) == []
 
+    def test_a_caller_that_makes_the_first_picture_an_idr_picture_is_not_told_of_it(
+        self, avc: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """What a forced copy does for a video that starts on an I picture
+        (``bdmv/idr_start.py``): the clip is not refused for it, whatever else stands in the way.
+        """
+        scan = scan_of(avc, tmp_path, "I" + GOP[1:] + GOP)
+        assert not scan.starts_with_idr
+        assert copy_problems(scan, FPS_23_976, unchecked=True, idr_start=True) == []
+        small = avc.Sps(width_mbs=80, height_map_units=45, crop=None).nal()
+        odd = scan_of(avc, tmp_path, "I" + GOP[1:] + GOP, sps=small)
+        assert copy_problems(odd, FPS_23_976, unchecked=True, idr_start=True) == [
+            "image de 1280×720 (1920×1080 ou 1440×1080 attendu)"
+        ]
+
     def test_both_are_told_when_both_stand_in_the_way(
         self, avc: SimpleNamespace, tmp_path: Path
     ) -> None:

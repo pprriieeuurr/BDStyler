@@ -9,9 +9,10 @@ have [their own chapter](07-buttons.md).
 * **Home › New menu** adds an empty menu.
 * **Home › Rename** and **Home › Delete** act on the menu shown in the editor (also in **Design ›
   Menu**, and with a right-click on a menu in the left pane).
-* **Home › Main menu** makes the menu shown the **main menu**: the one the disc shows when it starts,
-  the one the **Top Menu** key of the remote brings back, and the one "back to main menu" leads to. The
-  main menu has a ★ in the left pane. A disc always has one: the first menu, unless you choose another.
+* **Home › Main menu** makes the menu shown the **main menu**: the one the disc shows when it starts
+  (unless a title starts the disc: [Videos and titles](05-videos-and-titles.md#play)), the one the
+  **Top Menu** key of the remote brings back, and the one "back to main menu" leads to. The main menu has
+  a ★ in the left pane. A disc always has one: the first menu, unless you choose another.
 
 A disc can have as many menus as you like: one for the chapters, one for the languages, one for the
 extras… Buttons lead from one to the other.
