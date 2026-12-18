@@ -71,9 +71,13 @@ Before it starts, where the screen is too short for all of the settings, they sc
 their own. The tests simulate a screen of 1024 × 576 points (a 1280 × 720 screen scaled to 125 %, less a
 taskbar of 40 points), one of 1920 × 1080, and for the window of an error one of 911 × 512 (a 1366 × 768
 screen scaled to 150 %); the compile and burn windows were tried in the five languages with the text at 9
-points and in German at 11.25 points. **No real small screen was used**: everything above was seen on
-simulated screens. The two main windows also open no larger than their screen when the size that they kept was
-made on a screen of another size. They cannot be made smaller than 724 × 616 points (modern interface) and
+points and in German at 11.25 points. The Windows platform of Qt was also tried on one real screen of
+1280 × 752 points (150 %), where the compile and burn windows stay inside the screen (to within a pixel).
+**No real small screen was used**: everything else was seen on simulated screens. On the simulated screen of
+911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended is still a
+few pixels too high (see the known problems below). The two main windows also open no larger than their
+screen when the size that they kept was made on a screen of another size. They cannot be made smaller than
+616 points in height (modern interface, 702 to 747 points wide according to the language, 724 in French) and
 529 × 275 points (legacy interface), measured with Segoe UI at 9 points: on a screen of 1024 × 576 points the
 modern window is taller than the 536 points that the screen leaves it. The other windows were not changed.
 
