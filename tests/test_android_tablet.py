@@ -267,14 +267,15 @@ def test_the_documents_give_one_list_of_what_the_tablet_window_lacks() -> None:
             assert limit in sentence, (name, limit)
 
 
-def test_each_language_of_the_guide_says_that_no_tablet_has_run_the_window() -> None:
-    # The word of each language for a tablet, in the warning that ends its section on tablets.
+def test_each_language_of_the_guide_says_that_a_tablet_has_shown_the_window_only_once() -> None:
+    # The start of the warning that ends its section on tablets, in each language: a tablet has
+    # shown the window once (the third beta), and no whole project has been edited on one.
     words = {
-        "en": "No tablet",
-        "fr": "Aucune tablette",
-        "de": "Tablet wurde",
-        "es": "Ninguna tableta",
-        "it": "Nessun tablet",
+        "en": "A tablet has shown this window once",
+        "fr": "Une tablette a affiché cette fenêtre une fois",
+        "de": "Ein Tablet hat dieses Fenster einmal gezeigt",
+        "es": "Una tableta ha mostrado esta ventana una vez",
+        "it": "Un tablet ha mostrato questa finestra una volta",
     }
     assert set(words) == set(LANGUAGES)
     for language, said in words.items():

@@ -353,9 +353,34 @@ def number_fields() -> list[dict[str, str]]:
 
 
 def set_by(field: dict[str, str]) -> str:
-    """What a number field sets of an element or, when it sets nothing of one, what it does."""
+    """What a number field sets of an element or, when it sets nothing of one, what it does (the
+    offset of a subtitle track sets a number of a track: ``offset_ms``)."""
     found = re.search(r'(?<![\w.])set\("([\w.$]+)"', field["commit"])
-    return found[1] if found else field["commit"]
+    if found:
+        return found[1]
+    sent = re.search(r'"(\w+)" to it\b', field["commit"])
+    return sent[1] if sent else field["commit"]
+
+
+def kotlin_constants() -> dict[str, int]:
+    """The numbers that the Kotlin sources name (``private const val MAX_SUBTITLE_OFFSET_MS =
+    3_600_000``), under their names."""
+    found: dict[str, int] = {}
+    for _, text in sources():
+        for name, number in re.findall(r"\bconst val (\w+) = (-?[\d_]+)\b", text):
+            found[name] = int(number.replace("_", ""))
+    return found
+
+
+def written_out(expression: str) -> str:
+    """An expression of numbers with the constants of the Kotlin sources replaced by their
+    numbers."""
+    constants = kotlin_constants()
+
+    def number(name: re.Match[str]) -> str:
+        return str(constants.get(name[0], name[0]))
+
+    return re.sub(r"\b[A-Z][A-Z0-9_]+\b", number, expression)
 
 
 #: The signs that mean the same between two numbers in Kotlin and in Python.
@@ -554,6 +579,7 @@ def test_a_number_that_may_be_negative_is_typed_on_a_keyboard_that_has_a_minus_s
     assert with_a_sign == {
         "shadow_dx": set(starts),
         "shadow_dy": set(starts),
+        "offset_ms": set(starts),  # the offset of a subtitle track, from -1 h to +1 h
         place_commit("x"): {-420},  # only while the element starts before the menu
         place_commit("y"): {-420},
     }
@@ -565,6 +591,7 @@ def end_of(expression: str, menu: Mapping[str, int], element: Mapping[str, int])
     """
     known = {f"menu_{name}": menu[name] for name in ("width", "height")}
     known |= {f"element_{name}": number for name, number in element.items()}
+    known |= kotlin_constants()
     return worth(re.sub(r"\b(menu|element)\.(\w+)\b", r"\1_\2", expression), **known)
 
 
@@ -1245,7 +1272,7 @@ def test_only_the_fields_of_the_place_and_of_the_size_have_a_range_that_follows_
     (low, high), _ = held_range()
     following = set()
     for field in number_fields():
-        ends = re.fullmatch(r"(-?\d+)\.\.(-?\d+)", field["range"])
+        ends = re.fullmatch(r"(-?\d+)\.\.(-?\d+)", written_out(field["range"]))
         if ends is None:
             following.add(set_by(field))
             continue
