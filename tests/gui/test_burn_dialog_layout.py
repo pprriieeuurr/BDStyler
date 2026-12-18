@@ -154,3 +154,14 @@ def test_the_check_finds_a_row_of_buttons_that_needs_more_room(
     dialog.close_button.setText("Fermer cette fenêtre dès maintenant pour de bon")
     dialog.system_button.setText("Outil du système, avec un texte vraiment trop long pour lui")
     assert any("the layout asks for" in text for text in room_missing(dialog))
+
+
+def test_it_opens_as_high_as_its_content_where_the_system_draws_the_title_bar(
+    make_burn_dialog: Make, burning: SimpleNamespace
+) -> None:
+    """The header is hidden there: the room that it took when the dialog was built is not kept,
+    empty, above the footer (the dialog opened 39 px higher than its content)."""
+    dialog = make_burn_dialog(burning.blank())
+    QApplication.processEvents()
+    assert not dialog.header.isVisible()
+    assert dialog.height() == dialog.minimumSizeHint().height()

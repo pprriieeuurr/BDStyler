@@ -175,6 +175,20 @@ class ShellDialog(ChromeMixin, FittedDialog):
             self.footer_layout.addWidget(widget)
         self.footer.show()
 
+    def setVisible(self, visible: bool) -> None:
+        if visible and not self.has_custom_chrome() and not custom_chrome_supported():
+            # Where the system draws the title bar, the header is hidden unless it holds
+            # something: before the size of the dialog is worked out (it opens at the first show),
+            # not after it, which would leave the room of the header empty above the footer.
+            self.header.use_as_title_bar(False)
+            self.header.setVisible(self.header.extras.count() > 0)
+            self.header_decided()
+        super().setVisible(visible)
+
+    def header_decided(self) -> None:
+        """The header is shown or hidden for good (the system draws the title bar): a dialog that
+        worked out its minimum height while the header was shown works it out again."""
+
     def showEvent(self, event: QShowEvent) -> None:
         self._take_title_bar()
         super().showEvent(event)

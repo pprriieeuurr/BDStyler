@@ -9,15 +9,13 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QDialogButtonBox, QHBoxLayout, QLabel, QWidget
 
+from .. import screen_fit
 from .chrome import custom_chrome_supported
 from .dialog import ShellDialog
 from .tokens import Theme, current
 from .widgets import Dot, label
 
 __all__ = ["add_footer_box", "grow_to_content", "rules", "section_title", "size_to_content"]
-
-#: Room left around a dialog on a screen that is just high enough for it (a title bar).
-_SCREEN_MARGIN = 48
 
 
 def section_title(title: str | QLabel) -> QWidget:
@@ -77,10 +75,10 @@ def grow_to_content(dialog: ShellDialog) -> None:
 
 
 def _resize_within_screen(dialog: ShellDialog, width: int, height: int) -> None:
-    room = dialog.screen().availableGeometry()
-    dialog.resize(
-        min(width, room.width() - _SCREEN_MARGIN), min(height, room.height() - _SCREEN_MARGIN)
-    )
+    """Resizes ``dialog``, never beyond the room that its screen leaves a window (the one that
+    the dialogs that report on an operation have, see :func:`~bdstyler.gui.screen_fit.room`)."""
+    allowed = screen_fit.room(screen_fit.available_geometry(dialog))
+    dialog.resize(min(width, allowed.width()), min(height, allowed.height()))
 
 
 def rules(colors: Theme) -> str:

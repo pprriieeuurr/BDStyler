@@ -17,7 +17,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QClipboard
 from PySide6.QtWidgets import QApplication, QWidget
 
-from bdstyler import __version__
+from bdstyler import __version__, i18n
 from bdstyler.gui import links
 from bdstyler.gui.crash import ErrorDialog, ErrorReporter, report_details
 
@@ -245,6 +245,24 @@ class TestDialog:
         dialog.report_button.click()
         dialog.folder_button.click()
         assert opened == [links.ISSUES_URL, tmp_path]
+
+    @pytest.mark.parametrize("name", i18n.available_languages())
+    def test_the_buttons_of_the_footer_keep_their_words_at_the_least_width(
+        self, wider_font: None, language: None, tmp_path: Path, name: str
+    ) -> None:
+        """The dialog cannot be made narrower than what its footer asks for, in any language and
+        in a font as wide as DejaVu Sans (the buttons were cut at 640 px)."""
+        assert i18n.install(name) == name
+        dialog = ErrorDialog(
+            "details", log_dir=tmp_path, open_url=lambda url: None, open_folder=lambda path: None
+        )
+        dialog.show()
+        dialog.resize(dialog.minimumWidth(), dialog.height())
+        QApplication.processEvents()
+        assert dialog.width() == dialog.minimumWidth()
+        for button in (dialog.copy_button, dialog.report_button, dialog.folder_button):
+            assert button.width() >= button.sizeHint().width(), (name, button.text())
+        shiboken6.delete(dialog)
 
     def test_without_a_journal_there_is_no_folder_to_open(self, qapp: QApplication) -> None:
         opened: list[object] = []

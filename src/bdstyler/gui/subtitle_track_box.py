@@ -72,7 +72,6 @@ class SubtitleTrackBox(QWidget):
         form.addRow(tr("Couleur"), self.color_combo)
         form.addRow(tr("Taille"), self.size_combo)
         self.reason = WrappedLabel()
-        self.reason.setStyleSheet(f"color: {tone('warning')};")
         # the offset has nothing to do with the look: it comes after what says why the look cannot
         # be chosen, not between the lists and that sentence
         timing = QFormLayout()
@@ -82,8 +81,8 @@ class SubtitleTrackBox(QWidget):
         timing.addRow(tr("Décalage"), self.offset_spin)
         self.forced_check = _forced_check()
         self.forced_reason = WrappedLabel()
-        self.forced_reason.setStyleSheet(f"color: {tone('warning')};")
         self.styles_check = _styles_check()
+        self.restyle()
         layout.addWidget(self.label)
         layout.addLayout(form)
         layout.addWidget(self.reason)
@@ -142,6 +141,11 @@ class SubtitleTrackBox(QWidget):
         self.reason.setVisible(bool(reason))
         self.forced_reason.setText(forced_reason)
         self.forced_reason.setVisible(bool(forced_reason))
+
+    def restyle(self) -> None:
+        """The light or the dark mode was chosen: the sentences take the tone of the mode."""
+        for sentence in (self.reason, self.forced_reason):
+            sentence.setStyleSheet(f"color: {tone('warning')};")
 
     def show_none(self) -> None:
         """No track can be chosen (none is selected): the lists, the offset, the forced flag and the

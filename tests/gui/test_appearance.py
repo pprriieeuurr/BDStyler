@@ -30,6 +30,7 @@ from bdstyler.core.settings import (
     read_settings,
 )
 from bdstyler.gui import main_window as main_window_module
+from bdstyler.gui.audio_mode_box import AudioModeBox
 from bdstyler.gui.design import icons, tokens
 from bdstyler.gui.design import theme as design_theme
 from bdstyler.gui.design.appearance import (
@@ -42,9 +43,11 @@ from bdstyler.gui.design.dialog import window_button
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.preferences_dialog import PreferencesDialog
+from bdstyler.gui.qt_utils import tone
 from bdstyler.gui.shell.commands import CommandSearch
 from bdstyler.gui.shell.file_view import HOME
 from bdstyler.gui.shell.status_bar import ViewButton
+from bdstyler.gui.subtitle_track_box import SubtitleTrackBox
 from bdstyler.i18n import tr
 from bdstyler.models import Project
 
@@ -390,6 +393,22 @@ class TestWindow:
         assert fields  # the name of the button, its colors…
         window.set_appearance("light")
         assert window._props.findChildren(QLineEdit) == fields  # what one types in stays
+
+    def test_the_sentences_of_the_settings_of_a_track_follow_the_mode(
+        self, window: MainWindow
+    ) -> None:
+        """What a PGS track or a sound that cannot be kept says is in the tone of warnings of the
+        mode that is on: it was kept in the one of the mode at the time the panel was built."""
+        subtitles, sound = SubtitleTrackBox(), AudioModeBox()
+        sentences = (subtitles.reason, subtitles.forced_reason, sound.reason)
+        seen = []
+        for mode in ("dark", "light", "dark"):
+            window.set_appearance(mode)
+            seen.append(tone("warning"))
+            assert [sentence.styleSheet() for sentence in sentences] == [
+                f"color: {tone('warning')};"
+            ] * 3, mode
+        assert seen[0] != seen[1]  # the two modes do not share it: the test would prove nothing
 
     def test_the_note_of_a_menu_of_another_size_follows_the_style_sheet(
         self, qapp: QApplication, window: MainWindow

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QLabel, QStyle
+from PySide6.QtWidgets import QApplication, QFormLayout, QLabel, QStyle
 
 from bdstyler import i18n
 from bdstyler.bdmv.plan import SubtitleSource, compile_project
@@ -26,6 +26,8 @@ from bdstyler.models import (
     VideoFormat,
     VideoStreamInfo,
 )
+
+from .title_subtitle_support import select
 
 
 @pytest.fixture
@@ -346,6 +348,32 @@ class TestConvertedTracks:
         assert cell(widget, 2, 3) == cell_text
         assert all(part in tip(widget, 2) for part in tooltip)
         assert any(hint in text for text in hints(widget))
+
+
+class TestTheParagraphThatClosesTheSection:
+    """The settings of a PGS track say two sentences that those of a text track do not. When they
+    go, with the selection of another track, the section is measured again: the paragraph that
+    closes it keeps all its lines at the width of the panel (it was cut at its foot, with room
+    left empty under the table), whatever that width."""
+
+    @pytest.mark.parametrize("width", [320, 380, 450])
+    def test_it_keeps_all_its_lines_when_the_sentences_go(
+        self, doc: ProjectDocument, film: Title, qapp: QApplication, width: int
+    ) -> None:
+        widget = TitlePanel()
+        widget.set_context(doc, film.id)
+        widget.resize(width, 900)
+        widget.show()
+        qapp.processEvents()
+        form = widget.subtitle_track_box.parentWidget().layout()
+        assert isinstance(form, QFormLayout)
+        closing = form.itemAt(form.rowCount() - 1, QFormLayout.ItemRole.SpanningRole).widget()
+        assert isinstance(closing, QLabel)
+        for row in (0, 1, 0, 1):  # a PGS track, a text track: the sentences come, then go
+            select(widget, row)
+            qapp.processEvents()
+            assert widget.subtitle_track_box.reason.isVisibleTo(widget) == (row == 0)
+            assert closing.height() >= closing.heightForWidth(closing.width()), (row, width)
 
 
 class TestTheRoomOfConvertedTracks:

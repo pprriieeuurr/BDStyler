@@ -89,7 +89,7 @@ _SYMBOL = Qt.ItemDataRole.UserRole + 3
 _SLOT = Qt.ItemDataRole.UserRole + 4
 #: Whether the menu of a card is the main menu (the one the disc opens on).
 _MAIN = Qt.ItemDataRole.UserRole + 6
-#: Whether the disc starts on the menu of a card, which is not the main menu.
+#: Whether the disc starts on the menu of a card, which is not the main menu, or with a title.
 _STARTS = Qt.ItemDataRole.UserRole + 7
 #: Id of the card that adds a menu, after the thumbnails.
 NEW_MENU = "+"
@@ -373,6 +373,16 @@ class _TitleDelegate(QStyledItemDelegate):
         )
         left = int(rect.left()) + 42
         width = int(rect.right()) - left - 6
+        if index.data(_STARTS):
+            # The title that the disc starts with carries the mark of "play" at the end of its
+            # row, as the card of a menu does, whatever room its name leaves: the words that say
+            # it are part of the details, which a long name leaves no room for.
+            width -= 23
+            mark = QRectF(left + width + 4, rect.center().y() - 8.5, 17, 17)
+            painter.setBrush(QColor(colors.accent_strong))
+            painter.drawEllipse(mark)
+            sign = icons.pixmap("play", colors.accent_text, 11, ratio)
+            painter.drawPixmap(QPointF(mark.left() + 3, mark.top() + 3), sign)
         name = str(index.data(Qt.ItemDataRole.DisplayRole))
         detail = str(index.data(_DETAIL))
         painter.setPen(QColor(colors.text if selected else colors.text_soft))
@@ -929,6 +939,7 @@ class Sidebar(QWidget):
                 item.setData(_ID, title.id)
                 item.setData(_SYMBOL, symbol)
                 item.setData(_DETAIL, _title_detail(title, symbol, status, starts=starts))
+                item.setData(_STARTS, starts)
                 slot = is_slot(title)
                 item.setData(_SLOT, slot)
                 if slot:
@@ -939,6 +950,7 @@ class Sidebar(QWidget):
                 )
                 heading = f"{title.name} — {status}" + (" — " + start_mark() if starts else "")
                 item.setToolTip(plain_tooltip(heading, *report))
+                item.setData(Qt.ItemDataRole.AccessibleTextRole, heading)
                 self.video_list.addItem(item)
             self.titles_label.setText(tr("TITRES & VIDÉOS ({count})").format(count=len(titles)))
             free = len(empty_slots(project)) if project is not None else 0

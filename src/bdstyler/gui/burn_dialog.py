@@ -611,8 +611,13 @@ class BurnDialog(ShellDialog):
         # The second is the one that counts where wrapped texts are in view; where none is left
         # outside the settings (the scroll area that holds them asks for no lines), it is the
         # first that gives the minimum.
+        # (never more than the screen holds: a message of a tool that fails is as long as it is,
+        # and the buttons stay in reach)
         self.setMinimumHeight(
-            max(layout.totalMinimumSize().height(), layout.totalMinimumHeightForWidth(width))
+            bounded_height(
+                self,
+                max(layout.totalMinimumSize().height(), layout.totalMinimumHeightForWidth(width)),
+            )
         )
         if roomy:
             asked = layout.totalHeightForWidth(width)
@@ -630,6 +635,10 @@ class BurnDialog(ShellDialog):
         self._make_room()  # a wrapped text takes another number of lines at another width
 
     # ------------------------------------------------------------------ the drives
+    def header_decided(self) -> None:
+        # the minimum worked out when the dialog was built counted the room of the header
+        self._make_room()
+
     def preferred_size(self) -> QSize:
         """What the content asks for at the width of the concept drawing."""
         return QSize(720, self.outer_layout.totalHeightForWidth(720))

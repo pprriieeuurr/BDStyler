@@ -14,13 +14,14 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction
+from PySide6.QtGui import QAction, QColor
 from PySide6.QtWidgets import QApplication, QFormLayout, QGroupBox, QLabel, QMenu
 
 from bdstyler import i18n
 from bdstyler.core.disc_start import main_menu_start, title_start
 from bdstyler.core.settings import SettingsStore
 from bdstyler.gui import operations as ops
+from bdstyler.gui.design.tokens import current
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.shell.file_view import INFO
@@ -354,6 +355,39 @@ class TestTheRows:
         assert marked(window, "title", film.id) and not marked(window, "title", bonus.id)
         doc.undo_stack.undo()
         assert not marked(window, "title", film.id) and not marked(window, "title", bonus.id)
+
+    def test_the_title_that_starts_the_disc_carries_the_mark_of_play_whatever_its_name(
+        self, window: MainWindow
+    ) -> None:
+        """A long name leaves no room for the words after it: the mark is at the end of the row,
+        which a person who does not see it is told, with the state of the title."""
+        doc = window.document
+        film, bonus = doc.project.titles
+        film.name = "Épisode 01 - Le grand départ (version intégrale non coupée)"
+        ops.set_disc_start(doc, film.id, True)
+        titles = window._navigation.video_list
+        window._navigation.resize(256, 600)
+        QApplication.processEvents()
+        accent = QColor(current().accent_strong)
+
+        def marked_pixels(identifier: str) -> int:
+            item = titles.item(titles.row_of(identifier))
+            image = titles.viewport().grab(titles.visualItemRect(item)).toImage()
+            right = image.width() - 40
+            return sum(
+                image.pixelColor(x, y) == accent
+                for x in range(right, image.width())
+                for y in range(image.height())
+            )
+
+        assert marked_pixels(film.id) > 40  # a disc of 17 px, with the sign of play on it
+        assert marked_pixels(bonus.id) == 0
+        item = titles.item(titles.row_of(film.id))
+        assert (
+            item.data(_STARTS) is True
+            and titles.item(titles.row_of(bonus.id)).data(_STARTS) is False
+        )
+        assert "démarre le disque" in str(item.data(Qt.ItemDataRole.AccessibleTextRole))
 
     def test_a_start_from_a_chapter_is_the_title_of_that_chapter(self, window: MainWindow) -> None:
         project = window.document.project

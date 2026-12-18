@@ -129,7 +129,11 @@ class ErrorDialog(ShellDialog):
         add_footer_box(self, buttons)
         if close is not None:
             close.setDefault(True)
-        self.resize(760, 520)
+        # The three buttons of the footer have words and an icon: where the font is wide, or the
+        # words are long (French, Spanish), they ask for more than 640 px.
+        asked = self.outer_layout.totalMinimumSize().width()
+        self.setMinimumWidth(max(640, asked))
+        self.resize(max(760, asked), 520)
 
     @staticmethod
     def _action_button(text: str, icon_name: str) -> QPushButton:

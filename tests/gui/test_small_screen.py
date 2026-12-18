@@ -582,6 +582,22 @@ class TestTheBurnDialog:
 
         return build
 
+    def test_a_message_of_a_thousand_words_does_not_make_it_taller_than_the_screen(
+        self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
+    ) -> None:
+        """What a tool that fails says is as long as it is: the dialog stays inside the screen,
+        and its buttons in reach, whatever the length."""
+        on_screen(SMALL)
+        dialog = in_state("burned")
+        dialog.result_label.setText(
+            "Échec : " + "un message très long de l'outil de gravure, " * 60
+        )
+        dialog._make_room()
+        settled()
+        assert dialog.height() <= room(SMALL).height()
+        assert SMALL.contains(dialog.frameGeometry())
+        assert in_view(dialog.close_button, dialog)
+
     @pytest.mark.parametrize(
         "state", ["idle", "burning", "stopped", "burned", "checking", "checked"]
     )

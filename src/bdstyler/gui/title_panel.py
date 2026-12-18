@@ -298,6 +298,7 @@ class TitlePanel(QScrollArea):
     def _build_subtitles(self) -> FormSection:
         section = FormSection(tr("Sous-titres"))
         form = section.form
+        self._subtitles_form = form
         self.subtitle_tracks = TrackTable()
         self.subtitle_tracks.burnToggled.connect(self._on_subtitle_burn_toggled)
         self.subtitle_tracks.languageEdited.connect(self._on_subtitle_language_edited)
@@ -841,6 +842,13 @@ class TitlePanel(QScrollArea):
         styles, for an ASS or SSA track that is on the disc: its colors come from the file then,
         so the list of colors is disabled (it says so).
         """
+        self._show_subtitle_look_of_the_track()
+        # The box has gained or lost sentences, which wrap: the form measures its rows again at
+        # the width of the panel (it kept the height that the paragraph under the box needed
+        # before, and cut its last lines).
+        self._subtitles_form.invalidate()
+
+    def _show_subtitle_look_of_the_track(self) -> None:
         title = self._title()
         row = self.subtitle_tracks.selected_row()
         if self._doc is None or title is None or row is None or row >= len(title.subtitle_tracks):
