@@ -325,7 +325,7 @@ class TestOpenGop:
         replace = os.replace
 
         def slow(source: Path, target: Path) -> None:
-            time.sleep(0.06)
+            time.sleep(0.2)  # many ticks of the 15.6 ms clock of Python 3.11 on Windows
             replace(source, target)
 
         monkeypatch.setattr(os, "replace", slow)
