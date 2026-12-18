@@ -364,11 +364,34 @@ class TestTheBurnDialog:
         self,
         make_burn_dialog: Callable[..., BurnDialog],
         burning: SimpleNamespace,
+        image: Path,
         pump: Callable[..., None],
     ) -> Callable[[str], BurnDialog]:
-        """``in_state("idle" | "burning" | "stopped")``: a dialog, its log a few lines long."""
+        """``in_state("idle" | "burning" | "stopped" | "burned" | "checking" | "checked")``: a
+        dialog, its log a few lines long where it burns; "stopped" is a burn that the user
+        stopped, "burned" one that went on to its end, "checked" a check of a disc that went on
+        to its end."""
 
         def build(state: str) -> BurnDialog:
+            if state == "burned":
+                dialog = make_burn_dialog(burning.blank())
+                dialog.burn_button.click()
+                assert dialog.wait()
+                settled()
+                return dialog
+            if state in ("checking", "checked"):
+                written = bytearray(burning.on_disc(image))  # a disc that holds the image
+                slow = 4.0 if state == "checking" else 0.0
+                dialog = make_burn_dialog(
+                    burning.rewritable(data=written, seconds_per_megabyte=slow)
+                )
+                assert dialog.verify()
+                if state == "checking":
+                    pump(dialog.progress_box.isVisible)
+                else:
+                    assert dialog.wait()
+                settled()
+                return dialog
             dialog = make_burn_dialog(burning.blank(seconds_per_megabyte=4.0))
             if state == "idle":
                 return dialog
@@ -387,7 +410,9 @@ class TestTheBurnDialog:
 
         return build
 
-    @pytest.mark.parametrize("state", ["idle", "burning", "stopped"])
+    @pytest.mark.parametrize(
+        "state", ["idle", "burning", "stopped", "burned", "checking", "checked"]
+    )
     @pytest.mark.parametrize(("speaks", "points"), LOOKS)
     def test_it_holds_on_a_small_screen_in_each_state(
         self,
@@ -410,10 +435,10 @@ class TestTheBurnDialog:
             assert in_view(log, dialog) and log.height() >= 4 * log.fontMetrics().lineSpacing()
             for widget in (dialog.progress_bar, dialog.step_label):
                 assert in_view(widget, dialog)
-        if state == "burning":
+        if state in ("burning", "checking"):
             assert in_view(dialog.cancel_button, dialog)  # the stop is reachable
-        if state == "stopped":
-            assert in_view(dialog.result_label, dialog)
+        if state in ("stopped", "burned", "checked"):
+            assert in_view(dialog.result_label, dialog)  # the result is read
 
     def test_where_the_screen_holds_the_dialog_the_settings_stay_and_the_log_is_roomy(
         self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
