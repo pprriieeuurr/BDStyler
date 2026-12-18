@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 import shiboken6
 from PySide6.QtCore import QPoint, QRect, QSize
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QScreen
 from PySide6.QtWidgets import QApplication, QPlainTextEdit, QWidget
 
 from bdstyler import i18n
@@ -284,6 +284,27 @@ class TestTheCompileDialog:
         assert dialog.frameGeometry().top() < low
         assert dialog.frameGeometry().bottom() <= LARGE.bottom() + 4
 
+    def test_it_compiles_where_the_screen_cannot_be_asked(
+        self, make: Callable[..., CompileDialog], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The screen is asked in the middle of the operation, after the dialog has changed: a
+        failure there would leave a dialog that neither goes on nor can be closed."""
+        monkeypatch.setattr(screen_fit, "_no_screen_reported", False)
+
+        def broken(widget: QWidget) -> QScreen:
+            raise RuntimeError("the screen cannot be asked")
+
+        monkeypatch.setattr(screen_fit, "_screen_of", broken)
+        dialog = make()
+        dialog.show()
+        assert dialog.start()
+        settled()
+        assert dialog.cancel_button.isVisible()
+        dialog.request_cancel()
+        assert dialog.wait()
+        settled()
+        assert not dialog.is_running()
+
     def test_where_the_screen_holds_the_dialog_the_settings_stay_and_nothing_scrolls(
         self, make: Callable[..., CompileDialog], on_screen: Callable[[QRect], None]
     ) -> None:
@@ -478,6 +499,22 @@ class TestTheBurnDialog:
         settled()
         assert dialog.frameGeometry().top() < low
         assert dialog.frameGeometry().bottom() <= LARGE.bottom() + 4
+
+    def test_it_burns_where_the_screen_cannot_be_asked(
+        self, in_state: Callable[[str], BurnDialog], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The dialog is made, and starts, whatever the screen says: it asks it at every step."""
+        monkeypatch.setattr(screen_fit, "_no_screen_reported", False)
+
+        def broken(widget: QWidget) -> QScreen:
+            raise RuntimeError("the screen cannot be asked")
+
+        monkeypatch.setattr(screen_fit, "_screen_of", broken)
+        dialog = in_state("burning")
+        assert dialog.cancel_button.isVisible()
+        dialog.cancel_button.click()
+        assert dialog.wait()
+        assert dialog._settings_area.isVisible()
 
     def test_where_the_screen_is_short_the_settings_give_their_room_while_it_burns(
         self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]

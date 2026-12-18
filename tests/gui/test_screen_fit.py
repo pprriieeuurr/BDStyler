@@ -14,6 +14,7 @@ from collections.abc import Callable, Iterator
 import pytest
 import shiboken6
 from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt
+from PySide6.QtGui import QScreen
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -401,6 +402,43 @@ class TestWhereTheScreenCannotBeAsked:
         with caplog.at_level(logging.ERROR, logger=screen_fit.__name__):
             dialog._keep_inside_now()  # an error out of a timer is reported as a crash
         assert "brought back inside" in caplog.text
+
+
+class TestAScreenThatDoesNotAnswer:
+    """The queries that a dialog makes in the middle of an operation never fail: a screen that
+    cannot be asked (Qt says that there may be none) puts no limit on the window."""
+
+    @pytest.fixture(autouse=True)
+    def unreported(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(screen_fit, "_no_screen_reported", False)
+
+    @pytest.mark.parametrize("failure", ["fails", "none"])
+    def test_the_window_is_then_what_it_would_be_without_the_module(
+        self,
+        qapp: QApplication,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        failure: str,
+    ) -> None:
+        def screen_of(widget: QWidget) -> QScreen | None:
+            if failure == "fails":
+                raise RuntimeError("the screen cannot be asked")
+            return None
+
+        monkeypatch.setattr(screen_fit, "_screen_of", screen_of)
+        widget = QWidget()
+        try:
+            with caplog.at_level(logging.ERROR, logger=screen_fit.__name__):
+                first = screen_fit.available_geometry(widget)
+                second = screen_fit.available_geometry(widget)
+            assert first == second
+            assert room(first).height() > 10_000  # more than any screen holds
+            assert caplog.text.count("could not be asked") == 1  # said once, not at every query
+            assert not screen_fit.too_high(widget, extra=5_000)
+            assert screen_fit.bounded_height(widget, 4_000) == 4_000
+            settle(widget)  # no error
+        finally:
+            shiboken6.delete(widget)
 
 
 class TestTheLinesOfAText:
