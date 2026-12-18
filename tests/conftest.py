@@ -12,6 +12,10 @@
   instants (``BreaksClip``): what the detection of chapters is checked against.
 * ``rebuilt_clip`` makes one with the same kind of breaks, in which the size of the picture or
   the layout of the sound changes half way (``RebuiltClip``): ffmpeg rebuilds its filters there.
+* ``bitmap_stream`` makes real picture-subtitle streams (``dvd_subtitle`` in Matroska or a VOB,
+  ``dvb_subtitle`` in Matroska or a transport stream) with ffmpeg's own encoders, from cues that
+  the renderer without Qt draws, optionally with a video and a sound: what the conversion of picture
+  subtitles is checked against (none was read from a real DVD or broadcast).
 * ``ffmpeg_8_1_log`` makes the real ffmpeg's detectors read as ffmpeg 8.1 and later writes them
   (the name of the filter in the graph in front of each finding): what the log parser is checked
   against, as the ffmpeg of the tests is older.
@@ -19,6 +23,9 @@
   the temporary images that burning it left beside it, and ``iso_spy`` watches the ISO images that
   burning a folder writes (and can make a build fail or take its time).
 * ``language``: a test that installs another language of the texts gets the previous one back.
+* ``bundled_fonts``: the folder of the four Liberation Sans files that the Android application
+  bundles, which the renderer of the subtitles without Qt draws with: the same letters on every
+  machine.
 """
 
 from __future__ import annotations
@@ -45,6 +52,8 @@ if TYPE_CHECKING:
 
     from bdstyler.burn.engine import MmcBackend
     from bdstyler.burn.simulator import SimulatedDrive
+
+    from .encoders.bitmap_stream_support import BitmapStreams
 
 from bdstyler import i18n
 from bdstyler.encoders import detection
@@ -325,6 +334,23 @@ def read_only() -> ReadOnly:
     return ReadOnly()
 
 
+@pytest.fixture(scope="session")
+def bundled_fonts() -> Path:
+    """The fonts that the Android application bundles (the renderer of the subtitles without Qt)."""
+    folder = (
+        Path(__file__).resolve().parents[1]
+        / "android"
+        / "app"
+        / "src"
+        / "main"
+        / "python"
+        / "bdstyler_android"
+        / "fonts"
+    )
+    assert folder.is_dir(), folder
+    return folder
+
+
 @pytest.fixture
 def language() -> Iterator[None]:
     """The test chooses the language of the texts; the one of the others comes back."""
@@ -555,6 +581,20 @@ def numbered_clip(tmp_path_factory: pytest.TempPathFactory) -> Callable[..., Pat
         return made[key]
 
     return make
+
+
+@pytest.fixture(scope="session")
+def bitmap_stream(tmp_path_factory: pytest.TempPathFactory, bundled_fonts: Path) -> BitmapStreams:
+    """``bitmap_stream(kind="dvd", container="mkv", cues=CUES, *, canvas, video, offset,
+    audio_lead, ends, outline)``: a real ``dvd_subtitle`` (``mkv`` or ``vob``) or ``dvb_subtitle``
+    (``mkv`` or ``ts``) stream, made by ffmpeg's own encoder from cues that the renderer without
+    Qt draws (``tests/encoders/bitmap_stream_support.py`` says how); ``bitmap_stream.join`` puts
+    several in one file. Each is made once per test session. Skips the test when ffmpeg or the
+    encoder is missing.
+    """
+    from .encoders.bitmap_stream_support import BitmapStreams
+
+    return BitmapStreams(tmp_path_factory.mktemp("bitmap_streams"), bundled_fonts)
 
 
 @pytest.fixture(scope="session")

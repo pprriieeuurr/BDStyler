@@ -5,13 +5,13 @@ people who use it on systems its author does not have. Every kind of help below 
 
 ## Reporting a problem
 
-**Help → Report a problem…** opens the page of the project where a problem is described
+**File → Help → Report a problem…** opens the page of the project where a problem is described
 (<https://github.com/pprriieeuurr/BDStyler/issues/new/choose>). A report that can be acted on says:
 
 * what you did, step by step, what you expected, and what happened;
-* the version of BDStyler (**Help → About BDStyler**), your system, and how BDStyler was installed;
+* the version of BDStyler (**File → Help**), your system, and how BDStyler was installed;
 * for an unexpected error, the details that its dialog shows (**Copy details**);
-* if it helps, the end of the journal: **Help → Open the log folder**, file `bdstyler.log`
+* if it helps, the end of the journal: **File → Help → Open the log folder**, file `bdstyler.log`
   (`crash.log` if BDStyler disappeared without a word).
 
 BDStyler sends nothing by itself. The details of an error and the journal name the files and folders you
@@ -93,8 +93,9 @@ from the tag of its latest release when the first fix is due (`git switch -c 1.2
 `main` just after that tag when only fixes and documents came after it (`1.2.x` was made from 9feac95,
 four commits after `v1.2.2`); the warning of its `README.md` and its `SECURITY.md` then say that it is a
 line that only receives fixes, and until when. [SECURITY](SECURITY.md#supported-versions) promises that a
-line receives the fixes of the later versions for one month after the publication of the version that
-follows it, and lists the lines with their dates. What keeps that promise:
+line receives the fixes of the later versions for one week after the publication of the version that
+follows it (it was one month until 2026-12-18), and lists the lines with their dates. What keeps that
+promise:
 
 * **A fix lands on `main` first**, with the test that failed before it, in a commit of its own: a fix
   buried in a feature commit has to be written again for each line.
@@ -111,7 +112,7 @@ follows it, and lists the lines with their dates. What keeps that promise:
 * **Nothing but fixes** goes to an earlier line: no feature, no change of the project file, of the systems
   supported or of the pinned versions.
 * **When a new version is published**, minor or major, the table of `SECURITY.md` gets its line, and the
-  line it follows gets its date: the same day of the next month (`tests/test_repository.py` checks that
+  line it follows gets its date: seven days after that publication (`tests/test_repository.py` checks that
   the table names the line of the version). After that date the branch of a line is left as it is.
 
 When such a release is published on GitHub, **Set as the latest release** stays unchecked: the latest

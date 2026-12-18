@@ -9,8 +9,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 6,
-  "app_version": "2.0.0b3",
+  "schema_version": 7,
+  "app_version": "2.0.0rc1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -30,34 +30,61 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 6 is the current one, from 2.0.0b3 (the first two betas of 2.0, like
-  1.3 and 1.4, write schema 5, so they do not open a project saved by it). An older project is brought up
-  to date when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and
-  the video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the
-  guides of the menus and the groups of their elements (a project that had none has none), schema 4 to 5
-  adds the deinterlacing of each title (`auto`, what a title without the choice does), and schema 5 to 6
-  adds the effects of the elements (none of them is on) and changes what the rotation of a shape means: a
-  shape now turns about the centre of its box, so a shape that was turned by a quarter gets the box that
-  draws the same picture, and a rectangle or an ellipse, which ignored its rotation, loses it
-  ([the project file](../reference/project-file.md#a-turned-shape)); the menus of an older project are
-  drawn as they were, to the pixel. A project from a later version of BDStyler is refused, with a message
-  that says so: BDStyler 1.0, which writes schema 3, refuses a schema 4 file the same way, BDStyler 1.1
-  and 1.2, which write schema 4, a schema 5 one, and BDStyler 1.3, 1.4 and the first two betas of 2.0, which
-  write schema 5, a schema 6 one, rather than open it and drop its guides and groups, the deinterlacing of its titles or the effects of
-  its elements when it saves it again, or draw its turned shapes another way. Schema 5 also holds the
-  video format of the disc (`disc.video_format`, `1080` or `720`), an optional field like the others of
-  that version: a file without it is a 1080 disc, so a project of 1.1 opens as it was, and the size of the
-  menus that 1.1 kept in the settings of the disc is no longer read, the menus having their own. Schema 5
-  holds the sound too, in five more optional fields that change nothing for a file without them:
-  `disc.ac3_bit_rate` (`"auto"`, or `"192"` to `"640"` kb/s: the rate of every track converted to AC-3),
-  `disc.normalize_loudness` (`true` or `false`, since 1.3.0: whether every sound that BDStyler encodes is
-  brought to the same level, -23 LUFS; `false` without it), the `audio_mode` of each audio selection of a
-  title (`"auto"`, or `"keep"` to keep the original sound, experimental), and the `bit_depth` and
-  `channel_layout` of each audio stream of the analysis (`null` when the file does not say, or when it was
-  analyzed before 1.3.0: **Analyze again** fills them). A value of `ac3_bit_rate` or `audio_mode` that is
-  not in the list, or a `normalize_loudness` that is not `true` or `false`, stops the opening, with its
-  path. See [Video and audio](02-video-and-audio.md#what-becomes-of-each-track) and the
-  [reference](../reference/project-file.md).
+* **Versions**: `schema_version` 7 is the current one, from 2.0.0rc1. An older project is brought up to date
+  when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
+  video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
+  the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
+  deinterlacing of each title (`auto`, what a title without the choice does), schema 5 to 6 adds the look of
+  the subtitles (a project that had none gets the look that every disc had), and schema 6 to 7 adds the
+  effects of the elements (none of them is on) and changes what the rotation of a shape means: a shape now
+  turns about the centre of its box, so a shape that was turned by a quarter gets the box that draws the
+  same picture, and a rectangle or an ellipse, which ignored its rotation, loses it
+  ([the project file](../reference/project-file.md#a-turned-shape)); the menus of an older project are drawn
+  as they were, to the pixel. A project from a later version of BDStyler is refused, with a message that
+  says so: BDStyler 1.0, which writes schema 3, refuses a schema 4 file the same way, BDStyler 1.1 and 1.2,
+  which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and the first two betas of 2.0, which write schema
+  5, a schema 6 one, and BDStyler 1.5, 1.6 and 2.0.0b3, which write schema 6, a schema 7 one, rather than
+  open it and drop its guides and groups, the deinterlacing of its titles, the look of its subtitles or the
+  effects of its elements when it saves it again, or draw its turned shapes another way.
+  * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
+    the subtitles (below) when 2.0.0b3 had already given it to the effects of the elements, which went to
+    schema 7 when the two lines met. A shape of a schema 6 file that carries `gradient` or `shadow` was
+    written by 2.0.0b3: the migration to schema 7 leaves it as it is, since it turns about the centre of its
+    box already. **Releases 1.5 and 1.6 open a file of 2.0.0b3** (it says schema 6, which they know)
+    **and know none of its effects: they drop them when they save it again**, without a word, so such a file
+    is to be opened by 2.0.0rc1 or later, which saves it as schema 7.
+  * **Schema 5** also holds the video format of the disc (`disc.video_format`, `1080` or `720`), an optional
+    field like the others of that version: a file without it is a 1080 disc, so a project of 1.1 opens as it
+    was, and the size of the menus that 1.1 kept in the settings of the disc is no longer read, the menus
+    having their own. It holds the sound too, in five more optional fields that change nothing for a file
+    without them: `disc.ac3_bit_rate` (`"auto"`, or `"192"` to `"640"` kb/s: the rate of every track
+    converted to AC-3), `disc.normalize_loudness` (`true` or `false`, since 1.3.0: whether every sound that
+    BDStyler encodes is brought to the same level, -23 LUFS; `false` without it), the `audio_mode` of each
+    audio selection of a title (`"auto"`, or `"keep"` to keep the original sound, experimental), and the
+    `bit_depth` and `channel_layout` of each audio stream of the analysis (`null` when the file does not
+    say, or when it was analyzed before 1.3.0: **Analyze again** fills them). A value of `ac3_bit_rate` or
+    `audio_mode` that is not in the list, or a `normalize_loudness` that is not `true` or `false`, stops the
+    opening, with its path. See [Video and audio](02-video-and-audio.md#what-becomes-of-each-track) and the
+    [reference](../reference/project-file.md).
+  * **Schema 6** (release 1.5) holds the look of the subtitles that BDStyler draws from a text: the width of
+    their outline (`disc.subtitle_outline`, `"thin"`, `"normal"` or `"thick"`) and their distance from the
+    edge of the picture (`disc.subtitle_margin`, `"low"`, `"normal"` or `"high"`), whether a black box is
+    drawn behind the text (`disc.subtitle_box`, `true` or `false`, experimental), and the family of their
+    font (`disc.subtitle_font`, a text, empty for the usual font of the machine), optional fields too: a
+    schema 5 file has the normal ones, no box and no font, the look that every disc had, and is written
+    again with all four. It was the one bump of release 1.5: the fields that its other features add are
+    optional with a default, and share it. Five of them belong to a subtitle track
+    (`titles[].subtitle_tracks[]`): the `color` and the `size` of the track (`null`: the disc's), its
+    `offset_ms` (whole milliseconds, `0`: positive delays the track, negative advances it, an hour either
+    way at most), its `forced` flag (`false`, experimental) and its `keep_styles` (`false`, experimental; an
+    ASS or SSA track keeps its colors and places). A file saved without them loads with the defaults and
+    compiles to the disc it always did; a value of the wrong kind is refused with its path, and an
+    `offset_ms` that is a whole number but out of range is refused with the path of the track and a message
+    that names `offset_ms`. The [reference](../reference/project-file.md#subtitle-track) lists them.
+  * **Schema 7** holds the effects of the elements
+    ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)), optional fields too: a project
+    without any looks the same. Every file saved by 2.0.0rc1 says schema 7, whatever the project uses, so
+    that every earlier version refuses it rather than open it and drop the effects.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 
@@ -112,7 +139,7 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
   "language": "en",
   "recent_projects": ["C:/Movies/Summer Holiday/Summer Holiday.bdstyler"],
   "interface": null,
-  "appearance": "dark",
+  "appearance": "system",
   "accent": "blue",
   "system_title_bar": false,
   "burn_drive": "D:",
@@ -128,7 +155,7 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 | `language` | `en`, `fr`, `de`, `es` or `it`; `null`: the language of the system. Taken into account at the next start |
 | `recent_projects` | the last ten projects opened or saved, the most recent first |
 | `interface` | the interface chosen in BDStyler 1.x, `modern` or `legacy`, or `null`: BDStyler 2.0 has a single interface; it keeps the value as it found it, for a 1.x version that shares the preferences |
-| `appearance` | the look of the interface: `dark`, `light`, or `system` (dark or light as the system is, and again when it changes); `null`: `dark` |
+| `appearance` | the look of the interface: `system` (dark or light as the system is, and again when it changes; dark where the system says nothing), `dark` or `light`; `null`: `system` (it was `dark` in the betas of 2.0) |
 | `accent` | the main color of the interface: `blue`, `teal`, `green`, `purple`, `pink`, `red`, `orange`, `graphite`, or a color `#rrggbb`; `null`: `blue` |
 | `system_title_bar` | `true` keeps the title bar of Windows instead of the one that BDStyler draws (other systems always keep theirs); `false` by default. Taken into account at the next start |
 | `burn_drive` | the burner of the last burn, by its location (`D:`, `/dev/sr0`) or, when it has none, by its name; `null`: none yet. The burn window preselects it when it is still there |
@@ -138,8 +165,8 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 
 BDStyler writes this file itself: **Preferences** sets the ffmpeg folder, the appearance, the main color, the
 title bar (on Windows) and the language, the **View** button of the status bar sets the appearance, the
-main color and the grid step too, the recent projects follow your work, and the burn window saves its burner, its speed and its ejection
-when a burn starts. The file is written atomically at each change; a file that is
+main color and the grid step too, the recent projects follow your work, and the burn window saves its burner,
+its speed and its ejection when a burn starts. The file is written atomically at each change; a file that is
 missing, unreadable or partly wrong never stops BDStyler: what cannot be read takes its default value (a
 `burn_speed` that is not a whole number above zero is the automatic speed, a `burn_eject` that is not
 `true` or `false` is `true`, a `grid_step` that is none of 5, 10, 20 and 40 (a text, `20.5`, `true`) is 10).
@@ -196,17 +223,17 @@ that cannot be read is left where it is, never deleted.
 
 ## Settings the interface does not show yet
 
-Two settings of the disc have no field in the desktop interface of BDStyler. The **Disc** tab of the
-Android application shows them; on a computer, change them in the project file. (The frame rate of the disc,
-`disc.frame_rate`, has had a list in the **Compile disc** dialog since 1.3.0: see
-[Video and audio](02-video-and-audio.md#the-frame-rate-of-the-disc).)
+One setting of the disc has no field in the desktop interface of BDStyler: the name of the disc. The
+**Disc** tab of the Android application shows it; on a computer, change it in the project file. (The frame
+rate of the disc, `disc.frame_rate`, has had a list in the **Compile disc** dialog since 1.3.0: see
+[Video and audio](02-video-and-audio.md#the-frame-rate-of-the-disc). What the disc does when it is put in
+has a box in the **Title** tab: [below](#what-the-disc-does-when-it-is-put-in).)
 
 | Setting | Field | Default | Values |
 |---|---|---|---|
 | Name of the disc | `disc.volume_label` | `"BDSTYLER"` | any text; on the disc, letters A–Z, digits and `_`, 32 characters at most ([How a disc is built](01-how-a-disc-is-built.md#the-iso-image)) |
-| What the disc does when it is put in | `first_play` | the main menu | an action ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)) |
 
-To change them safely:
+To change it safely:
 
 1. Save the project and close it in BDStyler (or quit BDStyler).
 2. Make a copy of the `.bdstyler` file.
@@ -224,22 +251,29 @@ A disc named after the wedding:
 }
 ```
 
-A disc that plays a title as soon as it is put in, instead of showing the main menu: give `first_play` the
-`id` of that title, taken from its entry in `titles`:
+The volume label can be checked without compiling: `bdstyler-cli validate` warns when it is changed for the
+disc ([The command line](07-command-line.md)).
+
+## What the disc does when it is put in
+
+The **Play when the disc starts** box of a title (in the **Playback** section of its **Title** tab, and in
+the right-click menu of the title) makes it the start of the disc, and unticking it puts back the main menu
+([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)). The project file takes what the
+box does not offer: a start on a **chapter** of a title (the box of that title then shows ticked). Do as for
+the volume label (steps 1 to 4 above) and give `first_play` the `id` of the title, taken from its entry in
+`titles`, and the number of the chapter:
 
 ```json
 "first_play": {
-  "kind": "jump_title",
+  "kind": "play_chapter",
   "title_id": "491a82817921474d9c694e6fa82186dd",
   "menu_id": null,
-  "chapter_number": 1,
+  "chapter_number": 2,
   "stream_number": null
 }
 ```
 
-`"kind": "jump_menu"` with `"menu_id": null` puts back the main menu.
-
-The volume label can be checked without compiling: `bdstyler-cli validate` warns when it is changed for the
-disc ([The command line](07-command-line.md)).
+`"kind": "jump_title"` plays the title from its start, as the box does. `"kind": "jump_menu"` with
+`"menu_id": null` puts back the main menu, and with the `id` of a menu goes to that menu.
 
 Next: [The command line](07-command-line.md).

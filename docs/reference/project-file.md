@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 6). How the file is saved, read, brought up to date and moved is in
+(schema 7). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -23,10 +23,55 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `6`. An older file is brought up to date when it opens; a newer one is refused |
+| `schema_version` | integer | `7`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.0.0b3 and the releases before it refuse a schema 7 file, as they would drop what it holds when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
+
+## The schemas
+
+`schema_version` numbers the format. A release opens a file of its own schema or of an earlier one, bringing it
+up to date as it opens it, and refuses a later one, saying that the file comes from a newer version: saving it
+again would drop what the release does not know.
+
+| Schema | Written by | What it brought |
+|---|---|---|
+| 1 | no release | the first draft: full paths only. It is still read |
+| 2 | 0.1 to 0.5 | paths relative to the folder of the project, and `saved_in` |
+| 3 | 0.6 to 1.0 | the type of the disc and the quality of the video: `disc_type`, `video_quality` |
+| 4 | 1.1 and 1.2 | the guides of the menus and the groups of their elements |
+| 5 | 1.3 and 1.4; 2.0.0b1 and 2.0.0b2 | the deinterlacing of a title and the field order of its video, and with them the video format of the disc, the AC-3 bit rate, the normalization of the loudness, the original sound of a track and the average frame rate of a video |
+| 6 | 1.5 and 1.6 | the look of the subtitles: `subtitle_outline`, `subtitle_margin`, `subtitle_box` and `subtitle_font` for the disc, `color`, `size`, `offset_ms`, `forced` and `keep_styles` for each subtitle track |
+| 6 | 2.0.0b3 only | **another content under the same number**: the effects of the elements and the shapes turned by any angle, without the look of the subtitles ([below](#the-files-of-200b3)) |
+| 7 | 2.0.0rc1 and the releases after it | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the centre of their box, and the look of the subtitles of schema 6 |
+
+Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
+migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
+standard quality, and from schema 6 to 7, which rewrites the shapes of the menus (see
+[a turned shape](#a-turned-shape)).
+
+A release refuses a schema above the one it writes. The releases before 1.5 and the first two betas of 2.0
+refuse a schema 6 file (whichever of the two kinds it is), and every release before 2.0.0rc1, the 1.x
+releases and the betas of 2.0 alike, refuses a schema 7 file: it would lose the effects of the elements when
+it saved it again. A template (`.bdtemplate`, see [Templates](../advanced-guide/05-templates.md)) holds a
+project and follows the same rules: 2.0.0rc1 and the releases after it write them at schema 7.
+
+### The files of 2.0.0b3
+
+That release gave the number 6 to the effects of the elements before release 1.5 took it for the look of the
+subtitles. A file that it saved says schema 6, holds the effects, and has none of the look of the subtitles.
+
+* **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7. The migration
+  leaves as they are the shapes that carry `gradient` or `shadow` (2.0.0b3 wrote those fields in every
+  shape, and turned its shapes about their centre as schema 7 does); the look of the subtitles is read with
+  its defaults.
+* **1.5 and 1.6** open it too, since it says schema 6, but they know none of the effects: what they save has
+  none of them. Nor do they read the rotation as 2.0.0b3 does: a shape turned by `90` or `270` fills its
+  `rect` there, as in schema 6 (so it is not the same picture unless its `rect` is a square), and a shape
+  turned by another angle than `0`, `90`, `180` or `270` stops the opening, which names the shape. Open such
+  a file in 2.0.0rc1 or later, and save it there, before it goes through 1.5 or 1.6.
+* **2.0.0b3** opens a file of 1.5 or 1.6 for the same reason, and drops the look of the subtitles when it
+  saves it again.
 
 ## project
 
@@ -37,7 +82,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `titles` | list of [titles](#title) | `[]` | the titles, in their order on the disc: title 1 first |
 | `menus` | list of [menus](#menu) | `[]` | the menus |
 | `top_menu_id` | id or `null` | `null` | the **main menu**: the one shown at the start, at the end of a title, and by the **Top Menu** key; `null`: the first menu |
-| `first_play` | [action](#action) | `{"kind": "jump_menu"}` | what the disc does when it is put in: the main menu by default, or a title |
+| `first_play` | [action](#action) | `{"kind": "jump_menu"}` | what the disc does when it is put in: the main menu by default, or a title (the **Play when the disc starts** box of the **Title** tab writes it), another menu, or a chapter of a title |
 | `coloring` | [coloring](#coloring) or `null` | `null` | the colors of the template the project was made from |
 
 ## disc
@@ -53,6 +98,10 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `normalize_loudness` | `true`, `false` | `false` | whether every sound that BDStyler encodes (the AC-3 of the movies, the music of the menus) is brought to the same loudness, -23 LUFS (EBU R128), since 1.3.0 (schema 5, optional: a file without it is `false`, the disc that was always made). Each sound is measured by a first pass and written with a constant gain, so that its integrated loudness is -23 LUFS and its true peak stays under -2 dBTP; a sound that is too quiet to get there under that peak is raised as far as the peak allows, and the warnings of the compilation say where it landed. An AC-3 track that a disc without the setting copies is encoded again (a small loss, announced for each track). A sound kept as it is (a DTS, an LPCM track, an AC-3 track set to keep the original sound) is never touched, and announced as not normalized; a track set to keep that the format cannot keep is converted as it always was, and then normalized like any sound that is encoded. Checked by measuring the files that are written (`ebur128`, about 1 LU), not tried on a player. A value that is not `true` or `false` stops the opening |
 | `subtitle_size` | `"small"`, `"normal"`, `"large"` | `"normal"` | the height of the letters of subtitles drawn from a text: 4, 5 or 6 % of the picture |
 | `subtitle_color` | `"white"`, `"yellow"` | `"white"` | their color; the outline stays black |
+| `subtitle_outline` | `"thin"`, `"normal"`, `"thick"` | `"normal"` | the width of their black outline, in proportion to the height of the letters: 1/36, 1/18 or 1/10 (schema 6, optional: a file without it has the normal outline that every disc had). A thick outline is drawn with 32 shifted copies of the text instead of 16 once it is wider than 4 pixels, so that it stays smooth. Not tried on a player |
+| `subtitle_margin` | `"low"`, `"normal"`, `"high"` | `"normal"` | the distance from the bottom edge of the picture to the subtitles placed there, and from the top edge to those placed at the top: 60, 72 or 120 pixels of a 1080-line picture, 40, 48 or 80 of a 720-line one (schema 6, optional: a file without it has the normal margin, 72 pixels, that every disc had). The three stay inside the title safe area, the 5 % of the height that a television may cut off, with the fonts that the subtitles are drawn with by default (a font of the user's own, with taller accents or longer descenders, may leave it at the lowest margin). A subtitle in the middle of the picture, and the side margin, do not follow it. With the box on, the margin is the distance to the box. Not tried on a player |
+| `subtitle_box` | `true`, `false` | `false` | a black box behind the text, **EXPERIMENTAL**: 60 % opaque (the opacity of one of the fifteen levels that the palette of the stream already has), larger than each line by 30 % of the height of the letters on every side (13, 16 and 20 pixels on a 1080-line picture, 9, 11 and 13 on a 720-line one), drawn once where two lines meet (a staircase for a centered text) and under the outline. The text moves up by that padding, so that the box stays at the margin chosen, and the lines are narrower by twice that padding (a long line may wrap to one more row). The picture of each subtitle is bigger, and a box has never been played on a player (schema 6, optional: a file without it has none, the subtitles that every disc had; a value that is not `true` or `false` is refused with its path). The plan warns about it (`disc.subtitle_box_experimental`) when a track is drawn from a text |
+| `subtitle_font` | text | `""` | the family of the font of subtitles drawn from a text, as a computer lists it (`"Arial"`, `"Noto Sans"`…); empty is the usual sans-serif of the machine, the first one installed among Arial, Helvetica, Liberation Sans, DejaVu Sans and Segoe UI (schema 6, optional: a file without it is empty, which is the disc that was always made; a value that is not a text is refused with its path). BDStyler on a computer tries the family first and falls back to the usual font, so a family that the machine lacks (a project made on another computer) is kept in the file and **announced as a warning** by the **Compile disc** dialog, `validate` and `compile`; BDStyler on Android keeps and saves it and draws with Liberation Sans whatever it says. Not tried on a player |
 
 ## title
 
@@ -66,7 +115,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | `audio_tracks` | list of [audio tracks](#audio-track) | `[]` | the audio tracks of the video, in their order on the disc |
 | `subtitle_tracks` | list of [subtitle tracks](#subtitle-track) | `[]` | the subtitle tracks, in their order on the disc |
 | `encoding` | `"auto"`, `"remux"`, `"transcode"` | `"auto"` | `auto`: the video encoded, a compliant AC-3 sound copied, the rest encoded; `remux`: the video copied as is when it can go onto the disc (experimental; since 1.3.0 a row of one table: 1080p at 23.976, in 1920×1080 or in 1440×1080 with 4:3 pixels, 1080i at 25 or 29.97 on a disc at that rate, 1280×720 at 23.976, 50 or 59.94 on a 720p disc at that rate; `title.copy_refused` says why a video is not copied and [the copy](../advanced-guide/02-video-and-audio.md#copy-without-re-encoding-experimental) lists the rules); `transcode`: the video always encoded, even when compliant |
-| `copy_unchecked` | `true`, `false` | `false` | with `"encoding": "remux"`: the video is copied even if it fails the checks of a copy (since 1.4.0); it must still be H.264 with the size, scan type and frame rate of a row of the table, the disc's frame rate being the video's whatever its stream announces, and the compilation stops, with the reason, if the copy cannot be made (since 1.4.1, at once and before anything is written when the disc cannot take the video; otherwise when the clip is examined, which must also start on an IDR picture). A player may refuse it. It has no effect on a title that is not set to `remux`. An earlier version ignores the field, and drops it when it saves the project |
+| `copy_unchecked` | `true`, `false` | `false` | with `"encoding": "remux"`: the video is copied even if it fails the checks of a copy (since 1.4.0); it must still be H.264 with the size, scan type and frame rate of a row of the table, the disc's frame rate being the video's whatever its stream announces, and the compilation stops, with the reason, if the copy cannot be made (since 1.4.1, at once and before anything is written when the disc cannot take the video; otherwise when the clip is examined, which must also start on an IDR picture, or on an I picture that the compilation can make one: since 1.6.0 it makes the first picture of a film cut in an open GOP an IDR picture without re-encoding it). A player may refuse it. It has no effect on a title that is not set to `remux`. An earlier version ignores the field, and drops it when it saves the project |
 | `deinterlace` | `"auto"`, `"off"`, `"on"`, `"fields"` | `"auto"` | what an encoded title does against interlaced video (schema 5): `auto`: the video is deinterlaced when the analysis says it is interlaced; `off`: never, the two fields of each picture are encoded as they come, and a comb shows on the motion; `on`: always, even when the video is flagged progressive, for a file whose flag is wrong; `fields` (experimental, shown as **Native 1080i**: the fields kept from a source, at 25 frames per second, were played in part on one player, the checklist not run; native 1080i at 29.97 and the fields built from the pictures were not tried on a player): the video is written as 1080i, only on a disc at 25 or 29.97 frames per second, either with the fields kept, for a 1920×1080 4:2:0 video of the disc's rate whose analysis says it is interlaced with a known `field_order`, or with the fields built from the pictures, top field first, for a progressive video at twice the rate of the disc (50 on 25, 59.94 or 60 on 29.97); otherwise the title is treated as `auto` and the plan says why. A title asked to be copied as is (`remux`) goes through no filter: with `on` it is encoded instead (or the compilation stops, when the copy is forced); with `auto` or `off` an interlaced video that the copy accepts (1920×1080 at 25 or 29.97 on a disc at that rate) is copied with its fields as they are; with `fields` it is copied too when its video is interlaced (a copy keeps the fields, which is what `fields` asks for) and encoded when it is progressive. A copy that the examination of the clip refuses is encoded as the choice says |
 | `end_action` | [action](#action) | `{"kind": "jump_menu"}` | what happens at the end of the title: back to the main menu by default |
 
@@ -90,16 +139,21 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 
 ### subtitle track
 
-Either a stream of the video (`stream_index`) or an SRT file (`path`), never both.
+Either a stream of the video (`stream_index`) or a subtitle file (`path`), never both.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `stream_index` | integer or `null` | `null` | the number of the stream in the video, as ffprobe counts them |
-| `path` | path or `null` | `null` | an SRT file |
+| `path` | path or `null` | `null` | a subtitle file: SRT, ASS, SSA or WebVTT (`.srt`, `.ass`, `.ssa`, `.vtt`, in any case; another suffix is ignored with a warning) |
 | `enabled` | true / false | `true` | `false`: left out of the disc |
 | `language` | text | `"und"` | its language, ISO 639-2 |
 | `label` | text | `""` | its description in BDStyler |
 | `default` | true / false | `false` | shown as soon as the title starts ("at start"); one per title at most; with none, the title starts without subtitles |
+| `color` | `"white"`, `"yellow"`, `null` | `null` | the color of the letters of this track when it is drawn from a text, in place of `subtitle_color` of the disc; `null` is the disc's (since 1.5.0, schema 6, optional: a file without it is `null`; a value that is not one of these is refused with its path, `titles[0].subtitle_tracks[1].color`). A track that has its own pictures, a PGS track of the video that the disc copies or a DVD or DVB picture track that it converts to PGS (since 1.5.0, experimental), keeps them: the plan drops the value and says so (`title.subtitle_look_ignored`). Not tried on a player |
+| `size` | `"small"`, `"normal"`, `"large"`, `null` | `null` | the height of the letters of this track, in place of `subtitle_size` of the disc; `null` is the disc's. The outline, the box padding and the margins are those of the size chosen. Same rules and same version as `color`. Not tried on a player |
+| `offset_ms` | integer | `0` | a time shift of the whole track, in milliseconds: a positive number delays it, a negative one advances it, at most `3600000` either way. It applies to every kind of track on the disc: a subtitle file, a text stream of the video, a DVD or DVB picture track that the disc converts, and a PGS track that it copies. What the shift pushes before the start of the video or after its end is not burned, and the compilation says how many screens that is. `0` shows the track as the file or the video says. Since 1.5.0, schema 6, optional: a file without it is `0`; a value that is not a whole number is refused with its path (`titles[0].subtitle_tracks[1].offset_ms`), and so is a number above an hour either way (the path is then that of the track, `titles[0].subtitle_tracks[1]`, and the message names `offset_ms`). Not tried on a player |
+| `forced` | true / false | `false` | marks every subtitle of the track as a *forced* subtitle: the object of every picture that BDStyler writes for the track carries the forced flag of the Blu-ray subtitle format. It is set when a video is imported from a text or a picture (DVD, DVB) stream that the file says is forced, and when a subtitle file is added whose name has a `forced` word after its title (`film.forced.fr.srt`, `film.fr.forced.srt`, `film.forced.pt-BR.srt`; `The.Forced.Hand.fr.srt` is not). A PGS track that is copied from the video keeps the flags of its own pictures, so the field changes nothing for it and the plan says so (`title.subtitle_forced_ignored`). **Experimental**: whether a player shows a forced track while the subtitles are off depends on the subtitle stream it keeps selected, which BDStyler does not control. Since 1.5.0, schema 6, optional: a file without it is `false`; a value that is not true or false is refused with its path (`titles[0].subtitle_tracks[1].forced`). Never tried on a player |
+| `keep_styles` | true / false | `false` | an ASS or SSA track (a `.ass` or `.ssa` file, or a stream of the video whose codec is `ass` or `ssa`) is drawn with the **colors and the places that its file says** instead of the look of the disc: the color of its styles and of its colour tags, its alignments, its margins and its `\pos` points, all scaled from the picture of the script (`PlayResX` × `PlayResY`) to the picture of the disc, 1920×1080 or 1280×720, and never nearer to an edge than the margins of the disc. The letters are opaque, the outline stays black, and the color chosen for the disc or for the track is not used. Not kept: transparency, outline and shadow colors, fonts and sizes, moves, fades, karaoke, drawings, rotation and scaling. A track of another kind (an SRT or WebVTT file, a text stream that is not ASS, a PGS or a DVD or DVB picture track) has no styles to keep: the choice changes nothing and the plan says so (`title.subtitle_keep_styles_ignored`). **Experimental**: the track is written with a palette of up to 254 colors for each screen, which no player was tried with. Since 1.5.0, schema 6, optional: a file without it is `false`; a value that is not true or false is refused with its path (`titles[0].subtitle_tracks[1].keep_styles`). Never tried on a player |
 
 ### media
 
@@ -173,10 +227,10 @@ Every element has a `kind` — `"text"`, `"image"`, `"shape"` or `"button"` — 
 | `font` | [font](#font) | Arial, 48 | |
 | `color` | color | `"#FFFFFFFF"` | |
 | `align` | `"left"`, `"center"`, `"right"` | `"left"` | |
-| `outline_color` | color | `"#000000FF"` | the color of the outline around its letters (schema 6) |
-| `outline_width` | integer | `0` | how wide that outline is around each letter, in pixels, from 0 to 100; `0`: no outline (schema 6) |
-| `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the text (schema 6) |
-| `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 6) |
+| `outline_color` | color | `"#000000FF"` | the color of the outline around its letters (schema 7) |
+| `outline_width` | integer | `0` | how wide that outline is around each letter, in pixels, from 0 to 100; `0`: no outline (schema 7) |
+| `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the text (schema 7) |
+| `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 7) |
 
 The outline is drawn under the letters, which are drawn over it as without it: a text whose `color` is not
 opaque shows its outline through.
@@ -187,7 +241,7 @@ opaque shows its outline through.
 |---|---|---|---|
 | `path` | path or `null` | `null` | the picture |
 | `fit` | `"stretch"`, `"cover"`, `"contain"` | `"contain"` | as for the background |
-| `opacity` | integer | `100` | how opaque the picture is, in percent, from 0 to 100: `100` as the file is, `0` not drawn at all (schema 6). The marker drawn in place of a picture that cannot be found is always opaque |
+| `opacity` | integer | `100` | how opaque the picture is, in percent, from 0 to 100: `100` as the file is, `0` not drawn at all (schema 7). The marker drawn in place of a picture that cannot be found is always opaque |
 
 ### shape
 
@@ -198,12 +252,12 @@ opaque shows its outline through.
 | `stroke_color` | color | `"#00000000"` | the color of its outline |
 | `stroke_width` | integer | `0` | the thickness of its outline; `0`: none |
 | `corner_radius` | integer | `0` | rounded corners, for `"rectangle"` and `"speech_bubble"` |
-| `rotation` | integer | `0` | how far the shape is turned about the centre of its `rect`, in degrees, clockwise, from 0 to 359 (schema 6; before: `0`, `90`, `180` or `270`). See [below](#a-turned-shape) |
-| `gradient` | true / false | `false` | `true`: the inside of the shape goes from `fill` to `gradient_color` (schema 6) |
-| `gradient_color` | color | `"#1E3A8ACC"` | the color at the end of the gradient (schema 6) |
-| `gradient_angle` | integer | `90` | the direction of the gradient, in degrees, clockwise, from 0 to 359: `0` from left to right, `90` from top to bottom (schema 6). It is counted from the shape: the gradient turns with it |
-| `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the shape (schema 6) |
-| `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 6) |
+| `rotation` | integer | `0` | how far the shape is turned about the centre of its `rect`, in degrees, clockwise, from 0 to 359 (schema 7; before: `0`, `90`, `180` or `270`). See [below](#a-turned-shape) |
+| `gradient` | true / false | `false` | `true`: the inside of the shape goes from `fill` to `gradient_color` (schema 7) |
+| `gradient_color` | color | `"#1E3A8ACC"` | the color at the end of the gradient (schema 7) |
+| `gradient_angle` | integer | `90` | the direction of the gradient, in degrees, clockwise, from 0 to 359: `0` from left to right, `90` from top to bottom (schema 7). It is counted from the shape: the gradient turns with it |
+| `shadow` | true / false | `false` | `true`: a [shadow](#shadow) is drawn under the shape (schema 7) |
+| `shadow_color`, `shadow_dx`, `shadow_dy`, `shadow_blur` | | | the [shadow](#shadow) (schema 7) |
 
 The gradient fills the inside of the shape only: its outline keeps `stroke_color`. It runs across the whole
 box of the shape, from the corner where it starts to the opposite one, and the two colors are mixed with
@@ -232,14 +286,16 @@ turning it never changes the answer. A shape that passes may therefore show noth
 drawn where its `rotation` puts it, which may be wholly beyond the menu while one of the two boxes still
 has a pixel in it.
 
-Up to schema 5, a shape turned by `90` or `270` was made in the turned box and laid in its `rect`, and a
-rectangle or an ellipse ignored its `rotation`. When such a file opens, each shape turned by a quarter
-gets the `rect` that draws the same picture (the box above, worked out the other way), and a rectangle or
-an ellipse a `rotation` of `0`.
+Up to schema 6, a shape turned by `90` or `270` was made in the turned box and laid in its `rect`, and a
+rectangle or an ellipse ignored its `rotation`. When such a file opens (the migration from schema 6 to 7),
+each shape turned by a quarter gets the `rect` that draws the same picture (the box above, worked out the
+other way), and a rectangle or an ellipse a `rotation` of `0`. A shape that carries `gradient` or `shadow`
+is left as it is: only 2.0.0b3 wrote those fields in a schema 6 file, and it turned its shapes about
+their centre already ([the schemas](#the-schemas)).
 
 #### shadow
 
-The same fields for a text and for a shape, all of schema 6:
+The same fields for a text and for a shape, all of schema 7:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
@@ -317,8 +373,8 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 6,
-  "app_version": "2.0.0b3",
+  "schema_version": 7,
+  "app_version": "2.0.0rc1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -331,7 +387,11 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
       "ac3_bit_rate": "auto",
       "normalize_loudness": false,
       "subtitle_size": "normal",
-      "subtitle_color": "white"
+      "subtitle_color": "white",
+      "subtitle_outline": "normal",
+      "subtitle_margin": "normal",
+      "subtitle_box": false,
+      "subtitle_font": ""
     },
     "titles": [
       {

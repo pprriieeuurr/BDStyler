@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from bdstyler.i18n import tr
 
+from ..screen_fit import FittedDialog
 from . import icons
 from .chrome import ChromeMixin, custom_chrome_supported
 from .tokens import current
@@ -132,8 +133,10 @@ class DialogHeader(QWidget):
             widget.setVisible(used)
 
 
-class ShellDialog(ChromeMixin, QDialog):
-    """A dialog with BDStyler's header, body and footer."""
+class ShellDialog(ChromeMixin, FittedDialog):
+    """A dialog with BDStyler's header, body and footer. It opens inside its screen and goes back
+    inside it when what it shows makes it grow (:class:`~bdstyler.gui.screen_fit.FittedDialog`).
+    """
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -145,10 +148,13 @@ class ShellDialog(ChromeMixin, QDialog):
         self.outer_layout = outer
         self.header = DialogHeader(self)
         outer.addWidget(self.header)
-        body = QWidget()
-        self.body_layout = QVBoxLayout(body)
+        #: What the dialog shows between the header and the footer. It is a layout of the dialog,
+        #: not a widget that holds one: Qt works out the least height of a dialog at its width
+        #: through its layouts (a widget that holds a layout gives its preferred height at that
+        #: width instead), which is what :mod:`~bdstyler.gui.screen_fit` counts on.
+        self.body_layout = QVBoxLayout()
         self.body_layout.setContentsMargins(20, 16, 20, 16)
-        outer.addWidget(body, 1)
+        outer.addLayout(self.body_layout, 1)
         self.footer = QWidget()
         self.footer.setObjectName("dialogFooter")
         self.footer.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)

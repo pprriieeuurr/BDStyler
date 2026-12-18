@@ -18,10 +18,12 @@ import pytest
 import shiboken6
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QApplication, QDialog, QPushButton
+from PySide6.QtWidgets import QAbstractItemView, QApplication, QDialog, QPushButton
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
+from bdstyler.bdmv.bdmvkit_writer import _idr_note
+from bdstyler.bdmv.idr_start import IdrStartResult
 from bdstyler.burn.engine import MmcBackend
 from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.burn.system_tool import BurnTool
@@ -93,6 +95,33 @@ class SlowWriter:
         for fraction in (0.25, 0.5, 1.0):
             context.report(MESSAGE, fraction)
         return WriteResult(disc_dir=out_dir, clips=())
+
+
+#: What the writer says of a forced copy whose video started on an I picture (issue #33): made by
+#: the function of the writer that words it, so that the test follows the words of the real note.
+FIRST_PICTURE_NOTE = _idr_note(
+    "Film", IdrStartResult(dropped=1, renumbered=96, until=None, seconds=0.5)
+)
+
+
+@dataclasses.dataclass
+class NotingWriter(SlowWriter):
+    """Says what a forced copy did to the first picture of a video, as the real writer does."""
+
+    def write(
+        self,
+        plan: DiscPlan,
+        assets_dir: Path,
+        out_dir: Path,
+        *,
+        options: WriteOptions | None = None,
+        progress: ProgressCallback | None = None,
+        cancel: CancelCheck | None = None,
+    ) -> WriteResult:
+        result = super().write(
+            plan, assets_dir, out_dir, options=options, progress=progress, cancel=cancel
+        )
+        return dataclasses.replace(result, warnings=(FIRST_PICTURE_NOTE,))
 
 
 @dataclasses.dataclass
@@ -241,6 +270,8 @@ COMBOS = {
     "video_quality": "quality_combo",
     "subtitle_size": "subtitle_size_combo",
     "subtitle_color": "subtitle_color_combo",
+    "subtitle_outline": "subtitle_outline_combo",
+    "subtitle_margin": "subtitle_margin_combo",
     "video_format": "format_combo",
     "frame_rate": "rate_combo",
     "ac3_bit_rate": "ac3_combo",
@@ -265,6 +296,32 @@ def test_the_tooltip_of_a_check_shows_a_name_as_it_is_written(
         document = QTextDocument()
         document.setHtml(item.toolTip())
         assert document.toPlainText() == item.text().split("  ", 1)[1]
+
+
+def test_a_check_taller_than_the_list_can_be_scrolled_to_its_last_line(
+    make_dialog: Callable[..., CompileDialog], qapp: QApplication
+) -> None:
+    """The list scrolls by item by default: an item that is taller than the viewport (the long
+    row of a forced copy, in a dialog at its minimum height) cannot be shown whole, and scrolling
+    by one item puts it entirely out of view. It scrolls by pixel, to the end of its content.
+    """
+    dialog = make_dialog()
+    view = dialog.checks_list
+    view.clear()
+    sentence = "la copie forcée de la vidéo est impossible, parce que sa première image ne peut pas"
+    dialog._add_check("⚠", " ".join([sentence] * 6), None)
+    dialog._add_check("✓", "Prêt", None)
+    view.setFixedHeight(66)  # the viewport of the dialog at its minimum height: 64 to 68 pixels
+    for _ in range(3):
+        qapp.processEvents()
+    height = view.viewport().height()
+    heights = [view.visualItemRect(view.item(row)).height() for row in range(view.count())]
+    assert heights[0] > height  # the case that is meant: an item that no viewport holds whole
+    assert view.verticalScrollMode() is QAbstractItemView.ScrollMode.ScrollPerPixel
+    scroll = view.verticalScrollBar()
+    assert scroll.maximum() >= sum(heights) - height  # the whole content can be brought in view
+    scroll.setValue(scroll.maximum())
+    assert view.visualItemRect(view.item(view.count() - 1)).bottom() < height
 
 
 class TestSetup:
@@ -493,6 +550,20 @@ class TestSetup:
 
 
 class TestCompilation:
+    def test_the_note_of_a_forced_copy_that_made_a_first_picture_an_idr_picture_is_in_the_log(
+        self, make_dialog: Callable[..., CompileDialog]
+    ) -> None:
+        """The channel of the note, not its making (``tests/bdmv/test_idr_start_wiring.py`` has
+        that): a note that the writer returns, worded as the real writer words it, travels with
+        the other notes in both interfaces (they open this dialog): the log of the dialog, and the
+        report (the Android application reads it too).
+        """
+        dialog = make_dialog(writer=NotingWriter())
+        assert dialog.start() and dialog.wait()
+        report = dialog.report
+        assert report is not None and FIRST_PICTURE_NOTE in report.warnings
+        assert f"Avertissement : {FIRST_PICTURE_NOTE}" in dialog.log_view.toPlainText()
+
     def test_it_runs_in_a_worker_thread_and_reports(
         self, make_dialog: Callable[..., CompileDialog], tmp_path: Path
     ) -> None:
@@ -1089,6 +1160,8 @@ class TestMainWindow:
             "Video quality",
             "Subtitle size",
             "Subtitle color",
+            "Subtitle outline",
+            "Subtitle margin",
             "Video format",
             "Disc frame rate",
             "AC-3 bit rate",

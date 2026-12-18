@@ -5,13 +5,15 @@ from __future__ import annotations
 import threading
 
 import pytest
+from PySide6.QtGui import QFontDatabase, QFontInfo
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.core.pipeline import subtitle_style
+from bdstyler.core.subtitle_look import installed
 from bdstyler.gui import subtitle_raster
 from bdstyler.gui.subtitle_raster import RasterError, render_screen
 from bdstyler.models import DiscSettings, SubtitleSize
-from bdstyler.subtitles import Block, Picture, Span, SubtitleStyle, parse_srt, screens
+from bdstyler.subtitles import Block, Picture, Place, Span, SubtitleStyle, parse_srt, screens
 
 STYLE = SubtitleStyle()
 
@@ -135,6 +137,141 @@ class TestThreads:
         worker.join(timeout=30)
         assert results == [reference]
 
+    def test_a_worker_thread_draws_the_box_with_the_same_pixels_too(self) -> None:
+        """The box is filled with ``QPainter`` on a ``QImage``, as the text: the compilation draws
+        it in its worker thread.
+        """
+        block = Block(2, lines("Rendu dans un fil", "de travail, avec un fond"))
+        style = subtitle_style(DiscSettings(subtitle_box=True))
+        assert style.box > 0
+        reference = render(block, style=style)
+        results: list[Picture | None] = []
+        worker = threading.Thread(target=lambda: results.append(render_screen([block], style)))
+        worker.start()
+        worker.join(timeout=30)
+        assert results == [reference]
+        assert reference != render(block)  # the box is in it
+
+
+class TestColorsAndPlaces:
+    """A track that keeps the styles of its ASS file (release 1.5.0, EXPERIMENTAL): pieces of text
+    in colors of their own, blocks at the places the file gives. Only the pen of the pass of the
+    letters changes, and the layout is that of ``bdstyler.subtitle_layout``, as the renderer without
+    Qt has it.
+    """
+
+    RED, GREEN = "#FF0000", "#00FF00"
+
+    def colored(self, color: str | None, *texts: str) -> Block:
+        return Block(2, tuple((Span(text, color=color),) for text in texts))
+
+    def opaque(self, picture: Picture) -> list[tuple[int, int, int]]:
+        data = picture.rgba
+        return [
+            (data[k], data[k + 1], data[k + 2])
+            for k in range(0, len(data), 4)
+            if data[k + 3] == 255
+        ]
+
+    def test_the_letters_take_their_color_and_the_outline_stays_black(self) -> None:
+        found = self.opaque(render(self.colored(self.RED, "Bonjour", "le monde")))
+        assert found.count((255, 0, 0)) > 800 and found.count((0, 0, 0)) > 800
+        assert (255, 255, 255) not in found
+        assert all(g <= 1 and b <= 1 for _, g, b in found)  # nothing but red and black
+
+    def test_only_the_pen_of_the_letters_changes(self) -> None:
+        """The same text in white and in red: the same size, the same place, the same opacity
+        everywhere; only the color of the pixels that the letters cover differs."""
+        white = render(self.colored(None, "Bonjour", "le monde"))
+        red = render(self.colored(self.RED, "Bonjour", "le monde"))
+        assert (red.x, red.y, red.width, red.height) == (
+            white.x,
+            white.y,
+            white.width,
+            white.height,
+        )
+        assert red.rgba[3::4] == white.rgba[3::4]
+        assert red.rgba != white.rgba
+
+    def test_a_piece_has_its_color_and_the_next_one_has_its_own(self) -> None:
+        line = (Span("Rouge ", color=self.RED), Span("vert", color=self.GREEN))
+        found = self.opaque(render(Block(2, (line,))))
+        assert found.count((255, 0, 0)) > 300 and found.count((0, 255, 0)) > 300
+
+    def test_a_piece_with_no_color_takes_the_fill_of_the_look_beside_a_colored_one(self) -> None:
+        look = SubtitleStyle(fill="#FFFF00")
+        line = (Span("Jaune ", color=None), Span("rouge", color=self.RED))
+        found = self.opaque(render(Block(2, (line,)), style=look))
+        assert found.count((255, 255, 0)) > 300 and found.count((255, 0, 0)) > 300
+        assert (255, 255, 255) not in found  # not white: the palette no longer paints the fill
+
+    def test_a_screen_with_no_color_is_white_whatever_the_fill_of_the_look(self) -> None:
+        look = SubtitleStyle(fill="#FFFF00")
+        assert render(self.colored(None, "Texte"), style=look) == render(
+            self.colored(None, "Texte")
+        )
+
+    def test_a_worker_thread_draws_the_colors_with_the_same_pixels(self) -> None:
+        block = self.colored(self.RED, "Rendu dans un fil", "de travail")
+        reference = render(block)
+        results: list[Picture | None] = []
+        worker = threading.Thread(target=lambda: results.append(render_screen([block], STYLE)))
+        worker.start()
+        worker.join(timeout=30)
+        assert results == [reference]
+
+    def test_a_block_at_a_margin_of_its_own_is_where_the_margin_puts_it(self) -> None:
+        """Measured against the same text at the margin of the disc, whatever the font: the two
+        are as far apart as the two margins are."""
+        plain = render(Block(8, lines("En haut")))
+        moved = render(Block(8, lines("En haut"), Place(0.0, 0.0, 0.2)))
+        assert moved.y - plain.y == pytest.approx(
+            0.2 * STYLE.frame_height - STYLE.margin_top, abs=2
+        )
+        assert moved.x == plain.x
+
+    def test_a_block_at_a_point_is_anchored_there(self) -> None:
+        """Two points, the same text: the pictures are as far apart as the points are."""
+        first = render(Block(5, lines("Au centre"), Place(0, 0, 0, (0.25, 0.5))))
+        second = render(Block(5, lines("Au centre"), Place(0, 0, 0, (0.75, 0.75))))
+        assert second.x - first.x == pytest.approx(0.5 * STYLE.frame_width, abs=2)
+        assert second.y - first.y == pytest.approx(0.25 * STYLE.frame_height, abs=2)
+        assert abs(centre_x(first) - 0.25 * STYLE.frame_width) < 14  # the middle of the text
+
+    def test_a_block_at_a_margin_is_wrapped_between_the_margins(self) -> None:
+        text = lines("Une phrase bien trop longue pour tenir sur une seule ligne du bas")
+        wide = render(Block(2, text))
+        narrow = render(Block(2, text, Place(0.3, 0.3, 0.0)))
+        assert narrow.height > wide.height  # more rows
+        assert narrow.width < STYLE.frame_width * 0.4 + 20
+
+    def test_two_places_under_the_margins_of_the_disc_are_stacked_not_overdrawn(self) -> None:
+        a, b = Place(0.01, 0.01, 10 / 288), Place(0.02, 0.0, 15 / 288)  # both under the disc's
+        two = render(Block(2, lines("Premier"), a), Block(2, lines("Second"), b))
+        one = render(Block(2, lines("Second", "Premier")))  # at the bottom the later is above
+        assert two == one and two.height > 100  # one block of two rows
+
+    @pytest.mark.parametrize(
+        "place",
+        [
+            Place(0, 0, 1e9),
+            Place(1e9, 1e9, 1e9),
+            Place(0, 0, 0, (1e9, 1e9)),
+            Place(0, 0, 0, (-1e9, -1e9)),
+        ],
+    )
+    @pytest.mark.parametrize("alignment", [1, 5, 9])
+    def test_a_place_outside_any_picture_still_gives_a_picture_inside_the_frame(
+        self, place: Place, alignment: int
+    ) -> None:
+        picture = render(Block(alignment, lines("Nulle part"), place))
+        assert picture.x >= 0 and picture.x + picture.width <= STYLE.frame_width
+        assert picture.y >= 0 and picture.y + picture.height <= STYLE.frame_height
+
+    def test_a_top_and_a_bottom_block_are_one_picture(self) -> None:
+        both = render(Block(2, lines("Bas")), Block(8, lines("Haut"), Place(0, 0, 0.1)))
+        assert both.y < 150 and both.y + both.height > STYLE.frame_height - 100
+
 
 def test_without_any_font_rendering_refuses(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(subtitle_raster.QFontDatabase, "families", staticmethod(list))
@@ -160,6 +297,65 @@ class TestLookOfTheProject:
         bottoms = [picture.y + picture.height for picture in pictures]
         assert max(bottoms) - min(bottoms) <= 4  # the same bottom margin, outline aside
         assert normal == render(Block(2, lines("Texte"))).height  # the look of every earlier disc
+
+
+class TestTheFont:
+    """The family that the style names (``DiscSettings.subtitle_font``): Qt takes the first of the
+    families it has, so the usual ones follow it, as the fallback of a family that the machine
+    lacks. Nothing here depends on the fonts of the machine that runs the tests: the families are
+    looked at as Qt resolves them (``QFontInfo``), never as pixels of a given font.
+    """
+
+    #: A family that no machine has.
+    MISSING = "Garamond Premier Pro Not Installed"
+
+    @staticmethod
+    def resolved(family: str) -> str:
+        """The family that Qt draws a style that names ``family`` with."""
+        style = SubtitleStyle(font_family=family)
+        return QFontInfo(subtitle_raster._font(style, Span("x"))).family()
+
+    def test_without_a_family_the_usual_ones_are_tried_in_order(self) -> None:
+        font = subtitle_raster._font(STYLE, Span("x"))
+        assert font.families() == subtitle_raster._FAMILIES
+
+    def test_the_family_of_the_style_comes_first_then_the_usual_ones(self) -> None:
+        font = subtitle_raster._font(SubtitleStyle(font_family="Some Font"), Span("x"))
+        assert font.families() == ["Some Font", *subtitle_raster._FAMILIES]
+
+    def test_the_family_applies_to_every_face_of_the_text(self) -> None:
+        style = SubtitleStyle(font_family="Some Font")
+        for span in (Span("x"), Span("x", italic=True), Span("x", bold=True)):
+            assert subtitle_raster._font(style, span).families()[0] == "Some Font"
+
+    def test_a_family_that_the_machine_lacks_resolves_to_the_usual_font(self) -> None:
+        assert self.resolved(self.MISSING) == self.resolved("")
+
+    def test_a_family_that_the_machine_lacks_draws_the_pixels_of_the_usual_font(self) -> None:
+        missing = render(Block(2, lines("Bonjour")), style=SubtitleStyle(font_family=self.MISSING))
+        assert missing == render(Block(2, lines("Bonjour")))
+
+    def test_a_family_that_the_machine_has_is_the_one_that_draws(self) -> None:
+        """A family of the machine that can draw Latin letters and is not the usual font: with the
+        usual ones behind it, Qt still draws with it. Nothing to check on a machine that has no
+        other family.
+        """
+        usual = self.resolved("")
+        Latin = QFontDatabase.WritingSystem.Latin
+        others = [
+            family
+            for family in QFontDatabase.families()
+            if not installed(family, [usual])
+            and QFontDatabase.isSmoothlyScalable(family)
+            and Latin in QFontDatabase.writingSystems(family)
+        ]
+        if not others:
+            pytest.skip("this machine has no font that can draw Latin letters but the usual one")
+        assert installed(others[0], [self.resolved(others[0])])
+
+    def test_the_style_font_is_the_one_of_the_project(self) -> None:
+        style = subtitle_style(DiscSettings(subtitle_font="Some Font"))
+        assert subtitle_raster._font(style, Span("x")).families()[0] == "Some Font"
 
 
 class TestReadFromTheRight:

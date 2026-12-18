@@ -62,9 +62,28 @@ Estos ajustes se guardan con el proyecto.
   no se puede compilar hasta que elijas una de la lista. Consulta también [la velocidad de imagen del
   disco](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) y [los discos
   720p](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental) (en inglés).
-* **Subtítulos**: el tamaño (**Pequeños**, **Normales**, **Grandes**) y el color (**Blancos**,
-  **Amarillos**) de todos los subtítulos dibujados a partir de texto. Los subtítulos copiados de un vídeo
-  Blu-ray conservan su propio aspecto.
+* **Subtítulos**: el aspecto de todos los subtítulos dibujados a partir de texto, a la derecha de la
+  ventana, con una vista previa de un ejemplo de dos líneas que sigue cada elección: el **Tamaño**
+  (**Pequeños**, **Normales**, **Grandes**), el **Color** (**Blancos**, **Amarillos**), el **Contorno**
+  (**Fino**, **Normal**, **Grueso**: el grosor de la línea negra alrededor de las letras) y el **Margen**
+  (**Reducido**, **Normal**, **Grande**: la distancia al borde inferior de la imagen, y al borde superior
+  para un subtítulo colocado allí; la línea de puntos de la vista previa es la zona segura de los títulos,
+  dentro de la cual se quedan los subtítulos con la fuente habitual: con una fuente propia, elige un margen
+  mayor si sus acentos o sus trazos descendentes salen de ella), y una casilla, **Fondo detrás del texto
+  (experimental)**: un cuadro negro, opaco al 60 %, detrás de cada línea, que se ve en la vista previa (el
+  texto sube el relleno del cuadro, así que el cuadro se queda en el margen elegido, y las líneas son más
+  estrechas en dos veces ese relleno, así que un subtítulo largo puede ocupar una fila más). La lista
+  **Fuente** ofrece las fuentes instaladas en tu ordenador, después de **Fuente predeterminada** (la
+  sans-serif habitual, que usaron todos los discos anteriores). Una fuente que le falta a tu ordenador,
+  porque el proyecto se hizo en otro, sigue elegida en la lista como **ausente**, y las comprobaciones dicen
+  que los subtítulos se dibujarán con la fuente habitual; elige otra, o abre el proyecto en un ordenador que
+  la tenga (el proyecto conserva el nombre). Cada elección es un paso de **Ctrl+Z**. Los subtítulos copiados
+  de un vídeo Blu-ray, y los subtítulos de imágenes convertidos de un DVD o de una grabación de televisión
+  (experimental, desde la 1.5.0), conservan su propio aspecto. El contorno, el margen y la fuente todavía no se
+  han probado en un reproductor, y **el fondo es experimental**: sus imágenes son más grandes y su negro es
+  una de las opacidades parciales de la paleta del flujo, dos cosas con las que no se ha probado ningún
+  reproductor (las comprobaciones lo dicen cuando está activado). Con el aspecto habitual, **Normal** y sin
+  fondo, el disco es el que hacían todas las versiones anteriores.
 * **Tasa de bits AC-3**: cuánto espacio ocupa cada sonido que BDStyler **convierte** a Dolby Digital
   (AC-3). **Automática (192 / 448 kb/s)**, la opción por defecto, escribe lo que BDStyler siempre ha
   escrito: 192 kb/s para una pista estéreo y 448 kb/s para una 5.1. Las demás opciones, de **192 kb/s** a
@@ -145,13 +164,22 @@ La [referencia de las comprobaciones](../../reference/checks.md) (en inglés) en
 Haz clic en **Compilar**. La parte **Progreso** muestra el porcentaje, el paso en curso (la conversión de
 cada título, el dibujo de los menús y los subtítulos, la escritura del disco, la creación de la imagen, su
 relectura), el tiempo transcurrido y una estimación del tiempo restante. El registro de debajo anota cada
-paso.
+paso. En una pantalla pequeña, la ventana se abre sin superar la pantalla, y si la pantalla no puede
+mostrar los ajustes junto con el progreso, los ajustes se ocultan en cuanto empieza la compilación, para
+que el progreso, el registro y los botones sigan a la vista.
 
 * La conversión de los vídeos es la parte larga: cuenta más o menos con lo que duran los vídeos, más en
   un ordenador modesto o en alta calidad.
 * Puedes seguir haciendo otras cosas. BDStyler se niega a cerrarse mientras compila.
 * **Cancelar la compilación** se detiene enseguida y borra lo que se ha escrito. Cerrar la ventana pide
   confirmación antes.
+* El registro dice también lo que han perdido los **subtítulos**, cuando se ha perdido algo (y nada cuando no).
+  Una pista con un **desfase** (desde la 1.5.0) que empuja subtítulos antes del inicio del vídeo, o hasta su
+  final o más allá, no los graba, y dice cuántos: *3 subtítulos empujados fuera del vídeo por el desfase de
+  -1500 ms: no grabados* para una pista dibujada a partir de un texto, *3 pantallas…* para una pista PGS
+  copiada del vídeo, *3 antes del inicio del vídeo* para una pista de DVD o de televisión convertida. Las
+  mismas frases están en los avisos que la ventana muestra al final. Los subtítulos que no se han empujado, y
+  una pista sin desfase, no añaden nada.
 
 Al final, la ventana indica **Terminado.** y compara el tamaño real del disco con el disco elegido: si un
 disco es demasiado grande para un BD-25, se indica, con el consejo de grabarlo en un BD-50.

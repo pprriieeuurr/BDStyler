@@ -8,7 +8,7 @@ Lists to look things up in, for BDStyler 2.0. To learn how to use BDStyler, read
 * [Checks](checks.md): every message of the checks made before a compilation, error or warning, and what to
   do about it.
 * [The project file](project-file.md): every field of a `.bdstyler` file, its type, its default value and
-  what it means, with an example.
+  what it means, the schemas of the format and the releases that open them, with an example.
 
 Elsewhere:
 

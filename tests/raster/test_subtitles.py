@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import statistics
 import sys
 from operator import mul
 from pathlib import Path
@@ -13,7 +14,7 @@ from bdstyler.core.pipeline import subtitle_style
 from bdstyler.gui import subtitle_raster
 from bdstyler.models import DiscSettings, SubtitleSize, VideoFormat
 from bdstyler.raster import subtitles
-from bdstyler.subtitles import Block, Picture, Span, SubtitleError, SubtitleStyle
+from bdstyler.subtitles import Block, Picture, Place, Span, SubtitleError, SubtitleStyle
 
 STYLE = SubtitleStyle(font_family="Liberation Sans")
 
@@ -22,13 +23,25 @@ def block(alignment: int, *lines: str, **style: bool) -> Block:
     return Block(alignment, tuple((Span(line, **style),) for line in lines))
 
 
-def visible(picture: Picture | None) -> tuple[int, int, int, int]:
-    """Left, top, right and bottom of what a disc shows of a picture."""
+RED, GREEN, BLUE, YELLOW = "#FF0000", "#00FF00", "#4060FF", "#FFFF00"
+
+
+def colored(alignment: int, *words: str, **style: bool) -> Block:
+    """One line, a piece for each word, in the four colors in turn."""
+    colors = (RED, GREEN, BLUE, YELLOW)
+    spans = tuple(Span(word, color=colors[k % 4], **style) for k, word in enumerate(words))
+    return Block(alignment, (spans,))
+
+
+def visible(picture: Picture | None, floor: int = 64) -> tuple[int, int, int, int]:
+    """Left, top, right and bottom of what a disc shows of a picture: the pixels at least
+    ``floor`` opaque (of 255; the stream shows from 8).
+    """
     assert picture is not None
     width, opacity = picture.width, picture.rgba[3::4]
     assert len(opacity) == width * picture.height
-    rows = [y for y in range(picture.height) if max(opacity[y * width : (y + 1) * width]) >= 64]
-    columns = [x for x in range(width) if max(opacity[x::width]) >= 64]
+    rows = [y for y in range(picture.height) if max(opacity[y * width : (y + 1) * width]) >= floor]
+    columns = [x for x in range(width) if max(opacity[x::width]) >= floor]
     left, top = picture.x, picture.y
     return left + columns[0], top + rows[0], left + columns[-1] + 1, top + rows[-1] + 1
 
@@ -50,14 +63,85 @@ def ink(picture: Picture | None) -> tuple[int, int]:
         pytest.param([block(2, "En gras", bold=True)], id="bold"),
         pytest.param([block(2, "Souligné", underline=True)], id="underline"),
         pytest.param([block(2, "W" * 60)], id="wider than the frame"),
+        pytest.param([colored(2, "Rouge ", "vert ", "bleu")], id="three colors"),
+        pytest.param([colored(8, "Rouge", italic=True)], id="a color and a style"),
+        pytest.param(
+            [Block(2, ((Span("Sans "), Span("rouge", color=RED)),))], id="a piece with no color"
+        ),
+        pytest.param(
+            [Block(8, ((Span("En haut", color=YELLOW),),), Place(0.05, 0.05, 0.12))],
+            id="a margin from the top",
+        ),
+        pytest.param(
+            [Block(4, ((Span("À gauche", color=GREEN),),), Place(0.2, 0.0, 0.0))],
+            id="a margin at the left",
+        ),
+        pytest.param(
+            [Block(2, ((Span("Une phrase bien trop longue pour une ligne " * 2, color=YELLOW),),),
+                   Place(0.2, 0.2, 0.0))],
+            id="cut between margins",
+        ),
+        pytest.param(
+            [Block(5, ((Span("Au centre", color=RED),),), Place(0, 0, 0, (0.5, 0.5)))],
+            id="a point",
+        ),
+        pytest.param(
+            [Block(9, ((Span("Coin", color=BLUE),),), Place(0, 0, 0, (0.95, 0.05)))],
+            id="a point in a corner",
+        ),
+        pytest.param(
+            [
+                Block(2, ((Span("Bas", color=YELLOW),),)),
+                Block(8, ((Span("Haut", color=GREEN),),), Place(0.0, 0.0, 0.1)),
+            ],
+            id="a top and a bottom block",
+        ),
     ],
-)
-def test_like_qt(blocks: list[Block], fonts: Path) -> None:
-    qt = subtitle_raster.render_screen(blocks, STYLE)
-    ours = subtitles.render_screen(blocks, STYLE, fonts)
+)  # fmt: skip
+@pytest.mark.parametrize("box", [0, 16], ids=["no box", "box"])
+def test_like_qt(blocks: list[Block], box: int, fonts: Path) -> None:
+    # the margins are the distance to the box: the text is its padding further in
+    style = dataclasses.replace(
+        STYLE, box=box, margin_bottom=72 + box, margin_top=72 + box, margin_side=96 + box
+    )
+    qt = subtitle_raster.render_screen(blocks, style)
+    ours = subtitles.render_screen(blocks, style, fonts)
     assert visible(ours) == pytest.approx(visible(qt), abs=2)
     if sys.platform != "darwin":  # Core Text, which Qt uses there, draws bolder glyphs
         assert ink(ours) == pytest.approx(ink(qt), rel=0.05)
+
+
+def median_color(picture: Picture | None, color: str, tolerance: int = 60) -> tuple[float, ...]:
+    """The median of the opaque pixels that are close to ``color``: what the letters of that color
+    are drawn in, once the antialiased edge, which is a mix with the outline, is left out."""
+    assert picture is not None
+    wanted = [int(color[i : i + 2], 16) for i in (1, 3, 5)]
+    found = [
+        picture.rgba[i : i + 3]
+        for i in range(0, len(picture.rgba), 4)
+        if picture.rgba[i + 3] == 255
+        and all(abs(picture.rgba[i + k] - wanted[k]) < tolerance for k in range(3))
+    ]
+    assert len(found) > 100, color
+    return tuple(statistics.median(pixel[k] for pixel in found) for k in range(3))
+
+
+@pytest.mark.parametrize("box", [0, 16], ids=["no box", "box"])
+def test_the_letters_of_each_piece_are_in_the_color_of_the_piece_in_both_renderers(
+    box: int, fonts: Path
+) -> None:
+    """Within 6 levels of the color asked for, in the renderer with Qt and in the one without."""
+    block = colored(2, "Rouge", "vert", "bleu", "jaune")
+    style = dataclasses.replace(
+        STYLE, box=box, margin_bottom=72 + box, margin_top=72 + box, margin_side=96 + box
+    )
+    for picture in (
+        subtitle_raster.render_screen([block], style),
+        subtitles.render_screen([block], style, fonts),
+    ):
+        for color in (RED, GREEN, BLUE, YELLOW):
+            wanted = [int(color[i : i + 2], 16) for i in (1, 3, 5)]
+            assert median_color(picture, color) == pytest.approx(wanted, abs=6)
 
 
 def test_without_outline(fonts: Path) -> None:

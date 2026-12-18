@@ -68,5 +68,10 @@ QLabel#formatNote {{
 }}
 #rateSuggestion {{ background: {accent_soft}; border-radius: 7px; }}
 QLabel#burnNote {{ color: {muted}; font-size: 12px; }}
+/* The look of the subtitles: the heading above is its title, not the group box. */
+#compileDialog QGroupBox#subtitleLook {{ border: none; margin: 0; padding: 0; font-weight: 400; }}
+#compileDialog QGroupBox#subtitleLook::title {{
+    color: transparent; width: 0; height: 0; margin: 0; padding: 0; top: 0;
+}}
 QTextBrowser#reportView {{ background: {canvas}; border-color: {border}; }}
 """

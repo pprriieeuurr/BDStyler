@@ -184,7 +184,8 @@ class TestVideoWarnings:
         assert message.startswith(
             "« Film » : vidéo copiée sans ré-encodage (1920×1080 progressif à 23.976 i/s) — "
         )
-        assert "à vérifier sur une platine" in message and "images IDR" in message
+        assert "à vérifier sur une platine" in message and "images clés les plus proches" in message
+        assert "IDR" not in message  # a chapter goes on a key picture that is no IDR one as well
         assert "trames" not in message  # the fields are for the interlaced formats
         assert plan_from_json(plan_to_json(plan)) == plan
 

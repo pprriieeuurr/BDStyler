@@ -17,7 +17,7 @@ its usual look.
 | **Movie and extras** (`movie-bonuses`) | Main menu (3), Chapters (5), Extras (4) | Movie: 4 chapters; Extra 1 to 3, which go back to the extras | Navy, Burgundy, Emerald |
 | **Series** (`series`) | Main menu (7) | Episode 1 to 6, each one going on to the next; **Play all** | Teal, Amber, Purple |
 | **Memories** (`memories`) | Main menu (8) | Video 1 to 8 | Coral, Ocean, Summer night |
-| **Direct play** (`direct-play`) | Main menu (7) | Movie: 6 chapters; it starts as soon as the disc is put in | Black, White, Slate |
+| **Direct play** (`direct-play`) | Main menu (7) | Movie: 6 chapters; it starts as soon as the disc is put in (**Play when the disc starts** does the same for a title of any project) | Black, White, Slate |
 | **Concert** (`concert`) | Main menu (2), Songs (11) | Concert: 10 songs | Neon, Electric, Embers |
 | **Wedding** (`wedding`) | Main menu (5) | The ceremony, The reception, The dinner, The party, each one going on to the next | Ivory, Blush, Sage |
 | **Birthday** (`birthday`) | Main menu (4) | The party, The cake, The presents, The messages | Confetti, Blue, Party night |
@@ -40,10 +40,11 @@ list.
 * A template whose menu has chapter buttons needs that many chapters: a video without chapters gets that
   many, spread evenly over its length. The chapters of a video are never replaced.
 * A slot left empty stops the compilation. **Remove the empty slots** (the button of the **TITLES &
-  VIDEOS** heading in the side panel) removes them, with the buttons that lead to them, in one step that
-  **Ctrl+Z** undoes: the titles that went on to a removed one
-  go on to what followed it, the disc starts on the main menu if it started a removed title, and the
-  navigation of the menus that lost buttons is computed again.
+  VIDEOS** heading in the left pane) removes them, with the buttons that lead to them, in one step that
+  **Ctrl+Z** undoes: the titles that went on to a removed one go on to what followed it, the disc that
+  started on a removed title starts on what that title went on to (where it went nowhere: on the main menu,
+  or on the first title that is kept on a disc without menus), and the navigation of the menus that lost
+  buttons is computed again.
 * The simulation plays a slot as a movie of a single chapter.
 
 ## Colors
@@ -70,7 +71,8 @@ What a template keeps:
 * the titles, each one as an empty slot with its name and what it plays when it ends; the buttons still
   lead to them;
 * what the disc starts with, and how the colors follow the color schemes of a template;
-* of the disc settings, only the resolution of new menus and the look of the subtitles (size and color).
+* of the disc settings, only the resolution of new menus and the look of the subtitles (size, color, outline,
+  margin, box and font; a font that another computer lacks is kept, and announced there as missing).
 
 What it does not keep: the videos, the subtitles, the chapters, and the other settings of the disc.
 
@@ -91,20 +93,22 @@ assets/music1.mp3
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "2.0.0b3",
+  "app_version": "2.0.0rc1",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 6,
+  "schema_version": 7,
   "project": { … the project, as in a project file … }
 }
 ```
 
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
-later than the one this BDStyler writes: a template saved with the
-[effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) (schema 6) is not read by
-any earlier version of BDStyler (1.x, 2.0.0b1 and 2.0.0b2). A template of an earlier schema is brought up to date like a project
-([Files and settings](06-files-and-settings.md#the-project-file)).
+later than the one this BDStyler writes. A template has the schema of the project file: one saved by
+2.0.0rc1 is schema 7 (the [effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) are
+in it), and BDStyler 1.6 and the releases before it, 2.0.0b3 and the earlier betas of 2.0 refuse it. One
+of release 1.5 or 1.6 is schema 6, which 1.4 and the releases before it refuse; one of 2.0.0b3 is schema 6
+too, and 1.5 and 1.6 read it without its effects. A template of an earlier schema is brought up to date
+like a project ([Files and settings](06-files-and-settings.md#the-project-file)).
 
 ### Where they are kept
 

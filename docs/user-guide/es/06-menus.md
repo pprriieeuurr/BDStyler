@@ -11,9 +11,10 @@ tienen [su propio capítulo](07-buttons.md).
 * Haz clic derecho en un menú del panel izquierdo para **Abrir**, **Renombrar…** o **Eliminar** ese menú
   (**F2** y **Supr** renombran y eliminan el menú seleccionado).
 * **Establecer como menú principal**, en ese mismo menú del clic derecho, lo convierte en el **menú
-  principal**: el que el disco muestra al iniciarse, el que vuelve a mostrar la tecla **Top Menu** del mando
-  y al que lleva «volver al menú principal». El menú principal lleva una ★ en el panel izquierdo. Un disco
-  siempre tiene uno: el primer menú, salvo que elijas otro.
+  principal**: el que el disco muestra al iniciarse (salvo que un título inicie el disco:
+  [Vídeos y títulos](05-videos-and-titles.md#reproducción)), el que vuelve a mostrar la tecla **Top
+  Menu** del mando y al que lleva «volver al menú principal». El menú principal lleva una ★ en el panel
+  izquierdo. Un disco siempre tiene uno: el primer menú, salvo que elijas otro.
 
 Un disco puede tener todos los menús que quieras: uno para los capítulos, otro para los idiomas, otro para
 los extras… Los botones llevan de uno a otro.

@@ -1,6 +1,10 @@
-"""Schema 6 of the project file: the graphic effects of the menu elements and shapes turned by any
-angle, and what became of the files written before it (schema 5 by version 1.3, schema 4 by
-versions 1.1 and 1.2), whose shapes only turned by quarter turns.
+"""Schema 7 of the project file: the graphic effects of the menu elements and shapes turned by any
+angle, and what became of the files written before it (schema 6 by releases 1.5 and 1.6, schema 5
+by 1.3 and 1.4, schema 4 by 1.1 and 1.2), whose shapes only turned by quarter turns.
+
+Release 2.0.0b3 wrote the effects as schema 6, before release 1.5 took that number for the look of
+the subtitles: a file of that beta says schema 6 and has them, the shapes of which are turned as
+schema 7 turns them already (``TestFilesOfTheBeta``).
 """
 
 from __future__ import annotations
@@ -37,7 +41,7 @@ from bdstyler.models import (
 from bdstyler.models.shapes import Point, drawing, figure
 
 SHADOW_KEYS = ("shadow", "shadow_color", "shadow_dx", "shadow_dy", "shadow_blur")
-#: The keys that schema 6 adds to each kind of element.
+#: The keys of the effects, in each kind of element (a file of schema 7, or of 2.0.0b3, has them).
 NEW_KEYS = {
     "text": ("outline_color", "outline_width", *SHADOW_KEYS),
     "image": ("opacity",),
@@ -46,7 +50,7 @@ NEW_KEYS = {
 }
 BOXES = [ShapeKind.RECTANGLE, ShapeKind.ELLIPSE]
 POLYGONS = [kind for kind in ShapeKind if kind not in BOXES]
-#: Where shapes were in the files written before schema 6: sides that differ by an even number, by
+#: Where shapes were in the files written before schema 7: sides that differ by an even number, by
 #: an odd one (the centre of the turned shape is then between two pixels), a square, a sliver, off
 #: the frame.
 PLACES = [
@@ -57,7 +61,7 @@ PLACES = [
     Rect(-20, 1075, 1, 8),
 ]
 #: The turns that the migration leaves as they are: none, the half turn of a shape that turned
-#: (it looked then as it does now), and the angles that no schema before 6 had.
+#: (it looked then as it does now), and the angles that no schema before 7 had.
 KEPT_TURNS = [
     (shape, rotation)
     for shape in ShapeKind
@@ -68,7 +72,7 @@ KEPT_TURNS = [
 
 def with_effects(project: Project) -> Project:
     """``project`` with every effect on the first shape, text and image of its main menu, an
-    arrow turned a half turn and a star turned by an angle that no schema before 6 had.
+    arrow turned a half turn and a star turned by an angle that no schema before 7 had.
     """
     main = project.menus[0]
     shape = next(element for element in main.elements if isinstance(element, ShapeElement))
@@ -92,14 +96,25 @@ def decorated(sample_project: Project) -> Project:
     return with_effects(sample_project)
 
 
-def as_schema_5(project: Project) -> dict[str, Any]:
-    """The envelope that version 1.3 wrote for ``project``: schema 5, none of the new keys."""
+def as_schema_6(project: Project) -> dict[str, Any]:
+    """The envelope that releases 1.5 and 1.6 wrote for ``project``: schema 6, none of the keys
+    of the effects (they know none). A file of 2.0.0b3 says schema 6 as well, with them.
+    """
     data = project_to_dict(project)
-    data["schema_version"] = 5
+    data["schema_version"] = 6
     for menu in data["project"]["menus"]:
         for element in menu["elements"]:
             for key in NEW_KEYS[element["kind"]]:
                 del element[key]
+    return data
+
+
+def as_schema_5(project: Project) -> dict[str, Any]:
+    """The envelope that releases 1.3 and 1.4 wrote for ``project``: schema 5, none of the keys of
+    the effects, nor the look of the subtitles of schema 6 (read with its defaults).
+    """
+    data = as_schema_6(project)
+    data["schema_version"] = 5
     return data
 
 
@@ -114,9 +129,9 @@ def as_schema_4(project: Project) -> dict[str, Any]:
     return data
 
 
-#: The files written before the effects, by the version that wrote them: one of 1.3 goes through
-#: the migration 5 → 6 alone, one of 1.2 through 4 → 5 first.
-OLDER = {"1.3": as_schema_5, "1.2": as_schema_4}
+#: The files written before the effects, by the version that wrote them: one of 1.6 goes through
+#: the migration 6 → 7 alone, one of 1.3 through 5 → 6 first, one of 1.2 through 4 → 5 as well.
+OLDER = {"1.6": as_schema_6, "1.3": as_schema_5, "1.2": as_schema_4}
 
 
 def written(data: Any, path: Path) -> Path:
@@ -133,35 +148,37 @@ def new_values(element: Any) -> dict[str, Any]:
 
 
 class TestVersion:
-    def test_the_schema_is_6(self) -> None:
-        assert Project.SCHEMA_VERSION == 6
+    def test_the_schema_is_7(self) -> None:
+        assert Project.SCHEMA_VERSION == 7
 
     def test_a_saved_file_says_so(self, sample_project: Project, tmp_path: Path) -> None:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
-        assert '"schema_version": 6' in path.read_text(encoding="utf-8")
+        assert '"schema_version": 7' in path.read_text(encoding="utf-8")
 
     def test_every_schema_before_it_has_a_migration(self) -> None:
         """A bump without its migration would make every older file unreadable."""
-        assert set(project_io._MIGRATIONS) == {1, 2, 3, 4, 5}
+        assert set(project_io._MIGRATIONS) == {1, 2, 3, 4, 5, 6}
 
-    def test_the_migration_from_5_only_changes_the_turns_of_schema_5(
+    def test_the_migration_from_6_leaves_what_the_effects_were_written_with(
         self, decorated: Project
     ) -> None:
-        """The half turn of a shape that turned, other angles and every effect: what a schema 6
-        file holds is left alone.
+        """The half turn of a shape that turned, other angles and every effect: what a file of
+        2.0.0b3 (schema 6 with the effects) holds is left alone.
         """
         payload = to_jsonable(decorated)
         turns = [element.get("rotation") for element in payload["menus"][0]["elements"]]
         assert turns[-2:] == [180, 33]
-        assert project_io._MIGRATIONS[5](copy.deepcopy(payload)) == payload
+        assert project_io._MIGRATIONS[6](copy.deepcopy(payload)) == payload
 
-    def test_the_migration_from_4_leaves_the_turns_to_the_next_one(self) -> None:
-        """4 → 5 is that of version 1.3 (the deinterlacing of a title): a quarter turn of a file
-        of 1.2 is rewritten once, by 5 → 6, as that of a file of 1.3.
+    @pytest.mark.parametrize("schema", [4, 5])
+    def test_the_migrations_before_6_leave_the_turns_to_the_one_of_6(self, schema: int) -> None:
+        """4 → 5 is that of release 1.3 (the deinterlacing of a title) and 5 → 6 that of 1.5 (the
+        look of the subtitles): a quarter turn of a file of 1.2 or 1.3 is rewritten once, by
+        6 → 7, as that of a file of 1.5.
         """
         payload = payload_of(shape_of_schema_5("star", Rect(7, -3, 301, 100), 90))
-        assert project_io._MIGRATIONS[4](copy.deepcopy(payload)) == payload
+        assert project_io._MIGRATIONS[schema](copy.deepcopy(payload)) == payload
 
 
 class TestOlderFiles:
@@ -176,13 +193,13 @@ class TestOlderFiles:
         assert project_from_dict(older(sample_project)) == sample_project  # nothing else
 
     @pytest.mark.parametrize("version", OLDER)
-    def test_a_file_of_an_earlier_version_is_saved_again_as_schema_6(
+    def test_a_file_of_an_earlier_version_is_saved_again_as_schema_7(
         self, sample_project: Project, tmp_path: Path, version: str
     ) -> None:
         path = written(OLDER[version](sample_project), tmp_path / f"v{version}.bdstyler")
         save_project(load_project(path), path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == 6
+        assert data["schema_version"] == 7
         banner, title, logo = data["project"]["menus"][0]["elements"][:3]
         assert (banner["gradient"], banner["shadow"], banner["shadow_color"]) == (
             False,
@@ -191,7 +208,7 @@ class TestOlderFiles:
         )
         assert (title["outline_width"], title["shadow"], logo["opacity"]) == (0, False, 100)
 
-    @pytest.mark.parametrize("schema", [4, 5])
+    @pytest.mark.parametrize("schema", [4, 5, 6])
     def test_an_older_file_that_has_the_new_keys_anyway_keeps_them(
         self, decorated: Project, schema: int
     ) -> None:
@@ -214,12 +231,25 @@ class TestOlderFiles:
 
 
 class TestNewerFiles:
-    def test_schema_7_is_refused(self, decorated: Project) -> None:
+    def test_schema_8_is_refused(self, decorated: Project) -> None:
         data = project_to_dict(decorated)
-        data["schema_version"] = 7
+        data["schema_version"] = 8
         with pytest.raises(ProjectFormatError, match="plus récente") as refused:
             project_from_dict(data)
-        assert "schéma 7" in str(refused.value) and "jusqu'au schéma 6" in str(refused.value)
+        assert "schéma 8" in str(refused.value) and "jusqu'au schéma 7" in str(refused.value)
+
+    @pytest.mark.parametrize("known", [5, 6])
+    def test_the_releases_that_know_no_effect_refuse_a_file_that_has_them(
+        self, decorated: Project, monkeypatch: pytest.MonkeyPatch, known: int
+    ) -> None:
+        """Releases 1.3 and 1.4 know schema 5 and 1.5 and 1.6 schema 6: they would drop the
+        effects, and turn the shapes about their box, when they saved the project again.
+        """
+        data = project_to_dict(decorated)
+        monkeypatch.setattr(Project, "SCHEMA_VERSION", known)
+        with pytest.raises(ProjectFormatError, match="plus récente") as refused:
+            project_from_dict(data)
+        assert f"jusqu'au schéma {known}" in str(refused.value)
 
     def test_effects_are_read_back_equal(self, decorated: Project, tmp_path: Path) -> None:
         path = tmp_path / "p.bdstyler"
@@ -272,7 +302,7 @@ class TestNewerFiles:
 
 
 # --------------------------------------------------------------------------- #
-# The shapes that the schemas before 6 turned by quarter turns
+# The shapes that the schemas before 7 turned by quarter turns
 # --------------------------------------------------------------------------- #
 def shape_of_schema_5(
     shape: str | None, rect: Rect, rotation: Any, **others: Any
@@ -286,14 +316,14 @@ def payload_of(*elements: Any) -> dict[str, Any]:
     return {"menus": [{"elements": list(elements)}]}
 
 
-def read(payload: dict[str, Any], schema: int = 5) -> Project:
-    """The project of a file of ``schema`` that holds ``payload``: by default one of version 1.3,
+def read(payload: dict[str, Any], schema: int = 6) -> Project:
+    """The project of a file of ``schema`` that holds ``payload``: by default one of release 1.6,
     the last one before the effects.
     """
     return project_from_dict({"format": FORMAT_ID, "schema_version": schema, "project": payload})
 
 
-def read_shape(element: dict[str, Any], schema: int = 5) -> ShapeElement:
+def read_shape(element: dict[str, Any], schema: int = 6) -> ShapeElement:
     [loaded] = read(payload_of(element), schema).menus[0].elements
     assert isinstance(loaded, ShapeElement)
     return loaded
@@ -304,8 +334,8 @@ def moved(points: tuple[Point, ...], dx: int, dy: int) -> tuple[Point, ...]:
 
 
 class TestQuarterTurns:
-    """Schema 5, and those before it, made a shape turned by 90° or 270° in the box turned with it,
-    then laid it in its own box; schema 6 turns it about the centre of its box. The migration gives
+    """Schema 6, and those before it, made a shape turned by 90° or 270° in the box turned with it,
+    then laid it in its own box; schema 7 turns it about the centre of its box. The migration gives
     it the box that shows the same picture.
     """
 
@@ -333,9 +363,10 @@ class TestQuarterTurns:
                 assert made.outer == moved(ring[0] if ring else color, dx, dy)
 
     @pytest.mark.parametrize("schema", [4, 5])
-    def test_a_quarter_turn_of_a_file_of_1_2_is_read_as_one_of_1_3(self, schema: int) -> None:
-        """A file of 1.3 goes through the migration 5 → 6 alone, one of 1.2 through 4 → 5 first:
-        each shape gets the same box, which, turned, covers the one that the shape filled.
+    def test_a_quarter_turn_of_an_older_file_is_read_as_one_of_1_6(self, schema: int) -> None:
+        """A file of 1.6 goes through the migration 6 → 7 alone, one of 1.3 through 5 → 6 first and
+        one of 1.2 through 4 → 5 as well: each shape gets the same box, which, turned, covers the
+        one that the shape filled.
         """
         drawn = {"id": "forme", "corner_radius": 12, "stroke_width": 9}
         for shape in POLYGONS:
@@ -343,7 +374,7 @@ class TestQuarterTurns:
                 element = shape_of_schema_5(shape.value, old, 270, **drawn)
                 loaded = read_shape(element, schema)
                 assert (loaded.rotation, loaded.extent) == (270, old)
-                assert loaded == read_shape(element, 5)
+                assert loaded == read_shape(element, 6)
         for shape in ("rectangle", "ellipse"):
             box = read_shape(shape_of_schema_5(shape, PLACES[1], 90), schema)
             assert (box.rotation, box.rect) == (0, PLACES[1])
@@ -361,7 +392,7 @@ class TestQuarterTurns:
     def test_a_rectangle_or_an_ellipse_forgets_the_turn_it_ignored(
         self, shape: str | None, rotation: int
     ) -> None:
-        """They were drawn the same whatever their rotation; schema 6 would turn them."""
+        """They were drawn the same whatever their rotation; schema 7 would turn them."""
         for old in PLACES:
             loaded = read_shape(shape_of_schema_5(shape, old, rotation, corner_radius=12))
             assert (loaded.rotation, loaded.rect, loaded.extent) == (0, old, old)
@@ -383,12 +414,12 @@ class TestQuarterTurns:
 
     @pytest.mark.parametrize(("shape", "rotation"), KEPT_TURNS)
     def test_no_other_angle_is_touched(self, shape: ShapeKind, rotation: int) -> None:
-        """The half turn of a polygon looked then as it does now; schema 5 had no other angle,
+        """The half turn of a polygon looked then as it does now; schema 6 had no other angle,
         but a file corrected by hand may hold one.
         """
         element = shape_of_schema_5(shape.value, Rect(7, -3, 301, 100), rotation)
         payload = payload_of(element)
-        assert project_io._MIGRATIONS[5](payload) == payload_of(element)
+        assert project_io._MIGRATIONS[6](payload) == payload_of(element)
         loaded = read_shape(element)
         assert (loaded.rotation, loaded.rect) == (rotation, Rect(7, -3, 301, 100))
 
@@ -398,7 +429,7 @@ class TestQuarterTurns:
             {"kind": kind, "rect": rect, "rotation": 90} for kind in ("text", "image", "button")
         ]
         payload = payload_of(*others, {"rect": rect, "rotation": 90, "shape": "star"})
-        assert project_io._MIGRATIONS[5](copy.deepcopy(payload)) == payload
+        assert project_io._MIGRATIONS[6](copy.deepcopy(payload)) == payload
 
     def test_a_whole_number_written_with_a_decimal_point_is_a_quarter_turn_too(self) -> None:
         rect = {"x": 7.0, "y": -3.0, "width": 301.0, "height": 100.0}
@@ -438,7 +469,7 @@ class TestQuarterTurns:
             shape_of_schema_5("ellipse", Rect(7, -3, 301, 100), 270),
         )
         before = copy.deepcopy(payload)
-        migrated = project_io._MIGRATIONS[5](payload)
+        migrated = project_io._MIGRATIONS[6](payload)
         assert payload == before
         assert migrated != payload and migrated is not payload
         star, ellipse = migrated["menus"][0]["elements"]
@@ -537,7 +568,7 @@ class TestDamagedFiles:
         self, payload: dict[str, Any], said: str
     ) -> None:
         before = copy.deepcopy(payload)
-        migrated = project_io._MIGRATIONS[5](payload)
+        migrated = project_io._MIGRATIONS[6](payload)
         assert json.dumps(migrated) == json.dumps(before) == json.dumps(payload)
         with pytest.raises(ProjectFormatError, match=said):
             read(payload)
@@ -547,7 +578,7 @@ class TestDamagedFiles:
         self, payload: dict[str, Any], said: str
     ) -> None:
         before = copy.deepcopy(payload)
-        project_io._MIGRATIONS[5](payload)
+        project_io._MIGRATIONS[6](payload)
         assert payload == before
         with pytest.raises(ProjectFormatError, match=said):
             read(payload)
@@ -557,7 +588,7 @@ class TestDamagedFiles:
         element = star()
         del element["rect"]
         payload = payload_of(element)
-        assert project_io._MIGRATIONS[5](payload) == payload_of(element)
+        assert project_io._MIGRATIONS[6](payload) == payload_of(element)
         loaded = read_shape(element)
         assert (loaded.rotation, loaded.rect) == (90, ShapeElement().rect)
 
@@ -590,14 +621,14 @@ def movie() -> Project:
 
 
 class TestTemplates:
-    def test_a_saved_template_says_schema_6_and_keeps_the_effects(
+    def test_a_saved_template_says_schema_7_and_keeps_the_effects(
         self, movie: Project, tmp_path: Path
     ) -> None:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Mon modèle")
         with zipfile.ZipFile(path) as archive:
             data = json.loads(archive.read("template.json"))
-        assert data["schema_version"] == 6
+        assert data["schema_version"] == 7
         assert data["project"]["menus"][0]["elements"][-1]["rotation"] == 33
         kept = read_template(path).project.menus[0]
         assert [new_values(element) for element in kept.elements] == [
@@ -605,11 +636,11 @@ class TestTemplates:
         ]
         assert kept.elements[-1].rotation == 33
 
-    @pytest.mark.parametrize("schema", [4, 5])
+    @pytest.mark.parametrize("schema", [4, 5, 6])
     def test_a_template_of_an_earlier_version_still_loads_and_looks_the_same(
         self, tmp_path: Path, schema: int
     ) -> None:
-        """Written by 1.2 (schema 4) or by 1.3 (schema 5)."""
+        """Written by 1.2 (schema 4), by 1.3 (schema 5) or by 1.5 (schema 6)."""
         plain = get_template("movie").build("gold")
         arrow = ShapeElement(shape=ShapeKind.ARROW, rect=Rect(100, 100, 301, 100), rotation=90)
         plain.menus[0].elements.append(arrow)
@@ -632,10 +663,52 @@ class TestTemplates:
             element.rect for element in plain.menus[0].elements[:-1]
         ]
         assert (turned.rotation, turned.rect) == (90, Rect(201, 0, 100, 301))
-        assert turned.extent == arrow.rect  # where versions 1.2 and 1.3 drew it
+        assert turned.extent == arrow.rect  # where versions 1.2 to 1.6 drew it
 
-    def test_a_template_of_schema_7_is_refused(self, movie: Project, tmp_path: Path) -> None:
+    def test_a_template_of_schema_8_is_refused(self, movie: Project, tmp_path: Path) -> None:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Futur")
         with pytest.raises(TemplateError, match="plus récente"):
-            read_template(rewritten(path, schema_version=7))
+            read_template(rewritten(path, schema_version=8))
+
+
+class TestFilesOfTheBeta:
+    """2.0.0b3 wrote the effects as schema 6, before release 1.5 took that number for the look of
+    the subtitles. Its files say schema 6 as releases 1.5 and 1.6's do, and hold shapes that are
+    turned about their centre already: only the effects tell the one from the other.
+    """
+
+    ROTATED = Rect(7, -3, 301, 100)
+
+    def test_a_shape_of_the_beta_is_read_as_it_was_written(self) -> None:
+        written_by_the_beta = shape_of_schema_5(
+            "star", self.ROTATED, 90, gradient=False, shadow=False
+        )
+        loaded = read_shape(written_by_the_beta, 6)
+        assert (loaded.rotation, loaded.rect) == (90, self.ROTATED)
+
+    def test_the_same_shape_of_release_1_6_is_turned_in_its_box(self) -> None:
+        loaded = read_shape(shape_of_schema_5("star", self.ROTATED, 90), 6)
+        assert (loaded.rotation, loaded.rect) == (90, Rect(108, -103, 100, 301))
+
+    @pytest.mark.parametrize("effect", ["gradient", "shadow"])
+    def test_each_effect_is_enough_to_tell_the_beta(self, effect: str) -> None:
+        loaded = read_shape(shape_of_schema_5("arrow", self.ROTATED, 270, **{effect: False}), 6)
+        assert (loaded.rotation, loaded.rect) == (270, self.ROTATED)
+
+    def test_a_rectangle_of_the_beta_keeps_the_half_turn_that_it_gave_it(self) -> None:
+        """The beta turns a rectangle too (a rotation is a real one there)."""
+        loaded = read_shape(shape_of_schema_5("rectangle", self.ROTATED, 180, gradient=True), 6)
+        assert (loaded.rotation, loaded.rect) == (180, self.ROTATED)
+
+    def test_a_file_of_the_beta_is_saved_again_as_schema_7_with_everything(
+        self, decorated: Project, tmp_path: Path
+    ) -> None:
+        data = project_to_dict(decorated)
+        data["schema_version"] = 6  # what the beta said
+        path = written(data, tmp_path / "beta.bdstyler")
+        loaded = load_project(path)
+        assert loaded == map_paths(decorated, lambda p: tmp_path / p)
+        save_project(loaded, path)
+        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 7
+        assert load_project(path) == loaded

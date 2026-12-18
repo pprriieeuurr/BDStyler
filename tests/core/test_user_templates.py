@@ -46,6 +46,9 @@ from bdstyler.models import (
     Menu,
     MenuMusic,
     Project,
+    SubtitleColor,
+    SubtitleMargin,
+    SubtitleOutline,
     SubtitleSize,
     SubtitleTrack,
     Title,
@@ -93,6 +96,10 @@ def holiday(files: dict[str, Path]) -> Project:
     project.disc.volume_label = "ALICE2025"
     project.disc.video_quality = VideoQuality.FIT
     project.disc.subtitle_size = SubtitleSize.LARGE
+    project.disc.subtitle_outline = SubtitleOutline.THICK
+    project.disc.subtitle_margin = SubtitleMargin.HIGH
+    project.disc.subtitle_box = True
+    project.disc.subtitle_font = "Garamond Premier Pro"
     return project
 
 
@@ -136,12 +143,88 @@ def test_a_template_keeps_the_menus_and_empty_slots(files: dict[str, Path]) -> N
     assert kept.disc.volume_label == "BDSTYLER"
     assert kept.disc.video_quality is VideoQuality.STANDARD
     assert kept.disc.subtitle_size is SubtitleSize.LARGE
+    assert kept.disc.subtitle_outline is SubtitleOutline.THICK  # the look, outline and margin too
+    assert kept.disc.subtitle_margin is SubtitleMargin.HIGH
+    assert kept.disc.subtitle_box is True  # and the box behind the text
     background = kept.menus[1].background
     assert background.kind is BackgroundKind.COLOR
     assert background.video_path is None and background.image_path is None
     # the project itself is left alone
     assert project.titles[0].source_path is not None
     assert project.menus[1].background.kind is BackgroundKind.VIDEO
+
+
+class TestTheLookOfTheSubtitles:
+    """A template keeps the look of the subtitles with the format of its disc (release 1.5):
+    the outline, the margin, the box behind the text and the font, as it keeps their size and their
+    color. One written before has none of them, and gives the look that every disc had. A font that
+    the machine lacks is kept all the same: a template is shared between computers, and the dialog
+    says that the font is not there.
+    """
+
+    def test_it_is_written_and_read_back(self, files: dict[str, Path], tmp_path: Path) -> None:
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, holiday(files), "Vacances")
+        saved = json.loads(contents(path)["template.json"])["project"]["disc"]
+        assert (saved["subtitle_outline"], saved["subtitle_margin"]) == ("thick", "high")
+        assert saved["subtitle_box"] is True
+        assert saved["subtitle_font"] == "Garamond Premier Pro"
+        made = extract_template(path, tmp_path / "copies")
+        assert made.disc.subtitle_outline is SubtitleOutline.THICK
+        assert made.disc.subtitle_margin is SubtitleMargin.HIGH
+        assert made.disc.subtitle_box is True
+        assert made.disc.subtitle_font == "Garamond Premier Pro"
+        assert made.disc.subtitle_size is SubtitleSize.LARGE
+
+    def test_a_template_without_the_keys_has_the_usual_look(
+        self, files: dict[str, Path], tmp_path: Path
+    ) -> None:
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, holiday(files), "Vacances")
+        entries = contents(path)
+        data = json.loads(entries["template.json"])
+        for key in ("subtitle_outline", "subtitle_margin", "subtitle_box", "subtitle_font"):
+            del data["project"]["disc"][key]
+        entries["template.json"] = json.dumps(data).encode()
+        made = extract_template(zipped(tmp_path / "old.bdtemplate", entries), tmp_path / "copies")
+        assert made.disc.subtitle_outline is SubtitleOutline.NORMAL
+        assert made.disc.subtitle_margin is SubtitleMargin.NORMAL
+        assert made.disc.subtitle_box is False
+        assert made.disc.subtitle_font == ""
+
+    def test_a_new_project_made_from_the_template_has_the_look_of_its_disc(
+        self, files: dict[str, Path]
+    ) -> None:
+        kept = template_project(holiday(files))
+        assert (kept.disc.subtitle_outline, kept.disc.subtitle_margin) == (
+            SubtitleOutline.THICK,
+            SubtitleMargin.HIGH,
+        )
+        assert kept.disc.subtitle_box is True
+        assert kept.disc.subtitle_font == "Garamond Premier Pro"
+
+    def test_the_look_of_a_track_is_not_kept_but_that_of_the_disc_is(
+        self, files: dict[str, Path], tmp_path: Path
+    ) -> None:
+        """A template keeps its titles as empty slots: no track, so no look of a track (it belongs
+        to a track of a video), while the look of the disc, which every slot follows, stays.
+        """
+        project = holiday(files)
+        film = project.titles[0]
+        film.subtitle_tracks = [
+            SubtitleTrack(
+                path=Path("videos/summer.srt"),
+                color=SubtitleColor.YELLOW,
+                size=SubtitleSize.SMALL,
+            )
+        ]
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, project, "Vacances")
+        for kept in (template_project(project), extract_template(path, tmp_path / "copies")):
+            assert [title.subtitle_tracks for title in kept.titles] == [[]] * len(kept.titles)
+            assert kept.disc.subtitle_size is SubtitleSize.LARGE
+            assert kept.disc.subtitle_outline is SubtitleOutline.THICK
+        assert film.subtitle_tracks[0].color is SubtitleColor.YELLOW  # the project is not touched
 
 
 class TestTheVideoFormat:

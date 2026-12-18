@@ -422,6 +422,7 @@ def window_texts(qapp: QApplication, project: Project) -> list[str]:
     )
     project.menus[0].elements.append(lost)
     window = open_window(qapp, project)
+    ops.set_disc_start(window.document, project.titles[0].id, True)  # its row says so
     seen: list[str] = []
 
     def look() -> None:
@@ -479,6 +480,7 @@ def file_view_texts(qapp: QApplication, project: Project) -> list[str]:
     are left out.
     """
     window = open_window(qapp, project)
+    ops.set_disc_start(window.document, project.titles[0].id, True)  # its row says so
     recent = Path("trip.bdstyler").resolve()
     recent.write_bytes(b"")
     window.settings_store.remember(recent)

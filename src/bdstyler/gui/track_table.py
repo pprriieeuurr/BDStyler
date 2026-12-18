@@ -4,7 +4,7 @@ Only the **checked** tracks are burned, in the **order** of the table. The widge
 the panel computed from the model (:class:`TrackRow`) and tells, through its signals, what the
 user asks for: burn a track or not, change its language, move it. It never changes the project
 itself; the panel does, then gives it its rows again. The panel adds its own buttons before the
-arrows (the subtitles' "Add SRT…" and "Remove") and its own rows below them ("At startup").
+arrows (the subtitles' "Add…" and "Remove") and its own rows below them ("At startup").
 
 The "Track" column takes the room that the others leave; the "On the disc" column asks for the
 width of its longest text, and no more than leaves the "Track" column its minimum: the table

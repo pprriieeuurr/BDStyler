@@ -61,10 +61,12 @@ alone, one operation each, and undone by going back to a copy made before.
   on this phone** looks for them by their names.
 * **Recovery**: while a project has unsaved changes, a copy is kept in the storage of the application, from
   which they come back (**Resume**) if Android stops the application.
-* **The Disc tab** shows two settings that the desktop interface has no field for yet: the **Volume label**
-  and **When the disc starts**
-  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)). The frame rate,
-  the video format and the **AC-3 bit rate** are in the **Compile disc** dialog of the computer too.
+* **The Disc tab** shows a setting that the desktop interface has no field for yet, the **Volume label**
+  ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)), and **When the
+  disc starts**: the main menu, any menu or any title. On a computer, the **Play when the disc starts** box
+  of a title, in its **Title** tab, does the same for a title
+  ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)). The frame rate, the video
+  format and the **AC-3 bit rate** are in the **Compile disc** dialog of the computer too.
 * **Video format (720p, experimental)**: the Python engine of the editor already does what the **Compile
   disc** dialog of the computer does ([720p discs](02-video-and-audio.md#720p-discs-experimental)):
   `set_disc` takes a `video_format` (`1080` or `720`), moves the frame rate to the rate of the same
@@ -111,6 +113,25 @@ alone, one operation each, and undone by going back to a copy made before.
   applies a constant gain, as a computer does ([Loudness normalisation](02-video-and-audio.md#loudness-normalisation)).
   **No phone has measured or compiled a sound this way**: the CI of the application lists neither the
   `ebur128` filter nor the `volume` one of the ffmpeg it builds, as it does the filters above.
+* **The look of the subtitles (#10, since 1.5.0)**: the **Disc** tab has a **Subtitle outline** and a
+  **Subtitle margin** row with the choices of the computer (`choices` lists them as `subtitle_outlines` and
+  `subtitle_margins`), and a **Box behind the subtitles (experimental)** switch (`subtitle_box_options`,
+  `off` and `on`) with a note that says it is experimental and why, since a phone has no tooltip. Each
+  one is a `set_disc` field, one undo step, a wrong value refused (`EditError`) with nothing changed. The
+  **Titles** tab gives each subtitle track drawn from a text a **Letter color** and a **Letter size**
+  (`subtitle_track_colors` and `subtitle_track_sizes`, the first entry being the disc's: `op_set_subtitle`
+  takes a `color` and a `size`, `""` clears one, one undo step); a PGS track that the disc copies shows them
+  disabled with the sentence that says why. The pictures are drawn by the renderer without Qt
+  ([The look of the subtitles](03-subtitles.md)), which gives the same box, outline and margin as the
+  computer's. **The font is not editable here**: a project made on a computer that names a family keeps it
+  when the phone saves it, the **Disc** tab says so (`disc.subtitle_font` is in the state and `set_disc`
+  refuses it), and the phone draws every subtitle with **Liberation Sans**, the four files that the
+  application bundles; its checks give the list `("Liberation Sans",)` as the families of the device, so a
+  font chosen on a computer is reported as missing on the phone, as on a computer that lacks it. **There is
+  no preview on the phone**: the renderer without Qt takes about 0.1 to 0.2 s for a screen of two lines on a
+  PC and a phone several times that, and a preview would need a call off the interface thread, a PNG and an
+  image to show it, which this release does not do. None of it has been tried on a phone, and the look
+  itself has not been tried on a player.
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning (the tablet window has the same limits: the
@@ -221,10 +242,11 @@ same file whichever screen edited it. What the two screens share are the fields 
 * **Looks**: `Theme.kt` holds `BD_DARK` and `BD_LIGHT`, the colors of `gui/design/tokens.py` (a test
   compares them name by name), and `bdColorScheme` gives them to the roles of Material 3, so that the
   fields, the dialogs and the buttons that the two screens share take the colors of the window. The look
-  is **Dark** (as in the concept drawings, and until the user chooses), **Light** or **Follow the
-  system**; it is chosen in **View**, in the status bar, or by the search of commands, and kept in the
-  preferences of the application (`bdstyler_ui`, key `appearance`, with the values of
-  `core.settings.APPEARANCES`). Under that size (a phone) the Material scheme of the system stays, as
+  is **Follow the system** (until the user chooses: the light or the dark mode of the system, and it
+  changes with it), **Dark** (as in the concept drawings) or **Light**; it is chosen in **View**, in the
+  status bar, or by the search of commands, and kept in the preferences of the application
+  (`bdstyler_ui`, key `appearance`, with the values of `core.settings.APPEARANCES`; a missing or unknown
+  value is the system's). Under that size (a phone) the Material scheme of the system stays, as
   before; on a tablet the whole application, not the editor only (the list of projects, the list of
   videos, the licenses), takes the colors of the window. The panels
   have the widths of the desktop (`BdMetrics`: 280 and 372 dp, or 256 and 316 dp under 1500 dp).
@@ -266,9 +288,11 @@ and its handle are those of its box before it turns: the canvas of the tablet is
 (`TabletCanvas.kt` draws the menu with the same `MenuCanvas`).
 
 > [!WARNING]
-> **No tablet has run it.** Its screens are compiled and checked by lint, and what can be tested without
-> a device is (the colors, the icons, the operations and the gauge): its layout, its gestures and its
-> looks have never been seen on a screen. Keep a copy of a project before you save over it.
+> **A tablet has shown it once, with the third beta** (a capture: the window opened on a new project, and
+> showed the cut names that 2.0.0rc1 corrects), **and no whole project has been reported edited on one.**
+> This version is compiled and checked by lint, and what can be tested without a device is (the colors, the
+> icons, the operations and the gauge): its gestures, and its layout on other tablets, have not been seen.
+> Keep a copy of a project before you save over it.
 
 ## The sample disc
 

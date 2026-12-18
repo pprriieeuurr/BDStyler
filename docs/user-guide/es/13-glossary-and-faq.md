@@ -15,6 +15,9 @@
 * **Análisis**: lo que BDStyler averigua de un vídeo cuando se añade: duración, imagen, sonido,
   subtítulos, capítulos. Se indica con un punto de color en el panel izquierdo, y con ✓, ↻, ⚠, ✗, ? u ○ en
   la pestaña **Título**.
+* **ASS, SSA** (SubStation Alpha): un formato de archivo de subtítulos con estilos, colores y posiciones;
+  BDStyler conserva el texto, la cursiva, la negrita, el subrayado y el lugar de una línea (arriba, en medio
+  o abajo).
 * **BD-25**, **BD-50**: Blu-ray vírgenes de 25 GB (una capa) y de 50 GB (dos capas).
 * **BD-R**: un Blu-ray que se escribe una vez. **BD-RE**: uno que se puede borrar y volver a escribir.
 * **BDMV**: la carpeta que contiene un disco Blu-ray: sus vídeos, sus menús y sus listas de reproducción.
@@ -27,10 +30,18 @@
   subtítulos, escribir la carpeta del disco y la imagen ISO.
 * **Comprobar un disco**: leer un disco que se grabó antes y compararlo con su imagen, sin escribir nada
   (consulta [Comprobar un disco](10-burning.md#comprobar-un-disco)).
+* **Conservar estilos**: para una pista de subtítulos ASS o SSA (experimental), dibujarla con los colores y
+  en los lugares que dice su guion en lugar del aspecto del disco. El contorno sigue siendo negro, las
+  letras son opacas, y el texto nunca se acerca a un borde más que los márgenes del disco. Consulta [Vídeos y
+  títulos](05-videos-and-titles.md#subtítulos).
 * **Copias**: el número de discos que se graban seguidos a partir de una misma imagen, en la ventana
   **Grabar el disco** (consulta [Grabar varias copias](10-burning.md#grabar-varias-copias)).
 * **CRF**: el ajuste de la calidad del vídeo: 19 para **Calidad estándar**, 17 para **Alta calidad**.
   Cuanto más bajo, más fino y más grande.
+* **Desfase (de una pista de subtítulos)**: un desplazamiento en el tiempo de toda la pista, en milisegundos,
+  desde la 1.5.0: un número positivo muestra los subtítulos más tarde, uno negativo antes. Vale para todo tipo
+  de pista de subtítulos. Lo que empuja fuera del vídeo no se graba, y el registro dice cuántos. Todavía no
+  probado en un reproductor. Consulta [Vídeos y títulos](05-videos-and-titles.md#subtítulos).
 * **Diagnóstico**: la comprobación de un disco terminado, con comprobaciones que no dependen de cómo se
   escribió.
 * **DTS**: un formato de sonido de los cines y de los discos Blu-ray, que se encuentra a menudo en 5.1 en
@@ -70,8 +81,8 @@
 * **Medidor de tamaño**: el texto y la barra, en la barra de herramientas, que dicen hasta qué punto puede
   llenarse el disco. Consulta [El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño).
 * **Menú**: una pantalla del disco con botones.
-* **Menú principal**: el menú que se muestra al iniciar el disco y cuando el espectador pulsa **Top
-  Menu**.
+* **Menú principal**: el menú que se muestra al iniciar el disco (salvo que lo inicie un título) y cuando
+  el espectador pulsa **Top Menu**.
 * **Modo borrador**: una compilación rápida que no sigue las reglas del Blu-ray, solo para pruebas.
 * **Navegación**: el botón al que lleva cada flecha del mando a distancia.
 * **Nombre del volumen**: el nombre del disco, que muestra un ordenador cuando se introduce el disco.
@@ -79,7 +90,8 @@
   el volumen no salte de un título o de un menú al siguiente. Desactivado por defecto, desde la 1.3.0.
   Consulta [el volumen del disco](05-videos-and-titles.md#el-volumen-del-disco).
 * **PGS**: el formato en imágenes de los subtítulos Blu-ray. BDStyler dibuja los subtítulos de texto en
-  PGS.
+  PGS, y convierte a él los subtítulos de imágenes de los DVD y de las grabaciones de televisión
+  (experimental).
 * **Pista de audio**: una de las pistas de sonido de un título (un idioma, un comentario).
 * **Pista de subtítulos**: uno de los juegos de subtítulos de un título.
 * **Plantilla**: un proyecto ya hecho: menús ya diseñados, botones ya enlazados a huecos.
@@ -91,12 +103,18 @@
   pérdida** como AC-3 o AAC, que descarta lo que el oído apenas nota para ocupar menos espacio. TrueHD,
   FLAC y DTS-HD Master Audio son sin pérdida. Un sonido sin pérdida ocupa mucho más espacio.
 * **SRT**: el formato de archivo de subtítulos más común, un archivo de texto con tiempos.
+* **Subtítulo forzado**: un subtítulo que se debe mostrar incluso cuando el espectador ha desactivado los
+  subtítulos (las líneas en un idioma extranjero de una película, por ejemplo). BDStyler puede marcar una
+  pista como forzada (experimental): cada imagen de ella lleva el indicador Blu-ray correspondiente. No se
+  sabe si un reproductor la muestra con los subtítulos desactivados.
 * **Tasa de bits AC-3**: cuánto espacio ocupa en el disco una pista de sonido convertida, en kilobits por
   segundo (kb/s). **Automática** es 192 kb/s en estéreo y 448 kb/s en 5.1; puedes elegir de 192 a
   640 kb/s en la ventana **Compilar el disco**. Consulta [Crear el disco](09-making-the-disc.md#codificación).
 * **Título**: un vídeo del disco.
 * **Top Menu**: la tecla del mando a distancia que vuelve a mostrar el menú principal.
 * **UDF**: el sistema de archivos de los discos Blu-ray (versión 2.50), el que contiene la imagen ISO.
+* **WebVTT**: el formato de archivo de subtítulos del vídeo en la web, un archivo de texto con tiempos;
+  BDStyler conserva el texto, la cursiva, la negrita y el subrayado.
 * **Zonas seguras**: las partes de la imagen que muestra cualquier televisor; sus bordes pueden quedar
   cortados.
 
@@ -162,8 +180,18 @@ Sí: cada película es un título. Haz un menú con un botón para cada una, o p
 
 ### ¿Puedo hacer un disco que empiece la película enseguida, sin menú?
 
-Sí: parte de la plantilla **Reproducción directa**. La película empieza en cuanto se introduce el disco,
-y la tecla **Top Menu** muestra su menú.
+Sí: parte de la plantilla **Reproducción directa**, o marca **Reproducir al iniciar el disco** en la
+película de cualquier proyecto ([Vídeos y títulos](05-videos-and-titles.md#reproducción)). La película
+empieza en cuanto se introduce el disco, y la tecla **Top Menu** muestra el menú principal.
+
+### ¿Puedo hacer un disco que reproduzca primero una introducción y luego muestre el menú?
+
+Sí: añade la introducción como un título, selecciónala y marca **Reproducir al iniciar el disco** en su
+pestaña **Título**. El disco reproduce la introducción en cuanto se introduce y luego muestra el menú
+principal, que es lo que dice **Al final** de la introducción por defecto. Solo un título inicia el
+disco; desmarcar la casilla devuelve el inicio al menú principal. El mando no se bloquea durante la
+introducción, así que, según el reproductor, el espectador podría saltársela. Ningún disco que se inicie
+con un título se ha probado todavía en un reproductor.
 
 ### ¿Puedo elegir el nombre del disco?
 

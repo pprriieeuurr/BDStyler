@@ -44,7 +44,6 @@ from bdstyler.raster import canvas as canvas_module
 from bdstyler.raster import menus
 from bdstyler.raster.canvas import Box, Canvas, Polygon, Run, png
 
-from .conftest import FONTS
 from .test_menus import Pair, box, difference, draw, project_with
 
 #: The color of the menus of ``project_with``.
@@ -340,9 +339,9 @@ def test_the_sharp_shadow_of_a_text_is_that_of_all_of_its_letters(
     ids=["text", "star", "upside down", "gradient", "outline of no color", "shadow of no color"],
 )
 def test_the_picture_of_an_element_that_stays_in_its_box_is_that_box(
-    element: TextElement | ShapeElement,
+    element: TextElement | ShapeElement, bundled_fonts: Path
 ) -> None:
-    picture = menus.draw_element(element, FONTS)
+    picture = menus.draw_element(element, bundled_fonts)
     assert (picture.width, picture.height) == (element.rect.width, element.rect.height)
     assert (picture.left, picture.top) == (0, 0)
 
@@ -372,11 +371,11 @@ def test_the_picture_of_an_element_that_stays_in_its_box_is_that_box(
     ],
 )  # fmt: skip
 def test_the_picture_of_an_element_that_does_not_stay_in_its_box_is_the_box_that_it_draws_in(
-    element: TextElement | ShapeElement,
+    element: TextElement | ShapeElement, bundled_fonts: Path
 ) -> None:
     left, top, right, bottom = effects.drawn_box(element)
     assert (left, top, right, bottom) != (0, 0, element.rect.width, element.rect.height)
-    picture = menus.draw_element(element, FONTS)
+    picture = menus.draw_element(element, bundled_fonts)
     assert (picture.width, picture.height) == (right - left, bottom - top)
     assert (picture.left, picture.top) == (left, top)
 
@@ -397,12 +396,12 @@ def test_the_picture_of_an_element_that_does_not_stay_in_its_box_is_the_box_that
     ids=["band", "arrow", "odd difference", "band at 45°", "band at 30°"],
 )
 def test_the_picture_of_a_turned_shape_is_the_box_that_it_fills_and_not_the_one_it_had(
-    element: ShapeElement, size: tuple[int, int], corner: tuple[int, int]
+    element: ShapeElement, size: tuple[int, int], corner: tuple[int, int], bundled_fonts: Path
 ) -> None:
     """A band across the menu, turned a quarter turn, is a picture as narrow as the band: its box
     before the turn, most of which it has left, takes no room in it.
     """
-    picture = menus.draw_element(element, FONTS)
+    picture = menus.draw_element(element, bundled_fonts)
     assert (picture.width, picture.height) == size
     assert (picture.left, picture.top) == corner
     opacity = picture.premultiplied()[3::4]
@@ -434,7 +433,7 @@ LOOKS: dict[str, dict[str, object]] = {
     ids=["rectangle", "arrow", "ellipse"],
 )
 def test_the_picture_of_a_shape_laid_where_it_says_is_what_its_menu_shows_of_it(
-    kind: ShapeKind, stroke: int, rotation: int, look: str
+    kind: ShapeKind, stroke: int, rotation: int, look: str, bundled_fonts: Path
 ) -> None:
     """Pixel for pixel, wherever the shape is: a thin band well inside the menu, which leaves the
     ends of its box empty once it is turned, then a shape across the top left corner of the menu
@@ -448,11 +447,11 @@ def test_the_picture_of_a_shape_laid_where_it_says_is_what_its_menu_shows_of_it(
         )  # fmt: skip
         menu = Menu(name="Menu", resolution=MenuResolution.HD_720, elements=[element])
         menu.background.color = TRANSPARENT  # nothing but black under the element
-        picture = menus.draw_element(element, FONTS)
+        picture = menus.draw_element(element, bundled_fonts)
         alone = Canvas(*menu.size)
         left, top = place.x + picture.left, place.y + picture.top
         alone.paste(picture.premultiplied(), picture.width, left, top)
-        assert alone.rgb() == menus._background(menu, FONTS).rgb(), place
+        assert alone.rgb() == menus._background(menu, bundled_fonts).rgb(), place
 
 
 def any_element(rng: random.Random) -> TextElement | ShapeElement:
@@ -494,7 +493,9 @@ def any_element(rng: random.Random) -> TextElement | ShapeElement:
     )
 
 
-def test_an_element_draws_nothing_outside_the_box_that_it_says_it_draws_in() -> None:
+def test_an_element_draws_nothing_outside_the_box_that_it_says_it_draws_in(
+    bundled_fonts: Path,
+) -> None:
     """Each of a few hundred elements is drawn in the middle of a canvas far larger than the
     picture it gets: around the place of that picture, the canvas stays empty.
     """
@@ -506,7 +507,7 @@ def test_an_element_draws_nothing_outside_the_box_that_it_says_it_draws_in() -> 
         element = any_element(rng)
         left, top, right, bottom = effects.drawn_box(element)
         width, height = right - left, bottom - top
-        canvas = menus._Painter(width + 2 * around, height + 2 * around, FONTS)
+        canvas = menus._Painter(width + 2 * around, height + 2 * around, bundled_fonts)
         rect = element.rect
         x, y = around - left, around - top  # where the corner of its box goes
         menus._element(canvas, element, menus._Area(x, y, x + rect.width, y + rect.height))
@@ -523,12 +524,12 @@ def test_an_element_draws_nothing_outside_the_box_that_it_says_it_draws_in() -> 
     assert shown > 290  # all but a pen as wide as its square box, which stands on a point
 
 
-def test_a_sharp_shadow_is_in_the_picture_where_it_is_moved() -> None:
+def test_a_sharp_shadow_is_in_the_picture_where_it_is_moved(bundled_fonts: Path) -> None:
     element = ShapeElement(
         rect=Rect(300, 200, 100, 60), fill="#FFFFFF", shadow=True, shadow_color="#FF0000",
         shadow_dx=-20, shadow_dy=10, shadow_blur=0,
     )  # fmt: skip
-    picture = menus.draw_element(element, FONTS)
+    picture = menus.draw_element(element, bundled_fonts)
     assert (picture.left, picture.top, picture.width, picture.height) == (-21, 0, 121, 71)
     pixels = picture.premultiplied()
 
@@ -548,7 +549,7 @@ def test_a_sharp_shadow_is_in_the_picture_where_it_is_moved() -> None:
     ids=["fits", "cut by its box", "partly out of the menu"],
 )
 def test_the_letters_of_a_text_with_effects_are_worked_out_once(
-    monkeypatch: pytest.MonkeyPatch, place: Rect
+    monkeypatch: pytest.MonkeyPatch, place: Rect, bundled_fonts: Path
 ) -> None:
     """Their pieces of lines serve their silhouette, for what is under them, then themselves."""
     asked: list[Box] = []
@@ -560,21 +561,23 @@ def test_the_letters_of_a_text_with_effects_are_worked_out_once(
 
     element = text("#FFFFFF", place, "jour de fête", outline_width=4, shadow=True)
     monkeypatch.setattr(canvas_module, "runs", counted)
-    menus.draw_element(element, FONTS)
+    menus.draw_element(element, bundled_fonts)
     assert len(asked) == 1
     del asked[:]
-    menus._background(Menu(name="Menu", elements=[element]), FONTS)
+    menus._background(Menu(name="Menu", elements=[element]), bundled_fonts)
     assert len(asked) == 3  # black, the color of the menu over it, and the letters
 
 
 @pytest.mark.parametrize("kind", [ShapeKind.RECTANGLE, ShapeKind.ELLIPSE])
-def test_a_stroke_wider_than_its_box_is_whole_in_the_picture(kind: ShapeKind) -> None:
+def test_a_stroke_wider_than_its_box_is_whole_in_the_picture(
+    kind: ShapeKind, bundled_fonts: Path
+) -> None:
     """30 pixels of stroke across a box 20 pixels high: 10 above the box and 10 below it."""
     element = ShapeElement(
         shape=kind, rect=Rect(300, 200, 41, 20), fill="#FFFFFF", stroke_color="#FF0000",
         stroke_width=30,
     )  # fmt: skip
-    picture = menus.draw_element(element, FONTS)
+    picture = menus.draw_element(element, bundled_fonts)
     assert (picture.left, picture.top, picture.width, picture.height) == (0, -10, 41, 40)
     pixels = picture.premultiplied()
     middle = [tuple(pixels[at:][:4]) for at in range(4 * 20, len(pixels), 4 * 41)]  # of each row

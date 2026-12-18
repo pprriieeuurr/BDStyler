@@ -54,6 +54,7 @@ from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
 from bdstyler.core.disc_choices import DiscValue, field_heading
+from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.groups import ReorderMode
 from bdstyler.core.playback import Playback, Player, RemoteKey, Screen
 from bdstyler.core.recovery import Recovery
@@ -83,7 +84,7 @@ from .background import run_task
 from .burn import Burner
 from .burn_dialog import BurnDialog
 from .commands import SetFieldCommand
-from .compile_dialog import CompileDialog, default_output_base
+from .compile_dialog import CompileDialog, DiscChoice, default_output_base
 from .descriptions import describe_actions
 from .design import theme as design_theme
 from .design import tokens
@@ -298,6 +299,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         tree.reportRequested.connect(self.show_title_report)
         tree.titleSelected.connect(self.show_title)
         tree.chooseVideoRequested.connect(self.choose_title_video)
+        tree.startRequested.connect(self.set_disc_start)
         tree.removeSlotsRequested.connect(self.remove_empty_slots)
 
     def _build_window(self) -> None:
@@ -1103,6 +1105,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             action.setEnabled(title is not None)
         for action in (self.act_title_analyze, self.act_title_report):
             action.setEnabled(title is not None and not is_slot(title))
+        self.act_title_start.setEnabled(title is not None)
+        self.act_title_start.setChecked(
+            title is not None and starts_disc(self.document.project, title.id)
+        )
 
     def _choose_selected_video(self) -> None:
         if (title := self._selected_title()) is not None:
@@ -1123,6 +1129,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
     def _delete_selected_title(self) -> None:
         if (title := self._selected_title()) is not None:
             self._delete_requested("title", title.id)
+
+    def _start_with_selected_title(self, on: bool) -> None:
+        if (title := self._selected_title()) is not None:
+            self.set_disc_start(title.id, on)
 
     # ===================================================================== window
     def edit_preferences(self) -> PreferencesDialog:
@@ -1202,9 +1212,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         settings = QSettings("BDStyler", "BDStyler")
         geometry, sizes = settings.value("window/geometry"), settings.value(_SPLITTER_KEY)
         if isinstance(geometry, QByteArray):
+            # Qt gives up unless the width of the screen is 0.8 to 1.25 times that of last time
             self.restoreGeometry(geometry)
-        else:
-            self._fit_the_screen()
+        self._fit_the_screen()
         if isinstance(sizes, QByteArray):
             self._splitter.restoreState(sizes)
         self._panels_dragged = bool(settings.value(_DRAGGED_KEY, False, type=bool))
@@ -1213,8 +1223,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
                 action.setChecked(bool(settings.value(key, False, type=bool)))
 
     def _fit_the_screen(self) -> None:
-        """At the first start, a window no larger than the screen, its frame included: a laptop
-        that shows its 1920 × 1200 screen at 150 % has 1280 × 752 pixels for it.
+        """A window no larger than the screen, its frame included: a laptop that shows its Full HD
+        screen at 150 % has 1280 × 752 pixels for it. It is for the first start, and for the start
+        where restoreGeometry gave up on the geometry that was kept: it does when the width of the
+        screen is under 0.8 or over 1.25 times that of the screen where it was kept.
         """
         screen = self.screen()
         if screen is not None:
@@ -1254,10 +1266,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._refresh_gauge_lock()
         return dialog
 
-    def _set_disc_field(self, name: str, value: DiscValue | bool) -> None:
-        """A choice of the disc or of the encoding (a value of a list, or that of a box): into the
-        project, undoable like any change. The video format also moves the frame rate and the
-        menus, in the same step.
+    def _set_disc_field(self, name: str, value: DiscChoice) -> None:
+        """A choice of the disc or of the encoding (a value of a list, that of a box, or a text):
+        into the project, undoable like any change. The video format also moves the frame rate and
+        the menus, in the same step.
         """
         if name == "video_format":
             assert isinstance(value, VideoFormat)
@@ -1813,6 +1825,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
                     self.document, "top_menu_id", target, tr("Menu principal")
                 )
             )
+
+    def set_disc_start(self, title_id: str, on: bool) -> None:
+        """The disc starts by playing the title (``on``), or on its main menu again."""
+        ops.set_disc_start(self.document, title_id, on)
 
     def add_titles(self) -> None:
         chosen, _ = QFileDialog.getOpenFileNames(

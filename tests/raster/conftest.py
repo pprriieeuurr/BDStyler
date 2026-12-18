@@ -12,9 +12,6 @@ from PySide6.QtWidgets import QApplication
 
 from bdstyler.gui import painting, subtitle_raster
 
-PYTHON = Path(__file__).resolve().parents[2] / "android" / "app" / "src" / "main" / "python"
-FONTS = PYTHON / "bdstyler_android" / "fonts"
-
 
 class UnhintedFont(QFont):
     """Letters as wide as their file says, as on a Windows desktop: "offscreen" rounds them."""
@@ -25,11 +22,13 @@ class UnhintedFont(QFont):
 
 
 @pytest.fixture
-def fonts(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+def fonts(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, bundled_fonts: Path
+) -> Iterator[Path]:
     """The fonts of the Android application, loaded in Qt too: both draw the same letters."""
     for module in (painting, subtitle_raster):
         monkeypatch.setattr(module, "QFont", UnhintedFont)
-    loaded = [QFontDatabase.addApplicationFont(str(path)) for path in FONTS.glob("*.ttf")]
-    yield FONTS
+    loaded = [QFontDatabase.addApplicationFont(str(path)) for path in bundled_fonts.glob("*.ttf")]
+    yield bundled_fonts
     for font in loaded:
         QFontDatabase.removeApplicationFont(font)

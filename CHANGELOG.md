@@ -2,7 +2,7 @@
 
 What each release of BDStyler changed, by version, the highest first: a release that brings later fixes
 to an earlier version (1.1.2, 1.0.1) is at the place of its number. Since 1.0, a minor version receives
-the fixes of the later ones for one month after the version that follows it
+the fixes of the later ones for one week after the version that follows it
 ([SECURITY](SECURITY.md#supported-versions)). The notes of a release, with its downloads, are on its
 page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versions follow
 `major.minor.patch`, with `b` and a number added for a beta (2.0.0b1) and `rc` and a number for a release
@@ -10,6 +10,94 @@ candidate.
 Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a project file holds (older
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
+
+## 2.0.0rc1 — 2026-12-18
+
+The first release candidate of 2.0: the one window that replaces the two interfaces of 1.x, with its light
+mode, its window for an Android tablet and the graphic effects of the menus of the betas, **and everything
+that the stable line made since the first beta**: 1.4.4, 1.4.5, 1.5.0, 1.5.1 and 1.6.0 are merged into it
+(their entries are below). **The discs it writes are those of 1.6.0, the latest stable version**, but for
+the pictures of the menus that use an effect: the forced copy of a film that starts on a picture that is not
+an IDR one, the chapters on the key pictures of a film made with open GOPs, the title that starts the disc,
+the look of the subtitles, the picture subtitles of DVDs and TV recordings, the ASS, SSA and WebVTT files.
+Those entries speak of the two interfaces of 1.x: in the window of 2.0, read the **Title** pane as the
+**Title** tab, the ribbon as the toolbar and the File view, and a menu of the classic interface as the
+command search or a right-click.
+
+It also corrects three things that the third beta showed (see Fixed and Changed) and changes the project
+file: it is now at **schema 7**, since 1.5.0 and 2.0.0b3 had both taken schema 6. **A project saved by
+2.0.0rc1 no longer opens in 1.x, nor in the betas**, so keep a copy of the projects that you still want to
+open there; and **a project saved by 2.0.0b3 is to be opened by this version, not by 1.5 or 1.6**, which
+would open it as one of theirs, without its effects. **Not tried yet**: **no player has played a disc made by
+2.0**, none has shown a menu with these effects, and none has played what 1.5.0 and 1.6.0 added; the Android
+application has run on a tablet (the window of 2.0, in its third beta) but its screens of this release were
+compiled, not run, and not on a phone; the texts of the guide and of the interface that are new in English,
+German, Spanish and Italian have **not been reviewed by a native speaker**. It is a release candidate, to
+try and to report what is missing or wrong: 1.6.0 is still the latest stable version. Its installers
+replace a 1.x version or a beta, and it shares their preferences.
+
+### Changed
+
+* **The appearance is the system's until you choose one** (it was the dark one by default in the betas): the
+  window takes the light or the dark mode that the system is in, and changes with it. What you chose
+  (**Appearance** in the Preferences, **View** at the bottom of the window, the search of commands) is
+  kept as it was; a system that says nothing (a Linux without a desktop that tells, a window made without a
+  screen) is still taken for a dark one. The window of 2.0 on an Android tablet does the same.
+* **The project file is now at schema 7.** Release 1.5.0 gave schema 6 to the look of the subtitles, and
+  2.0.0b3 had already given it to the graphic effects of the menus: a file of one could not be told from a
+  file of the other. Schema 7 holds both, with the shapes turned about the centre of their box. A project or a
+  template of 1.x (any line), of 2.0.0b1 or of 2.0.0b2 opens as before and looks the same, and so does one
+  of 1.5 or 1.6: a shape turned a quarter turn gets, as it opens, the box that gives the same picture (see
+  2.0.0b3), a rectangle or an ellipse forgets the rotation that it ignored. A file of 2.0.0b3, which says
+  schema 6 and has its effects, is read as it was written: its shapes are not turned a second time, which
+  the effects in its shapes tell. A file or a template saved by this version says schema 7, which every
+  earlier version refuses (“more recent”) instead of opening it without what it holds: 1.5 and 1.6 know
+  schema 6 at most, the betas schema 6 at most. The same goes for the copies of **Copy** and **Paste**
+  between two windows of different versions, as in 2.0.0b3.
+* **The window of 2.0 has what 1.4.4 to 1.6.0 added to the two interfaces of 1.x**: the Compile disc and
+  Burn the disc dialogs, the diagnosis and the report of a crash hold on a small screen (issue 32: a window
+  is never taller or wider than the room that the screen leaves, the settings scroll and the log gives way,
+  and the main window comes back inside the screen if it was kept on another one or is larger than this
+  one); the **Compile disc** dialog has the look of the subtitles in a second column, with its preview; the
+  **Title** tab has **Play when the disc starts** (the first row of **Playback**), the right-click menu of a
+  title has it too, the left pane says **starts the disc** on that title and the **Info** page of the File
+  view says **When the disc starts**; the subtitles of a title have their **Settings of the selected
+  track** (color, size, offset, forced track, kept styles of an ASS or SSA track), **Add…** for SRT, ASS,
+  SSA and WebVTT files, and the picture tracks of DVDs and TV recordings that are converted. Deleting the
+  title or the menu that starts the disc gives the start back to the main menu, in the same step of
+  **Undo**. The Android application (phone and tablet) has the same additions, in its **Disc** and **Titles**
+  tabs.
+
+### Fixed
+
+* **An element that is locked no longer keeps its handles** (the eight squares that resize it), and one that
+  is unlocked while it is selected gets them at once. Only the selection used to put them there: an element
+  locked while it was selected kept its handles, and a drag of one of them resized an element whose lock says
+  that it stays as it is; one unlocked while it was selected had none until it was selected again. The
+  handles now follow the lock whoever changes it (the **Properties** tab, the layers, **Undo** and
+  **Redo**), and a handle ignores a press on a locked element. The Android editors draw their handles from the
+  state of the element and were not concerned. **1.6.0 and the earlier 1.x versions have the same defect**:
+  they are not fixed there.
+* **The toolbar of the window on an Android tablet no longer cuts the names of its groups** (**Add**, **Media
+  & menus**, **Arrange**, at the foot of the bar), a capture of the third beta on a tablet showed it. A text
+  that gives only its size has the line of 24 sp of the theme, so a button of the bar (its icon, its name)
+  and the name of its group asked for 80 dp or more in a bar fixed at 72 dp. The names now have lines of
+  their own (14 sp for a button, 12 sp for a group), which fit the bar of the computer, and the bar grows
+  with a larger font in place of cutting what does not fit. The same capture showed the card of the chosen
+  menu in the left panel cutting its name (“Menu princi…”) and the mention of the main menu under it: its
+  **⋯** button took a column of its own, which left 48 dp to the text of a panel of 256 dp; it now stands
+  on the line of the name, and the text has the width of the card. Compiled and tested without a device (the
+  sizes are checked by a test), **not run on a tablet since**.
+
+### Compatibility
+
+Projects are at schema 7. A project or a template of any earlier version, a file of 2.0.0b3 and its effects
+included, opens in 2.0.0rc1 and looks the same: the pictures of the menus of a project made without any
+effect do not change by a pixel. Saved again, it says schema 7, which **no earlier version opens**: 1.0 to 1.6
+and the three betas refuse it (“more recent”). The same goes for a template. **A file of 2.0.0b3 says
+schema 6**, as the files of 1.5 and 1.6 do, so these two open it, but they know none of its effects: they
+drop them, and draw its shapes the old way, when they save it again. Open it in 2.0.0rc1 first
+([the project file](docs/reference/project-file.md)).
 
 ## 2.0.0b3 — 2026-12-17
 
@@ -232,6 +320,627 @@ and 1.4).
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
 
+## 1.6.0 — 2026-12-18
+
+Three changes to what a disc is made of. A video copied without encoding can have its chapters on the I
+pictures that open the groups of pictures of a film made with open GOPs, instead of being refused or of
+stopping the compilation when two chapters fell on the same IDR picture
+([#31](https://github.com/pprriieeuurr/BDStyler/issues/31)); a forced copy of a film that starts on an I
+picture that is not an IDR picture is made, by making that picture an IDR picture without encoding
+anything again, instead of stopping the compilation
+([#33](https://github.com/pprriieeuurr/BDStyler/issues/33)); and the title that starts the disc can be
+chosen in the **Title** pane ([#34](https://github.com/pprriieeuurr/BDStyler/issues/34)). **No disc made
+with any of the three has been tried on a player.** A disc that copies no video, or only videos that have
+IDR pictures at every key point, and whose project does not start with a title, is written as before.
+Deleting the title or the menu that starts a disc no longer leaves the disc without a start: the 1.5 and
+1.4 lines have that defect and receive the fix in releases of their own (1.5.1 and 1.4.5), the earlier
+lines have it and receive nothing more, since the lines are followed for one week now
+([SECURITY](SECURITY.md)); of the rest, only one test (see **Changed**) goes to those two.
+
+### Added
+
+* **A title can start the disc: the box “Play when the disc starts”**
+  ([#34](https://github.com/pprriieeuurr/BDStyler/issues/34)). A disc starts on its main menu unless its
+  project says otherwise, and until now only the project file and the **Disc** tab of the Android editor
+  could say so (the **Direct play** template does). In the **Title** pane, the new box **Play when the
+  disc starts** (the first row of **Playback**) makes the disc begin with that title, before any menu: an
+  intro that the menu follows, or the film itself. Unticking it gives the start back to the main menu,
+  and ticking it on another title takes the start from the first one. When the title ends, the disc goes
+  where its **At the end** says (the main menu, by default). The command is also in the right-click menu
+  of a title, in both interfaces, and, in the modern interface, in the **Selected title** group of the
+  **Titles** tab (a toggle button); each change is one step of **Undo**. The left pane writes “starts the
+  disc” after the title that starts the disc, and after a menu other than the main one when the disc
+  starts on it (the file and the phone can say so, the box does not offer it); a start on a chapter, set
+  in the file, shows the box ticked on its title; the information page of the modern **File** view has a
+  row **When the disc starts**. The user guide (five languages), the advanced guide and the reference
+  describe it, and the qualification document has a section for it (cases R1 to R9, none tried).
+
+* **A forced copy of a film that starts on an I picture that is not an IDR picture is now made instead of
+  stopping** ([#33](https://github.com/pprriieeuurr/BDStyler/issues/33)). A film cut in the middle of a
+  group of pictures (x264 with `open-gop` leaves such a picture at every key point) used to stop the
+  compilation of a forced copy, because a clip must start on an IDR picture. BDStyler now makes that
+  first picture an IDR picture without encoding anything again: the headers of its slices are rewritten
+  (an IDR slice, its identifier, `frame_num` 0, the order of display 0, the marking of an IDR picture),
+  the pictures that follow it in the stream but precede it on the screen (up to 16: they refer to what
+  the cut removed, and no decoder shows them) are dropped, and the numbers of the pictures after it are
+  made again (`frame_num`, `pic_order_cnt_lsb`, the operations that unmark pictures, the reordering of
+  the reference lists) up to the next IDR picture, or to the end of the video if it has none, which is
+  usually the case for x264 with `open-gop`. The pictures themselves are never decoded or changed (the
+  data of a CABAC slice keeps its bytes; the data of a CAVLC slice moves by whole bytes only, so that the
+  samples of an I_PCM macroblock stay where the byte alignment puts them), and from the next IDR picture
+  on the clip is copied as it is. The time stamps, the PCR and the random access flags of the pictures
+  that stay are kept (the PCR that the dropped pictures carried go with them: see the known limits), and
+  the clip still holds a whole number of 6144-byte units. The result is checked by decoding up to 15
+  seconds of both clips with ffmpeg before the clip is replaced, and a note says how many pictures were
+  dropped and how far the numbers were redone. The step costs about a second for every 40 to 70 MB when
+  the whole video is renumbered (a minute per 3 or 4 GB, much less when an IDR picture follows soon),
+  plus about ten seconds for the check, and needs the room of one more copy of the clip in the work
+  folder (measured on one computer). The plan text and the tooltip of **Force the copy (at your own
+  risk)** say that it is done, the progress bar gives it a part of its own, and the user guide in five
+  languages, the advanced guide and the references describe it. Experimental; not tried on a player.
+
+* **What cannot be proved is refused, with its reason, and nothing is left on the disk.** A video that is
+  flagged as interlaced (coded as fields, in MBAFF, or whole frames that are only flagged, as BDStyler
+  itself writes at 25 and 29.97), has an order of display other than type 0, more than one SPS or PPS, a
+  gap in the numbering of its pictures, a marking that is neither the sliding window nor operations of
+  type 1, more than 16 pictures before the first one in the order of display, or one of those pictures
+  that a picture which stays relies on (or whose removal would change the reference lists of a picture
+  that stays), a first picture whose marking has an operation other than type 1 (those of type 1 name
+  pictures from before the cut, and are dropped), or a CAVLC slice whose header would grow or shrink by a
+  number of bits that is not a multiple of 8 (that is most of what x264 writes with `cabac=0`; CABAC,
+  which every Blu-ray encoder uses by default, is not concerned), or whose result a decoder does not show
+  as the source stop the compilation with the reason, as any refusal of a forced copy.
+
+* **A video from a Matroska or MP4 file cut before its first IDR picture is copied a second time first
+  when its first picture has no parameter sets in front of it**: the sets are in the header of such a
+  file, ffmpeg puts them back in front of the IDR pictures only (and, from its version 7.1, of a picture
+  that carries a buffering period message), and the module that makes the picture an IDR picture needs
+  them. The second copy has the sets repeated at its key pictures, and that clip is the one rewritten;
+  the note says whether the second copy was made for the chapters, for the first picture, or for both.
+
+* Two notes in the report of the compilation ([#31](https://github.com/pprriieeuurr/BDStyler/issues/31)):
+  **a chapter sits on an I picture that is not an IDR picture** (an open GOP) and **the video was copied
+  a second time**, the parameter sets repeated at its key pictures. No player was tried with either.
+
+### Changed
+
+* **The chapters of a video copied without re-encoding go on the nearest key picture, not on the nearest
+  IDR picture** ([#31](https://github.com/pprriieeuurr/BDStyler/issues/31)). A film made with x264's open
+  GOPs has a key picture every `keyint` pictures (250 by default, about every second in a film made for a
+  disc) but an IDR picture only now and then: the I picture that opens a GOP is a random access point
+  that is not an IDR picture. A chapter went on the nearest IDR picture only, so two chapters a few
+  seconds apart could land on the same one: a forced copy stopped the compilation (“the chapters at
+  00:00:00.000 and at 00:03:53.500 would fall on the same IDR picture”), and a copy that was not forced
+  was refused after its examination and the video encoded again (the warning named the two chapters, but
+  not how many key pictures the video has, nor why its I pictures were set aside). A chapter now goes on
+  the nearest key picture where a decoder can start: an IDR picture, or an I picture that is a random
+  access point, carries a recovery point SEI message and has in front of it the SPS and the PPS that its
+  first slice names. An IDR picture is taken as it is. A P picture (an intra refresh makes them), an I
+  picture without the message and an I picture without the sets are no place for a chapter. Of two
+  pictures as near, the earlier one is taken, as bdmvkit does, and the first chapter stays at the start
+  of the clip. A copy that needs none of this is the clip it always was; the chapters of a film that has
+  IDR pictures only are where they were.
+
+* **The parameter sets that the I pictures of an open GOP lack are written in front of them, once, when
+  two chapters would meet for want of them.** x264 writes the SPS and the PPS of a Matroska or MP4 file
+  once, in its header, and ffmpeg puts them back in front of the IDR pictures only (and, since its
+  version 7.1, of a picture that carries a buffering period message, which a film made for a disc has:
+  with that ffmpeg such a film needs nothing); a decoder cannot start at an I picture that has none. When
+  two chapters would meet, some I pictures lack the sets and nothing else keeps the copy from the disc at
+  the level of a forced copy (a size that the table of the copy has at the rate of the disc), the video
+  is copied a second time with the sets of the header written once in front of every key picture (those
+  that a filter or the stream had put in the pictures are taken out first, so that none is written
+  twice), and the new clip is kept only if its examination finds the same pictures, an access unit
+  delimiter in front of each, the sets where they were lacking, no set written twice, none of the first
+  copy lost and nothing else changed; otherwise the first clip stays and the chapters stay refused, with
+  the reason. The progress bar plans that second pass from where it is (it never goes back), and a cancel
+  during it removes the clip. A copy that is not forced and that the checks of a copy refuse for other
+  reasons (the HRD, the slices) is made a second time all the same, so that the advice to tick “Force the
+  copy” is told only when forcing would keep the copy; the bar then plans the encoding that follows that
+  second pass with it.
+
+* **The refusal says what is wrong with the chapters.** When two chapters would fall on the same key
+  picture, the reasons now give how many key pictures the video has where a chapter can go and the
+  longest time between two of them (or that there is only one), which I pictures that are not IDR
+  pictures were set aside and why (no recovery point message, no parameter sets), and, if the second copy
+  was tried, why it could not be kept. “IDR picture” becomes “key picture” wherever a chapter is
+  concerned: in the warning of the plan and in the advice of a forced copy that stops (“move the chapters
+  named away from each other by at least the gap between two key pictures of the video”). **A forced copy
+  of a film that starts on an I picture that is not an IDR picture is refused for these chapters before
+  that picture is made an IDR picture**: the clip is looked at, the key pictures that it will have once
+  its first picture starts it are known, and if two chapters meet on one the compilation stops at once,
+  with the same words, instead of rewriting the stretch that is numbered again (the whole film when it
+  has no other IDR picture) and perhaps copying it a second time. When some I pictures lack the parameter
+  sets (x264 into a Matroska or an MP4 file, copied by an ffmpeg older than 7.1, the one of Ubuntu 24.04
+  for example), that look is not given at once, for the sets may part the chapters: if the first picture
+  lacks them too, which is the usual case of a film cut before its first IDR picture, the second copy is
+  made first and the same look is given to it before it is converted (the chapters that the sets do not
+  part refuse the copy without the film being rewritten, with the same words, and the ones that they part
+  go on to the conversion as before); if the first picture has them, the clip is converted first, and its
+  second copy is converted in its turn.
+
+* **A copy that is not forced is still refused and re-encoded, but it is looked at more.** For a video
+  cut before its first IDR picture whose first picture has no parameter sets in front of it (or whose
+  chapters would meet for want of them) it now makes the second copy too (the one described above), only
+  to tell whether forcing the copy would keep it, so that an extra pass of ffmpeg may run. The advice to
+  tick **Force the copy (at your own risk)** is given only if the first picture could be taken and the
+  chapters would stay apart once the leading pictures are left out. It is a look at the first 64
+  pictures, not a promise: a later refusal still stops the forced copy, with its own reason.
+
+* The tool of the qualification disc (`tools/qualification_copy.py`) counts the key pictures where a
+  chapter can go in the summary of its examination.
+
+* **A test of the windows is firmer.** The test of the lists that follow the project listed the windows
+  that the application shows while the garbage collector could run, and one job of the continuous
+  integration failed once on it (on Windows with Python 3.11) and passed when it was run again; it now
+  lists them with the collector off. The program is not concerned.
+
+* **The tests of the windows free the main windows that they build.** A test that builds a main window
+  left it behind, about 14 MB each, and the garbage collector did not free it: the 3661 tests of the
+  windows made the test process 7 GB large and took 9 minutes (and a minute and a half more for the
+  process to exit), where they now take 4 minutes and 800 MB (measured on one computer, Windows 11 on
+  Arm). On the macOS runner of the continuous integration, which has 7 GB, the tests of the candidate of
+  this version all passed but took 42 minutes 39 seconds, where the whole job of 1.5.0 took 32, and the
+  job, which has 45 minutes, was cut off while the process was exiting. The main windows that a test
+  leaves are now deleted after it, their undo stack first. The program is not concerned.
+
+* **The tests of the copy of a video no longer depend on the version of ffmpeg.** They took for granted
+  that ffmpeg writes the parameter sets in front of every key picture when it copies a film from a
+  Matroska or MP4 file into a transport stream, which a recent version does and the one of Ubuntu 24.04
+  (6.1.1, that of the continuous integration job that runs the slow tests) does not (it writes them in
+  front of the IDR pictures only): the clips that the module of the first picture is given now have the
+  sets as the second copy of the writer makes them, and the tests that count the copies of a film say
+  what ffmpeg did by itself. The film that is refused late, which a test builds, now fails the job
+  instead of skipping it when it cannot be built.
+
+### Fixed
+
+* **Deleting the title or the menu that starts the disc no longer leaves the disc without a start** (on
+  the computer and in the Android editor). The start of the disc kept naming what was deleted: the check
+  of the project then reported an error (“Disc startup: the target title does not exist.”), the disc
+  could not be compiled, and nothing in the desktop interface could set the start again. The start now
+  goes back to the main menu, in the same step of **Undo** as the deletion (**Undo** gives back the title
+  or the menu and the start); a start on another title or menu, and the usual start, are left alone. The
+  **Direct play** template starts the disc on its film, so that deleting that title was enough to reach
+  the defect, as was deleting a title or a menu on which the start had been set in the project file or on
+  a phone. The 1.5 and 1.4 lines have the same defect and receive the fix in releases of their own (1.5.1
+  and 1.4.5); the 1.3 line and the earlier ones have it too, and receive nothing more since the lines are
+  followed for one week now ([SECURITY](SECURITY.md)).
+
+### Known limits
+
+* **No clip rewritten this way has been tried on a player, nor any disc whose title starts it, nor a
+  chapter on an I picture that is not an IDR picture.** The clips are read back by ffmpeg, by libbluray
+  (`ffprobe bluray:`) and by the judges of the diagnosis, and the written discs of a title that starts
+  the disc by the same independent judges (First Playback leads to the title; the end of each movie and
+  the Top Menu key lead to the main menu), which is not what a set-top player does: a player is stricter
+  than a decoder, and the timing messages (buffering period, picture timing) of the pictures that stay
+  are those of the source. BDStyler locks no key of the remote during the title that starts the disc, so
+  a player may let the viewer skip it. The simulation starts from the menu that is open: it does not play
+  that title.
+
+* **Two chapters that fall on the same key picture still stop a forced copy** (x264 puts a key picture
+  every 250 pictures by default, open GOPs or not, and a film made for a disc has one about every
+  second): move or delete one of them. The refusal says how many key pictures the video has where a
+  chapter can go and the longest time between two of them.
+
+* **After the first picture of a clip rewritten this way, the time between two PCR is longer than in the
+  clip that ffmpeg made**: the PCR that the dropped pictures carried go with them, and the next PCR is
+  that of the first picture that stays and carries one. Measured on twelve real x264 films (2 to 13
+  pictures dropped), the longest time between two PCR was 0.083 to 0.125 s in the clip that ffmpeg made
+  and 0.125 to 0.21 s with 2 or 3 pictures dropped, 0.29 s with 5 and 0.63 s with 13 in the clip made
+  here. A packet of its own that carried the PCR of a dropped picture was tried and not kept: it brings
+  every PCR back, but on the films whose first PCR after the IDR picture sits several pictures later it
+  makes the arrival times that the PCR give to the pictures that stay worse (a peak of 147 against 87
+  Mbit/s over 100 ms in one film, 208 against 85 in another). No player was tried with such a clip.
+
+* The check of a rewritten clip looks at windows, not at every picture: a mistake of the numbering that
+  falls between two windows is not seen by it (the numbering is checked against a model of a decoder on
+  generated streams, which is where such mistakes are looked for: 400 in the tests, and the seeds 0 to
+  2999 of their generator, 2842 of which make a stream, were swept for this release without a mistake).
+
+* The estimate of the room that a compilation needs does not count the second copy of a clip that the
+  rewrite makes in the work folder.
+
+### Compatibility
+
+The project file does not change (schema 6, as in 1.5.0): the box writes the `first_play` field that the
+file already had, and a project that already started with a title gives the disc that it gave. A disc is
+written differently in two cases only: a copied video made with open GOPs has its chapters on the key
+pictures that open them, where they were on IDR pictures (or the copy was refused), and a forced copy of
+a video that starts on an I picture that is not an IDR picture starts on an IDR picture, which stopped
+the compilation before.
+
+## 1.5.1 — 2026-12-18
+
+The fix for those who stay on 1.5: the line receives the fixes of the later versions until 2026-12-25,
+one week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). Deleting the title or the menu that
+starts the disc left the disc without a start in 1.5.0, and in the versions before it: the fix is in
+1.6.0 and 1.4.5, and the lines before 1.4 are no longer followed, so they do not have it. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **Deleting the title or the menu that starts the disc no longer leaves the disc without a start** (on
+  the computer and in the Android editor). A disc can start with a title, or on a menu other than the
+  main one: the **Direct play** template starts it on its film, and the project file or a phone can say
+  so for any title or menu. Deleting that title or that menu left the start of the disc naming what was
+  gone: the check of the project reported an error (“Disc startup: the target title does not exist.”),
+  the disc could not be compiled, and nothing in the desktop interface could set the start again. The
+  start now goes back to the main menu, in the same step of **Undo** as the deletion (**Undo** gives back
+  the title or the menu and the start); a start on another title or menu, and the usual start, are left
+  alone.
+
+### Changed
+
+* **A test of the windows is firmer.** The test of the lists that follow the project listed the windows
+  that the application shows while the garbage collector could run, and one job of the continuous
+  integration failed once on it (on Windows with Python 3.11) and passed when it was run again; it now
+  lists them with the collector off. The program is not concerned.
+
+## 1.5.0 — 2026-12-18
+
+The subtitles of a disc, set the way the video and the player ask for them. **The look of the subtitles that
+BDStyler draws from a text can be chosen**: the width of the outline, the distance to the edge of the
+picture, a black box behind the text, the font on a computer, and the color and the size of one track, with
+a preview in the Compile dialog ([#10](https://github.com/pprriieeuurr/BDStyler/issues/10)); **the picture
+subtitles of a DVD and of a TV recording are converted to Blu-ray PGS** instead of being left out
+([#8](https://github.com/pprriieeuurr/BDStyler/issues/8)); and **ASS, SSA and WebVTT files are accepted**
+next to SRT ones, a track can be **shifted in time** and marked as **forced**, and an ASS or SSA track can
+**keep the colors and the places** of its script ([#9](https://github.com/pprriieeuurr/BDStyler/issues/9)).
+
+**Never played, on any player.** Nothing that 1.5.0 adds to the subtitles was tried on a player, and the
+Android editor of this release has not run on a phone. Four things are marked **experimental** in the
+program, in the documentation and in the checks, because they write what no disc of BDStyler held: the **box
+behind the text** (a bigger picture, in a partial opacity of the palette of the stream), the **converted DVD
+and DVB picture tracks** (pictures scaled up from 480 or 576 lines, with several colors each, tried only on
+streams that ffmpeg's own encoders made, not on real DVDs or recordings), the **forced flag** (nobody knows
+whether a player shows a forced track while the subtitles are off) and the **kept styles of an ASS or SSA
+track** (colors and places, a palette of its own for each screen). The rest is not labelled experimental,
+because it only changes the pixels or the times of objects that a disc of BDStyler already has, but no
+player has played it either: the outline, the margin, the color and the size of the letters, the font, the
+look of one track, the time offset (on a copied PGS track too) and the new subtitle file formats. No
+compatibility is claimed with any player. Each of the three issues has its qualification disc and its sheet
+(O, P and Q of [QUALIFICATION](docs/QUALIFICATION.md)), judged by software on the written streams and
+waiting for a player.
+
+### Added
+
+* **The look of the subtitles drawn from a text**
+  ([#10](https://github.com/pprriieeuurr/BDStyler/issues/10)). A **Subtitles** group in the **Compile disc**
+  dialog, the same in both interfaces, replaces the two lists of the size and the color: **Size** and
+  **Color** (as before), **Outline** (**Thin**, **Normal** or **Thick**: 1/36, 1/18 or 1/10 of the height of
+  the letters, **Normal** being the outline of every disc so far), **Margin** (**Small**, **Normal** or
+  **Large**: 60, 72 or 120 pixels from the bottom edge of a 1080-line picture, and from the top edge for a
+  subtitle placed there; 40, 48 or 80 on a 720p disc; **Normal** is the margin of every disc so far),
+  **Font** and **Box behind the text (experimental)** (both below). A **preview** shows a two-line sample
+  drawn the way BDStyler draws it for the disc, recoloured through the real PGS palette and following the
+  720p format, and follows each choice; its dotted line is the title safe area. Every choice is one undo
+  step. The three margins stay inside the title safe area with the usual font, and a thicker outline takes
+  its extra width from the text area, so that the safe area holds. An outline wider than 4 pixels (the thick
+  one, at every size of a 1080 disc) is drawn with 32 shifted copies of the text instead of 16, which
+  scallop at large radii (looked at and measured). The choices are `disc.subtitle_outline`,
+  `disc.subtitle_margin`, `disc.subtitle_box` and `disc.subtitle_font` of the project file: no new command
+  line option, and a template of your own keeps the look of the disc. The defaults (**Normal** outline,
+  **Normal** margin, no box, **Default font**) write the same disc as 1.4.4, byte for byte (see
+  Compatibility). Not tried on a player yet; the box is experimental.
+* **A black box behind the text (experimental)**: **Box behind the text (experimental)**, off by default,
+  draws a black box behind each line of the subtitles drawn from a text. It is 60 % opaque (153 of 255,
+  exactly the ninth of the fifteen levels of opacity that the palette of every stream already has, so the
+  palette is unchanged and the box asks nothing new of it), larger than the line by 30 % of the height of
+  the letters on every side (13, 16 or 20 pixels at the three sizes of a 1080 disc), drawn once where two
+  lines meet (the union of the rectangles, a staircase for a centered text: a translucent box laid twice
+  would be darker where the lines touch) and under the outline. It grows outward from the text, so that its
+  edge is at the margin chosen: the text moves up by the padding, and the lines are narrower by twice the
+  padding (a long subtitle may take one more row). The picture of each subtitle is bigger and its black is a
+  partial opacity of the palette, two things that no player has been tried with: the box is labelled
+  experimental in the interface, in its tooltip, in the plan (`disc.subtitle_box_experimental`) and in the
+  documents. A PGS track copied from a video is not touched.
+* **The font of the subtitles, on a computer**: the **Font** list of the **Subtitles** group offers the
+  families installed on the computer, after **Default font** (the first one installed among Arial,
+  Helvetica, Liberation Sans, DejaVu Sans and Segoe UI: the font of every earlier disc). The family chosen
+  is tried first and the usual ones after it. A family that the computer lacks, because the project was made
+  on another one, stays chosen in the list marked **missing**, is announced as a warning by the Compile
+  dialog, `validate` and `compile`, and the subtitles are drawn with the usual font; the project keeps the
+  name. The font changes the pixels inside pictures that every disc has and depends on the computer: it has
+  not been tried on a player.
+* **A look of its own for one subtitle track**: under the table of the subtitle tracks of the title panel
+  (both windows), **Settings of the selected track** has two lists, **Color** and **Size**, whose first
+  entry, **Like the disc**, is what every track has until it is given another one; the **On disc** column
+  says it under the number of the track (*2 · rendered / yellow, large*). It is meant for a film with, say,
+  yellow subtitles for one language and white ones for another; a track with a size of its own has the
+  outline, the box padding and the margins of that size, and writes its own palette. Only a track that
+  BDStyler draws from a text can have one: a PGS track copied from a video and a converted DVD or DVB track
+  keep the pictures they have, the lists are disabled with a sentence that says so, and the plan says it
+  (`title.subtitle_look_ignored`). The outline, the margin, the box and the font stay those of the disc, and
+  the preview shows the look of the disc, not that of a track. `color` and `size` of the track in the
+  project file. Not tried on a player yet.
+* **DVD and DVB picture subtitles, converted to PGS (experimental)**
+  ([#8](https://github.com/pprriieeuurr/BDStyler/issues/8)). The picture subtitles of a DVD (VobSub,
+  `dvd_subtitle`) and of a TV recording (`dvb_subtitle`) are no longer left out: when a video is added,
+  their tracks are ticked (and one that the file marks as forced can be the track shown **At start**), the
+  **On disc** column says *3 · converted*, and when the disc is compiled they are converted to Blu-ray PGS,
+  scaled onto the rectangle that the video picture takes on the frame of the disc (the whole frame for a
+  16:9 video or a copied one, the middle of it for a 4:3 or a letterboxed one, on a 1080 and on a 720p
+  disc), each picture keeping the colors it has: a palette of its own for each picture, at most 254 colors
+  and the transparent one, in BT.709. ffmpeg decodes and scales them, one run for all the picture tracks of
+  a title (the video is read once more, which takes minutes on a large file), and BDStyler crops, quantizes
+  and writes the stream; there is no new dependency, but ffmpeg must be 5.1 or newer, which the program says
+  when it is not. The times are made fit for the decoder model: a screen shorter than 0.2 s is dropped,
+  touching screens that show the same picture are merged, a subpicture that no stop command ends lasts until
+  the next one (10 seconds at most), an end more than 20 seconds after the start is not believed, and a
+  screen is cut at the end of the video; the log says how many screens were merged, dropped or cut, and the
+  report warns only when screens were lost. **Experimental, and never tried on a player**: it is labelled so
+  in the title panel, in the check of the track, in the plan (`title.subtitle_converted_experimental`) and
+  in the documents, and it was tried only on streams that ffmpeg's own `dvdsub` and `dvbsub` encoders made,
+  not on real DVD rips or recordings, where forced subpictures, several DVB regions, display definition
+  segments (the HD canvas of a DVB stream is not read) and jumps in the timestamps may differ. **Still
+  refused**: XSUB (DivX), closed captions (`eia_608`), teletext, and a PGS track made for another picture
+  size (it is not scaled); the table marks them **ignored**, the plan warns for each
+  (`title.subtitle_unsupported`, `title.subtitle_pgs_resized`) and the report of the analysis of the title
+  gives the reason. Left out: a composition of two objects, the forced flag of a single subpicture inside a
+  stream. Measured on one core of the development machine (ffmpeg 6.1.1): 1500 subtitles over 89 minutes
+  convert in about 130 seconds (128: ffmpeg 51, BDStyler 78), into 46 MB, 31 kB a subtitle or 69 kbit/s,
+  which is 27 % of the 256 kbit/s that the size of the disc counts for a subtitle track (so that figure
+  stays), with a peak of 210 MB of memory.
+* **Subtitle files in four formats**: `.srt`, `.ass`, `.ssa` and `.vtt` (in capitals as well) are accepted
+  wherever a subtitle file is chosen: the plan, the file dialog, the **Add…** button (**Add SRT…** before)
+  and the Android application. The language is guessed from the name as for SRT. They are read by readers of
+  BDStyler's own, not converted by ffmpeg, because ffmpeg 6.1.1 reads no cue at all (and exits with no
+  error) from a `.vtt` file that has a `STYLE` block before its first cue. **From an ASS or SSA file**
+  BDStyler keeps the text, the italic, bold and underline, and where a line is placed (its alignment: left,
+  center or right, at the bottom, in the middle or at the top); colors, fonts and sizes, outlines and
+  shadows, margins, `\pos`, moves, fades, karaoke, rotation and scaling are read and not drawn, and the plan
+  says so for each such track (`title.subtitle_styles_simplified`, as for an ASS stream of a video), unless
+  the track keeps its styles (below); a drawing is left out; the layers are not drawn, except that a line
+  that a line of a higher layer repeats (same text, times and alignment: the copy that gives a text its
+  shadow) is shown once. **From a WebVTT file** it keeps the text, the italic, bold and underline, and every
+  cue is at the bottom center: the `line`, `position` and `align` settings, the `STYLE` blocks and the
+  colors are not read. What cannot be read is counted and left out; a file in which nothing can be read is
+  an error that names it. The text subtitles of a video still go through ffmpeg's conversion to SRT, byte
+  for byte as before, but for the ASS or SSA stream of a track that keeps its styles (below). Not
+  experimental, and not tried on a player yet: a track from such a file is a PGS stream drawn like any track
+  drawn from a text.
+* **A time offset, for every kind of track**: **Offset** in milliseconds, under the table of the subtitle
+  tracks (**Settings of the selected track**), and **Offset (ms)** in the Android editor. A positive number
+  delays the track, a negative one advances it, by an hour either way at most; the arrows move it by 100 ms.
+  It is for a subtitle file, a text track of the video, a converted DVD or DVB track and a **PGS track
+  copied from the video**: the times of the cues, of the converted pictures or of every screen of the copied
+  stream are moved (a copied stream keeps its pictures, and the PTS and DTS of its decoder model are worked
+  out again from the new time). What the shift pushes before the start of the video or past its end is not
+  burned, and the log and the warnings of the compilation say how many (*3 subtitles pushed out of the video
+  by the -1500 ms offset: not burned*; *3 screens…* for a copied track, *3 before the start of the video*
+  for a converted one). A text or picture screen that straddles the start begins at the start; a copied PGS
+  screen that would straddle it is dropped whole, with the screens after it that cannot show without it,
+  because its objects and its palette cannot be cut safely. Each change is one undo step, consecutive
+  changes of one track making one. An offset of 0 writes the same bytes as before. Not experimental (it
+  moves the times of what a disc already has), and not tried on a player yet.
+* **A forced flag, per track (experimental)**: **Forced track (experimental)**, under the offset (**Forced
+  subtitles (experimental)** on the phone), writes the flag of a forced subtitle (`forced_on_flag`, 0x40 of
+  the flags byte of the composition object) on the object of every picture of the track; the clearings have
+  none, and a track that is not forced has the byte at 0, as it always had. It is for the tracks that
+  BDStyler draws (a file, a text track of the video) or converts (DVD, DVB). BDStyler ticks it when a video
+  is added whose text or picture track the file marks as forced, and when a subtitle file is added whose
+  name says `forced` after its title (`film.forced.fr.srt`, `film.fr.forced.srt`, `film.forced.pt-BR.srt`;
+  `The.Forced.Hand.fr.srt` is not forced). A PGS track copied from a video keeps the flags of its own
+  pictures: the box is disabled for it, and the plan says so (`title.subtitle_forced_ignored`) if a project
+  file asks for it all the same. The flag of one subpicture inside a stream is not carried over, only that
+  of the whole track. **Open point, not solved: nobody knows whether a player shows a forced track while the
+  subtitles are off.** That depends on the subtitle track that the player keeps selected, which BDStyler
+  does not choose: the navigation writes 0 to the subtitle field for "off" (no stream number, display flag
+  cleared, so that the stream the player had selected is left alone), and no command selects a forced track
+  or shows one; only a forced track shown **At start**, with the subtitles on, does not depend on it. What
+  was measured is the flag itself: ffmpeg's PGS decoder, with `-forced_subs_only`, shows a stream written
+  with it and not the same stream without it. Experimental, never tried on a player
+  (`title.subtitle_forced_experimental`).
+* **Keeping the styles of an ASS or SSA track (experimental)**: **Keep styles (experimental)**, under the
+  forced box (**Keep the styles of the file (experimental)** on the phone), is a choice of each ASS or SSA
+  track, a file or a stream of the video, off by default: the track is drawn in **the colors and at the
+  places that its script says**, in place of the look of the disc. Kept: the color of each style and of each
+  color tag of the text (several colors in one line work), the alignment, the margins and the `\pos` points,
+  brought from the picture of the script (`PlayResX` by `PlayResY`) to the picture of the disc, 1920 × 1080
+  or 1280 × 720, and never nearer to an edge than the margins of the disc (the title safe area, and the
+  padding of the box when there is one). The letters are opaque and the outline stays black, so black or
+  very dark letters are lost in it; the **Color** list of the track is disabled, with a sentence that says
+  why, and its **Size** still counts. Not kept: transparency, the colors of the outline and of the shadow,
+  fonts and sizes, moves, fades, karaoke, drawings, rotation and scaling; the picture of the script is
+  stretched over the whole picture of the disc, not over the rectangle of a letterboxed video. A line at the
+  top and one at the bottom shown together are written as **one picture** that covers both (a screen of the
+  disc has one object here); lines of one alignment that the script puts really apart are drawn over each
+  other if they meet, where a player of ASS would move them apart. Each screen is written with a palette of
+  its own, up to 254 colors and the transparent one, by the writer of the converted picture tracks; a track
+  that does not ask is written byte for byte as before. For a stream of the video, ffmpeg writes the ASS
+  stream as it is (`-c:s copy -f ass`) and BDStyler reads it as it reads a file. The plan says what is kept
+  and what is not, once for each movie (`title.subtitle_styles_experimental`). **Experimental: a palette of
+  that size for each screen and a picture that covers two places have never been tried on a player.**
+* **New warnings and checks**, all of them warnings that stop nothing: `disc.subtitle_box_experimental`,
+  `title.subtitle_converted_experimental`, `title.subtitle_look_ignored`,
+  `title.subtitle_forced_experimental`, `title.subtitle_forced_ignored`,
+  `title.subtitle_styles_experimental` and `title.subtitle_keep_styles_ignored` (a track that is not ASS or
+  SSA is set to keep its styles), described in the [checks](docs/reference/checks.md); a font that the
+  machine lacks, which the Compile dialog, `validate` and `compile` give; and, in the report of the
+  compilation, the screens that an offset pushed out of the video.
+* **Qualification discs** (`tools/make_qualification_disc.py`, [QUALIFICATION](docs/QUALIFICATION.md)) for
+  the three issues, each judged by software and each with its sheet for the day a player plays it:
+  `--subtitle-look low|high` (O: a box, the thick outline, a margin of 60 or 120 pixels, a yellow and larger
+  English track, the German PGS track copied as it was made), `--bitmap-subtitles` (P: a converted DVD track
+  and a converted DVB track, six cues each) and `--subtitle-formats` (Q: an ASS file that keeps its styles,
+  a WebVTT file, an SRT file delayed by 1500 ms and a forced SRT file; row Q5 is the open point of the
+  forced flag). The judge of each decodes the written `.sup` streams (the pictures, their colors, places and
+  times, and, for Q, the forced byte) and **fails on a disc made without the option**. Every row of the
+  three sheets says *not tried on a player yet*.
+
+### Changed
+
+* **The Compile disc dialog has two columns**: the output and the encoding of the disc at the left, the
+  **Subtitles** group with its preview at the right. The group costs the dialog no height: the window is 28
+  pixels lower than in 1.4.4 in each of its states (setup, compiling, finished; DejaVu Sans at 9 points, in
+  the five languages), the row of the size and of the color having left the encoding group, and the
+  settings still scroll, or are put away while it compiles, where the screen is too short (1.4.4). It is
+  at least 1000 pixels wide (720 before). On a screen that leaves less (a 1366 × 768 screen at 150 % leaves
+  879 points), the window takes the width of the screen and the settings scroll sideways: the two columns
+  need 853 to 920 points in the five languages (DejaVu Sans at 9 points; Segoe UI was not measured).
+* **The buttons and the messages of the subtitle files** name the four formats: **Add SRT…** is **Add…**,
+  its file dialog lists the SRT, ASS, SSA and WebVTT files, and the message of a file that is not one of
+  them (`title.subtitle_unsupported`) names the four. The warning that ASS colors, fonts and positions are
+  not kept (`title.subtitle_styles_simplified`) is now given for an `.ass` or `.ssa` file too, once for each
+  such track.
+* **The picture subtitles of a DVD or a TV recording are ticked** when a video is added, where they were
+  listed and unticked, and their check no longer says "not converted to PGS yet, not burned" but that they
+  are converted (experimental); XSUB has a sentence of its own.
+* **A text track that the video marks as forced is now also written with the forced flag** (experimental)
+  when the video is added, where it could only be the track shown **At start** (the first one); a picture
+  track (DVD, TV) that it marks as forced is converted and flagged too. Untick **Forced track
+  (experimental)** to write the track as before.
+* **A project of 1.4.4 that holds what 1.4.4 left out gives another disc**: a title whose project ticks a
+  DVD or DVB picture track, or holds a subtitle file of the `.ass`, `.ssa` or `.vtt` kind, now burns it,
+  where 1.4.4 left it out with a warning (`title.subtitle_unsupported`). No other project of 1.4.4 changes
+  (see Compatibility).
+
+### Fixed
+
+* **The report of the analysis of a title said "not burned yet" of every subtitle track of the video**, the
+  text and PGS tracks that BDStyler does burn included (a defect of 1.4.4, there since 1.0.0 at least). Each
+  subtitle line of the report now says what the plan does with the track: left out when its track is not
+  ticked, copied as it is (PGS), or why it is drawn, converted or not burned (a PGS track made for another
+  picture size names both sizes).
+* **An SRT file that starts with a UTF-8 mark but holds Windows-1252 bytes** (a script edited by hand), and
+  a UTF-16 file cut short, **stopped the compilation with a decoding error** in 1.4.4 (and since 1.0.0 at
+  least). The first is now read as Windows-1252, as a file with no mark is, and what a truncated or unpaired
+  UTF-16 file has of broken bytes becomes the replacement character.
+
+### Compatibility
+
+The project file is at **schema 6** (5 since 1.3.0): it holds the outline, the margin, the box and the font
+of the subtitles (`disc.subtitle_outline`, `disc.subtitle_margin`, `disc.subtitle_box`,
+`disc.subtitle_font`) and, for each subtitle track, its `color`, `size`, `offset_ms`, `forced` and
+`keep_styles`. Projects and templates of the earlier versions open as before and are saved at schema 6 (the
+step from 5 changes nothing in them); **a file saved by 1.5.0, a template included, is refused by 1.4.4 and
+the versions before it** ("created by a newer version of BDStyler"), whatever the project uses, since every
+file it saves says schema 6: a version that does not know these fields would drop them when it saved the
+file again (a disc set to thick letters would be back to normal ones, a color chosen for one track would be
+lost). It is the one bump of the release: the three issues share it. All the new fields are optional, and a
+field that is missing has the value that writes the disc of before. **What a project made with 1.4.4
+writes**: a project that leaves the new choices at their defaults, ticks no DVD or DVB track and holds no
+`.ass`, `.ssa` or `.vtt` file writes the same ffmpeg commands, the same subtitle streams and the same files
+of the disc as before, byte for byte, and the same plan but for the new fields of each subtitle track, at
+their default values. Each of the three changes was checked against the code just before it: the look, on
+1080 and on 720p discs, for SRT files, text tracks of a video and copied PGS tracks, with both renderers, by
+a harness of 72 streams in 43 runs that found them identical and was shown to see a change when there is
+one; the picture tracks, on every project without one (ffmpeg commands, subtitle streams and files of the
+disc); the offset, the formats, the forced flag and the styles, on 1080 and on 720p discs, against an
+archive of the code before. What differs is said in Changed. The command line has no new option: the project
+file carries the choices. The Windows, Linux and macOS applications (macOS 13 and newer, Qt 6.11.3) are
+those of 1.4.4 with the changes above, and no macOS 13 or 14 has started them yet ([README](README.md)).
+**The Android application** has the look in its editor: **Subtitle outline**, **Subtitle margin** and **Box
+behind the subtitles (experimental)** in the **Disc** tab, and, under each subtitle track of the **Titles**
+tab, **Letter color** and **Letter size** (for a track drawn from a text), **Offset (ms)** (with − and +
+buttons that move it by 100 ms), **Forced subtitles (experimental)** and **Keep the styles of the file
+(experimental)**; it takes the four formats of subtitle files and compiles with the same code as the
+computer. It **has no preview and cannot change the font**: a font chosen on a computer is kept and saved by
+the phone, which draws every subtitle with Liberation Sans and says in its checks that the font is missing.
+It has **never run on a phone**: its new choices are held by the tests of its editor, and the continuous
+integration checks, through qemu, that the ffmpeg of its APK has the decoders (`dvdsub`, `dvbsub`), the
+filters (`format`, `premultiply`, `unpremultiply`, `scale`, `pad`, `settb`, `setpts`), the `png` encoder and
+the `image2` muxer that the conversion of DVD and DVB pictures needs.
+
+## 1.4.5 — 2026-12-18
+
+The fix for those who stay on 1.4: the line receives the fixes of the later versions until 2026-12-25,
+one week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). Deleting the title or the menu that
+starts the disc left the disc without a start in 1.4.4, and in the versions before it: the fix is in
+1.6.0 and 1.5.1, and the lines before 1.4 are no longer followed, so they do not have it. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **Deleting the title or the menu that starts the disc no longer leaves the disc without a start** (on
+  the computer and in the Android editor). A disc can start with a title, or on a menu other than the
+  main one: the **Direct play** template starts it on its film, and the project file or a phone can say
+  so for any title or menu. Deleting that title or that menu left the start of the disc naming what was
+  gone: the check of the project reported an error (“Disc startup: the target title does not exist.”),
+  the disc could not be compiled, and nothing in the desktop interface could set the start again. The
+  start now goes back to the main menu, in the same step of **Undo** as the deletion (**Undo** gives back
+  the title or the menu and the start); a start on another title or menu, and the usual start, are left
+  alone.
+
+### Changed
+
+* **A test of the windows is firmer.** The test of the lists that follow the project listed the windows
+  that the application shows while the garbage collector could run, and one job of the continuous
+  integration failed once on it (on Windows with Python 3.11) and passed when it was run again; it now
+  lists them with the collector off. The program is not concerned.
+
+## 1.4.4 — 2026-12-18
+
+Fixes of the desktop application: the windows that report on a long operation hold on a small screen
+(issue #32), a disc no longer starts on nothing after the empty slots are removed, and the commands of
+the title that is shown come with it when the interface is changed. Nothing changes in what is written on
+a disc, but for the start of a disc whose first title was an empty slot that stopped. The 1.3, 1.2, 1.1
+and 1.0 lines had the same defects and receive the fixes in releases of their own, 1.3.4, 1.2.6, 1.1.8
+and 1.0.7 ([SECURITY](SECURITY.md)).
+
+### Fixed
+
+* **The windows that report on a long operation hold on a small screen** (issue #32). While it compiled,
+  the Compile disc dialog asked for 842 px in height, and the Burn the disc dialog for 592 to 678 px
+  while a disc was burned or checked and after it (Segoe UI, 9 pt): more than many laptop screens leave a
+  window, so that the log, the messages and the buttons of a modal window were below the screen. Both
+  dialogs now open inside the usable part of the screens that were tried, but for one case (below). Where
+  the screen cannot hold the settings together with the progress, the settings (the output and the
+  encoding of a compilation; the drive, the options and the note of a burn), which are locked at that
+  moment, are put away while the operation runs, and what is left is made to fit: the log gives up room
+  where it must (down to five lines of text), and the dialog stays inside the screen when the result
+  appears, as high as its messages need. Where the screen is too short for the settings alone, they
+  scroll in a part of the window of their own, which keeps the background of the window, is not a stop of
+  the keyboard (Tab goes from field to field as before, and the field that it reaches is brought into
+  view) and shows no scroll bar where it needs none. The burn dialog gets its settings back when the burn
+  or the check is over. Where the screen holds the dialog with everything in it, the minimum heights are
+  the same as before (compile 599, 842 and 864 px; burn 359 to 429 px at rest and 592 to 678 px with an
+  operation; Segoe UI at 9 pt, in the five languages), the settings do not scroll, and the compile dialog
+  (setup) and the burn dialog (idle, disc folder) open 16 to 40 px taller than before, according to the
+  language and the font. The window of an unexpected error (640 × 420 at least) and the Diagnose a disc
+  window (720 × 540 at least) open inside a small screen too: where the screen leaves them less than
+  their minimum, the minimum is lowered to what the screen holds. If a dialog cannot be fitted to its
+  screen, it is shown as it is, and the reason is written to the journal. This was tried on simulated
+  screens (1024 × 576 and 1920 × 1080 points in the tests, in the five languages, and 911 × 512 for the
+  window of an error; seven screens from 911 × 512 to 1536 × 864 with three fonts at 9 and 11.25 points
+  in a matrix of measurements, in French) and on the Windows platform of Qt on one real screen (1280 ×
+  800 points at 150 %, 752 of them usable), where the four windows stay inside the screen to within a
+  pixel; no real screen as small as the simulated ones was used. One case is not held: on the smallest
+  simulated screen, 911 × 512 points, with the text at 11.25 points, the window of a finished burn is 7
+  px too high (27 px for a finished check): the log and the settings are then at the least that they
+  keep, and the frame of a real window comes on top. The modern main window still cannot be made lower
+  than 616 points (Segoe UI at 9 points).
+* **The main window fits the screen when Qt does not restore the size that it had kept.** Qt's
+  `restoreGeometry` gives up, and changes nothing, when the width of the screen is under 0.8 or over 1.25
+  times that of the screen where the geometry was kept (measured on the offscreen platform of the tests;
+  a laptop panel 1366 pixels wide after a 1920-wide monitor, or a change of the scaling, would be such a
+  case: not seen on a real system). The window then kept its default size, 1440 × 900, whatever its
+  screen, because it was fitted to the screen at the very first start only. Both interfaces now fit the
+  window to the screen after restoring it, in every case.
+* **Removing the empty slots no longer leaves a disc that starts on nothing.** When the start of a disc
+  played a slot that was removed, and that slot ended with **Stop playback** (or with a change of audio
+  track or subtitles alone, which leads nowhere), the start became "no action": the written disc then
+  began with its first movie and the check of the disc reported "First Playback: no jump". The start now
+  goes to the main menu in that case (to the first title that is kept, on a disc that has no menu), as it
+  already did for a loop of removed titles; a start that goes on to a title that is kept still follows
+  it, and a start that is not on a removed slot is not touched.
+* **Switching to the modern interface with a title shown no longer leaves the commands of that title
+  unavailable.** When the interface was changed from the classic one to the modern one while the
+  **Title** pane showed a title, the commands of the **Selected title** group of the **Titles** tab
+  (choose the video, analyze again, analysis report, rename, delete) stayed grayed out until a title was
+  shown again or the project changed, although the pane beside them showed that title. The window that
+  takes over now enables the ones that apply to the title of the pane. Nothing changes in the project
+  file.
+
+### Changed
+
+* The CI gives the tests of each system 45 minutes, not 30: the tests of one commit (that of 1.4.3) took
+  26 minutes on the macOS runner of GitHub in the run of its tag and 16 in the run of the main branch
+  that started at the same time, and a job that is stopped at its limit holds back the release job of a
+  tag.
+
 ## 1.4.3 — 2026-12-16
 
 One fix of the progress bar of the compilation, a known problem of 1.4.1 and 1.4.2. Nothing changes in
@@ -353,6 +1062,66 @@ turn it on.
   the disc declares, so a 1280×720 video at 50 pictures a second needs a 720p disc. Off by default. **No
   forced copy was tried on a player, and a player may refuse it.** An earlier version of BDStyler ignores
   the option. The Android application does not show it.
+
+## 1.3.4 — 2026-12-18
+
+The fixes of 1.4.4, for those who stay on 1.3: the line receives the fixes of the later versions until
+2027-01-13 ([SECURITY](SECURITY.md)). These defects were in 1.3.3 too. Nothing changes in what is written
+on a disc, but for the start of a disc whose first title was an empty slot that stopped.
+
+### Fixed
+
+* **The windows that report on a long operation hold on a small screen** (issue #32). While it compiled,
+  the Compile disc dialog asked for more height than a small screen leaves a window, and so did the Burn
+  the disc dialog while a disc was burned or checked: the log, the messages and the buttons of a modal
+  window were below the screen. Both dialogs now open inside the usable part of the screens that were
+  tried, but for one case (below). Where the screen cannot hold the settings together with the progress,
+  the settings (the output and the encoding of a compilation; the drive, the options and the note of a
+  burn), which are locked at that moment, are put away while the operation runs, and what is left is made
+  to fit: the log gives up room where it must, and the dialog stays inside the screen when the result
+  appears, as high as its messages need. Where the screen is too short for the settings alone, they
+  scroll in a part of the window of their own, which keeps the background of the window, is not a stop of
+  the keyboard (Tab goes from field to field as before, and the field that it reaches is brought into
+  view) and shows no scroll bar where it needs none. The burn dialog gets its settings back when the burn
+  or the check is over. Where the screen holds the dialog with everything in it, the settings stay in
+  view and do not scroll. The window of an unexpected error and the Diagnose a disc window open inside a
+  small screen too: where the screen leaves them less than their minimum, the minimum is lowered to what
+  the screen holds. If a dialog cannot be fitted to its screen, it is shown as it is, and the reason is
+  written to the journal. This was tried on simulated screens (1024 × 576 and 1920 × 1080 points in the
+  tests, in the five languages, and 911 × 512 for the window of an error) and on the Windows platform of
+  Qt on one real screen (1280 × 800 points at 150 %, 752 of them usable), where the four windows stay
+  inside the screen to within a pixel; no real screen as small as the simulated ones was used. One case
+  is not held: on the smallest simulated screen, 911 × 512 points, with the text at 11.25 points, the
+  window of a finished burn is 7 px too high (27 px for a finished check). The modern main window still
+  cannot be made lower than 616 points (Segoe UI at 9 points).
+* **The main window fits the screen when Qt does not restore the size that it had kept.** Qt's
+  `restoreGeometry` gives up, and changes nothing, when the width of the screen is under 0.8 or over 1.25
+  times that of the screen where the geometry was kept (measured on the offscreen platform of the tests;
+  a laptop panel 1366 pixels wide after a 1920-wide monitor, or a change of the scaling, would be such a
+  case: not seen on a real system). The window then kept its default size, 1440 × 900, whatever its
+  screen, because it was fitted to the screen at the very first start only. Both interfaces now fit the
+  window to the screen after restoring it, in every case.
+* **Removing the empty slots no longer leaves a disc that starts on nothing.** When the start of a disc
+  played a slot that was removed, and that slot ended with **Stop playback** (or with a change of audio
+  track or subtitles alone, which leads nowhere), the start became "no action": the written disc then
+  began with its first movie and the check of the disc reported "First Playback: no jump". The start now
+  goes to the main menu in that case (to the first title that is kept, on a disc that has no menu), as it
+  already did for a loop of removed titles; a start that goes on to a title that is kept still follows
+  it, and a start that is not on a removed slot is not touched.
+* **Switching to the modern interface with a title shown no longer leaves the commands of that title
+  unavailable.** When the interface was changed from the classic one to the modern one while the
+  **Title** pane showed a title, the commands of the **Selected title** group of the **Titles** tab
+  (choose the video, analyze again, analysis report, rename, delete) stayed grayed out until a title was
+  shown again or the project changed, although the pane beside them showed that title. The window that
+  takes over now enables the ones that apply to the title of the pane. Nothing changes in the project
+  file.
+
+### Changed
+
+* The CI gives the tests of each system 45 minutes, not 30, as it does on the main line: the tests of one
+  commit of the main line (that of 1.4.3) took 26 minutes on the macOS runner of GitHub in one run and 16
+  in another that started at the same time, and a job that is stopped at its limit holds back the release
+  job of a tag.
 
 ## 1.3.3 — 2026-12-16
 
@@ -612,6 +1381,67 @@ changes above; no macOS 13 or 14 has started them yet ([README](README.md)). The
 1.3.0 has not been started on a phone either: its new choices are held by the tests of its editor, and its
 APK was built and its ffmpeg checked by the continuous integration only.
 
+## 1.2.6 — 2026-12-18
+
+The fixes of 1.4.4, for those who stay on 1.2: the line receives the fixes of the later versions until
+2027-01-12 ([SECURITY](SECURITY.md)). These defects were in 1.2.5 too. Nothing changes in what is written
+on a disc, but for the start of a disc whose first title was an empty slot that stopped.
+
+### Fixed
+
+* **The windows that report on a long operation hold on a small screen** (issue #32). While it compiled,
+  the Compile disc dialog asked for more height than a small screen leaves a window, and so did the Burn
+  the disc dialog while a disc was burned or checked: the log, the messages and the buttons of a modal
+  window were below the screen. Both dialogs now open inside the usable part of the screens that were
+  tried, but for one case (below). Where the screen cannot hold the settings together with the progress,
+  the settings (the output and the encoding of a compilation; the drive, the options and the note of a
+  burn), which are locked at that moment, are put away while the operation runs, and what is left is made
+  to fit: the log gives up room where it must, and the dialog stays inside the screen when the result
+  appears, as high as its messages need. Where the screen is too short for the settings alone, they
+  scroll in a part of the window of their own, which keeps the background of the window, is not a stop of
+  the keyboard (Tab goes from field to field as before, and the field that it reaches is brought into
+  view) and shows no scroll bar where it needs none. The burn dialog gets its settings back when the burn
+  or the check is over. Where the screen holds the dialog with everything in it, the settings stay in
+  view and do not scroll. The window of an unexpected error and the Diagnose a disc window open inside a
+  small screen too: where the screen leaves them less than their minimum, the minimum is lowered to what
+  the screen holds. If a dialog cannot be fitted to its screen, it is shown as it is, and the reason is
+  written to the journal. This was tried on simulated screens (1024 × 576 and 1920 × 1080 points in the
+  tests, in the five languages, and 911 × 512 for the window of an error) and on the Windows platform of
+  Qt on one real screen (1280 × 800 points at 150 %, 752 of them usable), where the four windows stay
+  inside the screen to within a pixel; no real screen as small as the simulated ones was used. One case
+  is not held: on the smallest simulated screen, 911 × 512 points, with the text at 11.25 points, the
+  window of a finished burn is 7 px too high (27 px for a finished check). The modern main window still
+  cannot be made lower than 616 points (Segoe UI at 9 points).
+* **The main window fits the screen when Qt does not restore the size that it had kept.** Qt's
+  `restoreGeometry` gives up, and changes nothing, when the width of the screen is under 0.8 or over 1.25
+  times that of the screen where the geometry was kept (measured on the offscreen platform of the tests;
+  a laptop panel 1366 pixels wide after a 1920-wide monitor, or a change of the scaling, would be such a
+  case: not seen on a real system). The window then kept its default size, 1440 × 900, whatever its
+  screen, because it was fitted to the screen at the very first start only. Both interfaces now fit the
+  window to the screen after restoring it, in every case.
+* **Removing the empty slots no longer leaves a disc that starts on nothing.** When the start of a disc
+  played a slot that was removed, and that slot ended with **Stop playback** (or with a change of audio
+  track or subtitles alone, which leads nowhere), the start became "no action": the written disc then
+  began with its first movie and the check of the disc reported "First Playback: no jump". The start now
+  goes to the main menu in that case (to the first title that is kept, on a disc that has no menu), as it
+  already did for a loop of removed titles; a start that goes on to a title that is kept still follows
+  it, and a start that is not on a removed slot is not touched.
+* **Switching to the modern interface with a title shown no longer leaves the commands of that title
+  unavailable.** When the interface was changed from the classic one to the modern one while the
+  **Title** pane showed a title, the commands of the **Selected title** group of the **Titles** tab
+  (choose the video, analyze again, analysis report, rename, delete) stayed grayed out until a title was
+  shown again or the project changed, although the pane beside them showed that title. The window that
+  takes over now enables the ones that apply to the title of the pane. Nothing changes in the project
+  file.
+
+### Changed
+
+* The CI gives the tests of each system 45 minutes, not 20, and the tests with ffmpeg 60, not 30, as it
+  does on the main line: the tests of one commit of the main line (that of 1.4.3) took 26 minutes on the
+  macOS runner of GitHub in one run and 16 in another that started at the same time, and the tests of
+  this line, which take 14 minutes there, would have gone past their 20 minutes on a runner as slow as
+  the first (a job that is stopped at its limit holds back the release job of a tag).
+
 ## 1.2.5 — 2026-12-16
 
 The fix of the progress bar of 1.4.3, for those who stay on 1.2: the line receives the fixes of the
@@ -724,7 +1554,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-143)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-160)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -869,6 +1699,67 @@ Projects and discs are unchanged (schema 4, as in 1.1.0). The Windows, Linux and
 those of 1.1.1 but for the fix above. On macOS 14 and newer, the application now runs on Qt 6.11.3 instead
 of 6.12.1.
 
+## 1.1.8 — 2026-12-18
+
+The fixes of 1.4.4, for those who stay on 1.1: the line receives the fixes of the later versions until
+2027-01-11 ([SECURITY](SECURITY.md)). These defects were in 1.1.7 too. Nothing changes in what is written
+on a disc, but for the start of a disc whose first title was an empty slot that stopped.
+
+### Fixed
+
+* **The windows that report on a long operation hold on a small screen** (issue #32). While it compiled,
+  the Compile disc dialog asked for more height than a small screen leaves a window, and so did the Burn
+  the disc dialog while a disc was burned or checked: the log, the messages and the buttons of a modal
+  window were below the screen. Both dialogs now open inside the usable part of the screens that were
+  tried, but for one case (below). Where the screen cannot hold the settings together with the progress,
+  the settings (the output and the encoding of a compilation; the drive, the options and the note of a
+  burn), which are locked at that moment, are put away while the operation runs, and what is left is made
+  to fit: the log gives up room where it must, and the dialog stays inside the screen when the result
+  appears, as high as its messages need. Where the screen is too short for the settings alone, they
+  scroll in a part of the window of their own, which keeps the background of the window, is not a stop of
+  the keyboard (Tab goes from field to field as before, and the field that it reaches is brought into
+  view) and shows no scroll bar where it needs none. The burn dialog gets its settings back when the burn
+  or the check is over. Where the screen holds the dialog with everything in it, the settings stay in
+  view and do not scroll. The window of an unexpected error and the Diagnose a disc window open inside a
+  small screen too: where the screen leaves them less than their minimum, the minimum is lowered to what
+  the screen holds. If a dialog cannot be fitted to its screen, it is shown as it is, and the reason is
+  written to the journal. This was tried on simulated screens (1024 × 576 and 1920 × 1080 points in the
+  tests, in the five languages, and 911 × 512 for the window of an error) and on the Windows platform of
+  Qt on one real screen (1280 × 800 points at 150 %, 752 of them usable), where the four windows stay
+  inside the screen to within a pixel; no real screen as small as the simulated ones was used. One case
+  is not held: on the smallest simulated screen, 911 × 512 points, with the text at 11.25 points, the
+  window of a finished burn is 7 px too high (27 px for a finished check). The modern main window still
+  cannot be made lower than 616 points (Segoe UI at 9 points).
+* **The main window fits the screen when Qt does not restore the size that it had kept.** Qt's
+  `restoreGeometry` gives up, and changes nothing, when the width of the screen is under 0.8 or over 1.25
+  times that of the screen where the geometry was kept (measured on the offscreen platform of the tests;
+  a laptop panel 1366 pixels wide after a 1920-wide monitor, or a change of the scaling, would be such a
+  case: not seen on a real system). The window then kept its default size, 1440 × 900, whatever its
+  screen, because it was fitted to the screen at the very first start only. Both interfaces now fit the
+  window to the screen after restoring it, in every case.
+* **Removing the empty slots no longer leaves a disc that starts on nothing.** When the start of a disc
+  played a slot that was removed, and that slot ended with **Stop playback** (or with a change of audio
+  track or subtitles alone, which leads nowhere), the start became "no action": the written disc then
+  began with its first movie and the check of the disc reported "First Playback: no jump". The start now
+  goes to the main menu in that case (to the first title that is kept, on a disc that has no menu), as it
+  already did for a loop of removed titles; a start that goes on to a title that is kept still follows
+  it, and a start that is not on a removed slot is not touched.
+* **Switching to the modern interface with a title shown no longer leaves the commands of that title
+  unavailable.** When the interface was changed from the classic one to the modern one while the
+  **Title** pane showed a title, the commands of the **Selected title** group of the **Titles** tab
+  (choose the video, analyze again, analysis report, rename, delete) stayed grayed out until a title was
+  shown again or the project changed, although the pane beside them showed that title. The window that
+  takes over now enables the ones that apply to the title of the pane. Nothing changes in the project
+  file.
+
+### Changed
+
+* The CI gives the tests of each system 45 minutes, not 20, and the tests with ffmpeg 60, not 30, as it
+  does on the main line: the tests of one commit of the main line (that of 1.4.3) took 26 minutes on the
+  macOS runner of GitHub in one run and 16 in another that started at the same time, and the tests of
+  this line, which take 14 minutes there, would have gone past their 20 minutes on a runner as slow as
+  the first (a job that is stopped at its limit holds back the release job of a tag).
+
 ## 1.1.7 — 2026-12-16
 
 The fix of the progress bar of 1.4.3, for those who stay on 1.1: the line receives the fixes of the
@@ -982,7 +1873,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-143)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-160)).
 
 ## 1.1.3 — 2026-12-11
 
@@ -1200,6 +2091,59 @@ with simulated events only. The project file is at **schema 4** (see Changed).
 
 * **Menu editor: moving an element with Ctrl pressed, when it was not selected, moved it on the screen but
   did not keep the move**: the element went back to its place when the mouse was released.
+
+## 1.0.7 — 2026-12-18
+
+The fixes of 1.4.4, for those who stay on 1.0: the line receives the fixes of the later versions until
+2027-01-10 ([SECURITY](SECURITY.md)). These defects were in 1.0.6 too. Nothing changes in what is written
+on a disc, but for the start of a disc whose first title was an empty slot that stopped.
+
+### Fixed
+
+* **The windows that report on a long operation hold on a small screen** (issue #32). While it compiled,
+  the Compile disc dialog asked for more height than a small screen leaves a window, and so did the Burn
+  the disc dialog while a disc was burned: the log, the messages and the buttons of a modal window were
+  below the screen. Both dialogs now open inside the usable part of the screens that were tried, but for
+  one case (below). Where the screen cannot hold the settings together with the progress, the settings
+  (the output and the encoding of a compilation; the drive, the options and the note of a burn), which
+  are locked at that moment, are put away while the operation runs, and what is left is made to fit: the
+  log gives up room where it must, and the dialog stays inside the screen when the result appears, as
+  high as its messages need. Where the screen is too short for the settings alone, they scroll in a part
+  of the window of their own, which keeps the background of the window, is not a stop of the keyboard
+  (Tab goes from field to field as before, and the field that it reaches is brought into view) and shows
+  no scroll bar where it needs none. The burn dialog gets its settings back when the burn is over. Where
+  the screen holds the dialog with everything in it, the settings stay in view and do not scroll. The
+  window of an unexpected error and the Diagnose a disc window open inside a small screen too: where the
+  screen leaves them less than their minimum, the minimum is lowered to what the screen holds. If a
+  dialog cannot be fitted to its screen, it is shown as it is, and the reason is written to the journal.
+  This was tried on simulated screens (1024 × 576 and 1920 × 1080 points in the tests, in the five
+  languages, and 911 × 512 for the window of an error) and on the Windows platform of Qt on one real
+  screen (1280 × 800 points at 150 %, 752 of them usable), where the four windows stay inside the screen
+  to within a pixel; no real screen as small as the simulated ones was used. One case is not held: on the
+  smallest simulated screen, 911 × 512 points, with the text at 11.25 points, the window of a finished
+  burn is 7 px too high. The modern main window still cannot be made lower than 580 points (Segoe UI at 9
+  points).
+* **The main window fits the screen when Qt does not restore the size that it had kept.** Qt's
+  `restoreGeometry` gives up, and changes nothing, when the width of the screen is under 0.8 or over 1.25
+  times that of the screen where the geometry was kept (measured on the offscreen platform of the tests;
+  a laptop panel 1366 pixels wide after a 1920-wide monitor, or a change of the scaling, would be such a
+  case: not seen on a real system). The window then kept its default size, 1440 × 900, whatever its
+  screen, because it was fitted to the screen at the very first start only. Both interfaces now fit the
+  window to the screen after restoring it, in every case.
+* **Removing the empty slots no longer leaves a disc that starts on nothing.** When the start of a disc
+  played a slot that was removed, and that slot ended with **Stop playback** (or with a change of audio
+  track or subtitles alone, which leads nowhere), the start became "no action": the written disc then
+  began with its first movie and the check of the disc reported "First Playback: no jump". The start now
+  goes to the main menu in that case (to the first title that is kept, on a disc that has no menu), as it
+  already did for a loop of removed titles; a start that goes on to a title that is kept still follows
+  it, and a start that is not on a removed slot is not touched.
+* **Switching to the modern interface with a title shown no longer leaves the commands of that title
+  unavailable.** When the interface was changed from the classic one to the modern one while the
+  **Title** pane showed a title, the commands of the **Selected title** group of the **Titles** tab
+  (choose the video, analyze again, analysis report, rename, delete) stayed grayed out until a title was
+  shown again or the project changed, although the pane beside them showed that title. The window that
+  takes over now enables the ones that apply to the title of the pane. Nothing changes in the project
+  file.
 
 ## 1.0.6 — 2026-12-16
 

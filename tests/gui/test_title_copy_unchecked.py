@@ -188,6 +188,18 @@ class TestWhatTheTitleSaysOfIt:
         assert stops in panel.unchecked_check.toolTip()
         assert "Disponible quand la vidéo est copiée" in panel.unchecked_check.toolTip()
 
+    def test_the_box_tells_what_a_video_that_starts_on_an_i_picture_becomes(
+        self, make_panel: MakePanel, film: Title, choose_encoding: ChooseEncoding
+    ) -> None:
+        """Issue #33: the first picture becomes an IDR picture, without encoding anything again."""
+        film.encoding = EncodingMode.REMUX
+        panel = make_panel()
+        starts = "image I qui n'est pas une image IDR"
+        assert starts in panel.unchecked_check.toolTip()
+        assert "sans ré-encodage" in panel.unchecked_check.toolTip()
+        choose_encoding(panel, EncodingMode.AUTO)
+        assert starts in panel.unchecked_check.toolTip()
+
 
 def project_of_a_forced_copy(project: Project) -> Title:
     film = analyse(project.titles[0])

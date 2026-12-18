@@ -29,6 +29,10 @@ decoder):
   the opening (ffmpeg reads 0 as "not set"). Without DTS — all segments at the display
   instant, disc 2 —, a set-top player showed the French subtitles from no. 4 on only as a
   flash; this is the presumed cause (docs/QUALIFICATION.md, C9);
+* **forced**: a track marked as forced has the forced flag (0x40 of the flags byte, the one that
+  also says "cropped" with 0x80) on the object of every composition that shows a picture, and
+  only there; without it, the byte is 0 as it has always been (``write_pgs(..., forced=True)``,
+  EXPERIMENTAL: no player was tried);
 * **opening**: an empty composition at 0 s opens the stream — ffmpeg brings each input back to
   0: without it, all the subtitles would be shifted earlier by the time of the first one —;
   the PCS "frame rate" field is ``0x10``, the value common tools write whatever the frame rate.
@@ -42,6 +46,11 @@ whole display set in each PES packet and no DTS: a set-top player showed nothing
 
 Pixel-by-pixel computations go through ``bytes.translate`` and big integers: C speed, without
 any dependency.
+
+A picture that has colors of its own (the subtitles of a DVD or a TV recording, converted at
+compile time) is not made of white letters: ``bdmv/pgs_bitmap.py`` quantizes it to a palette of
+its own and writes it with the segments, the timestamps and the run-length coding of this module
+(the names listed under "Used by pgs_bitmap" below); nothing in this module depends on it.
 """
 
 from __future__ import annotations
@@ -51,19 +60,32 @@ import struct
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
+from bdstyler.bdmv.pgs_offset import TICKS_PER_MS, is_opening, shift_sets
 from bdstyler.i18n import tr
 from bdstyler.subtitles import Picture
 
 __all__ = [
     "MIN_GAP_S",
+    "VISIBLE_FROM",
     "Display",
     "PgsError",
     "PgsStats",
+    "Segment",
+    "VisibleBox",
+    "clear_window",
+    "opening",
+    "padded",
     "palette",
     "quantize",
     "rle",
+    "show_coded",
+    "stamp",
+    "ticks",
+    "visible_box",
     "write_pgs",
+    "ycrcb",
 ]
 
 #: Minimum gap (s) between two compositions: a player's decoder needs about five frames to
@@ -71,6 +93,10 @@ __all__ = [
 MIN_GAP_S = 0.2
 _PCS, _WDS, _PDS, _ODS, _END = 0x16, 0x17, 0x14, 0x15, 0x80
 _EPOCH_START, _NORMAL = 0x80, 0x00
+#: The flag of a composition object that says the picture is a "forced" subtitle (``forced_on_flag``
+#: of the standard, 0x80 of the same byte being the cropping): only the objects of a track the user
+#: marked as forced carry it (since 1.5.0, EXPERIMENTAL: never tried on a player).
+_FORCED = 0x40
 _FRAME_RATE = 0x10
 _MIX = 16  # outline → text blends
 _OPACITY = 15  # opacity levels
@@ -113,6 +139,8 @@ class PgsStats:
     displays: int  # screens written
     compositions: int  # compositions (displays and clearings, opening included)
     size_bytes: int
+    #: Screens of a rewritten stream that its time offset took out of the video (0 without one).
+    lost: int = 0
 
 
 # --------------------------------------------------------------------------- #
@@ -152,9 +180,22 @@ def palette(fill: str, outline: str) -> list[tuple[int, int, int, int, int]]:
     return entries
 
 
-def quantize(picture: Picture) -> tuple[bytes, int, int, int, int] | None:
-    """RGBA image (white outlined with black) → (palette indexes, w, h, x, y), cropped to what
-    is visible and placed in the image; ``None`` if nothing is visible.
+class VisibleBox(NamedTuple):
+    """Where the visible pixels of a picture are: the opacity and the visibility (1 or 0) of
+    every pixel, row-major, then the first and last row and column that hold a visible pixel.
+    """
+
+    alpha: bytes
+    visible: bytes
+    top: int
+    bottom: int
+    left: int
+    right: int
+
+
+def visible_box(picture: Picture) -> VisibleBox | None:
+    """The box of the pixels of ``picture`` that count (opacity of at least ``_VISIBLE_FROM``),
+    or ``None`` if there is none. Raises :class:`PgsError` if the pixels do not fit the size.
     """
     width, height = picture.width, picture.height
     if len(picture.rgba) != width * height * 4:
@@ -173,6 +214,18 @@ def quantize(picture: Picture) -> tuple[bytes, int, int, int, int] | None:
         start, end = line.find(1), line.rfind(1)
         if start >= 0:
             left, right = min(left, start), max(right, end)
+    return VisibleBox(alpha, visible, top, bottom, left, right)
+
+
+def quantize(picture: Picture) -> tuple[bytes, int, int, int, int] | None:
+    """RGBA image (white outlined with black) → (palette indexes, w, h, x, y), cropped to what
+    is visible and placed in the image; ``None`` if nothing is visible.
+    """
+    box = visible_box(picture)
+    if box is None:
+        return None
+    alpha, visible, top, bottom, left, right = box
+    width = picture.width
     crop_w, crop_h = right - left + 1, bottom - top + 1
     red = picture.rgba[0::4]
     rows_mix, rows_opacity, rows_mask = [], [], []
@@ -264,15 +317,23 @@ def _window(x: int, y: int, width: int, height: int) -> bytes:
 
 
 def _composition(
-    size: tuple[int, int], number: int, state: int, position: tuple[int, int] | None
+    size: tuple[int, int],
+    number: int,
+    state: int,
+    position: tuple[int, int] | None,
+    forced: bool = False,
 ) -> bytes:
+    """A composition: its objects (none for a clearing or the opening), each at ``position`` and
+    flagged forced if ``forced``.
+    """
     width, height = size
     objects = [position] if position is not None else []
     data = struct.pack(
         ">HHBHBBBB", width, height, _FRAME_RATE, number & 0xFFFF, state, 0, 0, len(objects)
     )
+    flags = _FORCED if forced else 0  # never cropped
     for x, y in objects:
-        data += struct.pack(">HBBHH", 0, 0, 0, x, y)  # object 0, window 0, not cropped/forced
+        data += struct.pack(">HBBHH", 0, 0, flags, x, y)  # object 0, window 0
     return data
 
 
@@ -282,23 +343,43 @@ def _show(
     number: int,
     obj: tuple[bytes, int, int, int, int],
     entries: Sequence[tuple[int, int, int, int, int]],
+    forced: bool = False,
 ) -> list[_Segment]:
     """Screen presented at ``pts`` (epoch start): decoded from ``start`` — clearing of the plane,
     or decoding of the object if that takes longer, then transfer of the window —, object ready
     (ODS, end) after its decoding, window presented one transfer before the composition.
     """
     indices, width, height, x, y = obj
+    return _show_coded(
+        pts, size, number, rle(indices, width, height), width, height, x, y, entries, forced
+    )
+
+
+def _show_coded(
+    pts: int,
+    size: tuple[int, int],
+    number: int,
+    coded: bytes,
+    width: int,
+    height: int,
+    x: int,
+    y: int,
+    entries: Sequence[tuple[int, int, int, int, int]],
+    forced: bool = False,
+) -> list[_Segment]:
+    """:func:`_show` for an object already run-length coded (``coded``, ``width`` × ``height``
+    pixels at (``x``, ``y``)): the timing, the segments and the palette are the same.
+    """
     plane = _duration(size[0] * size[1], _COMPOSITION_RATE)
     transfer = _duration(width * height, _COMPOSITION_RATE)
     decode = _duration(width * height, _DECODING_RATE)
     start = pts - max(plane, decode) - transfer
     ready = start + decode
     segments: list[_Segment] = [
-        (_PCS, pts, start, _composition(size, number, _EPOCH_START, (x, y))),
+        (_PCS, pts, start, _composition(size, number, _EPOCH_START, (x, y), forced)),
         (_WDS, pts - transfer, start, _window(x, y, width, height)),
         (_PDS, start, start, bytes([0, 0]) + b"".join(bytes(entry) for entry in entries)),
     ]
-    coded = rle(indices, width, height)
     data = (len(coded) + 4).to_bytes(3, "big") + struct.pack(">HH", width, height) + coded
     step = _MAX_SEGMENT - 4  # room left for the identifier, the version and the flag
     chunks = [data[offset : offset + step] for offset in range(0, len(data), step)]
@@ -341,8 +422,12 @@ def write_pgs(
     size: tuple[int, int] = (1920, 1080),
     fill: str = "#FFFFFF",
     outline: str = "#000000",
+    forced: bool = False,
 ) -> PgsStats:
-    """Writes the ``.sup`` stream of the screens ``displays`` (in order, without overlap)."""
+    """Writes the ``.sup`` stream of the screens ``displays`` (in order, without overlap).
+    ``forced``: the object of every screen is flagged forced (the clearings have none); without
+    it, not one byte differs from what this function has always written.
+    """
     entries = palette(fill, outline)
     segments = _opening(size)
     number, compositions, written = 1, 1, 0
@@ -371,7 +456,7 @@ def write_pgs(
         indices, width, height, x, y = obj
         x, y = min(x, size[0] - width), min(y, size[1] - height)  # padded object: within the frame
         placed = (indices, width, height, x, y)
-        segments += _show(_pts(display.start), size, number, placed, entries)
+        segments += _show(_pts(display.start), size, number, placed, entries, forced)
         number, compositions, written = number + 1, compositions + 1, written + 1
         previous_start = display.start
         following = displays[position + 1] if position + 1 < len(displays) else None
@@ -389,6 +474,22 @@ def write_pgs(
 
 def _pts(seconds: float) -> int:
     return round(seconds * 90_000)
+
+
+# --------------------------------------------------------------------------- #
+# Used by pgs_bitmap
+# --------------------------------------------------------------------------- #
+# The writer of pictures with colors of their own (``bdmv/pgs_bitmap.py``) assembles its stream
+# from these: the same segments, timestamps and padding as the text path, not copies of them.
+Segment = _Segment
+VISIBLE_FROM = _VISIBLE_FROM
+show_coded = _show_coded
+clear_window = _clear
+opening = _opening
+stamp = _stamp
+ticks = _pts
+padded = _padded
+ycrcb = _ycrcb
 
 
 # --------------------------------------------------------------------------- #
@@ -502,7 +603,14 @@ def _retimed(segments: Sequence[tuple[int, int, bytes]]) -> list[_Segment]:
     return out
 
 
-def rewrite_pgs(source: Path, out: Path, size: tuple[int, int] = (1920, 1080)) -> PgsStats:
+def rewrite_pgs(
+    source: Path,
+    out: Path,
+    size: tuple[int, int] = (1920, 1080),
+    *,
+    offset_ms: int = 0,
+    end_s: float | None = None,
+) -> PgsStats:
     """Writes into ``out`` the PGS stream of the ``.sup`` file ``source`` the way
     :func:`write_pgs` writes its own: every composition, window, palette and object kept as it
     is and shown at the same instant, each segment with the PTS and DTS of the decoder model,
@@ -513,17 +621,32 @@ def rewrite_pgs(source: Path, out: Path, size: tuple[int, int] = (1920, 1080)) -
     picture of the disc); ``size``, that of the disc, is the one of the empty composition that
     opens a stream with no composition at all.
 
+    ``offset_ms``: every screen is shown that many milliseconds later (earlier, if negative) than
+    it was. The sets that this takes out of the video are left out (:mod:`~bdstyler.bdmv.
+    pgs_offset` says which) and the screens among them counted in :attr:`PgsStats.lost`;
+    ``end_s``, the end of the video, is what a set pushed past it is judged by. A stream shifted
+    by 0 is written exactly as it was before the offset existed. A shifted stream is opened by an
+    empty composition at 0 s unless it starts with one: its first screen may be at 0 itself, and a
+    time of 0 is read as "not set" by ffmpeg.
+
     Sets too close for the model (a composition less than its decoding time after the previous
     one) keep their order: their DTS follow one another, one tick apart. Raises
     :class:`PgsError` if ``source`` is not a readable PGS stream.
     """
     sets = _read(source.read_bytes())
+    lost = 0
+    if offset_ms:
+        end = None if end_s is None else round(end_s * 90_000)
+        sets, lost = shift_sets(sets, offset_ms * TICKS_PER_MS, end)
     segments: list[_Segment] = []
     if not sets:
+        opened = True
         segments += _opening(size)
-    elif sets[0][0][1] > 0:
-        width, height = struct.unpack_from(">HH", sets[0][0][2])
-        segments += _opening((width, height))
+    else:
+        opened = not is_opening(sets[0]) if offset_ms else sets[0][0][1] > 0
+        if opened:
+            width, height = struct.unpack_from(">HH", sets[0][0][2])
+            segments += _opening((width, height))
     displays = 0
     for display_set in sets:
         retimed = _retimed(display_set)
@@ -531,5 +654,5 @@ def rewrite_pgs(source: Path, out: Path, size: tuple[int, int] = (1920, 1080)) -
         segments += retimed
     data = _stamp(segments)
     out.write_bytes(data)
-    compositions = len(sets) + (1 if not sets or sets[0][0][1] > 0 else 0)
-    return PgsStats(displays=displays, compositions=compositions, size_bytes=len(data))
+    compositions = len(sets) + (1 if opened else 0)
+    return PgsStats(displays=displays, compositions=compositions, size_bytes=len(data), lost=lost)

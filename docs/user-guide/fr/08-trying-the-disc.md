@@ -9,8 +9,8 @@ ce que fait la touche **Top Menu**.
 
 Appuyez sur **F5**, ou cliquez sur **Simulation** en haut de la fenêtre ou dans la barre d'état.
 L'éditeur cesse d'éditer : le menu affiché devient un écran de téléviseur, son bouton par défaut en
-surbrillance. Appuyez sur **Début** pour partir du menu principal, comme le fait le disque. Appuyez de
-nouveau sur **F5**, ou cliquez sur **Édition**, pour revenir à l'édition.
+surbrillance. Appuyez sur **Début** pour partir du menu principal, comme le fait la touche **Top Menu**.
+Appuyez de nouveau sur **F5**, ou cliquez sur **Édition**, pour revenir à l'édition.
 
 ## Les touches
 
@@ -55,7 +55,8 @@ Un bon essai, avant chaque disque :
    la barre d'état).
 
 La simulation ne joue ni les vidéos, ni la musique des menus, ni les sous-titres, et elle ne peut pas dire
-comment se comportera tel ou tel lecteur. Regarder le disque gravé sur votre lecteur reste l'essai
-final.
+comment se comportera tel ou tel lecteur. Elle part du menu ouvert : elle ne joue donc pas non plus le
+titre qui démarre le disque ([Vidéos et titres](05-videos-and-titles.md#lecture)). Regarder le disque
+gravé sur votre lecteur reste l'essai final.
 
 Suite : [Fabriquer le disque](09-making-the-disc.md).

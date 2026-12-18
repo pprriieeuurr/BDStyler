@@ -4,8 +4,8 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 6,
-      "app_version": "2.0.0b3",
+      "schema_version": 7,
+      "app_version": "2.0.0rc1",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
     }
@@ -48,14 +48,47 @@ experimental) and what the analysis reads of an audio stream
 old file loads unchanged, and a value that is not in a list, or not a boolean, is refused with its
 place.
 
-Schema 6 adds the graphic effects of the menu elements: the outline and the shadow of a text
+Schema 6 adds the look of the subtitles that BDStyler draws from a text: the width of their outline
+and their distance from the edge of the picture (``disc.subtitle_outline``: ``"thin"``,
+``"normal"`` or ``"thick"``; ``disc.subtitle_margin``: ``"low"``, ``"normal"`` or ``"high"``) and
+whether a black box is drawn behind the text (``disc.subtitle_box``, ``true`` or ``false``:
+EXPERIMENTAL), and the family of their font (``disc.subtitle_font``, a text, empty for the usual
+sans-serif of the machine: a computer draws with it and the Android application keeps it); a
+schema 5 project has none of them and gets ``"normal"`` for the first two, ``false`` for the box
+and no font, the subtitles that every disc had. Versions 1.4 and earlier refuse a schema 6
+file, as they would drop what it holds when they saved it again: a disc set to thick letters would
+be back to normal ones in the next version that opens it, and a colour chosen for one subtitle
+track would be lost.
+It is the one bump of release 1.5: the other fields that release adds have a default too and reuse
+it, such as the colour and the size of one subtitle track, and whatever the bitmap subtitles, the
+ASS and WebVTT files, the time offset and the forced flag need. A value that is not in a list, or
+not a text where a text is expected, is refused with its place, as before.
+
+A subtitle track of a schema 6 file may also carry a time offset (``titles[].subtitle_tracks[].
+offset_ms``: a whole number of milliseconds, at most an hour either way, ``0`` without it, so that a
+file saved before the offset existed is shown as it was). A value that is not such a number is
+refused with its place. It may also carry the forced flag (``titles[].subtitle_tracks[].forced``,
+true or false, ``false`` without it, EXPERIMENTAL): the pictures that BDStyler writes for the track
+are flagged as forced subtitles; a value that is not a boolean is refused with its place. Last, it
+may carry the choice to keep the styles of an ASS or SSA file or stream
+(``titles[].subtitle_tracks[].keep_styles``, true or false, ``false`` without it, EXPERIMENTAL):
+the track is drawn in the colors and at the places its file says; a value that is not a boolean is
+refused with its place.
+
+Schema 7 adds the graphic effects of the menu elements: the outline and the shadow of a text
 (``outline_…``, ``shadow…``), the opacity of an image (``opacity``), the gradient and the shadow
 of a shape (``gradient…``, ``shadow…``), whose ``rotation`` is now any angle, about the centre of
-its box. A project of schema 5 or before has none of them and looks the same: its shapes turned a
+its box. A project of schema 6 or before has none of them and looks the same: its shapes turned a
 quarter turn filled their box, so the migration gives each of them the box turned with it, and a
 rectangle or an ellipse, which ignored its rotation, is no longer turned, were it by a half turn (a
-gradient turns with its shape). Every version before 2.0.0b3 refuses a schema 6 file, as it
+gradient turns with its shape). Every version before 2.0.0rc1 refuses a schema 7 file, as it
 would drop the effects when it saved it again.
+Release 2.0.0b3 wrote the effects as schema 6, before release 1.5 took that number for the
+subtitles: a shape of a schema 6 file that carries the effects (``gradient``, ``shadow``) was
+written by it and is turned as schema 7 turns it already, so the migration leaves it as it is (the
+look of the subtitles that such a file lacks is read with its defaults). Versions 1.5 and 1.6 read
+a schema 6 file but know none of the effects: they open it without them and write it back without
+them, so a file of 2.0.0b3 is to be opened by 2.0.0rc1 or later, which saves it as schema 7.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -103,9 +136,10 @@ def _unchanged(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _quarter_turns(payload: dict[str, Any]) -> dict[str, Any]:
-    """5 → 6: a shape is turned about the centre of its box, while a quarter turn of schema 5 (and
+    """6 → 7: a shape is turned about the centre of its box, while a quarter turn of schema 6 (and
     of those before it) made it fill the box. Each shape keeps its picture: see
-    :func:`turned_as_in_schema_5`.
+    :func:`turned_as_in_schema_7`. A shape that carries the effects is left as it is: 2.0.0b3 wrote
+    them as schema 6, and turned its shapes about their centre already.
     """
     menus = payload.get("menus")
     if not isinstance(menus, list):  # absent: nothing to turn; invalid: reported later
@@ -113,22 +147,38 @@ def _quarter_turns(payload: dict[str, Any]) -> dict[str, Any]:
     return {**payload, "menus": [_with_shapes_turned_as_before(menu) for menu in menus]}
 
 
+#: What a shape carries in a schema 6 file only if 2.0.0b3 wrote it (a version writes every field):
+#: the effects. That version gave them schema 6, before release 1.5 took the number for the
+#: subtitles, and its shapes turn about their centre as those of schema 7 do.
+_EFFECTS_OF_A_SHAPE = ("gradient", "shadow")
+
+
+def _written_with_the_effects(element: Any) -> bool:
+    return isinstance(element, dict) and any(key in element for key in _EFFECTS_OF_A_SHAPE)
+
+
 def _with_shapes_turned_as_before(menu: Any) -> Any:
     elements = menu.get("elements") if isinstance(menu, dict) else None
     if not isinstance(elements, list):
         return menu
-    return {**menu, "elements": [turned_as_in_schema_5(element) for element in elements]}
+    return {
+        **menu,
+        "elements": [
+            element if _written_with_the_effects(element) else turned_as_in_schema_7(element)
+            for element in elements
+        ],
+    }
 
 
-def turned_as_in_schema_5(element: Any) -> Any:
-    """The JSON of a menu element written before schema 6, as schema 6 writes what it showed:
-    schema 5 and those before it only turned shapes by quarter turns, and not about the centre of
+def turned_as_in_schema_7(element: Any) -> Any:
+    """The JSON of a menu element written before schema 7, as schema 7 writes what it showed:
+    schema 6 and those before it only turned shapes by quarter turns, and not about the centre of
     their box.
 
     A rectangle or an ellipse ignored its rotation: it has none any more, were it a half turn,
-    which shows on no picture of schema 5 but would turn a gradient given later. Any other shape
+    which shows on no picture of schema 6 but would turn a gradient given later. Any other shape
     turned by 90° or 270° was made in the box turned with it, then laid in its own: it gets that
-    turned box, at the whole pixels where schema 6 draws it, and the picture is the same to the
+    turned box, at the whole pixels where schema 7 draws it, and the picture is the same to the
     last bit. What is not such a shape, or is too damaged to tell, is returned as it is, and
     ``element`` is never changed.
 
@@ -150,7 +200,7 @@ def turned_as_in_schema_5(element: Any) -> Any:
 
 
 def _turned_box(rect: dict[str, Any]) -> dict[str, int] | None:
-    """The box of a schema 6 shape that covers, turned a quarter turn, what ``rect`` covered;
+    """The box of a schema 7 shape that covers, turned a quarter turn, what ``rect`` covered;
     ``None`` unless ``rect`` and that box are rectangles a project may hold.
     """
     sides: list[Any] = [rect.get(name) for name in ("x", "y", "width", "height")]
@@ -189,8 +239,10 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     3: _unchanged,
     # 4 → 5: no deinterlacing choice; the field is read with its default.
     4: _unchanged,
-    # 5 → 6: no effect, read with their defaults; the quarter turns of the shapes are rewritten.
-    5: _quarter_turns,
+    # 5 → 6: no look of the subtitles; the fields are read with their defaults.
+    5: _unchanged,
+    # 6 → 7: no effect, read with their defaults; the quarter turns of the shapes are rewritten.
+    6: _quarter_turns,
 }
 
 

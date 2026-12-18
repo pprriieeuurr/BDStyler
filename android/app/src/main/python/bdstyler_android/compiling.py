@@ -27,7 +27,7 @@ from bdstyler.diagnostics import bdparse, semantics
 from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.models import Project
 from bdstyler.tasks import CancelCheck
-from bdstyler_android.rendering import render_menu_assets, render_screen
+from bdstyler_android.rendering import installed_fonts, render_menu_assets, render_screen
 
 #: How the work goes: its phase, what the core says of it ("" when nothing), and the share of the
 #: whole work that is done, from 0 to 1.
@@ -77,6 +77,7 @@ def compile_and_check(
                 writer=default_writer(),
                 iso_backend=default_iso_backend(),
                 render_subtitles=render_screen,
+                fonts=installed_fonts,
             )
     except PipelineError as exc:
         seconds["compile"] = time.monotonic() - began

@@ -34,7 +34,8 @@ convierten en títulos nuevos, al final de la lista.
 * **Eliminar**, en el menú que abre un clic derecho sobre un título (o la tecla **Supr**), elimina ese
   título. Los botones que llevaban a él se quedan sin destino: su acción se lee **Reproducir un título (no
   encontrado)** en la pestaña **Propiedades**, y en el disco no harían nada. Dales otra acción, o
-  elimínalos también.
+  elimínalos también. Si el título iniciaba el disco ([más abajo](#reproducción)), el disco vuelve a
+  iniciarse en el menú principal.
 
 ## El análisis de un vídeo
 
@@ -72,7 +73,7 @@ después de sustituirlo o de reparar ffmpeg.
 Selecciona un título en el panel izquierdo: la pestaña **Título** del panel Propiedades, a la derecha,
 muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se deshace con **Ctrl+Z**.
 
-![La pestaña Título: el nombre, el archivo y su análisis, lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
+![La pestaña Título: el nombre, el archivo y su análisis, si el título inicia el disco y lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
 
 ### Nombre, archivo y análisis
 
@@ -83,6 +84,16 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
 
 ### Reproducción
 
+* **Reproducir al iniciar el disco**: el disco empieza por este título, antes de cualquier menú: una
+  introducción a la que sigue el menú, o la propia película. Cuando el título termina, el reproductor va
+  adonde dice **Al final** (el menú principal, por defecto), y la tecla **Top Menu** sigue mostrando el
+  menú principal. Un solo título a la vez inicia el disco: si marcas la casilla en otro título, este se
+  queda con el inicio, y si la desmarcas, el disco vuelve a iniciarse en el menú principal. El comando
+  también está en el menú del clic derecho sobre el título, y el panel izquierdo escribe **inicia el
+  disco** en el título que lo inicia. BDStyler no bloquea ninguna tecla del mando durante ese título, así
+  que, según el reproductor, el espectador podría saltárselo. **Un disco que se inicia con un título
+  todavía no se ha probado en un reproductor**; la simulación tampoco lo reproduce, porque parte del menú
+  abierto.
 * **Al final**: lo que hace el reproductor cuando termina el título:
   * **Volver al menú principal** (la opción habitual);
   * **Menú «…»**: otro menú, como el de capítulos o el de extras;
@@ -118,7 +129,7 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
     Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (por tu cuenta y riesgo)**,
     bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar sin
     recodificar**). Solo cuenta lo que el disco declara: H.264, el tamaño, el tipo de barrido y la velocidad
-    de imagen de uno de los formatos de arriba, y un flujo que empiece por una imagen IDR. El título
+    de imagen de uno de los formatos de arriba. El título
     muestra entonces **⚠ copia forzada** junto a **Análisis**, y en la lista **Títulos y vídeos**
     tiene un punto ámbar y las mismas palabras después de su nombre. Si el disco no puede aceptar el
     vídeo tal cual (un vídeo de 720p en un disco de 1080, por ejemplo) o el título pide convertirlo
@@ -128,9 +139,26 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
     tuyo, el mensaje nombra el disco que hay que elegir en la ventana de compilación: un vídeo de 1280 × 720
     a 50 imágenes por segundo pide un disco de 720p a 50): no se codifica ningún vídeo en lugar de la
     copia. Lo mismo ocurre cuando el examen del clip copiado descubre que no se puede usar (capítulos en la
-    misma imagen clave, una primera imagen que no es IDR). Sin la casilla, un vídeo que este examen rechaza
-    se recodifica; el informe de la compilación lo dice, y dice también cuándo marcar la casilla habría
-    conservado la copia. **Ninguna copia forzada se ha probado en un reproductor.**
+    misma imagen clave, una primera imagen que no puede pasar a ser IDR). Sin la casilla, un vídeo que este
+    examen rechaza se recodifica; el informe de la compilación lo dice, y dice también cuándo marcar la
+    casilla habría conservado la copia. **Ninguna copia forzada se ha probado en un reproductor.**
+
+    Un vídeo que empieza con una imagen I que no es una imagen IDR (una película cortada en mitad de un
+    grupo de imágenes, como la deja una herramienta que corta sin codificar) no puede iniciar un disco tal
+    cual. Una copia forzada convierte esa primera imagen en una imagen IDR, sin recodificar nada: la
+    numeración de las imágenes se reescribe desde la primera hasta la siguiente imagen IDR, es decir, para
+    la mayoría de estas películas (cortadas de una codificación x264 con GOP abiertos), en todo el vídeo;
+    las pocas imágenes que preceden a la primera en pantalla, 16 como máximo, se eliminan; las demás
+    imágenes son exactamente las de la fuente. No se decodifica ni se codifica nada, pero el vídeo se lee
+    y se escribe una vez más: cuenta con aproximadamente un minuto por cada 3 o 4 GB de vídeo cuando se
+    reescribe todo el vídeo (varios minutos para un largometraje), con mucho menos cuando otra imagen IDR
+    sigue de cerca al principio, y con unos diez segundos más para la comprobación (decodificar hasta 15
+    segundos del resultado). Mientras dura, el paso necesita en la carpeta de trabajo espacio para una
+    copia más del vídeo. Una nota dice cuántas imágenes se eliminaron y hasta dónde se reescribió la
+    numeración. Cuando no es posible (la mayoría de los vídeos en CAVLC, que x264 escribe con cabac=0,
+    imágenes codificadas en campos, o una primera imagen a la que le faltan los conjuntos de parámetros y
+    que una segunda copia del vídeo no puede proporcionar), la compilación se detiene y dice por qué. Sin
+    la casilla, un vídeo así se recodifica, como antes. **Tampoco esto se ha probado en un reproductor.**
 * **Desentrelazado**: lo que se hace con un vídeo grabado en medias imágenes (videocámaras antiguas,
   grabaciones de televisión, DVD) cuando se convierte.
   * **Automático (según el análisis)**: el vídeo se desentrelaza si el análisis dice que está entrelazado,
@@ -404,10 +432,18 @@ reproductor**. [Detalles](../../advanced-guide/02-video-and-audio.md#loudness-no
 
 La tabla enumera los subtítulos que contiene el vídeo y los archivos de subtítulos que añades.
 
-* **Añadir SRT…** añade un archivo de subtítulos en formato SRT, el más común. Su idioma se adivina por
-  su nombre: `pelicula.es.srt` está en español, `pelicula.en.srt` en inglés. Compruébalo en la columna
-  **Idioma**.
-* **Quitar** quita el archivo SRT seleccionado (las pistas propias del vídeo se desmarcan en su lugar).
+* **Añadir…** añade archivos de subtítulos: SRT, ASS, SSA (SubStation Alpha) y WebVTT, reconocidos por el
+  final de su nombre (`.srt`, `.ass`, `.ssa`, `.vtt`, también en mayúsculas). Su idioma se adivina por el
+  nombre: `pelicula.es.srt` está en español, `pelicula.en.vtt` en inglés. Compruébalo en la columna
+  **Idioma**. De un archivo ASS o SSA, BDStyler conserva el texto, la cursiva, la negrita y el subrayado, y
+  si una línea va arriba, en medio o abajo; los colores, las fuentes y las posiciones del archivo no se
+  dibujan, y la compilación lo dice, salvo que marques **Conservar estilos (experimental)** para la pista
+  (consulta más abajo). Las capas del archivo no se dibujan, salvo en un caso: una línea que repite una línea
+  de una capa superior (mismo texto y mismos tiempos, la copia que da sombra a un texto) se muestra una sola
+  vez. Un archivo WebVTT también conserva su texto, la cursiva, la negrita y el subrayado, y todas las líneas
+  van abajo: sus ajustes `line`, `position` y `align` no se leen.
+* **Quitar** quita el archivo de subtítulos seleccionado (las pistas propias del vídeo se desmarcan en su
+  lugar).
 * **Grabada**, **Idioma**, **En el disco** y las flechas funcionan como en las pistas de audio. Un disco
   contiene como máximo 32 pistas de subtítulos por título.
 * **Al inicio**: una pista que se muestra desde el principio del título, por ejemplo los subtítulos en
@@ -416,12 +452,82 @@ La tabla enumera los subtítulos que contiene el vídeo y los archivos de subtí
 
 BDStyler dibuja el texto de los subtítulos como imágenes, la forma que necesitan los reproductores
 Blu-ray. Su tamaño (pequeños, normales o grandes) y su color (blancos o amarillos) se eligen para todo el
-disco en la ventana **Compilar el disco**. La cursiva y la negrita se conservan, y una línea puede ir en
-la parte de arriba de la imagen.
+disco en la ventana **Compilar el disco**, junto con su contorno, su margen, un fondo detrás de ellos
+(experimental) y su fuente. La cursiva y la negrita se conservan, y una línea puede ir en la parte de
+arriba de la imagen.
 
-Algunos subtítulos todavía no pueden ir al disco: los subtítulos en imágenes de los DVD o de las
-grabaciones de televisión, y los subtítulos Blu-ray hechos para otro tamaño de imagen. La tabla los marca
-como **No grabada**.
+Una pista también puede tener un **aspecto propio** (desde la 1.5.0): selecciónala en la tabla, y bajo la
+tabla **Ajustes de la pista seleccionada** tiene dos listas, **Color** y **Tamaño**, cuya primera entrada,
+**Como el disco**, es lo que tiene toda pista hasta que se le da otra. Cada elección es un paso de
+**Ctrl+Z**, y la columna **En el disco** la indica bajo el número de la pista (*2 · renderizada / amarilla,
+grande*). Sirve para una película con, por ejemplo, subtítulos amarillos para un idioma y blancos para otro.
+Solo una pista que BDStyler dibuja a partir de un texto (un archivo de subtítulos, una pista de texto del
+vídeo) puede tenerlo: una pista PGS copiada de un vídeo Blu-ray, y una pista de imágenes convertida de un
+DVD o de una grabación de televisión (consulta más abajo), conservan las imágenes que tienen, y la lista lo
+dice. El contorno, el margen, el fondo y la fuente siguen siendo los del disco. Como el resto del aspecto,
+esto todavía no se ha probado en un reproductor.
+
+Una pista que no va al compás de la imagen se puede mover en el tiempo (desde la 1.5.0): bajo el mismo
+título, **Desfase** desplaza toda la pista, en milisegundos. Un número positivo retrasa los subtítulos, uno
+negativo los adelanta; las flechas lo mueven de 100 en 100 ms y se puede escribir cualquier número entero,
+hasta una hora en cada sentido. Vale para toda pista que va al disco, también una pista PGS copiada del
+vídeo (se mueven sus pantallas, no se tocan sus imágenes). Lo que el desfase empuja antes del inicio del
+vídeo o después de su final no se graba, y la compilación dice cuántas pantallas son: un subtítulo de texto
+que solo está en parte antes del inicio empieza en el inicio, mientras que una pantalla PGS copiada que
+empezaría antes se deja fuera entera. Una pantalla que el desfase deja con menos de 0,2 s dentro del vídeo
+no se muestra, como ocurre con todo subtítulo. La columna **En el disco** no lo indica (su información
+emergente sí). Cada cambio es un paso de **Ctrl+Z**, y los cambios consecutivos de una misma pista forman
+uno solo. El desfase todavía no se ha probado en un reproductor.
+
+**Pista forzada (experimental, desde la 1.5.0).** Bajo el desfase, la casilla **Pista forzada
+(experimental)** marca todos los subtítulos de la pista como subtítulos *forzados*, los que se deben mostrar
+incluso cuando el espectador ha desactivado los subtítulos, como las líneas en un idioma extranjero de una
+película. BDStyler la marca por ti cuando una pista de texto o de imágenes (DVD, grabación de televisión) del
+vídeo está marcada como forzada, y cuando se añade un archivo de subtítulos cuyo nombre lleva la palabra
+**forced** después del título (`pelicula.forced.es.srt`, `pelicula.es.forced.srt`,
+`pelicula.forced.pt-BR.srt`: `The.Forced.Hand.es.srt` no es forzado, *Forced* forma parte de su título). No se
+ofrece para una pista PGS copiada de un vídeo Blu-ray, que conserva los indicadores que tiene; el panel lo dice,
+y la compilación también. Cada cambio es un paso de **Ctrl+Z**. **Ningún reproductor se ha probado con ella, y
+BDStyler no sabe si alguno muestra una pista forzada con los subtítulos desactivados**: eso depende de la pista
+de subtítulos que el reproductor mantenga seleccionada, que BDStyler no elige, y solo una pista elegida **Al
+inicio** se muestra con seguridad ([Compatibilidad y límites](../../advanced-guide/10-compatibility-and-limits.md),
+en inglés).
+
+**Conservar los estilos de una pista ASS o SSA (experimental, desde la 1.5.0).** Bajo la casilla de forzada,
+**Conservar estilos (experimental)** es para una pista de un archivo ASS o SSA, o de una pista ASS o SSA del
+vídeo: se dibuja **con los colores y en los lugares que dice su guion** en lugar del aspecto del disco. Se
+conserva: el color de cada estilo y de cada etiqueta de color del texto (funcionan varios colores en una
+línea), la alineación, los márgenes y los puntos `\pos`, llevados del tamaño de la imagen del guion a la
+imagen del disco (1920 × 1080 o 1280 × 720); un texto nunca queda más cerca de un borde que los márgenes del
+disco (la zona segura de los títulos y, con un fondo, su relleno). Las letras son opacas, el contorno sigue
+siendo negro (así que las letras negras o muy oscuras se pierden en él), y la lista **Color** queda
+desactivada para la pista, con una frase que dice por qué (su lista **Tamaño** sigue contando). No se
+conservan: la transparencia, los colores del contorno y de la sombra, las fuentes y los tamaños, los
+movimientos, los fundidos, el karaoke, los dibujos, la rotación y el escalado. Una línea arriba y otra abajo
+mostradas a la vez se dibujan como una sola imagen; las líneas de una misma alineación que el guion separa de
+verdad se dibujan una sobre otra si coinciden (un reproductor de ASS las separaría). La compilación dice lo
+que se conserva y lo que no, una vez por película; una pista que no es ASS ni SSA no tiene nada que conservar
+(la casilla está desactivada). Cada cambio es un paso de **Ctrl+Z**. **Ningún reproductor se ha probado con
+ello** (las imágenes usan una paleta propia para cada pantalla, hasta 254 colores), y una pista que no lo pide
+se escribe como antes
+([guía avanzada, Subtítulos](../../advanced-guide/03-subtitles.md#keeping-the-styles-of-an-ass-or-ssa-track-experimental),
+en inglés).
+
+**Subtítulos de imágenes de DVD y de grabaciones de televisión (experimental, desde la 1.5.0).** Un vídeo
+que viene de un DVD (sus subtítulos son imágenes, el *VobSub* de los archivos Matroska y de los archivos DVD)
+o de una grabación de televisión (los subtítulos *DVB*) tiene pistas que BDStyler **convierte al formato
+Blu-ray** al compilar el disco: se marcan como las demás, y la columna **En el disco** dice *3 ·
+convertida*. Las imágenes se escalan a la imagen del vídeo, así que se quedan donde estaban, y conservan los
+colores que tienen. Esto es **experimental**: ningún reproductor ha reproducido una pista así (unas imágenes
+ampliadas desde 480 o 576 líneas, con varios colores cada una, son más grandes que las imágenes de un texto), y
+la conversión de BDStyler se probó con flujos hechos por los codificadores de ffmpeg, **no con DVD ni
+grabaciones reales**, que pueden diferir (subimágenes forzadas, varias regiones, subimágenes sin final). La
+compilación lee el vídeo una vez más para ellas, lo que tarda más en un archivo grande.
+[Detalles](../../advanced-guide/03-subtitles.md#picture-subtitles-dvd-dvb) (en inglés).
+
+Algunos subtítulos no pueden ir al disco: los subtítulos XSUB de los archivos DivX, cualquier otro formato de
+imagen, un archivo que no es un archivo de subtítulos (SRT, ASS, SSA o WebVTT) y los subtítulos Blu-ray hechos
+para otro tamaño de imagen. La tabla los marca como **ignorada**, y su información emergente dice por qué.
 
 ## Conviene saber
 

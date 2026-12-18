@@ -7,7 +7,7 @@ scene and the panels. They depend on no widget, hence are testable as they are.
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +22,7 @@ from bdstyler.core.chapters import (
     validate_chapters,
 )
 from bdstyler.core.disc_choices import frame_rate_name, setting
+from bdstyler.core.disc_start import main_menu_start, starts_disc, title_start
 from bdstyler.core.groups import ReorderMode, fresh_group_ids, group_of, reordered, with_followers
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
 from bdstyler.core.menu_scaling import MenuChange, scaling_changes
@@ -37,7 +38,11 @@ from bdstyler.core.tracks import (
     with_audio_mode,
     with_default_at,
     with_enabled,
+    with_forced_at,
+    with_keep_styles_at,
     with_language,
+    with_look_at,
+    with_offset_at,
     without_at,
 )
 from bdstyler.core.video_format import FormatChange, plan_format_change
@@ -58,6 +63,8 @@ from bdstyler.models import (
     Rect,
     ShapeElement,
     ShapeKind,
+    SubtitleColor,
+    SubtitleSize,
     TextElement,
     Title,
     VideoFormat,
@@ -627,6 +634,22 @@ def delete_title(doc: ProjectDocument, title_id: str) -> None:
     doc.undo_stack.push(RemoveTitleCommand(doc, title_id))
 
 
+def set_disc_start(doc: ProjectDocument, title_id: str, on: bool) -> None:
+    """The disc starts by playing this title (``on``, which takes the start from the title or the
+    menu that had it), or on its main menu again: one undo step, or none if nothing changes. A
+    start that is not this title's (a menu, another title) is not its to take back.
+    """
+    if on:
+        start = title_start(title_id)
+    elif starts_disc(doc.project, title_id):
+        start = main_menu_start()
+    else:
+        return
+    command = SetFieldCommand.for_project(doc, "first_play", start, tr("Lancement du disque"))
+    if not command.changes_nothing:
+        doc.undo_stack.push(command)
+
+
 # --------------------------------------------------------------------------- #
 # Video slots (templates): see bdstyler.core.slots
 # --------------------------------------------------------------------------- #
@@ -702,8 +725,20 @@ def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
 # --------------------------------------------------------------------------- #
 # Titles: chapters and tracks (one undo step each; ValueError if impossible)
 # --------------------------------------------------------------------------- #
-def _push_title(doc: ProjectDocument, title_id: str, field: str, value: Any, text: str) -> None:
-    doc.undo_stack.push(SetFieldCommand.for_title(doc, title_id, field, value, text))
+def _push_title(
+    doc: ProjectDocument,
+    title_id: str,
+    field: str,
+    value: Any,
+    text: str,
+    *,
+    mergeable: bool = False,
+    merge_key: Hashable = None,
+) -> None:
+    command = SetFieldCommand.for_title(
+        doc, title_id, field, value, text, mergeable=mergeable, merge_key=merge_key
+    )
+    doc.undo_stack.push(command)
 
 
 def _duration(title: Title) -> int | None:
@@ -834,9 +869,11 @@ def set_audio_track_mode(
         _push_title(doc, title_id, "audio_tracks", tracks, tr("Son de la piste audio"))
 
 
-# -- subtitle tracks (designated by their rank: an SRT file has no stream) ----------
+# -- subtitle tracks (designated by their rank: a subtitle file has no stream) ----------
 def add_subtitle_files(doc: ProjectDocument, title_id: str, paths: Sequence[Path]) -> int:
-    """Adds SRT files to the title (checked, language guessed); returns their number."""
+    """Adds subtitle files (SRT, ASS, SSA or WebVTT) to the title (checked, language guessed);
+    returns their number.
+    """
     current = doc.require_title(title_id).subtitle_tracks
     known = {track.path for track in current if track.path is not None}
     added = [subtitle_file_track(path) for path in paths if path not in known]
@@ -878,6 +915,89 @@ def set_subtitle_track_language(
     tracks = relabeled_at(current, position, language)
     if tracks != current:
         _push_title(doc, title_id, "subtitle_tracks", tracks, tr("Langue des sous-titres"))
+
+
+def set_subtitle_track_look(
+    doc: ProjectDocument,
+    title_id: str,
+    position: int,
+    *,
+    color: SubtitleColor | None,
+    size: SubtitleSize | None,
+) -> None:
+    """The look of the letters of a subtitle track drawn from a text: its own ``color`` and
+    ``size``, each ``None`` for the disc's. One step to undo for both. ``KeyError`` for a track
+    that the title does not have, ``ValueError`` for a value that is not a color or a size;
+    nothing is pushed then, nor when nothing changes. A track that is copied (PGS) is not refused
+    here: it keeps its pictures, and the plan says so.
+    """
+    current = doc.require_title(title_id).subtitle_tracks
+    tracks = with_look_at(
+        current,
+        position,
+        None if color is None else SubtitleColor(color),
+        None if size is None else SubtitleSize(size),
+    )
+    if tracks != current:
+        text = tr("Aspect d'une piste de sous-titres")
+        _push_title(doc, title_id, "subtitle_tracks", tracks, text)
+
+
+def set_subtitle_track_offset(
+    doc: ProjectDocument,
+    title_id: str,
+    position: int,
+    offset_ms: int,
+    *,
+    mergeable: bool = False,
+) -> None:
+    """The time shift of a subtitle track, in whole milliseconds (positive: later, negative:
+    earlier, up to an hour either way; any kind of track, a copied one included). One step to
+    undo; with ``mergeable``, consecutive changes of the shift of the *same* track are one
+    step (a spin box clicked several times), those of two tracks never are. ``KeyError`` for a
+    track that the title does not have, :class:`~bdstyler.core.tracks.TrackError` for a shift
+    that is not a whole number of milliseconds in range; nothing is pushed then, nor when
+    nothing changes.
+    """
+    current = doc.require_title(title_id).subtitle_tracks
+    tracks = with_offset_at(current, position, offset_ms)
+    if tracks != current:
+        text = tr("Décalage d'une piste de sous-titres")
+        key = ("subtitle_offset", position)
+        _push_title(
+            doc, title_id, "subtitle_tracks", tracks, text, mergeable=mergeable, merge_key=key
+        )
+
+
+def set_subtitle_track_forced(
+    doc: ProjectDocument, title_id: str, position: int, forced: bool
+) -> None:
+    """Flags the subtitles of a track as forced, or not (EXPERIMENTAL). One step to undo.
+    ``KeyError`` for a track that the title does not have,
+    :class:`~bdstyler.core.tracks.TrackError` for a value that is not a boolean; nothing is
+    pushed then, nor when nothing changes. A track that is copied (PGS) is not refused here: it
+    keeps the flags of its own pictures, and the plan says so.
+    """
+    current = doc.require_title(title_id).subtitle_tracks
+    tracks = with_forced_at(current, position, forced)
+    if tracks != current:
+        _push_title(doc, title_id, "subtitle_tracks", tracks, tr("Sous-titres forcés d'une piste"))
+
+
+def set_subtitle_track_keep_styles(
+    doc: ProjectDocument, title_id: str, position: int, keep_styles: bool
+) -> None:
+    """An ASS or SSA subtitle track keeps the colors and the places of its file or stream, or does
+    not (EXPERIMENTAL). One step to undo. ``KeyError`` for a track that the title does not have,
+    :class:`~bdstyler.core.tracks.TrackError` for a value that is not a boolean; nothing is pushed
+    then, nor when nothing changes. A track that is not an ASS or SSA one is not refused here:
+    there is nothing to keep, and the plan says so.
+    """
+    current = doc.require_title(title_id).subtitle_tracks
+    tracks = with_keep_styles_at(current, position, keep_styles)
+    if tracks != current:
+        text = tr("Styles gardés d'une piste de sous-titres")
+        _push_title(doc, title_id, "subtitle_tracks", tracks, text)
 
 
 def set_default_subtitle(doc: ProjectDocument, title_id: str, position: int | None) -> None:

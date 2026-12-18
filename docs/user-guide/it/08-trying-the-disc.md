@@ -9,8 +9,8 @@ ogni freccia, che cosa fa ogni pulsante, che cosa viene dopo la fine di ogni tit
 
 Premi **F5**, oppure fai clic su **Simulazione** in alto nella finestra o nella barra di stato.
 L'editor smette di modificare: il menu mostrato diventa uno schermo televisivo, con il suo pulsante
-predefinito evidenziato. Premi **Home** per partire dal menu principale, come fa il disco. Premi di nuovo
-**F5**, oppure fai clic su **Modifica**, per tornare alla modifica.
+predefinito evidenziato. Premi **Home** per partire dal menu principale, come fa il tasto **Top Menu**.
+Premi di nuovo **F5**, oppure fai clic su **Modifica**, per tornare alla modifica.
 
 ## I tasti
 
@@ -55,6 +55,8 @@ Una buona prova, prima di ogni disco:
    barra di stato).
 
 La simulazione non riproduce i video, né la musica dei menu, né i sottotitoli, e non può sapere come si
-comporterà un lettore particolare. Guardare il disco masterizzato sul tuo lettore resta la prova finale.
+comporterà un lettore particolare. Parte dal menu aperto, quindi non riproduce nemmeno il titolo che avvia
+il disco ([Video e titoli](05-videos-and-titles.md#riproduzione)). Guardare il disco masterizzato sul tuo
+lettore resta la prova finale.
 
 Avanti: [Creare il disco](09-making-the-disc.md).

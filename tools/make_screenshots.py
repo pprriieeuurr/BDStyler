@@ -49,7 +49,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QEventLoop, QLocale, Qt
+from PySide6.QtCore import QEvent, QEventLoop, QLocale, QRect, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QImage, QKeyEvent, QPainter
 from PySide6.QtWidgets import QApplication, QTextBrowser, QWidget
 
@@ -61,6 +61,7 @@ from bdstyler.core.project_io import FILE_EXTENSION
 from bdstyler.core.settings import SettingsStore
 from bdstyler.core.templates import build_template
 from bdstyler.core.user_templates import TemplateStore
+from bdstyler.gui import screen_fit
 from bdstyler.gui.app import create_application, install_language
 from bdstyler.gui.compile_dialog import CompileDialog, Phase
 from bdstyler.gui.design.dialog import ShellDialog
@@ -118,6 +119,11 @@ SIMULATION_HEIGHT = 780
 DETAILS_HEADING = "Details of the checks"
 DETAILS_LINES = 3
 FRAME = QColor("#a6a6a6")
+#: The usable part of the screen that the pictures are taken on: a Full HD one, a taskbar of 40 px
+#: taken out. The offscreen platform has a screen of 800 × 600 (533 × 400 interface pixels at the
+#: scale of the tool), where the dialogs that fit themselves to the screen would be photographed as
+#: they are on a small one.
+SCREEN = QRect(0, 0, 1920, 1040)
 # The drive of the burn dialog: it exists in memory only, under the name and the letter of the drive
 # on which BDStyler was tried, with a disc named as those that it burned. It writes at 4x, and the
 # picture is taken at this share of the bar.
@@ -554,6 +560,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Sample media...")
         media = make_media(work / "media")
         app = create_application(["make_screenshots"])
+        screen_fit.available_geometry = lambda widget: SCREEN
         if not load_fonts(args.fonts):
             print(
                 f"Warning: no font in {args.fonts}: the images use the fonts of this system.",

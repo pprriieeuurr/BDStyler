@@ -65,14 +65,25 @@ private fun Settings(editor: EditorContext) {
         Triple(R.string.disc_rate, "frame_rates_${disc.videoFormat}", "frame_rate" to disc.frameRate),
         Triple(R.string.disc_subtitle_size, "subtitle_sizes", "subtitle_size" to disc.subtitleSize),
         Triple(R.string.disc_subtitle_color, "subtitle_colors", "subtitle_color" to disc.subtitleColor),
+        Triple(R.string.disc_subtitle_outline, "subtitle_outlines", "subtitle_outline" to disc.subtitleOutline),
+        Triple(R.string.disc_subtitle_margin, "subtitle_margins", "subtitle_margin" to disc.subtitleMargin),
+        Triple(R.string.disc_subtitle_box, "subtitle_box_options", "subtitle_box" to disc.subtitleBox),
         Triple(R.string.disc_ac3_bit_rate, "ac3_bit_rates", "ac3_bit_rate" to disc.ac3BitRate),
         Triple(R.string.disc_normalize_loudness, "normalize_loudness_options", "normalize_loudness" to disc.normalizeLoudness),
     )
     for ((label, list, setting) in settings) {
         val (field, value) = setting
         ChoiceField(stringResource(label), editor.choices.list(list), value, { set(field, it) })
+        when (field) {
+            "subtitle_box" -> {
+                Text(stringResource(R.string.disc_subtitle_box_hint), style = MaterialTheme.typography.bodySmall)
+                if (disc.subtitleFont.isNotEmpty()) {
+                    Text(stringResource(R.string.disc_subtitle_font_kept, disc.subtitleFont), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            "normalize_loudness" -> Text(stringResource(R.string.disc_normalize_loudness_hint), style = MaterialTheme.typography.bodySmall)
+        }
     }
-    Text(stringResource(R.string.disc_normalize_loudness_hint), style = MaterialTheme.typography.bodySmall)
     FirstPlay(editor)
 }
 

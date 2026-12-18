@@ -34,7 +34,8 @@ vidéos en trop deviennent de nouveaux titres, en fin de liste.
 * **Supprimer**, dans le menu d'un clic droit sur un titre (ou la touche **Suppr**), supprime ce titre.
   Les boutons qui y menaient restent sans destination : leur action se lit **Lire un titre
   (introuvable)** dans l'onglet **Propriétés**, et ils ne feraient rien sur le disque. Donnez-leur une
-  autre action, ou supprimez-les aussi.
+  autre action, ou supprimez-les aussi. Si le titre démarrait le disque ([plus bas](#lecture)), le disque
+  démarre de nouveau sur le menu principal.
 
 ## L'analyse d'une vidéo
 
@@ -73,7 +74,7 @@ remplacé ou que vous avez réparé ffmpeg.
 Sélectionnez un titre dans le volet de gauche : l'onglet **Titre** du volet Propriétés, à droite, montre
 tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement s'annule avec **Ctrl+Z**.
 
-![L'onglet Titre : le nom, le fichier et son analyse, ce qui se passe à la fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
+![L'onglet Titre : le nom, le fichier et son analyse, si le titre démarre le disque et ce qui se passe à sa fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
 
 ### Nom, fichier et analyse
 
@@ -84,6 +85,16 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
 
 ### Lecture
 
+* **Lire au démarrage du disque** : le disque commence par ce titre, avant tout menu : une introduction
+  que le menu suit, ou le film lui-même. Quand le titre se termine, le lecteur va où **À la fin** le dit
+  (le menu principal, par défaut), et la touche **Top Menu** montre toujours le menu principal. Un seul
+  titre à la fois démarre le disque : si vous cochez la case d'un autre titre, le départ passe à celui-là ;
+  si vous décochez celle-ci, le disque démarre de nouveau sur le menu principal. La commande est aussi
+  dans le menu du clic droit sur le titre, et le volet de gauche écrit **démarre le disque** sur le titre
+  qui démarre le disque. BDStyler ne verrouille aucune touche de la télécommande pendant ce titre : selon
+  le lecteur, le spectateur pourra peut-être le passer.
+  **Un disque qui démarre par un titre n'a pas encore été essayé sur un lecteur** ; la simulation ne le
+  joue pas non plus, puisqu'elle part du menu ouvert.
 * **À la fin** : ce que fait le lecteur quand le titre se termine :
   * **Retour au menu principal** (le choix habituel) ;
   * **Menu « … »** : un autre menu, comme le menu des chapitres ou celui des bonus ;
@@ -118,19 +129,35 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
     Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
     risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
     ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, la taille, le type de balayage et
-    la cadence de l'un des formats ci-dessus, et un flux qui commence par une image IDR. Le titre affiche
-    alors **⚠ copie forcée** à côté d'**Analyse**, et, dans la liste **Titres & vidéos**, il a
-    un point ambre et les mêmes mots après son nom. Si le disque ne peut pas prendre la vidéo telle quelle
-    (une vidéo 720p sur un disque 1080, par exemple) ou si le titre demande qu'elle soit convertie
-    (**Toujours désentrelacer**), le titre affiche **✗ copie forcée impossible** aux mêmes endroits, avec
-    un point rouge, et l'infobulle de la liste dit pourquoi ; la compilation s'arrête dès le
-    départ en disant pourquoi et que faire (quand la vidéo est au format d'un autre disque que le vôtre, le
-    message nomme le disque à choisir dans la fenêtre de compilation : une vidéo 1280 × 720 à 50 images par
-    seconde veut un disque 720p à 50) : aucune vidéo n'est encodée à la place de la copie. Il en va de même
-    quand l'examen du clip copié trouve qu'il ne peut pas servir (chapitres sur la même image clé, première
-    image qui n'est pas une image IDR). Sans la case, une vidéo que cet examen refuse est ré-encodée ; le
-    rapport de la compilation le dit, et dit aussi quand cocher la case aurait gardé la copie. **Aucune
-    copie forcée n'a été essayée sur une platine.**
+    la cadence de l'un des formats ci-dessus. Le titre affiche alors **⚠ copie forcée** à côté d'**Analyse**,
+    et, dans la liste **Titres & vidéos**, il a un point ambre et les mêmes mots après son nom. Si le disque
+    ne peut pas prendre la vidéo telle quelle (une vidéo 720p sur un disque 1080, par exemple) ou si le titre
+    demande qu'elle soit convertie (**Toujours désentrelacer**), le titre affiche **✗ copie forcée
+    impossible** aux mêmes endroits, avec un point rouge, et l'infobulle de la liste dit pourquoi ; la
+    compilation s'arrête dès le départ en disant pourquoi et que faire (quand la vidéo est au format d'un
+    autre disque que le vôtre, le message nomme le disque à choisir dans la fenêtre de compilation : une vidéo
+    1280 × 720 à 50 images par seconde veut un disque 720p à 50) : aucune vidéo n'est encodée à la place de la
+    copie. Il en va de même quand l'examen du clip copié trouve qu'il ne peut pas servir (chapitres sur la
+    même image clé, première image qui ne peut pas devenir une image IDR). Sans la case, une vidéo que cet
+    examen refuse est ré-encodée ; le rapport de la compilation le dit, et dit aussi quand cocher la case
+    aurait gardé la copie. **Aucune copie forcée n'a été essayée sur une platine.**
+
+    Une vidéo qui commence par une image I qui n'est pas une image IDR (un film coupé au milieu d'un
+    groupe d'images, comme le laisse un outil qui coupe sans encoder) ne peut pas démarrer un disque telle
+    quelle. Une copie forcée fait de cette première image une image IDR, sans rien ré-encoder : les
+    numéros des images sont réécrits depuis la première jusqu'à la prochaine image IDR, c'est-à-dire, pour
+    la plupart de ces films (coupés dans un encodage x264 en GOP ouverts), toute la vidéo ; les quelques
+    images qui précèdent la première à l'écran, 16 au plus, sont retirées ; les autres images sont
+    exactement celles de la source. Rien n'est décodé ni encodé, mais la vidéo est lue et écrite une fois
+    de plus : comptez environ une minute pour 3 ou 4 Go de vidéo quand toute la vidéo est réécrite
+    (plusieurs minutes pour un long métrage), bien moins quand une autre image IDR suit de près le début,
+    et une dizaine de secondes de plus pour la vérification (le décodage de jusqu'à 15 secondes du
+    résultat). Pendant qu'elle dure, l'opération demande dans le dossier de travail la place d'une copie
+    de plus de la vidéo. Une note dit combien d'images ont été retirées et jusqu'où les numéros ont été
+    réécrits. Quand c'est impossible (la plupart des vidéos en CAVLC, que x264 écrit avec cabac=0, des
+    images codées en trames, ou une première image dont les jeux de paramètres manquent et qu'une seconde
+    copie de la vidéo ne peut pas fournir), la compilation s'arrête et dit pourquoi. Sans la case, une
+    telle vidéo est ré-encodée, comme avant. **Cela n'a pas non plus été essayé sur une platine.**
 * **Désentrelacement** : ce qui est fait d'une vidéo filmée en demi-images (anciens caméscopes,
   enregistrements de télévision, DVD) quand elle est convertie.
   * **Automatique (selon l'analyse)** : la vidéo est désentrelacée si l'analyse dit qu'elle est
@@ -404,10 +431,19 @@ anglais).
 
 Le tableau liste les sous-titres que contient la vidéo, et les fichiers de sous-titres que vous ajoutez.
 
-* **Ajouter SRT…** ajoute un fichier de sous-titres au format SRT, le plus courant. Sa langue est devinée
-  d'après son nom : `film.fr.srt` est en français, `film.en.srt` en anglais. Vérifiez-la dans la colonne
-  **Langue**.
-* **Retirer** retire le fichier SRT sélectionné (les pistes propres à la vidéo se décochent à la place).
+* **Ajouter…** ajoute des fichiers de sous-titres : SRT, ASS, SSA (SubStation Alpha) et WebVTT, reconnus à
+  la fin de leur nom (`.srt`, `.ass`, `.ssa`, `.vtt`, en capitales aussi). Leur langue est devinée d'après
+  le nom : `film.fr.srt` est en français, `film.en.vtt` en anglais. Vérifiez-la dans la colonne
+  **Langue**. D'un fichier ASS ou SSA, BDStyler garde le texte, l'italique, le gras et le souligné, ainsi que
+  la place d'une ligne, en haut, au milieu ou en bas ; les couleurs, les polices et les positions du
+  fichier ne sont pas dessinées, et la compilation le dit, sauf si vous cochez **Garder les styles
+  (expérimental)** pour la piste (voir plus bas). Les calques du fichier ne sont pas dessinés, sauf dans un
+  cas : une ligne qu'une ligne d'un calque supérieur répète (même texte, mêmes instants, la copie qui
+  donne une ombre à un texte) n'est montrée qu'une fois. Un fichier WebVTT garde lui aussi son texte,
+  son italique, son gras et son souligné, et chaque ligne est en bas : ses réglages `line`, `position` et
+  `align` ne sont pas lus.
+* **Retirer** retire le fichier de sous-titres sélectionné (les pistes propres à la vidéo se décochent à
+  la place).
 * **Gravée**, **Langue**, **Sur le disque** et les flèches fonctionnent comme pour les pistes audio. Un
   disque contient au plus 32 pistes de sous-titres par titre.
 * **Au lancement** : une piste à afficher dès le début du titre, par exemple les sous-titres français d'un
@@ -416,12 +452,84 @@ Le tableau liste les sous-titres que contient la vidéo, et les fichiers de sous
 
 Le texte des sous-titres est dessiné par BDStyler en images, la forme dont les lecteurs Blu-ray ont
 besoin. Leur taille (petits, normaux ou grands) et leur couleur (blancs ou jaunes) se choisissent pour
-tout le disque dans la boîte **Compiler le disque**. L'italique et le gras sont gardés, et une ligne peut
-être placée en haut de l'image.
+tout le disque dans la boîte **Compiler le disque**, avec leur contour, leur marge, un fond derrière eux
+(expérimental) et leur police. L'italique et le gras sont gardés, et une ligne peut être placée en haut de
+l'image.
 
-Certains sous-titres ne peuvent pas encore aller sur le disque : les sous-titres en images des DVD ou des
-enregistrements de télévision, et les sous-titres Blu-ray faits pour une autre taille d'image. Le tableau
-les marque **Non gravée**.
+Une piste peut aussi avoir **son propre aspect** (depuis la 1.5.0) : sélectionnez-la dans le tableau, et
+sous le tableau **Réglages de la piste sélectionnée** a deux listes, **Couleur** et **Taille**, dont la
+première entrée, **Comme le disque**, est ce que toute piste a tant qu'on ne lui en donne pas une autre.
+Chaque choix est une étape pour **Ctrl+Z**, et la colonne **Sur le disque** le dit sous le numéro de la
+piste (*2 · rendue / jaune, grande*). C'est fait pour un film dont les sous-titres d'une langue sont, par
+exemple, jaunes et ceux d'une autre blancs. Seule une piste que BDStyler dessine à partir d'un texte (un
+fichier de sous-titres, une piste texte de la vidéo) peut en avoir un : une piste PGS copiée d'une vidéo
+Blu-ray, et une piste en images convertie d'un DVD ou d'un enregistrement de télévision (voir plus bas),
+gardent les images qu'elles ont, et la liste le dit. Le contour, la marge, le fond et la police restent
+ceux du disque. Comme le reste de l'aspect, cela n'a pas encore été essayé sur un lecteur.
+
+Une piste qui n'est pas en phase avec l'image peut être décalée dans le temps (depuis la 1.5.0) : sous le
+même intitulé, **Décalage** déplace toute la piste, en millisecondes. Un nombre positif retarde les
+sous-titres, un nombre négatif les avance ; les flèches le changent de 100 ms et tout nombre entier, jusqu'à
+une heure dans un sens ou dans l'autre, peut être saisi. Il vaut pour toute piste qui va sur le disque, une
+piste PGS copiée de la vidéo aussi (ses écrans sont déplacés, ses images ne sont pas touchées). Ce que le
+décalage pousse avant le début de la vidéo ou après sa fin n'est pas gravé, et la compilation dit combien
+d'écrans cela fait : un sous-titre texte qui n'est que partiellement avant le début commence au début,
+alors qu'un écran PGS copié qui commencerait avant lui est laissé de côté en entier. Un écran que le
+décalage laisse avec moins de 0,2 s dans la vidéo n'est pas montré, comme pour tout sous-titre. La colonne
+**Sur le disque** ne le dit pas (son infobulle le dit). Chaque changement est une étape pour **Ctrl+Z**, et des
+changements consécutifs de la même piste n'en font qu'une. Le décalage n'a pas encore été essayé sur un
+lecteur.
+
+**Piste forcée (expérimental, depuis la 1.5.0).** Sous le décalage, la case **Piste forcée (expérimental)**
+marque chaque sous-titre de la piste comme un sous-titre *forcé*, celui qui doit s'afficher même quand le
+spectateur a coupé les sous-titres, comme les répliques en langue étrangère d'un film. BDStyler la coche
+pour vous quand une piste texte ou en images (DVD, enregistrement de télévision) de la vidéo est marquée
+comme forcée, et quand on ajoute un fichier de sous-titres dont le nom a le mot **forced** après son titre
+(`film.forced.fr.srt`, `film.fr.forced.srt`, `film.forced.pt-BR.srt` : `The.Forced.Hand.fr.srt` n'est pas
+forcé, *Forced* fait partie de son titre). Elle n'est pas proposée pour une piste PGS copiée d'une vidéo
+Blu-ray, qui garde les indicateurs qu'elle a ; l'onglet le dit, et la compilation aussi. Chaque changement
+est une étape pour **Ctrl+Z**. **Aucune platine n'a été essayée avec cette case, et BDStyler ne sait pas si
+l'une d'elles montre une piste forcée quand les sous-titres sont coupés** : cela dépend de la piste de
+sous-titres que la platine garde sélectionnée, ce que BDStyler ne choisit pas, et seule une piste choisie
+**Au lancement** est sûre d'être montrée ([Compatibilité et limites](../../advanced-guide/10-compatibility-and-limits.md), en anglais).
+
+**Garder les styles d'une piste ASS ou SSA (expérimental, depuis la 1.5.0).** Sous la case forcée,
+**Garder les styles (expérimental)** vaut pour une piste venue d'un fichier ASS ou SSA, ou d'une piste ASS
+ou SSA de la vidéo : elle est dessinée **avec les couleurs et aux endroits que dit son script** au lieu de
+l'aspect du disque. Sont gardés : la couleur de chaque style et de chaque balise de couleur du texte
+(plusieurs couleurs dans une ligne fonctionnent), l'alignement, les marges et les points `\pos`, ramenés de
+la taille de l'image du script à l'image du disque (1920 × 1080 ou 1280 × 720) ; un texte n'est jamais plus
+près d'un bord que les marges du disque (la zone sûre des titres et, avec un fond, son remplissage). Les
+lettres sont opaques, le contour reste noir (un texte noir ou très foncé s'y perd donc), et la liste
+**Couleur** est désactivée pour la piste, avec une phrase qui dit pourquoi (sa liste **Taille** compte
+toujours). Ne sont pas gardés : la transparence, les couleurs du contour et de l'ombre, les polices et les
+tailles, les déplacements, les fondus, le karaoké, les dessins, la rotation et la mise à l'échelle. Une
+ligne en haut et une en bas montrées ensemble sont dessinées comme une seule image ; des lignes d'un même
+alignement que le script place vraiment à part sont dessinées l'une sur l'autre si elles se rencontrent
+(un lecteur d'ASS les écarterait). La compilation dit ce qui est gardé et ce qui ne l'est pas, une fois
+pour chaque film ; une piste qui n'est ni ASS ni SSA n'a rien à garder (la case est désactivée). Chaque
+changement est une étape pour **Ctrl+Z**. **Aucune platine n'a été essayée avec cette case** (les images
+emploient une palette à elles pour chaque écran, jusqu'à 254 couleurs), et une piste qui ne la demande pas
+est écrite comme avant
+([guide avancé, sous-titres](../../advanced-guide/03-subtitles.md#keeping-the-styles-of-an-ass-or-ssa-track-experimental), en anglais).
+
+**Sous-titres en images de DVD et d'enregistrements de télévision (expérimental, depuis la 1.5.0).** Une
+vidéo qui vient d'un DVD (ses sous-titres sont des images, le *VobSub* des fichiers Matroska et des
+fichiers DVD) ou d'un enregistrement de télévision (les sous-titres *DVB*) a des pistes que BDStyler
+**convertit au format Blu-ray** quand il compile le disque : elles sont cochées comme les autres, et la
+colonne **Sur le disque** dit *3 · convertie*. Les images sont mises à l'échelle de l'image de la vidéo, de
+sorte qu'elles restent où elles étaient, et gardent les couleurs qu'elles ont. C'est **expérimental** :
+aucune platine n'a lu une telle piste (des images agrandies depuis 480 ou 576 lignes, avec plusieurs
+couleurs chacune, sont plus grandes que les images d'un texte), et la conversion de BDStyler a été essayée
+sur des flux faits par les encodeurs d'ffmpeg, **pas sur de vrais DVD ou enregistrements**, qui peuvent
+différer (sous-images forcées, plusieurs régions, sous-images sans fin). La compilation relit la vidéo une
+fois de plus pour elles, ce qui est plus long sur un gros fichier.
+[Détails](../../advanced-guide/03-subtitles.md#picture-subtitles-dvd-dvb) (en anglais).
+
+Certains sous-titres ne peuvent pas aller sur le disque : les sous-titres XSUB des fichiers DivX, tout autre
+format en images, un fichier qui n'est pas un fichier de sous-titres (SRT, ASS, SSA ou WebVTT), et les
+sous-titres Blu-ray faits pour une autre taille d'image. Le tableau les marque **ignorée**, et son
+infobulle dit pourquoi.
 
 ## Bon à savoir
 

@@ -236,6 +236,187 @@ class TestFailures:
         assert len(drawn) == 1
 
 
+ASS = """[Script Info]
+ScriptType: v4.00+
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Un {\\i1}ASS{\\i0}
+Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,{\\an8}Deux en haut
+Dialogue: 0,0:00:05.00,0:00:06.00,Default,,0,0,0,,Trois\\Nlignes
+"""
+VTT = """WEBVTT
+
+STYLE
+::cue { color: red }
+
+00:01.000 --> 00:02.000 line:0
+Un <b>WebVTT</b>
+
+00:03.000 --> 00:04.000
+Deux
+
+00:05.000 --> 00:06.000
+Trois
+"""
+COMPOSITIONS = [
+    (0.0, 0),
+    (1.0, 1),
+    (2.0, 0),
+    (3.0, 1),
+    (4.0, 0),
+    (5.0, 1),
+    (6.0, 0),
+]
+
+
+class TestTheFormatsOfAFile:
+    """An ASS, SSA or WebVTT file is a track like an SRT one: read by its own reader, then drawn
+    and written."""
+
+    def seen_by_the_renderer(
+        self, project: Project, tmp_path: Path, writer: Writer
+    ) -> tuple[pipeline.CompileReport, list[Sequence[Block]]]:
+        shown: list[Sequence[Block]] = []
+
+        def render(blocks: Sequence[Block], style: SubtitleStyle) -> Picture | None:
+            shown.append(blocks)
+            return box(blocks, style)
+
+        return compile_with(project, tmp_path, writer, render=render), shown
+
+    @pytest.mark.parametrize(
+        ("name", "text"), [("film.fr.ass", ASS), ("film.fr.ssa", ASS), ("film.fr.vtt", VTT)]
+    )
+    def test_the_stream_shows_each_cue_at_the_time_the_file_gives(
+        self, sample_project: Project, tmp_path: Path, name: str, text: str
+    ) -> None:
+        path = tmp_path / name
+        path.write_text(text, encoding="utf-8")
+        sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=path, language="fre")]
+        writer = Writer()
+        report, _ = self.seen_by_the_renderer(sample_project, tmp_path, writer)
+        assert report.outcome is Outcome.SUCCEEDED, report.message
+        assert decoded(writer.streams["t01_s01.sup"]) == COMPOSITIONS
+
+    def test_what_the_renderer_is_given_is_what_the_file_says(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "film.fr.ass"
+        path.write_text(ASS, encoding="utf-8")
+        sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=path, language="fre")]
+        _, shown = self.seen_by_the_renderer(sample_project, tmp_path, Writer())
+        assert [[block.alignment for block in blocks] for blocks in shown] == [[2], [8], [2]]
+        first, second, third = shown
+        assert [(s.text, s.italic) for s in first[0].lines[0]] == [("Un ", False), ("ASS", True)]
+        assert second[0].lines[0][0].text == "Deux en haut"
+        assert [line[0].text for line in third[0].lines] == ["Trois", "lignes"]
+
+    def test_a_webvtt_file_has_its_settings_ignored_and_its_tags_kept(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "film.vtt"
+        path.write_text(VTT, encoding="utf-8")
+        sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=path)]
+        _, shown = self.seen_by_the_renderer(sample_project, tmp_path, Writer())
+        assert [[block.alignment for block in blocks] for blocks in shown] == [[2], [2], [2]]
+        assert [(s.text, s.bold) for s in shown[0][0].lines[0]] == [
+            ("Un ", False),
+            ("WebVTT", True),
+        ]
+
+    def test_files_of_the_four_formats_are_four_streams_of_one_title(
+        self, sample_project: Project, srt: Path, tmp_path: Path
+    ) -> None:
+        paths = [srt]
+        for name, text in (("a.ass", ASS), ("b.ssa", ASS), ("c.vtt", VTT)):
+            paths.append(tmp_path / name)
+            paths[-1].write_text(text, encoding="utf-8")
+        sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=path) for path in paths]
+        writer = Writer()
+        report, _ = self.seen_by_the_renderer(sample_project, tmp_path, writer)
+        assert report.outcome is Outcome.SUCCEEDED, report.message
+        assert list(writer.streams) == [f"t01_s0{k}.sup" for k in range(1, 5)]
+        assert all(decoded(stream) == COMPOSITIONS for stream in writer.streams.values())
+
+    def test_the_offset_of_a_track_applies_to_a_file_of_any_format(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
+        paths = [tmp_path / "a.ass", tmp_path / "b.vtt"]
+        for path, text in zip(paths, (ASS, VTT), strict=True):
+            path.write_text(text, encoding="utf-8")
+        tracks = [SubtitleTrack(path=path) for path in paths]
+        for track in tracks:
+            track.offset_ms = 500
+        sample_project.titles[0].subtitle_tracks = tracks
+        writer = Writer()
+        report, _ = self.seen_by_the_renderer(sample_project, tmp_path, writer)
+        assert report.outcome is Outcome.SUCCEEDED, report.message
+        for stream in writer.streams.values():
+            assert decoded(stream) == [(t + 0.5 if t else 0.0, n) for t, n in COMPOSITIONS]
+
+    @pytest.mark.parametrize(
+        ("name", "text", "format"),
+        [
+            ("casse.ass", "[Script Info]\nTitle: no events\n", "ASS"),
+            ("casse.ssa", "rien de lisible ici", "ASS"),
+            ("casse.vtt", "WEBVTT\n\nNOTE rien\n", "WebVTT"),
+            ("casse.vtt", "1\n00:00:01,000 --> 00:00:00,500\nrenversé\n", "WebVTT"),
+        ],
+    )
+    def test_a_file_with_no_subtitle_fails_with_its_name_and_its_format_not_a_traceback(
+        self, sample_project: Project, tmp_path: Path, name: str, text: str, format: str
+    ) -> None:
+        broken = tmp_path / name
+        broken.write_text(text, encoding="utf-8")
+        sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=broken)]
+        writer = Writer()
+        report = compile_with(sample_project, tmp_path, writer)
+        assert report.outcome is Outcome.FAILED
+        assert report.message.startswith("Sous-titres impossibles à préparer")
+        assert name in report.message and f"aucun sous-titre {format} lisible" in report.message
+        assert writer.seen == [] and not (tmp_path / "DISC").exists()
+
+    def test_a_file_that_is_no_subtitle_file_is_left_out_of_the_disc_and_the_rest_is_written(
+        self, sample_project: Project, srt: Path, tmp_path: Path
+    ) -> None:
+        other = tmp_path / "film.txt"
+        other.write_text(SRT, encoding="utf-8")
+        sample_project.titles[0].subtitle_tracks = [
+            SubtitleTrack(path=other),
+            SubtitleTrack(path=srt),
+        ]
+        writer = Writer()
+        report = compile_with(sample_project, tmp_path, writer)
+        assert report.outcome is Outcome.SUCCEEDED, report.message
+        assert list(writer.streams) == ["t01_s01.sup"]  # the .txt is no track of the disc
+
+    def test_the_text_of_a_video_is_read_as_srt_whatever_its_codec(
+        self, sample_project: Project, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An ASS stream of a video is converted to SRT by ffmpeg, as it always was: the file
+        that is read is that SRT file, and its tags are those of SRT."""
+        film = sample_project.titles[0]
+        film.media = MediaInfo(
+            path=Path("films/demo.mkv"),
+            duration_ms=3_600_000,
+            video=VideoStreamInfo(index=0, width=1920, height=1080),
+            subtitles=[SubtitleStreamInfo(index=4, codec="ass", language="fre")],
+        )
+        film.subtitle_tracks = [SubtitleTrack(stream_index=4)]
+        extracted: list[Path] = []
+
+        def extract(source: Path, outputs: dict[int, Path], **kwargs: Any) -> None:
+            for path in outputs.values():
+                extracted.append(path)
+                path.write_text(SRT.replace("Un\n", "<i>Un</i>\n"), encoding="utf-8")
+
+        monkeypatch.setattr(pipeline, "extract_text_subtitles", extract)
+        _, shown = self.seen_by_the_renderer(sample_project, tmp_path, Writer())
+        assert [path.suffix for path in extracted] == [".srt"]
+        assert [(s.text, s.italic) for s in shown[0][0].lines[0]] == [("Un", True)]
+
+
 class TestSubtitleLook:
     """The size and the color chosen in the project reach the renderer and the PGS stream."""
 

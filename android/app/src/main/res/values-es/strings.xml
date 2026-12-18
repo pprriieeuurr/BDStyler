@@ -203,6 +203,15 @@
     <string name="track_sound">Sonido en el disco</string>
     <string name="track_sound_on_disc">En el disco: %1$s</string>
     <string name="track_sound_experimental">Experimental, aún no probado en un reproductor. El sonido original deja menos sitio a la imagen, y un sonido copiado no se completa con silencio.</string>
+    <string name="subtitle_track_color">Color de las letras</string>
+    <string name="subtitle_track_size">Tamaño de las letras</string>
+    <string name="subtitle_track_not_drawn">Solo una pista dibujada a partir de un texto puede tener un color y un tamaño propios.</string>
+    <string name="subtitle_track_offset">Desfase (ms)</string>
+    <string name="subtitle_track_offset_hint">Un número positivo retrasa la pista y uno negativo la adelanta. Los botones − y + lo cambian de 100 en 100 ms (el teclado numérico no tiene signo menos). Las pantallas que quedan antes del inicio o después del final del vídeo no se graban.</string>
+    <string name="subtitle_track_forced">Subtítulos forzados (experimental)</string>
+    <string name="subtitle_track_forced_hint">Marca cada subtítulo de esta pista como forzado. Nunca probado en un reproductor. Que un reproductor muestre una pista forzada con los subtítulos desactivados depende de la pista de subtítulos que mantenga seleccionada, algo que BDStyler no controla. Una pista PGS copiada tal cual conserva sus propios indicadores.</string>
+    <string name="subtitle_track_keep_styles">Mantener los estilos del archivo (experimental)</string>
+    <string name="subtitle_track_keep_styles_hint">Solo para una pista de subtítulos ASS o SSA: la dibuja con los colores y en los lugares que dice su archivo, en lugar del aspecto del disco. Nunca probado en un reproductor. No se conservan: la transparencia, los colores del contorno y de la sombra, las fuentes y los tamaños, los movimientos, los fundidos, el karaoke, los dibujos, la rotación y la escala. El color elegido arriba no se usa. La imagen del guion se estira sobre toda la imagen del disco, y el texto se queda dentro de los márgenes del disco.</string>
     <string name="language_undetermined">Indeterminado</string>
     <string name="subtitles_at_start">Al inicio</string>
     <string name="subtitles_off">Desactivados</string>
@@ -217,6 +226,11 @@
     <string name="disc_rate">Fotogramas por segundo</string>
     <string name="disc_subtitle_size">Tamaño de los subtítulos</string>
     <string name="disc_subtitle_color">Color de los subtítulos</string>
+    <string name="disc_subtitle_outline">Contorno de los subtítulos</string>
+    <string name="disc_subtitle_margin">Margen de los subtítulos</string>
+    <string name="disc_subtitle_box">Fondo detrás de los subtítulos (experimental)</string>
+    <string name="disc_subtitle_box_hint">EXPERIMENTAL, nunca probado en un reproductor: un fondo negro, opaco al 60 %, detrás de cada línea de los subtítulos dibujados a partir de un texto. La imagen de cada subtítulo se hace más grande y usa una opacidad parcial de la paleta del flujo, que ningún reproductor ha leído. El texto sube el ancho del fondo, que se mantiene en el margen elegido. Una pista PGS copiada de un vídeo no se toca.</string>
+    <string name="disc_subtitle_font_kept">El proyecto elige la fuente «%1$s» para los subtítulos. Este dispositivo los dibuja con Liberation Sans y conserva su elección para un ordenador; la fuente no se puede cambiar aquí.</string>
     <string name="disc_ac3_bit_rate">Tasa de bits AC-3</string>
     <string name="disc_normalize_loudness">Normalizar el volumen (-23 LUFS)</string>
     <string name="disc_normalize_loudness_hint">Lleva todo sonido codificado al mismo nivel, -23 LUFS (EBU R128). Un sonido conservado tal cual nunca se toca, y una pista AC-3 que se copiaría se codifica de nuevo. Verificado con una medición por software (alrededor de 1 LU), aún no probado en un reproductor. La compilación tarda más.</string>

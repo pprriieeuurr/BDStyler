@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QApplication, QLabel
 
 from bdstyler import i18n
 from bdstyler.core.disc_choices import AC3_BIT_RATE
-from bdstyler.gui.compile_dialog import CompileDialog, DiscChoice
+from bdstyler.gui.compile_dialog import MIN_WIDTH, CompileDialog, DiscChoice
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.models import Ac3BitRate, AudioStreamInfo, Project, Title, VideoQuality
@@ -130,12 +130,13 @@ class TestTheChecks:
 
 class TestWidths:
     @pytest.mark.parametrize("name", LANGUAGES)
+    @pytest.mark.usefixtures("roomy_screen")
     def test_the_dialog_keeps_its_minimum_width(
         self, make_dialog: Callable[..., CompileDialog], language: None, name: str
     ) -> None:
         i18n.install(name)
         dialog = make_dialog()
-        assert dialog.minimumSizeHint().width() <= dialog.minimumWidth() == 720
+        assert dialog.minimumSizeHint().width() <= dialog.minimumWidth() == MIN_WIDTH
 
 
 class TestMainWindow:

@@ -11,9 +11,10 @@ außer den Schaltflächen, die [ein eigenes Kapitel](07-buttons.md) haben.
 * Mit einem Rechtsklick auf ein Menü im linken Bereich können Sie es **Öffnen**, **Umbenennen…** oder
   **Löschen** (**F2** und **Entf** benennen das ausgewählte um oder löschen es).
 * **Als Hauptmenü festlegen**, im selben Rechtsklickmenü, macht es zum **Hauptmenü**: dem Menü, das die
-  Disc beim Start zeigt, das die Taste **Top Menu** der Fernbedienung zurückholt und zu dem „Zurück zum
-  Hauptmenü“ führt. Das Hauptmenü hat im linken Bereich einen ★. Eine Disc hat immer eines: das erste Menü,
-  außer Sie wählen ein anderes.
+  Disc beim Start zeigt (außer ein Titel startet die Disc: [Videos und
+  Titel](05-videos-and-titles.md#wiedergabe)), das die Taste **Top Menu** der Fernbedienung zurückholt und
+  zu dem „Zurück zum Hauptmenü“ führt. Das Hauptmenü hat im linken Bereich einen ★. Eine Disc hat immer
+  eines: das erste Menü, außer Sie wählen ein anderes.
 
 Eine Disc kann beliebig viele Menüs haben: eines für die Kapitel, eines für die Sprachen, eines für die
 Extras … Schaltflächen führen von einem zum anderen.

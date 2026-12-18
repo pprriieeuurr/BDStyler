@@ -11,9 +11,9 @@ have [their own chapter](07-buttons.md).
 * Right-click a menu in the left pane to **Open**, **Rename…** or **Delete** it (**F2** and **Del** rename
   and delete the selected one).
 * **Set as main menu**, in the same right-click menu, makes it the **main menu**: the one the disc shows
-  when it starts, the one the **Top Menu** key of the remote brings back, and the one "back to main menu"
-  leads to. The main menu has a ★ in the left pane. A disc always has one: the first menu, unless you
-  choose another.
+  when it starts (unless a title starts the disc: [Videos and titles](05-videos-and-titles.md#playback)), the
+  one the **Top Menu** key of the remote brings back, and the one "back to main menu" leads to. The main
+  menu has a ★ in the left pane. A disc always has one: the first menu, unless you choose another.
 
 A disc can have as many menus as you like: one for the chapters, one for the languages, one for the
 extras… Buttons lead from one to the other.

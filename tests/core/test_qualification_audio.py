@@ -186,7 +186,7 @@ class TestOtherDiscsStayWhatTheyWere:
     ) -> None:
         asked = project_to_dict(keeping(sources))
         plain = project_to_dict(q.build_project(sources, **four_tracks(sources)))
-        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION == 6
+        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION
         assert key_paths(asked["project"]) == key_paths(plain["project"])
         modes = [t["audio_mode"] for t in asked["project"]["titles"][0]["audio_tracks"]]
         assert modes == ["auto", "auto", "keep", "keep"]
@@ -292,7 +292,7 @@ class TestGrid:
     def test_the_checklists_before_the_grid_point_at_it(self) -> None:
         text = GRID.read_text(encoding="utf-8")
         before = " ".join(text.split("<!-- grille -->")[0].split())
-        assert "G to N" in before and "**M** the one of a disc whose movie keeps" in before
+        assert "G to Q" in before and "**M** the one of a disc whose movie keeps" in before
         landmarks = text.split("### A. Recognition")[0]
         assert "`--keep-audio`" in landmarks and "(section M)" in landmarks
         (c7,) = (line for line in text.splitlines() if line.startswith("| C7 |"))

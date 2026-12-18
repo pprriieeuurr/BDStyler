@@ -202,6 +202,31 @@ Warning: 720p disc: experimental, tried in part on a single player, at 50 fps (1
   line on the error output and status 2, before anything starts. `--video-format` or `--frame-rate` without
   `--project` for `inspect` is the same.
 
+### The look of the subtitles has no option
+
+The size, the color, the outline, the margin, the box (experimental) and the **font** of the subtitles drawn
+from a text (release 1.5) are settings of the project file, `disc.subtitle_size`, `disc.subtitle_color`,
+`disc.subtitle_outline`, `disc.subtitle_margin`, `disc.subtitle_box` and `disc.subtitle_font` ([the project
+file](06-files-and-settings.md#the-project-file)): `validate` and `compile` take them as the project holds
+them, and no option changes one for a single command. When the project names a font and draws subtitles from a
+text, both commands ask Qt for the font families of the machine, once, and a family that the machine lacks is a
+**warning**, in the text and in the `warnings` of `--json` (see [the
+checks](../reference/checks.md#the-disc)); the compilation goes on with the usual font. A project that names no
+font never starts Qt in `validate`.
+
+### The offset, the forced flag and the styles of a subtitle track have no option
+
+The time offset of a subtitle track, its forced flag (experimental) and the choice to keep the styles of an ASS
+or SSA track (experimental) (release 1.5) are settings of each track in the project file, `offset_ms`, `forced`
+and `keep_styles` of `titles[].subtitle_tracks[]` ([the project file](06-files-and-settings.md#the-project-file)),
+and no option of `validate` or `compile` changes one for a single command; the commands read them as the project
+holds them. A subtitle **file** is accepted whatever its format (`.srt`, `.ass`, `.ssa` or `.vtt`): the format
+is the suffix of the file, and no option names it. What `validate` says of them is in its `warnings` (and in
+those of `--json`): the styles that a track keeps and the forced tracks, once for each movie (see [the
+checks](../reference/checks.md)). The sentence that says how many subtitles an offset pushed out of the video is
+not a check of the project: it is made when the cues are read, so `compile` prints it as a `Warning:` line and
+`validate` cannot give it.
+
 ### The sound has no option
 
 The **AC-3 bit rate** of the disc, the **loudness** of the disc (**Normalize the volume**, since 1.3.0, see

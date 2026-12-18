@@ -43,14 +43,32 @@ command, the picture copied as it is (``-c:v copy``) instead of fitted and encod
 its subtitles as for an encoding. The clip made, :func:`~bdstyler.bdmv.video_copy.scan_video`
 reads its video stream: if :func:`~bdstyler.bdmv.video_copy.copy_problems` finds what keeps it
 off the disc, judged by the row of :mod:`bdstyler.bdmv.copy_rules` that is the format and the
-rate of the disc, or if two chapters would fall on the same IDR picture
+rate of the disc, or if two chapters would fall on the same key picture
 (:func:`~bdstyler.bdmv.video_copy.align_chapters`), the clip is deleted and the video encoded
 after all, with a warning — and, if the copy could have been forced, a second one that says how.
+A chapter goes on an IDR picture or, in a video of open GOPs (x264's ``open-gop``), on the I
+picture that opens a GOP, where a decoder can start when the picture carries a recovery point SEI
+message and the parameter sets (what an encoder that writes them in the header of a Matroska or
+an MP4 file does for its IDR pictures only). When two chapters would meet and some of those
+pictures lack the sets, and nothing keeps the copy from the disc at the level of a forced copy
+(the format of the picture, the start of the clip), the clip is made a second time with the sets
+written once ahead of each key picture (:meth:`BdmvkitWriter._repeat_parameter_sets`), and kept if
+its examination finds nothing else changed. A copy that is not forced, and that the checks that a
+forced copy skips refuse (the HRD, the slices…), is made a second time all the same: the second
+copy tells whether forcing would keep it, and the title is encoded after it.
 A **forced** copy (``TitlePlan.copy_unchecked``) is the user's order not to encode this video:
 the clip is only held to the format that the disc declares for it, what it still fails of the
 checks of a copy is told in a warning (the checks that it skipped), and a copy that cannot go
 onto the disc stops the compilation with the reasons, instead of an encoding of hours that the
-user did not ask for. The copies are made first: "fit to disc" then shares among the movies
+user did not ask for. A forced copy of a film that starts on an I picture that is not an IDR
+picture (a film cut in an open GOP) has that picture made an IDR picture, nothing encoded again
+(:func:`~bdstyler.bdmv.idr_start.make_first_picture_idr`, :meth:`BdmvkitWriter._start_on_idr`):
+after the clip is made, before the correction of the arrival times, which comes last; the clip
+is then examined again and goes on as any other. A film whose first picture lacks the parameter
+sets (a Matroska or MP4 file keeps them in its header) is copied a second time first, with the
+sets written ahead of its key pictures. Where the module refuses, the copy is refused with its
+reason; where it only could be, a copy that is not forced is told that forcing it would keep it
+(:class:`_Refused`). The copies are made first: "fit to disc" then shares among the movies
 to encode what the copies leave, as measured. A draft copies too (a copy is quicker than any
 encoding).
 
@@ -62,12 +80,13 @@ which a set-top player did not show (docs/QUALIFICATION.md, C11 on a Panasonic D
 extracted into a ``.sup`` file of the working folder, one read of the video for all its PGS
 tracks, and written again by :func:`~bdstyler.bdmv.pgs.rewrite_pgs`: the same pictures at the
 same instants, one segment per PES packet, bounded, with the timestamps of the decoder model
-(:meth:`BdmvkitWriter._own_subtitles`). Both kinds are then multiplexed as is (``-c:s copy``)
-with the PID the playlists give them. The sound track and the subtitles chosen in a menu are
-kept by the disc, which ``bdmvkit`` alone does not do: its navigation is completed while step 3
-runs, and copies of PlayLists that list a chosen track first are added to the disc, for the
-players that play or show the first track listed whatever number is asked for
-(:mod:`bdstyler.bdmv.stream_memory`).
+(:meth:`BdmvkitWriter._own_subtitles`), which is also where the time offset of such a track is
+applied, one file per stream and offset (:func:`~bdstyler.bdmv.pgs_offset.shift_sets`). Both kinds
+are then multiplexed as is (``-c:s copy``) with the PID the playlists give them. The sound track
+and the subtitles chosen in a menu are kept by the disc, which ``bdmvkit`` alone does not do: its
+navigation is completed while step 3 runs, and copies of PlayLists that list a chosen track first
+are added to the disc, for the players that play or show the first track listed whatever number
+is asked for (:mod:`bdstyler.bdmv.stream_memory`).
 
 Music of a menu (``MenuPlan.music``, **experimental**): ``bdmvkit`` makes the clip of the menu as
 long as the sound file it is given (its first audio track, encoded in AC-3 stereo), its picture
@@ -104,7 +123,7 @@ import importlib
 import math
 import shutil
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
@@ -120,9 +139,16 @@ from bdstyler.bdmv.audio_chain import (
     lpcm_args,
 )
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
+from bdstyler.bdmv.idr_start import (
+    IdrStartRefused,
+    IdrStartResult,
+    first_picture_refusal,
+    make_first_picture_idr,
+)
 from bdstyler.bdmv.kept_selection import kept_selection
 from bdstyler.bdmv.loudness import volume_filter
 from bdstyler.bdmv.pgs import PgsError, rewrite_pgs
+from bdstyler.bdmv.pgs_offset import lost_note, shifted_suffix
 from bdstyler.bdmv.plan import (
     AudioPlan,
     ButtonPlan,
@@ -137,7 +163,16 @@ from bdstyler.bdmv.plan import (
 )
 from bdstyler.bdmv.stream_memory import remembered_streams
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
-from bdstyler.bdmv.video_copy import VideoCopyError, align_chapters, copy_problems, scan_video
+from bdstyler.bdmv.video_copy import (
+    ChapterAlignment,
+    VideoCopyError,
+    VideoScan,
+    align_chapters,
+    copy_problems,
+    repeat_problem,
+    scan_after_idr_start,
+    scan_video,
+)
 from bdstyler.bdmv.writer_loudness import measure_all
 from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
 from bdstyler.encoders.ffprobe import ProbeError, probe_media
@@ -201,8 +236,34 @@ _DISC_SHARE = 0.92
 #: it that ffmpeg takes.
 _COPY_COST = 0.1
 _COPY_MUX_SHARE = 0.5
+#: Cost, against an encoding of the same length, of making the first picture of a copied video an
+#: IDR picture (the clip is read and written once: about a second for 40 to 70 MB where the whole
+#: video is numbered again, which is the usual case, several times quicker where an IDR picture
+#: follows soon; and the pictures of its first seconds are decoded to be compared, some ten
+#: seconds whatever the length), of the examination of the new clip with it; and the share of that
+#: cost that the module's own work has (the examination the rest). Measured, it is the right size
+#: for the worst case and generous for the others.
+_IDR_COST = 0.05
+_IDR_WORK_SHARE = 0.75
 #: Smallest move of a chapter worth a word to the user (s).
 _SHIFT_NOTED = 0.001
+#: The bitstream filters of the second copy of a clip whose key pictures lack the parameter sets
+#: (:meth:`BdmvkitWriter._repeat_parameter_sets`): the stream in the byte stream form that the
+#: other two need (a Matroska or MP4 file keeps its pictures in another; one in the byte stream
+#: form passes through), then what stands ahead of the pictures taken out: the access unit
+#: delimiters (the muxer puts them back, first in each picture) and the SPS and PPS that the first
+#: filter, or the stream, put there (a picture with an SEI message ahead of its slices gets them
+#: behind the message; ``dump_extra`` would write them again ahead of it, and the picture would
+#: carry them twice), and last the sets of the header of the stream (the extradata of the codec),
+#: written once ahead of every key picture. Measured with ffmpeg 9.0.2 on x264 streams with an
+#: open GOP, from Matroska, MP4 and transport stream files, with or without delimiters, repeated
+#: headers, a picture timing message ahead of every picture (``pic-struct``) and a buffering period
+#: message ahead of the key pictures: one SPS and one PPS ahead of each key picture and of no other
+#: picture, the data of the pictures the same bytes. A set that the stream carries only in its
+#: pictures, and that the header lacks (the header of a transport stream is what ffmpeg read at its
+#: start), would be gone: :func:`~bdstyler.bdmv.video_copy.repeat_problem` refuses a second copy
+#: that has lost one of the first.
+_REPEAT_HEADERS = "h264_mp4toannexb,filter_units=remove_types=7|8|9,dump_extra=freq=keyframe"
 #: Filter put before ``encode.fit_filter``: a picture whose pixels are not square (a 16:9 DVD is
 #: 720 × 576 pixels 64:45 wide, HDV 1440 × 1080 pixels 4:3 wide) is scaled, in one step, to the
 #: size its *display* aspect takes in the frame, with square pixels; ``fit_filter`` then finds it
@@ -286,6 +347,8 @@ class _ClipSubtitle:
 
     sup: Path | None = None
     stream: int | None = None
+    #: With ``stream``: how much later (earlier, if negative) its screens are shown (ms).
+    offset_ms: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -305,11 +368,22 @@ class _ClipJob:
 class _Copy:
     """A copied video that can go onto the disc."""
 
-    chapters: tuple[float, ...]  # on its IDR pictures
+    chapters: tuple[float, ...]  # on its key pictures
     video_bps: int  # average rate, measured
     largest_shift: float  # largest move of a chapter (s)
     #: Of a forced copy: what the examination would have refused (the checks it skipped).
     overridden: tuple[str, ...] = ()
+    #: Chapters on a key picture that is not an IDR picture (an open GOP), which no player has
+    #: been tried with.
+    open_gop: int = 0
+    #: The clip was made a second time, the parameter sets repeated at its key pictures: for the
+    #: chapters that would share a key picture without them, and/or for the first picture, which
+    #: has none in front of it and cannot be made an IDR picture without.
+    repeated: bool = False
+    repeated_for_chapters: bool = False
+    repeated_for_start: bool = False
+    #: The first picture of the video was not an IDR picture and was made one.
+    idr: IdrStartResult | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,8 +394,26 @@ class _Refused:
 
     problems: tuple[str, ...]
     forceable: bool = False
-    #: Two chapters would fall on the same IDR picture (among the reasons, or the only one).
+    #: Two chapters would fall on the same key picture (among the reasons, or the only one).
     chapters: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class _Head:
+    """What became of the first picture of a copied video (:meth:`BdmvkitWriter._start_on_idr`):
+    ``scan``, the examination of the clip as it is now; ``idr``, what was done if the picture was
+    made an IDR picture; ``why``, why it cannot be (in words); ``parameters``: only for want of
+    parameter sets in front of it, which a second copy of the video gives; ``unprobed``: the look
+    that tells whether it could be failed of itself (a copy that is not forced, which is encoded
+    all the same: nothing is said of what forcing it would do).
+    """
+
+    scan: VideoScan
+    idr: IdrStartResult | None = None
+    why: str | None = None
+    parameters: bool = False
+    already_idr: bool = False
+    unprobed: bool = False
 
 
 def _clip_command(
@@ -335,6 +427,7 @@ def _clip_command(
     draft: bool,
     high: bool = False,
     video_format: VideoFormat = VideoFormat.HD_1080,
+    repeat_headers: bool = False,
 ) -> list[str]:
     """ffmpeg command for a movie's clip: the one of ``bdmvkit.encode.encode_clip`` (0.8.0).
 
@@ -359,7 +452,9 @@ def _clip_command(
     :func:`~bdstyler.bdmv.video_chain.coding_args`).
 
     A video copied as it is (``job.copy``) is taken without a filter and copied (``-c:v copy``):
-    no chapter becomes a key frame, the writing moves them onto the copy's IDR pictures.
+    no chapter becomes a key frame, the writing moves them onto the copy's key pictures.
+    ``repeat_headers`` (a copy only): the parameter sets of the stream are written ahead of each
+    of its key pictures (:data:`_REPEAT_HEADERS`), nothing else changed.
     """
     title = job.title
     hd_720 = video_format is VideoFormat.HD_720
@@ -404,7 +499,7 @@ def _clip_command(
     picture = ["-map", f"0:{job.video_stream}"] if job.copy else ["-map", "[v]"]
     command += [*picture, *sound, *subtitles]
     if job.copy:
-        video = ["-c:v", "copy"]
+        video = ["-c:v", "copy", *(["-bsf:v", _REPEAT_HEADERS] if repeat_headers else [])]
     else:
         keys = [time for time in title.chapters if time > 0]
         rate = None if draft else job.video_bps
@@ -518,10 +613,11 @@ class _ClipsBar:
     is taken. A copy that is refused once its clip is examined brings the encoding of its title,
     which costs ten times what the copy did and was not in the plan: when every movie of the disc
     was to be copied, the copies had taken the whole share, and the bar stood at 80 % for as long
-    as x264 worked (hours, on a slow computer), the time left growing. :meth:`refused` plans again
-    what is left of the bar, from where the bar is (it never goes back), between the work that is
-    left and what comes after the clips, which keeps the cost it had: the bar goes on, more slowly,
-    through the encoding, and the clips end later (:attr:`end`).
+    as x264 worked (hours, on a slow computer), the time left growing. A copy made a second time
+    (the parameter sets repeated at its key pictures) brings a copy more. :meth:`replan` plans
+    again what is left of the bar, from where the bar is (it never goes back), between the work
+    that is left and what comes after the clips, which keeps the cost it had: the bar goes on,
+    more slowly, through the encoding, and the clips end later (:attr:`end`).
     """
 
     def __init__(self, lead: float, cost: float) -> None:
@@ -535,13 +631,20 @@ class _ClipsBar:
 
     def copied(self, seconds: float) -> float:
         """Moves the bar over the copy of ``seconds`` of picture, and returns where it is."""
-        self.position += self._scale * _COPY_COST * seconds / self._cost
+        return self.spend(_COPY_COST * seconds)
+
+    def spend(self, cost: float) -> float:
+        """Moves the bar over work that costs ``cost`` (:func:`_encode_cost`), and returns where
+        it is.
+        """
+        self.position += self._scale * cost / self._cost
         return self.position
 
-    def refused(self, work: float) -> None:
-        """Plans the bar again once a copy is refused. ``work``: what the clips still to make
-        cost now (:func:`_encode_cost`): the copies to come, and every title to encode, the one
-        whose copy was just refused included.
+    def replan(self, work: float) -> None:
+        """Plans the bar again once the clips have more to make than it held: a copy is refused,
+        or made a second time. ``work``: what the clips still to make cost now
+        (:func:`_encode_cost`): the copies to come, and every title to encode, the one whose copy
+        was just refused included — or the copy that is made again, as one more.
         """
         scale = (1.0 - self.position) * work / (work + self._after)
         self._scale, self._cost = scale, work
@@ -563,6 +666,35 @@ def _after_the_clips(context: TaskContext, end: float) -> TaskContext:
         parent(message, min(1.0, end + (1.0 - end) * after))
 
     return TaskContext(progress=mapped, cancel=context.cancel)
+
+
+def _plan_second_pass(
+    bar: _ClipsBar, work: Sequence[_ClipJob], seconds: float, encoded: bool = False
+) -> tuple[float, float]:
+    """Plans the bar again for a copy that is made a second time, and gives the part of the bar
+    that the second pass takes: from where the bar is. ``work``: the clips still to make, that
+    copy included once more (the copies to come, every title to encode); ``seconds``: its length;
+    ``encoded``: the title is encoded after it all the same, because the checks refuse its copy
+    whatever the second pass does to it: that encoding, which costs ``seconds``, is part of the
+    work (planned for later, it would have only what the second pass left of the bar: for the one
+    movie of a disc, a fifth of the part of the bar that the copy had left).
+    """
+    bar.replan(_encode_cost(work) + (seconds if encoded else 0.0))
+    start = bar.position
+    return start, bar.copied(seconds)
+
+
+def _plan_idr_start(
+    bar: _ClipsBar, work: Sequence[_ClipJob], seconds: float
+) -> tuple[float, float]:
+    """Plans the bar again for the first picture of a copy made an IDR picture, a work that the
+    plan of the bar did not hold, and gives the part of the bar that it takes: from where the bar
+    is. ``work``: the clips still to make once this copy is; ``seconds``: its length.
+    """
+    cost = _IDR_COST * seconds
+    bar.replan(_encode_cost(work) + cost)
+    start = bar.position
+    return start, bar.spend(cost)
 
 
 def _menu_bytes(menu: MenuPlan) -> int:
@@ -703,6 +835,101 @@ def _timecode(seconds: float) -> str:
     return f"{hours:02d}:{minutes:02d}:{millis // 1000:02d}.{millis % 1000:03d}"
 
 
+def _idr_note(name: str, done: IdrStartResult) -> str:
+    """What the user must know of a video whose first picture was made an IDR picture: how many
+    pictures were left out (those that lead it on the screen), how far the numbers of the pictures
+    were made again, and that no player has been tried with it.
+    """
+    if done.until is None:
+        scope = tr("sur toute la vidéo, qui n'a pas d'autre image IDR")
+    else:
+        scope = tr("jusqu'à la prochaine image IDR, à {seconds:.1f} s").format(seconds=done.until)
+    dropped = trn("{count} image retirée", "{count} images retirées", done.dropped).format(
+        count=done.dropped
+    )
+    return tr(
+        "« {name} » : la vidéo commençait par une image I qui n'est pas une image IDR ; elle en "
+        "est devenue une, sans ré-encodage ({dropped}, numéros des images refaits {scope}) ; pas "
+        "essayé sur une platine."
+    ).format(name=name, dropped=dropped, scope=scope)
+
+
+def _repeated_note(name: str, copy: _Copy) -> str:
+    """What the user must know of a video that was copied a second time with the parameter sets
+    repeated at its key pictures, and why it was: for its chapters, for its first picture, or both.
+    """
+    if copy.repeated_for_chapters and copy.repeated_for_start:
+        return tr(
+            "« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de paramètres "
+            "(SPS, PPS) répétés à ses images clés, pour que ses chapitres aient chacun la leur "
+            "et que sa première image puisse devenir une image IDR ; pas essayé sur une platine."
+        ).format(name=name)
+    if copy.repeated_for_start:
+        return tr(
+            "« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de paramètres "
+            "(SPS, PPS) répétés à ses images clés, pour que sa première image puisse devenir une "
+            "image IDR ; pas essayé sur une platine."
+        ).format(name=name)
+    return tr(
+        "« {name} » : la vidéo a été copiée une seconde fois, avec les jeux de paramètres (SPS, "
+        "PPS) répétés à ses images clés, pour que ses chapitres aient chacun la leur ; pas essayé "
+        "sur une platine."
+    ).format(name=name)
+
+
+def _merged_problems(aligned: ChapterAlignment, scan: VideoScan, why_not: str | None) -> list[str]:
+    """Why two chapters would fall on the same key picture, in words — none if they do not: the
+    video has so few places where a chapter can go (how many, how far apart), or I pictures that
+    are not IDR pictures and cannot be one (no recovery point SEI message; no parameter sets).
+    ``why_not``: why the sets could not be repeated at the pictures that lack them, if that was
+    tried (:meth:`BdmvkitWriter._repeat_parameter_sets`).
+    """
+    if aligned.merged is None:
+        return []
+    first, second = aligned.merged
+    problems = [
+        tr("les chapitres à {first} et à {second} tomberaient sur la même image clé").format(
+            first=_timecode(first), second=_timecode(second)
+        )
+    ]
+    if len(scan.chapter_entries) == 1:
+        problems.append(tr("la vidéo n'a qu'une image clé où un chapitre puisse aller"))
+    elif aligned.key_gap is not None:
+        problems.append(
+            tr(
+                "la vidéo a {count} images clés où un chapitre puisse aller, avec au plus "
+                "{seconds:.3f} s d'écart entre deux voisines"
+            ).format(count=len(scan.chapter_entries), seconds=aligned.key_gap)
+        )
+    if scan.entries_without_recovery:
+        problems.append(
+            trn(
+                "{count} image I qui n'est pas une image IDR n'a pas de message SEI de point de "
+                "reprise : un chapitre ne peut pas y aller",
+                "{count} images I qui ne sont pas des images IDR n'ont pas de message SEI de "
+                "point de reprise : un chapitre ne peut pas y aller",
+                scan.entries_without_recovery,
+            ).format(count=scan.entries_without_recovery)
+        )
+    if scan.entries_without_parameters:
+        problems.append(
+            trn(
+                "{count} image I qui n'est pas une image IDR n'a pas de jeux de paramètres (SPS, "
+                "PPS) : un chapitre ne peut pas y aller",
+                "{count} images I qui ne sont pas des images IDR n'ont pas de jeux de paramètres "
+                "(SPS, PPS) : un chapitre ne peut pas y aller",
+                scan.entries_without_parameters,
+            ).format(count=scan.entries_without_parameters)
+        )
+        if why_not is not None:
+            problems.append(
+                tr("ces jeux de paramètres n'ont pas pu y être répétés : {reason}").format(
+                    reason=why_not
+                )
+            )
+    return problems
+
+
 def _clip_subtitle(
     title: TitlePlan, subtitle: SubtitlePlan, info: MediaInfo, assets_dir: Path
 ) -> _ClipSubtitle:
@@ -716,7 +943,7 @@ def _clip_subtitle(
                 "« {title} » : le flux {stream} n'est pas une piste de sous-titres PGS de {file}"
             ).format(title=title.name, stream=subtitle.stream_index, file=title.source.name)
         )
-    return _ClipSubtitle(stream=subtitle.stream_index)
+    return _ClipSubtitle(stream=subtitle.stream_index, offset_ms=subtitle.offset_ms)
 
 
 def _fitted(
@@ -1080,7 +1307,11 @@ class BdmvkitWriter:
             else (plan.frame_rate.numerator, plan.frame_rate.denominator)
         )
         slugs = {menu.number: menu.slug for menu in plan.menus}
-        jobs = [self._own_subtitles(ffmpeg, plan, job, work_dir, context, lead) for job in jobs]
+        notes: list[str] = []
+        owned = [self._own_subtitles(ffmpeg, plan, job, work_dir, context, lead) for job in jobs]
+        jobs = [job for job, _ in owned]
+        for _, found in owned:
+            notes += found
         disc = kit.Disc(
             first_play=_action(plan.first_play, slugs),
             title_key=_action(plan.top_menu, slugs) if plan.top_menu is not None else None,
@@ -1099,23 +1330,44 @@ class BdmvkitWriter:
         bar = _ClipsBar(lead, _encode_cost(jobs))
         encodings = [job for job in jobs if not job.copy]  # the titles to encode, so far
         measured: dict[int, int] = {}  # number → average rate of a copied video
-        notes: list[str] = []
         for number, job in enumerate(copies, 1):
             start = bar.position
             end = bar.copied(job.duration_s)
             clip = work_dir / f"title{job.title.number:02d}.m2ts"
-            outcome = self._copy_clip(encode, formats, ffmpeg, plan, job, clip, context, start, end)
+            again = partial(  # the copy may be made a second time: more for the bar to take
+                _plan_second_pass, bar, [*copies[number - 1 :], *encodings], job.duration_s
+            )
+            rewrite = partial(  # its first picture may be made an IDR picture: so may that
+                _plan_idr_start, bar, [*copies[number:], *encodings], job.duration_s
+            )
+            outcome = self._copy_clip(
+                encode, formats, ffmpeg, plan, job, clip, context, start, end, again, rewrite
+            )
             name = job.title.name
             if isinstance(outcome, _Copy):
                 made[job.title.number] = (clip, outcome.chapters)
                 measured[job.title.number] = outcome.video_bps
+                if outcome.idr is not None:  # the first thing that was done to the clip
+                    notes.append(_idr_note(name, outcome.idr))
                 if outcome.largest_shift >= _SHIFT_NOTED:
                     notes.append(
                         tr(
                             "« {name} » : vidéo copiée sans ré-encodage ; ses chapitres ont été "
-                            "déplacés de {seconds:.3f} s au plus, sur ses images IDR."
+                            "déplacés de {seconds:.3f} s au plus, sur ses images clés."
                         ).format(name=name, seconds=outcome.largest_shift)
                     )
+                if outcome.open_gop:  # a place that no player has been tried with
+                    notes.append(
+                        trn(
+                            "« {name} » : {count} chapitre est sur une image I qui n'est pas une "
+                            "image IDR (GOP ouvert) ; pas essayé sur une platine.",
+                            "« {name} » : {count} chapitres sont sur des images I qui ne sont pas "
+                            "des images IDR (GOP ouvert) ; pas essayé sur une platine.",
+                            outcome.open_gop,
+                        ).format(name=name, count=outcome.open_gop)
+                    )
+                if outcome.repeated:
+                    notes.append(_repeated_note(name, outcome))
                 if outcome.overridden:  # what the user's risk takes upon itself, for their player
                     notes.append(
                         tr(
@@ -1137,7 +1389,7 @@ class BdmvkitWriter:
                 )
                 # that encoding was not in the plan of the bar: what is left of it is shared again
                 encodings.append(replace(job, copy=False))
-                bar.refused(_encode_cost([*copies[number:], *encodings]))
+                bar.replan(_encode_cost([*copies[number:], *encodings]))
                 notes.append(
                     tr(
                         "« {name} » : copie de la vidéo refusée après examen ({problems}) ; elle "
@@ -1212,17 +1464,23 @@ class BdmvkitWriter:
         work_dir: Path,
         context: TaskContext,
         at: float,
-    ) -> _ClipJob:
+    ) -> tuple[_ClipJob, list[str]]:
         """``job`` with each PGS track of its source as a ``.sup`` file of the working folder,
         written the way BDStyler writes the tracks it draws (see the module): ffmpeg extracts
         them all in one read of the video, :func:`~bdstyler.bdmv.pgs.rewrite_pgs` gives them
-        their timestamps. A job without such a track comes back as it is. ``at``: the progress
-        where the clips begin (what the measure of the loudness has taken, 0 without it), so that
-        the bar never goes back.
+        their timestamps — and their time offset: one file for each stream and offset that the
+        tracks ask for, named as it has always been when the offset is 0. A job without such a
+        track comes back as it is. ``at``: the progress where the clips begin (what the measure
+        of the loudness has taken, 0 without it), so that the bar never goes back.
+
+        Also returns what the user must know: the screens that an offset took out of the video.
         """
-        streams = list(dict.fromkeys(s.stream for s in job.subtitles if s.stream is not None))
-        if not streams:
-            return job
+        wanted = list(
+            dict.fromkeys((s.stream, s.offset_ms) for s in job.subtitles if s.stream is not None)
+        )
+        if not wanted:
+            return job, []
+        streams = list(dict.fromkeys(stream for stream, _ in wanted))
         title = job.title
         context.report(
             tr("Préparation des sous-titres PGS du film {number}/{count} : {name}").format(
@@ -1232,7 +1490,10 @@ class BdmvkitWriter:
         )
         stem = f"title{title.number:02d}-pgs"
         extracted = {stream: work_dir / f"{stem}{stream}-source.sup" for stream in streams}
-        ready = {stream: work_dir / f"{stem}{stream}.sup" for stream in streams}
+        ready = {
+            (stream, offset): work_dir / f"{stem}{stream}{shifted_suffix(offset)}.sup"
+            for stream, offset in wanted
+        }
         try:
             run_ffmpeg(
                 pgs_extraction_command(ffmpeg, title.source, extracted),
@@ -1246,10 +1507,17 @@ class BdmvkitWriter:
                     "({error})."
                 ).format(title=title.name, file=title.source.name, error=exc)
             ) from exc
-        for stream in streams:
+        notes: list[str] = []
+        for stream, offset in wanted:
             context.check()
             try:
-                rewrite_pgs(extracted[stream], ready[stream], plan.frame_size)
+                stats = rewrite_pgs(
+                    extracted[stream],
+                    ready[stream, offset],
+                    plan.frame_size,
+                    offset_ms=offset,
+                    end_s=job.duration_s,
+                )
             except PgsError as exc:
                 raise BackendError(
                     tr(
@@ -1257,12 +1525,23 @@ class BdmvkitWriter:
                         "est illisible ({error})."
                     ).format(title=title.name, stream=stream, file=title.source.name, error=exc)
                 ) from exc
+            if stats.lost:
+                number = next(
+                    k
+                    for k, each in enumerate(job.subtitles, 1)
+                    if (each.stream, each.offset_ms) == (stream, offset)
+                )
+                track = job.title.subtitles[number - 1]
+                notes.append(lost_note(title.number, number, track.language, offset, stats.lost))
+        for stream in streams:
             extracted[stream].unlink(missing_ok=True)
         subtitles = tuple(
-            subtitle if subtitle.stream is None else _ClipSubtitle(sup=ready[subtitle.stream])
+            subtitle
+            if subtitle.stream is None
+            else _ClipSubtitle(sup=ready[subtitle.stream, subtitle.offset_ms])
             for subtitle in job.subtitles
         )
-        return replace(job, subtitles=subtitles)
+        return replace(job, subtitles=subtitles), notes
 
     def _looped_music(
         self, ffmpeg: str, menu: MenuPlan, music: Path, work_dir: Path, context: TaskContext
@@ -1310,30 +1589,42 @@ class BdmvkitWriter:
         context: TaskContext,
         start: float,
         end: float,
+        again: Callable[[bool], tuple[float, float]],
+        rewrite: Callable[[], tuple[float, float]] | None = None,
     ) -> _Copy | _Refused:
         """Copies the video of ``job`` into ``clip`` and examines the copy: its chapters and
         its rate, or why it cannot go onto the disc (the clip is then deleted). A forced copy
         (``TitlePlan.copy_unchecked``) is held to what the disc declares of its video only, and
-        says what it skips.
+        says what it skips. A copy that nothing keeps from the disc but two chapters on the same
+        key picture, because the I pictures that open its GOPs lack the parameter sets, is made
+        a second time (:meth:`_repeat_parameter_sets`) — even if the checks that a forced copy
+        skips refuse it, for the second copy tells whether forcing would keep it.
+
+        A forced copy of a video that does not start on an IDR picture whose chapters would meet
+        on one key picture is refused at once, whatever the conversion would do
+        (:meth:`_refuse_before_conversion`): as ffmpeg made it if no key picture lacks the
+        parameter sets, otherwise as the second copy makes it, before that one is converted (the
+        second copy is made first, for it may part the chapters). Otherwise, a video that does
+        not start on an IDR picture has its first picture made one, if the copy is forced
+        (:meth:`_start_on_idr`), and the clip is examined again; one that is not forced is
+        refused as it always was, and told that forcing it would keep it if the module that
+        makes the picture an IDR picture finds nothing in the way. A video whose first picture
+        lacks the parameter sets, which the module needs, is copied a second time first.
+
+        ``start``, ``end``: the part of the progress that the copy takes; ``again``: plans the bar
+        for a second pass and gives its part (whether the title is encoded after it all the same:
+        see :func:`_plan_second_pass`); ``rewrite``: plans the bar for the first picture made an
+        IDR picture and gives its part (:func:`_plan_idr_start`; by default the bar is not moved).
         """
         title = job.title
         message = tr("Copie de la vidéo du film {number}/{count} : {name}").format(
             number=title.number, count=len(plan.titles), name=title.name
         )
         context.report(message, start)
-        middle = start + (end - start) * _COPY_MUX_SHARE
-        fps = (plan.frame_rate.numerator, plan.frame_rate.denominator)
-        command = _clip_command(
-            encode, formats, ffmpeg, job, clip, fps=fps, draft=False, video_format=plan.video_format
-        )
         try:
-            run_ffmpeg(
-                command,
-                duration_s=job.duration_s,
-                on_fraction=context.window(start, middle, message),
-                cancel=context.cancel,
+            scan = self._copy_and_scan(
+                encode, formats, ffmpeg, plan, job, clip, context, (start, end), message
             )
-            scan = scan_video(clip, context=context.scaled(middle, end))
         except FfmpegError as exc:
             clip.unlink(missing_ok=True)
             return _Refused((tr("ffmpeg n'a pas pu la copier : {error}").format(error=exc),))
@@ -1345,27 +1636,323 @@ class BdmvkitWriter:
             raise
         forced = title.copy_unchecked
         peak = _max_video_bps(title)
-        problems = copy_problems(scan, plan.frame_rate, peak, plan.video_format, forced)
-        aligned = align_chapters(title.chapters, scan)
-        if aligned.merged is not None:
-            first, second = aligned.merged
+        later = rewrite or (lambda: (end, end))
+        if (early := self._refuse_before_conversion(clip, plan, job, scan, peak)) is not None:
+            return early
+        head = self._start_on_idr(ffmpeg, plan, job, clip, context, later, scan, forced)
+        first, scan = scan, head.scan  # the copy as ffmpeg made it, and as it stands now
+
+        def align(scan: VideoScan, head: _Head) -> ChapterAlignment:
+            # A copy that is not forced is not touched: the chapters it would have, if forcing it
+            # made its first picture an IDR picture, are those of the clip that starts on it.
+            would = not forced and not scan.starts_with_idr and head.why is None
+            return align_chapters(title.chapters, scan, rebased=would and not head.unprobed)
+
+        aligned = align(scan, head)
+        why_not: str | None = None  # the second copy was made, and could not be kept
+        repeated = False
+        merged = aligned.merged is not None and bool(scan.entries_without_parameters)
+        for_start = head.parameters  # (the head is the one of the clip that is copied again)
+        if (merged or head.parameters) and (
+            # nothing else keeps the copy from the disc, forced: the sets are all it lacks (or all
+            # of them, a video cut before its first IDR picture having none at all)
+            not scan.parameter_sets
+            or not copy_problems(
+                scan, plan.frame_rate, peak, plan.video_format, True, idr_start=True
+            )
+        ):
+            # Not forced, and refused by what a forced copy skips: the second pass cannot change
+            # that (it must find the same of the new clip), the title is encoded after it.
+            encoded = not forced and bool(
+                copy_problems(scan, plan.frame_rate, peak, plan.video_format)
+            )
+            second, why_not = self._repeat_parameter_sets(
+                encode, formats, ffmpeg, plan, job, clip, context, partial(again, encoded), first
+            )
+            if second is not None:
+                # the conversion of the second clip is the whole work that the first early look
+                # spared: its chapters are known now that the sets are written
+                early = self._refuse_before_conversion(clip, plan, job, second, peak, repeated=True)
+                if early is not None:
+                    return early
+                repeated = True
+                head = self._start_on_idr(ffmpeg, plan, job, clip, context, later, second, forced)
+                scan = head.scan
+                aligned = align(scan, head)
+        problems = copy_problems(
+            scan, plan.frame_rate, peak, plan.video_format, forced, idr_start=head.why is not None
+        )
+        if head.already_idr:
             problems.append(
                 tr(
-                    "les chapitres à {first} et à {second} tomberaient sur la même image IDR"
-                ).format(first=_timecode(first), second=_timecode(second))
+                    "sa première image est une image IDR, mais le premier paquet de transport "
+                    "ne dit pas qu'un lecteur peut y commencer (l'indicateur d'accès aléatoire "
+                    "manque)"
+                )
             )
+        elif head.why is not None:
+            problems.append(
+                tr(
+                    "ne commence pas par une image IDR, et sa première image ne peut pas en "
+                    "devenir une : {reason}"
+                ).format(reason=head.why)
+            )
+            if head.parameters and why_not is not None and not merged:
+                problems.append(
+                    tr("ces jeux de paramètres n'ont pas pu y être répétés : {reason}").format(
+                        reason=why_not
+                    )
+                )
+        problems += _merged_problems(aligned, scan, why_not)
         if problems:
             clip.unlink(missing_ok=True)
-            # forcing the copy takes it if only what a forced copy skips refuses it
+            # forcing the copy takes it if only what a forced copy skips refuses it, and the first
+            # picture can be made an IDR picture
             forceable = (
                 not forced
                 and aligned.merged is None
-                and not copy_problems(scan, plan.frame_rate, peak, plan.video_format, True)
+                and head.why is None
+                and not head.unprobed
+                and not copy_problems(
+                    scan, plan.frame_rate, peak, plan.video_format, True, idr_start=True
+                )
             )
             return _Refused(tuple(problems), forceable, aligned.merged is not None)
         skipped = copy_problems(scan, plan.frame_rate, peak, plan.video_format) if forced else []
         rate = round(scan.video_bytes * 8 / job.duration_s)
-        return _Copy(aligned.times, rate, aligned.largest_shift, tuple(skipped))
+        return _Copy(
+            aligned.times,
+            rate,
+            aligned.largest_shift,
+            tuple(skipped),
+            aligned.open_gop,
+            repeated,
+            merged and repeated,
+            for_start and repeated,
+            head.idr,
+        )
+
+    @staticmethod
+    def _refuse_before_conversion(
+        clip: Path,
+        plan: DiscPlan,
+        job: _ClipJob,
+        scan: VideoScan,
+        peak: int,
+        *,
+        repeated: bool = False,
+    ) -> _Refused | None:
+        """The refusal that a forced copy would end with for two chapters on the same key picture,
+        given before the clip is converted (:meth:`_start_on_idr`), whose work would be for
+        nothing: it rewrites the whole stretch that is numbered again, which is the whole film
+        where it has no other IDR picture, and the copy a second time with the parameter sets
+        written takes as long as the first. ``None``: the copy goes on as it was.
+
+        What the chapters will be is known without the conversion: the clip that it makes has the
+        key pictures of ``scan`` and the first picture, which starts it, and
+        :func:`scan_after_idr_start` gives them (the counts that the refusal quotes are theirs).
+        The second copy changes none of them when no key picture lacks the parameter sets
+        (``entries_without_parameters``); a copy that has such pictures is not looked at here, for
+        the sets may part the chapters: it is made a second time, and this look is given the
+        second clip (``repeated``), which the writer keeps only if it has the sets everywhere
+        (:func:`repeat_problem`), before it is converted. A scan that still has such pictures
+        is left to the usual way, as the first one is. The first picture is looked at, as the
+        conversion does (:func:`first_picture_refusal`): a refusal of the module is told by the
+        usual way, with its reason, and only the lack of parameter sets in front of the first
+        picture of the first copy does not stop this one (the second copy gives them, and no
+        chapter moves). Of the second clip nothing is expected to be in the way: any refusal
+        leaves it to the usual way, whose words are those of the conversion's own refusal.
+        """
+        title = job.title
+        if (
+            not title.copy_unchecked
+            or scan.starts_with_idr
+            or not scan.pictures
+            or scan.start_pts is None
+            or scan.entries_without_parameters
+        ):
+            return None
+        after = scan_after_idr_start(scan)
+        aligned = align_chapters(title.chapters, after)
+        if aligned.merged is None:
+            return None
+        refusal = first_picture_refusal(clip)  # an error that stops the copy is the user's to know
+        if refusal is not None and (repeated or not refusal.parameters):
+            return None
+        problems = copy_problems(
+            scan, plan.frame_rate, peak, plan.video_format, True, idr_start=True
+        )
+        problems += _merged_problems(aligned, after, None)
+        clip.unlink(missing_ok=True)
+        return _Refused(tuple(problems), False, True)
+
+    def _start_on_idr(
+        self,
+        ffmpeg: str,
+        plan: DiscPlan,
+        job: _ClipJob,
+        clip: Path,
+        context: TaskContext,
+        window: Callable[[], tuple[float, float]],
+        scan: VideoScan,
+        forced: bool,
+    ) -> _Head:
+        """Makes the first picture of ``clip``, whose examination is ``scan``, an IDR picture if
+        it is not one and the copy is forced (:func:`make_first_picture_idr`, after the copy is
+        made and before the correction of the arrival times, which sets every one of them from the
+        PCR), then examines the clip again: its first picture has other numbers, the leading
+        pictures are gone. A clip that starts on an IDR picture is as it was, and a copy that is
+        not forced is never touched: it is looked at (:func:`first_picture_refusal`) to tell
+        whether forcing it would keep it. ``window``: plans the bar and gives its part.
+
+        The module has one error that has to be named: a refusal is a reason, in words, and the
+        clip is as it was. An :class:`OSError` (the disk, a file held open on Windows) is no
+        refusal and goes on as the error that it is, the clip as the module left it; a
+        cancellation removes the clip, as any canceled copy does.
+
+        A clip with no readable picture has no first picture to look at: it is refused for that
+        alone (:func:`copy_problems`).
+        """
+        if scan.starts_with_idr or not scan.pictures:
+            return _Head(scan)
+        try:
+            refusal = first_picture_refusal(clip)
+        except OSError:
+            raise
+        except Exception:
+            if forced:
+                raise  # an error that the copy cannot go on from is the user's to be told
+            return _Head(scan, unprobed=True)  # an advice that fails is no reason to stop
+        if refusal is not None:
+            return _Head(
+                scan,
+                why=refusal.reason,
+                parameters=refusal.parameters,
+                already_idr=refusal.already_idr,
+            )
+        if not forced:
+            return _Head(scan)
+        title = job.title
+        begin, finish = window()
+        middle = begin + (finish - begin) * _IDR_WORK_SHARE
+        message = tr(
+            "Début de la vidéo du film {number}/{count} : {name}, la première image devient une "
+            "image IDR"
+        ).format(number=title.number, count=len(plan.titles), name=title.name)
+        try:
+            context.report(message, begin)
+            done = make_first_picture_idr(
+                clip,
+                ffmpeg=ffmpeg,
+                progress=context.window(begin, middle, message),
+                check=context.check,
+            )
+            return _Head(scan_video(clip, context=context.scaled(middle, finish)), done)
+        except IdrStartRefused as exc:
+            return _Head(
+                scan, why=exc.reason, parameters=exc.parameters, already_idr=exc.already_idr
+            )
+        except VideoCopyError as exc:  # the new clip is not readable: the module does not do that
+            return _Head(scan, why=str(exc))  # (the clip goes with the refusal, as any other)
+        except OSError:
+            raise
+        except BaseException:
+            clip.unlink(missing_ok=True)  # a canceled copy leaves no clip
+            raise
+
+    def _copy_and_scan(
+        self,
+        encode: Any,
+        formats: Any,
+        ffmpeg: str,
+        plan: DiscPlan,
+        job: _ClipJob,
+        clip: Path,
+        context: TaskContext,
+        window: tuple[float, float],
+        message: str,
+        *,
+        repeat_headers: bool = False,
+    ) -> VideoScan:
+        """Makes ``clip`` as the copy of the video of ``job`` and reads its video stream:
+        ffmpeg takes the first half of ``window``, the part of the progress that the pass has,
+        the examination the rest. A clip that is not made, or not readable, raises.
+        """
+        start, end = window
+        middle = start + (end - start) * _COPY_MUX_SHARE
+        command = _clip_command(
+            encode,
+            formats,
+            ffmpeg,
+            job,
+            clip,
+            fps=(plan.frame_rate.numerator, plan.frame_rate.denominator),
+            draft=False,
+            video_format=plan.video_format,
+            repeat_headers=repeat_headers,
+        )
+        run_ffmpeg(
+            command,
+            duration_s=job.duration_s,
+            on_fraction=context.window(start, middle, message),
+            cancel=context.cancel,
+        )
+        return scan_video(clip, context=context.scaled(middle, end))
+
+    def _repeat_parameter_sets(
+        self,
+        encode: Any,
+        formats: Any,
+        ffmpeg: str,
+        plan: DiscPlan,
+        job: _ClipJob,
+        clip: Path,
+        context: TaskContext,
+        again: Callable[[], tuple[float, float]],
+        first: VideoScan,
+    ) -> tuple[VideoScan | None, str | None]:
+        """Makes ``clip`` a second time, the parameter sets of the stream written ahead of each
+        of its key pictures (:data:`_REPEAT_HEADERS`), and gives what the examination of the new
+        clip reads: the clip stays, replacing the first, if :func:`repeat_problem` finds that
+        nothing else changed from ``first``. Otherwise nothing, and why (for the user): the clip is
+        then of no use — the chapters stay refused — and is left as it is.
+
+        The sets that ffmpeg repeats are those of the header of the stream, the first of the
+        stream: a stream whose parameter sets change cannot have them repeated, and the filters
+        take out the ones that stand in its pictures (what :func:`repeat_problem` finds if the
+        header did not hold them all).
+        """
+        if first.sps_changes:
+            return None, tr("les paramètres de séquence changent en cours de film")
+        title = job.title
+        message = tr(
+            "Copie de la vidéo du film {number}/{count} : {name}, jeux de paramètres répétés "
+            "aux images clés"
+        ).format(number=title.number, count=len(plan.titles), name=title.name)
+        window = again()
+        context.report(message, window[0])
+        try:
+            second = self._copy_and_scan(
+                encode,
+                formats,
+                ffmpeg,
+                plan,
+                job,
+                clip,
+                context,
+                window,
+                message,
+                repeat_headers=True,
+            )
+        except FfmpegError as exc:
+            return None, tr("ffmpeg n'a pas pu refaire la copie : {error}").format(error=exc)
+        except VideoCopyError as exc:
+            return None, str(exc)
+        except BaseException:
+            clip.unlink(missing_ok=True)  # partial clip of a canceled copy
+            raise
+        reason = repeat_problem(first, second)
+        return (second, None) if reason is None else (None, reason)
 
     @staticmethod
     def _forced_copy_failure(name: str, refused: _Refused) -> str:
@@ -1376,7 +1963,7 @@ class BdmvkitWriter:
         if refused.chapters:
             text += " " + tr(
                 "Éloignez les chapitres cités l'un de l'autre (d'au moins l'écart entre deux "
-                "images IDR de la vidéo) ou supprimez-en un."
+                "images clés de la vidéo) ou supprimez-en un."
             )
         return text
 

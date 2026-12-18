@@ -70,9 +70,14 @@
   dei suoi picchi non dice. La casella **Normalizza il volume** della finestra **Compila il disco** porta
   ogni audio che BDStyler codifica a -23 LUFS (il livello che EBU R128 raccomanda per un programma). Vedi
   [Creare il disco](09-making-the-disc.md#codifica).
+* **Mantieni gli stili**: per una traccia di sottotitoli ASS o SSA (sperimentale), disegnarla con i colori e
+  nei punti che il suo script indica invece dell'aspetto del disco. Il contorno resta nero, le lettere sono
+  opache, e il testo non va mai più vicino a un bordo di quanto lo siano i margini del disco. Vedi [Video e
+  titoli](05-videos-and-titles.md#sottotitoli).
 * **Masterizzare**: scrivere un'immagine ISO su un disco vergine. **Masterizzatore**: l'unità che lo fa.
 * **Menu**: una schermata del disco con dei pulsanti.
-* **Menu principale**: il menu mostrato all'avvio del disco e quando lo spettatore preme **Top Menu**.
+* **Menu principale**: il menu mostrato all'avvio del disco (a meno che lo avvii un titolo) e quando lo
+  spettatore preme **Top Menu**.
 * **Modalità bozza**: una compilazione rapida che non segue le regole del Blu-ray, solo per prove.
 * **Modello**: un progetto già pronto: menu già disegnati, pulsanti già collegati a degli slot.
 * **Navigazione**: il pulsante a cui porta ogni freccia del telecomando.
@@ -81,15 +86,29 @@
   il volume non salti da un titolo o da un menu al successivo. Disattivato per impostazione predefinita,
   dalla 1.3.0. Vedi [il volume del disco](05-videos-and-titles.md#il-volume-del-disco).
 * **PGS**: il formato in immagini dei sottotitoli Blu-ray. BDStyler disegna i sottotitoli di testo in
-  PGS.
+  PGS, e vi converte i sottotitoli a immagini dei DVD e delle registrazioni televisive (sperimentale).
 * **Progetto**: il tuo lavoro in BDStyler, salvato in un file `.bdstyler`.
 * **Pulsante**: un elemento di un menu che lo spettatore può evidenziare e confermare.
 * **Pulsante predefinito**: il pulsante evidenziato quando compare un menu.
 * **Selezionato**: l'aspetto del pulsante evidenziato dalle frecce.
+* **Sfasamento (di una traccia di sottotitoli)**: uno spostamento nel tempo di tutta la traccia, in
+  millisecondi, dalla 1.5.0: un numero positivo mostra i sottotitoli più tardi, uno negativo prima. Vale
+  per ogni tipo di traccia di sottotitoli. Ciò che sposta fuori dal video non viene masterizzato, e il
+  registro dice quanto. Non ancora provato su un lettore. Vedi [Video e
+  titoli](05-videos-and-titles.md#sottotitoli).
 * **Simulazione**: la modalità dell'editor che si comporta come un lettore, con la tastiera come
   telecomando.
 * **Slot**: un titolo di un modello che aspetta il suo video.
 * **SRT**: il formato di file di sottotitoli più comune, un file di testo con i tempi.
+* **ASS, SSA** (SubStation Alpha): un formato di file di sottotitoli con stili, colori e posizioni;
+  BDStyler mantiene il testo, il corsivo, il grassetto, la sottolineatura e la posizione in alto, al
+  centro o in basso di una riga.
+* **WebVTT**: il formato di file di sottotitoli del video sul web, un file di testo con i tempi; BDStyler
+  mantiene il testo, il corsivo, il grassetto e la sottolineatura.
+* **Sottotitolo forzato**: un sottotitolo che va mostrato anche quando lo spettatore ha disattivato i
+  sottotitoli (per esempio le battute in una lingua straniera in un film). BDStyler può contrassegnare una
+  traccia come forzata (sperimentale): ogni sua immagine porta l'indicatore Blu-ray che lo segnala. Se un
+  lettore la mostra a sottotitoli disattivati non si sa.
 * **Titolo**: un video del disco.
 * **Top Menu**: il tasto del telecomando che mostra di nuovo il menu principale.
 * **Traccia audio**: una delle tracce audio di un titolo (una lingua, un commento).
@@ -165,8 +184,18 @@ extra**.
 
 ### Posso fare un disco che avvia subito il film, senza menu?
 
-Sì: parti dal modello **Riproduzione diretta**. Il film inizia appena il disco viene inserito, e il tasto
-**Top Menu** mostra il suo menu.
+Sì: parti dal modello **Riproduzione diretta**, oppure spunta **Riproduci all'avvio del disco** sul film di
+un progetto qualsiasi ([Video e titoli](05-videos-and-titles.md#riproduzione)). Il film inizia appena il
+disco viene inserito, e il tasto **Top Menu** mostra il menu principale.
+
+### Posso fare un disco che riproduce prima un'introduzione e poi mostra il menu?
+
+Sì: aggiungi l'introduzione come titolo, selezionala e spunta **Riproduci all'avvio del disco** nella sua
+scheda **Titolo**. Il disco riproduce l'introduzione appena viene inserito, poi mostra il menu
+principale, che è ciò che dice **Alla fine** dell'introduzione per impostazione predefinita. Un solo
+titolo avvia il disco; togliendo la spunta l'avvio torna al menu principale. Il telecomando non è bloccato
+durante l'introduzione, quindi, a seconda del lettore, lo spettatore potrebbe riuscire a saltarla. Nessun
+disco che si avvia con un titolo è stato ancora provato su un lettore.
 
 ### Posso scegliere il nome del disco?
 

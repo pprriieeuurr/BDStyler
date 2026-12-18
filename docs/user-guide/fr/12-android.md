@@ -6,8 +6,9 @@ ensuite son image ISO sur un ordinateur, car les téléphones n'ont pas de grave
 
 > [!WARNING]
 > Le disque rapide a été essayé sur un téléphone. L'**éditeur de projets** n'a encore jamais servi sur un
-> téléphone ni une tablette : gardez une copie d'un projet avant de l'enregistrer par-dessus sur le téléphone, et
-> signalez ce qui ne va pas, s'il vous plaît.
+> téléphone, et sur une tablette on l'a seulement vu s'ouvrir, dans la troisième bêta de la 2.0 : gardez une
+> copie d'un projet avant de l'enregistrer par-dessus sur le téléphone, et signalez ce qui ne va pas, s'il vous
+> plaît.
 
 ## Installer
 
@@ -71,18 +72,37 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     reprises à partir de l'endroit où se trouve alors l'élément.
   * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des
     chapitres automatiques, ou ceux du fichier), ses pistes audio et ses sous-titres, et ce qui se passe à
-    sa fin. Sous chaque piste audio, **Son sur le disque** choisit, comme sur l'ordinateur, entre
+    sa fin. Sous chaque piste de sous-titres dessinée à partir d'un texte (un fichier de sous-titres, une
+    piste texte de la vidéo), **Couleur des lettres** et **Taille des lettres** lui donnent un aspect à
+    elle au lieu de celui du disque (depuis la 1.5.0) ; une piste en images copiée garde les images
+    qu'elle a, et une note le dit. **Décalage (ms)** déplace toute la piste dans le temps, pour toute piste
+    qui va sur le disque, une piste copiée aussi : un nombre positif la retarde, un nombre négatif
+    l'avance. Le clavier numérique du téléphone n'a pas de signe moins : employez les boutons **−** et
+    **+**, qui le changent de 100 ms (un nombre négatif saisi sur l'ordinateur est montré et gardé).
+    **Sous-titres forcés (expérimental)** marque la piste comme forcée, pour une piste que BDStyler dessine
+    ou convertit (une piste PGS copiée garde ses propres indicateurs, et l'interrupteur est désactivé
+    pour elle) ; aucune platine n'a été essayée avec lui, et ce qu'une platine fait d'une piste forcée
+    quand les sous-titres sont coupés n'est pas connu. **Garder les styles du fichier (expérimental)**
+    vaut pour une piste venue d'un fichier ou d'un flux ASS ou SSA : elle est dessinée avec les couleurs
+    et aux endroits que dit son script, au lieu de l'aspect du disque (l'interrupteur est désactivé pour
+    toute autre piste) ; aucune platine n'a été essayée avec lui (voir
+    [Vidéos et titres](05-videos-and-titles.md#sous-titres)). Sous chaque piste audio,
+    **Son sur le disque** choisit, comme sur l'ordinateur, entre
     **Convertie en AC-3 si besoin** et **Son d'origine (expérimental)**, et dit ce que la piste devient sur
     le disque (voir
     [Vidéos et titres](05-videos-and-titles.md#le-son-dune-piste--converti-ou-loriginal)).
   * **Disque** : le nom du projet, le **Nom du volume** (le nom du disque), le type de disque, la qualité
     vidéo, le **Format vidéo** (1080, ou 720p, expérimental : lu en partie sur un seul lecteur, à 50 images par seconde seulement ; le
     choisir convertit les menus et déplace la cadence, comme sur l'ordinateur), la cadence (la liste est
-    celle du format), la taille et la couleur des sous-titres, le **Débit AC-3** (le débit du son converti
+    celle du format), la taille, la couleur, le contour et la marge des sous-titres, et le fond derrière
+    eux (depuis la 1.5.0, les trois derniers ; le fond est expérimental et a sa note sous sa ligne ; il n'y
+    a pas d'aperçu sur le téléphone), le **Débit AC-3** (le débit du son converti
     en AC-3 : [Fabriquer le disque](09-making-the-disc.md#encodage)), **Normaliser le volume** (depuis la
     1.3.0 : tout son encodé est amené à -23 LUFS, décoché par défaut, avec une note sous les réglages qui
     dit ce qu'il fait), **Au démarrage du disque**, les couleurs du projet, et **Vérifier**, qui liste les
-    problèmes.
+    problèmes. La police des sous-titres choisie sur un ordinateur est gardée et enregistrée, et une note
+    la montre, mais elle ne peut pas être changée ici : le téléphone dessine les sous-titres avec Liberation
+    Sans, et **Vérifier** le dit quand le projet nomme une autre police.
 * **Annuler** et **Rétablir**, **Enregistrer** et **Enregistrer sous…**.
 
 Quand vous compilez un projet sur le téléphone, il est compilé avec les réglages qu'il contient, y compris
@@ -145,9 +165,10 @@ mais le cadre autour d'elle, celui que vous faites glisser et que vous redimensi
 boîte avant qu'elle tourne.
 
 > [!WARNING]
-> Aucune tablette n'a encore fait tourner cette fenêtre : elle a seulement été compilée et vérifiée.
-> Gardez une copie d'un projet avant de l'enregistrer par-dessus, et signalez ce qui s'affiche ou
-> fonctionne mal.
+> Une tablette a affiché cette fenêtre une fois, dans la troisième bêta de la 2.0 (elle s'est ouverte sur un
+> nouveau projet), mais aucun projet entier n'a été rapporté comme modifié sur l'une d'elles, et cette version
+> a seulement été compilée et vérifiée. Gardez une copie d'un projet avant de l'enregistrer par-dessus, et
+> signalez ce qui s'affiche ou fonctionne mal.
 
 ## Le disque d'essai
 

@@ -62,10 +62,12 @@ spazio a una.
   menu principale.
 * **Titoli & video**: una riga per titolo, con un pallino colorato (spiegato in
   [Video e titoli](05-videos-and-titles.md#lanalisi-di-un-video)), qualche parola quando il suo video è da
-  convertire, in copia forzata o inutilizzabile, la sua durata e il suo numero di capitoli; in uno slot
-  senza video c'è scritto **(da scegliere)**. Fai clic su un titolo per vedere a destra la scheda
+  convertire, in copia forzata o inutilizzabile, la sua durata e il suo numero di capitoli; il titolo che
+  avvia il disco dice anche **avvia il disco** ([Riproduzione](05-videos-and-titles.md#riproduzione)); in
+  uno slot senza video c'è scritto **(da scegliere)**. Fai clic su un titolo per vedere a destra la scheda
   **Titolo**; fai doppio clic su uno slot per sceglierne il video; fai clic destro su un titolo per i suoi
-  comandi. Il pulsante sopra l'elenco aggiunge video.
+  comandi (scegliere il video, analizzarlo di nuovo, rinominarlo, eliminarlo, riprodurlo all'avvio del
+  disco). Il pulsante sopra l'elenco aggiunge video.
 * **Livelli**: una riga per ogni elemento del menu aperto, quello davanti in alto, con un occhio per
   nasconderlo e un lucchetto per proteggerlo, poi una riga per lo **Sfondo** del menu. Il pulsante a forma
   di imbuto filtra le righe. La [sezione Livelli dei menu](06-menus.md#livelli) dice tutto in proposito.
@@ -182,7 +184,8 @@ avvia senza un progetto da aprire. L'elenco a sinistra contiene:
   esportare, rinominare ed eliminare i tuoi modelli.
 * **Apri**: **Apri un progetto…** e i tuoi progetti recenti (dieci al massimo).
 * sotto **Progetto & disco**: **Informazioni** (il progetto aperto e il disco che produrrà: percorso,
-  stato, tipo di disco, nome del volume, menu, titoli…, e **Apri la cartella del progetto**), **Salva**,
+  stato, tipo di disco, nome del volume, ciò che il disco riproduce per primo (**All'avvio del disco**: il
+  menu principale, o un titolo), menu, titoli…, e **Apri la cartella del progetto**), **Salva**,
   **Salva con nome**, **Salva come modello**, **Compila il disco**, **Masterizza un'immagine ISO**,
   **Masterizza una cartella del disco** e **Diagnostica un disco**.
 * in basso: **Preferenze**, **Aiuto** (la versione di BDStyler e i collegamenti di aiuto: vedi

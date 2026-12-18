@@ -8,7 +8,7 @@ button does, what follows the end of each title, and what the **Top Menu** key d
 
 Press **F5**, or click **Simulation** at the top of the window or in the status bar. The editor stops editing:
 the menu shown becomes a television screen, its default button highlighted. Press **Home** to start from
-the main menu, as the disc does. Press **F5** again, or click **Edit**, to go back to editing.
+the main menu, as the **Top Menu** key does. Press **F5** again, or click **Edit**, to go back to editing.
 
 ## The keys
 
@@ -50,6 +50,8 @@ A good test, before every disc:
 6. The texts are readable and stay inside the safe areas (**View › Safe areas**, in the status bar).
 
 The simulation does not play the videos, the music of the menus or the subtitles, and it cannot tell how
-a given player will behave. Watching the burned disc on your player remains the final test.
+a given player will behave. It starts in the menu that is open, so it does not play the title that
+starts the disc either ([Videos and titles](05-videos-and-titles.md#playback)). Watching the burned disc on
+your player remains the final test.
 
 Next: [Making the disc](09-making-the-disc.md).

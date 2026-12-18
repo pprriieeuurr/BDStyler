@@ -18,8 +18,8 @@ from collections.abc import Callable, Sequence
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPainter, QPaintEvent, QShowEvent
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QPainter, QPaintEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -43,7 +43,6 @@ from .output_parts import (
     SectionHeading,
     align_form_labels,
     dialog_button,
-    fit_to_screen,
     settings_form,
 )
 from .qt_utils import tone
@@ -86,7 +85,7 @@ class DiagnosisDialog(ShellDialog):
 
         self.setObjectName("diagnosisDialog")
         self.setWindowTitle(tr("Diagnostiquer un disque"))
-        self.setMinimumSize(720, 540)
+        self.setMinimumSize(720, 540)  # where the screen holds less, it is lowered (screen_fit)
         self._build()
         if path is not None:
             self.path_edit.setText(str(path))
@@ -168,10 +167,9 @@ class DiagnosisDialog(ShellDialog):
         image = bool(text) and Path(text).is_file()
         self.compare_check.setEnabled(self._project is not None and not image)
 
-    def showEvent(self, event: QShowEvent) -> None:
-        if not self.testAttribute(Qt.WidgetAttribute.WA_Resized):
-            fit_to_screen(self, 880, 660)
-        super().showEvent(event)
+    def preferred_size(self) -> QSize:
+        """Wide as the concept drawing, and as high as its report asks."""
+        return QSize(880, 660)
 
     # ------------------------------------------------------------------ diagnosis
     def start(self) -> None:

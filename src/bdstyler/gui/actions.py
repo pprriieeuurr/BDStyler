@@ -90,6 +90,7 @@ _ICONS = {
     "act_title_report": "report",
     "act_title_rename": "menu_rename",
     "act_title_delete": "delete",
+    "act_title_start": "play",
     "act_zoom_in": "zoom_in",
     "act_zoom_out": "zoom_out",
     "act_zoom_fit": "zoom_fit",
@@ -314,6 +315,12 @@ class WindowActions(QMainWindow):
         self.act_title_report = a(tr("&Rapport d'analyse…"), window._report_selected_title)
         self.act_title_rename = a(tr("Re&nommer le titre…"), window._rename_selected_title)
         self.act_title_delete = a(tr("&Supprimer le titre"), window._delete_selected_title)
+        # Not made by ``a``, which follows ``toggled``: the box shows what the project says, and
+        # must not push a command when it is set to it.
+        self.act_title_start = QAction(tr("Lire au démarrage du disque"), self)
+        self.act_title_start.setStatusTip(tr("Le disque démarre par ce titre, avant tout menu"))
+        self.act_title_start.setCheckable(True)
+        self.act_title_start.triggered.connect(window._start_with_selected_title)
         # View
         self.act_zoom_in = a(tr("Zoom a&vant"), window.zoom_in, shortcut=SK.ZoomIn)
         self.act_zoom_out = a(tr("Zoom a&rrière"), window.zoom_out, shortcut=SK.ZoomOut)
@@ -636,6 +643,8 @@ class WindowActions(QMainWindow):
                 self.act_title_delete,
             ]
         )
+        titles_menu.addSeparator()
+        titles_menu.addAction(self.act_title_start)
 
         view_menu = bar.addMenu(tr("&Affichage"))
         view_menu.addActions(

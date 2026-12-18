@@ -6,10 +6,10 @@ BDStyler is maintained by **lines**: a line is a minor version and its patch rel
 the 1.2 line). Since 1.0.0:
 
 * the **latest line** (that of the latest stable version) receives the fixes and everything new;
-* a **beta** (2.0.0b3) is not a line: the next beta, or the first release of its version (2.0.0), replaces
-  it, and it receives no patch release;
-* **each earlier line keeps receiving fixes for one month after the publication of the version that
-  follows it**, a minor one included (the 1.3 line: one month after 1.4.0 is published). A fix made for a
+* a **beta** or a **release candidate** (2.0.0rc1) is not a line: the next one, or the first release of
+  its version (2.0.0), replaces it, and it receives no patch release;
+* **each earlier line keeps receiving fixes for one week after the publication of the version that
+  follows it**, a minor one included (the 1.4 line: one week after 1.5.0 is published). A fix made for a
   newer version, a security fix first, is applied to every line still maintained, in a patch release of
   that line (1.1.2, 1.0.1), **where it applies**: the defect exists in that line, and its fix does not
   need what the line lacks (a feature, a newer project file, another Qt);
@@ -18,18 +18,24 @@ the 1.2 line). Since 1.0.0:
 
 | Line | Latest release | Fixes until |
 |---|---|---|
-| 2.0 | 2.0.0b3 | a beta: replaced by the next beta, or by 2.0.0 |
-| 1.4 | 1.4.3 | one month after the publication of 1.5.0 or 2.0.0 (a beta does not count) |
-| 1.3 | 1.3.3 | 2027-01-13 (1.4.0 was published on 2026-12-13) |
-| 1.2 | 1.2.5 | 2027-01-12 (1.3.0 was published on 2026-12-12) |
-| 1.1 | 1.1.7 | 2027-01-11 (1.2.0 was published on 2026-12-11) |
-| 1.0 | 1.0.6 | 2027-01-10 (1.1.0 was published on 2026-12-10) |
+| 2.0 | 2.0.0rc1 | a release candidate: replaced by the next one, or by 2.0.0 |
+| 1.6 | 1.6.0 | one week after the publication of 2.0.0 or 1.7.0 (a beta or a release candidate does not count) |
+| 1.5 | 1.5.1 | 2026-12-25 (1.6.0 was published on 2026-12-18) |
+| 1.4 | 1.4.5 | 2026-12-25 (1.5.0 was published on 2026-12-18) |
+| 1.3 | 1.3.4 | 2026-12-18 (1.4.0 was published on 2026-12-13) |
+| 1.2 | 1.2.6 | 2026-12-18 (1.3.0 was published on 2026-12-12) |
+| 1.1 | 1.1.8 | 2026-12-18 (1.2.0 was published on 2026-12-11) |
+| 1.0 | 1.0.7 | 2026-12-17 (1.1.0 was published on 2026-12-10) |
 | 0.x | | not maintained |
 
-One month is to the same day of the next month. After its date a line receives nothing more: move to
+One week is seven days. After its date a line receives nothing more: move to
 the [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest), which opens the projects
 of every earlier one. A fix reaches the earlier lines after the latest one, not on the same day.
 [CONTRIBUTING](CONTRIBUTING.md#fixes-for-the-earlier-lines) says how it is done.
+
+**Until 2026-12-18 the promise was one month.** The maintainer made it one week that day, and **the lines
+1.0, 1.1, 1.2 and 1.3 stopped then: they receive nothing more** (the date of each is the end of its week,
+or 2026-12-18 when that week was not over). Their tags, their releases and their branches stay as they are.
 
 ## Reporting a security problem
 
@@ -60,7 +66,15 @@ is not what the continuous integration built.
 * **Your files.** A compilation writes into the output folder you chose, which must be empty or absent,
   and next to the ISO image you named; a failed or cancelled compilation removes only what it created.
   Project files are JSON: they are read as data, never executed, and what they hold is bounded when
-  they are opened.
+  they are opened. A video copied without encoding by force may have its first pictures rewritten:
+  BDStyler reads the clip with its own H.264 and MPEG transport stream readers, which refuse what they do
+  not recognize. They refuse a picture of more than 32 MiB (working on one takes up to about 400 MiB of
+  memory) and more than 32 MiB of packets of the other streams between two pictures (two such runs can
+  be held at once, and one is copied to be written: about 125 MiB, measured on a clip made for it; a real
+  film has far less between two pictures). The result is
+  written next to the clip, so that the work folder briefly holds a second copy of it, and replaces the
+  clip only when it is complete; on an error or a cancellation the temporary file is removed and the clip
+  is left as it was.
 * **Other programs.** BDStyler runs `ffmpeg` and `ffprobe` — those of the folder set in the Preferences,
   otherwise of the `PATH` — with a list of arguments, never through a shell. To burn a disc, it starts
   `hdiutil` on macOS and, on Linux, `systemd-inhibit` with `cat` if it is there (so that the computer

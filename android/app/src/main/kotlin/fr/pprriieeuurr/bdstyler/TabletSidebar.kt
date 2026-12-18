@@ -167,18 +167,37 @@ private fun MenuCard(
                 )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    menu.name,
-                    color = bd.text,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // The dots are on the line of the name, not beside the column: in the panel of a
+                // tablet of 840 to 1500 dp (256 dp), the column of the chosen menu was left with 48
+                // dp, which cut "Menu principal" and the mention of the main menu under it.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        menu.name,
+                        color = bd.text,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (selected) {
+                        IconAction(
+                            icon = "more",
+                            description = stringResource(R.string.menu_actions),
+                            onClick = { open = true },
+                        )
+                    }
+                }
                 if (main) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         GlyphIcon("star", tint = bd.warning, size = 14.dp)
-                        Text(stringResource(R.string.menu_main_short), color = bd.muted, fontSize = 11.sp, maxLines = 1)
+                        Text(
+                            stringResource(R.string.menu_main_short),
+                            color = bd.muted,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 if (!menu.burnable) {
@@ -189,13 +208,6 @@ private fun MenuCard(
                         maxLines = 1,
                     )
                 }
-            }
-            if (selected) {
-                IconAction(
-                    icon = "more",
-                    description = stringResource(R.string.menu_actions),
-                    onClick = { open = true },
-                )
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

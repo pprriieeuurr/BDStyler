@@ -11,14 +11,15 @@ live model.
 from __future__ import annotations
 
 import copy
-from collections.abc import Sequence
+from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from PySide6.QtGui import QUndoCommand
 
+from bdstyler.core.disc_start import start_after_menu_removal, start_after_title_removal
 from bdstyler.i18n import tr
-from bdstyler.models import Guide, Menu, MenuElement, Navigation, Title
+from bdstyler.models import Action, Guide, Menu, MenuElement, Navigation, Title
 
 from .document import ProjectDocument, get_by_path
 
@@ -40,7 +41,9 @@ class SetFieldCommand(QUndoCommand):
     """Replaces the value of a field (dotted path) of an element, menu, title or the project.
 
     With ``mergeable=True``, consecutive changes of the *same* field of the *same* object merge
-    into a single undo step (keyboard input, arrow keys).
+    into a single undo step (keyboard input, arrow keys). ``merge_key``: two changes merge only if
+    their keys are equal, for a field that holds several things that change one at a time (the
+    list of the subtitle tracks of a title: the key is the track that is changed).
     """
 
     def __init__(
@@ -52,12 +55,14 @@ class SetFieldCommand(QUndoCommand):
         text: str,
         *,
         mergeable: bool = False,
+        merge_key: Hashable = None,
     ) -> None:
         super().__init__(text)
         self._doc = doc
         self._target = target
         self._field = field
         self._mergeable = mergeable
+        self._merge_key = merge_key
         self._old = copy.deepcopy(get_by_path(self._object(), field))
         self._new = copy.deepcopy(new_value)
 
@@ -100,8 +105,10 @@ class SetFieldCommand(QUndoCommand):
         text: str,
         *,
         mergeable: bool = False,
+        merge_key: Hashable = None,
     ) -> SetFieldCommand:
-        return cls(doc, Target("title", title_id=title_id), field, value, text, mergeable=mergeable)
+        target = Target("title", title_id=title_id)
+        return cls(doc, target, field, value, text, mergeable=mergeable, merge_key=merge_key)
 
     @classmethod
     def for_project(
@@ -159,6 +166,7 @@ class SetFieldCommand(QUndoCommand):
             or not (self._mergeable and other._mergeable)
             or other._target != self._target
             or other._field != self._field
+            or other._merge_key != self._merge_key
         ):
             return False
         self._new = other._new  # the original old value is kept for undo
@@ -310,7 +318,20 @@ class AddMenuCommand(QUndoCommand):
         self._doc.apply_project_field("top_menu_id", self._old_top)
 
 
+def _start_elsewhere(doc: ProjectDocument, start: Action | None) -> Action | None:
+    """Gives the disc this start, unless ``None`` (it keeps its own); returns the one replaced."""
+    if start is None:
+        return None
+    replaced = doc.project.first_play
+    doc.apply_project_field("first_play", start)
+    return replaced
+
+
 class RemoveMenuCommand(QUndoCommand):
+    """Removes a menu. A disc that started on it starts on its main menu instead, and ``undo``
+    gives everything back: the menu, the main menu and the start of the disc.
+    """
+
     def __init__(self, doc: ProjectDocument, menu_id: str) -> None:
         super().__init__(tr("Supprimer le menu"))
         self._doc = doc
@@ -318,11 +339,16 @@ class RemoveMenuCommand(QUndoCommand):
         self._menu: Menu | None = None
         self._index = 0
         self._old_top: str | None = None
+        self._old_start: Action | None = None
 
     def redo(self) -> None:
         project = self._doc.project
         self._index = next(i for i, menu in enumerate(project.menus) if menu.id == self._menu_id)
         self._old_top = project.top_menu_id
+        # The start moves first: it never names a menu that is no longer there.
+        self._old_start = _start_elsewhere(
+            self._doc, start_after_menu_removal(project, self._menu_id)
+        )
         self._menu = self._doc.apply_remove_menu(self._menu_id)
         if project.top_menu_id == self._menu_id:
             replacement = project.menus[0].id if project.menus else None
@@ -332,6 +358,8 @@ class RemoveMenuCommand(QUndoCommand):
         assert self._menu is not None
         self._doc.apply_insert_menu(self._menu, self._index)
         self._doc.apply_project_field("top_menu_id", self._old_top)
+        if self._old_start is not None:
+            self._doc.apply_project_field("first_play", self._old_start)
 
 
 class AddTitleCommand(QUndoCommand):
@@ -349,18 +377,30 @@ class AddTitleCommand(QUndoCommand):
 
 
 class RemoveTitleCommand(QUndoCommand):
+    """Removes a title. A disc that started with it starts on its main menu instead, and
+    ``undo`` gives back the title and the start of the disc.
+    """
+
     def __init__(self, doc: ProjectDocument, title_id: str) -> None:
         super().__init__(tr("Supprimer le titre"))
         self._doc = doc
         self._title_id = title_id
         self._title: Title | None = None
         self._index = 0
+        self._old_start: Action | None = None
 
     def redo(self) -> None:
-        titles = self._doc.project.titles
+        project = self._doc.project
+        titles = project.titles
         self._index = next(i for i, title in enumerate(titles) if title.id == self._title_id)
+        # The start moves first: it never names a title that is no longer there.
+        self._old_start = _start_elsewhere(
+            self._doc, start_after_title_removal(project, self._title_id)
+        )
         self._title = self._doc.apply_remove_title(self._title_id)
 
     def undo(self) -> None:
         assert self._title is not None
         self._doc.apply_insert_title(self._title, self._index)
+        if self._old_start is not None:
+            self._doc.apply_project_field("first_play", self._old_start)

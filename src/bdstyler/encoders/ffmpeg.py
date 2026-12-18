@@ -217,15 +217,26 @@ def find_ffmpeg(ffmpeg: str | None = None) -> str:
     return executable
 
 
-def extraction_command(ffmpeg: str, source: Path, outputs: Mapping[int, Path]) -> list[str]:
-    """Command that writes each text subtitle stream of ``outputs`` (index → file) as SRT.
+def extraction_command(
+    ffmpeg: str,
+    source: Path,
+    outputs: Mapping[int, Path],
+    styled: Mapping[int, Path] | None = None,
+) -> list[str]:
+    """Command that writes each text subtitle stream of ``outputs`` (index → file) as SRT, and each
+    one of ``styled`` (index → file) as it is, as an ASS file with its header, its styles and its
+    complete ``Dialogue:`` lines: the tracks that keep the styles of their ASS or SSA stream. A
+    stream may be in both (two titles that do not ask the same of it).
 
     A single read of the file for all the tracks: extracting means reading the whole video.
-    ffmpeg itself converts ASS, WebVTT and mov_text to SRT (italics, bold, ``{\\anN}``).
+    ffmpeg itself converts ASS, WebVTT and mov_text to SRT (italics, bold, ``{\\anN}``). Without
+    ``styled`` the command is what it has always been.
     """
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y", "-i", str(source)]
     for index, out in outputs.items():
         command += ["-map", f"0:{index}", "-c:s", "srt", "-f", "srt", str(out)]
+    for index, out in (styled or {}).items():
+        command += ["-map", f"0:{index}", "-c:s", "copy", "-f", "ass", str(out)]
     return command
 
 
@@ -244,15 +255,18 @@ def extract_text_subtitles(
     outputs: Mapping[int, Path],
     *,
     duration_s: float,
+    styled: Mapping[int, Path] | None = None,
     ffmpeg: str | None = None,
     on_fraction: Callable[[float], None] | None = None,
     cancel: CancelCheck | None = None,
 ) -> None:
-    """Extracts the text subtitle streams of ``source`` into SRT files (see the command)."""
+    """Extracts the text subtitle streams of ``source`` into SRT files, and the ``styled`` ones
+    into ASS files (see the command).
+    """
     executable = find_ffmpeg(ffmpeg)
-    if outputs:
+    if outputs or styled:
         run_ffmpeg(
-            extraction_command(executable, source, outputs),
+            extraction_command(executable, source, outputs, styled),
             duration_s=duration_s,
             on_fraction=on_fraction,
             cancel=cancel,

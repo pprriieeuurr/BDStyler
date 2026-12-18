@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QApplication, QLabel
 from bdstyler import i18n
 from bdstyler.core.disc_choices import VIDEO_FORMAT
 from bdstyler.core.video_format import apply_video_format
-from bdstyler.gui.compile_dialog import CompileDialog, DiscChoice, Phase
+from bdstyler.gui.compile_dialog import MIN_WIDTH, CompileDialog, DiscChoice, Phase
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.models import (
@@ -319,6 +319,7 @@ class TestWhatTheDialogSays:
 
 class TestTheWidth:
     @pytest.mark.parametrize("name", LANGUAGES)
+    @pytest.mark.usefixtures("roomy_screen")
     def test_the_dialog_keeps_its_minimum_width_with_the_note_shown(
         self,
         make_dialog: Callable[..., CompileDialog],
@@ -333,7 +334,7 @@ class TestTheWidth:
             dialog, VideoFormat.HD_720
         )  # the note, a suggestion: the rows have their longest texts
         assert dialog.format_choice.note.isVisible()
-        assert dialog.minimumSizeHint().width() <= dialog.minimumWidth() == 720
+        assert dialog.minimumSizeHint().width() <= dialog.minimumWidth() == MIN_WIDTH
 
     @pytest.mark.parametrize("name", LANGUAGES)
     @pytest.mark.parametrize("already", [VideoFormat.HD_1080, VideoFormat.HD_720])

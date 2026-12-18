@@ -6,8 +6,8 @@ computer, perché i telefoni non hanno un masterizzatore Blu-ray.
 
 > [!WARNING]
 > Il disco rapido è stato provato su un telefono. L'**editor di progetti** non è ancora mai stato usato su
-> un telefono né un tablet: conserva una copia di un progetto prima di sovrascriverlo sul telefono e, per favore,
-> segnala ciò che non va.
+> un telefono, e su un tablet lo si è solo visto aprirsi, nella terza beta della 2.0: conserva una copia di un
+> progetto prima di sovrascriverlo sul telefono e, per favore, segnala ciò che non va.
 
 ## Installare
 
@@ -69,17 +69,36 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     modifica, quei limiti vengono ripresi da dove si trova allora l'elemento.
   * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli
     automatici, o quelli del file), le sue tracce audio e i suoi sottotitoli, e che cosa succede alla
-    fine. Sotto ogni traccia audio, **Audio sul disco** sceglie, come sul computer, tra **Convertito in AC-3
+    fine. Sotto ogni traccia di sottotitoli disegnata da un testo (un file di sottotitoli, una traccia di
+    testo del video), **Colore delle lettere** e **Dimensione delle lettere** le danno un aspetto proprio
+    invece di quello del disco (dalla 1.5.0); una traccia a immagini copiata mantiene le immagini che ha, e
+    una nota lo dice. **Sfasamento (ms)** sposta tutta la traccia nel tempo, per ogni traccia che va sul
+    disco, anche una copiata: un numero positivo la ritarda, uno negativo la anticipa. La tastiera numerica
+    del telefono non ha il segno meno, quindi usa i pulsanti **−** e **+**, che la spostano di 100 ms (un
+    numero negativo scritto sul computer viene mostrato e conservato). **Sottotitoli forzati
+    (sperimentale)** contrassegna la traccia come forzata, per una traccia che BDStyler disegna o converte
+    (una traccia PGS copiata mantiene i propri indicatori, e l'interruttore è spento per essa); nessun
+    lettore è stato provato con essa, e non si sa che cosa faccia un lettore di una traccia forzata a
+    sottotitoli disattivati. **Mantieni gli stili del file (sperimentale)** serve per una traccia di un file
+    o di un flusso ASS o SSA: viene disegnata con i colori e nei punti che il suo script indica, invece
+    dell'aspetto del disco (l'interruttore è spento per qualsiasi altra traccia); nessun lettore è stato
+    provato con essa (vedi [Video e titoli](05-videos-and-titles.md#sottotitoli)). Sotto ogni traccia
+    audio, **Audio sul disco** sceglie, come sul computer, tra **Convertito in AC-3
     se serve** e **Audio originale (sperimentale)**, e dice che cosa diventa la traccia sul disco (vedi
     [Video e titoli](05-videos-and-titles.md#laudio-di-una-traccia-convertito-oppure-loriginale)).
   * **Disco**: il nome del progetto, l'**Etichetta del volume** (il nome del disco), il tipo di disco, la
     qualità video, il **Formato video** (1080, oppure 720p, sperimentale: riprodotto in parte su un solo lettore, solo a 50 immagini al secondo;
     sceglierlo converte i menu e sposta la frequenza dei fotogrammi, come sul computer), la frequenza dei
-    fotogrammi (l'elenco è quello del formato), la dimensione e il colore dei sottotitoli, il **Bitrate
+    fotogrammi (l'elenco è quello del formato), la dimensione, il colore, il contorno e il margine dei
+    sottotitoli, e il riquadro dietro di essi (dalla 1.5.0, gli ultimi tre; il riquadro è sperimentale e ha
+    la sua nota sotto la riga; sul telefono non c'è l'anteprima), il **Bitrate
     AC-3** (il bitrate dell'audio convertito in AC-3: [Creare il disco](09-making-the-disc.md#codifica)),
     **Normalizza il volume** (dalla 1.3.0: ogni audio codificato viene portato a -23 LUFS, disattivato per
     impostazione predefinita, con una nota sotto le impostazioni che dice che cosa fa), **All'avvio del
-    disco**, i colori del progetto e **Controlla**, che elenca i problemi.
+    disco**, i colori del progetto e **Controlla**, che elenca i problemi. Il carattere dei sottotitoli scelto
+    su un computer viene conservato e salvato, e una nota lo mostra, ma non si può cambiare qui: il
+    telefono disegna i sottotitoli con Liberation Sans, e **Controlla** lo dice quando il progetto nomina un
+    altro carattere.
 * **Annulla** e **Ripeti**, **Salva** e **Salva con nome…**.
 
 Quando compili un progetto sul telefono, viene compilato con le impostazioni che contiene, **Normalizza il
@@ -141,8 +160,10 @@ ma la cornice intorno a essa, quella che trascini e ridimensioni, è quella del 
 ruoti.
 
 > [!WARNING]
-> Nessun tablet ha ancora eseguito questa finestra: è stata solo compilata e controllata. Conserva una
-> copia di un progetto prima di salvarci sopra e segnala ciò che appare o funziona male.
+> Un tablet ha mostrato questa finestra una volta, nella terza beta della 2.0 (si è aperta su un nuovo
+> progetto), ma non è stato segnalato che un progetto intero vi sia stato modificato, e questa versione è
+> stata solo compilata e controllata. Conserva una copia di un progetto prima di salvarci sopra e segnala
+> ciò che appare o funziona male.
 
 ## Il disco di prova
 

@@ -65,10 +65,13 @@ mehr Platz zu geben.
   Hauptmenü fest.
 * **Titel & Videos**: eine Zeile je Titel, mit einem farbigen Punkt (erklärt in [Videos und
   Titel](05-videos-and-titles.md#die-analyse-eines-videos)), ein paar Worten (wenn sein Video zu
-  konvertieren, erzwungen kopiert oder unbrauchbar ist), seiner Länge und der Zahl seiner Kapitel; ein
-  Platzhalter ohne Video zeigt **(auszuwählen)**. Klicken Sie auf einen Titel, um rechts die Registerkarte
-  **Titel** zu sehen; doppelklicken Sie auf einen Platzhalter, um sein Video zu wählen; ein Rechtsklick
-  auf einen Titel öffnet seine Befehle. Die Schaltfläche über der Liste fügt Videos hinzu.
+  konvertieren, erzwungen kopiert oder unbrauchbar ist), seiner Länge und der Zahl seiner Kapitel; der
+  Titel, der die Disc startet, sagt außerdem **startet die Disc**
+  ([Wiedergabe](05-videos-and-titles.md#wiedergabe)); ein Platzhalter ohne Video zeigt
+  **(auszuwählen)**. Klicken Sie auf einen Titel, um rechts die Registerkarte **Titel** zu sehen;
+  doppelklicken Sie auf einen Platzhalter, um sein Video zu wählen; ein Rechtsklick auf einen Titel öffnet
+  seine Befehle (sein Video wählen, erneut analysieren, umbenennen, löschen, beim Start der Disc
+  abspielen). Die Schaltfläche über der Liste fügt Videos hinzu.
 * **Ebenen**: eine Zeile für jedes Element des geöffneten Menüs, das vorderste oben, mit einem Auge, um es
   auszublenden, und einem Schloss, um es zu schützen, dann eine Zeile für den **Hintergrund** des Menüs.
   Die Schaltfläche mit dem Trichter filtert die Zeilen. Der [Abschnitt Ebenen von
@@ -189,9 +192,10 @@ es deren Seite **Start**. Die Liste links enthält:
   lassen sich hier exportieren, umbenennen und löschen.
 * **Öffnen**: **Projekt öffnen…** und Ihre letzten Projekte (höchstens zehn).
 * unter **Projekt & Disc**: **Informationen** (das geöffnete Projekt und die Disc, die daraus entsteht:
-  Speicherort, Status, Disc-Typ, Volumename, Menüs, Titel … und **Projektordner öffnen**), **Speichern**,
-  **Speichern unter**, **Als Vorlage speichern**, **Disc kompilieren**, **ISO-Abbild brennen**,
-  **Disc-Ordner brennen** und **Disc diagnostizieren**.
+  Speicherort, Status, Disc-Typ, Volumename, was die Disc zuerst abspielt (**Beim Start der Disc**: das
+  Hauptmenü oder ein Titel), Menüs, Titel … und **Projektordner öffnen**), **Speichern**, **Speichern
+  unter**, **Als Vorlage speichern**, **Disc kompilieren**, **ISO-Abbild brennen**, **Disc-Ordner
+  brennen** und **Disc diagnostizieren**.
 * unten: **Einstellungen**, **Hilfe** (die Version von BDStyler und die Hilfe-Links: siehe [Hilfe
   bekommen](11-troubleshooting.md#hilfe-bekommen)) und **Beenden**.
 

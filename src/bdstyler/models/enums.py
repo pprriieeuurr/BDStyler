@@ -225,6 +225,31 @@ class SubtitleColor(StrEnum):
     YELLOW = "yellow"
 
 
+class SubtitleOutline(StrEnum):
+    """Width of the black outline of the letters of the subtitles drawn from a text, against the
+    height of the letters (release 1.5.0): a thin one is a thirty-sixth of it, a normal one an
+    eighteenth, the outline that every disc had until then, a thick one a tenth.
+    """
+
+    THIN = "thin"
+    NORMAL = "normal"
+    THICK = "thick"
+
+
+class SubtitleMargin(StrEnum):
+    """Distance from the bottom (and from the top, for the subtitles placed there) of the picture
+    to the subtitles drawn from a text (release 1.5.0): 60, 72 and 120 pixels of a 1080-line
+    picture, 40, 48 and 80 of a 720-line one. Normal is what every disc had until then; none
+    of the three leaves the title safe area, the 5 % of the height that a television may cut off,
+    with the fonts that the subtitles are drawn with by default (a font of the user's own may need
+    more than the lowest margin).
+    """
+
+    LOW = "low"  # close to the edge: 5.6 % of the height of the picture
+    NORMAL = "normal"  # 6.7 %
+    HIGH = "high"  # far from the edge: 11.1 %
+
+
 class ScanType(StrEnum):
     PROGRESSIVE = "progressive"
     INTERLACED = "interlaced"

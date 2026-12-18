@@ -292,6 +292,7 @@ class TestAnInterlacedTitle:
     ) -> None:
         film_of(sample_project, key)
         text = warning(compile_project(sample_project), "title.video_copied")
+        assert "ses chapitres iront sur les images clés les plus proches" in text
         assert text.endswith(
             "si l'examen de la copie la refuse, elle sera ré-encodée comme le désentrelacement "
             "du titre le demande."
@@ -627,14 +628,31 @@ class TestAForcedCopy:
             f"« Film » : copie forcée de la vidéo, sans ré-encodage ({FORMATS[key][3]}) — "
             "expérimental, à vos risques : les contrôles du niveau, des images de référence, "
             "du HRD, des tranches et des images clés sont ignorés, une platine peut la refuser. "
-            "Ses chapitres iront sur les images IDR les plus proches ; deux chapitres sur la "
-            "même image arrêteront la compilation."
+            "Ses chapitres iront sur les images clés les plus proches ; deux chapitres sur la "
+            "même image clé arrêteront la compilation."
         )
         assert "Contrôles de l'analyse ignorés" not in text  # the analysis found nothing
         assert "title.copy_refused" not in film_warnings(plan, film)
         assert film_warnings(plan, film).isdisjoint(ENCODING_NOTES)
         assert not plan.titles[1].copy_video and not plan.titles[1].copy_unchecked
         assert plan_from_json(plan_to_json(plan)) == plan  # the flag travels with the plan
+
+    def test_the_plan_says_what_becomes_of_a_video_that_starts_on_an_i_picture(
+        self, sample_project: Project
+    ) -> None:
+        """The analysis reads no picture: whether the video starts on an IDR picture is only known
+        once the clip is made, and the plan says what a forced copy then does (issue #33).
+        """
+        self.forced(sample_project, "1080p23.976")
+        forced = warning(compile_project(sample_project), "title.video_copied")
+        assert (
+            "arrêteront la compilation. Si la vidéo commence par une image I qui n'est pas une "
+            "image IDR, cette image devient une image IDR sans ré-encodage (les images qui la "
+            "précèdent à l'écran sont retirées) ; si c'est impossible, la compilation s'arrête."
+        ) in forced
+        film_of(sample_project, "1080p23.976").copy_unchecked = False
+        checked = warning(compile_project(sample_project), "title.video_copied")
+        assert "image IDR" not in checked  # a copy that is not forced is refused instead
 
     def test_the_title_that_is_not_forced_has_the_plan_that_it_had(
         self, sample_project: Project

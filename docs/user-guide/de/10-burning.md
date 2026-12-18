@@ -62,6 +62,11 @@ Unter den Optionen übergibt **Systemprogramm…** das Abbild an das Brennprogra
 einem anderen Programm](#mit-einem-anderen-programm)), und **Disc überprüfen** liest eine früher gebrannte
 Disc zurück (siehe [Eine Disc überprüfen](#eine-disc-überprüfen)); unten startet **Brennen** den Brennvorgang.
 
+Auf einem kleinen Bildschirm öffnet sich das Fenster nicht größer als der Bildschirm, und wenn der
+Bildschirm die Einstellungen nicht zusammen mit dem Fortschritt fassen kann, werden sie ausgeblendet,
+während eine Disc gebrannt oder überprüft wird, damit der Fortschritt, das Protokoll und die Schaltflächen
+sichtbar bleiben; danach sind sie wieder da.
+
 ### Was BDStyler sich merkt
 
 Das Fenster findet Ihren **Brenner**, Ihre **Geschwindigkeit** und das **Auswerfen** des letzten

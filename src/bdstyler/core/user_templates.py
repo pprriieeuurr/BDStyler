@@ -135,6 +135,10 @@ def template_project(project: Project) -> Project:
         video_format=project.disc.video_format,
         subtitle_size=project.disc.subtitle_size,
         subtitle_color=project.disc.subtitle_color,
+        subtitle_outline=project.disc.subtitle_outline,
+        subtitle_margin=project.disc.subtitle_margin,
+        subtitle_box=project.disc.subtitle_box,
+        subtitle_font=project.disc.subtitle_font,
     )
     kept.titles = [
         Title(id=title.id, name=title.name, end_action=title.end_action) for title in kept.titles

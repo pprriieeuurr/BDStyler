@@ -59,6 +59,10 @@ Under the options, **System tool…** hands the image to the burning program of 
 another program](#with-another-program)) and **Verify a disc** reads back a disc that was burned before (see
 [Checking a disc](#checking-a-disc)); at the bottom, **Burn** starts the burn.
 
+On a small screen, the dialog opens no larger than the screen, and if the screen cannot hold the settings
+together with the progress, they are hidden while a disc is burned or checked, so that the progress, the log
+and the buttons stay in view; they come back when it is over.
+
 ### Remembered choices
 
 The dialog finds your **burner**, your **speed** and the **ejection** of the last burn again: you do not

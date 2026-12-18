@@ -391,7 +391,10 @@ def checks(
         scan, problems, summary = None, [str(exc)], ""
     else:
         problems = copy_problems(scan, found.rate, video_format=found.video_format)
-        summary = f"{scan.pictures} pictures, {len(scan.idr_entries)} IDR entry points"
+        summary = (
+            f"{scan.pictures} pictures, {len(scan.idr_entries)} IDR entry points,"
+            f" {len(scan.chapter_entries)} key pictures where a chapter can go"
+        )
     return [
         *check_plan_and_steps(found, plan, steps, problems, summary),
         check_seen(found, bonus_clip, read_picture(bonus_clip)),

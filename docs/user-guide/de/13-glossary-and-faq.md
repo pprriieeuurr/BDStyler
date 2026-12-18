@@ -18,6 +18,9 @@
 * **Analyse**: was BDStyler über ein Video erfährt, wenn es hinzugefügt wird: Länge, Bild, Ton,
   Untertitel, Kapitel. Angezeigt durch einen farbigen Punkt im linken Bereich und durch ✓, ↻, ⚠, ✗, ? oder ○
   auf der Registerkarte **Titel**.
+* **ASS, SSA** (SubStation Alpha): ein Format für Untertiteldateien mit Stilen, Farben und Positionen;
+  BDStyler behält den Text, kursiv, fett, unterstrichen und den Platz einer Zeile oben, in der Mitte oder
+  unten.
 * **Ausgewählt**: das Aussehen der Schaltfläche, die die Pfeiltasten hervorgehoben haben.
 * **BD-25**, **BD-50**: leere Blu-ray-Discs mit 25 GB (eine Schicht) und 50 GB (zwei Schichten).
 * **BD-R**: eine einmal beschreibbare Blu-ray. **BD-RE**: eine, die gelöscht und neu beschrieben werden
@@ -40,13 +43,18 @@
   **DTS-HD High Resolution** und **DTS-HD Master Audio** sind reichere Formen davon, die zweite
   verlustfrei.
 * **Entwurfsmodus**: eine schnelle Kompilierung, die nicht den Blu-ray-Regeln folgt, nur für Versuche.
+* **Erzwungener Untertitel**: ein Untertitel, der auch dann gezeigt werden soll, wenn der Zuschauer die
+  Untertitel ausgeschaltet hat (zum Beispiel die Zeilen in einer Fremdsprache in einem Film). BDStyler kann
+  eine Spur als erzwungen markieren (experimentell): Jedes ihrer Bilder trägt dafür das Blu-ray-Kennzeichen.
+  Ob ein Player sie bei ausgeschalteten Untertiteln zeigt, ist nicht bekannt.
 * **Farbvariante**: einer der drei Farbsätze einer Vorlage.
 * **ffmpeg**, **ffprobe**: die freien Programme, mit denen BDStyler Videos liest und umwandelt.
 * **Full HD**: ein Bild mit 1920 × 1080 Pixeln.
 * **Größenanzeige**: der Text mit Balken, in der Werkzeugleiste, der sagt, wie voll die Disc werden darf.
   Siehe [Die Größenanzeige](04-the-window.md#die-größenanzeige).
 * **H.264**: das Videoformat der Discs, die BDStyler erstellt, umgewandelt mit x264.
-* **Hauptmenü**: das Menü, das beim Start der Disc erscheint und wenn der Zuschauer **Top Menu** drückt.
+* **Hauptmenü**: das Menü, das beim Start der Disc erscheint (außer ein Titel startet sie) und wenn der
+  Zuschauer **Top Menu** drückt.
 * **Hilfslinie**: eine Linie quer über ein Menü, die Sie aus einem Lineal ziehen, um Elemente auszurichten:
   Sie rasten daran ein. Sie ist nur eine Hilfe des Editors und wird nicht gebrannt. Siehe [Lineale und
   Hilfslinien](06-menus.md#lineale-und-hilfslinien).
@@ -77,7 +85,8 @@
   Siehe [Die Disc erstellen](09-making-the-disc.md#kodierung).
 * **Menü**: ein Bildschirm der Disc mit Schaltflächen.
 * **Navigation**: zu welcher Schaltfläche jede Pfeiltaste der Fernbedienung führt.
-* **PGS**: das Bildformat der Blu-ray-Untertitel. BDStyler zeichnet Text-Untertitel in PGS.
+* **PGS**: das Bildformat der Blu-ray-Untertitel. BDStyler zeichnet Text-Untertitel in PGS und wandelt die
+  Bild-Untertitel von DVDs und Fernsehaufnahmen darin um (experimentell).
 * **Platzhalter**: ein Titel einer Vorlage, der auf sein Video wartet.
 * **Projekt**: Ihre Arbeit in BDStyler, in einer `.bdstyler`-Datei gespeichert.
 * **Schaltfläche**: ein Element eines Menüs, das der Zuschauer hervorheben und bestätigen kann.
@@ -87,6 +96,10 @@
   Fernbedienung.
 * **SRT**: das verbreitetste Format für Untertiteldateien, eine Textdatei mit Zeitangaben.
 * **Standardschaltfläche**: die Schaltfläche, die hervorgehoben ist, wenn ein Menü erscheint.
+* **Stile behalten**: eine ASS- oder SSA-Untertitelspur (experimentell) in den Farben und an den Stellen
+  zeichnen, die ihr Skript sagt, statt im Aussehen der Disc. Die Kontur bleibt schwarz, die Buchstaben sind
+  deckend, und der Text kommt den Rändern nie näher als die Ränder der Disc. Siehe [Videos und
+  Titel](05-videos-and-titles.md#untertitel).
 * **Titel**: ein Video der Disc.
 * **Tonspur**: eine Tonspur eines Titels (eine Sprache, ein Kommentar).
 * **Top Menu**: die Taste der Fernbedienung, die das Hauptmenü zurückholt.
@@ -95,11 +108,17 @@
 * **Verlustfrei**: ein Ton, der jedes Detail der Aufnahme behält, im Gegensatz zu einem **verlustbehafteten**
   wie AC-3 oder AAC, der weglässt, was das Ohr kaum bemerkt, um weniger Platz zu brauchen. TrueHD, FLAC und
   DTS-HD Master Audio sind verlustfrei. Ein verlustfreier Ton braucht viel mehr Platz.
+* **Verschiebung (einer Untertitelspur)**: eine zeitliche Verschiebung der ganzen Spur, in Millisekunden,
+  seit 1.5.0: Eine positive Zahl zeigt die Untertitel später, eine negative früher. Sie gilt für jede Art
+  von Untertitelspur. Was sie aus dem Video hinausschiebt, wird nicht gebrannt, und das Protokoll sagt, wie
+  viele. Noch auf keinem Player ausprobiert. Siehe [Videos und Titel](05-videos-and-titles.md#untertitel).
 * **Videoformat**: die Größe der Bilder der Disc, ihrer Filme und ihrer Menüs: 1080 (Full HD, die Vorgabe)
   oder 720p (experimentell). Es wird im Fenster **Disc kompilieren** gewählt und im Projekt gespeichert.
 * **Volumename**: der Name der Disc, den ein Computer anzeigt, wenn die Disc eingelegt wird.
 * **Vorlage**: ein fertiges Projekt: bereits gestaltete Menüs, Schaltflächen, die schon mit
   Platzhaltern verknüpft sind.
+* **WebVTT**: das Format der Untertiteldateien für Webvideos, eine Textdatei mit Zeitangaben; BDStyler
+  behält den Text, kursiv, fett und unterstrichen.
 
 ## Fragen
 
@@ -166,8 +185,18 @@ mit der Vorlage **Film und Extras**.
 
 ### Kann ich eine Disc erstellen, die den Film sofort startet, ohne Menü?
 
-Ja: Beginnen Sie mit der Vorlage **Direkte Wiedergabe**. Der Film startet, sobald die Disc eingelegt ist,
-und die Taste **Top Menu** zeigt sein Menü.
+Ja: Beginnen Sie mit der Vorlage **Direkte Wiedergabe**, oder setzen Sie in einem beliebigen Projekt das
+Häkchen **Beim Start der Disc abspielen** beim Film ([Videos und Titel](05-videos-and-titles.md#wiedergabe)).
+Der Film startet, sobald die Disc eingelegt ist, und die Taste **Top Menu** zeigt das Hauptmenü.
+
+### Kann ich eine Disc erstellen, die zuerst ein Intro spielt und dann das Menü zeigt?
+
+Ja: Fügen Sie das Intro als Titel hinzu, wählen Sie es aus und setzen Sie auf der Registerkarte **Titel**
+das Häkchen bei **Beim Start der Disc abspielen**. Die Disc spielt das Intro, sobald sie eingelegt ist,
+und zeigt dann das Hauptmenü, denn das sagt **Am Ende** des Intros standardmäßig. Nur ein Titel startet
+die Disc; ohne Häkchen startet die Disc wieder mit dem Hauptmenü. Die Fernbedienung ist während des
+Intros nicht gesperrt, je nach Player kann der Zuschauer es also womöglich überspringen. Noch keine Disc,
+die mit einem Titel startet, wurde auf einem Player ausprobiert.
 
 ### Kann ich den Namen der Disc wählen?
 

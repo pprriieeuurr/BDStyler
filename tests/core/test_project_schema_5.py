@@ -9,8 +9,9 @@ the sound of a track (``audio_mode`` of its selection), with the depth and the l
 that the analysis reads (``bit_depth``, ``channel_layout``): optional, as they were without them.
 The loudness of the disc (``disc.normalize_loudness``) is the last: a switch, off without it.
 
-Schema 6 came after it, with the effects of the menu elements (``test_schema_effects.py``): a file
-of schema 5 goes through its migration as well, and the files are written at schema 6.
+Schema 6 came after it, with the look of the subtitles (``test_project_schema_6.py``), and schema 7
+with the effects of the menu elements (``test_schema_effects.py``): a file of schema 5 goes
+through their migrations as well, and the files are written at the current schema.
 """
 
 from __future__ import annotations
@@ -51,10 +52,6 @@ from bdstyler.models import (
 
 from .test_schema_effects import as_schema_4
 
-#: The schema that the files are written at: the one after 5, which adds the effects of the menu
-#: elements and has a migration of its own (``test_schema_effects.py``).
-CURRENT = 6
-
 
 def written(data: Any, path: Path) -> Path:
     path.write_text(json.dumps(data), encoding="utf-8")
@@ -62,10 +59,13 @@ def written(data: Any, path: Path) -> Path:
 
 
 class TestVersion:
-    def test_schema_5_and_every_older_one_migrate_to_the_current_one(self) -> None:
-        """A bump without its migration would make every file of schema 4 unreadable."""
-        assert Project.SCHEMA_VERSION == CURRENT
-        assert set(project_io._MIGRATIONS) == set(range(1, CURRENT))
+    def test_schema_5_is_still_known_and_every_older_one_migrates(self) -> None:
+        """A bump without its migration would make every file of schema 4 unreadable. (Release 1.5
+        went on to schema 6, and release 2.0 to schema 7: test_project_schema_6.py and
+        test_schema_effects.py.)
+        """
+        assert Project.SCHEMA_VERSION >= 5
+        assert {1, 2, 3, 4} <= set(project_io._MIGRATIONS)
 
     def test_the_migration_from_4_changes_nothing(self, sample_project: Project) -> None:
         payload = to_jsonable(sample_project)
@@ -76,7 +76,8 @@ class TestVersion:
     ) -> None:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
-        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == CURRENT
+        saved = json.loads(path.read_text(encoding="utf-8"))["schema_version"]
+        assert saved == Project.SCHEMA_VERSION >= 5
 
 
 class TestSchema4Files:
@@ -88,13 +89,13 @@ class TestSchema4Files:
         assert [title.deinterlace for title in loaded.titles] == [Deinterlace.AUTO] * 2
         assert project_from_dict(as_schema_4(sample_project)) == sample_project  # nothing else
 
-    def test_a_schema_4_file_is_saved_again_at_the_current_schema_with_the_choice(
+    def test_a_schema_4_file_is_saved_again_in_the_current_schema_with_the_choice(
         self, sample_project: Project, tmp_path: Path
     ) -> None:
         path = written(as_schema_4(sample_project), tmp_path / "v1_1.bdstyler")
         save_project(load_project(path), path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == CURRENT
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert [title["deinterlace"] for title in data["project"]["titles"]] == ["auto", "auto"]
 
     def test_a_schema_4_file_that_has_the_key_anyway_keeps_it(
@@ -146,15 +147,14 @@ class TestTheChoiceIsKept:
 
 
 class TestNewerFiles:
-    def test_a_file_of_the_schema_after_the_current_one_is_refused(
-        self, sample_project: Project
-    ) -> None:
+    def test_a_file_of_a_newer_schema_is_refused(self, sample_project: Project) -> None:
+        newer = Project.SCHEMA_VERSION + 1
         data = project_to_dict(sample_project)
-        data["schema_version"] = CURRENT + 1
+        data["schema_version"] = newer
         with pytest.raises(ProjectFormatError, match="plus récente") as refused:
             project_from_dict(data)
-        assert f"schéma {CURRENT + 1}" in str(refused.value)
-        assert f"jusqu'au schéma {CURRENT}" in str(refused.value)
+        assert f"schéma {newer}" in str(refused.value)
+        assert f"jusqu'au schéma {Project.SCHEMA_VERSION}" in str(refused.value)
 
 
 def as_schema_4_with_the_old_key(project: Project) -> dict[str, Any]:
@@ -166,21 +166,13 @@ def as_schema_4_with_the_old_key(project: Project) -> dict[str, Any]:
     return data
 
 
-def no_bump_of_its_own() -> None:
-    """What a field of 1.3 other than the deinterlacing asks of the schemas: nothing. The bump
-    after 4 is that of the deinterlacing, whose migration changes nothing, and the one after 5
-    that of the effects of the menus.
-    """
-    assert Project.SCHEMA_VERSION == CURRENT
-    assert set(project_io._MIGRATIONS) == set(range(1, CURRENT))
-    assert project_io._MIGRATIONS[4] is project_io._unchanged
-
-
 class TestTheVideoFormat:
     """``disc.video_format``: part of schema 5, optional, 1080 when absent (no bump)."""
 
-    def test_no_new_schema_and_no_new_migration(self) -> None:
-        no_bump_of_its_own()
+    def test_no_schema_of_its_own(self) -> None:
+        """It came with schema 5 and no bump of its own (schemas 6 and 7 came after it)."""
+        assert Project.SCHEMA_VERSION >= 5
+        assert {1, 2, 3, 4} <= set(project_io._MIGRATIONS)
 
     def test_a_schema_4_file_is_a_1080_disc(self, sample_project: Project, tmp_path: Path) -> None:
         data = as_schema_4_with_the_old_key(sample_project)
@@ -193,7 +185,7 @@ class TestTheVideoFormat:
             sample_project.menus
         )
 
-    @pytest.mark.parametrize("schema", [5, CURRENT])
+    @pytest.mark.parametrize("schema", [5, 6, Project.SCHEMA_VERSION])
     def test_a_file_without_the_key_is_a_1080_disc(
         self, sample_project: Project, schema: int
     ) -> None:
@@ -209,7 +201,7 @@ class TestTheVideoFormat:
         path = written(as_schema_4_with_the_old_key(sample_project), tmp_path / "v1_1.bdstyler")
         save_project(load_project(path), path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == CURRENT
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["project"]["disc"]["video_format"] == "1080"
         assert "menu_resolution" not in data["project"]["disc"]
 
@@ -220,7 +212,7 @@ class TestTheVideoFormat:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == CURRENT  # no schema of its own: it is a field of 1.3
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["project"]["disc"]["video_format"] == "720"
         assert load_project(path).disc.video_format is VideoFormat.HD_720
         save_project(load_project(path), path)  # and again: the file does not change
@@ -255,8 +247,10 @@ class TestTheAc3BitRate:
     absent, so that a file written before it compiles to the disc it always made (no bump).
     """
 
-    def test_no_new_schema_and_no_new_migration(self) -> None:
-        no_bump_of_its_own()
+    def test_no_schema_of_its_own(self) -> None:
+        """It came with schema 5 and no bump of its own (schemas 6 and 7 came after it)."""
+        assert Project.SCHEMA_VERSION >= 5
+        assert {1, 2, 3, 4} <= set(project_io._MIGRATIONS)
 
     def test_a_new_project_is_automatic(self) -> None:
         assert Project.new().disc.ac3_bit_rate is Ac3BitRate.AUTO
@@ -284,7 +278,7 @@ class TestTheAc3BitRate:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == CURRENT  # no schema of its own: it is a field of 1.3
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["project"]["disc"]["ac3_bit_rate"] == rate.value
         assert load_project(path).disc.ac3_bit_rate is rate
         save_project(load_project(path), path)  # and again: the file does not change
@@ -328,8 +322,10 @@ class TestTheSoundOfATrack:
         film.audio_tracks = [TrackSelection(stream_index=1, audio_mode=AudioMode.KEEP)]
         return sample_project
 
-    def test_no_new_schema_and_no_new_migration(self) -> None:
-        no_bump_of_its_own()
+    def test_no_schema_of_its_own(self) -> None:
+        """It came with schema 5 and no bump of its own (schemas 6 and 7 came after it)."""
+        assert Project.SCHEMA_VERSION >= 5
+        assert {1, 2, 3, 4} <= set(project_io._MIGRATIONS)
 
     def test_a_new_track_is_automatic(self) -> None:
         assert TrackSelection(stream_index=1).audio_mode is AudioMode.AUTO
@@ -340,7 +336,7 @@ class TestTheSoundOfATrack:
         path = tmp_path / "p.bdstyler"
         save_project(analyzed, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == CURRENT
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         film = data["project"]["titles"][0]
         assert film["audio_tracks"][0]["audio_mode"] == "keep"
         assert (
@@ -405,8 +401,10 @@ class TestTheLoudness:
     when absent, so that a file written before it compiles to the disc it always made (no bump).
     """
 
-    def test_no_new_schema_and_no_new_migration(self) -> None:
-        no_bump_of_its_own()
+    def test_no_schema_of_its_own(self) -> None:
+        """It came with schema 5 and no bump of its own (schemas 6 and 7 came after it)."""
+        assert Project.SCHEMA_VERSION >= 5
+        assert {1, 2, 3, 4} <= set(project_io._MIGRATIONS)
 
     def test_a_new_project_is_not_normalized(self) -> None:
         assert DiscSettings().normalize_loudness is False
@@ -435,7 +433,7 @@ class TestTheLoudness:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == CURRENT  # no schema of its own: it is a field of 1.3
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["project"]["disc"]["normalize_loudness"] is value
         assert load_project(path).disc.normalize_loudness is value
         save_project(load_project(path), path)  # and again: the file does not change
@@ -488,15 +486,16 @@ def movie() -> Project:
 
 
 class TestTemplates:
-    def test_a_template_is_written_at_the_current_schema_and_one_after_it_is_refused(
+    def test_a_template_is_written_at_the_current_schema_and_a_newer_one_is_refused(
         self, movie: Project, tmp_path: Path
     ) -> None:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Mon modèle")
         with zipfile.ZipFile(path) as archive:
-            assert json.loads(archive.read("template.json"))["schema_version"] == CURRENT
+            written_schema = json.loads(archive.read("template.json"))["schema_version"]
+        assert written_schema == Project.SCHEMA_VERSION
         with pytest.raises(TemplateError, match="plus récente"):
-            read_template(rewritten(path, schema_version=CURRENT + 1))
+            read_template(rewritten(path, schema_version=Project.SCHEMA_VERSION + 1))
 
     def test_a_template_keeps_its_titles_empty_so_the_choice_is_not_carried(
         self, movie: Project, tmp_path: Path

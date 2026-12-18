@@ -1,0 +1,345 @@
+"""The PGS tracks that the disc copies, with their time offset (``BdmvkitWriter._own_subtitles``):
+one read of the video for all of them, one stream written for each stream and offset that the
+tracks ask for, named as it has always been when there is no offset.
+
+ffmpeg is a stand-in that writes the ``.sup`` files that the command asks for; the streams are
+those of ``write_pgs`` and the judge of what comes out is ``bdmvkit.pgs``.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import re
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from bdstyler.bdmv import bdmvkit_writer
+from bdstyler.bdmv.backend import WriteOptions
+from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter, _clip_subtitle, _ClipJob, _ClipSubtitle
+from bdstyler.bdmv.pgs import Display, write_pgs
+from bdstyler.bdmv.pgs_offset import lost_note
+from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
+from bdstyler.encoders.ffmpeg import FfmpegError
+from bdstyler.tasks import BackendError, TaskContext
+
+from .test_pgs import block
+from .writer_support import Prepared, media
+
+kit = pytest.importorskip("bdmvkit.pgs")
+
+DISPLAYS = (
+    Display(1.0, 2.0, block(40, 20)),
+    Display(3.0, 4.0, block(40, 20)),
+    Display(5.0, 6.0, block(40, 20)),
+)
+FILM = Path("film.mkv")
+
+
+class Ffmpeg:
+    """Stands in for ``run_ffmpeg``: writes the ``.sup`` file that each ``-map 0:N`` asks for."""
+
+    def __init__(self, tmp_path: Path, streams: dict[int, tuple[Display, ...]]) -> None:
+        self.calls: list[list[str]] = []
+        self.sources: dict[int, bytes] = {}
+        for index, displays in streams.items():
+            path = tmp_path / f"source{index}.sup"
+            write_pgs(path, displays)
+            self.sources[index] = path.read_bytes()
+
+    def __call__(self, command: list[str], **_: Any) -> None:
+        self.calls.append(command)
+        for k, part in enumerate(command):
+            if part == "-map":
+                Path(command[k + 6]).write_bytes(self.sources[int(command[k + 1].split(":")[1])])
+
+
+@pytest.fixture
+def ffmpeg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Ffmpeg:
+    fake = Ffmpeg(tmp_path, {3: DISPLAYS, 4: DISPLAYS[:1]})
+    monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", fake)
+    return fake
+
+
+def job(*tracks: tuple[int | None, int], duration: float = 60.0) -> tuple[Any, _ClipJob]:
+    """A movie whose tracks are (stream of the video, offset in ms), a stream of ``None`` being a
+    track that is already a produced ``.sup`` file."""
+    subtitles = tuple(
+        SubtitlePlan(
+            source=SubtitleSource.PGS if stream is not None else SubtitleSource.FILE,
+            language="fre",
+            stream_index=stream,
+            offset_ms=offset,
+        )
+        for stream, offset in tracks
+    )
+    title = TitlePlan(
+        number=1,
+        source_id="t1",
+        name="Film",
+        source=FILM,
+        chapters=(0.0,),
+        audio=(),
+        subtitles=subtitles,
+        duration_s=duration,
+    )
+    clip = tuple(
+        _ClipSubtitle(stream=stream, offset_ms=offset)
+        if stream is not None
+        else _ClipSubtitle(sup=Path("t01_s01.sup"))
+        for stream, offset in tracks
+    )
+    plan = SimpleNamespace(frame_size=(1920, 1080), titles=[title])
+    return plan, _ClipJob(
+        title=title, video_stream=0, tracks=(), duration_s=duration, subtitles=clip
+    )
+
+
+def own(tmp_path: Path, plan: Any, clip: _ClipJob) -> tuple[_ClipJob, list[str]]:
+    work = tmp_path / "work"
+    work.mkdir(exist_ok=True)
+    return BdmvkitWriter()._own_subtitles("ffmpeg", plan, clip, work, TaskContext(), 0.0)
+
+
+def screens_of(path: Path) -> list[float]:
+    return [
+        round(pts / 90_000, 3) for pts, pictures, _ in kit.decode(path.read_bytes()) if pictures
+    ]
+
+
+class TestOneStreamOneRead:
+    def test_two_tracks_of_a_stream_are_one_read_of_the_video(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0), (3, 1500), (4, -500))
+        own(tmp_path, plan, clip)
+        (command,) = ffmpeg.calls
+        assert [command[k + 1] for k, part in enumerate(command) if part == "-map"] == [
+            "0:3",
+            "0:4",
+        ]
+
+    def test_a_job_without_a_copied_track_is_given_back_as_it_is_and_reads_nothing(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((None, 0))
+        result, notes = own(tmp_path, plan, clip)
+        assert result is clip and notes == []
+        assert ffmpeg.calls == []
+
+
+class TestOneFileForEachStreamAndOffset:
+    def test_a_track_that_is_not_shifted_keeps_the_name_it_has_always_had(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0))
+        result, _ = own(tmp_path, plan, clip)
+        assert [s.sup for s in result.subtitles] == [tmp_path / "work" / "title01-pgs3.sup"]
+        assert all(s.stream is None for s in result.subtitles)
+
+    def test_the_tracks_of_a_stream_with_two_offsets_have_two_files(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0), (3, 1500), (3, -1000), (4, 1500))
+        result, _ = own(tmp_path, plan, clip)
+        names = [s.sup.name for s in result.subtitles if s.sup is not None]
+        assert names == [
+            "title01-pgs3.sup",
+            "title01-pgs3-p1500.sup",
+            "title01-pgs3-m1000.sup",
+            "title01-pgs4-p1500.sup",
+        ]
+        assert len(set(names)) == 4  # the name of one track is never the name of another
+
+    def test_two_tracks_that_ask_for_the_same_thing_share_a_file(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 500), (3, 500))
+        result, _ = own(tmp_path, plan, clip)
+        assert result.subtitles[0].sup == result.subtitles[1].sup
+
+    def test_each_file_has_the_screens_at_the_time_of_its_own_offset(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0), (3, 1500), (3, -1000))
+        result, _ = own(tmp_path, plan, clip)
+        files = [s.sup for s in result.subtitles]
+        assert [screens_of(path) for path in files if path is not None] == [
+            [1.0, 3.0, 5.0],
+            [2.5, 4.5, 6.5],
+            [0.0, 2.0, 4.0],
+        ]
+
+    def test_a_track_that_is_already_a_stream_stays_what_it_is(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((None, 0), (3, 250))
+        result, _ = own(tmp_path, plan, clip)
+        assert result.subtitles[0] == clip.subtitles[0]
+        assert result.subtitles[1].sup is not None
+
+    def test_the_streams_taken_out_of_the_video_are_removed(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0), (3, 1500), (4, 0))
+        own(tmp_path, plan, clip)
+        left = sorted(path.name for path in (tmp_path / "work").iterdir())
+        assert not any("source" in name for name in left)
+        assert len(left) == 3
+
+
+class TestWhatTheOffsetTakesOutOfTheVideo:
+    def test_the_screens_that_fall_before_zero_are_said(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0), (3, -2000))
+        result, notes = own(tmp_path, plan, clip)
+        assert notes == [lost_note(1, 2, "fre", -2000, 1)]
+        sup = result.subtitles[1].sup
+        assert sup is not None and screens_of(sup) == [1.0, 3.0]
+
+    def test_the_screens_pushed_past_the_end_are_said(self, tmp_path: Path, ffmpeg: Ffmpeg) -> None:
+        plan, clip = job((3, 2000), duration=6.0)
+        _, notes = own(tmp_path, plan, clip)
+        assert notes == [lost_note(1, 1, "fre", 2000, 1)]
+
+    def test_the_note_names_the_track_by_its_number_on_the_disc(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((None, 0), (3, 0), (3, -5000))
+        _, notes = own(tmp_path, plan, clip)
+        (note,) = notes
+        assert "piste 3 (fre)" in note and re.search(r"2 écrans", note)  # 1.0 and 3.0 s: gone
+
+    def test_a_track_that_is_not_shifted_says_nothing_even_with_screens_past_the_end(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 0), duration=2.5)
+        _, notes = own(tmp_path, plan, clip)
+        assert notes == []
+
+    def test_a_shifted_track_that_loses_nothing_says_nothing(
+        self, tmp_path: Path, ffmpeg: Ffmpeg
+    ) -> None:
+        plan, clip = job((3, 100), (4, -200))
+        _, notes = own(tmp_path, plan, clip)
+        assert notes == []
+
+
+class TestFailures:
+    def test_a_video_whose_streams_cannot_be_read_is_a_failure_with_the_reason(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def broken(command: list[str], **_: Any) -> None:
+            raise FfmpegError("pas de flux")
+
+        monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", broken)
+        plan, clip = job((3, 1500))
+        with pytest.raises(BackendError, match="n'ont pas pu être extraits"):
+            own(tmp_path, plan, clip)
+
+    def test_a_stream_that_is_not_pgs_is_refused_with_its_number(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def junk(command: list[str], **_: Any) -> None:
+            for k, part in enumerate(command):
+                if part == "-map":
+                    Path(command[k + 6]).write_bytes(b"not pgs")
+
+        monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", junk)
+        plan, clip = job((3, 1500))
+        with pytest.raises(BackendError, match="flux 3"):
+            own(tmp_path, plan, clip)
+
+
+class TestThroughTheWholeWriting:
+    """What ``write()`` does with the copied tracks of a movie that are shifted: the streams of the
+    source are read once, each track has the file of its own offset in the clip, and what an
+    offset took out of the video is in the warnings of the result."""
+
+    def plan(self, prepared: Prepared, *tracks: tuple[int, int]) -> Any:
+        film, bonus = prepared.plan.titles
+        subtitles = tuple(
+            SubtitlePlan(
+                source=SubtitleSource.PGS, language="eng", stream_index=stream, offset_ms=offset
+            )
+            for stream, offset in tracks
+        )
+        film = dataclasses.replace(film, subtitles=subtitles)
+        return dataclasses.replace(prepared.plan, titles=(film, bonus))
+
+    def write(
+        self, fake_kit: Any, prepared: Prepared, tmp_path: Path, *tracks: tuple[int, int]
+    ) -> tuple[Any, Path]:
+        fake_kit.media["film.mkv"] = media(Path("film.mkv"), pgs=(5, 6))
+        source = tmp_path / "source.sup"
+        write_pgs(source, DISPLAYS)
+        fake_kit.extracted = source.read_bytes()
+        work = tmp_path / "travail"
+        result = BdmvkitWriter().write(
+            self.plan(prepared, *tracks),
+            prepared.assets,
+            prepared.out,
+            options=WriteOptions(work_dir=work, keep_work_dir=True),
+        )
+        return result, work
+
+    def test_a_track_that_is_not_shifted_is_muxed_from_the_file_it_always_had(
+        self, fake_kit: Any, prepared: Prepared, tmp_path: Path
+    ) -> None:
+        _, work = self.write(fake_kit, prepared, tmp_path, (5, 0))
+        command = fake_kit.encodes[0]["command"]
+        inputs = [Path(command[k + 1]).name for k, arg in enumerate(command) if arg == "-i"]
+        assert inputs == ["film.mkv", "title01-pgs5.sup"]
+        assert screens_of(work / "title01-pgs5.sup") == [1.0, 3.0, 5.0]
+
+    def test_each_track_is_muxed_from_the_file_of_its_own_offset(
+        self, fake_kit: Any, prepared: Prepared, tmp_path: Path
+    ) -> None:
+        _, work = self.write(fake_kit, prepared, tmp_path, (5, 1500), (5, 0), (6, -1000))
+        (extraction,) = fake_kit.extractions  # a read for the two streams
+        assert [extraction[k + 1] for k, arg in enumerate(extraction) if arg == "-map"] == [
+            "0:5",
+            "0:6",
+        ]
+        command = fake_kit.encodes[0]["command"]
+        inputs = [Path(command[k + 1]).name for k, arg in enumerate(command) if arg == "-i"]
+        assert inputs == [
+            "film.mkv",
+            "title01-pgs5-p1500.sup",
+            "title01-pgs5.sup",
+            "title01-pgs6-m1000.sup",
+        ]
+        assert screens_of(work / "title01-pgs5-p1500.sup") == [2.5, 4.5, 6.5]
+        assert screens_of(work / "title01-pgs5.sup") == [1.0, 3.0, 5.0]
+        assert screens_of(work / "title01-pgs6-m1000.sup") == [0.0, 2.0, 4.0]
+
+    def test_what_an_offset_takes_out_of_the_video_is_in_the_warnings_of_the_result(
+        self, fake_kit: Any, prepared: Prepared, tmp_path: Path
+    ) -> None:
+        result, _ = self.write(fake_kit, prepared, tmp_path, (5, 0), (5, -2000))
+        assert list(result.warnings).count(lost_note(1, 2, "eng", -2000, 1)) == 1
+        assert not any("décalage" in warning for warning in lost_free(result))
+
+    def test_a_disc_without_an_offset_has_no_such_warning(
+        self, fake_kit: Any, prepared: Prepared, tmp_path: Path
+    ) -> None:
+        result, _ = self.write(fake_kit, prepared, tmp_path, (5, 0), (6, 0))
+        assert not any("décalage" in warning for warning in result.warnings)
+
+    def test_the_offset_of_the_plan_reaches_the_track_of_the_clip(self, prepared: Prepared) -> None:
+        film = prepared.plan.titles[0]
+        info = media(Path("film.mkv"), pgs=(5,))
+        track = SubtitlePlan(source=SubtitleSource.PGS, stream_index=5, offset_ms=-1500)
+        assert _clip_subtitle(film, track, info, prepared.assets) == _ClipSubtitle(
+            stream=5, offset_ms=-1500
+        )
+        produced = SubtitlePlan(source=SubtitleSource.FILE, asset="subtitles/a.sup", offset_ms=40)
+        assert _clip_subtitle(film, produced, info, prepared.assets).offset_ms == 0  # not a stream
+
+
+def lost_free(result: Any) -> list[str]:
+    """The warnings of ``result`` that are not the note about the screen that the offset took."""
+    return [each for each in result.warnings if "repoussé" not in each]

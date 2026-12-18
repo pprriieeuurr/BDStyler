@@ -7,12 +7,12 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by 2.0.0b1, 2.0.0b2 or 2.0.0b3 has
-been played on a player yet, and no compatibility is promised.
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by 2.0.0b1, 2.0.0b2, 2.0.0b3 or
+2.0.0rc1 has been played on a player yet, and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.4.3 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS
-tracks that come from a video (see the Panasonic):
+BDStyler 1.6.0 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS tracks
+that come from a video (see the Panasonic):
 
 | What | Result |
 |---|---|
@@ -20,6 +20,7 @@ tracks that come from a video (see the Panasonic):
 | Movie: picture, H.264 High 4.1, arrival time stamps, chapters, fast forward and rewind | works |
 | Sound: an AC-3 track copied, an AAC 5.1 track converted to AC-3 5.1, the audio key | works |
 | Subtitles: an SRT file, a text track of the video, a PGS track of the video (copied as it was, then); on time, in italics, at the top, on two lines, overlapping, with accents | works |
+| Subtitles: an ASS, SSA or WebVTT file (since 1.5.0), drawn like an SRT one | not tried on a player yet |
 | Sound and subtitles chosen in a menu, and remembered for the next titles | works (since 0.16.1 for the subtitles, 0.17.1 for the sound) |
 | End of a title back to a menu; Top Menu; chapters from a menu, after an ejection too | works |
 | A video copied without re-encoding (experimental; 1080p at 23.976 only: no other format has been tried) | works: smooth to its end, chapter and fast forward |
@@ -60,6 +61,21 @@ software measurement** (ffmpeg's `ebur128` meter, which reads the clips that wer
 precision), **not tried on a player**. What a player does with that sound (its own volume, a night mode, the
 `dialnorm` that the AC-3 stream declares) is not known.
 
+No player has played a **disc with a look of its own for its subtitles** (since 1.5.0): a **box behind the
+text** (**experimental**: the picture of each subtitle is bigger, and its black is a partial opacity of the
+stream's palette, two things that no player was tried with), the thick outline, a margin of 60 or 120 pixels
+instead of 72, a colour and a size for one track. The pictures of the written streams were **read back by
+software** (ffmpeg takes each track out of the clip, `bdmvkit.pgs.decode` reads it): the box, the outline,
+the margin, the colours and the sizes are where the project put them, and the plan says that the box is
+experimental; what a player or a television does with them is not known. A **low** margin (60 pixels, 5.6 %
+of the height) may be cut off by a television that overscans (the title safe area, 54 pixels, is what the
+numbers stay inside with the fonts that BDStyler draws with by default; a font of your own may need more
+than the lowest margin); two qualification discs, `--subtitle-look low` and `--subtitle-look high`
+([QUALIFICATION.md](../QUALIFICATION.md), checklist O), exist to try them. The **font** is a family of the
+computer: the pixels of a font depend on the machine, a project moved to a machine that lacks the family
+is drawn with the usual font and the compilation says so, and the phone draws everything with Liberation
+Sans. The disc made with the qualification tool does not judge the font.
+
 The **graphic effects of the menu elements** (an outline, a shadow, a gradient, a shape turned by any
 angle, a translucent image) came after these trials: **no player has shown a menu that has one**. They are
 part of the background picture of the menu, which both players showed, but no disc played there held such
@@ -91,6 +107,28 @@ of Windows and Linux (6.11, the last one that accepts macOS 13); the machines of
 run macOS 15, and **no macOS 13 or 14 has started them yet**: the build only checks that nothing in the
 application asks for a newer system. On Android, the quick disc was tried on one phone; the project editor has not been
 used on a phone yet ([Android in depth](11-android.md)).
+
+### Screens
+
+The windows that report on a long operation (**Compile disc**, **Burn the disc**, **Diagnose a disc** and the
+window of an unexpected error) are made to hold on a small screen: each opens no larger than the usable part
+of its screen, with its messages and its buttons in view, and where the screen cannot hold the settings of the
+compilation or of the burn together with its progress, the settings are hidden while the operation runs.
+Before it starts, where the screen is too short for all of the settings, they scroll in a part of the window
+of their own. Since 1.5.0 the settings of the compilation are on two columns (the output and the encoding, and
+the subtitles with their preview), which costs the window no height but makes it at least 1000 points wide:
+where the screen leaves less, the window takes the width of the screen and the settings also scroll sideways
+(see the known problems below). The tests simulate a screen of 1024 × 576 points (a 1280 × 720 screen scaled to 125 %, less a
+taskbar of 40 points), one of 1920 × 1080, and for the window of an error one of 911 × 512 (a 1366 × 768
+screen scaled to 150 %); the compile and burn windows were tried in the five languages with the text at 9
+points and in German at 11.25 points. The Windows platform of Qt was also tried on one real screen of 1280 ×
+800 points (150 %), 752 of them usable, where the four windows stay inside the screen (to within a pixel).
+**No real small screen was used**: everything else was seen on simulated screens. On the simulated screen of
+911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended is still a
+few pixels too high (see the known problems below). The main window also opens no larger than its screen, its
+frame included, at its first start and when the size that it kept was made on a screen of another size; it was
+checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-200rc1)). The other
+windows were not changed.
 
 ## What BDStyler does not do
 
@@ -220,9 +258,51 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 **The subtitles**
 
-* No DVD (VobSub) or television (DVB) picture subtitles, no PGS made for another picture size, no file in
-  another format than SRT; 32 tracks per title at most.
-* The look is one for the whole disc: three sizes, white or yellow, a black outline.
+* **Forced subtitles** (**experimental**, since 1.5.0): a track marked as forced is written with the forced flag
+  of the PGS format on every picture. **Not tried on a player.** What the flag does is **not known**: a player
+  may show a forced track while the subtitles are off, or not, and which subtitle track it keeps selected then
+  is not something BDStyler chooses (the navigation is unchanged: only the track **At start** is shown for
+  sure). Measured: ffmpeg's PGS decoder honours the flag (`-forced_subs_only`). Found in a binary, not run:
+  libbluray 1.3.4 prints *forced_on_flag not implemented*. Not run at all: VLC, ffmpeg's `bluray:` protocol and
+  any player. A PGS track copied from a video keeps the flags it has
+  ([Subtitles](03-subtitles.md#forced-subtitles), [BLURAY_MENUS.md](../BLURAY_MENUS.md)).
+* **The colors and places of an ASS or SSA track** (**experimental**, since 1.5.0, a choice of the track): drawn in
+  true colors, each screen is written with a palette of its own of up to 254 colors and the transparent one, as the
+  pictures of a DVD are, and a line at the top shown with one at the bottom is **one picture** that covers both.
+  **No player has been tried with it**: a palette of that size for each screen, and a picture that large, are new
+  from BDStyler. The decoder model never refuses such a picture (the pre-roll of a whole frame is 194.4 ms, less
+  than the 0.2 s between two screens), so nothing is dropped for its weight. The picture of the script is stretched
+  over the whole picture of the disc (a script made for a letterboxed video lands differently from a player of
+  ASS), and the text never goes nearer to an edge than the margins of the disc. Several cues of one alignment that
+  the script puts at different places are drawn over each other. A track that does not ask is unchanged
+  ([Subtitles](03-subtitles.md#keeping-the-styles-of-an-ass-or-ssa-track-experimental)).
+* The picture subtitles of a DVD (VobSub) or of a television recording (DVB) are **converted** to PGS
+  (**experimental**, since 1.5.0). No player has played such a track (pictures scaled up from 480 or 576
+  lines, with several colors each, are bigger than the ones of a text), and the conversion was tried on streams
+  made by ffmpeg's own encoders, **not on real DVD rips or recordings**: forced subpictures (the flag of a
+  whole stream is carried over, the one of a single subpicture is not), several DVB regions, display definition segments (HD DVB), subpictures with no
+  end, a VOB without its palette and jumps in the timestamps of a source may differ
+  ([Subtitles](03-subtitles.md#picture-subtitles-dvd-dvb)). It reads the video one more time, and a
+  film of 1,500 subtitles takes about two minutes more on one core of a computer (more on a phone). The
+  qualification disc `--bitmap-subtitles` ([QUALIFICATION.md](../QUALIFICATION.md), checklist P) has two
+  converted tracks, one made as a DVD makes them and one as a DVB recording does, to try on a player.
+* No XSUB (DivX), closed caption or teletext picture subtitles, no PGS made for another picture size, no
+  subtitle file in another format than SRT, ASS, SSA or WebVTT (`.sub`, `.sup` and the other formats are
+  ignored); 32 tracks per title at most. An ASS or SSA file or stream keeps its text, italic, bold,
+  underline and top, middle or bottom place, and nothing of its fonts; its colors, margins and points only
+  when the track asks to keep its styles (**experimental**, above); a WebVTT file keeps its text, italic, bold
+  and underline and none of its cue settings or colors.
+* **The time offset of a track** (since 1.5.0, not experimental): it moves the times of what the disc already has,
+  of every kind of track, and it was **not tried on a player yet**. What it pushes before the start of the video
+  or past its end is not burned (and counted in the log); a copied PGS screen that would straddle the start is
+  dropped whole where a text screen starts at 0 ([Subtitles](03-subtitles.md#shifting-a-track-in-time)).
+* **The qualification disc** made with `--subtitle-formats` ([QUALIFICATION.md](../QUALIFICATION.md), checklist Q)
+  has four tracks that try all this on a player: an ASS file that keeps its colors and places, a WebVTT file, a
+  track delayed by 1500 ms and a forced track. Every row of it says **not tried on a player yet**.
+* The look is one for the whole disc (three sizes, white or yellow, three outlines, three margins, a box that
+  is experimental, a font of the computer), except for the color and the size of a track drawn from a text,
+  which a track may have of its own. A PGS track copied from a video, and a picture track converted from a
+  DVD or a TV recording, keep their own pictures. None of it has been tried on a player.
 
 **The menus**
 
@@ -239,17 +319,26 @@ used on a phone yet ([Android in depth](11-android.md)).
 
 **The interface**
 
-* On a computer, the name of the disc and what it does when it is put in have no field yet
+* On a computer, the name of the disc has no field yet
   ([Files and settings](06-files-and-settings.md#settings-the-interface-does-not-show-yet)); its frame
-  rate is chosen in the **Compile disc** dialog.
+  rate is chosen in the **Compile disc** dialog. What the disc does when it is put in has a box in the
+  **Playback** section of the **Title** tab (and a command in the right-click menu of the title), **Play
+  when the disc starts**, which offers a title or the main menu; another menu or a chapter is set in the
+  project file, and the **Disc** tab on Android offers a menu too
+  ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)).
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus; a shape turned by another angle than a quarter turn keeps the frame of
   its box before it turns.
 
-## Known problems of 1.4.3
+## Known problems of 1.6.0
 
-BDStyler 2.0 makes the same discs, so these are its problems too.
+BDStyler 2.0 makes the same discs, and its **Compile disc** and **Burn the disc** windows are those of 1.6.0,
+so these are its problems too.
 
+* **The subtitles of 1.5.0 were tried on no player**: the box behind the text, the converted DVD and DVB
+  tracks, the forced flag and the kept ASS styles are **experimental**; whether a player shows a forced track while
+  the subtitles are off is not known, and a converted DVD or DVB track was tried only on streams that ffmpeg's own
+  encoders made, not on real DVDs or recordings ([Subtitles](03-subtitles.md)).
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
 * **macOS 13 and 14**: the macOS applications are built for them since 1.2.0, and no Mac that old has
@@ -268,15 +357,38 @@ BDStyler 2.0 makes the same discs, so these are its problems too.
 * **Android: the border of a button wider than a side of the button is cut at the box of the button**
   in the menu shown while it is edited (that of a rectangle or an ellipse has been whole since
   2.0.0b3). The compiled disc has the whole border, as the computer shows it.
+* **The Compile disc window needs about 900 points of width for its two columns**: 853 to 920 points in the
+  five languages with DejaVu Sans at 9 points, 1036 in German at 11.25 points (Segoe UI, the font of Windows,
+  was not measured). On a screen that leaves it less (a 1366 × 768 screen at 150 % leaves 879 points) the
+  window is as wide as the screen and the settings scroll sideways, so that the part of the **Subtitles** group
+  that is out of view is reached by scrolling ([Screens](#screens)).
+* **On the smallest screens, with large text, the window of a burn or of a check that has ended can still be a
+  few pixels too high**: on a simulated screen of 911 × 512 points with the text at 11.25 points it is 7 px
+  too high after a burn and 27 px after a check, the log being at the five lines that it keeps at the least
+  (the frame of a real window comes on top), so that its bottom buttons can be partly below the screen. At 9
+  points, and on every other screen that was tried, it holds ([Screens](#screens)).
+* **A forced copy that makes the first picture of a video an IDR picture was tried on no player.** The
+  clip is read back by ffmpeg, by libbluray and by the judges of the diagnosis, and a set-top player is
+  stricter than a decoder. Most videos coded in CAVLC, a video flagged as interlaced (coded as fields, in
+  MBAFF, or whole frames that are only flagged, as BDStyler's own 1080i discs are), a gap in the numbering
+  of the pictures and a leading picture that a picture which stays depends on are refused with their
+  reason. The check by decoding looks at windows, not at every picture, and the rewrite needs the
+  room of one more copy of the clip in the work folder, which the estimate of the compilation does not
+  count ([Video and audio](02-video-and-audio.md)).
+* **No disc that starts with a title has been tried on a player.** BDStyler locks no key of the remote
+  during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
+  that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
 
-## Known limits of 2.0.0b3
+## Known limits of 2.0.0rc1
 
-The new window was checked by automated tests and by pictures of it taken without a screen, in the five
-languages of the interface, from a window of 1280 × 750 pixels up to one of 1920 × 1000; **nobody has used
-it for a whole project on a real screen yet**. What was not checked, or is not as it should be:
+2.0.0rc1 is a **release candidate**, to try and to report what is missing or wrong: 1.6.0 is still the
+latest stable version. The new window was checked by automated tests and by pictures of it taken without a
+screen, in the five languages of the interface, from a window of 1280 × 750 pixels up to one of 1920 ×
+1000; **nobody has used it for a whole project on a real screen yet**. What was not checked, or is not as
+it should be:
 
-* **A window lower than 700 pixels**: a Full HD laptop screen at 150 % leaves about 670 pixels under its
-  taskbar.
+* **A window lower than 700 pixels** was not checked: a Full HD laptop screen at 150 % leaves about 670 pixels
+  under its taskbar, and the window then opens no larger than that screen ([Screens](#screens)).
 * **The title bar that BDStyler draws on Windows** was not used with the mouse (moving, resizing by the
   edges, the Snap Layouts of Windows 11).
 * **The Windows, Linux and macOS applications** were only started by the continuous integration (the
@@ -285,19 +397,25 @@ it for a whole project on a real screen yet**. What was not checked, or is not a
 * **In a narrow pane**, the description of a track is cut in the tables of the **Title** tab (point at it
   to read it whole, or widen the pane), and the resolution of a menu, in the **Properties** tab, wraps
   onto two lines.
-* **The light mode** is checked by tests (the contrast of every pair of text and ground, in both modes)
-  and by pictures taken without a screen. That the window follows the system when its mode changes while
-  BDStyler is open was tested by simulating the change, not by changing the mode of a system.
-* **The window of 2.0 on an Android tablet** has run on no tablet: its screens are compiled and checked
-  by lint, and its colors, its icons and what it asks of the engine are tested, but its layout, its
-  gestures and its looks were never seen on a screen ([The tablet window](11-android.md#the-tablet-window-20)).
+* **The light mode, and the system's mode**, which is the default since 2.0.0rc1 (the betas were dark until
+  the user chose), are checked by tests (the contrast of every pair of text and ground, in both modes) and by
+  pictures taken without a screen. That the window follows the system when its mode changes while BDStyler is
+  open was tested by simulating the change, not by changing the mode of a system.
+* **The window of 2.0 on an Android tablet** was seen running on one tablet only, with the third beta (a
+  capture of the window opened on a new project, which showed the cut names that 2.0.0rc1 corrects): its
+  screens are compiled and checked by lint, and its colors, its icons and what it asks of the engine are
+  tested, but its gestures were never seen, nor a whole project edited on one, nor this version
+  ([The tablet window](11-android.md#the-tablet-window-20)).
 * **The graphic effects** (an outline, a shadow, a gradient, a turned shape, a translucent image) are
   tested, and their pictures were looked at, but **no player has shown a menu that has one**, and their
   controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
   texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
-* **A project saved by 2.0.0b3 no longer opens in 1.x, nor in 2.0.0b1 or 2.0.0b2**: the project file is at
-  schema 6 ([the project file](../reference/project-file.md)). Keep a copy of the projects that you
-  still want to open there.
+* **A project saved by 2.0.0rc1 no longer opens in the releases before it, nor in the betas of 2.0**: the
+  project file is at schema 7 ([the project file](../reference/project-file.md),
+  [Files and settings](06-files-and-settings.md#the-project-file)).
+  **A project of 2.0.0b3 is to be opened by 2.0.0rc1 or later**: it says schema 6, which releases 1.5 and
+  1.6 know, so they open it, but they know none of its effects and drop them when they save it again. Keep a
+  copy of the projects that you still want to open in another version.
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.

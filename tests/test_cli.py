@@ -332,11 +332,11 @@ class TestValidate:
         ac3_project.disc.normalize_loudness = True
         save_project(ac3_project, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == 6  # a switch of the disc, not a new schema
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["project"]["disc"]["normalize_loudness"] is True
         assert run("validate", path) == cli.SUCCESS
 
-    def test_a_schema_3_project_and_a_schema_6_one_give_the_same_report(
+    def test_a_schema_3_project_and_a_current_one_give_the_same_report(
         self,
         tools: object,
         sample_project: Project,
@@ -345,7 +345,8 @@ class TestValidate:
     ) -> None:
         """Version 1.0 wrote schema 3; guides and groups (schema 4) do not touch the disc, nor
         does the deinterlacing (schema 5) of a title whose source is not known to be interlaced,
-        nor the effects (schema 6) left as a new element has them.
+        nor the look of the subtitles (schema 6) when it is the usual one, nor the effects
+        (schema 7) left as a new element has them.
         """
         old, new = sample_media / "v1.bdstyler", sample_media / "v2.bdstyler"
         save_project(sample_project, old)
@@ -364,7 +365,9 @@ class TestValidate:
         main.guides = [Guide(GuideOrientation.VERTICAL, 960)]
         main.elements[3].group_id = main.elements[4].group_id = "g"
         save_project(sample_project, new)
-        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 6
+        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == (
+            Project.SCHEMA_VERSION
+        )
         reports = []
         for path in (old, new):
             assert run("validate", path, "--json") == cli.SUCCESS
@@ -373,8 +376,8 @@ class TestValidate:
             reports.append(capsys.readouterr().out)
         assert reports[0] == reports[2] and reports[1] == reports[3]
 
-    @pytest.mark.parametrize("schema", [4, 5])
-    def test_a_project_of_1_2_or_1_3_and_one_with_effects_give_the_same_report(
+    @pytest.mark.parametrize("schema", [4, 5, 6])
+    def test_a_project_of_1_2_to_1_6_and_one_with_effects_give_the_same_report(
         self,
         tools: object,
         sample_project: Project,
@@ -382,10 +385,10 @@ class TestValidate:
         capsys: pytest.CaptureFixture[str],
         schema: int,
     ) -> None:
-        """Version 1.2 wrote schema 4, and version 1.3 schema 5; the effects of schema 6 change
-        the look of a menu, not what is said of the disc. An arrow that these versions turned a
-        quarter turn along the edge of the menu is still inside it, though the box that schema 6
-        turns is not.
+        """Version 1.2 wrote schema 4, version 1.3 schema 5 and versions 1.5 and 1.6 schema 6; the
+        effects of schema 7 change the look of a menu, not what is said of the disc. An arrow that
+        these versions turned a quarter turn along the edge of the menu is still inside it, though
+        the box that schema 7 turns is not.
         """
         old, new = sample_media / f"schema-{schema}.bdstyler", sample_media / "effects.bdstyler"
         drawn = Rect(8, 300, 33, 170)  # the box that the arrow filled, and still fills
@@ -409,7 +412,9 @@ class TestValidate:
         title.outline_width, title.shadow, title.shadow_dx = 6, True, -40
         logo.opacity = 50
         save_project(sample_project, new)
-        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == 6
+        assert json.loads(new.read_text(encoding="utf-8"))["schema_version"] == (
+            Project.SCHEMA_VERSION
+        )
         reports = []
         for path in (old, new):
             assert run("validate", path, "--json") == cli.SUCCESS

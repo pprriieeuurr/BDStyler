@@ -34,7 +34,8 @@ Benennen Sie Ihre Dateien in der gewünschten Reihenfolge, oder füllen Sie die 
 * **Löschen**, im Menü eines Rechtsklicks auf einen Titel (oder die Taste **Entf**), löscht diesen Titel.
   Die Schaltflächen, die zu ihm führten, bleiben ohne Ziel: Ihre Aktion lautet auf der Registerkarte
   **Eigenschaften** **Einen Titel abspielen (nicht gefunden)**, und auf der Disc würden sie nichts tun.
-  Geben Sie ihnen eine andere Aktion oder löschen Sie sie ebenfalls.
+  Geben Sie ihnen eine andere Aktion oder löschen Sie sie ebenfalls. Wenn der Titel die Disc gestartet hat
+  ([weiter unten](#wiedergabe)), startet die Disc wieder mit dem Hauptmenü.
 
 ## Die Analyse eines Videos
 
@@ -72,7 +73,7 @@ Wählen Sie im linken Bereich einen Titel aus: Die Registerkarte **Titel** des B
 zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede Änderung lässt sich mit
 **Strg+Z** rückgängig machen.
 
-![Die Registerkarte Titel: Name, Datei und ihre Analyse, was am Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/title-panel.png)
+![Die Registerkarte Titel: Name, Datei und ihre Analyse, ob der Titel die Disc startet und was an seinem Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/title-panel.png)
 
 ### Name, Datei und Analyse
 
@@ -83,6 +84,15 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
 
 ### Wiedergabe
 
+* **Beim Start der Disc abspielen**: Die Disc beginnt mit diesem Titel, vor jedem Menü: ein Intro, auf das
+  das Menü folgt, oder der Film selbst. Wenn der Titel endet, geht der Player dorthin, wohin **Am Ende** es
+  sagt (standardmäßig zum Hauptmenü), und die Taste **Top Menu** zeigt weiterhin das Hauptmenü. Nur ein
+  Titel startet die Disc: Wenn Sie das Häkchen bei einem anderen Titel setzen, übernimmt dieser den Start;
+  entfernen Sie es, startet die Disc wieder mit dem Hauptmenü. Der Befehl steht auch im Rechtsklickmenü
+  des Titels, und der linke Bereich vermerkt **startet die Disc** bei dem Titel, der die Disc startet.
+  BDStyler sperrt während dieses Titels keine Taste der Fernbedienung; je nach Player kann der Zuschauer
+  ihn also womöglich überspringen. **Eine Disc, die mit einem Titel startet, wurde noch nicht auf einem
+  Player ausprobiert**; die Simulation spielt ihn auch nicht ab, denn sie beginnt mit dem geöffneten Menü.
 * **Am Ende**: was der Player tut, wenn der Titel endet:
   * **Zurück zum Hauptmenü** (die übliche Wahl);
   * **Menü „…“**: ein anderes Menü, etwa das Kapitelmenü oder das der Extras;
@@ -118,19 +128,37 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
     Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
     (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
     Titel auf **Ohne Neukodierung kopieren** steht). Nur was die Disc deklariert, zählt noch: H.264 sowie
-    Größe, Abtastart und Bildrate eines der Formate oben und ein Stream, der mit einem IDR-Bild beginnt. Der
-    Titel zeigt dann **⚠ erzwungene Kopie** neben **Analyse**, und in der Liste **Titel & Videos** hat er
-    einen bernsteinfarbenen Punkt und dieselben Worte hinter seinem Namen. Kann die Disc das Video nicht so
-    übernehmen (ein 720p-Video auf einer 1080-Disc zum Beispiel) oder verlangt der Titel, es umzuwandeln
-    (**Immer Deinterlacing**), zeigt der Titel an denselben Stellen **✗ erzwungene Kopie unmöglich**, mit
-    einem roten Punkt, und der Tooltip der Liste sagt, warum; die Kompilierung bricht gleich am Anfang ab
-    und nennt den Grund und was zu tun ist (ist das Video im Format einer anderen Disc als Ihrer, nennt die
-    Meldung die Disc, die im Kompilierfenster zu wählen ist: Ein 1280 × 720-Video mit 50 Bildern pro Sekunde
-    braucht eine 720p-Disc mit 50): Anstelle der Kopie wird kein Video kodiert. Dasselbe gilt, wenn die
-    Prüfung des kopierten Clips ergibt, dass er sich nicht verwenden lässt (Kapitel auf demselben
-    Schlüsselbild, ein erstes Bild, das kein IDR-Bild ist). Ohne das Kästchen wird ein Video, das diese
-    Prüfung ablehnt, kodiert; der Bericht der Kompilierung sagt es und sagt auch, wann das Anhaken des
-    Kästchens die Kopie behalten hätte. **Keine erzwungene Kopie wurde auf einem Player ausprobiert.**
+    Größe, Abtastart und Bildrate eines der Formate oben. Der Titel zeigt dann **⚠ erzwungene Kopie** neben
+    **Analyse**, und in der Liste **Titel & Videos** hat er einen bernsteinfarbenen Punkt und dieselben
+    Worte hinter seinem Namen. Kann die Disc das Video nicht so übernehmen (ein 720p-Video auf einer
+    1080-Disc zum Beispiel) oder verlangt der Titel, es umzuwandeln (**Immer Deinterlacing**), zeigt der
+    Titel an denselben Stellen **✗ erzwungene Kopie unmöglich**, mit einem roten Punkt, und der Tooltip der
+    Liste sagt, warum; die Kompilierung bricht gleich am Anfang ab und nennt den Grund und was zu tun ist
+    (ist das Video im Format einer anderen Disc als Ihrer, nennt die Meldung die Disc, die im
+    Kompilierfenster zu wählen ist: Ein 1280 × 720-Video mit 50 Bildern pro Sekunde braucht eine 720p-Disc
+    mit 50): Anstelle der Kopie wird kein Video kodiert. Dasselbe gilt, wenn die Prüfung des kopierten Clips
+    ergibt, dass er sich nicht verwenden lässt (Kapitel auf demselben Schlüsselbild, ein erstes Bild, das
+    sich nicht zu einem IDR-Bild machen lässt). Ohne das Kästchen wird ein Video, das diese Prüfung ablehnt,
+    kodiert; der Bericht der Kompilierung sagt es und sagt auch, wann das Anhaken des Kästchens die Kopie
+    behalten hätte. **Keine erzwungene Kopie wurde auf einem Player ausprobiert.**
+
+    Ein Video, das mit einem I-Bild beginnt, das kein IDR-Bild ist (ein mitten in einer Bildgruppe
+    geschnittener Film, wie ihn ein Werkzeug hinterlässt, das ohne Kodierung schneidet), kann eine Disc so
+    nicht starten. Eine erzwungene Kopie macht dieses erste Bild zu einem IDR-Bild, ohne etwas neu zu
+    kodieren: Die Nummern der Bilder werden vom ersten bis zum nächsten IDR-Bild neu geschrieben, bei den
+    meisten solcher Filme (geschnitten aus einer x264-Kodierung mit offenen GOPs) also im ganzen Video;
+    die wenigen Bilder, die dem ersten auf dem Bildschirm vorausgehen, höchstens 16, werden entfernt; die
+    übrigen Bilder sind genau die der Quelle. Es wird nichts dekodiert oder kodiert, aber das Video wird
+    einmal mehr gelesen und geschrieben: Rechnen Sie mit etwa einer Minute je 3 bis 4 GB Video, wenn das
+    ganze Video neu geschrieben wird (mehrere Minuten für einen Spielfilm), mit viel weniger, wenn bald
+    nach dem Anfang ein weiteres IDR-Bild folgt, und mit etwa zehn Sekunden mehr für die Prüfung (das
+    Dekodieren von bis zu 15 Sekunden des Ergebnisses). Solange er läuft, braucht der Schritt im
+    Arbeitsordner Platz für eine weitere Kopie des Videos. Ein Hinweis sagt, wie viele Bilder entfernt
+    wurden und bis wohin die Nummern neu geschrieben wurden. Ist das nicht möglich (die meisten Videos in
+    CAVLC, die x264 mit cabac=0 schreibt, in Halbbildern kodierte Bilder oder ein erstes Bild, dem die
+    Parametersätze fehlen und die eine zweite Kopie des Videos nicht liefern kann), bricht die
+    Kompilierung ab und nennt den Grund. Ohne das Kästchen wird ein solches Video wie bisher kodiert.
+    **Auch das wurde auf keinem Player ausprobiert.**
 * **Deinterlacing**: was mit einem Video geschieht, das in Halbbildern gefilmt wurde (alte Camcorder,
   Fernsehaufnahmen, DVDs), wenn es umgewandelt wird.
   * **Automatisch (nach der Analyse)**: Das Video wird deinterlaced, wenn die Analyse sagt, dass es
@@ -415,10 +443,18 @@ Englisch).
 
 Die Tabelle listet die Untertitel, die das Video enthält, und die Untertiteldateien, die Sie hinzufügen.
 
-* **SRT hinzufügen…** fügt eine Untertiteldatei im SRT-Format hinzu, dem verbreitetsten. Ihre Sprache wird
-  aus dem Namen erraten: `film.de.srt` ist Deutsch, `film.en.srt` Englisch. Prüfen Sie sie in der Spalte
-  **Sprache**.
-* **Entfernen** entfernt die ausgewählte SRT-Datei (Spuren aus dem Video selbst werden stattdessen
+* **Hinzufügen…** fügt Untertiteldateien hinzu: SRT-, ASS-, SSA- (SubStation Alpha) und WebVTT-Dateien,
+  erkannt am Ende ihres Namens (`.srt`, `.ass`, `.ssa`, `.vtt`, auch in Großbuchstaben). Ihre Sprache wird
+  aus dem Namen erraten: `film.de.srt` ist Deutsch, `film.en.vtt` Englisch. Prüfen Sie sie in der Spalte
+  **Sprache**. Aus einer ASS- oder SSA-Datei behält BDStyler den Text, kursiv, fett und unterstrichen und ob
+  eine Zeile oben, in der Mitte oder unten steht; die Farben, Schriften und Positionen der Datei werden
+  nicht gezeichnet, und die Kompilierung sagt das, es sei denn, Sie haken für die Spur **Stile behalten
+  (experimentell)** an (siehe unten). Die Ebenen der Datei werden nicht gezeichnet, bis auf einen Fall:
+  Eine Zeile, die eine Zeile einer höheren Ebene wiederholt (derselbe Text und dieselben Zeiten, die Kopie,
+  die einem Text seinen Schatten gibt), wird einmal gezeigt. Eine WebVTT-Datei behält ebenfalls Text,
+  kursiv, fett und unterstrichen, und jede Zeile steht unten: Ihre Einstellungen `line`, `position` und
+  `align` werden nicht gelesen.
+* **Entfernen** entfernt die ausgewählte Untertiteldatei (Spuren aus dem Video selbst werden stattdessen
   abgewählt).
 * **Gebrannt**, **Sprache**, **Auf der Disc** und die Pfeile funktionieren wie bei den Tonspuren. Eine
   Disc enthält höchstens 32 Untertitelspuren pro Titel.
@@ -428,10 +464,84 @@ Die Tabelle listet die Untertitel, die das Video enthält, und die Untertiteldat
 
 Den Text der Untertitel zeichnet BDStyler als Bilder, die Form, die Blu-ray-Player brauchen. Ihre Größe
 (klein, normal oder groß) und ihre Farbe (weiß oder gelb) wählen Sie für die ganze Disc im Fenster **Disc
-kompilieren**. Kursiv und fett bleiben erhalten, und eine Zeile kann oben im Bild stehen.
+kompilieren**, ebenso ihre Kontur, ihren Rand, einen Kasten hinter ihnen (experimentell) und ihre Schrift.
+Kursiv und fett bleiben erhalten, und eine Zeile kann oben im Bild stehen.
 
-Manche Untertitel können noch nicht auf die Disc: Bild-Untertitel von DVDs oder Fernsehaufnahmen und
-Blu-ray-Untertitel für eine andere Bildgröße. Die Tabelle markiert sie mit **Nicht gebrannt**.
+Eine Spur kann auch ein **eigenes Aussehen** haben (seit 1.5.0): Wählen Sie sie in der Tabelle aus, und
+unter der Tabelle hat **Einstellungen der ausgewählten Spur** zwei Listen, **Farbe** und **Größe**, deren
+erster Eintrag, **Wie die Disc**, der ist, den jede Spur hat, bis man ihr einen anderen gibt. Jede Wahl ist
+ein Schritt für **Strg+Z**, und die Spalte **Auf der Disc** sagt es unter der Nummer der Spur (*2 ·
+gerendert / gelb, groß*). Gedacht ist es für einen Film mit zum Beispiel gelben Untertiteln für eine Sprache
+und weißen für eine andere. Nur eine Spur, die BDStyler aus einem Text zeichnet (eine Untertiteldatei, eine
+Textspur des Videos), kann eines haben: Eine PGS-Spur, die aus einem Blu-ray-Video kopiert wurde, und eine
+Bildspur, die aus einer DVD oder einer Fernsehaufnahme umgewandelt wurde (siehe unten), behalten die Bilder,
+die sie haben, und die Liste sagt das. Die Kontur, der Rand, der Kasten und die Schrift bleiben die der Disc.
+Wie der Rest des Aussehens wurde das noch nicht auf einem Player ausprobiert.
+
+Eine Spur, die nicht zum Bild passt, lässt sich zeitlich verschieben (seit 1.5.0): Unter derselben
+Überschrift verschiebt **Verschiebung** die ganze Spur, in Millisekunden. Eine positive Zahl verzögert die
+Untertitel, eine negative zieht sie vor; die Pfeile ändern sie um 100 ms, und jede ganze Zahl bis zu einer
+Stunde in beide Richtungen kann eingegeben werden. Es gilt für jede Spur, die auf die Disc kommt, auch für
+eine aus dem Video kopierte PGS-Spur (ihre Bildschirme werden verschoben, ihre Bilder nicht angefasst). Was
+die Verschiebung vor den Anfang des Videos oder hinter sein Ende schiebt, wird nicht gebrannt, und die
+Kompilierung sagt, wie viele Bildschirme das sind: Ein Textuntertitel, der nur zum Teil vor dem Anfang
+liegt, beginnt am Anfang, während ein kopierter PGS-Bildschirm, der davor beginnen würde, ganz
+weggelassen wird. Ein Bildschirm, dem die Verschiebung weniger als 0,2 s im Video lässt, wird nicht gezeigt,
+wie bei jedem Untertitel. Die Spalte **Auf der Disc** sagt sie nicht (ihr Tooltip schon). Jede Änderung ist
+ein Schritt für **Strg+Z**, und aufeinanderfolgende Änderungen derselben Spur bilden einen. Die
+Verschiebung wurde noch nicht auf einem Player ausprobiert.
+
+**Erzwungene Spur (experimentell, seit 1.5.0).** Unter der Verschiebung markiert das Kästchen **Erzwungene
+Spur (experimentell)** jeden Untertitel der Spur als *erzwungenen* Untertitel, die Art, die auch dann
+gezeigt werden soll, wenn der Zuschauer die Untertitel ausgeschaltet hat, etwa die Zeilen in einer
+Fremdsprache in einem Film. BDStyler hakt es für Sie an, wenn eine Text- oder eine Bildspur (DVD,
+Fernsehaufnahme) des Videos als erzwungen markiert ist und wenn eine Untertiteldatei hinzugefügt wird, deren
+Name das Wort **forced** nach ihrem Titel trägt (`film.forced.de.srt`, `film.de.forced.srt`,
+`film.forced.pt-BR.srt`: `The.Forced.Hand.de.srt` ist nicht erzwungen, *Forced* gehört zu seinem Titel). Es
+wird nicht angeboten für eine PGS-Spur, die aus einem Blu-ray-Video kopiert wurde und die Kennzeichen
+behält, die sie hat; der Bereich sagt das, und die Kompilierung auch. Jede Änderung ist ein Schritt für
+**Strg+Z**. **Kein Player wurde damit ausprobiert, und BDStyler weiß nicht, ob einer eine erzwungene Spur
+zeigt, während die Untertitel aus sind**: Das hängt von der Untertitelspur ab, die der Player ausgewählt
+lässt, was BDStyler nicht wählt, und nur eine Spur, die unter **Beim Start** gewählt wurde, wird sicher
+gezeigt ([Kompatibilität und Grenzen](../../advanced-guide/10-compatibility-and-limits.md), auf Englisch).
+
+**Die Stile einer ASS- oder SSA-Spur behalten (experimentell, seit 1.5.0).** Unter dem Kästchen für erzwungene
+Spuren ist **Stile behalten (experimentell)** für eine Spur aus einer ASS- oder SSA-Datei oder aus einer ASS-
+oder SSA-Spur des Videos: Sie wird **in den Farben und an den Stellen gezeichnet, die ihr Skript sagt**,
+statt im Aussehen der Disc. Behalten werden: die Farbe jedes Stils und jedes Farbbefehls im Text (mehrere
+Farben in einer Zeile funktionieren), die Ausrichtung, die Ränder und die `\pos`-Punkte, von der Größe des
+Bildes des Skripts auf das Bild der Disc umgerechnet (1920 × 1080 oder 1280 × 720); ein Text kommt dem Rand
+nie näher als die Ränder der Disc (der Titelsicherheitsbereich und, mit einem Kasten, dessen Innenabstand).
+Die Buchstaben sind deckend, die Kontur bleibt schwarz (schwarze oder sehr dunkle Buchstaben gehen darin
+verloren), und die Liste **Farbe** ist für die Spur deaktiviert, mit einem Satz, der sagt, warum (ihre
+Liste **Größe** zählt weiterhin). Nicht behalten werden: Transparenz, die Farben von Kontur und Schatten,
+Schriften und Größen, Bewegungen, Überblendungen, Karaoke, Zeichnungen, Drehung und Skalierung. Eine Zeile
+oben und eine unten, die zusammen gezeigt werden, werden als ein Bild gezeichnet; Zeilen derselben
+Ausrichtung, die das Skript wirklich auseinanderlegt, werden übereinander gezeichnet, wenn sie sich treffen
+(ein ASS-Player würde sie auseinanderschieben). Die Kompilierung sagt, was behalten wird und was nicht,
+einmal für jeden Film; eine Spur, die nicht ASS oder SSA ist, hat nichts zu behalten (das Kästchen ist
+deaktiviert). Jede Änderung ist ein Schritt für **Strg+Z**. **Kein Player wurde damit ausprobiert** (die
+Bilder nutzen für jeden Bildschirm eine eigene Palette, bis zu 254 Farben), und eine Spur, die es nicht
+verlangt, wird wie zuvor geschrieben
+([Handbuch für Fortgeschrittene, Untertitel](../../advanced-guide/03-subtitles.md#keeping-the-styles-of-an-ass-or-ssa-track-experimental),
+auf Englisch).
+
+**Bild-Untertitel von DVDs und Fernsehaufnahmen (experimentell, seit 1.5.0).** Ein Video, das von einer DVD
+stammt (seine Untertitel sind Bilder, die *VobSub* der Matroska-Dateien und der DVD-Dateien) oder von einer
+Fernsehaufnahme (die *DVB*-Untertitel), hat Spuren, die BDStyler beim Kompilieren der Disc **ins
+Blu-ray-Format umwandelt**: Sie werden wie die anderen angehakt, und die Spalte **Auf der Disc** sagt *3 ·
+umgewandelt*. Die Bilder werden auf das Bild des Videos skaliert, sodass sie dort bleiben, wo sie waren, und
+behalten ihre Farben. Das ist **experimentell**: Kein Player hat eine solche Spur abgespielt (Bilder, die von
+480 oder 576 Zeilen hochskaliert sind und mehrere Farben haben, sind größer als die Bilder eines Textes), und
+die Umwandlung von BDStyler wurde an Streams ausprobiert, die von den eigenen Encodern von ffmpeg erzeugt
+wurden, **nicht an echten DVDs oder Aufnahmen**, die abweichen können (erzwungene Subpictures, mehrere
+Regionen, Subpictures ohne Ende). Die Kompilierung liest das Video dafür ein weiteres Mal, was bei einer
+großen Datei länger dauert.
+[Einzelheiten](../../advanced-guide/03-subtitles.md#picture-subtitles-dvd-dvb) (auf Englisch).
+
+Manche Untertitel können nicht auf die Disc: die XSUB-Untertitel von DivX-Dateien, jedes andere Bildformat,
+eine Datei, die keine Untertiteldatei ist (SRT, ASS, SSA oder WebVTT), und Blu-ray-Untertitel für eine andere
+Bildgröße. Die Tabelle markiert sie mit **ignoriert**, und ihr Tooltip sagt, warum.
 
 ## Gut zu wissen
 

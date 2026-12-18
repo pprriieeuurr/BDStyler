@@ -6,8 +6,9 @@ auf einem Computer, denn Telefone haben keinen Blu-ray-Brenner.
 
 > [!WARNING]
 > Die schnelle Disc wurde auf einem Telefon ausprobiert. Der **Projekteditor** wurde noch nie auf einem
-> Telefon oder Tablet benutzt: Bewahren Sie eine Kopie eines Projekts auf, bevor Sie es auf dem Telefon
-> überschreiben, und melden Sie bitte, was schiefgeht.
+> Telefon benutzt, und auf einem Tablet wurde er nur beim Öffnen gesehen, in der dritten Beta von 2.0:
+> Bewahren Sie eine Kopie eines Projekts auf, bevor Sie es auf dem Telefon überschreiben, und melden Sie
+> bitte, was schiefgeht.
 
 ## Installieren
 
@@ -72,17 +73,37 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     steht.
   * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest
     (auch automatische Kapitel oder die der Datei), seine Tonspuren und Untertitel und was an seinem Ende
-    geschieht. Unter jeder Tonspur wählt **Ton auf der Disc** wie auf dem Computer zwischen **Bei Bedarf in
-    AC-3 umgewandelt** und **Originalton (experimentell)** und sagt, was die Spur auf der Disc wird (siehe
+    geschieht. Unter jeder Untertitelspur, die aus einem Text gezeichnet wird (eine Untertiteldatei, eine
+    Textspur des Videos), geben **Buchstabenfarbe** und **Buchstabengröße** ihr ein eigenes Aussehen statt
+    dem der Disc (seit 1.5.0); eine kopierte Bildspur behält ihre Bilder, und ein Hinweis sagt das.
+    **Verschiebung (ms)** verschiebt die ganze Spur zeitlich, für jede Spur, die auf die Disc kommt, auch
+    eine kopierte: Eine positive Zahl verzögert sie, eine negative zieht sie vor. Die Zifferntastatur des
+    Telefons hat kein Minuszeichen, verwenden Sie also die Tasten **−** und **+**, die den Wert um 100 ms
+    ändern (eine negative Zahl, die auf dem Computer eingegeben wurde, wird angezeigt und behalten).
+    **Erzwungene Untertitel (experimentell)** markiert die Spur als erzwungen, für eine Spur, die BDStyler
+    zeichnet oder umwandelt (eine kopierte PGS-Spur behält ihre eigenen Kennzeichen, und der Schalter ist
+    für sie aus); kein Player wurde damit ausprobiert, und was ein Player mit einer erzwungenen Spur
+    macht, während die Untertitel aus sind, ist nicht bekannt. **Stile der Datei behalten (experimentell)**
+    ist für eine Spur aus einer ASS- oder SSA-Datei oder einem solchen Stream: Sie wird in den Farben und an
+    den Stellen gezeichnet, die ihr Skript sagt, statt im Aussehen der Disc (für jede andere Spur ist der
+    Schalter aus); kein Player wurde damit ausprobiert (siehe
+    [Videos und Titel](05-videos-and-titles.md#untertitel)). Unter jeder Tonspur wählt **Ton auf der Disc**
+    wie auf dem Computer zwischen **Bei Bedarf in AC-3 umgewandelt** und **Originalton (experimentell)** und
+    sagt, was die Spur auf der Disc wird (siehe
     [Videos und Titel](05-videos-and-titles.md#der-ton-einer-spur-umgewandelt-oder-das-original)).
   * **Disc**: der Name des Projekts, die **Datenträgerbezeichnung** (der Name der Disc), der Disc-Typ, die
     Videoqualität, das **Videoformat** (1080 oder 720p, experimentell: teilweise auf einem Player abgespielt,
     nur mit 50 Bildern pro Sekunde; seine Wahl wandelt die Menüs um und verschiebt die Bildrate, wie auf dem Computer), die
-    Bildrate (die Liste ist die des Formats), Größe und Farbe der Untertitel, die **AC-3-Bitrate** (die
+    Bildrate (die Liste ist die des Formats), Größe, Farbe, Kontur und Rand der Untertitel und der Kasten
+    hinter ihnen (seit 1.5.0, die letzten drei; der Kasten ist experimentell und hat seinen Hinweis unter
+    seiner Zeile; auf dem Telefon gibt es keine Vorschau), die **AC-3-Bitrate** (die
     Rate des Tons, der in AC-3 umgewandelt wird: [Die Disc erstellen](09-making-the-disc.md#kodierung)),
     **Lautstärke normalisieren** (seit 1.3.0: Jeder Ton, der kodiert wird, wird auf -23 LUFS gebracht,
     standardmäßig aus, mit einem Hinweis unter den Einstellungen, der sagt, was es tut), **Beim Start der
-    Disc**, die Farben des Projekts und **Prüfen**, das die Probleme auflistet.
+    Disc**, die Farben des Projekts und **Prüfen**, das die Probleme auflistet. Die auf einem Computer gewählte
+    Schrift der Untertitel wird behalten und gespeichert, und ein Hinweis zeigt sie, aber sie lässt sich hier
+    nicht ändern: Das Telefon zeichnet die Untertitel mit Liberation Sans, und **Prüfen** sagt das, wenn das
+    Projekt eine andere Schrift nennt.
 * **Rückgängig** und **Wiederholen**, **Speichern** und **Speichern unter…**.
 
 Wenn Sie ein Projekt auf dem Telefon kompilieren, wird es mit den Einstellungen kompiliert, die es enthält,
@@ -146,9 +167,10 @@ gedreht gezeichnet, aber der Rahmen um sie, den Sie ziehen und in der Größe ä
 Kastens, bevor sie gedreht wird.
 
 > [!WARNING]
-> Auf einem Tablet wurde dieses Fenster noch nicht ausgeführt: Es wurde nur kompiliert und geprüft.
-> Bewahren Sie eine Kopie eines Projekts auf, bevor Sie darüber speichern, und melden Sie, was falsch
-> aussieht oder nicht funktioniert.
+> Ein Tablet hat dieses Fenster einmal gezeigt, in der dritten Beta von 2.0 (es öffnete sich mit einem neuen
+> Projekt), aber es wurde nicht gemeldet, dass darauf ein ganzes Projekt bearbeitet wurde, und diese Version
+> wurde nur kompiliert und geprüft. Bewahren Sie eine Kopie eines Projekts auf, bevor Sie darüber speichern,
+> und melden Sie, was falsch aussieht oder nicht funktioniert.
 
 ## Die Testdisc
 

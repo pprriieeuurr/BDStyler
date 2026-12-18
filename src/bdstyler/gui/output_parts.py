@@ -1,15 +1,13 @@
 """The parts that the dialogs of compiling, burning and diagnosing share: the headings of their
 groups, the pill of their header, their forms and buttons, the rows of the checks, the size in the
-footer and the body that scrolls on a short screen. Their look is in
+footer and the log that shrinks on a short screen. Their look is in
 :mod:`bdstyler.gui.design.style_output`.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import (
-    QEvent,
     QModelIndex,
-    QObject,
     QPersistentModelIndex,
     QPointF,
     QRect,
@@ -19,7 +17,6 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QResizeEvent
 from PySide6.QtWidgets import (
-    QDialog,
     QFormLayout,
     QFrame,
     QHBoxLayout,
@@ -27,7 +24,6 @@ from PySide6.QtWidgets import (
     QListView,
     QPlainTextEdit,
     QPushButton,
-    QScrollArea,
     QSizePolicy,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -39,9 +35,9 @@ from .design import icons
 from .design.tokens import current
 from .design.widgets import Dot, ElidedLabel, GaugeBar, label
 from .qt_utils import tone
+from .screen_fit import FitLog
 
 __all__ = [
-    "BodyScroll",
     "CheckDelegate",
     "Estimate",
     "HeaderPill",
@@ -49,7 +45,6 @@ __all__ = [
     "SectionHeading",
     "align_form_labels",
     "dialog_button",
-    "fit_to_screen",
     "repolish",
     "settings_form",
 ]
@@ -101,12 +96,13 @@ class HeaderPill(QFrame):
         self.dot.set_color(color)
 
 
-class LogView(QPlainTextEdit):
-    """The log of a run, read-only: its last lines stay in sight when its height changes, as when
-    the result appears under it."""
+class LogView(FitLog):
+    """The log of a run, read-only: ``natural`` px high at least, a few lines on a short screen
+    (:class:`~bdstyler.gui.screen_fit.FitLog`); its last lines stay in sight when its height
+    changes, as when the result appears under it."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
+    def __init__(self, natural: int, parent: QWidget | None = None) -> None:
+        super().__init__(natural, parent)
         self.setObjectName("runLog")
         self.setReadOnly(True)
         self.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
@@ -160,42 +156,6 @@ def repolish(widget: QWidget) -> None:
     style.unpolish(widget)
     style.polish(widget)
     widget.update()
-
-
-def fit_to_screen(dialog: QDialog, width: int, height: int) -> None:
-    """Gives ``dialog``, about to be shown, this size — or what its screen leaves of it."""
-    room = dialog.screen().availableGeometry()
-    width = max(dialog.minimumWidth(), min(width, room.width() - 32))
-    dialog.resize(width, min(height, room.height() - 16))
-
-
-class BodyScroll(QScrollArea):
-    """The body of a dialog, which scrolls up and down when the screen is too short for it, never
-    sideways: it asks for the width of what it holds.
-    """
-
-    def __init__(self, content: QWidget, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setFrameShape(QFrame.Shape.NoFrame)
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # Tab goes from field to field
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.setWidgetResizable(True)
-        self.setWidget(content)
-        self._content = content  # ``widget()`` may be ``None`` for the stubs of Qt
-
-    def minimumSizeHint(self) -> QSize:
-        width = self._content.minimumSizeHint().width()
-        return QSize(width + self.verticalScrollBar().sizeHint().width(), 120)
-
-    def sizeHint(self) -> QSize:
-        hint = self._content.sizeHint()
-        return QSize(hint.width() + self.verticalScrollBar().sizeHint().width(), hint.height())
-
-    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        # what the content asks for has changed: so does what the body asks of the dialog
-        if event.type() == QEvent.Type.LayoutRequest and watched is self._content:
-            self.updateGeometry()
-        return super().eventFilter(watched, event)
 
 
 # --------------------------------------------------------------------------- #

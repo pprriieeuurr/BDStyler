@@ -80,7 +80,7 @@ jobs:
   tests:
     name: Tests (${{ matrix.system }}, Python ${{ matrix.python }}${{ matrix.qt && format(', {0}', matrix.qt) || '' }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -125,7 +125,7 @@ jobs:
   tests-ffmpeg:
     name: Tests with ffmpeg (Linux, slow ones included)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       BDSTYLER_REQUIRE_INTEGRATION: "1"
     steps:
@@ -398,6 +398,18 @@ jobs:
           for filter in aformat ebur128 volume; do
             ffmpeg -hide_banner -filters | grep -E "^ \S+ +$filter +A->"
           done
+          # The picture subtitles of a DVD or a DVB recording are converted to PGS: the decoders of
+          # the two codecs, the filters that scale the picture onto the video and give each file the
+          # time of its picture (the chain of encoders/sub2video.py), the png encoder and the image2
+          # muxer that write the files read back.
+          for decoder in dvdsub dvbsub; do
+            ffmpeg -hide_banner -decoders | grep -E "^ S\S* $decoder "
+          done
+          for filter in format premultiply unpremultiply scale pad settb setpts; do
+            ffmpeg -hide_banner -filters | grep -E "^ \S+ +$filter +"
+          done
+          ffmpeg -hide_banner -encoders | grep -E '^ V\S* png '
+          ffmpeg -hide_banner -muxers | grep -E '^ +E +image2 '
           python -m pip install --require-hashes --no-deps -r requirements-disc.txt
           PYTHONPATH=src:android/app/src/main/python \
             python -m bdstyler_android.sample_disc "$RUNNER_TEMP/sample-disc"

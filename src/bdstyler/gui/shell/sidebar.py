@@ -3,9 +3,10 @@ titles and their videos, then the layers of the menu shown, its background last.
 
 A click shows a menu in the editor or a title in the inspector; a right click offers the
 commands of the item, and the panel emits the same requests. Del removes the chosen item and F2
-renames it. The thumbnails are drawn again shortly after their menu changes. The layers are the
-one part of the panel that changes the project itself, through the undo stack; a filter shows
-only those whose kind or name contain a text.
+renames it. The title that starts the disc says so, and so does a menu other than the main one
+when the disc starts on it. The thumbnails are drawn again shortly after their menu changes. The
+layers are the one part of the panel that changes the project itself, through the undo stack; a
+filter shows only those whose kind or name contain a text.
 """
 
 from __future__ import annotations
@@ -59,11 +60,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from bdstyler.core.disc_start import menu_starts_disc, starts_disc
 from bdstyler.core.media_import import describe_title, title_status
 from bdstyler.core.slots import empty_slots, is_slot
 from bdstyler.i18n import tr, trn
 from bdstyler.models import Background, BackgroundKind, ElementKind, Menu, Title
 
+from ..descriptions import start_mark
 from ..design import icons
 from ..design.tokens import Metrics, current
 from ..design.widgets import icon_button, label
@@ -86,6 +89,8 @@ _SYMBOL = Qt.ItemDataRole.UserRole + 3
 _SLOT = Qt.ItemDataRole.UserRole + 4
 #: Whether the menu of a card is the main menu (the one the disc opens on).
 _MAIN = Qt.ItemDataRole.UserRole + 6
+#: Whether the disc starts on the menu of a card, which is not the main menu.
+_STARTS = Qt.ItemDataRole.UserRole + 7
 #: Id of the card that adds a menu, after the thumbnails.
 NEW_MENU = "+"
 #: Delay (ms) before the thumbnails of changed menus are drawn again.
@@ -113,15 +118,18 @@ def _clock(milliseconds: int) -> str:
     return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
 
 
-def _title_detail(title: Title, symbol: str, status: str) -> str:
-    """What follows the name of a title: its duration and chapters, or what it needs. A video
-    that is to convert, that is copied whatever the checks of a copy say (a forced copy) or that
-    is unusable (no video, or a forced copy that the disc cannot take) says so first: the mark
-    before the name is a shape, and the words are what a person who does not see it is told.
+def _title_detail(title: Title, symbol: str, status: str, *, starts: bool = False) -> str:
+    """What follows the name of a title: whether the disc starts with it, its duration and
+    chapters, or what it needs. A video that is to convert, that is copied whatever the checks of
+    a copy say (a forced copy) or that is unusable (no video, or a forced copy that the disc
+    cannot take) says so first: the mark before the name is a shape, and the words are what a
+    person who does not see it is told.
     """
+    facts = [start_mark()] if starts else []
     if is_slot(title):
-        return tr("(à choisir)")
-    facts = [status] if symbol in ("↻", "⚠", "✗") else []
+        return " · ".join([*facts, tr("(à choisir)")])
+    if symbol in ("↻", "⚠", "✗"):
+        facts.append(status)
     if title.duration_ms:
         facts.append(_clock(title.duration_ms))
     chapters = len(title.chapters)
@@ -257,14 +265,19 @@ class _MenuDelegate(QStyledItemDelegate):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(colors.header))
         painter.drawEllipse(badge)
-        if index.data(_MAIN):  # the main menu: a star in the main color, on the other corner
+        if index.data(_MAIN) or index.data(_STARTS):
+            # The main menu: a star in the main color, on the other corner. A menu that the disc
+            # starts on instead: the mark of "play" in its place.
             mark = QRectF(frame.right() - 21, frame.top() + 4, 17, 17)
             painter.setBrush(QColor(colors.accent_strong))
             painter.drawEllipse(mark)
-            star = icons.pixmap(
-                "star", colors.accent_text, 11, painter.device().devicePixelRatioF()
+            sign = icons.pixmap(
+                "star" if index.data(_MAIN) else "play",
+                colors.accent_text,
+                11,
+                painter.device().devicePixelRatioF(),
             )
-            painter.drawPixmap(QPointF(mark.left() + 3, mark.top() + 3), star)
+            painter.drawPixmap(QPointF(mark.left() + 3, mark.top() + 3), sign)
         number = QFont(option.font)
         number.setPixelSize(10)
         number.setBold(True)
@@ -514,6 +527,7 @@ class Sidebar(QWidget):
     analyzeRequested = Signal(str)
     reportRequested = Signal(str)
     chooseVideoRequested = Signal(str)
+    startRequested = Signal(str, bool)  # title identifier, whether the disc starts with it
     removeSlotsRequested = Signal()
     titleSelected = Signal(str)
     #: The settings of the background of the menu shown were asked for.
@@ -807,17 +821,21 @@ class Sidebar(QWidget):
         doc = self._doc
         main = doc.project.main_menu() if doc is not None else None
         is_main = main is not None and main.id == menu.id
+        starts = doc is not None and menu_starts_disc(doc.project, menu.id)
         item.setText(menu.name)
         item.setData(_MAIN, is_main)
+        item.setData(_STARTS, starts)
+        notes = [tr("menu principal")] if is_main else [start_mark()] if starts else []
         item.setData(
             Qt.ItemDataRole.AccessibleTextRole,
-            f"{menu.name} ({tr('menu principal')})" if is_main else menu.name,
+            f"{menu.name} ({', '.join(notes)})" if notes else menu.name,
         )
         count = len(menu.buttons())
         item.setToolTip(
             f"{menu.name} — {menu.resolution.value} — "
             + trn("{count} bouton", "{count} boutons", count).format(count=count)
             + (" — " + tr("menu principal") if is_main else "")
+            + (" — " + start_mark() if starts else "")
         )
 
     @staticmethod
@@ -906,10 +924,11 @@ class Sidebar(QWidget):
                 # cannot take (another size, another frame rate) is a failure, not a warning.
                 disc = project.disc
                 symbol, status = title_status(title, disc.frame_rate, disc.video_format)
+                starts = starts_disc(project, title.id)
                 item = QListWidgetItem(title.name)
                 item.setData(_ID, title.id)
                 item.setData(_SYMBOL, symbol)
-                item.setData(_DETAIL, _title_detail(title, symbol, status))
+                item.setData(_DETAIL, _title_detail(title, symbol, status, starts=starts))
                 slot = is_slot(title)
                 item.setData(_SLOT, slot)
                 if slot:
@@ -918,7 +937,8 @@ class Sidebar(QWidget):
                 report = describe_title(
                     title, disc.frame_rate, disc.video_format, disc.normalize_loudness
                 )
-                item.setToolTip(plain_tooltip(f"{title.name} — {status}", *report))
+                heading = f"{title.name} — {status}" + (" — " + start_mark() if starts else "")
+                item.setToolTip(plain_tooltip(heading, *report))
                 self.video_list.addItem(item)
             self.titles_label.setText(tr("TITRES & VIDÉOS ({count})").format(count=len(titles)))
             free = len(empty_slots(project)) if project is not None else 0

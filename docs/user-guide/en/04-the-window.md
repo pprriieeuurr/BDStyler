@@ -58,9 +58,11 @@ more room.
   rename or delete it, or to set it as the main menu.
 * **Titles & videos**: one line per title, with a colored dot (explained in
   [Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)), a few words when its video is to
-  be converted, copied by force or unusable, its length and its number of chapters; a slot without a video
+  be converted, copied by force or unusable, its length and its number of chapters; the title that starts
+  the disc also says **starts the disc** ([Playback](05-videos-and-titles.md#playback)); a slot without a video
   says **(to choose)**. Click a title to see the **Title** tab on the right; double-click a slot to choose
-  its video; right-click a title for its commands. The button above the list adds videos.
+  its video; right-click a title for its commands (choose its video, analyze it again, rename it, delete
+  it, play it when the disc starts). The button above the list adds videos.
 * **Layers**: one row for each item of the open menu, the one in front at the top, with an eye to hide it
   and a lock to protect it, then a row for the **Background** of the menu. The funnel button filters the
   rows. The [Layers section of Menus](06-menus.md#layers) tells everything about it.
@@ -165,7 +167,8 @@ open. The list on the left holds:
   here.
 * **Open**: **Open a project…** and your recent projects (ten at most).
 * under **Project & disc**: **Info** (the open project and the disc it will make: location, status, disc
-  type, volume name, menus, titles…, and **Open the project folder**), **Save**, **Save as**, **Save as
+  type, volume name, what the disc plays first (**When the disc starts**: the main menu, or a title),
+  menus, titles…, and **Open the project folder**), **Save**, **Save as**, **Save as
   template**, **Compile disc**, **Burn an ISO image**, **Burn a disc folder** and **Diagnose a disc**.
 * at the bottom: **Preferences**, **Help** (the version of BDStyler and the help links: see
   [Getting help](11-troubleshooting.md#getting-help)) and **Quit**.

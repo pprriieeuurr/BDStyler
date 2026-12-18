@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QSettings, Qt
 from PySide6.QtGui import QAction, QActionGroup, QColor, QImage, QKeySequence, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -39,7 +39,7 @@ from PySide6.QtWidgets import (
 from bdstyler import i18n
 from bdstyler.burn.engine import MmcBackend
 from bdstyler.burn.simulator import SimulatedDrive
-from bdstyler.core.media_import import audio_tracks_for
+from bdstyler.core.media_import import audio_tracks_for, subtitle_tracks_for
 from bdstyler.core.settings import ACCENT_COLORS, DEFAULT_ACCENT, SettingsStore, read_settings
 from bdstyler.core.slots import is_slot
 from bdstyler.core.templates import templates
@@ -68,6 +68,8 @@ from bdstyler.models import (
     MediaInfo,
     Navigation,
     Project,
+    SubtitleStreamInfo,
+    SubtitleTrack,
     Title,
     VideoStreamInfo,
 )
@@ -86,6 +88,7 @@ PANELS = {
     "act_title_report",
     "act_title_rename",
     "act_title_delete",
+    "act_title_start",  # and the box of "Lecture", in the panel of the title
     # the button of the free slots, over the titles
     "act_remove_slots",
     # the "Style", "Navigation" and "Properties" tabs of the panel on the right
@@ -688,6 +691,97 @@ class TestPanels:
         assert film.audio_tracks[0].audio_mode is AudioMode.AUTO
         item = panel.audio_tracks.table.item(0, 3)
         assert item is not None and item.text() == "1 · AC-3 5.1"
+
+    def test_a_picture_track_of_a_dvd_is_shown_as_converted_in_the_panel_of_the_window(
+        self,
+        window: MainWindow,
+        analysed_title: Callable[..., Title],
+    ) -> None:
+        """The picture tracks of a DVD or of a TV recording are converted (EXPERIMENTAL), say so,
+        and have no look of their own to choose."""
+        film = window.document.project.titles[0]
+        made = analysed_title()
+        assert made.media is not None
+        film.source_path, film.media = made.source_path, made.media
+        film.media.subtitles = [
+            SubtitleStreamInfo(index=3, codec="dvd_subtitle", language="fre"),
+            SubtitleStreamInfo(index=4, codec="dvb_subtitle", language="eng"),
+            SubtitleStreamInfo(index=5, codec="xsub", language="ger"),
+        ]
+        film.subtitle_tracks = subtitle_tracks_for(film.media)
+        window.show_title(film.id)
+        panel = window._title_panel
+        table = panel.subtitle_tracks.table
+        cells = [table.item(row, 3) for row in range(3)]
+        assert all(cell is not None for cell in cells)
+        assert [cell.text() for cell in cells if cell] == ["1 · convertie", "2 · convertie", "—"]
+        assert cells[0] is not None and "EXPÉRIMENTAL" in cells[0].toolTip()
+        table.selectRow(0)
+        box = panel.subtitle_track_box
+        assert not box.color_combo.isEnabled() and not box.size_combo.isEnabled()
+        assert "convertie en PGS avec ses couleurs" in box.reason.text()
+
+    def test_the_offset_of_a_subtitle_track_is_set_in_the_panel_of_the_window_with_one_undo_step(
+        self, window: MainWindow
+    ) -> None:
+        film = window.document.project.titles[0]
+        film.subtitle_tracks = [SubtitleTrack(path=Path("film.fr.srt"), language="fre")]
+        window.show_title(film.id)
+        panel = window._title_panel
+        spin = panel.subtitle_track_box.offset_spin
+        assert not spin.isEnabled()  # no track selected yet
+        panel.subtitle_tracks.table.selectRow(0)
+        assert spin.isEnabled() and spin.value() == 0
+        steps = window.document.undo_stack.count()
+        spin.setValue(1500)
+        assert film.subtitle_tracks[0].offset_ms == 1500
+        assert window.document.undo_stack.count() == steps + 1
+        assert window.document.undo_stack.undoText() == "Décalage d'une piste de sous-titres"
+        window.document.undo_stack.undo()
+        assert film.subtitle_tracks[0].offset_ms == 0 and spin.value() == 0
+
+    def test_the_forced_flag_of_a_subtitle_track_is_set_in_the_panel_with_one_undo_step(
+        self, window: MainWindow
+    ) -> None:
+        film = window.document.project.titles[0]
+        film.subtitle_tracks = [SubtitleTrack(path=Path("film.fr.srt"), language="fre")]
+        window.show_title(film.id)
+        panel = window._title_panel
+        check = panel.subtitle_track_box.forced_check
+        assert not check.isEnabled()  # no track selected yet
+        panel.subtitle_tracks.table.selectRow(0)
+        assert check.isEnabled() and not check.isChecked()
+        steps = window.document.undo_stack.count()
+        check.click()
+        assert film.subtitle_tracks[0].forced
+        assert window.document.undo_stack.count() == steps + 1
+        assert window.document.undo_stack.undoText() == "Sous-titres forcés d'une piste"
+        window.document.undo_stack.undo()
+        assert not film.subtitle_tracks[0].forced and not check.isChecked()
+
+    def test_the_panel_of_the_window_takes_an_ass_and_a_webvtt_file(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        film = window.document.project.titles[0]
+        film.subtitle_tracks = []
+        window.show_title(film.id)
+        panel = window._title_panel
+        ass, vtt, txt = tmp_path / "film.fr.ass", tmp_path / "film.en.vtt", tmp_path / "film.txt"
+        for path in (ass, vtt, txt):
+            path.write_text("x", encoding="utf-8")
+        panel.choose_subtitle_files = lambda: [ass, vtt, txt]
+        panel.add_subtitle_button.click()
+        table = panel.subtitle_tracks.table
+        rows = [
+            (table.item(row, 1).text(), table.item(row, 3).text())  # type: ignore[union-attr]
+            for row in range(table.rowCount())
+        ]
+        assert rows == [
+            ("Fichier · film.fr.ass", "1 · rendue"),
+            ("Fichier · film.en.vtt", "2 · rendue"),
+            ("Fichier · film.txt", "ignorée"),
+        ]
+        assert panel.add_subtitle_button.text() == "Ajouter…"
 
     def test_an_empty_slot_has_nothing_to_analyze(self, window: MainWindow) -> None:
         window.new_from_template("movie-bonuses")
@@ -1700,6 +1794,46 @@ class TestLayout:
         QApplication.processEvents()
         room = window.screen().availableGeometry()
         assert window.width() < room.width() and window.height() < room.height()
+
+    def test_a_geometry_kept_on_another_screen_leaves_a_window_that_fits_this_one(
+        self, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """``restoreGeometry`` answers False and changes nothing when the width of the screen is
+        under 0.8 or over 1.25 times that of the screen where the geometry was kept (measured on the
+        offscreen platform). The window then keeps its default size, and must still fit this screen.
+        """
+
+        def kept(*_names: str) -> QSettings:
+            return QSettings(str(tmp_path / "layout.ini"), QSettings.Format.IniFormat)
+
+        monkeypatch.setattr(main_window_module, "QSettings", kept)  # never the system's
+        kept().setValue("window/geometry", QWidget().saveGeometry())  # a geometry was kept
+        monkeypatch.setattr(MainWindow, "restoreGeometry", lambda self, geometry: False)
+        window = MainWindow(restore_state=True)
+        window.show()
+        QApplication.processEvents()
+        room = window.screen().availableGeometry()
+        assert window.width() < room.width() and window.height() < room.height()
+
+    def test_a_geometry_kept_larger_than_this_screen_is_cut_to_it_when_it_is_restored(
+        self, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The geometry of a window on a larger screen of the same width (a taskbar that has grown,
+        a lower resolution): ``restoreGeometry`` takes it, and the window is higher than this
+        screen holds."""
+
+        def kept(*_names: str) -> QSettings:
+            return QSettings(str(tmp_path / "layout.ini"), QSettings.Format.IniFormat)
+
+        monkeypatch.setattr(main_window_module, "QSettings", kept)  # never the system's
+        bigger = QWidget()
+        bigger.resize(1000, 900)  # the offscreen screen is 800 x 800
+        kept().setValue("window/geometry", bigger.saveGeometry())
+        window = MainWindow(restore_state=True)
+        window.show()
+        QApplication.processEvents()
+        screen = window.screen().availableGeometry()
+        assert screen.contains(window.frameGeometry()), window.frameGeometry()
 
     @pytest.mark.parametrize("language", ["fr", "de", "es", "it"])
     def test_the_first_window_fits_the_screen_in_a_wider_font(

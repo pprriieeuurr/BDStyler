@@ -51,3 +51,8 @@ def describe_actions(project: Project, actions: list[Action]) -> str:
     if not actions:
         return tr("Aucune action")
     return tr(" puis ").join(describe_action(project, action) for action in actions)
+
+
+def start_mark() -> str:
+    """What the lists of the project say of the title, or of the menu, where the disc starts."""
+    return tr("démarre le disque")

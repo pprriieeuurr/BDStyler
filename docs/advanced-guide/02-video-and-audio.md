@@ -519,7 +519,9 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
   picture) and margins likewise. Picture subtitles (PGS) are copied only when they were made for the picture
   of the disc, 1280 × 720 here: the usual ones, made for 1920 × 1080, are not burned, and the plan names the
   two sizes (“PGS subtitles #3 made for a 1920×1080 picture, the disc is 1280×720: not burned”); use a text
-  version of them.
+  version of them. The picture subtitles of a DVD or a TV recording are converted for the picture of the
+  disc, so they land on the 1280 × 720 picture (experimental, since 1.5.0:
+  [Subtitles](03-subtitles.md#picture-subtitles-dvd-dvb)).
 * **The checks of a finished disc** look for what a 720p disc declares: format 5 and the rate code of the
   disc (1 for 23.976, 6 for 50, 7 for 59.94) in `index.bdmv`, in every clip and every PlayList, and the
   rate code in every menu. A disc at 1080 is checked as it always has been.
@@ -542,27 +544,78 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
 Since 1.4.0, **Force the copy (at your own risk)**, under the **Video** setting of the **Title** tab (the box
 can be ticked while the title is set to **Copy without re-encoding**), copies a video that fails the checks
 described below (level, reference frames, announced bit rate, slices, key pictures and the others). Only what
-the disc declares still counts: the video must be H.264 with the size, scan type and frame rate of a row of the
-table, its frame rate is the disc's, whatever the stream announces of its own (for a 1280×720 video at 50
+the disc declares still counts: the video must be H.264 with the size, scan type and frame rate of a row of
+the table, its frame rate is the disc's, whatever the stream announces of its own (for a 1280×720 video at 50
 pictures a second, choose a 720p disc), and the clip must start on an IDR picture, where the first mark of its
-chapters is. A forced copy is made or the compilation stops, with the reason and what to do about it: BDStyler
-does not encode a video that you asked to be copied. Two things can stop it. The plan, before anything is
-written: a video that the disc cannot take (another codec, size, scan type or rate than the disc's, a
-deinterlacing that is asked for, a title that is not analyzed or has no video track) is a blocking error,
-`title.copy_forced_refused`, whose last reason names the disc that would take the video when it is the format
-of another one (“the disc must be 720p at 50 fps, to be set in the compile window”), and the title reads
-**✗ forced copy impossible** next to **Analysis** in the **Title** tab, and in the **Titles & videos** list,
-where it has a red dot and the same words after its name (a title that is not analyzed is
-**? not analyzed** and one that has no video track **✗ no video track**, the error being the same).
-Then the examination of the clip: two chapters that would fall on the same IDR picture (x264 puts, by
+chapters is (a video that starts on an I picture that is not an IDR picture is made to start on one,
+[below](#a-film-cut-in-an-open-gop)). A forced copy is made or the compilation stops, with the reason and what
+to do about it: BDStyler does not encode a video that you asked to be copied. Two things can stop it. The
+plan, before anything is written: a video that the disc cannot take (another codec, size, scan type or rate
+than the disc's, a deinterlacing that is asked for, a title that is not analyzed or has no video track) is a
+blocking error, `title.copy_forced_refused`, whose last reason names the disc that would take the video when
+it is the format of another one (“the disc must be 720p at 50 fps, to be set in the compile window”), and the
+title reads **✗ forced copy impossible** next to **Analysis** in the **Title** tab, and in the
+**Titles & videos** list, where it has a red dot and the same words after its name (a title that is not
+analyzed is **? not analyzed** and one that has no video track **✗ no video track**, the error being the
+same). Then the examination of the clip: two chapters that would fall on the same key picture (x264 puts, by
 default, a key picture every 250 pictures and one at a scene change, so two chapters closer than that may
-share one: move or delete one of them), a clip that ffmpeg cannot make, a clip that does not start on an IDR
-picture, a stream that is not what the disc declares. When the copy is made, a warning lists the checks that
-it went without, and the title reads **⚠ forced copy** in the same two places, with an amber dot in the list.
-Without the box, a copy that the examination refuses is encoded as before; the warning says what refused it
-and, when the box would have lifted every reason, to tick it (`title.copy_forceable` for a refusal of the
-plan, a note of the writer for the examination). No forced copy was tried on a player, and a player may
-refuse it.
+share one: move or delete one of them; the message says how many key pictures the video has and how far apart
+they are), a clip that ffmpeg cannot make, a clip that does not start on an IDR picture and whose first
+picture cannot be made one, a stream that is not what the disc declares. When the copy is made, a warning
+lists the checks that it went without, and the title reads **⚠ forced copy** in the same two places, with an
+amber dot in the list. Without the box, a copy that the examination refuses is encoded as before; the warning
+says what refused it and, when the box would have lifted every reason, to tick it (`title.copy_forceable` for
+a refusal of the plan, a note of the writer for the examination). No forced copy was tried on a player, and a
+player may refuse it.
+
+### A film cut in an open GOP
+
+x264 with `open-gop` ends its groups of pictures on an I picture that is not an IDR picture, and a film cut
+there by a tool that copies the video (a trim without encoding) starts on one: the pictures that lead it on
+the screen refer to what the cut removed, and a disc starts a clip on an IDR picture, where the first mark of
+its chapters is. A copy that is not forced is refused for it (“does not start with an IDR picture”) and the
+video is encoded, as it always was. A **forced** copy (since 1.6.0) makes the first picture an IDR picture
+instead, without encoding anything again (`bdmv/idr_start.py`, called by the writer once ffmpeg has copied the
+clip and before the arrival times are corrected, then the clip is examined again, its chapters aligned, and
+the rest goes on as for any copy):
+
+* the slices of the first picture become IDR slices (NAL unit type 5, a new `idr_pic_id`, `frame_num` 0, the
+  order of display 0, the marking of an IDR picture);
+* the pictures that follow it in the stream and precede it on the screen (the *leading* pictures, up to 16)
+  are dropped;
+* the numbers of the pictures that follow (`frame_num`, `pic_order_cnt_lsb`, the operations that name
+  pictures) are made again up to the next IDR picture, or to the end of the video when it has none;
+* the slice data is never decoded or changed (a CABAC slice keeps its bytes; a CAVLC slice is shifted by the
+  bits its header gained or lost, if they make whole bytes), so the pictures that stay are the very pictures
+  of the source, and their time stamps, their PCR and the sound are kept. The PCR that the dropped pictures
+  carried go with them, so that the time between two PCR is longer after the first picture by what those
+  pictures lasted (measured: at most 0.63 s, with 13 pictures dropped; the clip that ffmpeg makes has up to
+  0.125 s); this was not tried on a player.
+
+What it costs: the clip is read and written once more, with no decoding and no encoding apart from a check of
+the result. The work is done by the program, not by the disk, so a faster disk does not help. Measured on
+720p50 clips of 70 to 150 MB, it takes about a second for every 40 to 70 MB when the numbers of the whole
+video are made again, which is what happens when the video has no other IDR picture (x264 with `open-gop`
+often leaves few or none): a minute for every 3 or 4 GB, several minutes for a feature film at Blu-ray rates.
+It is several times quicker when an IDR picture comes soon after the start (only the pictures up to it are
+rewritten, the rest is copied). The check decodes up to 15 seconds of the two clips (up to five windows of 3
+seconds: the first at the start, the others spread over the part that was numbered again) and adds about ten
+seconds, whatever the length of the film. While it runs, the step writes the new clip beside the old one
+before it replaces it: the work folder needs room for one more copy of the clip (the check of the free room
+before a compilation does not count it). The bar has its own part for it, a twentieth of the cost of an
+encoding of the same length, planned as the second copy is: the right size for the worst case, generous for
+the others. A note after the copy says how many pictures were dropped and up to where the numbers were made
+again; the plan text of a forced copy and the tooltip of the box say that it is done. What is refused stops
+the compilation, with the reason of the module and what to do about it: CAVLC data whose header would change
+by a number of bits that is not a multiple of 8 (x264 without `cabac`), a video flagged as interlaced (coded as
+fields, in MBAFF, or whole frames that are only flagged, as BDStyler itself writes at 25 and 29.97), a gap in
+`frame_num`, a leading picture that a picture which stays depends on, more than one set of
+parameters, a stream whose first picture has no parameter sets ahead of it, or a decoder that does not show
+the same pictures. A film from a Matroska or MP4 file (x264 puts the sets into its header) has none ahead of
+its first picture, unless ffmpeg puts them back (it does for the IDR pictures and, from its version 7.1, for a
+picture that carries a buffering period message): the copy with the sets repeated, described below, is then
+made first, and it is that clip that is rewritten. **No forced copy was tried on a player, and none of these rewritten clips either**: only
+ffmpeg, libbluray (`ffprobe bluray:`) and the judges of the diagnosis have read them.
 
 **Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
 the file), puts the video on the disc as it is: no loss at all, and much faster. Only the sound and the
@@ -625,11 +678,45 @@ of the table to a rate the library declares); 1440 × 1080 interlaced; field pic
 format and the rate of the disc.
 
 The chapters cannot become key pictures where the project places them, as an encoding makes them: each one
-moves onto the nearest IDR picture that a player can start from. Two chapters on the same picture would
-shift the numbers of the following ones, and the menus would jump to the wrong scene: the copy is then
-refused (a forced copy stops the compilation instead, as above). The picture that the chapter editor shows
-at a chapter is the one of the source video at that instant, so for a copy it can differ from the picture
-the chapter will start on; the editor says so under the picture. Chapters found by
+moves onto the nearest key picture that a player can start from (the first stays at the start of the clip,
+and a chapter halfway between two key pictures goes on the earlier one, as `bdmvkit` puts its marks). Those
+are the IDR pictures and, in a video coded with an open GOP (`open-gop` of x264, where the I picture that
+opens a GOP is not an IDR picture), the I pictures that are random access points in the clip and carry a
+recovery point SEI message and the parameter sets (SPS, PPS) ahead of them, which is what a decoder that
+starts there needs. A P picture (an intra refresh makes such key pictures), an I picture without the message
+and an I picture without the sets take no chapter.
+
+x264 writes the parameter sets of a stream into a Matroska or MP4 file once, in its header, and ffmpeg puts
+them back ahead of the IDR pictures only (and, from its version 7.1, ahead of the pictures that carry a
+buffering period message, which x264 writes in its Blu-ray mode: with that ffmpeg a film coded for a disc
+needs nothing more, and with an older one it is copied a second time as well). In a transport stream x264
+writes them ahead of every key picture itself. When two chapters would share a key picture and some I pictures
+lack the sets, and nothing else keeps the copy from the disc at the level of a forced copy (a size that the
+table has for the rate of the disc: the rest, the level, the HRD, the slices and the key pictures, is what
+**Force the copy** leaves to the user, and the start of the clip is not looked at here, its first picture
+being dealt with once the second copy is made), the writer makes the copy a second time
+with the sets written once ahead of every key picture (the filters
+`h264_mp4toannexb,filter_units=remove_types=7|8|9,dump_extra=freq=keyframe`: the sets that a filter or the
+stream had put in the pictures are taken out, and those of the header of the stream are written ahead of each
+key picture), examines the new clip, and keeps it only if it holds the same pictures, each with its delimiter
+in front, with the sets ahead of every I picture that lacked them, none written twice and none of the first
+clip lost, and nothing else changed; otherwise the first clip stays, the chapters stay refused, and the
+message says why. The second copy is made before anything is rewritten when the first picture lacks the sets
+too, the usual case of a film cut before its first IDR picture; when the first picture has them, the clip is
+rewritten first and its second copy is rewritten in its turn. A copy that is not forced and that the checks
+that a forced copy skips refuse (the HRD, the slices…) is made a second time all the same: the second copy
+cannot lift those reasons, but it says whether **Force the copy** would keep the copy, and the title is then
+encoded after it. A copy that needs no second pass gives the clip that it always gave. The notes of the
+compilation say when a chapter sits on an I picture that is not an IDR picture, and when the second copy was
+made: no player was tried with either. An IDR picture is a place for a chapter as it always was, whatever
+stands ahead of it.
+
+Two chapters on the same picture would shift the numbers of the following ones, and the menus would jump to
+the wrong scene: the copy is then refused (a forced copy stops the compilation instead, as above), and the
+message says how many key pictures the video has where a chapter can go, how far apart they are at most, and
+what leaves an I picture aside. The picture that the chapter editor shows at a chapter is the one of the
+source video at that instant, so for a copy it can differ from the picture the chapter will start on; the
+editor says so under the picture. Chapters found by
 [the detection](#detecting-chapters-in-the-picture-and-the-sound) are ordinary chapters and move in the
 same way.
 
@@ -647,8 +734,12 @@ length). When a copy is refused, what is left of the bar is shared again, from w
 to do: the copies to come, this encoding (by the length of the title, like any other), and the writing of the disc
 and the correction of the arrival times, which keep the weight they had. The bar goes on, more slowly, through the
 encoding and never goes back; the writing of the disc and the correction have what the encoding leaves of the last
-fifth of the bar, which is little when the encoding was most of the work. (In 1.4.2 and the versions before it, and in
-2.0.0b1, the bar stood at 80 % while the title was encoded when every movie of the disc was to be copied.)
+fifth of the bar, which is little when the encoding was most of the work. (In 1.4.2 and the versions before
+it, and in 2.0.0b1, the bar stood at 80 % while the title was encoded when every movie of the disc was to be
+copied.) The rewrite of the first picture of a forced copy (above) has its own part of the bar, planned in the
+same way. The second copy of a clip (above) is planned in the same way: it counts as a copy more, and as the
+encoding of its title too when the checks that a forced copy skips refuse the copy whatever the second copy
+does.
 
 **Always re-encode** (`"transcode"`) is the same as **Automatic** (`"auto"`): the video is always encoded.
 
@@ -669,10 +760,12 @@ This section says what it does.
 
 The result is a list of ordinary chapters. The project file holds no more than with chapters typed in, and
 the disc is made from them in the same way: for a video copied without re-encoding, each chapter moves onto
-the nearest IDR picture ([above](#copy-without-re-encoding-experimental)). The field of the minimum gap
+the nearest key picture ([above](#copy-without-re-encoding-experimental)). The field of the minimum gap
 does not go below 30 seconds, and a copy that passes the examination has a key picture at least every
-second, so two detected chapters share an IDR picture only if two IDR pictures in a row are 30 seconds
-or more apart. A key picture need not be an IDR picture, so the examination does not make this
+second, so two detected chapters share a key picture only if two key pictures where a chapter can go are 30
+seconds or more apart. The examination counts every key picture, and a chapter does not go on every one:
+an I picture that is not an IDR picture takes a chapter only with its recovery point message and its
+parameter sets ([above](#copy-without-re-encoding-experimental)), so the examination does not make this
 impossible, only unlikely. Chapters typed in closer than that can still land on the same picture, and
 the copy is then refused.
 

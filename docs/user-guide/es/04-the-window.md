@@ -59,10 +59,12 @@ para dar más sitio a una.
   clic derecho en un menú para abrirlo, renombrarlo o eliminarlo, o para establecerlo como menú principal.
 * **Títulos y vídeos**: una línea por título, con un punto de color (explicado en
   [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)), unas palabras cuando su vídeo
-  se va a convertir, se copia a la fuerza o no se puede usar, su duración y su número de capítulos;
-  un hueco sin vídeo pone **(por elegir)**. Haz clic en un título para ver la pestaña **Título**
-  a la derecha; haz doble clic en un hueco para elegir su vídeo; haz clic derecho en un título para ver sus
-  comandos. El botón de encima de la lista añade vídeos.
+  se va a convertir, se copia a la fuerza o no se puede usar, su duración y su número de capítulos; el
+  título que inicia el disco dice además **inicia el disco**
+  ([Reproducción](05-videos-and-titles.md#reproducción)); un hueco sin vídeo pone **(por elegir)**. Haz
+  clic en un título para ver la pestaña **Título** a la derecha; haz doble clic en un hueco para elegir su
+  vídeo; haz clic derecho en un título para ver sus comandos (elegir su vídeo, volver a analizarlo,
+  renombrarlo, eliminarlo, reproducirlo al iniciar el disco). El botón de encima de la lista añade vídeos.
 * **Capas**: una fila por cada elemento del menú abierto, el que está delante arriba, con un ojo para
   ocultarlo y un candado para protegerlo, y después una fila para el **Fondo** del menú. El botón del embudo
   filtra las filas. La [sección Capas de Los menús](06-menus.md#capas) lo cuenta todo.
@@ -178,9 +180,10 @@ arranca sin ningún proyecto que abrir. La lista de la izquierda contiene:
   plantillas se pueden exportar, renombrar y eliminar aquí.
 * **Abrir**: **Abrir un proyecto…** y tus proyectos recientes (diez como máximo).
 * bajo **Proyecto y disco**: **Información** (el proyecto abierto y el disco que generará: ubicación,
-  estado, tipo de disco, nombre del volumen, menús, títulos…, y **Abrir la carpeta del proyecto**),
-  **Guardar**, **Guardar como**, **Guardar como plantilla**, **Compilar el disco**, **Grabar una imagen
-  ISO**, **Grabar una carpeta de disco** y **Diagnosticar un disco**.
+  estado, tipo de disco, nombre del volumen, lo que el disco reproduce primero (**Al iniciar el disco**: el
+  menú principal o un título), menús, títulos…, y **Abrir la carpeta del proyecto**), **Guardar**,
+  **Guardar como**, **Guardar como plantilla**, **Compilar el disco**, **Grabar una imagen ISO**, **Grabar
+  una carpeta de disco** y **Diagnosticar un disco**.
 * abajo: **Preferencias**, **Ayuda** (la versión de BDStyler y los enlaces de ayuda: consulta
   [Obtener ayuda](11-troubleshooting.md#obtener-ayuda)) y **Salir**.
 

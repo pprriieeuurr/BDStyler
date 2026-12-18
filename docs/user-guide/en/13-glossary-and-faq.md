@@ -40,6 +40,9 @@
   experimental). **DTS-HD High Resolution** and **DTS-HD Master Audio** are richer forms of it, the second
   one lossless.
 * **ffmpeg**, **ffprobe**: the free programs that BDStyler uses to read and convert videos.
+* **Forced subtitle**: a subtitle meant to be shown even when the viewer has switched the subtitles off (the
+  lines of a foreign language in a film, for example). BDStyler can mark a track as forced (experimental): every
+  picture of it carries the Blu-ray flag for it. Whether a player shows it with the subtitles off is not known.
 * **Frame rate**: the number of pictures per second of a video. A BDStyler disc has one frame rate, 23.976
   unless you choose 25 or 29.97 in the **Compile disc** dialog; a video at another rate is converted. See
   [Making the disc](09-making-the-disc.md#encoding).
@@ -53,6 +56,10 @@
   An experimental choice writes real 1080i instead, made of half-pictures (kept from the video, or built
   from a progressive video at twice the rate of the disc; played in part on one player for the kept ones, not tried on a player yet for the built ones).
 * **ISO image**: a single file that holds a whole disc, ready to burn.
+* **Keep styles**: for an ASS or SSA subtitle track (experimental), draw it in the colors and at the places that
+  its script says instead of the look of the disc. The outline stays black, the letters are opaque, and the text
+  never goes nearer to an edge than the margins of the disc. See [Videos and
+  titles](05-videos-and-titles.md#subtitles).
 * **libbluray**: a free library that reads Blu-ray discs, used by VLC and by BDStyler's diagnosis.
 * **Lossless**: a sound that keeps every detail of the recording, as opposed to a **lossy** one such as
   AC-3 or AAC, which drops what the ear hardly notices to take less room. TrueHD, FLAC and DTS-HD Master
@@ -63,13 +70,19 @@
   does not tell. The **Normalize the volume** box of the **Compile disc** dialog brings every sound that
   BDStyler encodes to -23 LUFS (the level that EBU R128 recommends for a program). See
   [Making the disc](09-making-the-disc.md#encoding).
-* **Main menu**: the menu shown when the disc starts and when the viewer presses **Top Menu**.
+* **Main menu**: the menu shown when the disc starts (unless a title starts it) and when the viewer
+  presses **Top Menu**.
 * **Menu**: a screen of the disc with buttons.
 * **Navigation**: which button each arrow of the remote leads to.
 * **Normalize the volume**: bring every sound that BDStyler encodes to the same level (-23 LUFS), so that
   the volume does not jump from one title or menu to the next. Off by default, since 1.3.0. See
   [the volume of the disc](05-videos-and-titles.md#the-volume-of-the-disc).
-* **PGS**: the picture format of Blu-ray subtitles. BDStyler draws text subtitles into PGS.
+* **Offset (of a subtitle track)**: a time shift of the whole track, in milliseconds, since 1.5.0: a positive
+  number shows the subtitles later, a negative one earlier. It applies to every kind of subtitle track. What
+  it pushes out of the video is not burned, and the log says how many. Not tried on a player yet. See [Videos
+  and titles](05-videos-and-titles.md#subtitles).
+* **PGS**: the picture format of Blu-ray subtitles. BDStyler draws text subtitles into PGS, and converts the
+  picture subtitles of DVDs and TV recordings to it (experimental).
 * **Project**: your work in BDStyler, saved in a `.bdstyler` file.
 * **Safe areas**: the parts of the picture that every television shows; their edges may be cut off.
 * **Selected**: the look of the button that the arrows have highlighted.
@@ -78,6 +91,10 @@
   [The size gauge](04-the-window.md#the-size-gauge).
 * **Slot**: a title of a template that waits for its video.
 * **SRT**: the most common subtitle file format, a text file with times.
+* **ASS, SSA** (SubStation Alpha): a subtitle file format with styles, colors and positions; BDStyler keeps the
+  text, italic, bold, underline and the top, middle or bottom place of a line.
+* **WebVTT**: the subtitle file format of web video, a text file with times; BDStyler keeps the text, italic,
+  bold and underline.
 * **Subtitle track**: one set of subtitles of a title.
 * **Template**: a ready-made project: menus already designed, buttons already linked to slots.
 * **Title**: one video of the disc.
@@ -148,8 +165,17 @@ template.
 
 ### Can I make a disc that starts the film at once, without a menu?
 
-Yes: start from the **Direct play** template. The film starts as soon as the disc is inserted, and the
-**Top Menu** key shows its menu.
+Yes: start from the **Direct play** template, or tick **Play when the disc starts** on the film of any
+project ([Videos and titles](05-videos-and-titles.md#playback)). The film starts as soon as the disc is
+inserted, and the **Top Menu** key shows the main menu.
+
+### Can I make a disc that plays an intro first, then shows the menu?
+
+Yes: add the intro as a title, select it and tick **Play when the disc starts** in its **Title** tab.
+The disc plays the intro when it is inserted, then shows the main menu, which is what **At the end** of
+the intro says by default. Only one title starts the disc; unticking the box gives the start back to the
+main menu. The remote is not locked during the intro, so a viewer may be able to skip it, depending on
+the player. No disc that starts with a title has been tried on a player yet.
 
 ### Can I choose the name of the disc?
 

@@ -14,10 +14,11 @@ The **Compile disc** dialog and `bdstyler-cli compile` go through the same steps
    that is not a button, flattened in stacking order) and three pictures for each button (normal,
    selected, activated). The pictures of the buttons of a menu share one palette of 254 colors
    ([Menus in depth](04-menus-in-depth.md)).
-3. **Subtitles.** Each subtitle track made of text — an SRT file, or a text track of the video — is drawn
-   screen by screen and written as a PGS stream (`.sup`); a PGS track of the video keeps its pictures, and
-   is extracted and given the same timestamps when the disc is written
-   ([Subtitles](03-subtitles.md)).
+3. **Subtitles.** Each subtitle track made of text — a subtitle file (SRT, ASS, SSA or WebVTT), or a text
+   track of the video — is drawn screen by screen and written as a PGS stream (`.sup`); a PGS track of the
+   video keeps its pictures, and is extracted and given the same timestamps when the disc is written; a
+   picture track of a DVD or a TV recording is decoded, scaled onto the picture and written as a PGS stream
+   too (experimental, since 1.5.0) ([Subtitles](03-subtitles.md)).
 4. **Clips.** Each movie is encoded by ffmpeg and x264 into a Blu-ray transport stream (`.m2ts`), with
    its sound and its subtitles, or its video is copied as it is ([Video and audio](02-video-and-audio.md)).
    This is the long part, with real progress for each movie.
@@ -73,9 +74,11 @@ signed.
   a clip that holds its background picture on screen, with an IG stream for its buttons. A menu without
   music is a clip of one second whose last picture stays on screen; a menu with music is a clip as long as
   its music, repeated to last at least five minutes ([Menus in depth](04-menus-in-depth.md#music)).
-* **First Play**, what the disc does when it is put in, shows the main menu — or, for a project made
-  from the **Direct play** template, plays its first movie. **Top Menu**, the key of the remote, shows
-  the main menu; on a disc without a menu, it plays the first movie.
+* **First Play**, what the disc does when it is put in, shows the main menu — or plays a title: the one
+  that has **Play when the disc starts** ticked, such as the movie of a project made from the **Direct
+  play** template ([Menus in depth](04-menus-in-depth.md#main-menu-first-play-and-top-menu)). When that
+  title ends, the disc goes where its **At the end** says. **Top Menu**, the key of the remote, shows the
+  main menu; on a disc without a menu, it plays the first movie.
 
 The menus are *always-on* menus, each in a title of its own. BDStyler makes no *pop-up* menu, the
 kind that some discs show over a movie: the **Pop-up Menu** key of a remote has nothing to show on its

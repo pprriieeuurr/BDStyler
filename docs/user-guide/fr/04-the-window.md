@@ -62,10 +62,12 @@ elles pour donner plus de place à l'une.
   principal.
 * **Titres & vidéos** : une ligne par titre, avec un point de couleur (expliqué dans
   [Vidéos et titres](05-videos-and-titles.md#lanalyse-dune-vidéo)), quelques mots quand sa vidéo est à
-  convertir, en copie forcée ou inutilisable, sa durée et son nombre de chapitres ; un emplacement sans
-  vidéo indique **(à choisir)**. Cliquez sur un titre pour voir l'onglet **Titre** à droite ; double-cliquez
-  sur un emplacement pour choisir sa vidéo ; un clic droit sur un titre ouvre ses commandes. Le bouton
-  au-dessus de la liste ajoute des vidéos.
+  convertir, en copie forcée ou inutilisable, sa durée et son nombre de chapitres ; le titre qui démarre
+  le disque dit aussi **démarre le disque** ([Lecture](05-videos-and-titles.md#lecture)) ; un emplacement
+  sans vidéo indique **(à choisir)**. Cliquez sur un titre pour voir l'onglet **Titre** à droite ;
+  double-cliquez sur un emplacement pour choisir sa vidéo ; un clic droit sur un titre ouvre ses commandes
+  (choisir sa vidéo, l'analyser à nouveau, le renommer, le supprimer, le lire au démarrage du disque). Le
+  bouton au-dessus de la liste ajoute des vidéos.
 * **Calques** : une ligne par élément du menu ouvert, celui du dessus en haut, avec un œil pour le cacher
   et un cadenas pour le protéger, puis une ligne pour le **Fond** du menu. Le bouton en entonnoir filtre
   les lignes. La [section Calques des menus](06-menus.md#les-calques) dit tout à ce sujet.
@@ -180,9 +182,10 @@ sans projet à ouvrir. La liste de gauche contient :
   peuvent être exportés, renommés et supprimés ici.
 * **Ouvrir** : **Ouvrir un projet…** et vos projets récents (dix au plus).
 * sous **Projet & disque** : **Informations** (le projet ouvert et le disque qu'il donnera : emplacement,
-  état, type de disque, nom du volume, menus, titres…, et **Ouvrir le dossier du projet**),
-  **Enregistrer**, **Enregistrer sous**, **Enregistrer comme modèle**, **Compiler le disque**, **Graver une
-  image ISO**, **Graver un dossier de disque** et **Diagnostiquer un disque**.
+  état, type de disque, nom du volume, ce que le disque joue d'abord (**Au démarrage du disque** : le menu
+  principal, ou un titre), menus, titres…, et **Ouvrir le dossier du projet**), **Enregistrer**,
+  **Enregistrer sous**, **Enregistrer comme modèle**, **Compiler le disque**, **Graver une image ISO**,
+  **Graver un dossier de disque** et **Diagnostiquer un disque**.
 * en bas : **Préférences**, **Aide** (la version de BDStyler et les liens d'aide : voir
   [Obtenir de l'aide](11-troubleshooting.md#obtenir-de-laide)) et **Quitter**.
 

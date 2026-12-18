@@ -33,6 +33,7 @@ of the list.
 * **Delete**, in the menu of a right-click on a title (or the **Del** key), removes that title. Buttons that
   led to it are left without a destination: their action reads **Play a title (not found)** in the
   **Properties** tab, and they would do nothing on the disc. Give them another action, or delete them too.
+  If the title started the disc ([below](#playback)), the disc starts on the main menu again.
 
 ## The analysis of a video
 
@@ -67,7 +68,7 @@ video), and for a video made of half-pictures whether it will be deinterlaced (*
 Select a title in the left pane: the **Title** tab of the Properties pane, on the right, shows everything
 about it, in sections that you can fold. Every change can be undone with **Ctrl+Z**.
 
-![The Title tab: the name, the file and its analysis, what happens at the end, the chapters, and the audio and subtitle tracks](../../images/title-panel.png)
+![The Title tab: the name, the file and its analysis, whether the title starts the disc and what happens at its end, the chapters, and the audio and subtitle tracks](../../images/title-panel.png)
 
 ### Name, file and analysis
 
@@ -78,6 +79,14 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
 
 ### Playback
 
+* **Play when the disc starts**: the disc begins with this title, before any menu: an intro that the menu
+  follows, or the film itself. When the title ends, the player goes where **At the end** says (the main
+  menu, by default), and the **Top Menu** key still shows the main menu. One title at a time starts the
+  disc: ticking this box on another title takes the start from this one, and unticking it makes the disc
+  start on the main menu again. The command is also in the right-click menu of the title, and the left
+  pane says **starts the disc** on the title that has it. BDStyler locks no key of the remote during that
+  title, so, depending on the player, the viewer may be able to skip it. **A disc that starts with a title has not been tried on a player
+  yet**; the simulation does not play it either, as it starts from the menu that is open.
 * **At the end**: what the player does when the title ends:
   * **Back to main menu** (the usual choice);
   * **Menu "…"**: another menu, such as the chapters menu or the extras menu;
@@ -110,7 +119,7 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     A video that fails the checks can be copied all the same: tick **Force the copy (at your own risk)**,
     under the **Video** setting (the box is available while the title is set to **Copy without
     re-encoding**). Only what the disc declares still counts: H.264, the size, the scan type and the frame
-    rate of one of the formats above, and a stream that starts on an IDR picture. The title then reads
+    rate of one of the formats above. The title then reads
     **⚠ forced copy** next to **Analysis**, and in the **Titles & videos** list it has an amber dot and the
     same words after its name. If the disc cannot take the video as it is (a 720p video on a 1080 disc, for
     example) or if the title asks for it to be converted (**Always deinterlace**), the title reads
@@ -119,9 +128,25 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     disc than yours, the message names the disc to choose in the compile window: a 1280 × 720 video at 50
     pictures a second wants a 720p disc at 50): no video is encoded in place of the copy. The same goes when
     the examination of the copied clip finds that it cannot be used (chapters on the same key picture, a
-    first picture that is not an IDR one). Without the box, a video that this examination refuses is
+    first picture that cannot be made an IDR one). Without the box, a video that this examination refuses is
     encoded; the report of the compilation says so, and says when ticking the box would have kept the copy.
     **No forced copy has been tried on a player.**
+
+    A video that starts on an I picture that is not an IDR picture (a film cut in the middle of a group of
+    pictures, as a tool that cuts without encoding leaves it) cannot start a disc as it is. A forced copy
+    makes that first picture an IDR picture, without encoding anything again: the numbers of the pictures
+    are rewritten from the first one up to the next IDR picture, which for most of these films (cut from
+    an x264 encoding with open GOPs) means the whole video; the few pictures that lead the first one on
+    the screen, up to 16, are dropped; the pictures that stay are the very pictures of the source. Nothing
+    is decoded or encoded, but the video is read and written once more: expect about a minute for every 3
+    or 4 GB of video when the whole video is rewritten (several minutes for a feature film), much less
+    when another IDR picture comes soon after the start, and about ten seconds more for the check
+    (decoding up to 15 seconds of the result). While it runs, the step needs room in the work folder for
+    one more copy of the video. A note says how many pictures were dropped and how far the numbers were
+    rewritten. When it cannot be done (most CAVLC videos, which x264 writes with cabac=0, pictures coded
+    in fields, or a first picture that lacks its parameter sets and cannot get them from a second copy of
+    the video), the compilation stops and says why. Without the box, such a video is encoded, as before.
+    **This has not been tried on a player either.**
 * **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is
@@ -378,9 +403,17 @@ yet**. [Details](../../advanced-guide/02-video-and-audio.md#loudness-normalisati
 
 The table lists the subtitles that the video holds, and the subtitle files that you add.
 
-* **Add SRT…** adds a subtitle file in the SRT format, the most common one. Its language is guessed from
-  its name: `film.fr.srt` is French, `film.en.srt` English. Check it in the **Language** column.
-* **Remove** takes out the selected SRT file (the video's own tracks are unticked instead).
+* **Add…** adds subtitle files: SRT, ASS, SSA (SubStation Alpha) and WebVTT files, known by the end of
+  their name (`.srt`, `.ass`, `.ssa`, `.vtt`, in capitals as well). Their language is guessed from the name:
+  `film.fr.srt` is French, `film.en.vtt` English. Check it in the **Language** column. From an ASS or SSA
+  file BDStyler keeps the text, the italic, bold and underline, and whether a line is at the top, in the
+  middle or at the bottom; the colors, fonts and positions of the file are not drawn, and the compilation
+  says so, unless you tick **Keep styles (experimental)** for the track (see below). The layers of the file
+  are not drawn, except for one case: a line that a line of a higher layer repeats (same text and times, the
+  copy that gives a text its shadow) is shown once. A WebVTT file keeps its
+  text, italic, bold and underline too, and every line is at the bottom: its `line`, `position` and `align`
+  settings are not read.
+* **Remove** takes out the selected subtitle file (the video's own tracks are unticked instead).
 * **Burned**, **Language**, **On disc** and the arrows work as for the audio tracks. A disc holds 32
   subtitle tracks per title at most.
 * **At start**: a track to show as soon as the title starts, for example the French subtitles of a film
@@ -389,10 +422,73 @@ The table lists the subtitles that the video holds, and the subtitle files that 
 
 The text of the subtitles is drawn by BDStyler into pictures, the form Blu-ray players need. Their size
 (small, normal or large) and color (white or yellow) are chosen for the whole disc in the **Compile
-disc** dialog. Italic and bold text are kept, and a line can be placed at the top of the picture.
+disc** dialog, with their outline, their margin, a box behind them (experimental) and their font. Italic
+and bold text are kept, and a line can be placed at the top of the picture.
 
-Some subtitles cannot go on the disc yet: picture subtitles from DVDs or TV recordings, and Blu-ray
-subtitles made for another picture size. The table marks them **Not burned**.
+A track can also have a **look of its own** (since 1.5.0): select it in the table, and under the table
+**Settings of the selected track** has two lists, **Color** and **Size**, whose first entry, **Like the
+disc**, is what every track has until it is given another one. Each choice is one step for **Ctrl+Z**, and
+the **On disc** column says it under the track's number (*2 · rendered / yellow, large*). It is meant for a
+film with, say, yellow subtitles for one language and white ones for another. Only a track that BDStyler
+draws from a text (a subtitle file, a text track of the video) can have one: a PGS track copied from a Blu-ray
+video, and a picture track converted from a DVD or a TV recording (see below), keep the pictures they
+have, and the list says so. The outline, the margin, the box and the font stay
+those of the disc. Like the rest of the look, this has not been tried on a player yet.
+
+A track that is out of step with the picture can be moved in time (since 1.5.0): under the same heading,
+**Offset** shifts the whole track, in milliseconds. A positive number delays the subtitles, a negative one
+advances them; the arrows move it by 100 ms and any whole number, up to an hour either way, can be typed.
+It is for every track that goes on the disc, a PGS track copied from the video as well (its screens are
+moved, its pictures are not touched). What the offset pushes before the start of the video or after its end
+is not burned, and the compilation says how many screens that is: a text subtitle that is only partly before
+the start begins at the start, while a copied PGS screen that would begin before it is left out whole. A
+screen that the offset leaves with less than 0.2 s inside the video is not shown, as for every subtitle.
+The **On disc** column does not say it (its tip does). Each change is one step for **Ctrl+Z**, and
+consecutive changes of the same track make one. The offset has not been tried on a player yet.
+
+**Forced track (experimental, since 1.5.0).** Under the offset, the box **Forced track (experimental)** marks every
+subtitle of the track as a *forced* subtitle, the kind that is meant to be shown even when the viewer has
+switched the subtitles off, such as the lines of a foreign language in a film. BDStyler ticks it for you when a
+text or a picture (DVD, TV recording) track of the video is marked as forced, and when a subtitle file is added
+whose name has the word **forced** after its title (`film.forced.fr.srt`, `film.fr.forced.srt`,
+`film.forced.pt-BR.srt`: `The.Forced.Hand.fr.srt` is not forced, *Forced* is part of its title). It is not offered
+for a PGS track copied from a Blu-ray video, which keeps the flags it has; the panel says so, and so does the
+compilation. Each change is one step for **Ctrl+Z**. **No player has been tried with it, and BDStyler does not
+know whether one shows a forced track while the subtitles are off**: that depends on the subtitle track the
+player keeps selected, which BDStyler does not choose, and only a track chosen **At start** is shown for sure
+([Compatibility and limits](../../advanced-guide/10-compatibility-and-limits.md)).
+
+**Keep the styles of an ASS or SSA track (experimental, since 1.5.0).** Under the forced box, **Keep styles
+(experimental)** is for a track from an ASS or SSA file, or from an ASS or SSA track of the video: it is drawn
+in **the colors and at the places that its script says** instead of the look of the disc. Kept: the color of each
+style and of each color tag of the text (several colors in one line work), the alignment, the margins and the
+`\pos` points, brought from the size of the script's picture to the picture of the disc (1920 × 1080 or
+1280 × 720); a text is never nearer to an edge than the margins of the disc (the title safe area and, with a
+box, its padding). The letters are opaque, the outline stays black (so black or very dark letters are lost in
+it), and the **Color** list is disabled for the track, with a sentence that says why (its **Size** list still
+counts). Not kept: transparency, the colors of the outline and of the shadow, fonts and sizes, moves, fades,
+karaoke, drawings, rotation and scaling. A line at the
+top and one at the bottom shown together are drawn as one picture; lines of one alignment that the script puts
+really apart are drawn over each other if they meet (a player of ASS would move them apart). The compilation says
+what is kept and what is not, once for each movie; a track that is not ASS or SSA has nothing to keep (the box
+is disabled). Each change is one step for **Ctrl+Z**. **No player has been tried with it** (the pictures use a
+palette of their own for each screen, up to 254 colors), and a track that does not ask is written as before
+([Advanced guide, Subtitles](../../advanced-guide/03-subtitles.md#keeping-the-styles-of-an-ass-or-ssa-track-experimental)).
+
+**Picture subtitles from DVDs and TV recordings (experimental, since 1.5.0).** A video that comes from a DVD
+(its subtitles are pictures, the *VobSub* of Matroska files and of DVD files) or from a TV recording (the
+*DVB* subtitles) has tracks that BDStyler **converts to the Blu-ray format** when it compiles the disc:
+they are ticked like the others, and the **On disc** column says *3 · converted*. The pictures are scaled
+onto the picture of the video, so they stay where they were, and keep the colors they have. This is
+**experimental**: no player has played such a track (pictures scaled up from 480 or 576 lines, with
+several colors each, are bigger than the pictures of a text), and BDStyler's conversion was tried on
+streams made by ffmpeg's own encoders, **not on real DVDs or recordings**, which may differ (forced
+subpictures, several regions, subpictures with no end). The compilation reads the video one more time
+for them, which takes longer on a large file. [Details](../../advanced-guide/03-subtitles.md#picture-subtitles-dvd-dvb).
+
+Some subtitles cannot go on the disc: the XSUB subtitles of DivX files, any other picture format, a
+file that is not a subtitle file (SRT, ASS, SSA or WebVTT), and Blu-ray subtitles made for another picture size. The table marks them
+**ignored**, and its tip says why.
 
 ## Good to know
 

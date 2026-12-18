@@ -58,8 +58,26 @@ These settings are saved with the project.
   as **not supported** and cannot be compiled until you choose one of the list. See also
   [the frame rate of the disc](../../advanced-guide/02-video-and-audio.md#the-frame-rate-of-the-disc) and
   [720p discs](../../advanced-guide/02-video-and-audio.md#720p-discs-experimental).
-* **Subtitles**: the size (**Small**, **Normal**, **Large**) and the color (**White**, **Yellow**) of
-  all the subtitles drawn from text. Subtitles copied from a Blu-ray video keep their own look.
+* **Subtitles**: the look of all the subtitles drawn from text, at the right of the dialog, with a preview
+  of a two-line sample that follows each choice: the **Size** (**Small**, **Normal**, **Large**), the
+  **Color** (**White**, **Yellow**), the **Outline** (**Thin**, **Normal**, **Thick**: the width of the black
+  line around the letters) and the **Margin** (**Small**, **Normal**, **Large**: the distance from the bottom
+  edge of the picture, and from the top edge for a subtitle placed there; the dotted line of the preview is
+  the title safe area, which the subtitles stay inside with the usual font: with a font of your own, take
+  a larger margin if its accents or its descending letters come out of it), and a check box, **Box behind
+  the text (experimental)**: a black box, 60 % opaque, behind each line, which shows in the preview (the
+  text moves up by the padding of the box, so the box stays at the margin chosen, and the lines are
+  narrower by twice that padding, so a long subtitle may take one more row). The **Font** list offers the fonts
+  installed on your computer, after **Default font** (the usual sans-serif, which every earlier disc
+  used). A font that your computer lacks, because the project was made on another one, stays chosen in the
+  list as **missing**, and the checks say that the subtitles will be drawn with the usual font; choose
+  another one, or open the project on a computer that has it (the project keeps the name). Each choice is
+  one step for **Ctrl+Z**. Subtitles copied from a Blu-ray video, and picture subtitles converted from a
+  DVD or a TV recording (experimental, since 1.5.0), keep their own look. The outline, the margin and the
+  font have not been tried on a player yet, and **the box is experimental**: its pictures are bigger and
+  its black is one of the partial opacities of the palette of the stream, two things that no player has
+  been tried with (the checks say so when it is on). With the usual look, **Normal** and no box, the disc
+  is the one that every earlier version made.
 * **AC-3 bit rate**: how much room each sound that BDStyler **converts** to Dolby Digital (AC-3) takes.
   **Automatic (192 / 448 kb/s)**, the default, writes what BDStyler has always written: 192 kb/s for a
   stereo track and 448 kb/s for a 5.1 track. The other entries, from **192 kb/s** to **640 kb/s** (the most
@@ -134,12 +152,20 @@ The [reference of checks](../../reference/checks.md) lists every message.
 
 Click **Compile**. The **Progress** part shows the percentage, the current step (converting each title,
 drawing the menus and subtitles, writing the disc, making the image, reading it back), the time spent and
-an estimate of the time left. The log below records each step.
+an estimate of the time left. The log below records each step. On a small screen, the window opens no larger
+than the screen, and if the screen cannot hold the settings together with the progress, the settings are
+hidden once the compilation starts, so that the progress, the log and the buttons stay in view.
 
 * Converting the videos is the long part: count roughly as long as the videos last, more on a modest
   computer or in high quality.
 * You can keep working on other things. BDStyler refuses to quit while it compiles.
 * **Cancel compilation** stops at once and deletes what was written. Closing the dialog asks first.
+* The log also says what the **subtitles** lost, when something was lost (and nothing when not). A track
+  with an **offset** (from 1.5.0) that pushes subtitles before the start of the video, or to or past its end,
+  does not burn them, and says how many: *3 subtitles pushed out of the video by the -1500 ms offset: not
+  burned* for a track drawn from a text, *3 screens…* for a PGS track copied from the video, *3 before the
+  start of the video* for a converted DVD or TV track. The same sentences are in the warnings that the dialog
+  shows at the end. Subtitles that were not pushed out, and a track with no offset, add nothing.
 
 At the end the dialog says **Done.**, and compares the real size of the disc with the disc chosen: a disc
 too large for a BD-25 is reported, with the advice to burn it on a BD-50.

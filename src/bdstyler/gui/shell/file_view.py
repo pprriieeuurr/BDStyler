@@ -72,6 +72,7 @@ from bdstyler.core.slots import empty_slots
 from bdstyler.core.user_templates import TemplateStore
 from bdstyler.i18n import tr, trn
 
+from ..descriptions import describe_action
 from ..design import icons, tokens
 from ..design.tokens import current
 from ..design.widgets import label, separator
@@ -823,6 +824,7 @@ class FileView(QWidget):
             ("sound", AC3_BIT_RATE.heading),
             ("loudness", NORMALIZE_LOUDNESS.heading),
             ("volume", tr("Nom du volume")),
+            ("start", tr("Au démarrage du disque")),
             ("menus", tr("Menus")),
             ("titles", tr("Titres")),
         ):
@@ -1056,6 +1058,7 @@ class FileView(QWidget):
             "sound": AC3_BIT_RATE.option(project.disc.ac3_bit_rate).name,
             "loudness": NORMALIZE_LOUDNESS.value_name(project.disc.normalize_loudness),
             "volume": project.disc.volume_label,
+            "start": describe_action(project, project.first_play),
             "menus": str(len(project.menus)),
             "titles": titles,
         }

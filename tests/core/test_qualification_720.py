@@ -267,7 +267,7 @@ class TestOtherDiscsStayWhatTheyWere:
         self, sources: q.QualificationSources
     ) -> None:
         asked, plain = project_to_dict(at_720(sources)), project_to_dict(at_1080(sources))
-        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION == 6
+        assert asked["schema_version"] == plain["schema_version"] == Project.SCHEMA_VERSION
         assert key_paths(asked["project"]) == key_paths(plain["project"])
         assert asked["project"]["disc"]["video_format"] == "720"
         assert plain["project"]["disc"]["video_format"] == "1080"
@@ -407,11 +407,13 @@ class TestConstants:
     def test_the_tools_are_short_enough_to_read(self, tool: ModuleType) -> None:
         assert len((TOOLS / "qualification_720.py").read_text(encoding="utf-8").splitlines()) < 400
         # the main script grew by a few lines for each variant: their parts are in their modules
-        # (30 lines for the 720p disc, 40 for the sound that is kept, 30 for the loudness; the
-        # copy of the bonus in each format and its judges are in ``qualification_copy.py``, and
-        # the check of the copied bonus that the script had left it: it did not grow)
+        # (30 lines for the 720p disc, 40 for the sound that is kept, 30 for the loudness, 30 for
+        # the picture subtitle tracks, which hold the five PG tracks of the movie to its checks,
+        # and 30 for the subtitle files, which hold its seven to them;
+        # the copy of the bonus in each format and its judges are in ``qualification_copy.py``,
+        # and the check of the copied bonus that the script had left it: it did not grow)
         main = len((TOOLS / "make_qualification_disc.py").read_text(encoding="utf-8").splitlines())
-        assert main <= 1123 + 30 + 40 + 30
+        assert main <= 1123 + 30 + 40 + 30 + 30 + 30
 
 
 class TestOptions:

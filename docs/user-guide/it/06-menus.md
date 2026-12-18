@@ -11,9 +11,10 @@ hanno [un capitolo a sé](07-buttons.md).
 * Fai clic destro su un menu nel riquadro di sinistra: **Apri**, **Rinomina…** ed **Elimina** agiscono su
   di esso (**F2** e **Canc** rinominano ed eliminano il menu selezionato).
 * **Imposta come menu principale**, nello stesso menu del clic destro, lo rende il **menu principale**:
-  quello che il disco mostra all'avvio, quello che il tasto **Top Menu** del telecomando mostra di nuovo e a
-  cui porta «torna al menu principale». Il menu principale ha una ★ nel riquadro di sinistra. Un disco ne
-  ha sempre uno: il primo menu, a meno che tu non ne scelga un altro.
+  quello che il disco mostra all'avvio (a meno che un titolo non avvii il disco:
+  [Video e titoli](05-videos-and-titles.md#riproduzione)), quello che il tasto **Top Menu** del
+  telecomando mostra di nuovo e a cui porta «torna al menu principale». Il menu principale ha una ★ nel
+  riquadro di sinistra. Un disco ne ha sempre uno: il primo menu, a meno che tu non ne scelga un altro.
 
 Un disco può avere tutti i menu che vuoi: uno per i capitoli, uno per le lingue, uno per gli extra… I
 pulsanti portano dall'uno all'altro.

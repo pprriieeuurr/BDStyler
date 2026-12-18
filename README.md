@@ -3,9 +3,9 @@
 ### ⬇️ [Download the latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest)
 
 Installers for Windows, macOS and Linux, and the Android application: the files are under **Assets** on
-that page, and [Download](#download) says which one to take. The beta of 2.0, the new interface, is a pre-release,
-which that link does not lead to: its page is
-[2.0.0b3](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.0.0b3).
+that page, and [Download](#download) says which one to take. The release candidate of 2.0, the new interface, is
+a pre-release, which that link does not lead to: its page is
+[2.0.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.0.0rc1).
 
 [![CI](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml/badge.svg)](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml)
 
@@ -16,15 +16,14 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.0.0b3.** The third beta of 2.0, to try its new interface, with a light mode, a window for
-> an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a turned
-> shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)): the
-> discs it writes are those of 1.4.3, the latest stable version, but for the menus that use an effect,
-> and what follows is about them. **A project saved by this beta no longer opens in 1.x, nor in the
-> first two betas** (the project file is at schema 6). The whole pipeline works and its output is read
-> back by independent software
-> (libbluray, VLC), but **only two set-top players have tried it**,
-> an LG BD350 and a Panasonic DP-UB150.
+> **Version 2.0.0rc1.** The first release candidate of 2.0, to try its new interface (one window in place
+> of the two of 1.x), with a light mode, a window for an Android tablet and the graphic effects of the
+> menus (an outline, a shadow, a gradient, a turned shape, a translucent image:
+> [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)): the discs it writes are those of 1.6.0,
+> the latest stable version, but for the menus that use an effect, and what follows is about them.
+> **A project saved by this version no longer opens in 1.x, nor in the betas** (the project file is at
+> schema 7). The whole pipeline works and its output is read back by independent software
+> (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
 > again — fixed in 1.0.0, which the Panasonic played without that fault and the LG has not played since.
@@ -37,13 +36,20 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > Panasonic and played their movie with its subtitles — the German ones, that PGS track, included — with
 > no delay, **but their checklists were not run**. A disc with **DTS and LPCM sound** passed its checklist
 > on that Panasonic, and on no other player (2026-12-12, sound going to a television: which speaker plays
-> what was not checked). No disc with a normalized volume or one of the new copies has been played. **No compatibility is promised** with other players: do not burn
-> anything counting on it. Burning has been tried on Windows only, with one drive —
+> what was not checked). No disc with a normalized volume or one of the new copies has been played.
+> What 1.5.0 adds to the subtitles has not been played either: the box behind the text, the DVD and DVB
+> picture subtitles converted to PGS, the forced flag and the kept ASS styles are **experimental**; the
+> look of the letters, the time offset and the new subtitle file formats change objects that a disc
+> already has, and were not tried on a player. No disc that uses a forced copy (1.4.0), a chapter on an I
+> picture that is not an IDR picture, a first picture made an IDR picture or a title that starts the disc
+> (1.6.0) has been played either. **No compatibility is promised** with other players: do not
+> burn anything counting on it. Burning has been tried on Windows only, with one drive —
 > and what 1.1.0 adds to it (copies, a disc folder, checking a disc) on the simulated burner of the tests
 > only. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
 > tried from its sources, on Windows): its Macs run macOS 15, and **no macOS 13 or 14 has started the
 > macOS applications**, built for macOS 13 since 1.2.0. The project editor of the Android application has
-> not run on a phone yet, nor has its tablet window. Please report what goes wrong.
+> not run on a phone yet, and its tablet window has only been seen once, with the third beta. Please report
+> what goes wrong.
 
 **New to BDStyler?** The [user guide](docs/user-guide/README.md) takes you from installing it to watching
 your disc, step by step, in [English](docs/user-guide/en/README.md), [français](docs/user-guide/fr/README.md),
@@ -126,11 +132,26 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   `--keep-audio`). An audio track chosen with a menu button plays in every title started
   afterwards that has it (the disc remembers the number of the track, not its language), also on a set-top
   player that plays the first track listed whatever number is asked for.
-* **Subtitles**: the video's own tracks (text or PGS) and SRT files. Text is rendered to images and written
+* **Subtitles**: the video's own tracks (text, PGS, or the pictures of a DVD or a TV recording) and subtitle
+  files (SRT, ASS, SSA or WebVTT). Text is rendered to images and written
   in the Blu-ray format (PGS), italics, bold and top placement included, in the size (small, normal,
-  large) and the color (white or yellow) chosen for the disc. Subtitles chosen with a menu button stay
-  on from one title to the next (the disc remembers the number of the track, not its language), also on
-  a set-top player that shows the first track listed whatever number is asked for.
+  large), the color (white or yellow), the outline (thin, normal, thick), the distance to the edge of the
+  picture (small, normal, large) and, on a computer, the font chosen for the disc, with a **preview** in
+  the Compile window; a **box behind the text** is an **experimental** option, and a track drawn from a
+  text can have a color and a size of its own. A track can be shifted in time (in milliseconds, whatever its kind)
+  and marked as **forced** (**experimental**: the flag of a forced subtitle is written on every picture, and
+  whether a player shows it with the subtitles off is not known). An ASS or SSA track can keep **the colors and
+  the places of its script** (**experimental**: several colors in one line, margins, `\pos`, scaled to the picture
+  of the disc and never nearer to an edge than the margins of the disc; fonts, fades, moves and karaoke are not
+  kept). No player has been tried with any of these looks, offsets or flags (qualification discs for them:
+  `--subtitle-look` and `--subtitle-formats`, [QUALIFICATION](docs/QUALIFICATION.md)). The **picture subtitles of a
+  DVD** (VobSub, `dvd_subtitle`) **or of a DVB recording** (`dvb_subtitle`) are **converted to PGS** when the
+  disc is compiled, scaled onto the picture of the video with the colors they have (**experimental**, new
+  in 1.5.0: tried only on streams made by ffmpeg's own encoders, not on real DVDs or recordings, and no
+  player has played them; the XSUB subtitles of DivX files are still not burned; the qualification disc has
+  a variant for them, `--bitmap-subtitles`). Subtitles chosen with a menu
+  button stay on from one title to the next (the disc remembers the number of the track, not its
+  language), also on a set-top player that shows the first track listed whatever number is asked for.
 * **Compilation from the interface** (`Ctrl+Shift+B`): preflight checks, encoding (ffmpeg / x264), `BDMV/`
   folder (`bdmvkit`), UDF 2.50 ISO image read back and verified (`udfkit`). Progress bar, estimated time
   left, log and immediate cancellation. The disc to burn on (BD-25 or BD-50), the **frame rate of the disc**
@@ -162,6 +183,12 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   picture and re-encoded if it is refused. Only a 1080p copy at 23.976 has been tried on players (two): they
   played it without fault, its chapters and fast playback included; the other formats are **not tried on a
   player yet**, and the [qualification disc](docs/QUALIFICATION.md) has a variant for each (`--copy FORMAT`).
+  The chapters of a copy go on the nearest key picture of the clip: an IDR picture or, in a film made with
+  open GOPs, the I picture that opens a group of pictures. A video that fails the checks of a copy can still be
+  copied if **Force the copy (at your own risk)** is ticked in the **Title** pane, and a film that starts in the
+  middle of a group of pictures (it does not start on an IDR picture) then has its first picture made an IDR
+  picture, without encoding anything again; what cannot be proved is refused. None of this has been tried on a
+  player.
 * **Diagnose a disc** (**File → Diagnose a disc**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then
@@ -236,10 +263,10 @@ Python and Qt included:
 `libx264`, and point to its folder in the Preferences (**File → Preferences**) if it is not on the
 `PATH`.
 
-**Earlier versions keep receiving fixes for a while.** Since 1.0, each minor version (1.0, 1.1, 1.2…)
-receives the fixes of the later ones that apply to it, in patch releases (1.0.1, 1.1.2), for one month
-after the publication of the version that follows it: [SECURITY](SECURITY.md#supported-versions) lists
-the lines and their dates. New features only come with the latest release.
+**Earlier versions keep receiving fixes for a week.** Each minor version (1.4, 1.5…) receives the fixes of
+the later ones that apply to it, in patch releases, for one week after the publication of the version that
+follows it: [SECURITY](SECURITY.md#supported-versions) lists the lines and their dates. It was one month
+until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only come with the latest release.
 
 * **Windows**: the installer works without administrator rights (for you alone) or for all users, and can
   open `.bdstyler` projects and `.bdtemplate` templates with BDStyler. The portable version is a folder to
@@ -274,7 +301,7 @@ the lines and their dates. New features only come with the latest release.
   the computer, among other things: selecting several elements, copy and paste between menus, your own
   templates, the grid and the safe areas, the rulers and guides, grouping and distributing elements, the
   simulation, burning, and a main color other than blue. A smaller window (a phone, a tablet held
-  upright, split screen) keeps the three tabs of the editor. **No tablet has run it yet.**
+  upright, split screen) keeps the three tabs of the editor. **A tablet has shown it once, with the third beta; no whole project has been reported edited on one, and this version has not run on one.**
 
 **Where BDStyler keeps its own files**: its preferences (`settings.json`), its journal (`logs/`), the
 copies of unsaved changes (`recovery/`), your templates (`templates/`) and the images and music of the

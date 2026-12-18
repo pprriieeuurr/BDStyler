@@ -1,4 +1,5 @@
-"""Panel of a title: name, file and analysis, end of playback, video, chapters, tracks.
+"""Panel of a title: name, file and analysis, whether it starts the disc, end of playback, video,
+chapters, tracks.
 
 Like the properties panel, it is never the source of truth: each change goes through an
 undoable command, and it reads itself again from the model when the model changes elsewhere
@@ -12,9 +13,10 @@ of each track (copied as is, encoded to AC-3, or — EXPERIMENTAL — its origin
 copied or as LPCM), and the list under the table chooses it for the track selected.
 
 Subtitles: same principle (checked, in order, numbers targeted by "Choose subtitles n");
-separate **SRT files** are added to them. Text tracks are drawn as PGS images at compile
-time, PGS tracks are copied as is. "At startup" chooses the track shown from the start of
-the title (none by default).
+separate **subtitle files** (SRT, ASS, SSA or WebVTT) are added to them. Text tracks are drawn
+as PGS images at compile time, PGS tracks are copied as is. "At startup" chooses the track shown
+from the start of the title (none by default). Under the table, the color and the size of the
+letters of the track selected, when it is drawn from a text, in place of the disc's.
 """
 
 from __future__ import annotations
@@ -40,9 +42,18 @@ from shiboken6 import isValid
 
 from bdstyler.bdmv.audio_chain import describe_briefly, sound_name
 from bdstyler.bdmv.compliance import describe_audio, describe_subtitle
-from bdstyler.bdmv.plan import AudioDecision, SubtitleSource, audio_decision, subtitle_source_for
+from bdstyler.bdmv.plan import (
+    FORCEABLE_SOURCES,
+    AudioDecision,
+    SubtitleSource,
+    audio_decision,
+    subtitle_source_for,
+    subtitle_styled,
+)
 from bdstyler.core.chapters import format_timecode
+from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.media_import import title_status
+from bdstyler.core.subtitle_choices import look_summary
 from bdstyler.core.tracks import TrackError, disc_numbers
 from bdstyler.core.video_choices import DEINTERLACE_OPTIONS, deinterlace_option
 from bdstyler.i18n import tr, tr_noop, trn
@@ -51,10 +62,13 @@ from bdstyler.models import (
     ActionKind,
     AudioMode,
     EncodingMode,
+    SubtitleColor,
+    SubtitleSize,
     SubtitleStreamInfo,
     SubtitleTrack,
     Title,
 )
+from bdstyler.subtitle_files import dialog_patterns
 
 from . import operations as ops
 from .audio_mode_box import AudioModeBox
@@ -63,6 +77,7 @@ from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument
 from .properties_panel import FormSection, ValueCombo, align_names
+from .subtitle_track_box import SubtitleTrackBox
 from .track_table import TrackRow, TrackTable
 
 __all__ = ["TitlePanel"]
@@ -104,6 +119,25 @@ def _disc_tip(number: int, decision: AudioDecision, normalize: bool = False) -> 
             reason=decision.reason
         )
     return tip
+
+
+def _subtitle_fate(source: SubtitleSource, number: int) -> tuple[str, str]:
+    """What the "On the disc" cell of a subtitle track that is burned says (after its number),
+    and its tooltip: the track is copied, converted from pictures (EXPERIMENTAL), or drawn from
+    a text.
+    """
+    if source is SubtitleSource.PGS:
+        tip = tr("Piste {number} du disque : flux PGS repris tel quel")
+        return tr("copiée"), tip.format(number=number)
+    if source is SubtitleSource.BITMAP:
+        tip = tr(
+            "Piste {number} du disque : images DVD ou DVB converties en PGS à la compilation. "
+            "EXPÉRIMENTAL : jamais essayé sur une platine (images agrandies, plusieurs couleurs "
+            "par image)."
+        )
+        return tr("convertie"), tip.format(number=number)
+    tip = tr("Piste {number} du disque : texte dessiné en images PGS à la compilation")
+    return tr("rendue"), tip.format(number=number)
 
 
 def _hint(text: str) -> QLabel:
@@ -199,6 +233,15 @@ class TitlePanel(QScrollArea):
     def _build_playback(self) -> FormSection:
         section = FormSection(tr("Lecture"))
         form = section.form
+        self.start_check = QCheckBox(tr("Lire au démarrage du disque"))
+        self.start_check.setToolTip(
+            tr(
+                "Le disque démarre par ce titre, avant tout menu ; ensuite, il suit « À la fin » "
+                "(par défaut, le menu principal). Un seul titre à la fois ; décoché, le disque "
+                "démarre sur le menu principal."
+            )
+        )
+        self.start_check.clicked.connect(self._on_start_clicked)
         self.end_combo = ValueCombo()
         self.end_combo.activated.connect(self._on_end_activated)
         self.encoding_combo = ValueCombo()
@@ -219,6 +262,7 @@ class TitlePanel(QScrollArea):
         for index, option in enumerate(DEINTERLACE_OPTIONS):  # as the lists of the Compile dialog
             self.deinterlace_combo.setItemData(index, option.tooltip, Qt.ItemDataRole.ToolTipRole)
         self.deinterlace_combo.activated.connect(self._on_deinterlace_activated)
+        form.addRow(self.start_check)
         form.addRow(tr("À la fin"), self.end_combo)
         form.addRow(tr("Vidéo"), self.encoding_combo)
         form.addRow(self.unchecked_check)
@@ -259,13 +303,14 @@ class TitlePanel(QScrollArea):
         self.subtitle_tracks.languageEdited.connect(self._on_subtitle_language_edited)
         self.subtitle_tracks.moveRequested.connect(self._move_subtitle)
         self.subtitle_tracks.selectionChanged.connect(self._update_remove_button)
-        self.add_subtitle_button = QPushButton(tr("Ajouter SRT…"))
+        self.subtitle_tracks.selectionChanged.connect(self._show_subtitle_look)
+        self.add_subtitle_button = QPushButton(tr("Ajouter…"))
         self.add_subtitle_button.setToolTip(
-            tr("Ajouter des fichiers de sous-titres SRT à ce titre")
+            tr("Ajouter des fichiers de sous-titres (SRT, ASS, SSA ou WebVTT) à ce titre")
         )
         self.add_subtitle_button.clicked.connect(self._add_subtitles)
         self.remove_subtitle_button = QPushButton(tr("Retirer"))
-        self.remove_subtitle_button.setToolTip(tr("Retirer le fichier SRT sélectionné"))
+        self.remove_subtitle_button.setToolTip(tr("Retirer le fichier de sous-titres sélectionné"))
         self.remove_subtitle_button.clicked.connect(self._remove_subtitle)
         self.subtitle_tracks.add_buttons(self.add_subtitle_button, self.remove_subtitle_button)
         self.default_subtitle_combo = ValueCombo()
@@ -281,11 +326,19 @@ class TitlePanel(QScrollArea):
         start_row.addRow(tr("Au lancement"), self.default_subtitle_combo)
         self.subtitle_tracks.add_row(start_row)
         form.addRow(self.subtitle_tracks)
+        self.subtitle_track_box = SubtitleTrackBox()
+        self.subtitle_track_box.chosen.connect(self._on_subtitle_look_chosen)
+        self.subtitle_track_box.offsetChosen.connect(self._on_subtitle_offset_chosen)
+        self.subtitle_track_box.forcedChosen.connect(self._on_subtitle_forced_chosen)
+        self.subtitle_track_box.stylesChosen.connect(self._on_subtitle_styles_chosen)
+        form.addRow(self.subtitle_track_box)
         form.addRow(
             _hint(
                 tr(
-                    "Les pistes texte (fichiers SRT, sous-titres texte de la vidéo) sont dessinées "
-                    "en images à la compilation ; les pistes PGS sont reprises telles quelles. "
+                    "Les pistes texte (fichiers SRT, ASS, SSA ou WebVTT, sous-titres texte de la "
+                    "vidéo) sont dessinées en images à la compilation ; les pistes PGS sont "
+                    "reprises telles quelles ; "
+                    "les pistes image (DVD, DVB) sont converties en PGS (expérimental). "
                     "Seules les pistes cochées sont gravées, dans cet ordre : « Choisir les "
                     "sous-titres n » vise ces numéros, et le disque retient le numéro d'un titre à "
                     "l'autre."
@@ -367,6 +420,7 @@ class TitlePanel(QScrollArea):
             self._show_status(title)
             self.analyze_button.setEnabled(source is not None)
             self.report_button.setEnabled(source is not None)
+            self.start_check.setChecked(starts_disc(self._doc.project, title.id))
             self._fill_end_actions(title)
             self.encoding_combo.select_value(title.encoding)
             self._show_forced_copy(title)
@@ -401,8 +455,13 @@ class TitlePanel(QScrollArea):
             "Codec, taille, balayage et cadence doivent rester ceux du disque."
         )
         when = tr("Disponible quand la vidéo est copiée sans ré-encodage.")
+        starts = tr(
+            "Une vidéo qui commence par une image I qui n'est pas une image IDR (un film coupé au "
+            "milieu d'un groupe d'images) en voit la première image devenir une, sans ré-encodage."
+        )
         stops = tr("Si la copie est impossible, la compilation s'arrête et dit pourquoi.")
-        self.unchecked_check.setToolTip(f"{what} {stops}" if copied else f"{what} {stops} {when}")
+        both = f"{what} {starts} {stops}"
+        self.unchecked_check.setToolTip(both if copied else f"{both} {when}")
 
     def _refresh_end_actions(self) -> None:
         """The ends of playback alone, read again: the rest of the panel shows the title only,
@@ -508,20 +567,38 @@ class TitlePanel(QScrollArea):
             if track.enabled and source is None:
                 disc = tr("ignorée")
                 disc_tip = tr(
-                    "Ce format n'est pas encore gravé (images DVD/DVB, fichier autre que SRT, "
-                    "piste inconnue ou PGS d'une autre taille d'image)."
+                    "Ce format n'est pas gravé (XSUB, fichier de sous-titres inconnu, piste "
+                    "inconnue ou PGS d'une autre taille d'image)."
                 )
-            elif track.enabled:
+            elif track.enabled and source is not None:
                 number += 1
-                becomes = tr("copiée") if source is SubtitleSource.PGS else tr("rendue")
+                becomes, disc_tip = _subtitle_fate(source, number)
                 disc = f"{number} · {becomes}"
-                if source is SubtitleSource.PGS:
-                    tip = tr("Piste {number} du disque : flux PGS repris tel quel")
-                else:
-                    tip = tr(
-                        "Piste {number} du disque : texte dessiné en images PGS à la compilation"
+                # a track with its own pictures, copied or converted: what it holds of a look is
+                # not applied
+                drawn = source in (SubtitleSource.FILE, SubtitleSource.TEXT)
+                keeps = drawn and track.keep_styles and subtitle_styled(track, title.media)
+                # the colors of a track that keeps its styles are the file's, not the look's
+                look = look_summary(None if keeps else track.color, track.size) if drawn else ""
+                if look:  # on a second line: the column must not take the room of the track's name
+                    disc += f"\n{look}"
+                    disc_tip += "\n" + tr(
+                        "Aspect propre à cette piste : {look} (le reste suit le disque)."
+                    ).format(look=look)
+                if track.offset_ms:  # in the tip only: a longer cell widens its column
+                    disc_tip += "\n" + tr(
+                        "Décalage de cette piste : {offset:+d} ms (un nombre positif la retarde)."
+                    ).format(offset=track.offset_ms)
+                if track.forced and source in FORCEABLE_SOURCES:  # a copied track keeps its flags
+                    disc_tip += "\n" + tr(
+                        "Piste forcée (expérimental) : chaque sous-titre porte l'indicateur "
+                        "« forcé » (jamais essayé sur une platine)."
                     )
-                disc_tip = tip.format(number=number)
+                if keeps:
+                    disc_tip += "\n" + tr(
+                        "Styles du fichier gardés (expérimental) : couleurs, alignement, marges "
+                        "et positions (jamais essayé sur une platine)."
+                    )
                 label = tr("Piste {number} ({language})")
                 options.append((position, label.format(number=number, language=track.language)))
             rows.append(
@@ -536,6 +613,7 @@ class TitlePanel(QScrollArea):
             )
         self.subtitle_tracks.set_rows(rows, select=self._select_subtitle_after)
         self._select_subtitle_after = None
+        self._show_subtitle_look()
         default = next(
             (row for row, track in enumerate(tracks) if track.default and track.enabled), None
         )
@@ -574,6 +652,15 @@ class TitlePanel(QScrollArea):
     def _on_name_edited(self, text: str) -> None:
         if not self._loading and text.strip():
             self._push("name", text, tr("Renommer le titre"), mergeable=True)
+
+    def _on_start_clicked(self, checked: bool) -> None:
+        if self._loading or self._doc is None or self._title_id is None:
+            return
+        self._pushing = True  # the box shows the result itself, as for the changes of the title
+        try:
+            ops.set_disc_start(self._doc, self._title_id, checked)
+        finally:
+            self._pushing = False
 
     def _on_end_activated(self, index: int) -> None:
         action = self.end_combo.value_at(index)
@@ -722,8 +809,98 @@ class TitlePanel(QScrollArea):
     def _on_subtitle_language_edited(self, row: int, language: str) -> None:
         self._edit_subtitle(row, language=language)
 
-    def _edit_subtitle(self, row: int, *, burned: bool | None = None, language: str = "") -> None:
-        """Burns the track of the row ``row`` or not (``burned``), or changes its language."""
+    def _on_subtitle_look_chosen(
+        self, color: SubtitleColor | None, size: SubtitleSize | None
+    ) -> None:
+        row = self.subtitle_tracks.selected_row()
+        if row is not None:
+            self._edit_subtitle(row, look=(color, size))
+
+    def _on_subtitle_offset_chosen(self, offset_ms: int) -> None:
+        row = self.subtitle_tracks.selected_row()
+        if row is not None:
+            self._edit_subtitle(row, offset=offset_ms)
+
+    def _on_subtitle_forced_chosen(self, forced: bool) -> None:
+        row = self.subtitle_tracks.selected_row()
+        if row is not None:
+            self._edit_subtitle(row, forced=forced)
+
+    def _on_subtitle_styles_chosen(self, keep_styles: bool) -> None:
+        row = self.subtitle_tracks.selected_row()
+        if row is not None:
+            self._edit_subtitle(row, styles=keep_styles)
+
+    def _show_subtitle_look(self) -> None:
+        """Shows, under the table, the color, the size, the offset, the forced flag and the styles
+        of the subtitle track selected. The lists are disabled when no track is selected, when the
+        track is not burned, and when it has its own pictures, copied from the video or converted
+        from a DVD or a DVB recording (they say so: it keeps the pictures it has); the offset, for
+        every track that is on the disc, a copied one included; the forced flag, for every track
+        that is on the disc but a copied one, which keeps the flags it has (it says so); the
+        styles, for an ASS or SSA track that is on the disc: its colors come from the file then,
+        so the list of colors is disabled (it says so).
+        """
+        title = self._title()
+        row = self.subtitle_tracks.selected_row()
+        if self._doc is None or title is None or row is None or row >= len(title.subtitle_tracks):
+            self.subtitle_track_box.show_none()
+            return
+        track = title.subtitle_tracks[row]
+        source = subtitle_source_for(track, title.media, self._doc.project.disc.video_format.size)
+        reason = ""
+        if track.enabled and source is SubtitleSource.PGS:
+            reason = tr(
+                "Cette piste PGS est reprise telle quelle : elle garde l'aspect qu'elle a, "
+                "on ne peut pas le changer ici."
+            )
+        elif track.enabled and source is SubtitleSource.BITMAP:
+            reason = tr(
+                "Cette piste image est convertie en PGS avec ses couleurs : on ne peut pas "
+                "changer son aspect ici."
+            )
+        drawn = track.enabled and source in (SubtitleSource.FILE, SubtitleSource.TEXT)
+        styled = drawn and subtitle_styled(track, title.media)
+        if styled and track.keep_styles:
+            reason = tr(
+                "Les couleurs viennent du fichier de sous-titres : la couleur choisie ici ne "
+                "sert pas."
+            )
+        self.subtitle_track_box.show_track(
+            track.color,
+            track.size,
+            editable=drawn,
+            color_editable=drawn and not (styled and track.keep_styles),
+            keep_styles=track.keep_styles,
+            keep_styles_editable=styled,
+            reason=reason,
+            offset_ms=track.offset_ms,
+            offset_editable=track.enabled and source is not None,
+            forced=track.forced,
+            forced_editable=track.enabled and source in FORCEABLE_SOURCES,
+            forced_reason=(
+                tr("Cette piste PGS est reprise telle quelle : elle garde ses propres indicateurs.")
+                if track.enabled and source is SubtitleSource.PGS
+                else ""
+            ),
+        )
+
+    def _edit_subtitle(
+        self,
+        row: int,
+        *,
+        burned: bool | None = None,
+        language: str = "",
+        look: tuple[SubtitleColor | None, SubtitleSize | None] | None = None,
+        offset: int | None = None,
+        forced: bool | None = None,
+        styles: bool | None = None,
+    ) -> None:
+        """Burns the track of the row ``row`` or not (``burned``), gives it a color and a size of
+        its own (``look``), shifts it in time (``offset``, in milliseconds), flags it as forced or
+        not (``forced``), has it keep the styles of its file or not (``styles``), or else changes
+        its language.
+        """
         title = self._title()
         if self._loading or self._doc is None or title is None:
             return
@@ -733,6 +910,14 @@ class TitlePanel(QScrollArea):
         try:
             if burned is not None:
                 ops.set_subtitle_track_enabled(self._doc, title.id, row, burned)
+            elif look is not None:
+                ops.set_subtitle_track_look(self._doc, title.id, row, color=look[0], size=look[1])
+            elif offset is not None:
+                ops.set_subtitle_track_offset(self._doc, title.id, row, offset, mergeable=True)
+            elif forced is not None:
+                ops.set_subtitle_track_forced(self._doc, title.id, row, forced)
+            elif styles is not None:
+                ops.set_subtitle_track_keep_styles(self._doc, title.id, row, styles)
             else:
                 ops.set_subtitle_track_language(self._doc, title.id, row, language)
         except ValueError as exc:
@@ -742,7 +927,10 @@ class TitlePanel(QScrollArea):
         finally:
             self._busy = False
         self._select_subtitle_after = row
-        QTimer.singleShot(0, self.refresh)  # never during ``itemChanged`` (see audio)
+        if look is None and offset is None and forced is None and styles is None:
+            QTimer.singleShot(0, self.refresh)  # never during ``itemChanged`` (see audio)
+        else:  # the lists, the offset and the check box are not the table: the same, at once
+            self.refresh()
 
     def _add_subtitles(self) -> None:
         title = self._title()
@@ -804,6 +992,8 @@ class TitlePanel(QScrollArea):
             self,
             tr("Ajouter des sous-titres"),
             start,
-            tr("Sous-titres SRT (*.srt);;Tous les fichiers (*)"),
+            tr("Sous-titres ({patterns});;Tous les fichiers (*)").format(
+                patterns=dialog_patterns()
+            ),
         )
         return [Path(name) for name in chosen]

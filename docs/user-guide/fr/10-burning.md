@@ -60,6 +60,10 @@ Sous les options, **Outil du système…** confie l'image à l'outil de gravure 
 autre logiciel](#avec-un-autre-logiciel)) et **Vérifier un disque** relit un disque gravé auparavant (voir
 [Vérifier un disque](#vérifier-un-disque)) ; en bas, **Graver** lance la gravure.
 
+Sur un petit écran, la boîte s'ouvre sans dépasser l'écran, et si l'écran ne peut pas tenir les réglages
+avec la progression, ils sont masqués pendant la gravure ou la vérification d'un disque, pour que la
+progression, le journal et les boutons restent visibles ; ils reviennent quand c'est terminé.
+
 ### Les choix mémorisés
 
 La boîte retrouve votre **graveur**, votre **vitesse** et l'**éjection** de la dernière gravure : vous

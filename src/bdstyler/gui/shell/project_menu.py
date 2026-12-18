@@ -6,6 +6,7 @@ from typing import Any
 
 from PySide6.QtWidgets import QMenu
 
+from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.slots import empty_slots, is_slot
 from bdstyler.i18n import tr
 
@@ -46,6 +47,11 @@ def fill_context_menu(
         )
         for action in (report, analyze):
             action.setEnabled(not slot)
+        menu.addSeparator()
+        start = menu.addAction(tr("Lire au démarrage du disque"))
+        start.setCheckable(True)
+        start.setChecked(doc is not None and starts_disc(doc.project, identifier))
+        start.triggered.connect(lambda on: view.startRequested.emit(identifier, on))
         menu.addSeparator()
         menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("title", identifier))
         menu.addAction(tr("Supprimer"), lambda: view.deleteRequested.emit("title", identifier))

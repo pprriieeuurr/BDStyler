@@ -47,7 +47,9 @@ def unlock(doc: ProjectDocument, element_id: str) -> None:
 
 
 class TestTheLockOfAnElementThatIsSelected:
-    def test_locking_it_takes_its_handles_away(self, doc: ProjectDocument, scene: MenuScene) -> None:
+    def test_locking_it_takes_its_handles_away(
+        self, doc: ProjectDocument, scene: MenuScene
+    ) -> None:
         scene.select_ids([TITLE])
         assert shown(scene, TITLE) == 8
         lock(doc, TITLE)

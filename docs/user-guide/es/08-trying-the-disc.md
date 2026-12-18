@@ -9,8 +9,8 @@ lleva cada flecha, qué hace cada botón, qué viene después del final de cada 
 
 Pulsa **F5**, o haz clic en **Simulación** arriba en la ventana o en la barra de estado. El editor deja de
 editar: el menú mostrado se convierte en una pantalla de televisor, con su botón predeterminado resaltado.
-Pulsa **Inicio** para empezar por el menú principal, como hace el disco. Pulsa **F5** otra vez, o haz clic
-en **Edición**, para volver a la edición.
+Pulsa **Inicio** para empezar por el menú principal, como hace la tecla **Top Menu**. Pulsa **F5** otra vez,
+o haz clic en **Edición**, para volver a la edición.
 
 ## Las teclas
 
@@ -53,7 +53,8 @@ Una buena prueba, antes de cada disco:
    estado).
 
 La simulación no reproduce los vídeos, ni la música de los menús, ni los subtítulos, y no puede saber cómo
-se comportará un reproductor concreto. Ver el disco grabado en tu reproductor sigue siendo la prueba
-final.
+se comportará un reproductor concreto. Parte del menú abierto, así que tampoco reproduce el título que
+inicia el disco ([Vídeos y títulos](05-videos-and-titles.md#reproducción)). Ver el disco grabado en tu
+reproductor sigue siendo la prueba final.
 
 Siguiente: [Crear el disco](09-making-the-disc.md).

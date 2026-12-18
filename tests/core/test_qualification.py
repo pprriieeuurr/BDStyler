@@ -35,6 +35,10 @@ from bdstyler.models import (
     ScanType,
     ShapeElement,
     ShapeKind,
+    SubtitleColor,
+    SubtitleMargin,
+    SubtitleOutline,
+    SubtitleSize,
     SubtitleStreamInfo,
     TextElement,
     VideoStreamInfo,
@@ -259,6 +263,44 @@ class TestDisc:
         modes = [EncodingMode.AUTO, EncodingMode.REMUX if copy else EncodingMode.AUTO]
         assert [title.encoding for title in project.titles] == modes
         assert [title.copy_video for title in compile_project(project).titles] == [False, copy]
+
+    def test_the_usual_disc_has_the_usual_look_of_its_subtitles(
+        self, sources: q.QualificationSources
+    ) -> None:
+        """Without ``--subtitle-look`` (1.5.0): the box, the outline, the margin, the font and the
+        look of each track are those of every earlier disc, and the plan has nothing to say of them.
+        """
+        film, bonus = analyses(sources)
+        usual = q.build_project(sources, film_info=film, bonus_info=bonus)
+        asked = q.build_project(sources, film_info=film, bonus_info=bonus, subtitle_look=None)
+        for project in (usual, asked):
+            disc = project.disc
+            assert (disc.subtitle_box, disc.subtitle_outline, disc.subtitle_margin) == (
+                False, SubtitleOutline.NORMAL, SubtitleMargin.NORMAL,
+            )  # fmt: skip
+            assert (disc.subtitle_size, disc.subtitle_color, disc.subtitle_font) == (
+                SubtitleSize.NORMAL, SubtitleColor.WHITE, "",
+            )  # fmt: skip
+            tracks = [track for title in project.titles for track in title.subtitle_tracks]
+            assert [(track.color, track.size) for track in tracks] == [(None, None)] * 5
+            codes = {warning.code for warning in compile_project(project).warnings}
+            assert not {"disc.subtitle_box_experimental", "title.subtitle_look_ignored"} & codes
+        assert usual.disc == asked.disc
+
+    def test_the_usual_disc_has_no_picture_subtitle_track_and_converts_nothing(
+        self, sources: q.QualificationSources
+    ) -> None:
+        """Without ``--bitmap-subtitles`` (1.5.0): the movie has its three subtitle tracks and no
+        picture track, and the plan has no conversion to announce."""
+        film, bonus = analyses(sources)
+        usual = q.build_project(sources, film_info=film, bonus_info=bonus)
+        asked = q.build_project(sources, film_info=film, bonus_info=bonus, bitmap_subtitles=False)
+        for project in (usual, asked):
+            assert len(project.titles[0].subtitle_tracks) == 3
+            plan = compile_project(project)
+            kinds = {track.source for title in plan.titles for track in title.subtitles}
+            assert SubtitleSource.BITMAP not in kinds
+            assert "title.subtitle_converted_experimental" not in {w.code for w in plan.warnings}
 
     def test_where_titles_end(self, plan: DiscPlan) -> None:
         film, bonus = plan.titles

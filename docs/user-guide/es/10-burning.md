@@ -60,6 +60,10 @@ Bajo las opciones, **Herramienta del sistema…** entrega la imagen al programa 
 (consulta [Con otro programa](#con-otro-programa)) y **Comprobar un disco** vuelve a leer un disco que se
 grabó antes (consulta [Comprobar un disco](#comprobar-un-disco)); abajo, **Grabar** inicia la grabación.
 
+En una pantalla pequeña, la ventana se abre sin superar la pantalla, y si la pantalla no puede mostrar los
+ajustes junto con el progreso, se ocultan mientras se graba o se comprueba un disco, para que el progreso,
+el registro y los botones sigan a la vista; vuelven cuando termina.
+
 ### Elecciones recordadas
 
 La ventana vuelve a encontrar tu **grabadora**, tu **velocidad** y la **expulsión** de la última

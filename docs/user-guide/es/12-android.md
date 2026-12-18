@@ -6,8 +6,8 @@ imagen ISO en un ordenador, porque los teléfonos no tienen grabadora de Blu-ray
 
 > [!WARNING]
 > El disco rápido se ha probado en un teléfono. El **editor de proyectos** todavía no se ha usado nunca en
-> un teléfono ni una tableta: guarda una copia de un proyecto antes de sobrescribirlo en el teléfono y, por favor,
-> comunica lo que vaya mal.
+> un teléfono, y en una tableta solo se ha visto abrirse, en la tercera beta de la 2.0: guarda una copia de un
+> proyecto antes de sobrescribirlo en el teléfono y, por favor, comunica lo que vaya mal.
 
 ## Instalar
 
@@ -69,19 +69,37 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     ejemplo al arrastrarlo. Si tocas el número o deshaces un cambio, esos límites se toman de nuevo desde
     donde está el elemento entonces.
   * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos
-    automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final. Bajo cada pista de audio,
+    automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final. Bajo cada
+    pista de subtítulos dibujada a partir de un texto (un archivo de subtítulos, una pista de texto del vídeo),
+    **Color de las letras** y **Tamaño de las letras** le dan un aspecto propio en lugar del del disco (desde
+    la 1.5.0); una pista de imágenes copiada conserva las imágenes que tiene, y una nota lo dice. **Desfase
+    (ms)** mueve toda la pista en el tiempo, para cualquier pista que va al disco, también una copiada: un
+    número positivo la retrasa, uno negativo la adelanta. El teclado numérico del teléfono no tiene signo
+    menos, así que usa los botones **−** y **+**, que la mueven de 100 en 100 ms (un número negativo escrito
+    en el ordenador se muestra y se conserva). **Subtítulos forzados (experimental)** marca la pista como
+    forzada, para una pista que BDStyler dibuja o convierte (una pista PGS copiada conserva sus propios
+    indicadores, y el interruptor está desactivado para ella); ningún reproductor se ha probado con ello, y no
+    se sabe qué hace un reproductor con una pista forzada cuando los subtítulos están desactivados.
+    **Mantener los estilos del archivo (experimental)** es para una pista de un archivo o de un flujo ASS o
+    SSA: se dibuja con los colores y en los lugares que dice su guion, en lugar del aspecto del disco (el
+    interruptor está desactivado para cualquier otra pista); ningún reproductor se ha probado con ello
+    (consulta [Vídeos y títulos](05-videos-and-titles.md#subtítulos)). Bajo cada pista de audio,
     **Sonido en el disco** elige, como en el ordenador, entre **Convertido a AC-3 si hace falta** y
     **Sonido original (experimental)**, y dice en qué se convierte la pista en el disco (consulta [Vídeos y
     títulos](05-videos-and-titles.md#el-sonido-de-una-pista-convertido-o-el-original)).
   * **Disco**: el nombre del proyecto, la **Etiqueta del volumen** (el nombre del disco), el tipo de disco,
     la calidad del vídeo, el **Formato de vídeo** (1080, o 720p, experimental: probado solo en parte en un
     único reproductor, a 50 imágenes por segundo únicamente; elegirlo convierte los menús y cambia la velocidad de imagen, como en el ordenador), los
-    fotogramas por segundo (la lista es la del formato), el tamaño y el color de los subtítulos, la **Tasa
+    fotogramas por segundo (la lista es la del formato), el tamaño, el color, el contorno y el margen de los
+    subtítulos, y el fondo detrás de ellos (desde la 1.5.0, los tres últimos; el fondo es experimental y
+    tiene su nota bajo su fila; en el teléfono no hay vista previa), la **Tasa
     de bits AC-3** (la tasa del sonido que se convierte a AC-3: [Crear el
     disco](09-making-the-disc.md#codificación)), **Normalizar el volumen** (desde la 1.3.0: todo sonido
     que se codifica se lleva a -23 LUFS, desactivado por defecto, con una nota bajo los ajustes que dice lo
     que hace), **Al iniciar el disco**, los colores del proyecto y **Comprobar**, que enumera los
-    problemas.
+    problemas. La fuente de los subtítulos elegida en un ordenador se conserva y se guarda, y una nota la
+    muestra, pero no se puede cambiar aquí: el teléfono dibuja los subtítulos con Liberation Sans, y
+    **Comprobar** lo dice cuando el proyecto nombra otra fuente.
 * **Deshacer** y **Rehacer**, **Guardar** y **Guardar como…**.
 
 Cuando compilas un proyecto en el teléfono, se compila con los ajustes que contiene, **Normalizar el
@@ -142,8 +160,10 @@ Como en el teléfono, una forma girada con otro ángulo que un cuarto de vuelta 
 marco que la rodea, el que arrastras y cambias de tamaño, es el de su caja antes de girar.
 
 > [!WARNING]
-> Ninguna tableta ha ejecutado aún esta ventana: solo se ha compilado y comprobado. Guarda una copia de
-> un proyecto antes de guardar encima y comunica lo que se vea o funcione mal.
+> Una tableta ha mostrado esta ventana una vez, en la tercera beta de la 2.0 (se abrió con un proyecto
+> nuevo), pero no se ha comunicado que se haya editado en una un proyecto entero, y esta versión solo se ha
+> compilado y comprobado. Guarda una copia de un proyecto antes de guardar encima y comunica lo que se vea o
+> funcione mal.
 
 ## El disco de prueba
 

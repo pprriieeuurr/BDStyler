@@ -29,7 +29,16 @@ is brought to one level (:mod:`bdstyler.gui.loudness_box`) are chosen here too: 
 the project (``DiscSettings``), which
 the dialog changes through ``set_disc_field`` — in the main window, a command that can be undone,
 which for the video format also converts the menus and moves the rate — before checking
-everything again.
+everything again. So is the look of the subtitles drawn from a text, size, color, outline, margin,
+the box behind the text (EXPERIMENTAL) and the font, in a group of its own with a preview
+(:mod:`bdstyler.gui.subtitle_look_box`): the box and the font add a warning to the checks (a font
+that the machine lacks, ``installed_fonts``), so they check everything again, and the others change
+none of them; the preview is drawn again after every choice of the dialog.
+
+The dialog has two columns, for it to be no higher than a screen of 768 lines allows: the output
+and the encoding at the left, the subtitles with their preview at the right (:data:`MIN_WIDTH`).
+Where the screen is shorter still, the settings scroll and the checks and the messages stay in
+view (:mod:`bdstyler.gui.screen_fit`).
 """
 
 from __future__ import annotations
@@ -42,8 +51,8 @@ from collections.abc import Callable
 from enum import Enum, auto
 from pathlib import Path
 
-from PySide6.QtCore import QStandardPaths, Qt, QThread, QTimer, Signal, Slot
-from PySide6.QtGui import QBrush, QCloseEvent, QColor, QGuiApplication, QShowEvent
+from PySide6.QtCore import QSize, QStandardPaths, Qt, QThread, QTimer, Signal, Slot
+from PySide6.QtGui import QBrush, QCloseEvent, QColor, QGuiApplication
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -70,8 +79,8 @@ from bdstyler.core import pipeline
 from bdstyler.core.disc_choices import (
     AC3_BIT_RATE,
     DISC_TYPE,
-    SUBTITLE_COLOR,
-    SUBTITLE_SIZE,
+    SUBTITLE_BOX,
+    SUBTITLE_FONT_FIELD,
     VIDEO_QUALITY,
     DiscValue,
 )
@@ -82,6 +91,7 @@ from bdstyler.core.pipeline import (
     CompileReport,
     CompileSettings,
     DiscUsage,
+    InstalledFonts,
     IsoBackend,
     Outcome,
     PipelineError,
@@ -108,8 +118,6 @@ from bdstyler.models import (
     DiscType,
     FrameRate,
     Project,
-    SubtitleColor,
-    SubtitleSize,
     VideoFormat,
     VideoQuality,
 )
@@ -124,7 +132,6 @@ from .disc_combos import FormatChoice, RateChoice, option_combo
 from .loudness_box import LoudnessBox
 from .menu_raster import render_menu_assets
 from .output_parts import (
-    BodyScroll,
     CheckDelegate,
     Estimate,
     HeaderPill,
@@ -132,11 +139,13 @@ from .output_parts import (
     SectionHeading,
     align_form_labels,
     dialog_button,
-    fit_to_screen,
     repolish,
     settings_form,
 )
+from .qt_utils import installed_fonts as machine_fonts
 from .qt_utils import picture_readable, plain_tooltip, tone
+from .screen_fit import FitScrollArea, ask_again, too_high
+from .subtitle_look_box import SubtitleLookBox
 from .subtitle_raster import render_screen
 
 __all__ = [
@@ -148,15 +157,22 @@ __all__ = [
     "default_output_base",
 ]
 
+#: Narrowest the dialog can be (pixels): the output and the encoding on the left, the subtitles
+#: and their preview on the right. A test checks that the layouts fit in every language.
+MIN_WIDTH = 1000
 #: Steps of the progress bar (0.1 %: a long encode visibly advances).
 _STEPS = 1000
+#: How high the list of the checks is at least while the compilation runs: two or three lines.
+_RUNNING_CHECKS_HEIGHT = 64
 _DRAFT_NOTE = tr_noop(  # translated when displayed
     "Mode brouillon : vidéo encodée en profil Baseline, NON conforme Blu-ray — à ne pas graver."
 )
-#: A choice of the dialog kept in the project's disc settings: a value of a list, or that of a box.
-DiscChoice = DiscValue | bool
+#: A choice of the dialog kept in the project's disc settings: a value of a list, that of a box, or
+#: a text (the font of the subtitles).
+DiscChoice = DiscValue | bool | str
 #: Changes a field of the project's disc settings (``"disc_type"``, ``"video_quality"``,
-#: ``"subtitle_size"``, ``"subtitle_color"``, ``"video_format"``, ``"frame_rate"``,
+#: ``"subtitle_size"``, ``"subtitle_color"``, ``"subtitle_outline"``, ``"subtitle_margin"``,
+#: ``"subtitle_box"``, ``"subtitle_font"``, ``"video_format"``, ``"frame_rate"``,
 #: ``"ac3_bit_rate"``, ``"normalize_loudness"``): the main window makes it a command that can be
 #: undone.
 SetDiscField = Callable[[str, DiscChoice], None]
@@ -247,8 +263,11 @@ class CompileDialog(ShellDialog):
 
     ``set_disc_field`` changes the disc and the encoding chosen in the project (by default,
     directly); ``readable`` says whether Qt reads a picture of the menus (by default,
-    :func:`~.qt_utils.picture_readable`); ``settings_store``: the preferences that its burn
-    dialog uses to remember the burner, the speed and the ejection (none: it remembers nothing).
+    :func:`~.qt_utils.picture_readable`); ``installed_fonts`` lists the font families of the
+    machine, for the list of fonts and for the check of the font of the subtitles (by default,
+    :func:`~.qt_utils.installed_fonts`, read once, when the dialog opens); ``settings_store``: the
+    preferences that its burn dialog uses to remember the burner, the speed and the ejection
+    (none: it remembers nothing).
     """
 
     #: Emitted at the end of the compilation, whatever the outcome (``CompileReport``).
@@ -267,6 +286,7 @@ class CompileDialog(ShellDialog):
         render_subtitles: RenderSubtitles | None = None,
         set_disc_field: SetDiscField | None = None,
         readable: ReadablePicture | None = None,
+        installed_fonts: InstalledFonts | None = None,
         settings_store: SettingsStore | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -280,8 +300,15 @@ class CompileDialog(ShellDialog):
         self._render_subtitles = render_subtitles or render_screen
         self._set_disc_field = set_disc_field or self._set_directly
         self._readable = readable or picture_readable
+        #: The font families of the machine, read once: the list of fonts and the check of the font
+        #: of the subtitles (``assess`` and ``prepare`` ask for them through :meth:`_families`).
+        self._font_families = tuple((installed_fonts or machine_fonts)())
         self._assessment = assess(
-            project, writer=writer, iso_backend=iso_backend, readable=self._readable
+            project,
+            writer=writer,
+            iso_backend=iso_backend,
+            readable=self._readable,
+            fonts=self._families,
         )
         self._phase = Phase.SETUP
         self._worker: CompileWorker | None = None
@@ -305,7 +332,7 @@ class CompileDialog(ShellDialog):
 
         self.setObjectName("compileDialog")
         self.setWindowTitle(tr("Compiler le disque — {name}").format(name=project.name))
-        self.setMinimumWidth(720)
+        self.setMinimumWidth(MIN_WIDTH)
         self._build()
         disc_dir, iso_path = suggest_outputs(base_dir, disc_label(project))
         self.folder_edit.setText(str(disc_dir))
@@ -323,16 +350,25 @@ class CompileDialog(ShellDialog):
     def _build(self) -> None:
         self.format_pill = HeaderPill()
         self.header.extras.addWidget(self.format_pill)
-        content = QWidget()
-        layout = QVBoxLayout(content)
+        layout = self.body_layout
         layout.setContentsMargins(24, 10, 24, 12)
         layout.setSpacing(8)
 
-        # The outputs and the encoding are chosen before the start, then make room for it.
+        # What is chosen before the start, then makes room for the messages: it scrolls where the
+        # screen is too short (screen_fit). It has two columns, each about as high as the other:
+        # the output and the encoding of the disc, and the subtitles with their preview. One
+        # column would be too high for a screen of 768 lines, or of 720 once the system scales it.
         self._settings_box = QWidget()
-        settings = QVBoxLayout(self._settings_box)
+        rows = QVBoxLayout(self._settings_box)
+        rows.setContentsMargins(0, 0, 0, 0)
+        rows.setSpacing(6)
+        columns = QHBoxLayout()
+        columns.setSpacing(28)
+        rows.addLayout(columns)
+        settings = QVBoxLayout()
         settings.setContentsMargins(0, 0, 0, 0)
         settings.setSpacing(6)
+        columns.addLayout(settings, 1)
         outputs = QWidget()
         outputs_form = settings_form(outputs)
         self.folder_edit = QLineEdit()
@@ -384,21 +420,6 @@ class CompileDialog(ShellDialog):
         )
         self.rate_combo = self.rate_choice.combo
         form.addRow(tr("Cadence :"), self.rate_choice)
-        self.subtitle_size_combo = option_combo(SUBTITLE_SIZE, disc.subtitle_size)
-        self.subtitle_color_combo = option_combo(SUBTITLE_COLOR, disc.subtitle_color)
-        for combo in (self.subtitle_size_combo, self.subtitle_color_combo):
-            combo.setToolTip(
-                tr(
-                    "Taille et couleur des sous-titres dessinés à partir d'un texte (fichiers "
-                    "SRT, pistes texte des vidéos) ; une piste PGS copiée garde les siennes"
-                )
-            )
-        subtitles = QWidget()
-        subtitle_row = QHBoxLayout(subtitles)
-        subtitle_row.setContentsMargins(0, 0, 0, 0)
-        subtitle_row.addWidget(self.subtitle_size_combo, 1)
-        subtitle_row.addWidget(self.subtitle_color_combo, 1)
-        form.addRow(tr("Sous-titres :"), subtitles)
         self.ac3_combo = option_combo(AC3_BIT_RATE, disc.ac3_bit_rate)
         self._show_ac3()
         form.addRow(tr("Débit AC-3 :"), self.ac3_combo)
@@ -409,9 +430,31 @@ class CompileDialog(ShellDialog):
         form.addRow("", self.draft_check)
         settings.addWidget(SectionHeading(tr("Encodage")))
         settings.addWidget(encoding)
-        settings.addWidget(separator())
+        settings.addStretch(1)
         align_form_labels(outputs_form, form)
-        layout.addWidget(self._settings_box)
+
+        subtitles = QVBoxLayout()
+        subtitles.setSpacing(6)
+        columns.addLayout(subtitles)
+        self.subtitle_look = SubtitleLookBox(disc, self._font_families)
+        # The heading above is the title of the group: the style sheet leaves the box without one,
+        # and without the margins of a frame, like the other sections.
+        self.subtitle_look.setObjectName("subtitleLook")
+        inside = self.subtitle_look.layout()
+        if inside is not None:
+            inside.setContentsMargins(0, 0, 0, 0)
+        self.subtitle_size_combo = self.subtitle_look.size_combo
+        self.subtitle_color_combo = self.subtitle_look.color_combo
+        self.subtitle_outline_combo = self.subtitle_look.outline_combo
+        self.subtitle_margin_combo = self.subtitle_look.margin_combo
+        self.subtitle_box_check = self.subtitle_look.box_check
+        self.subtitle_font_combo = self.subtitle_look.font_choice.combo
+        subtitles.addWidget(SectionHeading(tr("Sous-titres")))
+        subtitles.addWidget(self.subtitle_look)
+        subtitles.addStretch(1)
+        rows.addWidget(separator())
+        self._settings_area = FitScrollArea(self._settings_box)
+        layout.addWidget(self._settings_area)
 
         # Before the start, the checks take the free space; afterwards, the log does.
         self._layout = layout
@@ -463,8 +506,7 @@ class CompileDialog(ShellDialog):
         self.progress_bar.setFormat("0,0 %")
         self.time_label = QLabel("")
         self.time_label.setObjectName("timeLabel")
-        self.log_view = LogView()
-        self.log_view.setMinimumHeight(120)
+        self.log_view = LogView(120)
         for widget in (self.progress_bar, self.time_label, self.log_view):
             card_layout.addWidget(widget)
         progress_layout.addWidget(card, 1)
@@ -477,8 +519,6 @@ class CompileDialog(ShellDialog):
         self.result_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.result_label.setVisible(False)
         layout.addWidget(self.result_label)
-        self.body_layout.setContentsMargins(0, 0, 0, 0)
-        self.body_layout.addWidget(BodyScroll(content))
 
         #: The most the disc may take, in the footer, before the start.
         self.estimate = Estimate()
@@ -518,8 +558,7 @@ class CompileDialog(ShellDialog):
         self.quality_combo.currentIndexChanged.connect(self._quality_chosen)
         self.format_choice.chosen.connect(self._format_chosen)
         self.rate_choice.chosen.connect(self._rate_chosen)
-        self.subtitle_size_combo.currentIndexChanged.connect(self._subtitles_chosen)
-        self.subtitle_color_combo.currentIndexChanged.connect(self._subtitles_chosen)
+        self.subtitle_look.chosen.connect(self._subtitles_chosen)
         self.ac3_combo.currentIndexChanged.connect(self._ac3_chosen)
         self.loudness_box.chosen.connect(self._loudness_chosen)
         self.folder_button.clicked.connect(self._browse_folder)
@@ -582,15 +621,18 @@ class CompileDialog(ShellDialog):
             disc.frame_rate, suggest_disc_frame_rate(self._project.titles, disc.video_format)
         )
 
-    def _subtitles_chosen(self) -> None:
-        """The look of the subtitles: into the project; it changes none of the checks."""
-        choices: tuple[tuple[str, DiscChoice], ...] = (
-            ("subtitle_size", SubtitleSize(self.subtitle_size_combo.currentData())),
-            ("subtitle_color", SubtitleColor(self.subtitle_color_combo.currentData())),
-        )
-        for name, value in choices:
-            if getattr(self._project.disc, name) != value:
-                self._set_disc_field(name, value)
+    def _subtitles_chosen(self, name: str, value: DiscChoice) -> None:
+        """The look of the subtitles: into the project, and the sample drawn again. It changes
+        none of the checks, but the box behind the text, which the plan warns about, and the font,
+        which the machine may lack (the warning comes and goes with them): those two check
+        everything again.
+        """
+        if name in (SUBTITLE_BOX.field, SUBTITLE_FONT_FIELD):
+            self._choose(name, value)
+            return
+        if getattr(self._project.disc, name) != value:
+            self._set_disc_field(name, value)
+        self.subtitle_look.show_disc(self._project.disc)
 
     def _ac3_chosen(self) -> None:
         """The bit rate of the AC-3 sound of the converted tracks: into the project, everything
@@ -623,9 +665,15 @@ class CompileDialog(ShellDialog):
             writer=self._writer,
             iso_backend=self._iso_backend,
             readable=self._readable,
+            fonts=self._families,
         )
+        self.subtitle_look.show_disc(self._project.disc)  # the picture of the disc may have changed
         self._fill_checks()
         self._refresh()
+
+    def _families(self) -> tuple[str, ...]:
+        """The font families of the machine (``InstalledFonts``): what the dialog read once."""
+        return self._font_families
 
     def _set_directly(self, name: str, value: DiscChoice) -> None:
         if name == "video_format":
@@ -747,8 +795,7 @@ class CompileDialog(ShellDialog):
             self.quality_combo,
             self.format_choice,
             self.rate_choice,
-            self.subtitle_size_combo,
-            self.subtitle_color_combo,
+            self.subtitle_look,
             self.ac3_combo,
             self.loudness_box,
             self.draft_check,
@@ -767,8 +814,10 @@ class CompileDialog(ShellDialog):
         self.compile_button.setEnabled(setup and ready and not problems)
         self.cancel_button.setVisible(self._phase is Phase.RUNNING)
         self.close_button.setEnabled(self._phase is not Phase.RUNNING)
-        # once started, the settings make room for the progress and the size for the buttons
-        self._settings_box.setVisible(setup)
+        # Once started, the size makes room for the buttons. The settings stay in view, locked,
+        # where the screen holds the whole dialog; where it does not, ``start`` puts the area that
+        # holds them away (hiding only what is inside it would leave an empty area, which takes
+        # the room of the messages).
         self.estimate.setVisible(setup)
 
     # ------------------------------------------------------------------ compilation
@@ -787,6 +836,7 @@ class CompileDialog(ShellDialog):
                 iso_backend=self._iso_backend if settings.iso_path is not None else None,
                 render_subtitles=self._render_subtitles,
                 readable=self._readable,
+                fonts=self._families,
             )
         except PipelineError as exc:
             self.output_label.setText("\n".join(exc.problems))
@@ -799,9 +849,21 @@ class CompileDialog(ShellDialog):
         self._draft = settings.draft
         self._started = time.monotonic()
         self._fraction, self._message = 0.0, ""
+        # The settings are locked now: where the screen holds no more, they give their room to the
+        # messages. First: showing a part makes the window as high as its layout asks, at once.
+        # The checks were made: while it works, their list is a few lines that scroll, which
+        # leaves more of the screen to the progress and the messages; what the dialog asks for in
+        # addition is worked out with it (the layout asks for it only once the events are handled).
+        gives_back = max(0, self.checks_list.minimumHeight() - _RUNNING_CHECKS_HEIGHT)
+        extra = self.progress_box.minimumSizeHint().height() + max(0, self._layout.spacing())
+        if too_high(self, extra - gives_back):
+            self._settings_area.setVisible(False)
+        self.checks_list.setMinimumHeight(_RUNNING_CHECKS_HEIGHT)
+        ask_again(self.checks_list)
         self.checks_list.setMaximumHeight(96)
         self._layout.setStretchFactor(self._checks_box, 0)
         self.progress_box.setVisible(True)
+        self.make_room()
         self._log(tr("Compilation lancée : {folder}").format(folder=settings.disc_dir))
         if settings.iso_path is not None:
             self._log(tr("Image ISO demandée : {path}").format(path=settings.iso_path))
@@ -899,7 +961,10 @@ class CompileDialog(ShellDialog):
         # "Disc compiled…: <folder> — ISO image: <image>": one line per path
         self.result_label.setText(f"{symbol}  " + report.message.replace(" — ", "\n"))
         self.result_label.setStyleSheet(f"color: {color};" if color else "")
+        # the result takes room: where the screen holds no more, the messages give way first
+        self.give_way(self.result_label.sizeHint().height() + max(0, self._layout.spacing()))
         self.result_label.setVisible(True)
+        self.make_room()
         self.open_button.setVisible(report.disc_dir is not None)
         succeeded = report.outcome is Outcome.SUCCEEDED and report.disc_dir is not None
         self.diagnose_button.setVisible(succeeded)
@@ -1080,13 +1145,11 @@ class CompileDialog(ShellDialog):
         )
         return answer == QMessageBox.StandardButton.Yes
 
-    def showEvent(self, event: QShowEvent) -> None:
-        if not self.testAttribute(Qt.WidgetAttribute.WA_Resized):
-            # wide as the concept drawing, tall as its content, both as the screen allows
-            width = 940
-            height = self.outer_layout.totalHeightForWidth(width)
-            fit_to_screen(self, width, max(height, self.sizeHint().height()))
-        super().showEvent(event)
+    def preferred_size(self) -> QSize:
+        """Wide as the concept drawing, tall as its content, both as the screen allows."""
+        width = max(940, self.minimumWidth())
+        height = self.outer_layout.totalHeightForWidth(width)
+        return QSize(width, max(height, self.sizeHint().height()))
 
     def reject(self) -> None:
         """Esc, close button, "Close": during the compilation, only stopping is offered."""

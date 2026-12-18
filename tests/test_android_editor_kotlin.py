@@ -30,6 +30,7 @@ import pytest
 from bdstyler.core import media_import
 from bdstyler.i18n import LOCALE_DIR, SOURCE_LANGUAGE, parse_po
 from bdstyler.models import (
+    MAX_SUBTITLE_OFFSET_MS,
     AudioStreamInfo,
     Button,
     ButtonState,
@@ -2468,6 +2469,89 @@ def test_the_loudness_texts_say_the_level_of_the_core_and_that_it_is_not_tried_o
     assert needle in hint
 
 
+def test_the_disc_screen_offers_the_box_behind_the_subtitles_and_says_it_is_experimental(
+    editor: ModuleType,
+) -> None:
+    """The box (#10): a row of the settings, read from the state under the key that the core
+    writes, whose two choices are those of the core, with its note right under the row (a phone has
+    no tooltip), and the note says that it is experimental.
+    """
+    text = dict(sources())
+    assert re.search(
+        r'Triple\(R\.string\.disc_subtitle_box, "subtitle_box_options", '
+        r'"subtitle_box" to disc\.subtitleBox\)',
+        text["DiscTab.kt"],
+    )
+    assert 'disc.getString("subtitle_box")' in text["EditorState.kt"]
+    assert re.search(
+        r'"subtitle_box" -> \{\s+Text\(stringResource\(R\.string\.disc_subtitle_box_hint\)',
+        text["DiscTab.kt"],
+    )
+    # the loudness keeps its note, under its own row now
+    assert re.search(
+        r'"normalize_loudness" -> Text\(stringResource\(R\.string\.disc_normalize_loudness_hint\)',
+        text["DiscTab.kt"],
+    )
+    assert [each["key"] for each in editor.choices()["subtitle_box_options"]] == ["off", "on"]
+    assert editor.Editor.new("movie").state()["disc"]["subtitle_box"] == "off"
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_box_texts_say_experimental_and_that_no_player_was_tried(folder: str) -> None:
+    [label] = texts(folder)["disc_subtitle_box"]
+    [hint] = texts(folder)["disc_subtitle_box_hint"]
+    said = {
+        "values": "experimental",
+        "values-fr": "expérimental",
+        "values-de": "experimentell",
+        "values-es": "experimental",
+        "values-it": "sperimentale",
+    }[folder]
+    tried = {
+        "values": "never tried on a player",
+        "values-fr": "jamais essayé sur une platine",
+        "values-de": "noch nie auf einem Player ausprobiert",
+        "values-es": "nunca probado en un reproductor",
+        "values-it": "mai provato su un lettore",
+    }[folder]
+    assert said in label.lower() and said in hint.lower()
+    assert tried in hint
+    assert "60 %" in hint  # the opacity of the renderers
+    assert "{" not in label + hint
+    if folder != "values-fr":  # no French left in a language that is not French
+        assert not re.search(r"[çâêîôûëïÿœæ]| :", label + hint)
+
+
+def test_the_disc_screen_says_the_font_it_keeps_and_does_not_offer_to_change_it(
+    editor: ModuleType,
+) -> None:
+    """The font of the subtitles (#10): the state carries it, the screen says that the phone keeps
+    it and draws with Liberation Sans, and no row lets the user change it (the phone has no list
+    of fonts: ``set_disc`` refuses the field).
+    """
+    text = dict(sources())
+    assert 'subtitleFont = disc.getString("subtitle_font")' in text["EditorState.kt"]
+    assert re.search(
+        r"if \(disc\.subtitleFont\.isNotEmpty\(\)\) \{\s+Text\("
+        r"stringResource\(R\.string\.disc_subtitle_font_kept, disc\.subtitleFont\)",
+        text["DiscTab.kt"],
+    )
+    assert '"subtitle_font"' not in text["DiscTab.kt"]  # no row, no list, no set_disc for it
+    assert editor.Editor.new("movie").state()["disc"]["subtitle_font"] == ""
+    with pytest.raises(editor.EditError, match="unknown setting"):
+        editor.Editor.new("movie").apply("set_disc", {"field": "subtitle_font", "value": "Arial"})
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_font_note_says_what_the_phone_draws_with_and_names_the_font(folder: str) -> None:
+    [note] = texts(folder)["disc_subtitle_font_kept"]
+    assert placeholders(note) == ["%1$s"]  # the family that the project names
+    assert "Liberation Sans" in note
+    assert "{" not in note
+    if folder != "values-fr":  # no French left in a language that is not French
+        assert not re.search(r"[çâêîôûëïÿœæ]| :", note)
+
+
 def test_the_audio_row_offers_the_sound_of_the_track(
     editor: ModuleType, bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2503,6 +2587,217 @@ def test_the_audio_row_offers_the_sound_of_the_track(
     assert done["error"] is None
     [kept] = next(each for each in done["state"]["titles"] if each["id"] == title["id"])["audio"]
     assert kept["mode"] == "keep"
+
+
+def test_the_subtitle_row_offers_the_color_and_the_size_of_the_track(
+    editor: ModuleType, bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The look of one subtitle track (#10): the row of a track asks for the color and the size
+    with the lists that the core offers, sends them to the operation of the editor with the keys
+    of those lists (the empty one is the disc's), offers them only for a track that is drawn from
+    a text, and says why the others do not have them.
+    """
+    row = dict(sources())["TitlesTab.kt"]
+    for field, choices in (("color", "subtitle_track_colors"), ("size", "subtitle_track_sizes")):
+        assert f'editor.choices.list("{choices}")' in row
+        asks = rf'"set_subtitle",[^\n]*"position" to position, "{field}" to it'
+        assert re.search(asks, row), field
+    assert row.count("enabled = track.enabled && track.drawn") == 2  # a copied track has no look
+    assert "if (track.enabled && !track.drawn)" in row
+    assert "stringResource(R.string.subtitle_track_not_drawn)" in row
+    offered = editor.choices()
+    assert offered["subtitle_track_colors"][0]["key"] == ""
+    assert offered["subtitle_track_sizes"][0]["key"] == ""
+    # the state that the row reads says the look of each track, and whether it can have one
+    monkeypatch.setattr(media_import, "probe_media", probe)
+    video = tmp_path / "film.mkv"
+    video.write_bytes(b"x")
+    bridge.editor_new("movie", "")
+    done = json.loads(bridge.editor_edit("add_videos", json.dumps({"paths": [str(video)]}), ""))
+    [title] = [each for each in done["state"]["titles"] if each["subtitles"]]
+    [track] = title["subtitles"]
+    assert (track["color"], track["size"], track["drawn"]) == ("", "", True)
+    edited = json.dumps({"title_id": title["id"], "position": 0, "color": "yellow"})
+    done = json.loads(bridge.editor_edit("set_subtitle", edited, ""))
+    assert done["error"] is None
+    [looked] = next(each for each in done["state"]["titles"] if each["id"] == title["id"])[
+        "subtitles"
+    ]
+    assert (looked["color"], looked["size"]) == ("yellow", "")
+
+
+def test_the_subtitle_row_offers_the_offset_of_the_track(
+    editor: ModuleType, bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The time offset of one subtitle track (#9): the row of a track has a number with the
+    bounds and the step of the core, sends it to the operation of the editor under the name that
+    it takes (one undo step for a run of changes of the same track), enables it for a track that
+    goes to the disc (a copied one too), and reads the keys that the state writes.
+    """
+    row = dict(sources())["TitlesTab.kt"]
+    assert re.search(
+        r'"set_subtitle",.{0,200}?"position" to position,\s*"offset_ms" to it', row, re.S
+    )
+    assert 'merge = "subtitle-offset-${title.id}-$position"' in row
+    assert "stringResource(R.string.subtitle_track_offset)" in row
+    assert "stringResource(R.string.subtitle_track_offset_hint)" in row
+    assert "enabled = track.enabled && track.onDisc" in row  # not only a track that is drawn
+    bound = re.search(r"private const val MAX_SUBTITLE_OFFSET_MS = ([\d_]+)", row)
+    assert bound and int(bound[1].replace("_", "")) == MAX_SUBTITLE_OFFSET_MS
+    assert "-MAX_SUBTITLE_OFFSET_MS..MAX_SUBTITLE_OFFSET_MS" in row
+    step = re.search(r"private const val SUBTITLE_OFFSET_STEP_MS = (\d+)", row)
+    assert step and int(step[1]) == 100
+    # the state that the row reads says the offset of each track, and whether it can be shifted
+    monkeypatch.setattr(media_import, "probe_media", probe)
+    video = tmp_path / "film.mkv"
+    video.write_bytes(b"x")
+    bridge.editor_new("movie", "")
+    done = json.loads(bridge.editor_edit("add_videos", json.dumps({"paths": [str(video)]}), ""))
+    [title] = [each for each in done["state"]["titles"] if each["subtitles"]]
+    [track] = title["subtitles"]
+    assert (track["offset_ms"], track["on_disc"]) == (0, True)
+    edited = json.dumps({"title_id": title["id"], "position": 0, "offset_ms": -1500})
+    done = json.loads(bridge.editor_edit("set_subtitle", edited, "subtitle-offset-x"))
+    assert done["error"] is None
+    [shifted] = next(each for each in done["state"]["titles"] if each["id"] == title["id"])[
+        "subtitles"
+    ]
+    assert shifted["offset_ms"] == -1500
+    refused = json.dumps({"title_id": title["id"], "position": 0, "offset_ms": 3_600_001})
+    done = json.loads(bridge.editor_edit("set_subtitle", refused, ""))
+    assert "unknown subtitle offset" in done["error"]
+
+
+def test_the_subtitle_row_offers_the_forced_flag_of_the_track(
+    editor: ModuleType, bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The forced flag of one subtitle track (#9, EXPERIMENTAL): the row of a track has a switch
+    that sends the flag to the operation of the editor under the name that it takes, enabled for
+    the tracks that BDStyler writes (not a copied one), with its sentence, and reads the keys that
+    the state writes.
+    """
+    row = dict(sources())["TitlesTab.kt"]
+    assert '"set_subtitle", "title_id" to title.id, "position" to position, "forced" to it' in row
+    assert "stringResource(R.string.subtitle_track_forced)" in row
+    assert "stringResource(R.string.subtitle_track_forced_hint)" in row
+    assert "enabled = track.enabled && track.forceable" in row  # not a copied PGS track
+    state = dict(sources())["EditorState.kt"]
+    assert 'it.getBoolean("forced")' in state and 'it.getBoolean("forceable")' in state
+    # the state that the row reads says the flag of each track, and whether it can be forced
+    monkeypatch.setattr(media_import, "probe_media", probe)
+    video = tmp_path / "film.mkv"
+    video.write_bytes(b"x")
+    bridge.editor_new("movie", "")
+    done = json.loads(bridge.editor_edit("add_videos", json.dumps({"paths": [str(video)]}), ""))
+    [title] = [each for each in done["state"]["titles"] if each["subtitles"]]
+    [track] = title["subtitles"]
+    assert (track["forced"], track["forceable"]) == (False, True)
+    edited = json.dumps({"title_id": title["id"], "position": 0, "forced": True})
+    done = json.loads(bridge.editor_edit("set_subtitle", edited, ""))
+    assert done["error"] is None
+    [flagged] = next(each for each in done["state"]["titles"] if each["id"] == title["id"])[
+        "subtitles"
+    ]
+    assert flagged["forced"] is True
+    refused = json.dumps({"title_id": title["id"], "position": 0, "forced": "yes"})
+    done = json.loads(bridge.editor_edit("set_subtitle", refused, ""))
+    assert "unknown subtitle forced flag" in done["error"]
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_texts_of_the_forced_flag_are_there_in_every_language(folder: str) -> None:
+    found = texts(folder)
+    for name in ("subtitle_track_forced", "subtitle_track_forced_hint"):
+        [text] = found[name]
+        assert text and placeholders(text) == []
+    # the label says that it is experimental and the hint that it was never tried on a player
+    assert found["subtitle_track_forced"][0] != found["subtitle_track_offset"][0]
+    if folder != "values-fr":  # no French left in a language that is not French
+        for name in ("subtitle_track_forced", "subtitle_track_forced_hint"):
+            assert not re.search(r"[çâêîôûëïÿœæ]| :", found[name][0])
+
+
+def test_the_subtitle_row_offers_keeping_the_styles_of_an_ass_track(
+    editor: ModuleType, bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keeping the colors and the places of an ASS or SSA track (#9, EXPERIMENTAL): the row of a
+    track has a switch that sends the choice to the operation of the editor under the name that it
+    takes, enabled for the tracks that have styles, with its sentence, and reads the keys that the
+    state writes.
+    """
+    row = dict(sources())["TitlesTab.kt"]
+    assert (
+        '"set_subtitle", "title_id" to title.id, "position" to position, "keep_styles" to it' in row
+    )
+    assert "stringResource(R.string.subtitle_track_keep_styles)" in row
+    assert "stringResource(R.string.subtitle_track_keep_styles_hint)" in row
+    assert "enabled = track.enabled && track.styled" in row  # only an ASS or SSA track
+    state = dict(sources())["EditorState.kt"]
+    assert 'it.getBoolean("keep_styles")' in state and 'it.getBoolean("styled")' in state
+
+    # the state that the row reads says the choice of each track, and whether it has styles
+    def with_ass(path: Path) -> MediaInfo:
+        info = probe(path)
+        info.subtitles.append(SubtitleStreamInfo(index=9, codec="ass", language="jpn"))
+        return info
+
+    monkeypatch.setattr(media_import, "probe_media", with_ass)
+    video = tmp_path / "film.mkv"
+    video.write_bytes(b"x")
+    bridge.editor_new("movie", "")
+    done = json.loads(bridge.editor_edit("add_videos", json.dumps({"paths": [str(video)]}), ""))
+    [title] = [each for each in done["state"]["titles"] if each["subtitles"]]
+    ass = title["subtitles"][-1]
+    assert (ass["keep_styles"], ass["styled"]) == (False, True)
+    position = len(title["subtitles"]) - 1
+    edited = json.dumps({"title_id": title["id"], "position": position, "keep_styles": True})
+    done = json.loads(bridge.editor_edit("set_subtitle", edited, ""))
+    assert done["error"] is None
+    kept = next(each for each in done["state"]["titles"] if each["id"] == title["id"])
+    assert kept["subtitles"][position]["keep_styles"] is True
+    refused = json.dumps({"title_id": title["id"], "position": position, "keep_styles": "yes"})
+    done = json.loads(bridge.editor_edit("set_subtitle", refused, ""))
+    assert "unknown subtitle keep styles flag" in done["error"]
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_texts_of_keeping_the_styles_are_there_in_every_language(folder: str) -> None:
+    found = texts(folder)
+    for name in ("subtitle_track_keep_styles", "subtitle_track_keep_styles_hint"):
+        [text] = found[name]
+        assert text and placeholders(text) == []
+    assert found["subtitle_track_keep_styles"][0] != found["subtitle_track_forced"][0]
+    if folder != "values-fr":  # no French left in a language that is not French
+        for name in ("subtitle_track_keep_styles", "subtitle_track_keep_styles_hint"):
+            assert not re.search(r"[çâêîôûëïÿœæ]| :", found[name][0])
+    # the hint says ASS and SSA (the formats have no other name), that it was never tried on a
+    # player, and where the colors come from
+    hint = found["subtitle_track_keep_styles_hint"][0]
+    assert "ASS" in hint and "SSA" in hint
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_texts_of_the_offset_are_there_in_every_language(folder: str) -> None:
+    found = texts(folder)
+    for name in ("subtitle_track_offset", "subtitle_track_offset_hint"):
+        [text] = found[name]
+        assert text and placeholders(text) == []
+    # the hint says how a negative number is reached: the number keyboard has no minus sign
+    assert "100" in found["subtitle_track_offset_hint"][0]
+    if folder != "values-fr":  # no French left in a language that is not French
+        for name in ("subtitle_track_offset", "subtitle_track_offset_hint"):
+            assert not re.search(r"[çâêîôûëïÿœæ]| :", found[name][0])
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_texts_of_the_subtitle_row_are_there_in_every_language(folder: str) -> None:
+    found = texts(folder)
+    for name in ("subtitle_track_color", "subtitle_track_size", "subtitle_track_not_drawn"):
+        [text] = found[name]
+        assert text and placeholders(text) == []
+    if folder != "values-fr":  # no French left in a language that is not French
+        for name in ("subtitle_track_color", "subtitle_track_size", "subtitle_track_not_drawn"):
+            assert not re.search(r"[çâêîôûëïÿœæ]| :", found[name][0])
 
 
 # --------------------------------------------------------------------------- #
