@@ -131,6 +131,10 @@ class Pic:
     aud: bool = True
     #: NAL units behind the slices (end of sequence…), complete with their header byte.
     after: tuple[bytes, ...] = ()
+    #: ``disable_deblocking_filter_idc``, when the PPS has the control of the filter: 0 (the filter
+    #: is on, and the two offsets follow), 1 (off, nothing follows), 2 (on, but not across the edges
+    #: of slices, and the two offsets follow).
+    deblock: int = 0
     #: ``delta_pic_order_cnt_bottom``, ``redundant_pic_cnt`` and ``field_pic_flag``, when the
     #: parameter sets have the field.
     delta_bottom: int = 0
@@ -259,7 +263,9 @@ def slice_nal(
     if kind in ("SP", "SI"):
         bits.se(0)  # slice_qs_delta
     if coding.deblocking_control:
-        bits.ue(0).se(1).se(-1)  # idc 0 (filter on) with its two offsets
+        bits.ue(pic.deblock)
+        if pic.deblock != 1:
+            bits.se(1).se(-1)  # slice_alpha_c0_offset_div2, slice_beta_offset_div2
     data = pic.data if pic.data is not None else stand_in(1000 * pic.seed + index)
     if coding.cabac:
         if pic.pcm:

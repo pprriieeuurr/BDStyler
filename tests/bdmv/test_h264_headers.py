@@ -323,13 +323,17 @@ class TestParse:
         ],
         ids=["idr", "i", "p", "p-lists", "p-marks", "b-lists", "b-ref", "sp", "si"],
     )
-    @pytest.mark.parametrize("deblocking", [True, False], ids=["deblocking", "no deblocking"])
+    @pytest.mark.parametrize(
+        ("deblocking", "idc"),
+        [(False, 0), (True, 0), (True, 1), (True, 2)],
+        ids=["no control", "filter on", "filter off", "filter off across slices"],
+    )
     @pytest.mark.parametrize("seed", [0, 3, 5])
     def test_the_data_starts_where_the_header_ends(
-        self, cabac: bool, pic: Pic, deblocking: bool, seed: int
+        self, cabac: bool, pic: Pic, deblocking: bool, idc: int, seed: int
     ) -> None:
         coding = Coding(cabac=cabac, deblocking_control=deblocking)
-        pic = Pic(**{**vars(pic), "seed": seed})
+        pic = Pic(**{**vars(pic), "seed": seed, "deblock": idc})
         _, header = one_slice(coding, pic, data=DATA)
         if cabac:
             assert slice_data(header, cabac=True) == DATA
@@ -457,6 +461,9 @@ class TestRewrite:
         ),
         pytest.param(Pic("B", poc=20, ref=True, ops=((1, 1),)), id="b-ref"),
         pytest.param(Pic("P", poc=22, ops=()), id="p-empty-marks"),
+        pytest.param(Pic("P", poc=22, deblock=1), id="p-filter-off"),
+        pytest.param(Pic("I", poc=18, deblock=2), id="i-filter-off-across-slices"),
+        pytest.param(Pic("B", poc=20, ref=False, deblock=1), id="b-filter-off"),
     ]
 
     @pytest.mark.parametrize("coding", CODINGS)

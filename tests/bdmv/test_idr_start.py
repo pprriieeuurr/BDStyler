@@ -151,9 +151,13 @@ class TestOpenGop:
         assert after == before[:1] + before[3:]
 
     @pytest.mark.parametrize("cabac", [True, False], ids=["CABAC", "CAVLC"])
-    def test_the_slices_keep_their_data(self, tmp_path: Path, cabac: bool) -> None:
+    @pytest.mark.parametrize("deblock", [0, 1, 2], ids=["filter on", "off", "off across slices"])
+    def test_the_slices_keep_their_data(self, tmp_path: Path, cabac: bool, deblock: int) -> None:
         coding = Coding(cabac=cabac)
-        pictures = [dataclasses.replace(p, slices=3, seed=n + 1) for n, p in enumerate(open_gop())]
+        pictures = [
+            dataclasses.replace(p, slices=3, seed=n + 1, deblock=deblock)
+            for n, p in enumerate(open_gop())
+        ]
         built = build(tmp_path, pictures, coding)
         old = built.old()
         make_first_picture_idr(built.path, ffmpeg=None)

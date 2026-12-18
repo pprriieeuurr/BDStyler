@@ -352,6 +352,14 @@ class TestTheSamplesOfIPcmMacroblocks:
         assert scan_video(new).starts_with_idr
 
 
+def small_clip(folder: Path, **source: Any) -> Path:
+    """A clip cut in the middle of a GOP, of a small picture (the decoder and the headers are what
+    the tests that use it are about): ``source`` are the arguments of ``open_gop_source``.
+    """
+    stream = open_gop_source(folder / "source.mkv", size=(320, 180), **source)
+    return remux(cut_at_non_idr(stream, folder / "cut.mkv"), folder / "clip.m2ts")
+
+
 class Windows:
     """The windows that the module has the decoder look at, and the pictures that it shows of each
     in the clip and in the new one: (clip, ``-ss``, number of pictures).
@@ -387,17 +395,11 @@ class TestTheWindowsOfTheCheck:
     that are put anywhere else.
     """
 
-    SIZE = (320, 180)  # the decoder, not the picture, is what these tests are about
-
-    def cut(self, folder: Path, **source: Any) -> Path:
-        stream = open_gop_source(folder / "source.mkv", size=self.SIZE, **source)
-        return remux(cut_at_non_idr(stream, folder / "cut.mkv"), folder / "clip.m2ts")
-
     def test_a_video_whose_i_pictures_are_far_apart_is_looked_at_where_they_are(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # a key picture every 250 pictures (10.4 s): a cut at the first, and the next one 10.4 s on
-        clip = self.cut(tmp_path, frames=540, settings="keyint=250:min-keyint=250:scenecut=0")
+        clip = small_clip(tmp_path, frames=540, settings="keyint=250:min-keyint=250:scenecut=0")
         before = framemd5(clip)
         windows = Windows(monkeypatch)
         result = make_first_picture_idr(clip, ffmpeg=FFMPEG)
@@ -416,7 +418,7 @@ class TestTheWindowsOfTheCheck:
         # the cut is at the key picture 120, the IDR picture at 290 (7.1 s on), an I picture
         # between them 5 s from the cut
         settings = "keyint=120:min-keyint=60:scenecut=0"
-        clip = self.cut(tmp_path, frames=400, settings=settings, idr_at=290)
+        clip = small_clip(tmp_path, frames=400, settings=settings, idr_at=290)
         windows = Windows(monkeypatch)
         result = make_first_picture_idr(clip, ffmpeg=FFMPEG)
         assert result.until is not None and result.until > 2 * 3.0
@@ -431,7 +433,7 @@ class TestTheWindowsOfTheCheck:
     ) -> None:
         # the order of display of the pictures from the ``picture``-th on is two pictures later
         # than it was, which only a window that has that picture in it can see
-        clip = self.cut(
+        clip = small_clip(
             tmp_path, frames=400, settings="keyint=120:min-keyint=60:scenecut=0", idr_at=290
         )
         before = clip.read_bytes()
@@ -453,6 +455,47 @@ class TestTheWindowsOfTheCheck:
             make_first_picture_idr(clip, ffmpeg=FFMPEG)
         assert clip.read_bytes() == before
         assert not list(clip.parent.glob("*.idr"))
+
+
+def deblocking_idcs(clip: Path) -> set[int]:
+    """The ``disable_deblocking_filter_idc`` that the slices of the video of ``clip`` hold, as
+    ffmpeg's ``trace_headers`` says them.
+    """
+    assert FFMPEG is not None
+    command = [
+        FFMPEG, "-hide_banner", "-nostdin", "-i", str(clip), "-map", "0:v:0",
+        "-c", "copy", "-bsf:v", "trace_headers", "-f", "null", "-",
+    ]  # fmt: skip
+    done = subprocess.run(command, capture_output=True, text=True, check=True, timeout=120)
+    return {
+        int(m[1]) for m in re.finditer(r"disable_deblocking_filter_idc\s+\S+ = (\d+)", done.stderr)
+    }
+
+
+class TestTheDeblockingFilter:
+    """x264 writes ``disable_deblocking_filter_idc`` 0 in the slices that the other tests make; 1
+    (the filter is off: no offsets follow) and 2 (it is on, but not across the edges of slices)
+    change the length of what the header says of the filter.
+    """
+
+    @pytest.mark.parametrize(
+        ("settings", "idc"),
+        [("no-deblock=1", 1), ("sliced-threads=1:slices=4", 2)],
+        ids=["off", "off across slices"],
+    )
+    def test_the_pictures_are_the_same_whatever_the_filter_says(
+        self, tmp_path: Path, settings: str, idc: int
+    ) -> None:
+        original = small_clip(tmp_path, frames=90, settings=settings)
+        assert deblocking_idcs(original) == {idc}  # the stream is what the test says it is
+        clip = tmp_path / "again.m2ts"
+        shutil.copyfile(original, clip)
+        result = make_first_picture_idr(clip, ffmpeg=FFMPEG)
+        assert result.dropped > 0 and result.renumbered > 1
+        assert deblocking_idcs(clip) == {idc}
+        assert framemd5(clip) == framemd5(original)
+        assert decoder_complaints(clip) == []
+        assert marking_problems(clip) == []
 
 
 class TestWhatCannotBeDone:
