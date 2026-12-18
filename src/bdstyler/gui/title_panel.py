@@ -410,8 +410,13 @@ class TitlePanel(QScrollArea):
             "Codec, taille, balayage et cadence doivent rester ceux du disque."
         )
         when = tr("Disponible quand la vidéo est copiée sans ré-encodage.")
+        starts = tr(
+            "Une vidéo qui commence par une image I qui n'est pas une image IDR (un film coupé au "
+            "milieu d'un groupe d'images) en voit la première image devenir une, sans ré-encodage."
+        )
         stops = tr("Si la copie est impossible, la compilation s'arrête et dit pourquoi.")
-        self.unchecked_check.setToolTip(f"{what} {stops}" if copied else f"{what} {stops} {when}")
+        both = f"{what} {starts} {stops}"
+        self.unchecked_check.setToolTip(both if copied else f"{both} {when}")
 
     def _refresh_end_actions(self) -> None:
         """The ends of playback alone, read again: the rest of the panel shows the title only,

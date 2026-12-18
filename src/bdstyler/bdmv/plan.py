@@ -1012,6 +1012,12 @@ def _forced_copy_issue(title: Title, video: VideoStreamInfo, video_format: Video
         "compilation."
     )
     text = message.format(title=title.name, format=describe_copy(video, video_format))
+    # what the analysis cannot see (it reads no picture): the compilation does it, or refuses
+    text += " " + tr(
+        "Si la vidéo commence par une image I qui n'est pas une image IDR, cette image devient "
+        "une image IDR sans ré-encodage (les images qui la précèdent à l'écran sont retirées) ; "
+        "si c'est impossible, la compilation s'arrête."
+    )
     if video.scan_type is ScanType.INTERLACED:
         text += " " + tr("Les trames de la source sont gardées.")
     ignored = skipped_by_forcing(video, video_format)

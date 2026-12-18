@@ -637,6 +637,23 @@ class TestAForcedCopy:
         assert not plan.titles[1].copy_video and not plan.titles[1].copy_unchecked
         assert plan_from_json(plan_to_json(plan)) == plan  # the flag travels with the plan
 
+    def test_the_plan_says_what_becomes_of_a_video_that_starts_on_an_i_picture(
+        self, sample_project: Project
+    ) -> None:
+        """The analysis reads no picture: whether the video starts on an IDR picture is only known
+        once the clip is made, and the plan says what a forced copy then does (issue #33).
+        """
+        self.forced(sample_project, "1080p23.976")
+        forced = warning(compile_project(sample_project), "title.video_copied")
+        assert (
+            "arrêteront la compilation. Si la vidéo commence par une image I qui n'est pas une "
+            "image IDR, cette image devient une image IDR sans ré-encodage (les images qui la "
+            "précèdent à l'écran sont retirées) ; si c'est impossible, la compilation s'arrête."
+        ) in forced
+        film_of(sample_project, "1080p23.976").copy_unchecked = False
+        checked = warning(compile_project(sample_project), "title.video_copied")
+        assert "image IDR" not in checked  # a copy that is not forced is refused instead
+
     def test_the_title_that_is_not_forced_has_the_plan_that_it_had(
         self, sample_project: Project
     ) -> None:
