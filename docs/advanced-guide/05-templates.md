@@ -40,8 +40,9 @@ A slot is a title without its video, shown **○ video to choose** in the list o
   many, spread evenly over its length. The chapters of a video are never replaced.
 * A slot left empty stops the compilation. **Titles › Remove the empty slots** removes them, with the
   buttons that lead to them, in one step that **Ctrl+Z** undoes: the titles that went on to a removed one
-  go on to what followed it, the disc starts on the main menu if it started a removed title, and the
-  navigation of the menus that lost buttons is computed again.
+  go on to what followed it, the disc that started on a removed title starts on what that title went on
+  to (where it went nowhere: on the main menu, or on the first title that is kept on a disc without
+  menus), and the navigation of the menus that lost buttons is computed again.
 * The simulation plays a slot as a movie of a single chapter.
 
 ## Colors
