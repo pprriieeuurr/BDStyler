@@ -151,7 +151,9 @@ The [reference of checks](../../reference/checks.md) lists every message.
 
 Click **Compile**. The **Progress** part shows the percentage, the current step (converting each title,
 drawing the menus and subtitles, writing the disc, making the image, reading it back), the time spent and
-an estimate of the time left. The log below records each step.
+an estimate of the time left. The log below records each step. On a small screen, the window opens no larger
+than the screen, and if the screen cannot hold the settings together with the progress, the settings are
+hidden once the compilation starts, so that the progress, the log and the buttons stay in view.
 
 * Converting the videos is the long part: count roughly as long as the videos last, more on a modest
   computer or in high quality.

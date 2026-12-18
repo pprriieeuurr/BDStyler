@@ -168,6 +168,7 @@ class TestTheBox:
         assert sample_project.disc.normalize_loudness is False
 
     @pytest.mark.parametrize("name", LANGUAGES)
+    @pytest.mark.usefixtures("roomy_screen")
     def test_the_dialog_keeps_its_minimum_width(
         self, make_dialog: Callable[..., CompileDialog], language: None, name: str
     ) -> None:

@@ -170,7 +170,10 @@ Die [Referenz der Prüfungen](../../reference/checks.md) (auf Englisch) listet j
 Klicken Sie auf **Kompilieren**. Der Teil **Fortschritt** zeigt den Prozentsatz, den aktuellen Schritt
 (das Umwandeln jedes Titels, das Zeichnen der Menüs und Untertitel, das Schreiben der Disc, das Erstellen
 des Abbilds, sein Zurücklesen), die vergangene Zeit und eine Schätzung der verbleibenden Zeit. Das
-Protokoll darunter hält jeden Schritt fest.
+Protokoll darunter hält jeden Schritt fest. Auf einem kleinen Bildschirm öffnet sich das Fenster nicht
+größer als der Bildschirm, und wenn der Bildschirm die Einstellungen nicht zusammen mit dem Fortschritt
+fassen kann, werden die Einstellungen ausgeblendet, sobald das Kompilieren beginnt, damit der Fortschritt,
+das Protokoll und die Schaltflächen sichtbar bleiben.
 
 * Das Umwandeln der Videos ist der lange Teil: Rechnen Sie ungefähr mit der Länge der Videos, mehr auf
   einem bescheidenen Computer oder in hoher Qualität.

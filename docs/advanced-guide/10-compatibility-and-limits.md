@@ -102,6 +102,29 @@ run macOS 15, and **no macOS 13 or 14 has started them yet**: the build only che
 application asks for a newer system. On Android, the quick disc was tried on one phone; the project editor has not been
 used on a phone yet ([Android in depth](11-android.md)).
 
+### Screens
+
+The windows that report on a long operation (**Compile disc**, **Burn the disc**, **Diagnose a disc** and the
+window of an unexpected error) are made to hold on a small screen: each opens no larger than the usable part
+of its screen, with its messages and its buttons in view, and where the screen cannot hold the settings of the
+compilation or of the burn together with its progress, the settings are hidden while the operation runs.
+Before it starts, where the screen is too short for all of the settings, they scroll in a part of the window
+of their own. Since 1.5.0 the settings of the compilation are on two columns (the output and the encoding, and
+the subtitles with their preview), which costs the window no height but makes it at least 1000 points wide:
+where the screen leaves less, the window takes the width of the screen and the settings also scroll sideways
+(see the known problems below). The tests simulate a screen of 1024 × 576 points (a 1280 × 720 screen scaled to 125 %, less a
+taskbar of 40 points), one of 1920 × 1080, and for the window of an error one of 911 × 512 (a 1366 × 768
+screen scaled to 150 %); the compile and burn windows were tried in the five languages with the text at 9
+points and in German at 11.25 points. The Windows platform of Qt was also tried on one real screen of 1280 ×
+800 points (150 %), 752 of them usable, where the four windows stay inside the screen (to within a pixel).
+**No real small screen was used**: everything else was seen on simulated screens. On the simulated screen of
+911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended is still a
+few pixels too high (see the known problems below). The two main windows also open no larger than their screen
+when the size that they kept was made on a screen of another size. They cannot be made smaller than 616 points
+in height (modern interface, 702 to 747 points wide according to the language, 724 in French) and 529 × 275
+points (legacy interface), measured with Segoe UI at 9 points: on a screen of 1024 × 576 points the modern
+window is taller than the 536 points that the screen leaves it. The other windows were not changed.
+
 ## What BDStyler 1.0 does not do
 
 **The disc**
@@ -316,6 +339,19 @@ used on a phone yet ([Android in depth](11-android.md)).
   reports what libbluray could not open as a fault of the disc.
 * **Android: a border wider than a side of its element is cut at the box of the element** in the menu
   shown while it is edited. The compiled disc has the whole border, as the computer shows it.
+* **The modern main window cannot be made lower than 616 points** (702 to 747 wide according to the language,
+  724 in French; the legacy window, 275 high and 529 wide; Segoe UI at 9 points): on a screen that leaves it
+  less than 616 points of height, its bottom is below the screen ([Screens](#screens)).
+* **The Compile disc window needs about 900 points of width for its two columns**: 853 to 920 points in the
+  five languages with DejaVu Sans at 9 points, 1036 in German at 11.25 points (Segoe UI, the font of Windows,
+  was not measured). On a screen that leaves it less (a 1366 × 768 screen at 150 % leaves 879 points) the
+  window is as wide as the screen and the settings scroll sideways, so that the part of the **Subtitles** group
+  that is out of view is reached by scrolling ([Screens](#screens)).
+* **On the smallest screens, with large text, the window of a burn or of a check that has ended can still be a
+  few pixels too high**: on a simulated screen of 911 × 512 points with the text at 11.25 points it is 7 px
+  too high after a burn and 27 px after a check, the log being at the five lines that it keeps at the least
+  (the frame of a real window comes on top), so that its bottom buttons can be partly below the screen. At 9
+  points, and on every other screen that was tried, it holds ([Screens](#screens)).
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.

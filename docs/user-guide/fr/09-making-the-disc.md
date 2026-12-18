@@ -165,7 +165,9 @@ La [référence des vérifications](../../reference/checks.md) (en anglais) list
 Cliquez sur **Compiler**. La partie **Progression** montre le pourcentage, l'étape en cours (la
 conversion de chaque titre, le dessin des menus et des sous-titres, l'écriture du disque, la fabrication
 de l'image, sa relecture), le temps écoulé et une estimation du temps restant. Le journal en dessous
-note chaque étape.
+note chaque étape. Sur un petit écran, la fenêtre s'ouvre sans dépasser l'écran, et si l'écran ne peut pas
+tenir les réglages avec la progression, les réglages sont masqués dès que la compilation commence, pour que
+la progression, le journal et les boutons restent visibles.
 
 * La conversion des vidéos est la partie longue : comptez à peu près la durée des vidéos, plus sur un
   ordinateur modeste ou en haute qualité.

@@ -53,7 +53,6 @@ from PySide6.QtCore import QStandardPaths, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QBrush, QCloseEvent, QColor, QGuiApplication
 from PySide6.QtWidgets import (
     QCheckBox,
-    QDialog,
     QFileDialog,
     QFormLayout,
     QGroupBox,
@@ -127,6 +126,7 @@ from .loudness_box import LoudnessBox
 from .menu_raster import render_menu_assets
 from .qt_utils import installed_fonts as machine_fonts
 from .qt_utils import picture_readable, plain_tooltip, tone
+from .screen_fit import FitLog, FitScrollArea, FittedDialog, too_high
 from .subtitle_look_box import SubtitleLookBox
 from .subtitle_raster import render_screen
 
@@ -238,7 +238,7 @@ class Phase(Enum):
     FINISHED = auto()  # finished, canceled or failed: only closing is left
 
 
-class CompileDialog(QDialog):
+class CompileDialog(FittedDialog):
     """Compiles the project: open it with ``open()`` (modal for the main window).
 
     ``set_disc_field`` changes the disc and the encoding chosen in the project (by default,
@@ -328,12 +328,15 @@ class CompileDialog(QDialog):
     # ------------------------------------------------------------------ construction
     def _build(self) -> None:
         layout = QVBoxLayout(self)
-        # Two columns: the output and the encoding of the disc, and the subtitles with their
+        # What is chosen before the start: it scrolls where the screen is small (screen_fit). It
+        # has two columns: the output and the encoding of the disc, and the subtitles with their
         # preview. Each is about as high as the other: one column would be too high for a screen
         # of 768 lines, or of 720 once the system scales it.
-        settings = QHBoxLayout()
+        settings = QWidget()
+        settings_layout = QHBoxLayout(settings)
+        settings_layout.setContentsMargins(0, 0, 0, 0)
         column = QVBoxLayout()
-        settings.addLayout(column, 1)
+        settings_layout.addLayout(column, 1)
 
         outputs = QGroupBox(tr("Sortie"))
         form = QFormLayout(outputs)
@@ -402,8 +405,9 @@ class CompileDialog(QDialog):
         self.subtitle_margin_combo = self.subtitle_look.margin_combo
         self.subtitle_box_check = self.subtitle_look.box_check
         self.subtitle_font_combo = self.subtitle_look.font_choice.combo
-        settings.addWidget(self.subtitle_look, 0, Qt.AlignmentFlag.AlignTop)
-        layout.addLayout(settings)
+        settings_layout.addWidget(self.subtitle_look, 0, Qt.AlignmentFlag.AlignTop)
+        self._settings_area = FitScrollArea(settings)
+        layout.addWidget(self._settings_area)
 
         # Before the start, the checks take the free space; afterwards, the log does.
         self._layout = layout
@@ -423,9 +427,8 @@ class CompileDialog(QDialog):
         self.progress_bar.setValue(0)
         self.progress_bar.setFormat("0,0 %")
         self.time_label = QLabel("")
-        self.log_view = QPlainTextEdit()
+        self.log_view = FitLog(120)
         self.log_view.setReadOnly(True)
-        self.log_view.setMinimumHeight(120)
         self.log_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         for widget in (self.step_label, self.progress_bar, self.time_label, self.log_view):
             progress_layout.addWidget(widget)
@@ -710,7 +713,13 @@ class CompileDialog(QDialog):
         self._fraction, self._message = 0.0, ""
         self.checks_list.setMaximumHeight(96)
         self._layout.setStretchFactor(self._checks_box, 0)
+        # The settings are locked now: where the screen holds no more, they give their room to the
+        # messages. First: showing a part makes the window as high as its layout asks, at once.
+        extra = self.progress_box.minimumSizeHint().height() + max(0, self._layout.spacing())
+        if too_high(self, extra):
+            self._settings_area.setVisible(False)
         self.progress_box.setVisible(True)
+        self.make_room()
         self._log(tr("Compilation lancée : {folder}").format(folder=settings.disc_dir))
         if settings.iso_path is not None:
             self._log(tr("Image ISO demandée : {path}").format(path=settings.iso_path))
@@ -805,6 +814,7 @@ class CompileDialog(QDialog):
         self.result_label.setText(f"{symbol}  " + report.message.replace(" — ", "\n"))
         self.result_label.setStyleSheet(f"color: {color};" if color else "")
         self.result_label.setVisible(True)
+        self.make_room()
         self.open_button.setVisible(report.disc_dir is not None)
         succeeded = report.outcome is Outcome.SUCCEEDED and report.disc_dir is not None
         self.diagnose_button.setVisible(succeeded)

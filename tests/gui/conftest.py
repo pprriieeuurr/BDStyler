@@ -25,7 +25,12 @@
   burn from a folder leaves beside it, and ``no_waiting_for_images`` that nobody waits for an image
   that cannot be erased;
 * ``held`` holds the image of a disc folder at its start (``iso_spy`` of the root conftest), so
-  that a test sees a burn while its image is being written.
+  that a test sees a burn while its image is being written;
+* ``on_screen`` tells the windows that fit themselves to their screen (``gui/screen_fit.py``) how
+  much of it is usable: the offscreen platform has one screen of 800x800 only; ``roomy_screen``
+  makes it a screen of 1920x1040 (full HD, a taskbar of 40 px), for the tests of a window that asks
+  for more than 768 px in width (the compile dialog: 1000 px) and whose minimum width the screen
+  must therefore not lower.
 """
 
 from __future__ import annotations
@@ -40,7 +45,7 @@ from typing import Any
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QCoreApplication, QEvent, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QRect, Qt
 from PySide6.QtGui import QClipboard, QColor, QGuiApplication
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton, QWidget
@@ -57,7 +62,7 @@ from bdstyler.core.chapter_detection import DetectionRequest
 from bdstyler.core.frames import Frame, FrameCache, FrameKey
 from bdstyler.core.frames import extract_for_preview as real_extract_for_preview
 from bdstyler.core.settings import SettingsStore
-from bdstyler.gui import burn_dialog, chapter_editor, frame_loader, links
+from bdstyler.gui import burn_dialog, chapter_editor, frame_loader, links, screen_fit
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog, DiscChoice
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
@@ -982,3 +987,23 @@ def make_burn_dialog(qapp: QApplication, image: Path) -> Iterator[Callable[..., 
         # run on the worker thread of a later test: Qt widgets die on their own thread, here.
         if ended:
             shiboken6.delete(dialog)
+
+
+@pytest.fixture
+def on_screen(monkeypatch: pytest.MonkeyPatch) -> Callable[[QRect], None]:
+    """``on_screen(rect)``: the windows that fit themselves to their screen
+    (``gui/screen_fit.py``) find ``rect`` as the usable part of it, the taskbar left out."""
+
+    def use(available: QRect) -> None:
+        monkeypatch.setattr(screen_fit, "available_geometry", lambda widget: available)
+
+    return use
+
+
+@pytest.fixture
+def roomy_screen(on_screen: Callable[[QRect], None]) -> None:
+    """The usable part of the screen is that of a full HD screen, a taskbar of 40 px taken out: a
+    window that asks for more than the 768 px of width that the offscreen screen leaves keeps the
+    minimum width that it asks for (``screen_fit.fit_to_screen`` lowers it to what the screen
+    holds)."""
+    on_screen(QRect(0, 0, 1920, 1040))

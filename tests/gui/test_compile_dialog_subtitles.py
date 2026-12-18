@@ -196,6 +196,7 @@ class TestTheLayout:
         assert dialog.minimumSizeHint().height() >= with_group  # it costs no height at all
 
     @pytest.mark.parametrize("name", LANGUAGES)
+    @pytest.mark.usefixtures("roomy_screen")
     def test_the_dialog_keeps_its_minimum_width(
         self, make_dialog: Callable[..., CompileDialog], language: None, name: str
     ) -> None:

@@ -305,6 +305,7 @@ class TestARateThatADiscCannotHave:
 
 class TestWidths:
     @pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+    @pytest.mark.usefixtures("roomy_screen")
     def test_the_dialog_keeps_its_minimum_width_with_the_longest_texts(
         self,
         make_dialog: Callable[..., CompileDialog],

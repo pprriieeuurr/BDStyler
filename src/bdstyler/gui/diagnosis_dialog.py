@@ -21,7 +21,6 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
-    QDialog,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -41,6 +40,7 @@ from bdstyler.tasks import OperationCancelled
 
 from .background import run_task
 from .qt_utils import tone
+from .screen_fit import FittedDialog
 
 __all__ = ["DiagnosisDialog"]
 
@@ -52,7 +52,7 @@ _MARKS: dict[bool | None, tuple[str, str | None]] = {
 }
 
 
-class DiagnosisDialog(QDialog):
+class DiagnosisDialog(FittedDialog):
     """Diagnoses a disc folder or an ISO image: open it with ``open()`` (modal for the window).
 
     ``project``: the open project, which a disc folder can be compared with. ``base_dir``: where
@@ -79,7 +79,7 @@ class DiagnosisDialog(QDialog):
         self.choose_image: Callable[[Path], Path | None] = self._choose_image_box
 
         self.setWindowTitle(tr("Diagnostiquer un disque"))
-        self.setMinimumSize(720, 540)
+        self.setMinimumSize(720, 540)  # where the screen holds less, it is lowered (screen_fit)
         self._build()
         if path is not None:
             self.path_edit.setText(str(path))

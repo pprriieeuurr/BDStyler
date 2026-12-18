@@ -130,6 +130,7 @@ class TestTheChecks:
 
 class TestWidths:
     @pytest.mark.parametrize("name", LANGUAGES)
+    @pytest.mark.usefixtures("roomy_screen")
     def test_the_dialog_keeps_its_minimum_width(
         self, make_dialog: Callable[..., CompileDialog], language: None, name: str
     ) -> None:

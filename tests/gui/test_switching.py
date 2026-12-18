@@ -133,6 +133,29 @@ class TestTakingOver:
         QApplication.processEvents()
         assert unexpected == []
 
+    def test_the_commands_of_the_title_that_the_panel_shows_come_with_it(
+        self, switcher: InterfaceSwitcher, unexpected: list[BaseException]
+    ) -> None:
+        legacy = switcher.switch(LEGACY_INTERFACE)
+        delete_retired_windows()
+        film = legacy.document.project.titles[0]
+        legacy.show_title(film.id)
+
+        modern = switcher.switch(MODERN_INTERFACE)
+        delete_retired_windows()
+        assert isinstance(modern, ModernWindow)
+        assert modern.work_state().title_id == film.id
+        title_actions = (
+            modern.act_title_video,
+            modern.act_title_analyze,
+            modern.act_title_report,
+            modern.act_title_rename,
+            modern.act_title_delete,
+        )
+        for action in title_actions:
+            assert action.isEnabled(), action.text()
+        assert unexpected == []
+
     def test_the_grid_step_goes_with_the_project(
         self, switcher: InterfaceSwitcher, unexpected: list[BaseException]
     ) -> None:
