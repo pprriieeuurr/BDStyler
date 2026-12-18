@@ -568,7 +568,7 @@ and a player may refuse it.
 x264 with `open-gop` ends its groups of pictures on an I picture that is not an IDR picture, and a film cut
 there by a tool that copies the video (a trim without encoding) starts on one: the pictures that lead it on
 the screen refer to what the cut removed, and a disc starts a clip on an IDR picture, where the first mark of
-its chapters is. A copy that is not forced is refused for it (“does not start on an IDR picture”) and the
+its chapters is. A copy that is not forced is refused for it (“does not start with an IDR picture”) and the
 video is encoded, as it always was. A **forced** copy (since 1.5.0) makes the first picture an IDR picture
 instead, without encoding anything again (`bdmv/idr_start.py`, called by the writer once ffmpeg has copied the
 clip and before the arrival times are corrected, then the clip is examined again, its chapters aligned, and
@@ -584,20 +584,28 @@ the rest goes on as for any copy):
   bits its header gained or lost, if they make whole bytes), so the pictures that stay are the very pictures
   of the source, and the time stamps, the PCR and the sound are kept.
 
-What it costs: the clip is read and written once more (a few seconds for a film of an hour on an ordinary
-disk), with no decoding and no encoding apart from a check of the result, which decodes up to 15 seconds of the
-two clips, windows spread over the part that was numbered again included. The bar has its own part for it, a
-twentieth of the cost of an encoding of the same length, planned as the second copy is. A note after the copy
-says how many pictures were dropped and up to where the numbers were made again; the plan text of a forced copy
-and the tooltip of the box say that it is done. What is refused stops the compilation, with the reason of the
-module and what to do about it: CAVLC data whose header would change by a number of bits that is not a multiple
-of 8 (x264 without `cabac`), pictures coded as fields or in MBAFF, a gap in `frame_num`, a leading picture that
-a picture which stays depends on, more than one set of parameters, a stream whose first picture has no
-parameter sets ahead of it, or a decoder that does not show the same pictures. A film from a Matroska or MP4
-file (x264 puts the sets into its header) has none ahead of its first picture: the copy with the sets repeated,
-described below, is then made first, and it is that clip that is rewritten. **No forced copy was tried on a
-player, and none of these rewritten clips either**: only ffmpeg, libbluray (`ffprobe bluray:`) and the judges
-of the diagnosis have read them.
+What it costs: the clip is read and written once more, with no decoding and no encoding apart from a check of
+the result. The work is done by the program, not by the disk, so a faster disk does not help. Measured on
+720p50 clips of 70 to 150 MB, it takes about a second for every 40 to 70 MB when the numbers of the whole
+video are made again, which is what happens when the video has no other IDR picture (x264 with `open-gop`
+often leaves few or none): a minute for every 3 or 4 GB, several minutes for a feature film at Blu-ray rates.
+It is several times quicker when an IDR picture comes soon after the start (only the pictures up to it are
+rewritten, the rest is copied). The check decodes up to 15 seconds of the two clips (up to five windows of 3
+seconds: the first at the start, the others spread over the part that was numbered again) and adds about ten
+seconds, whatever the length of the film. While it runs, the step writes the new clip beside the old one
+before it replaces it: the work folder needs room for one more copy of the clip (the check of the free room
+before a compilation does not count it). The bar has its own part for it, a twentieth of the cost of an
+encoding of the same length, planned as the second copy is: the right size for the worst case, generous for
+the others. A note after the copy says how many pictures were dropped and up to where the numbers were made
+again; the plan text of a forced copy and the tooltip of the box say that it is done. What is refused stops
+the compilation, with the reason of the module and what to do about it: CAVLC data whose header would change
+by a number of bits that is not a multiple of 8 (x264 without `cabac`), pictures coded as fields or in MBAFF,
+a gap in `frame_num`, a leading picture that a picture which stays depends on, more than one set of
+parameters, a stream whose first picture has no parameter sets ahead of it, or a decoder that does not show
+the same pictures. A film from a Matroska or MP4 file (x264 puts the sets into its header) has none ahead of
+its first picture: the copy with the sets repeated, described below, is then made first, and it is that clip
+that is rewritten. **No forced copy was tried on a player, and none of these rewritten clips either**: only
+ffmpeg, libbluray (`ffprobe bluray:`) and the judges of the diagnosis have read them.
 
 **Copy without re-encoding (experimental)**, in the **Video** setting of a title (`"encoding": "remux"` in
 the file), puts the video on the disc as it is: no loss at all, and much faster. Only the sound and the

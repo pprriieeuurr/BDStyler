@@ -234,9 +234,12 @@ _DISC_SHARE = 0.92
 _COPY_COST = 0.1
 _COPY_MUX_SHARE = 0.5
 #: Cost, against an encoding of the same length, of making the first picture of a copied video an
-#: IDR picture (the clip is read and written once, about a second for 100 MB, and the pictures of
-#: its first seconds are decoded to be compared, 8 s at most), of the examination of the new clip
-#: with it; and the share of that cost that the module's own work has (the examination the rest).
+#: IDR picture (the clip is read and written once: about a second for 40 to 70 MB where the whole
+#: video is numbered again, which is the usual case, several times quicker where an IDR picture
+#: follows soon; and the pictures of its first seconds are decoded to be compared, some ten
+#: seconds whatever the length), of the examination of the new clip with it; and the share of that
+#: cost that the module's own work has (the examination the rest). Measured, it is the right size
+#: for the worst case and generous for the others.
 _IDR_COST = 0.05
 _IDR_WORK_SHARE = 0.75
 #: Smallest move of a chapter worth a word to the user (s).

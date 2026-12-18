@@ -124,14 +124,19 @@ with **Ctrl+Z**.
 
     A video that starts on an I picture that is not an IDR picture (a film cut in the middle of a group of
     pictures, as a tool that cuts without encoding leaves it) cannot start a disc as it is. A forced copy
-    makes that first picture an IDR picture, without encoding anything again: the beginning of the video
-    is rewritten (the numbers of its pictures, up to the next IDR picture) and the few pictures that lead
-    the first one on the screen, up to 16, are dropped; the rest of the pictures are the very pictures of
-    the source. It takes a little time (the video is read and written once more, and what was rewritten is
-    checked by decoding up to 15 seconds of it), and a note says how many pictures were dropped. When it
-    cannot be done (a video coded in CAVLC, in fields, or whose first picture lacks what it needs), the
-    compilation stops and says why. Without the box, such a video is encoded, as before. **This has not
-    been tried on a player either.**
+    makes that first picture an IDR picture, without encoding anything again: the numbers of the pictures
+    are rewritten from the first one up to the next IDR picture, which for most of these films (cut from
+    an x264 encoding with open GOPs) means the whole video; the few pictures that lead the first one on
+    the screen, up to 16, are dropped; the pictures that stay are the very pictures of the source. Nothing
+    is decoded or encoded, but the video is read and written once more: expect about a minute for every 3
+    or 4 GB of video when the whole video is rewritten (several minutes for a feature film), much less
+    when another IDR picture comes soon after the start, and about ten seconds more for the check
+    (decoding up to 15 seconds of the result). While it runs, the step needs room in the work folder for
+    one more copy of the video. A note says how many pictures were dropped and how far the numbers were
+    rewritten. When it cannot be done (most CAVLC videos, which x264 writes with cabac=0, pictures coded
+    in fields, or a first picture that lacks its parameter sets and cannot get them from a second copy of
+    the video), the compilation stops and says why. Without the box, such a video is encoded, as before.
+    **This has not been tried on a player either.**
 * **Deinterlacing**: what is done with a video that is filmed in half-pictures (old camcorders, television
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is

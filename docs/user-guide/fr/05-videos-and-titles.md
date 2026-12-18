@@ -131,16 +131,22 @@ changement s'annule avec **Ctrl+Z**.
     rapport de la compilation le dit, et dit aussi quand cocher la case aurait gardé la copie. **Aucune
     copie forcée n'a été essayée sur une platine.**
 
-    Une vidéo qui commence par une image I qui n'est pas une image IDR (un film coupé au milieu d'un groupe
-    d'images, comme le laisse un outil qui coupe sans encoder) ne peut pas démarrer un disque telle quelle.
-    Une copie forcée fait de cette première image une image IDR, sans rien ré-encoder : le début de la vidéo
-    est réécrit (les numéros de ses images, jusqu'à la prochaine image IDR) et les quelques images qui
-    précèdent la première à l'écran, 16 au plus, sont retirées ; les autres images sont exactement celles de
-    la source. Cela prend un peu de temps (la vidéo est lue et écrite une fois de plus, et ce qui a été
-    réécrit est vérifié en décodant jusqu'à 15 secondes), et une note dit combien d'images ont été
-    retirées. Quand c'est impossible (une vidéo codée en CAVLC, en trames, ou dont la première image
-    manque de ce dont elle a besoin), la compilation s'arrête et dit pourquoi. Sans la case, une telle
-    vidéo est ré-encodée, comme avant. **Cela n'a pas non plus été essayé sur une platine.**
+    Une vidéo qui commence par une image I qui n'est pas une image IDR (un film coupé au milieu d'un
+    groupe d'images, comme le laisse un outil qui coupe sans encoder) ne peut pas démarrer un disque telle
+    quelle. Une copie forcée fait de cette première image une image IDR, sans rien ré-encoder : les
+    numéros des images sont réécrits depuis la première jusqu'à la prochaine image IDR, c'est-à-dire, pour
+    la plupart de ces films (coupés dans un encodage x264 en GOP ouverts), toute la vidéo ; les quelques
+    images qui précèdent la première à l'écran, 16 au plus, sont retirées ; les autres images sont
+    exactement celles de la source. Rien n'est décodé ni encodé, mais la vidéo est lue et écrite une fois
+    de plus : comptez environ une minute pour 3 ou 4 Go de vidéo quand toute la vidéo est réécrite
+    (plusieurs minutes pour un long métrage), bien moins quand une autre image IDR suit de près le début,
+    et une dizaine de secondes de plus pour la vérification (le décodage de jusqu'à 15 secondes du
+    résultat). Pendant qu'elle dure, l'opération demande dans le dossier de travail la place d'une copie
+    de plus de la vidéo. Une note dit combien d'images ont été retirées et jusqu'où les numéros ont été
+    réécrits. Quand c'est impossible (la plupart des vidéos en CAVLC, que x264 écrit avec cabac=0, des
+    images codées en trames, ou une première image dont les jeux de paramètres manquent et qu'une seconde
+    copie de la vidéo ne peut pas fournir), la compilation s'arrête et dit pourquoi. Sans la case, une
+    telle vidéo est ré-encodée, comme avant. **Cela n'a pas non plus été essayé sur une platine.**
 * **Désentrelacement** : ce qui est fait d'une vidéo filmée en demi-images (anciens caméscopes,
   enregistrements de télévision, DVD) quand elle est convertie.
   * **Automatique (selon l'analyse)** : la vidéo est désentrelacée si l'analyse dit qu'elle est

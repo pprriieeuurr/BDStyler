@@ -132,14 +132,20 @@ deshace con **Ctrl+Z**.
 
     Un vídeo que empieza con una imagen I que no es una imagen IDR (una película cortada en mitad de un
     grupo de imágenes, como la deja una herramienta que corta sin codificar) no puede iniciar un disco tal
-    cual. Una copia forzada convierte esa primera imagen en una imagen IDR, sin recodificar nada: se
-    reescribe el principio del vídeo (la numeración de sus imágenes, hasta la siguiente imagen IDR) y se
-    eliminan las pocas imágenes que preceden a la primera en pantalla, 16 como máximo; las demás imágenes
-    son exactamente las de la fuente. Lleva algo de tiempo (el vídeo se lee y se escribe una vez más, y lo
-    reescrito se comprueba decodificando hasta 15 segundos), y una nota dice cuántas imágenes se
-    eliminaron. Cuando no es posible (un vídeo codificado en CAVLC, en campos, o cuya primera imagen carece
-    de lo que necesita), la compilación se detiene y dice por qué. Sin la casilla, un vídeo así se
-    recodifica, como antes. **Tampoco esto se ha probado en un reproductor.**
+    cual. Una copia forzada convierte esa primera imagen en una imagen IDR, sin recodificar nada: la
+    numeración de las imágenes se reescribe desde la primera hasta la siguiente imagen IDR, es decir, para
+    la mayoría de estas películas (cortadas de una codificación x264 con GOP abiertos), en todo el vídeo;
+    las pocas imágenes que preceden a la primera en pantalla, 16 como máximo, se eliminan; las demás
+    imágenes son exactamente las de la fuente. No se decodifica ni se codifica nada, pero el vídeo se lee
+    y se escribe una vez más: cuente con aproximadamente un minuto por cada 3 o 4 GB de vídeo cuando se
+    reescribe todo el vídeo (varios minutos para un largometraje), con mucho menos cuando otra imagen IDR
+    sigue de cerca al principio, y con unos diez segundos más para la comprobación (decodificar hasta 15
+    segundos del resultado). Mientras dura, el paso necesita en la carpeta de trabajo espacio para una
+    copia más del vídeo. Una nota dice cuántas imágenes se eliminaron y hasta dónde se reescribió la
+    numeración. Cuando no es posible (la mayoría de los vídeos en CAVLC, que x264 escribe con cabac=0,
+    imágenes codificadas en campos, o una primera imagen a la que le faltan los conjuntos de parámetros y
+    que una segunda copia del vídeo no puede proporcionar), la compilación se detiene y dice por qué. Sin
+    la casilla, un vídeo así se recodifica, como antes. **Tampoco esto se ha probado en un reproductor.**
 * **Desentrelazado**: lo que se hace con un vídeo grabado en medias imágenes (videocámaras antiguas,
   grabaciones de televisión, DVD) cuando se convierte.
   * **Automático (según el análisis)**: el vídeo se desentrelaza si el análisis dice que está entrelazado,

@@ -129,16 +129,22 @@ modifica si annulla con **Ctrl+Z**.
     ricodificato; il rapporto della compilazione lo dice, e dice anche quando selezionare la casella avrebbe
     mantenuto la copia. **Nessuna copia forzata è stata provata su un lettore.**
 
-    Un video che inizia con un'immagine I che non è un'immagine IDR (un film tagliato nel mezzo di un gruppo
-    di immagini, come lo lascia uno strumento che taglia senza codificare) non può avviare un disco così
-    com'è. Una copia forzata fa di quella prima immagine un'immagine IDR, senza ricodificare nulla: l'inizio
-    del video viene riscritto (la numerazione delle sue immagini, fino alla prossima immagine IDR) e le
-    poche immagini che precedono la prima sullo schermo, al massimo 16, vengono eliminate; le altre immagini
-    sono esattamente quelle della sorgente. Richiede un po' di tempo (il video viene letto e scritto una
-    volta in più, e ciò che è stato riscritto viene verificato decodificandone fino a 15 secondi), e una
-    nota dice quante immagini sono state eliminate. Quando non è possibile (un video codificato in CAVLC,
-    in campi, o la cui prima immagine manca di ciò che serve), la compilazione si interrompe e dice perché.
-    Senza la casella, un video così viene ricodificato, come prima. **Neanche questo è stato provato su un
+    Un video che inizia con un'immagine I che non è un'immagine IDR (un film tagliato nel mezzo di un
+    gruppo di immagini, come lo lascia uno strumento che taglia senza codificare) non può avviare un disco
+    così com'è. Una copia forzata fa di quella prima immagine un'immagine IDR, senza ricodificare nulla:
+    la numerazione delle immagini viene riscritta dalla prima fino alla prossima immagine IDR, cioè, per
+    la maggior parte di questi film (tagliati da una codifica x264 con GOP aperti), in tutto il video; le
+    poche immagini che precedono la prima sullo schermo, al massimo 16, vengono rimosse; le altre immagini
+    sono esattamente quelle della sorgente. Non si decodifica né si codifica nulla, ma il video viene
+    letto e scritto una volta in più: calcolate circa un minuto ogni 3 o 4 GB di video quando viene
+    riscritto tutto il video (diversi minuti per un lungometraggio), molto meno quando un'altra immagine
+    IDR segue poco dopo l'inizio, e circa dieci secondi in più per la verifica (la decodifica di fino a 15
+    secondi del risultato). Finché dura, il passaggio richiede nella cartella di lavoro lo spazio per una
+    copia in più del video. Una nota dice quante immagini sono state rimosse e fino a dove è stata
+    riscritta la numerazione. Quando non è possibile (la maggior parte dei video in CAVLC, che x264 scrive
+    con cabac=0, immagini codificate in campi, o una prima immagine a cui mancano gli insiemi di parametri
+    e che una seconda copia del video non può fornire), la compilazione si interrompe e dice perché. Senza
+    la casella, un video così viene ricodificato, come prima. **Neanche questo è stato provato su un
     lettore.**
 * **Deinterlacciamento**: che cosa si fa di un video filmato in mezze immagini (vecchie videocamere,
   registrazioni televisive, DVD) quando viene convertito.

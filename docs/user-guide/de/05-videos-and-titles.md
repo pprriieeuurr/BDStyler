@@ -136,12 +136,18 @@ Wählen Sie im linken Bereich einen Titel aus: Der rechte Bereich zeigt alles, w
     Ein Video, das mit einem I-Bild beginnt, das kein IDR-Bild ist (ein mitten in einer Bildgruppe
     geschnittener Film, wie ihn ein Werkzeug hinterlässt, das ohne Kodierung schneidet), kann eine Disc so
     nicht starten. Eine erzwungene Kopie macht dieses erste Bild zu einem IDR-Bild, ohne etwas neu zu
-    kodieren: der Anfang des Videos wird neu geschrieben (die Nummern seiner Bilder bis zum nächsten
-    IDR-Bild), und die wenigen Bilder, die dem ersten auf dem Bildschirm vorausgehen, höchstens 16, werden
-    entfernt; die übrigen Bilder sind genau die der Quelle. Das braucht etwas Zeit (das Video wird einmal
-    mehr gelesen und geschrieben, und das Neugeschriebene wird durch Dekodieren von bis zu 15 Sekunden
-    geprüft), und ein Hinweis sagt, wie viele Bilder entfernt wurden. Ist das nicht möglich (ein in CAVLC
-    oder in Halbbildern kodiertes Video, oder eines, dem für das erste Bild etwas fehlt), bricht die
+    kodieren: Die Nummern der Bilder werden vom ersten bis zum nächsten IDR-Bild neu geschrieben, bei den
+    meisten solcher Filme (geschnitten aus einer x264-Kodierung mit offenen GOPs) also im ganzen Video;
+    die wenigen Bilder, die dem ersten auf dem Bildschirm vorausgehen, höchstens 16, werden entfernt; die
+    übrigen Bilder sind genau die der Quelle. Es wird nichts dekodiert oder kodiert, aber das Video wird
+    einmal mehr gelesen und geschrieben: Rechnen Sie mit etwa einer Minute je 3 bis 4 GB Video, wenn das
+    ganze Video neu geschrieben wird (mehrere Minuten für einen Spielfilm), mit viel weniger, wenn bald
+    nach dem Anfang ein weiteres IDR-Bild folgt, und mit etwa zehn Sekunden mehr für die Prüfung (das
+    Dekodieren von bis zu 15 Sekunden des Ergebnisses). Solange er läuft, braucht der Schritt im
+    Arbeitsordner Platz für eine weitere Kopie des Videos. Ein Hinweis sagt, wie viele Bilder entfernt
+    wurden und bis wohin die Nummern neu geschrieben wurden. Ist das nicht möglich (die meisten Videos in
+    CAVLC, die x264 mit cabac=0 schreibt, in Halbbildern kodierte Bilder oder ein erstes Bild, dem die
+    Parametersätze fehlen und die eine zweite Kopie des Videos nicht liefern kann), bricht die
     Kompilierung ab und nennt den Grund. Ohne das Kästchen wird ein solches Video wie bisher kodiert.
     **Auch das wurde auf keinem Player ausprobiert.**
 * **Deinterlacing**: was mit einem Video geschieht, das in Halbbildern gefilmt wurde (alte Camcorder,
