@@ -659,7 +659,10 @@ class TestExtracting:
             ffmpeg="ff",
         )
         ((command, options),) = fake.calls
-        assert command == bitmap_command("ff", Path("/films/a.mkv"), GROUPS, FRAME, WHOLE)
+        # The command names the file by its absolute path (on Windows "/films" is "D:\\films").
+        assert command == bitmap_command(
+            "ff", Path("/films/a.mkv").absolute(), GROUPS, FRAME, WHOLE
+        )
         assert options["cwd"] == tmp_path
         assert options["stderr_sink"] is drop_dts_noise
         assert options["duration_s"] == 600.0

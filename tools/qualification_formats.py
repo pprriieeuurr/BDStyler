@@ -257,7 +257,9 @@ def write_sources(folder: Path) -> tuple[Path, ...]:
     paths = []
     for track, text in zip(formats.TRACKS, texts, strict=True):
         path = folder / track.file
-        path.write_text(text, encoding="utf-8")
+        # Bytes, not write_text: on Windows a text file would get CRLF line ends, and neither the
+        # disc nor the judge may depend on the system that made them.
+        path.write_bytes(text.encode("utf-8"))
         paths.append(path)
     return tuple(paths)
 
