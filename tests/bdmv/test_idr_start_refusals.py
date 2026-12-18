@@ -141,6 +141,22 @@ class TestTheFirstPicture:
         already = [Pic("I", poc=0, idr=True), Pic("P", poc=2)]
         assert not refuses(tmp_path / "idr", already, "déjà une image IDR").parameters
 
+    def test_the_refusal_of_a_picture_that_is_an_idr_picture_already_says_so(
+        self, tmp_path: Path
+    ) -> None:
+        """A caller that tells why a first picture cannot become an IDR picture must not say it of
+        a picture that is one: the refusal is told apart from the others, by the quick look too.
+        """
+        built = build(tmp_path, [Pic("I", poc=0, idr=True), Pic("P", poc=2)], CODING)
+        refusal = idr_start.first_picture_refusal(built.path)
+        assert refusal is not None and refusal.already_idr and not refusal.parameters
+        with pytest.raises(IdrStartRefused) as caught:
+            make_first_picture_idr(built.path, ffmpeg=None)
+        assert caught.value.already_idr
+        (tmp_path / "other").mkdir()
+        other = refuses(tmp_path / "other", [Pic("P", poc=16, frame_num=5)], "pas entièrement")
+        assert not other.already_idr
+
     def test_the_quick_look_gives_no_refusal_where_nothing_is_in_the_way(
         self, tmp_path: Path
     ) -> None:

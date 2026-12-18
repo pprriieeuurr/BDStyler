@@ -157,12 +157,18 @@ class IdrStartRefused(ValueError):
     ``parameters``: the first picture has no parameter sets (SPS, PPS) in front of it, which a
     video from a Matroska or an MP4 file does not (they are in the header of the file) and a
     second copy of it, with the sets written ahead of its key pictures, would have.
+
+    ``already_idr``: the first picture is an IDR picture already. A clip whose examination says
+    that it does not start on one (``VideoScan.starts_with_idr``) is then one whose first
+    transport packet does not say that a player may start there (no random access indicator):
+    nothing was wrong with the picture, and a caller must not say that it cannot become one.
     """
 
-    def __init__(self, reason: str, *, parameters: bool = False) -> None:
+    def __init__(self, reason: str, *, parameters: bool = False, already_idr: bool = False) -> None:
         super().__init__(reason)
         self.reason = reason
         self.parameters = parameters
+        self.already_idr = already_idr
 
 
 @dataclass(frozen=True, slots=True)
@@ -319,7 +325,7 @@ class _Renumbering:
         head = _picture_of(headers)
         self.pictures = self.kept = 1
         if head.is_idr:
-            raise IdrStartRefused(tr("la première image est déjà une image IDR"))
+            raise IdrStartRefused(tr("la première image est déjà une image IDR"), already_idr=True)
         if not head.nal_ref_idc:
             raise IdrStartRefused(tr("la première image n'est pas une image de référence"))
         if any(header.slice_type is not SliceType.I for header in headers):

@@ -669,6 +669,15 @@ msgid "ffmpeg n'a pas pu la copier : {error}"
 msgstr "ffmpeg konnte es nicht kopieren: {error}"
 
 #: bdstyler/bdmv/bdmvkit_writer.py
+msgid ""
+"sa première image est une image IDR, mais le premier paquet de transport ne "
+"dit pas qu'un lecteur peut y commencer (l'indicateur d'accès aléatoire "
+"manque)"
+msgstr ""
+"sein erstes Bild ist ein IDR-Bild, aber das erste Transportpaket sagt nicht, "
+"dass ein Player dort beginnen darf (der Random-Access-Indikator fehlt)"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
 "ne commence pas par une image IDR, et sa première image ne peut pas en "

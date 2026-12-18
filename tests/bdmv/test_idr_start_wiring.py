@@ -438,6 +438,86 @@ def test_a_clip_that_cannot_be_read_after_the_work_is_a_refusal_and_goes_away(
     assert list(mine.iterdir()) == []
 
 
+def without_the_access_flag(video: bytes) -> bytes:
+    """``video`` (packets of the video stream) with the random access flag of its first picture
+    taken out of the adaptation field of the packet that starts it.
+    """
+    data = bytearray(video)
+    for base in range(0, len(data), 192):
+        packet = data[base + 4 : base + 192]
+        if (packet[1] & 0x1F) << 8 | packet[2] == 0x1011 and packet[1] & 0x40 and packet[3] & 0x20:
+            data[base + 9] &= 0xBF  # ``random_access_indicator``: 0x40 of the flags
+            return bytes(data)
+    raise AssertionError("no packet that starts a picture")
+
+
+class TestAFirstPictureThatIsAnIdrPictureButNotARandomAccessPoint:
+    """The first picture is an IDR picture, but the first transport packet does not say that a
+    player may start there (``VideoScan.starts_with_idr`` is false for that alone): the copy is
+    refused, forced or not, and the reason is not 'its first picture cannot become an IDR picture
+    because it is one already'.
+    """
+
+    CLAUSE = (
+        "sa première image est une image IDR, mais le premier paquet de transport ne dit pas "
+        "qu'un lecteur peut y commencer (l'indicateur d'accès aléatoire manque)"
+    )
+    CONTRADICTION = "ne peut pas en devenir une"
+
+    @pytest.fixture
+    def flagless(
+        self, fake_kit: SimpleNamespace, idr: FakeIdr, avc: SimpleNamespace, tmp_path: Path
+    ) -> FakeIdr:
+        """The copy that ffmpeg makes starts on an IDR picture whose packet says nothing, which
+        is what the module finds (its refusal says that the picture is an IDR picture already).
+        """
+        fake_kit.copied_video = without_the_access_flag(stream(avc, tmp_path, MADE))
+        fake_kit.repeated_video = None  # nothing to gain from a second copy
+        clip = tmp_path / "flagless.m2ts"
+        clip.write_bytes(fake_kit.copied_video)
+        scan = scan_video(clip)
+        assert scan.pictures and not scan.starts_with_idr  # the case that is meant
+        idr.refusal = IdrStartRefused("la première image est déjà une image IDR", already_idr=True)
+        return idr
+
+    def test_a_forced_copy_is_refused_and_told_the_truth(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, flagless: FakeIdr
+    ) -> None:
+        with pytest.raises(BackendError) as stopped:
+            write(forced(copying), prepared)
+        message = str(stopped.value)
+        assert f"({self.CLAUSE})" in message
+        assert self.CONTRADICTION not in message and "est déjà une image IDR" not in message
+        assert flagless.calls == [] and kinds(fake_kit) == ["copy"]  # not converted, not encoded
+        assert work_dirs(prepared.out) == []  # the clip is deleted
+
+    def test_the_work_folder_that_the_user_keeps_is_left_empty(
+        self, prepared: Prepared, copying: DiscPlan, flagless: FakeIdr, tmp_path: Path
+    ) -> None:
+        mine = tmp_path / "mon-travail"
+        with pytest.raises(BackendError):
+            write(forced(copying), prepared, options=WriteOptions(work_dir=mine))
+        assert list(mine.iterdir()) == []
+
+    def test_a_copy_that_is_not_forced_is_encoded_and_the_box_is_no_help(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, copying: DiscPlan, flagless: FakeIdr
+    ) -> None:
+        result = write(copying, prepared)
+        (refused,) = result.warnings  # no advice to tick the box: forcing would not keep it
+        assert f"({self.CLAUSE})" in refused and "ré-encodée" in refused
+        assert self.CONTRADICTION not in refused and "Forcer la copie" not in refused
+        assert kinds(fake_kit) == ["copy", "x264", "x264"]
+
+    def test_the_other_refusals_of_the_module_keep_their_words(
+        self, prepared: Prepared, copying: DiscPlan, flagless: FakeIdr
+    ) -> None:
+        flagless.refusal = IdrStartRefused(REFUSAL)
+        with pytest.raises(BackendError) as stopped:
+            write(forced(copying), prepared)
+        assert f"ne peut pas en devenir une : {REFUSAL})" in str(stopped.value)
+        assert self.CLAUSE not in str(stopped.value)
+
+
 class TestTheLookThatTellsWhetherForcingWouldKeepTheCopy:
     """A copy that is not forced is encoded as it always was: the look at its first picture is an
     advice and must not stop a compilation that never needed it."""

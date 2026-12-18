@@ -32,6 +32,8 @@ import os
 import re
 import shutil
 import subprocess
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -424,6 +426,83 @@ class TestAFilmThatStartsOnAnIdrPicture:
         assert calls == [] and not copied.encoded()
         assert framemd5(copied.clip(1)) == framemd5(film)
         assert not any(NOTE[:40] in note for note in copied.result.warnings)
+
+
+@contextmanager
+def without_the_random_access_flag() -> Iterator[None]:
+    """Within, the clip that ffmpeg copies a video into has the random access flag of the packet
+    that starts its first picture taken out: the picture is what it was, an IDR picture, and the
+    clip does not say that a player may start there.
+    """
+    real = bdmvkit_writer.run_ffmpeg
+
+    def run(command: list[str], **kwargs: object) -> None:
+        real(command, **kwargs)  # type: ignore[arg-type]
+        if option(command, "-c:v") != "copy":
+            return
+        clip = Path(command[-1])
+        data = bytearray(clip.read_bytes())
+        for base in range(0, len(data), 192):
+            packet = data[base + 4 : base + 192]
+            pid = (packet[1] & 0x1F) << 8 | packet[2]
+            if pid == 0x1011 and packet[1] & 0x40 and packet[3] & 0x20:
+                data[base + 9] &= 0xBF  # the flags of the adaptation field: 0x40, random access
+                break
+        clip.write_bytes(bytes(data))
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(bdmvkit_writer, "run_ffmpeg", run)
+        yield
+
+
+@pytest.fixture(scope="module")
+def whole(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A film that starts on an IDR picture (the source of ``cut``, before the cut)."""
+    return open_gop_source(
+        tmp_path_factory.mktemp("whole") / "whole.mkv",
+        size=(1280, 720),
+        rate=(50, 1),
+        frames=140,
+        idr_at=100,
+    )
+
+
+class TestAnIdrPictureThatNothingSaysAPlayerMayStartOn:
+    """The film starts on an IDR picture, but the first packet of its clip lacks the random access
+    flag: refused, forced or not, and told in words that are true (the first picture cannot
+    become an IDR picture, said of a picture that is one, was not).
+    """
+
+    CLAUSE = (
+        "sa première image est une image IDR, mais le premier paquet de transport ne dit pas "
+        "qu'un lecteur peut y commencer (l'indicateur d'accès aléatoire manque)"
+    )
+
+    def test_a_forced_copy_stops_the_compilation_with_the_true_reason_and_leaves_nothing(
+        self, whole: Path, tmp_path: Path
+    ) -> None:
+        with without_the_random_access_flag(), pytest.raises(BackendError) as stopped:
+            written(tmp_path, whole, chapters_at(0, 1.0, force=True))
+        message = str(stopped.value)
+        assert f"({self.CLAUSE})" in message
+        assert "ne peut pas en devenir une" not in message and "déjà une image IDR" not in message
+        assert leftovers(tmp_path) == [] and not list(tmp_path.rglob("*.m2ts"))
+
+    def test_a_copy_that_is_not_forced_is_encoded_and_the_box_is_no_help(
+        self, whole: Path, tmp_path: Path
+    ) -> None:
+        with without_the_random_access_flag():
+            copied, _ = written(tmp_path, whole, chapters_at(0, 1.0))
+        assert copied.encoded()
+        (refused,) = [w for w in copied.result.warnings if "refusée après examen" in w]
+        assert f"({self.CLAUSE})" in refused and "ne peut pas en devenir une" not in refused
+        assert not any("cochez" in w for w in copied.result.warnings)  # forcing would not keep it
+
+    def test_the_same_film_with_its_flag_is_copied_as_it_always_was(
+        self, whole: Path, tmp_path: Path
+    ) -> None:
+        copied, _ = written(tmp_path, whole, chapters_at(0, 1.0, force=True))
+        assert not copied.encoded() and scan_video(copied.clip(1)).starts_with_idr
 
 
 @pytest.fixture(scope="module")

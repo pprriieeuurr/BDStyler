@@ -407,6 +407,7 @@ class _Head:
     idr: IdrStartResult | None = None
     why: str | None = None
     parameters: bool = False
+    already_idr: bool = False
     unprobed: bool = False
 
 
@@ -1634,7 +1635,15 @@ class BdmvkitWriter:
         problems = copy_problems(
             scan, plan.frame_rate, peak, plan.video_format, forced, idr_start=head.why is not None
         )
-        if head.why is not None:
+        if head.already_idr:
+            problems.append(
+                tr(
+                    "sa première image est une image IDR, mais le premier paquet de transport "
+                    "ne dit pas qu'un lecteur peut y commencer (l'indicateur d'accès aléatoire "
+                    "manque)"
+                )
+            )
+        elif head.why is not None:
             problems.append(
                 tr(
                     "ne commence pas par une image IDR, et sa première image ne peut pas en "
@@ -1714,7 +1723,12 @@ class BdmvkitWriter:
                 raise  # an error that the copy cannot go on from is the user's to be told
             return _Head(scan, unprobed=True)  # an advice that fails is no reason to stop
         if refusal is not None:
-            return _Head(scan, why=refusal.reason, parameters=refusal.parameters)
+            return _Head(
+                scan,
+                why=refusal.reason,
+                parameters=refusal.parameters,
+                already_idr=refusal.already_idr,
+            )
         if not forced:
             return _Head(scan)
         title = job.title
@@ -1734,7 +1748,9 @@ class BdmvkitWriter:
             )
             return _Head(scan_video(clip, context=context.scaled(middle, finish)), done)
         except IdrStartRefused as exc:
-            return _Head(scan, why=exc.reason, parameters=exc.parameters)
+            return _Head(
+                scan, why=exc.reason, parameters=exc.parameters, already_idr=exc.already_idr
+            )
         except VideoCopyError as exc:  # the new clip is not readable: the module does not do that
             return _Head(scan, why=str(exc))  # (the clip goes with the refusal, as any other)
         except OSError:
