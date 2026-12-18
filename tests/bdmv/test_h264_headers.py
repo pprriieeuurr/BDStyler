@@ -6,10 +6,12 @@ decoded: what a rewriting must keep, it keeps to the bit.
 from __future__ import annotations
 
 import random
+import tracemalloc
 from types import SimpleNamespace
 
 import pytest
 
+from bdstyler.bdmv import h264_headers
 from bdstyler.bdmv.h264 import BitReader, H264Error, NalType, SliceType, unescape
 from bdstyler.bdmv.h264_headers import (
     BitWriter,
@@ -159,6 +161,41 @@ class TestEscape:
             assert unescape(escaped) == rbsp or rbsp.endswith(b"\x00")
             if not rbsp.endswith(b"\x00"):
                 assert escaped == avc.escape(rbsp)  # the writer of the tests escapes the same
+
+    @pytest.mark.parametrize("span", [1, 2, 3, 5, 8, 64, None])
+    def test_the_bytes_are_escaped_as_if_they_were_taken_one_by_one(
+        self, avc: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, span: int | None
+    ) -> None:
+        # a pair of zeros, or a run of them, may straddle the place where one piece of the RBSP
+        # ends and the next one starts, wherever that is
+        if span is not None:
+            monkeypatch.setattr(h264_headers, "_SPAN", span)
+        rng = random.Random(span or 99)
+        for _ in range(300 if span else 30):
+            size = rng.randrange(0, 200 if span else 50_000)
+            rbsp = bytes(rng.choice((0, 0, 0, 0, 1, 2, 3, 4, 255)) for _ in range(size))
+            want = avc.escape(rbsp)
+            assert escape(rbsp) == want + b"\x03" * want.endswith(b"\x00")
+
+    @pytest.mark.parametrize(
+        "rbsp",
+        [
+            pytest.param(bytes(1 << 20), id="zeros"),
+            pytest.param(b"\x00\x00\x01" * (1 << 18), id="start codes"),
+            pytest.param(b"\x00\x00\x00\x01" * (1 << 18), id="zeros and start codes"),
+        ],
+    )
+    def test_the_memory_it_takes_is_a_few_times_the_size_of_the_bytes(self, rbsp: bytes) -> None:
+        # every other byte of a run of zeros calls for a byte of 3: what was worked out for each
+        # of them one by one took a hundred times the size of the bytes
+        tracemalloc.start()
+        try:
+            escaped = escape(rbsp)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        assert len(escaped) > len(rbsp)
+        assert peak < 8 * len(rbsp)
 
 
 def one_slice(

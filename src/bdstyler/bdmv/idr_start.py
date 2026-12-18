@@ -28,10 +28,11 @@ one set of parameters, no gap in ``frame_num``, marking by sliding window or by 
 1, and no leading picture that a picture which stays depends on (:class:`IdrStartRefused` says
 which).
 
-The clip is read once, in constant memory, and written to a file next to it that replaces it when
-all is done. The time stamps, the PCR and the random access flags of the pictures that stay are
-kept, the video continuity counters are counted again, the other streams are copied as they are,
-and the clip stays a whole number of 6144-byte units (32 source packets): what a disc needs.
+The clip is read once, one picture at a time (the memory that it takes does not depend on the
+length of the clip), and written to a file next to it that replaces it when all is done. The time
+stamps, the PCR and the random access flags of the pictures that stay are kept, the video
+continuity counters are counted again, the other streams are copied as they are, and the clip
+stays a whole number of 6144-byte units (32 source packets): what a disc needs.
 """
 
 from __future__ import annotations
@@ -83,9 +84,12 @@ _RANDOM_ACCESS = 0x40  # ``random_access_indicator``, in the flags of an adaptat
 _CHUNK_PACKETS = 16_384  # ≈ 3 MiB read at once
 #: What is held in memory at once, a chunk of the clip apart. A picture is held whole, as one PES
 #: packet: a longer one is not a picture (the buffer of a decoder, 30 MB at the highest level,
-#: holds no more) and would not stream. The packets of the other streams that wait for the next
-#: picture are held up to the same size, and the NAL units of a picture (a slice for each row of
-#: macroblocks, 68 at 1080p, and a few more) up to a number that no picture comes near.
+#: holds no more) and would not stream. Working on one takes about eleven times its size, whatever
+#: it holds (measured on pictures of 3 to 12 MiB, CABAC and CAVLC, made of zeros, which call for a
+#: byte of 3 at every other byte, or of start codes): some 350 MiB at this limit. The packets of
+#: the other streams that wait for the next picture are held up to the same size, and the NAL
+#: units of a picture (a slice for each row of macroblocks, 68 at 1080p, and a few more) up to a
+#: number that no picture comes near.
 _MAX_PICTURE = 32 << 20
 _MAX_NAL_UNITS = 1 << 14
 _ALIGNMENT = 32  # a clip is a whole number of units of 32 source packets (6144 bytes)

@@ -14,6 +14,7 @@ from __future__ import annotations
 import dataclasses
 import os
 import time
+import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -469,6 +470,25 @@ class TestTransport:
         assert first.rai and first.pcr == old.pcr
         assert not any(p.adaptation and p.adaptation[0] & 0x40 for p in first.packets[1:])
         assert scan_video(built.path).starts_with_idr
+
+    @pytest.mark.parametrize("cabac", [True, False], ids=["CABAC", "CAVLC"])
+    def test_a_picture_of_zeros_takes_a_few_times_its_size_in_memory(
+        self, tmp_path: Path, cabac: bool
+    ) -> None:
+        # a run of zeros calls for a byte of 3 at every other byte: the data that takes most room
+        # to write again (a legal one: cabac_zero_words, or a damaged region that was zeroed)
+        coding = Coding(cabac=cabac)
+        built = build(
+            tmp_path, [dataclasses.replace(FIRST, data=bytes(1 << 20)), Pic("P", poc=20)], coding
+        )
+        size = len(built.old_units()[0].pes)
+        tracemalloc.start()
+        try:
+            make_first_picture_idr(built.path, ffmpeg=None)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        assert peak < 20 * size
 
     def test_the_priority_of_the_packets_of_a_picture_is_the_one_of_its_first(
         self, tmp_path: Path

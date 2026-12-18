@@ -60,6 +60,10 @@ SeiMessage = tuple[int, bytes]
 _HEADER_BYTES = 2048
 #: Two zero bytes that a third byte of 0 to 3 must not follow (§ 7.4.1): a byte 03 goes between.
 _EMULATION = re.compile(rb"\x00\x00(?=[\x00-\x03])")
+#: How many bytes of an RBSP are escaped at once. A run of zeros calls for a 03 at every other byte,
+#: and what the expression builds for each of them takes a hundred times as much room as the
+#: byte: the memory that it takes is bounded by this, not by the size of the RBSP.
+_SPAN = 1 << 14
 #: The ``modification_of_pic_nums_idc`` that ends the list.
 _END_OF_MODIFICATIONS = 3
 _MAX_MMCO = 6
@@ -168,13 +172,11 @@ def escape(rbsp: bytes) -> bytes:
     byte from 00 to 03, and at the end of an RBSP that ends with a zero byte.
     """
     pieces: list[bytes] = []
-    start = position = 0
-    while (found := _EMULATION.search(rbsp, position)) is not None:
-        position = found.end()  # the byte after the two zeros starts the next search
-        pieces.append(rbsp[start:position])
-        pieces.append(b"\x03")
-        start = position
-    pieces.append(rbsp[start:])
+    zeros = b""  # those that end what is done: the next byte may need a 03 before it
+    for start in range(0, len(rbsp), _SPAN):
+        escaped = _EMULATION.sub(b"\x00\x00\x03", zeros + rbsp[start : start + _SPAN])
+        pieces.append(escaped[len(zeros) :])
+        zeros = b"\x00" * (len(escaped) - len(escaped.rstrip(b"\x00")))
     escaped = b"".join(pieces)
     return escaped + b"\x03" if escaped.endswith(b"\x00") else escaped
 
