@@ -23,7 +23,7 @@ unter **Assets** die Datei herunter, die zu Ihrem Computer passt:
 „Systemtyp“ zeigt „x64-basierter Prozessor“ oder „ARM-basierter Prozessor“.
 
 > [!NOTE]
-> **Version 2.0, deren Fenster dieses Handbuch beschreibt, ist eine Beta.** Die oben genannte neueste Version
+> **Version 2.0, deren Fenster dieses Handbuch beschreibt, ist ein Release Candidate.** Die oben genannte neueste Version
 > ist noch die letzte Version 1, und das gilt auch für die Seite, die **Neueste Version online** öffnet. Um
 > 2.0 auszuprobieren, holen Sie sie aus [allen
 > Versionen](https://github.com/pprriieeuurr/BDStyler/releases), wo sie als **Pre-release** gekennzeichnet

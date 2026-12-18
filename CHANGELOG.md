@@ -17,14 +17,15 @@ The first release candidate of 2.0: the one window that replaces the two interfa
 mode, its window for an Android tablet and the graphic effects of the menus of the betas, **and everything
 that the stable line made since the first beta**: 1.4.4, 1.4.5, 1.5.0, 1.5.1 and 1.6.0 are merged into it
 (their entries are below). **The discs it writes are those of 1.6.0, the latest stable version**, but for
-the pictures of the menus that use an effect: the forced copy of a film that starts on a picture that is not
-an IDR one, the chapters on the key pictures of a film made with open GOPs, the title that starts the disc,
-the look of the subtitles, the picture subtitles of DVDs and TV recordings, the ASS, SSA and WebVTT files.
-Those entries speak of the two interfaces of 1.x: in the window of 2.0, read the **Title** pane as the
+the pictures of the menus that use an effect. It has all that the stable line added: the forced copy of a
+film that starts on a picture that is not an IDR one, the chapters on the key pictures of a film made with
+open GOPs, the title that starts the disc, the look of the subtitles, the picture subtitles of DVDs and TV
+recordings, the ASS, SSA and WebVTT files. Those entries speak of the two interfaces of 1.x: in the window of 2.0, read the **Title** pane as the
 **Title** tab, the ribbon as the toolbar and the File view, and a menu of the classic interface as the
 command search or a right-click.
 
-It also corrects three things that the third beta showed (see Fixed and Changed) and changes the project
+It also corrects what the third beta showed and what an independent review of this release found (see
+Fixed and Changed), and changes the project
 file: it is now at **schema 7**, since 1.5.0 and 2.0.0b3 had both taken schema 6. **A project saved by
 2.0.0rc1 no longer opens in 1.x, nor in the betas**, so keep a copy of the projects that you still want to
 open there; and **a project saved by 2.0.0b3 is to be opened by this version, not by 1.5 or 1.6**, which
@@ -62,13 +63,16 @@ replace a 1.x version or a beta, and it shares their preferences.
   and the main window comes back inside the screen if it was kept on another one or is larger than this
   one); the **Compile disc** dialog has the look of the subtitles in a second column, with its preview; the
   **Title** tab has **Play when the disc starts** (the first row of **Playback**), the right-click menu of a
-  title has it too, the left pane says **starts the disc** on that title and the **Info** page of the File
+  title has it too, the left pane says **starts the disc** on that title, and marks it with the sign of play at the end of its
+  row, and the **Info** page of the File
   view says **When the disc starts**; the subtitles of a title have their **Settings of the selected
   track** (color, size, offset, forced track, kept styles of an ASS or SSA track), **Add…** for SRT, ASS,
   SSA and WebVTT files, and the picture tracks of DVDs and TV recordings that are converted. Deleting the
   title or the menu that starts the disc gives the start back to the main menu, in the same step of
-  **Undo**. The Android application (phone and tablet) has the same additions, in its **Disc** and **Titles**
-  tabs.
+  **Undo**. The Android application has the ones that concern its screens: the settings of each subtitle
+  track and the adding of subtitle files, in the **Titles** tab of a phone and in the **Title** tab of the
+  inspector of a tablet, and the choice of what plays when the disc starts, in its **Disc** tab (on a tablet,
+  in the **Compile disc** dialog), as before.
 
 ### Fixed
 
@@ -85,11 +89,32 @@ replace a 1.x version or a beta, and it shares their preferences.
   that gives only its size has the line of 24 sp of the theme, so a button of the bar (its icon, its name)
   and the name of its group asked for 80 dp or more in a bar fixed at 72 dp. The names now have lines of
   their own (14 sp for a button, 12 sp for a group), which fit the bar of the computer, and the bar grows
-  with a larger font in place of cutting what does not fit. The same capture showed the card of the chosen
+  with a larger font in place of cutting what does not fit. The name of the project and its state, one over
+  the other in the title bar, have their own lines too (18 and 14 sp, in place of 24 sp each). The same capture showed the card of the chosen
   menu in the left panel cutting its name (“Menu princi…”) and the mention of the main menu under it: its
-  **⋯** button took a column of its own, which left 48 dp to the text of a panel of 256 dp; it now stands
-  on the line of the name, and the text has the width of the card. Compiled and tested without a device (the
-  sizes are checked by a test), **not run on a tablet since**.
+  **⋯** button took a column of its own, which left 48 dp to the text of a panel of 256 dp. It now stands
+  on the line of the name: the mention of the main menu has the whole width of the card's text (102 dp), and
+  the name has 58 dp beside the button, on two lines, so **a long name is still cut** (a long touch on the
+  card opens the same menu). Compiled and tested without a device (the sizes are checked by a test),
+  **not run on a tablet since**.
+* **The settings of a subtitle track no longer lose the end of their last paragraph.** In the **Title** tab,
+  selecting a picture track and then a text one (or the other way round) gave the settings sentences that the
+  panel had not made room for: the paragraph that closes the section was cut at its foot, in a panel from 320
+  to 450 px wide.
+* **The sentences of the settings of a subtitle track, and the one that says that the original sound cannot be
+  kept, follow the appearance** when it changes between light and dark: they kept the tone of warnings of the
+  mode that the window had when it was built, hard to read on the other one.
+* **The dialog of an unexpected error is as wide as its three buttons ask**: at its least width (640 px) they
+  cut their words in French and in Spanish, and in Italian and in German with wide fonts.
+* **The Burn the disc dialog opens as high as its content where the system draws the title bar** (Linux and
+  macOS): it kept the room of its own header, hidden there, as an empty band above its buttons (39 px). A long
+  message from a tool can no longer make it taller than the screen.
+* **On Android, the settings of a subtitle track have the whole width** (the look, the offset, the forced
+  flag, the styles of an ASS or SSA file, since 1.5.0): beside the checkbox and the buttons of the track they
+  had a narrow column, now they stand under its row, on a phone and in the inspector of a tablet. The sentence
+  that says how to reach a negative offset said that the number keyboard has no minus sign, when the field
+  opens the keyboard of letters, which has one: it now says to type the minus sign first, in the five
+  languages. **1.5.0 and 1.6.0 have both defects.** Compiled, **not run on a device**.
 
 ### Compatibility
 

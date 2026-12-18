@@ -24,7 +24,7 @@ Los proyectos, las plantillas y los discos tienen además una vista propia que o
 * El nombre del proyecto y, debajo, **Guardado**, **Cambios sin guardar** o **Aún sin guardar**.
 * **Archivo** abre la [vista Archivo](#la-vista-archivo).
 * **Guardar** (el icono del disquete, **Ctrl+S**), **Deshacer** (**Ctrl+Z**) y **Rehacer** (**Ctrl+Y**;
-  **Ctrl+Mayús+Z** en Linux).
+  **Ctrl+Mayús+Z** en Linux y en un Mac).
 * **Edición** y **Simulación**: probar el disco en la pantalla y volver a editar (**F5**; consulta
   [Probar el disco](08-trying-the-disc.md)).
 * **Buscar un comando** (**Alt+Q**): escribe unas letras de lo que quieres hacer («grabar», «paleta»,
@@ -122,8 +122,8 @@ ventana, **Ctrl+0**) y **Simulación**.
   ese estado;
 * **100 %** (**Ctrl+1**): el menú a tamaño completo;
 * **Panel de menús y títulos**, **Panel de capas**, **Panel de propiedades**: mostrarlos u ocultarlos;
-* **Apariencia**: oscura, clara o la del sistema;
-* **Color principal**: el color de las ventanas de BDStyler (nunca el de tu disco).
+* **Color principal**: el color de las ventanas de BDStyler (nunca el de tu disco);
+* **Apariencia**: oscura, clara o la del sistema.
 
 ## El medidor de tamaño
 

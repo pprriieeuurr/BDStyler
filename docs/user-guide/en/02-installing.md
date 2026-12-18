@@ -23,7 +23,7 @@ writes `2.0.0.b1`). Not sure which Windows you have? Open **Settings › System 
 "x64-based processor" or "ARM-based processor".
 
 > [!NOTE]
-> **Version 2.0, whose window this guide describes, is a beta.** The latest release above is still the last
+> **Version 2.0, whose window this guide describes, is a release candidate.** The latest release above is still the last
 > version 1, and so is the page that **Latest version online** opens. To try 2.0, take it from
 > [all the releases](https://github.com/pprriieeuurr/BDStyler/releases), where it is marked **Pre-release**.
 > Installed over a version 1, it replaces it and keeps its preferences. A project that it saves is of a

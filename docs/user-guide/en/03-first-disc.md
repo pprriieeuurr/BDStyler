@@ -74,7 +74,7 @@ The main menu shows **MOVIE TITLE** and **Tagline, year or director**.
 2. Do the same with the line below it, or delete it: click it once, then press **Delete**.
 3. To move an item, drag it with the mouse; to resize it, drag one of the small squares around it.
 
-Everything can be undone: **Ctrl+Z** undoes, **Ctrl+Y** redoes (**Ctrl+Shift+Z** on Linux), as many
+Everything can be undone: **Ctrl+Z** undoes, **Ctrl+Y** redoes (**Ctrl+Shift+Z** on Linux and on a Mac), as many
 steps back as you like.
 
 Optionally, give the menu a photo as background: click the **Background** row at the bottom of the

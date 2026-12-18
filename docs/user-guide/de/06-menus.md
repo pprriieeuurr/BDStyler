@@ -140,7 +140,7 @@ Die Ausrichtungen gelten für die ganze Auswahl. Ein einzelnes Element richtet s
 ### Stapelreihenfolge
 
 Elemente liegen übereinander, das zuletzt hinzugefügte obenauf. Um das zu ändern, verwenden Sie die
-Schaltflächen **Nach vorn**, **Nach hinten**, **Vor** und **Zurück** der Werkzeugleiste oder das
+Schaltflächen **Vordergrund**, **Hintergrund**, **Ebene vor** und **Ebene zurück** der Werkzeugleiste oder das
 Rechtsklickmenü, das ihre vollen Namen nennt:
 
 | Befehl | Tastenkombination |

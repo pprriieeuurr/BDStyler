@@ -26,7 +26,7 @@ Projekte, Vorlagen und Discs haben außerdem eine eigene Ansicht, die das ganze 
   gespeichert**.
 * **Datei** öffnet die [Ansicht Datei](#die-ansicht-datei).
 * **Speichern** (das Diskettensymbol, **Strg+S**), **Rückgängig** (**Strg+Z**) und **Wiederherstellen**
-  (**Strg+Y**; **Strg+Umschalt+Z** unter Linux).
+  (**Strg+Y**; **Strg+Umschalt+Z** unter Linux und auf einem Mac).
 * **Bearbeiten** und **Simulation**: die Disc am Bildschirm ausprobieren und dann zum Bearbeiten
   zurückkehren (**F5**; siehe [Die Disc ausprobieren](08-trying-the-disc.md)).
 * **Befehl suchen** (**Alt+Q**): Geben Sie ein paar Buchstaben dessen ein, was Sie tun möchten
@@ -46,7 +46,7 @@ Bildschirm.
 |---|---|
 | **Hinzufügen** | **Text**, **Bild**, **Form** (in der Liste wählen), **Schaltfläche** |
 | **Medien & Menüs** | **Videos hinzufügen**, **Neues Menü** |
-| **Anordnen** | **Ausrichten** (eine Liste von Ausrichtungen und gleichmäßigen Abständen), **Nach vorn**, **Nach hinten**, **Vor**, **Zurück** (die [Stapelreihenfolge](06-menus.md#stapelreihenfolge) der Elemente), **Gruppieren**, **Trennen** |
+| **Anordnen** | **Ausrichten** (eine Liste von Ausrichtungen und gleichmäßigen Abständen), **Vordergrund**, **Hintergrund**, **Ebene vor**, **Ebene zurück** (die [Stapelreihenfolge](06-menus.md#stapelreihenfolge) der Elemente), **Gruppieren**, **Gruppe lösen** |
 
 Rechts stehen die [Größenanzeige](#die-größenanzeige), **Kompilieren** (**Strg+Umschalt+B**) und
 **Brennen**, das anbietet, ein ISO-Abbild oder einen Disc-Ordner zu brennen ([Brennen](10-burning.md)).
@@ -133,8 +133,8 @@ befindet. Dann kommen die Schaltfläche **Ansicht**, **Bearbeiten**, der Zoom (*
   in diesem Zustand;
 * **100 %** (**Strg+1**): das Menü in voller Größe;
 * **Bereich für Menüs und Titel**, **Ebenenbereich**, **Eigenschaftenbereich**: ein- oder ausblenden;
-* **Darstellung**: dunkel, hell oder die des Systems;
-* **Akzentfarbe**: die Farbe der eigenen Fenster von BDStyler (nie die Ihrer Disc).
+* **Akzentfarbe**: die Farbe der eigenen Fenster von BDStyler (nie die Ihrer Disc);
+* **Darstellung**: dunkel, hell oder die des Systems.
 
 ## Die Größenanzeige
 

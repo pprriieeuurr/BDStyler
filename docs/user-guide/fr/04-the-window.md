@@ -25,7 +25,7 @@ Les projets, les modèles et les disques ont aussi une vue à eux, qui occupe to
   enregistré**.
 * **Fichier** ouvre la [vue Fichier](#la-vue-fichier).
 * **Enregistrer** (l'icône de disquette, **Ctrl+S**), **Annuler** (**Ctrl+Z**) et **Rétablir** (**Ctrl+Y** ;
-  **Ctrl+Maj+Z** sous Linux).
+  **Ctrl+Maj+Z** sous Linux et sur un Mac).
 * **Édition** et **Simulation** : essayer le disque à l'écran, puis revenir à l'édition (**F5** ; voir
   [Essayer le disque à l'écran](08-trying-the-disc.md)).
 * **Rechercher une commande** (**Alt+Q**) : tapez quelques lettres de ce que vous voulez faire
@@ -125,8 +125,8 @@ zoom (**−**, un curseur, **+**, le pourcentage et le bouton qui ajuste le menu
 * **100 %** (**Ctrl+1**) : le menu en taille réelle ;
 * **Volet des menus et des titres**, **Volet des calques**, **Volet des propriétés** : les montrer ou les
   cacher ;
-* **Apparence** : sombre, clair ou celle du système ;
-* **Couleur principale** : la couleur des fenêtres de BDStyler (jamais de votre disque).
+* **Couleur principale** : la couleur des fenêtres de BDStyler (jamais de votre disque) ;
+* **Apparence** : sombre, clair ou celle du système.
 
 ## La jauge de taille
 

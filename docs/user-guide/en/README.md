@@ -6,8 +6,8 @@ designed. You do not need to know how a Blu-ray works inside: the guide explains
 time it comes up, and the [glossary](13-glossary-and-faq.md#glossary) gathers them all.
 
 The guide follows **BDStyler 2.0**, whose window is new and the same on Windows, Linux and macOS
-([the window](04-the-window.md) shows its parts). Version 2.0 is a beta: it makes the same discs as version
-1.4, but for the effects of the menus (outlines, shadows, gradients, turned shapes, translucent
+([the window](04-the-window.md) shows its parts). Version 2.0 is a release candidate: it makes the same discs as version
+1.6, but for the effects of the menus (outlines, shadows, gradients, turned shapes, translucent
 images), and its new interface is still being tried
 ([how to get it](02-installing.md#downloading-bdstyler)).
 

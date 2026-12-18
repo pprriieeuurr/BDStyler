@@ -24,7 +24,7 @@ Projects, templates and discs also have a view of their own that takes the whole
 * The name of the project, with **Saved**, **Unsaved changes** or **Not saved yet** under it.
 * **File** opens the [File view](#the-file-view).
 * **Save** (the disk icon, **Ctrl+S**), **Undo** (**Ctrl+Z**) and **Redo** (**Ctrl+Y**; **Ctrl+Shift+Z**
-  on Linux).
+  on Linux and on a Mac).
 * **Edit** and **Simulation**: try the disc on the screen, then go back to editing (**F5**; see
   [Trying your disc](08-trying-the-disc.md)).
 * **Search for a command** (**Alt+Q**): type a few letters of what you want to do ("burn", "palette",
@@ -114,8 +114,8 @@ button that fits the menu to the window, **Ctrl+0**) and **Simulation**.
 * **Normal state**, **Selected state**, **Activated state**: show every button of the menu in that state;
 * **100%** (**Ctrl+1**): the menu at full size;
 * **Menus and titles pane**, **Layers pane**, **Properties pane**: show or hide them;
-* **Appearance**: dark, light or the system's;
-* **Main color**: the color of BDStyler's own windows (never of your disc).
+* **Main color**: the color of BDStyler's own windows (never of your disc);
+* **Appearance**: dark, light or the system's.
 
 ## The size gauge
 

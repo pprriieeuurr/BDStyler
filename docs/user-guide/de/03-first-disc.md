@@ -81,7 +81,7 @@ Das Hauptmenü zeigt **FILMTITEL** und **Slogan, Jahr oder Regie**.
    der kleinen Quadrate um es herum.
 
 Alles lässt sich rückgängig machen: **Strg+Z** macht rückgängig, **Strg+Y** stellt wieder her
-(**Strg+Umschalt+Z** unter Linux), so viele Schritte zurück, wie Sie möchten.
+(**Strg+Umschalt+Z** unter Linux und auf einem Mac), so viele Schritte zurück, wie Sie möchten.
 
 Wenn Sie möchten, geben Sie dem Menü ein Foto als Hintergrund: Klicken Sie unten in den
 [Ebenen](06-menus.md#ebenen) auf die Zeile **Hintergrund**, stellen Sie **Typ** auf **Standbild** und

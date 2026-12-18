@@ -25,7 +25,7 @@ Anche i progetti, i modelli e i dischi hanno una vista propria, che occupa tutta
 * Il nome del progetto, con sotto **Salvato**, **Modifiche non salvate** o **Non ancora salvato**.
 * **File** apre la [vista File](#la-vista-file).
 * **Salva** (l'icona del dischetto, **Ctrl+S**), **Annulla** (**Ctrl+Z**) e **Ripeti** (**Ctrl+Y**;
-  **Ctrl+Maiusc+Z** su Linux).
+  **Ctrl+Maiusc+Z** su Linux e su un Mac).
 * **Modifica** e **Simulazione**: provare il disco sullo schermo, poi tornare alla modifica (**F5**; vedi
   [Provare il disco sullo schermo](08-trying-the-disc.md)).
 * **Cerca un comando** (**Alt+Q**): digita qualche lettera di ciò che vuoi fare («masterizza»,
@@ -127,8 +127,8 @@ lo zoom (**−**, un cursore, **+**, la percentuale e il pulsante che adatta il 
 * **100%** (**Ctrl+1**): il menu a grandezza intera;
 * **Riquadro dei menu e dei titoli**, **Riquadro dei livelli**, **Riquadro delle proprietà**: li mostrano o
   li nascondono;
-* **Aspetto**: scuro, chiaro o quello del sistema;
-* **Colore principale**: il colore delle finestre di BDStyler (mai del tuo disco).
+* **Colore principale**: il colore delle finestre di BDStyler (mai del tuo disco);
+* **Aspetto**: scuro, chiaro o quello del sistema.
 
 ## L'indicatore delle dimensioni
 

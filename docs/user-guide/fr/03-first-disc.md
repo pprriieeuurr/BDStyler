@@ -79,7 +79,7 @@ Le menu principal affiche **TITRE DU FILM** et **Sous-titre, année ou réalisat
 3. Pour déplacer un élément, faites-le glisser à la souris ; pour le redimensionner, faites glisser l'un
    des petits carrés qui l'entourent.
 
-Tout peut être annulé : **Ctrl+Z** annule, **Ctrl+Y** rétablit (**Ctrl+Maj+Z** sous Linux), autant de pas
+Tout peut être annulé : **Ctrl+Z** annule, **Ctrl+Y** rétablit (**Ctrl+Maj+Z** sous Linux et sur un Mac), autant de pas
 en arrière que vous voulez.
 
 Si vous le souhaitez, donnez au menu une photo pour fond : cliquez sur la ligne **Fond** en bas des

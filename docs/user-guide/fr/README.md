@@ -7,8 +7,8 @@ explique chaque mot la première fois qu'il apparaît, et le [glossaire](13-glos
 les rassemble tous.
 
 Le guide suit **BDStyler 2.0**, dont la fenêtre est nouvelle et la même sous Windows, Linux et macOS
-([la fenêtre](04-the-window.md) en montre les parties). La version 2.0 est une bêta : elle fait les mêmes
-disques que la version 1.4, aux effets des menus près (contours, ombres, dégradés, formes tournées,
+([la fenêtre](04-the-window.md) en montre les parties). La version 2.0 est une version candidate : elle fait les mêmes
+disques que la version 1.6, aux effets des menus près (contours, ombres, dégradés, formes tournées,
 images translucides), et sa nouvelle interface est encore à l'essai
 ([comment l'obtenir](02-installing.md#télécharger-bdstyler)).
 

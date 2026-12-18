@@ -77,7 +77,7 @@ Il menu principale mostra **TITOLO DEL FILM** e **Slogan, anno o regista**.
 3. Per spostare un elemento, trascinalo con il mouse; per ridimensionarlo, trascina uno dei quadratini
    che lo circondano.
 
-Tutto si può annullare: **Ctrl+Z** annulla, **Ctrl+Y** ripete (**Ctrl+Maiusc+Z** su Linux), quanti passi
+Tutto si può annullare: **Ctrl+Z** annulla, **Ctrl+Y** ripete (**Ctrl+Maiusc+Z** su Linux e su un Mac), quanti passi
 indietro vuoi.
 
 Se vuoi, metti una foto come sfondo del menu: fai clic sulla riga **Sfondo** in fondo ai

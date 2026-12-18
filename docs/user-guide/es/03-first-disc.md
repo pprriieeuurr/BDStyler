@@ -78,7 +78,7 @@ El menú principal muestra **TÍTULO DE LA PELÍCULA** y **Lema, año o director
 3. Para mover un elemento, arrástralo con el ratón; para cambiar su tamaño, arrastra uno de los cuadritos
    que lo rodean.
 
-Todo se puede deshacer: **Ctrl+Z** deshace, **Ctrl+Y** rehace (**Ctrl+Mayús+Z** en Linux), tantos pasos
+Todo se puede deshacer: **Ctrl+Z** deshace, **Ctrl+Y** rehace (**Ctrl+Mayús+Z** en Linux y en un Mac), tantos pasos
 atrás como quieras.
 
 Si quieres, pon una foto de fondo en el menú: haz clic en la fila **Fondo**, al pie de las
