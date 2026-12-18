@@ -53,20 +53,41 @@ LOOKS = [
 ]
 
 
-@pytest.fixture
-def look(qapp: QApplication) -> Iterator[Callable[[str, float], None]]:
-    """``look(speaks, points)``: the language of the texts, and the size of their font."""
+@pytest.fixture(scope="module")
+def usual_font(qapp: QApplication) -> Iterator[QFont]:
+    """The font of the application as the module finds it, and as it leaves it.
+
+    A change of the font of the application is told to every window that is alive, and a run of the
+    whole suite keeps hundreds of them (a change took 5 s on a runner of GitHub, and much more on a
+    macOS one): the font is changed as seldom as it can be, not at the start and at the end of each
+    test."""
     before = qapp.font()
+    yield before
+    qapp.setFont(before)
+
+
+@pytest.fixture(autouse=True)
+def plain_text(request: pytest.FixtureRequest, qapp: QApplication, usual_font: QFont) -> None:
+    """A test that does not ask for a look has the usual font, whichever one the test before had."""
+    if "look" not in request.fixturenames and qapp.font() != usual_font:
+        qapp.setFont(usual_font)
+
+
+@pytest.fixture
+def look(qapp: QApplication, usual_font: QFont) -> Iterator[Callable[[str, float], None]]:
+    """``look(speaks, points)``: the language of the texts, and the size of their font (which
+    stays until a test that does not ask for a look, or the end of the module, puts the usual one
+    back: the tests of one size follow each other)."""
     speaking = i18n.current_language()
 
     def use(speaks: str, points: float) -> None:
         assert i18n.install(speaks) == speaks
-        font = QFont(before)
+        font = QFont(usual_font)
         font.setPointSizeF(points)
-        qapp.setFont(font)
+        if qapp.font() != font:
+            qapp.setFont(font)
 
     yield use
-    qapp.setFont(before)
     i18n.install(speaking)
 
 
@@ -460,6 +481,39 @@ class TestTheBurnDialog:
         if state in ("stopped", "burned"):
             assert in_view(dialog.result_label, dialog)  # the result is read
 
+    def test_the_settings_scroll_before_the_first_look_where_the_screen_is_short(
+        self,
+        tmp_path: Path,
+        on_screen: Callable[[QRect], None],
+        look: Callable[[str, float], None],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The minimum of the dialog is worked out before it is shown, when the lines that its
+        wrapped texts take are not known: it is worked out again once it is shown, not only when
+        the first look at the drive ends (which may take a while), or the end of the settings is
+        cut, with no bar to reach it."""
+        look("de", 11.25)
+        monkeypatch.setattr(BurnDialog, "look", lambda self, *, list_drives=False: None)
+        image = tmp_path / "film.iso"
+        image.write_bytes(bytes(range(256)) * 8 * 300 + b"fin")
+        cut: list[str] = []
+        for height in range(380, 470, 6):  # the usable height of the screen
+            on_screen(QRect(0, 0, 1280, height))
+            dialog = BurnDialog(image, backend=one_burner(SimulatedDrive(settle_polls=0)))
+            try:
+                dialog.show()
+                settled()
+                area = dialog._settings_area
+                bar = area.verticalScrollBar()
+                if (
+                    bar.maximum() > 0
+                    and area.verticalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+                ):
+                    cut.append(f"{height}: {bar.maximum()} px of the settings cannot be reached")
+            finally:
+                shiboken6.delete(dialog)
+        assert cut == []
+
     def test_where_the_screen_holds_the_dialog_the_settings_stay_and_the_log_is_roomy(
         self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
     ) -> None:
@@ -522,39 +576,6 @@ class TestTheBurnDialog:
         dialog.cancel_button.click()
         assert dialog.wait()
         assert dialog._settings_area.isVisible()
-
-    def test_the_settings_scroll_before_the_first_look_where_the_screen_is_short(
-        self,
-        tmp_path: Path,
-        on_screen: Callable[[QRect], None],
-        look: Callable[[str, float], None],
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        """The minimum of the dialog is worked out before it is shown, when the lines that its
-        wrapped texts take are not known: it is worked out again once it is shown, not only when
-        the first look at the drive ends (which may take a while), or the end of the settings is
-        cut, with no bar to reach it."""
-        look("de", 11.25)
-        monkeypatch.setattr(BurnDialog, "look", lambda self, *, list_drives=False: None)
-        image = tmp_path / "film.iso"
-        image.write_bytes(bytes(range(256)) * 8 * 300 + b"fin")
-        cut: list[str] = []
-        for height in range(380, 470, 6):  # the usable height of the screen
-            on_screen(QRect(0, 0, 1280, height))
-            dialog = BurnDialog(image, backend=one_burner(SimulatedDrive(settle_polls=0)))
-            try:
-                dialog.show()
-                settled()
-                area = dialog._settings_area
-                bar = area.verticalScrollBar()
-                if (
-                    bar.maximum() > 0
-                    and area.verticalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-                ):
-                    cut.append(f"{height}: {bar.maximum()} px of the settings cannot be reached")
-            finally:
-                shiboken6.delete(dialog)
-        assert cut == []
 
     def test_where_the_screen_is_short_the_settings_give_their_room_while_it_burns(
         self, in_state: Callable[[str], BurnDialog], on_screen: Callable[[QRect], None]
