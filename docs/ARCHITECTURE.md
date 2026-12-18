@@ -1863,7 +1863,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    "oldest macOS"). **Left**: the applications started on a real macOS 13, on Apple silicon and Intel.
 13. ✅ **Lines that keep receiving fixes** (2026-12-11, releases 1.0.1 and 1.1.2): since 1.0, each minor
    version has a branch (`1.0.x`, `1.1.x`) that receives the fixes of the later versions for one month
-   after the publication of the version that follows it (`SECURITY.md`, the steps in `CONTRIBUTING.md`).
+   after the publication of the version that follows it, **for one week since 2026-12-18, when the lines
+   1.0 to 1.3 stopped** (`SECURITY.md`, the steps in `CONTRIBUTING.md`).
    1.0.1 has the fixes of 1.1.0 (a Ctrl drag in the menu editor) and of 1.1.1 (the PGS tracks of a
    video); 1.1.2 the one of 1.2.0 (the time left for the picture of a video). macOS 13 is not a fix and
    stays with 1.2.

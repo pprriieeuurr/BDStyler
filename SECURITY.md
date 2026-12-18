@@ -6,8 +6,8 @@ BDStyler is maintained by **lines**: a line is a minor version and its patch rel
 the 1.2 line). Since 1.0.0:
 
 * the **latest line** receives the fixes and everything new;
-* **each earlier line keeps receiving fixes for one month after the publication of the version that
-  follows it**, a minor one included (the 1.3 line: one month after 1.4.0 is published). A fix made for a
+* **each earlier line keeps receiving fixes for one week after the publication of the version that
+  follows it**, a minor one included (the 1.4 line: one week after 1.5.0 is published). A fix made for a
   newer version, a security fix first, is applied to every line still maintained, in a patch release of
   that line (1.1.2, 1.0.1), **where it applies**: the defect exists in that line, and its fix does not
   need what the line lacks (a feature, a newer project file, another Qt);
@@ -16,18 +16,22 @@ the 1.2 line). Since 1.0.0:
 
 | Line | Latest release | Fixes until |
 |---|---|---|
-| 1.5 | 1.5.0 | one month after the publication of 1.6.0 |
-| 1.4 | 1.4.4 | 2027-01-18 (1.5.0 was published on 2026-12-18) |
-| 1.3 | 1.3.4 | 2027-01-13 (1.4.0 was published on 2026-12-13) |
-| 1.2 | 1.2.6 | 2027-01-12 (1.3.0 was published on 2026-12-12) |
-| 1.1 | 1.1.8 | 2027-01-11 (1.2.0 was published on 2026-12-11) |
-| 1.0 | 1.0.7 | 2027-01-10 (1.1.0 was published on 2026-12-10) |
+| 1.5 | 1.5.0 | one week after the publication of 1.6.0 |
+| 1.4 | 1.4.4 | 2026-12-25 (1.5.0 was published on 2026-12-18) |
+| 1.3 | 1.3.4 | 2026-12-18 (1.4.0 was published on 2026-12-13) |
+| 1.2 | 1.2.6 | 2026-12-18 (1.3.0 was published on 2026-12-12) |
+| 1.1 | 1.1.8 | 2026-12-18 (1.2.0 was published on 2026-12-11) |
+| 1.0 | 1.0.7 | 2026-12-17 (1.1.0 was published on 2026-12-10) |
 | 0.x | | not maintained |
 
-One month is to the same day of the next month. After its date a line receives nothing more: move to
+One week is seven days. After its date a line receives nothing more: move to
 the [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest), which opens the projects
 of every earlier one. A fix reaches the earlier lines after the latest one, not on the same day.
 [CONTRIBUTING](CONTRIBUTING.md#fixes-for-the-earlier-lines) says how it is done.
+
+**Until 2026-12-18 the promise was one month.** The maintainer made it one week that day, and **the lines
+1.0, 1.1, 1.2 and 1.3 stopped then: they receive nothing more** (the date of each is the end of its week,
+or 2026-12-18 when that week was not over). Their tags, their releases and their branches stay as they are.
 
 ## Reporting a security problem
 

@@ -93,8 +93,9 @@ from the tag of its latest release when the first fix is due (`git switch -c 1.2
 `main` just after that tag when only fixes and documents came after it (`1.2.x` was made from 9feac95,
 four commits after `v1.2.2`); the warning of its `README.md` and its `SECURITY.md` then say that it is a
 line that only receives fixes, and until when. [SECURITY](SECURITY.md#supported-versions) promises that a
-line receives the fixes of the later versions for one month after the publication of the version that
-follows it, and lists the lines with their dates. What keeps that promise:
+line receives the fixes of the later versions for one week after the publication of the version that
+follows it (it was one month until 2026-12-18), and lists the lines with their dates. What keeps that
+promise:
 
 * **A fix lands on `main` first**, with the test that failed before it, in a commit of its own: a fix
   buried in a feature commit has to be written again for each line.
@@ -111,7 +112,7 @@ follows it, and lists the lines with their dates. What keeps that promise:
 * **Nothing but fixes** goes to an earlier line: no feature, no change of the project file, of the systems
   supported or of the pinned versions.
 * **When a new version is published**, minor or major, the table of `SECURITY.md` gets its line, and the
-  line it follows gets its date: the same day of the next month (`tests/test_repository.py` checks that
+  line it follows gets its date: seven days after that publication (`tests/test_repository.py` checks that
   the table names the line of the version). After that date the branch of a line is left as it is.
 
 When such a release is published on GitHub, **Set as the latest release** stays unchecked: the latest

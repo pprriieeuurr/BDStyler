@@ -97,9 +97,10 @@ def test_a_release_is_named_the_same_everywhere() -> None:
 
 
 def test_the_lines_that_receive_fixes_are_the_ones_of_the_releases() -> None:
-    # Since 1.0 each minor version receives the fixes of the later ones for a month after the
-    # version that follows it (SECURITY.md). The table is filled by hand at each release: the line
-    # of this version leads it with this version, and each earlier line has the date its fixes end.
+    # Since 1.0 each minor version receives the fixes of the later ones for a week (a month until
+    # 2026-12-18) after the version that follows it (SECURITY.md). The table is filled by hand at
+    # each release: the line of this version leads it with this version, and each earlier line has
+    # the date its fixes end.
     security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| (\d+\.\d+) \| (\d+\.\d+\.\d+) \| (.+?) \|$", security, re.MULTILINE)
     major, minor, _ = bdstyler.__version__.split(".", 2)
