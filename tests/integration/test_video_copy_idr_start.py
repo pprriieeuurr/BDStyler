@@ -28,6 +28,7 @@ Nothing was tried on a player.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -486,7 +487,10 @@ class TestThePlayerThatReadsTheDisc:
         ]  # fmt: skip
         done = subprocess.run(command, capture_output=True, text=True, timeout=120)
         if "usable playlists" in done.stderr and "0 usable" in done.stderr:
-            pytest.skip("this ffprobe has no libbluray, or does not list this title")
+            message = "this ffprobe has no libbluray, or does not list this title"
+            if os.environ.get("BDSTYLER_REQUIRE_INTEGRATION"):  # the CI job: no silent skip
+                pytest.fail(message)
+            pytest.skip(message)
         assert done.returncode == 0, done.stderr
         assert "playlist 00001.mpls (0:03:" in done.stderr
         video = [s for s in json.loads(done.stdout)["programs"][0]["streams"] if "width" in s]
