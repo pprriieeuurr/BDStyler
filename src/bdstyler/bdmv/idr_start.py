@@ -86,6 +86,7 @@ __all__ = [
     "IdrStartRefused",
     "IdrStartResult",
     "first_picture_problem",
+    "first_picture_refusal",
     "make_first_picture_idr",
 ]
 
@@ -151,11 +152,16 @@ class IdrStartRefused(ValueError):
     ``VideoCopyError`` (the file is no BDAV stream) nor an ``FfmpegError`` (the tools of the check
     are folded into it): a caller that handles those two names this one too, and shows ``reason``,
     which is also ``str(error)``.
+
+    ``parameters``: the first picture has no parameter sets (SPS, PPS) in front of it, which a
+    video from a Matroska or an MP4 file does not (they are in the header of the file) and a
+    second copy of it, with the sets written ahead of its key pictures, would have.
     """
 
-    def __init__(self, reason: str) -> None:
+    def __init__(self, reason: str, *, parameters: bool = False) -> None:
         super().__init__(reason)
         self.reason = reason
+        self.parameters = parameters
 
 
 @dataclass(frozen=True, slots=True)
@@ -974,7 +980,8 @@ class _Rewriter:
         if self._parameters is None:
             if NalType.SPS not in self._sets or NalType.PPS not in self._sets:
                 raise IdrStartRefused(
-                    tr("la première image n'est pas précédée de ses jeux de paramètres")
+                    tr("la première image n'est pas précédée de ses jeux de paramètres"),
+                    parameters=True,
                 )
             sps, pps = parse_sps(self._sets[NalType.SPS]), parse_pps(self._sets[NalType.PPS])
             if pps.sps_id != sps.sps_id:
@@ -1068,6 +1075,16 @@ def first_picture_problem(clip: Path, *, pid: int = VIDEO_PID, pictures: int = 6
     as :func:`make_first_picture_idr` does, but stops there and writes nothing; what lies further
     on, a second set of parameters for one, only that function finds.
     """
+    refusal = first_picture_refusal(clip, pid=pid, pictures=pictures)
+    return None if refusal is None else refusal.reason
+
+
+def first_picture_refusal(
+    clip: Path, *, pid: int = VIDEO_PID, pictures: int = 64
+) -> IdrStartRefused | None:
+    """:func:`first_picture_problem`, with the refusal itself (``None`` if nothing is in the way):
+    a caller that reads more than its words, :attr:`IdrStartRefused.parameters`, finds it here.
+    """
     try:
         with clip.open("rb") as source:
             _convert(
@@ -1080,7 +1097,7 @@ def first_picture_problem(clip: Path, *, pid: int = VIDEO_PID, pictures: int = 6
                 limit=pictures,
             )
     except IdrStartRefused as exc:
-        return exc.reason
+        return exc
     return None
 
 

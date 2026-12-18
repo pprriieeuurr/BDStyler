@@ -113,6 +113,40 @@ class TestTheFirstPicture:
         reason = "pas précédée de ses jeux de paramètres"
         refuses(tmp_path, open_gop(), reason, edit=removing(*kinds))
 
+    @pytest.mark.parametrize(
+        "kinds",
+        [(NalType.SPS,), (NalType.PPS,), (NalType.SPS, NalType.PPS)],
+        ids=["no SPS", "no PPS", "neither"],
+    )
+    def test_the_refusal_for_want_of_parameter_sets_says_so(
+        self, tmp_path: Path, kinds: tuple[int, ...]
+    ) -> None:
+        """A second copy of the video with the sets written ahead of its key pictures gives them:
+        the caller that makes it must be able to tell this refusal from the others.
+        """
+        built = build(tmp_path, open_gop(), CODING, edit=removing(*kinds))
+        refusal = idr_start.first_picture_refusal(built.path)
+        assert refusal is not None and refusal.parameters
+        assert refusal.reason == first_picture_problem(built.path)
+        with pytest.raises(IdrStartRefused) as caught:
+            make_first_picture_idr(built.path, ffmpeg=None)
+        assert caught.value.parameters and caught.value.reason == refusal.reason
+
+    def test_no_other_refusal_says_that_parameter_sets_would_help(self, tmp_path: Path) -> None:
+        sets = (CODING.sps(), CODING.pps(pps_id=1))
+        assert not refuses(
+            tmp_path, open_gop(), "jeu de paramètres d'image introuvable", sets=sets
+        ).parameters
+        (tmp_path / "idr").mkdir()
+        already = [Pic("I", poc=0, idr=True), Pic("P", poc=2)]
+        assert not refuses(tmp_path / "idr", already, "déjà une image IDR").parameters
+
+    def test_the_quick_look_gives_no_refusal_where_nothing_is_in_the_way(
+        self, tmp_path: Path
+    ) -> None:
+        built = build(tmp_path, open_gop(), CODING)
+        assert idr_start.first_picture_refusal(built.path) is None
+
     def test_the_pps_must_be_the_one_its_slices_say(self, tmp_path: Path) -> None:
         sets = (CODING.sps(), CODING.pps(pps_id=1))
         refuses(tmp_path, open_gop(), "jeu de paramètres d'image introuvable", sets=sets)
