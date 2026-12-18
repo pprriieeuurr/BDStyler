@@ -10,7 +10,7 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.5.0 writes them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.6.0 writes them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -319,7 +319,7 @@ window is taller than the 536 points that the screen leaves it. The other window
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.5.0
+## Known problems of 1.6.0
 
 * **The subtitles of 1.5.0 were tried on no player**: the box behind the text, the converted DVD and DVB
   tracks, the forced flag and the kept ASS styles are **experimental**; whether a player shows a forced track while
@@ -355,6 +355,17 @@ window is taller than the 536 points that the screen leaves it. The other window
   too high after a burn and 27 px after a check, the log being at the five lines that it keeps at the least
   (the frame of a real window comes on top), so that its bottom buttons can be partly below the screen. At 9
   points, and on every other screen that was tried, it holds ([Screens](#screens)).
+* **A forced copy that makes the first picture of a video an IDR picture was tried on no player.** The
+  clip is read back by ffmpeg, by libbluray and by the judges of the diagnosis, and a set-top player is
+  stricter than a decoder. Most videos coded in CAVLC, a video flagged as interlaced (coded as fields, in
+  MBAFF, or whole frames that are only flagged, as BDStyler's own 1080i discs are), a gap in the numbering
+  of the pictures and a leading picture that a picture which stays depends on are refused with their
+  reason. The check by decoding looks at windows, not at every picture, and the rewrite needs the
+  room of one more copy of the clip in the work folder, which the estimate of the compilation does not
+  count ([Video and audio](02-video-and-audio.md)).
+* **No disc that starts with a title has been tried on a player.** BDStyler locks no key of the remote
+  during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
+  that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.

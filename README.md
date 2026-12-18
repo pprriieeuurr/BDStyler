@@ -14,7 +14,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the ribbon, the menu and the six titles on the left, the main menu of a series being edited, and the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 1.5.0.** The whole pipeline works and its output is read back by independent software
+> **Version 1.6.0.** The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
@@ -32,7 +32,9 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > What 1.5.0 adds to the subtitles has not been played either: the box behind the text, the DVD and DVB
 > picture subtitles converted to PGS, the forced flag and the kept ASS styles are **experimental**; the
 > look of the letters, the time offset and the new subtitle file formats change objects that a disc
-> already has, and were not tried on a player. **No compatibility is promised** with other players: do not
+> already has, and were not tried on a player. No disc that uses a forced copy (1.4.0), a chapter on an I
+> picture that is not an IDR picture, a first picture made an IDR picture or a title that starts the disc
+> (1.6.0) has been played either. **No compatibility is promised** with other players: do not
 > burn anything counting on it. Burning has been tried on Windows only, with one drive —
 > and what 1.1.0 adds to it (copies, a disc folder, checking a disc) on the simulated burner of the tests
 > only. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
@@ -165,6 +167,12 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   picture and re-encoded if it is refused. Only a 1080p copy at 23.976 has been tried on players (two): they
   played it without fault, its chapters and fast playback included; the other formats are **not tried on a
   player yet**, and the [qualification disc](docs/QUALIFICATION.md) has a variant for each (`--copy FORMAT`).
+  The chapters of a copy go on the nearest key picture of the clip: an IDR picture or, in a film made with
+  open GOPs, the I picture that opens a group of pictures. A video that fails the checks of a copy can still be
+  copied if **Force the copy (at your own risk)** is ticked in the **Title** pane, and a film that starts in the
+  middle of a group of pictures (it does not start on an IDR picture) then has its first picture made an IDR
+  picture, without encoding anything again; what cannot be proved is refused. None of this has been tried on a
+  player.
 * **Diagnose a disc** (**File → Diagnose a disc**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then

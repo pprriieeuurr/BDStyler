@@ -16,7 +16,8 @@ the 1.2 line). Since 1.0.0:
 
 | Line | Latest release | Fixes until |
 |---|---|---|
-| 1.5 | 1.5.0 | one week after the publication of 1.6.0 |
+| 1.6 | 1.6.0 | one week after the publication of 1.7.0 |
+| 1.5 | 1.5.0 | 2026-12-25 (1.6.0 was published on 2026-12-18) |
 | 1.4 | 1.4.4 | 2026-12-25 (1.5.0 was published on 2026-12-18) |
 | 1.3 | 1.3.4 | 2026-12-18 (1.4.0 was published on 2026-12-13) |
 | 1.2 | 1.2.6 | 2026-12-18 (1.3.0 was published on 2026-12-12) |
@@ -62,7 +63,15 @@ is not what the continuous integration built.
 * **Your files.** A compilation writes into the output folder you chose, which must be empty or absent,
   and next to the ISO image you named; a failed or cancelled compilation removes only what it created.
   Project files are JSON: they are read as data, never executed, and what they hold is bounded when
-  they are opened.
+  they are opened. A video copied without encoding by force may have its first pictures rewritten:
+  BDStyler reads the clip with its own H.264 and MPEG transport stream readers, which refuse what they do
+  not recognize. They refuse a picture of more than 32 MiB (working on one takes up to about 400 MiB of
+  memory) and more than 32 MiB of packets of the other streams between two pictures (two such runs can
+  be held at once, and one is copied to be written: about 125 MiB, measured on a clip made for it; a real
+  film has far less between two pictures). The result is
+  written next to the clip, so that the work folder briefly holds a second copy of it, and replaces the
+  clip only when it is complete; on an error or a cancellation the temporary file is removed and the clip
+  is left as it was.
 * **Other programs.** BDStyler runs `ffmpeg` and `ffprobe` — those of the folder set in the Preferences,
   otherwise of the `PATH` — with a list of arguments, never through a shell. To burn a disc, it starts
   `hdiutil` on macOS and, on Linux, `systemd-inhibit` with `cat` if it is there (so that the computer

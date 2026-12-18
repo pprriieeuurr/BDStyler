@@ -10,6 +10,237 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.6.0 — 2026-12-18
+
+Three changes to what a disc is made of. A video copied without encoding can have its chapters on the I
+pictures that open the groups of pictures of a film made with open GOPs, instead of being refused or of
+stopping the compilation when two chapters fell on the same IDR picture
+([#31](https://github.com/pprriieeuurr/BDStyler/issues/31)); a forced copy of a film that starts on an I
+picture that is not an IDR picture is made, by making that picture an IDR picture without encoding
+anything again, instead of stopping the compilation
+([#33](https://github.com/pprriieeuurr/BDStyler/issues/33)); and the title that starts the disc can be
+chosen in the **Title** pane ([#34](https://github.com/pprriieeuurr/BDStyler/issues/34)). **No disc made
+with any of the three has been tried on a player.** A disc that copies no video, or only videos that have
+IDR pictures at every key point, and whose project does not start with a title, is written as before.
+Deleting the title or the menu that starts a disc no longer leaves the disc without a start: the 1.5 and
+1.4 lines have that defect and receive the fix in releases of their own (1.5.1 and 1.4.5), the earlier
+lines have it and receive nothing more, since the lines are followed for one week now
+([SECURITY](SECURITY.md)); of the rest, only one test (see **Changed**) goes to those two.
+
+### Added
+
+* **A title can start the disc: the box “Play when the disc starts”**
+  ([#34](https://github.com/pprriieeuurr/BDStyler/issues/34)). A disc starts on its main menu unless its
+  project says otherwise, and until now only the project file and the **Disc** tab of the Android editor
+  could say so (the **Direct play** template does). In the **Title** pane, the new box **Play when the
+  disc starts** (the first row of **Playback**) makes the disc begin with that title, before any menu: an
+  intro that the menu follows, or the film itself. Unticking it gives the start back to the main menu,
+  and ticking it on another title takes the start from the first one. When the title ends, the disc goes
+  where its **At the end** says (the main menu, by default). The command is also in the right-click menu
+  of a title, in both interfaces, and, in the modern interface, in the **Selected title** group of the
+  **Titles** tab (a toggle button); each change is one step of **Undo**. The left pane writes “starts the
+  disc” after the title that starts the disc, and after a menu other than the main one when the disc
+  starts on it (the file and the phone can say so, the box does not offer it); a start on a chapter, set
+  in the file, shows the box ticked on its title; the information page of the modern **File** view has a
+  row **When the disc starts**. The user guide (five languages), the advanced guide and the reference
+  describe it, and the qualification document has a section for it (cases R1 to R9, none tried).
+
+* **A forced copy of a film that starts on an I picture that is not an IDR picture is now made instead of
+  stopping** ([#33](https://github.com/pprriieeuurr/BDStyler/issues/33)). A film cut in the middle of a
+  group of pictures (x264 with `open-gop` leaves such a picture at every key point) used to stop the
+  compilation of a forced copy, because a clip must start on an IDR picture. BDStyler now makes that
+  first picture an IDR picture without encoding anything again: the headers of its slices are rewritten
+  (an IDR slice, its identifier, `frame_num` 0, the order of display 0, the marking of an IDR picture),
+  the pictures that follow it in the stream but precede it on the screen (up to 16: they refer to what
+  the cut removed, and no decoder shows them) are dropped, and the numbers of the pictures after it are
+  made again (`frame_num`, `pic_order_cnt_lsb`, the operations that unmark pictures, the reordering of
+  the reference lists) up to the next IDR picture, or to the end of the video if it has none, which is
+  usually the case for x264 with `open-gop`. The pictures themselves are never decoded or changed (the
+  data of a CABAC slice keeps its bytes; the data of a CAVLC slice moves by whole bytes only, so that the
+  samples of an I_PCM macroblock stay where the byte alignment puts them), and from the next IDR picture
+  on the clip is copied as it is. The time stamps, the PCR and the random access flags of the pictures
+  that stay are kept (the PCR that the dropped pictures carried go with them: see the known limits), and
+  the clip still holds a whole number of 6144-byte units. The result is checked by decoding up to 15
+  seconds of both clips with ffmpeg before the clip is replaced, and a note says how many pictures were
+  dropped and how far the numbers were redone. The step costs about a second for every 40 to 70 MB when
+  the whole video is renumbered (a minute per 3 or 4 GB, much less when an IDR picture follows soon),
+  plus about ten seconds for the check, and needs the room of one more copy of the clip in the work
+  folder (measured on one computer). The plan text and the tooltip of **Force the copy (at your own
+  risk)** say that it is done, the progress bar gives it a part of its own, and the user guide in five
+  languages, the advanced guide and the references describe it. Experimental; not tried on a player.
+
+* **What cannot be proved is refused, with its reason, and nothing is left on the disk.** A video that is
+  flagged as interlaced (coded as fields, in MBAFF, or whole frames that are only flagged, as BDStyler
+  itself writes at 25 and 29.97), has an order of display other than type 0, more than one SPS or PPS, a
+  gap in the numbering of its pictures, a marking that is neither the sliding window nor operations of
+  type 1, more than 16 pictures before the first one in the order of display, or one of those pictures
+  that a picture which stays relies on (or whose removal would change the reference lists of a picture
+  that stays), a first picture whose marking has an operation other than type 1 (those of type 1 name
+  pictures from before the cut, and are dropped), or a CAVLC slice whose header would grow or shrink by a
+  number of bits that is not a multiple of 8 (that is most of what x264 writes with `cabac=0`; CABAC,
+  which every Blu-ray encoder uses by default, is not concerned), or whose result a decoder does not show
+  as the source stop the compilation with the reason, as any refusal of a forced copy.
+
+* **A video from a Matroska or MP4 file cut before its first IDR picture is copied a second time first
+  when its first picture has no parameter sets in front of it**: the sets are in the header of such a
+  file, ffmpeg puts them back in front of the IDR pictures only (and, from its version 7.1, of a picture
+  that carries a buffering period message), and the module that makes the picture an IDR picture needs
+  them. The second copy has the sets repeated at its key pictures, and that clip is the one rewritten;
+  the note says whether the second copy was made for the chapters, for the first picture, or for both.
+
+* Two notes in the report of the compilation ([#31](https://github.com/pprriieeuurr/BDStyler/issues/31)):
+  **a chapter sits on an I picture that is not an IDR picture** (an open GOP) and **the video was copied
+  a second time**, the parameter sets repeated at its key pictures. No player was tried with either.
+
+### Changed
+
+* **The chapters of a video copied without re-encoding go on the nearest key picture, not on the nearest
+  IDR picture** ([#31](https://github.com/pprriieeuurr/BDStyler/issues/31)). A film made with x264's open
+  GOPs has a key picture every `keyint` pictures (250 by default, about every second in a film made for a
+  disc) but an IDR picture only now and then: the I picture that opens a GOP is a random access point
+  that is not an IDR picture. A chapter went on the nearest IDR picture only, so two chapters a few
+  seconds apart could land on the same one: a forced copy stopped the compilation (“the chapters at
+  00:00:00.000 and at 00:03:53.500 would fall on the same IDR picture”), and a copy that was not forced
+  was refused after its examination and the video encoded again (the warning named the two chapters, but
+  not how many key pictures the video has, nor why its I pictures were set aside). A chapter now goes on
+  the nearest key picture where a decoder can start: an IDR picture, or an I picture that is a random
+  access point, carries a recovery point SEI message and has in front of it the SPS and the PPS that its
+  first slice names. An IDR picture is taken as it is. A P picture (an intra refresh makes them), an I
+  picture without the message and an I picture without the sets are no place for a chapter. Of two
+  pictures as near, the earlier one is taken, as bdmvkit does, and the first chapter stays at the start
+  of the clip. A copy that needs none of this is the clip it always was; the chapters of a film that has
+  IDR pictures only are where they were.
+
+* **The parameter sets that the I pictures of an open GOP lack are written in front of them, once, when
+  two chapters would meet for want of them.** x264 writes the SPS and the PPS of a Matroska or MP4 file
+  once, in its header, and ffmpeg puts them back in front of the IDR pictures only (and, since its
+  version 7.1, of a picture that carries a buffering period message, which a film made for a disc has:
+  with that ffmpeg such a film needs nothing); a decoder cannot start at an I picture that has none. When
+  two chapters would meet, some I pictures lack the sets and nothing else keeps the copy from the disc at
+  the level of a forced copy (a size that the table of the copy has at the rate of the disc), the video
+  is copied a second time with the sets of the header written once in front of every key picture (those
+  that a filter or the stream had put in the pictures are taken out first, so that none is written
+  twice), and the new clip is kept only if its examination finds the same pictures, an access unit
+  delimiter in front of each, the sets where they were lacking, no set written twice, none of the first
+  copy lost and nothing else changed; otherwise the first clip stays and the chapters stay refused, with
+  the reason. The progress bar plans that second pass from where it is (it never goes back), and a cancel
+  during it removes the clip. A copy that is not forced and that the checks of a copy refuse for other
+  reasons (the HRD, the slices) is made a second time all the same, so that the advice to tick “Force the
+  copy” is told only when forcing would keep the copy; the bar then plans the encoding that follows that
+  second pass with it.
+
+* **The refusal says what is wrong with the chapters.** When two chapters would fall on the same key
+  picture, the reasons now give how many key pictures the video has where a chapter can go and the
+  longest time between two of them (or that there is only one), which I pictures that are not IDR
+  pictures were set aside and why (no recovery point message, no parameter sets), and, if the second copy
+  was tried, why it could not be kept. “IDR picture” becomes “key picture” wherever a chapter is
+  concerned: in the warning of the plan and in the advice of a forced copy that stops (“move the chapters
+  named away from each other by at least the gap between two key pictures of the video”). **A forced copy
+  of a film that starts on an I picture that is not an IDR picture is refused for these chapters before
+  that picture is made an IDR picture**: the clip is looked at, the key pictures that it will have once
+  its first picture starts it are known, and if two chapters meet on one the compilation stops at once,
+  with the same words, instead of rewriting the stretch that is numbered again (the whole film when it
+  has no other IDR picture) and perhaps copying it a second time. When some I pictures lack the parameter
+  sets (x264 into a Matroska or an MP4 file, copied by an ffmpeg older than 7.1, the one of Ubuntu 24.04
+  for example), that look is not given at once, for the sets may part the chapters: if the first picture
+  lacks them too, which is the usual case of a film cut before its first IDR picture, the second copy is
+  made first and the same look is given to it before it is converted (the chapters that the sets do not
+  part refuse the copy without the film being rewritten, with the same words, and the ones that they part
+  go on to the conversion as before); if the first picture has them, the clip is converted first, and its
+  second copy is converted in its turn.
+
+* **A copy that is not forced is still refused and re-encoded, but it is looked at more.** For a video
+  cut before its first IDR picture whose first picture has no parameter sets in front of it (or whose
+  chapters would meet for want of them) it now makes the second copy too (the one described above), only
+  to tell whether forcing the copy would keep it, so that an extra pass of ffmpeg may run. The advice to
+  tick **Force the copy (at your own risk)** is given only if the first picture could be taken and the
+  chapters would stay apart once the leading pictures are left out. It is a look at the first 64
+  pictures, not a promise: a later refusal still stops the forced copy, with its own reason.
+
+* The tool of the qualification disc (`tools/qualification_copy.py`) counts the key pictures where a
+  chapter can go in the summary of its examination.
+
+* **A test of the windows is firmer.** The test of the lists that follow the project listed the windows
+  that the application shows while the garbage collector could run, and one job of the continuous
+  integration failed once on it (on Windows with Python 3.11) and passed when it was run again; it now
+  lists them with the collector off. The program is not concerned.
+
+* **The tests of the windows free the main windows that they build.** A test that builds a main window
+  left it behind, about 14 MB each, and the garbage collector did not free it: the 3661 tests of the
+  windows made the test process 7 GB large and took 9 minutes (and a minute and a half more for the
+  process to exit), where they now take 4 minutes and 800 MB (measured on one computer, Windows 11 on
+  Arm). On the macOS runner of the continuous integration, which has 7 GB, the tests of the candidate of
+  this version all passed but took 42 minutes 39 seconds, where the whole job of 1.5.0 took 32, and the
+  job, which has 45 minutes, was cut off while the process was exiting. The main windows that a test
+  leaves are now deleted after it, their undo stack first. The program is not concerned.
+
+* **The tests of the copy of a video no longer depend on the version of ffmpeg.** They took for granted
+  that ffmpeg writes the parameter sets in front of every key picture when it copies a film from a
+  Matroska or MP4 file into a transport stream, which a recent version does and the one of Ubuntu 24.04
+  (6.1.1, that of the continuous integration job that runs the slow tests) does not (it writes them in
+  front of the IDR pictures only): the clips that the module of the first picture is given now have the
+  sets as the second copy of the writer makes them, and the tests that count the copies of a film say
+  what ffmpeg did by itself. The film that is refused late, which a test builds, now fails the job
+  instead of skipping it when it cannot be built.
+
+### Fixed
+
+* **Deleting the title or the menu that starts the disc no longer leaves the disc without a start** (on
+  the computer and in the Android editor). The start of the disc kept naming what was deleted: the check
+  of the project then reported an error (“Disc startup: the target title does not exist.”), the disc
+  could not be compiled, and nothing in the desktop interface could set the start again. The start now
+  goes back to the main menu, in the same step of **Undo** as the deletion (**Undo** gives back the title
+  or the menu and the start); a start on another title or menu, and the usual start, are left alone. The
+  **Direct play** template starts the disc on its film, so that deleting that title was enough to reach
+  the defect, as was deleting a title or a menu on which the start had been set in the project file or on
+  a phone. The 1.5 and 1.4 lines have the same defect and receive the fix in releases of their own (1.5.1
+  and 1.4.5); the 1.3 line and the earlier ones have it too, and receive nothing more since the lines are
+  followed for one week now ([SECURITY](SECURITY.md)).
+
+### Known limits
+
+* **No clip rewritten this way has been tried on a player, nor any disc whose title starts it, nor a
+  chapter on an I picture that is not an IDR picture.** The clips are read back by ffmpeg, by libbluray
+  (`ffprobe bluray:`) and by the judges of the diagnosis, and the written discs of a title that starts
+  the disc by the same independent judges (First Playback leads to the title; the end of each movie and
+  the Top Menu key lead to the main menu), which is not what a set-top player does: a player is stricter
+  than a decoder, and the timing messages (buffering period, picture timing) of the pictures that stay
+  are those of the source. BDStyler locks no key of the remote during the title that starts the disc, so
+  a player may let the viewer skip it. The simulation starts from the menu that is open: it does not play
+  that title.
+
+* **Two chapters that fall on the same key picture still stop a forced copy** (x264 puts a key picture
+  every 250 pictures by default, open GOPs or not, and a film made for a disc has one about every
+  second): move or delete one of them. The refusal says how many key pictures the video has where a
+  chapter can go and the longest time between two of them.
+
+* **After the first picture of a clip rewritten this way, the time between two PCR is longer than in the
+  clip that ffmpeg made**: the PCR that the dropped pictures carried go with them, and the next PCR is
+  that of the first picture that stays and carries one. Measured on twelve real x264 films (2 to 13
+  pictures dropped), the longest time between two PCR was 0.083 to 0.125 s in the clip that ffmpeg made
+  and 0.125 to 0.21 s with 2 or 3 pictures dropped, 0.29 s with 5 and 0.63 s with 13 in the clip made
+  here. A packet of its own that carried the PCR of a dropped picture was tried and not kept: it brings
+  every PCR back, but on the films whose first PCR after the IDR picture sits several pictures later it
+  makes the arrival times that the PCR give to the pictures that stay worse (a peak of 147 against 87
+  Mbit/s over 100 ms in one film, 208 against 85 in another). No player was tried with such a clip.
+
+* The check of a rewritten clip looks at windows, not at every picture: a mistake of the numbering that
+  falls between two windows is not seen by it (the numbering is checked against a model of a decoder on
+  generated streams, which is where such mistakes are looked for: 400 in the tests, and the seeds 0 to
+  2999 of their generator, 2842 of which make a stream, were swept for this release without a mistake).
+
+* The estimate of the room that a compilation needs does not count the second copy of a clip that the
+  rewrite makes in the work folder.
+
+### Compatibility
+
+The project file does not change (schema 6, as in 1.5.0): the box writes the `first_play` field that the
+file already had, and a project that already started with a title gives the disc that it gave. A disc is
+written differently in two cases only: a copied video made with open GOPs has its chapters on the key
+pictures that open them, where they were on IDR pictures (or the copy was refused), and a forced copy of
+a video that starts on an I picture that is not an IDR picture starts on an IDR picture, which stopped
+the compilation before.
+
 ## 1.5.0 — 2026-12-18
 
 The subtitles of a disc, set the way the video and the player ask for them. **The look of the subtitles that
@@ -959,7 +1190,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-150)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-160)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1278,7 +1509,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-150)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-160)).
 
 ## 1.1.3 — 2026-12-11
 
