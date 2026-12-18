@@ -52,6 +52,7 @@ from pathlib import Path
 from PySide6.QtCore import QStandardPaths, Qt, QThread, QTimer, Signal, Slot
 from PySide6.QtGui import QBrush, QCloseEvent, QColor, QGuiApplication
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QCheckBox,
     QFileDialog,
     QFormLayout,
@@ -415,6 +416,9 @@ class CompileDialog(FittedDialog):
         checks_layout = QVBoxLayout(self._checks_box)
         self.checks_list = QListWidget()
         self.checks_list.setWordWrap(True)
+        # by pixel: an item that is taller than the list (a long row, in a dialog at its minimum
+        # height) cannot be shown whole by a list that scrolls item by item
+        self.checks_list.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         checks_layout.addWidget(self.checks_list)
         layout.addWidget(self._checks_box, 1)
 

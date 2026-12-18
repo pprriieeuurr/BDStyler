@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 import shiboken6
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog
+from PySide6.QtWidgets import QAbstractItemView, QApplication, QDialog
 
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
@@ -269,6 +269,32 @@ def test_the_tooltip_of_a_check_shows_a_name_as_it_is_written(
         document = QTextDocument()
         document.setHtml(item.toolTip())
         assert document.toPlainText() == item.text().split("  ", 1)[1]
+
+
+def test_a_check_taller_than_the_list_can_be_scrolled_to_its_last_line(
+    make_dialog: Callable[..., CompileDialog], qapp: QApplication
+) -> None:
+    """The list scrolls by item by default: an item that is taller than the viewport (the long
+    row of a forced copy, in a dialog at its minimum height) cannot be shown whole, and scrolling
+    by one item puts it entirely out of view. It scrolls by pixel, to the end of its content.
+    """
+    dialog = make_dialog()
+    view = dialog.checks_list
+    view.clear()
+    sentence = "la copie forcée de la vidéo est impossible, parce que sa première image ne peut pas"
+    dialog._add_check("⚠", " ".join([sentence] * 6), None)
+    dialog._add_check("✓", "Prêt", None)
+    view.setFixedHeight(66)  # the viewport of the dialog at its minimum height: 64 to 68 pixels
+    for _ in range(3):
+        qapp.processEvents()
+    height = view.viewport().height()
+    heights = [view.visualItemRect(view.item(row)).height() for row in range(view.count())]
+    assert heights[0] > height  # the case that is meant: an item that no viewport holds whole
+    assert view.verticalScrollMode() is QAbstractItemView.ScrollMode.ScrollPerPixel
+    scroll = view.verticalScrollBar()
+    assert scroll.maximum() >= sum(heights) - height  # the whole content can be brought in view
+    scroll.setValue(scroll.maximum())
+    assert view.visualItemRect(view.item(view.count() - 1)).bottom() < height
 
 
 class TestSetup:
