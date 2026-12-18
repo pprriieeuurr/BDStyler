@@ -15,6 +15,7 @@ from bdstyler.bdmv import h264_headers
 from bdstyler.bdmv.h264 import BitReader, H264Error, NalType, SliceType, unescape
 from bdstyler.bdmv.h264_headers import (
     BitWriter,
+    MisalignedSlice,
     SliceHeader,
     _join_slice_data,
     escape,
@@ -535,6 +536,48 @@ class TestRewrite:
                 rewrite_slice(old, sps, pps, frame_num=0, poc_lsb=0, idr_pic_id=0), sps, pps
             )
             assert new.data_at - old.data_at == 1 + 1  # idr_pic_id 0 is one bit, one more flag
+            assert slice_data(new, cabac=False) == slice_data(old, cabac=False)
+
+    @pytest.mark.parametrize("cabac", [True, False], ids=["CABAC", "CAVLC"])
+    @pytest.mark.parametrize("idr_pic_id", range(16))
+    def test_cavlc_data_moves_by_whole_bytes_only_if_it_is_asked_to(
+        self, cabac: bool, idr_pic_id: int
+    ) -> None:
+        # the header gains the code of idr_pic_id (1, 3, 5 or 7 bits, here for 0, 1 to 2, 3 to 6
+        # and 7 to 14) and one bit of marking: a whole byte only for 7 to 14
+        coding = Coding(cabac=cabac)
+        sps, pps = coding.parsed()
+        _, old = one_slice(coding, Pic("I", poc=18), frame_num=5, data=DATA)
+        growth = 2 * (idr_pic_id + 1).bit_length()
+        asked = {"idr_pic_id": idr_pic_id, "frame_num": 0, "poc_lsb": 0}
+        if cabac or growth % 8 == 0:
+            nal = rewrite_slice(old, sps, pps, whole_bytes=True, **asked)
+            assert nal == rewrite_slice(old, sps, pps, **asked)
+            new = parse_slice_header(nal, sps, pps)
+            assert slice_data(new, cabac=cabac) == slice_data(old, cabac=cabac)
+            assert cabac or new.data_at - old.data_at == growth
+        else:
+            with pytest.raises(MisalignedSlice, match=f"by {growth} bits"):
+                rewrite_slice(old, sps, pps, whole_bytes=True, **asked)
+            rewrite_slice(old, sps, pps, **asked)  # as long as it is not asked to
+
+    @pytest.mark.parametrize("before", range(1, 8))
+    @pytest.mark.parametrize("after", range(1, 8))
+    def test_a_header_that_loses_or_gains_whole_bytes_is_fine(
+        self, before: int, after: int
+    ) -> None:
+        # each operation on the list takes 2 bits: four more or fewer of them is a byte
+        coding = Coding(cabac=False)
+        sps, pps = coding.parsed()
+        _, old = one_slice(coding, Pic("P", poc=22, mods=(((0, 0),) * before, ())), data=DATA)
+        asked = {"frame_num": 9, "modifications": (((0, 0),) * after, ())}
+        if (after - before) % 4:
+            with pytest.raises(MisalignedSlice, match=f"by {2 * (after - before)} bits"):
+                rewrite_slice(old, sps, pps, whole_bytes=True, **asked)
+        else:
+            nal = rewrite_slice(old, sps, pps, whole_bytes=True, **asked)
+            new = parse_slice_header(nal, sps, pps)
+            assert new.data_at - old.data_at == 2 * (after - before)
             assert slice_data(new, cabac=False) == slice_data(old, cabac=False)
 
     def test_the_bits_that_fill_the_byte_before_cabac_data_are_ones(self) -> None:

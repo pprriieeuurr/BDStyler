@@ -10,6 +10,13 @@ it, ``cabac_alignment_one_bit``) and is copied as it is, CAVLC data goes on from
 the header ends and is shifted with it. :func:`parse_slice_header` says where each part of the
 header is, :func:`rewrite_slice` writes the others as they were and the numbers as they are asked.
 
+The shift of CAVLC data is exact but for one thing: the samples of an I_PCM macroblock follow zero
+bits that pad them up to a byte of the RBSP (``pcm_alignment_zero_bit``, § 7.3.5), so that they
+are not what they were if the data moves by a number of bits that is not a multiple of 8, and the
+data does not say where they are unless it is decoded, which nothing here does. A caller that
+cannot tell that its slices have none asks ``rewrite_slice`` to refuse that shift
+(:class:`MisalignedSlice`).
+
 Only what a progressive Blu-ray stream has is rewritten: frames, short-term reference pictures,
 marking by sliding window or by ``memory_management_control_operation`` and reordering of the
 reference lists; the reader reads past the rest (field pictures, long-term pictures) so that its
@@ -36,6 +43,7 @@ from bdstyler.i18n import tr
 
 __all__ = [
     "BitWriter",
+    "MisalignedSlice",
     "Modification",
     "Operation",
     "SeiMessage",
@@ -68,6 +76,10 @@ _SPAN = 1 << 14
 _END_OF_MODIFICATIONS = 3
 _MAX_MMCO = 6
 _SEI_TRAILING = b"\x80"  # rbsp_trailing_bits of a byte-aligned message
+
+
+class MisalignedSlice(ValueError):
+    """The data of a CAVLC slice would move by a number of bits that is not a multiple of 8."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -373,6 +385,7 @@ def rewrite_slice(
     idr_pic_id: int | None = None,
     modifications: tuple[tuple[Modification, ...], tuple[Modification, ...]] | None = None,
     operations: tuple[Operation, ...] | None = None,
+    whole_bytes: bool = False,
 ) -> bytes:
     """The slice NAL unit of ``header`` (a slice that is no IDR slice) with its ``frame_num`` and
     ``pic_order_cnt_lsb`` (``poc_lsb``, where its SPS gives the order that way) changed to those
@@ -384,7 +397,10 @@ def rewrite_slice(
     (``None``: as they are). ``operations``: the operations of its marking, which become adaptive
     if they were not (``None``: the marking as it is); the slice must be one of a reference
     picture. Every other field is copied bit for bit; a CABAC slice keeps its data byte for byte,
-    a CAVLC slice shifts it.
+    a CAVLC slice shifts it, by whatever the header gained or lost. ``whole_bytes``: a CAVLC slice
+    is shifted by a number of bytes only, :class:`MisalignedSlice` is raised if its header would
+    gain or lose any other number of bits (the I_PCM macroblocks that its data may hold would be
+    spoilt: see the head of this module).
     """
     if header.is_idr:
         raise ValueError("an IDR slice is not rewritten")
@@ -422,6 +438,10 @@ def rewrite_slice(
                 out.ue(number)
         out.ue(0)
     out.copy(rbsp, header.rest_at, header.data_at)
+    if whole_bytes and not pps.cabac and (out.size - header.data_at) % 8:
+        raise MisalignedSlice(
+            f"the header of a CAVLC slice changes by {out.size - header.data_at} bits"
+        )
     kind = NalType.IDR if become_idr else header.nal_unit_type
     body = _join_slice_data(out, rbsp, header.data_at, pps.cabac)
     return bytes([header.nal_ref_idc << 5 | kind]) + escape(body)

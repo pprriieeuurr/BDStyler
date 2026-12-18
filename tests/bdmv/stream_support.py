@@ -7,6 +7,8 @@ the reference pictures, how it orders its lists) and :func:`access_units` writes
 stream in the order of decoding, ``frame_num`` chained as an encoder chains it. The slice data
 behind each header is a run of bytes that stands for the macroblocks (it is not coded: nothing
 here is decoded): what a rewriting must keep is kept, bit for bit, and these helpers can say it.
+The macroblocks of a CAVLC slice may instead be I_PCM macroblocks (``Pic.pcm``), whose samples
+are padded to a byte of the RBSP, so that they say whether the data was moved by whole bytes.
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ import random
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from bdstyler.bdmv.h264 import NalType, Pps, Sps, nal_units, parse_pps, parse_sps
+from bdstyler.bdmv.h264 import BitReader, NalType, Pps, Sps, nal_units, parse_pps, parse_sps
 from bdstyler.bdmv.h264_headers import SliceHeader, parse_slice_header
 
 from .conftest import BitWriter, SpsSpec, nal, pps_nal
@@ -30,6 +32,11 @@ SHORT_START = b"\x00\x00\x01"
 _SLICE_TYPES = {"P": 0, "B": 1, "I": 2, "SP": 3, "SI": 4}
 #: Macroblocks that a slice of the stand-in picture holds: where the next one starts.
 _MB_PER_SLICE = 8
+#: ``mb_type`` of an I_PCM macroblock in a slice of each type (tables 7-11, 7-13 and 7-14: 25 after
+#: the 5 types of P macroblocks or the 23 of B macroblocks), and the samples that it holds: the
+#: 256 of luma and the 64 of each chroma component of a macroblock (4:2:0, 8 bits).
+_PCM_TYPES = {"I": 25, "P": 30, "B": 48}
+_PCM_SAMPLES = 384
 
 
 @dataclass(frozen=True)
@@ -137,6 +144,10 @@ class Pic:
     #: gives the weights of a ``pred_weight_table``.
     data: bytes | None = None
     seed: int = 0
+    #: The macroblocks of every slice of a CAVLC picture, as that many I_PCM macroblocks (§ 7.3.5)
+    #: instead of ``data``: each is its type, the zero bits that fill the byte of the RBSP that it
+    #: is in (so that they depend on the length of the header) and its samples; ``0``: ``data``.
+    pcm: int = 0
 
 
 def _bytes_of(bits: BitWriter) -> bytes:
@@ -149,6 +160,12 @@ def stand_in(seed: int, size: int = 40) -> bytes:
     rng = random.Random(seed)
     data = bytes(rng.choice((0, 0, 1, 2, 3, 0x55, 0xA7, 0xFF, 0x80)) for _ in range(size))
     return data[:-1] + b"\xa5"
+
+
+def pcm_samples(pic: Pic, index: int = 0) -> list[bytes]:
+    """The samples of the I_PCM macroblocks of the slice number ``index`` of ``pic``."""
+    rng = random.Random(1000 * pic.seed + index)
+    return [rng.randbytes(_PCM_SAMPLES) for _ in range(pic.pcm)]
 
 
 def _weights(bits: BitWriter, count: int, seed: int) -> None:
@@ -245,10 +262,21 @@ def slice_nal(
         bits.ue(0).se(1).se(-1)  # idc 0 (filter on) with its two offsets
     data = pic.data if pic.data is not None else stand_in(1000 * pic.seed + index)
     if coding.cabac:
+        if pic.pcm:
+            raise ValueError("I_PCM macroblocks are written for CAVLC only")
         # slice_data() starts on a byte: one bits fill the one that the header ends in
         padding = -bits.size % 8
         bits.u(padding, (1 << padding) - 1)
         rbsp = _bytes_of(bits) + data
+    elif pic.pcm:
+        for samples in pcm_samples(pic, index):
+            if kind != "I":
+                bits.ue(0)  # mb_skip_run
+            bits.ue(_PCM_TYPES[kind])  # mb_type
+            bits.u(-bits.size % 8, 0)  # pcm_alignment_zero_bit
+            bits.u(8 * len(samples), int.from_bytes(samples, "big"))
+        bits.u(1, 1)
+        rbsp = _bytes_of(bits)
     else:
         # CAVLC: the data goes on from the bit where the header ends, then the stop bit
         trim = (pic.seed + index) % 8
@@ -363,6 +391,25 @@ def slice_data(header: SliceHeader, *, cabac: bool) -> bytes | str:
         return header.rbsp[(header.data_at + 7) >> 3 :]
     bits = bin(int.from_bytes(header.rbsp, "big") | 1 << 8 * len(header.rbsp))[3:]
     return bits[header.data_at :].rstrip("0")
+
+
+def pcm_read(header: SliceHeader, kind: str, count: int) -> list[bytes]:
+    """The samples of the ``count`` I_PCM macroblocks of a slice of type ``kind`` that ``Pic.pcm``
+    wrote, read as § 7.3.5 says (the one syntax that this reader knows of the macroblock layer):
+    the padding comes from the position in the RBSP, not from anything that was written. A slice
+    whose data was moved by other than whole bytes does not read so: ``AssertionError``.
+    """
+    bits = BitReader(header.rbsp)
+    bits.u(header.data_at)
+    found = []
+    for number in range(count):
+        if kind != "I":
+            assert bits.ue() == 0, f"macroblock {number}: mb_skip_run"
+        assert bits.ue() == _PCM_TYPES[kind], f"macroblock {number}: mb_type is not I_PCM"
+        assert bits.u(-bits.position % 8) == 0, f"macroblock {number}: pcm_alignment_zero_bit"
+        found.append(bytes(bits.u(8) for _ in range(_PCM_SAMPLES)))
+    assert bits.u(1) == 1, "the stop bit"
+    return found
 
 
 def marking_problems(pictures: Sequence[SliceHeader], coding: Coding) -> list[str]:

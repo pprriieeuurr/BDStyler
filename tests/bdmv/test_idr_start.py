@@ -58,6 +58,8 @@ from .stream_support import (
     Pic,
     marking_problems,
     nals_of,
+    pcm_read,
+    pcm_samples,
     slice_data,
     slice_nal,
     stand_in,
@@ -336,6 +338,61 @@ def without_counter(packet: Packet) -> bytes:
 def from_unit(packets: list[Packet], unit: VideoUnit) -> list[Packet]:
     """The packets of a clip from the first packet of ``unit`` to its end."""
     return packets[next(n for n, p in enumerate(packets) if p.raw == unit.first.raw) :]
+
+
+class TestCavlcData:
+    """The data of a CAVLC slice goes on from the bit where its header ends, and moves with it. The
+    samples of an I_PCM macroblock follow bits that pad them to a byte of the RBSP (§ 7.3.5): they
+    are where they were only if the data moved by a whole number of bytes. (The refusal of the
+    headers that change by other numbers of bits is in ``test_idr_start_refusals.py``.)
+    """
+
+    @pytest.mark.parametrize("slices", [1, 3])
+    def test_the_samples_of_the_i_pcm_macroblocks_are_where_they_were(
+        self, tmp_path: Path, slices: int
+    ) -> None:
+        coding = Coding(cabac=False)
+        pictures = [
+            dataclasses.replace(pic, pcm=2, slices=slices, seed=n + 1)
+            for n, pic in enumerate(open_gop())
+        ]
+        built = build(tmp_path, pictures, coding)
+        make_first_picture_idr(built.path, ffmpeg=None)
+        kept = [pictures[0], *pictures[3:]]  # the leading pictures are left out
+        new = built.new()
+        assert len(new) == len(kept)
+        for seen, pic in zip(new, kept, strict=True):
+            assert len(seen.headers) == slices
+            for index, header in enumerate(seen.headers):
+                assert pcm_read(header, pic.kind, 2) == pcm_samples(pic, index)
+
+    def test_the_first_picture_gets_the_identifier_that_moves_its_data_by_a_byte(
+        self, tmp_path: Path
+    ) -> None:
+        # the sliding window is one bit and the marking of an IDR picture two: with the identifier,
+        # whose code is 1, 3, 5 or 7 bits (for 0, 1 and 2, 3 to 6, 7 to 14), 8 bits come in
+        # the header only with 7 to 14; 7 is the first of them
+        coding = Coding(cabac=False)
+        built = build(tmp_path, [dataclasses.replace(FIRST, pcm=1), Pic("P", poc=20)], coding)
+        old = built.old()[0].headers[0]
+        make_first_picture_idr(built.path, ffmpeg=None)
+        new = built.new()[0].headers[0]
+        assert new.idr_pic_id == 7
+        assert new.data_at - old.data_at == 8
+
+    def test_cabac_data_does_not_care(self, tmp_path: Path) -> None:
+        built = build(tmp_path, [FIRST, Pic("P", poc=20)])
+        make_first_picture_idr(built.path, ffmpeg=None)
+        assert built.new()[0].headers[0].idr_pic_id == 0
+
+    @pytest.mark.parametrize("idr_pic_id", [0, 7])
+    def test_an_idr_picture_after_the_first_may_have_the_identifier_of_the_other_one(
+        self, tmp_path: Path, idr_pic_id: int
+    ) -> None:
+        pictures = [FIRST, Pic("B", poc=12, ref=False), Pic("P", poc=20)]
+        pictures += [Pic("I", poc=0, idr=True, idr_pic_id=idr_pic_id)]
+        built = build(tmp_path, pictures, Coding(cabac=False))
+        assert make_first_picture_idr(built.path, ffmpeg=None).renumbered == 2
 
 
 class TestWhereItStops:

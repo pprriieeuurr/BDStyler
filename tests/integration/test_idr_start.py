@@ -18,6 +18,8 @@ in all of these tests.
 
 from __future__ import annotations
 
+import dataclasses
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -37,6 +39,8 @@ from bdstyler.bdmv.video_copy import VIDEO_PID, copy_problems, scan_video
 from bdstyler.models import FPS_23_976, FPS_50, FrameRate, ScanType, VideoFormat
 from bdstyler.tasks import OperationCancelled
 
+from ..bdmv.idr_support import build, open_gop
+from ..bdmv.stream_support import Coding
 from .copy_support import (
     FFMPEG,
     bluray_source,
@@ -85,7 +89,6 @@ CASES = [
     Case("idr-later", HD_1080, FPS_23_976, {"idr_at": 60}),
     # case (b): there is none, and the numbers are made again to the end of the video
     Case("no-idr-later", HD_1080, FPS_23_976, {}, idr_later=False),
-    Case("cavlc", HD_1080, FPS_23_976, {"idr_at": 60, "settings": "cabac=0"}),
     Case("no-b-pyramid", HD_1080, FPS_23_976, {"idr_at": 60, "settings": "b-pyramid=none"}),
     Case("four-references", HD_1080, FPS_23_976, {"idr_at": 60, "settings": "ref=4:weightp=0"}),
     Case(
@@ -306,6 +309,48 @@ class TestTheOtherStreamsOfTheClip:
         assert marking_problems(clip) == []
 
 
+#: ``recovery_point``: recovery_frame_cnt 0, exact_match_flag 1, broken_link_flag 0, as x264 says
+#: it of the key picture of an open GOP (without it, ffmpeg does not show the I picture of a clip
+#: that does not start on an IDR picture, and the two clips would not be compared).
+RECOVERY_POINT = (6, b"\xc4")
+
+
+@pytest.fixture(scope="module")
+def pcm_clips(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
+    """A CAVLC clip whose pictures hold nothing but I_PCM macroblocks, as it was cut and as the
+    module made it start on an IDR picture; the module decoded the two itself (``ffmpeg=``) and
+    refused a difference.
+    """
+    pictures = [
+        dataclasses.replace(pic, pcm=16, seed=n + 1)  # the 16 macroblocks of the picture
+        for n, pic in enumerate(open_gop())
+    ]
+    pictures[0] = dataclasses.replace(pictures[0], messages=(RECOVERY_POINT,))
+    built = build(tmp_path_factory.mktemp("pcm"), pictures, Coding(cabac=False))
+    assert make_first_picture_idr(built.path, ffmpeg=FFMPEG).dropped == 2
+    return built.original, built.path
+
+
+class TestTheSamplesOfIPcmMacroblocks:
+    """The pictures of the clip are written by the builder of the unit tests and decoded by the
+    real ffmpeg: every sample of every picture is in the slice data, behind bits that pad it to a
+    byte of the RBSP, so that any shift of the data by other than whole bytes shows in the
+    decoded pictures. Where the unit tests read the samples back, this says that a decoder reads
+    them as it did.
+    """
+
+    def test_the_new_clip_decodes_as_the_old_one_did(self, pcm_clips: tuple[Path, Path]) -> None:
+        old, new = pcm_clips
+        assert len(framemd5(old)) == 8
+        assert framemd5(new) == framemd5(old)
+        assert decoder_complaints(new) == []
+
+    def test_the_new_clip_starts_with_an_idr_picture(self, pcm_clips: tuple[Path, Path]) -> None:
+        old, new = pcm_clips
+        assert not scan_video(old).starts_with_idr
+        assert scan_video(new).starts_with_idr
+
+
 class TestWhatCannotBeDone:
     """The clip stays as it was, and no file is left next to it."""
 
@@ -330,6 +375,31 @@ class TestWhatCannotBeDone:
         with pytest.raises(IdrStartRefused) as refused:
             make_first_picture_idr(clip, ffmpeg=FFMPEG)
         assert refused.value.reason == reason
+        self.untouched(clip, before)
+
+    @pytest.mark.parametrize(
+        ("settings", "picture"),
+        [
+            pytest.param("cabac=0", "1", id="the I picture of a pyramid"),
+            pytest.param("cabac=0:b-pyramid=none", r"\d+", id="the P picture that follows"),
+        ],
+    )
+    def test_a_cavlc_video_whose_headers_would_not_move_its_data_by_whole_bytes(
+        self, tmp_path: Path, settings: str, picture: str
+    ) -> None:
+        # x264 marks with an operation the I picture that it cuts a pyramid of B pictures at (6
+        # bits: the IDR picture takes 2, and an identifier an odd number) and the first P picture
+        # after any cut (operations that name pictures from before the cut, which the copy does
+        # not have: they go, and some bits with them): the CAVLC data of the slice would move by
+        # a number of bits that is not a multiple of 8, and the samples of its I_PCM macroblocks,
+        # if it has any, would not be where they were
+        source = open_gop_source(tmp_path / "source.mkv", settings=settings, idr_at=60)
+        clip = remux(cut_at_non_idr(source, tmp_path / "cut.mkv"), tmp_path / "clip.m2ts")
+        before = clip.read_bytes()
+        reason = f"image {picture} : données CAVLC à décaler d'un nombre de bits qui n'est pas un"
+        assert re.match(reason, first_picture_problem(clip) or "")
+        with pytest.raises(IdrStartRefused, match=reason):
+            make_first_picture_idr(clip, ffmpeg=FFMPEG)
         self.untouched(clip, before)
 
     def test_an_interlaced_video(self, tmp_path: Path) -> None:

@@ -248,9 +248,25 @@ class TestTheNumbersThatDoNotAddUp:
         pictures = [FIRST, *[Pic("B", poc=15 - n, ref=False) for n in range(17)]]
         refuses(tmp_path, pictures, "plus de 16 images avant la première")
 
-    def test_two_idr_pictures_in_a_row_with_the_same_identifier(self, tmp_path: Path) -> None:
-        pictures = [FIRST, Pic("B", poc=12, ref=False), Pic("I", poc=0, idr=True, idr_pic_id=0)]
-        refuses(tmp_path, pictures, "même identifiant")
+    @pytest.mark.parametrize(
+        ("coding", "idr_pic_id"),
+        [
+            pytest.param(CODING, 0, id="CABAC: 0"),
+            # the data moves with the header, by a whole number of bytes: that takes an identifier
+            # of 7 bits at least, 7 the first (the new picture marks its reference pictures with
+            # one bit more than the sliding window)
+            pytest.param(Coding(cabac=False), 7, id="CAVLC: 7"),
+        ],
+    )
+    def test_two_idr_pictures_in_a_row_with_the_same_identifier(
+        self, tmp_path: Path, coding: Coding, idr_pic_id: int
+    ) -> None:
+        pictures = [
+            FIRST,
+            Pic("B", poc=12, ref=False),
+            Pic("I", poc=0, idr=True, idr_pic_id=idr_pic_id),
+        ]
+        refuses(tmp_path, pictures, "même identifiant", coding)
 
     def test_more_reference_pictures_than_the_buffer_holds(self, tmp_path: Path) -> None:
         pictures = [FIRST, Pic("P", poc=20, ops=()), Pic("P", poc=24, ops=())]
@@ -271,6 +287,54 @@ class TestTheNumbersThatDoNotAddUp:
         monkeypatch.setattr(idr_start, "_msb", wrong)
         pictures = [FIRST, Pic("P", poc=20), Pic("P", poc=24)]
         refuses(tmp_path, pictures, "image 2 : ordre d'affichage qui ne se déduit pas")
+
+
+class TestTheHeadersOfCavlcSlices:
+    """The data of a CAVLC slice goes on from the bit where its header ends. The samples of the
+    I_PCM macroblocks that it may hold follow bits that pad them to a byte of the RBSP, and the
+    data does not say where they are: a header that changes by a number of bits that is not a
+    multiple of 8 spoils them, and is refused (``tests/bdmv/test_idr_start.py`` has the data that
+    survives the ones that change by whole bytes).
+    """
+
+    REASON = "données CAVLC à décaler d'un nombre de bits qui n'est pas un multiple de 8"
+
+    @pytest.mark.parametrize("cabac", [False, True], ids=["CAVLC", "CABAC"])
+    @pytest.mark.parametrize(
+        "operations",
+        [((1, 0),), ((1, 3), (1, 5)), ()],
+        ids=["one operation", "two operations", "no operation"],
+    )
+    def test_a_first_picture_whose_marking_is_by_operations(
+        self, tmp_path: Path, cabac: bool, operations: tuple[tuple[int, ...], ...]
+    ) -> None:
+        # an even number of bits (the flag, each operation and its argument, the end), that become
+        # two, plus the code of an identifier, which is odd: the header never grows by a byte
+        pictures = [dataclasses.replace(FIRST, ops=operations), Pic("P", poc=20)]
+        coding = Coding(cabac=cabac)
+        if cabac:
+            built = build(tmp_path, pictures, coding)
+            assert make_first_picture_idr(built.path, ffmpeg=None).renumbered == 2
+        else:
+            refuses(tmp_path, pictures, f"image 1 : {self.REASON}", coding)
+
+    @pytest.mark.parametrize("cabac", [False, True], ids=["CAVLC", "CABAC"])
+    def test_a_later_picture_whose_lists_are_named_with_shorter_codes(
+        self, tmp_path: Path, cabac: bool
+    ) -> None:
+        pictures = [
+            FIRST,  # frame_num 5
+            Pic("P", poc=12),  # a leading picture, 6
+            # 7: names the first picture, two back (abs_diff_pic_num_minus1 = 1, code 010); the
+            # copy numbers it 1 and the first picture 0: abs_diff_pic_num_minus1 = 0, code 1
+            Pic("P", poc=24, mods=(((0, 1),), ())),
+        ]
+        coding = Coding(cabac=cabac)
+        if cabac:
+            built = build(tmp_path, pictures, coding)
+            assert make_first_picture_idr(built.path, ffmpeg=None).renumbered == 2
+        else:
+            refuses(tmp_path, pictures, f"image 3 : {self.REASON}", coding)
 
 
 class TestTheLeadingPicturesThatAreNotJustDropped:

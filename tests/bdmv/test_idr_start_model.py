@@ -6,6 +6,9 @@ lists, operations that unmark, numbers that come round) are cut at an I picture,
 * the code refuses the stream, and the model says that a picture of it needs what the copy has not,
   or has lists that the copy makes in another order (the reason and the picture it names are the
   ones that the model finds first), or
+* the code refuses a stream coded in CAVLC because the header of a slice changes by a number of
+  bits that is not a multiple of 8 (that is no business of the model, which does not read the
+  data: it is only told that no picture before that one was in the wrong), or
 * the code writes the copy, and the model finds in it, for each picture that stays, the reference
   pictures that it found in the source, in the same lists, and the same pictures in the buffer.
 
@@ -14,6 +17,7 @@ That is what makes the copy decode as the source did, without a decoder.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from pathlib import Path
 from random import Random
@@ -33,6 +37,9 @@ REASONS = {
     "order": "les listes de références changeraient sans les images retirées",
     "msb": "ordre d'affichage qui ne se déduit pas des nouveaux numéros",
 }
+MISALIGNED = (
+    "image {number} : données CAVLC à décaler d'un nombre de bits qui n'est pas un multiple de 8"
+)
 
 
 def info_of(pic: Pic, frame_num: int, coding: Coding) -> PictureInfo:
@@ -185,7 +192,7 @@ def generate(seed: int) -> tuple[Coding, list[Pic]] | None:
     swapping = seed % 4 == 3  # one stream in four is made to have the second list swapped
     leading = rng.randint(1, 2) if swapping else 0
     coding = Coding(
-        cabac=rng.random() < 0.5,
+        cabac=rng.random() < 0.8,  # CAVLC data moves with its header: most such streams are refused
         log2_max_poc_lsb=rng.choice((5, 6)),
         max_refs=leading + 1 + rng.randint(1, 3) if swapping else rng.randint(2, 5),
     )
@@ -288,6 +295,12 @@ def check(seed: int, tmp_path: Path) -> list[str]:
     try:
         result = make_first_picture_idr(built.path, ffmpeg=None)
     except IdrStartRefused as refusal:
+        if not coding.cabac and (
+            match := re.fullmatch(MISALIGNED.format(number="(\\d+)"), refusal.reason)
+        ):
+            # the pictures before the one that was refused were right (the planner comes first)
+            assert expected is None or expected[0] > int(match[1]), (seed, refusal.reason, expected)
+            return ["misaligned"]
         assert expected is not None, (seed, refusal.reason)
         number, kinds = expected
         reasons = {kind for kind in kinds if REASONS[kind] in refusal.reason}
@@ -331,6 +344,7 @@ class TestAgainstTheModel:
         assert seen["skipped"] < 40, seen
         assert seen["with leading pictures"] > 100, seen
         assert seen["made explicit"] > 10, seen
+        assert seen["misaligned"] > 10, seen
         for kind in ("freed", "names", "relies", "order"):
             assert seen[f"refused: {kind}"] > 5, seen
 

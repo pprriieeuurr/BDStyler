@@ -20,12 +20,14 @@ What this module does is the cheapest change that makes the picture an IDR pictu
 * from the next IDR picture on, the clip is copied as it is.
 
 The slice data is never decoded or changed (a CABAC slice keeps its bytes, a CAVLC slice is shifted
-by the bits that its header gained or lost): the pictures that remain are the very pictures of the
-source, which a comparison of their decoding checks (``ffmpeg`` given to
-:func:`make_first_picture_idr`). What the module cannot prove it refuses, and the clip is then
-left as it was: it takes a stream that has only progressive frames, an order of display of type 0,
-one set of parameters, no gap in ``frame_num``, marking by sliding window or by operations of type
-1, and no leading picture that a picture which stays depends on (:class:`IdrStartRefused` says
+by the bits that its header gained or lost, if they make whole bytes: the samples of an I_PCM
+macroblock, which the module cannot find without decoding, are padded up to a byte): the pictures
+that remain are the very pictures of the source, which a comparison of their decoding checks
+(``ffmpeg`` given to :func:`make_first_picture_idr`). What the module cannot prove it refuses, and
+the clip is then left as it was: it takes a stream that has only progressive frames, an order of
+display of type 0, one set of parameters, no gap in ``frame_num``, marking by sliding window or by
+operations of type 1, no leading picture that a picture which stays depends on, and, if it is
+coded in CAVLC, headers whose length changes by whole bytes only (:class:`IdrStartRefused` says
 which).
 
 The clip is read once, one picture at a time (the memory that it takes does not depend on the
@@ -56,6 +58,7 @@ from bdstyler.bdmv.h264 import (
     parse_sps,
 )
 from bdstyler.bdmv.h264_headers import (
+    MisalignedSlice,
     Modification,
     Operation,
     SliceHeader,
@@ -264,6 +267,9 @@ class _Renumbering:
         self._max_frame_num = 1 << sps.log2_max_frame_num
         self._max_lsb = 1 << sps.log2_max_poc_lsb
         self._max_refs = max(sps.max_num_ref_frames, 1)
+        self._cabac = pps.cabac
+        #: ``idr_pic_id`` of the first picture of the copy.
+        self._idr_pic_id = 0
         #: Pictures seen, in the order of the stream; leading pictures left out; pictures kept.
         self.pictures = 0
         self.dropped = 0
@@ -299,7 +305,25 @@ class _Renumbering:
         self._previous = (0, head.poc_lsb)
         self._frame_num = head.frame_num
         self._dpb = [_Ref(head.frame_num, 0, 0)]
-        return [_Numbers(frame_num=0, poc_lsb=0, idr_pic_id=0) for _ in headers]
+        self._idr_pic_id = self._first_idr_pic_id(head)
+        return [_Numbers(frame_num=0, poc_lsb=0, idr_pic_id=self._idr_pic_id) for _ in headers]
+
+    def _first_idr_pic_id(self, head: SliceHeader) -> int:
+        """``idr_pic_id`` of the first picture of the copy. Its header gains that code and the two
+        bits of the marking of an IDR picture, and loses the bits of the marking that it had. CABAC
+        data does not care; CAVLC data moves with the end of the header, by whole bytes only (the
+        slices are written so: see :func:`rewrite_slice`), so the first identifier whose code makes
+        the header grow by whole bytes is taken: 7 for a marking by sliding window, which is one
+        bit. Where there is none (a marking by operations has an even number of bits, the code of
+        an identifier an odd one) it is 0, and the slices are refused when they are written.
+        """
+        if self._cabac:
+            return 0
+        marking = head.rest_at - head.marking_at
+        for size in range(17):  # the first identifier that a code of 2 * size + 1 bits is for
+            if (2 * size + 3 - marking) % 8 == 0:
+                return (1 << size) - 1
+        return 0
 
     def follow(self, headers: Sequence[SliceHeader]) -> list[_Numbers] | None:
         """A picture of the stream that is not an IDR picture: the numbers of each of its slices;
@@ -325,8 +349,8 @@ class _Renumbering:
         """The next IDR picture of the stream, which the copy leaves as it is; ``idr_pic_id`` is
         its identifier, which matters if nothing but the first picture lies between the two.
         """
-        # two IDR pictures in a row must tell themselves apart: ours is 0
-        if self.kept == 1 and idr_pic_id == 0:
+        # two IDR pictures in a row must tell themselves apart
+        if self.kept == 1 and idr_pic_id == self._idr_pic_id:
             raise IdrStartRefused(tr("deux images IDR de suite portant le même identifiant"))
 
     # ------------------------------------------------------------------ pictures left out
@@ -538,6 +562,10 @@ class _Renumbering:
 
     def _where(self, reason: str) -> str:
         return tr("image {number} : {reason}").format(number=self.pictures, reason=reason)
+
+    def refusal(self, reason: str) -> IdrStartRefused:
+        """The refusal of the picture that is being worked on, for ``reason``."""
+        return IdrStartRefused(self._where(reason))
 
 
 def _poc(ref: _Ref) -> int:
@@ -878,7 +906,12 @@ class _Rewriter:
         if numbers is not None:
             drop = _FIRST_SEI if first else _SEI
             pictures = dict(zip(slices, zip(headers, numbers, strict=True), strict=True))
-            self._write(unit, header, records, tail, pictures, drop, sps, pps)
+            try:
+                self._write(unit, header, records, tail, pictures, drop, sps, pps)
+            except MisalignedSlice as exc:
+                raise numbering.refusal(
+                    tr("données CAVLC à décaler d'un nombre de bits qui n'est pas un multiple de 8")
+                ) from exc
         return True
 
     def _stop(
@@ -935,7 +968,7 @@ class _Rewriter:
                 nal = rewrite_slice(
                     old, sps, pps, frame_num=new.frame_num, poc_lsb=new.poc_lsb,
                     idr_pic_id=new.idr_pic_id, modifications=new.modifications,
-                    operations=new.operations,
+                    operations=new.operations, whole_bytes=True,
                 )  # fmt: skip
             elif nal[0] & 0x1F == NalType.SEI:
                 if (kept := _without(nal, drop)) is None:
