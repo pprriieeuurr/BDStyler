@@ -96,24 +96,28 @@ def test_a_release_is_named_the_same_everywhere() -> None:
     assert re.search(rf'"app_version": "{version}"', example)
 
 
-def test_the_lines_that_receive_fixes_are_the_ones_of_the_releases() -> None:
-    # Since 1.0 each minor version receives the fixes of the later ones for a month after the
-    # version that follows it (SECURITY.md). The table is filled by hand at each release: the line
-    # of this version leads it with this version, and each earlier line has the date its fixes end.
-    security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
-    rows = re.findall(r"^\| (\d+\.\d+) \| (\d+\.\d+\.\d+) \| (.+?) \|$", security, re.MULTILINE)
+def test_this_line_says_until_when_it_receives_fixes() -> None:
+    # This is the branch of an earlier line (CONTRIBUTING, "Fixes for the earlier lines"): its
+    # SECURITY.md and the warning of its README say that it only receives the fixes of the later
+    # versions, and until when, the same day; the table of all the lines is the one of main.
     major, minor, _ = bdstyler.__version__.split(".", 2)
-    assert rows[0][:2] == (f"{major}.{minor}", bdstyler.__version__)
-    assert not re.match(r"\d{4}-\d\d-\d\d", rows[0][2])  # the latest line has no end yet
-    lines = [tuple(map(int, line.split("."))) for line, _, _ in rows]
-    assert lines == sorted(lines, reverse=True) and len(set(lines)) == len(lines)
-    assert lines[-1] == (1, 0)  # the promise starts with 1.0
-    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    for line, latest, _ in rows:
-        assert latest.startswith(f"{line}.")
-        assert re.search(rf"^## {re.escape(latest)} — ", changelog, re.MULTILINE), latest
-    for _, _, until in rows[1:]:
-        assert re.match(r"\d{4}-\d\d-\d\d ", until), until
+    line = re.escape(f"{major}.{minor}")
+    security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    found = re.search(
+        rf"^This is the \*\*{line} line\*\* \(branch `{line}\.x`\): it receives the fixes of the"
+        rf" later versions that apply to it,\nand nothing else, \*\*until (\d{{4}}-\d\d-\d\d)\*\*",
+        security,
+        re.MULTILINE,
+    )
+    assert found
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    version = re.escape(bdstyler.__version__)
+    assert re.search(
+        rf"^> \*\*Version {version}, of the {line} line\*\*, which only receives the fixes of the"
+        rf" later versions, until\n> {found[1]} ",
+        readme,
+        re.MULTILINE,
+    )
     # The fixes of a line are tested like those of main: the CI runs on the pushes to its branch.
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert re.search(r'^    branches: \[main, "\[0-9\]\+\.\[0-9\]\+\.x"\]$', workflow, re.MULTILINE)

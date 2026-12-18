@@ -2,31 +2,11 @@
 
 ## Supported versions
 
-BDStyler is maintained by **lines**: a line is a minor version and its patch releases (1.2.0, 1.2.1… are
-the 1.2 line). Since 1.0.0:
-
-* the **latest line** receives the fixes and everything new;
-* **each earlier line keeps receiving fixes for one month after the publication of the version that
-  follows it**, a minor one included (the 1.3 line: one month after 1.4.0 is published). A fix made for a
-  newer version, a security fix first, is applied to every line still maintained, in a patch release of
-  that line (1.1.2, 1.0.1), **where it applies**: the defect exists in that line, and its fix does not
-  need what the line lacks (a feature, a newer project file, another Qt);
-* a patch release of an earlier line brings fixes and nothing else: no feature, no change of the project
-  file, of the systems supported, or of what is written on a disc beyond what a fix asks.
-
-| Line | Latest release | Fixes until |
-|---|---|---|
-| 1.4 | 1.4.4 | one month after the publication of 1.5.0 |
-| 1.3 | 1.3.4 | 2027-01-13 (1.4.0 was published on 2026-12-13) |
-| 1.2 | 1.2.6 | 2027-01-12 (1.3.0 was published on 2026-12-12) |
-| 1.1 | 1.1.8 | 2027-01-11 (1.2.0 was published on 2026-12-11) |
-| 1.0 | 1.0.7 | 2027-01-10 (1.1.0 was published on 2026-12-10) |
-| 0.x | | not maintained |
-
-One month is to the same day of the next month. After its date a line receives nothing more: move to
-the [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest), which opens the projects
-of every earlier one. A fix reaches the earlier lines after the latest one, not on the same day.
-[CONTRIBUTING](CONTRIBUTING.md#fixes-for-the-earlier-lines) says how it is done.
+This is the **1.4 line** (branch `1.4.x`): it receives the fixes of the later versions that apply to it,
+and nothing else, **until 2026-12-25**, one week after the publication of 1.5.0. The
+[latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) is the one to prefer; the
+[policy](https://github.com/pprriieeuurr/BDStyler/blob/main/SECURITY.md#supported-versions) of the project
+says which lines are maintained and until when.
 
 ## Reporting a security problem
 

@@ -2,13 +2,40 @@
 
 What each release of BDStyler changed, by version, the highest first: a release that brings later fixes
 to an earlier version (1.1.2, 1.0.1) is at the place of its number. Since 1.0, a minor version receives
-the fixes of the later ones for one month after the version that follows it
+the fixes of the later ones for one week after the version that follows it
 ([SECURITY](SECURITY.md#supported-versions)). The notes of a release, with its downloads, are on its
 page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versions follow
 `major.minor.patch`, a version ending in `rc` being a release candidate. Before 1.0.0, BDStyler was
 **pre-alpha**: a minor release could change what a project file holds (older projects are migrated when
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
+
+## 1.4.5 — 2026-12-18
+
+The fix for those who stay on 1.4: the line receives the fixes of the later versions until 2026-12-25,
+one week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). Deleting the title or the menu that
+starts the disc left the disc without a start in 1.4.4, and in the versions before it: the fix is in
+1.6.0 and 1.5.1, and the lines before 1.4 are no longer followed, so they do not have it. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **Deleting the title or the menu that starts the disc no longer leaves the disc without a start** (on
+  the computer and in the Android editor). A disc can start with a title, or on a menu other than the
+  main one: the **Direct play** template starts it on its film, and the project file or a phone can say
+  so for any title or menu. Deleting that title or that menu left the start of the disc naming what was
+  gone: the check of the project reported an error (“Disc startup: the target title does not exist.”),
+  the disc could not be compiled, and nothing in the desktop interface could set the start again. The
+  start now goes back to the main menu, in the same step of **Undo** as the deletion (**Undo** gives back
+  the title or the menu and the start); a start on another title or menu, and the usual start, are left
+  alone.
+
+### Changed
+
+* **A test of the windows is firmer.** The test of the lists that follow the project listed the windows
+  that the application shows while the garbage collector could run, and one job of the continuous
+  integration failed once on it (on Windows with Python 3.11) and passed when it was run again; it now
+  lists them with the collector off. The program is not concerned.
 
 ## 1.4.4 — 2026-12-18
 
@@ -693,7 +720,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-144)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-145)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1012,7 +1039,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-144)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-145)).
 
 ## 1.1.3 — 2026-12-11
 
