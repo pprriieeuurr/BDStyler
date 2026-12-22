@@ -609,15 +609,38 @@ def _start_qt() -> object:
 
 
 def _qt_reading() -> ReadablePicture | None:
-    """Whether Qt reads a picture of the menus, as it will to draw them (no window, no Qt
-    application needed); ``None`` where Qt cannot be loaded: only the missing pictures are then
-    announced.
+    """Whether Qt reads a picture of the menus, as it will to draw them; ``None`` where Qt cannot
+    be loaded: only the missing pictures are then announced.
+
+    Qt starts, without a window, before a drawing is read (:func:`_may_be_drawing`): drawing
+    its text without it would end the process.
     """
     try:
         from bdstyler.gui.qt_utils import picture_readable
     except ImportError:
         return None
-    return picture_readable
+    started: list[object] = []  # the Qt application, kept for as long as pictures are read
+
+    def readable(path: Path) -> bool:
+        if not started and _may_be_drawing(path):
+            started.append(_start_qt())
+        return picture_readable(path)
+
+    return readable
+
+
+def _may_be_drawing(path: Path) -> bool:
+    """Whether ``path`` may be a drawing of shapes and text, not a picture of pixels: an SVG,
+    compressed or not, whatever its name.
+    """
+    try:
+        with path.open("rb") as stream:
+            head = stream.read(1024)
+    except OSError:
+        return False
+    if head.startswith((b"\x1f\x8b", b"\xff\xfe", b"\xfe\xff")):  # SVGZ, or XML in UTF-16
+        return True
+    return bool(head) and head.removeprefix(b"\xef\xbb\xbf").lstrip()[:1] in (b"<", b"")
 
 
 def _font_families() -> list[str]:
