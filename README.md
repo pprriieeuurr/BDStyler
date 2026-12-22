@@ -14,7 +14,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.0.0.** A new interface (one window in place of the two of 1.x), dark or light as you
+> **Version 2.0.1.** A new interface (one window in place of the two of 1.x), dark or light as you
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, and what follows is about

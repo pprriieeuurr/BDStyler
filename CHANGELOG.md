@@ -11,6 +11,31 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.0.1 — 2026-12-22
+
+Two fixes: the diagnosis of the discs that other tools make, and the subtitle tracks that a button asks for
+in the project editor of the Android application. The lines that are still followed
+([SECURITY](SECURITY.md)) have the same defects, and the fixes in 1.6.3, 1.5.4 and 1.4.8. Nothing changes in
+the project file or in what is written on a disc.
+
+### Fixed
+
+* **The diagnosis of a disc made by another tool goes to its end.** **Diagnose a disc** (and
+  `bdstyler-cli inspect`) stopped with “not a PMT”, and judged nothing, on a disc whose clips name another
+  table before their program, as discs made by other tools can. The menus that a remote shows over a movie,
+  which such discs also have, are read too: a movie that has one is described as a movie, no longer as a menu,
+  and its playlist is no longer said to be wrong.
+* **Android: a button made from the list of the subtitle tracks shows the track that was meant.** In the
+  project editor, the number of a track also counted the checked tracks that the disc cannot take (a PGS
+  track made for another size of picture, for instance), which are left out of it: the button showed the next
+  track, or none. The numbers are those of the disc now, as they were in the window on a computer. A button
+  made before keeps its number: choose its track again if the title has such a track.
+
+### Compatibility
+
+BDStyler was reported to work on **macOS 13** on 2026-12-22, for which the macOS applications are built since
+1.2.0; no macOS 14 has started them yet.
+
 ## 2.0.0 — 2026-12-22
 
 The first stable release of 2.0: **one window** for the whole application, the same on Windows, Linux and
