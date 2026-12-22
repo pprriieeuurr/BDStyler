@@ -2724,7 +2724,7 @@ msgstr ""
 #: bdstyler/cli.py
 msgid ""
 "relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "
-"--drive et --no-eject s'y ajoutent"
+"--drive, --no-eject et --saved-settings s'y ajoutent"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -2800,7 +2800,9 @@ msgid "FORMAT"
 msgstr ""
 
 #: bdstyler/cli.py
-msgid "format vidéo du disque : 1080 (par défaut) ou 720 (expérimental)"
+msgid ""
+"format vidéo du disque : 1080 ou 720 (expérimental) ; par défaut, celui du "
+"modèle (1080 pour ceux de BDStyler)"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -2994,6 +2996,15 @@ msgid "{key}  « {name} » : {videos}"
 msgstr ""
 
 #: bdstyler/cli.py
+#, python-brace-format
+msgid "{what} : {value}"
+msgstr ""
+
+#: bdstyler/cli.py bdstyler/core/disc_choices.py
+msgid "Format vidéo"
+msgstr ""
+
+#: bdstyler/cli.py
 msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
 msgstr ""
 
@@ -3033,11 +3044,6 @@ msgstr ""
 
 #: bdstyler/cli.py
 #, python-brace-format
-msgid "{what} : {value}"
-msgstr ""
-
-#: bdstyler/cli.py
-#, python-brace-format
 msgid "texte {number} (bouton)"
 msgstr ""
 
@@ -3071,6 +3077,20 @@ msgstr[1] ""
 #: bdstyler/cli.py
 #, python-brace-format
 msgid "impossible d'écrire « {path} » : {error}"
+msgstr ""
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"« {name} » : ce qu'il désigne a été retiré du disque (emplacement non rempli "
+"ou chapitre absent)"
+msgstr ""
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"« {value} » n'est pas en UTF-8 : un projet ne peut pas le garder (renommez "
+"le fichier)"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -3166,7 +3186,20 @@ msgstr[1] ""
 
 #: bdstyler/cli.py
 #, python-brace-format
+msgid "{count} bouton de chapitre retiré : sa vidéo n'a pas ce chapitre."
+msgid_plural ""
+"{count} boutons de chapitre retirés : leurs vidéos n'ont pas ces chapitres."
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/cli.py
+#, python-brace-format
 msgid "Cadence du disque : {rate}"
+msgstr ""
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "le projet ne peut pas encore être compilé : {error}"
 msgstr ""
 
 #: bdstyler/cli.py bdstyler/gui/project_files.py
@@ -3207,11 +3240,6 @@ msgstr ""
 
 #: bdstyler/cli.py
 #, python-brace-format
-msgid "Vitesse de la dernière gravure : {speed}"
-msgstr ""
-
-#: bdstyler/cli.py
-#, python-brace-format
 msgid "Dossier : {name}"
 msgstr ""
 
@@ -3231,6 +3259,18 @@ msgstr ""
 msgid ""
 "Remarque : les disques sont éjectés entre les copies, pour être changés ; "
 "--no-eject ne vaut que pour la dernière."
+msgstr ""
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Vitesse de la dernière gravure : {speed}"
+msgstr ""
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"La vitesse de la dernière gravure ({speed}) n'est pas proposée pour ce "
+"disque : la vitesse automatique est prise."
 msgstr ""
 
 #: bdstyler/cli.py
@@ -3849,10 +3889,6 @@ msgstr ""
 msgid ""
 "Le débit moyen qui remplit le disque choisi : la taille est connue d'avance, "
 "la qualité dépend de la durée"
-msgstr ""
-
-#: bdstyler/core/disc_choices.py
-msgid "Format vidéo"
 msgstr ""
 
 #: bdstyler/core/disc_choices.py
@@ -4945,6 +4981,16 @@ msgstr ""
 #: bdstyler/core/quick_disc.py
 #, python-brace-format
 msgid "« {name} » est remplacé deux fois"
+msgstr ""
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "deux fichiers sont donnés pour tous les menus : {first} et {second}"
+msgstr ""
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "deux fichiers sont donnés pour le menu « {name} » : {first} et {second}"
 msgstr ""
 
 #: bdstyler/core/quick_disc.py bdstyler/core/user_templates.py
@@ -9549,6 +9595,17 @@ msgid "Modèle « {name} » supprimé."
 msgstr ""
 
 #: bdstyler/gui/template_files.py
+msgid "Liens non gardés"
+msgstr ""
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid ""
+"Le modèle « {name} » est enregistré, mais pas ses liens vers les fichiers : "
+"{error}"
+msgstr ""
+
+#: bdstyler/gui/template_files.py
 msgid "Supprimer le modèle"
 msgstr ""
 
@@ -9621,15 +9678,20 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/template_form.py
-msgid "Un modèle porte déjà ce nom : il sera remplacé."
-msgstr ""
-
-#: bdstyler/gui/template_form.py
 msgid "Remplacer"
 msgstr ""
 
 #: bdstyler/gui/template_form.py
 msgid "Enregistrer le modèle"
+msgstr ""
+
+#: bdstyler/gui/template_form.py
+msgid "Un modèle porte déjà ce nom : il sera remplacé."
+msgstr ""
+
+#: bdstyler/gui/template_form.py
+#, python-brace-format
+msgid "Il ne sera plus lié à ces fichiers : {files}"
 msgstr ""
 
 #: bdstyler/gui/template_gallery.py

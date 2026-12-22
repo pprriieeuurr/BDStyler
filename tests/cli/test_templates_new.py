@@ -5,7 +5,9 @@ made from one of them and videos.
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -29,6 +31,7 @@ from bdstyler.models import (
     MediaInfo,
     MenuMusic,
     Project,
+    SourceChapter,
     SubtitleColor,
     SubtitleSize,
     TextElement,
@@ -63,6 +66,17 @@ def fake_media(monkeypatch: pytest.MonkeyPatch) -> None:
     def video(path: Path) -> MediaInfo:
         if path.stem.startswith("broken"):
             raise ProbeError(f"« {path.name} » : illisible")
+        if path.suffix in (".gif", ".avif"):  # a picture of one frame, or that lasts no time
+            container = "gif" if path.suffix == ".gif" else "mov,mp4,m4a,3gp,3g2,mj2"
+            picture = VideoStreamInfo(
+                index=0, codec="av1", width=64, height=36, frame_rate=FPS_23_976
+            )
+            return MediaInfo(
+                path=path,
+                container=container,
+                duration_ms=100 if path.suffix == ".gif" else 0,
+                video=picture,
+            )
         if path.suffix == ".png":
             return MediaInfo(
                 path=path,
@@ -78,6 +92,9 @@ def fake_media(monkeypatch: pytest.MonkeyPatch) -> None:
             path=path,
             container="matroska,webm",
             duration_ms=1_500_000,
+            chapters=[SourceChapter(time_ms=0), SourceChapter(time_ms=600_000)]
+            if path.stem == "chaptered"
+            else [],
             video=None if path.suffix == ".mp3" else picture,
             audio=[AudioStreamInfo(index=1, codec="ac3", channels=2, language="fre")],
         )
@@ -164,6 +181,7 @@ class TestTemplates:
             "description": listed["series"]["description"],
             "user": False,
             "slots": 6,
+            "video_format": "1080",
             "variants": ["teal", "amber", "violet"],
             "links": 0,
         }
@@ -180,7 +198,7 @@ class TestTemplates:
         assert run_cli("templates", "Ma série") == cli.SUCCESS
         out = capsys.readouterr().out.splitlines()
         assert out[0] == "user:Ma série  « Ma série » : 6 vidéos"
-        assert out[1] == "Menu 1 « Menu principal »"
+        assert out[1:3] == ["Format vidéo : 1080 (1920 × 1080)", "Menu 1 « Menu principal »"]
         assert f"    musique : song.mp3 (lié à {folder / 'song.mp3'})" in out
         assert f"    image 1 « Vignette » : thumb.png (lié à {folder / 'thumb.png'})" in out
         assert "    texte 1 : « Saison 1 »" in out
@@ -289,8 +307,10 @@ class TestNew:
                 {"name": "Épisode 2", "video": str(folder / "Episode 2.mkv")},
             ],
             "removed_slots": 4,
+            "removed_chapter_buttons": 0,
             "frame_rate": "23.976",
             "warnings": [],
+            "errors": [],
         }
 
     def test_the_settings_of_the_disc(self, run_cli: Run, folder: Path) -> None:
@@ -393,6 +413,8 @@ class TestNew:
             ("missing.mkv", "la vidéo « {path} » est introuvable"),
             ("broken.mkv", "broken.mkv : « broken.mkv » : illisible"),
             ("thumb.png", "thumb.png : ce n'est pas une vidéo"),
+            ("anim.gif", "anim.gif : ce n'est pas une vidéo"),
+            ("still.avif", "still.avif : ce n'est pas une vidéo"),
             ("song.mp3", "song.mp3 : ce n'est pas une vidéo"),
         ],
     )
@@ -405,6 +427,8 @@ class TestNew:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         (folder / "broken.mkv").write_bytes(b"x")
+        (folder / "anim.gif").write_bytes(b"x")
+        (folder / "still.avif").write_bytes(b"x")
         args = ["disc.bdstyler", "Episode 1.mkv", video, "--template", "series"]
         assert new(run_cli, *args) == cli.UNUSABLE
         assert message.format(path=folder / video) in capsys.readouterr().err
@@ -507,3 +531,100 @@ class TestLinks:
         assert new(run_cli, *args) == cli.SUCCESS
         labels = [b.label for b in project_at(folder).menus[0].buttons()]
         assert labels == ["Tout lire", "Épisode 1"]
+
+
+class TestWhatIsSaid:
+    def test_the_chapters_that_a_video_does_not_have(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (folder / "chaptered.mkv").write_bytes(b"x")
+        args = ["disc.bdstyler", "chaptered.mkv", "--template", "movie", "--text", "8=Final"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        out = capsys.readouterr().out
+        assert "4 boutons de chapitre retirés : leurs vidéos n'ont pas ces chapitres." in out
+        assert "« 8 » : ce qu'il désigne a été retiré du disque" in out
+        args = ["two.bdstyler", "chaptered.mkv", "--template", "movie", "--json"]
+        assert new(run_cli, *args, "--text", "6=First") == cli.SUCCESS
+        read = output(capsys)
+        assert (read["removed_chapter_buttons"], read["warnings"]) == (4, [])
+
+    def test_a_project_that_cannot_be_compiled_yet(
+        self,
+        run_cli: Run,
+        folder: Path,
+        store: TemplateStore,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        project = build_template("movie-bonuses")
+        extras = project.menus[2]
+        extras.elements = [e for e in extras.elements if getattr(e, "label", "") != "Retour"]
+        store.add(project, "Sans retour")
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "Sans retour"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        out = capsys.readouterr().out
+        assert "Avertissement : le projet ne peut pas encore être compilé : " in out
+        assert f"« {extras.name} » n'a aucun bouton visible" in out
+        assert new(run_cli, "two.bdstyler", *args[1:], "--json") == cli.SUCCESS
+        assert len(output(capsys)["errors"]) == 1
+
+    def test_the_video_format_of_a_template(
+        self,
+        run_cli: Run,
+        folder: Path,
+        store: TemplateStore,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        store.add(build_template("series", video_format=VideoFormat.HD_720), "En 720")
+        assert run_cli("templates", "En 720") == cli.SUCCESS
+        assert "Format vidéo : 720p (1280 × 720), expérimental" in capsys.readouterr().out
+        assert run_cli("templates") == cli.SUCCESS
+        assert "    Format vidéo : 720p" in capsys.readouterr().out
+        assert run_cli("templates", "--json") == cli.SUCCESS
+        listed = {entry["name"]: entry["video_format"] for entry in output(capsys)}
+        assert (listed["En 720"], listed["Série"]) == ("720", "1080")
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "En 720"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        assert project_at(folder).disc.video_format is VideoFormat.HD_720
+
+    def test_a_template_cannot_give_orders_to_the_terminal(
+        self,
+        run_cli: Run,
+        folder: Path,
+        store: TemplateStore,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        project = build_template("series")
+        project.menus[0].name = "\x1b]0;owned\x07Menu\u202e"
+        text = next(e for e in project.menus[0].elements if isinstance(e, TextElement))
+        text.text = "\x1b[2KHello\nWorld"
+        store.add(project, "Bad \x1b[31mname", "One\n\x1b]52;c;eA==\x07two")
+        for arguments in (["templates"], ["templates", "Bad \x1b[31mname"]):
+            assert run_cli(*arguments) == cli.SUCCESS
+            out = capsys.readouterr().out
+            assert not any(c in out for c in "\x1b\x07\u202e"), out
+        assert "Hello World" in out
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "Bad \x1b[31mname"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        assert "\x1b" not in capsys.readouterr().out
+        assert new(run_cli, *args) == cli.UNUSABLE  # it exists
+        args = ["two.bdstyler", "Episode 1.mkv", "--template", "\x1b[31m"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert "\x1b" not in capsys.readouterr().err
+
+    def test_a_text_that_is_not_utf8(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series", "--name", "a\udce9"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert "n'est pas en UTF-8" in capsys.readouterr().err
+        assert not (folder / "disc.bdstyler").exists()
+
+    @pytest.mark.skipif(sys.platform != "linux", reason="other systems refuse such a file name")
+    def test_a_video_whose_name_is_not_utf8(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        video = os.fsdecode(b"caf\xe9.mkv")
+        (folder / video).write_bytes(b"x")
+        assert new(run_cli, "disc.bdstyler", video, "--template", "movie") == cli.UNUSABLE
+        assert "caf\\udce9.mkv » n'est pas en UTF-8" in capsys.readouterr().err
+        assert not (folder / "disc.bdstyler").exists()

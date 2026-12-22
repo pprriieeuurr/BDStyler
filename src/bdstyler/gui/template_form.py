@@ -164,10 +164,11 @@ class _LinkRow(QWidget):
     def __init__(self, item: TemplateFile, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.file = item.path
-        text = tr("{file} ({menus})").format(file=item.path.name, menus=join_list(item.menus))
-        self.box = QCheckBox(text.replace("&", "&&"))  # a name, not an access key
+        self._menus = item.menus
+        self.box = QCheckBox()
         #: The file that the projects made from the template will read.
-        self.path = ElidedLabel(str(item.path), "muted", Qt.TextElideMode.ElideMiddle)
+        self.path = ElidedLabel("", "muted", Qt.TextElideMode.ElideMiddle)
+        self.show_file(item.path)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(2)
@@ -176,6 +177,12 @@ class _LinkRow(QWidget):
         indented.setContentsMargins(26, 0, 0, 0)  # below the text of the box
         indented.addWidget(self.path)
         layout.addLayout(indented)
+
+    def show_file(self, file: Path) -> None:
+        """Names the row after ``file``, which the projects made from the template will read."""
+        text = tr("{file} ({menus})").format(file=file.name, menus=join_list(self._menus))
+        self.box.setText(text.replace("&", "&&"))  # a name, not an access key
+        self.path.setText(str(file))
 
 
 class SaveTemplateDialog(_NameDialog):
@@ -248,6 +255,7 @@ class SaveTemplateDialog(_NameDialog):
         for item in template_files(project):
             row = _LinkRow(item)
             row.box.clicked.connect(lambda _checked=False, file=item.path: self._touched.add(file))
+            row.box.toggled.connect(lambda _checked: self._warn())
             self.link_rows.append(row)
             links_section.addWidget(row)
 
@@ -294,18 +302,29 @@ class SaveTemplateDialog(_NameDialog):
             target = previous.get(row.file)
             # a copy that BDStyler made is offered only for the file that it stands for
             row.setVisible(target is not None or not self._is_copy(row.file))
-            row.path.setText(str(target or row.file))
+            row.show_file(target or row.file)
             if row.file not in self._touched:
                 row.box.setChecked(target is not None)
         self.links_box.setVisible(any(not row.isHidden() for row in self.link_rows))
 
     def _check_name(self, *_args: object) -> None:
         taken = self._name_taken()
-        self.warning.setText(tr("Un modèle porte déjà ce nom : il sera remplacé.") if taken else "")
-        self.warning.setVisible(taken)
         self.accept_button.setText(tr("Remplacer") if taken else tr("Enregistrer le modèle"))
         self.accept_button.setEnabled(bool(self.values()[0]))
         self._show_links()
+        self._warn()
+
+    def _warn(self) -> None:
+        """What saving under the name typed replaces, and the links that it gives up."""
+        lines = []
+        if self._name_taken():
+            lines.append(tr("Un modèle porte déjà ce nom : il sera remplacé."))
+            lost = set(self._previous_links().values()) - set(self.form().links.values())
+            if lost:
+                files = join_list(sorted(str(file) for file in lost))
+                lines.append(tr("Il ne sera plus lié à ces fichiers : {files}").format(files=files))
+        self.warning.setText("\n".join(lines))
+        self.warning.setVisible(bool(lines))
 
 
 def _section(title: str) -> tuple[QWidget, QVBoxLayout]:

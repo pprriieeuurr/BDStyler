@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor, QDropEvent, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
-from bdstyler.core import user_templates
+from bdstyler.core import template_links, user_templates
 from bdstyler.core.templates import BLANK, build_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, write_template
 from bdstyler.gui import template_files
@@ -640,7 +640,64 @@ def test_a_copy_that_bdstyler_made_is_offered_for_the_file_it_stands_for(
     dialog.name_edit.setText("Old")
     row = dialog.link_rows[0]
     assert not row.isHidden() and row.box.isChecked() and row.path.text() == str(original)
+    assert row.box.text() == f"the next thumbnail.png ({project.menus[0].name})"  # what is read
     assert dialog.form().links == {thumbnail: original}
+    dialog.name_edit.setText("New")
+    assert row.box.text() == f"thumbnail.png ({project.menus[0].name})"
+
+
+def test_the_links_that_saving_gives_up_are_said(qapp: QApplication, tmp_path: Path) -> None:
+    project, thumbnail, logo = linked_project(tmp_path / "pictures")
+    other = tmp_path / "elsewhere.png"
+    dialog = SaveTemplateDialog(
+        project,
+        taken=["Old"],
+        previous=lambda name: {thumbnail: other, logo: logo} if name == "Old" else {},
+    )
+    dialog.name_edit.setText("Old")
+    replaced = "Un modèle porte déjà ce nom : il sera remplacé."
+    assert dialog.warning.text() == replaced
+    dialog.link_rows[0].box.click()
+    lost = f"Il ne sera plus lié à ces fichiers : {other}"
+    assert dialog.warning.text() == f"{replaced}\n{lost}"
+    dialog.link_rows[0].box.click()
+    assert dialog.warning.text() == replaced
+    dialog.name_edit.setText("New")
+    assert dialog.warning.isHidden()
+
+
+@pytest.mark.parametrize("operation", ["save", "rename"])
+def test_a_template_saved_without_its_links_is_said_so(
+    operation: str,
+    window: MainWindow,
+    store: TemplateStore,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    project, thumbnail, _logo = linked_project(tmp_path / "pictures")
+    mine = store.add(project, "Mine", links={thumbnail: thumbnail})
+
+    def refused(*args: object) -> None:
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(template_links, "write_links", refused)
+    errors: list[tuple[str, str]] = []
+    window.report_error = lambda title, text: errors.append((title, text))
+    if operation == "save":
+        window.set_document(ProjectDocument(project))
+        links = {thumbnail: thumbnail}
+        window.ask_new_template = lambda _project: TemplateForm(
+            "Other", "", ("",) * len(project.titles), links
+        )
+        window.save_as_template()
+    else:
+        window.ask_template_name = lambda template: ("Other", "")
+        window.rename_template(mine.key)
+    [(title, text)] = errors
+    assert title == "Liens non gardés"
+    assert text.startswith("Le modèle « Other » est enregistré, mais pas ses liens")
+    assert "locked" in text
+    assert "Other" in [template.name for template in store.templates()]
 
 
 def test_the_template_keeps_the_links_and_a_new_project_reads_them(

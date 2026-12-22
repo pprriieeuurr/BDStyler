@@ -350,3 +350,131 @@ def test_a_link_keeps_the_path_that_was_given(
     assert store.apply_links(template, made) == []
     assert background_of(made) == latest
     assert latest in project_paths(made)
+
+
+def held(store: TemplateStore, template: UserTemplate, media: dict[str, Path]) -> Project:
+    """A project made from ``template`` while the thumbnail is away: it holds the copy."""
+    media["thumb"].rename(media["thumb"].with_suffix(".away"))
+    project = template.build()
+    assert store.apply_links(template, project)
+    media["thumb"].with_suffix(".away").rename(media["thumb"])
+    assert store.is_copy(background_of(project))
+    return project
+
+
+def save_again(store: TemplateStore, project: Project, replacing: UserTemplate) -> UserTemplate:
+    """What the window does: each file that the replaced template linked is kept linked."""
+    previous = store.linked_files(replacing, stale=True)
+    files = [item.path for item in user_templates.template_files(project)]
+    links = {file: previous[file] for file in files if file in previous}
+    return store.add(project, "Series", replacing=replacing, links=links)
+
+
+def test_a_project_that_holds_an_earlier_copy_keeps_the_link(
+    store: TemplateStore, media: dict[str, Path]
+) -> None:
+    logo_first = project_of(media)
+    logo_first.menus[0].background = Background(kind=BackgroundKind.IMAGE, image_path=media["logo"])
+    logo_first.menus[0].elements.append(ImageElement(path=media["thumb"]))
+    template = store.add(logo_first, "Series", links={media["thumb"]: media["thumb"]})
+    project = held(store, template, media)  # the thumbnail as image2.png
+    old_copy = [e for e in project.menus[0].elements if isinstance(e, ImageElement)][-1].path
+    assert old_copy is not None and old_copy.name == "image2.png"
+    project.menus[0].background = Background()  # the logo goes: the thumbnail becomes image1
+    project.menus[0].elements = [
+        e
+        for e in project.menus[0].elements
+        if not isinstance(e, ImageElement) or e.path == old_copy
+    ]
+    for _ in range(2):  # saved again, then once more from the same project
+        template = save_again(store, project, template)
+        links = store.links_of(template)
+        assert links is not None and list(links.targets.values()) == [media["thumb"]]
+        assert store.linked_files(template)[old_copy] == media["thumb"]
+
+
+def test_the_history_of_a_link_stays_short_and_only_names_copies(
+    store: TemplateStore, media: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(template_links, "MAX_COPIES", 3)
+    template = save(store, media, "thumb")
+    for number in range(5):
+        media["thumb"].write_bytes(PNG + bytes([number]))
+        template = store.add(
+            project_of(media), "Series", replacing=template, links={media["thumb"]: media["thumb"]}
+        )
+    links = store.links_of(template)
+    assert links is not None
+    [history] = links.copies.values()
+    assert len(history) == 3 and len(set(history)) == 3
+    path = sidecar(store, template)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["copies"] = {inside: ["../../x.png", "a/b"] for inside in data["links"]}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    links = store.links_of(template)
+    assert links is not None and list(links.copies.values()) == [[]]
+
+
+def test_out_of_date_links_still_say_what_was_linked(
+    store: TemplateStore, media: dict[str, Path]
+) -> None:
+    template = save(store, media, "thumb")
+    copy = background_of(template.build())
+    template.path.write_bytes(template.path.read_bytes() + b"\x00")  # changed by other means
+    assert store.linked_files(template) == {}
+    assert store.linked_files(template, stale=True) == {
+        media["thumb"]: media["thumb"],
+        copy: media["thumb"],
+    }
+
+
+@pytest.mark.parametrize("operation", ["save", "replace", "rename"])
+def test_links_that_cannot_be_written_are_said_apart(
+    operation: str,
+    store: TemplateStore,
+    media: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    template = save(store, media, "thumb") if operation != "save" else None
+
+    def refused(*args: object) -> None:
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(template_links, "write_links", refused)
+    with pytest.raises(user_templates.LinksError, match="locked"):
+        if operation == "rename":
+            assert template is not None
+            store.rename(template, "Another name", "")
+        else:
+            links = {media["thumb"]: media["thumb"]}
+            store.add(project_of(media), "Series", replacing=template, links=links)
+    [written] = store.templates()  # the template itself is saved
+    assert written.name == ("Another name" if operation == "rename" else "Series")
+
+
+def test_links_that_cannot_be_removed_do_not_fail(
+    store: TemplateStore, media: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    template = save(store, media, "thumb")
+
+    def refused(*args: object) -> None:
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(template_links, "write_links", refused)
+    store.delete(template)
+    assert store.templates() == []
+
+
+@pytest.mark.parametrize("target", ["/tmp/x\x00.png", "/tmp/x\ud800.png"])
+def test_a_link_to_no_possible_file_is_left_aside(
+    store: TemplateStore, media: dict[str, Path], target: str
+) -> None:
+    template = save(store, media, "thumb")
+    path = sidecar(store, template)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["links"] = dict.fromkeys(data["links"], target)
+    path.write_text(json.dumps(data), encoding="utf-8")
+    project = template.build()
+    [problem] = store.apply_links(template, project)
+    assert problem.startswith("Fichier introuvable : ")
+    assert store.is_copy(background_of(project))

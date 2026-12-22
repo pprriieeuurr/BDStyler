@@ -20,7 +20,8 @@ A template of the user may also keep some of them as links to files of this comp
 project made from it reads them as they are then (a picture made anew for each disc, for
 instance): the links are written beside the templates, never in them
 (:mod:`bdstyler.core.template_links`), and the copy that the template holds stands for a file that
-is not there.
+is not there. They are written after the template file: :class:`LinksError` says that only they
+could not be.
 """
 
 from __future__ import annotations
@@ -37,7 +38,7 @@ import stat
 import tempfile
 import zipfile
 import zlib
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import IO, Any
@@ -66,6 +67,7 @@ __all__ = [
     "FILE_EXTENSION",
     "FORMAT_VERSION",
     "KEY_PREFIX",
+    "LinksError",
     "TemplateContent",
     "TemplateError",
     "TemplateFile",
@@ -128,6 +130,10 @@ _BROKEN = (
 
 class TemplateError(Exception):
     """A template that cannot be read or written; the message says why."""
+
+
+class LinksError(TemplateError):
+    """The template file was written, but what it links to could not be; the message says why."""
 
 
 def is_template_file(path: Path) -> bool:
@@ -546,14 +552,21 @@ def read_template(path: Path) -> TemplateContent:
         return _content(archive)
 
 
+def _copy_name(archive: zipfile.ZipFile, inside: str) -> str:
+    """The name of the copy of the file ``inside``, below the folder of the copies: given by its
+    content.
+    """
+    digest = hashlib.sha256()
+    with archive.open(inside) as stream:
+        while block := stream.read(1 << 20):
+            digest.update(block)
+    return f"{digest.hexdigest()[:32]}/{PurePosixPath(inside).name}"
+
+
 def _extracted(archive: zipfile.ZipFile, inside: str, folder: Path) -> Path:
     """The copy of the file ``inside`` in ``folder``, under a name given by its content."""
     info = archive.getinfo(inside)
-    digest = hashlib.sha256()
-    with archive.open(info) as stream:
-        while block := stream.read(1 << 20):
-            digest.update(block)
-    target = folder / digest.hexdigest()[:32] / PurePosixPath(inside).name
+    target = folder / _copy_name(archive, inside)
     if target.is_file() and target.stat().st_size == info.file_size:
         return target
     try:
@@ -603,7 +616,7 @@ def check_menu_file(target: Path, kind: str, readable: Callable[[Path], bool] | 
             raise TemplateError(tr("Fichier trop volumineux : {path}").format(path=target))
         with target.open("rb") as stream:
             known = _format_of(stream, kind) is not None
-    except OSError as exc:
+    except (OSError, ValueError) as exc:  # ValueError: a path that no file can have
         raise TemplateError(missing) from exc
     if kind == "image":
         if not known or (readable is not None and not readable(target)):
@@ -785,16 +798,22 @@ class TemplateStore:
         pictures and musics of the project that the template keeps as links, each by the path
         that the project gives it, with the file that the projects made from the template read
         (usually that very one). The template keeps no other link, not even those of the one that
-        it replaces.
+        it replaces, but it remembers the copies that have stood for the files that it keeps
+        linked (:meth:`linked_files`). :class:`LinksError`: the template is written, not its
+        links.
         """
         path = replacing.path if replacing is not None else self._new_path(_checked_name(name))
+        previous = self.links_of(replacing) if replacing is not None else None
         written = write_template(path, project, name, description)
         targets = {
             inside: Path(os.path.abspath(links[file]))
             for (file, _kind), inside in written.items()
             if links is not None and file in links
         }
-        self._write_links(path, targets)
+        try:
+            self._write_links(path, targets, self._copies_history(path, targets, previous))
+        except TemplateError as exc:
+            raise LinksError(str(exc)) from exc
         return self._template(path, read_template(path))
 
     # ------------------------------------------------------------------ links
@@ -806,25 +825,64 @@ class TemplateStore:
             return None
         return template_links.read_links(self._folder(template_links.FOLDER), template.path)
 
-    def _write_links(self, path: Path, targets: Mapping[str, Path]) -> None:
-        try:
-            template_links.write_links(self._folder(template_links.FOLDER), path, targets)
-        except OSError as exc:
-            raise TemplateError(f"{path.name}\n\n{exc}") from exc
+    def _copies_history(
+        self,
+        path: Path,
+        targets: Mapping[str, Path],
+        previous: template_links.Links | None,
+    ) -> dict[str, list[str]]:
+        """The copies that have stood for each file of ``targets``, by its name in the template
+        just written to ``path``: those that the links of the template it replaced
+        (``previous``) remember, and its own, the latest last.
+        """
+        if not targets:
+            return {}
+        before: dict[Path, list[str]] = {}
+        if previous is not None:
+            for inside, target in previous.targets.items():
+                before.setdefault(target, []).extend(previous.copies.get(inside, ()))
+        with _opened(path) as archive:
+            now = {inside: _copy_name(archive, inside) for inside in targets}
+        history: dict[str, list[str]] = {}
+        for inside, target in targets.items():
+            earlier = [name for name in before.get(target, ()) if name != now[inside]]
+            history[inside] = [*dict.fromkeys(earlier), now[inside]]
+        return history
 
-    def linked_files(self, template: UserTemplate) -> dict[Path, Path]:
+    def _write_links(
+        self,
+        path: Path,
+        targets: Mapping[str, Path],
+        copies: Mapping[str, Sequence[str]] | None = None,
+    ) -> None:
+        try:
+            template_links.write_links(self._folder(template_links.FOLDER), path, targets, copies)
+        except (OSError, UnicodeError) as exc:  # UnicodeError: a name of file not in UTF-8
+            if not targets:  # nothing is lost: what stays is out of date for this file
+                _LOG.warning("Links of a template not removed: %s (%s)", path, exc)
+                return
+            raise LinksError(f"{path.name}\n\n{exc}") from exc
+
+    def linked_files(self, template: UserTemplate, *, stale: bool = False) -> dict[Path, Path]:
         """What stands, in a project made from ``template``, for what it links to: each linked
-        file, and the copy of the template that takes its place when it cannot be used; each
-        with the linked file. Nothing for links that are out of date.
+        file, and the copies that have taken its place when it could not be used, of this
+        template and of those of its name that it replaced; each with the linked file. Nothing
+        for links that are out of date, unless ``stale``: they then say nothing of the copies
+        that the template holds now.
         """
         links = self.links_of(template)
-        if links is None or not links.current:
+        if links is None or not (links.current or stale):
             return {}
+        folder = self._folder("template-files")
         found = {target: target for target in links.targets.values()}
-        copies = _extracted_project(template.path, template.files)[1]
         for inside, target in links.targets.items():
-            if inside in copies:
-                found[copies[inside]] = target
+            for name in links.copies.get(inside, ()):
+                found[folder / name] = target
+        if links.current:
+            copies = _extracted_project(template.path, template.files)[1]
+            for inside, target in links.targets.items():
+                if inside in copies:
+                    found[copies[inside]] = target
         return found
 
     def is_copy(self, file: Path) -> bool:
@@ -902,7 +960,9 @@ class TemplateStore:
             raise TemplateError(f"{destination}\n\n{exc}") from exc
 
     def rename(self, template: UserTemplate, name: str, description: str) -> UserTemplate:
-        """Gives the template another name and description; its file keeps its name."""
+        """Gives the template another name and description; its file keeps its name.
+        :class:`LinksError`: it is renamed, but its links could not be written again.
+        """
         name = _checked_name(name)
         links = self.links_of(template)  # read before the file changes
         with _opened(template.path) as source:
@@ -920,7 +980,7 @@ class TemplateStore:
         except OSError as exc:
             raise TemplateError(f"{template.path.name}\n\n{exc}") from exc
         if links is not None and links.current:  # out-of-date ones stay out of date
-            self._write_links(template.path, links.targets)
+            self._write_links(template.path, links.targets, links.copies)
         return self._template(template.path, read_template(template.path))
 
     def delete(self, template: UserTemplate) -> None:

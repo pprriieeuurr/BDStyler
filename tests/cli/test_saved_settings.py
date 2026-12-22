@@ -84,6 +84,42 @@ class TestSavedSettings:
         assert first.ejections == 0  # as saved: the command line says nothing of it
         assert "dernière gravure" not in capsys.readouterr().out
 
+    def test_a_speed_that_the_disc_does_not_offer_is_not_asked(
+        self, machine: Machine, iso: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        drive = SimulatedDrive(settle_polls=0)
+        drive.speeds = drive.speeds[1:]  # no 6×
+        machine(drive)
+        assert burn("--saved-settings", iso, burn_speed=26976) == cli.SUCCESS
+        assert drive.speeds_asked[0] == 8992  # the careful speed, as the window takes it
+        assert 17984 not in drive.speeds_asked
+        out = capsys.readouterr().out
+        assert "La vitesse de la dernière gravure (6×) n'est pas proposée" in out
+        assert "Vitesse de la dernière gravure : " not in out
+
+    def test_each_copy_takes_the_speed_that_its_disc_offers(
+        self,
+        machine: Machine,
+        iso: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        change = SimulatedDrive.new_disc
+
+        def other(drive: SimulatedDrive) -> None:
+            change(drive)
+            drive.speeds = drive.speeds[1:]  # the next disc offers no 6×
+
+        monkeypatch.setattr(SimulatedDrive, "new_disc", other)
+        drive = SimulatedDrive(settle_polls=0, replaced_after=1)
+        machine(drive)
+        assert burn("--saved-settings", "--copies", "2", iso, burn_speed=26976) == cli.SUCCESS
+        assert drive.speeds_asked[0] == 26976
+        assert drive.speeds_asked.count(26976) == 1 and 17984 not in drive.speeds_asked
+        out = capsys.readouterr().out
+        assert out.count("Vitesse de la dernière gravure : 6×") == 1
+        assert out.count("(6×) n'est pas proposée pour ce disque") == 1
+
     def test_without_any_burn_yet(
         self,
         drives: tuple[SimulatedDrive, SimulatedDrive],

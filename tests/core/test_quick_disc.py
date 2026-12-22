@@ -6,6 +6,7 @@ texts and musics put in place of its own, and the videos in its slots.
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ import pytest
 from bdstyler.core import media_import, quick_disc, user_templates
 from bdstyler.core.media_import import Analysis
 from bdstyler.core.quick_disc import Changes, QuickDiscError
-from bdstyler.core.slots import empty_slots
+from bdstyler.core.slots import empty_slots, natural_order
 from bdstyler.core.templates import build_template, get_template
 from bdstyler.core.user_templates import TemplateStore, UserTemplate
 from bdstyler.encoders.ffprobe import ProbeError
@@ -22,6 +23,7 @@ from bdstyler.models import (
     FPS_25,
     AudioStreamInfo,
     BackgroundKind,
+    Button,
     FrameRate,
     ImageElement,
     MediaInfo,
@@ -144,6 +146,35 @@ class TestMenuItems:
         assert first == texts[:1]
         assert quick_disc.find_items(texts, "99", lambda i: "") == []
 
+    def test_what_is_listed_wins_over_the_names_of_the_elements(self) -> None:
+        """A heading named after its text must not take the place of the button that shows it."""
+        project = build_template("movie")
+        texts = quick_disc.text_items(project)
+
+        def shown(item: quick_disc.MenuItem) -> str:
+            return quick_disc.shown_text(item.element)
+
+        [button] = quick_disc.find_items(texts, "Chapitres", shown)
+        [heading] = quick_disc.find_items(texts, "CHAPITRES", shown)
+        assert isinstance(button.element, Button) and isinstance(heading.element, TextElement)
+        assert heading.element.name == "CHAPITRES"
+        assert quick_disc.find_items(texts, "  chapitres ", shown) == [button, heading]
+
+    def test_the_name_of_an_element_when_nothing_shows_it(self) -> None:
+        project = build_template("movie")
+        project.menus[0].elements.append(TextElement(name="Hint", text="Press OK"))
+        texts = quick_disc.text_items(project)
+        [found] = quick_disc.find_items(texts, "hint", lambda i: quick_disc.shown_text(i.element))
+        assert quick_disc.shown_text(found.element) == "Press OK"
+        assert quick_disc.find_items(texts, "   ", lambda i: "") == []
+
+    def test_a_superscript_is_not_a_number(self) -> None:
+        project = build_template("movie")
+        assert quick_disc.find_items(quick_disc.text_items(project), "²", lambda i: "") == []
+        assert quick_disc.find_menus(project, "²") == []
+        names = [Path("²1.mkv"), Path("10.mkv"), Path("2.mkv")]
+        assert natural_order(names)[:2] == [Path("2.mkv"), Path("10.mkv")]
+
     def test_a_menu_by_number_or_name(self) -> None:
         project = build_template("movie")
         assert quick_disc.find_menus(project, "2") == [project.menus[1]]
@@ -209,6 +240,40 @@ class TestChanges:
         with pytest.raises(QuickDiscError, match=message):
             quick_disc.apply_changes(build_template("movie"), changes)
 
+    def test_each_text_and_picture_changed_is_told(self, files: dict[str, Path]) -> None:
+        project = build_template("movie")
+        project.menus[0].elements.append(ImageElement(path=files["thumb"], name="Logo"))
+        changed = quick_disc.apply_changes(
+            project,
+            Changes(texts=[("Retour", "Back")], pictures=[("Logo", files["other"])]),
+        )
+        assert [reference for reference, _ in changed] == ["Retour", "Logo"]
+        elements = {e.id: e for menu in project.menus for e in menu.elements}
+        assert [quick_disc.shown_text(elements[i]) for i in changed[0][1]] == ["Back"]
+        assert [elements[i].name for i in changed[1][1]] == ["Logo"]
+
+    @pytest.mark.parametrize("kind", ["backgrounds", "musics"])
+    def test_a_menu_given_two_files(self, kind: str, files: dict[str, Path]) -> None:
+        project = build_template("movie")
+        main = project.menus[0].name
+        first, second = files["back"], files["other"]
+        if kind == "musics":
+            first = second = files["song"]
+        for changes, message in (
+            ([("1", first), (main.upper(), second)], f"pour le menu « {main} »"),
+            ([("", first), ("", second)], "pour tous les menus"),
+        ):
+            with pytest.raises(QuickDiscError, match=message):
+                quick_disc.apply_changes(project, Changes(**{kind: changes}))
+
+    def test_a_file_that_every_menu_replaces_is_checked_too(
+        self, files: dict[str, Path], tmp_path: Path
+    ) -> None:
+        missing = tmp_path / "typo.png"
+        changes = Changes(backgrounds=[("", missing), ("1", files["back"]), ("2", files["other"])])
+        with pytest.raises(QuickDiscError, match=r"Fichier introuvable : .*typo\.png"):
+            quick_disc.apply_changes(build_template("movie"), changes)
+
     def test_a_picture_that_cannot_be_read(self, files: dict[str, Path]) -> None:
         changes = Changes(backgrounds=[("", files["back"])])
         with pytest.raises(QuickDiscError, match="Image illisible"):
@@ -249,6 +314,18 @@ class TestChanges:
         music = project.menus[0].music
         assert music is not None
         assert (music.path, music.duration_ms) == (files["song"], None)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason='Windows reads ".." as text')
+def test_a_dot_dot_after_a_link_leads_where_the_system_goes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "there" / "sub").mkdir(parents=True)
+    (tmp_path / "here").mkdir()
+    (tmp_path / "here" / "link").symlink_to(tmp_path / "there" / "sub")
+    monkeypatch.chdir(tmp_path / "here")
+    assert quick_disc.absolute("link/../p.bdstyler") == tmp_path / "there" / "p.bdstyler"
+    assert quick_disc.absolute("p.bdstyler") == tmp_path / "here" / "p.bdstyler"
 
 
 class TestVideos:

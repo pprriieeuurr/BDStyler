@@ -3160,10 +3160,10 @@ msgstr ""
 #: bdstyler/cli.py
 msgid ""
 "relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "
-"--drive et --no-eject s'y ajoutent"
+"--drive, --no-eject et --saved-settings s'y ajoutent"
 msgstr ""
 "rilegge un disco già masterizzato e lo confronta con l'immagine, senza "
-"scrivere nulla: si aggiungono solo --drive e --no-eject"
+"scrivere nulla: si aggiungono solo --drive, --no-eject e --saved-settings"
 
 #: bdstyler/cli.py
 msgid "nomme les modèles, et ce que « new » peut y changer"
@@ -3246,8 +3246,12 @@ msgid "FORMAT"
 msgstr "FORMATO"
 
 #: bdstyler/cli.py
-msgid "format vidéo du disque : 1080 (par défaut) ou 720 (expérimental)"
-msgstr "formato video del disco: 1080 (predefinito) o 720 (sperimentale)"
+msgid ""
+"format vidéo du disque : 1080 ou 720 (expérimental) ; par défaut, celui du "
+"modèle (1080 pour ceux de BDStyler)"
+msgstr ""
+"formato video del disco: 1080 o 720 (sperimentale); in modo predefinito, "
+"quello del modello (1080 per quelli di BDStyler)"
 
 #: bdstyler/cli.py
 msgid "CADENCE"
@@ -3454,6 +3458,15 @@ msgid "{key}  « {name} » : {videos}"
 msgstr "{key}  «{name}»: {videos}"
 
 #: bdstyler/cli.py
+#, python-brace-format
+msgid "{what} : {value}"
+msgstr "{what}: {value}"
+
+#: bdstyler/cli.py bdstyler/core/disc_choices.py
+msgid "Format vidéo"
+msgstr "Formato video"
+
+#: bdstyler/cli.py
 msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
 msgstr ""
 "I collegamenti del modello non sono più aggiornati: si usano le sue copie."
@@ -3494,11 +3507,6 @@ msgstr "{what} «{name}»"
 
 #: bdstyler/cli.py
 #, python-brace-format
-msgid "{what} : {value}"
-msgstr "{what}: {value}"
-
-#: bdstyler/cli.py
-#, python-brace-format
 msgid "texte {number} (bouton)"
 msgstr "testo {number} (pulsante)"
 
@@ -3533,6 +3541,23 @@ msgstr[1] "il modello «{name}» accetta {count} video, non {given}"
 #, python-brace-format
 msgid "impossible d'écrire « {path} » : {error}"
 msgstr "impossibile scrivere «{path}»: {error}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"« {name} » : ce qu'il désigne a été retiré du disque (emplacement non rempli "
+"ou chapitre absent)"
+msgstr ""
+"«{name}»: ciò che indica è stato rimosso dal disco (slot non riempito o "
+"capitolo mancante)"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"« {value} » n'est pas en UTF-8 : un projet ne peut pas le garder (renommez "
+"le fichier)"
+msgstr ""
+"«{value}» non è in UTF-8: un progetto non può conservarlo (rinomina il file)"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -3633,8 +3658,23 @@ msgstr[1] "{count} slot non riempiti rimossi, con i pulsanti che vi portavano."
 
 #: bdstyler/cli.py
 #, python-brace-format
+msgid "{count} bouton de chapitre retiré : sa vidéo n'a pas ce chapitre."
+msgid_plural ""
+"{count} boutons de chapitre retirés : leurs vidéos n'ont pas ces chapitres."
+msgstr[0] ""
+"{count} pulsante di capitolo rimosso: il suo video non ha questo capitolo."
+msgstr[1] ""
+"{count} pulsanti di capitolo rimossi: i loro video non hanno questi capitoli."
+
+#: bdstyler/cli.py
+#, python-brace-format
 msgid "Cadence du disque : {rate}"
 msgstr "Frequenza del disco: {rate}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "le projet ne peut pas encore être compilé : {error}"
+msgstr "il progetto non si può ancora compilare: {error}"
 
 #: bdstyler/cli.py bdstyler/gui/project_files.py
 #, python-brace-format
@@ -3678,11 +3718,6 @@ msgstr "Disco: {disc}"
 
 #: bdstyler/cli.py
 #, python-brace-format
-msgid "Vitesse de la dernière gravure : {speed}"
-msgstr "Velocità dell'ultima masterizzazione: {speed}"
-
-#: bdstyler/cli.py
-#, python-brace-format
 msgid "Dossier : {name}"
 msgstr "Cartella: {name}"
 
@@ -3708,6 +3743,20 @@ msgid ""
 msgstr ""
 "Nota: i dischi vengono espulsi tra una copia e l'altra, per essere cambiati; "
 "--no-eject vale solo per l'ultima."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Vitesse de la dernière gravure : {speed}"
+msgstr "Velocità dell'ultima masterizzazione: {speed}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"La vitesse de la dernière gravure ({speed}) n'est pas proposée pour ce "
+"disque : la vitesse automatique est prise."
+msgstr ""
+"La velocità dell'ultima masterizzazione ({speed}) non è proposta per questo "
+"disco: si usa la velocità automatica."
 
 #: bdstyler/cli.py
 msgid ""
@@ -4378,10 +4427,6 @@ msgid ""
 msgstr ""
 "Il bitrate medio che riempie il disco scelto: la dimensione è nota in "
 "anticipo, la qualità dipende dalla durata"
-
-#: bdstyler/core/disc_choices.py
-msgid "Format vidéo"
-msgstr "Formato video"
 
 #: bdstyler/core/disc_choices.py
 msgid "1080 (1920 × 1080)"
@@ -5611,6 +5656,16 @@ msgstr ""
 #, python-brace-format
 msgid "« {name} » est remplacé deux fois"
 msgstr "«{name}» viene sostituito due volte"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "deux fichiers sont donnés pour tous les menus : {first} et {second}"
+msgstr "sono dati due file per tutti i menu: {first} e {second}"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "deux fichiers sont donnés pour le menu « {name} » : {first} et {second}"
+msgstr "sono dati due file per il menu «{name}»: {first} e {second}"
 
 #: bdstyler/core/quick_disc.py bdstyler/core/user_templates.py
 #, python-brace-format
@@ -10512,6 +10567,18 @@ msgid "Modèle « {name} » supprimé."
 msgstr "Modello «{name}» eliminato."
 
 #: bdstyler/gui/template_files.py
+msgid "Liens non gardés"
+msgstr "Collegamenti non conservati"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid ""
+"Le modèle « {name} » est enregistré, mais pas ses liens vers les fichiers : "
+"{error}"
+msgstr ""
+"Il modello «{name}» è salvato, ma non i suoi collegamenti ai file: {error}"
+
+#: bdstyler/gui/template_files.py
 msgid "Supprimer le modèle"
 msgstr "Elimina il modello"
 
@@ -10593,16 +10660,21 @@ msgstr ""
 "riempire."
 
 #: bdstyler/gui/template_form.py
-msgid "Un modèle porte déjà ce nom : il sera remplacé."
-msgstr "Un modello ha già questo nome: verrà sostituito."
-
-#: bdstyler/gui/template_form.py
 msgid "Remplacer"
 msgstr "Sostituisci"
 
 #: bdstyler/gui/template_form.py
 msgid "Enregistrer le modèle"
 msgstr "Salva il modello"
+
+#: bdstyler/gui/template_form.py
+msgid "Un modèle porte déjà ce nom : il sera remplacé."
+msgstr "Un modello ha già questo nome: verrà sostituito."
+
+#: bdstyler/gui/template_form.py
+#, python-brace-format
+msgid "Il ne sera plus lié à ces fichiers : {files}"
+msgstr "Non sarà più collegato a questi file: {files}"
 
 #: bdstyler/gui/template_gallery.py
 #, python-brace-format
@@ -11395,6 +11467,16 @@ msgstr "«{name}» non contiene alcun sottotitolo SRT leggibile."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Piano non supportato: {problems}"
+
+#~ msgid ""
+#~ "relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "
+#~ "--drive et --no-eject s'y ajoutent"
+#~ msgstr ""
+#~ "rilegge un disco già masterizzato e lo confronta con l'immagine, senza "
+#~ "scrivere nulla: si aggiungono solo --drive e --no-eject"
+
+#~ msgid "format vidéo du disque : 1080 (par défaut) ou 720 (expérimental)"
+#~ msgstr "formato video del disco: 1080 (predefinito) o 720 (sperimentale)"
 
 #, python-brace-format
 #~ msgid ""

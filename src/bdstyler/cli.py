@@ -58,7 +58,8 @@
   cannot read a disc without burning it.
   The drive, the speed and the ejection that the burn window used last are only read with
   ``--saved-settings``, and only where the command line does not say otherwise: a script does the
-  same thing every time unless it asks for them.
+  same thing every time unless it asks for them. Their speed is only asked for a disc that offers
+  it, otherwise the automatic one is, as in the window.
   ``--copies N`` burns the image on N discs in a row (1 to 99), one drive: each disc is ejected —
   whatever ``--no-eject``, which only concerns the last —, then the command waits, for as long
   as it takes, until the drive holds another disc: one that was seen out of the drive, or whose
@@ -78,7 +79,9 @@
   TEMPLATE, its menus, and the pictures, texts and linked files that ``new`` can change, numbered.
 * ``new`` writes a project made from a template and videos (:mod:`bdstyler.core.quick_disc`), ready
   for ``validate`` and ``compile``: the slots are filled in the order of the names of the videos
-  (``--keep-order``: that of the command line), those left empty are removed. ``--background``,
+  (``--keep-order``: that of the command line), those left empty are removed, as are the buttons
+  of the chapters that a video does not have; what would keep the project from being compiled is
+  announced. ``--background``,
   ``--music``, ``--picture``, ``--text`` and ``--subtitles`` put other files and texts in the place
   of those of the template, which its linked files (:mod:`bdstyler.core.template_links`) then fill;
   a linked file that cannot be used stops the command unless ``--use-copies`` accepts the copy
@@ -107,6 +110,7 @@ import dataclasses
 import io
 import json
 import os
+import re
 import signal
 import sys
 import threading
@@ -142,7 +146,7 @@ from bdstyler.burn.system_tool import (
     start_burn,
 )
 from bdstyler.core import diagnosis, quick_disc
-from bdstyler.core.disc_choices import DISC_RATES
+from bdstyler.core.disc_choices import DISC_RATES, VIDEO_FORMAT
 from bdstyler.core.folder_image import (
     TemporaryImage,
     build_kept_image,
@@ -188,6 +192,7 @@ from bdstyler.diagnostics import semantics, udfcheck
 from bdstyler.files import remove_all
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
+    ActionKind,
     BackgroundKind,
     Button,
     DiscType,
@@ -212,6 +217,11 @@ SUCCESS, PROBLEMS, UNUSABLE, INTERRUPTED = 0, 1, 2, 130
 #: that may fail before the wait gives up.
 _WAIT_SECONDS = 2.0
 _LOOK_ATTEMPTS = 5
+#: Characters that a terminal obeys (the control characters), that reorder the text around them
+#: (the marks of direction) or that end a line.
+_UNPRINTABLE = re.compile(
+    "[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]"
+)
 
 Command = Callable[[argparse.Namespace], int]
 
@@ -240,7 +250,7 @@ def main(argv: Sequence[str] | None = None, *, settings: SettingsStore | None = 
     try:
         return command(args)
     except _Unusable as exc:
-        print(f"{PROGRAM}: {exc}", file=sys.stderr)
+        print(f"{PROGRAM}: {_printable(str(exc), lines=True)}", file=sys.stderr)
         return UNUSABLE
     except KeyboardInterrupt:  # Ctrl+C, outside a compilation
         return INTERRUPTED
@@ -255,10 +265,30 @@ def _system_languages() -> list[str]:
 
 def _write_utf8(stream: TextIO) -> None:
     """Writes UTF-8 whatever the system code page (titles in any script, JSON), as Python 3.15
-    does by default.
+    does by default, and never fails on a name that is not text (a file name of Linux in another
+    encoding): it is written escaped.
     """
-    if isinstance(stream, io.TextIOWrapper) and stream.encoding.lower() not in ("utf-8", "utf8"):
+    if not isinstance(stream, io.TextIOWrapper):
+        return
+    if stream.encoding.lower() not in ("utf-8", "utf8"):
         stream.reconfigure(encoding="utf-8", errors="replace")
+    elif stream.errors == "strict":
+        stream.reconfigure(errors="backslashreplace")
+
+
+def _printable(text: str, *, lines: bool = False) -> str:
+    """``text``, which may come from a file that someone else made, as a terminal can write it
+    safely: what it would obey or what would reorder the line is replaced, and so are the ends
+    of lines unless ``lines``.
+    """
+
+    def replaced(match: re.Match[str]) -> str:
+        found = match[0]
+        if found == "\n" and lines:
+            return found
+        return " " if found in "\t\n\r\u2028\u2029" else "\ufffd"
+
+    return _UNPRINTABLE.sub(replaced, text)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -456,7 +486,7 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help=tr(
             "relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "
-            "--drive et --no-eject s'y ajoutent"
+            "--drive, --no-eject et --saved-settings s'y ajoutent"
         ),
     )
     options.add_argument("-h", "--help", action="help", help=tr("affiche cette aide et s'arrête"))
@@ -540,7 +570,10 @@ def _add_template_commands(commands: argparse._SubParsersAction[argparse.Argumen
     options.add_argument(
         "--video-format",
         metavar=tr("FORMAT"),
-        help=tr("format vidéo du disque : 1080 (par défaut) ou 720 (expérimental)"),
+        help=tr(
+            "format vidéo du disque : 1080 ou 720 (expérimental) ; par défaut, celui du modèle "
+            "(1080 pour ceux de BDStyler)"
+        ),
     )
     options.add_argument(
         "--frame-rate",
@@ -971,22 +1004,24 @@ def _list_templates(store: TemplateStore, as_json: bool) -> int:
     """The templates that take videos."""
     listed: list[dict[str, Any]] = []
     for template in templates():
-        slots = len(empty_slots(template.build()))
-        if slots:
-            listed.append(_summary(template, slots, store))
+        project = template.build()
+        if empty_slots(project):
+            listed.append(_summary(template, project, store))
     for own in store.templates():
         try:
             content = read_template(own.path)  # without copying its files
         except TemplateError:
             continue  # deleted meanwhile
-        listed.append(_summary(own, len(empty_slots(content.project)), store))
+        listed.append(_summary(own, content.project, store))
     if as_json:
         _print_json(listed)
         return SUCCESS
     for entry in listed:
         print(_template_line(entry))
-        if entry["description"]:
-            print(f"    {entry['description']}")
+        if entry["description"]:  # its lines stay below the template
+            print("    " + _printable(entry["description"], lines=True).replace("\n", "\n    "))
+        if entry["video_format"] != VideoFormat.HD_1080.value:
+            print("    " + _format_line(entry["video_format"]))
         if entry["variants"]:
             print("    " + tr("Variantes : {list}").format(list=", ".join(entry["variants"])))
         if entry["links"]:
@@ -999,11 +1034,20 @@ def _template_line(entry: dict[str, Any]) -> str:
     count = entry["slots"]
     videos = trn("{count} vidéo", "{count} vidéos", count).format(count=count)
     return tr("{key}  « {name} » : {videos}").format(
-        key=entry["key"], name=entry["name"], videos=videos
+        key=_printable(entry["key"]), name=_printable(entry["name"]), videos=videos
     )
 
 
-def _summary(template: Template | UserTemplate, slots: int, store: TemplateStore) -> dict[str, Any]:
+def _format_line(video_format: str) -> str:
+    """The video format of a template, as ``templates`` says it."""
+    option = VIDEO_FORMAT.option(VideoFormat(video_format))
+    return tr("{what} : {value}").format(what=tr("Format vidéo"), value=option.name)
+
+
+def _summary(
+    template: Template | UserTemplate, project: Project, store: TemplateStore
+) -> dict[str, Any]:
+    """What ``templates`` says of ``template``, whose project is ``project``."""
     own = isinstance(template, UserTemplate)
     links = store.links_of(template) if isinstance(template, UserTemplate) else None
     return {
@@ -1011,7 +1055,8 @@ def _summary(template: Template | UserTemplate, slots: int, store: TemplateStore
         "name": template.name,
         "description": template.description,
         "user": own,
-        "slots": slots,
+        "slots": len(empty_slots(project)),
+        "video_format": project.disc.video_format.value,
         "variants": [variant.key for variant in template.variants],
         "links": 0 if links is None or not links.current else len(links.targets),
     }
@@ -1070,7 +1115,7 @@ def _described(store: TemplateStore, template: Template | UserTemplate) -> dict[
             }
         )
     return {
-        **_summary(template, len(empty_slots(project)), store),
+        **_summary(template, project, store),
         "links_out_of_date": links is not None and not links.current,
         "menus": menus,
     }
@@ -1082,6 +1127,7 @@ def _picture(element: object) -> Path | None:
 
 def _print_template(described: dict[str, Any]) -> None:
     print(_template_line(described))
+    print(_format_line(described["video_format"]))
     if described["variants"]:
         print(tr("Variantes : {list}").format(list=", ".join(described["variants"])))
     if described["links_out_of_date"]:
@@ -1091,32 +1137,36 @@ def _print_template(described: dict[str, Any]) -> None:
         if entry is None or "file" not in entry:
             return tr("aucune")
         if entry["linked"] is None:
-            return str(entry["file"])
-        return tr("{file} (lié à {path})").format(file=entry["file"], path=entry["linked"])
+            return _printable(entry["file"])
+        return tr("{file} (lié à {path})").format(
+            file=_printable(entry["file"]), path=_printable(entry["linked"])
+        )
 
     for menu in described["menus"]:
-        print(tr("Menu {number} « {name} »").format(number=menu["number"], name=menu["name"]))
+        name = _printable(menu["name"])
+        print(tr("Menu {number} « {name} »").format(number=menu["number"], name=name))
         if menu["background"] is not None:
             print("    " + tr("fond : {file}").format(file=shown(menu["background"])))
         print("    " + tr("musique : {file}").format(file=shown(menu["music"])))
         for picture in menu["pictures"]:
             what = tr("image {number}").format(number=picture["number"])
             if picture["name"]:
-                what = tr("{what} « {name} »").format(what=what, name=picture["name"])
+                what = tr("{what} « {name} »").format(what=what, name=_printable(picture["name"]))
             print("    " + tr("{what} : {value}").format(what=what, value=shown(picture)))
         for entry in menu["texts"]:
             if entry["kind"] == "button":
                 what = tr("texte {number} (bouton)").format(number=entry["number"])
             else:
                 what = tr("texte {number}").format(number=entry["number"])
-            value = tr("« {text} »").format(text=entry["text"])
+            value = tr("« {text} »").format(text=_printable(entry["text"]))
             print("    " + tr("{what} : {value}").format(what=what, value=value))
 
 
 def _new(args: argparse.Namespace) -> int:
     _use_language(args.language)
-    target = Path(os.path.abspath(args.project))
-    videos = [Path(os.path.abspath(video)) for video in args.video]
+    _check_writable(args)
+    target = quick_disc.absolute(args.project)
+    videos = [quick_disc.absolute(video) for video in args.video]
     _check_new_project(target, videos, args)
     for video in videos:
         if not video.is_file():
@@ -1135,7 +1185,7 @@ def _new(args: argparse.Namespace) -> int:
                     rates=", ".join(r.label for r in RATES[project.disc.video_format]),
                 )
             )
-        warnings = _personalize(args, store, template, project, videos, readable)
+        warnings, changed = _personalize(args, store, template, project, videos, readable)
         slots = empty_slots(project)
         if len(videos) > len(slots):
             raise _Unusable(
@@ -1159,7 +1209,10 @@ def _new(args: argparse.Namespace) -> int:
             project.disc.subtitle_size = SubtitleSize(args.subtitle_size)
         if args.subtitle_color is not None:
             project.disc.subtitle_color = SubtitleColor(args.subtitle_color)
+        before = _buttons(project)
         titles = quick_disc.fill_slots(project, analyses)
+        kept = _buttons(project)
+        gone = {identifier for identifier in before if identifier not in kept}
         if frame_rate is not None:
             project.disc.frame_rate = frame_rate
         for title, video in zip(titles, ordered, strict=True):
@@ -1168,10 +1221,19 @@ def _new(args: argparse.Namespace) -> int:
         raise _Unusable(str(exc)) from exc
     try:
         save_project(project, target)
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise _Unusable(
             tr("impossible d'écrire « {path} » : {error}").format(path=target, error=exc)
         ) from exc
+    filled = {title.id for title in titles}
+    warnings += [
+        tr(
+            "« {name} » : ce qu'il désigne a été retiré du disque (emplacement non rempli ou "
+            "chapitre absent)"
+        ).format(name=reference)
+        for reference, identifiers in changed
+        if gone.issuperset(identifiers)
+    ]
     _report_new(
         args,
         target,
@@ -1179,10 +1241,50 @@ def _new(args: argparse.Namespace) -> int:
         project,
         list(zip(titles, ordered, strict=True)),
         removed=len(slots) - len(videos),
+        chapters=sum(_asks_chapter(before[identifier], filled) for identifier in gone),
         warnings=warnings,
+        errors=assess(project, writer=default_writer()).errors,
         reordered=ordered != videos,
     )
     return SUCCESS
+
+
+def _check_writable(args: argparse.Namespace) -> None:
+    """A project is written in UTF-8: a name of file or a text that is not (a file name of Linux
+    in another encoding) cannot be kept in it.
+    """
+    values = [
+        str(args.project),
+        *map(str, args.video),
+        args.name or "",
+        *args.text,
+        *args.background,
+        *args.music,
+        *args.picture,
+        *args.subtitles,
+    ]
+    for value in values:
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            raise _Unusable(
+                tr(
+                    "« {value} » n'est pas en UTF-8 : un projet ne peut pas le garder (renommez "
+                    "le fichier)"
+                ).format(value=value.encode("utf-8", "backslashreplace").decode("utf-8"))
+            ) from None
+
+
+def _buttons(project: Project) -> dict[str, Button]:
+    return {button.id: button for menu in project.menus for button in menu.buttons()}
+
+
+def _asks_chapter(button: Button, titles: set[str]) -> bool:
+    """Whether ``button`` played a chapter of one of the ``titles``."""
+    return any(
+        action.kind is ActionKind.PLAY_CHAPTER and action.title_id in titles
+        for action in button.actions
+    )
 
 
 def _check_new_project(target: Path, videos: list[Path], args: argparse.Namespace) -> None:
@@ -1210,7 +1312,7 @@ def _variant(template: Template | UserTemplate, wanted: str | None) -> str | Non
     if wanted is None:
         return None
     keys = [variant.key for variant in template.variants]
-    if wanted.isdigit() and 0 < int(wanted) <= len(keys):
+    if wanted.isdecimal() and 0 < int(wanted) <= len(keys):
         return keys[int(wanted) - 1]
     if wanted in keys:
         return wanted
@@ -1228,9 +1330,10 @@ def _personalize(
     project: Project,
     videos: list[Path],
     readable: ReadablePicture | None,
-) -> list[str]:
+) -> tuple[list[str], list[tuple[str, tuple[str, ...]]]]:
     """Puts in the project what takes the place of parts of the template, then its linked files;
-    returns the warnings.
+    returns the warnings, and what each text and picture changed named
+    (:func:`~bdstyler.core.quick_disc.apply_changes`).
     """
     linked = store.linked_files(template) if isinstance(template, UserTemplate) else {}
     changes = quick_disc.Changes(
@@ -1241,9 +1344,9 @@ def _personalize(
         backgrounds=[_menu_file(project, value) for value in args.background],
         musics=[_menu_file(project, value) for value in args.music],
     )
-    quick_disc.apply_changes(project, changes, linked=linked, readable=readable)
+    changed = quick_disc.apply_changes(project, changes, linked=linked, readable=readable)
     if not isinstance(template, UserTemplate):
-        return []
+        return [], changed
     problems = store.apply_links(template, project, readable=readable)
     if problems and not args.use_copies:
         raise _Unusable(
@@ -1257,11 +1360,11 @@ def _personalize(
                 ]
             )
         )
-    return problems
+    return problems, changed
 
 
 def _file(path: str) -> Path:
-    return Path(os.path.abspath(path))
+    return quick_disc.absolute(path)
 
 
 def _pair(value: str, option: str) -> tuple[str, str]:
@@ -1336,11 +1439,13 @@ def _analyses(videos: list[Path]) -> list[Analysis]:
 
 
 def _moving(info: MediaInfo) -> bool:
-    """Whether the file holds a video: not a sound only, nor a still picture ("png_pipe",
-    "image2"…).
+    """Whether the file holds a video: not a sound only, nor a picture ("png_pipe", "image2",
+    "gif", or a still AVIF, which lasts no time).
     """
     container = info.container or ""
-    return info.video is not None and container != "image2" and not container.endswith("_pipe")
+    if info.video is None or container in ("image2", "gif", "apng") or container.endswith("_pipe"):
+        return False
+    return info.duration_ms > 0
 
 
 def _report_new(
@@ -1351,7 +1456,9 @@ def _report_new(
     filled: list[tuple[Title, Path]],
     *,
     removed: int,
+    chapters: int,
     warnings: list[str],
+    errors: Sequence[str],
     reordered: bool,
 ) -> None:
     if args.json:
@@ -1362,15 +1469,19 @@ def _report_new(
                 "name": project.name,
                 "titles": [{"name": title.name, "video": str(video)} for title, video in filled],
                 "removed_slots": removed,
+                "removed_chapter_buttons": chapters,
                 "frame_rate": project.disc.frame_rate.label,
                 "warnings": warnings,
+                "errors": list(errors),
             }
         )
         return
-    print(tr("Modèle : « {name} » ({key})").format(name=template.name, key=template.key))
+    name, key = _printable(template.name), _printable(template.key)
+    print(tr("Modèle : « {name} » ({key})").format(name=name, key=key))
     for title, video in filled:
         value = tr("{what} : {value}").format(
-            what=tr("« {text} »").format(text=title.name), value=video.name
+            what=tr("« {text} »").format(text=_printable(title.name)),
+            value=_printable(video.name),
         )
         print(value)
     if reordered:
@@ -1388,8 +1499,21 @@ def _report_new(
                 removed,
             ).format(count=removed)
         )
+    if chapters:
+        print(
+            trn(
+                "{count} bouton de chapitre retiré : sa vidéo n'a pas ce chapitre.",
+                "{count} boutons de chapitre retirés : leurs vidéos n'ont pas ces chapitres.",
+                chapters,
+            ).format(count=chapters)
+        )
     print(tr("Cadence du disque : {rate}").format(rate=project.disc.frame_rate.label))
     for warning in warnings:
+        print(tr("Avertissement : {warning}").format(warning=_printable(warning)))
+    for error in errors:
+        warning = tr("le projet ne peut pas encore être compilé : {error}").format(
+            error=_printable(error)
+        )
         print(tr("Avertissement : {warning}").format(warning=warning))
     print(tr("Projet enregistré : {path}").format(path=target))
 
@@ -1426,8 +1550,8 @@ def _burn(args: argparse.Namespace) -> int:
             )
         return _hand_over(image)
     speed = _speed(args.speed)
-    if speed is None and args.saved_settings:
-        speed = args.preferences.burn_speed
+    #: the speed of the last burn of the window, asked only of a disc that offers it
+    saved = args.preferences.burn_speed if args.saved_settings and args.speed is None else None
     if backend is None:
         print(
             tr("Erreur : {error}").format(
@@ -1442,8 +1566,8 @@ def _burn(args: argparse.Namespace) -> int:
     print(tr("Graveur : {drive}").format(drive=drive.label))
     if disc is not None:
         print(tr("Disque : {disc}").format(disc=disc.describe()))
-    if args.speed is None and speed is not None:
-        print(tr("Vitesse de la dernière gravure : {speed}").format(speed=format_speed(speed)))
+    if saved is not None:
+        speed = _saved_speed(saved, disc)
     if folder:
         print(tr("Dossier : {name}").format(name=folder_name(image)))
         refusal = _folder_refusal(image, disc)
@@ -1485,8 +1609,24 @@ def _burn(args: argparse.Namespace) -> int:
         )
     sys.stdout.flush()  # seen before the progress, even through a pipe
     if folder:
-        return _burn_folder(image, backend, drive, options, copies)
-    return _CopySeries(backend, drive, image, options, copies).run()
+        return _burn_folder(image, backend, drive, options, copies, saved)
+    return _CopySeries(backend, drive, image, options, copies, saved).run()
+
+
+def _saved_speed(wanted: int, disc: Disc | None) -> int | None:
+    """The speed of ``--saved-settings`` for ``disc``: the one of the last burn of the burn window
+    if the disc offers it, otherwise the automatic one (``None``), as that window does; says which.
+    """
+    if disc is not None and wanted in disc.speeds:
+        print(tr("Vitesse de la dernière gravure : {speed}").format(speed=format_speed(wanted)))
+        return wanted
+    print(
+        tr(
+            "La vitesse de la dernière gravure ({speed}) n'est pas proposée pour ce disque : la "
+            "vitesse automatique est prise."
+        ).format(speed=format_speed(wanted))
+    )
+    return None
 
 
 def _use_saved_burn_settings(args: argparse.Namespace) -> None:
@@ -1539,7 +1679,12 @@ def _folder_refusal(folder: Path, disc: Disc | None) -> str:
 
 
 def _burn_folder(
-    folder: Path, backend: Backend, drive: Drive, options: BurnOptions, copies: int
+    folder: Path,
+    backend: Backend,
+    drive: Drive,
+    options: BurnOptions,
+    copies: int,
+    saved: int | None,
 ) -> int:
     """Burns the disc folder: its image is written once, whatever the number of copies, and
     erased at the end — a burn that fails or that Ctrl+C stops, included."""
@@ -1554,7 +1699,7 @@ def _burn_folder(
             )
         )
         sys.stdout.flush()  # seen before the progress, even through a pipe
-        return _CopySeries(backend, drive, image, options, copies).run()
+        return _CopySeries(backend, drive, image, options, copies, saved).run()
     finally:
         left = temporary.remove()
         if left:
@@ -1613,13 +1758,22 @@ class _CopySeries:
     """
 
     def __init__(
-        self, backend: Backend, drive: Drive, image: Path, options: BurnOptions, copies: int
+        self,
+        backend: Backend,
+        drive: Drive,
+        image: Path,
+        options: BurnOptions,
+        copies: int,
+        saved: int | None = None,
     ) -> None:
         self._backend = backend
         self._drive = drive
         self._image = image
+        #: Those of the first disc; ``saved``: the speed of the burn window, asked of each disc
+        #: that offers it (:func:`_saved_speed`).
         self._options = options
         self._copies = copies
+        self._saved = saved
         #: Discs that were burned, and closed; seconds that they took.
         self._burned = 0
         self._seconds = 0.0
@@ -1665,6 +1819,9 @@ class _CopySeries:
                 print(tr("Disque : {disc}").format(disc=disc.describe()))
                 if disc.erases and not self._options.overwrite:
                     raise BurnError(_overwrite_needed())
+                if self._saved is not None:
+                    speed = _saved_speed(self._saved, disc)
+                    self._options = dataclasses.replace(self._options, speed=speed)
             last = number == self._copies
             options = self._options if last else dataclasses.replace(self._options, eject=True)
             context = TaskContext(progress=_BurnProgress(sys.stderr), cancel=stop.is_set)

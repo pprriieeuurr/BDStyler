@@ -25,6 +25,7 @@ from bdstyler.core.templates import get_template
 from bdstyler.core.user_templates import (
     FILE_EXTENSION,
     KEY_PREFIX,
+    LinksError,
     TemplateError,
     TemplateStore,
     UserTemplate,
@@ -132,6 +133,10 @@ class TemplateFiles(ProjectFiles):
                 replacing=store.named(form.name),
                 links=form.links,
             )
+        except LinksError as exc:
+            _LOG.warning("Links of a template not written: %s", exc)
+            self._report_links_lost(form.name, exc)
+            return
         except TemplateError as exc:
             _LOG.warning("Template not saved: %s", exc)
             self.report_error(tr("Modèle non enregistré"), str(exc))
@@ -212,6 +217,9 @@ class TemplateFiles(ProjectFiles):
             return
         try:
             self.template_store.rename(template, name, description)
+        except LinksError as exc:
+            _LOG.warning("Links of a template not written: %s (%s)", template.path, exc)
+            self._report_links_lost(name, exc)
         except TemplateError as exc:
             _LOG.warning("Template not renamed: %s (%s)", template.path, exc)
             self.report_error(tr("Renommage impossible"), str(exc))
@@ -230,6 +238,16 @@ class TemplateFiles(ProjectFiles):
         _LOG.info("Template deleted: %s", template.path)
         self.statusBar().showMessage(
             tr("Modèle « {name} » supprimé.").format(name=template.name), 10000
+        )
+
+    def _report_links_lost(self, name: str, error: TemplateError) -> None:
+        """The template was saved: only what it links to could not be."""
+        self.report_error(
+            tr("Liens non gardés"),
+            tr(
+                "Le modèle « {name} » est enregistré, mais pas ses liens vers les fichiers : "
+                "{error}"
+            ).format(name=name, error=error),
         )
 
     def _user_template(self, key: str) -> UserTemplate | None:
@@ -259,8 +277,8 @@ class TemplateFiles(ProjectFiles):
             template = templates.get(name_key(name))
             if template is None:
                 return {}
-            try:
-                return store.linked_files(template)
+            try:  # out-of-date links too: saving again keeps what was linked
+                return store.linked_files(template, stale=True)
             except TemplateError as exc:
                 _LOG.warning("Links of a template not read: %s (%s)", template.path, exc)
                 return {}

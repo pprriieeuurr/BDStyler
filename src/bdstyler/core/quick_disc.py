@@ -7,7 +7,6 @@ those of the template. No Qt.
 from __future__ import annotations
 
 import contextlib
-import os
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +45,7 @@ __all__ = [
     "Changes",
     "MenuItem",
     "QuickDiscError",
+    "absolute",
     "add_subtitles",
     "apply_changes",
     "fill_slots",
@@ -72,6 +72,14 @@ class QuickDiscError(Exception):
     """
 
 
+def absolute(path: str | Path) -> Path:
+    """``path`` from the current folder, as the system reads it: a ".." after a symbolic link to a
+    folder leads to the parent of where the link goes, not to what the text of the path says.
+    """
+    made = Path(path).absolute()
+    return made.parent.resolve() / made.name if ".." in made.parts else made
+
+
 # --------------------------------------------------------------------------- #
 # The template
 # --------------------------------------------------------------------------- #
@@ -89,7 +97,7 @@ def find_template(store: TemplateStore, reference: str) -> Template | UserTempla
         if reference.startswith(KEY_PREFIX):
             return store.get(reference)
         if reference.lower().endswith(FILE_EXTENSION):
-            path = Path(os.path.abspath(reference))
+            path = absolute(reference)
             if not path.is_file():
                 raise QuickDiscError(tr("Fichier introuvable : {path}").format(path=path))
             return store.at(path)
@@ -157,19 +165,30 @@ def find_items(
     items: Sequence[MenuItem], reference: str, shown: Callable[[MenuItem], str]
 ) -> list[MenuItem]:
     """Those of ``items`` that ``reference`` names: a number (digits only) names one; otherwise
-    the name of an element, or else what ``shown`` gives of it, without regard to capitals and
-    spaces, names every one that has it.
+    what ``shown`` gives of them (the text, the label or the file name that ``templates`` lists),
+    as it is or else without regard to capitals, names every one that has it; failing that, the
+    name of an element does. Spaces do not count.
     """
-    if reference.isdigit():
+    if reference.isdecimal():
         return [item for item in items if item.number == int(reference)]
-    wanted = name_key(reference)
-    named = [i for i in items if i.element.name and name_key(i.element.name) == wanted]
-    return named or [item for item in items if name_key(shown(item)) == wanted]
+    written = _spaced(reference)
+    if not written:
+        return []
+    wanted = written.casefold()
+    return (
+        [item for item in items if _spaced(shown(item)) == written]
+        or [item for item in items if _spaced(shown(item)).casefold() == wanted]
+        or [item for item in items if _spaced(item.element.name).casefold() == wanted]
+    )
+
+
+def _spaced(text: str) -> str:
+    return " ".join(text.split())
 
 
 def find_menus(project: Project, reference: str) -> list[Menu]:
     """The menus that ``reference`` names: a number (from 1), or a name."""
-    if reference.isdigit():
+    if reference.isdecimal():
         number = int(reference)
         return project.menus[number - 1 : number] if number else []
     wanted = name_key(reference)
@@ -194,12 +213,14 @@ def apply_changes(
     *,
     linked: Mapping[Path, Path] | None = None,
     readable: Callable[[Path], bool] | None = None,
-) -> None:
+) -> list[tuple[str, tuple[str, ...]]]:
     """Makes ``changes`` to ``project``, a project just made from a template, its pictures and
     texts numbered as they are now; :class:`QuickDiscError` for a reference that names nothing,
-    one that is changed twice, or a file that cannot be used (``readable``: whether a picture
-    can be read). ``linked``: the file that each copy of a linked picture stands for
-    (:meth:`~bdstyler.core.user_templates.TemplateStore.linked_files`), by whose name it is named.
+    a picture, a text or a menu changed twice, or a file that cannot be used (``readable``:
+    whether a picture can be read). ``linked``: the file that each copy of a linked picture
+    stands for (:meth:`~bdstyler.core.user_templates.TemplateStore.linked_files`), by whose name
+    it is named. Returns, for each text and then each picture changed, its reference and the
+    identifiers of the elements that it named.
     """
     linked = linked or {}
     pictures, texts = picture_items(project), text_items(project)
@@ -210,14 +231,17 @@ def apply_changes(
         return "" if path is None else linked.get(path, path).name
 
     originals = {item.element.id: shown_text(item.element) for item in texts}
-    new_texts = _resolved(changes.texts, texts, lambda item: originals[item.element.id])
-    new_pictures = _resolved(changes.pictures, pictures, file_name)
+    new_texts, named_texts = _resolved(
+        changes.texts, texts, lambda item: originals[item.element.id]
+    )
+    new_pictures, named_pictures = _resolved(changes.pictures, pictures, file_name)
     backgrounds = _by_menu(project, changes.backgrounds)
     musics = _by_menu(project, changes.musics)
-    files = [*new_pictures.values(), *backgrounds.values()]
+    # every file given is checked, even one that every menu named replaces with another
+    files = [path for _reference, path in (*changes.pictures, *changes.backgrounds)]
     for path in dict.fromkeys(files):
         _check(path, "image", readable)
-    sounds = {path: _music(path) for path in dict.fromkeys(musics.values())}
+    sounds = {path: _music(path) for path in dict.fromkeys(p for _menu, p in changes.musics)}
     set_texts(project, new_texts)
     for menu in project.menus:
         for element in menu.elements:
@@ -229,15 +253,19 @@ def apply_changes(
         if menu.id in musics:
             sound = sounds[musics[menu.id]]
             menu.music = MenuMusic(path=sound.path, duration_ms=sound.duration_ms)
+    return [*named_texts, *named_pictures]
 
 
 def _resolved(
     changes: Sequence[tuple[str, _Value]],
     items: Sequence[MenuItem],
     shown: Callable[[MenuItem], str],
-) -> dict[str, _Value]:
-    """The new value of each element named, by its identifier."""
+) -> tuple[dict[str, _Value], list[tuple[str, tuple[str, ...]]]]:
+    """The new value of each element named, by its identifier; and the identifiers that each
+    reference names.
+    """
     found: dict[str, _Value] = {}
+    targets: list[tuple[str, tuple[str, ...]]] = []
     for reference, value in changes:
         named = find_items(items, reference, shown)
         if not named:
@@ -251,23 +279,40 @@ def _resolved(
             if item.element.id in found:
                 raise QuickDiscError(tr("« {name} » est remplacé deux fois").format(name=reference))
             found[item.element.id] = value
-    return found
+        targets.append((reference, tuple(item.element.id for item in named)))
+    return found, targets
 
 
 def _by_menu(project: Project, changes: Sequence[tuple[str, Path]]) -> dict[str, Path]:
     """The file of each menu named, by its identifier; a menu named takes precedence over every
-    menu ("").
+    menu (""), and none is given two files.
     """
-    found: dict[str, Path] = {}
-    for reference, path in sorted(changes, key=lambda change: change[0] != ""):
-        menus = project.menus if not reference else find_menus(project, reference)
+    every = [path for reference, path in changes if not reference]
+    if len(every) > 1:
+        raise QuickDiscError(
+            tr("deux fichiers sont donnés pour tous les menus : {first} et {second}").format(
+                first=every[0], second=every[1]
+            )
+        )
+    found = {menu.id: every[0] for menu in project.menus} if every else {}
+    named: dict[str, Path] = {}
+    for reference, path in changes:
+        if not reference:
+            continue
+        menus = find_menus(project, reference)
         if not menus:
             raise QuickDiscError(
                 tr("aucun menu « {name} » : la commande templates les nomme").format(name=reference)
             )
         for menu in menus:
-            found[menu.id] = path
-    return found
+            if menu.id in named:
+                raise QuickDiscError(
+                    tr(
+                        "deux fichiers sont donnés pour le menu « {name} » : {first} et {second}"
+                    ).format(name=menu.name, first=named[menu.id], second=path)
+                )
+            named[menu.id] = path
+    return {**found, **named}
 
 
 def _check(path: Path, kind: str, readable: Callable[[Path], bool] | None) -> None:
