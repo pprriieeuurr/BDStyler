@@ -28,7 +28,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from bdstyler.encoders.tools import TOOL_HINT
+from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.models import (
     AudioStreamInfo,
@@ -48,6 +48,7 @@ __all__ = [
     "parse_timing",
     "probe_command",
     "probe_media",
+    "probe_sound",
     "timing_command",
 ]
 
@@ -100,16 +101,32 @@ class ProbeError(ToolError):
     """ffprobe could not analyze the file (missing, unreadable, unexpected answer)."""
 
 
-def probe_command(path: Path, ffprobe: str = "ffprobe") -> list[str]:
-    """Analysis command line: everything as JSON, without decoding anything."""
+def probe_command(path: Path, ffprobe: str = "ffprobe", *, sound: bool = False) -> list[str]:
+    """Analysis command line: everything as JSON, without decoding anything. ``sound``: the file
+    is the music of a menu, read in the formats of :data:`~bdstyler.encoders.tools.SOUND_FORMATS`
+    only.
+    """
     return [
         ffprobe, "-v", "error", "-print_format", "json",
-        "-show_format", "-show_streams", "-show_chapters", str(path),
+        "-show_format", "-show_streams", "-show_chapters",
+        *(SOUND_INPUT if sound else ()), str(path),
     ]  # fmt: skip
 
 
-def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0) -> MediaInfo:
-    """Analyzes ``path``; ``ffprobe``: executable to use (by default, the one on the ``PATH``)."""
+def probe_sound(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0) -> MediaInfo:
+    """:func:`probe_media` of the music of a menu: a file that only looks like a sound, such as a
+    playlist or a manifest of streaming, is refused (:class:`ProbeError`) instead of being
+    followed.
+    """
+    return probe_media(path, ffprobe=ffprobe, timeout=timeout, sound=True)
+
+
+def probe_media(
+    path: Path, *, ffprobe: str | None = None, timeout: float = 60.0, sound: bool = False
+) -> MediaInfo:
+    """Analyzes ``path``; ``ffprobe``: executable to use (by default, the one on the ``PATH``).
+    ``sound``: as :func:`probe_sound`, without the timing of the pictures.
+    """
     executable = ffprobe or shutil.which("ffprobe")
     if executable is None:
         raise BackendUnavailableError(
@@ -119,7 +136,7 @@ def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
         raise ProbeError(tr("Fichier introuvable : {path}").format(path=path))
     try:
         done = subprocess.run(
-            probe_command(path, executable),
+            probe_command(path, executable, sound=sound),
             capture_output=True,
             encoding="utf-8",  # the JSON answer is UTF-8, whatever the system language
             errors="replace",
@@ -137,6 +154,13 @@ def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
             tr("Impossible de lancer ffprobe : {error}").format(error=exc)
         ) from exc
     if done.returncode != 0:
+        if sound and "Format not on whitelist" in done.stderr:
+            raise ProbeError(
+                tr(
+                    "« {name} » n'est pas un son que BDStyler puisse lire pour un menu : "
+                    "convertissez-le en FLAC ou en MP3."
+                ).format(name=path.name)
+            )
         lines = done.stderr.strip().splitlines()
         detail = (
             lines[-1]
@@ -150,7 +174,7 @@ def probe_media(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0
         )
     info = parse_probe(done.stdout, path)
     video = info.video
-    if video is not None and _is_timed(video):
+    if not sound and video is not None and _is_timed(video):
         length = info.duration_ms or video.duration_ms  # 0: the format says nothing
         measured = _measure_timing(
             executable, path, video.index, None if length is None else length / 1000, timeout

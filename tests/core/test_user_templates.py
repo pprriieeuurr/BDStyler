@@ -383,6 +383,9 @@ def test_the_format_is_read_in_the_file_not_in_its_name(
         b"ffconcat version 1.0\nfile '/etc/passwd'\n",
         b"ID3\x04\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00#EXTM3U\n",  # behind a tag
         b"<svg xmlns='http://www.w3.org/2000/svg'/>",
+        # a manifest of DASH that starts like a sound: ffmpeg reads the manifest
+        b"<!--ftypjp2 -->\n<MPD xmlns='urn:mpeg:dash:schema:mpd:2011'/>",
+        b"ID3\x03\x00\x10\x00\x00\x00\x00<!--123456fLaC -->\n<MPD/>",
     ],
 )
 def test_a_playlist_or_a_drawing_with_links_is_refused(content: bytes, tmp_path: Path) -> None:

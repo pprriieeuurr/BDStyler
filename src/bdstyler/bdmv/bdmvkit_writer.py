@@ -140,8 +140,8 @@ from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import VideoCopyError, align_chapters, copy_problems, scan_video
 from bdstyler.bdmv.writer_loudness import measure_all
 from bdstyler.encoders.ffmpeg import FfmpegError, pgs_extraction_command, run_ffmpeg
-from bdstyler.encoders.ffprobe import ProbeError, probe_media
-from bdstyler.encoders.tools import TOOL_HINT
+from bdstyler.encoders.ffprobe import ProbeError, probe_media, probe_sound
+from bdstyler.encoders.tools import SOUND_INPUT, TOOL_HINT
 from bdstyler.files import remove_tree
 from bdstyler.i18n import join_list, tr, tr_noop, trn
 from bdstyler.models import DiscType, MediaInfo, VideoFormat, VideoQuality
@@ -1030,7 +1030,7 @@ class BdmvkitWriter:
                 continue
             context.check()
             if music not in lengths:
-                info = self._probe(music)
+                info = self._probe_sound(music)  # before anything else reads the file
                 if not info.audio:
                     raise BackendError(
                         tr("Menu « {menu} » : {file} ne contient aucune piste audio.").format(
@@ -1285,7 +1285,7 @@ class BdmvkitWriter:
             run_ffmpeg(
                 [
                     ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y",
-                    "-stream_loop", str(plays - 1), "-i", str(music),
+                    "-stream_loop", str(plays - 1), *SOUND_INPUT, "-i", str(music),
                     "-map", "0:a:0", *level, "-c:a", "flac", str(looped),
                 ],
                 duration_s=(length or 0.0) * plays,
@@ -1471,5 +1471,12 @@ class BdmvkitWriter:
     def _probe(self, source: Path) -> MediaInfo:
         try:
             return probe_media(source)
+        except ProbeError as exc:
+            raise BackendError(str(exc)) from exc
+
+    def _probe_sound(self, music: Path) -> MediaInfo:
+        """:meth:`_probe` of the music of a menu: ``probe_sound``."""
+        try:
+            return probe_sound(music)
         except ProbeError as exc:
             raise BackendError(str(exc)) from exc

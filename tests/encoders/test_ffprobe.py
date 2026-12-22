@@ -11,7 +11,14 @@ from typing import Any
 import pytest
 
 from bdstyler.bdmv.compliance import Verdict, check_media
-from bdstyler.encoders.ffprobe import ProbeError, parse_probe, probe_command, probe_media
+from bdstyler.encoders.ffprobe import (
+    ProbeError,
+    parse_probe,
+    probe_command,
+    probe_media,
+    probe_sound,
+)
+from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
@@ -473,6 +480,23 @@ class TestRun:
         assert command[0] == "/opt/ffprobe" and command[-1].endswith("film.mkv")
         assert {"-show_format", "-show_streams", "-show_chapters"} <= set(command)
 
+    def test_a_sound_is_read_in_the_formats_of_sounds_only(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        source = tmp_path / "theme.mp3"
+        source.write_bytes(b"x")
+        seen: list[list[str]] = []
+
+        def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+            seen.append(command)
+            return subprocess.CompletedProcess(command, 0, json.dumps(MKV), "")
+
+        monkeypatch.setattr(subprocess, "run", run)
+        probe_sound(source, ffprobe="ffprobe")
+        (command,) = seen  # no second pass on the timing of its pictures
+        assert command[-len(SOUND_INPUT) - 1 : -1] == list(SOUND_INPUT)
+        assert "-format_whitelist" not in probe_command(source)
+
     def test_missing_ffprobe(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         monkeypatch.setattr(shutil, "which", lambda *a, **k: None)
         with pytest.raises(BackendUnavailableError, match="ffprobe"):
@@ -534,6 +558,27 @@ class TestRun:
 
 FFMPEG = shutil.which("ffmpeg")
 FFPROBE = shutil.which("ffprobe")
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(not (FFMPEG and FFPROBE), reason="ffmpeg and ffprobe required")
+@pytest.mark.parametrize(
+    "extension",
+    ["mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "w64", "ac3", "eac3", "wma", "mka",
+     "aiff", "caf", "au", "mp4", "mkv", "avi", "ts", "mpg", "flv"],
+)  # fmt: skip
+def test_a_sound_that_ffmpeg_writes_is_read_as_a_sound(extension: str, tmp_path: Path) -> None:
+    """Every usual sound, and video files with sound, stay usable as the music of a menu."""
+    assert FFMPEG is not None
+    file = tmp_path / f"tone.{extension}"
+    done = subprocess.run(
+        [FFMPEG, "-v", "error", "-f", "lavfi", "-i", "sine=duration=0.5", str(file)],
+        capture_output=True,
+        check=False,
+    )
+    if done.returncode != 0:
+        pytest.skip(f"this ffmpeg writes no {extension}")
+    assert probe_sound(file).audio
 
 
 @pytest.mark.integration

@@ -17,6 +17,7 @@ import pytest
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.bdmv.plan import DiscPlan, MenuPlan
 from bdstyler.encoders.loudness import Loudness, LoudnessError
+from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.tasks import TaskContext
 
 from .writer_support import FakeDisc, FakeLoudness, Prepared, media
@@ -64,7 +65,7 @@ class TestTheFileOfTheMusic:
         (call,) = fake_kit.encodes
         assert call["command"] == [
             "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
-            "-stream_loop", "0", "-i", "theme.flac",
+            "-stream_loop", "0", *SOUND_INPUT, "-i", "theme.flac",
             "-map", "0:a:0", "-af", GAIN, "-c:a", "flac", str(file),
         ]  # fmt: skip
         assert call["duration_s"] == 400.0
@@ -77,7 +78,7 @@ class TestTheFileOfTheMusic:
         (call,) = fake_kit.encodes
         assert call["command"] == [
             "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
-            "-stream_loop", "2", "-i", "theme.flac",
+            "-stream_loop", "2", *SOUND_INPUT, "-i", "theme.flac",
             "-map", "0:a:0", "-af", "volume=-3.50dB", "-c:a", "flac", str(file),
         ]  # fmt: skip
         assert call["duration_s"] == 300.0  # three plays of 100 s
@@ -101,7 +102,7 @@ class TestTheFileOfTheMusic:
         (call,) = fake_kit.encodes
         assert call["command"] == [
             "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
-            "-stream_loop", "2", "-i", "theme.flac",
+            "-stream_loop", "2", *SOUND_INPUT, "-i", "theme.flac",
             "-map", "0:a:0", "-c:a", "flac", str(file),
         ]  # fmt: skip
         assert call["duration_s"] == 300.0
@@ -114,7 +115,7 @@ class TestTheFileOfTheMusic:
         (call,) = fake_kit.encodes
         assert call["command"] == [
             "ffmpeg", "-hide_banner", "-nostdin", "-v", "error", "-y",
-            "-stream_loop", "0", "-i", "theme.flac",
+            "-stream_loop", "0", *SOUND_INPUT, "-i", "theme.flac",
             "-map", "0:a:0", "-af", "volume=-4.00dB", "-c:a", "flac", str(file),
         ]  # fmt: skip
         assert call["duration_s"] == 0.0  # no length to follow the progress by

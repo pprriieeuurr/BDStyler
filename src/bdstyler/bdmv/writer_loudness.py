@@ -64,13 +64,20 @@ MENU_CHANNELS: Final = 2
 
 class _Sound(NamedTuple):
     """What a measure reads: audio stream ``stream`` of ``source`` (``None``: its first), brought
-    to ``channels`` channels, for its first ``seconds`` (``None``: all of it).
+    to ``channels`` channels, for its first ``seconds`` (``None``: all of it). ``music``: it is
+    the music of a menu, read as :data:`~bdstyler.encoders.tools.SOUND_INPUT` says.
     """
 
     source: Path
     stream: int | None
     channels: int
     seconds: float | None
+    music: bool = False
+
+
+def _music_of(menu: MenuPlan) -> _Sound:
+    assert menu.music is not None
+    return _Sound(menu.music, None, MENU_CHANNELS, menu.music_s, music=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,9 +125,8 @@ def _to_measure(plan: DiscPlan, jobs: Sequence[_ClipJob]) -> dict[_Sound, str]:
                     found.setdefault(_sound(job, track), message)
     for menu in plan.menus:
         if menu.music is not None:
-            sound = _Sound(menu.music, None, MENU_CHANNELS, menu.music_s)
             found.setdefault(
-                sound,
+                _music_of(menu),
                 tr("Mesure du volume sonore de la musique du menu « {menu} »").format(
                     menu=menu.name
                 ),
@@ -165,6 +171,7 @@ def measure_all(
                 stream=sound.stream,
                 channels=sound.channels,
                 duration_s=sound.seconds,
+                sound=sound.music,
                 ffmpeg=ffmpeg,
                 on_fraction=context.window(start, end, message),
                 cancel=context.cancel,
@@ -188,7 +195,7 @@ def measure_all(
     menus: list[MenuPlan] = []
     for menu in plan.menus:
         if menu.music is not None:
-            gain, detail = gains[_Sound(menu.music, None, MENU_CHANNELS, menu.music_s)]
+            gain, detail = gains[_music_of(menu)]
             notice = gain_notice(menu_subject(menu.name), gain, detail)
             notices += [notice] if notice is not None else []
             menu = replace(menu, music_gain_db=gain.db)

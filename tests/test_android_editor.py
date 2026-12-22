@@ -106,6 +106,7 @@ def probe(path: Path) -> MediaInfo:
 @pytest.fixture
 def ffprobe(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(media_import, "probe_media", probe)
+    monkeypatch.setattr(media_import, "probe_sound", probe)
 
 
 def touch(path: Path) -> Path:
@@ -726,7 +727,7 @@ def test_the_background_and_the_music_of_a_menu(
     def silent(path: Path) -> MediaInfo:
         return MediaInfo(path=path)
 
-    monkeypatch.setattr(media_import, "probe_media", silent)
+    monkeypatch.setattr(media_import, "probe_sound", silent)
     with pytest.raises(ProbeError):
         session.apply("set_music", {"menu_id": menu_id, "path": video})
     assert session.state()["menus"][0]["music"] == song.as_posix()

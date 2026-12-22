@@ -45,7 +45,7 @@ from bdstyler.bdmv.field_coding import (
 from bdstyler.bdmv.plan import audio_decision, copy_refusals, deinterlace_for
 from bdstyler.bdmv.rate_conversion import conversion_of, effective_rate, report_line
 from bdstyler.core.video_format import cadence, disc_rate
-from bdstyler.encoders.ffprobe import ProbeError, probe_media
+from bdstyler.encoders.ffprobe import ProbeError, probe_media, probe_sound
 from bdstyler.i18n import format_size, join_list, tr, trn
 from bdstyler.models import (
     FPS_23_976,
@@ -113,7 +113,7 @@ def menu_music(path: Path, probe: Callable[[Path], MediaInfo] | None = None) -> 
     Without ffprobe the file is taken as it is: its length stays unknown, the compilation
     measures it.
     """
-    run = probe or probe_media  # resolved at call time: the tests can replace ``probe_media``
+    run = probe or probe_sound  # resolved at call time: the tests can replace ``probe_sound``
     try:
         info = run(path)
     except BackendUnavailableError:

@@ -51,6 +51,7 @@ from bdstyler.bdmv.plan import (
 from bdstyler.bdmv.video_copy import scan_video
 from bdstyler.encoders.ffmpeg import FfmpegError
 from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.models import (
     FPS_23_976,
     FPS_24,
@@ -1132,6 +1133,16 @@ class TestProbe:
         with pytest.raises(BackendUnavailableError):
             BdmvkitWriter()._probe(Path("film.mkv"))
 
+    def test_a_music_that_is_not_a_sound_becomes_a_backend_error(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def refused(path: Path, **kwargs: Any) -> MediaInfo:
+            raise ProbeError("ffprobe n'a pas pu lire « music1.m4a » : Format not on whitelist")
+
+        monkeypatch.setattr(bdmvkit_writer, "probe_sound", refused)
+        with pytest.raises(BackendError, match="whitelist"):
+            BdmvkitWriter()._probe_sound(Path("music1.m4a"))
+
 
 # --------------------------------------------------------------------------- #
 # Copy of the video as it is
@@ -1919,10 +1930,27 @@ class TestMenuMusic:
         (repeat,) = [job for job in fake_kit.encodes if job["out"] == looped]
         assert repeat["command"][1:] == [
             "-hide_banner", "-nostdin", "-v", "error", "-y",
-            "-stream_loop", "3", "-i", str(music),  # 4 times 95 s: 380 s
+            "-stream_loop", "3", *SOUND_INPUT, "-i", str(music),  # 4 times 95 s: 380 s
             "-map", "0:a:0", "-c:a", "flac", str(looped),
         ]  # fmt: skip
         assert repeat["duration_s"] == pytest.approx(380.0)
+
+    def test_a_music_is_analysed_as_a_sound_only(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        music: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        probed: list[Path] = []
+
+        def probe(self: BdmvkitWriter, source: Path) -> MediaInfo:
+            probed.append(source)
+            return media(source, seconds=300.0, audio=(0,), video=None)
+
+        monkeypatch.setattr(BdmvkitWriter, "_probe_sound", probe)
+        BdmvkitWriter().write(self.with_music(prepared.plan, music), prepared.assets, prepared.out)
+        assert probed == [music]
 
     def test_a_music_of_five_minutes_or_more_goes_as_it_is(
         self, fake_kit: SimpleNamespace, prepared: Prepared, music: Path

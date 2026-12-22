@@ -24,6 +24,7 @@ from bdstyler.encoders.loudness import (
     meter_layout,
     parse_summary,
 )
+from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.tasks import BackendUnavailableError, OperationCancelled
 
 #: The log of ffmpeg 6.1.1 for the pass (``-v info``), as it was written: what it says of the
@@ -224,6 +225,12 @@ class TestTheCommand:
             "-af", "aformat=channel_layouts=stereo,ebur128=peak=true:framelog=quiet",
             "-f", "null", "-",
         ]  # fmt: skip
+
+    def test_the_music_of_a_menu_is_read_in_the_formats_of_sounds_only(self) -> None:
+        command = loudness_command("ffmpeg", Path("theme.flac"), None, 2, 10.0, sound=True)
+        at = command.index("-i")
+        assert command[at - len(SOUND_INPUT) : at] == list(SOUND_INPUT)
+        assert "-format_whitelist" not in loudness_command("ffmpeg", Path("a.mkv"), 1, 2, 10.0)
 
     def test_the_first_audio_stream_is_asked_by_its_place(self) -> None:
         command = loudness_command("ffmpeg", Path("a.wav"), None, 2, 10.0)

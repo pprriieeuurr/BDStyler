@@ -220,7 +220,10 @@ def _sound_format(stream: IO[bytes]) -> str | None:
         size = 0
         for byte in head[6:10]:
             size = size << 7 | byte & 0x7F
-        after = _at(stream, 10 + size + (10 if head[5] & 0x10 else 0), 64 * 1024).lstrip(b"\x00")
+        # only a tag of version 2.4 has a footer: what reads an earlier one takes no account of
+        # the flag, and would start reading before what was checked here
+        footer = 10 if head[3] == 4 and head[5] & 0x10 else 0
+        after = _at(stream, 10 + size + footer, 64 * 1024).lstrip(b"\x00")
         if after.startswith(b"fLaC"):
             return "flac"
         return _frame_format(after)
@@ -236,7 +239,8 @@ def _sound_format(stream: IO[bytes]) -> str | None:
             return extension
     if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
         return "wav"
-    if head[4:8] == b"ftyp":
+    # a box "ftyp" of an MP4 is small (its brands): a huge size is text that begins the file
+    if head[4:8] == b"ftyp" and 8 <= int.from_bytes(head[:4], "big") <= 4096:
         return "m4a"
     return _frame_format(head)
 
