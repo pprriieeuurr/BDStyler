@@ -96,7 +96,8 @@ have not been reviewed by a native speaker.
 
 ### Fixed
 
-Defects of 1.6.0, corrected here (the first two are also corrected in 1.6.1, 1.5.2 and 1.4.6):
+Defects of 1.6.0, corrected here (the first two are also corrected in 1.6.1, 1.5.2 and 1.4.6, the two of
+the Burn the disc window in 1.6.2, 1.5.3 and 1.4.7):
 
 * A command chosen in the search of commands of the ribbon with the arrow keys and Enter ran twice ("New
   menu" added two menus): it runs once.
@@ -473,6 +474,25 @@ and 1.4).
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
 
+## 1.6.2 — 2026-12-22
+
+Two fixes of the **Burn the disc** window: a key pressed in passing no longer starts or stops a burn. Every
+1.x version with its own burning, since 0.11.0, had both defects; 2.0.0 has the fixes, the 1.5 and 1.4 lines
+receive them in releases of their own (1.5.3 and 1.4.7), and the earlier lines, which are no longer
+followed, do not ([SECURITY](SECURITY.md)). Nothing changes in the project file or in what is written on a
+disc.
+
+### Fixed
+
+* **Return typed in a field of the Burn the disc window no longer starts the burn.** The window gave that
+  key to its default button, **Burn**: Return typed in the number of **Copies**, for instance, or pressed
+  when the window had just opened (the list of drives has the focus then), started the burn at once, for
+  good on a blank disc (a disc that holds data is still asked about first, and the answer is **No** by
+  default). It only takes the value now, and the **Burn** button answers Return when it has the focus.
+* **A key pressed as a burn starts no longer stops it.** When a burn started, the focus went to **Stop the
+  burn**: a single Return or Space stopped it without a question, and lost a blank disc whose writing had
+  begun. The focus goes to the log now; Tab reaches the button, and Esc still asks.
+
 ## 1.6.1 — 2026-12-22
 
 Two fixes of the editor that came out of the work on 2.0: an element that is locked while it is selected no
@@ -725,6 +745,25 @@ written differently in two cases only: a copied video made with open GOPs has it
 pictures that open them, where they were on IDR pictures (or the copy was refused), and a forced copy of
 a video that starts on an I picture that is not an IDR picture starts on an IDR picture, which stopped
 the compilation before.
+
+## 1.5.3 — 2026-12-22
+
+The fixes for those who stay on 1.5: the line receives the fixes of the later versions until 2026-12-25, one
+week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). They are the two fixes that 1.6.2 has, as
+does 2.0.0. Every 1.x version with its own burning, since 0.11.0, had both defects, and the lines before
+1.4, which are no longer followed, keep them. Nothing changes in the project file or in what is written on a
+disc.
+
+### Fixed
+
+* **Return typed in a field of the Burn the disc window no longer starts the burn.** The window gave that
+  key to its default button, **Burn**: Return typed in the number of **Copies**, for instance, or pressed
+  when the window had just opened (the list of drives has the focus then), started the burn at once, for
+  good on a blank disc (a disc that holds data is still asked about first, and the answer is **No** by
+  default). It only takes the value now, and the **Burn** button answers Return when it has the focus.
+* **A key pressed as a burn starts no longer stops it.** When a burn started, the focus went to **Stop the
+  burn**: a single Return or Space stopped it without a question, and lost a blank disc whose writing had
+  begun. The focus goes to the log now; Tab reaches the button, and Esc still asks.
 
 ## 1.5.2 — 2026-12-22
 
@@ -1039,6 +1078,25 @@ It has **never run on a phone**: its new choices are held by the tests of its ed
 integration checks, through qemu, that the ffmpeg of its APK has the decoders (`dvdsub`, `dvbsub`), the
 filters (`format`, `premultiply`, `unpremultiply`, `scale`, `pad`, `settb`, `setpts`), the `png` encoder and
 the `image2` muxer that the conversion of DVD and DVB pictures needs.
+
+## 1.4.7 — 2026-12-22
+
+The fixes for those who stay on 1.4: the line receives the fixes of the later versions until 2026-12-25, one
+week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). They are the two fixes that 1.6.2 has, as
+does 2.0.0. Every 1.x version with its own burning, since 0.11.0, had both defects, and the lines before
+1.4, which are no longer followed, keep them. Nothing changes in the project file or in what is written on a
+disc.
+
+### Fixed
+
+* **Return typed in a field of the Burn the disc window no longer starts the burn.** The window gave that
+  key to its default button, **Burn**: Return typed in the number of **Copies**, for instance, or pressed
+  when the window had just opened (the list of drives has the focus then), started the burn at once, for
+  good on a blank disc (a disc that holds data is still asked about first, and the answer is **No** by
+  default). It only takes the value now, and the **Burn** button answers Return when it has the focus.
+* **A key pressed as a burn starts no longer stops it.** When a burn started, the focus went to **Stop the
+  burn**: a single Return or Space stopped it without a question, and lost a blank disc whose writing had
+  begun. The focus goes to the log now; Tab reaches the button, and Esc still asks.
 
 ## 1.4.6 — 2026-12-22
 
