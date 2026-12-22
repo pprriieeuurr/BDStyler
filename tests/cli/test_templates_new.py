@@ -4,6 +4,7 @@ made from one of them and videos.
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import shutil
@@ -66,6 +67,11 @@ def fake_media(monkeypatch: pytest.MonkeyPatch) -> None:
     def video(path: Path) -> MediaInfo:
         if path.stem.startswith("broken"):
             raise ProbeError(f"« {path.name} » : illisible")
+        if path.suffix == ".h264":  # a video stream alone: ffprobe tells no duration for it
+            picture = VideoStreamInfo(
+                index=0, codec="h264", width=320, height=180, frame_rate=FPS_23_976
+            )
+            return MediaInfo(path=path, container="h264", video=picture)
         if path.suffix in (".gif", ".avif"):  # a picture of one frame, or that lasts no time
             container = "gif" if path.suffix == ".gif" else "mov,mp4,m4a,3gp,3g2,mj2"
             picture = VideoStreamInfo(
@@ -415,6 +421,7 @@ class TestNew:
             ("thumb.png", "thumb.png : ce n'est pas une vidéo"),
             ("anim.gif", "anim.gif : ce n'est pas une vidéo"),
             ("still.avif", "still.avif : ce n'est pas une vidéo"),
+            ("raw.h264", "raw.h264 : durée inconnue"),
             ("song.mp3", "song.mp3 : ce n'est pas une vidéo"),
         ],
     )
@@ -429,6 +436,7 @@ class TestNew:
         (folder / "broken.mkv").write_bytes(b"x")
         (folder / "anim.gif").write_bytes(b"x")
         (folder / "still.avif").write_bytes(b"x")
+        (folder / "raw.h264").write_bytes(b"x")
         args = ["disc.bdstyler", "Episode 1.mkv", video, "--template", "series"]
         assert new(run_cli, *args) == cli.UNUSABLE
         assert message.format(path=folder / video) in capsys.readouterr().err
@@ -541,7 +549,7 @@ class TestWhatIsSaid:
         args = ["disc.bdstyler", "chaptered.mkv", "--template", "movie", "--text", "8=Final"]
         assert new(run_cli, *args) == cli.SUCCESS
         out = capsys.readouterr().out
-        assert "4 boutons de chapitre retirés : leurs vidéos n'ont pas ces chapitres." in out
+        assert "4 boutons de chapitre retirés : leurs chapitres n'existent pas." in out
         assert "« 8 » : ce qu'il désigne a été retiré du disque" in out
         args = ["two.bdstyler", "chaptered.mkv", "--template", "movie", "--json"]
         assert new(run_cli, *args, "--text", "6=First") == cli.SUCCESS
@@ -611,6 +619,30 @@ class TestWhatIsSaid:
         assert new(run_cli, *args) == cli.UNUSABLE
         assert "\x1b" not in capsys.readouterr().err
 
+    def test_nor_in_json(
+        self,
+        run_cli: Run,
+        folder: Path,
+        store: TemplateStore,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        name = "Bad\u202e\x9b31m"
+        project = build_template("series")
+        project.menus[0].name = "Menu\x7f\u2028"
+        store.add(project, name)
+        for arguments, found in (
+            (["templates"], lambda read: read[-1]["name"] == name),
+            (["templates", name], lambda read: read["menus"][0]["name"] == "Menu\x7f\u2028"),
+        ):
+            assert run_cli(*arguments, "--json") == cli.SUCCESS
+            out = capsys.readouterr().out
+            assert not any(c in out for c in "\x7f\x9b\u2028\u202e"), out
+            assert found(json.loads(out))
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", name, "--json"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        out = capsys.readouterr().out
+        assert "\u202e" not in out and json.loads(out)["template"]["name"] == name
+
     def test_a_text_that_is_not_utf8(
         self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -628,3 +660,16 @@ class TestWhatIsSaid:
         assert new(run_cli, "disc.bdstyler", video, "--template", "movie") == cli.UNUSABLE
         assert "caf\\udce9.mkv » n'est pas en UTF-8" in capsys.readouterr().err
         assert not (folder / "disc.bdstyler").exists()
+
+
+@pytest.mark.parametrize("errors", ["strict", "surrogateescape"])
+def test_what_is_not_text_is_written_escaped(errors: str) -> None:
+    """A lone surrogate of a links file, a name of file that is not UTF-8 (the C locale of Linux
+    reads it with "surrogateescape").
+    """
+    written = io.BytesIO()
+    stream = io.TextIOWrapper(written, encoding="utf-8", errors=errors)
+    cli._write_utf8(stream)
+    stream.write("x\ud800\udce9")
+    stream.flush()
+    assert written.getvalue() == b"x\\ud800\\udce9"

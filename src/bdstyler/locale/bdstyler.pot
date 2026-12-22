@@ -792,7 +792,7 @@ msgstr ""
 msgid "aucune piste audio : un silence sera ajouté"
 msgstr ""
 
-#: bdstyler/bdmv/compliance.py
+#: bdstyler/bdmv/compliance.py bdstyler/cli.py
 msgid "durée inconnue"
 msgstr ""
 
@@ -3152,8 +3152,7 @@ msgid "Analyse de {file}"
 msgstr ""
 
 #: bdstyler/cli.py
-#, python-brace-format
-msgid "{file} : {error}"
+msgid "des vidéos ne peuvent pas être prises :"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -3162,7 +3161,8 @@ msgid "{file} : ce n'est pas une vidéo"
 msgstr ""
 
 #: bdstyler/cli.py
-msgid "des vidéos ne peuvent pas être prises :"
+#, python-brace-format
+msgid "{file} : {error}"
 msgstr ""
 
 #: bdstyler/cli.py
@@ -3186,9 +3186,9 @@ msgstr[1] ""
 
 #: bdstyler/cli.py
 #, python-brace-format
-msgid "{count} bouton de chapitre retiré : sa vidéo n'a pas ce chapitre."
+msgid "{count} bouton de chapitre retiré : son chapitre n'existe pas."
 msgid_plural ""
-"{count} boutons de chapitre retirés : leurs vidéos n'ont pas ces chapitres."
+"{count} boutons de chapitre retirés : leurs chapitres n'existent pas."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -4986,6 +4986,11 @@ msgstr ""
 #: bdstyler/core/quick_disc.py
 #, python-brace-format
 msgid "deux fichiers sont donnés pour tous les menus : {first} et {second}"
+msgstr ""
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "le modèle n'a aucun menu : « {file} » ne peut pas y être placé"
 msgstr ""
 
 #: bdstyler/core/quick_disc.py

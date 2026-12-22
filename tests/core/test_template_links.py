@@ -393,6 +393,20 @@ def test_a_project_that_holds_an_earlier_copy_keeps_the_link(
         assert store.linked_files(template)[old_copy] == media["thumb"]
 
 
+def test_renaming_keeps_the_history_of_the_links(
+    store: TemplateStore, media: dict[str, Path]
+) -> None:
+    template = save(store, media, "thumb")
+    first = background_of(template.build())
+    media["thumb"].write_bytes(PNG + b"new")
+    template = store.add(
+        project_of(media), "Series", replacing=template, links={media["thumb"]: media["thumb"]}
+    )
+    renamed = store.rename(template, "Another", "")
+    linked = store.linked_files(renamed)
+    assert linked[first] == media["thumb"] and linked[background_of(renamed.build())] != first
+
+
 def test_the_history_of_a_link_stays_short_and_only_names_copies(
     store: TemplateStore, media: dict[str, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:

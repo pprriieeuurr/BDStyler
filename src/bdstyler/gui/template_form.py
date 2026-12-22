@@ -254,7 +254,7 @@ class SaveTemplateDialog(_NameDialog):
         links_section.addWidget(explained)
         for item in template_files(project):
             row = _LinkRow(item)
-            row.box.clicked.connect(lambda _checked=False, file=item.path: self._touched.add(file))
+            row.box.clicked.connect(lambda _checked=False, file=item.path: self._clicked(file))
             row.box.toggled.connect(lambda _checked: self._warn())
             self.link_rows.append(row)
             links_section.addWidget(row)
@@ -313,6 +313,21 @@ class SaveTemplateDialog(_NameDialog):
         self.accept_button.setEnabled(bool(self.values()[0]))
         self._show_links()
         self._warn()
+        self._refit()
+
+    def _clicked(self, file: Path) -> None:
+        """The box of ``file`` was checked or unchecked by hand: it stays as it is while the name
+        is typed, and the warning has said what follows from it.
+        """
+        self._touched.add(file)
+        self._refit()
+
+    def _refit(self) -> None:
+        """Room for a warning that has grown. Before it is shown, the dialog is sized to its
+        content.
+        """
+        if self.isVisible():
+            self.make_room()
 
     def _warn(self) -> None:
         """What saving under the name typed replaces, and the links that it gives up."""

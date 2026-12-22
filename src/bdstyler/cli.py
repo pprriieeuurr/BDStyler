@@ -218,10 +218,14 @@ SUCCESS, PROBLEMS, UNUSABLE, INTERRUPTED = 0, 1, 2, 130
 _WAIT_SECONDS = 2.0
 _LOOK_ATTEMPTS = 5
 #: Characters that a terminal obeys (the control characters), that reorder the text around them
-#: (the marks of direction) or that end a line.
-_UNPRINTABLE = re.compile(
-    "[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]"
-)
+#: (the marks of direction) or that end a line: the first ones below U+0020, which JSON escapes,
+#: then the others.
+_OTHER_UNPRINTABLE = "\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069"
+_UNPRINTABLE = re.compile(f"[\x00-\x1f{_OTHER_UNPRINTABLE}]")
+#: Those that :mod:`json` writes as they are.
+_RAW_IN_JSON = re.compile(f"[{_OTHER_UNPRINTABLE}]")
+#: Containers that ffprobe gives to a video stream alone, for which it tells no duration.
+_BARE_VIDEO = frozenset({"av1", "dirac", "h264", "hevc", "m4v", "mpegvideo", "obu", "vc1", "vvc"})
 
 Command = Callable[[argparse.Namespace], int]
 
@@ -265,14 +269,14 @@ def _system_languages() -> list[str]:
 
 def _write_utf8(stream: TextIO) -> None:
     """Writes UTF-8 whatever the system code page (titles in any script, JSON), as Python 3.15
-    does by default, and never fails on a name that is not text (a file name of Linux in another
-    encoding): it is written escaped.
+    does by default, and never fails on what is not text (a file name of Linux in another
+    encoding, a lone surrogate): it is written escaped.
     """
     if not isinstance(stream, io.TextIOWrapper):
         return
     if stream.encoding.lower() not in ("utf-8", "utf8"):
         stream.reconfigure(encoding="utf-8", errors="replace")
-    elif stream.errors == "strict":
+    elif stream.errors in ("strict", "surrogateescape"):  # the latter in the C locale
         stream.reconfigure(errors="backslashreplace")
 
 
@@ -1426,16 +1430,22 @@ def _analyses(videos: list[Path]) -> list[Analysis]:
     for number, video in enumerate(videos):
         progress(tr("Analyse de {file}").format(file=video.name), number / len(videos))
         analyses.append(analyze(video))
-    errors = [
-        tr("{file} : {error}").format(file=a.path.name, error=a.error)
-        if a.info is None
-        else tr("{file} : ce n'est pas une vidéo").format(file=a.path.name)
-        for a in analyses
-        if a.info is None or not _moving(a.info)
-    ]
+    errors = [_refusal(a) for a in analyses if a.info is None or not _moving(a.info)]
     if errors:
         raise _Unusable("\n".join([tr("des vidéos ne peuvent pas être prises :"), *errors]))
     return analyses
+
+
+def _refusal(analysis: Analysis) -> str:
+    """Why ``analysis`` cannot fill a video slot."""
+    info = analysis.info
+    if info is None:
+        error = analysis.error
+    elif info.video is not None and info.duration_ms <= 0 and info.container in _BARE_VIDEO:
+        error = tr("durée inconnue")
+    else:
+        return tr("{file} : ce n'est pas une vidéo").format(file=analysis.path.name)
+    return tr("{file} : {error}").format(file=analysis.path.name, error=error)
 
 
 def _moving(info: MediaInfo) -> bool:
@@ -1502,8 +1512,8 @@ def _report_new(
     if chapters:
         print(
             trn(
-                "{count} bouton de chapitre retiré : sa vidéo n'a pas ce chapitre.",
-                "{count} boutons de chapitre retirés : leurs vidéos n'ont pas ces chapitres.",
+                "{count} bouton de chapitre retiré : son chapitre n'existe pas.",
+                "{count} boutons de chapitre retirés : leurs chapitres n'existent pas.",
                 chapters,
             ).format(count=chapters)
         )
@@ -1620,12 +1630,13 @@ def _saved_speed(wanted: int, disc: Disc | None) -> int | None:
     if disc is not None and wanted in disc.speeds:
         print(tr("Vitesse de la dernière gravure : {speed}").format(speed=format_speed(wanted)))
         return wanted
-    print(
-        tr(
-            "La vitesse de la dernière gravure ({speed}) n'est pas proposée pour ce disque : la "
-            "vitesse automatique est prise."
-        ).format(speed=format_speed(wanted))
-    )
+    if disc is not None and disc.ready:  # otherwise, nothing is known of what it offers
+        print(
+            tr(
+                "La vitesse de la dernière gravure ({speed}) n'est pas proposée pour ce disque : "
+                "la vitesse automatique est prise."
+            ).format(speed=format_speed(wanted))
+        )
     return None
 
 
@@ -2167,7 +2178,9 @@ def _expected(
 # Output
 # --------------------------------------------------------------------------- #
 def _print_json(value: object) -> None:
-    print(json.dumps(value, ensure_ascii=False, indent=2, default=_plain))
+    text = json.dumps(value, ensure_ascii=False, indent=2, default=_plain)
+    # written as escapes, those characters read the same
+    print(_RAW_IN_JSON.sub(lambda found: f"\\u{ord(found[0]):04x}", text))
 
 
 def _plain(value: object) -> object:

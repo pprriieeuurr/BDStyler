@@ -266,6 +266,16 @@ class TestChanges:
             with pytest.raises(QuickDiscError, match=message):
                 quick_disc.apply_changes(project, Changes(**{kind: changes}))
 
+    @pytest.mark.parametrize("kind", ["backgrounds", "musics"])
+    def test_a_template_without_menus_takes_no_file(
+        self, kind: str, files: dict[str, Path]
+    ) -> None:
+        project = build_template("movie")
+        project.menus.clear()
+        changes = Changes(**{kind: [("", files["back" if kind == "backgrounds" else "song"])]})
+        with pytest.raises(QuickDiscError, match="le modèle n'a aucun menu"):
+            quick_disc.apply_changes(project, changes)
+
     def test_a_file_that_every_menu_replaces_is_checked_too(
         self, files: dict[str, Path], tmp_path: Path
     ) -> None:
@@ -326,6 +336,9 @@ def test_a_dot_dot_after_a_link_leads_where_the_system_goes(
     monkeypatch.chdir(tmp_path / "here")
     assert quick_disc.absolute("link/../p.bdstyler") == tmp_path / "there" / "p.bdstyler"
     assert quick_disc.absolute("p.bdstyler") == tmp_path / "here" / "p.bdstyler"
+    (tmp_path / "there" / "media").symlink_to(tmp_path / "disk")  # after the "..": kept
+    made = quick_disc.absolute("link/../media/a.mkv")
+    assert made == tmp_path / "there" / "media" / "a.mkv"
 
 
 class TestVideos:

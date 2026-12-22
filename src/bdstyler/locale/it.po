@@ -892,7 +892,7 @@ msgstr "nessuna traccia video: questo file non può diventare un titolo"
 msgid "aucune piste audio : un silence sera ajouté"
 msgstr "nessuna traccia audio: verrà aggiunto un silenzio"
 
-#: bdstyler/bdmv/compliance.py
+#: bdstyler/bdmv/compliance.py bdstyler/cli.py
 msgid "durée inconnue"
 msgstr "durata sconosciuta"
 
@@ -3622,9 +3622,8 @@ msgid "Analyse de {file}"
 msgstr "Analisi di {file}"
 
 #: bdstyler/cli.py
-#, python-brace-format
-msgid "{file} : {error}"
-msgstr "{file}: {error}"
+msgid "des vidéos ne peuvent pas être prises :"
+msgstr "non si possono usare dei video:"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -3632,8 +3631,9 @@ msgid "{file} : ce n'est pas une vidéo"
 msgstr "{file}: non è un video"
 
 #: bdstyler/cli.py
-msgid "des vidéos ne peuvent pas être prises :"
-msgstr "non si possono usare dei video:"
+#, python-brace-format
+msgid "{file} : {error}"
+msgstr "{file}: {error}"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -3658,13 +3658,11 @@ msgstr[1] "{count} slot non riempiti rimossi, con i pulsanti che vi portavano."
 
 #: bdstyler/cli.py
 #, python-brace-format
-msgid "{count} bouton de chapitre retiré : sa vidéo n'a pas ce chapitre."
+msgid "{count} bouton de chapitre retiré : son chapitre n'existe pas."
 msgid_plural ""
-"{count} boutons de chapitre retirés : leurs vidéos n'ont pas ces chapitres."
-msgstr[0] ""
-"{count} pulsante di capitolo rimosso: il suo video non ha questo capitolo."
-msgstr[1] ""
-"{count} pulsanti di capitolo rimossi: i loro video non hanno questi capitoli."
+"{count} boutons de chapitre retirés : leurs chapitres n'existent pas."
+msgstr[0] "{count} pulsante di capitolo rimosso: il suo capitolo non esiste."
+msgstr[1] "{count} pulsanti di capitolo rimossi: i loro capitoli non esistono."
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -5661,6 +5659,11 @@ msgstr "«{name}» viene sostituito due volte"
 #, python-brace-format
 msgid "deux fichiers sont donnés pour tous les menus : {first} et {second}"
 msgstr "sono dati due file per tutti i menu: {first} e {second}"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "le modèle n'a aucun menu : « {file} » ne peut pas y être placé"
+msgstr "il modello non ha nessun menu: «{file}» non può esservi inserito"
 
 #: bdstyler/core/quick_disc.py
 #, python-brace-format
@@ -11474,9 +11477,6 @@ msgstr "Piano non supportato: {problems}"
 #~ msgstr ""
 #~ "rilegge un disco già masterizzato e lo confronta con l'immagine, senza "
 #~ "scrivere nulla: si aggiungono solo --drive e --no-eject"
-
-#~ msgid "format vidéo du disque : 1080 (par défaut) ou 720 (expérimental)"
-#~ msgstr "formato video del disco: 1080 (predefinito) o 720 (sperimentale)"
 
 #, python-brace-format
 #~ msgid ""

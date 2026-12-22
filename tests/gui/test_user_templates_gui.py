@@ -19,6 +19,7 @@ from bdstyler.core.user_templates import TemplateStore, UserTemplate, write_temp
 from bdstyler.gui import template_files
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.screen_fit import FitScrollArea
 from bdstyler.gui.shell.file_view import HOME, NEW, FileView
 from bdstyler.gui.template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
 from bdstyler.models import Background, BackgroundKind, ImageElement, Project
@@ -664,6 +665,30 @@ def test_the_links_that_saving_gives_up_are_said(qapp: QApplication, tmp_path: P
     assert dialog.warning.text() == replaced
     dialog.name_edit.setText("New")
     assert dialog.warning.isHidden()
+
+
+def test_the_dialog_grows_with_the_warning_of_the_links_given_up(
+    qapp: QApplication, roomy_screen: None, tmp_path: Path
+) -> None:
+    project, thumbnail, logo = linked_project(tmp_path / "pictures")
+    dialog = SaveTemplateDialog(
+        project,
+        taken=["Old"],
+        previous=lambda name: {thumbnail: thumbnail, logo: logo} if name == "Old" else {},
+    )
+    dialog.show()
+    try:
+        area = dialog.findChild(FitScrollArea)
+        assert area is not None
+        dialog.name_edit.setText("Old")
+        for row in dialog.link_rows:
+            row.box.click()
+        QApplication.processEvents()
+        assert area.widget().height() <= area.viewport().height()  # no box out of view
+        warning = dialog.warning
+        assert warning.height() >= warning.heightForWidth(warning.width())
+    finally:
+        dialog.close()
 
 
 @pytest.mark.parametrize("operation", ["save", "rename"])

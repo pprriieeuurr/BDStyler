@@ -7,6 +7,8 @@ those of the template. No Qt.
 from __future__ import annotations
 
 import contextlib
+import os
+import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -77,7 +79,13 @@ def absolute(path: str | Path) -> Path:
     folder leads to the parent of where the link goes, not to what the text of the path says.
     """
     made = Path(path).absolute()
-    return made.parent.resolve() / made.name if ".." in made.parts else made
+    if ".." not in made.parts:
+        return made
+    if sys.platform == "win32":  # where ".." is read as text
+        return Path(os.path.abspath(made))
+    # up to the last "..", as the system goes; what follows it is kept as written
+    end = len(made.parts) - made.parts[::-1].index("..")
+    return Path(*made.parts[:end]).resolve().joinpath(*made.parts[end:])
 
 
 # --------------------------------------------------------------------------- #
@@ -292,6 +300,12 @@ def _by_menu(project: Project, changes: Sequence[tuple[str, Path]]) -> dict[str,
         raise QuickDiscError(
             tr("deux fichiers sont donnés pour tous les menus : {first} et {second}").format(
                 first=every[0], second=every[1]
+            )
+        )
+    if every and not project.menus:
+        raise QuickDiscError(
+            tr("le modèle n'a aucun menu : « {file} » ne peut pas y être placé").format(
+                file=every[0]
             )
         )
     found = {menu.id: every[0] for menu in project.menus} if every else {}

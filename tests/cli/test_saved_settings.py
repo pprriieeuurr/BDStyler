@@ -120,6 +120,14 @@ class TestSavedSettings:
         assert out.count("Vitesse de la dernière gravure : 6×") == 1
         assert out.count("(6×) n'est pas proposée pour ce disque") == 1
 
+    def test_nothing_is_said_of_the_speed_without_a_disc_to_burn(
+        self, machine: Machine, iso: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        machine(SimulatedDrive(settle_polls=0, loaded=False))
+        assert burn("--saved-settings", iso, burn_speed=26976) == cli.PROBLEMS
+        out = capsys.readouterr().out
+        assert "Aucun disque" in out and "vitesse" not in out
+
     def test_without_any_burn_yet(
         self,
         drives: tuple[SimulatedDrive, SimulatedDrive],
