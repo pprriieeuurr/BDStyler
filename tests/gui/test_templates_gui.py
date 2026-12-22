@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QTextDocument
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QTreeWidgetItem
 
@@ -197,6 +198,16 @@ class TestStartDialog:
         assert dialog.choice() == StartChoice(path=recent[1])
         dialog.create_button.click()  # Enter goes on to the default button: the choice stays
         assert dialog.choice() == StartChoice(path=recent[1])
+
+    def test_the_tooltip_of_a_recent_project_shows_its_path_as_written(
+        self, qapp: QApplication
+    ) -> None:
+        path = Path("<b>Films</b>", "<1>.bdstyler")
+        dialog = TemplateDialog(startup=True, recent=[path])
+        assert dialog.recent_list is not None
+        document = QTextDocument()
+        document.setHtml(dialog.recent_list.item(0).toolTip())
+        assert document.toPlainText() == str(path)
 
     def test_open_a_project(self, qapp: QApplication) -> None:
         dialog = TemplateDialog(startup=True)

@@ -55,6 +55,7 @@ from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import Project
 
 from .menu_raster import render_menu_preview
+from .qt_utils import literal_tooltip
 
 __all__ = [
     "PREVIEW_SIZE",
@@ -499,7 +500,7 @@ class TemplateDialog(QDialog):
             for path in recent:
                 entry = QListWidgetItem(path.name)
                 entry.setData(_KEY, str(path))
-                entry.setToolTip(str(path))
+                entry.setToolTip(literal_tooltip(str(path)))
                 self.recent_list.addItem(entry)
             self.recent_list.itemActivated.connect(self._choose_recent)
             hint = QLabel(tr("Double-cliquez sur un projet pour l'ouvrir."))
