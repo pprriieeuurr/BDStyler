@@ -8,6 +8,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -25,6 +26,7 @@ from bdstyler.core.user_templates import TemplateStore, UserTemplate
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
     FPS_23_976,
+    FPS_25,
     AudioStreamInfo,
     BackgroundKind,
     DiscType,
@@ -67,6 +69,11 @@ def fake_media(monkeypatch: pytest.MonkeyPatch) -> None:
     def video(path: Path) -> MediaInfo:
         if path.stem.startswith("broken"):
             raise ProbeError(f"« {path.name} » : illisible")
+        if path.stem == "piped":  # a Matroska written to a pipe: no duration either
+            picture = VideoStreamInfo(
+                index=0, codec="h264", width=320, height=180, frame_rate=FPS_23_976
+            )
+            return MediaInfo(path=path, container="matroska,webm", video=picture)
         if path.suffix == ".h264":  # a video stream alone: ffprobe tells no duration for it
             picture = VideoStreamInfo(
                 index=0, codec="h264", width=320, height=180, frame_rate=FPS_23_976
@@ -422,6 +429,7 @@ class TestNew:
             ("anim.gif", "anim.gif : ce n'est pas une vidéo"),
             ("still.avif", "still.avif : ce n'est pas une vidéo"),
             ("raw.h264", "raw.h264 : durée inconnue"),
+            ("piped.mkv", "piped.mkv : durée inconnue"),
             ("song.mp3", "song.mp3 : ce n'est pas une vidéo"),
         ],
     )
@@ -437,9 +445,50 @@ class TestNew:
         (folder / "anim.gif").write_bytes(b"x")
         (folder / "still.avif").write_bytes(b"x")
         (folder / "raw.h264").write_bytes(b"x")
+        (folder / "piped.mkv").write_bytes(b"x")
         args = ["disc.bdstyler", "Episode 1.mkv", video, "--template", "series"]
         assert new(run_cli, *args) == cli.UNUSABLE
         assert message.format(path=folder / video) in capsys.readouterr().err
+        assert not (folder / "disc.bdstyler").exists()
+
+    def test_a_project_that_cannot_be_written(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        args = ["song.mp3/disc.bdstyler", "Episode 1.mkv", "--template", "series"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert "impossible d'écrire" in capsys.readouterr().err
+
+    def test_a_project_that_is_also_a_video(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        before = (folder / "disc.bdstyler").read_bytes()
+        args = ["disc.bdstyler", "disc.bdstyler", "--template", "series", "--overwrite"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert "est aussi une des vidéos" in capsys.readouterr().err
+        assert (folder / "disc.bdstyler").read_bytes() == before
+
+    def test_a_variant_of_a_template_that_has_none(
+        self,
+        run_cli: Run,
+        folder: Path,
+        store: TemplateStore,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        store.add(build_template("series"), "Plain")
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "Plain", "--variant", "1"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert "le modèle « Plain » n'a pas de variantes" in capsys.readouterr().err
+        assert not (folder / "disc.bdstyler").exists()
+
+    def test_a_template_file_that_cannot_be_read(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (folder / "broken.bdtemplate").write_bytes(b"not an archive")
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "broken.bdtemplate"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert "n'est pas un modèle BDStyler" in capsys.readouterr().err
         assert not (folder / "disc.bdstyler").exists()
 
     def test_more_videos_than_slots(
@@ -673,3 +722,32 @@ def test_what_is_not_text_is_written_escaped(errors: str) -> None:
     stream.write("x\ud800\udce9")
     stream.flush()
     assert written.getvalue() == b"x\\ud800\\udce9"
+
+
+class TestRealVideos:
+    @pytest.fixture
+    def fake_media(self) -> None:
+        """Here, ffprobe analyzes the videos."""
+
+    def test_a_project_from_a_real_video(
+        self,
+        run_cli: Run,
+        folder: Path,
+        numbered_clip: Callable[..., Path],
+        real_tools: None,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        shutil.copy(numbered_clip("mkv", seconds=2), folder / "Film.mkv")
+        args = ["disc.bdstyler", "Film.mkv", "--template", "movie"]
+        assert new(run_cli, *args) == cli.SUCCESS, capsys.readouterr().err
+        project = project_at(folder)
+        assert videos_of(project) == ["Film.mkv"]
+        assert project.disc.frame_rate == FPS_25
+        # the same, written to a pipe: ffmpeg cannot go back to write its duration
+        copy = ["ffmpeg", "-v", "error", "-i", "Film.mkv", "-map_metadata", "-1", "-c", "copy"]
+        copy += ["-f", "matroska", "pipe:1"]
+        with (folder / "live.mkv").open("wb") as piped:
+            subprocess.run(copy, stdout=piped, check=True, timeout=60)
+        args = ["live.bdstyler", "live.mkv", "--template", "movie"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert "live.mkv : durée inconnue" in capsys.readouterr().err

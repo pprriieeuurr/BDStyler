@@ -128,6 +128,16 @@ class TestSavedSettings:
         out = capsys.readouterr().out
         assert "Aucun disque" in out and "vitesse" not in out
 
+    def test_the_speed_is_taken_once_the_drive_has_looked_at_its_disc(
+        self, machine: Machine, iso: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        drive = SimulatedDrive(settle_polls=0, loading_polls=1)
+        machine(drive)
+        assert burn("--saved-settings", iso, burn_speed=17984) == cli.SUCCESS
+        out = capsys.readouterr().out
+        assert "Le graveur n'est pas prêt" in out and "Vitesse de la dernière gravure : 4×\n" in out
+        assert drive.speeds_asked[0] == 17984
+
     def test_without_any_burn_yet(
         self,
         drives: tuple[SimulatedDrive, SimulatedDrive],

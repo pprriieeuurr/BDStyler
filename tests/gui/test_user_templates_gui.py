@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
+from PySide6.QtCore import QMimeData, QPointF, QRect, Qt, QUrl
 from PySide6.QtGui import QColor, QDropEvent, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
@@ -19,7 +19,7 @@ from bdstyler.core.user_templates import TemplateStore, UserTemplate, write_temp
 from bdstyler.gui import template_files
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.screen_fit import FitScrollArea
+from bdstyler.gui.screen_fit import FRAME_ROOM, FitScrollArea
 from bdstyler.gui.shell.file_view import HOME, NEW, FileView
 from bdstyler.gui.template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
 from bdstyler.models import Background, BackgroundKind, ImageElement, Project
@@ -660,7 +660,8 @@ def test_the_links_that_saving_gives_up_are_said(qapp: QApplication, tmp_path: P
     assert dialog.warning.text() == replaced
     dialog.link_rows[0].box.click()
     lost = f"Il ne sera plus lié à ces fichiers : {other}"
-    assert dialog.warning.text() == f"{replaced}\n{lost}"
+    # a long path has places where it may break (U+200B, which has no width)
+    assert dialog.warning.text().replace("\u200b", "") == f"{replaced}\n{lost}"
     dialog.link_rows[0].box.click()
     assert dialog.warning.text() == replaced
     dialog.name_edit.setText("New")
@@ -687,6 +688,49 @@ def test_the_dialog_grows_with_the_warning_of_the_links_given_up(
         assert area.widget().height() <= area.viewport().height()  # no box out of view
         warning = dialog.warning
         assert warning.height() >= warning.heightForWidth(warning.width())
+    finally:
+        dialog.close()
+
+
+@pytest.mark.parametrize("pictures", [1, 4])
+def test_the_dialog_opens_inside_a_small_screen(
+    qapp: QApplication, on_screen: Callable[[QRect], None], tmp_path: Path, pictures: int
+) -> None:
+    on_screen(QRect(0, 0, 1280, 672))
+    project = build_template("series")
+    for number in range(pictures):
+        path = picture(tmp_path / f"picture{number}.png", "red")
+        project.menus[0].elements.append(ImageElement(path=path))
+    dialog = SaveTemplateDialog(project)
+    dialog.show()
+    try:
+        QApplication.processEvents()
+        assert dialog.height() <= 672 - FRAME_ROOM.height()  # its buttons are on the screen
+        area = dialog.findChild(FitScrollArea)
+        assert area is not None
+        scrolls = area.verticalScrollBar().isVisible()
+        assert scrolls or area.widget().height() <= area.viewport().height()  # no box cut
+    finally:
+        dialog.close()
+
+
+def test_a_long_path_given_up_is_read_to_its_end(
+    qapp: QApplication, roomy_screen: None, tmp_path: Path
+) -> None:
+    project, thumbnail, _logo = linked_project(tmp_path / "pictures")
+    lost = tmp_path / ("VignettesPourLeDisque" * 4) / "vignette_du_menu_principal_v2.png"
+    dialog = SaveTemplateDialog(
+        project,
+        taken=["Old"],
+        previous=lambda name: {thumbnail: lost} if name == "Old" else {},
+    )
+    dialog.show()
+    try:
+        dialog.name_edit.setText("Old")
+        dialog.link_rows[0].box.click()
+        QApplication.processEvents()
+        assert str(lost) in dialog.warning.text().replace("\u200b", "")
+        assert dialog.warning.minimumSizeHint().width() <= dialog.warning.width()
     finally:
         dialog.close()
 

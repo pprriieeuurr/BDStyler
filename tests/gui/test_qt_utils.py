@@ -14,7 +14,13 @@ from PySide6.QtGui import QColor, QImage, QTextDocument
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
 
 from bdstyler.gui.design.widgets import ElidedLabel
-from bdstyler.gui.qt_utils import WrappedLabel, load_pixmap, picture_readable, plain_tooltip
+from bdstyler.gui.qt_utils import (
+    WrappedLabel,
+    breakable,
+    load_pixmap,
+    picture_readable,
+    plain_tooltip,
+)
 
 
 def save_picture(path: Path, image_format: str) -> bytes:
@@ -156,6 +162,14 @@ def test_the_tooltip_of_a_label_cut_short_shows_its_text_as_written(
         assert shown(label.toolTip()) == [text]
     else:
         assert label.toolTip() == text
+
+
+def test_only_the_long_words_of_a_text_get_places_to_break(qapp: QApplication) -> None:
+    short = "Il manque C:\\Videos\\a.mkv"
+    assert breakable(short) == short
+    long = "D:\\Photos\\" + "VacancesEnBretagne" * 3 + "\\vignette.png"
+    assert breakable(long).replace("\u200b", "") == long
+    assert "\u200b" in breakable(long)
 
 
 def test_a_line_break_inside_a_line_of_a_tooltip_stays_one(qapp: QApplication) -> None:

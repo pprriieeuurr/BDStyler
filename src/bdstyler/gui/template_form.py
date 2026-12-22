@@ -28,7 +28,8 @@ from bdstyler.models import Project
 from .design.dialog import ShellDialog
 from .design.style_dialogs import add_footer_box, section_title, size_to_content
 from .design.widgets import ElidedLabel, label
-from .screen_fit import FitScrollArea
+from .qt_utils import breakable
+from .screen_fit import FitScrollArea, bounded_height
 
 __all__ = ["RenameTemplateDialog", "SaveTemplateDialog", "TemplateForm"]
 
@@ -277,6 +278,13 @@ class SaveTemplateDialog(_NameDialog):
             lists_layout.addWidget(part)
         self._build(FitScrollArea(lists))
 
+    def setVisible(self, visible: bool) -> None:
+        opening = visible and not self.isVisible()
+        super().setVisible(visible)
+        if opening:  # the lines of the wrapped texts are known only now
+            self.make_room()
+            self.resize(self.width(), bounded_height(self, self.height()))
+
     def form(self) -> TemplateForm:
         name, description = self.values()
         slots = tuple(" ".join(edit.text().split()) for edit in self.slot_edits)
@@ -336,7 +344,7 @@ class SaveTemplateDialog(_NameDialog):
             lines.append(tr("Un modèle porte déjà ce nom : il sera remplacé."))
             lost = set(self._previous_links().values()) - set(self.form().links.values())
             if lost:
-                files = join_list(sorted(str(file) for file in lost))
+                files = breakable(join_list(sorted(str(file) for file in lost)))
                 lines.append(tr("Il ne sera plus lié à ces fichiers : {files}").format(files=files))
         self.warning.setText("\n".join(lines))
         self.warning.setVisible(bool(lines))

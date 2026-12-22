@@ -139,6 +139,7 @@ from bdstyler.burn import (
     why_not_next,
 )
 from bdstyler.burn.job import FASTEST_KBPS, MAX_COPIES, format_speed, speed_of
+from bdstyler.burn.readback import LOAD_PATIENCE
 from bdstyler.burn.system_tool import (
     find_burn_tool,
     handed_over,
@@ -224,8 +225,24 @@ _OTHER_UNPRINTABLE = "\x7f-\x9f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066
 _UNPRINTABLE = re.compile(f"[\x00-\x1f{_OTHER_UNPRINTABLE}]")
 #: Those that :mod:`json` writes as they are.
 _RAW_IN_JSON = re.compile(f"[{_OTHER_UNPRINTABLE}]")
-#: Containers that ffprobe gives to a video stream alone, for which it tells no duration.
-_BARE_VIDEO = frozenset({"av1", "dirac", "h264", "hevc", "m4v", "mpegvideo", "obu", "vc1", "vvc"})
+#: Containers for which ffprobe may tell no duration: those of a video stream alone, and Matroska
+#: (or WebM) written as a stream, to a pipe or by a recording that was cut.
+_MAY_LACK_DURATION = frozenset(
+    {
+        "av1",
+        "dirac",
+        "h261",
+        "h263",
+        "h264",
+        "hevc",
+        "m4v",
+        "matroska,webm",
+        "mpegvideo",
+        "obu",
+        "vc1",
+        "vvc",
+    }
+)
 
 Command = Callable[[argparse.Namespace], int]
 
@@ -1441,7 +1458,7 @@ def _refusal(analysis: Analysis) -> str:
     info = analysis.info
     if info is None:
         error = analysis.error
-    elif info.video is not None and info.duration_ms <= 0 and info.container in _BARE_VIDEO:
+    elif info.video is not None and info.duration_ms <= 0 and info.container in _MAY_LACK_DURATION:
         error = tr("durée inconnue")
     else:
         return tr("{file} : ce n'est pas une vidéo").format(file=analysis.path.name)
@@ -1574,6 +1591,9 @@ def _burn(args: argparse.Namespace) -> int:
         return PROBLEMS
     drive, disc = _drive_to_burn(backend, args.drive)
     print(tr("Graveur : {drive}").format(drive=drive.label))
+    if saved is not None and disc is not None and disc.state is DiscState.NOT_READY:
+        print(tr("Disque : {disc}").format(disc=disc.describe()), flush=True)
+        disc = _disc_once_looked_at(backend, drive, disc)
     if disc is not None:
         print(tr("Disque : {disc}").format(disc=disc.describe()))
     if saved is not None:
@@ -2057,6 +2077,20 @@ def _disc(backend: Backend, drive: Drive) -> Disc | None:
         return backend.disc(drive)
     except BurnError:
         return None  # the burn will say why
+
+
+def _disc_once_looked_at(backend: Backend, drive: Drive, disc: Disc) -> Disc | None:
+    """``disc``, which ``drive`` is still looking at, once it has done: it tells no speed until
+    then. The burn itself waits as long before it gives up.
+    """
+    looked: Disc | None = disc
+    since = time.monotonic()
+    while looked is not None and looked.state is DiscState.NOT_READY:
+        if time.monotonic() - since >= LOAD_PATIENCE:
+            break
+        time.sleep(0.5)
+        looked = _disc(backend, drive)
+    return looked
 
 
 class _BurnProgress:
