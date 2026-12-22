@@ -11,6 +11,94 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.1.0rc1 — 2026-12-22
+
+**A title can have a pop-up menu** ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)): the menu
+that the **Pop-up** key of the remote shows over the movie, which goes on behind it, to change the sound or
+the subtitles, to reach a chapter or to go back to the main menu. It is **experimental**. A project saved by
+this version **no longer opens in 2.0 or in any earlier version**, whether it has a pop-up menu or not (see
+Compatibility). **Not tried yet**: **no player has shown such a menu** — it was read back by BDStyler's own
+judges and played in VLC —, what is new in the Android application has not been run on a device, and the new
+texts in English, German, Spanish and Italian have not been reviewed by a native speaker.
+
+### Added
+
+* **The pop-up menu of a title** (experimental). **Create the pop-up menu**, in the **Title** tab or with a
+  right click on a title, makes it from the tracks and the chapters that the title has: a row of buttons for
+  the sound tracks, one for the subtitles (**None** first), one for the chapters, then **Main menu** and
+  **Close**, on a dark, translucent bar at the bottom of the picture. It then opens in the editor like any
+  menu: its texts, images, shapes and buttons, their three states, the navigation, the colors. **Make the
+  pop-up menu again** starts from the title once more, **Remove the pop-up menu** takes it away; each is one
+  undo step.
+* **What its buttons do**: a sound track or subtitles change at once in the movie that is playing, and the
+  disc remembers the choice for the titles that follow, as it does for one made in an ordinary menu; a chapter
+  of the same movie is reached without starting it again; an action that leads elsewhere leaves the movie.
+  **Every button closes the menu**, and one without an action does only that.
+* **The simulation has the Pop-up key**: `P` shows the pop-up menu of the movie that is playing, and closes
+  it. Started from a pop-up menu, the simulation begins with its movie, the menu open.
+* **On the disc**, the menu is in a small clip of its own (about 60 kB for the menu of 7 buttons that BDStyler
+  makes, 350 kB for one of 68), which the player reads before the movie starts. The movie itself is not
+  touched: a video that is copied stays the copy that it is. It works on a 1080 disc and on a 720p one, and
+  the disc gauge counts it. A project without a pop-up menu gives the disc that 2.0.0 makes, except for the
+  shades of a menu whose buttons show photographs (see Changed).
+* **The checks** stop on buttons of a pop-up menu that overlap, which the format does not allow. They warn
+  about a menu that will not be on the disc (no visible button), a background or a music that it cannot have,
+  a track that the title does not have, a button of less than 8 pixels, buttons so close that what is drawn
+  between them cannot be on the disc, and a copied video that does not have the size of the menu. Each
+  message says whose pop-up menu it is about.
+* **Diagnose a disc** names the movies that have such a menu and, when the disc is compared with its project,
+  reads the menus back: whether they are where a player looks for them, their pictures, and what each of their
+  buttons does in every playlist of the movie.
+* **Android**: the project editor, on a phone and on a tablet, makes, changes and removes the pop-up menu of a
+  title. It has no simulation, as before.
+* **The qualification disc has a variant for it**, `--popup`, with a checklist of its own (section S of
+  [QUALIFICATION](docs/QUALIFICATION.md)).
+
+### Changed
+
+* **Photographs in the buttons of a menu** no longer hold the window for so long when a compilation starts:
+  with six of them, less than 1 s instead of 9 on the computer used for development. When the buttons of a
+  menu have more than 32,768 colors, the shades that are nearly the same now count as one while its 254 colors
+  are chosen; on average, the pictures are as close to the originals as they were.
+* **The messages of the checks** call an element that has no name by what it shows — the label of a button,
+  the first line of a text, the file of an image —, as the lists of the window do, instead of “Button” or
+  “TextElement”; the names that they list are quoted as the language of the interface does.
+
+### Fixed
+
+Two defects of 2.0.0, which the 1.x versions have too; the lines that are still followed
+([SECURITY](SECURITY.md)) receive the fixes in releases of their own.
+
+* **Diagnose a disc** stopped with “not a PMT”, and judged nothing, on a disc whose clips name another table
+  before their program, as discs made by other tools can. They are read to their end now, with the pop-up
+  menus that they have: a movie that has one is described as a movie, no longer as a menu.
+* **Android: the number of a subtitle track in the project editor**, the one that a button asks for, also
+  counted the checked tracks that the disc cannot take (a PGS track made for another size of picture, for
+  instance), which are left out of it. A button made from the list then showed the track after the one that
+  was meant, or none. The numbers are those of the disc, as they were in the window on a computer.
+
+### Known limits
+
+* A pop-up menu has one page and no time-out, does not show which track is playing, and does not follow its
+  title when the tracks or the chapters change. All that it shows shares 254 colors.
+* On a remote that has **one key for both menus** (TOP MENU / POP-UP MENU), that key opens the pop-up menu
+  during a movie that has one: the main menu is then reached through the **Main menu** button. A menu that you
+  draw yourself needs one.
+* The LG BD350 plays the first track that is listed, whatever number a disc asks for before a movie starts;
+  whether it follows the number that a pop-up menu asks for during the movie is not known.
+* A movie copied in another picture size than the one of the disc (1440×1080) has not been tried with a pop-up
+  menu; the checks say so.
+
+### Compatibility
+
+Projects and templates are at **schema 8**: every version before 2.1.0, 2.0.0 included, refuses them (“more
+recent”), since it would drop the pop-up menus when it saved them again. A project or a template of any
+earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
+are the tracks and the chapters of a video that the template does not have.
+
+BDStyler was reported to work on **macOS 13** on 2026-12-22, for which the macOS applications are built since
+1.2.0; no macOS 14 has started them yet.
+
 ## 2.0.0 — 2026-12-22
 
 The first stable release of 2.0: **one window** for the whole application, the same on Windows, Linux and

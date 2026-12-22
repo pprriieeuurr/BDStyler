@@ -14,16 +14,16 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.0.0.** A new interface (one window in place of the two of 1.x), dark or light as you
-> choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
-> turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
-> the discs it writes are those of 1.6.0 but for the menus that use an effect, and what follows is about
-> them. 2.1.0 adds the **pop-up menu of a title**
-> ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)), which is **experimental**: read back
-> by software and played in VLC, **it has been tried on no player**. **A project saved by 2.1.0 no longer
-> opens in 2.0 or in any earlier version** (the project file is at schema 8). The whole pipeline works and
-> its output is read back by independent software (libbluray, VLC), but **only two set-top players have
-> tried it**, an LG BD350 and a Panasonic DP-UB150.
+> **Version 2.1.0rc1.** The first release candidate of 2.1, to try the **pop-up menu of a title**
+> ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)): the menu that the Pop-up key of the
+> remote shows over the movie. It is **experimental**: read back by software and played in VLC, **it has
+> been tried on no player**. The latest stable version is 2.0.0, whose discs are those of this version but
+> for that menu: they are those of 1.6.0, but for the menus that use a graphic effect (an outline, a shadow,
+> a gradient, a turned shape, a translucent image:
+> [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)), and what follows is about them.
+> **A project saved by this version no longer opens in 2.0 or in any earlier version** (the project file is
+> at schema 8). The whole pipeline works and its output is read back by independent software (libbluray,
+> VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
 > again — fixed in 1.0.0, which the Panasonic played without that fault and the LG has not played since.
@@ -333,10 +333,10 @@ installation. Uninstalling BDStyler leaves that folder in place.
   installs over the previous one.
 
 Each package is built, installed and started (self-test) by the continuous integration on its system; the
-Debian packages are also installed on a clean Debian. Beyond that, the Linux version has not
-been used by anyone yet; the macOS one was reported to work on macOS 13 (2026-12-22). The APK is only built there: the same ffmpeg, linked statically, compiles the
-sample disc of the application in an emulator. The application itself has been tried on one phone, before
-it had an editor.
+Debian packages are also installed on a clean Debian. Beyond that, the Linux version has not been used by
+anyone yet; the macOS one was reported to work on macOS 13 (2026-12-22). The APK is only built there: the
+same ffmpeg, linked statically, compiles the sample disc of the application in an emulator. The application
+itself has been tried on one phone, before it had an editor.
 
 ## Installation from source
 
