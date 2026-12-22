@@ -10,6 +10,26 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.5.4 — 2026-12-22
+
+The fixes for those who stay on 1.5: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). They are the two fixes that
+2.0.1 has, for the diagnosis of a disc and for the project editor of the Android application. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **The diagnosis of a disc made by another tool goes to its end.** **Diagnose a disc** (and
+  `bdstyler-cli inspect`) stopped with “not a PMT”, and judged nothing, on a disc whose clips name another
+  table before their program, as discs made by other tools can. The menus that a remote shows over a movie,
+  which such discs also have, are read too: a movie that has one is described as a movie, no longer as a menu,
+  and its playlist is no longer said to be wrong.
+* **Android: a button made from the list of the subtitle tracks shows the track that was meant.** In the
+  project editor, the number of a track also counted the checked tracks that the disc cannot take (a PGS
+  track made for another size of picture, for instance), which are left out of it: the button showed the next
+  track, or none. The numbers are those of the disc now, as they were in the window on a computer. A button
+  made before keeps its number: choose its track again if the title has such a track.
+
 ## 1.5.3 — 2026-12-22
 
 The fixes for those who stay on 1.5: the line receives the fixes of the later versions until 2026-12-25, one
@@ -1026,7 +1046,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-153)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-154)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1345,7 +1365,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-153)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-154)).
 
 ## 1.1.3 — 2026-12-11
 
