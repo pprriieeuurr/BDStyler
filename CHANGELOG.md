@@ -105,6 +105,9 @@ Defects of 1.6.0, corrected here (the first two are also corrected in 1.6.1, 1.5
 * Return typed in a field of the **Burn the disc** window, the number of **Copies** for instance, started the
   burn at once, for good on a blank disc: it only takes the value now, and the **Burn** button answers Return
   when it has the focus.
+* When a burn started, the focus went to **Stop the burn**: a single Return or Space stopped it without a
+  question, and lost a blank disc whose writing had begun. The focus goes to the log now; Tab reaches the
+  button, and Esc still asks.
 * The Simulation still drew the grid, the safe areas and the outline of the menu.
 * The grid could not be seen on a light plain-color background.
 * The menu no longer filled the editor after the picture format of the disc changed (1080p to 720p, for
@@ -118,10 +121,10 @@ Defects of 1.6.0, corrected here (the first two are also corrected in 1.6.1, 1.5
 
 ### Since 2.0.0rc1
 
-Made while this release was prepared: Return in a field of the **Burn the disc** window no longer starts the
-burn (see Fixed), and the tablet window (1.6.0 has none) has two corrections: choosing a missing video in the
-**Compile** window opened the list of videos behind it, and the reason why an element cannot be drawn was not
-written. Those two are compiled, **not run on a tablet**.
+Made while this release was prepared: in the **Burn the disc** window, a key pressed in passing no longer
+starts or stops a burn (see Fixed); and the tablet window (1.6.0 has none) has two corrections: choosing a
+missing video in the **Compile** window opened the list of videos behind it, and the reason why an element
+cannot be drawn was not written. Those two are compiled, **not run on a tablet**.
 
 ### Compatibility
 
