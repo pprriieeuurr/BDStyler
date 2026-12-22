@@ -268,6 +268,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     monkeypatch.setattr(shutil, "which", lambda name, *args, **kwargs: f"/fake/{name}")
     monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)
+    monkeypatch.setattr(BdmvkitWriter, "_probe_sound", probe)
     return state
 
 
@@ -316,6 +317,7 @@ class Measured:
     duration_s: float | None
     ffmpeg: str | None = None
     cancel: Callable[[], bool] | None = None
+    sound: bool = False
 
 
 class FakeLoudness:
@@ -342,8 +344,9 @@ class FakeLoudness:
         ffmpeg: str | None = None,
         on_fraction: Callable[[float], None] | None = None,
         cancel: Callable[[], bool] | None = None,
+        sound: bool = False,
     ) -> Loudness:
-        call = Measured(source, stream, channels, duration_s, ffmpeg, cancel)
+        call = Measured(source, stream, channels, duration_s, ffmpeg, cancel, sound)
         self.calls.append(call)
         if cancel is not None and cancel():
             raise OperationCancelled
