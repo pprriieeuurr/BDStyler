@@ -4789,7 +4789,7 @@ msgstr ""
 msgid "Co&uper"
 msgstr ""
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/qt_utils.py
 msgid "&Copier"
 msgstr ""
 
@@ -4805,7 +4805,7 @@ msgstr ""
 msgid "&Dupliquer"
 msgstr ""
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/qt_utils.py
 msgid "&Tout sélectionner"
 msgstr ""
 

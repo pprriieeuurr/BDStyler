@@ -5332,7 +5332,7 @@ msgstr "&Rehacer"
 msgid "Co&uper"
 msgstr "Cor&tar"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/qt_utils.py
 msgid "&Copier"
 msgstr "&Copiar"
 
@@ -5348,7 +5348,7 @@ msgstr "&Eliminar"
 msgid "&Dupliquer"
 msgstr "D&uplicar"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/qt_utils.py
 msgid "&Tout sélectionner"
 msgstr "&Seleccionar todo"
 

@@ -27,8 +27,6 @@ under the table and change nothing.
 
 from __future__ import annotations
 
-import re
-
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtWidgets import (
@@ -70,40 +68,10 @@ from .background import run_task
 from .document import ProjectDocument
 from .frame_preview import FramePreview
 from .properties_panel import ValueCombo
-from .qt_utils import literal_tooltip
+from .qt_utils import breakable, literal_tooltip
 
 _ERROR_STYLE = "color: #d32f2f;"
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
-#: A line of a message may break after this one (U+200B, which has no width and no look).
-_BREAK = "\u200b"
-#: What a line of a message may break at inside a word, and how long a stretch may be without one.
-_BREAK_AFTER = "\\/,;:=|[]()&?-_."
-_RUN_BREAKS, _LONGEST_RUN = 24, 16
-
-
-def _breakable(text: str) -> str:
-    """``text`` with places to break a line in the words that have none.
-
-    A label wraps at the spaces: a word longer than the label (a path of Windows or a network
-    one, the text of a filter graph, which ffmpeg quotes in a failure) stays whole and is cut off at
-    the edge. Only the words of ``_RUN_BREAKS`` characters or more are touched: after each
-    punctuation mark of ``_BREAK_AFTER``, and every ``_LONGEST_RUN`` characters where there is
-    none. Anything shorter is as it was written.
-    """
-    words = re.split(r"(\s+)", text)
-    return "".join(_with_breaks(word) if len(word) >= _RUN_BREAKS else word for word in words)
-
-
-def _with_breaks(word: str) -> str:
-    pieces: list[str] = []
-    run = 0
-    for character in word:
-        pieces.append(character)
-        run += 1
-        if character in _BREAK_AFTER or run >= _LONGEST_RUN:
-            pieces.append(_BREAK)
-            run = 0
-    return "".join(pieces).removesuffix(_BREAK)
 
 
 class _Message(QLabel):
@@ -125,7 +93,7 @@ class _Message(QLabel):
         self.setSizePolicy(policy)
 
     def show_message(self, text: str) -> None:
-        self.setText(_breakable(text))
+        self.setText(breakable(text))
         self.setToolTip(literal_tooltip(text))
         self.setVisible(bool(text))
 

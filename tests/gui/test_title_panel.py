@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QClipboard
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import i18n
@@ -831,6 +833,59 @@ class TestTheNarrowestPanel:
         for row, said in ((1, ("DTS-HD MA 7.1",)), (3, ("LPCM 5.1", "96 kHz"))):
             item = after.item(row, 3)  # what the cell leaves out is in its tooltip
             assert item is not None and all(text in item.toolTip() for text in said)
+
+
+class TestALongFileName:
+    """The name of a file is often one long word, which no line can break: the row "File" asked
+    for all of its width, the panel scrolled sideways and the ends of its fields were out of view.
+    """
+
+    #: As the files of a series are often named.
+    NAME = "Vacances.En.Bretagne.2026.Episode.03.Le.Phare.1080p.BluRay.x265.10bit.DTS.mkv"
+
+    @pytest.fixture
+    def shown(
+        self, panel: TitlePanel, film: Title, qapp: QApplication
+    ) -> Iterator[Callable[[str], TitlePanel]]:
+        """Shows the panel, 320 px wide, on a title whose file has the name given."""
+
+        def show(name: str) -> TitlePanel:
+            film.source_path = Path("films") / name
+            panel.refresh()
+            panel.resize(320, 700)
+            panel.show()
+            qapp.processEvents()
+            return panel
+
+        yield show
+        panel.close()
+
+    @pytest.mark.parametrize("name", [NAME, "V" * 90 + ".mkv"], ids=["with dots", "letters only"])
+    def test_it_wraps_and_the_panel_does_not_scroll_sideways(
+        self, shown: Callable[[str], TitlePanel], name: str
+    ) -> None:
+        panel = shown(name)
+        assert panel.horizontalScrollBar().maximum() == 0
+        label = panel.source_label
+        assert label.text() == name
+        assert label.height() >= label.heightForWidth(label.width())  # every line of it is there
+        assert label.height() >= 2 * label.fontMetrics().height()
+
+    def test_it_is_copied_as_it_is_written(
+        self, shown: Callable[[str], TitlePanel], offscreen_clipboard: QClipboard
+    ) -> None:
+        label = shown(self.NAME).source_label
+        QTest.mouseClick(label, Qt.MouseButton.LeftButton)
+        QTest.keyClick(label, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+        QTest.keyClick(label, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        assert offscreen_clipboard.text() == self.NAME
+
+    def test_one_that_looks_like_markup_is_shown_as_it_is_written(
+        self, shown: Callable[[str], TitlePanel]
+    ) -> None:
+        label = shown("<i>Film.mkv").source_label  # a name that Linux and macOS accept
+        QTest.keyClick(label, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+        assert label.selectedText() == "<i>Film.mkv"
 
 
 class TestWindow:
