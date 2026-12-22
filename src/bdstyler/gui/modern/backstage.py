@@ -49,6 +49,7 @@ from bdstyler.core.user_templates import TemplateStore
 from bdstyler.i18n import tr, trn
 
 from ..document import ProjectDocument
+from ..qt_utils import literal_tooltip
 from ..template_dialog import (
     PREVIEW_SIZE,
     Offered,
@@ -225,7 +226,7 @@ class _RecentList(_ChoiceList):
         for path in paths:
             item = QListWidgetItem(path.name)
             item.setData(_VALUE, str(path))
-            item.setToolTip(str(path))
+            item.setToolTip(literal_tooltip(str(path)))
             self.addItem(item)
         height = self.sizeHintForRow(0) * self.count() if self.count() else 0
         self.setFixedHeight(height + 2 * self.frameWidth() + 2)
