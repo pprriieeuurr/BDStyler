@@ -4,23 +4,29 @@ from __future__ import annotations
 
 import html
 import os
+import re
 from pathlib import Path
 
-from PySide6.QtCore import QLibraryInfo, QObject, QRectF, QSize, QTranslator
+from PySide6.QtCore import QEvent, QLibraryInfo, QObject, QRectF, QSize, Qt, QTranslator
 from PySide6.QtGui import (
+    QClipboard,
     QColor,
+    QContextMenuEvent,
     QFontDatabase,
     QGuiApplication,
     QIcon,
     QImage,
     QImageReader,
+    QKeyEvent,
+    QKeySequence,
+    QMouseEvent,
     QPixmap,
     QResizeEvent,
 )
 from PySide6.QtGui import Qt as GuiQt
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtWidgets import QLabel, QMenu, QWidget
 
-from bdstyler.i18n import tr_noop
+from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import RGBA, Rect
 
 #: Format of the images painted for the disc (menus, subtitles). Under Windows, Qt draws text
@@ -98,6 +104,38 @@ def literal_tooltip(text: str) -> str:
     is where Qt shows it so, escaped where Qt would take it for rich text (:func:`plain_tooltip`).
     """
     return plain_tooltip(text) if GuiQt.mightBeRichText(text) else text
+
+
+#: A line of a text may break after this one (U+200B, which has no width and no look).
+_BREAK = "\u200b"
+#: What a line may break at inside a word, and how long a stretch may be without one.
+_BREAK_AFTER = "\\/,;:=|[]()&?-_."
+_RUN_BREAKS, _LONGEST_RUN = 24, 16
+
+
+def breakable(text: str) -> str:
+    """``text`` with places to break a line in the words that have none.
+
+    A label wraps at the spaces: a word longer than the label (a path of Windows or a network
+    one, the text of a filter graph, which ffmpeg quotes in a failure) stays whole and is cut off at
+    the edge. Only the words of ``_RUN_BREAKS`` characters or more are touched: after each
+    punctuation mark of ``_BREAK_AFTER``, and every ``_LONGEST_RUN`` characters where there is
+    none. Anything shorter is as it was written.
+    """
+    words = re.split(r"(\s+)", text)
+    return "".join(_with_breaks(word) if len(word) >= _RUN_BREAKS else word for word in words)
+
+
+def _with_breaks(word: str) -> str:
+    pieces: list[str] = []
+    run = 0
+    for character in word:
+        pieces.append(character)
+        run += 1
+        if character in _BREAK_AFTER or run >= _LONGEST_RUN:
+            pieces.append(_BREAK)
+            run = 0
+    return "".join(pieces).removesuffix(_BREAK)
 
 
 def to_qcolor(value: str) -> QColor:
@@ -224,3 +262,82 @@ class WrappedLabel(QLabel):
         if needed != self._needed:
             self._needed = needed
             self.updateGeometry()  # the layouts read the minimum again
+
+
+class BreakableLabel(QLabel):
+    """A label for the name of a file: shown as it is written, even if it looks like markup, and
+    wrapped even where it has no space.
+
+    A label that wraps asks for the width of its longest word, and the panel that holds it grows
+    to that width. The places where this one breaks a line (:func:`breakable`) do not show, and
+    never leave it: :meth:`text` gives the text back as it is written, and so does what is
+    selected in it, if its text can be selected (``setTextInteractionFlags``), by each of the
+    ways that Qt has to take it: the keys, the menu of the right button, the selection that the
+    middle button pastes on Linux. The last one, dragging what is selected, has no such handle:
+    a press on the selection starts another one.
+    """
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._text = ""
+        self.setWordWrap(True)
+        self.setTextFormat(Qt.TextFormat.PlainText)
+
+    def setText(self, text: str) -> None:
+        self._text = text
+        super().setText(breakable(text))
+        self.setAccessibleName(text)  # what a screen reader says
+
+    def text(self) -> str:
+        return self._text
+
+    def selectedText(self) -> str:
+        selected = super().selectedText().replace("\u2029", "\n")  # Qt's end of a line
+        if selected == super().text():
+            return self._text  # exactly, should it have such a character of its own
+        return selected.replace(_BREAK, "")
+
+    def copy(self) -> None:
+        """Copies what is selected, as it is written."""
+        if self.hasSelectedText():
+            QGuiApplication.clipboard().setText(self.selectedText())
+
+    def select_all(self) -> None:
+        """What the keys do: a label of Qt has no method for it."""
+        keys = Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier
+        self.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, *keys))
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if event.matches(QKeySequence.StandardKey.Copy) and self.hasSelectedText():
+            self.copy()
+            return
+        super().keyPressEvent(event)
+        if event.matches(QKeySequence.StandardKey.SelectAll):
+            self._offer_selection()
+
+    def contextMenuEvent(self, event: QContextMenuEvent) -> None:
+        if not self.textInteractionFlags() & Qt.TextInteractionFlag.TextSelectableByMouse:
+            super().contextMenuEvent(event)
+            return
+        menu = QMenu(self)
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        menu.addAction(tr("&Copier"), self.copy).setEnabled(self.hasSelectedText())
+        menu.addAction(tr("&Tout sélectionner"), self.select_all)
+        menu.popup(event.globalPos())
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        shift = event.modifiers() == Qt.KeyboardModifier.ShiftModifier  # extends the selection
+        if event.button() == Qt.MouseButton.LeftButton and not shift:
+            self.setSelection(0, 0)
+        super().mousePressEvent(event)
+
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        super().mouseReleaseEvent(event)
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._offer_selection()
+
+    def _offer_selection(self) -> None:
+        """What the middle button pastes, where the system has that (Linux)."""
+        clipboard = QGuiApplication.clipboard()
+        if clipboard.supportsSelection() and self.hasSelectedText():
+            clipboard.setText(self.selectedText(), QClipboard.Mode.Selection)

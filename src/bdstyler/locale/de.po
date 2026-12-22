@@ -6278,7 +6278,7 @@ msgstr "&Wiederherstellen"
 msgid "Co&uper"
 msgstr "&Ausschneiden"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/qt_utils.py
 msgid "&Copier"
 msgstr "&Kopieren"
 
@@ -6294,7 +6294,7 @@ msgstr "&Löschen"
 msgid "&Dupliquer"
 msgstr "&Duplizieren"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/qt_utils.py
 msgid "&Tout sélectionner"
 msgstr "Alles &markieren"
 
