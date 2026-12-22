@@ -139,8 +139,10 @@ of it is not simulated.
 > Menu music is **experimental**: heard on a set-top player, but not yet confirmed in every case. Check it
 > on your player before you burn several discs.
 
-* **The file**: any sound file that ffmpeg reads (the dialog offers MP3, M4A, AAC, FLAC, OGG, Opus, WAV,
-  WMA, AC-3 and MKA). Its first audio track is encoded as AC-3 stereo.
+* **The file**: a sound file (the dialog offers MP3, M4A, AAC, FLAC, OGG, Opus, WAV, WMA, AC-3 and MKA), or
+  a video that has sound (MP4, MKV, AVI, MPEG, FLV). Its first audio track is encoded as AC-3 stereo. Since
+  1.5.5, a file that names other files (a playlist, a DASH or HLS manifest) is refused, as is a music in an
+  unusual format, which is to be converted to FLAC or MP3.
 * **The clip**: the background picture held for the whole length, with the music played several times in
   a row, so that the clip lasts **at least five minutes** (a 32-second music is played ten times). The
   length of each music is measured before anything is encoded.
