@@ -42,6 +42,9 @@ NO_BUTTON = 0xFFFF
 #: takes it as it is written; a set-top player drew no button of the menus whose palette did
 #: (docs/QUALIFICATION.md §5).
 TRANSPARENT_ENTRY = 0xFF
+#: Application type of a clip that only has the menu that a player shows over a movie (the
+#: "pop-up" of the discs of other tools): it is read whole, and has no entry point.
+_MENU_CLIP = 5
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -259,6 +262,8 @@ class _Files:
                     f"clip {name}: EP table ({len(listed)} entries) == real keyframes "
                     f"({len(found)})",
                 )
+            elif clip["clip_info"].get("application_type") == _MENU_CLIP:
+                pass  # a menu alone, without a picture: nothing to enter it by
             else:
                 self.check(False, f"clip {name}: no EP table")
             declared = clip["clip_info"]["source_packets"]
