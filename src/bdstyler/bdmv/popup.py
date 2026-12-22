@@ -21,7 +21,8 @@ What a button runs, in this order:
   A command that only asks for a sound track also says whether the subtitles are shown, and hides
   them when it says nothing (so libbluray understands it): on a movie that has subtitles, the
   button looks at what the player shows (its register 2) and asks for the same;
-* **the end of the menu** (POPUP_OFF): the menu closes whatever the button does, even nothing;
+* **the end of the menu** (POPUP_OFF), when the movie goes on: the menu closes whatever the button
+  does, even nothing;
 * its **jump**. Within the movie, it is a "link to the mark" of the chapter: the movie goes on from
   there, its tracks and its menu as they are. Anywhere else, it is the jump of a menu; the movie
   ends there, and its menu with it.
@@ -208,12 +209,12 @@ def _commands(
     commands: list[bytes] = navigation.link(
         declared.action, None, declared.audio, declared.subtitle
     )
-    if declared.action is not None:
-        return commands  # the movie it leads to sets its own tracks from the registers
     if button.audio is not None or button.subtitle is not None:
         shown = button.subtitle and _place(button.subtitle, subtitle)
         voice = None if button.audio is None else _place(button.audio, sound)
         commands[:1] = _streams(hdmv, voice, shown, has_subtitles=bool(title.subtitles))
+    if declared.action is not None:
+        return commands  # what it leads to takes its own tracks from the registers
     commands.append(hdmv.popup_off())
     chapter = _own_chapter(title, button.jump)
     if chapter is not None:

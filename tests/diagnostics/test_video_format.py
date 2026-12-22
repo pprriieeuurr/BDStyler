@@ -24,7 +24,16 @@ from bdstyler.diagnostics.video_format import (
     check_video_format,
     expected_video,
 )
-from bdstyler.models import FPS_50, FPS_59_94, FrameRate, Project, VideoFormat
+from bdstyler.models import (
+    FPS_50,
+    FPS_59_94,
+    Button,
+    FrameRate,
+    Menu,
+    Project,
+    Rect,
+    VideoFormat,
+)
 
 RATES_720 = {(24000, 1001): 1, (50, 1): 6, (60000, 1001): 7}
 
@@ -57,6 +66,18 @@ def disc(video_format: int = 5, rate: int = 6) -> dict[str, Any]:
             "00002": {"ig": {"ics": {"width": 1280, "height": 720, "frame_rate_code": rate}}},
         },
     }
+
+
+def with_popup(disc_: dict[str, Any], *, rate: int = 6, application: int = 5) -> dict[str, Any]:
+    """``disc_`` whose movie also has a pop-up menu: the clip 00003, which has no video."""
+    menu = {"pid": "0x1400", "coding": "0x91", "attr": "756e6400"}
+    information = {"application_type": application, "source_packets": 320}
+    disc_["clips"]["00003"] = {"clip_info": information, "programs": [{"streams": [menu]}]}
+    composition = {"width": 1280, "height": 720, "frame_rate_code": rate}
+    disc_["streams"]["00003"] = {"ig": {"ics": composition}}
+    named = {"kind": "ig", "entry_type": 2, "pid": 0x1400, "coding": "0x91", "attr": "756e6400"}
+    disc_["playlists"]["00001"]["items"][0]["streams"].append(named)
+    return disc_
 
 
 def failed(disc_: dict[str, Any], rate: int = 6) -> list[str]:
@@ -106,6 +127,17 @@ class TestWhatAPlanAsks:
         formats = pytest.importorskip("bdmvkit.formats")
         assert formats.video_codes((rate.numerator, rate.denominator), "720") == expected.video
 
+    def test_the_popup_of_a_720_disc_has_its_size(
+        self, sample_project: Project, sample_media: Path
+    ) -> None:
+        button = Button(label="Fermer", rect=Rect(150, 900, 300, 60))
+        sample_project.titles[0].popup = Menu(name="Pop-up", elements=[button])
+        apply_video_format(sample_project, VideoFormat.HD_720)
+        popup = expectations_from_plan(compile_project(sample_project)).titles[0].popup
+        assert popup is not None and (popup.width, popup.height) == (1280, 720)
+        (found,) = popup.buttons
+        assert (found.x, found.y, found.width, found.height) == (100, 600, 200, 40)
+
     def test_a_plan_at_23_976_expects_the_first_code(
         self, sample_project: Project, sample_media: Path
     ) -> None:
@@ -149,6 +181,32 @@ class TestADiscThatSaysItsFormat:
         found["playlists"], found["streams"] = {}, {"00001": {}, "00002": {}}
         assert [text for ok, text in check_video_format((5, 6), found) if not ok] == []
         assert len(check_video_format((5, 6), found)) == 3  # the index and the two clips
+
+    def test_the_popup_of_a_movie_has_a_rate_and_no_video(self) -> None:
+        before = check_video_format((5, 6), disc())
+        checks = check_video_format((5, 6), with_popup(disc()))
+        assert [text for ok, text in checks if not ok] == []
+        # its clip has no video to declare, and its menu is shown at the rate of the others
+        assert [check for check in checks if check not in before] == [
+            (True, "clip 00003: menu frame rate code 6 (expected 6)")
+        ]
+
+    def test_a_popup_at_another_rate_is_named(self) -> None:
+        assert failed(with_popup(disc(), rate=1)) == [
+            "clip 00003: menu frame rate code 1 (expected 6)"
+        ]
+
+    @pytest.mark.parametrize("application", [0, 1, 2, 3, 4, 6, 7, None])
+    def test_a_clip_of_another_kind_without_a_video_is_named(self, application: int | None) -> None:
+        """Only the clip of a pop-up menu may have none: that of a movie, of a slide show or of
+        text subtitles is not one.
+        """
+        found = with_popup(disc(), application=application or 0)
+        if application is None:
+            del found["clips"]["00003"]["clip_info"]
+        assert failed(found) == [
+            "clip 00003: video attributes no attribute (expected format 5 rate 6)"
+        ]
 
     def test_a_menu_that_is_not_there_is_not_judged_for_its_frame_rate(self) -> None:
         found = disc()

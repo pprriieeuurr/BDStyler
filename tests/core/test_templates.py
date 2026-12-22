@@ -14,6 +14,7 @@ from bdstyler.core.media_import import Analysis
 from bdstyler.core.palette import color_uses
 from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.core.slots import chapters_needed, empty_slots, video_fields
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.templates import BLANK, build_template, get_template, templates
 from bdstyler.models import (
     FPS_23_976,
@@ -215,6 +216,26 @@ class TestEachTemplate:
         project = fill(build_template(key, variant))
         for title in project.titles:
             assert len(title.chapters) >= chapters_needed(project, title.id)
+
+
+@pytest.mark.parametrize("video_format", VideoFormat, ids=lambda each: each.value)
+@pytest.mark.parametrize("key", FILLED)
+def test_every_title_can_have_its_standard_popup(key: str, video_format: VideoFormat) -> None:
+    """Asked for once the videos are chosen, or before: nothing is said against the project but
+    what is always said, and the disc has the menus.
+    """
+    project = fill(build_template(key, None, video_format))
+    before = {warning.code for warning in compile_project(project).warnings}
+    for title in project.titles:
+        title.popup = standard_popup(project, title)
+    assert validate_project(project) == []
+    plan = compile_project(project)
+    assert all(title.popup is not None for title in plan.titles)
+    assert {warning.code for warning in plan.warnings} - before == {"popup.experimental"}
+    empty = build_template(key, None, video_format)
+    for title in empty.titles:
+        title.popup = standard_popup(empty, title)
+    assert {issue.code for issue in validate_project(empty)} == {"title.no_source"}
 
 
 def test_direct_play_starts_the_movie() -> None:

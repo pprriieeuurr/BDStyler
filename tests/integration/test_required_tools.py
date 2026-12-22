@@ -6,7 +6,7 @@ sound, the ``ebur128`` filter that reads the loudness of a written disc, the dvd
 encoders that make the sources of the picture subtitles and the decoders, filters and image muxer
 that convert them, the SubStation Alpha and WebVTT formats that the tests of the subtitle files
 read back, the option of the PGS decoder that shows only the forced subtitles, the libbluray
-protocol, bdmvkit, udfkit —, which suits a development machine.
+protocol, the libbluray library itself, bdmvkit, udfkit —, which suits a development machine.
 The CI job that installs them ("tests-ffmpeg") sets ``BDSTYLER_REQUIRE_INTEGRATION=1``: a missing
 tool then fails here, instead of turning the real encodings into skipped tests without a word.
 """
@@ -18,10 +18,12 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 
 import pytest
 
 from .audio_keep_support import SOUND_ENCODERS
+from .libbluray_player import find_libbluray
 
 pytestmark = [
     pytest.mark.integration,
@@ -52,6 +54,13 @@ def test_ffmpeg_encodes_with_libx264_and_reads_blu_rays_with_libbluray() -> None
     # The conditions of tests/integration/test_disc_pipeline.py, which skips without them.
     assert "libx264" in ffmpeg_list("-encoders")
     assert re.search(r"^\s+bluray$", ffmpeg_list("-protocols"), re.M)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="ffmpeg holds its own libbluray there")
+def test_libbluray_can_be_called_by_itself() -> None:
+    # tests/integration/test_popup_libbluray.py, which presses the keys of a player in it: the
+    # library comes with the ffmpeg of the distribution.
+    assert find_libbluray() is not None
 
 
 def test_ffmpeg_has_the_encoders_that_make_the_sources_of_the_tests_of_a_kept_sound() -> None:

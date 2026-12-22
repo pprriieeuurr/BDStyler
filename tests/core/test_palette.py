@@ -12,20 +12,34 @@ from typing import Any
 import pytest
 
 from bdstyler.core.palette import (
+    DARK_TEXT,
+    Change,
     apply_changes,
     color_uses,
     coloring_of_variants,
+    disc_color_uses,
     palette_of,
+    popup_accent,
     replace_colors,
     replaced_coloring,
+    text_on,
     use_variant,
 )
 from bdstyler.core.project_io import project_from_dict, project_to_dict
-from bdstyler.core.templates import BLANK, Template, _Look, _Theme, infer_coloring, templates
+from bdstyler.core.templates import (
+    BLANK,
+    Template,
+    _Look,
+    _Theme,
+    get_template,
+    infer_coloring,
+    templates,
+)
 from bdstyler.models import (
     Background,
     Button,
     ButtonStyle,
+    Chapter,
     Coloring,
     ColorSlot,
     ImageElement,
@@ -33,9 +47,13 @@ from bdstyler.models import (
     Project,
     Rect,
     ShapeElement,
+    StateStyle,
     TextElement,
+    Title,
     to_jsonable,
 )
+
+from .popup_support import WHITE_TEXT, contrast, popup_on
 
 TEMPLATES = [template for template in templates() if template.key != BLANK]
 COLOR = re.compile(r"#[0-9A-F]{8}")
@@ -574,3 +592,224 @@ def test_a_slot_has_a_color_per_variant() -> None:
             variants=["a", "b"],
             slots=[ColorSlot(colors=["#000000"], current="#000000")],
         )
+
+
+# --------------------------------------------------------------------------- #
+# The pop-up menus of the titles
+# --------------------------------------------------------------------------- #
+def with_popups(project: Project) -> Project:
+    """``project``, each of its titles with three chapters and the standard pop-up menu."""
+    for title in project.titles:
+        title.chapters = [Chapter(time_ms=60_000 * number) for number in range(3)]
+        popup_on(project, title)
+    return project
+
+
+def popup_buttons(project: Project) -> list[Button]:
+    """The buttons of every pop-up menu."""
+    popups = [title.popup for title in project.titles if title.popup is not None]
+    return [button for popup in popups for button in popup.buttons()]
+
+
+def change_variant(project: Project, variant: str) -> list[Change]:
+    """Gives ``project`` the colors of ``variant``, as the editor does."""
+    assert project.coloring is not None
+    changes, project.coloring = use_variant(project, project.coloring, variant)
+    apply_changes(project, changes)
+    return changes
+
+
+def test_the_colors_of_a_popup_are_listed_last_and_its_background_never() -> None:
+    menus = [Menu(background=Background(color=color)) for color in ("#0A0A0A", "#0B0B0B")]
+    popup = menu_of_everything()
+    popup.background = Background(color="#ABCDEF")  # behind this menu is the movie
+    project = Project(menus=menus, titles=[Title(), Title(popup=popup)])
+    uses = color_uses(project)
+    assert [use.menu_id for use in uses[:2]] == [menu.id for menu in menus]
+    assert {use.menu_id for use in uses[2:]} == {popup.id}
+    assert disc_color_uses(project) == uses[:2]
+    assert sorted([use.color for use in uses[2:]] + ["#ABCDEFFF"]) == sorted(
+        found_colors(to_jsonable(popup))
+    )
+    # what the dialog of the colors lists: the main menu first, wherever it is, the pop-up last
+    project.top_menu_id = menus[1].id
+    colors = [color.rgb for color in palette_of(project)]
+    assert colors[:4] == ["#0B0B0B", "#0A0A0A", "#010101", "#020202"]
+    assert "#ABCDEF" not in colors
+
+
+def test_a_color_replaced_is_replaced_in_the_popups_too() -> None:
+    accent = StateStyle(fill="#AA0000", border_color="#AA000080", border_width=2)
+    popup = Menu(
+        background=Background(color="#AA0000"),
+        elements=[
+            ShapeElement(fill="#AA0000D9"),
+            TextElement(color="#AA0000", shadow_color="#AA0000"),
+            Button(label="Fermer", style=ButtonStyle(selected=accent)),
+        ],
+    )
+    menu = Menu(elements=[TextElement(color="#AA0000")])
+    project = Project(menus=[menu], titles=[Title(popup=popup)])
+    assert next(each for each in palette_of(project) if each.rgb == "#AA0000").count == 5
+    before = copy.deepcopy(project)
+    changes = replace_colors(project, {"#AA0000": "#00FF00"})
+    apply_changes(project, changes)
+    text, (bar, label, button) = menu.elements[0], popup.elements
+    assert isinstance(text, TextElement) and text.color == "#00FF00FF"
+    assert isinstance(bar, ShapeElement) and bar.fill == "#00FF00D9"
+    assert isinstance(label, TextElement) and label.color == "#00FF00FF"
+    assert label.shadow_color == "#AA0000FF"  # switched off: no color of the menu
+    assert isinstance(button, Button) and button.style.selected.fill == "#00FF00FF"
+    assert button.style.selected.border_color == "#00FF0080"
+    assert popup.background.color == "#AA0000FF"  # drawn nowhere, left as it is
+    apply_changes(project, [(use, use.color) for use, _ in changes])
+    assert project == before
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda template: template.key)
+def test_a_popup_follows_the_variant_as_if_it_was_made_after(template: Template) -> None:
+    """The accent of the selected buttons, and the text that is read on it: a white text on a dark
+    red has to turn dark on a gold.
+    """
+    keys = [variant.key for variant in template.variants]
+    for start, target in itertools.permutations(keys, 2):
+        project = with_popups(template.build(start))
+        before = copy.deepcopy(project)
+        changes = change_variant(project, target)
+        assert painted(project) == painted(with_popups(template.build(target))), (start, target)
+        accent = popup_accent(project)
+        for button in popup_buttons(project):
+            selected = button.style.selected
+            assert selected.fill == button.style.activated.border_color == accent
+            assert contrast(selected.text_color, accent) >= 4.45, (start, target)
+        # undone: each change holds the color that it replaces
+        undone = copy.deepcopy(project)
+        apply_changes(undone, [(use, use.color) for use, _ in changes])
+        undone.coloring = before.coloring
+        assert undone == before, (start, target)
+        # and back again, as a change like the other
+        change_variant(project, start)
+        assert painted(project) == painted(before), (target, start)
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda template: template.key)
+def test_a_popup_does_not_hide_the_template_that_a_project_comes_from(template: Template) -> None:
+    """No template draws one: that its colors are not those of the template means nothing."""
+    for variant in template.variants:
+        project = template.build(variant.key)
+        with_popups(project).titles[-1].popup = menu_of_everything()
+        recorded, project.coloring = project.coloring, None
+        assert recorded is not None and infer_coloring(project) == recorded
+        used = {key.partition(":")[0] for slot in recorded.slots for key in slot.uses}
+        assert not used & {each.id for title in project.titles for each in title.popup.elements}  # type: ignore[union-attr]
+
+
+class TestWhatAPopupKeepsWhenTheVariantChanges:
+    """« Film », from its red to its gold: the text of the selected buttons goes from white to
+    dark with their color.
+    """
+
+    @pytest.fixture
+    def project(self) -> Project:
+        project = with_popups(get_template("movie").build("red"))
+        red, gold = popup_accent(project), popup_accent(get_template("movie").build("gold"))
+        assert (text_on(red), text_on(gold)) == (WHITE_TEXT, DARK_TEXT)
+        return project
+
+    def test_a_button_painted_by_hand_is_left_alone(self, project: Project) -> None:
+        mine, *others = popup_buttons(project)
+        mine.style.selected.fill = OWN + "FF"  # and still the red on its border once pressed
+        before = copy.deepcopy(mine)
+        change_variant(project, "gold")
+        assert mine == before
+        assert {button.style.selected.fill for button in others} == {popup_accent(project)}
+
+    def test_a_text_painted_by_hand_is_left_alone(self, project: Project) -> None:
+        mine = popup_buttons(project)[0]
+        mine.style.selected.text_color = OWN + "FF"
+        change_variant(project, "gold")
+        assert mine.style.selected.fill == popup_accent(project)
+        assert mine.style.selected.text_color == OWN + "FF"
+
+    def test_the_rest_of_the_menu_never_changes(self, project: Project) -> None:
+        """Its bar and its texts are its own, even one that has the very color of the disc."""
+        popup = project.titles[0].popup
+        assert popup is not None
+        title = TextElement(color=popup_accent(project))
+        popup.elements.append(title)
+        others = [each for each in popup.elements if not isinstance(each, Button)]
+        normal = [copy.deepcopy(each.style.normal) for each in popup.buttons()]
+        before = copy.deepcopy(others)
+        change_variant(project, "gold")
+        assert others == before
+        assert [each.style.normal for each in popup.buttons()] == normal
+
+    def test_each_button_keeps_its_opacity(self, project: Project) -> None:
+        mine = popup_buttons(project)[0]
+        mine.style.selected.fill = mine.style.selected.fill[:7] + "C0"
+        mine.style.activated.border_color = mine.style.activated.border_color[:7] + "40"
+        change_variant(project, "gold")
+        accent = popup_accent(project)[:7]
+        assert mine.style.selected.fill == accent + "C0"
+        assert mine.style.activated.border_color == accent + "40"
+
+    def test_a_hidden_button_follows_too(self, project: Project) -> None:
+        """It may be shown again, next to the others."""
+        popup_buttons(project)[0].visible = False
+        change_variant(project, "gold")
+        assert {each.style.selected.fill for each in popup_buttons(project)} == {
+            popup_accent(project)
+        }
+
+    def test_a_main_menu_painted_by_hand_keeps_its_color_and_so_do_the_popups(
+        self, project: Project
+    ) -> None:
+        main = project.main_menu()
+        assert main is not None
+        for button in main.buttons():
+            button.style.selected.fill = OWN + "FF"
+        with_popups(project)  # made again: they have the color painted
+        before = [copy.deepcopy(title.popup) for title in project.titles]
+        assert popup_accent(project) == OWN + "FF"
+        assert change_variant(project, "gold")  # the rest of the menus did change
+        assert [title.popup for title in project.titles] == before
+
+
+@pytest.mark.parametrize(
+    ("selected", "expected"),
+    [
+        (StateStyle(fill="#E50914"), "#E50914FF"),
+        (StateStyle(fill="#FF0000"), "#FF0000FF"),  # as bright as a red can be
+        # made opaque: it is on the bar of the pop-up, not on the picture of the main menu
+        (StateStyle(fill="#E5091499"), "#E50914FF"),
+        (StateStyle(fill="#E5091498", border_color="#FFCC00", border_width=2), "#FFCC00FF"),
+        # a button that is only outlined, or as dark as the bar: its border says where it is
+        (StateStyle(fill="#00000000", border_color="#FFCC00CC", border_width=2), "#FFCC00FF"),
+        (StateStyle(fill="#101820", border_color="#FFCC00", border_width=2), "#FFCC00FF"),
+        (StateStyle(fill="#4A3F35", border_color="#B8935A", border_width=4), "#B8935AFF"),
+        # a border of 0 px is not drawn, one as dark as the bar would not be seen
+        (StateStyle(fill="#101820", border_color="#FFCC00", border_width=0), "#2563EBFF"),
+        (StateStyle(fill="#101820", border_color="#201810", border_width=4), "#2563EBFF"),
+        (StateStyle(fill="#00000000", border_color="#FFFFFF10", border_width=4), "#2563EBFF"),
+    ],
+)
+def test_the_accent_is_the_color_that_the_main_menu_selects_with(
+    selected: StateStyle, expected: str
+) -> None:
+    other = Button(style=ButtonStyle(selected=StateStyle(fill="#00FF00")))
+    first = Button(style=ButtonStyle(selected=selected))
+    menu = Menu(elements=[other, first], default_button_id=first.id)
+    project = Project(menus=[menu, Menu(elements=[copy.deepcopy(other)])])
+    assert popup_accent(project) == expected
+
+
+def test_the_accent_of_a_disc_without_a_button() -> None:
+    assert popup_accent(Project()) == popup_accent(Project(menus=[Menu()])) == "#2563EBFF"
+
+
+def test_a_text_has_the_color_that_is_read_best() -> None:
+    assert (text_on("#000000FF"), text_on("#FFFFFFFF")) == (WHITE_TEXT, DARK_TEXT)
+    for red, green, blue in itertools.product(range(0, 256, 15), repeat=3):
+        color = f"#{red:02X}{green:02X}{blue:02X}FF"
+        read = {text: contrast(text, color) for text in (WHITE_TEXT, DARK_TEXT)}
+        assert read[text_on(color)] == max(read.values()) >= 4.3, color

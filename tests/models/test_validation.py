@@ -20,8 +20,11 @@ from bdstyler.models import (
     Chapter,
     FrameRate,
     ImageElement,
+    Issue,
     MediaInfo,
+    Menu,
     MenuResolution,
+    Navigation,
     Project,
     Rect,
     Severity,
@@ -698,3 +701,218 @@ def test_a_title_of_unknown_duration_may_have_chapters(sample_project: Project) 
     assert "title.chapter_beyond_duration" not in codes(sample_project)
     title.media = MediaInfo(path=Path("film.mkv"), duration_ms=1)
     assert "title.chapter_beyond_duration" in codes(sample_project, Severity.ERROR)
+
+
+# --------------------------------------------------------------------------- #
+# The pop-up menu of a title
+# --------------------------------------------------------------------------- #
+def popup_of(project: Project, *buttons: Button) -> Menu:
+    """Gives the first title of ``project`` a pop-up menu of these buttons, and returns it."""
+    title = project.titles[0]
+    title.popup = Menu(name="Sans titre", elements=list(buttons))
+    return title.popup
+
+
+def small(name: str, x: int, y: int = 0, *actions: Action, **fields: object) -> Button:
+    """A button of 100 × 50 pixels, its name its identifier and its label."""
+    button = Button(id=name, label=name, rect=Rect(x, y, 100, 50), actions=list(actions))
+    for field, value in fields.items():
+        setattr(button, field, value)
+    return button
+
+
+def found_in_popup(project: Project) -> list[Issue]:
+    popup = project.titles[0].popup
+    assert popup is not None
+    return [issue for issue in validate_project(project) if issue.menu_id == popup.id]
+
+
+#: What may be wrong in any menu: how a pop-up menu gets it (called with the project and the menu),
+#: the code of the issue, its severity and the element that it is about.
+POPUP_FAULTS: dict[str, tuple[Callable[[Project, Menu], None], str, Severity, str | None]] = {
+    "two elements of one identifier": (
+        lambda project, menu: menu.elements.append(TextElement(id="a", rect=Rect(0, 500, 50, 50))),
+        "menu.duplicate_id",
+        Severity.ERROR,
+        "a",
+    ),
+    "no such default button": (
+        lambda project, menu: setattr(menu, "default_button_id", "gone"),
+        "menu.default_button_missing",
+        Severity.ERROR,
+        None,
+    ),
+    "the size of another disc": (
+        lambda project, menu: setattr(menu, "resolution", MenuResolution.HD_720),
+        "menu.resolution_mismatch",
+        Severity.ERROR,
+        None,
+    ),
+    "an element out of the frame": (
+        lambda project, menu: menu.elements.append(
+            TextElement(id="far", rect=Rect(1900, 0, 100, 50))
+        ),
+        "element.outside",
+        Severity.ERROR,
+        "far",
+    ),
+    "a button that no arrow leads to": (
+        lambda project, menu: menu.elements.append(small("alone", 500)),
+        "button.unreachable",
+        Severity.WARNING,
+        "alone",
+    ),
+    "an arrow to a button of another menu": (
+        lambda project, menu: setattr(menu.buttons()[0], "navigation", Navigation(down="btn-play")),
+        "button.nav_target_missing",
+        Severity.ERROR,
+        "a",
+    ),
+    "a title that is gone": (
+        lambda project, menu: menu.buttons()[0].actions.append(
+            Action(kind=ActionKind.JUMP_TITLE, title_id="gone")
+        ),
+        "action.target_missing",
+        Severity.ERROR,
+        "a",
+    ),
+    "a chapter too many": (
+        lambda project, menu: menu.buttons()[0].actions.append(
+            Action(kind=ActionKind.PLAY_CHAPTER, title_id=project.titles[0].id, chapter_number=3)
+        ),
+        "action.chapter_range",
+        Severity.ERROR,
+        "a",
+    ),
+    "two buttons on the same place": (
+        lambda project, menu: menu.elements.append(small("over", 50, 20)),
+        "popup.buttons_overlap",
+        Severity.ERROR,
+        "over",
+    ),
+}
+
+
+class TestPopupMenus:
+    """The menu that a title shows over its video: checked as any menu, and as its own title."""
+
+    def test_a_fine_one_says_nothing(self, sample_project: Project) -> None:
+        film = sample_project.titles[0]
+        scene = Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2)
+        menu = popup_of(
+            sample_project,
+            small("a", 0, 0, scene, navigation=Navigation(right="b")),
+            small("b", 200, 0, Action(kind=ActionKind.JUMP_MENU), navigation=Navigation(left="a")),
+        )
+        menu.default_button_id = "b"
+        assert found_in_popup(sample_project) == []
+        assert codes(sample_project, Severity.ERROR) == []
+
+    @pytest.mark.parametrize("fault", POPUP_FAULTS)
+    def test_what_is_wrong_is_found_with_its_title_and_its_menu(
+        self, sample_project: Project, fault: str
+    ) -> None:
+        """Both identifiers: the window opens the menu, and the list of titles knows whose it is."""
+        spoil, code, severity, element = POPUP_FAULTS[fault]
+        menu = popup_of(sample_project, small("a", 0))
+        spoil(sample_project, menu)
+        issue = next(issue for issue in found_in_popup(sample_project) if issue.code == code)
+        assert (issue.severity, issue.element_id) == (severity, element)
+        assert issue.title_id == sample_project.titles[0].id
+        # what is said of a menu names it by its title: "Sans titre" names no menu of the disc
+        assert menu.name not in issue.message
+        if element is None or code.startswith(("element.", "popup.")):
+            assert issue.message.startswith("Menu pop-up de « Film » : ")
+
+    def test_the_menus_of_the_disc_are_said_as_they_were(self, sample_project: Project) -> None:
+        """The pop-up menu of a title changes nothing to what is said of the others."""
+        mutate_outside(sample_project)
+        mutate_default_missing(sample_project)
+        before = validate_project(sample_project)
+        popup_of(sample_project, small("a", 0))
+        assert validate_project(sample_project) == before
+
+    def test_an_empty_one_is_no_fault(self, sample_project: Project) -> None:
+        """A menu of the disc that has no button stops the player; here the key does nothing. The
+        plan of the disc says that it will not be there."""
+        popup_of(sample_project)
+        assert found_in_popup(sample_project) == []
+
+    def test_no_action_leads_to_one(self, sample_project: Project) -> None:
+        """It is only shown by the key of the remote, over its video."""
+        menu = popup_of(sample_project, small("a", 0))
+        _button(sample_project).actions = [Action(kind=ActionKind.JUMP_MENU, menu_id=menu.id)]
+        assert "action.target_missing" in codes(sample_project, Severity.ERROR)
+
+    def test_a_button_may_have_the_name_of_one_of_another_menu(
+        self, sample_project: Project
+    ) -> None:
+        popup_of(sample_project, small("btn-play", 0))
+        sample_project.titles[1].popup = Menu(elements=[small("btn-play", 0)])
+        assert codes(sample_project) == []
+
+
+class TestButtonsThatOverlap:
+    """Everything that a pop-up menu shows is on the screen at once, each picture in a place of its
+    own: the format has no picture over another."""
+
+    def overlapping(self, project: Project, *buttons: Button) -> list[str | None]:
+        popup_of(project, *buttons)
+        return [
+            issue.element_id
+            for issue in validate_project(project)
+            if issue.code == "popup.buttons_overlap"
+        ]
+
+    @pytest.mark.parametrize(
+        ("x", "y"),
+        [(200, 100), (0, 100), (100, 150), (100, 50), (200, 150), (0, 50)],
+        ids=["right", "left", "below", "above", "corner", "other corner"],
+    )
+    def test_buttons_that_touch_do_not(self, sample_project: Project, x: int, y: int) -> None:
+        assert self.overlapping(sample_project, small("a", 100, 100), small("b", x, y)) == []
+
+    @pytest.mark.parametrize(
+        ("x", "y"),
+        [(199, 100), (1, 100), (100, 149), (100, 51), (199, 149), (100, 100), (130, 110)],
+    )
+    def test_a_pixel_in_common_is_enough(self, sample_project: Project, x: int, y: int) -> None:
+        assert self.overlapping(sample_project, small("a", 100, 100), small("b", x, y)) == ["b"]
+
+    def test_a_button_inside_another(self, sample_project: Project) -> None:
+        inside = small("b", 110, 110, rect=Rect(110, 110, 10, 10))
+        assert self.overlapping(sample_project, small("a", 100, 100), inside) == ["b"]
+        assert self.overlapping(sample_project, inside, small("a", 100, 100)) == ["a"]
+
+    def test_a_hidden_button_is_on_nobodys_place(self, sample_project: Project) -> None:
+        hidden = small("hidden", 100, 100, visible=False)
+        assert self.overlapping(sample_project, small("a", 100, 100), hidden) == []
+        assert self.overlapping(sample_project, hidden, small("a", 100, 100)) == []
+
+    def test_a_drawing_under_a_button_is_fine(self, sample_project: Project) -> None:
+        """The panel is one picture, cut around the buttons."""
+        menu = popup_of(sample_project, small("a", 100, 100))
+        menu.elements.insert(0, ShapeElement(id="panel", rect=Rect(0, 0, 1000, 400)))
+        menu.elements.append(TextElement(id="over it", rect=Rect(90, 90, 200, 60)))
+        assert found_in_popup(sample_project) == []
+
+    def test_one_issue_for_each_button(self, sample_project: Project) -> None:
+        """A whole menu on one place: the first button is where it was, each of the others is on
+        top of it. As many messages as there are pairs would hide the rest."""
+        pile = [small(f"b{k}", 100, 100) for k in range(12)]
+        assert self.overlapping(sample_project, *pile) == [f"b{k}" for k in range(1, 12)]
+
+    def test_both_buttons_are_named(self, sample_project: Project) -> None:
+        popup_of(sample_project, small("Français", 0), small("Anglais", 99))
+        (issue,) = [
+            issue
+            for issue in found_in_popup(sample_project)
+            if issue.code == "popup.buttons_overlap"
+        ]
+        assert "les boutons « Français » et « Anglais » se chevauchent" in issue.message
+
+    def test_in_a_menu_of_the_disc_they_may(self, sample_project: Project) -> None:
+        """Its buttons are selected one at a time, and drawn over its background."""
+        first, second, *_ = sample_project.menus[0].buttons()
+        second.rect = first.rect
+        assert "popup.buttons_overlap" not in codes(sample_project)

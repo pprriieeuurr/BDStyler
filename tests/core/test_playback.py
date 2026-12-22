@@ -1,4 +1,6 @@
-"""Playback of a disc in the simulation: menus, movies, chapters, ends, tracks, "Top Menu"."""
+"""Playback of a disc in the simulation: menus, movies, chapters, ends, tracks, "Top Menu", pop-up
+menus.
+"""
 
 from __future__ import annotations
 
@@ -355,6 +357,341 @@ class TestSlots:
             compile_project(project, slots=True)
         codes = {issue.code for issue in caught.value.issues}
         assert "menu.no_buttons" in codes and "title.no_source" not in codes
+
+
+class TestPopup:
+    """The pop-up menu of a movie: over the picture, the movie going on. Every button closes it."""
+
+    @pytest.fixture
+    def film(self, project: Project) -> Title:
+        """The movie of the project, with a pop-up menu that has a button of each kind."""
+        film, bonus = project.titles
+        specs: tuple[tuple[str, str, list[Action]], ...] = (
+            ("p-eng", "English", [Action(kind=ActionKind.SET_AUDIO, stream_number=2)]),
+            ("p-st2", "English ST", [Action(kind=ActionKind.SET_SUBTITLE, stream_number=2)]),
+            ("p-off", "Aucun", [Action(kind=ActionKind.SET_SUBTITLE)]),
+            (
+                "p-both",
+                "VO sous-titrée",
+                [
+                    Action(kind=ActionKind.SET_AUDIO, stream_number=2),
+                    Action(kind=ActionKind.SET_SUBTITLE, stream_number=2),
+                ],
+            ),
+            (
+                "p-ch3",
+                "3",
+                [Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=3)],
+            ),
+            ("p-start", "Début", [Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)]),
+            ("p-bonus", "Voir le bonus", [Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id)]),
+            ("p-menu", "Menu principal", [Action(kind=ActionKind.JUMP_MENU)]),
+            ("p-close", "Fermer", []),
+        )
+        film.popup = Menu(
+            name="Peu importe",
+            elements=[
+                Button(id=ident, label=label, rect=Rect(100, 20 + 100 * row, 600, 90), actions=acts)
+                for row, (ident, label, acts) in enumerate(specs)
+            ],
+        )
+        return film
+
+    def during(self, project: Project, film: Title) -> Player:
+        """The movie plays, at its second chapter, its French subtitles shown, its menu open."""
+        assert film.popup is not None
+        player = player_in(project)
+        player.activate("milieu")
+        state = player.press(RemoteKey.POPUP)
+        assert state.popup is not None and state.popup.source_id == film.popup.id
+        assert (state.chapter, state.audio, state.subtitle) == (2, 1, 1)
+        return player
+
+    def test_the_key_opens_it_over_the_movie_then_closes_it(
+        self, project: Project, film: Title
+    ) -> None:
+        player = player_in(project)
+        before = player.activate("film")
+        assert before.popup is None  # it never opens by itself
+        opened = player.press(RemoteKey.POPUP)
+        assert opened.popup is not None and opened.entered
+        assert opened.message == opened.popup.name == "Menu pop-up de « Film »"
+        closed = player.press(RemoteKey.POPUP)
+        assert closed.popup is None and not closed.entered
+        assert closed.message == "Menu pop-up fermé"
+        for state in (opened, closed):  # the movie is where it was, as it was
+            assert state.screen is Screen.MOVIE and state.title is before.title
+            assert (state.chapter, state.audio, state.subtitle, state.choice) == (1, 1, 1, None)
+            assert screen_lines(state) == screen_lines(before)
+
+    def test_the_key_does_nothing_in_a_menu_nor_after_the_end(
+        self, project: Project, film: Title
+    ) -> None:
+        player = player_in(project)
+        before = player.state
+        assert player.press(RemoteKey.POPUP) is before
+        player.activate("bonus")
+        player.activate("voir")
+        stopped = player.press(RemoteKey.END)
+        assert stopped.screen is Screen.STOPPED
+        assert player.press(RemoteKey.POPUP) is stopped
+        assert Player(player.plan).press(RemoteKey.POPUP).screen is Screen.STOPPED  # nothing yet
+
+    def test_a_movie_without_one_says_so(self, project: Project, film: Title) -> None:
+        player = player_in(project, menu=1)
+        before = player.activate("voir")
+        state = player.press(RemoteKey.POPUP)
+        assert state.message == "« Bonus » n'a pas de menu pop-up."
+        assert state.popup is None and not state.entered
+        assert (state.screen, state.title, state.chapter) == (before.screen, before.title, 1)
+
+    def test_one_without_a_button_that_shows_is_not_on_the_disc(
+        self, project: Project, film: Title
+    ) -> None:
+        assert film.popup is not None
+        for button in film.popup.buttons():
+            button.visible = False
+        player = player_in(project)
+        player.activate("film")
+        assert player.popup_key().message == "« Film » n'a pas de menu pop-up."
+
+    @pytest.mark.parametrize(
+        ("button", "chapter", "audio", "subtitle", "choice", "message"),
+        [
+            ("p-eng", 2, 2, 1, None, "Audio : piste 2 (eng) · Sous-titres : piste 1 (fra)"),
+            ("p-st2", 2, 1, 2, 2, "Audio : piste 1 (fra) · Sous-titres : piste 2 (eng)"),
+            ("p-off", 2, 1, None, 0, "Audio : piste 1 (fra) · Sous-titres : aucun"),
+            ("p-both", 2, 2, 2, 2, "Audio : piste 2 (eng) · Sous-titres : piste 2 (eng)"),
+            ("p-ch3", 3, 1, 1, None, "« 3 » → « Film », chapitre 3"),
+            ("p-start", 1, 1, 1, None, "« Début » → « Film », chapitre 1"),
+            ("p-close", 2, 1, 1, None, "« Fermer » : menu pop-up fermé"),
+        ],
+    )
+    def test_a_button_acts_at_once_and_the_movie_goes_on(
+        self,
+        project: Project,
+        film: Title,
+        button: str,
+        chapter: int,
+        audio: int,
+        subtitle: int | None,
+        choice: int | None,
+        message: str,
+    ) -> None:
+        player = self.during(project, film)
+        state = player.activate(button)
+        assert state.screen is Screen.MOVIE and state.title is not None
+        assert state.title.name == "Film" and state.popup is None
+        assert not state.entered  # the movie is not entered again: it never stopped
+        assert (state.chapter, state.audio, state.subtitle) == (chapter, audio, subtitle)
+        assert (state.choice, state.message.endswith(message)) == (choice, True)
+
+    def test_a_chapter_keeps_the_tracks_that_are_playing(
+        self, project: Project, film: Title
+    ) -> None:
+        """The movie is not started again, so that its own subtitles do not come back: those that a
+        menu turned off for this movie alone stay off.
+        """
+        button = project.menus[0].get_button("vo")
+        assert button is not None
+        button.actions = [
+            Action(kind=ActionKind.SET_AUDIO, stream_number=2),
+            Action(kind=ActionKind.JUMP_TITLE, title_id=film.id),
+        ]
+        player = player_in(project)
+        player.activate("sans")
+        before = player.activate("vo")
+        assert (before.audio, before.subtitle) == (2, None)
+        player.press(RemoteKey.POPUP)
+        state = player.activate("p-ch3")
+        assert (state.chapter, state.audio, state.subtitle) == (3, 2, None)
+        player.press(RemoteKey.POPUP)
+        state = player.activate("p-start")
+        assert (state.chapter, state.audio, state.subtitle) == (1, 2, None)
+
+    def test_the_main_menu_is_not_taken_for_the_movie_of_its_number(
+        self, project: Project, film: Title
+    ) -> None:
+        """Both are number 1, each among its own."""
+        state = self.during(project, film).activate("p-menu")
+        assert state.screen is Screen.MENU and state.menu is not None and state.title is None
+        assert state.menu.name == "Menu principal" and state.popup is None and state.entered
+        assert state.message == "« Menu principal » → menu « Menu principal »"
+
+    def test_a_button_can_leave_for_another_movie(self, project: Project, film: Title) -> None:
+        player = self.during(project, film)
+        state = player.activate("p-bonus")
+        assert state.title is not None and state.title.name == "Bonus"
+        assert state.popup is None and state.entered and state.chapter == 1
+        assert state.subtitle is None  # it starts with its own: none
+        assert state.message == "« Voir le bonus » → « Bonus », chapitre 1"
+
+    def test_the_tracks_chosen_are_kept_like_those_of_a_menu(
+        self, project: Project, film: Title, tmp_path: Path
+    ) -> None:
+        bonus = project.titles[1]
+        bonus.audio_tracks = [TrackSelection(stream_index=k, language="und") for k in (1, 2)]
+        bonus.subtitle_tracks = [
+            SubtitleTrack(path=tmp_path / "fra.srt", language="fra", default=True),
+            SubtitleTrack(path=tmp_path / "eng.srt", language="eng"),
+        ]
+        player = self.during(project, film)
+        player.activate("p-both")
+        player.press(RemoteKey.POPUP)
+        state = player.activate("p-bonus")
+        assert (state.audio, state.subtitle) == (2, 2)  # not its own track at start
+        player.top_menu()
+        assert player.activate("film").subtitle == 2  # and the movie itself, started again
+        player.press(RemoteKey.POPUP)
+        assert player.activate("p-off").subtitle is None
+        assert player.end_of_title().screen is Screen.MENU
+        assert player.activate("film").subtitle is None  # « none » is kept too
+
+    def test_a_button_that_is_hidden_does_nothing_and_leaves_it_open(
+        self, project: Project, film: Title
+    ) -> None:
+        assert film.popup is not None
+        film.popup.get_button("p-eng").visible = False  # type: ignore[union-attr]
+        player = self.during(project, film)
+        opened = player.state.popup
+        state = player.activate("p-eng")
+        assert state.message == "Ce bouton n'est pas sur le disque."
+        assert state.popup is opened and state.audio == 1 and not state.entered
+        # a button of the menu of the disc is not on the screen either
+        assert player.activate("film").message == "Ce bouton n'est pas sur le disque."
+        assert player.state.popup is opened
+
+    def test_once_closed_its_buttons_are_out_of_reach(self, project: Project, film: Title) -> None:
+        player = self.during(project, film)
+        closed = player.press(RemoteKey.POPUP)
+        assert player.activate("p-eng") is closed
+        assert player.activate("film") is closed  # nor those of the menu left behind
+
+    def test_a_track_that_the_movie_does_not_have_changes_nothing_and_is_said(
+        self, project: Project, film: Title
+    ) -> None:
+        assert film.popup is not None
+        button = film.popup.get_button("p-eng")
+        assert button is not None
+        button.actions = [Action(kind=ActionKind.SET_AUDIO, stream_number=3)]
+        state = self.during(project, film).activate("p-eng")
+        assert (state.audio, state.popup) == (1, None)
+        (note,) = state.notes
+        assert "piste audio n° 3 demandée, mais ce titre n'en a que 2" in note
+
+    def test_its_warnings_are_not_those_of_a_menu_of_the_disc(
+        self, project: Project, film: Title
+    ) -> None:
+        """A sound chosen in a menu says that it may hide the subtitles: not in a pop-up menu, whose
+        buttons ask for what the player shows.
+        """
+        assert player_in(project).activate("anglais").notes
+        assert self.during(project, film).activate("p-eng").notes == ()
+
+    def test_leaving_the_movie_closes_it(self, project: Project, film: Title) -> None:
+        bonus = project.titles[1]
+        film.end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id)
+        bonus.popup = Menu(elements=[Button(id="b-close", label="Fermer")])
+        bonus.end_action = Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
+        player = self.during(project, film)
+        state = player.press(RemoteKey.END)
+        assert state.title is not None and state.title.name == "Bonus"
+        assert state.popup is None  # it has one of its own, which waits for the key
+        opened = player.press(RemoteKey.POPUP)
+        assert opened.popup is not None and opened.popup.name == "Menu pop-up de « Bonus »"
+        assert player.press(RemoteKey.END).popup is None
+        player.press(RemoteKey.POPUP)
+        state = player.press(RemoteKey.TOP_MENU)
+        assert (state.screen, state.popup) == (Screen.MENU, None)
+        assert player.activate("film").popup is None
+
+    def test_the_chapter_keys_go_through_the_movie_under_it(
+        self, project: Project, film: Title
+    ) -> None:
+        """They are not keys of the menu: it stays open until its own key, or one of its buttons."""
+        player = self.during(project, film)
+        opened = player.state.popup
+        assert player.press(RemoteKey.NEXT_CHAPTER).chapter == 3
+        state = player.press(RemoteKey.NEXT_CHAPTER)
+        assert state.message == "« Film » n'a pas d'autre chapitre après celui-ci."
+        assert (state.chapter, state.popup) == (3, opened)
+        state = player.press(RemoteKey.PREVIOUS_CHAPTER)
+        assert (state.chapter, state.popup) == (2, opened)
+        assert player.activate("p-close").chapter == 2
+
+    def test_a_menu_shown_by_the_editor_closes_it(self, project: Project, film: Title) -> None:
+        assert film.popup is not None
+        player = self.during(project, film)
+        with pytest.raises(KeyError):  # it is no menu of the disc
+            player.show_menu(film.popup.id)
+        assert player.state.popup is not None  # what was refused changed nothing
+        state = player.show_menu(project.menus[1].id)
+        assert (state.screen, state.popup, state.title) == (Screen.MENU, None, None)
+
+
+class TestShowPopup:
+    """What the editor asks for: the movie with its menu open, from wherever the simulation is."""
+
+    @pytest.fixture
+    def film(self, project: Project) -> Title:
+        film = project.titles[0]
+        film.popup = Menu(elements=[Button(id="p-close", label="Fermer")])
+        return film
+
+    def test_the_movie_starts_with_its_menu_open(self, project: Project, film: Title) -> None:
+        player = Player(compile_project(project))  # before anything was shown
+        state = player.show_popup(film.id)
+        assert state.screen is Screen.MOVIE and state.title is not None
+        assert (state.title.name, state.chapter, state.subtitle) == ("Film", 1, 1)
+        assert state.popup is not None and state.entered
+        assert state.message == "Menu pop-up de « Film »"
+
+    def test_the_movie_that_plays_is_not_started_again(self, project: Project, film: Title) -> None:
+        player = player_in(project)
+        player.activate("milieu")
+        state = player.show_popup(film.id)
+        assert (state.chapter, state.popup is not None) == (2, True)
+        assert player.show_popup(film.id).popup is state.popup  # open already: it stays so
+        assert player.state.chapter == 2 and player.state.entered
+
+    def test_another_movie_is_left(self, project: Project, film: Title) -> None:
+        player = player_in(project, menu=1)
+        player.activate("voir")
+        state = player.show_popup(film.id)
+        assert state.title is not None and state.title.name == "Film"
+        assert state.popup is not None
+
+    def test_a_movie_without_one_plays_all_the_same(self, project: Project, film: Title) -> None:
+        state = player_in(project).show_popup(project.titles[1].id)
+        assert state.screen is Screen.MOVIE and state.title is not None
+        assert (state.title.name, state.popup) == ("Bonus", None)
+        assert state.message == "« Bonus » n'a pas de menu pop-up."
+
+    def test_a_title_out_of_the_plan_is_refused(self, project: Project, film: Title) -> None:
+        player = player_in(project)
+        before = player.state
+        with pytest.raises(KeyError):
+            player.show_popup("ailleurs")
+        assert player.state is before
+
+    def test_a_title_still_without_its_video(self, project: Project, film: Title) -> None:
+        film.source_path, film.chapters = None, []
+        film.popup = Menu(
+            elements=[
+                Button(
+                    id="p-ch2",
+                    label="2",
+                    actions=[
+                        Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2)
+                    ],
+                )
+            ]
+        )
+        player = Player(compile_project(project, slots=True))
+        assert player.show_popup(film.id).popup is not None
+        state = player.activate("p-ch2")
+        assert (state.chapter, state.popup) == (1, None)
+        assert state.notes == ("« Film » n'a qu'un chapitre : la lecture part de celui-ci.",)
 
 
 class TestTimeline:

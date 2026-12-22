@@ -10,7 +10,17 @@ import pytest
 from bdstyler.bdmv import STOP, compile_project
 from bdstyler.bdmv.plan import AudioPlan, Destination
 from bdstyler.diagnostics.expectations import expectations_from_plan
-from bdstyler.models import Action, ActionKind, Button, MenuMusic, Project
+from bdstyler.models import (
+    Action,
+    ActionKind,
+    Button,
+    Menu,
+    MenuMusic,
+    Navigation,
+    Project,
+    Rect,
+    ShapeElement,
+)
 
 
 def test_the_sample_project_as_expectations(sample_project: Project, sample_media: Path) -> None:
@@ -130,3 +140,63 @@ def test_a_menu_with_music_is_expected_to_play_it(
     sample_project.menus[1].music = MenuMusic(path=music)
     main, chapters = expectations_from_plan(compile_project(sample_project)).menus
     assert (main.music, chapters.music) == (False, True)
+
+
+def test_the_popup_of_a_movie_is_expected_with_what_its_buttons_do(
+    sample_project: Project, sample_media: Path
+) -> None:
+    """In the terms of the disc: the tracks that it has, a chapter of the movie that plays as any
+    other destination. It is not one of its menus, which keep their numbers.
+    """
+    film, bonus = sample_project.titles
+    asked: dict[str, list[Action]] = {
+        "close": [],
+        "again": [Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)],
+        "scene": [
+            Action(kind=ActionKind.SET_AUDIO, stream_number=1),
+            Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2),
+        ],
+        "sound": [Action(kind=ActionKind.SET_AUDIO, stream_number=9)],  # the movie has one
+        "text": [Action(kind=ActionKind.SET_SUBTITLE)],
+        "bonus": [Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id)],
+        "menu": [Action(kind=ActionKind.JUMP_MENU)],  # which one is not said: the main menu
+        "hidden": [Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id)],
+    }
+    buttons = [
+        Button(id=name, label=name, rect=Rect(100 + 200 * place, 900, 180, 60), actions=actions)
+        for place, (name, actions) in enumerate(asked.items())
+    ]
+    buttons[0].navigation = Navigation(right="again", down="hidden")
+    buttons[-1].visible = False
+    panel = ShapeElement(rect=Rect(80, 880, 1700, 100), fill="#102030C0")
+    film.popup = Menu(name="Pop-up", elements=[panel, *buttons], default_button_id="scene")
+
+    expected = expectations_from_plan(compile_project(sample_project))
+    popup, other = (title.popup for title in expected.titles)
+    assert other is None and popup is not None
+    assert (popup.default, popup.width, popup.height) == ("scene", 1920, 1080)
+    assert not popup.music
+    assert [(b.id, b.jump, b.audio, b.subtitle) for b in popup.buttons] == [
+        ("close", None, None, None),
+        ("again", "title:1", None, None),
+        ("scene", "chapter:1:2", 1, None),
+        ("sound", None, None, None),
+        ("text", None, None, 0),
+        ("bonus", "title:2", None, None),
+        ("menu", "menu:m1", None, None),
+    ]
+    first = popup.buttons[0]
+    assert (first.x, first.y, first.width, first.height) == (100, 900, 180, 60)
+    assert first.neighbors == {"right": "again"}  # no key leads to a button that is not shown
+    film.popup = None
+    assert expectations_from_plan(compile_project(sample_project)).menus == expected.menus
+
+
+def test_a_popup_that_the_disc_will_not_have_is_not_expected(
+    sample_project: Project, sample_media: Path
+) -> None:
+    """None of its buttons can be seen: the disc is judged as one that has no such menu."""
+    button = Button(label="Fermer", rect=Rect(100, 900, 300, 60), visible=False)
+    sample_project.titles[0].popup = Menu(name="Pop-up", elements=[button])
+    expected = expectations_from_plan(compile_project(sample_project))
+    assert [title.popup for title in expected.titles] == [None, None]

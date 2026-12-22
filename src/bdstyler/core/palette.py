@@ -62,9 +62,9 @@ _ACCENT = "#2563EBFF"
 _ACCENTED = ("style.selected.fill", "style.activated.border_color")
 #: The text of a button of a light color.
 DARK_TEXT = "#0B1220FF"
-#: Of 255: a color less opaque than the first, or darker than the second, would be lost on the bar
-#: of a pop-up menu; a text is dark on a color lighter than the third.
-_SEEN, _DARKEST, _BRIGHT = 0x99, 60, 150
+#: A color would be lost on the bar of a pop-up menu if it was less opaque than the first (of 255),
+#: or contrasted less than the second with the bar, which has the color of the dark text.
+_SEEN, _STANDS_OUT = 0x99, 2.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -292,19 +292,31 @@ def popup_accent(project: Project) -> str:
         borders = [selected.border_color] if selected.border_width else []
         for color in [selected.fill, *borders]:
             solid = with_alpha(color, 255)
-            if RGBA.from_hex(color).a >= _SEEN and _light(solid) >= _DARKEST:
+            if RGBA.from_hex(color).a >= _SEEN and _contrast(solid, DARK_TEXT) >= _STANDS_OUT:
                 return solid
     return _ACCENT
 
 
 def text_on(color: str) -> str:
-    """The color of a text that is read on ``color``: dark or white."""
-    return DARK_TEXT if _light(color) > _BRIGHT else "#FFFFFFFF"
+    """The color of a text that is read on ``color``, opaque: dark or white, the one that contrasts
+    more with it (4.3 to 1 at the least, whatever the color).
+    """
+    return max("#FFFFFFFF", DARK_TEXT, key=lambda text: _contrast(text, color))
 
 
-def _light(color: str) -> float:
-    r, g, b, _ = RGBA.from_hex(color)
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+def _contrast(first: str, second: str) -> float:
+    """Contrast ratio of two opaque colors (WCAG 2): 1 for the same one, 21 for black on white."""
+    darker, lighter = sorted((_luminance(first), _luminance(second)))
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def _luminance(color: str) -> float:
+    """Relative luminance of a color (WCAG 2): the light that it gives, from 0 to 1."""
+    red, green, blue = (
+        share / 12.92 if share <= 0.04045 else ((share + 0.055) / 1.055) ** 2.4
+        for share in (value / 255 for value in RGBA.from_hex(color)[:3])
+    )
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 
 
 def _follow_the_accent(project: Project, changes: Sequence[Change]) -> list[Change]:

@@ -28,6 +28,7 @@ from bdstyler.models import (
     ShapeElement,
     StateStyle,
     TextElement,
+    Title,
     normalize_color,
     with_alpha,
 )
@@ -217,6 +218,42 @@ class TestProject:
         assert project.remove_menu(menu.id) is menu
         with pytest.raises(KeyError):
             project.remove_menu(menu.id)
+
+    def test_a_popup_menu_is_found_with_its_title(self) -> None:
+        project = Project.new()
+        main = project.menus[0]
+        titles = [Title(name=name) for name in ("Un", "Deux", "Trois")]
+        for title in titles:
+            project.add_title(title)
+        first, last = Menu(), Menu()
+        titles[0].popup, titles[2].popup = first, last
+        assert [project.find_menu(menu.id) for menu in (main, first, last)] == [main, first, last]
+        assert project.popup_owner(first.id) is titles[0]
+        assert project.popup_owner(last.id) is titles[2]
+        assert project.popup_owner(main.id) is None
+        assert project.every_menu() == [main, first, last]
+        project.remove_title(titles[0].id)
+        assert project.find_menu(first.id) is None and project.every_menu() == [main, last]
+
+    @pytest.mark.parametrize("nothing", [None, "", "disparu"])
+    def test_no_menu_has_no_identifier(self, nothing: str | None) -> None:
+        project = Project.new()
+        project.add_title(Title(popup=Menu()))
+        project.add_title(Title())
+        assert project.find_menu(nothing) is None and project.popup_owner(nothing) is None
+
+    def test_a_popup_menu_is_never_the_main_menu(self) -> None:
+        """Not even when it is the only one, or the one that the file names: what starts the disc
+        and what the "Menu" key opens would show nothing."""
+        project = Project()
+        popup = Menu()
+        project.add_title(Title(popup=popup))
+        assert project.main_menu() is None
+        project.top_menu_id = popup.id
+        assert project.main_menu() is None
+        main = Menu()
+        project.menus.append(main)
+        assert project.main_menu() is main
 
 
 class TestLimits:

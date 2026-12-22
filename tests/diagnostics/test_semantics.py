@@ -8,6 +8,7 @@ the judge names it, and only it.
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -25,6 +26,7 @@ from bdstyler.diagnostics.semantics import (
 )
 
 from .audio_types_support import stream_entries
+from .popup_support import HEIGHT, LEFT, STEP, TOP, WIDTH, forbidding, menu_clip, play_popup
 
 
 # HDMV commands, written from hdmv_insn.h (see test_bdparse.py)
@@ -48,10 +50,18 @@ def play_pl_mark(playlist: int, mark: int) -> Command:
     return (0x42C20000, playlist, mark)
 
 
-def set_stream(*, audio: int | None = None, subtitle: int | None = None) -> Command:
+def link_mark(mark: int) -> Command:
+    return (0x22850000, mark, 0)
+
+
+def set_stream(
+    *, audio: int | None = None, subtitle: int | None = None, shown: bool = False
+) -> Command:
     dst = 0x80000000 | audio << 16 if audio else 0
     if subtitle:
         dst |= 0xC000 | subtitle
+    if shown:  # whatever they are
+        dst |= 0x4000
     return (0x51C00001, dst, 0)
 
 
@@ -65,6 +75,13 @@ def set_button(number: int) -> Command:
 
 def if_equal(register: int, value: int) -> Command:
     return (0x48400200, register, value)
+
+
+#: Closes the pop-up menu.
+POPUP_OFF: Command = (0x11000007, 0, 0)
+#: Whether the player shows the subtitles: the highest bit of its register 2.
+IF_SHOWN: Command = (0x48400400, 0x80000002, 0x80000000)
+IF_HIDDEN: Command = (0x48400700, 0x80000002, 0x80000000)
 
 
 #: The registers a disc of BDStyler uses: whether the button chose the tracks, and the subtitles
@@ -1002,3 +1019,542 @@ class TestMenuMusic:
             "menu Main: default button 0 (expected 65535: the player keeps the button chosen)",
             "menu Main: its object selects button None before it plays (expected 0)",
         ]
+
+
+class TestPopup:
+    """The pop-up menu of a movie, in each of the four PlayLists that play it: the one of its title,
+    then those that list its second sound, its second subtitle track, or both, first.
+    """
+
+    SOUND = 102  # the register that keeps the sound; the judge does not know it
+    #: What each PlayList of the movie lists first to last, sounds then subtitles, and its menu.
+    ORDERS = {1: ((1, 2), (1, 2)), 3: ((2, 1), (1, 2)), 4: ((1, 2), (2, 1)), 5: ((2, 1), (2, 1))}
+    CLIPS = {1: "00011", 3: "00013", 4: "00014", 5: "00015"}
+    #: The buttons, from left to right, and what is asked of each.
+    ASKED: dict[str, dict[str, Any]] = {
+        "Start": {"jump": "title:1"},
+        "Scene 3": {"jump": "chapter:1:3"},
+        "Sound 1": {"audio": 1},
+        "Sound 2": {"audio": 2},
+        "Subtitles 2": {"subtitle": 2},
+        "No subtitles": {"subtitle": 0},
+        "Close": {},
+        "Menu": {"jump": "menu:m1"},
+        "Bonus": {"jump": "title:2", "audio": 2},
+    }
+
+    @classmethod
+    def expected(cls) -> ExpectedDisc:
+        """Two movies, « Film » with its menu and « Bonus », which has none, and a menu of the disc
+        that chooses no track.
+        """
+        labels = list(cls.ASKED)
+        buttons = []
+        for place, (label, asked) in enumerate(cls.ASKED.items()):
+            near = {"left": labels[max(place - 1, 0)], "right": labels[min(place + 1, 8)]}
+            found = ExpectedButton(
+                id=label, label=label, x=LEFT + STEP * place, y=TOP, width=WIDTH, height=HEIGHT,
+                neighbors=near, **asked,
+            )  # fmt: skip
+            buttons.append(found)
+        popup = ExpectedMenu(id="p1", name="Pop-up", default="Start", buttons=tuple(buttons))
+        film = dataclasses.replace(
+            EXPECTED.titles[0], chapters=3, audio=2, subtitles=2, popup=popup
+        )
+        bonus = ExpectedTitle(name="Bonus", chapters=1, audio=1, end="menu:m1")
+        play, scene = EXPECTED.menus[0].buttons
+        shown = (
+            dataclasses.replace(play, subtitle=None),
+            dataclasses.replace(scene, audio=None),
+        )
+        main = dataclasses.replace(EXPECTED.menus[0], buttons=shown)
+        return dataclasses.replace(EXPECTED, titles=(film, bonus), menus=(main,))
+
+    @classmethod
+    def starts(cls, play: Callable[[int], Command]) -> list[Command]:
+        """What plays « Film »: the PlayList that lists the tracks kept first, then the menu."""
+        return [
+            if_equal(cls.SOUND, 2), goto(10),
+            if_equal(KEPT, 2), goto(7),
+            set_stream(audio=1), play(1), goto(17),
+            set_stream(audio=1, subtitle=1), play(4), goto(17),
+            if_equal(KEPT, 2), goto(15),
+            set_stream(audio=1), play(3), goto(17),
+            set_stream(audio=1, subtitle=1), play(5),
+            jump_title(3),
+        ]  # fmt: skip
+
+    @classmethod
+    def commands(cls, played: int) -> list[list[Command]]:
+        """What the buttons run while the PlayList ``played`` plays: a track is asked for by its
+        place in that one, and kept by its number.
+        """
+        sounds, subtitles = cls.ORDERS[played]
+
+        def sound(track: int) -> list[Command]:
+            # a command that asks for a sound also shows or hides the subtitles: as they were
+            place = sounds.index(track) + 1
+            return [
+                IF_SHOWN, set_stream(audio=place, shown=True),
+                IF_HIDDEN, set_stream(audio=place), move(cls.SOUND, track),
+            ]  # fmt: skip
+
+        return [
+            [POPUP_OFF, link_mark(0)],
+            [POPUP_OFF, link_mark(2)],
+            [*sound(1), POPUP_OFF],
+            [*sound(2), POPUP_OFF],
+            [set_stream(subtitle=subtitles.index(2) + 1), move(KEPT, 2), POPUP_OFF],
+            [set_stream(), move(KEPT, OFF), POPUP_OFF],
+            [POPUP_OFF],
+            [jump_title(3)],
+            [*sound(2), jump_title(2)],
+        ]
+
+    @classmethod
+    def disc(cls) -> dict[str, Any]:
+        disc = coherent_disc()
+        disc["index"]["titles"].insert(1, {"playback": "movie", "movie_object": 5})
+        disc["mobj"]["objects"] = [
+            {"commands": cls.starts(play_pl)},
+            {"commands": [play_pl(2)]},
+            {"commands": [jump_title(3)]},
+            {"commands": [jump_title(3)]},
+            {"commands": cls.starts(lambda number: play_pl_mark(number, 1))},
+            {"commands": [play_pl(6), jump_title(3)]},
+        ]
+        menu_button(disc, 0)["commands"] = [jump_title(1)]
+        menu_button(disc, 1)["commands"] = [jump_object(4)]
+        for number, (sounds, subtitles) in cls.ORDERS.items():
+            found = playlist("00001", ["video", "audio", "audio", "pg", "pg"], marks=3)
+            video, *tracks = found["items"][0]["streams"]
+            order = [track - 1 for track in sounds] + [track + 1 for track in subtitles]
+            found["items"][0]["streams"] = [video, *(tracks[place] for place in order)]
+            name = cls.CLIPS[number]
+            disc["playlists"][f"{number:05d}"] = play_popup(found, name)
+            disc["clips"][name], disc["streams"][name] = menu_clip(cls.commands(number))
+        disc["playlists"]["00006"] = playlist("00006", ["video", "audio"], marks=1)
+        disc["clips"]["00006"] = clip_info(FILM_KEYS, 2_000)
+        disc["streams"]["00006"] = clip(FILM_KEYS, 2_000)
+        return disc
+
+    @classmethod
+    def composition(cls, disc: dict[str, Any], played: int) -> dict[str, Any]:
+        found: dict[str, Any] = disc["streams"][cls.CLIPS[played]]["ig"]["ics"]
+        return found
+
+    @classmethod
+    def button(cls, disc: dict[str, Any], played: int, label: str) -> dict[str, Any]:
+        groups = cls.composition(disc, played)["pages"][0]["bogs"]
+        found: dict[str, Any] = groups[list(cls.ASKED).index(label)]["buttons"][0]
+        return found
+
+    @classmethod
+    def at_ten_minutes(cls, disc: dict[str, Any], played: int) -> None:
+        """The clip of a menu at ten minutes, where some tools start theirs, and the movie with it:
+        this one lasts eight seconds, and has no such time.
+        """
+        start, end = 45_000 * 600, 45_000 * 601
+        (path,) = disc["playlists"][f"{played:05d}"]["subpaths"]
+        path["items"][0].update(in_time=start, out_time=end)
+        clock = disc["clips"][cls.CLIPS[played]]["sequences"][0]["stc"][0]
+        clock.update(start_45k=start, end_45k=end)
+        disc["streams"][cls.CLIPS[played]]["ig"]["segments"][0]["pts"] = 2 * start
+
+    def test_a_disc_with_a_popup_passes_every_check(self) -> None:
+        checks = check_disc(self.expected(), self.disc())
+        assert failures(checks) == []
+        texts = [check.text for check in checks]
+        assert len(texts) == len(set(texts))  # each says what it is about
+        popup = "pop-up menu of title 1"
+        for wanted in (
+            "title 1: PlayList 00003, 00004, 00005 as 00001 but for the order of the tracks",
+            "title 1: PlayList 00004: its pop-up menu is the IG stream of a sub-path (clip 00014)",
+            "title 1: PlayList 00004: the menu of clip 00014 is there at a time of the movie",
+            "title 1: the menu of clip 00014 looks like that of clip 00011",
+            "title 2: no pop-up menu",
+            "clip 00014: a menu alone, read whole (no EP table)",
+            f"{popup}: 9 buttons (expected 9)",
+            f"{popup}: graphics plane 1920x1080",
+            f"{popup}: default button 0 (expected 0)",
+            f"{popup} / 'Start': goes to chapter 1, the movie not started again",
+            f"{popup} / 'Scene 3': leaves the tracks as they are",
+            f"{popup} / 'Scene 3': goes to chapter 3, the movie not started again",
+            f"{popup} / 'Scene 3': the same in the 4 PlayLists of the movie",
+            f"{popup} / 'Sound 2': plays sound track 2, leaves the subtitles as they are",
+            f"{popup} / 'Sound 2': the menu closes",
+            f"{popup} / 'Sound 2': sound track 2 kept by the movies",
+            f"{popup} / 'Sound 2': sound track 2 listed first by what plays",
+            f"{popup} / 'Subtitles 2': shows subtitle track 2",
+            f"{popup} / 'Subtitles 2': subtitle track 2 listed first by what plays",
+            f"{popup} / 'No subtitles': hides the subtitles",
+            f"{popup} / 'No subtitles': subtitles off kept by the movies",
+            f"{popup} / 'Close': the menu closes",
+            f"{popup} / 'Menu': -> title 3 (expected 3)",
+            f"{popup} / 'Bonus': -> title 2 (expected 2)",
+        ):
+            assert wanted in texts, wanted
+
+    @pytest.mark.parametrize(
+        ("played", "label", "commands", "failure"),
+        [
+            pytest.param(
+                (3,), "Sound 2",
+                [IF_SHOWN, set_stream(audio=2, shown=True), IF_HIDDEN, set_stream(audio=2),
+                 move(SOUND, 2), POPUP_OFF],
+                "plays sound track 2, leaves the subtitles as they are (wrong in PlayList 00003)",
+                id="the number of a sound, not its place, in one PlayList",
+            ),
+            pytest.param(
+                (4, 5), "Subtitles 2", [set_stream(subtitle=2), move(KEPT, 2), POPUP_OFF],
+                "shows subtitle track 2 (wrong in PlayList 00004, 00005)",
+                id="the number of subtitles, not their place, in two PlayLists",
+            ),
+            pytest.param(
+                (1,), "Sound 1", [set_stream(audio=1), move(SOUND, 1), POPUP_OFF],
+                "plays sound track 1, leaves the subtitles as they are (wrong in PlayList 00001)",
+                id="a sound that hides the subtitles",
+            ),
+            pytest.param(
+                (1,), "Sound 1", [set_stream(audio=1, shown=True), move(SOUND, 1), POPUP_OFF],
+                "plays sound track 1, leaves the subtitles as they are (wrong in PlayList 00001)",
+                id="a sound that shows the subtitles",
+            ),
+            pytest.param(
+                (1,), "Sound 1", [set_stream(audio=1, subtitle=1), move(SOUND, 1), POPUP_OFF],
+                "plays sound track 1, leaves the subtitles as they are (wrong in PlayList 00001)",
+                id="a sound that chooses subtitles",
+            ),
+            pytest.param(
+                (1,), "No subtitles", [move(KEPT, OFF), POPUP_OFF],
+                "hides the subtitles (wrong in PlayList 00001)",
+                id="a choice that is only for the next movie",
+            ),
+            pytest.param(
+                (1,), "Close", [set_stream(audio=2, shown=True), POPUP_OFF],
+                "leaves the tracks as they are (wrong in PlayList 00001)",
+                id="a sound that was not asked for",
+            ),
+            pytest.param(
+                (5,), "Close", [],
+                "the menu closes (wrong in PlayList 00005)",
+                id="a menu that stays",
+            ),
+            pytest.param(
+                (1,), "No subtitles", [set_stream(), move(KEPT, OFF)],
+                "the menu closes (wrong in PlayList 00001)",
+                id="a choice that leaves the menu there",
+            ),
+            pytest.param(
+                (1, 3, 4, 5), "Close", [POPUP_OFF, link_mark(1)],
+                "the menu closes (wrong in PlayList 00001, 00003, 00004, 00005)",
+                id="a movie that jumps",
+            ),
+            pytest.param(
+                (4,), "Scene 3", [link_mark(2)],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00004)",
+                id="a chapter under the menu",
+            ),
+            pytest.param(
+                (3,), "Scene 3", [POPUP_OFF, link_mark(3)],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00003)",
+                id="another chapter",
+            ),
+            pytest.param(
+                (1, 3, 4, 5), "Scene 3", [POPUP_OFF, play_pl_mark(1, 2)],
+                "goes to chapter 3, the movie not started again "
+                "(wrong in PlayList 00001, 00003, 00004, 00005)",
+                id="a movie started again at a chapter",
+            ),
+            pytest.param(
+                (1, 3, 4, 5), "Start", [POPUP_OFF, jump_title(1)],
+                "goes to chapter 1, the movie not started again "
+                "(wrong in PlayList 00001, 00003, 00004, 00005)",
+                id="a movie started again",
+            ),
+            pytest.param(
+                (1, 3, 4, 5), "Menu", [jump_title(2)],
+                "-> title 2 (expected 3)",
+                id="another destination",
+            ),
+            pytest.param(
+                (4,), "Menu", [jump_title(2)],
+                "the same in the 4 PlayLists of the movie",
+                id="another destination in one PlayList",
+            ),
+            pytest.param(
+                (4,), "Subtitles 2", [set_stream(subtitle=1), move(KEPT, 1), POPUP_OFF],
+                "the same in the 4 PlayLists of the movie",
+                id="another number kept in one PlayList",
+            ),
+        ],
+    )  # fmt: skip
+    def test_each_fault_of_a_button_is_named(
+        self, played: tuple[int, ...], label: str, commands: list[Command], failure: str
+    ) -> None:
+        disc = self.disc()
+        for number in played:
+            self.button(disc, number, label)["commands"] = commands
+        assert judged(disc, self.expected()) == [f"pop-up menu of title 1 / '{label}': {failure}"]
+
+    @pytest.mark.parametrize(
+        ("label", "what"),
+        [
+            ("Sound 2", "sound track 2 kept by the movies"),
+            ("Subtitles 2", "subtitle track 2 kept by the movies"),
+        ],
+    )
+    def test_a_choice_that_no_movie_keeps_is_named(self, label: str, what: str) -> None:
+        """It takes effect at once, and the movie played again has forgotten it."""
+        disc = self.disc()
+        for number in self.ORDERS:
+            found = self.button(disc, number, label)
+            found["commands"] = [each for each in found["commands"] if each[0] != move(0, 0)[0]]
+        assert judged(disc, self.expected()) == [
+            f"pop-up menu of title 1 / '{label}': {what} (wrong in title 1)"
+        ]
+
+    @pytest.mark.parametrize(
+        ("spoil", "failure"),
+        [
+            pytest.param(
+                lambda disc: disc["playlists"]["00004"]["subpaths"].clear(),
+                "title 1: PlayList 00004: its pop-up menu is the IG stream of a sub-path "
+                "(clip None)",
+                id="missing from one copy",
+            ),
+            pytest.param(
+                lambda disc: disc["playlists"]["00004"].update(uo_mask=forbidding(24)),
+                "title 1: PlayList 00004: lets the pop-up key work",
+                id="key forbidden",
+            ),
+            pytest.param(
+                lambda disc: disc["clips"]["00013"]["clip_info"].update(application_type=1),
+                "clip 00013: no EP table",
+                id="type of a movie",
+            ),
+            pytest.param(
+                lambda disc: disc["clips"]["00013"]["clip_info"].update(application_type=6),
+                "clip 00013: no EP table",
+                id="type of text subtitles",
+            ),
+            pytest.param(
+                lambda disc: disc["streams"]["00013"].update(video_pid="0x1011"),
+                "clip 00013: no EP table",
+                id="a video in the clip",
+            ),
+            pytest.param(
+                lambda disc: disc["clips"]["00013"].update(cpi_type=1),
+                "clip 00013: a menu alone, read whole (no EP table)",
+                id="an EP table announced",
+            ),
+            pytest.param(
+                lambda disc: TestPopup.composition(disc, 5).update(stream_model="multiplexed"),
+                "title 1: clip 00015: one whole pop-up menu, read before the movie starts "
+                "(multiplexed, popup, epoch_start)",
+                id="multiplexed",
+            ),
+            pytest.param(
+                lambda disc: TestPopup.composition(disc, 1).update(
+                    user_interface_model="always_on"
+                ),
+                "title 1: clip 00011: one whole pop-up menu, read before the movie starts "
+                "(out_of_mux, always_on, epoch_start)",
+                id="always on",
+            ),
+            pytest.param(
+                lambda disc: TestPopup.composition(disc, 1).update(user_timeout_duration=1),
+                "title 1: clip 00011: the menu stays on the screen until a key closes it",
+                id="time-out",
+            ),
+            pytest.param(
+                lambda disc: disc["streams"]["00011"]["pmt"]["streams"][0].update(type="0x90"),
+                "title 1: clip 00011: its tables name the IG stream of the menu, and nothing else",
+                id="tables that name subtitles",
+            ),
+            pytest.param(
+                lambda disc: TestPopup.at_ten_minutes(disc, 3),
+                "title 1: PlayList 00003: the menu of clip 00013 is there at a time of the movie",
+                id="times outside the movie",
+            ),
+            pytest.param(
+                lambda disc: disc["playlists"]["00003"]["subpaths"][0]["items"][0].update(
+                    in_time=27_001
+                ),
+                "title 1: PlayList 00003: plays clip 00013 from 27001 to 72000, where its menu is",
+                id="times that are not those of the clip",
+            ),
+            pytest.param(
+                lambda disc: disc["streams"]["00014"]["ig"]["objects"][3].update(w=WIDTH + 30),
+                "title 1: clip 00014: 11 pictures on the screen, one button each, none on another",
+                id="states of two sizes in one copy",
+            ),
+            pytest.param(
+                lambda disc: disc["playlists"]["00003"]["marks"].pop(),
+                "title 1: PlayList 00003, 00004, 00005 as 00001 but for the order of the tracks",
+                id="a chapter missing from one copy",
+            ),
+            pytest.param(
+                lambda disc: play_popup(disc["playlists"]["00006"], "00011"),
+                "title 2: no pop-up menu",
+                id="a menu that nobody asked for",
+            ),
+        ],
+    )
+    def test_each_fault_of_what_carries_it_is_named(self, spoil: Any, failure: str) -> None:
+        disc = self.disc()
+        spoil(disc)
+        found = judged(disc, self.expected())
+        # the pictures of a copy that are wrong are not those of the others either
+        assert [text for text in found if "looks like" not in text] == [failure]
+
+    @pytest.mark.parametrize(
+        ("spoil", "failure"),
+        [
+            pytest.param(
+                lambda ics: ics.update(width=1280, height=720),
+                "graphics plane 1280x720",
+                id="another size",
+            ),
+            pytest.param(
+                lambda ics: ics["pages"][0].update(default_selected=6),
+                "default button 6 (expected 0)",
+                id="another default button",
+            ),
+            pytest.param(
+                lambda ics: ics["pages"][0]["bogs"][6]["buttons"][0].update(y=TOP - 200),
+                f"position ({LEFT + 6 * STEP}, {TOP - 200})",
+                id="a button that has moved",
+            ),
+            pytest.param(
+                lambda ics: ics["pages"][0]["bogs"][6]["buttons"][0]["neighbors"].update(up=0),
+                "neighbors {'up': 0, 'down': 6, 'left': 5, 'right': 7}",
+                id="a key that leads elsewhere",
+            ),
+        ],
+    )
+    def test_a_menu_that_is_not_the_one_asked_for(self, spoil: Any, failure: str) -> None:
+        """In all the clips, what is wrong is named; in one of them, the menu is not the same from
+        one PlayList of the movie to another.
+        """
+        disc = self.disc()
+        for number in self.ORDERS:
+            spoil(self.composition(disc, number))
+        (found,) = judged(disc, self.expected())
+        assert found.startswith("pop-up menu of title 1") and found.endswith(f": {failure}")
+        disc = self.disc()
+        spoil(self.composition(disc, 4))
+        assert judged(disc, self.expected()) == [
+            "title 1: the menu of clip 00014 looks like that of clip 00011"
+        ]
+
+    def test_buttons_in_one_group(self) -> None:
+        disc = self.disc()
+        for number in self.ORDERS:
+            groups = self.composition(disc, number)["pages"][0]["bogs"]
+            groups[0]["buttons"] += groups.pop(1)["buttons"]
+        assert judged(disc, self.expected()) == [
+            f"title 1: clip {name}: 11 pictures on the screen, one button each, none on another"
+            for name in self.CLIPS.values()
+        ]
+
+    def test_a_button_that_is_missing(self) -> None:
+        disc = self.disc()
+        for number in self.ORDERS:
+            groups = self.composition(disc, number)["pages"][0]["bogs"]
+            del groups[8]
+            groups[7]["buttons"][0]["neighbors"]["right"] = 7  # nothing leads to it
+        assert judged(disc, self.expected()) == ["pop-up menu of title 1: 8 buttons (expected 9)"]
+
+    def test_a_menu_that_was_asked_for_and_is_not_there(self) -> None:
+        disc = self.disc()
+        for number in self.ORDERS:
+            found = disc["playlists"][f"{number:05d}"]
+            found["subpaths"], found["items"][0]["streams"][-1:] = [], []
+        assert judged(disc, self.expected()) == [
+            f"title 1: PlayList {number:05d}: its pop-up menu is the IG stream of a sub-path "
+            "(clip None)"
+            for number in self.ORDERS
+        ]
+
+    def test_a_movie_without_subtitles_only_asks_for_its_sound(self) -> None:
+        """There is nothing to show or hide: the lone command is right on such a movie."""
+        expected, disc = self.expected(), self.disc()
+        film, bonus = expected.titles
+        assert film.popup is not None
+        texts = ("Subtitles 2", "No subtitles")
+        kept = tuple(button for button in film.popup.buttons if button.label not in texts)
+        popup = dataclasses.replace(film.popup, buttons=kept)
+        film = dataclasses.replace(film, subtitles=0, popup=popup)
+        expected = dataclasses.replace(expected, titles=(film, bonus))
+        del disc["playlists"]["00004"], disc["playlists"]["00005"]
+        for number in (0, 4):
+            play = play_pl if number == 0 else (lambda played: play_pl_mark(played, 1))
+            disc["mobj"]["objects"][number]["commands"] = [
+                if_equal(self.SOUND, 2), goto(5), set_stream(audio=1), play(1), goto(7),
+                set_stream(audio=1), play(3), jump_title(3),
+            ]  # fmt: skip
+        for number in (1, 3):
+            del disc["playlists"][f"{number:05d}"]["items"][0]["streams"][3:5]
+            sounds, _ = self.ORDERS[number]
+            for label, track in (("Sound 1", 1), ("Sound 2", 2)):
+                asked = set_stream(audio=sounds.index(track) + 1)
+                commands = [asked, move(self.SOUND, track), POPUP_OFF]
+                self.button(disc, number, label)["commands"] = commands
+            groups = self.composition(disc, number)["pages"][0]["bogs"]
+            del groups[4:6]
+            groups[3]["buttons"][0]["neighbors"]["right"] = 6
+            groups[4]["buttons"][0]["neighbors"]["left"] = 3
+        names = {"Sound 2": {"right": "Close"}, "Close": {"left": "Sound 2"}}
+        near = tuple(
+            dataclasses.replace(button, neighbors={**button.neighbors, **names.get(button.id, {})})
+            for button in popup.buttons
+        )
+        film = dataclasses.replace(film, popup=dataclasses.replace(popup, buttons=near))
+        expected = dataclasses.replace(expected, titles=(film, bonus))
+        checks = check_disc(expected, disc)
+        assert failures(checks) == []
+        assert "pop-up menu of title 1 / 'Sound 2': the same in the 2 PlayLists of the movie" in [
+            check.text for check in checks
+        ]
+
+
+class TestNoPopup:
+    """A disc without a pop-up menu: nothing is said of what nobody thinks of, unless the disc has
+    what was not asked for.
+    """
+
+    def test_the_checks_are_those_that_they_always_were(self) -> None:
+        texts = [check.text for check in check_disc(EXPECTED, coherent_disc())]
+        assert not any("pop-up" in text for text in texts)
+
+    @pytest.mark.parametrize("multiplexed", [False, True], ids=["in a sub-path", "in the movie"])
+    def test_a_popup_that_nobody_asked_for_is_named(self, multiplexed: bool) -> None:
+        disc = coherent_disc()
+        play_popup(disc["playlists"]["00001"], "00011")
+        if multiplexed:
+            disc["playlists"]["00001"]["subpaths"].clear()
+            disc["playlists"]["00001"]["items"][0]["streams"][-1].update(entry_type=1)
+        else:
+            disc["clips"]["00011"], disc["streams"]["00011"] = menu_clip([[POPUP_OFF]])
+        assert judged(disc) == ["title 1: no pop-up menu"]
+
+    @pytest.mark.parametrize(
+        ("stream", "interface", "fault"),
+        [
+            ("multiplexed", "always_on", None),
+            ("multiplexed", "popup", "('multiplexed', 'popup')"),
+            ("out_of_mux", "always_on", "('out_of_mux', 'always_on')"),
+            ("out_of_mux", "popup", "('out_of_mux', 'popup')"),
+        ],
+    )
+    def test_a_menu_of_the_disc_that_waits_for_the_key_is_named(
+        self, stream: str, interface: str, fault: str | None
+    ) -> None:
+        """It would show its picture and no button until the pop-up key is pressed."""
+        disc = coherent_disc()
+        disc["streams"]["00002"]["ig"]["ics"].update(
+            stream_model=stream, user_interface_model=interface
+        )
+        named = [f"menu Main: always on, in the clip of its picture {fault}"] if fault else []
+        assert judged(disc) == named

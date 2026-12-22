@@ -574,6 +574,41 @@ class TestCopies:
         assert backup.read_bytes() == data
         assert (playlists / "00001.mpls").read_bytes() == original  # untouched
 
+    def test_what_they_list_is_told_once_the_objects_are_written(self, tmp_path: Path) -> None:
+        """The buttons of a pop-up menu ask for a track by its place in the PlayList that plays:
+        they are written with it, before the files of the copies are there."""
+        source = voiced([*SOUNDS, button("chapter", "chapter:1:2")])
+        root = folder_of(source, tmp_path / "disc")
+        playlists = root / "BDMV" / "PLAYLIST"
+        with remembered_streams(root) as relisted:
+            navigation = kit_nav.Navigation(source)
+            for each in source.buttons():
+                navigation.button(each)
+            assert relisted == {}
+            navigation.objects()
+            told = dict(relisted)
+            kit_nav.Navigation(source).objects()  # another navigation of the same disc
+            assert relisted == told
+            assert len(list(playlists.iterdir())) == 4  # those of the titles, as yet
+        assert relisted == told
+        assert {f"{number:05d}.mpls" for number in told} == {
+            path.name for path in playlists.iterdir()
+        } - {f"{number:05d}.mpls" for number in (1, 2, 3, 4)}
+        disc = Disc(root, [], [], {})
+        for number, (playlist, sound, subtitle) in told.items():
+            assert sound or subtitle  # or it would be the PlayList that it copies
+            assert order_of(disc, number, "audio") == list(
+                sound or order_of(disc, playlist, "audio")
+            )
+            assert order_of(disc, number) == list(subtitle or order_of(disc, playlist))
+
+    def test_a_disc_without_a_copy_tells_of_none(self, tmp_path: Path) -> None:
+        source = program([button("first", "subtitle:1")], own={1: 1})
+        root = folder_of(source, tmp_path / "disc")
+        with remembered_streams(root) as relisted:
+            written(source)
+        assert relisted == {}
+
     def test_an_order_that_is_not_one_of_the_tracks_is_refused(self, tmp_path: Path) -> None:
         source = program(SETUP)
         root = folder_of(source, tmp_path / "disc")

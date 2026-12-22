@@ -57,10 +57,13 @@ from bdstyler.models import (
     Button,
     DiscType,
     EncodingMode,
+    ImageElement,
     MediaInfo,
+    Menu,
     MenuMusic,
     MenuResolution,
     Project,
+    Rect,
     Title,
     TrackSelection,
     VideoFormat,
@@ -435,6 +438,41 @@ class TestAssess:
             "sera de couleur unie."
         )
         assert not any("ne peut pas être lue" in warning for warning in result.warnings)
+
+    def test_the_pictures_of_a_popup_are_announced_with_the_movie_that_has_it(
+        self, sample_project: Project, sample_media: Path
+    ) -> None:
+        (sample_media / "abime.png").write_bytes(b"abime")
+        film, bonus = sample_project.titles
+        film.popup = Menu(
+            elements=[
+                Button(label="Fermer", rect=Rect(100, 900, 300, 90)),
+                ImageElement(path=Path("img/absente.png"), rect=Rect(500, 900, 90, 90)),
+                ImageElement(path=Path("abime.png"), rect=Rect(700, 900, 90, 90)),
+                ImageElement(path=Path("cachee.png"), rect=Rect(900, 900, 90, 90), visible=False),
+                ImageElement(rect=Rect(1100, 900, 90, 90)),  # none chosen yet
+            ],
+            # the movie is behind this menu: its background is drawn nowhere
+            background=Background(kind=BackgroundKind.IMAGE, image_path=Path("nulle-part.png")),
+        )
+        bonus.popup = Menu(elements=[Button(label="Fermer", rect=Rect(100, 900, 300, 90))])
+        asked: list[Path] = []
+
+        def readable(path: Path) -> bool:
+            asked.append(path)
+            return path.name == "logo.png"
+
+        result = assess(sample_project, writer=FakeWriter(), readable=readable)
+        assert result.ready(iso=False)  # warnings: the disc is burned without them
+        assert result.warnings[-2:] == (
+            "« Film » : l'image « absente.png » de son menu pop-up est introuvable ; un repère "
+            "« Image introuvable » sera gravé à sa place.",
+            "« Film » : l'image « abime.png » de son menu pop-up ne peut pas être lue (fichier "
+            "abîmé ou format inconnu) ; un repère « Image introuvable » sera gravé à sa place.",
+        )
+        assert asked == [Path("img/logo.png"), Path("abime.png")]
+        said = " ".join(result.warnings)
+        assert "nulle-part.png" not in said and "cachee.png" not in said
 
 
 class TestOutputs:

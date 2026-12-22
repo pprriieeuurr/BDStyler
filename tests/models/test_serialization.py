@@ -17,9 +17,12 @@ from bdstyler.models import (
     FieldOrder,
     FrameRate,
     MediaInfo,
+    Menu,
     Project,
+    Rect,
     ScanType,
     SerializationError,
+    ShapeElement,
     TextElement,
     VideoStreamInfo,
     from_jsonable,
@@ -101,6 +104,50 @@ def test_an_unknown_deinterlacing_is_refused_where_it_is(sample_project: Project
         from_jsonable(Project, data)
     assert refused.value.path == "titles[1].deinterlace"
     assert "'auto', 'off', 'on', 'fields'" in str(refused.value)
+
+
+def test_the_popup_menu_of_a_title_is_written_as_a_menu_and_read_back(
+    sample_project: Project,
+) -> None:
+    """Its elements keep their types, and what its buttons do keeps the titles that it names."""
+    popup = Menu(
+        elements=[
+            ShapeElement(rect=Rect(0, 800, 1920, 280)),
+            TextElement(rect=Rect(100, 820, 200, 50), text="Son"),
+            sample_project.menus[1].elements[0],
+        ]
+    )
+    popup.default_button_id = "btn-ch1"
+    sample_project.titles[1].popup = popup
+    data = to_jsonable(sample_project)
+    assert data["titles"][0]["popup"] is None
+    written = data["titles"][1]["popup"]
+    assert written.keys() == data["menus"][0].keys()
+    assert [element["kind"] for element in written["elements"]] == ["shape", "text", "button"]
+    loaded = roundtrip(sample_project)
+    assert loaded == sample_project and loaded.titles[1].popup is not None
+    assert [type(element) for element in loaded.titles[1].popup.elements] == [
+        ShapeElement,
+        TextElement,
+        Button,
+    ]
+
+
+def test_a_title_without_the_popup_menu_has_none(sample_project: Project) -> None:
+    """What a file of schema 7 holds: no key."""
+    data = to_jsonable(sample_project)
+    for title in data["titles"]:
+        del title["popup"]
+    assert from_jsonable(Project, data) == sample_project
+
+
+def test_what_is_wrong_in_a_popup_menu_is_refused_where_it_is(sample_project: Project) -> None:
+    sample_project.titles[1].popup = Menu(elements=[TextElement()])
+    data = to_jsonable(sample_project)
+    data["titles"][1]["popup"]["elements"][0]["rect"]["width"] = "large"
+    with pytest.raises(SerializationError) as refused:
+        from_jsonable(Project, data)
+    assert refused.value.path == "titles[1].popup.elements[0].rect.width"
 
 
 def with_video(project: Project, order: FieldOrder | None) -> None:

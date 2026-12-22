@@ -67,6 +67,8 @@ MAX_DECODED = 16 * 1024 * 1024
 _MAX_SEGMENT = 0xFFEF
 #: The least width and height of an object, the minimum of some decoders (as for the subtitles).
 _MIN_SIZE = 8
+#: What is lost where nothing can be cut.
+_NOWHERE = sys.maxsize
 #: Rows without anything visible that cut a part in two: they would only take memory.
 _EMPTY_ROWS = 16
 #: The rates of the decoder model of the menus, in pixels (bytes) per second: an object is decoded
@@ -146,45 +148,105 @@ def parts_around(panel: bytes, size: tuple[int, int], buttons: Sequence[Rect]) -
     """``panel`` — an RGBA picture as large as the frame, transparent where the movie is seen — cut
     into parts that never go under ``buttons``, each cropped to what is visible in it.
 
-    The frame is cut into bands at the top and at the bottom of every button; in each band, the
-    columns between the buttons are the places that a part can take, and two bands with the same
-    columns make one. A place less than 8 pixels wide or high, between two buttons that nearly
-    touch, stays empty: no decoder is asked for an object that small.
+    A place less than 8 pixels wide or high, between two buttons that nearly touch, stays empty: no
+    decoder is asked for an object that small.
     """
     width, height = size
     if len(panel) != width * height * 4:
         raise ValueError(f"the panel is not a picture of {width} x {height}")
     opacity = panel[3::4]
-    places: list[Rect] = []
-    started: dict[tuple[int, int], int] = {}  # a column still open: where it starts
-    limits = sorted({0, height, *(y for r in buttons for y in (r.y, r.bottom) if 0 < y < height)})
-    for top, bottom in pairwise(limits):
-        columns = _free_columns(width, [r for r in buttons if r.y < bottom and r.bottom > top])
-        for column in [column for column in started if column not in columns]:
-            places.append(_place(column, started.pop(column), top))
-        for column in columns:
-            started.setdefault(column, top)
-    places += [_place(column, top, height) for column, top in started.items()]
+    places = _joined(_free_places(Rect(0, 0, width, height), buttons))
     found = [part for place in places for part in _visible_parts(opacity, width, place)]
     found.sort(key=lambda rect: (rect.y, rect.x))
     return [Part(rect, _cropped(panel, width, rect)) for rect in found]
 
 
-def _free_columns(width: int, buttons: Sequence[Rect]) -> list[tuple[int, int]]:
-    """The spans of a band that no button takes."""
-    free: list[tuple[int, int]] = []
-    left = 0
-    for rect in sorted(buttons, key=lambda rect: rect.x):
-        if rect.x > left:
-            free.append((left, min(rect.x, width)))
-        left = max(left, rect.right)
-    if left < width:
-        free.append((left, width))
-    return free
+def _free_places(frame: Rect, buttons: Sequence[Rect]) -> list[Rect]:
+    """``frame`` cut into the places that no button takes: it is cut in two, from side to side or
+    else from top to bottom, wherever the least is lost, then each half is, until nothing but
+    buttons is left.
+    """
+    places: list[Rect] = []
+    areas = [frame]
+    while areas:
+        area = areas.pop()
+        inside = [rect for rect in buttons if rect.intersects(area)]
+        if not inside:
+            places.append(area)
+            continue
+        across, y = _cut(area.y, area.bottom, [(r.y, r.bottom, r.width) for r in inside])
+        down, x = _NOWHERE, 0
+        if across:
+            down, x = _cut(area.x, area.right, [(r.x, r.right, r.height) for r in inside])
+        if across == down == _NOWHERE:
+            places += _bands(area, inside)
+        elif across <= down:
+            areas.append(Rect(area.x, area.y, area.width, y - area.y))
+            areas.append(Rect(area.x, y, area.width, area.bottom - y))
+        else:
+            areas.append(Rect(area.x, area.y, x - area.x, area.height))
+            areas.append(Rect(x, area.y, area.right - x, area.height))
+    return places
 
 
-def _place(column: tuple[int, int], top: int, bottom: int) -> Rect:
-    return Rect(column[0], top, column[1] - column[0], bottom - top)
+def _cut(start: int, end: int, taken: Sequence[tuple[int, int, int]]) -> tuple[int, int]:
+    """Where to cut an area that goes from ``start`` to ``end`` without crossing any of its
+    buttons, each given by where it starts, where it ends and how long its side along the cut is:
+    the pixels that are lost there (``_NOWHERE``: there is no such cut), and the place.
+
+    Nothing is lost along the edges of the buttons, nor 8 pixels away from them. Between a button
+    and a cut that is nearer, nothing could be drawn, and the movie would show through the panel:
+    two buttons side by side of which one is 3 pixels lower are not cut along the higher one. A
+    cut that loses something is only made to part some buttons from the others: around them, there
+    will be others that lose nothing.
+    """
+    best = (_NOWHERE, 0)
+    edges = {edge for first, last, _ in taken for edge in (first, last)}
+    for step in (0, -_MIN_SIZE, _MIN_SIZE):
+        for line in sorted(edge + step for edge in edges):
+            if not start + _MIN_SIZE <= line <= end - _MIN_SIZE:
+                continue
+            gaps = [(max(first - line, line - last), length) for first, last, length in taken]
+            if min(gaps)[0] < 0:
+                continue  # it would cross a button
+            lost = sum(gap * length for gap, length in gaps if gap < _MIN_SIZE)
+            if not lost:
+                return 0, line
+            before = sum(last <= line for _, last, _ in taken)
+            if lost < best[0] and 0 < before < len(taken):
+                best = (lost, line)
+    return best
+
+
+def _bands(area: Rect, buttons: Sequence[Rect]) -> list[Rect]:
+    """The places of an area that cannot be cut from one side to the other (buttons laid like the
+    sails of a windmill): it is cut into bands at the top and at the bottom of every button and, in
+    each band, between the buttons.
+    """
+    edges = {y for rect in buttons for y in (rect.y, rect.bottom) if area.y < y < area.bottom}
+    places: list[Rect] = []
+    for top, bottom in pairwise(sorted({area.y, area.bottom, *edges})):
+        left = area.x
+        for rect in sorted(buttons, key=lambda rect: rect.x):
+            if rect.y < bottom and rect.bottom > top:
+                if rect.x > left:
+                    places.append(Rect(left, top, rect.x - left, bottom - top))
+                left = max(left, rect.right)
+        if left < area.right:
+            places.append(Rect(left, top, area.right - left, bottom - top))
+    return places
+
+
+def _joined(places: Sequence[Rect]) -> list[Rect]:
+    """``places``, those that follow each other in the same columns made one."""
+    joined: list[Rect] = []
+    for place in sorted(places, key=lambda rect: (rect.x, rect.width, rect.y)):
+        above = joined[-1] if joined else None
+        if above and (above.x, above.width, above.bottom) == (place.x, place.width, place.y):
+            joined[-1] = Rect(place.x, above.y, place.width, above.height + place.height)
+        else:
+            joined.append(place)
+    return joined
 
 
 def _visible_parts(opacity: bytes, width: int, place: Rect) -> list[Rect]:

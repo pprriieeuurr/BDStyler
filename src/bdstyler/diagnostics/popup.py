@@ -35,7 +35,11 @@ _SUBPATH = 3  # type of the sub-path of a menu
 _BY_SUBPATH = 2  # type of the entry of a stream carried by the clip of a sub-path
 _IG_PID = 0x1400
 _IG_CODING = "0x91"
-_POPUP_KEY = 1 << (63 - 24)  # in a mask of user operations: the pop-up key does nothing
+#: In a mask of user operations (64 bits, the first one is the highest): the pop-up key does not
+#: show the menu (bit 24), or does not close it (25).
+_POPUP_KEY = 3 << (63 - 25)
+#: The same mask, for a page: the keys that a menu needs, the arrows, the digits and OK (14 to 20).
+_MENU_KEYS = 0x7F << (63 - 20) | _POPUP_KEY
 _NO_NUMBER = 0xFFFF  # numeric value of a button that the number keys do not select
 _STATES = ("normal", "selected", "activated")
 
@@ -110,10 +114,12 @@ def check_carried(
         model == ("out_of_mux", "popup", "epoch_start") and whole,
         f"clip {clip}: one whole pop-up menu, read before the movie starts ({', '.join(model)})",
     )
-    yield (
-        not ics["user_timeout_duration"],
-        f"clip {clip}: the menu stays on the screen until a key closes it",
+    waits = not ics["user_timeout_duration"] and not any(
+        int(page["uo_mask"], 16) & _MENU_KEYS
+        or any(button["auto_action"] for button in menu_buttons(page))
+        for page in ics["pages"]
     )
+    yield waits, f"clip {clip}: the menu stays on the screen until a key closes it"
     item = paths[0]["items"][0]
     start, end = item["in_time"], item["out_time"]
     clocks = [stc for sequence in info["sequences"] for stc in sequence["stc"]]
@@ -124,6 +130,12 @@ def check_carried(
         and shown is not None
         and start * 2 <= shown < end * 2,
         f"PlayList {name}: plays clip {clip} from {start} to {end}, where its menu is",
+    )
+    # Its clock is its own, but no disc is known where it is not a time of the movie: on the one
+    # of the trade whose times were read, the menu starts with it.
+    yield (
+        any(each["in_time"] <= start < each["out_time"] for each in playlist["items"]),
+        f"PlayList {name}: the menu of clip {clip} is there at a time of the movie",
     )
 
 

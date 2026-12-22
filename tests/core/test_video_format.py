@@ -9,6 +9,7 @@ from fractions import Fraction
 
 import pytest
 
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.video_format import (
     RATES,
     FormatChange,
@@ -35,6 +36,8 @@ from bdstyler.models import (
     VideoFormat,
     validate_project,
 )
+
+from .popup_support import disc_of, film, popup_on, without_identifiers
 
 FPS_30 = FrameRate(30)
 FPS_60 = FrameRate(60)
@@ -207,6 +210,18 @@ class TestPlanningAFormatChange:
         change = plan_format_change(sample_project, VideoFormat.HD_720)
         assert [c.menu_id for c in change.conversions] == [sample_project.menus[0].id]
 
+    def test_the_popup_menus_are_converted_after_the_menus_of_the_disc(
+        self, sample_project: Project
+    ) -> None:
+        first, second = sample_project.titles
+        popups = [popup_on(sample_project, title) for title in (first, second)]
+        change = plan_format_change(sample_project, VideoFormat.HD_720)
+        menus = [*sample_project.menus, *popups]
+        assert [conversion.menu_id for conversion in change.conversions] == [m.id for m in menus]
+        popups[0].resolution = MenuResolution.HD_720  # one that already is, as a file may hold
+        change = plan_format_change(sample_project, VideoFormat.HD_720)
+        assert popups[0].id not in [conversion.menu_id for conversion in change.conversions]
+
 
 class TestApplyingIt:
     def test_the_sample_project_goes_to_720_and_stays_valid(self, sample_project: Project) -> None:
@@ -279,6 +294,23 @@ class TestApplyingIt:
             assert new.default_button_id == old.default_button_id
             assert [b.navigation for b in new.buttons()] == [b.navigation for b in old.buttons()]
             assert [b.actions for b in new.buttons()] == [b.actions for b in old.buttons()]
+
+    def test_a_popup_taken_to_720_is_the_one_that_a_720_disc_is_given(self) -> None:
+        """Made before the change of format or after it: the same menu, which nothing is said
+        against; and the way back is as good, to a pixel.
+        """
+        title = film([("fre", 6), ("eng", 2)], ("fre", "eng"), 12)
+        project = disc_of(title)
+        popup = popup_on(project, title)
+        made = copy.deepcopy(popup)
+        apply_video_format(project, VideoFormat.HD_720)
+        assert popup.size == (1280, 720) and validate_project(project) == []
+        assert without_identifiers(popup) == without_identifiers(standard_popup(project, title))
+        apply_video_format(project, VideoFormat.HD_1080)
+        assert title.popup is popup and popup.size == (1920, 1080)
+        assert validate_project(project) == []
+        for old, new in zip(made.elements, popup.elements, strict=True):
+            assert abs(old.rect.x - new.rect.x) <= 1 and abs(old.rect.y - new.rect.y) <= 1
 
     def test_the_menus_are_scaled_by_two_thirds(self, sample_project: Project) -> None:
         main = sample_project.menus[0]

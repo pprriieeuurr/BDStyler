@@ -12,11 +12,13 @@ from PySide6.QtGui import QBitmap, QColor, QImage, QLinearGradient, QPainter, QR
 
 from bdstyler.bdmv.menu_palette import MAX_COLORS, color_count
 from bdstyler.bdmv.plan import compile_project
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.templates import build_template
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.gui import menu_raster
 from bdstyler.models import (
     RGBA,
+    TRANSPARENT,
     Action,
     ActionKind,
     Background,
@@ -27,6 +29,7 @@ from bdstyler.models import (
     FitMode,
     FontStyle,
     ImageElement,
+    Menu,
     MenuElement,
     Project,
     Rect,
@@ -36,6 +39,7 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
     Title,
+    TrackSelection,
     VideoFormat,
 )
 from bdstyler.raster import RasterError, menus
@@ -305,4 +309,204 @@ def test_a_plan_of_a_1080_menu_is_refused_once_the_project_is_720(
     assert plan.menus[0].width == 1920
     apply_video_format(project, VideoFormat.HD_720)
     with pytest.raises(RasterError, match="Le menu « Menu principal » a changé"):
+        menus.render_menu_assets(project, plan, tmp_path, fonts)
+
+
+# --------------------------------------------------------------------------- #
+# The pop-up menu of a title: a panel with holes, and buttons that hold what is behind them
+# --------------------------------------------------------------------------- #
+#: A bar at the bottom of the screen, as the standard menu has.
+BAR = Rect(0, 800, 1920, 280)
+
+
+def with_popup(*elements: MenuElement) -> Project:
+    """A project whose title has a pop-up menu made of these elements; its buttons close it."""
+    project = project_with()
+    project.titles[0].popup = Menu(elements=list(elements))
+    return project
+
+
+def popup_pictures(project: Project, folder: Path, fonts: Path) -> list[Pair]:
+    """The pictures of the only pop-up menu: its panel, then the three of each button."""
+    return draw(project, folder, fonts)[1 + 3 * len(project.menus[0].buttons()) :]
+
+
+def flat(rect: Rect, fill: str, text: str = "") -> Button:
+    """A button of one color in all its states, without a border nor round corners."""
+    states = (StateStyle(fill=fill, border_width=0, border_color=TRANSPARENT) for _ in range(3))
+    normal, selected, activated = states
+    style = ButtonStyle(normal=normal, selected=selected, activated=activated, corner_radius=0)
+    return Button(label=text, rect=rect, style=style)
+
+
+def rgba(image: QImage) -> bytes:
+    """The pixels of a picture, each with its opacity."""
+    held = image.convertToFormat(QImage.Format.Format_RGBA8888)  # what the bytes are read from
+    return bytes(held.constBits())
+
+
+def pixels(image: QImage, rect: Rect) -> set[tuple[int, ...]]:
+    """The colors of a part of a picture, each with its opacity."""
+    data = rgba(image.copy(rect.x, rect.y, rect.width, rect.height))
+    return {tuple(data[k : k + 4]) for k in range(0, len(data), 4)}
+
+
+def test_the_panel_of_a_popup_menu_has_a_hole_in_the_place_of_each_button(
+    tmp_path: Path, fonts: Path
+) -> None:
+    """Exactly the button, to the pixel: the pictures of a page do not overlap, and a pixel that
+    neither has would show the movie through the bar."""
+    places = [Rect(100, 850, 301, 77), Rect(401, 850, 200, 77), Rect(1700, 1003, 220, 77)]
+    bar = ShapeElement(rect=BAR, fill="#204060")
+    hidden = flat(Rect(900, 850, 100, 77), "#FFFFFF")
+    hidden.visible = False
+    buttons = [flat(place, "#112233") for place in places]
+    panel, *states = popup_pictures(with_popup(bar, *buttons, hidden), tmp_path, fonts)
+    assert len(states) == 3 * len(buttons)  # none for the hidden one, which has no hole either
+    blue, nothing = (0x20, 0x40, 0x60, 255), (0, 0, 0, 0)
+    for image in panel:
+        assert (image.width(), image.height()) == (1920, 1080)
+        assert pixels(image, Rect(0, 0, 1920, 800)) == {nothing}  # the movie
+        for place in places:
+            assert pixels(image, place) == {nothing}
+        # what is left of the bar: between, above, below and beside
+        assert pixels(image, Rect(0, 800, 1920, 50)) == {blue}
+        assert (
+            pixels(image, Rect(0, 850, 100, 77)) == pixels(image, Rect(0, 927, 1920, 76)) == {blue}
+        )
+        assert pixels(image, Rect(601, 850, 1319, 77)) == {blue}
+        assert pixels(image, Rect(0, 1003, 1700, 77)) == {blue}
+    for pair in states:
+        for image in pair:
+            assert pixels(image, Rect(0, 0, image.width(), image.height())) == {
+                (0x11, 0x22, 0x33, 255)
+            }
+
+
+def test_a_button_of_a_popup_menu_is_drawn_over_what_the_panel_shows_in_its_place(
+    tmp_path: Path, fonts: Path
+) -> None:
+    """Half a white over the blue of the bar, and over the movie where the bar stops: there the
+    picture of the button keeps its own opacity. Opaque there, it would show a black box."""
+    bar = ShapeElement(rect=BAR, fill="#204060")
+    button = flat(Rect(200, 780, 300, 60), "#FFFFFF80")  # 20 rows above the bar, 40 on it
+    _panel, *states = popup_pictures(with_popup(bar, button), tmp_path, fonts)
+    over_bar = tuple(round(own + (255 - own) * 0x80 / 255) for own in (0x20, 0x40, 0x60))
+    for pair in states:
+        for image in pair:
+            above, below = image.pixelColor(150, 10), image.pixelColor(150, 40)
+            assert above.getRgb() == pytest.approx((255, 255, 255, 0x80), abs=1)
+            assert below.getRgb() == pytest.approx((*over_bar, 255), abs=1)
+
+
+def test_without_qt_a_popup_menu_is_drawn_as_with_it(tmp_path: Path, fonts: Path) -> None:
+    """The one of the phone is the one of the desktop: translucent bar, shadow, border, round
+    corners, text, a button half out of the bar and one over nothing."""
+    bar = ShapeElement(
+        rect=Rect(60, 780, 1800, 250), fill="#0B1220D0", stroke_color="#4B5563", stroke_width=4
+    )
+    bar.corner_radius = 24
+    mark = ShapeElement(shape=ShapeKind.ELLIPSE, rect=Rect(1500, 830, 90, 90), fill="#E11D48")
+    title = TextElement(rect=Rect(100, 790, 600, 60), text="Film")
+    title.font = FontStyle(family="Liberation Sans", size=40)
+    buttons = [
+        Button(label="", rect=Rect(100, 870, 360, 70)),
+        Button(label="", rect=Rect(500, 870, 360, 70), style=ButtonStyle(corner_radius=35)),
+        Button(label="", rect=Rect(1480, 900, 200, 160)),  # over the mark, and out of the bar
+        Button(label="", rect=Rect(100, 100, 300, 80)),  # over the movie
+    ]
+    panel, *states = popup_pictures(with_popup(bar, mark, title, *buttons), tmp_path, fonts)
+    assert len(states) == 3 * len(buttons)
+    assert difference(panel, 1) < 0.01
+    for number, pair in enumerate(states):
+        assert difference(pair, 6) < 0.02, number
+        # the corners of a round button show what is behind it: the bar, or the movie
+        corners = [(0, 0), (pair[0].width() - 1, 0), (0, pair[0].height() - 1)]
+        for x, y in corners:
+            qt, our = (image.pixelColor(x, y).getRgb() for image in pair)
+            assert our == pytest.approx(qt, abs=3), (number, x, y)
+
+
+def test_all_the_pictures_of_a_popup_menu_share_one_palette(tmp_path: Path, fonts: Path) -> None:
+    """The format has one palette for a page: the panel and the buttons are on the screen
+    together. A gradient alone has more colors than it holds."""
+    bar = ShapeElement(rect=BAR, fill="#0B1220", gradient=True, gradient_color="#E11D48A0")
+    label = {"font": FontStyle(family="Liberation Sans", size=36)}
+    colors = ["#1D4ED8", "#15803D", "#B45309", "#7E22CE", "#0E7490", "#F59E0B80"]
+    buttons = [
+        Button(label=f"Bouton {k}", rect=Rect(60 + 300 * k, 850, 260, 90), **label)
+        for k in range(len(colors))
+    ]
+    for button, color in zip(buttons, colors, strict=True):
+        button.style.normal.fill = color
+    project = with_popup(bar, *buttons)
+    other = Title(name="Bonus", source_path=Path("bonus.mkv"))
+    other.popup = Menu(elements=[flat(Rect(0, 0, 100, 60), "#010203")])
+    project.add_title(other)
+    pictures = popup_pictures(project, tmp_path, fonts)
+    mine, others = pictures[: 1 + 3 * len(buttons)], pictures[1 + 3 * len(buttons) :]
+    assert len(others) == 1 + 3
+    for which in range(2):  # with Qt, then without it
+        raw = [rgba(pair[which]) for pair in mine]
+        assert 200 < color_count(raw) <= MAX_COLORS
+        for pair in others[1:]:  # another menu, another palette: this one was not reduced
+            assert pixels(pair[which], Rect(0, 0, 100, 60)) == {(1, 2, 3, 255)}
+
+
+def test_the_popup_menu_of_a_720_disc_is_drawn_at_1280x720(tmp_path: Path, fonts: Path) -> None:
+    project = with_popup(ShapeElement(rect=BAR), flat(Rect(300, 900, 600, 90), "#FF0000"))
+    apply_video_format(project, VideoFormat.HD_720)
+    panel, *states = popup_pictures(project, tmp_path, fonts)
+    assert {(image.width(), image.height()) for image in panel} == {(1280, 720)}
+    assert {(image.width(), image.height()) for pair in states for image in pair} == {(400, 60)}
+    for image in panel:
+        assert pixels(image, Rect(200, 600, 400, 60)) == {(0, 0, 0, 0)}
+        assert (0, 0, 0, 0) not in pixels(image, Rect(200, 660, 400, 1))
+
+
+@pytest.mark.parametrize("video_format", list(VideoFormat), ids=lambda each: each.value)
+def test_the_caption_of_a_row_is_on_the_line_of_its_buttons(
+    video_format: VideoFormat, tmp_path: Path, fonts: Path
+) -> None:
+    """In the standard menu: a text is drawn from the top of its box, a label in the middle of its
+    button. Neither "Son" nor "Deutsch" has a letter that goes below the line."""
+    project = with_popup()
+    apply_video_format(project, video_format)
+    title = project.titles[0]
+    title.audio_tracks = [
+        TrackSelection(stream_index=number, language=language)
+        for number, language in enumerate(("ger", "ita"), 1)
+    ]
+    title.popup = standard_popup(project, title)
+    caption = next(e for e in title.popup.elements if isinstance(e, TextElement))
+    button = title.popup.buttons()[0]
+    assert (caption.text, button.label) == ("Son", "Deutsch")
+
+    def foot(picture: QImage, box: Rect) -> int:
+        """The last row of ``box`` where a letter is seen."""
+        columns = range(box.x, box.right)
+        return max(
+            y
+            for y in range(box.y, box.bottom)
+            if any(picture.pixelColor(x, y).lightness() > 150 for x in columns)
+        )
+
+    panel, normal, *_others = popup_pictures(project, tmp_path, fonts)
+    inside = Rect(0, 0, button.rect.width, button.rect.height)
+    for whole, label in zip(panel, normal, strict=True):  # by Qt, then without it
+        there = button.rect.y + foot(label, inside)
+        assert abs(foot(whole, caption.rect) - there) <= 1
+
+
+def test_a_popup_menu_changed_after_compilation_is_refused(tmp_path: Path, fonts: Path) -> None:
+    """Its pictures would not be those of the plan: a button drawn for another place."""
+    project = with_popup(flat(Rect(0, 0, 100, 60), "#FF0000", "Fermer"))
+    plan = compile_project(project)
+    popup = project.titles[0].popup
+    assert popup is not None
+    popup.buttons()[0].rect = Rect(10, 0, 100, 60)
+    with pytest.raises(RasterError, match="Le bouton « Fermer » a changé"):
+        menus.render_menu_assets(project, plan, tmp_path, fonts)
+    project.titles[0].popup = None
+    with pytest.raises(RasterError, match="Menu pop-up de « Film »"):
         menus.render_menu_assets(project, plan, tmp_path, fonts)

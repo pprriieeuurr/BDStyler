@@ -4,6 +4,7 @@ not what they claim to be.
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 import inspect
 import json
@@ -40,6 +41,7 @@ from bdstyler.models import (
     AudioMode,
     Background,
     BackgroundKind,
+    Button,
     Chapter,
     EncodingMode,
     ImageElement,
@@ -409,6 +411,36 @@ def test_missing_files_are_named(files: dict[str, Path], tmp_path: Path) -> None
     with pytest.raises(TemplateError, match=r"song\.mp3"):
         write_template(tmp_path / "t.bdtemplate", project, "Vacances")
     assert not (tmp_path / "t.bdtemplate").exists()
+
+
+def test_the_files_of_a_popup_are_neither_looked_for_nor_kept(
+    files: dict[str, Path], tmp_path: Path
+) -> None:
+    """The pop-up menus stay with their movies: a picture of one that is lost prevents nothing,
+    and the template does not carry a picture that no menu of its own shows.
+    """
+    project = holiday(files)
+    own = files["beach.png"].with_name("over the movie.png")
+    own.write_bytes(PNG + b"another")
+    project.titles[0].popup = Menu(
+        elements=[
+            Button(label="Fermer"),
+            ImageElement(path=own),
+            ImageElement(path=own.with_name("lost.png")),
+        ]
+    )
+    before = copy.deepcopy(project)
+    path = tmp_path / "t.bdtemplate"
+    write_template(path, project, "Vacances")
+    assert project == before
+    assert [title.popup for title in read_template(path).project.titles] == [None]
+    entries = contents(path)
+    assert sorted(entries)[:3] == [
+        "assets/image1.png",
+        "assets/image2.jpg",
+        "assets/music1.mp3",
+    ]
+    assert len(entries) == 4 and b"another" not in b"".join(entries.values())
 
 
 def test_a_template_needs_a_name(tmp_path: Path) -> None:

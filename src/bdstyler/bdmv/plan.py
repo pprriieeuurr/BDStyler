@@ -619,6 +619,8 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
     for index, title in enumerate(project.titles):
         popup, notes = _popup_plan(title, films[title.id], numbering, voiced, subtitled)
         title_plans[index] = replace(title_plans[index], popup=popup)
+        if popup is not None and title_plans[index].copy_video:
+            notes += _popup_size_notes(title, popup)
         warnings += notes
     warnings += _popup_notes(title_plans)
 
@@ -1652,21 +1654,20 @@ def _popup_plan(
     for ordinal, button in enumerate(shown, 1):
         jump, audio, subtitle, extra = _resolve_button(button, numbering, menu)
         notes += [replace(issue, title_id=title.id) for issue in extra]
-        where = tr("Bouton « {label} »").format(label=button.label)
         if audio is not None and audio > sounds:
             text = tr(
-                "{popup}, {where} : piste audio n° {number} demandée, mais ce titre n'en a que "
-                "{available} ; le bouton ne la change pas."
+                "{popup}, bouton « {label} » : piste audio n° {number} demandée, mais ce titre "
+                "n'en a que {available} ; le bouton ne la change pas."
             )
-            message = text.format(popup=name, where=where, number=audio, available=sounds)
+            message = text.format(popup=name, label=button.label, number=audio, available=sounds)
             notes.append(note("popup.audio_out_of_range", message, button))
             audio = None
         if subtitle is not None and subtitle > texts:
             text = tr(
-                "{popup}, {where} : sous-titres n° {number} demandés, mais ce titre n'en a que "
-                "{available} ; le bouton ne les change pas."
+                "{popup}, bouton « {label} » : sous-titres n° {number} demandés, mais ce titre "
+                "n'en a que {available} ; le bouton ne les change pas."
             )
-            message = text.format(popup=name, where=where, number=subtitle, available=texts)
+            message = text.format(popup=name, label=button.label, number=subtitle, available=texts)
             notes.append(note("popup.subtitle_out_of_range", message, button))
             subtitle = None
         for issue in _stream_notes(button, menu, None, audio, subtitle, voiced, subtitled):
@@ -1687,6 +1688,31 @@ def _popup_plan(
         buttons=tuple(buttons),
     )
     return plan, [*notes, *others.values()]
+
+
+def _popup_size_notes(title: Title, popup: MenuPlan) -> list[Issue]:
+    """A pop-up menu over a video that is copied and does not have the size of the disc.
+
+    A menu has the size of the video that it is shown over: players have been seen to show none
+    at all, or a distorted one, when it is another. An encoded video always has that of the disc.
+    """
+    video = title.media.video if title.media is not None else None
+    if video is None or (video.width, video.height) == (popup.width, popup.height):
+        return []
+    text = tr(
+        "{popup} : la vidéo de ce titre est copiée en {width} × {height} et le menu fait "
+        "{menu_width} × {menu_height} ; une platine peut ne pas l'afficher. Ré-encodez la vidéo "
+        "pour qu'ils aient la même taille."
+    )
+    message = text.format(
+        popup=popup.name,
+        width=video.width,
+        height=video.height,
+        menu_width=popup.width,
+        menu_height=popup.height,
+    )
+    code = "popup.video_size"
+    return [Issue(Severity.WARNING, code, message, popup.source_id, title_id=title.id)]
 
 
 def _popup_notes(titles: Sequence[TitlePlan]) -> list[Issue]:

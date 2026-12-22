@@ -10,12 +10,18 @@ button; what nearly everyone wants of one is always the same, and is made here f
 * a last row with **"main menu"**, when the disc has one, and **"close"**. The first is not a
   luxury: many remotes have one key for both menus, and it opens the pop-up menu during a movie.
 
+The tracks are those of the disc, by their numbers on it: one that is not checked, or that the disc
+cannot take, has no button.
+
 The bar has the colors of a player, dark and translucent, over any movie; the button selected has
 the color that the main menu of the disc gives to its own. A row too long for the picture goes on
-with a second line. The arrows follow the rows: left and right go through one row, up and down go
-to the nearest button of the line above or below, and from the first line to the last one ("main
-menu" is one key away from the button selected first). The result is a menu as any other: every
-button can be edited afterwards, and making it again starts from the title as it is then.
+with a second line. The picture and the format have room for a dozen lines of them: a title that
+would need more has no button for its last chapters, then for the last tracks of its longest row —
+the keys of the remote go through all of them. The arrows follow the rows: left and right go
+through one row, up and down go to the nearest button of the line above or below, and from the
+first line to the last one ("main menu" is one key away from the button selected first). The result
+is a menu as any other: every button can be edited afterwards, and making it again starts from the
+title as it is then.
 
 No Qt here: the Android application makes the same.
 """
@@ -25,12 +31,17 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TypeVar
 
+from bdstyler.bdmv.plan import (
+    MAX_SUBTITLE_TRACKS,
+    SubtitleSource,
+    audio_plan_for,
+    subtitle_source_for,
+)
+from bdstyler.bdmv.popup_stream import MAX_GROUPS
 from bdstyler.core.languages import UNDETERMINED, language_label
 from bdstyler.core.menu_scaling import apply_menu_changes, scaling_changes
 from bdstyler.core.palette import DARK_TEXT, popup_accent, text_on
-from bdstyler.core.tracks import numbering
 from bdstyler.i18n import tr
 from bdstyler.models import (
     Action,
@@ -58,10 +69,16 @@ MAX_CHAPTERS = 60
 
 #: The bar, in 1920 × 1080 whatever the disc (the menu is then taken to its size): it stays in the
 #: part of the picture that every television shows.
-_LEFT, _WIDTH, _BOTTOM = 96, 1728, 1026
+_LEFT, _WIDTH, _TOP, _BOTTOM = 96, 1728, 54, 1026
 _PADDING = 28
 _CAPTION = 250  # the captions of the rows, at the left of their buttons
 _LINE, _GAP = 60, 14
+#: The lines that this part of the picture has room for: 12.
+_MOST_LINES = (_BOTTOM - _TOP - 2 * _PADDING + _GAP) // (_LINE + _GAP)
+#: The buttons that a page of the format has room for, on that many lines: 115. The bar is cut
+#: around them, and its pieces count as they do: one before each button, one at the end of each
+#: line, one above each line and one below the last (:mod:`bdstyler.bdmv.popup_stream`).
+_MOST_BUTTONS = (MAX_GROUPS - 1) // 2 - _MOST_LINES
 _FONT, _CAPTION_FONT = 30, 28
 #: A letter of a label takes about this much of the size of the font, wide ones included.
 _LETTER = 0.62
@@ -69,10 +86,10 @@ _SIDES = 52  # around a label
 _NUMBER = 74  # a button that only has a number
 
 _FAMILY = "Arial"
+#: Above and below the foot of its letters, a line of that font takes this much of its size.
+_ASCENT, _DESCENT = 0.905, 0.212
 _PANEL = "#0B1220D9"
 _MUTED = "#B8C4D6FF"
-
-_Track = TypeVar("_Track", TrackSelection, SubtitleTrack)
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,6 +102,8 @@ class _Entry:
 class _Row:
     caption: str
     entries: tuple[_Entry, ...]
+    #: In a menu that would be too high, its lines are the first to go (one stays).
+    spare: bool = False
 
 
 def standard_popup(project: Project, title: Title) -> Menu:
@@ -134,25 +153,23 @@ def standard_popup(project: Project, title: Title) -> Menu:
 # --------------------------------------------------------------------------- #
 def _rows(project: Project, title: Title) -> list[_Row]:
     rows: list[_Row] = []
-    sounds = _on_disc(title.audio_tracks)
+    sounds = [track for track in title.audio_tracks if track.enabled]
     if len(sounds) > 1:
-        names = _names([track for _, track in sounds], title)
         rows.append(
             _Row(
                 tr("Son"),
                 tuple(
                     _Entry(name, (Action(kind=ActionKind.SET_AUDIO, stream_number=number),))
-                    for (number, _), name in zip(sounds, names, strict=True)
+                    for number, name in enumerate(_names(sounds, project, title), 1)
                 ),
             )
         )
-    texts = _on_disc(title.subtitle_tracks)
+    texts = _subtitles_on_disc(project, title)
     if texts:
-        names = _names([track for _, track in texts], title)
         off = _Entry(tr("Aucun"), (Action(kind=ActionKind.SET_SUBTITLE, stream_number=None),))
         shown = tuple(
             _Entry(name, (Action(kind=ActionKind.SET_SUBTITLE, stream_number=number),))
-            for (number, _), name in zip(texts, names, strict=True)
+            for number, name in enumerate(_names(texts, project, title), 1)
         )
         rows.append(_Row(tr("Sous-titres"), (off, *shown)))
     chapters = min(len(title.chapters), MAX_CHAPTERS)
@@ -173,6 +190,7 @@ def _rows(project: Project, title: Title) -> list[_Row]:
                     )
                     for number in range(1, chapters + 1)
                 ),
+                spare=True,
             )
         )
     last = [_Entry(tr("Fermer"), ())]
@@ -182,17 +200,26 @@ def _rows(project: Project, title: Title) -> list[_Row]:
     return rows
 
 
-def _on_disc(tracks: Sequence[_Track]) -> list[tuple[int, _Track]]:
-    """The checked tracks, with their numbers on the disc."""
-    numbered = zip(numbering(tracks), tracks, strict=True)
-    return [(number, track) for number, track in numbered if number is not None]
+def _subtitles_on_disc(project: Project, title: Title) -> list[SubtitleTrack]:
+    """The subtitle tracks of ``title`` that the disc has, in the order of their numbers: the plan
+    leaves out, without a number, a checked one that it cannot burn (pictures made for a video of
+    another size, a format that is not converted).
+    """
+    frame = project.disc.video_format.size
+    burned = [
+        track
+        for track in title.subtitle_tracks
+        if track.enabled and subtitle_source_for(track, title.media, frame) is not None
+    ]
+    return burned[:MAX_SUBTITLE_TRACKS]
 
 
-def _names(tracks: Sequence[TrackSelection | SubtitleTrack], title: Title) -> list[str]:
+def _names(
+    tracks: Sequence[TrackSelection | SubtitleTrack], project: Project, title: Title
+) -> list[str]:
     """What the buttons of the tracks say: the language, with what tells apart the tracks of the
     same one — forced subtitles, the channels of a sound — or else their numbers.
     """
-    channels = {s.index: s.channels for s in title.media.audio} if title.media is not None else {}
     names: list[str] = []
     for number, track in enumerate(tracks, 1):
         name = language_label(track.language or UNDETERMINED)
@@ -202,8 +229,9 @@ def _names(tracks: Sequence[TrackSelection | SubtitleTrack], title: Title) -> li
     for name, track in zip(names, tracks, strict=True):
         if alike[name] > 1:
             if isinstance(track, SubtitleTrack):
-                name = tr("{language} (forcés)").format(language=name) if track.forced else name
-            elif count := channels.get(track.stream_index):
+                forced = _forced(track, project, title)
+                name = tr("{language} (forcés)").format(language=name) if forced else name
+            elif count := _channels(track, project, title):
                 name = f"{name} {_layout(count)}"
         detailed.append(name)
     seen: Counter[str] = Counter()
@@ -215,6 +243,34 @@ def _names(tracks: Sequence[TrackSelection | SubtitleTrack], title: Title) -> li
     return detailed
 
 
+def _forced(track: SubtitleTrack, project: Project, title: Title) -> bool:
+    """Whether the disc has forced subtitles there: as the project says, but for a track that is
+    copied, which keeps the flags of its own pictures, as the file says.
+    """
+    source = subtitle_source_for(track, title.media, project.disc.video_format.size)
+    if source is not SubtitleSource.PGS or title.media is None:
+        return track.forced
+    return any(s.forced for s in title.media.subtitles if s.index == track.stream_index)
+
+
+def _channels(track: TrackSelection, project: Project, title: Title) -> int | None:
+    """The channels of a sound on the disc, which are not always those of its file: a sound that is
+    converted has 6 at the most. ``None`` for a file that is not analyzed.
+    """
+    streams = title.media.audio if title.media is not None else []
+    stream = next((each for each in streams if each.index == track.stream_index), None)
+    if stream is None:
+        return None
+    plan = audio_plan_for(
+        stream,
+        track.language,
+        stream.index,
+        mode=track.audio_mode,
+        normalize=project.disc.normalize_loudness,
+    )
+    return plan.channels
+
+
 def _layout(channels: int) -> str:
     """The channels of a sound as its box says them: 6 is "5.1", 2 is "2.0"."""
     return f"{channels - 1}.1" if channels >= 6 else f"{channels}.0"
@@ -224,23 +280,43 @@ def _layout(channels: int) -> str:
 # How it looks
 # --------------------------------------------------------------------------- #
 def _laid_out(rows: Sequence[_Row]) -> list[tuple[tuple[_Row, _Entry], int, tuple[int, int]]]:
-    """Each entry with its line, from the top, and its place on it (left, width)."""
+    """Each entry with its line, from the top, and its place on it (left, width); without those of
+    the lines that there is no room for.
+    """
+    broken = [(row, _lines_of(row)) for row in rows]
+    while (
+        sum(len(lines) for _, lines in broken) > _MOST_LINES
+        or sum(len(line) for _, lines in broken for line in lines) > _MOST_BUTTONS
+    ):
+        # the chapters give theirs first, but for one; then the longest row, whatever it is
+        _, longest = max(
+            broken, key=lambda each: (each[0].spare and len(each[1]) > 1, len(each[1]))
+        )
+        longest.pop()
+    placed: list[tuple[tuple[_Row, _Entry], int, tuple[int, int]]] = []
+    number = 0
+    for row, lines in broken:
+        for line in lines:
+            placed += [((row, entry), number, place) for entry, place in line]
+            number += 1
+    return placed
+
+
+def _lines_of(row: _Row) -> list[list[tuple[_Entry, tuple[int, int]]]]:
+    """The entries of a row, line by line, each with its place on its line (left, width)."""
     left = _LEFT + _PADDING + _CAPTION
     right = _LEFT + _WIDTH - _PADDING
-    placed: list[tuple[tuple[_Row, _Entry], int, tuple[int, int]]] = []
-    line = -1
-    for row in rows:
-        line += 1
-        x = left
-        for entry in row.entries:
-            wide = round(len(entry.label) * _FONT * _LETTER) + _SIDES
-            width = _NUMBER if entry.label.isdecimal() else min(wide, right - left)
-            if x > left and x + width > right:
-                line += 1
-                x = left
-            placed.append(((row, entry), line, (x, width)))
-            x += width + _GAP
-    return placed
+    lines: list[list[tuple[_Entry, tuple[int, int]]]] = [[]]
+    x = left
+    for entry in row.entries:
+        wide = round(len(entry.label) * _FONT * _LETTER) + _SIDES
+        width = _NUMBER if entry.label.isdecimal() else min(wide, right - left)
+        if x > left and x + width > right:
+            lines.append([])
+            x = left
+        lines[-1].append((entry, (x, width)))
+        x += width + _GAP
+    return lines
 
 
 def _navigate(places: Sequence[tuple[int, int]], buttons: Sequence[Button]) -> None:
@@ -266,10 +342,18 @@ def _nearest(button: Button, others: Sequence[Button]) -> str:
 
 
 def _caption(text: str, y: int) -> TextElement:
-    height = round(_CAPTION_FONT * 1.4)
+    """What a row is about, on the same line as the labels of its buttons: a text is drawn from
+    the top of its box, a label in the middle of its button.
+    """
+    foot = y + _LINE / 2 + _FONT * (_ASCENT - _DESCENT) / 2
     return TextElement(
         name=text,
-        rect=Rect(_LEFT + _PADDING, y + (_LINE - height) // 2, _CAPTION - _GAP, height),
+        rect=Rect(
+            _LEFT + _PADDING,
+            round(foot - _CAPTION_FONT * _ASCENT),
+            _CAPTION - _GAP,
+            round(_CAPTION_FONT * 1.4),
+        ),
         text=text,
         font=FontStyle(family=_FAMILY, size=_CAPTION_FONT),
         color=_MUTED,

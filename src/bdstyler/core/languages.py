@@ -48,21 +48,22 @@ _NAMES = {
 #: The languages of the discs in themselves, those written in the Latin alphabet: every font of a
 #: menu has their letters, and whoever speaks one looks for that name.
 _OWN_NAMES = {
-    "baq": "Euskara", "cat": "Català", "cze": "Čeština", "dan": "Dansk", "dut": "Nederlands",
-    "eng": "English", "est": "Eesti", "fin": "Suomi", "fre": "Français", "ger": "Deutsch",
-    "hrv": "Hrvatski", "hun": "Magyar", "ice": "Íslenska", "ind": "Bahasa Indonesia",
-    "ita": "Italiano", "lav": "Latviešu", "lit": "Lietuvių", "may": "Bahasa Melayu",
-    "nob": "Norsk", "nor": "Norsk", "pol": "Polski", "por": "Português", "rum": "Română",
-    "slo": "Slovenčina", "slv": "Slovenščina", "spa": "Español", "swe": "Svenska",
-    "tur": "Türkçe", "vie": "Tiếng Việt",
+    "alb": "Shqip", "baq": "Euskara", "cat": "Català", "cze": "Čeština", "dan": "Dansk",
+    "dut": "Nederlands", "eng": "English", "est": "Eesti", "fin": "Suomi", "fre": "Français",
+    "ger": "Deutsch", "hrv": "Hrvatski", "hun": "Magyar", "ice": "Íslenska",
+    "ind": "Bahasa Indonesia", "ita": "Italiano", "lav": "Latviešu", "lit": "Lietuvių",
+    "may": "Bahasa Melayu", "nob": "Norsk", "nor": "Norsk", "pol": "Polski", "por": "Português",
+    "rum": "Română", "slo": "Slovenčina", "slv": "Slovenščina", "spa": "Español",
+    "swe": "Svenska", "tur": "Türkçe", "vie": "Tiếng Việt", "wel": "Cymraeg",
 }  # fmt: skip
 #: The others, in the language of the interface: a font may lack their own letters.
 _OTHER_NAMES = {
-    "ara": tr_noop("Arabe"), "bul": tr_noop("Bulgare"), "chi": tr_noop("Chinois"),
-    "gre": tr_noop("Grec"), "heb": tr_noop("Hébreu"), "hin": tr_noop("Hindi"),
-    "jpn": tr_noop("Japonais"), "kor": tr_noop("Coréen"), "per": tr_noop("Persan"),
+    "ara": tr_noop("Arabe"), "arm": tr_noop("Arménien"), "bul": tr_noop("Bulgare"),
+    "chi": tr_noop("Chinois"), "geo": tr_noop("Géorgien"), "gre": tr_noop("Grec"),
+    "heb": tr_noop("Hébreu"), "hin": tr_noop("Hindi"), "jpn": tr_noop("Japonais"),
+    "kor": tr_noop("Coréen"), "mac": tr_noop("Macédonien"), "per": tr_noop("Persan"),
     "rus": tr_noop("Russe"), "srp": tr_noop("Serbe"), "tha": tr_noop("Thaï"),
-    "ukr": tr_noop("Ukrainien"),
+    "tib": tr_noop("Tibétain"), "ukr": tr_noop("Ukrainien"),
 }  # fmt: skip
 _KNOWN = {*_TWO_LETTERS.values(), *TERMINOLOGIC_LANGUAGES.values(), UNDETERMINED, "mul", "zxx"}
 #: The words of a file name: what its spaces, dots, underscores, hyphens and brackets separate.

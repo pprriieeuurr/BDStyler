@@ -233,15 +233,19 @@ def _played(outcome: tuple[str, int, int] | None) -> int | None:
 
 
 def _look(stream: Mapping[str, Any]) -> tuple[Any, ...]:
-    """All that is seen of the menu of a clip: its page but for the commands, its pictures."""
-    ig = stream["ig"]
+    """All that is seen of the menu of a clip: its plane, its page but for the commands, its
+    pictures.
+    """
+    ig, ics = stream["ig"], stream["ig"]["ics"]
+    page = ics["pages"][0]
     unseen = ("commands", "asm")
     buttons = [
         {key: value for key, value in button.items() if key not in unseen}
-        for group in ig["ics"]["pages"][0]["bogs"]
+        for group in page["bogs"]
         for button in group["buttons"]
     ]
-    return buttons, ig["objects"], ig["palettes"]
+    opened = (ics["width"], ics["height"], page["default_selected"])
+    return opened, buttons, ig["objects"], ig["palettes"]
 
 
 def _choice(wanted: ExpectedButton) -> str:

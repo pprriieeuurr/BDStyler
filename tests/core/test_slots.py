@@ -33,6 +33,8 @@ from bdstyler.models import (
     VideoStreamInfo,
 )
 
+from .popup_support import popup_on
+
 
 def video(path: Path, duration_ms: int = 600_000, chapters: int = 0) -> MediaInfo:
     return MediaInfo(
@@ -64,6 +66,17 @@ def assign(project: Project, title: Title, found: Analysis) -> None:
         setattr(title, field, value)
 
 
+def popup_of(title: Title, **actions: Action) -> Menu:
+    """The pop-up menu that ``title`` gets: a button for each action, its name for identifier."""
+    title.popup = Menu(
+        elements=[
+            Button(id=name, label=name, rect=Rect(100, 100 * row, 300, 90), actions=[action])
+            for row, (name, action) in enumerate(actions.items())
+        ]
+    )
+    return title.popup
+
+
 def test_a_slot_is_a_title_without_a_video() -> None:
     project = build_template("series")
     assert all(is_slot(title) for title in project.titles)
@@ -86,6 +99,15 @@ def test_chapters_needed_by_the_menus() -> None:
     project = build_template("concert")
     assert chapters_needed(project, project.titles[0].id) == 10
     assert chapters_needed(build_template("series"), build_template("series").titles[0].id) == 0
+
+
+def test_chapters_needed_by_the_popup_menus_too() -> None:
+    """That of the title, and that of another one: both lead to its chapters."""
+    project = build_template("series")
+    first, second, third, *_ = project.titles
+    popup_of(first, ch4=Action(kind=ActionKind.PLAY_CHAPTER, title_id=first.id, chapter_number=4))
+    popup_of(second, ch9=Action(kind=ActionKind.PLAY_CHAPTER, title_id=first.id, chapter_number=9))
+    assert [chapters_needed(project, title.id) for title in (first, second, third)] == [9, 0, 0]
 
 
 def test_even_chapters_start_at_zero() -> None:
@@ -115,6 +137,20 @@ class TestVideoFields:
             400_000,
             500_000,
         ]
+
+    def test_a_video_without_chapters_gets_one_per_chapter_button_of_its_popup(self) -> None:
+        project = build_template("memories")
+        title = project.titles[0]
+        chapters = {
+            f"ch{number}": Action(
+                kind=ActionKind.PLAY_CHAPTER, title_id=title.id, chapter_number=number
+            )
+            for number in (1, 2, 3)
+        }
+        popup = popup_of(title, **chapters)
+        assign(project, title, analysis("plage.mkv", duration_ms=600_000))
+        assert [chapter.time_ms for chapter in title.chapters] == [0, 200_000, 400_000]
+        assert title.popup is popup  # as it was: only its owner can make it again
 
     def test_the_chapters_of_the_video_are_never_replaced(self) -> None:
         project = build_template("movie")
@@ -284,3 +320,42 @@ class TestRemoval:
         project.titles = [kept, empty]
         removal = plan_slot_removal(project)
         assert removal.buttons == {} and removal.thumbnails == [(menu.id, button.id)]
+
+    def test_the_popup_of_a_title_kept_loses_the_buttons_that_lead_to_a_removed_one(self) -> None:
+        project = build_template("series")
+        kept, gone = project.titles[0], project.titles[1]
+        assign(project, kept, analysis("e1.mkv"))
+        popup = popup_of(
+            kept,
+            suivant=Action(kind=ActionKind.JUMP_TITLE, title_id=gone.id),
+            chapitre=Action(kind=ActionKind.PLAY_CHAPTER, title_id=gone.id, chapter_number=2),
+            debut=Action(kind=ActionKind.JUMP_TITLE, title_id=kept.id),
+            son=Action(kind=ActionKind.SET_AUDIO, stream_number=1),
+            menu=Action(kind=ActionKind.JUMP_MENU),
+        )
+        both = Button(
+            id="son-et-suivant",
+            actions=[
+                Action(kind=ActionKind.SET_AUDIO, stream_number=1),
+                Action(kind=ActionKind.JUMP_TITLE, title_id=gone.id),
+            ],
+        )
+        close, thumbnail = Button(id="fermer"), Button(id="vignette", thumbnail_title_id=gone.id)
+        popup.elements += [both, close, thumbnail]
+        # the menu of a title that goes, goes with it: nothing has to be taken out of it
+        lost = popup_of(gone, suivant=Action(kind=ActionKind.JUMP_TITLE, title_id=gone.id))
+        lost.elements.append(Button(id="autre", thumbnail_title_id=gone.id))
+        removal = plan_slot_removal(project)
+        assert set(removal.buttons) == {project.menus[0].id, popup.id}
+        assert removal.buttons[popup.id] == ["suivant", "chapitre", "son-et-suivant"]
+        assert removal.button_count == 5 + 3  # the 5 episodes of the main menu, and these
+        assert removal.thumbnails == [(popup.id, "vignette")]
+
+    def test_a_popup_that_leads_to_no_removed_title_is_left_alone(self) -> None:
+        project = build_template("series")
+        kept = project.titles[0]
+        assign(project, kept, analysis("e1.mkv", chapters=3))
+        popup = popup_on(project, kept)
+        assert popup.buttons()
+        removal = plan_slot_removal(project)
+        assert set(removal.buttons) == {project.menus[0].id} and removal.thumbnails == []
