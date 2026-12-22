@@ -846,7 +846,8 @@ class BurnDialog(FittedDialog):
         self._refresh()
         self._make_room(roomy=True)  # the progress box has appeared
         self.cancel_button.setEnabled(True)
-        self.cancel_button.setFocus()
+        # not on "Stop": a key pressed by habit, or still held, would stop the burn with no question
+        self.log_view.setFocus()
         worker.progressed.connect(self._on_progress)
         worker.succeeded.connect(self._on_verified if self._verifying else self._on_succeeded)
         worker.failed.connect(self._on_failed)
