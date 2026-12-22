@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 from bdstyler.i18n import tr
 
 from .design.widgets import icon_button
-from .qt_utils import tone
+from .qt_utils import literal_tooltip, tone
 
 __all__ = ["CHECK", "DISC", "LANGUAGE", "TRACK", "TrackRow", "TrackTable"]
 
@@ -184,7 +184,7 @@ class TrackTable(QWidget):
         check.setToolTip(row.burn_tip)
         name = QTableWidgetItem(row.name)
         name.setFlags(_READ_ONLY)
-        name.setToolTip(row.name_tip)
+        name.setToolTip(literal_tooltip(row.name_tip))
         language = QTableWidgetItem(row.language)
         language.setToolTip(tr("Code ISO 639-2 à trois lettres : fre, eng, ger, spa, und…"))
         disc = QTableWidgetItem(row.disc if row.burned else "—")

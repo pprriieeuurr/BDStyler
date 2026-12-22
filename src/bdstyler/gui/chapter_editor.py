@@ -70,7 +70,7 @@ from .background import run_task
 from .document import ProjectDocument
 from .frame_preview import FramePreview
 from .properties_panel import ValueCombo
-from .qt_utils import tone
+from .qt_utils import literal_tooltip, tone
 
 _TIME_COLUMN, _NAME_COLUMN = 0, 1
 #: A line of a message may break after this one (U+200B, which has no width and no look).
@@ -118,13 +118,14 @@ class _Message(QLabel):
     def __init__(self) -> None:
         super().__init__()
         self.setWordWrap(True)
+        self.setTextFormat(Qt.TextFormat.PlainText)  # a failure quotes paths
         policy = QSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
 
     def show_message(self, text: str) -> None:
         self.setText(_breakable(text))
-        self.setToolTip(text)
+        self.setToolTip(literal_tooltip(text))
         self.setVisible(bool(text))
 
 

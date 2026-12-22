@@ -7,6 +7,7 @@ thread of its own.
 
 from __future__ import annotations
 
+import sys
 import time
 from collections.abc import Callable
 from dataclasses import replace
@@ -16,6 +17,7 @@ from types import SimpleNamespace
 import pytest
 import shiboken6
 from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QTextDocument
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
@@ -68,6 +70,37 @@ class TestTheLook:
         look = Look(burning.Machine(burning.blank()).backend(), None, list_drives=True)
         look.join(10.0)
         assert look.sight is not None and look.sight.drive == burning.Machine.drive(0)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="no < in a file name on Windows")
+def test_the_tooltips_of_the_buttons_show_a_path_as_written(
+    make_burn_dialog: Callable[..., BurnDialog], tmp_path: Path
+) -> None:
+    image = tmp_path / "<b>Film.iso"
+    image.write_bytes(b"")  # no image: the buttons say why, with its path
+    dialog = make_burn_dialog(path=image)
+    assert dialog.image_label.textFormat() == Qt.TextFormat.PlainText
+    assert dialog.folder_note.textFormat() == Qt.TextFormat.PlainText
+    for button in (dialog.burn_button, dialog.verify_button):
+        document = QTextDocument()
+        document.setHtml(button.toolTip())
+        assert str(image) in document.toPlainText()
+
+
+def test_the_name_of_a_disc_is_shown_as_written(
+    make_burn_dialog: Callable[..., BurnDialog], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dialog = make_burn_dialog()
+    disc = Disc(DiscState.OVERWRITABLE, "BD-RE", 10**10, rewritable=True, label="<i>Backup</i>")
+    dialog._show_disc(disc, "")
+    for label in (dialog.disc_label, dialog.step_label, dialog.result_label):
+        assert label.textFormat() == Qt.TextFormat.PlainText
+    asked: list[str] = []
+    monkeypatch.setattr(burn_dialog.QMessageBox, "warning", lambda *args: asked.append(args[2]))
+    dialog._confirm_overwrite_box(disc)
+    document = QTextDocument()
+    document.setHtml(asked[0])
+    assert "« <i>Backup</i> »" in document.toPlainText()
 
 
 # --------------------------------------------------------------------------- #

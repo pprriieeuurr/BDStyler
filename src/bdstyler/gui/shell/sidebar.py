@@ -76,7 +76,7 @@ from ..layer_glyphs import paint_kind, paint_lock
 from ..layer_rows import Toggle
 from ..layers_panel import LayersPanel
 from ..menu_raster import render_menu_preview
-from ..qt_utils import plain_tooltip, to_qcolor
+from ..qt_utils import literal_tooltip, plain_tooltip, to_qcolor
 from .project_menu import fill_context_menu
 from .title_bar import ActionButton
 
@@ -842,10 +842,12 @@ class Sidebar(QWidget):
         )
         count = len(menu.buttons())
         item.setToolTip(
-            f"{menu.name} — {menu.resolution.value} — "
-            + trn("{count} bouton", "{count} boutons", count).format(count=count)
-            + (" — " + tr("menu principal") if is_main else "")
-            + (" — " + start_mark() if starts else "")
+            literal_tooltip(
+                f"{menu.name} — {menu.resolution.value} — "
+                + trn("{count} bouton", "{count} boutons", count).format(count=count)
+                + (" — " + tr("menu principal") if is_main else "")
+                + (" — " + start_mark() if starts else "")
+            )
         )
 
     @staticmethod

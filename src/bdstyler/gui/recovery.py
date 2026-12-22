@@ -39,6 +39,7 @@ from .design.dialog import ShellDialog
 from .design.style_dialogs import add_footer_box, size_to_content
 from .design.widgets import label
 from .document import ProjectDocument
+from .qt_utils import literal_tooltip
 
 __all__ = ["RecoveryChoice", "RecoveryDialog", "RecoveryKeeper", "describe"]
 
@@ -262,7 +263,7 @@ class RecoveryDialog(ShellDialog):
             item = QListWidgetItem(describe(each))
             item.setData(Qt.ItemDataRole.UserRole, each.session)
             if each.project_path is not None:
-                item.setToolTip(str(each.project_path))
+                item.setToolTip(literal_tooltip(str(each.project_path)))
             self.list.addItem(item)
         self.list.setCurrentRow(0)
         self.list.itemDoubleClicked.connect(self._open)

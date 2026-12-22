@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, TypeVar
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
-from PySide6.QtGui import QClipboard, QKeyEvent
+from PySide6.QtGui import QClipboard, QKeyEvent, QTextDocument
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -391,6 +391,13 @@ class TestMenus:
         assert view is not None
         assert menu_names(window)[1] == "R&D"
         assert window._tabs.tabText(window._tabs.indexOf(view)) == "R&&D"
+
+    def test_the_tooltip_of_a_menu_shows_its_name_as_written(self, window: MainWindow) -> None:
+        menu = window.document.project.menus[0]
+        window.document.apply_menu_field(menu.id, "name", "<b>Bonus</b> <1>")
+        document = QTextDocument()
+        document.setHtml(window._navigation.menu_list.item(0).toolTip())
+        assert document.toPlainText().startswith("<b>Bonus</b> <1> — ")
 
     def test_renaming_updates_the_panel(self, window: MainWindow) -> None:
         menu = window.document.project.menus[0]
