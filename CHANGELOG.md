@@ -62,9 +62,10 @@ have not been reviewed by a native speaker.
 
 ### Changed
 
-* **The File view** (Home, New, Open, the project and its disc, the Preferences), the whole window, is drawn
-  anew and takes the place of the **New project** dialog of the classic interface: it opens at startup when
-  no project does. Its **New** page has a box that searches the templates by name and description.
+* **The File view**, a full window as in the ribbon of 1.x (Home, New, Open, the project and its disc, the
+  Preferences), is drawn anew and also takes the place of the **New project** dialog of the classic
+  interface: it opens at startup when no project is opened. Its **New** page has a box that searches the
+  templates by name and description.
 * **The search of commands** (Alt+Q), which only the ribbon interface of 1.x had, is in the window for
   everyone.
 * **A shape that goes partly beyond its menu is cut at the edge** instead of stopping the compilation, and a
@@ -103,7 +104,8 @@ Defects of 1.6.0, corrected here (the first two are also corrected in 1.6.1, 1.5
   follow the lock.
 * The Simulation still drew the grid, the safe areas and the outline of the menu.
 * The grid could not be seen on a light plain-color background.
-* The menu kept its zoom when the size of its picture changed with the format of the disc.
+* The menu no longer filled the editor after the picture format of the disc changed (1080p to 720p, for
+  instance): it is fitted again.
 * The warnings of the audio and subtitle settings did not follow a change between light and dark.
 * A long message from the burning tool could make the Burn dialog taller than the screen.
 * Importing twice the same template saved by an earlier version added a second copy.
