@@ -10,7 +10,7 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.5.2 writes them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.5.3 writes them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -316,7 +316,7 @@ window is taller than the 536 points that the screen leaves it. The other window
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.5.2
+## Known problems of 1.5.3
 
 * **The subtitles of 1.5.0 were tried on no player**: the box behind the text, the converted DVD and DVB
   tracks, the forced flag and the kept ASS styles are **experimental**; whether a player shows a forced track while
