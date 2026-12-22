@@ -10,6 +10,25 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.4.7 — 2026-12-22
+
+The fixes for those who stay on 1.4: the line receives the fixes of the later versions until 2026-12-25, one
+week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). They are the two fixes that 1.6.2 has, as
+does 2.0.0. Every 1.x version with its own burning, since 0.11.0, had both defects, and the lines before
+1.4, which are no longer followed, keep them. Nothing changes in the project file or in what is written on a
+disc.
+
+### Fixed
+
+* **Return typed in a field of the Burn the disc window no longer starts the burn.** The window gave that
+  key to its default button, **Burn**: Return typed in the number of **Copies**, for instance, or pressed
+  when the window had just opened (the list of drives has the focus then), started the burn at once, for
+  good on a blank disc (a disc that holds data is still asked about first, and the answer is **No** by
+  default). It only takes the value now, and the **Burn** button answers Return when it has the focus.
+* **A key pressed as a burn starts no longer stops it.** When a burn started, the focus went to **Stop the
+  burn**: a single Return or Space stopped it without a question, and lost a blank disc whose writing had
+  begun. The focus goes to the log now; Tab reaches the button, and Esc still asks.
+
 ## 1.4.6 — 2026-12-22
 
 The fixes for those who stay on 1.4: the line receives the fixes of the later versions until 2026-12-25, one
@@ -741,7 +760,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-146)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-147)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1060,7 +1079,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-146)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-147)).
 
 ## 1.1.3 — 2026-12-11
 
