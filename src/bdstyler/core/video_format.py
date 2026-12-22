@@ -122,7 +122,7 @@ class FormatChange:
     video_format: VideoFormat | None = None
     #: The frame rate the disc takes; ``None``: it keeps its own (it is in the new table).
     frame_rate: FrameRate | None = None
-    #: The menus that have the other size, taken to the new one.
+    #: The menus that have the other size, those of the pop-up key too, taken to the new one.
     conversions: tuple[MenuConversion, ...] = ()
 
     @property
@@ -136,7 +136,7 @@ def plan_format_change(project: Project, target: VideoFormat) -> FormatChange:
         return FormatChange()
     rate = nearest_rate(project.disc.frame_rate, target)
     conversions = []
-    for menu in project.menus:
+    for menu in project.every_menu():
         changes = scaling_changes(menu, target.menu_resolution)
         if changes:
             conversions.append(MenuConversion(menu.id, tuple(changes)))
@@ -150,7 +150,7 @@ def apply_format_change(project: Project, change: FormatChange) -> None:
     if change.video_format is None:
         return
     for conversion in change.conversions:
-        menu = project.get_menu(conversion.menu_id)
+        menu = project.find_menu(conversion.menu_id)
         assert menu is not None
         apply_menu_changes(menu, list(conversion.changes))
     project.disc.video_format = change.video_format

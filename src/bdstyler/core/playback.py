@@ -1,10 +1,11 @@
 """Playback of a disc as a player runs it: the simulation mode of the editor.
 
 A :class:`Player` plays a :class:`~bdstyler.bdmv.plan.DiscPlan` — what the disc will do — with
-neither picture nor sound: its menus and their buttons, its movies chapter by chapter, what
-follows the end of each one, the audio and subtitle tracks chosen, the "Top Menu" key of the
-remote. It knows nothing of Qt: the menu scene shows its state (``gui/menu_editor/scene.py``)
-and the main window gives it the keys. Its words are made here, as those of the diagnosis are.
+neither picture nor sound: its menus and their buttons, its movies chapter by chapter, the pop-up
+menu of a movie, what follows the end of each one, the audio and subtitle tracks chosen, the "Top
+Menu" and "Pop-up" keys of the remote. It knows nothing of Qt: the menu scene shows its state
+(``gui/menu_editor/scene.py``) and the main window gives it the keys. Its words are made here, as
+those of the diagnosis are.
 
 It follows the commands that ``bdmvkit`` writes (``bdmvkit.nav``), as BDStyler completes them
 (:mod:`bdstyler.bdmv.stream_memory`):
@@ -17,7 +18,11 @@ It follows the commands that ``bdmvkit`` writes (``bdmvkit.nav``), as BDStyler c
 * otherwise a movie starts with its own subtitles (its track "at start", or none), unless the
   button that started it chose its tracks;
 * at its end, a movie goes where its end action says, or the playback stops;
-* "Top Menu" shows the main menu from anywhere (on a disc without a menu: the first movie).
+* "Top Menu" shows the main menu from anywhere (on a disc without a menu: the first movie);
+* "Pop-up" opens the pop-up menu of the movie playing, if it has one, over it, or closes it. Its
+  buttons set the tracks as those of a menu do, but at once: the movie goes on. Each one closes
+  the menu; a chapter of the same movie is reached without starting it again
+  (:mod:`bdstyler.bdmv.popup`).
 
 The plan is that of the disc (:func:`~bdstyler.bdmv.plan.compile_project`), its slots
 included (``slots=True``): a title of a template still without its video plays as a movie of a
@@ -31,7 +36,14 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from bdstyler.bdmv.plan import Destination, DestinationKind, DiscPlan, MenuPlan, TitlePlan
+from bdstyler.bdmv.plan import (
+    ButtonPlan,
+    Destination,
+    DestinationKind,
+    DiscPlan,
+    MenuPlan,
+    TitlePlan,
+)
 from bdstyler.core.pipeline import format_duration
 from bdstyler.i18n import tr, trn
 
@@ -61,6 +73,7 @@ class RemoteKey(StrEnum):
     NEXT_CHAPTER = "next_chapter"
     PREVIOUS_CHAPTER = "previous_chapter"
     END = "end"  # the movie reaches its end
+    POPUP = "popup"  # opens or closes the pop-up menu of the movie
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +86,8 @@ class Playback:
     #: The movie playing (``MOVIE``), and its chapter, from 1.
     title: TitlePlan | None = None
     chapter: int = 1
+    #: The pop-up menu open over the movie (``MOVIE``), whose buttons then have the keys.
+    popup: MenuPlan | None = None
     #: Audio track, from 1: kept from one movie to the next.
     audio: int = 1
     #: Subtitle track shown, from 1; ``None``: none.
@@ -83,9 +98,9 @@ class Playback:
     #: What the last key did, in words; then what the plan warns of about it.
     message: str = ""
     notes: tuple[str, ...] = ()
-    #: The last key entered the screen: a jump, the end of a movie, "Top Menu" or a menu shown (a
-    #: menu then starts again from its default button); not a key that changed only the tracks
-    #: or the chapter.
+    #: The last key entered the screen: a jump, the end of a movie, "Top Menu", a menu shown or a
+    #: pop-up menu opened (a menu then starts again from its default button); not a key that
+    #: changed only the tracks or the chapter, or closed the pop-up menu.
     entered: bool = False
 
 
@@ -104,7 +119,20 @@ class Player:
         menu = menus[menu_id]
         message = tr("Menu « {name} »").format(name=menu.name)
         state = replace(self.state, screen=Screen.MENU, menu=menu, title=None, chapter=1)
-        return self._set(replace(state, message=message, notes=(), entered=True))
+        return self._set(replace(state, popup=None, message=message, notes=(), entered=True))
+
+    def show_popup(self, title_id: str) -> Playback:
+        """The movie ``title_id`` (identifier of the project) plays, from its start unless it is
+        the one already playing, with its pop-up menu open; without it if the disc has none for
+        this movie, which the message says. Raises ``KeyError`` for a title that is not in the
+        plan.
+        """
+        titles = {each.source_id: each for each in self.plan.titles}
+        title, state = titles[title_id], self.state
+        if state.screen is not Screen.MOVIE or state.title is not title:
+            state = self._go(Destination.to_title(title.number), state, keep_tracks=False)
+        self._set(replace(state, popup=None))
+        return self.popup_key()
 
     def press(self, key: RemoteKey) -> Playback:
         """A key of the remote other than those of a menu."""
@@ -114,14 +142,18 @@ class Player:
             return self.next_chapter()
         if key is RemoteKey.PREVIOUS_CHAPTER:
             return self.previous_chapter()
+        if key is RemoteKey.POPUP:
+            return self.popup_key()
         return self.end_of_title()
 
     def activate(self, button_id: str) -> Playback:
-        """The button ``button_id`` of the menu shown is pressed: its tracks, then its jump."""
+        """The button ``button_id`` of the menu shown (or of the pop-up menu open) is pressed: its
+        tracks, then its jump.
+        """
         state = self.state
-        if state.screen is not Screen.MENU or state.menu is None:
+        menu = state.menu if state.screen is Screen.MENU else state.popup
+        if menu is None:
             return state
-        menu = state.menu
         button = next((each for each in menu.buttons if each.id == button_id), None)
         if button is None:  # hidden: not on the disc
             message = tr("Ce bouton n'est pas sur le disque.")
@@ -137,6 +169,8 @@ class Player:
             subtitle=state.subtitle if button.subtitle is None else (button.subtitle or None),
             choice=state.choice if button.subtitle is None else button.subtitle,
         )
+        if state.popup is not None and (button.jump is None or self._own(button.jump)):
+            return self._from_popup(button, chosen, notes)
         if button.jump is None:  # the tracks alone: the menu stays
             message = tr("« {label} » : {tracks}").format(
                 label=button.label, tracks=tracks_line(chosen)
@@ -146,6 +180,20 @@ class Player:
         after = self._go(button.jump, chosen, keep_tracks=keep)
         message = tr("« {label} » → {where}").format(label=button.label, where=_where(after))
         return self._set(replace(after, message=message, notes=notes + after.notes))
+
+    def popup_key(self) -> Playback:
+        """The pop-up menu of the movie playing opens, or closes if it is open."""
+        state = self.state
+        if state.screen is not Screen.MOVIE or state.title is None:
+            return state
+        title, menu = state.title, state.title.popup
+        if menu is None:
+            message = tr("« {title} » n'a pas de menu pop-up.").format(title=title.name)
+            return self._set(replace(state, message=message, notes=(), entered=False))
+        if state.popup is not None:
+            message = tr("Menu pop-up fermé")
+            return self._set(replace(state, popup=None, message=message, notes=(), entered=False))
+        return self._set(replace(state, popup=menu, message=menu.name, notes=(), entered=True))
 
     def next_chapter(self) -> Playback:
         state = self.state
@@ -192,11 +240,37 @@ class Player:
         state = replace(self.state, chapter=chapter, notes=(), entered=False)
         return self._set(replace(state, message=_where(state)))
 
+    def _own(self, jump: Destination) -> bool:
+        """Whether ``jump`` leads to the movie playing, or to one of its chapters."""
+        title = self.state.title
+        films = (DestinationKind.TITLE, DestinationKind.CHAPTER)
+        return title is not None and jump.kind in films and jump.number == title.number
+
+    def _from_popup(self, button: ButtonPlan, state: Playback, notes: tuple[str, ...]) -> Playback:
+        """A button of the pop-up menu that stays in the movie: the menu closes, the movie goes on
+        with the tracks of ``state``, at the chapter of the button if it has one.
+        """
+        state = replace(state, popup=None, entered=False)
+        jump, title = button.jump, state.title
+        if jump is not None and title is not None:
+            chapter, short = _chapter_of(title, jump)
+            state = replace(state, chapter=chapter)
+            message = tr("« {label} » → {where}").format(label=button.label, where=_where(state))
+            return self._set(replace(state, message=message, notes=notes + short))
+        if button.audio is None and button.subtitle is None:
+            message = tr("« {label} » : menu pop-up fermé").format(label=button.label)
+        else:
+            message = tr("« {label} » : {tracks}").format(
+                label=button.label, tracks=tracks_line(state)
+            )
+        return self._set(replace(state, message=message, notes=notes))
+
     def _go(self, destination: Destination, state: Playback, *, keep_tracks: bool) -> Playback:
         """Where ``destination`` leads from ``state``; a movie starts with the subtitles that a
         button chose, if it has them, else with its own unless the button that started it chose
         its tracks (``keep_tracks``).
         """
+        state = replace(state, popup=None)
         if destination.kind is DestinationKind.MENU:
             menu = self.plan.menus[destination.number - 1]
             state = replace(state, screen=Screen.MENU, menu=menu, title=None, chapter=1)
@@ -205,17 +279,7 @@ class Player:
             state = replace(state, screen=Screen.STOPPED, title=None, chapter=1)
             return replace(state, notes=(), entered=True)
         title = self.plan.titles[destination.number - 1]
-        wanted = destination.chapter if destination.kind is DestinationKind.CHAPTER else 1
-        count = len(title.chapters)
-        notes: tuple[str, ...] = ()
-        if wanted > count:  # a slot: its chapters come with its video
-            notes = (
-                trn(
-                    "« {title} » n'a qu'un chapitre : la lecture part de celui-ci.",
-                    "« {title} » n'a que {count} chapitres : la lecture part du dernier.",
-                    count,
-                ).format(title=title.name, count=count),
-            )
+        chapter, notes = _chapter_of(title, destination)
         subtitle = state.subtitle if keep_tracks else title.default_subtitle
         choice = state.choice
         if choice is not None and title.subtitles and choice <= len(title.subtitles):
@@ -224,11 +288,28 @@ class Player:
             state,
             screen=Screen.MOVIE,
             title=title,
-            chapter=min(wanted, count),
+            chapter=chapter,
             subtitle=subtitle,
             notes=notes,
             entered=True,
         )
+
+
+def _chapter_of(title: TitlePlan, destination: Destination) -> tuple[int, tuple[str, ...]]:
+    """The chapter of ``title`` where ``destination`` leads, and a note if it is not the one
+    asked for.
+    """
+    wanted = destination.chapter if destination.kind is DestinationKind.CHAPTER else 1
+    count = len(title.chapters)
+    if wanted <= count:
+        return wanted, ()
+    # a slot: its chapters come with its video
+    note = trn(
+        "« {title} » n'a qu'un chapitre : la lecture part de celui-ci.",
+        "« {title} » n'a que {count} chapitres : la lecture part du dernier.",
+        count,
+    )
+    return count, (note.format(title=title.name, count=count),)
 
 
 def _where(state: Playback) -> str:

@@ -34,6 +34,7 @@ def test_the_modules_import_the_standard_library_and_the_plan_only() -> None:
         "bdparse",
         "expectations",
         "ig_pictures",
+        "popup",
         "semantics",
         "udfcheck",
         "video_format",

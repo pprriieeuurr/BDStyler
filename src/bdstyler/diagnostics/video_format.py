@@ -15,6 +15,9 @@ the writer's library by a test, not by an import. The format of 1080 is not judg
 disc has always been checked for its plane only), so :func:`expected_video` has nothing to say
 for it and the checks of such a disc are the ones they were.
 
+The clip of a pop-up menu (:mod:`.popup`) has no video to declare; the rate code of its menu is
+judged as that of the others.
+
 Nothing but the standard library, as the other judges.
 """
 
@@ -22,6 +25,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+
+from bdstyler.diagnostics.popup import MENU_CLIP
 
 __all__ = ["FRAME_RATES_720", "VIDEO_FORMAT_720", "check_video_format", "expected_video"]
 
@@ -86,6 +91,8 @@ def check_video_format(wanted: Video, disc: Mapping[str, Any]) -> list[tuple[boo
         )
     )
     for name, clip in disc["clips"].items():
+        if (clip.get("clip_info") or {}).get("application_type") == MENU_CLIP:
+            continue  # a pop-up menu alone: it has no video
         found = {
             _declared(stream.get("attr"))
             for program in clip.get("programs", ())

@@ -11,6 +11,9 @@ It stays out of the palette, a replacement leaves it alone, and it follows the v
 the template built the effect switched on: a black shadow never turns white with a background
 before it is even switched on. Once the effect is on, its color is one like any other.
 
+The pop-up menu of a title has colors as any menu, but no template draws it: a change of variant
+only gives it the new color of the selected buttons (:func:`popup_accent`).
+
 Everything here works on the model alone (no Qt): ``gui/operations.py`` turns the changes into
 undoable commands.
 """
@@ -22,6 +25,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
 
 from bdstyler.models import (
+    RGBA,
     Button,
     Coloring,
     ColorSlot,
@@ -29,23 +33,38 @@ from bdstyler.models import (
     Project,
     ShapeElement,
     TextElement,
+    with_alpha,
 )
 
 __all__ = [
+    "DARK_TEXT",
     "Change",
     "ColorUse",
     "PaletteColor",
     "apply_changes",
     "color_uses",
     "coloring_of_variants",
+    "disc_color_uses",
     "palette_of",
+    "popup_accent",
     "replace_colors",
     "replaced_coloring",
     "rgb_of",
+    "text_on",
     "use_variant",
 ]
 
 _STATES = ("normal", "selected", "activated")
+
+#: The selected button of a pop-up menu where the menus of the disc give it no color, and the
+#: fields that have this color.
+_ACCENT = "#2563EBFF"
+_ACCENTED = ("style.selected.fill", "style.activated.border_color")
+#: The text of a button of a light color.
+DARK_TEXT = "#0B1220FF"
+#: Of 255: a color less opaque than the first, or darker than the second, would be lost on the bar
+#: of a pop-up menu; a text is dark on a color lighter than the third.
+_SEEN, _DARKEST, _BRIGHT = 0x99, 60, 150
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,7 +114,7 @@ def _transparent(color: str) -> bool:
     return color.endswith("00")
 
 
-def _menu_uses(menu: Menu) -> Iterable[ColorUse]:
+def _menu_uses(menu: Menu, *, popup: bool = False) -> Iterable[ColorUse]:
     def use(element_id: str, field: str, kind: str, color: str, shown: bool) -> ColorUse:
         return ColorUse(menu.id, element_id, field, kind, color, shown)
 
@@ -105,7 +124,8 @@ def _menu_uses(menu: Menu) -> Iterable[ColorUse]:
         shown = element.visible and on
         return ColorUse(menu.id, element.id, field, kind, color, shown, idle=not on)
 
-    yield use("", "background.color", "background", menu.background.color, True)
+    if not popup:  # behind a pop-up menu is the movie: its background is not drawn
+        yield use("", "background.color", "background", menu.background.color, True)
     for element in menu.elements:
         visible = element.visible
         if isinstance(element, TextElement):
@@ -139,21 +159,32 @@ def _menu_uses(menu: Menu) -> Iterable[ColorUse]:
 
 def color_uses(project: Project) -> list[ColorUse]:
     """Every field of the menus that holds a color: transparent ones and those of effects that
-    are switched off included.
+    are switched off included. The pop-up menus of the titles come last, without a background.
     """
+    return [use for menu, popup in _all_menus(project) for use in _menu_uses(menu, popup=popup)]
+
+
+def disc_color_uses(project: Project) -> list[ColorUse]:
+    """Those of the menus of the disc, which a template draws: it draws no pop-up menu."""
     return [use for menu in project.menus for use in _menu_uses(menu)]
+
+
+def _all_menus(project: Project) -> list[tuple[Menu, bool]]:
+    """The menus of the disc, then the pop-up menus of the titles (``True``)."""
+    own = [(menu, False) for menu in project.menus]
+    return own + [(title.popup, True) for title in project.titles if title.popup is not None]
 
 
 def palette_of(project: Project) -> list[PaletteColor]:
     """The colors that the menus show, without their opacities: in the order in which they first
-    appear, the background of the main menu first.
+    appear, the background of the main menu first, the pop-up menus last.
     """
     main = project.main_menu()
-    menus = ([main] if main is not None else []) + [m for m in project.menus if m is not main]
+    menus = sorted(_all_menus(project), key=lambda each: each[0] is not main)  # the others stay
     kinds: dict[str, dict[str, None]] = {}
     counts: dict[str, int] = {}
-    for menu in menus:
-        for use in _menu_uses(menu):
+    for menu, popup in menus:
+        for use in _menu_uses(menu, popup=popup):
             if not use.shown or _transparent(use.color):
                 continue
             rgb = rgb_of(use.color)
@@ -223,14 +254,15 @@ def use_variant(
     """What giving the menus the colors of ``variant`` changes, and the coloring after it;
     ``KeyError`` if the coloring has no such variant. Fields that follow no slot, painted by hand
     in other colors, keep them; so does the color of an effect that is switched off, unless a
-    slot records it.
+    slot records it. The pop-up menus of the titles follow with the color of their selected
+    buttons only (:func:`_follow_the_accent`).
     """
     if variant not in coloring.variants:
         raise KeyError(variant)
     index = coloring.variants.index(variant)
     recorded = {key: slot for slot in coloring.slots for key in slot.uses}
     changes: list[Change] = []
-    for use in color_uses(project):
+    for use in disc_color_uses(project):
         if _transparent(use.color) and use.key not in recorded:
             continue
         found = _slot_of(use, recorded, coloring.slots)
@@ -243,7 +275,68 @@ def use_variant(
     result = copy.deepcopy(coloring)
     for slot in result.slots:
         slot.current = slot.colors[index]
-    return changes, result
+    return changes + _follow_the_accent(project, changes), result
+
+
+# --------------------------------------------------------------------------- #
+# The accent of the pop-up menus
+# --------------------------------------------------------------------------- #
+def popup_accent(project: Project) -> str:
+    """The color of the button selected in a pop-up menu: that of the main menu, if it stands out
+    of the dark bar that such a menu is drawn on; opaque.
+    """
+    main = project.main_menu()
+    button = main.default_button() if main is not None else None
+    if button is not None:
+        selected = button.style.selected
+        borders = [selected.border_color] if selected.border_width else []
+        for color in [selected.fill, *borders]:
+            solid = with_alpha(color, 255)
+            if RGBA.from_hex(color).a >= _SEEN and _light(solid) >= _DARKEST:
+                return solid
+    return _ACCENT
+
+
+def text_on(color: str) -> str:
+    """The color of a text that is read on ``color``: dark or white."""
+    return DARK_TEXT if _light(color) > _BRIGHT else "#FFFFFFFF"
+
+
+def _light(color: str) -> float:
+    r, g, b, _ = RGBA.from_hex(color)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _follow_the_accent(project: Project, changes: Sequence[Change]) -> list[Change]:
+    """What ``changes``, made to the menus of the disc, change of the pop-up menus.
+
+    No template draws a pop-up menu: its texts are read on a bar of its own, whatever the colors
+    of the other menus. What it takes from them is the color of its selected buttons
+    (:func:`popup_accent`): a button that still has it takes the new one, and its text goes from
+    white to dark, or back, where the new color asks for it.
+    """
+    popups = [title.popup for title in project.titles if title.popup is not None]
+    if not popups:
+        return []
+    after = copy.deepcopy(project)
+    apply_changes(after, changes)
+    old, new = popup_accent(project), popup_accent(after)
+    if old == new:
+        return []
+    found: list[Change] = []
+    for popup in popups:
+        for use in _menu_uses(popup, popup=True):
+            button = popup.get_button(use.element_id)
+            if button is None or rgb_of(button.style.selected.fill) != rgb_of(old):
+                continue
+            color = use.color
+            if use.field == "style.selected.text_color" and color == text_on(old):
+                color = text_on(new)
+            elif use.field in _ACCENTED and rgb_of(color) == rgb_of(old):
+                color = _with_alpha_of(new, color)
+            if color != use.color:
+                found.append((use, color))
+    return found
 
 
 def coloring_of_variants(
@@ -256,7 +349,7 @@ def coloring_of_variants(
     """
     if len(variants) < 2:
         return None
-    columns = [color_uses(project) for project in builds]
+    columns = [disc_color_uses(project) for project in builds]
     shape = [(use.kind, use.field) for use in columns[0]]
     if any([(use.kind, use.field) for use in column] != shape for column in columns[1:]):
         return None
@@ -276,7 +369,7 @@ def coloring_of_variants(
 def apply_changes(project: Project, changes: Sequence[Change]) -> None:
     """Makes ``changes`` in ``project`` itself (previews, tests)."""
     for use, color in changes:
-        menu = project.get_menu(use.menu_id)
+        menu = project.find_menu(use.menu_id)
         assert menu is not None
         target: object = menu
         if use.element_id:

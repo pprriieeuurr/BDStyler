@@ -2,6 +2,9 @@
 angle, and what became of the files written before it (schema 6 by releases 1.5 and 1.6, schema 5
 by 1.3 and 1.4, schema 4 by 1.1 and 1.2), whose shapes only turned by quarter turns.
 
+Later versions of BDStyler write a later schema: what a save writes now is
+``Project.SCHEMA_VERSION``.
+
 Release 2.0.0b3 wrote the effects as schema 6, before release 1.5 took that number for the look of
 the subtitles: a file of that beta says schema 6 and has them, the shapes of which are turned as
 schema 7 turns them already (``TestFilesOfTheBeta``).
@@ -154,17 +157,18 @@ def new_values(element: Any) -> dict[str, Any]:
 
 
 class TestVersion:
-    def test_the_schema_is_7(self) -> None:
-        assert Project.SCHEMA_VERSION == 7
+    def test_the_schema_is_7_or_later(self) -> None:
+        assert Project.SCHEMA_VERSION >= 7
 
     def test_a_saved_file_says_so(self, sample_project: Project, tmp_path: Path) -> None:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
-        assert '"schema_version": 7' in path.read_text(encoding="utf-8")
+        said = f'"schema_version": {Project.SCHEMA_VERSION}'
+        assert said in path.read_text(encoding="utf-8")
 
     def test_every_schema_before_it_has_a_migration(self) -> None:
         """A bump without its migration would make every older file unreadable."""
-        assert set(project_io._MIGRATIONS) == {1, 2, 3, 4, 5, 6}
+        assert set(project_io._MIGRATIONS) == set(range(1, Project.SCHEMA_VERSION))
 
     def test_the_migration_from_6_leaves_what_the_effects_were_written_with(
         self, decorated: Project
@@ -199,13 +203,13 @@ class TestOlderFiles:
         assert project_from_dict(older(sample_project)) == sample_project  # nothing else
 
     @pytest.mark.parametrize("version", OLDER)
-    def test_a_file_of_an_earlier_version_is_saved_again_as_schema_7(
+    def test_a_file_of_an_earlier_version_is_saved_again_as_the_schema_of_now(
         self, sample_project: Project, tmp_path: Path, version: str
     ) -> None:
         path = written(OLDER[version](sample_project), tmp_path / f"v{version}.bdstyler")
         save_project(load_project(path), path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == 7
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         banner, title, logo = data["project"]["menus"][0]["elements"][:3]
         assert (banner["gradient"], banner["shadow"], banner["shadow_color"]) == (
             False,
@@ -237,12 +241,14 @@ class TestOlderFiles:
 
 
 class TestNewerFiles:
-    def test_schema_8_is_refused(self, decorated: Project) -> None:
+    def test_a_later_schema_is_refused(self, decorated: Project) -> None:
         data = project_to_dict(decorated)
-        data["schema_version"] = 8
+        known = Project.SCHEMA_VERSION
+        data["schema_version"] = known + 1
         with pytest.raises(ProjectFormatError, match="plus récente") as refused:
             project_from_dict(data)
-        assert "schéma 8" in str(refused.value) and "jusqu'au schéma 7" in str(refused.value)
+        said = str(refused.value)
+        assert f"schéma {known + 1}" in said and f"jusqu'au schéma {known}" in said
 
     @pytest.mark.parametrize("known", [5, 6])
     def test_the_releases_that_know_no_effect_refuse_a_file_that_has_them(
@@ -627,14 +633,14 @@ def movie() -> Project:
 
 
 class TestTemplates:
-    def test_a_saved_template_says_schema_7_and_keeps_the_effects(
+    def test_a_saved_template_says_the_schema_of_now_and_keeps_the_effects(
         self, movie: Project, tmp_path: Path
     ) -> None:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Mon modèle")
         with zipfile.ZipFile(path) as archive:
             data = json.loads(archive.read("template.json"))
-        assert data["schema_version"] == 7
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["project"]["menus"][0]["elements"][-1]["rotation"] == 33
         kept = read_template(path).project.menus[0]
         assert [new_values(element) for element in kept.elements] == [
@@ -675,8 +681,9 @@ class TestTemplates:
     def test_a_template_of_an_earlier_version_is_received_once(
         self, tmp_path: Path, schema: int
     ) -> None:
-        """The copy that this version keeps of it says schema 7 and the effects: it is the same
-        template as the file that came, which is not received a second time as another one."""
+        """The copy that this version keeps of it says a later schema and the effects: it is the
+        same template as the file that came, which is not received a second time as another one.
+        """
         plain = get_template("movie").build("gold")
         path = tmp_path / "t.bdtemplate"
         write_template(path, plain, "Ancien")
@@ -693,13 +700,13 @@ class TestTemplates:
         assert store.import_file(sent) == received
         assert [template.name for template in store.templates()] == ["Ancien"]
 
-    def test_a_template_of_schema_8_is_refused(self, movie: Project, tmp_path: Path) -> None:
+    def test_a_template_of_a_later_schema_is_refused(self, movie: Project, tmp_path: Path) -> None:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Futur")
         with pytest.raises(
             TemplateError, match="Ce modèle a été créé par une version plus récente"
         ):
-            read_template(rewritten(path, schema_version=8))
+            read_template(rewritten(path, schema_version=Project.SCHEMA_VERSION + 1))
 
 
 class TestFilesOfTheBeta:
@@ -731,7 +738,7 @@ class TestFilesOfTheBeta:
         loaded = read_shape(shape_of_schema_5("rectangle", self.ROTATED, 180, gradient=True), 6)
         assert (loaded.rotation, loaded.rect) == (180, self.ROTATED)
 
-    def test_a_file_of_the_beta_is_saved_again_as_schema_7_with_everything(
+    def test_a_file_of_the_beta_is_saved_again_with_everything(
         self, decorated: Project, tmp_path: Path
     ) -> None:
         data = project_to_dict(decorated)
@@ -740,5 +747,6 @@ class TestFilesOfTheBeta:
         loaded = load_project(path)
         assert loaded == map_paths(decorated, lambda p: tmp_path / p)
         save_project(loaded, path)
-        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 7
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        assert saved["schema_version"] == Project.SCHEMA_VERSION
         assert load_project(path) == loaded

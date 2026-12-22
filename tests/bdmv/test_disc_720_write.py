@@ -258,7 +258,7 @@ class TestWrite:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         monkeypatch.setattr(Fake720Disc, "initial_popups", {1: ([], None)})
-        with pytest.raises(BackendError, match="menu surgissant"):
+        with pytest.raises(BackendError, match="menu pop-up de bdmvkit"):
             write(prepared, FPS_50)
         assert fake_720.written is None and fake_720.commands == []
 

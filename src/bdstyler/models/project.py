@@ -87,8 +87,9 @@ class Project:
     #: one bump of release 1.5.0: the other fields it adds, all with a default, reuse it, such as
     #: the outline and the margin of the subtitles of the disc); 7: the graphic effects of the menu
     #: elements (outline and shadow of a text, opacity of an image, gradient and shadow of a shape)
-    #: and shapes turned by any angle, about the centre of their box.
-    SCHEMA_VERSION: ClassVar[int] = 7
+    #: and shapes turned by any angle, about the centre of their box; 8: the pop-up menu of a
+    #: title.
+    SCHEMA_VERSION: ClassVar[int] = 8
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)
@@ -120,7 +121,30 @@ class Project:
         return next((t for t in self.titles if t.id == title_id), None) if title_id else None
 
     def get_menu(self, menu_id: str | None) -> Menu | None:
+        """The menu of that identifier among those that the disc can go to: never a pop-up menu,
+        which only shows over its title (:meth:`find_menu` finds both).
+        """
         return next((m for m in self.menus if m.id == menu_id), None) if menu_id else None
+
+    def find_menu(self, menu_id: str | None) -> Menu | None:
+        """The menu of that identifier, be it a menu of the disc or the pop-up menu of a title:
+        what an editor works on.
+        """
+        found = self.get_menu(menu_id)
+        if found is not None:
+            return found
+        owner = self.popup_owner(menu_id)
+        return owner.popup if owner is not None else None
+
+    def popup_owner(self, menu_id: str | None) -> Title | None:
+        """The title whose pop-up menu has that identifier; ``None`` for any other menu."""
+        if not menu_id:
+            return None
+        return next((t for t in self.titles if t.popup is not None and t.popup.id == menu_id), None)
+
+    def every_menu(self) -> list[Menu]:
+        """The menus of the disc, then the pop-up menus of its titles, in their order."""
+        return [*self.menus, *(t.popup for t in self.titles if t.popup is not None)]
 
     def main_menu(self) -> Menu | None:
         """Effective main menu: the designated one, otherwise the first one."""

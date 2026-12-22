@@ -11,6 +11,7 @@ from .action import Action, ActionKind
 from .base import new_id
 from .enums import AudioMode, Deinterlace, EncodingMode, SubtitleColor, SubtitleSize
 from .media import MediaInfo
+from .menu import Menu
 
 #: The longest shift (ms), either way, that a subtitle track may be given: an hour is far beyond
 #: any real out-of-sync, and keeps the 90 kHz times of the stream far from the end of their range.
@@ -131,6 +132,11 @@ class Title:
     deinterlace: Deinterlace = Deinterlace.AUTO
     #: What to do at the end of the title; by default, back to the main menu.
     end_action: Action = field(default_factory=lambda: Action(kind=ActionKind.JUMP_MENU))
+    #: The pop-up menu of the title: shown over the picture by the pop-up key of the remote
+    #: while the title plays on. It is a menu without a background nor a music: what is behind
+    #: it is the video. ``None``: the title has none (since 2.1.0, schema 8, optional,
+    #: EXPERIMENTAL).
+    popup: Menu | None = None
 
     @property
     def duration_ms(self) -> int | None:

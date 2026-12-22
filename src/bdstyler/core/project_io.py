@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 7,
+      "schema_version": 8,
       "app_version": "2.0.0",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -89,6 +89,11 @@ written by it and is turned as schema 7 turns it already, so the migration leave
 look of the subtitles that such a file lacks is read with its defaults). Versions 1.5 and 1.6 read
 a schema 6 file but know none of the effects: they open it without them and write it back without
 them, so a file of 2.0.0b3 is to be opened by 2.0.0rc1 or later, which saves it as schema 7.
+
+Schema 8 adds the pop-up menu of a title (``titles[].popup``, EXPERIMENTAL): a menu like those of
+``menus``, whose background and music are not used, or ``null``, which a project of schema 7 has
+for every title. Every version before 2.1.0 refuses a schema 8 file, as it would drop the pop-up
+menus when it saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -243,6 +248,8 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     5: _unchanged,
     # 6 → 7: no effect, read with their defaults; the quarter turns of the shapes are rewritten.
     6: _quarter_turns,
+    # 7 → 8: no pop-up menu; the field is read with its default.
+    7: _unchanged,
 }
 
 

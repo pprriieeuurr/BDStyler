@@ -75,6 +75,7 @@ def expectations_from_plan(plan: DiscPlan) -> ExpectedDisc:
                 default_subtitle=title.default_subtitle,
                 end=destination(title.end),
                 sounds=expected_sounds(title.audio),
+                popup=None if title.popup is None else menu(title.popup),
             )
             for title in sorted(plan.titles, key=lambda title: title.number)
         ),

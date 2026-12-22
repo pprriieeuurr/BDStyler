@@ -16,6 +16,9 @@ plays, which a set-top player plays or shows whatever the number (docs/QUALIFICA
 track number ``N`` of a title is its ``N``-th one as BDStyler multiplexes them, from
 :data:`AUDIO_PID` on for the sound and :data:`PG_PID` on for the subtitles.
 
+The pop-up menu of a movie (:mod:`.popup`) is judged in every PlayList that plays the movie: its
+buttons choose a track by its place in the PlayList that plays, which is not the same in all.
+
 Without expectations (a disc whose project is unknown), :func:`check_files` makes the checks that
 need nothing but the disc: do its files agree with one another?
 """
@@ -24,11 +27,18 @@ from __future__ import annotations
 
 import operator
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from bdstyler.diagnostics.audio_types import ExpectedSound, check_sounds
 from bdstyler.diagnostics.bdparse import Command, Instruction, immediate_operands, stream_setting
+from bdstyler.diagnostics.popup import (
+    MENU_CLIP,
+    check_carried,
+    check_page,
+    menu_buttons,
+    menu_clip_of,
+)
 from bdstyler.diagnostics.video_format import Video, check_video_format
 
 DIRECTIONS = ("up", "down", "left", "right")
@@ -42,6 +52,10 @@ NO_BUTTON = 0xFFFF
 #: takes it as it is written; a set-top player drew no button of the menus whose palette did
 #: (docs/QUALIFICATION.md §5).
 TRANSPARENT_ENTRY = 0xFF
+#: The register that says which subtitles are shown, as a command names it, and the bit of it that
+#: says whether they are.
+_PSR_SUBTITLES = 0x80000002
+_SHOWN = 0x80000000
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -99,6 +113,9 @@ class ExpectedTitle:
     default_subtitle: int | None = None
     end: str | None = None
     sounds: tuple[ExpectedSound, ...] = ()
+    #: The menu that the pop-up key shows over the movie (EXPERIMENTAL); ``None``: none. A jump of
+    #: one of its buttons to this very movie changes the chapter without starting it again.
+    popup: ExpectedMenu | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -162,13 +179,15 @@ class _Machine:
     subtitle: int | None = None  # number set by the last command that gave one
     shown: bool | None = None  # None until a command sets it
     audio: int | None = None  # sound track number set by the last command that gave one
+    closed: bool = False  # a command closed the pop-up menu
 
     def copy(self) -> _Machine:
-        return _Machine(self.objects, dict(self.registers), self.subtitle, self.shown, self.audio)
+        return replace(self, registers=dict(self.registers))
 
     def run(self, commands: Sequence[Command]) -> tuple[str, int, int] | None:
-        """Runs ``commands`` (and the objects they jump to) until they play a PlayList or jump
-        to a title: the name of that command and its operands; ``None`` if they end without.
+        """Runs ``commands`` (and the objects they jump to) until they play a PlayList, jump to a
+        title or to a mark of the PlayList that plays: the name of that command and its operands;
+        ``None`` if they end without.
         """
         position = 0
         for _ in range(_STEPS):
@@ -185,7 +204,7 @@ class _Machine:
                 position += 1 if compare(first, second) else 2
                 continue
             name = instruction.name
-            if name in ("PLAY_PL", "PLAY_PL_PM", "JUMP_TITLE"):
+            if name in ("PLAY_PL", "PLAY_PL_PM", "JUMP_TITLE", "LINK_MK"):
                 return name, first, second
             if name == "JUMP_OBJECT":
                 if not 0 <= first < len(self.objects):
@@ -197,6 +216,8 @@ class _Machine:
                 continue
             if name == "MOVE":
                 self.registers[dst] = second
+            if name == "POPUP_OFF":
+                self.closed = True
             setting = stream_setting(commands[position])
             if setting is not None:
                 self.audio = setting.audio if setting.audio is not None else self.audio
@@ -209,6 +230,36 @@ class _Machine:
 def _played(outcome: tuple[str, int, int] | None) -> int | None:
     """PlayList that commands played, from what :meth:`_Machine.run` returned."""
     return outcome[1] if outcome and outcome[0] in ("PLAY_PL", "PLAY_PL_PM") else None
+
+
+def _look(stream: Mapping[str, Any]) -> tuple[Any, ...]:
+    """All that is seen of the menu of a clip: its page but for the commands, its pictures."""
+    ig = stream["ig"]
+    unseen = ("commands", "asm")
+    buttons = [
+        {key: value for key, value in button.items() if key not in unseen}
+        for group in ig["ics"]["pages"][0]["bogs"]
+        for button in group["buttons"]
+    ]
+    return buttons, ig["objects"], ig["palettes"]
+
+
+def _choice(wanted: ExpectedButton) -> str:
+    """The tracks that a button of a pop-up menu chooses, in words."""
+    chosen = []
+    if wanted.audio is not None:
+        chosen.append(f"plays sound track {wanted.audio}")
+    if wanted.subtitle is not None:
+        number = wanted.subtitle
+        chosen.append(f"shows subtitle track {number}" if number else "hides the subtitles")
+    elif wanted.audio is not None:
+        chosen.append("leaves the subtitles as they are")
+    return ", ".join(chosen) or "leaves the tracks as they are"
+
+
+def _in_playlists(wrong: set[int]) -> str:
+    names = ", ".join(f"{number:05d}" for number in sorted(wrong))
+    return f" (wrong in PlayList {names})" if wrong else ""
 
 
 class _Files:
@@ -258,6 +309,10 @@ class _Files:
                     found == listed,
                     f"clip {name}: EP table ({len(listed)} entries) == real keyframes "
                     f"({len(found)})",
+                )
+            elif clip["clip_info"]["application_type"] == MENU_CLIP and not stream["video_pid"]:
+                self.check(
+                    not clip["cpi_type"], f"clip {name}: a menu alone, read whole (no EP table)"
                 )
             else:
                 self.check(False, f"clip {name}: no EP table")
@@ -437,6 +492,10 @@ class _Judge(_Files):
             if title.audio > 1:
                 self.check_first_sound(number)
             self.check_copies(number)
+            if title.popup is not None:
+                self.check_popup(number, title, title.popup)
+            else:
+                self.check_no_popup(number)
             playlist = self.playlist(number)
             if playlist is None:
                 continue
@@ -532,20 +591,31 @@ class _Judge(_Files):
         found = self.playlist_file(playlist)
         return found["items"][0]["clip"] if found and found["items"] else None
 
-    def check_copies(self, number: int) -> None:
-        """The PlayLists that play a movie, from its start or a chapter, are one PlayList but for
-        the order of its sound and subtitle tracks.
+    def plays(self, number: int) -> list[int]:
+        """The PlayLists that play a movie, from its start or a chapter: the one of its title,
+        then the others.
         """
         main = self.playlist_of_title.get(number)
         clip = self.clip_of(main)
         if main is None or clip is None:
-            return
+            return []
         played = {
             dst
             for movie_object in self.objects
             for name, dst, _ in map(immediate_operands, movie_object["commands"])
-            if name in ("PLAY_PL", "PLAY_PL_PM") and self.clip_of(dst) == clip
+            if name in ("PLAY_PL", "PLAY_PL_PM") and dst is not None and self.clip_of(dst) == clip
         }
+        return [main, *sorted(played - {main})]
+
+    def check_copies(self, number: int) -> None:
+        """The PlayLists that play a movie, from its start or a chapter, are one PlayList but for
+        the order of its sound and subtitle tracks (and for the clip of its pop-up menu, whose
+        buttons depend on that order).
+        """
+        plays = self.plays(number)
+        if not plays:
+            return
+        main, *others = plays
 
         def content(playlist: int) -> tuple[list[tuple[Any, ...]], list[Any]]:
             found = self.playlist_file(playlist) or {"items": [], "marks": []}
@@ -558,7 +628,6 @@ class _Judge(_Files):
             ]
             return items, found["marks"]
 
-        others = sorted(other for other in played - {main} if other is not None)
         if others:
             names = ", ".join(f"{other:05d}" for other in others)
             self.check(
@@ -566,6 +635,162 @@ class _Judge(_Files):
                 f"title {number}: PlayList {names} as {main:05d} but for the order of the tracks",
             )
 
+    # --- pop-up menus ---------------------------------------------------------
+    def check_no_popup(self, number: int) -> None:
+        """A movie without a pop-up menu: said of a disc that has some, or when it is wrong."""
+        lists = [self.disc["playlists"][f"{played:05d}"] for played in self.plays(number)]
+        found = any(
+            menu_clip_of(playlist) is not None
+            or any(each["kind"] == "ig" for item in playlist["items"] for each in item["streams"])
+            for playlist in lists
+        )
+        if found or any(other.popup is not None for other in self.expected.titles):
+            self.check(not found, f"title {number}: no pop-up menu")
+
+    def check_popup(self, number: int, title: ExpectedTitle, menu: ExpectedMenu) -> None:
+        """The pop-up menu of a movie: whole in each PlayList that plays the movie, the same in all
+        but for the numbers of the tracks, with buttons that do what they were asked to.
+        """
+        pages: dict[int, dict[str, Any]] = {}  # PlayList -> its page
+        looks: dict[str, Any] = {}  # clip -> all that is seen of its menu
+        for played in self.plays(number):
+            name = f"{played:05d}"
+            playlist = self.disc["playlists"][name]
+            made = list(check_carried(name, playlist, self.disc))
+            for ok, text in made:
+                self.check(ok, f"title {number}: {text}")
+            clip = menu_clip_of(playlist)
+            if clip is None or not all(ok for ok, _ in made):
+                continue
+            pages[played] = self.disc["streams"][clip]["ig"]["ics"]["pages"][0]
+            if clip not in looks:
+                looks[clip] = _look(self.disc["streams"][clip])
+                size = (menu.width, menu.height)
+                for ok, text in check_page(clip, self.disc["streams"][clip], size):
+                    self.check(ok, f"title {number}: {text}")
+        if len(pages) != len(self.plays(number)) or not pages:
+            return
+        first, *others = looks
+        for other in others:
+            self.check(
+                looks[other] == looks[first],
+                f"title {number}: the menu of clip {other} looks like that of clip {first}",
+            )
+        self.check_popup_page(number, menu, first, pages[self.plays(number)[0]])
+        buttons = {played: menu_buttons(page) for played, page in pages.items()}
+        if any(len(found) != len(menu.buttons) for found in buttons.values()):
+            return  # said by the check of the page
+        for place, wanted in enumerate(menu.buttons):
+            commands = {played: found[place]["commands"] for played, found in buttons.items()}
+            self.check_popup_button(number, title, wanted, commands)
+
+    def check_popup_page(
+        self, number: int, menu: ExpectedMenu, clip: str, page: Mapping[str, Any]
+    ) -> None:
+        """The buttons of a pop-up menu are those asked for, where they were asked for."""
+        ics = self.disc["streams"][clip]["ig"]["ics"]
+        tag = f"pop-up menu of title {number}"
+        buttons = menu_buttons(page)
+        self.check(
+            len(buttons) == len(menu.buttons),
+            f"{tag}: {len(buttons)} buttons (expected {len(menu.buttons)})",
+        )
+        self.check(
+            (ics["width"], ics["height"]) == (menu.width, menu.height),
+            f"{tag}: graphics plane {ics['width']}x{ics['height']}",
+        )
+        disc_ids = [button["id"] for button in buttons]
+        wanted_ids = [button.id for button in menu.buttons]
+        if len(disc_ids) != len(wanted_ids):
+            return
+        default = disc_ids[wanted_ids.index(menu.default)] if menu.default in wanted_ids else None
+        self.check(
+            page["default_selected"] == default,
+            f"{tag}: default button {page['default_selected']} (expected {default})",
+        )
+        objects = self.disc["streams"][clip]["ig"]["objects"]
+        for wanted, found in zip(menu.buttons, buttons, strict=True):
+            self.check_look(
+                f"{tag} / '{wanted.label}'", wanted, found, objects, disc_ids, wanted_ids
+            )
+
+    def check_popup_button(
+        self,
+        number: int,
+        title: ExpectedTitle,
+        wanted: ExpectedButton,
+        commands: Mapping[int, list[Command]],
+    ) -> None:
+        """What a button of a pop-up menu does in each PlayList (``commands``) of its movie, the
+        subtitles being shown or not when it is pressed.
+        """
+        tag = f"pop-up menu of title {number} / '{wanted.label}'"
+        kind, _, rest = (wanted.jump or "").partition(":")
+        target = [int(part) for part in rest.split(":")] if kind in ("title", "chapter") else []
+        own = bool(target) and target[0] == number
+        mark = target[1] - 1 if own and kind == "chapter" else 0
+        tracks: set[int] = set()  # the PlayLists where it does not choose the tracks asked for
+        ends: set[int] = set()  # those where it does not close the menu, or go where it should
+        kept: list[dict[int, int]] = []  # what the registers of the disc hold after it
+        for played, wanted_commands in commands.items():
+            for shown in (True, False) if title.subtitles else (False,):
+                machine = _Machine(self.objects, {_PSR_SUBTITLES: _SHOWN | 1 if shown else 1})
+                outcome = machine.run(wanted_commands)
+                if not self.chooses(machine, played, wanted, shown=shown):
+                    tracks.add(played)
+                if own:
+                    good = machine.closed and outcome is not None
+                    good = good and outcome is not None and outcome[:2] == ("LINK_MK", mark)
+                else:
+                    good = wanted.jump is not None or (machine.closed and outcome is None)
+                if not good:
+                    ends.add(played)
+                del machine.registers[_PSR_SUBTITLES]
+                kept.append(machine.registers)
+        self.check(not tracks, f"{tag}: {_choice(wanted)}{_in_playlists(tracks)}")
+        main = next(iter(commands.values()))
+        if own or wanted.jump is None:
+            what = (
+                f"goes to chapter {mark + 1}, the movie not started again"
+                if own
+                else "the menu closes"
+            )
+            self.check(not ends, f"{tag}: {what}{_in_playlists(ends)}")
+        else:
+            self.check_destination(tag, wanted.jump, main)
+        if len(commands) > 1:
+            same = all(registers == kept[0] for registers in kept)
+            same = same and len({repr(self.jumps(each)) for each in commands.values()}) == 1
+            self.check(same, f"{tag}: the same in the {len(commands)} PlayLists of the movie")
+        if wanted.subtitle is not None:
+            self.check_memory(tag, wanted.subtitle, main)
+        if wanted.audio is not None:
+            self.check_sound(tag, wanted.audio, main)
+
+    def chooses(
+        self, machine: _Machine, playlist: int, wanted: ExpectedButton, *, shown: bool
+    ) -> bool:
+        """Whether ``machine`` has just chosen the tracks of ``wanted`` in ``playlist`` and left the
+        others alone; ``shown``: whether subtitles were shown before.
+        """
+
+        def track(kind: str, number: int | None, first: int) -> int | None:
+            listed = self.listed(playlist, kind)
+            if number is None or not 1 <= number <= len(listed):
+                return number and -1
+            pid = listed[number - 1]
+            return None if pid is None else pid - first + 1
+
+        if track("audio", machine.audio, AUDIO_PID) != wanted.audio:
+            return False
+        if wanted.subtitle is None:
+            return machine.subtitle is None and machine.shown in (None, shown)
+        if wanted.subtitle == 0:
+            return machine.shown is False
+        subtitle = track("pg", machine.subtitle, PG_PID)
+        return machine.shown is True and subtitle == wanted.subtitle
+
+    # --- what a button leaves behind it ---------------------------------------
     def after_button(self, commands: list[Command]) -> tuple[_Machine, int | None, int | None]:
         """A player once the commands of a button have run: the movie they start, if any, and the
         PlayList that then plays.
@@ -693,6 +918,9 @@ class _Judge(_Files):
             return
         ics = stream["ig"]["ics"]
         self.check(ics["fully_consumed"], f"menu {name}: composition read to its end")
+        model = (ics.get("stream_model"), ics.get("user_interface_model"))
+        if model not in (("multiplexed", "always_on"), (None, None)):  # that of a pop-up menu
+            self.check(False, f"menu {name}: always on, in the clip of its picture {model}")
         if not ics["pages"]:
             self.check(False, f"menu {name}: no page in its composition")
             return
@@ -805,6 +1033,24 @@ class _Judge(_Files):
         wanted_ids: list[str],
     ) -> None:
         tag = f"menu {menu} / '{wanted.label}'"
+        self.check_look(tag, wanted, found, objects, disc_ids, wanted_ids)
+        self.check_streams(tag, wanted, found["commands"])
+        self.check_destination(tag, wanted.jump, found["commands"])
+        if wanted.subtitle is not None:
+            self.check_memory(tag, wanted.subtitle, found["commands"])
+        if wanted.audio is not None:
+            self.check_sound(tag, wanted.audio, found["commands"])
+
+    def check_look(
+        self,
+        tag: str,
+        wanted: ExpectedButton,
+        found: dict[str, Any],
+        objects: Mapping[int, dict[str, Any]],
+        disc_ids: list[int],
+        wanted_ids: list[str],
+    ) -> None:
+        """A button where it was asked for, with its pictures and its neighbors."""
         position = (found["x"], found["y"])
         self.check(position == (wanted.x, wanted.y), f"{tag}: position {position}")
         for state in ("normal", "selected", "activated"):
@@ -823,12 +1069,6 @@ class _Judge(_Files):
             for direction in DIRECTIONS
         }
         self.check(found["neighbors"] == neighbors, f"{tag}: neighbors {found['neighbors']}")
-        self.check_streams(tag, wanted, found["commands"])
-        self.check_destination(tag, wanted.jump, found["commands"])
-        if wanted.subtitle is not None:
-            self.check_memory(tag, wanted.subtitle, found["commands"])
-        if wanted.audio is not None:
-            self.check_sound(tag, wanted.audio, found["commands"])
 
     def check_streams(self, tag: str, wanted: ExpectedButton, commands: list[Command]) -> None:
         """The audio and subtitle settings that a button's commands leave."""

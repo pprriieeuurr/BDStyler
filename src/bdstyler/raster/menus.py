@@ -1,5 +1,9 @@
 """The pictures of the menus: a background and three pictures per button, as PNG.
 
+Those of the pop-up menu of a title too: its background is transparent, with nothing in the places
+of its buttons, and what it shows behind a button is in the pictures of that button
+(``gui/menu_raster.py`` says why).
+
 Each element is drawn as ``gui/painting.py`` draws it: see there what it looks like. What the
 effects of an element add to it (a shadow, an outline, a gradient) is worked out by
 :mod:`bdstyler.core.effects`, for both. ffmpeg reads the pictures that the menus contain.
@@ -16,7 +20,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from bdstyler.bdmv.menu_palette import share_palette
-from bdstyler.bdmv.plan import DiscPlan
+from bdstyler.bdmv.plan import DiscPlan, MenuPlan
 from bdstyler.core import effects
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import tr
@@ -83,32 +87,61 @@ def render_menu_assets(
         path.write_bytes(png(pixels, width, height))
         written.append(path)
 
+    def save_shared(pictures: Sequence[tuple[str, Canvas]]) -> None:
+        """Saves the pictures that share the palette of a menu."""
+        shared = share_palette([picture.rgba() for _, picture in pictures])
+        for (name, picture), pixels in zip(pictures, shared, strict=True):
+            save(name, pixels, picture.width, picture.height)
+
     for menu_plan in plan.menus:
-        menu = project.get_menu(menu_plan.source_id)
-        if menu is None or menu.size != (menu_plan.width, menu_plan.height):
+        menu = _unchanged(project, menu_plan)
+        save(menu_plan.background, _background(menu, fonts).rgb(), *menu.size)
+        save_shared(_states(menu, menu_plan, fonts))
+    for title in plan.titles:
+        if title.popup is None:
+            continue
+        menu = _unchanged(project, title.popup)
+        panel = _panel(menu, fonts)
+        states = _states(menu, title.popup, fonts, panel)
+        for button_plan in title.popup.buttons:
+            rect = button_plan.rect
+            panel.clear(rect.x, rect.y, rect.width, rect.height)
+        save_shared([(title.popup.background, panel), *states])
+    return written
+
+
+def _unchanged(project: Project, menu_plan: MenuPlan) -> Menu:
+    """The menu that ``menu_plan`` was made from, with its buttons where they were then."""
+    menu = project.find_menu(menu_plan.source_id)
+    if menu is None or menu.size != (menu_plan.width, menu_plan.height):
+        raise RasterError(
+            tr("Le menu « {name} » a changé depuis la compilation du plan : recompilez.").format(
+                name=menu_plan.name
+            )
+        )
+    for button_plan in menu_plan.buttons:
+        button = menu.get_button(button_plan.id)
+        if button is None or button.rect != button_plan.rect:
             raise RasterError(
                 tr(
-                    "Le menu « {name} » a changé depuis la compilation du plan : recompilez."
-                ).format(name=menu_plan.name)
+                    "Le bouton « {label} » a changé depuis la compilation du plan : recompilez."
+                ).format(label=button_plan.label)
             )
-        save(menu_plan.background, _background(menu, fonts).rgb(), *menu.size)
-        names: list[str] = []
-        pictures: list[_Painter] = []
-        for button_plan in menu_plan.buttons:
-            button = menu.get_button(button_plan.id)
-            if button is None or button.rect != button_plan.rect:
-                raise RasterError(
-                    tr(
-                        "Le bouton « {label} » a changé depuis la compilation du plan : recompilez."
-                    ).format(label=button_plan.label)
-                )
-            for state in ButtonState:
-                names.append(button_plan.images.for_state(state))
-                pictures.append(_button(button, state, fonts))
-        shared = share_palette([picture.rgba() for picture in pictures])
-        for name, pixels, picture in zip(names, shared, pictures, strict=True):
-            save(name, pixels, picture.width, picture.height)
-    return written
+    return menu
+
+
+def _states(
+    menu: Menu, menu_plan: MenuPlan, fonts: Path, panel: Canvas | None = None
+) -> list[tuple[str, Canvas]]:
+    """The three pictures of each button, by their names in the plan; ``panel``: what a pop-up menu
+    shows behind them.
+    """
+    return [
+        (button_plan.images.for_state(state), _button(button, state, fonts, panel))
+        for button_plan in menu_plan.buttons
+        if (button := menu.get_button(button_plan.id)) is not None
+        for state in ButtonState
+    ]
 
 
 def _background(menu: Menu, fonts: Path) -> _Painter:
@@ -119,6 +152,16 @@ def _background(menu: Menu, fonts: Path) -> _Painter:
     painter.box(screen, menu.background.color)
     if menu.background.kind is BackgroundKind.IMAGE:
         painter.image(screen, menu.background.image_path, menu.background.fit)
+    return _around(painter, menu)
+
+
+def _panel(menu: Menu, fonts: Path) -> _Painter:
+    """The visible elements of a pop-up menu, except the buttons, on a transparent picture."""
+    return _around(_Painter(*menu.size, fonts), menu)
+
+
+def _around(painter: _Painter, menu: Menu) -> _Painter:
+    """``painter`` with the visible elements of the menu, except the buttons."""
     for element in menu.elements:
         if isinstance(element, Button) or not element.visible:
             continue
@@ -172,9 +215,14 @@ def draw_button(button: Button, state: ButtonState, fonts: Path) -> Canvas:
     return _button(button, state, fonts)
 
 
-def _button(button: Button, state: ButtonState, fonts: Path) -> _Painter:
+def _button(
+    button: Button, state: ButtonState, fonts: Path, panel: Canvas | None = None
+) -> _Painter:
+    """A button in ``state``, at its size, over what ``panel`` shows in its place."""
     style = button.style.for_state(state)
     painter = _Painter(button.rect.width, button.rect.height, fonts)
+    if panel is not None:
+        painter.copy(panel, button.rect.x, button.rect.y)
     area = _Area(0, 0, painter.width, painter.height)
     radius = button.style.corner_radius
     painter.box(area, style.fill, radius, style.border_color, style.border_width)

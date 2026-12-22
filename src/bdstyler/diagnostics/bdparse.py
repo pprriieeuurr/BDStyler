@@ -306,6 +306,43 @@ def parse_mobj(data: bytes) -> dict[str, Any]:
 STREAM_KINDS = ("video", "audio", "pg", "ig", "sec_audio", "sec_video", "pip_pg")
 
 
+def _parse_subpaths(reader: Reader, count: int) -> list[dict[str, Any]]:
+    """The sub-paths of a PlayList: clips that a player reads besides those of its play items."""
+    paths = []
+    for _ in range(count):
+        path_len = reader.u32()
+        path_end = reader.pos + path_len
+        reader.skip(1)
+        path_type = reader.u8()
+        repeat = bool(reader.u16() & 1)
+        reader.skip(1)
+        path: dict[str, Any] = {"type": path_type, "repeat": repeat, "items": []}
+        for _ in range(reader.u8()):
+            item_len = reader.u16()
+            item_end = reader.pos + item_len
+            clip = reader.raw(5).decode("ascii", "replace")
+            codec = reader.raw(4).decode("ascii", "replace")
+            flags = reader.u32()
+            path["items"].append(
+                {
+                    "clip": clip,
+                    "codec": codec,
+                    "connection_condition": (flags >> 1) & 15,
+                    "several_clips": bool(flags & 1),
+                    "stc_id": reader.u8(),
+                    "in_time": reader.u32(),
+                    "out_time": reader.u32(),
+                    "sync_item": reader.u16(),
+                    "sync_pts": reader.u32(),
+                }
+            )
+            reader.seek(item_end)
+        path["length_consistent"] = reader.pos == path_end
+        reader.seek(path_end)
+        paths.append(path)
+    return paths
+
+
 def parse_mpls(data: bytes) -> dict[str, Any]:
     reader = Reader(data)
     version = _check_magic(reader, b"MPLS")
@@ -372,7 +409,9 @@ def parse_mpls(data: bytes) -> dict[str, Any]:
                 entry_len = reader.u8()
                 entry_end = reader.pos + entry_len
                 entry_type = reader.u8()
-                pid = reader.u16() if entry_type == 1 else None
+                # 2: a stream of the clip of a sub-path, which the entry names before the PID
+                place = {"subpath": reader.u8(), "subclip": reader.u8()} if entry_type == 2 else {}
+                pid = reader.u16() if entry_type in (1, 2) else None
                 reader.seek(entry_end)
                 attr_len = reader.u8()
                 attr_end = reader.pos + attr_len
@@ -385,6 +424,7 @@ def parse_mpls(data: bytes) -> dict[str, Any]:
                         "pid": pid,
                         "coding": f"0x{coding:02X}",
                         "attr": attributes.hex(),
+                        **place,
                     }
                 )
         item["streams"] = streams
@@ -392,6 +432,7 @@ def parse_mpls(data: bytes) -> dict[str, Any]:
         reader.seek(item_end)
         items.append(item)
     out["items"] = items
+    out["subpaths"] = _parse_subpaths(reader, out["n_subpaths"])
     out["playlist_length_consistent"] = reader.pos == list_end
     # PlayListMark
     reader.seek(mark_pos)
@@ -486,8 +527,8 @@ def parse_clpi(data: bytes) -> dict[str, Any]:
     out["programs"] = programs
     # CPI / EP_map
     reader.seek(cpi_pos)
-    reader.skip(4)  # length of the CPI section
-    cpi_type = reader.u16() & 0xF
+    cpi_len = reader.u32()  # 0: a clip that is read from its start to its end has no CPI
+    cpi_type = reader.u16() & 0xF if cpi_len else 0
     out["cpi_type"] = cpi_type
     if cpi_type == 1:
         ep_base = reader.pos
@@ -562,6 +603,16 @@ def _psi_section(payload: bytes, table: str) -> bytes:
     if len(section) < _PSI_HEAD:
         raise ParseError(f"{table} cut short: {len(section)} bytes of it in its packet")
     return section
+
+
+def _program_pid(entries: bytes) -> int | None:
+    """PID of the PMT, from the entries of a PAT: that of its first program. Program 0 is none:
+    it names the PID of another table (the SIT of the clips of most discs).
+    """
+    for at in range(0, len(entries) - 3, 4):
+        if entries[at] or entries[at + 1]:
+            return (entries[at + 2] & 0x1F) << 8 | entries[at + 3]
+    return None
 
 
 def parse_pmt(section: bytes) -> dict[str, Any]:
@@ -825,7 +876,7 @@ def read_m2ts(path: Path, *, progress: Callable[[int], None] | None = None) -> d
                 pat_crc_ok = crc32_mpeg2(section[: 3 + length - 4]) == int.from_bytes(
                     section[3 + length - 4 : 3 + length], "big"
                 )
-                pmt_pid = ((section[10] & 0x1F) << 8) | section[11]
+                pmt_pid = _program_pid(section[8 : 3 + length - 4])
             elif pmt_pid is not None and pid == pmt_pid and unit_start and pmt is None:
                 pmt = parse_pmt(_psi_section(payload, f"{path.name}: PMT"))
                 for stream in pmt["streams"]:

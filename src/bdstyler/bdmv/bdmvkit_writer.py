@@ -100,6 +100,13 @@ anything is encoded (:meth:`BdmvkitWriter._measured_music`). The clip is encoded
 in step 3, without progress: about a quarter of its length on the development machine (75 s for
 5 minutes), which the message of that step announces.
 
+Pop-up menu of a movie (``TitlePlan.popup``, **experimental**): ``bdmvkit`` can multiplex one at
+the start of the clip of the movie, which only a player that has read that start then shows.
+BDStyler makes it a small clip of its own that the player reads before the movie starts, and that
+the PlayLists of the movie name (:mod:`bdstyler.bdmv.popup`): its pictures are read and coded in
+step 1, its buttons declared to the navigation in step 3, its files added last, for a 720 disc as
+for a 1080 one.
+
 Writing the folder (step 3: encoding the menus, reading the clips) remains a blocking call of
 ``bdmvkit`` for a 1080 disc: a cancellation requested during this step takes effect at its end.
 
@@ -113,8 +120,8 @@ arrival times included, is what a 1080 disc goes through.
 
 Known limits of ``bdmvkit`` 0.8.0, reported by :meth:`BdmvkitWriter.unsupported`: a 1080 disc has
 the frame rates 23.976, 25 and 29.97 and 1920×1080 menus; a 720 disc has 23.976, 50 and 59.94 and
-1280×720 menus, no pop-up menu and no video background (it copies a 1280×720 video as a 1080 disc
-copies its own formats, :mod:`bdstyler.bdmv.copy_rules`).
+1280×720 menus, no video background (it copies a 1280×720 video as a 1080 disc copies its own
+formats, :mod:`bdstyler.bdmv.copy_rules`).
 """
 
 from __future__ import annotations
@@ -123,7 +130,7 @@ import importlib
 import math
 import shutil
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
@@ -161,7 +168,16 @@ from bdstyler.bdmv.plan import (
     forced_copy_hint,
     forced_copy_impossible,
 )
-from bdstyler.bdmv.stream_memory import remembered_streams
+from bdstyler.bdmv.popup import (
+    PopupFiles,
+    clip_bytes,
+    declare_buttons,
+    popup_files,
+    read_popups,
+    write_popups,
+)
+from bdstyler.bdmv.popup_stream import PopupPage
+from bdstyler.bdmv.stream_memory import Relisted, remembered_streams
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import (
     ChapterAlignment,
@@ -309,6 +325,24 @@ def _button_arguments(
             None,
         )
     return None, None, None
+
+
+def _popup_files(
+    disc: Any,
+    formats: Any,
+    plan: DiscPlan,
+    pages: Mapping[int, PopupPage],
+    relisted: Relisted,
+) -> list[PopupFiles]:
+    """The pop-up menus of ``disc``, which has just been written, within the contexts that complete
+    its navigation: their buttons run what those of its menus run.
+    """
+    if not pages:
+        return []
+    navigation = importlib.import_module("bdmvkit.nav").Navigation(disc.program(play_all=False))
+    rate = (plan.frame_rate.numerator, plan.frame_rate.denominator)
+    video = disc_720.VIDEO if plan.video_format is VideoFormat.HD_720 else "1080"
+    return popup_files(navigation, plan, pages, relisted, formats.video_codes(rate, video)[1])
 
 
 def _navigation(button: ButtonPlan) -> dict[str, str]:
@@ -714,7 +748,7 @@ def _fixed_bytes(plan: DiscPlan) -> int:
     and the slack of the video buffer (as ``size_bound`` counts them, rounding included).
     """
     movie = _TITLE_FILES_BYTES + math.ceil(_VBV_BITS / 8 * _MUX_OVERHEAD) + 1
-    menus = sum(_menu_bytes(menu) for menu in plan.menus)
+    menus = sum(_menu_bytes(menu) for menu in plan.menus) + clip_bytes(plan)
     return _DISC_FILES_BYTES + menus + movie * len(plan.titles)
 
 
@@ -1023,6 +1057,17 @@ class BdmvkitWriter:
                 if (menu.width, menu.height) != _MENU_SIZE
             )
         problems.extend(
+            tr("{popup} : {width}×{height}, alors que les images du disque sont en {frame}").format(
+                popup=title.popup.name,
+                width=title.popup.width,
+                height=title.popup.height,
+                frame="{}×{}".format(*plan.frame_size),
+            )
+            for title in plan.titles
+            if title.popup is not None
+            and (title.popup.width, title.popup.height) != plan.frame_size
+        )
+        problems.extend(
             tr(
                 "« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
                 "d'un disque en porte {total:g})"
@@ -1051,6 +1096,7 @@ class BdmvkitWriter:
             return None
         rates = self.video_rates(plan)
         total = _DISC_FILES_BYTES + sum(_menu_bytes(menu) for menu in plan.menus)
+        total += clip_bytes(plan)
         for number, title in enumerate(plan.titles):
             if title.duration_s is None:
                 return None
@@ -1091,7 +1137,8 @@ class BdmvkitWriter:
         self._preflight(plan, assets_dir, out_dir)
         kit, encode, formats = _import_kit()
         context.report(tr("Analyse des sources"), 0.0)
-        jobs = self._clip_jobs(plan, assets_dir, context)  # before writing anything
+        pages = self._popup_pages(kit, encode, plan, assets_dir)  # before writing anything
+        jobs = self._clip_jobs(plan, assets_dir, context)
         plan = self._measured_music(plan, context)
         lead = 0.0  # the part of the bar that the measure of the loudness takes
         levels: list[str] = []  # what it could not do
@@ -1130,7 +1177,7 @@ class BdmvkitWriter:
             later.report(writing, _ENCODE_SHARE)
             try:
                 # bdmvkit's navigation, completed; the PlayLists it adds come after it
-                with kept_selection(), remembered_streams(out_dir):
+                with kept_selection(), remembered_streams(out_dir) as relisted:
                     disc_720.write_disc(
                         disc,
                         plan,
@@ -1140,9 +1187,11 @@ class BdmvkitWriter:
                         context=later.scaled(_ENCODE_SHARE, _DISC_SHARE),
                         message=writing,
                     )
+                    popups = _popup_files(disc, formats, plan, pages, relisted)
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
             clips = self._fix_ats(out_dir, later)
+            clips += write_popups(out_dir, popups)  # their arrival times are right already
         finally:
             if owns_work_dir and not options.keep_work_dir:
                 try:
@@ -1174,7 +1223,8 @@ class BdmvkitWriter:
             for subtitle in title.subtitles
             if subtitle.asset is not None and not (assets_dir / subtitle.asset).is_file()
         ]
-        for menu in plan.menus:
+        popups = [title.popup for title in plan.titles if title.popup is not None]
+        for menu in [*plan.menus, *popups]:
             wanted = [menu.background]
             for button in menu.buttons:
                 wanted += [button.images.normal, button.images.selected, button.images.activated]
@@ -1242,6 +1292,20 @@ class BdmvkitWriter:
                 )
             )
         return jobs
+
+    def _popup_pages(
+        self, kit: Any, encode: Any, plan: DiscPlan, assets_dir: Path
+    ) -> dict[int, PopupPage]:
+        """The pop-up menus of the movies, coded; one that the format does not allow stops here."""
+
+        def picture(path: Path, size: tuple[int, int]) -> bytes:
+            try:
+                pixels: bytes = encode.picture(str(path), size)[2]
+            except kit.BdmvError as exc:
+                raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
+            return pixels
+
+        return read_popups(plan, assets_dir, picture)
 
     def _measured_music(self, plan: DiscPlan, context: TaskContext) -> DiscPlan:
         """The plan with the length of the music of each menu as measured just now (once per
@@ -1454,6 +1518,7 @@ class BdmvkitWriter:
                 )
             except kit.BdmvError as exc:
                 raise BackendError(tr("bdmvkit : {error}").format(error=exc)) from exc
+        declare_buttons(disc, plan.titles, partial(_action, slugs=slugs))
         return disc, notes, bar.end
 
     def _own_subtitles(

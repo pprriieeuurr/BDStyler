@@ -69,11 +69,13 @@ def natural_order(paths: Sequence[Path]) -> list[Path]:
 
 
 def _actions(project: Project) -> Iterator[Action]:
-    """Every navigation action of the project: buttons, end of the titles, disc startup."""
+    """Every navigation action of the project: buttons (those of the pop-up menus too), end of
+    the titles, disc startup.
+    """
     yield project.first_play
     for title in project.titles:
         yield title.end_action
-    for menu in project.menus:
+    for menu in project.every_menu():
         for button in menu.buttons():
             yield from button.actions
 
@@ -184,7 +186,9 @@ def plan_slot_removal(project: Project) -> SlotRemoval:
     removed = set(removal.titles)
     if not removed:
         return removal
-    for menu in project.menus:
+    # the pop-up menu of a title goes with it
+    popups = [t.popup for t in project.titles if t.popup is not None and t.id not in removed]
+    for menu in [*project.menus, *popups]:
         gone = [button.id for button in menu.buttons() if _leads_to(button, removed)]
         if gone:
             removal.buttons[menu.id] = gone

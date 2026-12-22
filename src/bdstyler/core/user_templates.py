@@ -127,7 +127,8 @@ def template_project(project: Project) -> Project:
     what they play when they end, what the disc starts with, and how its colors follow the
     variants of a template; of the settings of the disc, only its video format (the size of its
     menus) and the look of the subtitles. A video background becomes a solid color, and a picture
-    that a background does not show is left out.
+    that a background does not show is left out. So are the pop-up menus: their buttons are the
+    tracks and the chapters of a video that the template does not have.
     """
     kept = copy.deepcopy(project)
     kept.name = ""  # a project made from it is named as usual

@@ -1,0 +1,376 @@
+"""The interactive graphics (IG) stream of a pop-up menu: its buttons and what lies around them.
+
+A menu of the disc is a clip of its own: its background is a video, and its IG stream only carries
+its buttons. A pop-up menu has no background but the movie, so that everything it shows goes into
+its IG stream — and a player only draws buttons:
+
+* a **button** has its three pictures, drawn over what is behind it in the menu (a panel, say),
+  the neighbors that the arrows lead to and the commands that it runs;
+* **what lies around the buttons** — the panel, the captions — is cut into **parts**
+  (:func:`parts_around`): buttons that show one picture, run nothing and that no arrow leads to.
+  The pictures of two buttons may not overlap (each is a "button overlap group" of its own), hence
+  the cut: a part never goes under a button.
+
+The stream is **preloaded**: the player reads it whole, from a clip of its own, before the movie
+starts (:mod:`bdstyler.bdmv.popup_clip`), so that the menu is there wherever the movie is played
+from and whatever jumps are made in it. Its composition says so (``stream_model`` 1), and says that
+it waits for the pop-up key of the remote (``user_interface_model`` 1). Both make its layout differ
+from that of a menu, which ``bdmvkit.igs`` writes: a preloaded composition does not have the two
+time-outs of a multiplexed one.
+
+All the pictures share the palette of the page, 254 colors at most, as those of a menu do
+(:mod:`bdstyler.bdmv.menu_palette`). The segments carry the times of the decoder model, as the
+subtitles that BDStyler writes do (:mod:`bdstyler.bdmv.pgs`), at the rates of the decoder of the
+menus, half those of the subtitles: the composition and the palette are decoded first, then the
+objects one after the other, and the menu can be shown once they are all there and the plane is
+drawn.
+
+Everything here is computed from bytes: no file, no Qt.
+"""
+
+from __future__ import annotations
+
+import struct
+import sys
+from array import array
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from itertools import pairwise
+
+from bdstyler.bdmv.menu_palette import MAX_COLORS, share_palette
+from bdstyler.bdmv.pgs import rle, ycrcb
+from bdstyler.i18n import tr
+from bdstyler.models import Rect
+
+__all__ = [
+    "MAX_GROUPS",
+    "Part",
+    "PopupButton",
+    "PopupError",
+    "PopupPage",
+    "PopupPictures",
+    "Segment",
+    "page_of",
+    "parts_around",
+    "segments",
+]
+
+#: Types of the segments: composition, palette, object, end.
+ICS, PDS, ODS, END = 0x18, 0x14, 0x15, 0x80
+#: What a page may hold: its number of button overlap groups is one byte.
+MAX_GROUPS = 255
+#: The decoded objects of a page all stay in the memory of the player, which has 16 MiB for them.
+MAX_DECODED = 16 * 1024 * 1024
+#: The largest payload of a segment: with its 3 bytes and the 13 of the times and of the header of
+#: its PES packet, the length of that packet still fits in 16 bits (as for the subtitles).
+_MAX_SEGMENT = 0xFFEF
+#: The least width and height of an object, the minimum of some decoders (as for the subtitles).
+_MIN_SIZE = 8
+#: Rows without anything visible that cut a part in two: they would only take memory.
+_EMPTY_ROWS = 16
+#: The rates of the decoder model of the menus, in pixels (bytes) per second: an object is decoded
+#: at 64 Mb/s, the plane is drawn at 128 Mb/s.
+_DECODING_RATE = 8_000_000
+_DRAWING_RATE = 16_000_000
+_CLOCK = 90_000
+_NO_NUMBER = 0xFFFF
+_NO_SOUND = 0xFF
+
+
+class PopupError(ValueError):
+    """A pop-up menu that cannot be written; the message is for the user."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PopupButton:
+    """A button of the menu. The pictures are RGBA (straight alpha), of the size of ``rect``;
+    ``neighbors``: the buttons that the up, down, left and right keys lead to, by their identifier
+    (``None``: the key does nothing).
+    """
+
+    id: str
+    rect: Rect
+    normal: bytes
+    selected: bytes
+    activated: bytes
+    neighbors: tuple[str | None, str | None, str | None, str | None] = (None, None, None, None)
+
+
+@dataclass(frozen=True, slots=True)
+class Part:
+    """A piece of what the menu shows around its buttons: where, and its RGBA picture."""
+
+    rect: Rect
+    picture: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class PopupPictures:
+    """What the menu shows: its frame, its buttons and the parts around them."""
+
+    size: tuple[int, int]
+    default: str  # identifier of the button selected as the menu opens
+    buttons: tuple[PopupButton, ...]
+    parts: tuple[Part, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Segment:
+    """A segment of the stream: its type, its payload and the times at which it is decoded and
+    takes effect (90 kHz, from the start of the decoding).
+    """
+
+    kind: int
+    payload: bytes
+    pts: int
+    dts: int
+
+
+@dataclass(frozen=True, slots=True)
+class PopupPage:
+    """A menu ready to be written, but for the commands of its buttons: they change from one
+    PlayList to another (:mod:`bdstyler.bdmv.popup`), its pictures do not.
+    """
+
+    pictures: PopupPictures
+    palette: bytes  # payload of the segment
+    objects: tuple[bytes, ...]  # coded, in the order of their numbers
+    sizes: tuple[tuple[int, int], ...]  # width and height of each object
+
+
+# --------------------------------------------------------------------------- #
+# What lies around the buttons
+# --------------------------------------------------------------------------- #
+def parts_around(panel: bytes, size: tuple[int, int], buttons: Sequence[Rect]) -> list[Part]:
+    """``panel`` — an RGBA picture as large as the frame, transparent where the movie is seen — cut
+    into parts that never go under ``buttons``, each cropped to what is visible in it.
+
+    The frame is cut into bands at the top and at the bottom of every button; in each band, the
+    columns between the buttons are the places that a part can take, and two bands with the same
+    columns make one. A place less than 8 pixels wide or high, between two buttons that nearly
+    touch, stays empty: no decoder is asked for an object that small.
+    """
+    width, height = size
+    if len(panel) != width * height * 4:
+        raise ValueError(f"the panel is not a picture of {width} x {height}")
+    opacity = panel[3::4]
+    places: list[Rect] = []
+    started: dict[tuple[int, int], int] = {}  # a column still open: where it starts
+    limits = sorted({0, height, *(y for r in buttons for y in (r.y, r.bottom) if 0 < y < height)})
+    for top, bottom in pairwise(limits):
+        columns = _free_columns(width, [r for r in buttons if r.y < bottom and r.bottom > top])
+        for column in [column for column in started if column not in columns]:
+            places.append(_place(column, started.pop(column), top))
+        for column in columns:
+            started.setdefault(column, top)
+    places += [_place(column, top, height) for column, top in started.items()]
+    found = [part for place in places for part in _visible_parts(opacity, width, place)]
+    found.sort(key=lambda rect: (rect.y, rect.x))
+    return [Part(rect, _cropped(panel, width, rect)) for rect in found]
+
+
+def _free_columns(width: int, buttons: Sequence[Rect]) -> list[tuple[int, int]]:
+    """The spans of a band that no button takes."""
+    free: list[tuple[int, int]] = []
+    left = 0
+    for rect in sorted(buttons, key=lambda rect: rect.x):
+        if rect.x > left:
+            free.append((left, min(rect.x, width)))
+        left = max(left, rect.right)
+    if left < width:
+        free.append((left, width))
+    return free
+
+
+def _place(column: tuple[int, int], top: int, bottom: int) -> Rect:
+    return Rect(column[0], top, column[1] - column[0], bottom - top)
+
+
+def _visible_parts(opacity: bytes, width: int, place: Rect) -> list[Rect]:
+    """What is visible in ``place``: boxes one below the other, cut where enough rows are empty."""
+    if place.width < _MIN_SIZE or place.height < _MIN_SIZE:
+        return []
+    boxes: list[Rect] = []
+    first = last = -1  # the rows of the box being made
+    left = right = 0
+    for y in range(place.y, place.bottom + 1):
+        row = opacity[y * width + place.x : y * width + place.right] if y < place.bottom else b""
+        visible = row.lstrip(b"\0")
+        if visible:
+            start = len(row) - len(visible)
+            end = len(row.rstrip(b"\0"))
+            if first < 0:
+                first, left, right = y, start, end
+            last, left, right = y, min(left, start), max(right, end)
+        elif first >= 0 and (y - last > _EMPTY_ROWS or y == place.bottom):
+            box = Rect(place.x + left, first, right - left, last + 1 - first)
+            boxes.append(_grown(box, place))
+            first = -1
+    return boxes
+
+
+def _grown(box: Rect, place: Rect) -> Rect:
+    """``box`` made at least 8 pixels wide and high, inside ``place``."""
+    width, height = max(box.width, _MIN_SIZE), max(box.height, _MIN_SIZE)
+    x = min(box.x, place.right - width)
+    y = min(box.y, place.bottom - height)
+    return Rect(x, y, width, height)
+
+
+def _cropped(picture: bytes, width: int, rect: Rect) -> bytes:
+    """The pixels of ``rect`` in an RGBA picture ``width`` pixels wide."""
+    line = rect.width * 4
+    starts = range((rect.y * width + rect.x) * 4, (rect.bottom * width + rect.x) * 4, width * 4)
+    return b"".join(picture[start : start + line] for start in starts)
+
+
+# --------------------------------------------------------------------------- #
+# The objects and their palette
+# --------------------------------------------------------------------------- #
+def page_of(pictures: PopupPictures) -> PopupPage:
+    """The pictures of the menu coded as the objects of a page: three for each button (normal,
+    selected, activated), then one for each part. Raises :class:`PopupError` when the format does
+    not allow the menu.
+    """
+    if not pictures.buttons:
+        raise PopupError(tr("un menu pop-up a besoin d'au moins un bouton"))
+    groups = len(pictures.buttons) + len(pictures.parts)
+    if groups > MAX_GROUPS:
+        raise PopupError(
+            tr(
+                "trop de boutons et d'éléments : {count} morceaux à afficher, {most} au plus "
+                "(rapprochez les éléments, ou retirez-en)"
+            ).format(count=groups, most=MAX_GROUPS)
+        )
+    frame = Rect(0, 0, *pictures.size)
+    drawn: list[tuple[Rect, bytes]] = []
+    for button in pictures.buttons:
+        drawn += [(button.rect, p) for p in (button.normal, button.selected, button.activated)]
+    drawn += [(part.rect, part.picture) for part in pictures.parts]
+    for rect, picture in drawn:
+        if not frame.contains(rect):
+            raise ValueError(f"{rect} is not inside the frame of {frame.width} x {frame.height}")
+        if len(picture) != rect.width * rect.height * 4:
+            raise ValueError(f"a picture of the menu is not {rect.width} x {rect.height}")
+    if sum(rect.width * rect.height for rect, _ in drawn) > MAX_DECODED:
+        raise PopupError(
+            tr(
+                "ses images sont trop grandes pour la mémoire d'une platine : {most} millions de "
+                "pixels au plus, en comptant les trois états de chaque bouton"
+            ).format(most=MAX_DECODED // 1_000_000)
+        )
+    palette, indexed = _indexed([picture for _, picture in drawn])
+    sizes = tuple((rect.width, rect.height) for rect, _ in drawn)
+    objects = tuple(rle(pixels, *size) for pixels, size in zip(indexed, sizes, strict=True))
+    return PopupPage(pictures, palette, objects, sizes)
+
+
+def _indexed(pictures: Sequence[bytes]) -> tuple[bytes, list[bytes]]:
+    """The payload of the palette that the pictures share, and the pictures in its entries: the
+    entry 0 is what is transparent, the colors are numbered from 1, the most frequent first.
+    """
+    counts: Counter[int] = Counter()
+    shared = share_palette(pictures, MAX_COLORS)
+    pixels = [memoryview(picture).cast("I") for picture in shared]
+    for each in pixels:
+        counts.update(each)
+    colors = {color: color.to_bytes(4, sys.byteorder) for color in counts}
+    visible = [color for color in counts if colors[color][3]]
+    visible.sort(key=lambda color: (-counts[color], colors[color]))
+    entries = dict.fromkeys(counts, 0) | {color: k for k, color in enumerate(visible, 1)}
+    table = bytes([0, 0, 0, 16, 128, 128, 0])  # palette 0, version 0; the transparent entry
+    for entry, color in enumerate(visible, 1):
+        red, green, blue, alpha = colors[color]
+        table += bytes([entry, *ycrcb((red, green, blue)), alpha])
+    return table, [array("B", map(entries.__getitem__, each)).tobytes() for each in pixels]
+
+
+# --------------------------------------------------------------------------- #
+# The segments
+# --------------------------------------------------------------------------- #
+def segments(
+    page: PopupPage, commands: Mapping[str, Sequence[bytes]], frame_rate: int
+) -> list[Segment]:
+    """The stream of the menu, its buttons running ``commands`` (12 bytes each, by the identifier
+    of the button); ``frame_rate``: the code of the rate of the movie that it is shown over.
+    """
+    composition = _composition(page, commands, frame_rate)
+    if len(composition) > _MAX_SEGMENT:
+        raise PopupError(tr("trop de boutons pour un menu pop-up"))
+    clock = 0
+    coded: list[Segment] = []
+    for number, (data, (width, height)) in enumerate(zip(page.objects, page.sizes, strict=True)):
+        decoded = clock + -(-_CLOCK * width * height // _DECODING_RATE)
+        content = (len(data) + 4).to_bytes(3, "big") + struct.pack(">HH", width, height) + data
+        room = _MAX_SEGMENT - 4
+        chunks = [content[at : at + room] for at in range(0, len(content), room)]
+        for position, chunk in enumerate(chunks):
+            last = position == len(chunks) - 1
+            flags = (0x80 if position == 0 else 0) | (0x40 if last else 0)
+            head = struct.pack(">HBB", number, 0, flags)  # its number, version 0
+            coded.append(Segment(ODS, head + chunk, decoded if last else clock, clock))
+        clock = decoded
+    drawn = sum(width * height for width, height in page.sizes)
+    plane = page.pictures.size[0] * page.pictures.size[1]
+    shown = clock + -(-_CLOCK * (plane + min(drawn, plane)) // _DRAWING_RATE)
+    return [
+        Segment(ICS, composition, shown, 0),
+        Segment(PDS, page.palette, 0, 0),
+        *coded,
+        Segment(END, b"", clock, clock),
+    ]
+
+
+def _composition(
+    page: PopupPage, commands: Mapping[str, Sequence[bytes]], frame_rate: int
+) -> bytes:
+    """The payload of the interactive composition segment: one page, a group for each button and
+    each part, preloaded, waiting for the pop-up key, without any time-out.
+    """
+    pictures = page.pictures
+    numbers = {button.id: number for number, button in enumerate(pictures.buttons)}
+    default = numbers[pictures.default]
+    groups = b""
+    for number, button in enumerate(pictures.buttons):
+        moves = [numbers[to] if to is not None else number for to in button.neighbors]
+        states = (3 * number, 3 * number + 1, 3 * number + 2)
+        run = list(commands[button.id])
+        # the number keys of the remote choose the buttons, in their order, from 1
+        groups += _group(number, number + 1, button.rect, moves, states, run)
+    first_part = 3 * len(pictures.buttons)
+    for position, part in enumerate(pictures.parts):
+        # No key leads to a part. A software player may still select it with the mouse: every
+        # arrow then goes back to the default button.
+        states = (first_part + position,) * 3
+        number = len(pictures.buttons) + position
+        groups += _group(number, _NO_NUMBER, part.rect, [default] * 4, states, [])
+    body = struct.pack(">BB8s2s2sB", 0, 0, b"", b"", b"", 0)  # page 0, no mask, no effect
+    body += struct.pack(">HH", default, _NO_NUMBER)  # selected first; none activated
+    body += struct.pack(">BB", 0, len(pictures.buttons) + len(pictures.parts)) + groups
+    # stream model 1 (preloaded) and interface model 1 (pop-up); no user time-out; one page
+    interactive = b"\xc0" + bytes(3) + b"\x01" + body
+    width, height = pictures.size
+    head = struct.pack(">HHB", width, height, frame_rate << 4)
+    head += struct.pack(">HB", 0, 0x80)  # composition 0, which starts an epoch
+    return head + b"\xc0" + len(interactive).to_bytes(3, "big") + interactive
+
+
+def _group(
+    number: int,
+    digit: int,
+    rect: Rect,
+    moves: Sequence[int],
+    states: Sequence[int],
+    commands: Sequence[bytes],
+) -> bytes:
+    """A button overlap group of one button."""
+    if any(len(command) != 12 for command in commands):
+        raise ValueError("a navigation command is 12 bytes")
+    normal, selected, activated = states
+    button = struct.pack(">HHBHH4H", number, digit, 0, rect.x, rect.y, *moves)
+    button += struct.pack(">HHB", normal, normal, 0)
+    button += struct.pack(">BHHB", _NO_SOUND, selected, selected, 0)
+    button += struct.pack(">BHH", _NO_SOUND, activated, activated)
+    button += struct.pack(">H", len(commands)) + b"".join(commands)
+    return struct.pack(">HB", number, 1) + button

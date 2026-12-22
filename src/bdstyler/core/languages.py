@@ -3,7 +3,8 @@
 :func:`guess_language` guesses the language of a subtitle file from its name, following the
 common conventions (``film.fr.srt``, ``film.fre.srt``, ``film.French.srt``, ``film_FRA.srt``);
 :func:`language_code` normalizes a code typed or read elsewhere (two or three letters,
-"terminological" variant ``fra``/``deu`` brought back to ``fre``/``ger``).
+"terminological" variant ``fra``/``deu`` brought back to ``fre``/``ger``); :func:`language_label`
+names a language on a button, for whoever watches the disc.
 """
 
 from __future__ import annotations
@@ -11,9 +12,16 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import TERMINOLOGIC_LANGUAGES
 
-__all__ = ["UNDETERMINED", "guess_language", "has_forced_token", "language_code"]
+__all__ = [
+    "UNDETERMINED",
+    "guess_language",
+    "has_forced_token",
+    "language_code",
+    "language_label",
+]
 
 UNDETERMINED = "und"
 
@@ -37,6 +45,25 @@ _NAMES = {
     "korean": "kor", "arabic": "ara", "polish": "pol", "swedish": "swe", "danish": "dan",
     "norwegian": "nor", "finnish": "fin", "greek": "gre", "turkish": "tur", "hebrew": "heb",
 }  # fmt: skip
+#: The languages of the discs in themselves, those written in the Latin alphabet: every font of a
+#: menu has their letters, and whoever speaks one looks for that name.
+_OWN_NAMES = {
+    "baq": "Euskara", "cat": "Català", "cze": "Čeština", "dan": "Dansk", "dut": "Nederlands",
+    "eng": "English", "est": "Eesti", "fin": "Suomi", "fre": "Français", "ger": "Deutsch",
+    "hrv": "Hrvatski", "hun": "Magyar", "ice": "Íslenska", "ind": "Bahasa Indonesia",
+    "ita": "Italiano", "lav": "Latviešu", "lit": "Lietuvių", "may": "Bahasa Melayu",
+    "nob": "Norsk", "nor": "Norsk", "pol": "Polski", "por": "Português", "rum": "Română",
+    "slo": "Slovenčina", "slv": "Slovenščina", "spa": "Español", "swe": "Svenska",
+    "tur": "Türkçe", "vie": "Tiếng Việt",
+}  # fmt: skip
+#: The others, in the language of the interface: a font may lack their own letters.
+_OTHER_NAMES = {
+    "ara": tr_noop("Arabe"), "bul": tr_noop("Bulgare"), "chi": tr_noop("Chinois"),
+    "gre": tr_noop("Grec"), "heb": tr_noop("Hébreu"), "hin": tr_noop("Hindi"),
+    "jpn": tr_noop("Japonais"), "kor": tr_noop("Coréen"), "per": tr_noop("Persan"),
+    "rus": tr_noop("Russe"), "srp": tr_noop("Serbe"), "tha": tr_noop("Thaï"),
+    "ukr": tr_noop("Ukrainien"),
+}  # fmt: skip
 _KNOWN = {*_TWO_LETTERS.values(), *TERMINOLOGIC_LANGUAGES.values(), UNDETERMINED, "mul", "zxx"}
 #: The words of a file name: what its spaces, dots, underscores, hyphens and brackets separate.
 _TOKEN = re.compile(r"[^\s._\-\[\]()]+")
@@ -57,6 +84,17 @@ def language_code(text: str) -> str | None:
         token = TERMINOLOGIC_LANGUAGES.get(token, token)
         return token if token in _KNOWN else None
     return None
+
+
+def language_label(code: str) -> str | None:
+    """Name of a language on a button of the disc: in itself ("Français", "English"), or in the
+    language of the interface when it is not written in the Latin alphabet; ``None`` for a code
+    that has no name here (``und``…).
+    """
+    known = language_code(code) or ""
+    if known in _OWN_NAMES:
+        return _OWN_NAMES[known]
+    return tr(_OTHER_NAMES[known]) if known in _OTHER_NAMES else None
 
 
 def guess_language(path: Path) -> str:

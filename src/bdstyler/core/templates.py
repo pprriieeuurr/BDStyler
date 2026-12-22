@@ -21,7 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from bdstyler.core.navigation import auto_navigation
-from bdstyler.core.palette import color_uses, coloring_of_variants
+from bdstyler.core.palette import coloring_of_variants, disc_color_uses
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import tr, tr_noop, trc
 from bdstyler.models import (
@@ -1410,12 +1410,13 @@ def infer_coloring(project: Project) -> Coloring | None:
 
     The color of an effect that is switched off, in the project or in what the template builds,
     is no color of the menus (:attr:`~bdstyler.core.palette.ColorUse.idle`): the template gives
-    none there, or the project shows none, and whatever the field holds is not compared.
+    none there, or the project shows none, and whatever the field holds is not compared. Neither are
+    the pop-up menus of the titles, which no template draws.
     """
-    wanted = color_uses(project)
+    wanted = disc_color_uses(project)
 
     def painted_alike(build: Project) -> bool:
-        given = color_uses(build)
+        given = disc_color_uses(build)
         return len(given) == len(wanted) and all(
             mine.kind == theirs.kind and (mine.idle or theirs.idle or mine.color == theirs.color)
             for mine, theirs in zip(wanted, given, strict=True)

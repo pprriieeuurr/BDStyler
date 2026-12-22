@@ -502,6 +502,25 @@ def _missing_pictures(project: Project, readable: ReadablePicture | None) -> tup
                         "sa place."
                     ).format(menu=menu.name, image=element.path.name)
                 )
+    for title in project.titles:
+        for element in () if title.popup is None else title.popup.elements:
+            if not isinstance(element, ImageElement) or not element.visible or element.path is None:
+                continue
+            if not element.path.is_file():
+                found.append(
+                    tr(
+                        "« {title} » : l'image « {image} » de son menu pop-up est introuvable ; un "
+                        "repère « Image introuvable » sera gravé à sa place."
+                    ).format(title=title.name, image=element.path.name)
+                )
+            elif readable is not None and not readable(element.path):
+                found.append(
+                    tr(
+                        "« {title} » : l'image « {image} » de son menu pop-up ne peut pas être lue "
+                        "(fichier abîmé ou format inconnu) ; un repère « Image introuvable » sera "
+                        "gravé à sa place."
+                    ).format(title=title.name, image=element.path.name)
+                )
     return tuple(found)
 
 

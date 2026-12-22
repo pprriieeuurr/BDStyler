@@ -44,7 +44,11 @@ class MenuMusic:
 
 @dataclass(kw_only=True)
 class Menu:
-    """A menu = an IGS page (buttons) + its background (video/image) in a dedicated clip."""
+    """A menu = an IGS page (buttons) + its background (video/image) in a dedicated clip.
+
+    The pop-up menu of a title (:attr:`~bdstyler.models.title.Title.popup`) is one too, shown over
+    the movie: neither its background nor its music is used, nor its name shown.
+    """
 
     id: str = field(default_factory=new_id)
     name: str = "Menu"

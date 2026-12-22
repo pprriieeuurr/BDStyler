@@ -13,6 +13,10 @@ Numbering conventions, common to all writers:
 * the **chapters** are numbered from 1 in chronological order. A chapter at 0 s always exists
   on the disc: if the project does not place one at the very start, it is added and the
   numbers requested by the actions are shifted accordingly (the plan takes care of it).
+
+The **pop-up menu** of a movie (:attr:`TitlePlan.popup`) is not one of the menus: it has no
+number of its own and nothing leads to it. It is shown over the movie by a key of the remote,
+and each of its buttons closes it.
 """
 
 from __future__ import annotations
@@ -23,7 +27,7 @@ import unicodedata
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 
@@ -100,6 +104,7 @@ from bdstyler.models import (
     to_jsonable,
     validate_project,
 )
+from bdstyler.models.validation import popup_name
 from bdstyler.subtitle_files import is_styled_file, is_subtitle_file
 
 __all__ = [
@@ -349,6 +354,13 @@ class TitlePlan:
     #: :func:`~bdstyler.bdmv.rate_conversion.frame_pick`). Never above 1 for a copied video, nor
     #: for one whose fields are built (it keeps them all).
     frame_pick: int = 1
+    #: EXPERIMENTAL: the menu that the pop-up key of the remote shows over the movie while it
+    #: plays on (:mod:`bdstyler.bdmv.popup`); ``None``: none. Its ``number`` is that of the movie,
+    #: its ``background`` a picture as large as the frame, transparent where the movie is seen,
+    #: and it never has a music. A track number that a button chooses is one that the movie has; a
+    #: jump to this very movie goes to a chapter of it without starting it again. Every button
+    #: closes the menu: one that does nothing else is there for that.
+    popup: MenuPlan | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -604,6 +616,11 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
         menu_plans.append(plan)
         warnings += notes
     warnings += _music_notes(menu_plans)
+    for index, title in enumerate(project.titles):
+        popup, notes = _popup_plan(title, films[title.id], numbering, voiced, subtitled)
+        title_plans[index] = replace(title_plans[index], popup=popup)
+        warnings += notes
+    warnings += _popup_notes(title_plans)
 
     first_play, first_notes = _follow_up(numbering, project.first_play, tr("Lancement du disque"))
     warnings += first_notes
@@ -1320,6 +1337,17 @@ class _Burned:
 #: or subtitle tracks, in their order on the disc.
 _PerMovie = Mapping[int, tuple[str, Sequence[_Burned]]]
 
+#: Of those warnings, the ones about what the other movies do of a track chosen in the pop-up
+#: menu of a movie: the disc keeps its number, as for a track chosen in a menu.
+_KEPT_BY_NUMBER = frozenset(
+    {
+        "action.audio_track_missing",
+        "action.audio_track_differs",
+        "action.subtitle_track_missing",
+        "action.subtitle_track_differs",
+    }
+)
+
 
 def _sound_tracks(title: Title, plans: Sequence[AudioPlan]) -> tuple[_Burned, ...]:
     """What each sound track of the disc says of itself: its language, and the name the source
@@ -1501,56 +1529,15 @@ def _menu_plan(
                 menu_id=menu.id,
             )
         )
-    # A hidden button is neither burned nor selectable: it is discarded, and the neighbors that
-    # targeted it become "does not move".
-    shown = [button for button in menu.buttons() if button.visible]
-    shown_ids = {button.id for button in shown}
-    for button in menu.buttons():
-        if not button.visible:
-            notes.append(
-                Issue(
-                    Severity.WARNING,
-                    "button.hidden_skipped",
-                    tr("Bouton « {label} » masqué : il n'est ni gravé ni sélectionnable.").format(
-                        label=button.label
-                    ),
-                    menu.id,
-                    button.id,
-                )
-            )
-
-    def neighbor(target: str | None) -> str | None:
-        return target if target in shown_ids else None
-
+    shown, hidden = _shown_buttons(menu)
+    notes += hidden
     buttons: list[ButtonPlan] = []
     for ordinal, button in enumerate(shown, 1):
         jump, audio, subtitle, extra = _resolve_button(button, numbering, menu)
         notes += extra
         notes += _stream_notes(button, menu, jump, audio, subtitle, voiced, subtitled)
         stem = f"menus/{slug}/button{ordinal:02d}"
-        buttons.append(
-            ButtonPlan(
-                id=button.id,
-                label=button.label,
-                rect=button.rect,
-                images=ButtonImages(
-                    normal=f"{stem}_{ButtonState.NORMAL.value}.png",
-                    selected=f"{stem}_{ButtonState.SELECTED.value}.png",
-                    activated=f"{stem}_{ButtonState.ACTIVATED.value}.png",
-                ),
-                neighbors=NeighborsPlan(
-                    up=neighbor(button.navigation.up),
-                    down=neighbor(button.navigation.down),
-                    left=neighbor(button.navigation.left),
-                    right=neighbor(button.navigation.right),
-                ),
-                jump=jump,
-                audio=audio,
-                subtitle=subtitle,
-            )
-        )
-    wanted = menu.default_button()
-    default = wanted if wanted is not None and wanted.id in shown_ids else shown[0]
+        buttons.append(_button_plan(button, shown, stem, jump, audio, subtitle))
     width, height = menu.size
     music = menu.music
     length_ms = music.duration_ms if music is not None else None
@@ -1562,12 +1549,164 @@ def _menu_plan(
         width=width,
         height=height,
         background=f"menus/{slug}/background.png",
-        default_button=default.id,
+        default_button=_default_of(menu, shown),
         buttons=tuple(buttons),
         music=music.path if music is not None else None,
         music_s=length_ms / 1000 if length_ms is not None else None,
     )
     return plan, notes
+
+
+def _shown_buttons(menu: Menu) -> tuple[list[Button], list[Issue]]:
+    """The buttons of a menu that go onto the disc, and what to say of the others: a hidden
+    button is neither burned nor selectable.
+    """
+    hidden = [button for button in menu.buttons() if not button.visible]
+    notes = [
+        Issue(
+            Severity.WARNING,
+            "button.hidden_skipped",
+            tr("Bouton « {label} » masqué : il n'est ni gravé ni sélectionnable.").format(
+                label=button.label
+            ),
+            menu.id,
+            button.id,
+        )
+        for button in hidden
+    ]
+    return [button for button in menu.buttons() if button.visible], notes
+
+
+def _button_plan(
+    button: Button,
+    shown: Sequence[Button],
+    stem: str,
+    jump: Destination | None,
+    audio: int | None,
+    subtitle: int | None,
+) -> ButtonPlan:
+    """A button of a menu whose buttons are ``shown``: a neighbor that is not one of them becomes
+    "does not move". ``stem``: what the names of its pictures start with.
+    """
+    ids = {other.id for other in shown}
+
+    def neighbor(target: str | None) -> str | None:
+        return target if target in ids else None
+
+    return ButtonPlan(
+        id=button.id,
+        label=button.label,
+        rect=button.rect,
+        images=ButtonImages(
+            normal=f"{stem}_{ButtonState.NORMAL.value}.png",
+            selected=f"{stem}_{ButtonState.SELECTED.value}.png",
+            activated=f"{stem}_{ButtonState.ACTIVATED.value}.png",
+        ),
+        neighbors=NeighborsPlan(
+            up=neighbor(button.navigation.up),
+            down=neighbor(button.navigation.down),
+            left=neighbor(button.navigation.left),
+            right=neighbor(button.navigation.right),
+        ),
+        jump=jump,
+        audio=audio,
+        subtitle=subtitle,
+    )
+
+
+def _default_of(menu: Menu, shown: Sequence[Button]) -> str:
+    """The button selected as the menu opens: the one it names, or the first of those shown."""
+    wanted = menu.default_button()
+    if wanted is not None and any(button.id == wanted.id for button in shown):
+        return wanted.id
+    return shown[0].id
+
+
+def _popup_plan(
+    title: Title, number: int, numbering: _Numbering, voiced: _PerMovie, subtitled: _PerMovie
+) -> tuple[MenuPlan | None, list[Issue]]:
+    """The pop-up menu of the movie ``number`` (see :attr:`TitlePlan.popup`), and what will not be
+    as asked. A menu without a button that shows cannot be on a disc: the movie then has none.
+    """
+    menu = title.popup
+    if menu is None:
+        return None, []
+    name = popup_name(title)
+
+    def note(code: str, message: str, button: Button | None = None) -> Issue:
+        element = button.id if button is not None else None
+        return Issue(Severity.WARNING, code, message, menu.id, element, title.id)
+
+    shown, hidden = _shown_buttons(menu)
+    notes = [replace(issue, title_id=title.id) for issue in hidden]
+    if not shown:
+        text = tr("{popup} : il n'a aucun bouton visible, il ne sera pas sur le disque.")
+        return None, [*notes, note("popup.no_buttons", text.format(popup=name))]
+    if menu.music is not None or menu.background.kind is not BackgroundKind.COLOR:
+        text = tr("{popup} : son fond et sa musique sont ignorés, c'est le film qui est derrière.")
+        notes.append(note("popup.background_ignored", text.format(popup=name)))
+    sounds, texts = len(voiced[number][1]), len(subtitled[number][1])
+    slug = f"p{number}"
+    buttons: list[ButtonPlan] = []
+    others: dict[str, Issue] = {}  # of what the other movies do of a choice, the first of a kind
+    for ordinal, button in enumerate(shown, 1):
+        jump, audio, subtitle, extra = _resolve_button(button, numbering, menu)
+        notes += [replace(issue, title_id=title.id) for issue in extra]
+        where = tr("Bouton « {label} »").format(label=button.label)
+        if audio is not None and audio > sounds:
+            text = tr(
+                "{popup}, {where} : piste audio n° {number} demandée, mais ce titre n'en a que "
+                "{available} ; le bouton ne la change pas."
+            )
+            message = text.format(popup=name, where=where, number=audio, available=sounds)
+            notes.append(note("popup.audio_out_of_range", message, button))
+            audio = None
+        if subtitle is not None and subtitle > texts:
+            text = tr(
+                "{popup}, {where} : sous-titres n° {number} demandés, mais ce titre n'en a que "
+                "{available} ; le bouton ne les change pas."
+            )
+            message = text.format(popup=name, where=where, number=subtitle, available=texts)
+            notes.append(note("popup.subtitle_out_of_range", message, button))
+            subtitle = None
+        for issue in _stream_notes(button, menu, None, audio, subtitle, voiced, subtitled):
+            if issue.code in _KEPT_BY_NUMBER:
+                others.setdefault(issue.code, replace(issue, title_id=title.id))
+        stem = f"popups/{slug}/button{ordinal:02d}"
+        buttons.append(_button_plan(button, shown, stem, jump, audio, subtitle))
+    width, height = menu.size
+    plan = MenuPlan(
+        number=number,
+        slug=slug,
+        source_id=menu.id,
+        name=name,
+        width=width,
+        height=height,
+        background=f"popups/{slug}/background.png",
+        default_button=_default_of(menu, shown),
+        buttons=tuple(buttons),
+    )
+    return plan, [*notes, *others.values()]
+
+
+def _popup_notes(titles: Sequence[TitlePlan]) -> list[Issue]:
+    """What the pop-up menus put at risk; nothing on a disc without any."""
+    with_popup = [title for title in titles if title.popup is not None]
+    if not with_popup:
+        return []
+    first = with_popup[0]
+    return [
+        Issue(
+            Severity.WARNING,
+            "popup.experimental",
+            tr(
+                "Menus pop-up : fonction expérimentale, relue par des logiciels et pas encore "
+                "essayée sur platine."
+            ),
+            menu_id=first.popup.source_id if first.popup is not None else None,
+            title_id=first.source_id,
+        )
+    ]
 
 
 def _music_notes(menus: Sequence[MenuPlan]) -> list[Issue]:

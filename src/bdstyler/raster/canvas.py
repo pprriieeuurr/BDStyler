@@ -234,6 +234,21 @@ class Canvas:
                     more = round(value * share / 255)
                     plane[part] = plane[part].translate(under).translate(_SUMS[more : more + 256])
 
+    def copy(self, source: Canvas, x: int, y: int) -> None:
+        """Takes the pixels of another picture, from its (x, y) on, in place of its own: all of
+        them must be inside that one.
+        """
+        for own, other in zip(self._planes, source._planes, strict=True):
+            for row in range(self.height):
+                start = (y + row) * source.width + x
+                own[row * self.width : (row + 1) * self.width] = other[start : start + self.width]
+
+    def clear(self, x: int, y: int, width: int, height: int) -> None:
+        """Makes a rectangle that is inside the picture transparent again."""
+        for plane in self._planes:
+            for row in range(y, y + height):
+                plane[row * self.width + x : row * self.width + x + width] = bytes(width)
+
     def paste(self, picture: bytes, width: int, x: int, y: int) -> None:
         """Draws a picture at (x, y): four bytes a pixel, the colors multiplied by the opacity."""
         left, right = max(0, x), min(self.width, x + width)

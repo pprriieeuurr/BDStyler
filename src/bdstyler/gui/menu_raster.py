@@ -14,6 +14,10 @@ Rasterization choices:
 * the buttons of a menu share **one palette** on the disc (254 colors):
   :func:`~bdstyler.bdmv.menu_palette.share_palette` chooses it here, the flat areas exact, so
   that the writer keeps the pictures as they are instead of dropping bits of every channel;
+* the **pop-up menu** of a title has no background but the movie, and a player shows the picture
+  of a button *in place* of what the menu has there, not over it. Its background is a transparent
+  picture of its other elements, with nothing in the places of the buttons, and the pictures
+  of a button hold what the menu shows behind it; all of them share the palette of the menu;
 * text antialiased in **gray** on every system: everything is painted in
   :data:`~bdstyler.gui.qt_utils.RASTER_FORMAT`, never in a format where Qt uses ClearType
   under Windows (blue and orange edges, made for a computer screen).
@@ -24,13 +28,14 @@ and a ``QGuiApplication`` is needed (fonts, paint engine).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
 from bdstyler.bdmv.menu_palette import share_palette
-from bdstyler.bdmv.plan import DiscPlan
+from bdstyler.bdmv.plan import DiscPlan, MenuPlan
 from bdstyler.i18n import tr
 from bdstyler.models import BackgroundKind, Button, ButtonState, Menu, Project
 
@@ -43,6 +48,7 @@ __all__ = [
     "render_button",
     "render_menu_assets",
     "render_menu_preview",
+    "render_panel",
 ]
 
 
@@ -64,6 +70,25 @@ def render_background(menu: Menu) -> QImage:
         pixmap = load_pixmap(background.image_path)
         if pixmap is not None:
             draw_pixmap_fitted(painter, pixmap, QRectF(0, 0, width, height), background.fit)
+    _paint_around(painter, menu)
+    painter.end()
+    return image.convertToFormat(QImage.Format.Format_RGB32)  # opaque: no alpha channel
+
+
+def render_panel(menu: Menu) -> QImage:
+    """What a pop-up menu shows besides its buttons, on a transparent image (premultiplied) of its
+    size: its visible elements; its own background is the movie.
+    """
+    image = QImage(*menu.size, RASTER_FORMAT)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    _paint_around(painter, menu)
+    painter.end()
+    return image
+
+
+def _paint_around(painter: QPainter, menu: Menu) -> None:
+    """Paints the visible elements of the menu, except the buttons."""
     for element in menu.elements:
         if isinstance(element, Button) or not element.visible:
             continue
@@ -71,14 +96,17 @@ def render_background(menu: Menu) -> QImage:
         painter.translate(element.rect.x, element.rect.y)
         paint_element(painter, element)
         painter.restore()
-    painter.end()
-    return image.convertToFormat(QImage.Format.Format_RGB32)  # opaque: no alpha channel
 
 
-def render_button(button: Button, state: ButtonState) -> QImage:
-    """RGBA image (straight alpha) of the size of the button, in the requested state."""
-    image = QImage(button.rect.width, button.rect.height, RASTER_FORMAT)
-    image.fill(Qt.GlobalColor.transparent)
+def render_button(button: Button, state: ButtonState, panel: QImage | None = None) -> QImage:
+    """RGBA image (straight alpha) of the size of the button, in the requested state; in a pop-up
+    menu, over what its ``panel`` (:func:`render_panel`) shows in its place.
+    """
+    if panel is None:
+        image = QImage(button.rect.width, button.rect.height, RASTER_FORMAT)
+        image.fill(Qt.GlobalColor.transparent)
+    else:
+        image = panel.copy(button.rect.x, button.rect.y, button.rect.width, button.rect.height)
     painter = QPainter(image)
     paint_button(painter, button, state)
     painter.end()
@@ -112,31 +140,72 @@ def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> lis
     if QGuiApplication.instance() is None:
         raise RasterError(tr("La rasterisation nécessite une QGuiApplication (polices, dessin)."))
     written: list[Path] = []
+
+    def save_shared(pictures: Sequence[tuple[str, QImage]]) -> None:
+        """Saves the pictures that share the palette of a menu."""
+        shared = _share_palette([picture for _, picture in pictures])
+        for (name, _), picture in zip(pictures, shared, strict=True):
+            _save(picture, directory / name, written)
+
     for menu_plan in plan.menus:
-        menu = project.get_menu(menu_plan.source_id)
-        if menu is None or menu.size != (menu_plan.width, menu_plan.height):
+        menu = _unchanged(project, menu_plan)
+        _save(render_background(menu), directory / menu_plan.background, written)
+        save_shared(_states(menu, menu_plan))
+    for title in plan.titles:
+        if title.popup is None:
+            continue
+        menu = _unchanged(project, title.popup)
+        panel = render_panel(menu)
+        states = _states(menu, title.popup, panel)
+        _clear(panel, title.popup)
+        save_shared([(title.popup.background, panel), *states])
+    return written
+
+
+def _unchanged(project: Project, menu_plan: MenuPlan) -> Menu:
+    """The menu that ``menu_plan`` was made from, with its buttons where they were then."""
+    menu = project.find_menu(menu_plan.source_id)
+    if menu is None or menu.size != (menu_plan.width, menu_plan.height):
+        raise RasterError(
+            tr("Le menu « {name} » a changé depuis la compilation du plan : recompilez.").format(
+                name=menu_plan.name
+            )
+        )
+    for button_plan in menu_plan.buttons:
+        button = menu.get_button(button_plan.id)
+        if button is None or button.rect != button_plan.rect:
             raise RasterError(
                 tr(
-                    "Le menu « {name} » a changé depuis la compilation du plan : recompilez."
-                ).format(name=menu_plan.name)
+                    "Le bouton « {label} » a changé depuis la compilation du plan : recompilez."
+                ).format(label=button_plan.label)
             )
-        _save(render_background(menu), directory / menu_plan.background, written)
-        paths: list[Path] = []
-        pictures: list[QImage] = []
-        for button_plan in menu_plan.buttons:
-            button = menu.get_button(button_plan.id)
-            if button is None or button.rect != button_plan.rect:
-                raise RasterError(
-                    tr(
-                        "Le bouton « {label} » a changé depuis la compilation du plan : recompilez."
-                    ).format(label=button_plan.label)
-                )
-            for state in ButtonState:
-                paths.append(directory / button_plan.images.for_state(state))
-                pictures.append(render_button(button, state))
-        for path, picture in zip(paths, _share_palette(pictures), strict=True):
-            _save(picture, path, written)
-    return written
+    return menu
+
+
+def _states(
+    menu: Menu, menu_plan: MenuPlan, panel: QImage | None = None
+) -> list[tuple[str, QImage]]:
+    """The three images of each button, by their names in the plan; ``panel``: what a pop-up menu
+    shows behind them.
+    """
+    return [
+        (button_plan.images.for_state(state), render_button(button, state, panel))
+        for button_plan in menu_plan.buttons
+        if (button := menu.get_button(button_plan.id)) is not None
+        for state in ButtonState
+    ]
+
+
+def _clear(panel: QImage, menu_plan: MenuPlan) -> None:
+    """Empties the places of the buttons: their own images hold what the panel has there."""
+    painter = QPainter(panel)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
+    for button in menu_plan.buttons:
+        painter.fillRect(
+            button.rect.x, button.rect.y, button.rect.width, button.rect.height,
+            Qt.GlobalColor.transparent,
+        )  # fmt: skip
+    painter.end()
 
 
 def _share_palette(pictures: list[QImage]) -> list[QImage]:

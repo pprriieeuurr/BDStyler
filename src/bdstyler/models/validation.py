@@ -8,7 +8,7 @@ the structure of the project is checked.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from itertools import pairwise
 
@@ -60,8 +60,15 @@ def validate_project(project: Project) -> list[Issue]:
 
 
 # --------------------------------------------------------------------------- #
-def _check_menu(project: Project, menu: Menu) -> list[Issue]:
+def popup_name(title: Title) -> str:
+    """How the messages call the pop-up menu of a title: by its title, not by a name of its own."""
+    return tr("Menu pop-up de « {title} »").format(title=title.name)
+
+
+def _check_menu(project: Project, menu: Menu, owner: Title | None = None) -> list[Issue]:
+    """The checks of a menu of the disc, or of the pop-up menu of the title ``owner``."""
     issues: list[Issue] = []
+    popup = popup_name(owner) if owner is not None else None
     buttons = menu.buttons()
     ids = [element.id for element in menu.elements]
     for duplicate in sorted({i for i in ids if ids.count(i) > 1}):
@@ -74,7 +81,7 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
                 duplicate,
             )
         )
-    if not buttons:
+    if not buttons and owner is None:
         issues.append(
             Issue(
                 Severity.WARNING,
@@ -90,7 +97,9 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
             Issue(
                 Severity.ERROR,
                 "menu.default_button_missing",
-                tr("Le bouton par défaut de « {name} » n'existe plus.").format(name=menu.name),
+                tr("Le bouton par défaut de « {name} » n'existe plus.").format(name=menu.name)
+                if popup is None
+                else tr("{popup} : son bouton par défaut n'existe plus.").format(popup=popup),
                 menu.id,
             )
         )
@@ -99,16 +108,25 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
         # One video format for the whole disc (bdmvkit writes one): every menu has its size.
         width, height = menu.size
         disc_width, disc_height = disc_resolution.size
+        text = (
+            tr(
+                "Le menu « {name} » est en {width} × {height}, le disque en {disc_width} × "
+                "{disc_height} : convertissez-le au format du disque (ses éléments sont "
+                "déplacés et redimensionnés)."
+            )
+            if popup is None
+            else tr(
+                "{name} : il est en {width} × {height}, le disque en {disc_width} × "
+                "{disc_height} ; convertissez-le au format du disque (ses éléments sont "
+                "déplacés et redimensionnés)."
+            )
+        )
         issues.append(
             Issue(
                 Severity.ERROR,
                 "menu.resolution_mismatch",
-                tr(
-                    "Le menu « {name} » est en {width} × {height}, le disque en {disc_width} × "
-                    "{disc_height} : convertissez-le au format du disque (ses éléments sont "
-                    "déplacés et redimensionnés)."
-                ).format(
-                    name=menu.name,
+                text.format(
+                    name=popup or menu.name,
                     width=width,
                     height=height,
                     disc_width=disc_width,
@@ -125,12 +143,20 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
             # a text and of an image lies inside the frame. A shape is only painted into the
             # background picture, and may go beyond the frame, where it is cut: it is refused
             # when it is wholly outside, whatever its angle (``ShapeElement.in_frame``).
+            text = (
+                tr("« {label} » dépasse du cadre {width}×{height} du menu « {name} ».")
+                if popup is None
+                else tr("{name} : « {label} » dépasse du cadre {width}×{height}.")
+            )
             issues.append(
                 Issue(
                     Severity.ERROR,
                     "element.outside",
-                    tr("« {label} » dépasse du cadre {width}×{height} du menu « {name} ».").format(
-                        label=label, width=bounds.width, height=bounds.height, name=menu.name
+                    text.format(
+                        label=label,
+                        width=bounds.width,
+                        height=bounds.height,
+                        name=popup or menu.name,
                     ),
                     menu.id,
                     element.id,
@@ -154,6 +180,33 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
                         button.id,
                     )
                 )
+    if popup is not None:
+        issues.extend(_check_overlaps(menu, popup))
+    return issues
+
+
+def _check_overlaps(menu: Menu, popup: str) -> list[Issue]:
+    """The buttons of a pop-up menu that cover another one: everything that such a menu shows is
+    on the screen at the same time, each picture in a place of its own, and two of them on the
+    same place would erase each other. At most one issue for a button.
+    """
+    issues: list[Issue] = []
+    shown = [button for button in menu.buttons() if button.visible]
+    for position, button in enumerate(shown):
+        under = next((b for b in shown[:position] if b.rect.intersects(button.rect)), None)
+        if under is not None:
+            issues.append(
+                Issue(
+                    Severity.ERROR,
+                    "popup.buttons_overlap",
+                    tr(
+                        "{popup} : les boutons « {first} » et « {second} » se chevauchent ; le "
+                        "format des disques ne le permet pas, écartez-les."
+                    ).format(popup=popup, first=under.label, second=button.label),
+                    menu.id,
+                    button.id,
+                )
+            )
     return issues
 
 
@@ -263,6 +316,11 @@ def _check_title(project: Project, title: Title) -> list[Issue]:
             title_id=title.id,
         )
     )
+    if title.popup is not None:
+        issues.extend(
+            replace(issue, title_id=title.id)
+            for issue in _check_menu(project, title.popup, owner=title)
+        )
     return issues
 
 

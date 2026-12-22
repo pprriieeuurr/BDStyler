@@ -37,13 +37,19 @@ from __future__ import annotations
 
 import importlib
 import threading
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-__all__ = ["AUDIO_REGISTER", "SUBTITLES_OFF", "SUBTITLE_REGISTER", "remembered_streams"]
+__all__ = [
+    "AUDIO_REGISTER",
+    "SUBTITLES_OFF",
+    "SUBTITLE_REGISTER",
+    "Relisted",
+    "remembered_streams",
+]
 
 #: General register that holds the subtitle choice: 0 while none is made, a track number, or
 #: :data:`SUBTITLES_OFF`. ``bdmvkit`` keeps its own state in the first ones (``bdmvkit.nav.*_REG``).
@@ -65,6 +71,10 @@ _LOCK = threading.Lock()
 #: copies; empty when it lists them as that one does.
 _Order = tuple[int, ...]
 
+#: The copies of PlayLists of a disc: the number of each, then the number of the PlayList that it
+#: copies and the orders in which it lists its sound and subtitle tracks.
+Relisted = Mapping[int, tuple[int, _Order, _Order]]
+
 
 @dataclass(frozen=True, slots=True)
 class _Forward:
@@ -79,19 +89,21 @@ _Code = list[bytes | _Forward]
 
 
 @contextmanager
-def remembered_streams(disc_dir: Path) -> Iterator[None]:
+def remembered_streams(disc_dir: Path) -> Iterator[Relisted]:
     """Within this context, the navigation that ``bdmvkit`` writes keeps the tracks chosen (see
     the module). On leaving it without an error, the copies of PlayLists that this navigation plays
     are added to ``disc_dir``, the folder that ``bdmvkit`` has written its disc into.
 
     ``bdmvkit`` makes the commands of the menu buttons (``Disc.write``) and the movie objects
     (``nav.write_program``) from two instances of one class: completing the class covers both.
+
+    What it yields says which copies there will be: empty at first, it is complete once the movie
+    objects are written (a pop-up menu asks for a track by its place in the PlayList that plays).
     """
     hdmv: Any = importlib.import_module("bdmvkit.hdmv")
     program: Any = importlib.import_module("bdmvkit.program")
     kit_nav: Any = importlib.import_module("bdmvkit.nav")
     navigation: Any = kit_nav.Navigation
-    #: Number of each copy: the PlayList it copies, and the orders of its sound and subtitle tracks.
     copies: dict[int, tuple[int, _Order, _Order]] = {}
 
     def chosen_by(action: str | None, kind: str, argument: int | None) -> int | None:
@@ -181,7 +193,7 @@ def remembered_streams(disc_dir: Path) -> Iterator[None]:
 
         navigation.link, navigation.objects = linking, with_memory
         try:
-            yield
+            yield copies
         finally:
             navigation.link, navigation.objects = link, objects
     for number, (source, sound, subtitle) in sorted(copies.items()):

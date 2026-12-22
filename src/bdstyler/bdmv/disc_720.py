@@ -29,8 +29,9 @@ a key picture every second, and :func:`menu_command` is ``encode.encode_menu``'s
 720 frame; tests/bdmv/test_disc_720.py compares both with the pinned library, and fails if the
 library no longer has what this module relies on (:func:`missing`).
 
-A 720 disc has no pop-up menu (BDStyler makes none yet) and no menu with a video background:
-:func:`write_720` refuses them rather than write what nobody has looked at.
+A 720 disc has no menu with a video background: :func:`write_720` refuses it rather than write
+what nobody has looked at. The pop-up menus of its movies are not made here, nor by ``bdmvkit``
+(:mod:`bdstyler.bdmv.popup`): one given to ``Disc.add_popup`` is refused too.
 
 No Qt here.
 """
@@ -323,7 +324,7 @@ def write_720(
     if lacking := missing(library):
         raise BackendError(_cannot(", ".join(lacking)))
     if disc.popups:
-        raise BackendError(tr("le menu surgissant n'est pas encore géré sur un disque 720p"))
+        raise BackendError(tr("le menu pop-up de bdmvkit n'est pas géré sur un disque 720p"))
     names = {menu.slug: menu.name for menu in plan.menus}
     for menu in disc.menus:
         if library.encode.is_video(menu.background):

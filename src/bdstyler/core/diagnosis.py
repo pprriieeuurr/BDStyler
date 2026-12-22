@@ -31,6 +31,7 @@ from bdstyler.bdmv import PlanError, compile_project
 from bdstyler.core.pipeline import format_duration
 from bdstyler.diagnostics import bdparse, semantics, udfcheck
 from bdstyler.diagnostics.expectations import expectations_from_plan
+from bdstyler.diagnostics.popup import menu_clip_of
 from bdstyler.encoders.runner import ProcessResult, run_process
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import format_size, join_list, tr, trn
@@ -373,7 +374,8 @@ def _playlist(playlist: Mapping[str, Any]) -> str:
     items = playlist["items"]
     duration = format_duration(sum(item["duration_s"] for item in items))
     streams = items[0]["streams"] if items else []
-    if any(stream["kind"] == "ig" for stream in streams):
+    popup = menu_clip_of(playlist) is not None  # a menu over a movie, not a menu of the disc
+    if not popup and any(stream["kind"] == "ig" for stream in streams):
         return tr("menu, {duration}").format(duration=duration)
     chapters = sum(1 for mark in playlist["marks"] if mark.get("type") == 1)
     audio = [_language(stream, 1) for stream in streams if stream["kind"] == "audio"]
@@ -388,6 +390,8 @@ def _playlist(playlist: Mapping[str, Any]) -> str:
         )
         + _languages(subtitles),
     ]
+    if popup:
+        parts.append(tr("menu pop-up"))
     return ", ".join(parts)
 
 
