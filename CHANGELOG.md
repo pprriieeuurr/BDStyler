@@ -11,6 +11,32 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.0.2 — 2026-12-23
+
+The fixes for those who stay on 2.0: the line receives the fixes of the later versions until
+2026-12-29, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). They are those of 2.1.0,
+**a security fix first**, for the music of the menus, and the one of 2.1.1, for long file names. The project
+file and the `.bdtemplate` file do not change, and the discs are the same, but a music in an unusual format
+is now refused.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written.
+* **Names and paths show as they are written**, even those that look like HTML, in the tool tips, in both of
+  these rows and in the **Burn the disc** window.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
+
 ## 2.0.1 — 2026-12-22
 
 Two fixes: the diagnosis of the discs that other tools make, and the subtitle tracks that a button asks for
