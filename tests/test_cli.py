@@ -514,7 +514,9 @@ class TestCommandLine:
         assert capsys.readouterr().out.strip() == f"BDStyler {__version__}"
 
     @pytest.mark.parametrize("language", ["en", "de", "es", "it"])
-    @pytest.mark.parametrize("command", [[], ["validate"], ["compile"], ["inspect"], ["burn"]])
+    @pytest.mark.parametrize(
+        "command", [[], ["validate"], ["compile"], ["inspect"], ["burn"], ["templates"], ["new"]]
+    )
     def test_the_help_leaves_no_french_behind(
         self, language: str, command: list[str], capsys: pytest.CaptureFixture[str]
     ) -> None:

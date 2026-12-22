@@ -1,0 +1,314 @@
+"""A disc made from a template and videos without the editor (``bdstyler.core.quick_disc``), as
+the Android application and ``bdstyler-cli new`` make it: the template that is named, the pictures,
+texts and musics put in place of its own, and the videos in its slots.
+"""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+
+import pytest
+
+from bdstyler.core import media_import, quick_disc, user_templates
+from bdstyler.core.media_import import Analysis
+from bdstyler.core.quick_disc import Changes, QuickDiscError
+from bdstyler.core.slots import empty_slots
+from bdstyler.core.templates import build_template, get_template
+from bdstyler.core.user_templates import TemplateStore, UserTemplate
+from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.models import (
+    FPS_23_976,
+    FPS_25,
+    AudioStreamInfo,
+    BackgroundKind,
+    FrameRate,
+    ImageElement,
+    MediaInfo,
+    TextElement,
+    VideoFormat,
+    VideoStreamInfo,
+)
+from bdstyler.tasks import BackendUnavailableError
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 40
+MP3 = b"ID3\x04\x00\x00\x00\x00\x00\x08" + b"\x00" * 8 + b"\xff\xfb\x90\x64" + b"\x00" * 60
+
+
+def analysis(path: Path, frame_rate: FrameRate = FPS_25) -> Analysis:
+    video = VideoStreamInfo(index=0, codec="h264", width=1920, height=1080, frame_rate=frame_rate)
+    info = MediaInfo(path=path, container="matroska,webm", duration_ms=1_500_000, video=video)
+    return Analysis(path, info=info)
+
+
+@pytest.fixture(autouse=True)
+def no_ffprobe(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The sounds of these tests are not real ones: a double analyses them."""
+
+    def analysed(path: Path) -> MediaInfo:
+        return MediaInfo(path=path, duration_ms=42_000, audio=[AudioStreamInfo(index=0)])
+
+    monkeypatch.setattr(user_templates, "probe_sound", analysed)
+    monkeypatch.setattr(media_import, "probe_sound", analysed)
+
+
+@pytest.fixture
+def files(tmp_path: Path) -> dict[str, Path]:
+    folder = tmp_path / "art"
+    folder.mkdir()
+    made = {
+        "thumb": folder / "Vignette.png",
+        "back": folder / "back.png",
+        "other": folder / "other.png",
+        "song": folder / "song.mp3",
+    }
+    for name, path in made.items():
+        path.write_bytes(MP3 if name == "song" else PNG + name.encode())
+    return made
+
+
+@pytest.fixture
+def store(tmp_path: Path) -> TemplateStore:
+    return TemplateStore(tmp_path / "config")
+
+
+def saved(store: TemplateStore, files: dict[str, Path], name: str = "Ma série") -> UserTemplate:
+    """A template of the user made from "series", with a picture kept as a link."""
+    project = build_template("series")
+    project.menus[0].elements.append(ImageElement(path=files["thumb"], name="Logo"))
+    return store.add(project, name, links={files["thumb"]: files["thumb"]})
+
+
+class TestTemplate:
+    def test_one_of_bdstyler_by_its_key(self, store: TemplateStore) -> None:
+        assert quick_disc.find_template(store, "series") == get_template("series")
+
+    def test_one_of_the_user_by_key_name_and_path(
+        self, store: TemplateStore, files: dict[str, Path]
+    ) -> None:
+        template = saved(store, files)
+        for reference in (template.key, "ma SÉRIE", str(template.path)):
+            found = quick_disc.find_template(store, reference)
+            assert isinstance(found, UserTemplate)
+            assert (found.key, found.path) == (template.key, template.path), reference
+            assert store.links_of(found) is not None, reference
+
+    def test_a_file_outside_the_store_keeps_no_links(
+        self, store: TemplateStore, files: dict[str, Path], tmp_path: Path
+    ) -> None:
+        template = saved(store, files)
+        copy = tmp_path / template.path.name
+        shutil.copyfile(template.path, copy)
+        found = quick_disc.find_template(store, str(copy))
+        assert isinstance(found, UserTemplate)
+        assert found.key == str(copy)
+        assert store.links_of(found) is None
+        assert store.linked_files(found) == {}
+        project = found.build()
+        picture = next(e for e in project.menus[0].elements if isinstance(e, ImageElement))
+        assert picture.path is not None
+        assert store.is_copy(picture.path)
+
+    @pytest.mark.parametrize("reference", ["nope", "user:nope", "Ma serie"])
+    def test_an_unknown_one(self, reference: str, store: TemplateStore) -> None:
+        with pytest.raises(QuickDiscError, match="introuvable"):
+            quick_disc.find_template(store, reference)
+
+    def test_a_missing_file(self, store: TemplateStore, tmp_path: Path) -> None:
+        with pytest.raises(QuickDiscError, match="Fichier introuvable"):
+            quick_disc.find_template(store, str(tmp_path / "none.bdtemplate"))
+
+    def test_a_name_that_two_have(self, store: TemplateStore, files: dict[str, Path]) -> None:
+        template = saved(store, files)
+        shutil.copyfile(template.path, template.path.with_stem("copy"))
+        with pytest.raises(QuickDiscError, match="user:copy"):
+            quick_disc.find_template(store, "Ma série")
+
+
+class TestMenuItems:
+    def test_pictures_and_texts_are_numbered_over_the_menus(self) -> None:
+        project = build_template("movie")
+        texts = quick_disc.text_items(project)
+        assert [item.number for item in texts] == list(range(1, len(texts) + 1))
+        menus = [item.menu for item in texts]
+        assert menus == sorted(menus, key=project.menus.index)
+        assert quick_disc.picture_items(project) == []
+
+    def test_a_number_names_one_and_a_text_every_one_that_has_it(self) -> None:
+        project = build_template("movie")
+        texts = quick_disc.text_items(project)
+        backs = quick_disc.find_items(texts, "retour", lambda i: quick_disc.shown_text(i.element))
+        assert len(backs) >= 1
+        assert {quick_disc.shown_text(item.element) for item in backs} == {"Retour"}
+        first = quick_disc.find_items(texts, "1", lambda i: "")
+        assert first == texts[:1]
+        assert quick_disc.find_items(texts, "99", lambda i: "") == []
+
+    def test_a_menu_by_number_or_name(self) -> None:
+        project = build_template("movie")
+        assert quick_disc.find_menus(project, "2") == [project.menus[1]]
+        assert quick_disc.find_menus(project, project.menus[1].name.upper()) == [project.menus[1]]
+        for reference in ("0", "9", "Nulle part"):
+            assert quick_disc.find_menus(project, reference) == []
+
+
+class TestChanges:
+    def test_texts_pictures_backgrounds_and_music(self, files: dict[str, Path]) -> None:
+        project = build_template("movie")
+        project.menus[0].elements.append(ImageElement(path=files["thumb"], name="Logo"))
+        labels = [b.label for m in project.menus for b in m.buttons()]
+        quick_disc.apply_changes(
+            project,
+            Changes(
+                texts=[("1", "Mon film"), ("Retour", "Back")],
+                pictures=[("logo", files["other"])],
+                backgrounds=[("2", files["other"]), ("", files["back"])],
+                musics=[("1", files["song"])],
+            ),
+        )
+        first = quick_disc.text_items(project)[0]
+        assert quick_disc.shown_text(first.element) == "Mon film"
+        new_labels = [b.label for m in project.menus for b in m.buttons()]
+        assert new_labels == ["Back" if label == "Retour" else label for label in labels]
+        picture = next(e for e in project.menus[0].elements if isinstance(e, ImageElement))
+        assert picture.path == files["other"]
+        backgrounds = [(m.background.kind, m.background.image_path) for m in project.menus]
+        assert backgrounds[0] == (BackgroundKind.IMAGE, files["back"])
+        assert backgrounds[1] == (BackgroundKind.IMAGE, files["other"])  # the menu named wins
+        music = project.menus[0].music
+        assert music is not None
+        assert (music.path, music.duration_ms) == (files["song"], 42_000)
+        assert project.menus[1].music is None
+
+    def test_a_picture_by_the_name_of_the_file_that_its_copy_stands_for(
+        self, files: dict[str, Path], tmp_path: Path
+    ) -> None:
+        copy = tmp_path / "image1.png"
+        project = build_template("movie")
+        project.menus[0].elements.append(ImageElement(path=copy))
+        quick_disc.apply_changes(
+            project,
+            Changes(pictures=[("vignette.png", files["other"])]),
+            linked={copy: files["thumb"]},
+        )
+        picture = next(e for e in project.menus[0].elements if isinstance(e, ImageElement))
+        assert picture.path == files["other"]
+
+    @pytest.mark.parametrize(
+        ("changes", "message"),
+        [
+            (Changes(texts=[("Nulle part", "x")]), "ne désigne rien"),
+            (Changes(texts=[("1", "x"), ("1", "y")]), "remplacé deux fois"),
+            (Changes(pictures=[("1", Path("x.png"))]), "ne désigne rien"),
+            (Changes(backgrounds=[("9", Path("x.png"))]), "aucun menu"),
+            (Changes(backgrounds=[("", Path("missing.png"))]), "Fichier introuvable"),
+            (Changes(musics=[("", Path("missing.mp3"))]), "Fichier introuvable"),
+        ],
+    )
+    def test_what_cannot_be_done(self, changes: Changes, message: str) -> None:
+        with pytest.raises(QuickDiscError, match=message):
+            quick_disc.apply_changes(build_template("movie"), changes)
+
+    def test_a_picture_that_cannot_be_read(self, files: dict[str, Path]) -> None:
+        changes = Changes(backgrounds=[("", files["back"])])
+        with pytest.raises(QuickDiscError, match="Image illisible"):
+            quick_disc.apply_changes(build_template("movie"), changes, readable=lambda _: False)
+
+    @pytest.mark.parametrize(
+        ("error", "message"),
+        [
+            (ProbeError("« song.mp3 » ne contient aucune piste audio."), "aucune piste audio"),
+            (None, "aucune piste audio"),
+        ],
+    )
+    def test_a_music_without_sound(
+        self,
+        error: Exception | None,
+        message: str,
+        files: dict[str, Path],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        def probe(path: Path) -> MediaInfo:
+            if error is not None:
+                raise error
+            return MediaInfo(path=path)
+
+        monkeypatch.setattr(media_import, "probe_sound", probe)
+        with pytest.raises(QuickDiscError, match=message):
+            quick_disc.apply_changes(build_template("movie"), Changes(musics=[("", files["song"])]))
+
+    def test_without_ffprobe_a_music_is_taken(
+        self, files: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def probe(path: Path) -> MediaInfo:
+            raise BackendUnavailableError("pas de ffprobe")
+
+        monkeypatch.setattr(media_import, "probe_sound", probe)
+        project = build_template("movie")
+        quick_disc.apply_changes(project, Changes(musics=[("1", files["song"])]))
+        music = project.menus[0].music
+        assert music is not None
+        assert (music.path, music.duration_ms) == (files["song"], None)
+
+
+class TestVideos:
+    def test_the_slots_are_filled_in_order_and_those_left_are_removed(self, tmp_path: Path) -> None:
+        project = build_template("series")
+        videos = [tmp_path / "a.mkv", tmp_path / "b.mkv"]
+        titles = quick_disc.fill_slots(project, [analysis(v, FPS_23_976) for v in videos])
+        assert [title.source_path for title in titles] == videos
+        assert project.titles == titles
+        assert empty_slots(project) == []
+        labels = [b.label for m in project.menus for b in m.buttons()]
+        assert labels == ["Tout lire", "Épisode 1", "Épisode 2"]
+        assert project.disc.frame_rate == FPS_23_976
+
+    def test_the_disc_takes_the_rate_of_its_format(self, tmp_path: Path) -> None:
+        project = get_template("series").build(video_format=VideoFormat.HD_720)
+        quick_disc.fill_slots(project, [analysis(tmp_path / "a.mkv", FPS_25)])
+        assert project.disc.frame_rate.numerator == 50
+
+    @pytest.mark.parametrize("count", [0, 7])
+    def test_no_video_or_too_many(self, count: int, tmp_path: Path) -> None:
+        analyses = [analysis(tmp_path / f"{n}.mkv") for n in range(count)]
+        with pytest.raises(ValueError, match="6 videos at most"):
+            quick_disc.fill_slots(build_template("series"), analyses)
+
+    def test_subtitle_files(self, tmp_path: Path) -> None:
+        project = build_template("movie")
+        title = quick_disc.fill_slots(project, [analysis(tmp_path / "film.mkv")])[0]
+        subtitles = tmp_path / "film.fr.srt"
+        subtitles.write_text("1\n00:00:01,000 --> 00:00:02,000\nBonjour\n", encoding="utf-8")
+        quick_disc.add_subtitles(title, [subtitles, subtitles])
+        assert [(t.path, t.language) for t in title.subtitle_tracks] == [(subtitles, "fre")]
+
+    @pytest.mark.parametrize(
+        ("name", "content", "message"),
+        [
+            ("none.srt", None, "Fichier introuvable"),
+            ("words.srt", "Bonjour", "aucun sous-titre SRT"),
+            ("notes.txt", "Bonjour", "n'est pas un fichier de sous-titres"),
+        ],
+    )
+    def test_a_file_that_holds_no_subtitle(
+        self, name: str, content: str | None, message: str, tmp_path: Path
+    ) -> None:
+        project = build_template("movie")
+        title = quick_disc.fill_slots(project, [analysis(tmp_path / "film.mkv")])[0]
+        path = tmp_path / name
+        if content is not None:
+            path.write_text(content, encoding="utf-8")
+        with pytest.raises(QuickDiscError, match=message):
+            quick_disc.add_subtitles(title, [path])
+        assert title.subtitle_tracks == []
+
+
+class TestTexts:
+    def test_the_texts_of_the_menus_and_of_their_buttons(self) -> None:
+        project = build_template("series")
+        texts = quick_disc.menu_texts(project)
+        assert {t["kind"] for t in texts} == {"text", "button"}
+        quick_disc.set_texts(project, {texts[0]["id"]: "Saison 2", "unknown": "x"})
+        element = quick_disc.text_items(project)[0].element
+        assert isinstance(element, TextElement)
+        assert element.text == "Saison 2"

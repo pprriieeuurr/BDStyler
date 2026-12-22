@@ -3106,6 +3106,14 @@ msgid "efface un BD-RE qui contient des données, et le grave"
 msgstr "borra un BD-RE con datos y lo graba"
 
 #: bdstyler/cli.py
+msgid ""
+"reprend le graveur, la vitesse et l'éjection de la dernière gravure faite "
+"dans BDStyler, quand la ligne de commande ne les dit pas"
+msgstr ""
+"toma la grabadora, la velocidad y la expulsión de la última grabación hecha "
+"en BDStyler, cuando la línea de órdenes no las indica"
+
+#: bdstyler/cli.py
 msgid "NOMBRE"
 msgstr "NÚMERO"
 
@@ -3137,8 +3145,169 @@ msgstr ""
 "solo se le añaden --drive y --no-eject"
 
 #: bdstyler/cli.py
+msgid "nomme les modèles, et ce que « new » peut y changer"
+msgstr "nombra las plantillas y lo que «new» puede cambiar en ellas"
+
+#: bdstyler/cli.py
+msgid ""
+"Nomme les modèles de BDStyler qui reçoivent des vidéos, et les vôtres. Avec "
+"un modèle, ses menus, avec les images, les textes et les fichiers liés que « "
+"new » peut changer, numérotés."
+msgstr ""
+"Nombra las plantillas de BDStyler que reciben vídeos y las tuyas. Con una "
+"plantilla, sus menús, con las imágenes, los textos y los archivos enlazados "
+"que «new» puede cambiar, numerados."
+
+#: bdstyler/cli.py
+msgid "MODÈLE"
+msgstr "PLANTILLA"
+
+#: bdstyler/cli.py
+msgid ""
+"clé (series, user:Série), nom d'un de vos modèles ou fichier .bdtemplate"
+msgstr ""
+"clave (series, user:Serie), nombre de una de tus plantillas o archivo "
+".bdtemplate"
+
+#: bdstyler/cli.py
+msgid "crée un projet depuis un modèle et des vidéos"
+msgstr "crea un proyecto a partir de una plantilla y vídeos"
+
+#: bdstyler/cli.py
+msgid ""
+"Crée un projet depuis un modèle : ses emplacements reçoivent les vidéos, "
+"ceux qui restent vides sont retirés. Il se vérifie et se compile ensuite "
+"comme tout projet. Les vidéos se donnent les unes à la suite des autres, "
+"sans option entre elles. Code de sortie : 0 si le projet est écrit, 2 sinon."
+msgstr ""
+"Crea un proyecto a partir de una plantilla: sus huecos reciben los vídeos y "
+"los que quedan vacíos se quitan. Después se comprueba y se compila como "
+"cualquier proyecto. Indica los vídeos seguidos, sin ninguna opción entre "
+"ellos. Código de salida: 0 si se escribe el proyecto, 2 en caso contrario."
+
+#: bdstyler/cli.py
+msgid "VIDÉO"
+msgstr "VÍDEO"
+
+#: bdstyler/cli.py
+msgid "vidéos des emplacements, dans l'ordre de leurs noms"
+msgstr "vídeos de los huecos, en el orden de sus nombres"
+
+#: bdstyler/cli.py
+msgid "modèle, comme « templates » le nomme (obligatoire)"
+msgstr "plantilla, como la nombra «templates» (obligatoria)"
+
+#: bdstyler/cli.py
+msgid "VARIANTE"
+msgstr "VARIANTE"
+
+#: bdstyler/cli.py
+msgid "couleurs d'un modèle de BDStyler : leur clé ou leur numéro"
+msgstr "colores de una plantilla de BDStyler: su clave o su número"
+
+#: bdstyler/cli.py
+msgid "NOM"
+msgstr "NOMBRE"
+
+#: bdstyler/cli.py
+msgid "nom du projet et du disque (par défaut, celui du fichier)"
+msgstr "nombre del proyecto y del disco (por defecto, el del archivo)"
+
+#: bdstyler/cli.py
+msgid "disque visé"
+msgstr "disco de destino"
+
+#: bdstyler/cli.py
+msgid "qualité de la vidéo ; fit remplit le disque"
+msgstr "calidad del vídeo; fit llena el disco"
+
+#: bdstyler/cli.py
+msgid "FORMAT"
+msgstr "FORMATO"
+
+#: bdstyler/cli.py
+msgid "format vidéo du disque : 1080 (par défaut) ou 720 (expérimental)"
+msgstr "formato de vídeo del disco: 1080 (por defecto) o 720 (experimental)"
+
+#: bdstyler/cli.py
 msgid "CADENCE"
 msgstr "VELOCIDAD"
+
+#: bdstyler/cli.py
+msgid "cadence du disque (par défaut, celle qui convient aux vidéos)"
+msgstr "cadencia del disco (por defecto, la que conviene a los vídeos)"
+
+#: bdstyler/cli.py
+msgid "taille des sous-titres dessinés depuis un texte"
+msgstr "tamaño de los subtítulos dibujados a partir de un texto"
+
+#: bdstyler/cli.py
+msgid "couleur des sous-titres dessinés depuis un texte"
+msgstr "color de los subtítulos dibujados a partir de un texto"
+
+#: bdstyler/cli.py
+msgid "[MENU=]IMAGE"
+msgstr "[MENÚ=]IMAGEN"
+
+#: bdstyler/cli.py
+msgid "image de fond d'un menu (nom ou numéro), ou de tous"
+msgstr "imagen de fondo de un menú (nombre o número), o de todos"
+
+#: bdstyler/cli.py
+msgid "[MENU=]SON"
+msgstr "[MENÚ=]SONIDO"
+
+#: bdstyler/cli.py
+msgid "musique d'un menu (nom ou numéro), ou de tous"
+msgstr "música de un menú (nombre o número), o de todos"
+
+#: bdstyler/cli.py
+msgid "IMAGE=FICHIER"
+msgstr "IMAGEN=ARCHIVO"
+
+#: bdstyler/cli.py
+msgid "remplace une image posée sur un menu, désignée comme par « templates »"
+msgstr "sustituye una imagen colocada en un menú, nombrada como en «templates»"
+
+#: bdstyler/cli.py
+msgid "TEXTE=NOUVEAU"
+msgstr "TEXTO=NUEVO"
+
+#: bdstyler/cli.py
+msgid ""
+"remplace un texte ou le libellé d'un bouton, désigné comme par « templates »"
+msgstr ""
+"sustituye un texto o la etiqueta de un botón, nombrado como en «templates»"
+
+#: bdstyler/cli.py
+msgid "VIDÉO=FICHIER"
+msgstr "VÍDEO=ARCHIVO"
+
+#: bdstyler/cli.py
+msgid "ajoute un fichier de sous-titres (SRT, ASS, SSA ou WebVTT) à une vidéo"
+msgstr "añade un archivo de subtítulos (SRT, ASS, SSA o WebVTT) a un vídeo"
+
+#: bdstyler/cli.py
+msgid "place les vidéos dans l'ordre de la ligne de commande"
+msgstr "coloca los vídeos en el orden de la línea de órdenes"
+
+#: bdstyler/cli.py
+msgid "prend la copie du modèle pour un fichier lié qui ne peut pas être lu"
+msgstr ""
+"toma la copia de la plantilla para un archivo enlazado que no se pueda leer"
+
+#: bdstyler/cli.py
+msgid "remplace un projet déjà là"
+msgstr "sustituye un proyecto que ya existe"
+
+#: bdstyler/cli.py
+msgid "LANGUE"
+msgstr "IDIOMA"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "langue des textes du modèle et des messages : {codes}"
+msgstr "idioma de los textos de la plantilla y de los mensajes: {codes}"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -3168,10 +3337,6 @@ msgstr ""
 "modifica: 1080 o 720 (1280×720 a 23.976, 50 o 59.94 fps; EXPERIMENTAL, "
 "probado solo en parte en un único reproductor, a 50 fps); la velocidad de "
 "fotogramas y los menús siguen al formato, antes de --frame-rate"
-
-#: bdstyler/cli.py
-msgid "FORMAT"
-msgstr "FORMATO"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -3243,6 +3408,223 @@ msgid "{percent} %"
 msgstr "{percent} %"
 
 #: bdstyler/cli.py
+#, python-brace-format
+msgid "langue « {code} » inconnue : {codes}"
+msgstr "idioma «{code}» desconocido: {codes}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Variantes : {list}"
+msgstr "Variantes: {list}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Fichiers liés : {count}"
+msgstr "Archivos enlazados: {count}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{count} vidéo"
+msgid_plural "{count} vidéos"
+msgstr[0] "{count} vídeo"
+msgstr[1] "{count} vídeos"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{key}  « {name} » : {videos}"
+msgstr "{key}  «{name}»: {videos}"
+
+#: bdstyler/cli.py
+msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
+msgstr ""
+"Los enlaces de la plantilla ya no están actualizados: se toman sus copias."
+
+#: bdstyler/cli.py
+msgid "aucune"
+msgstr "ninguna"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{file} (lié à {path})"
+msgstr "{file} (enlazado a {path})"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Menu {number} « {name} »"
+msgstr "Menú {number} «{name}»"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "fond : {file}"
+msgstr "fondo: {file}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "musique : {file}"
+msgstr "música: {file}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "image {number}"
+msgstr "imagen {number}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{what} « {name} »"
+msgstr "{what} «{name}»"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{what} : {value}"
+msgstr "{what}: {value}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "texte {number} (bouton)"
+msgstr "texto {number} (botón)"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "texte {number}"
+msgstr "texto {number}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {text} »"
+msgstr "«{text}»"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "la vidéo « {path} » est introuvable"
+msgstr "no se encuentra el vídeo «{path}»"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "cadence « {rate} » impossible pour ce disque : {rates}"
+msgstr "cadencia «{rate}» imposible para este disco: {rates}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "le modèle « {name} » prend {count} vidéo, pas {given}"
+msgid_plural "le modèle « {name} » prend {count} vidéos, pas {given}"
+msgstr[0] "la plantilla «{name}» admite {count} vídeo, no {given}"
+msgstr[1] "la plantilla «{name}» admite {count} vídeos, no {given}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "impossible d'écrire « {path} » : {error}"
+msgstr "no se puede escribir «{path}»: {error}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » n'est pas un nom de projet (.bdstyler)"
+msgstr "«{path}» no es un nombre de proyecto (.bdstyler)"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » existe déjà (--overwrite le remplace)"
+msgstr "«{path}» ya existe (--overwrite lo sustituye)"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » n'est pas un projet BDStyler : il n'est pas remplacé"
+msgstr "«{path}» no es un proyecto de BDStyler: no se sustituye"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » est aussi une des vidéos"
+msgstr "«{path}» es también uno de los vídeos"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "le modèle « {name} » n'a pas de variantes"
+msgstr "la plantilla «{name}» no tiene variantes"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "variante « {variant} » inconnue : {list}"
+msgstr "variante «{variant}» desconocida: {list}"
+
+#: bdstyler/cli.py
+msgid ""
+"des fichiers liés du modèle ne peuvent pas être pris (--use-copies prend à "
+"leur place les copies du modèle) :"
+msgstr ""
+"no se pueden tomar archivos enlazados de la plantilla (--use-copies toma en "
+"su lugar las copias de la plantilla):"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{option} attend « nom=valeur », pas « {value} »"
+msgstr "{option} espera «nombre=valor», no «{value}»"
+
+#: bdstyler/cli.py bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "aucun menu « {name} » : la commande templates les nomme"
+msgstr "ningún menú «{name}»: la orden templates los nombra"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"--subtitles attend « vidéo=fichier », la vidéo étant une de celles données : "
+"« {value} »"
+msgstr ""
+"--subtitles espera «vídeo=archivo», siendo el vídeo uno de los indicados: "
+"«{value}»"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Analyse de {file}"
+msgstr "Analizando {file}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{file} : {error}"
+msgstr "{file}: {error}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{file} : ce n'est pas une vidéo"
+msgstr "{file}: no es un vídeo"
+
+#: bdstyler/cli.py
+msgid "des vidéos ne peuvent pas être prises :"
+msgstr "no se pueden tomar vídeos:"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Modèle : « {name} » ({key})"
+msgstr "Plantilla: «{name}» ({key})"
+
+#: bdstyler/cli.py
+msgid ""
+"Les vidéos sont placées dans l'ordre de leurs noms, pas dans celui de la "
+"ligne de commande (--keep-order garde celui-ci)."
+msgstr ""
+"Los vídeos se colocan en el orden de sus nombres, no en el de la línea de "
+"órdenes (--keep-order conserva este)."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{count} emplacement non rempli retiré, avec les boutons qui y menaient."
+msgid_plural ""
+"{count} emplacements non remplis retirés, avec les boutons qui y menaient."
+msgstr[0] ""
+"{count} hueco sin rellenar quitado, con los botones que llevaban a él."
+msgstr[1] ""
+"{count} huecos sin rellenar quitados, con los botones que llevaban a ellos."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Cadence du disque : {rate}"
+msgstr "Cadencia del disco: {rate}"
+
+#: bdstyler/cli.py bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "Projet enregistré : {path}"
+msgstr "Proyecto guardado: {path}"
+
+#: bdstyler/cli.py
 msgid "aucune image à graver n'est donnée"
 msgstr "no se ha indicado ninguna imagen que grabar"
 
@@ -3279,6 +3661,11 @@ msgstr "Disco: {disc}"
 
 #: bdstyler/cli.py
 #, python-brace-format
+msgid "Vitesse de la dernière gravure : {speed}"
+msgstr "Velocidad de la última grabación: {speed}"
+
+#: bdstyler/cli.py
+#, python-brace-format
 msgid "Dossier : {name}"
 msgstr "Carpeta: {name}"
 
@@ -3303,6 +3690,22 @@ msgid ""
 msgstr ""
 "Nota: los discos se expulsan entre las copias para cambiarlos; --no-eject "
 "solo vale para la última."
+
+#: bdstyler/cli.py
+msgid ""
+"--saved-settings est incompatible avec --system-tool : l'outil du système a "
+"ses propres réglages"
+msgstr ""
+"--saved-settings no se puede usar con --system-tool: la herramienta del "
+"sistema tiene sus propios ajustes"
+
+#: bdstyler/cli.py
+msgid ""
+"Remarque : aucune gravure n'a encore été faite dans BDStyler, ses réglages "
+"par défaut sont pris."
+msgstr ""
+"Nota: aún no se ha grabado nada en BDStyler, se toman sus ajustes por "
+"defecto."
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -5162,6 +5565,41 @@ msgstr "Proyecto no válido — {error}"
 msgid "Fichier JSON invalide : {error}"
 msgstr "Archivo JSON no válido: {error}"
 
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "modèle « {name} » introuvable : la commande templates les nomme"
+msgstr "no se encuentra la plantilla «{name}»: la orden templates las nombra"
+
+#: bdstyler/core/quick_disc.py bdstyler/core/user_templates.py
+#: bdstyler/encoders/ffprobe.py
+#, python-brace-format
+msgid "Fichier introuvable : {path}"
+msgstr "Archivo no encontrado: {path}"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "plusieurs modèles s'appellent « {name} » : {keys}"
+msgstr "varias plantillas se llaman «{name}»: {keys}"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid ""
+"« {name} » ne désigne rien dans les menus : la commande templates nomme les "
+"images et les textes"
+msgstr ""
+"«{name}» no designa nada en los menús: la orden templates nombra las "
+"imágenes y los textos"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "« {name} » est remplacé deux fois"
+msgstr "«{name}» se sustituye dos veces"
+
+#: bdstyler/core/quick_disc.py bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Image illisible : {path}"
+msgstr "Imagen ilegible: {path}"
+
 #: bdstyler/core/settings.py
 #, python-brace-format
 msgid "Préférences non enregistrées ({path}) : {error}"
@@ -5809,20 +6247,10 @@ msgstr "La plantilla está incompleta: falta {name}."
 msgid "Modèle illisible : {error}"
 msgstr "Plantilla ilegible: {error}"
 
-#: bdstyler/core/user_templates.py bdstyler/encoders/ffprobe.py
-#, python-brace-format
-msgid "Fichier introuvable : {path}"
-msgstr "Archivo no encontrado: {path}"
-
 #: bdstyler/core/user_templates.py
 #, python-brace-format
 msgid "Fichier trop volumineux : {path}"
 msgstr "Archivo demasiado grande: {path}"
-
-#: bdstyler/core/user_templates.py
-#, python-brace-format
-msgid "Image illisible : {path}"
-msgstr "Imagen ilegible: {path}"
 
 #: bdstyler/core/user_templates.py
 msgid "Aucun dossier de modèles."
@@ -8955,11 +9383,6 @@ msgstr "Guardar el proyecto"
 #: bdstyler/gui/project_files.py
 msgid "Enregistrement impossible"
 msgstr "No se puede guardar"
-
-#: bdstyler/gui/project_files.py
-#, python-brace-format
-msgid "Projet enregistré : {path}"
-msgstr "Proyecto guardado: {path}"
 
 #: bdstyler/gui/project_files.py
 #, python-brace-format

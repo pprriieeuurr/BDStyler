@@ -1,0 +1,430 @@
+"""A disc made from a template and videos without the editor, as the Android application makes it
+and as ``bdstyler-cli new`` does: the slots of the template are filled with the videos, those left
+empty removed, and the pictures, musics, texts and subtitles that are asked for put in place of
+those of the template. No Qt.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import os
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TypeVar
+
+from bdstyler.core.media_import import Analysis, disc_frame_rate, menu_music
+from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.slots import empty_slots, plan_slot_removal, video_fields
+from bdstyler.core.templates import Template, get_template
+from bdstyler.core.tracks import subtitle_file_track
+from bdstyler.core.user_templates import (
+    FILE_EXTENSION,
+    KEY_PREFIX,
+    TemplateError,
+    TemplateStore,
+    UserTemplate,
+    name_key,
+)
+from bdstyler.i18n import join_list, tr
+from bdstyler.models import (
+    ActionKind,
+    BackgroundKind,
+    Button,
+    ImageElement,
+    Menu,
+    MenuMusic,
+    Project,
+    TextElement,
+    Title,
+)
+from bdstyler.subtitle_files import read_subtitle_file
+from bdstyler.subtitles import SubtitleError
+from bdstyler.tasks import ToolError
+
+__all__ = [
+    "Changes",
+    "MenuItem",
+    "QuickDiscError",
+    "add_subtitles",
+    "apply_changes",
+    "fill_slots",
+    "find_items",
+    "find_menus",
+    "find_template",
+    "menu_texts",
+    "navigate_again",
+    "picture_items",
+    "remove_empty_slots",
+    "remove_missing_chapters",
+    "set_texts",
+    "shown_text",
+    "text_items",
+]
+
+
+_Value = TypeVar("_Value")
+
+
+class QuickDiscError(Exception):
+    """Why a disc cannot be made as asked; the message says why, in the language of the
+    interface.
+    """
+
+
+# --------------------------------------------------------------------------- #
+# The template
+# --------------------------------------------------------------------------- #
+def find_template(store: TemplateStore, reference: str) -> Template | UserTemplate:
+    """The template that ``reference`` names: a template of BDStyler by its key ("series"), one of
+    the user by its key ("user:Series"), by the path of its file (".bdtemplate", one of the store
+    or not) or by its name; :class:`QuickDiscError`.
+    """
+    with contextlib.suppress(KeyError):
+        return get_template(reference)
+    unknown = QuickDiscError(
+        tr("modèle « {name} » introuvable : la commande templates les nomme").format(name=reference)
+    )
+    try:
+        if reference.startswith(KEY_PREFIX):
+            return store.get(reference)
+        if reference.lower().endswith(FILE_EXTENSION):
+            path = Path(os.path.abspath(reference))
+            if not path.is_file():
+                raise QuickDiscError(tr("Fichier introuvable : {path}").format(path=path))
+            return store.at(path)
+        named = [t for t in store.templates() if name_key(t.name) == name_key(reference)]
+    except KeyError:
+        raise unknown from None
+    except TemplateError as exc:
+        raise QuickDiscError(str(exc)) from exc
+    if len(named) > 1:
+        raise QuickDiscError(
+            tr("plusieurs modèles s'appellent « {name} » : {keys}").format(
+                name=reference, keys=join_list(t.key for t in named)
+            )
+        )
+    if not named:
+        raise unknown
+    return named[0]
+
+
+# --------------------------------------------------------------------------- #
+# Its pictures and texts, and what takes their place
+# --------------------------------------------------------------------------- #
+@dataclass(frozen=True, slots=True)
+class MenuItem:
+    """A picture or a text of a menu, numbered as the command line names it: from 1, the pictures
+    on one hand and the texts on the other, in the order of the menus and then of their elements.
+    """
+
+    number: int
+    menu: Menu
+    element: ImageElement | TextElement | Button
+
+
+def picture_items(project: Project) -> list[MenuItem]:
+    """The pictures placed on the menus (not their backgrounds)."""
+    return _items(project, (ImageElement,))
+
+
+def text_items(project: Project) -> list[MenuItem]:
+    """The texts and the buttons of the menus."""
+    return _items(project, (TextElement, Button))
+
+
+def _items(project: Project, kinds: tuple[type, ...]) -> list[MenuItem]:
+    found = [
+        (menu, element)
+        for menu in project.menus
+        for element in menu.elements
+        if isinstance(element, kinds)
+    ]
+    return [
+        MenuItem(number, menu, element)  # type: ignore[arg-type]
+        for number, (menu, element) in enumerate(found, start=1)
+    ]
+
+
+def shown_text(element: TextElement | Button | ImageElement) -> str:
+    """The text of a text, the label of a button; "" for a picture."""
+    if isinstance(element, Button):
+        return element.label
+    return element.text if isinstance(element, TextElement) else ""
+
+
+def find_items(
+    items: Sequence[MenuItem], reference: str, shown: Callable[[MenuItem], str]
+) -> list[MenuItem]:
+    """Those of ``items`` that ``reference`` names: a number (digits only) names one; otherwise
+    the name of an element, or else what ``shown`` gives of it, without regard to capitals and
+    spaces, names every one that has it.
+    """
+    if reference.isdigit():
+        return [item for item in items if item.number == int(reference)]
+    wanted = name_key(reference)
+    named = [i for i in items if i.element.name and name_key(i.element.name) == wanted]
+    return named or [item for item in items if name_key(shown(item)) == wanted]
+
+
+def find_menus(project: Project, reference: str) -> list[Menu]:
+    """The menus that ``reference`` names: a number (from 1), or a name."""
+    if reference.isdigit():
+        number = int(reference)
+        return project.menus[number - 1 : number] if number else []
+    wanted = name_key(reference)
+    return [menu for menu in project.menus if name_key(menu.name) == wanted]
+
+
+@dataclass(frozen=True, slots=True)
+class Changes:
+    """What takes the place of parts of a template. A menu is named as :func:`find_menus` reads it
+    ("": every menu), a picture or a text as :func:`find_items` does.
+    """
+
+    texts: Sequence[tuple[str, str]] = ()  # (reference, text or label)
+    pictures: Sequence[tuple[str, Path]] = ()  # (reference, file)
+    backgrounds: Sequence[tuple[str, Path]] = ()  # (menu, picture)
+    musics: Sequence[tuple[str, Path]] = ()  # (menu, sound)
+
+
+def apply_changes(
+    project: Project,
+    changes: Changes,
+    *,
+    linked: Mapping[Path, Path] | None = None,
+    readable: Callable[[Path], bool] | None = None,
+) -> None:
+    """Makes ``changes`` to ``project``, a project just made from a template, its pictures and
+    texts numbered as they are now; :class:`QuickDiscError` for a reference that names nothing,
+    one that is changed twice, or a file that cannot be used (``readable``: whether a picture
+    can be read). ``linked``: the file that each copy of a linked picture stands for
+    (:meth:`~bdstyler.core.user_templates.TemplateStore.linked_files`), by whose name it is named.
+    """
+    linked = linked or {}
+    pictures, texts = picture_items(project), text_items(project)
+
+    def file_name(item: MenuItem) -> str:
+        assert isinstance(item.element, ImageElement)
+        path = item.element.path
+        return "" if path is None else linked.get(path, path).name
+
+    originals = {item.element.id: shown_text(item.element) for item in texts}
+    new_texts = _resolved(changes.texts, texts, lambda item: originals[item.element.id])
+    new_pictures = _resolved(changes.pictures, pictures, file_name)
+    backgrounds = _by_menu(project, changes.backgrounds)
+    musics = _by_menu(project, changes.musics)
+    files = [*new_pictures.values(), *backgrounds.values()]
+    for path in dict.fromkeys(files):
+        _check(path, "image", readable)
+    sounds = {path: _music(path) for path in dict.fromkeys(musics.values())}
+    set_texts(project, new_texts)
+    for menu in project.menus:
+        for element in menu.elements:
+            if isinstance(element, ImageElement) and element.id in new_pictures:
+                element.path = new_pictures[element.id]
+        if menu.id in backgrounds:
+            menu.background.kind = BackgroundKind.IMAGE
+            menu.background.image_path = backgrounds[menu.id]
+        if menu.id in musics:
+            sound = sounds[musics[menu.id]]
+            menu.music = MenuMusic(path=sound.path, duration_ms=sound.duration_ms)
+
+
+def _resolved(
+    changes: Sequence[tuple[str, _Value]],
+    items: Sequence[MenuItem],
+    shown: Callable[[MenuItem], str],
+) -> dict[str, _Value]:
+    """The new value of each element named, by its identifier."""
+    found: dict[str, _Value] = {}
+    for reference, value in changes:
+        named = find_items(items, reference, shown)
+        if not named:
+            raise QuickDiscError(
+                tr(
+                    "« {name} » ne désigne rien dans les menus : la commande templates nomme les "
+                    "images et les textes"
+                ).format(name=reference)
+            )
+        for item in named:
+            if item.element.id in found:
+                raise QuickDiscError(tr("« {name} » est remplacé deux fois").format(name=reference))
+            found[item.element.id] = value
+    return found
+
+
+def _by_menu(project: Project, changes: Sequence[tuple[str, Path]]) -> dict[str, Path]:
+    """The file of each menu named, by its identifier; a menu named takes precedence over every
+    menu ("").
+    """
+    found: dict[str, Path] = {}
+    for reference, path in sorted(changes, key=lambda change: change[0] != ""):
+        menus = project.menus if not reference else find_menus(project, reference)
+        if not menus:
+            raise QuickDiscError(
+                tr("aucun menu « {name} » : la commande templates les nomme").format(name=reference)
+            )
+        for menu in menus:
+            found[menu.id] = path
+    return found
+
+
+def _check(path: Path, kind: str, readable: Callable[[Path], bool] | None) -> None:
+    if not path.is_file():
+        raise QuickDiscError(tr("Fichier introuvable : {path}").format(path=path))
+    if readable is not None and not readable(path):
+        raise QuickDiscError(tr("Image illisible : {path}").format(path=path))
+
+
+def _music(path: Path) -> MenuMusic:
+    if not path.is_file():
+        raise QuickDiscError(tr("Fichier introuvable : {path}").format(path=path))
+    try:
+        return menu_music(path)
+    except ToolError as exc:
+        raise QuickDiscError(str(exc)) from exc
+
+
+# --------------------------------------------------------------------------- #
+# Its videos
+# --------------------------------------------------------------------------- #
+def fill_slots(project: Project, analyses: Sequence[Analysis]) -> list[Title]:
+    """The empty slots of ``project`` play the videos of ``analyses``, in this order; the slots
+    left empty are removed, with the buttons that led to them, and so are the buttons that ask a
+    video for a chapter that it does not have (:func:`remove_missing_chapters`). The disc takes
+    the frame rate of the videos. Returns the titles filled; ``ValueError`` without any video, or
+    for more videos than there are slots.
+    """
+    slots = empty_slots(project)
+    if not analyses or len(analyses) > len(slots):
+        raise ValueError(f"{len(slots)} videos at most, not {len(analyses)}")
+    filled = slots[: len(analyses)]
+    for slot, analysis in zip(filled, analyses, strict=True):
+        for name, value in video_fields(project, slot, analysis).items():
+            setattr(slot, name, value)
+    remove_empty_slots(project)
+    remove_missing_chapters(project)
+    project.disc.frame_rate = disc_frame_rate(analyses, project.disc.video_format)
+    return filled
+
+
+def add_subtitles(title: Title, paths: Sequence[Path]) -> None:
+    """Adds the subtitle files ``paths`` to ``title``, as "Add a subtitle file" does;
+    :class:`QuickDiscError` for a file that holds no subtitle.
+    """
+    for path in paths:
+        if not path.is_file():
+            raise QuickDiscError(tr("Fichier introuvable : {path}").format(path=path))
+        try:
+            read_subtitle_file(path)  # its suffix, its encoding, at least one subtitle
+        except SubtitleError as exc:
+            raise QuickDiscError(str(exc)) from exc
+        if path not in {track.path for track in title.subtitle_tracks}:
+            title.subtitle_tracks.append(subtitle_file_track(path))
+
+
+def remove_empty_slots(project: Project) -> None:
+    """The titles without a video and the buttons that led to them are removed, as by "Remove
+    the empty slots" of the desktop application (``gui.operations.remove_empty_slots``): what went
+    on to a removed title goes on to what followed it, and the menus that lost buttons get their
+    navigation computed again.
+    """
+    removal = plan_slot_removal(project)
+    for menu_id, button_ids in removal.buttons.items():
+        menu = _menu(project, menu_id)
+        gone = set(button_ids)
+        menu.elements = [element for element in menu.elements if element.id not in gone]
+        if menu.default_button_id in gone:
+            menu.default_button_id = None
+    for menu_id, button_id in removal.thumbnails:
+        button = _menu(project, menu_id).get_button(button_id)
+        if button is not None:
+            button.thumbnail_title_id = None
+    for title_id, action in removal.end_actions.items():
+        title = project.get_title(title_id)
+        if title is not None:
+            title.end_action = action
+    if removal.first_play is not None:
+        project.first_play = removal.first_play
+    for title_id in removal.titles:
+        project.remove_title(title_id)
+    for menu_id in removal.buttons:
+        navigate_again(_menu(project, menu_id))
+
+
+def remove_missing_chapters(project: Project) -> None:
+    """The buttons that ask a video for a chapter that it does not have are removed, and the menus
+    that lose some get their navigation computed again.
+
+    A chapter menu of a template gets as many chapters as it has buttons, spread over a video
+    without any (``core.slots.video_fields``), unless the video is too short for them (a second
+    each at least); the chapters of a video that has some are kept, even fewer than the buttons.
+    The desktop application then points at the buttons left over, for the user to remove them:
+    a disc made without the editor would be refused.
+    """
+    chapters = {
+        title.id: max(1, len(title.chapters))  # a title without chapters has its start
+        for title in project.titles
+        if title.source_path is not None
+    }
+
+    def asks_too_much(button: Button) -> bool:
+        return any(
+            action.kind is ActionKind.PLAY_CHAPTER
+            and action.chapter_number > chapters.get(action.title_id or "", action.chapter_number)
+            for action in button.actions
+        )
+
+    for menu in project.menus:
+        gone = {button.id for button in menu.buttons() if asks_too_much(button)}
+        if gone:
+            menu.elements = [element for element in menu.elements if element.id not in gone]
+            if menu.default_button_id in gone:
+                menu.default_button_id = None
+            navigate_again(menu)
+
+
+def navigate_again(menu: Menu) -> None:
+    """The navigation of the buttons left in ``menu``, computed again; without a default button,
+    the first one is selected.
+    """
+    for button_id, navigation in auto_navigation(menu.buttons()).items():
+        button = menu.get_button(button_id)
+        if button is not None:
+            button.navigation = navigation
+
+
+# --------------------------------------------------------------------------- #
+# Its texts
+# --------------------------------------------------------------------------- #
+def menu_texts(project: Project) -> list[dict[str, str]]:
+    """The texts of the menus and the labels of their buttons, menu after menu."""
+    return [
+        {
+            "id": item.element.id,
+            "menu": item.menu.name,
+            "kind": "button" if isinstance(item.element, Button) else "text",
+            "text": shown_text(item.element),
+        }
+        for item in text_items(project)
+    ]
+
+
+def set_texts(project: Project, texts: Mapping[str, str]) -> None:
+    """Gives the elements named in ``texts`` (by identifier) their text or their label."""
+    for menu in project.menus:
+        for element in menu.elements:
+            text = texts.get(element.id)
+            if text is None:
+                continue
+            if isinstance(element, Button):
+                element.label = text
+            elif isinstance(element, TextElement):
+                element.text = text
+
+
+def _menu(project: Project, menu_id: str) -> Menu:
+    menu = project.get_menu(menu_id)
+    assert menu is not None, menu_id
+    return menu

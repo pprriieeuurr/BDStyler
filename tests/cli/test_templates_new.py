@@ -1,0 +1,509 @@
+"""``bdstyler-cli templates`` and ``new``: the templates and what they can change, and a project
+made from one of them and videos.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+from PySide6.QtGui import QColor, QImage
+
+from bdstyler import cli
+from bdstyler.core import media_import, user_templates
+from bdstyler.core.project_io import load_project
+from bdstyler.core.slots import empty_slots
+from bdstyler.core.templates import build_template, templates
+from bdstyler.core.user_templates import TemplateStore, UserTemplate
+from bdstyler.encoders.ffprobe import ProbeError
+from bdstyler.models import (
+    FPS_23_976,
+    AudioStreamInfo,
+    BackgroundKind,
+    DiscType,
+    ImageElement,
+    MediaInfo,
+    MenuMusic,
+    Project,
+    SubtitleColor,
+    SubtitleSize,
+    TextElement,
+    VideoFormat,
+    VideoQuality,
+    VideoStreamInfo,
+)
+
+Run = Callable[..., int]
+
+#: What a template takes for an MP3, and ffprobe (a double here) for a sound.
+MP3 = b"ID3\x04\x00\x00\x00\x00\x00\x08" + b"\x00" * 8 + b"\xff\xfb\x90\x64" + b"\x00" * 60
+
+#: The templates of BDStyler that have slots, with their numbers of slots.
+BUILT_IN = [(t.key, len(empty_slots(t.build()))) for t in templates() if empty_slots(t.build())]
+
+
+@pytest.fixture(autouse=True)
+def config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The folder of the settings and of the templates of the user."""
+    folder = tmp_path / "config"
+    monkeypatch.setenv("BDSTYLER_CONFIG_DIR", str(folder))
+    return folder
+
+
+@pytest.fixture(autouse=True)
+def fake_media(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Files that are not real videos or sounds, analyzed by doubles: a picture is what a real
+    ffprobe says of one, "broken" cannot be read, a sound has no video.
+    """
+
+    def video(path: Path) -> MediaInfo:
+        if path.stem.startswith("broken"):
+            raise ProbeError(f"« {path.name} » : illisible")
+        if path.suffix == ".png":
+            return MediaInfo(
+                path=path,
+                container="png_pipe",
+                video=VideoStreamInfo(
+                    index=0, codec="png", width=64, height=36, frame_rate=FPS_23_976
+                ),
+            )
+        picture = VideoStreamInfo(
+            index=0, codec="h264", width=1920, height=1080, frame_rate=FPS_23_976
+        )
+        return MediaInfo(
+            path=path,
+            container="matroska,webm",
+            duration_ms=1_500_000,
+            video=None if path.suffix == ".mp3" else picture,
+            audio=[AudioStreamInfo(index=1, codec="ac3", channels=2, language="fre")],
+        )
+
+    def sound(path: Path) -> MediaInfo:
+        return MediaInfo(path=path, duration_ms=42_000, audio=[AudioStreamInfo(index=0)])
+
+    monkeypatch.setattr(media_import, "probe_media", video)
+    monkeypatch.setattr(media_import, "probe_sound", sound)
+    monkeypatch.setattr(user_templates, "probe_sound", sound)
+
+
+@pytest.fixture
+def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The current folder, with videos, pictures, a music and subtitles."""
+    work = tmp_path / "work"
+    work.mkdir()
+    monkeypatch.chdir(work)
+    for name in ("Episode 10.mkv", "Episode 2.mkv", "Episode 1.mkv"):
+        (work / name).write_bytes(b"x")
+    (work / "song.mp3").write_bytes(MP3)
+    for name, color in (("thumb.png", "#ff0000"), ("back.png", "#00ff00")):
+        picture = QImage(64, 36, QImage.Format.Format_RGB32)
+        picture.fill(QColor(color))
+        assert picture.save(str(work / name))
+    (work / "sub.fr.srt").write_text(
+        "1\n00:00:01,000 --> 00:00:02,000\nBonjour\n", encoding="utf-8"
+    )
+    return work
+
+
+@pytest.fixture
+def store(config: Path) -> TemplateStore:
+    return TemplateStore(config)
+
+
+@pytest.fixture
+def linked(store: TemplateStore, folder: Path) -> UserTemplate:
+    """A template of the user: "series" with a picture and a music kept as links."""
+    project = build_template("series")
+    project.menus[0].elements.append(ImageElement(path=folder / "thumb.png", name="Vignette"))
+    project.menus[0].music = MenuMusic(path=folder / "song.mp3", duration_ms=10_000)
+    links = {folder / name: folder / name for name in ("thumb.png", "song.mp3")}
+    return store.add(project, "Ma série", "Mes épisodes", links=links)
+
+
+def output(capsys: pytest.CaptureFixture[str]) -> Any:
+    return json.loads(capsys.readouterr().out)
+
+
+def new(run_cli: Run, *args: str | Path, language: str = "fr") -> int:
+    return run_cli("new", *args, language=language)
+
+
+def project_at(folder: Path, name: str = "disc.bdstyler") -> Project:
+    return load_project(folder / name)
+
+
+def videos_of(project: Project) -> list[str]:
+    return [title.source_path.name for title in project.titles if title.source_path]
+
+
+class TestTemplates:
+    def test_those_that_take_videos_are_listed(
+        self, run_cli: Run, linked: UserTemplate, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run_cli("templates") == cli.SUCCESS
+        out = capsys.readouterr().out
+        assert "series  « Série » : 6 vidéos" in out
+        assert "Variantes : teal, amber, violet" in out
+        assert "user:Ma série  « Ma série » : 6 vidéos" in out
+        assert "Fichiers liés : 2" in out
+        assert "blank" not in out
+
+    def test_as_json(
+        self, run_cli: Run, linked: UserTemplate, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run_cli("templates", "--json") == cli.SUCCESS
+        listed = {entry["key"]: entry for entry in output(capsys)}
+        assert set(listed) == {key for key, _ in BUILT_IN} | {linked.key}
+        assert listed["series"] == {
+            "key": "series",
+            "name": "Série",
+            "description": listed["series"]["description"],
+            "user": False,
+            "slots": 6,
+            "variants": ["teal", "amber", "violet"],
+            "links": 0,
+        }
+        assert (listed[linked.key]["user"], listed[linked.key]["links"]) == (True, 2)
+
+    def test_the_menus_of_one(
+        self,
+        run_cli: Run,
+        linked: UserTemplate,
+        folder: Path,
+        config: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        assert run_cli("templates", "Ma série") == cli.SUCCESS
+        out = capsys.readouterr().out.splitlines()
+        assert out[0] == "user:Ma série  « Ma série » : 6 vidéos"
+        assert out[1] == "Menu 1 « Menu principal »"
+        assert f"    musique : song.mp3 (lié à {folder / 'song.mp3'})" in out
+        assert f"    image 1 « Vignette » : thumb.png (lié à {folder / 'thumb.png'})" in out
+        assert "    texte 1 : « Saison 1 »" in out
+        assert "    texte 4 (bouton) : « Épisode 1 »" in out
+        assert not (config / "template-files").exists()  # nothing is copied to look at it
+
+    def test_the_menus_of_one_as_json(
+        self, run_cli: Run, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert run_cli("templates", "movie", "--json") == cli.SUCCESS
+        described = output(capsys)
+        assert [menu["number"] for menu in described["menus"]] == [1, 2]
+        texts = [text for menu in described["menus"] for text in menu["texts"]]
+        assert [text["number"] for text in texts] == list(range(1, len(texts) + 1))
+        assert described["menus"][0]["music"] is None
+
+    def test_links_out_of_date_are_said(
+        self,
+        run_cli: Run,
+        linked: UserTemplate,
+        config: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        sidecar = config / "template-links" / f"{linked.path.stem}.json"
+        data = json.loads(sidecar.read_text(encoding="utf-8"))
+        data["template_sha256"] = "0" * 64
+        sidecar.write_text(json.dumps(data), encoding="utf-8")
+        assert run_cli("templates", linked.key) == cli.SUCCESS
+        assert "Les liens du modèle ne sont plus à jour" in capsys.readouterr().out
+
+    def test_an_unknown_template(self, run_cli: Run, capsys: pytest.CaptureFixture[str]) -> None:
+        assert run_cli("templates", "nope") == cli.UNUSABLE
+        assert capsys.readouterr().err == (
+            "bdstyler-cli: modèle « nope » introuvable : la commande templates les nomme\n"
+        )
+
+    def test_in_another_language(self, run_cli: Run, capsys: pytest.CaptureFixture[str]) -> None:
+        assert run_cli("templates", "series", "--language", "en") == cli.SUCCESS
+        out = capsys.readouterr().out
+        assert "“Series”" in out
+        assert "“Episode 1”" in out
+
+    def test_an_unknown_language(self, run_cli: Run, capsys: pytest.CaptureFixture[str]) -> None:
+        assert run_cli("templates", "--language", "nl") == cli.UNUSABLE
+        assert "langue « nl » inconnue : de, en, es, fr, it" in capsys.readouterr().err
+
+
+class TestNew:
+    @pytest.mark.parametrize(("key", "slots"), BUILT_IN)
+    @pytest.mark.parametrize("full", [False, True], ids=["one video", "full"])
+    def test_every_template_of_bdstyler_makes_a_project_that_can_be_compiled(
+        self,
+        run_cli: Run,
+        folder: Path,
+        key: str,
+        slots: int,
+        full: bool,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        videos = [f"v{number}.mkv" for number in range(slots if full else 1)]
+        for video in videos:
+            (folder / video).write_bytes(b"x")
+        assert new(run_cli, "disc.bdstyler", *videos, "--template", key) == cli.SUCCESS
+        project = project_at(folder)
+        assert videos_of(project) == videos
+        assert empty_slots(project) == []
+        capsys.readouterr()
+        assert run_cli("validate", "disc.bdstyler") == cli.SUCCESS, capsys.readouterr().out
+
+    def test_the_videos_go_in_the_order_of_their_names(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        videos = ["Episode 10.mkv", "Episode 2.mkv", "Episode 1.mkv"]
+        assert new(run_cli, "disc.bdstyler", *videos, "--template", "series") == cli.SUCCESS
+        ordered = ["Episode 1.mkv", "Episode 2.mkv", "Episode 10.mkv"]
+        assert videos_of(project_at(folder)) == ordered
+        out = capsys.readouterr().out
+        assert "« Épisode 3 » : Episode 10.mkv\n" in out
+        assert "Les vidéos sont placées dans l'ordre de leurs noms" in out
+        assert "3 emplacements non remplis retirés, avec les boutons qui y menaient." in out
+        assert "Cadence du disque : 23.976" in out
+        assert f"Projet enregistré : {folder / 'disc.bdstyler'}" in out
+
+    def test_or_in_that_of_the_command_line(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        videos = ["Episode 10.mkv", "Episode 2.mkv"]
+        args = ["disc.bdstyler", *videos, "--template", "series", "--keep-order"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        assert videos_of(project_at(folder)) == videos
+        assert "dans l'ordre de leurs noms" not in capsys.readouterr().out
+
+    def test_the_result_as_json(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        args = ["disc.bdstyler", "Episode 2.mkv", "Episode 1.mkv", "--template", "series"]
+        assert new(run_cli, *args, "--json", "--name", "Saison 2") == cli.SUCCESS
+        read = capsys.readouterr()
+        assert "Analyse de Episode 1.mkv" in read.err
+        assert json.loads(read.out) == {
+            "project": str(folder / "disc.bdstyler"),
+            "template": {"key": "series", "name": "Série"},
+            "name": "Saison 2",
+            "titles": [
+                {"name": "Épisode 1", "video": str(folder / "Episode 1.mkv")},
+                {"name": "Épisode 2", "video": str(folder / "Episode 2.mkv")},
+            ],
+            "removed_slots": 4,
+            "frame_rate": "23.976",
+            "warnings": [],
+        }
+
+    def test_the_settings_of_the_disc(self, run_cli: Run, folder: Path) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series", "--variant", "2"]
+        args += ["--name", "Été à la mer !", "--disc", "bd50", "--quality", "fit"]
+        args += ["--video-format", "720p", "--frame-rate", "50"]
+        args += ["--subtitle-size", "large", "--subtitle-color", "yellow"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        project = project_at(folder)
+        assert (project.name, project.disc.volume_label) == ("Été à la mer !", "ETE_A_LA_MER")
+        disc = project.disc
+        assert (disc.disc_type, disc.video_quality) == (DiscType.BD50, VideoQuality.FIT)
+        assert (disc.video_format, disc.frame_rate.label) == (VideoFormat.HD_720, "50")
+        assert (disc.subtitle_size, disc.subtitle_color) == (
+            SubtitleSize.LARGE,
+            SubtitleColor.YELLOW,
+        )
+        amber = build_template("series", "amber", VideoFormat.HD_720)
+        assert project.menus[0].background.color == amber.menus[0].background.color
+
+    def test_without_a_name_that_of_the_file(self, run_cli: Run, folder: Path) -> None:
+        args = ["Mon disque.bdstyler", "Episode 1.mkv", "--template", "series"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        project = project_at(folder, "Mon disque.bdstyler")
+        assert (project.name, project.disc.volume_label) == ("Mon disque", "MON_DISQUE")
+
+    def test_texts_pictures_music_and_subtitles(self, run_cli: Run, folder: Path) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "Episode 2.mkv", "--template", "series"]
+        args += ["--text", "Saison 1=Saison 2", "--text", "2=E=mc²", "--text", "tout lire=Tout"]
+        args += ["--background", "back.png", "--music", "Menu principal=song.mp3"]
+        args += ["--subtitles", "Episode 2.mkv=sub.fr.srt"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        project = project_at(folder)
+        menu = project.menus[0]
+        texts = [e.text for e in menu.elements if isinstance(e, TextElement)]
+        assert texts == ["Saison 2", "E=mc²"]
+        assert [b.label for b in menu.buttons()] == ["Tout", "Épisode 1", "Épisode 2"]
+        assert menu.background.kind is BackgroundKind.IMAGE
+        assert menu.background.image_path == folder / "back.png"
+        assert menu.music is not None
+        assert (menu.music.path, menu.music.duration_ms) == (folder / "song.mp3", 42_000)
+        assert [len(title.subtitle_tracks) for title in project.titles] == [0, 1]
+        assert project.titles[1].subtitle_tracks[0].path == folder / "sub.fr.srt"
+
+    def test_subtitles_of_videos_of_the_same_name(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (folder / "other").mkdir()
+        shutil.copyfile(folder / "Episode 1.mkv", folder / "other" / "Episode 1.mkv")
+        videos = ["Episode 1.mkv", "other/Episode 1.mkv"]
+        args = ["disc.bdstyler", *videos, "--template", "series", "--subtitles"]
+        assert new(run_cli, *args, "Episode 1.mkv=sub.fr.srt") == cli.SUCCESS
+        assert [len(t.subtitle_tracks) for t in project_at(folder).titles] == [1, 0]
+        args = ["two.bdstyler", *videos, "--template", "series", "--subtitles"]
+        assert new(run_cli, *args, "./other/Episode 1.mkv=sub.fr.srt") == cli.SUCCESS
+        assert [len(t.subtitle_tracks) for t in project_at(folder, "two.bdstyler").titles] == [
+            0,
+            1,
+        ]
+        capsys.readouterr()
+        args = ["three.bdstyler", "Episode 1.mkv", "other/Episode 1.mkv", "--template", "series"]
+        assert new(run_cli, *args, "--subtitles", "Episode 2.mkv=sub.fr.srt") == cli.UNUSABLE
+        assert "--subtitles attend" in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        ("options", "message"),
+        [
+            (["--variant", "pink"], "variante « pink » inconnue : teal, amber, violet"),
+            (["--variant", "4"], "variante « 4 » inconnue"),
+            (["--frame-rate", "30"], "cadence « 30 » impossible pour ce disque"),
+            (["--frame-rate", "vite"], "cadence « vite » incomprise"),
+            (["--video-format", "4k"], "format vidéo « 4k » incompris"),
+            (["--text", "Saison"], "--text attend « nom=valeur », pas « Saison »"),
+            (["--text", "Nulle part=x"], "« Nulle part » ne désigne rien dans les menus"),
+            (["--picture", "1=back.png"], "« 1 » ne désigne rien dans les menus"),
+            (["--background", "Nulle part=back.png"], "aucun menu « Nulle part »"),
+            (["--background", "missing.png"], "Fichier introuvable"),
+            (["--background", "sub.fr.srt"], "Image illisible"),
+            (["--subtitles", "Episode 1.mkv=song.mp3"], "n'est pas un fichier de sous-titres"),
+            (["--template", "nope"], "modèle « nope » introuvable"),
+            (["--template", "blank"], "le modèle « Projet vide » prend 0 vidéo, pas 1"),
+        ],
+    )
+    def test_what_cannot_be_done_writes_nothing(
+        self,
+        run_cli: Run,
+        folder: Path,
+        options: list[str],
+        message: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series", *options]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert message in capsys.readouterr().err
+        assert not (folder / "disc.bdstyler").exists()
+
+    @pytest.mark.parametrize(
+        ("video", "message"),
+        [
+            ("missing.mkv", "la vidéo « {path} » est introuvable"),
+            ("broken.mkv", "broken.mkv : « broken.mkv » : illisible"),
+            ("thumb.png", "thumb.png : ce n'est pas une vidéo"),
+            ("song.mp3", "song.mp3 : ce n'est pas une vidéo"),
+        ],
+    )
+    def test_a_video_that_cannot_be_taken(
+        self,
+        run_cli: Run,
+        folder: Path,
+        video: str,
+        message: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        (folder / "broken.mkv").write_bytes(b"x")
+        args = ["disc.bdstyler", "Episode 1.mkv", video, "--template", "series"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert message.format(path=folder / video) in capsys.readouterr().err
+        assert not (folder / "disc.bdstyler").exists()
+
+    def test_more_videos_than_slots(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "Episode 2.mkv", "--template", "movie"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert "le modèle « Film » prend 1 vidéo, pas 2" in capsys.readouterr().err
+
+    def test_a_project_already_there(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series"]
+        assert new(run_cli, *args, "--name", "Un") == cli.SUCCESS
+        capsys.readouterr()
+        assert new(run_cli, *args, "--name", "Deux") == cli.UNUSABLE
+        assert "existe déjà (--overwrite le remplace)" in capsys.readouterr().err
+        assert project_at(folder).name == "Un"
+        assert new(run_cli, *args, "--name", "Deux", "--overwrite") == cli.SUCCESS
+        assert project_at(folder).name == "Deux"
+
+    def test_only_a_project_is_replaced(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (folder / "notes.bdstyler").write_text("notes", encoding="utf-8")
+        args = ["notes.bdstyler", "Episode 1.mkv", "--template", "series", "--overwrite"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert "n'est pas un projet BDStyler" in capsys.readouterr().err
+        assert (folder / "notes.bdstyler").read_text(encoding="utf-8") == "notes"
+        args = ["notes.txt", "Episode 1.mkv", "--template", "series"]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        assert "n'est pas un nom de projet (.bdstyler)" in capsys.readouterr().err
+        assert not (folder / "notes.txt").exists()
+
+    def test_in_another_language(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series", "--language", "en"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        project = project_at(folder)
+        labels = [b.label for m in project.menus for b in m.buttons()]
+        assert labels == ["Play all", "Episode 1"]
+        assert "Project saved:" in capsys.readouterr().out
+
+
+class TestLinks:
+    def test_the_linked_files_are_used(
+        self, run_cli: Run, folder: Path, linked: UserTemplate
+    ) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "Ma série"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        menu = project_at(folder).menus[0]
+        picture = next(e for e in menu.elements if isinstance(e, ImageElement))
+        assert picture.path == folder / "thumb.png"
+        assert menu.music is not None
+        assert (menu.music.path, menu.music.duration_ms) == (folder / "song.mp3", 42_000)
+
+    def test_a_link_that_cannot_be_read_stops_the_command(
+        self,
+        run_cli: Run,
+        folder: Path,
+        linked: UserTemplate,
+        store: TemplateStore,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        (folder / "thumb.png").unlink()
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", linked.key]
+        assert new(run_cli, *args) == cli.UNUSABLE
+        err = capsys.readouterr().err
+        assert "(--use-copies prend à leur place les copies du modèle)" in err
+        assert f"Fichier introuvable : {folder / 'thumb.png'}" in err
+        assert not (folder / "disc.bdstyler").exists()
+        assert new(run_cli, *args, "--use-copies") == cli.SUCCESS
+        assert "Avertissement : " in capsys.readouterr().out
+        picture = next(
+            e for e in project_at(folder).menus[0].elements if isinstance(e, ImageElement)
+        )
+        assert picture.path is not None
+        assert store.is_copy(picture.path)
+
+    def test_a_link_replaced_on_the_command_line_is_not_needed(
+        self, run_cli: Run, folder: Path, linked: UserTemplate
+    ) -> None:
+        (folder / "thumb.png").unlink()
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", linked.key]
+        assert new(run_cli, *args, "--picture", "Vignette=back.png") == cli.SUCCESS
+        menu = project_at(folder).menus[0]
+        picture = next(e for e in menu.elements if isinstance(e, ImageElement))
+        assert picture.path == folder / "back.png"
+
+    def test_a_template_file_keeps_no_links(
+        self, run_cli: Run, folder: Path, linked: UserTemplate
+    ) -> None:
+        shutil.copyfile(linked.path, folder / "shared.bdtemplate")
+        (folder / "thumb.png").unlink()
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "shared.bdtemplate"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        labels = [b.label for b in project_at(folder).menus[0].buttons()]
+        assert labels == ["Tout lire", "Épisode 1"]

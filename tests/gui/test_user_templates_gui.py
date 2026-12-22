@@ -708,6 +708,6 @@ def test_the_choice_of_templates_never_looks_at_the_linked_files(
 ) -> None:
     project, thumbnail, _logo = linked_project(tmp_path / "pictures")
     store.add(project, "Mine", links={thumbnail: thumbnail})
-    monkeypatch.setattr(user_templates, "_check_target", lambda *a: pytest.fail("looked at"))
+    monkeypatch.setattr(user_templates, "check_menu_file", lambda *a: pytest.fail("looked at"))
     view = new_page(window)
     assert any(key.startswith("user:") for key in view.gallery.values())

@@ -130,7 +130,7 @@ def test_the_built_project_itself_is_left_alone(
 ) -> None:
     """Listing and building a template never look at what it links to: the gallery builds all."""
     save(store, media, "thumb", "song")
-    monkeypatch.setattr(user_templates, "_check_target", lambda *a: pytest.fail("looked at"))
+    monkeypatch.setattr(user_templates, "check_menu_file", lambda *a: pytest.fail("looked at"))
     [listed] = store.templates()
     store.signature()
     assert store.is_copy(background_of(listed.build()))
@@ -159,7 +159,7 @@ def test_a_file_that_the_project_no_longer_uses_is_not_looked_at(
     project = template.build()
     menu = project.menus[0]
     menu.elements = [e for e in menu.elements if not isinstance(e, ImageElement)]
-    monkeypatch.setattr(user_templates, "_check_target", lambda *a: pytest.fail("looked at"))
+    monkeypatch.setattr(user_templates, "check_menu_file", lambda *a: pytest.fail("looked at"))
     assert store.apply_links(template, project) == []
 
 

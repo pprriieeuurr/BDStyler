@@ -71,6 +71,7 @@ __all__ = [
     "TemplateFile",
     "TemplateStore",
     "UserTemplate",
+    "check_menu_file",
     "extract_template",
     "is_template_file",
     "name_key",
@@ -585,11 +586,11 @@ def _extracted_project(path: Path, folder: Path) -> tuple[Project, dict[str, Pat
     return project, copies
 
 
-def _check_target(target: Path, kind: str, readable: Callable[[Path], bool] | None) -> int | None:
-    """Whether the file that a template links to can take the place of its copy: the file must
-    be what a template accepts of its kind, a picture one that ``readable`` reads, a music one
-    with sound, whose length in milliseconds is returned (``None``: unknown, or not a music);
-    :class:`TemplateError`.
+def check_menu_file(target: Path, kind: str, readable: Callable[[Path], bool] | None) -> int | None:
+    """Whether ``target`` can be a picture (``kind`` "image") or a music ("music") of a menu as
+    a template takes it: the file must be of a format that a template accepts, a picture one that
+    ``readable`` reads, a music one with sound, whose length in milliseconds is returned
+    (``None``: unknown, or not a music); :class:`TemplateError`.
     """
     missing = tr("Fichier introuvable : {path}").format(path=target)
     if not target.is_absolute() or str(target).startswith(("\\\\.\\", "\\\\?\\")):
@@ -748,6 +749,21 @@ class TemplateStore:
         wanted = name_key(name)
         return next((t for t in self.templates() if name_key(t.name) == wanted), None)
 
+    def at(self, path: Path) -> UserTemplate:
+        """The template of the file ``path``: one of the store, or one that it does not keep,
+        whose pictures and musics are copied where those of the store are; :class:`TemplateError`.
+        """
+        folder = self._folder()
+        own = False
+        with contextlib.suppress(OSError):
+            own = is_template_file(path) and path.parent.samefile(folder)
+        if own:
+            path = folder / path.name
+        template = self._template(path, read_template(path))
+        if not own:
+            template.key = str(path)  # not one of the store: it has no links
+        return template
+
     def _new_path(self, name: str) -> Path:
         folder, stem = self._folder(), _stem(name)
         path, number = folder / f"{stem}{FILE_EXTENSION}", 1
@@ -783,7 +799,11 @@ class TemplateStore:
 
     # ------------------------------------------------------------------ links
     def links_of(self, template: UserTemplate) -> template_links.Links | None:
-        """What the template keeps as links; ``None``: nothing."""
+        """What the template keeps as links; ``None``: nothing, as for a template that the store
+        does not keep.
+        """
+        if template.path.parent != self._folder():
+            return None
         return template_links.read_links(self._folder(template_links.FOLDER), template.path)
 
     def _write_links(self, path: Path, targets: Mapping[str, Path]) -> None:
@@ -819,7 +839,7 @@ class TemplateStore:
         readable: Callable[[Path], bool] | None = None,
     ) -> list[str]:
         """Makes ``project``, made from ``template``, read the files that the template links to
-        in place of its copies, where they can take their place (:func:`_check_target`;
+        in place of its copies, where they can take their place (:func:`check_menu_file`;
         ``readable``: whether a picture can be read). Returns what stays a copy and why, for the
         user. Files that the project no longer uses are not looked at.
         """
@@ -843,7 +863,7 @@ class TemplateStore:
             if match is None or inside not in copies or (copies[inside], match["kind"]) not in used:
                 continue
             try:
-                length = _check_target(target, match["kind"], readable)
+                length = check_menu_file(target, match["kind"], readable)
             except TemplateError as exc:
                 problems.append(str(exc))
                 continue
