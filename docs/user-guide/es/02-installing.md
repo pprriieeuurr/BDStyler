@@ -23,12 +23,9 @@ descarga el archivo que corresponde a tu ordenador:
 sistema» indica «procesador basado en x64» o «procesador basado en ARM».
 
 > [!NOTE]
-> **La versión 2.0, cuya ventana describe esta guía, es una versión candidata.** La última versión del enlace de arriba
-> sigue siendo la última versión 1, igual que la página que abre **Última versión en línea**. Para probar la
-> 2.0, descárgala desde [todas las versiones](https://github.com/pprriieeuurr/BDStyler/releases), donde está
-> marcada **Pre-release**. Instalada encima de una versión 1, la sustituye y conserva sus preferencias. Un
-> proyecto que guardes con ella tiene un formato más reciente de lo que la versión 1 sabe leer: guarda
-> una copia de los proyectos que aún quieras abrir allí.
+> **¿Vienes de la versión 1?** La versión 2.0 se instala encima de ella, la sustituye y conserva sus
+> preferencias. Un proyecto que guardes con ella tiene un formato más reciente de lo que la versión 1
+> sabe leer: guarda una copia de los proyectos que aún quieras abrir allí.
 
 > [!TIP]
 > `SHA256SUMS.txt`, en la misma lista, da una huella de cada archivo. Comprobarla es opcional; demuestra

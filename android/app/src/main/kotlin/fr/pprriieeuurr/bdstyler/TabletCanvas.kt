@@ -11,9 +11,12 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
@@ -22,6 +25,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -226,6 +230,20 @@ internal fun CanvasViewport(
                 .border(1.dp, bd.fieldBorder),
         ) {
             MenuCanvas(model, menu, element, pictures, Modifier.fillMaxSize())
+        }
+        // Why an element is not drawn: under the menu on the phone, here over the ground, so that it
+        // is read at any zoom.
+        val errors = pictures.values.mapNotNull { it.error }.distinct()
+        if (errors.isNotEmpty()) {
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp)
+                    .background(bd.dialog, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                for (error in errors) ErrorText(error)
+            }
         }
     }
 }

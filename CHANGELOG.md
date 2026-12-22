@@ -11,6 +11,122 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.0.0 — 2026-12-22
+
+The first stable release of 2.0: **one window** for the whole application, the same on Windows, Linux and
+macOS, a **choice of dark, light or the system's appearance**, a window for an Android tablet and the
+**graphic effects** of the menus. This
+entry lists everything that is new since **1.6.0** (1.6.1, published the same day, adds only two fixes of the
+editor, which 2.0.0 has too), whichever beta or release candidate announced it first (their entries are
+below). **For a project that uses none of the new
+menu features, 2.0.0 writes the same disc as 1.6.0.** A project saved by 2.0.0 **no longer opens in 1.x**, nor
+in the betas (see Compatibility). **Not tried yet**: no player has played a disc made by 2.0 or shown a menu
+with the new effects; the Android tablet window has been seen on a tablet only once, with the third beta, and
+the screens of this release were compiled, not run; the texts new in English, German, Spanish and Italian
+have not been reviewed by a native speaker.
+
+### Added
+
+* **One window replaces both interfaces of 1.x**, the ribbon and the classic one, on Windows, Linux and macOS:
+  a title bar (the **File** button, saving, undo and redo, the **Edit** / **Simulation** switch and the search
+  of commands), a toolbar (elements, videos, a new menu, arranging the selection, the disc gauge, **Compile**
+  and **Burn**), on the left the menus, the titles and the layers, the menu being edited, on the right the
+  **Properties**, **Title**, **Navigation** and **Style** tabs (their sections fold), and a status bar with
+  **View** and the zoom. The menus are numbered thumbnails, a colored dot shows the state of each title, and
+  the status bar says what to do next (the video slots still to fill, for instance).
+* **Appearance can be chosen**: dark, light or the system's (the default, which the ribbon of 1.x followed
+  with no choice), in the Preferences, with **View** at the bottom of the window or with the search of
+  commands. The main color, one of eight or your own, which only the ribbon had, applies everywhere and is
+  kept readable in both.
+* **On Windows, BDStyler draws its own title bar**, with the name of the project and whether it is saved;
+  a preference gives the one of the system back.
+* **A Blu-ray check of the project** in the properties of a menu (select nothing to see it): ready, or needs
+  fixing, with a **Details** button that lists errors and warnings without opening the Compile dialog (missing
+  files and tools are still reported only there).
+* **Layers**: a filter by kind or name, a row for the background of the menu, the commands of the menu on a
+  right click, and buttons to duplicate and delete the selected layers.
+* **Graphic effects of the menus** ([issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)): an
+  **outline** around a text (up to 50 pixels), a **shadow** under a text or a shape (color, offset up to 200
+  pixels each way, blur up to 50), a **gradient** in a shape at any angle, a shape **turned by any angle**
+  (rectangles and ellipses included, about the centre of its box) and an image made more or less **opaque**.
+  They are drawn into the background picture of the menu (buttons have none), follow the menu when its format
+  changes between 1080p and 720p, and count in the color palette only while they are on. The qualification
+  disc shows some, with a line **A4** in its checklist.
+* **Android: the window of 2.0 on a tablet.** In a window at least 840 dp wide and 480 dp high (typically a
+  tablet in landscape), the project editor is the window of the computer redrawn for a finger: title bar with
+  a File menu and the search of commands, toolbar, side panel, inspector, status bar, zoom from 5 to 800 %,
+  keyboard shortcuts, a disc gauge that opens the compilation, and the appearance (dark, light, system).
+  Smaller windows, phones included, keep the screens they had; the same APK serves both.
+* **Android: the graphic effects**, on phones and tablets, with the same limits as on the computer; discs
+  compiled on the device include them.
+
+### Changed
+
+* **The File view** (Home, New, Open, the project and its disc, the Preferences), the whole window, is drawn
+  anew and takes the place of the **New project** dialog of the classic interface: it opens at startup when
+  no project does. Its **New** page has a box that searches the templates by name and description.
+* **The search of commands** (Alt+Q), which only the ribbon interface of 1.x had, is in the window for
+  everyone.
+* **A shape that goes partly beyond its menu is cut at the edge** instead of stopping the compilation, and a
+  shape that is turned keeps its box and turns about its centre (at a quarter turn too, where 1.x made it
+  fill its box). Rectangles and ellipses, which ignored their rotation, turn.
+* **The menu editor looks different**: the selection, the button numbers, the safe areas, the rulers and the
+  grid; the menu casts a shadow on the editor, is outlined while image files are dragged over it and is fitted
+  to the window again when it changes size.
+* **The dialogs have a new design.** The Compile dialog counts errors and warnings, draws the estimated size
+  against the disc and colors the progress bar by the result; the Burn dialog shows the image in a card and its
+  options in a grid. A plain-color background of a menu has an **Opacity** slider, and with nothing selected the
+  **Style** tab shows the colors of the project.
+* **The disc gauge** is in the toolbar, names the disc type and picture format, and is drawn in the main color
+  below 90 % (green until now; a warm main color keeps green).
+* **Android**: the rotation is a number stepped by 15 degrees; **X**, **Y**, **Width** and **Height** accept a
+  shape that goes beyond the menu, each field being its own undo step; the subtitle offset opens a keyboard
+  that has a minus sign; on a wide screen the first screen is a centered column.
+
+### Removed
+
+* The ribbon (and Ctrl+F1, which folded it) and the classic interface, with its menu bar on Windows and Linux
+  (macOS keeps one), its toolbars, its panels that could be moved and floated and its tabs of open menus; the
+  command and the preference that switched between the two.
+* The Alt+letter keys of the classic menus and ribbon tabs (but for the **File** button).
+* **Buttons for some commands**: Cut, Copy, Paste and Select all, Rename, Delete and Set as main menu, and
+  Delete title are reached by a right click, a keyboard shortcut or the search of commands (and the menu bar
+  on macOS).
+
+### Fixed
+
+Defects of 1.6.0, corrected here (the first two are also corrected in 1.6.1, 1.5.2 and 1.4.6):
+
+* A command chosen in the search of commands of the ribbon with the arrow keys and Enter ran twice ("New
+  menu" added two menus): it runs once.
+* An element locked while it was selected kept its handles, and dragging one resized it: the handles now
+  follow the lock.
+* The Simulation still drew the grid, the safe areas and the outline of the menu.
+* The grid could not be seen on a light plain-color background.
+* The menu kept its zoom when the size of its picture changed with the format of the disc.
+* The warnings of the audio and subtitle settings did not follow a change between light and dark.
+* A long message from the burning tool could make the Burn dialog taller than the screen.
+* Importing twice the same template saved by an earlier version added a second copy.
+* The About box said that discs had been read by one player: two have.
+* Android: a border wider than a side of its rectangle or ellipse was cut in the menu being edited; the
+  settings of a subtitle track were squeezed into a narrow column.
+
+### Since 2.0.0rc1
+
+Two corrections of the tablet window, made while this release was prepared (1.6.0 has no tablet window):
+choosing a missing video in the **Compile** window opened the list of videos behind it, and the reason why an
+element cannot be drawn was not written. Compiled, **not run on a tablet**.
+
+### Compatibility
+
+Projects and templates are at **schema 7**: every version before 2.0.0rc1, 1.0 to 1.6 and the three betas,
+refuses them (“more recent”). A project or a template of any earlier version opens in 2.0.0 and looks the
+same. **A file of 2.0.0b3 says schema 6**, as those of 1.5 and 1.6 do: open it in 2.0.0, not in 1.5 or 1.6,
+which drop its effects, or refuse it when a shape is turned by another angle than a quarter turn
+([the project file](docs/reference/project-file.md)). Elements copied in a window of 1.x can be pasted into
+2.0.0; a window of 1.x ignores what 2.0.0 copies. Installed over a version 1, a beta or the release
+candidate, 2.0.0 is meant to replace it, and it keeps its preferences.
+
 ## 2.0.0rc1 — 2026-12-18
 
 The first release candidate of 2.0: the one window that replaces the two interfaces of 1.x, with its light
@@ -114,7 +230,8 @@ replace a 1.x version or a beta, and it shares their preferences.
   had a narrow column, now they stand under its row, on a phone and in the inspector of a tablet. The sentence
   that says how to reach a negative offset said that the number keyboard has no minus sign, when the field
   opens the keyboard of letters, which has one: it now says to type the minus sign first, in the five
-  languages. **1.5.0 and 1.6.0 have both defects.** Compiled, **not run on a device**.
+  languages. **1.5.0 and 1.6.0 have the narrow column** (not the wrong sentence: their field opens the number
+  keyboard). Compiled, **not run on a device**.
 
 ### Compatibility
 
@@ -347,6 +464,28 @@ and 1.4).
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
 
+## 1.6.1 — 2026-12-22
+
+Two fixes of the editor that came out of the work on 2.0: an element that is locked while it is selected no
+longer keeps the handles that resize it, and a command chosen with the arrows and Enter in the command
+search of the modern interface runs once instead of twice. Both were in every 1.x version until now (the
+second since 0.12.0); 2.0.0rc1 has both fixes, the 1.5 and 1.4 lines receive them in releases of their own
+(1.5.2 and 1.4.6), and the earlier lines, which are no longer followed, do not ([SECURITY](SECURITY.md)).
+Nothing changes in the project file or in what is written on a disc.
+
+### Fixed
+
+* **Locking an element while it is selected takes its resize handles away** (both interfaces of the
+  computer; the Android editor is not concerned). Locking a selected element, with the box **Locked** of the
+  **Properties** tab, the padlock of the layers, or Undo and Redo, left its eight handles on the menu, and
+  dragging one of them resized the element that the lock was to keep as it is. Unlocking a selected element
+  gave no handles back until it was selected again. The handles now follow the lock, and a handle ignores a
+  press on a locked element.
+* **A command chosen with the arrows and Enter in the command search runs once** (modern interface, since
+  0.12.0). The choice reached the search twice, from the field and from the list of results, so a command
+  that opens a dialog opened it twice, and a toggle was switched back. A click on a result already ran it
+  once.
+
 ## 1.6.0 — 2026-12-18
 
 Three changes to what a disc is made of. A video copied without encoding can have its chapters on the I
@@ -577,6 +716,27 @@ written differently in two cases only: a copied video made with open GOPs has it
 pictures that open them, where they were on IDR pictures (or the copy was refused), and a forced copy of
 a video that starts on an I picture that is not an IDR picture starts on an IDR picture, which stopped
 the compilation before.
+
+## 1.5.2 — 2026-12-22
+
+The fixes for those who stay on 1.5: the line receives the fixes of the later versions until 2026-12-25, one
+week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). They are the two fixes that 1.6.1 has too, as
+does 2.0.0rc1. Both defects were in every 1.x version until now (the second since 0.12.0), and the lines
+before 1.4, which are no longer followed, keep them. Nothing changes in the project file or in what is
+written on a disc.
+
+### Fixed
+
+* **Locking an element while it is selected takes its resize handles away** (both interfaces of the
+  computer; the Android editor is not concerned). Locking a selected element, with the box **Locked** of the
+  **Properties** tab, the padlock of the layers, or Undo and Redo, left its eight handles on the menu, and
+  dragging one of them resized the element that the lock was to keep as it is. Unlocking a selected element
+  gave no handles back until it was selected again. The handles now follow the lock, and a handle ignores a
+  press on a locked element.
+* **A command chosen with the arrows and Enter in the command search runs once** (modern interface, since
+  0.12.0). The choice reached the search twice, from the field and from the list of results, so a command
+  that opens a dialog opened it twice, and a toggle was switched back. A click on a result already ran it
+  once.
 
 ## 1.5.1 — 2026-12-18
 
@@ -870,6 +1030,27 @@ It has **never run on a phone**: its new choices are held by the tests of its ed
 integration checks, through qemu, that the ffmpeg of its APK has the decoders (`dvdsub`, `dvbsub`), the
 filters (`format`, `premultiply`, `unpremultiply`, `scale`, `pad`, `settb`, `setpts`), the `png` encoder and
 the `image2` muxer that the conversion of DVD and DVB pictures needs.
+
+## 1.4.6 — 2026-12-22
+
+The fixes for those who stay on 1.4: the line receives the fixes of the later versions until 2026-12-25, one
+week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). They are the two fixes that 1.6.1 has too, as
+does 2.0.0rc1. Both defects were in every 1.x version until now (the second since 0.12.0), and the lines
+before 1.4, which are no longer followed, keep them. Nothing changes in the project file or in what is
+written on a disc.
+
+### Fixed
+
+* **Locking an element while it is selected takes its resize handles away** (both interfaces of the
+  computer; the Android editor is not concerned). Locking a selected element, with the box **Locked** of the
+  **Properties** tab, the padlock of the layers, or Undo and Redo, left its eight handles on the menu, and
+  dragging one of them resized the element that the lock was to keep as it is. Unlocking a selected element
+  gave no handles back until it was selected again. The handles now follow the lock, and a handle ignores a
+  press on a locked element.
+* **A command chosen with the arrows and Enter in the command search runs once** (modern interface, since
+  0.12.0). The choice reached the search twice, from the field and from the list of results, so a command
+  that opens a dialog opened it twice, and a toggle was switched back. A click on a result already ran it
+  once.
 
 ## 1.4.5 — 2026-12-18
 

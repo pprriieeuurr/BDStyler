@@ -123,6 +123,26 @@ def test_the_two_lines_of_the_title_of_the_project_fit_the_title_bar() -> None:
     assert lines <= smallest
 
 
+def test_the_list_of_videos_is_not_hidden_behind_the_window_of_the_compilation() -> None:
+    """The list of the videos is drawn in the screen of the activity, and a dialog is a window of
+    its own, above it: the Choose of a missing video, in the Compile window of the tablet, opened
+    the list behind it. The window steps aside while the list is shown."""
+    assert re.search(r"if \(compile && !covered\) \{\s*CompileDialog\(", kotlin("TabletEditor.kt"))
+    assert "covered = videos != null" in kotlin("EditorScreen.kt")
+    # What was chosen in the window survives its stepping aside: the draft is held above it.
+    editor = kotlin("TabletEditor.kt")
+    assert editor.index("val draft = rememberSaveable") < editor.index("if (compile && !covered)")
+    assert "DiscTab(editor, busy, draft, jump)" in editor
+    assert "var draft by rememberSaveable" not in kotlin("DiscTab.kt")
+
+
+def test_the_tablet_says_why_an_element_is_not_drawn() -> None:
+    """The phone writes it under the menu; the tablet showed the hatched box alone."""
+    canvas = function(kotlin("TabletCanvas.kt"), "CanvasViewport")
+    assert "pictures.values.mapNotNull { it.error }.distinct()" in canvas
+    assert "for (error in errors) ErrorText(error)" in canvas
+
+
 def test_the_gauge_draws_each_level_that_the_core_gives() -> None:
     state = kotlin("EditorState.kt")
     documented = re.search(r"`level` is ((?:`\w+`(?:, | or )?)+)", state)

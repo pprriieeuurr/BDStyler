@@ -23,10 +23,7 @@ scarica il file adatto al tuo computer:
 indica «processore basato su x64» o «processore basato su ARM».
 
 > [!NOTE]
-> **La versione 2.0, di cui questa guida descrive la finestra, è una release candidate.** Il collegamento qui sopra porta
-> ancora all'ultima versione della serie 1, e così fa la pagina che **Ultima versione online** apre. Per
-> provare la 2.0, prendila da [tutte le versioni](https://github.com/pprriieeuurr/BDStyler/releases), dove è
-> contrassegnata **Pre-release**. Installata sopra una versione 1, la sostituisce e ne conserva le
+> **Arrivi dalla versione 1?** La versione 2.0 si installa sopra, la sostituisce e ne conserva le
 > preferenze. Un progetto salvato con essa ha un formato più recente di quello che la versione 1 sa
 > leggere: conserva una copia dei progetti che vuoi ancora aprire lì.
 

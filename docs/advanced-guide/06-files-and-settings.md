@@ -10,7 +10,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 {
   "format": "bdstyler-project",
   "schema_version": 7,
-  "app_version": "2.0.0rc1",
+  "app_version": "2.0.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -83,7 +83,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     that names `offset_ms`. The [reference](../reference/project-file.md#subtitle-track) lists them.
   * **Schema 7** holds the effects of the elements
     ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)), optional fields too: a project
-    without any looks the same. Every file saved by 2.0.0rc1 says schema 7, whatever the project uses, so
+    without any looks the same. Every file saved by 2.0 (from 2.0.0rc1) says schema 7, whatever the project uses, so
     that every earlier version refuses it rather than open it and drop the effects.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.

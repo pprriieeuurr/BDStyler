@@ -23,10 +23,7 @@ Ouvrez la [dernière version](https://github.com/pprriieeuurr/BDStyler/releases/
 système** : « Type du système » indique « processeur x64 » ou « processeur ARM ».
 
 > [!NOTE]
-> **La version 2.0, dont ce guide décrit la fenêtre, est une version candidate.** La dernière version ci-dessus est
-> encore la dernière version 1, et c'est aussi la page qu'ouvre **Dernière version en ligne**. Pour essayer
-> la 2.0, prenez-la parmi [toutes les versions](https://github.com/pprriieeuurr/BDStyler/releases), où elle
-> est marquée **Pre-release**. Installée par-dessus une version 1, elle la remplace et garde ses
+> **Vous venez de la version 1 ?** La version 2.0 s'installe par-dessus, la remplace et garde ses
 > préférences. Un projet qu'elle enregistre est d'un format plus récent que ce que la version 1 sait
 > lire : gardez une copie des projets que vous voulez encore y ouvrir.
 
