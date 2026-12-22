@@ -1,20 +1,31 @@
-"""Qt utilities: whether a picture of the menus can be read, as it will be to draw them, and the
-label that keeps the room for all its text."""
+"""Qt utilities: whether a picture of the menus can be read, as it will be to draw them, the label
+that keeps the room for all its text, and the one that wraps the name of a file."""
 
 from __future__ import annotations
 
 import random
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PySide6 import QtGui
-from PySide6.QtGui import QColor, QImage, QTextDocument
-from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QClipboard, QColor, QContextMenuEvent, QImage, QTextDocument
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLabel, QMenu, QVBoxLayout, QWidget
 
+from bdstyler.gui import qt_utils
 from bdstyler.gui.design.widgets import ElidedLabel
-from bdstyler.gui.qt_utils import WrappedLabel, load_pixmap, picture_readable, plain_tooltip
+from bdstyler.gui.qt_utils import (
+    BreakableLabel,
+    WrappedLabel,
+    breakable,
+    load_pixmap,
+    picture_readable,
+    plain_tooltip,
+)
 
 
 def save_picture(path: Path, image_format: str) -> bytes:
@@ -119,6 +130,128 @@ class TestWrappedLabel:
         assert plain.height() < plain.heightForWidth(plain.width()) and host.isVisible()
 
 
+class TestBreakableLabel:
+    """It breaks the name of a file, one long word, at places that no copy of the name may keep."""
+
+    NAME = "Vacances.En.Bretagne.2026.Episode.03.Le.Phare.1080p.BluRay.x265.10bit.DTS.mkv"
+    LEFT = Qt.MouseButton.LeftButton
+    NO_KEYS = Qt.KeyboardModifier.NoModifier
+    SHIFT = Qt.KeyboardModifier.ShiftModifier
+
+    @pytest.fixture
+    def label(self, qapp: QApplication) -> Iterator[BreakableLabel]:
+        """On several lines, and its text can be selected."""
+        label = BreakableLabel()
+        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        label.setText(self.NAME)
+        label.resize(160, label.heightForWidth(160))
+        label.show()
+        qapp.processEvents()
+        yield label
+        label.close()
+
+    @staticmethod
+    def on_line(label: QLabel, line: int) -> QPoint:
+        """A place of the line of that number, the first one being 0."""
+        height = label.fontMetrics().lineSpacing()
+        return QPoint(30, line * height + height // 2)
+
+    @staticmethod
+    def right_click(label: QLabel) -> dict[str, Callable[[], None]]:
+        """The entries that can be chosen in the menu that opens, and what chooses each."""
+        at = label.rect().center()
+        event = QContextMenuEvent(QContextMenuEvent.Reason.Mouse, at, label.mapToGlobal(at))
+        QApplication.sendEvent(label, event)
+        menu = label.findChildren(QMenu)[-1]
+        entries = {action.text(): action.trigger for action in menu.actions() if action.isEnabled()}
+        menu.close()
+        return entries
+
+    def test_it_wraps_where_a_label_of_qt_does_not(self, label: BreakableLabel) -> None:
+        plain = QLabel(self.NAME)
+        plain.setWordWrap(True)
+        assert label.minimumSizeHint().width() < plain.minimumSizeHint().width() / 2
+        assert label.text() == label.accessibleName() == self.NAME
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            NAME,
+            "\U0001f3ac" * 30 + ".mkv",  # each is two for Qt
+            "Un\u200bdeux" + "V" * 30 + ".mkv",  # one of those places is in the name itself
+            "Un\ndeux.mkv",  # Linux accepts it
+            "Le film\xa0: la suite.mkv",  # a space that a label of Qt would copy as another one
+        ],
+        ids=["long", "emoji", "zero-width space", "line break", "no-break space"],
+    )
+    def test_the_menu_of_the_right_button_copies_the_name_as_it_is_written(
+        self, label: BreakableLabel, offscreen_clipboard: QClipboard, name: str
+    ) -> None:
+        label.setText(name)
+        entries = self.right_click(label)
+        assert list(entries) == ["&Tout sélectionner"]  # nothing to copy yet
+        entries["&Tout sélectionner"]()
+        self.right_click(label)["&Copier"]()
+        assert offscreen_clipboard.text() == name
+
+    def test_it_selects_all_of_a_name_that_python_could_not_decode(
+        self, label: BreakableLabel
+    ) -> None:
+        label.setText("\udce9t\udce9.mkv")  # "été.mkv", from a disk written long ago, on Linux
+        self.right_click(label)["&Tout sélectionner"]()
+        assert QLabel.selectedText(label) == QLabel.text(label) != ""
+
+    def test_a_part_of_it_is_copied_as_it_is_written_too(
+        self, label: BreakableLabel, offscreen_clipboard: QClipboard
+    ) -> None:
+        label.setSelection(0, len("Vacances.") + 1 + len("En"))  # 1: where a line may end
+        label.copy()
+        assert offscreen_clipboard.text() == label.selectedText() == "Vacances.En"
+
+    def test_so_is_what_the_middle_button_pastes(
+        self, label: BreakableLabel, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Linux: a text can be pasted as soon as it is selected."""
+        offered: list[tuple[str, QClipboard.Mode]] = []
+        clipboard = SimpleNamespace(
+            supportsSelection=lambda: True, setText=lambda *said: offered.append(said)
+        )
+        application = SimpleNamespace(clipboard=lambda: clipboard)
+        monkeypatch.setattr(qt_utils, "QGuiApplication", application)
+        QTest.keyClick(label, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+        assert offered == [(self.NAME, QClipboard.Mode.Selection)]
+        label.setSelection(0, 1)
+        QTest.mouseClick(label, self.LEFT, self.SHIFT, self.on_line(label, 1))
+        part = label.selectedText()
+        assert part.startswith("Vacances.En.") and part in self.NAME
+        assert offered[1:] == [(part, QClipboard.Mode.Selection)]
+        QTest.mouseClick(label, self.LEFT, self.NO_KEYS, self.on_line(label, 1))
+        assert not label.hasSelectedText()
+        assert len(offered) == 2  # with nothing selected, what was there is still to paste
+
+    def test_a_press_on_what_is_selected_starts_another_selection(
+        self, label: BreakableLabel
+    ) -> None:
+        """A label of Qt would drag it, with the places where it breaks."""
+        label.select_all()
+        QTest.mousePress(label, self.LEFT, self.NO_KEYS, self.on_line(label, 1))
+        assert not label.hasSelectedText()
+        QTest.mouseRelease(label, self.LEFT, self.NO_KEYS, self.on_line(label, 1))
+
+    def test_shift_and_a_press_extend_it(self, label: BreakableLabel) -> None:
+        label.setSelection(4, 1)
+        QTest.mouseClick(label, self.LEFT, self.SHIFT, self.on_line(label, 1))
+        assert label.selectedText().startswith("nces.En.")
+
+    def test_one_whose_text_cannot_be_selected_has_no_menu(self, qapp: QApplication) -> None:
+        label = BreakableLabel()
+        label.setText(self.NAME)
+        event = QContextMenuEvent(QContextMenuEvent.Reason.Mouse, QPoint(5, 5), QPoint(5, 5))
+        label.contextMenuEvent(event)
+        assert not event.isAccepted()  # it is for what holds the label
+        assert not label.findChildren(QMenu)
+
+
 def shown(tooltip: str) -> list[str]:
     """The lines that Qt shows for ``tooltip``, as it reads it."""
     document = QTextDocument()
@@ -156,6 +289,14 @@ def test_the_tooltip_of_a_label_cut_short_shows_its_text_as_written(
         assert shown(label.toolTip()) == [text]
     else:
         assert label.toolTip() == text
+
+
+def test_only_the_long_words_of_a_text_get_places_to_break(qapp: QApplication) -> None:
+    short = "Il manque C:\\Videos\\a.mkv"
+    assert breakable(short) == short
+    long = "D:\\Photos\\" + "VacancesEnBretagne" * 3 + "\\vignette.png"
+    assert breakable(long).replace("\u200b", "") == long
+    assert "\u200b" in breakable(long)
 
 
 def test_a_line_break_inside_a_line_of_a_tooltip_stays_one(qapp: QApplication) -> None:
