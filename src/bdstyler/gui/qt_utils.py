@@ -288,6 +288,14 @@ class BreakableLabel(QLabel):
         super().setText(breakable(text))
         self.setAccessibleName(text)  # what a screen reader says
 
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        """Asks for its height again when it was given too little: for a name that has just changed,
+        a form in a panel that scrolls reserves the height that the name has at another width, the
+        one that the label would like, and the last lines would be cut."""
+        super().resizeEvent(event)
+        if self.height() < self.heightForWidth(self.width()):
+            self.updateGeometry()
+
     def text(self) -> str:
         return self._text
 
