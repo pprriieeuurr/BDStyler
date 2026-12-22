@@ -25,7 +25,7 @@
 > of 720p, of the rates and of real 1080i says what was played and what was not, and everything stays
 > experimental ([QUALIFICATION.md](QUALIFICATION.md)).
 >
-> **Update of 2026-12-22** (release 2.1.0, issue 13): a title can have a **pop-up menu**, whose stream, clip
+> **Update of 2026-12-22** (release 2.2.0, issue 13): a title can have a **pop-up menu**, whose stream, clip
 > and place in the PlayLists BDStyler writes itself: the end of §10.4 says what was read about it, what its
 > bytes are and what judged them. It was read back and played by software only: **no player has been tried
 > with one**.
@@ -586,7 +586,7 @@ audio track after the first one that a title has, BDStyler keeps that choice the
   player's audio key may have changed it);
 * a title without the track chosen plays its PlayList as it is, with its first track; a disc whose buttons
   choose no audio track after the first is written as before, and so are the titles with one audio track;
-* on a disc whose pop-up menus choose an audio track (release 2.1.0), every title with two or more asks for its
+* on a disc whose pop-up menus choose an audio track (release 2.2.0), every title with two or more asks for its
   first one when it is the one chosen, whichever others it has, and when it does not have the one chosen: a
   pop-up menu names a track by its place in the PlayList that plays, where the first one may be the second, and
   the player keeps that number (§10.4).
@@ -681,7 +681,7 @@ DTS**; `ICS` at the PTS of the first video frame (126,000), then +1 tick per seg
 `END` 126,017) — see §5 and §11. Image fidelity: after decoding (BT.709) and comparison with the source
 PNGs, maximum error of **8/255** per channel (`ig_reconstruct.py`).
 
-**The pop-up menu of a title: the same stream, preloaded (release 2.1.0, EXPERIMENTAL).** It is an IG stream
+**The pop-up menu of a title: the same stream, preloaded (release 2.2.0, EXPERIMENTAL).** It is an IG stream
 alone in a clip of its own, which the PlayList of the movie names in a *sub-path*. The player reads that clip
 whole before the movie starts (*out of mux*), and shows the menu when the pop-up key is pressed. BDStyler
 writes the stream (`bdmv/popup_stream.py`), the clip and its place in the PlayLists (`bdmv/popup_clip.py`)
@@ -732,7 +732,7 @@ behind it. Everything shares palette 0: 254 colors, and the entry 0, transparent
 other at 8,000,000 pixels a second, then the plane is cleared and drawn at 16,000,000 (the rates that
 DiscCraft takes too, **A**).
 
-**Found on a test disc (D)**, made by release 2.1.0 in progress from a movie with two sound tracks, three
+**Found on a test disc (D)**, made by release 2.2.0 in progress from a movie with two sound tracks, three
 subtitle tracks and four chapters: 12 buttons and 21 parts, whose movie has 6 PlayLists (its own, 00001, and
 the five copies that list a chosen track first, §10.3) and 6 clips, 00006 to 00011.
 
@@ -830,7 +830,7 @@ during the movie.
    To be called defects only after re-reading the standard (level **C**).
 7. **PTS/DTS compliance of the video and menus with the decoder model** — 🟡 not demonstrated (menus: 1.001 s
    clip in infinite pause; animated loops not tried).
-8. **Pop-up menu never shown by a player** — 🟠 (release 2.1.0) the types of the sub-path and of its clip, the
+8. **Pop-up menu never shown by a player** — 🟠 (release 2.2.0) the types of the sub-path and of its clip, the
    absence of an EP map and the times of the segments follow documents and other programs (§10.4), and only a
    software player was tried. A movie copied in another picture size than the one of the menu (1440 × 1080)
    was not tried at all.

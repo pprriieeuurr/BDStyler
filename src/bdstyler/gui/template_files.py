@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import copy
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -25,10 +25,12 @@ from bdstyler.core.templates import get_template
 from bdstyler.core.user_templates import (
     FILE_EXTENSION,
     KEY_PREFIX,
+    LinksError,
     TemplateError,
     TemplateStore,
     UserTemplate,
     is_template_file,
+    name_key,
     suggested_file_name,
 )
 from bdstyler.i18n import tr, tr_noop, trn
@@ -36,6 +38,7 @@ from bdstyler.models import Project
 
 from .document import ProjectDocument
 from .project_files import ProjectFiles
+from .qt_utils import picture_readable
 from .template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
 
 __all__ = ["TEMPLATE_FILTER", "TemplateFiles", "template_filter"]
@@ -68,11 +71,16 @@ class TemplateFiles(ProjectFiles):
         """Replaces the project, without asking, by a new one made from the template ``key``,
         of BDStyler or of the user, in the colors of ``variant`` (the usual ones by default).
         """
+        problems: list[str] = []  # linked files that the copies of the template replace
         try:
             template = (
                 self.template_store.get(key) if key.startswith(KEY_PREFIX) else get_template(key)
             )
             project = template.build(variant)
+            if isinstance(template, UserTemplate):
+                problems = self.template_store.apply_links(
+                    template, project, readable=picture_readable
+                )
         except KeyError:
             self.report_error(tr("Modèle introuvable"), tr("Ce modèle n'existe plus."))
             return
@@ -93,6 +101,14 @@ class TemplateFiles(ProjectFiles):
                 ).format(name=template.name, count=free),
                 30000,
             )
+        if problems:
+            _LOG.warning("Linked files not used by the template %s: %s", key, "; ".join(problems))
+            self.show_information(
+                tr("Fichiers liés non utilisés"),
+                tr("Le projet utilise à leur place les copies que contient le modèle :")
+                + "\n\n"
+                + "\n".join(problems),
+            )
 
     # ------------------------------------------------------------------ the templates
     def save_as_template(self) -> None:
@@ -111,8 +127,16 @@ class TemplateFiles(ProjectFiles):
             title.name = name or title.name
         try:
             template = store.add(
-                kept, form.name, form.description, replacing=store.named(form.name)
+                kept,
+                form.name,
+                form.description,
+                replacing=store.named(form.name),
+                links=form.links,
             )
+        except LinksError as exc:
+            _LOG.warning("Links of a template not written: %s", exc)
+            self._report_links_lost(form.name, exc)
+            return
         except TemplateError as exc:
             _LOG.warning("Template not saved: %s", exc)
             self.report_error(tr("Modèle non enregistré"), str(exc))
@@ -193,6 +217,9 @@ class TemplateFiles(ProjectFiles):
             return
         try:
             self.template_store.rename(template, name, description)
+        except LinksError as exc:
+            _LOG.warning("Links of a template not written: %s (%s)", template.path, exc)
+            self._report_links_lost(name, exc)
         except TemplateError as exc:
             _LOG.warning("Template not renamed: %s (%s)", template.path, exc)
             self.report_error(tr("Renommage impossible"), str(exc))
@@ -211,6 +238,16 @@ class TemplateFiles(ProjectFiles):
         _LOG.info("Template deleted: %s", template.path)
         self.statusBar().showMessage(
             tr("Modèle « {name} » supprimé.").format(name=template.name), 10000
+        )
+
+    def _report_links_lost(self, name: str, error: TemplateError) -> None:
+        """The template was saved: only what it links to could not be."""
+        self.report_error(
+            tr("Liens non gardés"),
+            tr(
+                "Le modèle « {name} » est enregistré, mais pas ses liens vers les fichiers : "
+                "{error}"
+            ).format(name=name, error=error),
         )
 
     def _user_template(self, key: str) -> UserTemplate | None:
@@ -233,9 +270,24 @@ class TemplateFiles(ProjectFiles):
         return QApplication.activeModalWidget() or self
 
     def _ask_new_template_box(self, project: Project) -> TemplateForm | None:
+        store = self.template_store
+        templates = {name_key(template.name): template for template in store.templates()}
+
+        def linked(name: str) -> Mapping[Path, Path]:
+            template = templates.get(name_key(name))
+            if template is None:
+                return {}
+            try:  # out-of-date links too: saving again keeps what was linked
+                return store.linked_files(template, stale=True)
+            except TemplateError as exc:
+                _LOG.warning("Links of a template not read: %s (%s)", template.path, exc)
+                return {}
+
         dialog = SaveTemplateDialog(
             project,
-            taken=[template.name for template in self.template_store.templates()],
+            taken=[template.name for template in templates.values()],
+            previous=linked,
+            is_copy=store.is_copy,
             parent=self._dialog_parent(),
         )
         form = dialog.form() if dialog.exec() == QDialog.DialogCode.Accepted else None

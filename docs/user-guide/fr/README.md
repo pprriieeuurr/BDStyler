@@ -10,7 +10,7 @@ Le guide suit **BDStyler 2.0**, dont la fenêtre est nouvelle et la même sous W
 ([la fenêtre](04-the-window.md) en montre les parties). La version 2.0 fait les mêmes disques que la version
 1.6, aux effets des menus près (contours, ombres, dégradés, formes tournées, images translucides)
 ([comment l'obtenir](02-installing.md#télécharger-bdstyler)). Le
-[menu pop-up d'un titre](05-videos-and-titles.md#menu-pop-up) est nouveau dans la 2.1.0 (expérimental).
+[menu pop-up d'un titre](05-videos-and-titles.md#menu-pop-up) est nouveau dans la 2.2.0 (expérimental).
 
 Cette traduction suit la [version anglaise](../en/README.md), qui fait référence. Les captures d'écran
 montrent l'interface en anglais ; les noms des boutons et des menus sont donnés ici tels que BDStyler les

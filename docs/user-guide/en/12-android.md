@@ -114,7 +114,7 @@ the frame around it, the one that you drag and resize, is that of its box before
 
 ### The pop-up menu of a title
 
-A title can have a **pop-up menu** (since 2.1.0, experimental): the menu that the **Pop-up** key of the
+A title can have a **pop-up menu** (since 2.2.0, experimental): the menu that the **Pop-up** key of the
 remote opens over the film while it plays ([Videos and titles](05-videos-and-titles.md#pop-up-menu)). The
 phone makes the same one as the computer.
 
@@ -136,7 +136,7 @@ phone makes the same one as the computer.
 
 > [!WARNING]
 > Nothing of this has been tried on a phone, on a tablet or on a player yet. And a project saved by this
-> version of BDStyler, with a pop-up menu or without one, can no longer be opened by version 2.0 or older, on
+> version of BDStyler, with a pop-up menu or without one, can no longer be opened by version 2.1 or older, on
 > a phone or on a computer: update BDStyler on each of them.
 
 ## On a tablet

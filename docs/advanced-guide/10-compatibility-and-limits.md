@@ -7,11 +7,11 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by BDStyler 2.0 or 2.1, their
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by BDStyler 2.0, 2.1 or 2.2, their
 pre-releases included, has been played on a player yet, and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.6.0 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.6.0, 2.0, 2.1 and 2.2 write them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -81,7 +81,7 @@ angle, a translucent image) came after these trials: **no player has shown a men
 part of the background picture of the menu, which both players showed, but no disc played there held such
 an element. The qualification disc now carries two, with a line of its checklist for them (A4).
 
-The **pop-up menu of a title** (since 2.1.0) came after these trials as well: **no player has been tried with
+The **pop-up menu of a title** (since 2.2.0) came after these trials as well: **no player has been tried with
 one**. In software, a disc with two of them was read back by BDStyler's judges without a fault, and played in
 VLC 3.0.24 (libbluray 1.4.1): the key showed the menu over the movie, and its buttons changed the sound,
 changed and hid the subtitles, reached a chapter, opened the main menu and closed the menu. A set-top player
@@ -138,7 +138,7 @@ points and in German at 11.25 points. The Windows platform of Qt was also tried 
 911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended is still a
 few pixels too high (see the known problems below). The main window also opens no larger than its screen, its
 frame included, at its first start and when the size that it kept was made on a screen of another size; it was
-checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-200)). The other
+checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-210)). The other
 windows were not changed.
 
 ## What BDStyler does not do
@@ -352,7 +352,8 @@ windows were not changed.
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0 makes the same discs, and its **Compile disc** and **Burn the disc** windows, drawn anew, work
+BDStyler 2.0, 2.1 and 2.2 make the same discs, and their **Compile disc** and **Burn the disc** windows, drawn
+anew, work
 as those of 1.6.0: these problems are its own too. The widths and heights in pixels and points below were
 measured on the windows of 1.6.0, not measured again on those of 2.0.
 
@@ -400,26 +401,29 @@ measured on the windows of 1.6.0, not measured again on those of 2.0.
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
 
-## Known limits of 2.1.0
+## Known limits of 2.2.0
 
 * **Pop-up menus were tried on no player** ([above](#on-a-set-top-player)), and only in one software player,
-  VLC. A disc made without any is the disc that 2.0.0 makes.
+  VLC. A disc made without any is the disc that 2.1.0 makes.
 * **Their controls** in the window were checked by automated tests and by pictures taken without a screen; on
   **an Android phone or tablet they have never run** ([Android in depth](11-android.md)).
-* **A project saved by 2.1.0 no longer opens in 2.0 or any earlier version**: the project file is at schema 8
+* **A project saved by 2.2.0 no longer opens in 2.1 or any earlier version**: the project file is at schema 8
   ([Files and settings](06-files-and-settings.md#the-project-file)), whether the project has a pop-up menu or
   not. Keep a copy of the projects that you still want to open in another version. The same goes for the
   [templates](05-templates.md#the-bdtemplate-file) that it saves.
 * The texts of the pop-up menus in English, German, Spanish and Italian were not reviewed by a native
   speaker.
 
-## Known limits of 2.0.0
+## Known limits of 2.1.0
 
 The new window of 2.0.0 was checked by automated tests and by pictures of it taken without a screen, in
 the five languages of the interface, from a window of 1280 × 750 pixels up to one of 1920 × 1000;
 **nobody has reported using it for a whole project on a real screen yet**. What was not checked, or is not
 as it should be:
 
+* **What 2.1.0 adds** — the links of templates, `bdstyler-cli templates` and `new`, `burn --saved-settings` —
+  is checked by automated tests, and `new` by one run on Linux with ffmpeg; the boxes of **Save as template**
+  have not been seen on a real screen, and no player has played a disc made from a project of `new`.
 * **A window lower than 700 pixels** was not checked: a Full HD laptop screen at 150 % leaves about 670 pixels
   under its taskbar, and the window then opens no larger than that screen ([Screens](#screens)). The window
   asks for at least **473 pixels in height without a project and 574 with one open** (479 and 583 with a text

@@ -120,7 +120,7 @@ caja antes de girar.
 
 ### El menú emergente de un título
 
-Un título puede tener un **menú emergente** (desde la 2.1.0, experimental): el menú que la tecla **Pop-up**
+Un título puede tener un **menú emergente** (desde la 2.2.0, experimental): el menú que la tecla **Pop-up**
 del mando a distancia abre sobre la película mientras se reproduce
 ([Vídeos y títulos](05-videos-and-titles.md#menú-emergente)). El teléfono hace el mismo que el ordenador.
 
@@ -144,7 +144,7 @@ del mando a distancia abre sobre la película mientras se reproduce
 
 > [!WARNING]
 > Nada de esto se ha probado todavía en un teléfono, en una tableta ni en un reproductor. Y un proyecto
-> guardado por esta versión de BDStyler, con menú emergente o sin él, ya no se puede abrir con la versión 2.0
+> guardado por esta versión de BDStyler, con menú emergente o sin él, ya no se puede abrir con la versión 2.1
 > ni con las anteriores, ni en un teléfono ni en un ordenador: actualiza BDStyler en cada uno.
 
 ## En una tableta

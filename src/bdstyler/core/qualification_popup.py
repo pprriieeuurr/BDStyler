@@ -1,4 +1,4 @@
-"""The pop-up menu of the qualification disc made with ``--popup`` (since 2.1.0).
+"""The pop-up menu of the qualification disc made with ``--popup`` (since 2.2.0).
 
 The movie of that disc has a pop-up menu: the one that the Pop-up key of the remote shows over the
 picture while the movie plays on (``Title.popup``, experimental, not tried on a player yet). It is

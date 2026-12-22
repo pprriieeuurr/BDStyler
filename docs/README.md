@@ -1,8 +1,8 @@
 # BDStyler documentation
 
 BDStyler makes Blu-ray discs with interactive menus from your videos, on Windows, macOS, Linux and
-Android, and burns them. This documentation describes **BDStyler 2.0**, and the pop-up menu of a title,
-which is new in 2.1.0.
+Android, and burns them. This documentation describes **BDStyler 2.1**, and the pop-up menu of a title,
+which is new in 2.2.0.
 
 ## For everyone
 

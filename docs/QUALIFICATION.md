@@ -312,7 +312,7 @@ a palette of several colours, with a picture that covers two places, with a dela
 player shows of a forced track while the subtitles are off is not known** (Q5): BDStyler writes no command that selects a forced
 track or shows it with the subtitles off (`docs/BLURAY_MENUS.md`, 10.3).
 
-`--popup` makes **the same disc, whose movie has a pop-up menu** (since 2.1.0, **experimental**, **not tried on a player
+`--popup` makes **the same disc, whose movie has a pop-up menu** (since 2.2.0, **experimental**, **not tried on a player
 yet**): while the movie plays, the Pop-up key of the remote shows a bar of buttons over the picture, and the movie goes on.
 It is the menu that BDStyler makes of any title, not one drawn for the test: two sounds, three subtitle tracks and
 "Aucun" (none), four chapters, "Menu principal" (main menu) and "Fermer" (close), twelve buttons in all. **The bonus has
@@ -877,7 +877,7 @@ itself (A2, F1).
 <!-- popup -->
 ### S. Pop-up menu over the movie (discs made with `--popup` only)
 
-On these discs the movie "Film d'essai" has a **pop-up menu** (since 2.1.0, **experimental**, **not tried on a player yet**):
+On these discs the movie "Film d'essai" has a **pop-up menu** (since 2.2.0, **experimental**, **not tried on a player yet**):
 during the movie, the Pop-up key of the remote shows a dark, translucent bar at the bottom of the picture, and **the movie goes
 on behind it**. The bar has four lines: "Son" (sound), "Sous-titres" (subtitles), "Chapitres" (chapters) and a last one without
 a name. **OK on any button closes the bar.** It opens with "Français" of the line "Son" selected (blue, with a white frame);
@@ -1180,7 +1180,7 @@ for the audio too; 880 Hz: for the subtitles only) and the result of E3.
 No fix is possible in BDStyler alone: these commands are those of `bdmvkit` 0.8.0, the pinned version.
 Options, to be chosen once the hypothesis is confirmed: set the tracks in the title's object, just before
 playback, from a register set by the button (a change in `bdmvkit`); or offer these choices during the
-movie, in a pop-up menu. (Since 2.1.0 BDStyler makes such a menu itself, not tried on a player yet: `--popup`,
+movie, in a pop-up menu. (Since 2.2.0 BDStyler makes such a menu itself, not tried on a player yet: `--popup`,
 section S.)
 
 #### D2 — no cause found in the disc
@@ -1236,7 +1236,7 @@ playback — assumes that the player accepts, at that moment, a track that is no
 it to the test without changing anything in `bdmvkit`: the **bonus** now has two subtitle tracks and starts
 on track **2** (English), which the title's object chooses before playback (trial D3). English in D3: the
 approach is right for D1. French: the player refuses at that point too, and another approach will be needed
-(a pop-up menu during the movie, for example: BDStyler makes one since 2.1.0, for a use of its own, and whether
+(a pop-up menu during the movie, for example: BDStyler makes one since 2.2.0, for a use of its own, and whether
 this player follows a track number there is the question of S5 to S8).
 
 **Answered on 2026-12-08**: no — the player did not follow a number set by the title's object either (see

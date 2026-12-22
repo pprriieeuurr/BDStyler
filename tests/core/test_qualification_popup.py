@@ -1,4 +1,4 @@
-"""Qualification disc whose movie has a pop-up menu (``--popup``, since 2.1.0): the project and the
+"""Qualification disc whose movie has a pop-up menu (``--popup``, since 2.2.0): the project and the
 plan.
 
 The menu is the standard one of a title (``core/standard_popup.py``, which has its own tests), as

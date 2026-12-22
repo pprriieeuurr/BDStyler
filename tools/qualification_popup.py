@@ -3,7 +3,7 @@
 ``tools/make_qualification_disc.py`` builds a disc whose menus are pages of their own: the movie
 stops when one is shown. With ``--popup`` the movie also has a **pop-up menu**, which the Pop-up key
 of the remote shows over the picture while the movie plays on: a bar with a button for each sound
-track, each subtitle track, "none", each chapter, the main menu and "close" (since 2.1.0,
+track, each subtitle track, "none", each chapter, the main menu and "close" (since 2.2.0,
 experimental, **not tried on a player yet**). It is the menu that BDStyler makes of any title, not
 one drawn for the test, and **the bonus has none** (``bdstyler.core.qualification_popup`` says why).
 
@@ -161,7 +161,7 @@ def check_judged(judged: Sequence[semantics.Check], read: Mapping[str, Any]) -> 
 def banner() -> list[str]:
     """What the test sheet says before the checks, for a disc made with ``--popup``."""
     return [
-        "> **Pop-up menu over the movie** (`--popup`, since 2.1.0, experimental, not tried on a"
+        "> **Pop-up menu over the movie** (`--popup`, since 2.2.0, experimental, not tried on a"
         " player yet): during the movie, the Pop-up key of the remote shows a bar of buttons over"
         " the picture, which plays on — sound, subtitles, chapters, main menu, close. The bonus has"
         " none: the key must show nothing there — checklist S at the end.",

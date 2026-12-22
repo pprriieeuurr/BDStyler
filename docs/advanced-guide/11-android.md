@@ -132,7 +132,7 @@ alone, one operation each, and undone by going back to a copy made before.
   PC and a phone several times that, and a preview would need a call off the interface thread, a PNG and an
   image to show it, which this release does not do. None of it has been tried on a phone, and the look
   itself has not been tried on a player.
-* **The pop-up menu of a title (#13, since 2.1.0, experimental)**: the menu that the **Pop-up** key of the
+* **The pop-up menu of a title (#13, since 2.2.0, experimental)**: the menu that the **Pop-up** key of the
   remote shows over the movie ([Menus in depth](04-menus-in-depth.md#pop-up-menus)). `op_create_popup` gives a
   title the standard one of the computer (`bdstyler.core.standard_popup`, which needs no Qt), in place of the
   one that it may have, in one undo step, and answers its identifier; `op_remove_popup` takes it away. Made
@@ -158,7 +158,7 @@ alone, one operation each, and undone by going back to a copy made before.
     the menu is drawn by the renderer without Qt; a test compiles such a disc on a computer, without Qt, and
     has it judged (`tests/integration/test_disc_without_qt.py`).
   * **The file**: every project that this version saves says schema 8, with a pop-up menu or without one, and
-    the application up to 2.0 refuses it, as BDStyler does on a computer
+    the application up to 2.1 refuses it, as BDStyler does on a computer
     ([Files and settings](06-files-and-settings.md#the-project-file)).
   * **Nothing of it has been run on a phone or a tablet** (it is compiled and checked by lint), **and no
     player has been tried with a pop-up menu.**

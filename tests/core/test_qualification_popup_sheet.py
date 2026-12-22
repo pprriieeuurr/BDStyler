@@ -275,7 +275,7 @@ class TestConstants:
     def test_the_banner_of_the_sheet(self, tool: ModuleType) -> None:
         banner = tool.banner()
         text = " ".join(banner)
-        for wanted in ("`--popup`", "since 2.1.0", "experimental", "not tried on a player yet",
+        for wanted in ("`--popup`", "since 2.2.0", "experimental", "not tried on a player yet",
                        "Pop-up key", "The bonus has none", "checklist S"):  # fmt: skip
             assert wanted in text, wanted
         assert banner[-1] == ""  # a blank line before what follows
@@ -330,7 +330,7 @@ class TestTheMainScript:
         self, main: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         text = sheet_of(main, tmp_path, monkeypatch, popup=True, video720=True)
-        assert "`--video-format 720`, experimental" in text and "(`--popup`, since 2.1.0" in text
+        assert "`--video-format 720`, experimental" in text and "(`--popup`, since 2.2.0" in text
         assert sections(text) == ["A", "B", "C", "D", "E", "F", "L", "S"]
 
     def test_the_usual_sheet_has_none_of_it(

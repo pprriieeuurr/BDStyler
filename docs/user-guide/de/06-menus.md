@@ -498,8 +498,11 @@ Die ganze Änderung ist ein einziger Schritt von **Strg+Z**.
 
 **Datei › Als Vorlage speichern** bewahrt die Menüs des Projekts mit ihren Bildern und ihrer Musik als
 eigene Vorlage auf. Sie erscheint dann auf den Seiten **Start** und **Neu**, neben den Vorlagen von
-BDStyler. Die Pop-up-Menüs der Titel gehören nicht dazu: Ihre Schaltflächen sind die Spuren und die Kapitel
-Ihrer Videos. Siehe [Templates](../../advanced-guide/05-templates.md) (auf Englisch), um eine Vorlage an
+BDStyler. Im Fenster, das nach dem Namen fragt, behält ein Kästchen unter **Bilder und Musik** eine Datei als
+**Verknüpfung**, statt sie nur zu kopieren: Jedes neue Projekt liest die Datei dann so, wie sie ist (zum
+Beispiel ein Vorschaubild, das für jede Disc neu erstellt wird). Die Pop-up-Menüs der Titel gehören nicht zur
+Vorlage: Ihre Schaltflächen sind die Spuren und die Kapitel Ihrer Videos.
+Siehe [Templates](../../advanced-guide/05-templates.md) (auf Englisch), um eine Vorlage an
 jemand anderen weiterzugeben.
 
 Weiter: [Schaltflächen](07-buttons.md).

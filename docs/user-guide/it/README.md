@@ -9,7 +9,7 @@ La guida segue **BDStyler 2.0**, la cui finestra è nuova ed è la stessa su Win
 ([la finestra](04-the-window.md) ne mostra le parti). La versione 2.0 crea gli stessi dischi della
 versione 1.6, tranne che per gli effetti dei menu (contorni, ombre, sfumature, forme ruotate,
 immagini traslucide) ([come ottenerla](02-installing.md#scaricare-bdstyler)). Il
-[menu a comparsa di un titolo](05-videos-and-titles.md#menu-a-comparsa) è nuovo nella 2.1.0 (sperimentale).
+[menu a comparsa di un titolo](05-videos-and-titles.md#menu-a-comparsa) è nuovo nella 2.2.0 (sperimentale).
 
 Questa traduzione segue la [versione inglese](../en/README.md), che fa fede. Le schermate mostrano
 l'interfaccia in inglese; i nomi dei pulsanti e dei menu sono riportati qui come BDStyler li mostra in

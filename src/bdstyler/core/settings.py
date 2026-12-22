@@ -109,8 +109,8 @@ class Settings:
     #: systems always keep theirs). Taken into account at startup.
     system_title_bar: bool = False
     #: The burner of the last burn, as :attr:`bdstyler.burn.Drive.key` names it (its location,
-    #: else its name); ``None``: none yet. Only the burn window reads it: the command line never
-    #: does, so that a script does the same thing every time.
+    #: else its name); ``None``: none yet. The burn window reads it; the command line only when
+    #: asked (``burn --saved-settings``), so that a script does the same thing every time.
     burn_drive: str | None = None
     #: The speed wished for the last burn, in thousands of bytes per second; ``None``: the
     #: automatic one. The wish is kept even when a disc does not offer that speed.

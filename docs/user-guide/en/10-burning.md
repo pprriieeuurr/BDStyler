@@ -77,8 +77,8 @@ choose them at each disc. They are saved when a burn starts, with your other
 * **Verify the disc after the burn** is *not* remembered: it is ticked every time. A BD-R is written once,
   and the read-back is the only proof that it is good, so it should not stay unticked by accident from one
   disc to the next. Unticking it lasts for the open dialog only.
-* The [command line](../../advanced-guide/07-command-line.md#burn-burn-an-image) does not use the remembered choices, so
-  that a script does the same thing every time.
+* The [command line](../../advanced-guide/07-command-line.md#burn-burn-an-image) uses the remembered choices only with
+  `--saved-settings`, so that a script does the same thing every time unless it asks for them.
 
 Click **Burn**. BDStyler takes the burner (other programs cannot use it meanwhile), writes the image,
 closes a BD-R, reads the whole disc back, and ejects it.

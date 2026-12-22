@@ -84,7 +84,8 @@ diesem Computer (nie im Projekt).
   soll also nicht versehentlich von einer Disc zur nächsten entfernt bleiben. Das Entfernen gilt nur für
   das geöffnete Fenster.
 * Die [Befehlszeile](../../advanced-guide/07-command-line.md#burn-burn-an-image) (auf Englisch) verwendet
-  die gemerkten Einstellungen nicht, damit ein Skript jedes Mal dasselbe tut.
+  die gemerkten Einstellungen nur mit `--saved-settings`, damit ein Skript jedes Mal dasselbe tut, solange es
+  nicht danach fragt.
 
 Klicken Sie auf **Brennen**. BDStyler übernimmt den Brenner (andere Programme können ihn währenddessen
 nicht nutzen), schreibt das Abbild, schließt eine BD-R ab, liest die ganze Disc zurück und wirft sie aus.

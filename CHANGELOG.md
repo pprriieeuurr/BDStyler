@@ -11,12 +11,12 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## 2.1.0rc1 — 2026-12-22
+## 2.2.0rc1 — 2026-12-22
 
 **A title can have a pop-up menu** ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)): the menu
 that the **Pop-up** key of the remote shows over the movie, which goes on behind it, to change the sound or
 the subtitles, to reach a chapter or to go back to the main menu. It is **experimental**. A project saved by
-this version **no longer opens in 2.0 or in any earlier version**, whether it has a pop-up menu or not (see
+this version **no longer opens in 2.1 or in any earlier version**, whether it has a pop-up menu or not (see
 Compatibility). **Not tried yet**: **no player has shown such a menu** — it was read back by BDStyler's own
 judges and played in VLC —, what is new in the Android application has not been run on a device, and the new
 texts in English, German, Spanish and Italian have not been reviewed by a native speaker.
@@ -39,7 +39,7 @@ texts in English, German, Spanish and Italian have not been reviewed by a native
 * **On the disc**, the menu is in a small clip of its own (about 60 kB for the menu of 7 buttons that BDStyler
   makes, 350 kB for one of 68), which the player reads before the movie starts. The movie itself is not
   touched: a video that is copied stays the copy that it is. It works on a 1080 disc and on a 720p one, and
-  the disc gauge counts it. A project without a pop-up menu gives the disc that 2.0.0 makes, except for the
+  the disc gauge counts it. A project without a pop-up menu gives the disc that 2.1.0 makes, except for the
   shades of a menu whose buttons show photographs (see Changed).
 * **The checks** stop on buttons of a pop-up menu that overlap, which the format does not allow. They warn
   about a menu that will not be on the disc (no visible button), a background or a music that it cannot have,
@@ -64,19 +64,6 @@ texts in English, German, Spanish and Italian have not been reviewed by a native
   the first line of a text, the file of an image —, as the lists of the window do, instead of “Button” or
   “TextElement”; the names that they list are quoted as the language of the interface does.
 
-### Fixed
-
-Two defects of 2.0.0, which 2.0.1, published the same day, corrects too, as do 1.6.3, 1.5.4 and 1.4.8 for
-the lines that are still followed ([SECURITY](SECURITY.md)).
-
-* **Diagnose a disc** stopped with “not a PMT”, and judged nothing, on a disc whose clips name another table
-  before their program, as discs made by other tools can. They are read to their end now, with the pop-up
-  menus that they have: a movie that has one is described as a movie, no longer as a menu.
-* **Android: the number of a subtitle track in the project editor**, the one that a button asks for, also
-  counted the checked tracks that the disc cannot take (a PGS track made for another size of picture, for
-  instance), which are left out of it. A button made from the list then showed the track after the one that
-  was meant, or none. The numbers are those of the disc, as they were in the window on a computer.
-
 ### Known limits
 
 * A pop-up menu has one page and no time-out, does not show which track is playing, and does not follow its
@@ -91,13 +78,60 @@ the lines that are still followed ([SECURITY](SECURITY.md)).
 
 ### Compatibility
 
-Projects and templates are at **schema 8**: every version before 2.1.0, 2.0.0 included, refuses them (“more
+Projects and templates are at **schema 8**: every version before 2.2.0, 2.1.0 included, refuses them (“more
 recent”), since it would drop the pop-up menus when it saved them again. A project or a template of any
 earlier version opens in this one and looks the same. A template of yours keeps no pop-up menu: its buttons
 are the tracks and the chapters of a video that the template does not have.
 
-BDStyler was reported to work on **macOS 13** on 2026-12-22, for which the macOS applications are built since
-1.2.0; no macOS 14 has started them yet.
+## 2.1.0 — 2026-12-22
+
+Two requests of users: a template can **keep some of its pictures and musics as links** to their files
+([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)), and the command line **makes a project from a template and videos**
+([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)). A security fix for the music of the menus comes with them
+([SECURITY](SECURITY.md)). The project file and the `.bdtemplate` file do not change. **Not tried yet**: the
+new boxes of **Save as template** have not been seen on a real screen, and no player has played a disc made
+from a project of the new command.
+
+### Added
+
+* **Links in templates** ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)). **Save as template** now lists the pictures and musics
+  of the menus, each with a box: a checked file stays linked, and a project made from the template then reads
+  the file itself, as it is — a thumbnail made anew for each disc, for instance. The boxes are unchecked,
+  but for those of the template being replaced. The template keeps a copy of each linked file all the same:
+  it takes the place of a file that is missing, unreadable or of another kind, with a warning, and it is
+  what **Export…** shares. The links are written beside the templates (`template-links/` in the
+  configuration folder), never in the `.bdtemplate`: a template shared carries no path of your computer,
+  and one received carries no link.
+* **A project from a template and videos, on the command line** ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)).
+  `bdstyler-cli new PROJECT VIDEO... --template TEMPLATE` writes a project: the videos fill the slots of the
+  template in the order of their names, the slots left empty are removed with the buttons that led to them,
+  and the linked files of the template are used. Options set the name, the disc, the quality, the frame rate,
+  the video format and the look of the subtitles, choose the colors of a template of BDStyler, replace the
+  backgrounds, musics, pictures and texts of the menus, and add subtitle files to videos.
+  `bdstyler-cli templates` names the templates and lists what `new` can change in one. The project is then
+  checked, compiled and burned like any other ([the command line](docs/advanced-guide/07-command-line.md)).
+* **`burn --saved-settings`** takes the burner, the speed and the ejection of the last burn of the **Burn the
+  disc** window, where the command line does not say otherwise. Without it, a script does the same thing
+  every time, as before.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Names and paths show in tool tips as they are written**, even those that look like HTML.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
+
+### Compatibility
+
+The project file stays at **schema 7** and the `.bdtemplate` file does not change: 2.0 opens the projects
+and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0, a new project made from
+a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
+preferences and templates.
 
 ## 2.0.1 — 2026-12-22
 

@@ -13,7 +13,14 @@ from PySide6 import QtGui
 from PySide6.QtGui import QColor, QImage, QTextDocument
 from PySide6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
 
-from bdstyler.gui.qt_utils import WrappedLabel, load_pixmap, picture_readable, plain_tooltip
+from bdstyler.gui.design.widgets import ElidedLabel
+from bdstyler.gui.qt_utils import (
+    WrappedLabel,
+    breakable,
+    load_pixmap,
+    picture_readable,
+    plain_tooltip,
+)
 
 
 def save_picture(path: Path, image_format: str) -> bytes:
@@ -140,6 +147,29 @@ def test_a_tooltip_shows_its_lines_as_they_are_written(
     tooltip = plain_tooltip(*lines)
     assert QtGui.Qt.mightBeRichText(tooltip)  # said to be rich text: Qt need not guess
     assert shown(tooltip) == lines
+
+
+@pytest.mark.parametrize("start", ["Film", "Film <1>", "<b>Film</b>", "<img src='x.png'>"])
+def test_the_tooltip_of_a_label_cut_short_shows_its_text_as_written(
+    qapp: QApplication, start: str
+) -> None:
+    text = " ".join([start, *["long"] * 40])
+    label = ElidedLabel()
+    label.resize(60, 20)
+    label.setText(text)
+    assert QLabel.text(label).endswith("…")
+    if QtGui.Qt.mightBeRichText(text):
+        assert shown(label.toolTip()) == [text]
+    else:
+        assert label.toolTip() == text
+
+
+def test_only_the_long_words_of_a_text_get_places_to_break(qapp: QApplication) -> None:
+    short = "Il manque C:\\Videos\\a.mkv"
+    assert breakable(short) == short
+    long = "D:\\Photos\\" + "VacancesEnBretagne" * 3 + "\\vignette.png"
+    assert breakable(long).replace("\u200b", "") == long
+    assert "\u200b" in breakable(long)
 
 
 def test_a_line_break_inside_a_line_of_a_tooltip_stays_one(qapp: QApplication) -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import os
+import re
 from pathlib import Path
 
 from PySide6.QtCore import QLibraryInfo, QObject, QRectF, QSize, QTranslator
@@ -17,7 +18,7 @@ from PySide6.QtGui import (
     QPixmap,
     QResizeEvent,
 )
-from PySide6.QtGui import Qt as RichText  # that of QtCore does not have mightBeRichText
+from PySide6.QtGui import Qt as GuiQt
 from PySide6.QtWidgets import QLabel, QWidget
 
 from bdstyler.i18n import tr_noop
@@ -93,11 +94,43 @@ def plain_tooltip(*lines: str) -> str:
     return f"<qt>{'<br>'.join(escaped)}</qt>"
 
 
-def plain_message(text: str) -> str:
-    """``text`` for a message box, which guesses as a tooltip does whether it is rich text: as it
-    is, or escaped when a name in it looks like rich text.
+def literal_tooltip(text: str) -> str:
+    """``text``, which holds a name or a path, as a tooltip that shows it as it is written: as it
+    is where Qt shows it so, escaped where Qt would take it for rich text (:func:`plain_tooltip`).
     """
-    return plain_tooltip(text) if RichText.mightBeRichText(text) else text
+    return plain_tooltip(text) if GuiQt.mightBeRichText(text) else text
+
+
+#: A line of a text may break after this one (U+200B, which has no width and no look).
+_BREAK = "\u200b"
+#: What a line may break at inside a word, and how long a stretch may be without one.
+_BREAK_AFTER = "\\/,;:=|[]()&?-_."
+_RUN_BREAKS, _LONGEST_RUN = 24, 16
+
+
+def breakable(text: str) -> str:
+    """``text`` with places to break a line in the words that have none.
+
+    A label wraps at the spaces: a word longer than the label (a path of Windows or a network
+    one, the text of a filter graph, which ffmpeg quotes in a failure) stays whole and is cut off at
+    the edge. Only the words of ``_RUN_BREAKS`` characters or more are touched: after each
+    punctuation mark of ``_BREAK_AFTER``, and every ``_LONGEST_RUN`` characters where there is
+    none. Anything shorter is as it was written.
+    """
+    words = re.split(r"(\s+)", text)
+    return "".join(_with_breaks(word) if len(word) >= _RUN_BREAKS else word for word in words)
+
+
+def _with_breaks(word: str) -> str:
+    pieces: list[str] = []
+    run = 0
+    for character in word:
+        pieces.append(character)
+        run += 1
+        if character in _BREAK_AFTER or run >= _LONGEST_RUN:
+            pieces.append(_BREAK)
+            run = 0
+    return "".join(pieces).removesuffix(_BREAK)
 
 
 def to_qcolor(value: str) -> QColor:

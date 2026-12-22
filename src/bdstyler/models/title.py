@@ -134,7 +134,7 @@ class Title:
     end_action: Action = field(default_factory=lambda: Action(kind=ActionKind.JUMP_MENU))
     #: The pop-up menu of the title: shown over the picture by the pop-up key of the remote
     #: while the title plays on. It is a menu without a background nor a music: what is behind
-    #: it is the video. ``None``: the title has none (since 2.1.0, schema 8, optional,
+    #: it is the video. ``None``: the title has none (since 2.2.0, schema 8, optional,
     #: EXPERIMENTAL).
     popup: Menu | None = None
 

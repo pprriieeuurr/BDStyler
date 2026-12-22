@@ -48,6 +48,7 @@ from typing import Any
 
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.encoders.ffmpeg import FfmpegError, find_ffmpeg, run_ffmpeg
+from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.i18n import tr
 from bdstyler.models import VideoFormat
 from bdstyler.tasks import BackendError, TaskContext
@@ -251,7 +252,8 @@ def menu_command(
     picture = ["-loop", "1", "-framerate", f"{fps[0]}/{fps[1]}", "-t", f"{seconds:.3f}"]
     command = [ffmpeg, "-hide_banner", "-nostdin", "-v", "error", "-y"]
     command += [*picture, "-i", background, "-f", "sup", "-i", sup]
-    command += ["-i", music] if music else []
+    # BDStyler's addition to bdmvkit's command: the music is read in the formats of sounds only
+    command += [*SOUND_INPUT, "-i", music] if music else []
     graph = f"[0:v]{fit_filter(formats, fps)},format=yuv420p[v]"
     maps = ["-map", "[v]", "-map", "1:0"]
     ids = ["-streamid", f"0:{formats.VIDEO_PID}", "-streamid", f"1:{formats.IG_PID}"]

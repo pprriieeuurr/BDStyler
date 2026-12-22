@@ -9,7 +9,7 @@ The guide follows **BDStyler 2.0**, whose window is new and the same on Windows,
 ([the window](04-the-window.md) shows its parts). Version 2.0 makes the same discs as version 1.6, but
 for the effects of the menus (outlines, shadows, gradients, turned shapes, translucent images)
 ([how to get it](02-installing.md#downloading-bdstyler)). The
-[pop-up menu of a title](05-videos-and-titles.md#pop-up-menu) is new in 2.1.0 (experimental).
+[pop-up menu of a title](05-videos-and-titles.md#pop-up-menu) is new in 2.2.0 (experimental).
 
 > [!IMPORTANT]
 > BDStyler is young. Its discs are checked by independent software, but **only two set-top players have

@@ -120,7 +120,7 @@ class TestTheDisc:
         assert "### S. " in made.sheet and "Not tried on a player yet" in made.sheet
         for other in "GHIJKLMNOPQR":
             assert f"### {other}. " not in made.sheet, other
-        assert "(`--popup`, since 2.1.0, experimental, not tried on a player yet)" in made.sheet
+        assert "(`--popup`, since 2.2.0, experimental, not tried on a player yet)" in made.sheet
         assert not (made.out / "BDSTYLER_ESSAI.iso").exists()
 
     def test_the_project_next_to_it_has_the_menu_on_the_movie_only(self, made: Made) -> None:

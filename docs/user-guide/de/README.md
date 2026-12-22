@@ -10,7 +10,7 @@ Das Handbuch beschreibt **BDStyler 2.0**, dessen Fenster neu ist und unter Windo
 ist ([Das Fenster](04-the-window.md) zeigt seine Teile). Version 2.0 erstellt dieselben Discs wie Version
 1.6, abgesehen von den Effekten der Menüs (Konturen, Schatten, Farbverläufe, gedrehte Formen,
 durchscheinende Bilder) ([wie Sie sie bekommen](02-installing.md#bdstyler-herunterladen)). Das
-[Pop-up-Menü eines Titels](05-videos-and-titles.md#pop-up-menü) ist neu in 2.1.0 (experimentell).
+[Pop-up-Menü eines Titels](05-videos-and-titles.md#pop-up-menü) ist neu in 2.2.0 (experimentell).
 
 Diese Übersetzung folgt der [englischen Fassung](../en/README.md), die maßgeblich ist. Die Bildschirmfotos
 zeigen die englische Oberfläche; die Namen der Schaltflächen und Menüs stehen hier so, wie BDStyler sie

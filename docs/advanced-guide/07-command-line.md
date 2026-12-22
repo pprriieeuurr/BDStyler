@@ -1,8 +1,8 @@
 # 7. The command line
 
-`bdstyler-cli` does without a window what the **Compile disc**, **Diagnose a disc** and **Burn the disc**
-dialogs do: to compile several projects in a row, check a disc from a script, or burn on a machine without
-a screen.
+`bdstyler-cli` makes a project from a template and videos, and does without a window what the **Compile
+disc**, **Diagnose a disc** and **Burn the disc** dialogs do: to make and compile discs in a row, check a
+disc from a script, or burn on a machine without a screen.
 
 ## Where it is
 
@@ -24,7 +24,8 @@ In the examples below, `bdstyler-cli` stands for that full path.
 * **Messages** are in the language of the **Preferences** (`language` in `settings.json`), the language of
   the system if none is chosen. To get them in another language without changing your own preferences,
   point `BDSTYLER_CONFIG_DIR` to a folder whose `settings.json` says so
-  ([Files and settings](06-files-and-settings.md#the-configuration-folder)).
+  ([Files and settings](06-files-and-settings.md#the-configuration-folder)). `templates` and `new` also take
+  `--language` (`de`, `en`, `es`, `fr`, `it`), which sets the texts of BDStyler's templates too.
 * **Results** go to the standard output; **progress** goes to the error output, so that a result can be
   redirected to a file while the progress stays on screen.
 * **Ctrl+C** stops a compilation, a reading or a burn cleanly.
@@ -32,8 +33,9 @@ In the examples below, `bdstyler-cli` stands for that full path.
   opens nothing; elsewhere with the `offscreen` platform, which needs no display (a server without a screen
   will do). The environment variable `QT_QPA_PLATFORM` chooses another one.
 * The settings of the disc — its type, the video quality, the look of the subtitles — are those of the
-  project: change them in BDStyler (or in the project file) before compiling. Only the frame rate and the
-  video format have an option, for one command:
+  project: [`new`](#new-a-project-from-a-template-and-videos) sets some of them when it makes one; otherwise
+  change them in BDStyler (or in the project file) before compiling. For `validate`, `compile` and
+  `inspect`, only the frame rate and the video format have an option, for one command:
   [`--frame-rate`](#another-frame-rate-for-one-command) and, experimental,
   [`--video-format`](#another-video-format-for-one-command-experimental).
 
@@ -41,10 +43,116 @@ In the examples below, `bdstyler-cli` stands for that full path.
 
 | Code | Meaning |
 |---|---|
-| 0 | success: the project can be compiled, the disc is compiled, the disc has no problem, the disc is burned |
+| 0 | success: the templates are listed, the project is written or can be compiled, the disc is compiled, the disc has no problem, the disc is burned |
 | 1 | the project cannot be compiled, its compilation failed, the disc has problems, the burn failed or cannot be done, or no burning tool could be opened |
-| 2 | wrong command line, project that cannot be read, image, folder or burner not found, disc of which nothing can be read |
+| 2 | wrong command line, project that cannot be read, template, video or file that `new` cannot take, image, folder or burner not found, disc of which nothing can be read |
 | 130 | interrupted (Ctrl+C) |
+
+## `templates`: the templates and what `new` can change
+
+```text
+bdstyler-cli templates [TEMPLATE] [--json] [--language CODE]
+```
+
+Without `TEMPLATE`, names BDStyler's templates that have video slots ([Templates](05-templates.md)), then all
+of yours, each with its **key**, its name, the number of videos that it takes, its video format when it is not
+1080, its description, the colors of a template of BDStyler and the number of linked files of one of yours:
+
+```text
+> bdstyler-cli templates
+movie  “Movie”: 1 video
+    A movie and a menu of 6 chapters, in the style of the cinema.
+    Variants: red, gold, midnight
+  …
+series  “Series”: 6 videos
+    6 episodes and “Play all”: each episode goes on to the next one.
+    Variants: teal, amber, violet
+  …
+user:My series  “My series”: 6 videos
+    Linked files: 1
+```
+
+`TEMPLATE` is a key, the name of one of your templates, or the path of a `.bdtemplate` file (one that is not
+among your templates is read as it is: it has no links). With it, the command lists the menus of the template,
+with what `new` can change in them: the background picture, the music, and the pictures and texts, **numbered**
+as `--picture` and `--text` take them.
+
+```text
+> bdstyler-cli templates "My series"
+user:My series  “My series”: 6 videos
+Video format: 1080 (1920 × 1080)
+Menu 1 “Main menu”
+    music: none
+    picture 1 “Thumbnail”: thumbnail.png (linked to C:\Pictures\thumbnail.png)
+    text 1: “Season 1”
+    text 2: “Series title”
+    text 3 (button): “Play all”
+    text 4 (button): “Episode 1”
+    …
+```
+
+With `--json`, the same as data: a list without `TEMPLATE`, each entry with `key`, `name`, `description`,
+`user`, `slots`, `video_format`, `variants` and `links`; with it, one object with these keys,
+`links_out_of_date` and `menus`
+(each with `number`, `name`, `background`, `music`, `pictures` and `texts`).
+
+## `new`: a project from a template and videos
+
+```text
+bdstyler-cli new PROJECT VIDEO... --template TEMPLATE [options]
+```
+
+Writes the project `PROJECT` (a `.bdstyler` file) made from a template: the videos fill its slots, in the
+order of their names (“Episode 2” before “Episode 10”; in the order given with `--keep-order`), the slots left
+empty are removed with the buttons that led to them, as **Remove the empty slots** does, and the linked files
+of the template are used. The rate of the disc is the one that suits the videos (in the window, the
+**Compile disc** dialog only suggests it). The videos are given one after the other, with no option between them.
+
+```text
+> bdstyler-cli new season1.bdstyler "Episode 1.mkv" "Episode 2.mkv" --template "My series" --subtitles "Episode 1.mkv=ep1.srt"
+   0%  Analyzing Episode 1.mkv
+  50%  Analyzing Episode 2.mkv
+Template: “My series” (user:My series)
+“Episode 1”: Episode 1.mkv
+“Episode 2”: Episode 2.mkv
+4 unfilled slots removed, with the buttons that led to them.
+Disc frame rate: 25
+Project saved: C:\Videos\season1.bdstyler
+> bdstyler-cli compile --out season1-disc --iso season1.iso season1.bdstyler
+```
+
+| Option | Effect |
+|---|---|
+| `--template TEMPLATE` | the template, as `templates` names it (required) |
+| `--variant VARIANT` | the colors of a template of BDStyler, by their key (`gold`) or their number |
+| `--name NAME` | the name of the project and of the disc; by default, that of the file |
+| `--disc bd25\|bd50` | the disc aimed at |
+| `--quality standard\|high\|fit` | the quality of the video; `fit` fills the disc |
+| `--video-format FORMAT` | `1080` or `720` (experimental); by default, that of the template |
+| `--frame-rate RATE` | the rate of the disc, among those of its format |
+| `--subtitle-size small\|normal\|large`, `--subtitle-color white\|yellow` | the look of the subtitles drawn from a text |
+| `--background [MENU=]IMAGE` | the background picture of a menu (its name or number), or of every menu |
+| `--music [MENU=]SOUND` | the music of a menu, or of every menu |
+| `--picture PICTURE=FILE` | replaces a picture laid on a menu: its number, else the name of its file, else that of the element |
+| `--text TEXT=NEW` | replaces a text or the label of a button: its number, else the text itself, else the name of the element |
+| `--subtitles VIDEO=FILE` | adds a subtitle file (SRT, ASS, SSA or WebVTT) to a video, named by its path or its file name |
+| `--keep-order` | the videos in the order of the command line |
+| `--use-copies` | takes the copy of the template for a linked file that cannot be used, instead of stopping |
+| `--overwrite` | replaces a project already there (only a project that BDStyler can open) |
+| `--language CODE`, `--json` | the language of the messages and of the template; the result as JSON |
+
+The `--background`, `--music`, `--picture`, `--text` and `--subtitles` options can be given several times. A
+text is looked for as it is written, then without regard to capitals: every text or button that has it is
+replaced. A reference that names nothing, a file that cannot be used, two files for one menu or an element
+changed twice stops the command, and nothing is written.
+
+The chapter buttons whose video has no such chapter are removed with the empty slots, and the command says how
+many; it says too when what a `--text` or a `--picture` replaced was removed. If the project cannot be compiled
+yet (a menu left without a button, for instance), it is written all the same and the command says why.
+
+With `--json`, the result is an object with `project`, `template` (`key`, `name`), `name`, `titles` (`name`,
+`video`), `removed_slots`, `removed_chapter_buttons`, `frame_rate`, `warnings` and `errors` (why it cannot be
+compiled yet: an empty list otherwise).
 
 ## `validate`: can the project be compiled?
 
@@ -202,13 +310,14 @@ Warning: 720p disc: experimental, tried in part on a single player, at 50 fps (1
   line on the error output and status 2, before anything starts. `--video-format` or `--frame-rate` without
   `--project` for `inspect` is the same.
 
-### The look of the subtitles has no option
+### The look of the subtitles has no option for one command
 
 The size, the color, the outline, the margin, the box (experimental) and the **font** of the subtitles drawn
 from a text (release 1.5) are settings of the project file, `disc.subtitle_size`, `disc.subtitle_color`,
 `disc.subtitle_outline`, `disc.subtitle_margin`, `disc.subtitle_box` and `disc.subtitle_font` ([the project
 file](06-files-and-settings.md#the-project-file)): `validate` and `compile` take them as the project holds
-them, and no option changes one for a single command. When the project names a font and draws subtitles from a
+them, and no option changes one for a single command (`new` sets the size and the color of a project that it
+makes). When the project names a font and draws subtitles from a
 text, both commands ask Qt for the font families of the machine, once, and a family that the machine lacks is a
 **warning**, in the text and in the `warnings` of `--json` (see [the
 checks](../reference/checks.md#the-disc)); the compilation goes on with the usual font. A project that names no
@@ -294,7 +403,7 @@ The exit code is 1 as soon as `problems` is not empty: a script can stop there.
 
 ```text
 bdstyler-cli burn [--drive BURNER] [--speed SPEED] [--no-verify] [--no-eject] [--overwrite]
-                  [--copies NUMBER] [--list-drives] [--system-tool] [--verify-only] [IMAGE]
+                  [--saved-settings] [--copies NUMBER] [--list-drives] [--system-tool] [--verify-only] [IMAGE]
 ```
 
 Burns an ISO image on a blank BD-R or a BD-RE, as **Burn the disc** does: the image is written (a new
@@ -307,6 +416,7 @@ then ejected. `IMAGE` may also be a disc folder, the one that holds `BDMV` ([bel
 | `--drive BURNER` | the burner to use, as `--list-drives` names it (`D:`, `/dev/sr0`); without it, the burner that holds a disc to burn (one that erases nothing, if there is one) |
 | `--speed SPEED` | a multiple (`2`, `4`, `6`…) or `max`; without it, the careful speed: 2× at most |
 | `--overwrite` | erases a BD-RE that holds data, and burns it; without it, such a disc is refused |
+| `--saved-settings` | the burner, the speed and the ejection of the last burn of the **Burn the disc** window, where the other options do not say; a speed that the disc does not offer is left to the automatic one; not with `--system-tool` |
 | `--no-verify` | does not read the disc back after the burn |
 | `--no-eject` | leaves the disc in the drive (with `--copies`, the last one: see below) |
 | `--copies NUMBER` | burns the image on that many discs in a row, from 1 to 99, changing the disc between two (below) |
@@ -428,9 +538,9 @@ that was burned before. **Nothing is ever sent to the disc**: the command only r
 [Checking a disc without writing](09-burning-engine.md#checking-a-disc-without-writing) for the commands
 it sends).
 
-* Only `--drive` and `--no-eject` go with it. `--speed`, `--overwrite`, `--no-verify`, `--copies` and
-  `--system-tool` mean nothing for a disc that is only read: the command names them and stops with the exit code 2, before
-  it asks anything of the burner. A folder is not an image either (code 2).
+* Only `--drive`, `--no-eject` and `--saved-settings` go with it. `--speed`, `--overwrite`, `--no-verify`,
+  `--copies` and `--system-tool` mean nothing for a disc that is only read: the command names them and stops
+  with the exit code 2, before it asks anything of the burner. A folder is not an image either (code 2).
 * Without `--drive`, the burner is the first one that holds a disc with something on it (a closed BD-R, a
   BD-RE that is not empty), otherwise the first burner.
 * The disc is ejected at the end, unless `--no-eject` is given. A disc that differs from the image is never

@@ -78,6 +78,25 @@ What it does not keep: the videos, the subtitles, the chapters, the
 [pop-up menus](04-menus-in-depth.md#pop-up-menus) of the titles (their buttons are the tracks and the
 chapters of videos that the template does not have), and the other settings of the disc.
 
+### Linked pictures and musics
+
+**Save as template** lists the pictures and the musics of the menus, each with a box. A checked file stays
+**linked**: a project made from the template — on the **New** page, or with
+[`bdstyler-cli new`](07-command-line.md#new-a-project-from-a-template-and-videos) — reads that file itself,
+so that what it holds when the disc is compiled is what the disc shows. This is how a thumbnail made anew for
+each disc comes into every project without touching the template.
+
+* The boxes are unchecked, but for the files that the template being replaced linked to. A file that is
+  already a copy made by BDStyler for a project of a template has no box, unless that template linked to it.
+* The template keeps a **copy** of each linked file, as it does for the others. It takes the place of a
+  linked file that is missing, unreadable or of another kind, and the window says so (the command line
+  stops, unless `--use-copies`). It is also what **Export…** shares.
+* The links are not in the `.bdtemplate` file: they are written beside the templates, in the
+  `template-links` folder ([Files and settings](06-files-and-settings.md#the-configuration-folder)), so a
+  template that is shared carries no path of your computer, and one that you receive carries no link.
+  Renaming a template keeps its links; deleting it removes them; and a template file changed otherwise than
+  by BDStyler (replaced by hand, for instance) loses them.
+
 ### The `.bdtemplate` file
 
 A `.bdtemplate` file is a ZIP archive:
@@ -106,9 +125,9 @@ assets/music1.mp3
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes. A template has the schema of the project file: one saved by
-2.1.0 is schema 8, although it holds no pop-up menu, and 2.0 and every release before it refuse it. One saved
-by 2.0.0 is schema 7 (the [effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) are
-in it), and BDStyler 1.6 and the releases before it, 2.0.0b3 and the earlier betas of 2.0 refuse it. One
+2.2.0 is schema 8, although it holds no pop-up menu, and 2.1 and every release before it refuse it. One saved
+by 2.0 or 2.1 is schema 7 (the [effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements)
+are in it), and BDStyler 1.6 and the releases before it, 2.0.0b3 and the earlier betas of 2.0 refuse it. One
 of release 1.5 or 1.6 is schema 6, which 1.4 and the releases before it refuse; one of 2.0.0b3 is schema 6
 too, and 1.5 and 1.6 read it without its effects. A template of an earlier schema is brought up to date
 like a project ([Files and settings](06-files-and-settings.md#the-project-file)).

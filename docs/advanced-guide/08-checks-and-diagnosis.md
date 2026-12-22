@@ -123,7 +123,7 @@ the LG BD350 plays or shows whatever the number
 
 ### The pop-up menus
 
-When a movie has a [pop-up menu](04-menus-in-depth.md#pop-up-menus) (experimental, since 2.1.0) and the disc
+When a movie has a [pop-up menu](04-menus-in-depth.md#pop-up-menus) (experimental, since 2.2.0) and the disc
 is compared with its project, the judges look for the menu where a player does, and run its buttons:
 
 * **is it there, and whole?** In every PlayList that plays the movie, the menu must be the IG stream of a

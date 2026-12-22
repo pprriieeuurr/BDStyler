@@ -125,7 +125,7 @@ der Größe ändern, ist der ihres Kastens, bevor sie gedreht wird.
 
 ### Das Pop-up-Menü eines Titels
 
-Ein Titel kann ein **Pop-up-Menü** haben (seit 2.1.0, experimentell): das Menü, das die **Pop-up**-Taste der
+Ein Titel kann ein **Pop-up-Menü** haben (seit 2.2.0, experimentell): das Menü, das die **Pop-up**-Taste der
 Fernbedienung über dem laufenden Film öffnet ([Videos und Titel](05-videos-and-titles.md#pop-up-menü)). Das
 Telefon macht dasselbe wie der Computer.
 
@@ -150,7 +150,7 @@ Telefon macht dasselbe wie der Computer.
 > [!WARNING]
 > Nichts davon wurde bisher auf einem Telefon, auf einem Tablet oder auf einem Player ausprobiert. Und ein
 > Projekt, das diese Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version
-> 2.0 oder älter nicht mehr öffnen, weder auf einem Telefon noch auf einem Computer: Aktualisieren Sie
+> 2.1 oder älter nicht mehr öffnen, weder auf einem Telefon noch auf einem Computer: Aktualisieren Sie
 > BDStyler auf jedem davon.
 
 ## Auf einem Tablet

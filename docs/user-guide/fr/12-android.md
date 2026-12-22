@@ -123,7 +123,7 @@ redimensionnez, est celui de sa boîte avant qu'elle tourne.
 
 ### Le menu pop-up d'un titre
 
-Un titre peut avoir un **menu pop-up** (depuis la 2.1.0, expérimental) : le menu que la touche **Pop-up** de
+Un titre peut avoir un **menu pop-up** (depuis la 2.2.0, expérimental) : le menu que la touche **Pop-up** de
 la télécommande ouvre par-dessus le film pendant sa lecture
 ([Vidéos et titres](05-videos-and-titles.md#menu-pop-up)). Le téléphone fait le même que l'ordinateur.
 
@@ -147,7 +147,7 @@ la télécommande ouvre par-dessus le film pendant sa lecture
 > [!WARNING]
 > Rien de tout cela n'a encore été essayé sur un téléphone, sur une tablette ni sur un lecteur. Et un projet
 > enregistré par cette version de BDStyler, avec ou sans menu pop-up, ne peut plus être ouvert par la version
-> 2.0 ni par les précédentes, sur un téléphone comme sur un ordinateur : mettez BDStyler à jour sur chacun.
+> 2.1 ni par les précédentes, sur un téléphone comme sur un ordinateur : mettez BDStyler à jour sur chacun.
 
 ## Sur une tablette
 

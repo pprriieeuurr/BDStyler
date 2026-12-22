@@ -120,7 +120,7 @@ del suo riquadro prima che ruoti.
 
 ### Il menu a comparsa di un titolo
 
-Un titolo può avere un **menu a comparsa** (dalla 2.1.0, sperimentale): il menu che il tasto **Pop-up** del
+Un titolo può avere un **menu a comparsa** (dalla 2.2.0, sperimentale): il menu che il tasto **Pop-up** del
 telecomando apre sopra il film mentre viene riprodotto
 ([Video e titoli](05-videos-and-titles.md#menu-a-comparsa)). Il telefono fa lo stesso menu del computer.
 
@@ -144,7 +144,7 @@ telecomando apre sopra il film mentre viene riprodotto
 > [!WARNING]
 > Niente di tutto questo è ancora stato provato su un telefono, su un tablet o su un lettore. E un progetto
 > salvato da questa versione di BDStyler, con o senza menu a comparsa, non può più essere aperto dalla
-> versione 2.0 né dalle precedenti, né su un telefono né su un computer: aggiorna BDStyler su ognuno.
+> versione 2.1 né dalle precedenti, né su un telefono né su un computer: aggiorna BDStyler su ognuno.
 
 ## Su un tablet
 

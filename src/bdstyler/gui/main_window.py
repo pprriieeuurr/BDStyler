@@ -108,7 +108,7 @@ from .qt_utils import (
     VIDEO_EXTENSIONS,
     VIDEO_FILTER,
     from_qcolor,
-    plain_message,
+    literal_tooltip,
     to_qcolor,
 )
 from .recovery import RecoveryChoice, RecoveryKeeper
@@ -1934,7 +1934,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
                     "est annulable.",
                     count,
                 )
-            question = plain_message(question.format(name=name, count=count))
+            # a message box guesses rich text as a tooltip does
+            question = literal_tooltip(question.format(name=name, count=count))
             answer = QMessageBox.question(self, heading, question)
             if answer != QMessageBox.StandardButton.Yes:
                 return

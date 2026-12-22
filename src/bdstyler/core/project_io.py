@@ -5,7 +5,7 @@ File format::
     {
       "format": "bdstyler-project",
       "schema_version": 8,
-      "app_version": "2.1.0rc1",
+      "app_version": "2.2.0rc1",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
     }
@@ -92,7 +92,7 @@ them, so a file of 2.0.0b3 is to be opened by 2.0.0rc1 or later, which saves it 
 
 Schema 8 adds the pop-up menu of a title (``titles[].popup``, EXPERIMENTAL): a menu like those of
 ``menus``, whose background and music are not used, or ``null``, which a project of schema 7 has
-for every title. Every version before 2.1.0 refuses a schema 8 file, as it would drop the pop-up
+for every title. Every version before 2.2.0 refuses a schema 8 file, as it would drop the pop-up
 menus when it saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a

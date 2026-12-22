@@ -10,7 +10,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 {
   "format": "bdstyler-project",
   "schema_version": 8,
-  "app_version": "2.1.0",
+  "app_version": "2.2.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -30,7 +30,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 8 is the current one, from 2.1.0. An older project is brought up to date
+* **Versions**: `schema_version` 8 is the current one, from 2.2.0. An older project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
@@ -45,7 +45,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   says so: BDStyler 1.0, which writes schema 3, refuses a schema 4 file the same way, BDStyler 1.1 and 1.2,
   which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and the first two betas of 2.0, which write schema
   5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write schema 6, a schema 7 one, and BDStyler 2.0
-  (from 2.0.0rc1), which writes schema 7, a schema 8 one, rather than
+  (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 one, rather than
   open it and drop its guides and groups, the deinterlacing of its titles, the look of its subtitles, the
   effects of its elements or its pop-up menus when it saves it again, or draw its turned shapes another way.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
@@ -85,11 +85,11 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     that names `offset_ms`. The [reference](../reference/project-file.md#subtitle-track) lists them.
   * **Schema 7** holds the effects of the elements
     ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)), optional fields too: a project
-    without any looks the same. Every file saved by 2.0 (from 2.0.0rc1) says schema 7, whatever the project
+    without any looks the same. Every file saved by 2.0 (from 2.0.0rc1) or 2.1 says schema 7, whatever the project
     uses, so that every earlier version refuses it rather than open it and drop the effects.
-  * **Schema 8** (release 2.1.0) holds the pop-up menu of each title (`titles[].popup`, experimental,
+  * **Schema 8** (release 2.2.0) holds the pop-up menu of each title (`titles[].popup`, experimental,
     [Menus in depth](04-menus-in-depth.md#pop-up-menus)): a menu written like those of the disc, or `null`,
-    which a file without the field gets. Every file saved by 2.1.0 says schema 8, whatever the project uses,
+    which a file without the field gets. Every file saved by 2.2.0 says schema 8, whatever the project uses,
     so that every earlier version refuses it rather than open it and drop these menus.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
@@ -130,6 +130,7 @@ settings.json        the preferences
 logs/                the journal
 recovery/            the recovery copies
 templates/           your templates, one .bdtemplate file each
+template-links/      what your templates keep as links to your files, one .json file each
 template-files/      the pictures and musics of the projects made from your templates
 ```
 
@@ -185,9 +186,9 @@ Three things about the burn fields:
   its read-back is the only proof that it is good, so every burn window opens with the box ticked; unticking
   it lasts as long as that window. A `burn_verify` key that you add to the file is ignored (and dropped at
   the next write).
-* The command line never reads them: `bdstyler-cli burn` takes the first burner that holds a disc, at the
-  automatic speed, and ejects, unless its options say otherwise, so that a script does the same thing every
-  time.
+* The command line reads them only with `bdstyler-cli burn --saved-settings`: otherwise it takes the first
+  burner that holds a disc, at the automatic speed, and ejects, unless its options say otherwise, so that a
+  script does the same thing every time.
 
 The ffmpeg folder applies to the whole of BDStyler: it is put at the head of the `PATH` of the program, so
 that the analysis, the encoding, `bdmvkit` and the programs that BDStyler starts all use the same ffmpeg.

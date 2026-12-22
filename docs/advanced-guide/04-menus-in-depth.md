@@ -229,7 +229,7 @@ clip of five minutes and the kept selection answer both; they wait to be played 
 > player yet**. Try such a disc on your player, on a rewritable disc if you can, before you burn several
 > discs.
 
-The **pop-up menu** of a title (since 2.1.0) is shown over the movie when the **Pop-up** key of the remote is
+The **pop-up menu** of a title (since 2.2.0) is shown over the movie when the **Pop-up** key of the remote is
 pressed, and the movie goes on behind it. The user guide tells how to
 [create one](../user-guide/en/05-videos-and-titles.md#pop-up-menu) and how to
 [change it](../user-guide/en/06-menus.md#the-pop-up-menu-of-a-title);
