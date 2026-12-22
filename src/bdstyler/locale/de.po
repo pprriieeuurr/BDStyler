@@ -5846,6 +5846,11 @@ msgstr "Diese Vorlage wurde mit einer neueren Version von BDStyler erstellt."
 msgid "Modèle invalide — {error}"
 msgstr "Ungültige Vorlage — {error}"
 
+#: bdstyler/core/user_templates.py bdstyler/models/validation.py
+#, python-brace-format
+msgid "Identifiant en double : {duplicate}"
+msgstr "Doppelte Kennung: {duplicate}"
+
 #: bdstyler/core/user_templates.py
 #, python-brace-format
 msgid "Le modèle est incomplet : il manque {name}."
@@ -10676,11 +10681,6 @@ msgstr "Das Projekt enthält keinen Titel."
 #: bdstyler/models/validation.py
 msgid "Le menu principal désigné n'existe plus."
 msgstr "Das festgelegte Hauptmenü existiert nicht mehr."
-
-#: bdstyler/models/validation.py
-#, python-brace-format
-msgid "Identifiant en double : {duplicate}"
-msgstr "Doppelte Kennung: {duplicate}"
 
 #: bdstyler/models/validation.py
 #, python-brace-format

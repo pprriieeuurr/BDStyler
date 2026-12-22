@@ -540,6 +540,31 @@ def test_a_relative_settings_folder_gives_absolute_copies(
     assert all(path.is_absolute() for path in project_paths(template.build()))
 
 
+@pytest.mark.parametrize("where", ["titles", "menus", "elements"])
+def test_an_identifier_used_twice_is_refused(received: Path, where: str) -> None:
+    project = json.loads(contents(received)["template.json"])["project"]
+    if where == "titles":
+        project["titles"].append(dict(project["titles"][0]))
+    elif where == "menus":
+        project["menus"][1]["id"] = project["menus"][0]["id"]
+    else:
+        elements = project["menus"][0]["elements"]
+        elements[1]["id"] = elements[0]["id"]
+    with pytest.raises(TemplateError, match="Identifiant en double"):
+        read_template(rewritten(received, project=project))
+
+
+@pytest.mark.parametrize("key", ["name", "description", "project"])
+def test_characters_that_nothing_can_write_are_refused(received: Path, key: str) -> None:
+    data = json.loads(contents(received)["template.json"])
+    if key == "project":
+        data["project"]["menus"][0]["name"] = "a\ud800"
+    else:
+        data[key] = "a\ud800"
+    with pytest.raises(TemplateError, match="surrogates not allowed"):
+        read_template(rewritten(received, **{key: data[key]}))
+
+
 @pytest.mark.parametrize("project", [None, [], {"menus": "none"}, {"menus": [{"elements": 3}]}])
 def test_a_damaged_project_is_refused(received: Path, project: object) -> None:
     with pytest.raises(TemplateError, match="invalide"):
