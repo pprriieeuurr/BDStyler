@@ -26,7 +26,7 @@ from pathlib import Path, PurePath, PureWindowsPath
 from typing import Any
 
 from bdstyler.bdmv.audio_chain import describe
-from bdstyler.bdmv.plan import audio_decision, without_forced_copy_box
+from bdstyler.bdmv.plan import audio_decision, subtitle_source_for, without_forced_copy_box
 from bdstyler.core import media_import
 from bdstyler.core.alignment import aligned
 from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
@@ -1553,10 +1553,24 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
                 "number": number,
             }
             for track, number in zip(
-                title.subtitle_tracks, numbering(title.subtitle_tracks), strict=True
+                title.subtitle_tracks, _subtitle_numbers(title, project), strict=True
             )
         ],
     }
+
+
+def _subtitle_numbers(title: Title, project: Project) -> list[int | None]:
+    """The number of each subtitle track on the disc, which the buttons ask for: a checked track
+    that the disc cannot take is not on it, and those after it have one less.
+    """
+    frame = project.disc.video_format.size
+    numbers: list[int | None] = []
+    count = 0
+    for track in title.subtitle_tracks:
+        burned = track.enabled and subtitle_source_for(track, title.media, frame) is not None
+        count += burned
+        numbers.append(count if burned else None)
+    return numbers
 
 
 def _variants(coloring: Coloring | None) -> list[dict[str, Any]]:

@@ -7,6 +7,7 @@ from __future__ import annotations
 import ast
 import json
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -1501,6 +1502,33 @@ def test_a_rate_is_chosen_among_those_of_the_format_of_the_disc(editor: ModuleTy
     assert disc_state(session)[:2] == ("720", "60000/1001")
     session.apply("set_disc", {"field": "frame_rate", "value": "24000/1001"})  # on both
     assert disc_state(session)[:2] == ("720", "24000/1001")
+
+
+def test_a_checked_subtitle_track_that_the_disc_cannot_take_has_no_number(
+    editor: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Whoever makes a button reads there the number to ask for: the disc numbers the tracks that it
+    has, and one at 720p does not have the PGS track of a 1080p video.
+    """
+
+    def with_pgs(path: Path) -> MediaInfo:
+        pgs = SubtitleStreamInfo(index=4, codec="hdmv_pgs_subtitle", language="eng")
+        text = SubtitleStreamInfo(index=5, codec="subrip", language="ger")
+        media = probe(path)
+        return replace(media, subtitles=[pgs, *media.subtitles, text])
+
+    def numbers() -> list[tuple[bool, int | None]]:
+        [title] = session.state()["titles"]
+        return [(track["enabled"], track["number"]) for track in title["subtitles"]]
+
+    monkeypatch.setattr(media_import, "probe_media", with_pgs)
+    session = editor.Editor.new("blank")
+    [film] = session.apply("add_videos", {"paths": [touch(tmp_path / "a.mkv").as_posix()]})["added"]
+    assert numbers() == [(True, 1), (True, 2), (True, 3)]
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    assert numbers() == [(True, None), (True, 1), (True, 2)]
+    session.apply("set_subtitle", {"title_id": film, "position": 1, "enabled": False})
+    assert numbers() == [(True, None), (False, None), (True, 1)]
 
 
 def test_an_unknown_video_format_is_refused_and_changes_nothing(editor: ModuleType) -> None:
