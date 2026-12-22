@@ -449,6 +449,14 @@ def test_a_template_of_a_later_version_says_so(received: Path, replaced: dict[st
         read_template(rewritten(received, **replaced))
 
 
+def test_a_relative_settings_folder_gives_absolute_copies(
+    tmp_path: Path, files: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    template = TemplateStore(Path("config")).add(holiday(files), "Relative")
+    assert all(path.is_absolute() for path in project_paths(template.build()))
+
+
 @pytest.mark.parametrize("project", [None, [], {"menus": "none"}, {"menus": [{"elements": 3}]}])
 def test_a_damaged_project_is_refused(received: Path, project: object) -> None:
     with pytest.raises(TemplateError, match="invalide"):
