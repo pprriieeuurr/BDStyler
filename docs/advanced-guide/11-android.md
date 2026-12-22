@@ -132,6 +132,36 @@ alone, one operation each, and undone by going back to a copy made before.
   PC and a phone several times that, and a preview would need a call off the interface thread, a PNG and an
   image to show it, which this release does not do. None of it has been tried on a phone, and the look
   itself has not been tried on a player.
+* **The pop-up menu of a title (#13, since 2.1.0, experimental)**: the menu that the **Pop-up** key of the
+  remote shows over the movie ([Menus in depth](04-menus-in-depth.md#pop-up-menus)). `op_create_popup` gives a
+  title the standard one of the computer (`bdstyler.core.standard_popup`, which needs no Qt), in place of the
+  one that it may have, in one undo step, and answers its identifier; `op_remove_popup` takes it away. Made
+  again, it keeps the identifier of the one that it replaces, so that the screen that shows it goes on
+  showing it, after an **Undo** too; the computer gives it a new one, the only difference between the two.
+  The state of a title carries it as `popup`, written like a menu of `menus` (`null`: none).
+  * **It is edited as any menu**: the operations on a menu, on an element or on a button take its identifier,
+    and so do the pictures of the canvas. What a pop-up menu cannot have or be is refused (`EditError`) with
+    nothing changed: its background (`set_menu`), its music, its copy, the main menu, `delete_menu`, and any
+    action that would lead to it, of a button, of the end of a title or of the start of the disc. The look of
+    a button given **to every button of the project** reaches the pop-up menus too. Its pictures are among
+    the **Missing files**; a background or a music that a file written by hand gives it is not, since the disc
+    does not use them.
+  * **On the screen**: the section **Pop-up menu** of the title (`PopupMenu` of `TitlesTab.kt`), and the list
+    of the menus, where it comes after the others. The canvas draws behind it the key frame of the movie
+    that is nearest to a tenth of its length (many movies begin in the dark), or a dark gray, `#262626`, when
+    the phone has no picture of it. The name, the background and the music are not offered, nor the commands
+    that duplicate a menu, delete it or make it the main one: **Remove the pop-up menu** takes their place. A
+    button without an action reads **Close the menu**, and an action added is a chapter of the title. The
+    numbers of the tracks and of the chapters are typed, where the computer has lists.
+  * **There is no simulation on the phone**, so nothing there shows the menu opening over the movie: the
+    computer does, with the same project. The plan, the writer and the judges are those of the computer, and
+    the menu is drawn by the renderer without Qt; a test compiles such a disc on a computer, without Qt, and
+    has it judged (`tests/integration/test_disc_without_qt.py`).
+  * **The file**: every project that this version saves says schema 8, with a pop-up menu or without one, and
+    the application up to 2.0 refuses it, as BDStyler does on a computer
+    ([Files and settings](06-files-and-settings.md#the-project-file)).
+  * **Nothing of it has been run on a phone or a tablet** (it is compiled and checked by lint), **and no
+    player has been tried with a pop-up menu.**
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning (the tablet window has the same limits: the
@@ -266,6 +296,11 @@ same file whichever screen edited it. What the two screens share are the fields 
   **Rotation** of a shape (`ShapeRotationField`) is on the **Properties** tab, in its **Shape** section. They
   are the functions of `Properties.kt` that the editor of the phone calls too, so the fields, the ranges
   and the changes (one `Editor.op_*` each) are the same on both screens.
+* **The pop-up menu of a title** (experimental): the **Title** tab has the section of the phone, and the
+  **Properties** tab has it too, in place of the name and the music, while the menu is on the canvas; the
+  **Style** tab then has no background. The status bar says **Pop-up menu of “Film”** in place of **Menu 1 of
+  2**, the side panel marks the row of the title, and the search of commands dims **Duplicate menu**, **Delete
+  menu** and **Set as main menu**.
 * **The gauge of the disc** shows what `Editor.usage()` answers (`bridge.editor_usage`): the disc and its
   picture, the room of its type, the most the project may take and how that reads, from the plan and the
   arithmetic of the writer, as `disc_usage` does on the computer. It is asked again 250 ms after the

@@ -63,11 +63,12 @@ elles pour donner plus de place à l'une.
 * **Titres & vidéos** : une ligne par titre, avec un point de couleur (expliqué dans
   [Vidéos et titres](05-videos-and-titles.md#lanalyse-dune-vidéo)), quelques mots quand sa vidéo est à
   convertir, en copie forcée ou inutilisable, sa durée et son nombre de chapitres ; le titre qui démarre
-  le disque dit aussi **démarre le disque** ([Lecture](05-videos-and-titles.md#lecture)) ; un emplacement
+  le disque dit aussi **démarre le disque** ([Lecture](05-videos-and-titles.md#lecture)), et celui qui a un
+  [menu pop-up](05-videos-and-titles.md#menu-pop-up) dit **menu pop-up** ; un emplacement
   sans vidéo indique **(à choisir)**. Cliquez sur un titre pour voir l'onglet **Titre** à droite ;
   double-cliquez sur un emplacement pour choisir sa vidéo ; un clic droit sur un titre ouvre ses commandes
-  (choisir sa vidéo, l'analyser à nouveau, le renommer, le supprimer, le lire au démarrage du disque). Le
-  bouton au-dessus de la liste ajoute des vidéos.
+  (choisir sa vidéo, l'analyser à nouveau, le renommer, le supprimer, le lire au démarrage du disque, créer,
+  modifier ou retirer son menu pop-up). Le bouton au-dessus de la liste ajoute des vidéos.
 * **Calques** : une ligne par élément du menu ouvert, celui du dessus en haut, avec un œil pour le cacher
   et un cadenas pour le protéger, puis une ligne pour le **Fond** du menu. Le bouton en entonnoir filtre
   les lignes. La [section Calques des menus](06-menus.md#les-calques) dit tout à ce sujet.
@@ -111,10 +112,10 @@ avertissements.
 
 À gauche, quoi faire ensuite (par exemple **Modèle « Film » • 1 emplacement vidéo à remplir •
 Glissez-déposez vos vidéos**), remplacé un instant par des messages : ce qu'une commande vient de faire, ou
-ce qu'a fait une touche dans la simulation. Plus à droite, quel menu est ouvert (**Menu 1 sur 2**), combien
-d'éléments sont sélectionnés et où est la souris sur le menu. Puis le bouton **Affichage**, **Édition**, le
-zoom (**−**, un curseur, **+**, le pourcentage et le bouton qui ajuste le menu à la fenêtre, **Ctrl+0**) et
-**Simulation**.
+ce qu'a fait une touche dans la simulation. Plus à droite, quel menu est ouvert (**Menu 1 sur 2**, ou
+**Menu pop-up de « Film »**), combien d'éléments sont sélectionnés et où est la souris sur le menu. Puis le
+bouton **Affichage**, **Édition**, le zoom (**−**, un curseur, **+**, le pourcentage et le bouton qui ajuste
+le menu à la fenêtre, **Ctrl+0**) et **Simulation**.
 
 **Affichage** ouvre les options de l'éditeur :
 

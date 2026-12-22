@@ -154,6 +154,11 @@ with a current version. If a disc made by BDStyler 1.0 or later does this, pleas
 A menu button chooses a track by its **number**: check, on the **Title** tab of each title, that the
 tracks are in the same order everywhere. See [Buttons](07-buttons.md#the-language-you-choose-is-remembered).
 
+### The Pop-up key does nothing
+
+Pop-up menus are experimental. What to check is in the
+[questions](13-glossary-and-faq.md#the-pop-up-key-does-nothing-on-my-player).
+
 ### The screen goes black when the music of a menu starts again
 
 Menu music is experimental (see [Menus](06-menus.md#music)). Remove the music from the menu if your player

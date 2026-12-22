@@ -18,6 +18,9 @@ have [their own chapter](07-buttons.md).
 A disc can have as many menus as you like: one for the chapters, one for the languages, one for the
 extras… Buttons lead from one to the other.
 
+The menu that the **Pop-up** key of the remote opens over a film is not one of these: it belongs to its title
+([below](#the-pop-up-menu-of-a-title)).
+
 ## The properties of a menu
 
 Click an empty part of the menu (or press **Esc**): the **Properties** tab of the right pane shows the menu
@@ -389,6 +392,31 @@ where they are cut. They do not count when the item is moved, snapped or aligned
 not select it. Like the rest of the menu they are part of its background picture, in full color; the
 buttons have no such effects ([Menus in depth](../../advanced-guide/04-menus-in-depth.md)).
 
+## The pop-up menu of a title
+
+A title can have a menu of its own that opens over the film: its **pop-up menu**, an experimental feature.
+Its commands are on the title, not in the list of menus:
+[Videos and titles](05-videos-and-titles.md#pop-up-menu) says how to make it, open it and remove it. Once it
+is open in the editor, its texts, pictures, shapes, buttons, layers and guides are those of any menu, and so
+is **Ctrl+Z**. This is what is different:
+
+* **The film is behind it.** The editor shows a dark gray screen in its place, which is never burned. The menu
+  has no background and no music: its properties do not offer them. Keep most of the picture free, and put
+  the texts and the buttons on a shape, such as the dark bar of the ready-made menu: they must be readable
+  over a bright scene as over a dark one. The bar and the names of the rows of that menu are
+  [locked](#visible-and-locked): unlock them to move them.
+* **It has no name to give.** BDStyler calls it **Pop-up menu of “Film”**, after its title, whose line is the
+  one selected in the left pane while the menu is in the editor. It cannot be the main menu, and no button
+  can lead to it: only the key of the remote opens it.
+* **Its buttons may not overlap.** The format of the discs forbids it, and the checks refuse the disc until
+  they are moved apart.
+* **It shares 254 colors** between its buttons, its texts, its shapes and its pictures, whereas the
+  background of an ordinary menu keeps all of its colors. Plain colors and texts do not suffer from it; a
+  photo, a gradient or a wide shadow may show steps.
+* **It holds about a hundred buttons**, all of them on the screen at once. The ready-made menu stays within
+  what the format allows; a menu of your own that does not is refused when the compilation starts, with what
+  to do.
+
 ## Colors of the whole project
 
 **Color palette…**, on the **Style** tab when nothing is selected (click an empty part of the menu), lists
@@ -400,7 +428,8 @@ every color that the menus use, each with what it paints, and a preview of a men
 * Click a color to change it: it changes **everywhere** it is used, in every menu, each item keeping
   its opacity.
 * For a project made from a template, the **Color schemes** of the template are offered too: one click
-  repaints every menu in another scheme. An item that you painted yourself in another color keeps it.
+  repaints every menu in another scheme. An item that you painted yourself in another color keeps it. A
+  [pop-up menu](#the-pop-up-menu-of-a-title) stays dark: only its selected buttons follow the scheme.
 * The color of an outline, of a shadow or of the end of a gradient is one of the colors of the menus only
   while that effect is on. Switched off (an outline of 0 pixels, **Shadow** or **Gradient** unticked), it is
   not listed, and neither a change of color nor a color scheme touches it.
@@ -410,7 +439,8 @@ The whole change is one step of **Ctrl+Z**.
 ## Saving your menus as a template
 
 **File › Save as template** keeps the menus of the project, with their pictures and music, as a template
-of your own. It is then offered on the **Home** and **New** pages, next to BDStyler's templates. See
+of your own. It is then offered on the **Home** and **New** pages, next to BDStyler's templates. The pop-up
+menus of the titles are left out: their buttons are the tracks and the chapters of your videos. See
 [Templates](../../advanced-guide/05-templates.md) to share a template with someone else.
 
 Next: [Buttons](07-buttons.md).

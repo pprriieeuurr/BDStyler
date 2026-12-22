@@ -10,7 +10,9 @@ ce que fait la touche **Top Menu**.
 Appuyez sur **F5**, ou cliquez sur **Simulation** en haut de la fenêtre ou dans la barre d'état.
 L'éditeur cesse d'éditer : le menu affiché devient un écran de téléviseur, son bouton par défaut en
 surbrillance. Appuyez sur **Début** pour partir du menu principal, comme le fait la touche **Top Menu**.
-Appuyez de nouveau sur **F5**, ou cliquez sur **Édition**, pour revenir à l'édition.
+Si l'éditeur montre le [menu pop-up d'un titre](06-menus.md#le-menu-pop-up-dun-titre), ce titre est lu depuis
+son début, son menu ouvert. Appuyez de nouveau sur **F5**, ou cliquez sur **Édition**, pour revenir à
+l'édition.
 
 ## Les touches
 
@@ -22,6 +24,7 @@ Appuyez de nouveau sur **F5**, ou cliquez sur **Édition**, pour revenir à l'é
 | **Pg Suiv** | Suivant | chapitre suivant du titre en lecture |
 | **Pg Préc** | Précédent | chapitre précédent du titre en lecture |
 | **Fin** | | saute à la fin du titre en lecture, pour voir ce qui le suit |
+| **P** | Pop-up | ouvre le menu pop-up du titre en lecture, par-dessus lui, ou le referme |
 
 ![La simulation : le premier titre lancé depuis le menu et arrêté à son deuxième chapitre, avec ses chapitres, les pistes choisies et les touches de la télécommande](../../images/simulation.png)
 
@@ -33,6 +36,9 @@ Appuyez de nouveau sur **F5**, ou cliquez sur **Édition**, pour revenir à l'é
   qu'utiliserait le lecteur, au-dessus d'une barre de ses chapitres. La vidéo elle-même n'est pas
   montrée, et le temps ne s'écoule pas : servez-vous de **Pg Suiv**, **Pg Préc** et **Fin** pour avancer
   dans le titre.
+* **Quand son menu pop-up est ouvert** : le menu, par-dessus ce même écran. Les flèches, **Entrée** et la
+  souris agissent sur ses boutons, et chacun d'eux le referme. Pendant un titre qui n'a pas de menu pop-up,
+  **P** ne fait rien, et la barre d'état le dit.
 * **La barre d'état** dit ce qu'a fait chaque touche, par exemple où mène la fin d'un titre.
 
 La simulation suit le disque tel que BDStyler l'écrira : la langue choisie par un bouton est gardée pour
@@ -53,6 +59,8 @@ Un bon essai, avant chaque disque :
 5. **Début** (Top Menu) ramène le menu principal depuis un titre et depuis chaque menu.
 6. Les textes sont lisibles et restent dans les zones de sécurité (**Affichage › Zones de sécurité**, dans
    la barre d'état).
+7. Pendant chaque titre qui a un menu pop-up, **P** l'ouvre, ses boutons font ce qu'ils disent, et l'un
+   d'eux ramène au menu principal.
 
 La simulation ne joue ni les vidéos, ni la musique des menus, ni les sous-titres, et elle ne peut pas dire
 comment se comportera tel ou tel lecteur. Elle part du menu ouvert : elle ne joue donc pas non plus le

@@ -61,10 +61,12 @@ para dar más sitio a una.
   [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)), unas palabras cuando su vídeo
   se va a convertir, se copia a la fuerza o no se puede usar, su duración y su número de capítulos; el
   título que inicia el disco dice además **inicia el disco**
-  ([Reproducción](05-videos-and-titles.md#reproducción)); un hueco sin vídeo pone **(por elegir)**. Haz
-  clic en un título para ver la pestaña **Título** a la derecha; haz doble clic en un hueco para elegir su
-  vídeo; haz clic derecho en un título para ver sus comandos (elegir su vídeo, volver a analizarlo,
-  renombrarlo, eliminarlo, reproducirlo al iniciar el disco). El botón de encima de la lista añade vídeos.
+  ([Reproducción](05-videos-and-titles.md#reproducción)), y el que tiene un
+  [menú emergente](05-videos-and-titles.md#menú-emergente) dice **menú emergente**; un hueco sin vídeo pone
+  **(por elegir)**. Haz clic en un título para ver la pestaña **Título** a la derecha; haz doble clic en un
+  hueco para elegir su vídeo; haz clic derecho en un título para ver sus comandos (elegir su vídeo, volver a
+  analizarlo, renombrarlo, eliminarlo, reproducirlo al iniciar el disco, crear, editar o quitar su menú
+  emergente). El botón de encima de la lista añade vídeos.
 * **Capas**: una fila por cada elemento del menú abierto, el que está delante arriba, con un ojo para
   ocultarlo y un candado para protegerlo, y después una fila para el **Fondo** del menú. El botón del embudo
   filtra las filas. La [sección Capas de Los menús](06-menus.md#capas) lo cuenta todo.
@@ -109,9 +111,9 @@ avisos.
 A la izquierda, lo que toca hacer a continuación (por ejemplo **Plantilla «Película» • 1 hueco de vídeo por
 llenar • Arrastra y suelta tus vídeos**), sustituido un momento por los mensajes: lo que acaba de hacer un
 comando, o lo que ha hecho una tecla en la simulación. Más a la derecha, qué menú está abierto (**Menú 1 de
-2**), cuántos elementos hay seleccionados y dónde está el ratón sobre el menú. Después, el botón **Ver**,
-**Edición**, el zoom (**−**, un control deslizante, **+**, el porcentaje y el botón que ajusta el menú a la
-ventana, **Ctrl+0**) y **Simulación**.
+2**, o **Menú emergente de «Película»**), cuántos elementos hay seleccionados y dónde está el ratón sobre el
+menú. Después, el botón **Ver**, **Edición**, el zoom (**−**, un control deslizante, **+**, el porcentaje y
+el botón que ajusta el menú a la ventana, **Ctrl+0**) y **Simulación**.
 
 **Ver** abre las opciones del editor:
 

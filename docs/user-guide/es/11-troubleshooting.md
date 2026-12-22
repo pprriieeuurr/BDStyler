@@ -162,6 +162,11 @@ Un botón de menú elige una pista por su **número**: comprueba, en la pestaña
 las pistas están en el mismo orden en todos. Consulta
 [Los botones](07-buttons.md#el-idioma-elegido-se-recuerda).
 
+### La tecla Pop-up no hace nada
+
+Los menús emergentes son experimentales. Lo que hay que comprobar está en las
+[preguntas](13-glossary-and-faq.md#la-tecla-pop-up-no-hace-nada-en-mi-reproductor).
+
 ### La pantalla se pone negra cuando la música de un menú vuelve a empezar
 
 La música de los menús es experimental (consulta [Los menús](06-menus.md#la-música)). Quita la música del

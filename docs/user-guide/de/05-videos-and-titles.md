@@ -198,6 +198,48 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
   Deinterlacing** wandelt BDStyler das Video um, statt es zu kopieren, und sagt das (bei einem Titel mit
   erzwungener Kopie bricht die Kompilierung stattdessen ab).
 
+### Pop-up-Menü
+
+Ein **Pop-up-Menü** öffnet sich über dem Film, während er läuft: Der Zuschauer drückt die **Pop-up**-Taste der
+Fernbedienung, ändert die Sprache, die Untertitel oder das Kapitel, und der Film läuft die ganze Zeit hinter
+dem Menü weiter. Das erspart den Umweg über das Hauptmenü. Jeder Titel hat sein eigenes; während eines Titels
+ohne Pop-up-Menü tut die Taste nichts.
+
+> [!WARNING]
+> **Pop-up-Menüs sind experimentell: Sie wurden noch nicht auf einem Player ausprobiert.** Software liest die
+> Discs zurück und findet darin das Menü, das BDStyler gemeint hat; was ein Player im Wohnzimmer daraus macht,
+> sagt das nicht. Probieren Sie eine solche Disc auf Ihrem aus, möglichst zuerst eine
+> [wiederbeschreibbare Disc](10-burning.md#welche-disc-kaufen), bevor Sie mehrere brennen.
+
+* **Pop-up-Menü erstellen** macht ein fertiges Menü und öffnet es im Editor. Es ist eine dunkle Leiste am
+  unteren Rand des Bildes, mit:
+  * einer Zeile für den **Ton**, wenn der Titel mehr als eine Tonspur auf der Disc hat: eine Schaltfläche je
+    Spur, nach ihrer Sprache benannt;
+  * einer Zeile für die **Untertitel**, wenn der Titel welche auf der Disc hat: **Keine**, dann eine
+    Schaltfläche je Spur;
+  * einer Zeile für die **Kapitel**, wenn der Titel mehr als eines hat: eine Schaltfläche je Kapitel, mit
+    seiner Nummer (höchstens die ersten 60);
+  * **Hauptmenü**, wenn die Disc ein Menü hat, und **Schließen**.
+* **Pop-up-Menü bearbeiten**, das an die Stelle der ersten Schaltfläche tritt, öffnet das Menü des Titels im
+  Editor. Es wird wie die anderen geändert: [Menüs](06-menus.md#das-pop-up-menü-eines-titels) sagt, was daran
+  anders ist, und [Schaltflächen](07-buttons.md#im-pop-up-menü-eines-titels), was seine Schaltflächen tun.
+* **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle. Tun Sie das, nachdem Sie Spuren
+  an- oder abgewählt oder umgeordnet, die Kapitel geändert oder das Video ersetzt haben: Das Menü folgt dem
+  Titel nicht, und seine Schaltflächen bleiben, wie sie waren. Was Sie darin von Hand geändert haben, geht
+  verloren (**Strg+Z** holt es zurück).
+* **Pop-up-Menü entfernen** nimmt es dem Titel weg, sobald Sie bestätigt haben.
+
+Auch das Rechtsklickmenü eines Titels, im linken Bereich, erstellt, bearbeitet und entfernt sein Pop-up-Menü,
+und in der Zeile eines Titels, der eines hat, steht **Pop-up-Menü**.
+
+Viele Fernbedienungen haben nur eine Taste für beide Menüs (**TOP MENU / POP-UP MENU**). Während eines Titels
+mit Pop-up-Menü öffnet diese Taste es und geht nicht zum Hauptmenü: Deshalb hat das fertige Menü eine
+Schaltfläche **Hauptmenü**. Wenn Sie Ihr eigenes zeichnen, behalten Sie eine solche Schaltfläche.
+
+Ein Pop-up-Menü hat die Größe der Bilder der Disc. Ein Video, das in einer anderen Größe **kopiert** wird
+(1440 × 1080: siehe **Video**, weiter oben), behält seine eigene, und ein Player zeigt das Menü dann womöglich
+nicht; die Prüfungen sagen es. Stellen Sie **Video** für diesen Titel wieder auf **Automatisch**.
+
 ### Kapitel
 
 Die Liste der Kapitel, jedes mit seinem Startzeitpunkt und einem optionalen Namen. Zeitpunkte schreibt

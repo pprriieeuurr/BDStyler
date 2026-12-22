@@ -19,6 +19,9 @@ hanno [un capitolo a sé](07-buttons.md).
 Un disco può avere tutti i menu che vuoi: uno per i capitoli, uno per le lingue, uno per gli extra… I
 pulsanti portano dall'uno all'altro.
 
+Il menu che il tasto **Pop-up** del telecomando apre sopra un film non è uno di questi: appartiene al suo
+titolo ([più sotto](#il-menu-a-comparsa-di-un-titolo)).
+
 ## Le proprietà di un menu
 
 Fai clic su una parte vuota del menu (o premi **Esc**): la scheda **Proprietà** del riquadro di destra
@@ -414,6 +417,31 @@ clic su di essi non lo seleziona. Come il resto del menu, fanno parte della sua 
 colori pieni; i pulsanti non hanno effetti simili
 ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), in inglese).
 
+## Il menu a comparsa di un titolo
+
+Un titolo può avere un menu tutto suo che si apre sopra il film: il suo **menu a comparsa**, una funzione
+sperimentale. I suoi comandi sono sul titolo, non nell'elenco dei menu:
+[Video e titoli](05-videos-and-titles.md#menu-a-comparsa) dice come crearlo, aprirlo e rimuoverlo. Una volta
+aperto nell'editor, i suoi testi, immagini, forme, pulsanti, livelli e guide sono quelli di qualsiasi menu, e
+così pure **Ctrl+Z**. Ecco che cosa cambia:
+
+* **Il film è dietro.** L'editor mostra al suo posto uno schermo grigio scuro, che non viene mai
+  masterizzato. Il menu non ha né sfondo né musica: le sue proprietà non li offrono. Lascia libera la maggior
+  parte dell'immagine, e metti i testi e i pulsanti sopra una forma, come la barra scura del menu già pronto:
+  si devono leggere sopra una scena chiara come sopra una scura. La barra e i nomi delle righe di quel menu
+  sono [bloccati](#visibile-e-bloccato): sbloccali per spostarli.
+* **Non gli si dà un nome.** BDStyler lo chiama **Menu a comparsa di «Film»**, dal suo titolo, la cui riga è
+  quella selezionata nel riquadro di sinistra finché il menu è nell'editor. Non può essere il menu
+  principale, e nessun pulsante può portarci: lo apre solo il tasto del telecomando.
+* **I suoi pulsanti non possono sovrapporsi.** Il formato dei dischi lo vieta, e le verifiche rifiutano il
+  disco finché non vengono allontanati.
+* **Divide 254 colori** tra i suoi pulsanti, i suoi testi, le sue forme e le sue immagini, mentre lo sfondo
+  di un menu normale conserva tutti i suoi. Le tinte unite e i testi non ne risentono; una foto, una
+  sfumatura o un'ombra larga possono mostrare dei gradini.
+* **Contiene un centinaio di pulsanti**, tutti sullo schermo insieme. Il menu già pronto resta entro ciò che
+  il formato permette; un menu tuo che non lo fa viene rifiutato all'inizio della compilazione, con
+  l'indicazione di che cosa fare.
+
 ## I colori di tutto il progetto
 
 **Tavolozza dei colori…**, nella scheda **Stile** quando non c'è niente di selezionato (fai clic su una
@@ -427,7 +455,8 @@ un menu. La apre anche la [ricerca dei comandi](04-the-window.md#la-barra-del-ti
   mantiene la sua opacità.
 * In un progetto creato da un modello vengono offerte anche le **Combinazioni di colori** del modello: un
   clic ridipinge tutti i menu con un'altra combinazione. Un elemento che hai dipinto tu di un altro colore
-  lo mantiene.
+  lo mantiene. Un [menu a comparsa](#il-menu-a-comparsa-di-un-titolo) resta scuro: solo i suoi pulsanti
+  selezionati seguono la combinazione.
 * Il colore di un contorno, di un'ombra o della fine di una sfumatura è uno dei colori dei menu solo
   finché quell'effetto è attivo. Disattivato (un contorno di 0 pixel, **Ombra** o **Sfumatura**
   deselezionata), non è elencato, e né un cambio di colore né una combinazione di colori lo toccano.
@@ -437,7 +466,8 @@ Tutta la modifica si annulla con un solo **Ctrl+Z**.
 ## Salvare i tuoi menu come modello
 
 **File › Salva come modello** salva i menu del progetto, con le loro immagini e la loro musica, come un
-tuo modello. Viene poi offerto nelle pagine **Home** e **Nuovo**, accanto ai modelli di BDStyler. Vedi
+tuo modello. Viene poi offerto nelle pagine **Home** e **Nuovo**, accanto ai modelli di BDStyler. I menu a
+comparsa dei titoli restano fuori: i loro pulsanti sono le tracce e i capitoli dei tuoi video. Vedi
 [Templates](../../advanced-guide/05-templates.md) (in inglese) per dare un modello a qualcun altro.
 
 Avanti: [I pulsanti](07-buttons.md).

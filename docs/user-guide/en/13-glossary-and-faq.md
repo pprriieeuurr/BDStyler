@@ -83,6 +83,9 @@
   and titles](05-videos-and-titles.md#subtitles).
 * **PGS**: the picture format of Blu-ray subtitles. BDStyler draws text subtitles into PGS, and converts the
   picture subtitles of DVDs and TV recordings to it (experimental).
+* **Pop-up menu**: a menu that the **Pop-up** key of the remote opens over a title while it plays, to change
+  the language, the subtitles or the chapter (experimental). See
+  [Videos and titles](05-videos-and-titles.md#pop-up-menu).
 * **Project**: your work in BDStyler, saved in a `.bdstyler` file.
 * **Safe areas**: the parts of the picture that every television shows; their edges may be cut off.
 * **Selected**: the look of the button that the arrows have highlighted.
@@ -187,6 +190,19 @@ explains how to change it in the project file.
 ### Can a menu show a video in the background?
 
 Not yet: a menu has a still background (a color or a picture), and can play music.
+
+### The Pop-up key does nothing on my player
+
+* The key works only **while a title plays**, and only in a title that has a
+  [pop-up menu](05-videos-and-titles.md#pop-up-menu): the left pane writes **pop-up menu** on its line. The
+  menu needs a visible button, and the disc must have been compiled after you made the menu.
+* Try the other keys. Many remotes have a **Pop-up Menu** key; others have a single key for both menus,
+  **TOP MENU / POP-UP MENU**, which opens the pop-up menu while the title plays.
+* Read the checks of the **Compile disc** dialog again: they say when the menu has no visible button, and
+  when a video is copied in another size than the menu (a player may then not show the menu).
+* **Pop-up menus are experimental**: software reads them back on BDStyler's discs, and they have **not been
+  tried on a player yet**. If yours shows nothing, or shows the menu badly, please report it with the make and
+  model of the player (**Report a problem…**, in **File › Help**). If it works, say so too.
 
 ### Can I watch the disc on a computer?
 

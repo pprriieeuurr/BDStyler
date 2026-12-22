@@ -81,6 +81,9 @@
 * **Medidor de tamaño**: el texto y la barra, en la barra de herramientas, que dicen hasta qué punto puede
   llenarse el disco. Consulta [El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño).
 * **Menú**: una pantalla del disco con botones.
+* **Menú emergente**: un menú que la tecla **Pop-up** del mando abre sobre un título mientras se reproduce,
+  para cambiar el idioma, los subtítulos o el capítulo (experimental). Consulta
+  [Vídeos y títulos](05-videos-and-titles.md#menú-emergente).
 * **Menú principal**: el menú que se muestra al iniciar el disco (salvo que lo inicie un título) y cuando
   el espectador pulsa **Top Menu**.
 * **Modo borrador**: una compilación rápida que no sigue las reglas del Blu-ray, solo para pruebas.
@@ -203,6 +206,22 @@ tiene ningún ajuste para ello. El editor de Android sí lo tiene (**Etiqueta de
 ### ¿Puede un menú mostrar un vídeo de fondo?
 
 Todavía no: un menú tiene un fondo fijo (un color o una imagen), y puede reproducir música.
+
+### La tecla Pop-up no hace nada en mi reproductor
+
+* La tecla solo funciona **mientras se reproduce un título**, y solo en un título que tiene un
+  [menú emergente](05-videos-and-titles.md#menú-emergente): el panel izquierdo escribe **menú emergente** en
+  su línea. El menú necesita un botón visible, y el disco tiene que haberse compilado después de crear el
+  menú.
+* Prueba las otras teclas. Muchos mandos tienen una tecla **Pop-up Menu**; otros tienen una sola tecla para
+  los dos menús, **TOP MENU / POP-UP MENU**, que abre el menú emergente mientras se reproduce el título.
+* Vuelve a leer las comprobaciones de la ventana **Compilar el disco**: dicen cuándo el menú no tiene ningún
+  botón visible, y cuándo un vídeo se copia con un tamaño distinto del menú (un reproductor puede entonces
+  no mostrar el menú).
+* **Los menús emergentes son experimentales**: unos programas los vuelven a leer en los discos de BDStyler, y
+  **todavía no se han probado en un reproductor**. Si el tuyo no muestra nada, o muestra mal el menú, por
+  favor, comunícalo con la marca y el modelo del reproductor (**Informar de un problema…**, en **Archivo ›
+  Ayuda**). Si funciona, dilo también.
 
 ### ¿Puedo ver el disco en un ordenador?
 

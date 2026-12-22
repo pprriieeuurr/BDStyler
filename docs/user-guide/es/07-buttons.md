@@ -73,6 +73,22 @@ reproduce su primera pista de audio, y sus propios subtítulos **Al inicio**. As
 > comentario en otro, el espectador obtendrá el comentario en ese. Da el mismo orden a las pistas de todos
 > los títulos.
 
+### En el menú emergente de un título
+
+Los botones de un [menú emergente](05-videos-and-titles.md#menú-emergente) tienen las mismas acciones, con
+algunas diferencias:
+
+* **Cada botón cierra el menú.** Un botón sin acción solo hace eso: donde los demás menús dicen **Ninguna
+  acción**, aquí pone **Cerrar el menú**.
+* **Elegir la pista de audio** y **Elegir los subtítulos** actúan enseguida sobre la película, que sigue. Las
+  pistas son las del título, en una lista que da sus números y sus idiomas. La elección se recuerda para los
+  títulos que se inicien después, como más arriba. Si el título ya no tiene esa pista, el botón deja el
+  sonido o los subtítulos como están, y las comprobaciones lo dicen.
+* **Reproducir desde un capítulo** del mismo título va a él sin volver a iniciar la película. Los capítulos
+  también están en una lista, con sus nombres y sus instantes.
+* **Ir a un menú**, y **Reproducir un título** o **Reproducir desde un capítulo** cuando se trata de otro
+  título, salen de la película, como hacen los botones de cualquier menú.
+
 ## Pasar de un botón a otro: la navegación
 
 En un reproductor, las flechas del mando van de un botón al siguiente. Para cada botón y cada flecha,

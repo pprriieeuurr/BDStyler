@@ -80,6 +80,22 @@ wählt einmal, und die ganze Disc folgt.
 > anderen ein Kommentar, bekommt der Zuschauer dort den Kommentar. Geben Sie den Spuren aller Titel
 > dieselbe Reihenfolge.
 
+### Im Pop-up-Menü eines Titels
+
+Die Schaltflächen eines [Pop-up-Menüs](05-videos-and-titles.md#pop-up-menü) haben dieselben Aktionen, mit
+einigen Unterschieden:
+
+* **Jede Schaltfläche schließt das Menü.** Eine Schaltfläche ohne Aktion tut nur das: Wo die anderen Menüs
+  **Keine Aktion** sagen, steht hier **Menü schließen**.
+* **Tonspur wählen** und **Untertitel wählen** wirken sofort auf den Film, der weiterläuft. Die Spuren sind
+  die des Titels, in einer Liste mit ihren Nummern und ihren Sprachen. Die Wahl bleibt für die danach
+  gestarteten Titel erhalten, wie oben. Hat der Titel diese Spur nicht mehr, lässt die Schaltfläche den Ton
+  oder die Untertitel, wie sie sind, und die Prüfungen sagen es.
+* **Ab einem Kapitel abspielen** geht bei demselben Titel dorthin, ohne den Film neu zu starten. Auch die
+  Kapitel stehen in einer Liste, mit ihren Namen und ihren Zeitpunkten.
+* **Zu einem Menü wechseln** sowie **Titel abspielen** oder **Ab einem Kapitel abspielen** bei einem anderen
+  Titel verlassen den Film, wie es die Schaltflächen eines jeden Menüs tun.
+
 ## Zwischen Schaltflächen wechseln: die Navigation
 
 Auf einem Player springen die Pfeiltasten der Fernbedienung von einer Schaltfläche zur nächsten. Für jede

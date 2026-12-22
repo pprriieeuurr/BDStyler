@@ -139,8 +139,8 @@ línea por línea:
   dónde.
 * **⚠**: un **aviso**. El disco se puede crear, pero algo no será como quizá esperas: un vídeo cuyos
   fotogramas por segundo se convierten, una pista de sonido que pierde calidad, un botón oculto, un menú
-  con música (experimental), un tamaño por encima del 90 % del disco elegido (todavía no se ha grabado
-  ningún disco lleno casi hasta su capacidad)…
+  con música o un menú emergente (ambos experimentales), un tamaño por encima del 90 % del disco elegido
+  (todavía no se ha grabado ningún disco lleno casi hasta su capacidad)…
 * **✓**: una buena noticia, como que el tamaño cabe en el disco elegido con espacio de sobra.
 
 La lista también dice cómo se convertirán los vídeos y cuánto espacio puede ocupar el disco, comparado
@@ -154,6 +154,7 @@ Los errores que más probablemente encontrarás, y qué hacer:
 | Un menú no tiene ningún botón | añade un botón: un menú de disco necesita al menos uno |
 | Un elemento se sale del marco del menú | vuelve a meterlo en el marco del menú (el tamaño del disco) |
 | Un menú no tiene el tamaño del disco | haz clic en una parte vacía del menú y luego en **Convertir al formato del disco** en la pestaña **Propiedades** (o cambia el formato de vídeo en la ventana Compilar, que convierte todos los menús) |
+| Dos botones de un menú emergente se solapan | sepáralos: el formato de los discos no lo permite |
 | Falta un archivo (vídeo, subtítulos, música) | vuelve a ponerlo en su sitio, o elígelo de nuevo |
 | No se encuentra ffmpeg | consulta [Instalar ffmpeg](02-installing.md#instalar-ffmpeg) |
 

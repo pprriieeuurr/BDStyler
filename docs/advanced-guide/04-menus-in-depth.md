@@ -24,6 +24,8 @@ its fills, its borders) what must change when it is selected.
 
 Other things to know:
 
+* the menu that a movie shows when the **Pop-up** key is pressed is another kind of menu, described
+  [below](#pop-up-menus);
 * a menu has **the size of the video format of the disc**: 1920 × 1080 on a 1080 disc, 1280 × 720 on a
   720p disc (experimental, tried in part on one player at 50 fps, the checklist not run; see
   [720p discs](02-video-and-audio.md#720p-discs-experimental)). The **Resolution** of the properties is
@@ -98,11 +100,12 @@ effects yet**: how a set-top player shows a soft shadow or a gradient once encod
 ## A menu in the other format
 
 Choosing the **Video format** of the disc in the **Compile disc** dialog converts **every menu** of the
-project in the same step, so that **Ctrl+Z** brings back the old format, the old frame rate and the old
-menus together. The same conversion is offered for one menu: when its size is not the one of the disc, the
-properties of the menu show the size in red with the sentence of the check and a **Convert to the disc
-format** button. The Android editor does the same (`set_disc` with a new `video_format`; `set_menu` with
-a `resolution` converts only to the size of the disc and refuses another one).
+project, the pop-up menus of the titles included, in the same step, so that **Ctrl+Z** brings back the old
+format, the old frame rate and the old menus together. The same conversion is offered for one menu: when its
+size is not the one of the disc, the properties of the menu show the size in red with the sentence of the
+check and a **Convert to the disc format** button. The Android editor does the same (`set_disc` with a new
+`video_format`; `set_menu` with a `resolution` converts only to the size of the disc and refuses another
+one).
 
 The conversion scales everything the menu holds, by 2/3 to go to 1280 × 720 and by 3/2 to come back:
 
@@ -218,6 +221,83 @@ of it is not simulated.
 What was seen on the LG BD350: the music played, with a moment of black and a selection that went back to
 the default button each time it started again (test H2 of [QUALIFICATION.md](../QUALIFICATION.md)). The
 clip of five minutes and the kept selection answer both; they wait to be played on that player.
+
+## Pop-up menus
+
+> [!WARNING]
+> Pop-up menus are **experimental**: read back by software (BDStyler's judges, VLC), and **not tried on a
+> player yet**. Try such a disc on your player, on a rewritable disc if you can, before you burn several
+> discs.
+
+The **pop-up menu** of a title (since 2.1.0) is shown over the movie when the **Pop-up** key of the remote is
+pressed, and the movie goes on behind it. The user guide tells how to
+[create one](../user-guide/en/05-videos-and-titles.md#pop-up-menu) and how to
+[change it](../user-guide/en/06-menus.md#the-pop-up-menu-of-a-title);
+[How a disc is built](01-how-a-disc-is-built.md#pop-up-menus-experimental) tells where it is on the disc. In
+the project file it is a menu like the others, kept in its title
+([`popup`](../reference/project-file.md#title)). This is what sets it apart:
+
+* **Behind it is the movie.** Its texts, images and shapes are flattened into one picture, as those of any
+  menu, but a transparent one: the movie shows wherever nothing is drawn, and through what is translucent.
+  The **Background** and the **Music** of the menu are not used; a project file edited by hand can hold them,
+  and the checks then say that they are ignored.
+* **Everything is a button for the player.** An IG stream holds nothing else, and the format does not let two
+  buttons that are shown together overlap. So the buttons of the menu may not overlap (the checks stop on
+  it); what lies around them is cut into parts that never go under a button, each one a button with a single
+  picture, without a command, and that no arrow reaches; and the pictures of a real button hold what the menu
+  shows behind it. All together, the buttons and the parts are **255 at most**: with more, the compilation
+  stops before anything is encoded, and says to bring the elements closer or to remove some. Between two
+  buttons less than 8 pixels apart, the place is left empty: the movie shows through it.
+* **One palette of 254 colors for everything**, the texts, images and shapes included, where those of an
+  ordinary menu are in the full colors of its background. A photo, a gradient or a blurred shadow shares
+  these entries with the buttons ([The palette of the buttons](#the-palette-of-the-buttons)).
+* **Its size is that of the pictures of the disc**, 1920 × 1080 or 1280 × 720. A video that is encoded has
+  that size; one that is **copied** in another one (1440 × 1080) keeps its own, and the checks warn: users of
+  other programs tell of players that show no menu, or a distorted one, when it does not have the size of the
+  video. No such disc of BDStyler was tried.
+* **It stays until a button or the key closes it**: no time-out, one page. It always opens on its default
+  button, and does not show which track is playing.
+
+What its buttons do:
+
+| Action | In a pop-up menu |
+|---|---|
+| **Close the menu** (no action) | the menu closes, the movie goes on |
+| **Choose audio track**, **Choose subtitles** | the movie that is playing changes track at once and goes on; the disc remembers the choice, as it does for an ordinary menu |
+| **Play from a chapter**, of the same title | the movie goes on from that chapter, without starting again; **Play a title** with the same title goes back to its first picture |
+| **Play a title**, **Play from a chapter** of another title, **Go to a menu** | leaves the movie, as from any menu |
+
+* **Every button closes the menu**, whatever it does. A list of actions is cut to one jump, as elsewhere.
+* A track number that the title does not have is a warning, and the button leaves the sound, or the
+  subtitles, as they are. The chapters are those of any action: one beyond the last stops the compilation.
+* No button, no **At the end** and no **When the disc starts** can lead to a pop-up menu: the key alone opens
+  it.
+
+**The standard menu**, which **Create the pop-up menu** makes, is a dark, translucent bar at the bottom of
+the picture, inside the part that every television shows. Its rows hold the sound tracks (when the title has
+two or more), the subtitles (**None** first, when it has any), the chapters (when it has two or more, 60 at
+most), then **Main menu**, when the disc has one, and **Close**:
+
+* a button has the name of the language of its track, written in that language; two tracks of the same
+  language are told apart by the channels that the sound has on the disc (`5.1`, `2.0`), by “(forced)”, or by
+  a number;
+* only the tracks that the disc will hold have a button, by their numbers in the **On disc** column;
+* a long row goes on with a second line. The picture has room for 12 lines, and the format for 115 buttons on
+  them: a title that would need more has no button for its last chapters, then for the last tracks of its
+  longest row. The keys of the remote still go through all of them;
+* the arrows go along a row, and up and down to the nearest button of the next line, from the first line to
+  the last one too: **Main menu** is one key away from the button that is selected first;
+* the button selected has the color that the default button of the main menu takes when it is selected, or
+  blue if that color would be lost on the bar; it follows the
+  [color schemes](../user-guide/en/06-menus.md#colors-of-the-whole-project), and the bar stays dark.
+
+It is made **from the title as it is at that moment**, and does not follow it afterwards: tracks checked,
+unchecked or moved, chapters added or another video leave its buttons as they were. **Make the pop-up menu
+again** starts from the title once more, and forgets what was changed by hand.
+
+**Room**: the clip of a standard menu takes from about 60 kB (7 buttons) to 350 kB (68 buttons, 60 of them
+chapters), once for each PlayList of the movie that needs its own. The size gauge counts it from above, a
+byte for each pixel: a few tens of megabytes.
 
 ## Main menu, First Play and Top Menu
 

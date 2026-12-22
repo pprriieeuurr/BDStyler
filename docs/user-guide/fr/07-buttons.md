@@ -74,6 +74,22 @@ spectateur choisit une fois, et tout le disque suit.
 > commentaire dans un autre, le spectateur aura le commentaire dans celui-là. Donnez le même ordre aux
 > pistes de tous les titres.
 
+### Dans le menu pop-up d'un titre
+
+Les boutons d'un [menu pop-up](05-videos-and-titles.md#menu-pop-up) ont les mêmes actions, à quelques
+différences près :
+
+* **Chaque bouton referme le menu.** Un bouton sans action ne fait que cela : **Fermer le menu** est écrit là
+  où les autres menus disent **Aucune action**.
+* **Choisir la piste audio** et **Choisir les sous-titres** agissent tout de suite sur le film, qui continue.
+  Les pistes sont celles du titre, dans une liste qui donne leurs numéros et leurs langues. Le choix est
+  retenu pour les titres lancés ensuite, comme plus haut. Si le titre n'a plus cette piste, le bouton laisse
+  le son ou les sous-titres comme ils sont, et les vérifications le disent.
+* **Lire à partir d'un chapitre** du même titre y va sans relancer le film. Les chapitres sont eux aussi dans
+  une liste, avec leurs noms et leurs instants.
+* **Aller à un menu**, et **Lire un titre** ou **Lire à partir d'un chapitre** quand il s'agit d'un autre
+  titre, quittent le film, comme le font les boutons de n'importe quel menu.
+
 ## Passer d'un bouton à l'autre : la navigation
 
 Sur un lecteur, les flèches de la télécommande vont d'un bouton au suivant. Pour chaque bouton et chaque

@@ -145,8 +145,9 @@ gefunden hat:
   was und wo.
 * **⚠**: eine **Warnung**. Die Disc kann erstellt werden, aber etwas wird nicht so sein, wie Sie es
   vielleicht erwarten: ein Video, dessen Bildrate umgewandelt wird, eine Tonspur, die an Qualität
-  verliert, eine ausgeblendete Schaltfläche, ein Menü mit Musik (experimentell), eine Größe über 90 % der
-  gewählten Disc (bisher wurde noch keine bis zur Kapazitätsgrenze gefüllte Disc gebrannt) …
+  verliert, eine ausgeblendete Schaltfläche, ein Menü mit Musik oder ein Pop-up-Menü (beides
+  experimentell), eine Größe über 90 % der gewählten Disc (bisher wurde noch keine bis zur
+  Kapazitätsgrenze gefüllte Disc gebrannt) …
 * **✓**: eine gute Nachricht, etwa dass die Größe mit Spielraum auf die gewählte Disc passt.
 
 Die Liste sagt auch, wie die Videos umgewandelt werden und wie viel Platz die Disc im Vergleich zum
@@ -160,6 +161,7 @@ Die Fehler, denen Sie am ehesten begegnen, und was zu tun ist:
 | Ein Menü hat keine Schaltfläche | eine Schaltfläche hinzufügen: Ein Disc-Menü braucht mindestens eine |
 | Ein Element ragt über den Rahmen des Menüs hinaus | es in den Rahmen des Menüs zurückschieben (die Größe der Disc) |
 | Ein Menü hat nicht die Größe der Disc | auf einen leeren Teil des Menüs klicken, dann auf der Registerkarte **Eigenschaften** auf **In das Disc-Format umwandeln** (oder das Videoformat im Fenster **Disc kompilieren** ändern, was jedes Menü umwandelt) |
+| Zwei Schaltflächen eines Pop-up-Menüs überlappen sich | sie auseinanderrücken: Das Format der Discs erlaubt es nicht |
 | Eine Datei fehlt (Video, Untertitel, Musik) | sie zurücklegen oder erneut auswählen |
 | ffmpeg wird nicht gefunden | siehe [ffmpeg installieren](02-installing.md#ffmpeg-installieren) |
 

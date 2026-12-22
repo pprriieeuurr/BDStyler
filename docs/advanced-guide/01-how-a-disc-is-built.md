@@ -13,7 +13,8 @@ The **Compile disc** dialog and `bdstyler-cli compile` go through the same steps
    the editor shows is what is burned: one background picture (the background, and every visible element
    that is not a button, flattened in stacking order) and three pictures for each button (normal,
    selected, activated). The pictures of the buttons of a menu share one palette of 254 colors
-   ([Menus in depth](04-menus-in-depth.md)).
+   ([Menus in depth](04-menus-in-depth.md)). The pop-up menu of a title is drawn the same way, on a
+   transparent picture instead of a background.
 3. **Subtitles.** Each subtitle track made of text — a subtitle file (SRT, ASS, SSA or WebVTT), or a text
    track of the video — is drawn screen by screen and written as a PGS stream (`.sup`); a PGS track of the
    video keeps its pictures, and is extracted and given the same timestamps when the disc is written; a
@@ -25,7 +26,8 @@ The **Compile disc** dialog and `bdstyler-cli compile` go through the same steps
 5. **Disc folder.** `bdmvkit` writes the navigation (the index, the movie objects and their commands,
    the PlayLists, the clip information files) and the clips of the menus, whose Interactive Graphics (IG)
    streams carry the buttons. BDStyler completes some of its commands while it writes
-   ([below](#commands)).
+   ([below](#commands)), and adds the clips of the pop-up menus itself once the rest is there
+   ([below](#pop-up-menus-experimental)).
 6. **Arrival time stamps.** Each 192-byte packet of a clip starts with a 30-bit *arrival time stamp*
    (ATS) on the 27 MHz clock, which a set-top player uses to pace its buffers (a software player ignores
    it). ffmpeg writes values that follow the position of the packet in the file, not time: BDStyler sets
@@ -54,7 +56,7 @@ DISC/
 │   ├── MovieObject.bdmv      the commands of every title and menu
 │   ├── PLAYLIST/00001.mpls…  one for each movie (and its copies, below) and each menu
 │   ├── CLIPINF/00001.clpi…   one for each clip: its streams and its entry points
-│   ├── STREAM/00001.m2ts…    the clips: movies and menus
+│   ├── STREAM/00001.m2ts…    the clips: movies, menus and pop-up menus
 │   ├── AUXDATA/  BDJO/  JAR/  META/      empty
 │   └── BACKUP/               copies of index.bdmv, MovieObject.bdmv, PLAYLIST/ and CLIPINF/
 └── CERTIFICATE/
@@ -80,9 +82,10 @@ signed.
   title ends, the disc goes where its **At the end** says. **Top Menu**, the key of the remote, shows the
   main menu; on a disc without a menu, it plays the first movie.
 
-The menus are *always-on* menus, each in a title of its own. BDStyler makes no *pop-up* menu, the
-kind that some discs show over a movie: the **Pop-up Menu** key of a remote has nothing to show on its
-discs.
+These menus are *always-on* menus, each in a title of its own. A movie can have a *pop-up* menu too
+(experimental, since 2.1.0): the **Pop-up Menu** key of the remote shows it over the movie. It is not a
+title of the disc, but a small clip that the PlayList of the movie names
+([below](#pop-up-menus-experimental)). During a movie that has none, that key has nothing to show.
 
 ### Streams
 
@@ -148,6 +151,38 @@ if the page names one. The LG BD350 went back to it each time the music started 
 had been chosen. The page of such a menu therefore names no default button (`0xFFFF`), and the object of
 the menu selects the default button once, as the menu opens; afterwards, the player keeps the button
 chosen last (PSR 10). This correction, made in 1.0.0, has not been played on that player yet.
+
+### Pop-up menus (experimental)
+
+The **pop-up menu** of a title (since 2.1.0) is an IG stream alone in **a clip of its own**, and the PlayList
+of the movie names that clip in a *sub-path* (type 3, the one of pop-up menus). The player reads the whole
+clip **before the movie starts** and keeps the menu in its memory — the format calls such a menu *preloaded*,
+or *out of mux* —; the key of the remote then shows it over the movie, from the first second to the last.
+
+* **The movie is not touched.** Its clip is the one that it has without the menu: nothing is mixed into it,
+  and a video that is copied stays the copy that it is. (The ordinary menus are mixed, or *multiplexed*, with
+  their pictures. A pop-up menu would then only be there where the clip of the movie carries it, and the
+  format wants it preloaded.)
+* **The clip** has neither picture nor sound. Its clip information file says that it holds a menu read apart
+  from the movie (application type 5), and gives no entry point, since nothing starts in the middle of it. It
+  takes a number after all the other clips of the disc. It is small: about 90 kB for the standard menu of a
+  movie with two sound tracks, three subtitle tracks and four chapters.
+* **Every PlayList that plays the movie names such a clip**: its own, and the copies of it that list a chosen
+  track first ([above](#commands)). A button asks for a track by its **place in the PlayList that plays**,
+  which is not the same in all of them. So the PlayLists whose buttons need other numbers have a clip of
+  their own: the menus of a movie look the same, and differ by the commands of their buttons.
+* **What a button runs**: first the tracks that it chooses, in the movie that is playing, which it also
+  writes into the registers above, so that the next movies keep the choice; then the end of the menu (`Popup
+  Off`), whatever else it does; then, for a chapter of the same movie, a jump to its mark (`Link to Mark`),
+  which does not start the movie again: its tracks stay as they are. A button that leads elsewhere — another
+  title, a menu — makes the jump of an ordinary menu, which ends the movie and its menu.
+* **A sound track alone.** On a movie that has subtitles, a button that only chooses a sound track first
+  looks at what the player shows (PSR 2), and asks for the same: a command for a sound track that says
+  nothing of the subtitles hides them, as libbluray understands it (the second detail above).
+
+The streams and the files are described byte by byte in [BLURAY_MENUS.md](../BLURAY_MENUS.md) (§10.4). Such a
+disc was read back by BDStyler's own judges and played in VLC; **no player has been tried with one yet**
+([Compatibility and limits](10-compatibility-and-limits.md)).
 
 ## The ISO image
 

@@ -74,6 +74,22 @@ l'ha riproduce la sua prima traccia audio, e i suoi sottotitoli **All'avvio**. C
 > commento in un altro, lo spettatore otterrà il commento in quest'ultimo. Dai lo stesso ordine alle
 > tracce di tutti i titoli.
 
+### Nel menu a comparsa di un titolo
+
+I pulsanti di un [menu a comparsa](05-videos-and-titles.md#menu-a-comparsa) hanno le stesse azioni, con
+qualche differenza:
+
+* **Ogni pulsante chiude il menu.** Un pulsante senza azione fa solo questo: dove gli altri menu dicono
+  **Nessuna azione**, qui c'è scritto **Chiudi il menu**.
+* **Scegli la traccia audio** e **Scegli i sottotitoli** agiscono subito sul film, che continua. Le tracce
+  sono quelle del titolo, in un elenco che ne dà i numeri e le lingue. La scelta viene ricordata per i titoli
+  avviati in seguito, come sopra. Se il titolo non ha più quella traccia, il pulsante lascia l'audio o i
+  sottotitoli come sono, e le verifiche lo dicono.
+* **Riproduci da un capitolo** dello stesso titolo ci va senza riavviare il film. Anche i capitoli sono in un
+  elenco, con i loro nomi e i loro istanti.
+* **Vai a un menu**, e **Riproduci un titolo** o **Riproduci da un capitolo** quando si tratta di un altro
+  titolo, escono dal film, come fanno i pulsanti di qualsiasi menu.
+
 ## Passare da un pulsante all'altro: la navigazione
 
 Su un lettore, le frecce del telecomando vanno da un pulsante al successivo. Per ogni pulsante e ogni

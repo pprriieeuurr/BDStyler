@@ -73,7 +73,8 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     steht.
   * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest
     (auch automatische Kapitel oder die der Datei), seine Tonspuren und Untertitel und was an seinem Ende
-    geschieht. Unter jeder Untertitelspur, die aus einem Text gezeichnet wird (eine Untertiteldatei, eine
+    geschieht. Sein Pop-up-Menü steht [weiter unten](#das-pop-up-menü-eines-titels).
+    Unter jeder Untertitelspur, die aus einem Text gezeichnet wird (eine Untertiteldatei, eine
     Textspur des Videos), geben **Buchstabenfarbe** und **Buchstabengröße** ihr ein eigenes Aussehen statt
     dem der Disc (seit 1.5.0); eine kopierte Bildspur behält ihre Bilder, und ein Hinweis sagt das.
     **Verschiebung (ms)** verschiebt die ganze Spur zeitlich, für jede Spur, die auf die Disc kommt, auch
@@ -122,6 +123,36 @@ einfügen, die Simulation, eigene Vorlagen und das Brennen. Eine Form, die um ei
 eine Vierteldrehung gedreht ist, wird gedreht gezeichnet, aber der Rahmen um sie, den Sie ziehen und in
 der Größe ändern, ist der ihres Kastens, bevor sie gedreht wird.
 
+### Das Pop-up-Menü eines Titels
+
+Ein Titel kann ein **Pop-up-Menü** haben (seit 2.1.0, experimentell): das Menü, das die **Pop-up**-Taste der
+Fernbedienung über dem laufenden Film öffnet ([Videos und Titel](05-videos-and-titles.md#pop-up-menü)). Das
+Telefon macht dasselbe wie der Computer.
+
+* Auf der Registerkarte **Titel**, unter den Untertiteln des Titels, macht **Pop-up-Menü erstellen** aus den
+  Spuren und den Kapiteln des Titels ein fertiges Menü und öffnet es auf der Registerkarte **Menüs**.
+  **Pop-up-Menü bearbeiten** öffnet das, das der Titel schon hat.
+* **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle: Tun Sie das, nachdem Sie die
+  Spuren oder die Kapitel des Titels geändert haben, denn das Menü folgt ihnen nicht. Was Sie darin von Hand
+  geändert haben, geht verloren. **Pop-up-Menü entfernen** nimmt es weg. Beide fragen nicht nach:
+  **Rückgängig** holt das Menü zurück.
+* Auf der Registerkarte **Menüs** steht es in der Liste der Menüs nach den anderen, als **Pop-up-Menü von
+  „Film“**. Es wird bearbeitet wie sie, über einem Bild des Films oder einem dunklen Grau, wenn das Telefon
+  keines zu zeigen hat; gebrannt wird das nie. Es bekommt keinen Namen, keinen Hintergrund und keine Musik. Es
+  lässt sich weder duplizieren noch als Hauptmenü festlegen, und keine Schaltfläche kann zu ihm führen.
+* **Jede Schaltfläche schließt es.** Eine ohne Aktion tut nur das und sagt **Menü schließen**. **Aktion
+  hinzufügen** beginnt mit einem Kapitel desselben Titels. Die Nummer einer Spur oder eines Kapitels tippen
+  Sie ein, wie bei jeder Schaltfläche auf dem Telefon: Die Listen, die der Computer für dieses Menü hat, gibt
+  es hier nicht.
+* Das Telefon hat keine Simulation: Um das Menü vor dem Brennen über dem Film zu sehen, öffnen Sie das Projekt
+  auf einem Computer ([Die Disc am Bildschirm ausprobieren](08-trying-the-disc.md)).
+
+> [!WARNING]
+> Nichts davon wurde bisher auf einem Telefon, auf einem Tablet oder auf einem Player ausprobiert. Und ein
+> Projekt, das diese Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version
+> 2.0 oder älter nicht mehr öffnen, weder auf einem Telefon noch auf einem Computer: Aktualisieren Sie
+> BDStyler auf jedem davon.
+
 ## Auf einem Tablet
 
 Auf einem großen Bildschirm zeigt der Editor **das Fenster von Version 2.0**, das des Computers:
@@ -153,6 +184,11 @@ Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des 
   eines Elements ([Menüs](06-menus.md#texte)) stehen auf seiner Registerkarte **Stil**: **Kontur** und
   **Schatten** eines Textes, **Deckkraft** eines Bildes, **Farbverlauf** und **Schatten** einer Form; die
   **Drehung** einer Form steht im Abschnitt **Form** der Registerkarte **Eigenschaften**.
+* **Das Pop-up-Menü eines Titels** ([weiter oben](#das-pop-up-menü-eines-titels)): Die Befehle, die es
+  erstellen, öffnen, neu erstellen und entfernen, stehen auf der Registerkarte **Titel** des Inspektors, die
+  für das gezeigte Menü auch auf seiner Registerkarte **Eigenschaften**. Die Statusleiste sagt dann
+  **Pop-up-Menü von „Film“**, und die Zeile dieses Titels ist im Seitenbereich markiert, dessen kleine Bilder
+  die der anderen Menüs sind.
 * **Dunkel oder hell**: **Ansicht** in der Statusleiste bietet **Wie das System** (Standard),
   **Dunkel** oder **Hell**.
 

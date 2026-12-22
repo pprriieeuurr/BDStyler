@@ -8,7 +8,9 @@ button does, what follows the end of each title, and what the **Top Menu** key d
 
 Press **F5**, or click **Simulation** at the top of the window or in the status bar. The editor stops editing:
 the menu shown becomes a television screen, its default button highlighted. Press **Home** to start from
-the main menu, as the **Top Menu** key does. Press **F5** again, or click **Edit**, to go back to editing.
+the main menu, as the **Top Menu** key does. If the editor shows the
+[pop-up menu of a title](06-menus.md#the-pop-up-menu-of-a-title), that title plays from its beginning with its
+menu open. Press **F5** again, or click **Edit**, to go back to editing.
 
 ## The keys
 
@@ -20,6 +22,7 @@ the main menu, as the **Top Menu** key does. Press **F5** again, or click **Edit
 | **Page Down** | Next | next chapter of the title playing |
 | **Page Up** | Previous | previous chapter of the title playing |
 | **End** | | jump to the end of the title playing, to see what follows it |
+| **P** | Pop-up | open the pop-up menu of the title playing, over it, or close it |
 
 ![The simulation: the first title started from the menu and stopped at its second chapter, with its chapters, the tracks chosen and the keys of the remote control](../../images/simulation.png)
 
@@ -29,6 +32,9 @@ the main menu, as the **Top Menu** key does. Press **F5** again, or click **Edit
 * **When a title plays**: its name, the chapter playing, and the audio and subtitle tracks that the player
   would use, over a bar of its chapters. The video itself is not shown, and no time passes: use **Page
   Down**, **Page Up** and **End** to move through the title.
+* **When its pop-up menu is open**: the menu, over that same screen. The arrows, **Enter** and the mouse act
+  on its buttons, and each of them closes it. During a title that has no pop-up menu, **P** does nothing, and
+  the status bar says so.
 * **The status bar** says what each key did, for example where the end of a title leads.
 
 The simulation follows the disc as BDStyler will write it: the language chosen by a button is kept for
@@ -48,6 +54,8 @@ A good test, before every disc:
 4. The end of each title leads somewhere sensible (usually back to a menu).
 5. **Home** (Top Menu) brings back the main menu from a title and from every menu.
 6. The texts are readable and stay inside the safe areas (**View › Safe areas**, in the status bar).
+7. During each title that has a pop-up menu, **P** opens it, its buttons do what they say, and one of them
+   leads back to the main menu.
 
 The simulation does not play the videos, the music of the menus or the subtitles, and it cannot tell how
 a given player will behave. It starts in the menu that is open, so it does not play the title that

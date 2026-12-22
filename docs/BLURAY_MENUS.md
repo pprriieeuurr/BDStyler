@@ -24,6 +24,11 @@
 > movie played with its subtitles, with no delay; **the qualification checklists were not run**. What is said below
 > of 720p, of the rates and of real 1080i says what was played and what was not, and everything stays
 > experimental ([QUALIFICATION.md](QUALIFICATION.md)).
+>
+> **Update of 2026-12-22** (release 2.1.0, issue 13): a title can have a **pop-up menu**, whose stream, clip
+> and place in the PlayLists BDStyler writes itself: the end of §10.4 says what was read about it, what its
+> bytes are and what judged them. It was read back and played by software only: **no player has been tried
+> with one**.
 
 ## 0. Short answer
 
@@ -496,6 +501,8 @@ Encodings found (bytes 0-3, then `dst`, `src`):
 | `MOVE reg, value` | `50 40 00 01` | reg | value |
 | `SET_BUTTON_PAGE` (button b) | `51 C0 00 03` | `0x80000000 \| b` | 0 |
 | `POPUP_OFF` | `11 00 00 07` | 0 | 0 |
+| `LINK_MK mark` (0-based mark of the PlayList that plays) | `22 85 00 00` | mark | 0 |
+| `GE PSR n, value` (`LT`: `48 40 07 00`) | `48 40 04 00` | `0x80000000 \| n` | value |
 | `SET_STREAM` | `51 C0 00 01` | see below | 0 |
 
 `SET_STREAM`, `dst` operand according to `bdmvkit` (`hdmv.set_streams`): audio = `0x80000000 | (n << 16)`;
@@ -632,7 +639,7 @@ they are carried by PES (stream type `0x91`).
 ICS : width u16 | height u16 | frame_rate<<4 u8 | composition_number u16 | composition_state u8 (0x80 = epoch start)
       sequence_descriptor u8 (0xC0 = first+last) | length u24
       ── interactive composition ──
-      u8: bit 7 stream_model (0 = multiplexed) | bit 6 user_interface_model (1 = pop-up)
+      u8: bit 7 stream_model (0 = multiplexed, 1 = preloaded) | bit 6 user_interface_model (1 = pop-up)
       composition_timeout_pts (5 bytes) | selection_timeout_pts (5 bytes)   [present if stream_model = 0]
       user_timeout_duration u24 | number_of_pages u8
       ── page ──
@@ -670,6 +677,129 @@ DTS**; `ICS` at the PTS of the first video frame (126,000), then +1 tick per seg
 `END` 126,017) — see §5 and §11. Image fidelity: after decoding (BT.709) and comparison with the source
 PNGs, maximum error of **8/255** per channel (`ig_reconstruct.py`).
 
+**The pop-up menu of a title: the same stream, preloaded (release 2.1.0, EXPERIMENTAL).** It is an IG stream
+alone in a clip of its own, which the PlayList of the movie names in a *sub-path*. The player reads that clip
+whole before the movie starts (*out of mux*), and shows the menu when the pop-up key is pressed. BDStyler
+writes the stream (`bdmv/popup_stream.py`), the clip and its place in the PlayLists (`bdmv/popup_clip.py`)
+and the commands of the buttons (`bdmv/popup.py`) itself, the same way on a 1080 disc and on a 720p one. What
+was read first (on 2026-12-22, by web browsing agents; the code of `bdmvkit` directly):
+
+* **a pop-up menu is preloaded**: the white paper of the Blu-ray Disc Association (March 2005, p. 19 and 25)
+  and its GEM definition (p. 26) know no other (level **B**), and a composition whose `stream_model` is 0 has
+  its `user_interface_model` at 0 too (manual of IG Editor, p. 37, **B**). `bdmvkit` 0.8.0 multiplexes its
+  pop-up menu once, at the start of the clip of the movie, and writes the byte `0x40`, which that rule
+  excludes (`igs.py`, `disc.py`, **A**). Such a menu is only met by a movie played from its start, not from a
+  chapter. BDStyler does not use it;
+* **the sub-path** of a menu is of type 3; the clip that it plays is of application type 5 and has no EP map
+  (patent US 7,978,955 B2, **B**; the free program DiscCraft writes the same, aligned on a disc of Adobe
+  Encore, **A**). The entry of the stream in the STN table is of type 2 and gives the numbers of the sub-path
+  and of the clip in it (community wiki, **B**; `mpls_parse.c` of libbluray, **A**);
+* **libbluray** (1.5.0, `bluray.c`, **A**) finds that entry, loads the clip whole when it opens the PlayList,
+  and does not read it again while the movie plays. It looks neither at the type of the sub-path nor at the
+  application type: a disc that plays there proves nothing of these two;
+* **`LINK_MK`, `LINK_PI` and `POPUP_OFF` only run in a button**, and `PLAY_PL` and its variants are refused
+  there (`hdmv_vm.c`, **A**): a chapter of the movie that plays needs no movie object;
+* **the size and the rate of the composition are those of the video**, and two buttons of different BOGs
+  **may not overlap** (IG Editor, p. 36, 49 and 50, **B**). Users of another program tell of set-top players
+  that showed no menu, or a distorted one, over a video of another size (VideoHelp, **B**).
+
+*The stream.* Its segments are those above, in the order `ICS`, `PDS`, one or more `ODS` for each object,
+`END`, each in a PES packet of its own. What differs from the stream of a menu, as `bdmvkit` writes it:
+
+| | Menu of the disc | Pop-up menu |
+| --- | --- | --- |
+| byte of the two models | `0x00`: multiplexed, always on | `0xC0`: preloaded, pop-up |
+| `composition_timeout_pts`, `selection_timeout_pts` | 10 bytes at 0 | absent |
+| `user_timeout_duration` | 0 | 0: the menu stays until a button or the key closes it |
+| BOGs | one per button | one per button, then one per *part*; 255 at most, their count being one byte |
+| `button_numeric_select_value` | 1, 2, 3… | 1, 2, 3… for the buttons, `0xFFFF` for the parts |
+| PTS and DTS | see §5 | those of the decoder model, below |
+
+*The parts.* A player draws nothing of an IG stream but its buttons, and a pop-up menu has no other
+background than the movie. What it shows besides its buttons — the bar, the captions, the pictures — is
+therefore cut into rectangles that go around them (`parts_around`): each is a BOG of one button, with the
+same object in its three states and no command, that no arrow leads to; its own arrows go back to the default
+button, for a software player lets the mouse select it. A place less than 8 pixels wide or high stays empty,
+and a part ends where more than 16 rows hold nothing. The pictures of a button hold what the menu shows
+behind it. Everything shares palette 0: 254 colors, and the entry 0, transparent (the entry 255 stays unused,
+§5).
+
+*The times*, in 90 kHz: the composition and the palette are decoded first, then the objects one after the
+other at 8,000,000 pixels a second, then the plane is cleared and drawn at 16,000,000 (the rates that
+DiscCraft takes too, **A**).
+
+**Found on a test disc (D)**, made by release 2.1.0 in progress from a movie with two sound tracks, three
+subtitle tracks and four chapters: 12 buttons and 21 parts, whose movie has 6 PlayLists (its own, 00001, and
+the five copies that list a chosen track first, §10.3) and 6 clips, 00006 to 00011.
+
+*The clip*, `00006.m2ts`: 92,160 bytes, 480 packets, a whole number of aligned units of 32 packets. One
+packet arrives every 1000 ticks of the 27 MHz clock (40.6 Mbit/s).
+
+| Packets | PID | Content |
+| --- | --- | --- |
+| the first four | `0x0000`, `0x0100`, `0x001F`, `0x1001` | PAT (program 0: the SIT, program 1: the PMT); PMT (descriptors `05` "HDMV" and `88`, PCR on `0x1001`, one stream of type `0x91`); SIT; PCR |
+| the next ones | `0x1400` | the IG stream: 60 PES packets, `stream_id` `0xBD`, each with its PTS, and its DTS when it is another; between two segments, a PCR once 100 packets have gone without one, the tables again after 2000 |
+| the last ones | the tables, `0x1001`, `0x1FFF` | the tables and the PCR again, then 14 null packets, which fill the last unit |
+
+The `ICS` comes first: PTS 133,508 (twice 66,754, the time at which the movie starts, `IN_time` of its
+PlayItem in 45 kHz), DTS 108,193. The first object (201 × 60) has 108,193 and 108,329, the `END` 117,299. The
+last packet arrives 0.1 s before the first decoding. The byte 810 of the file, counted from 0, is that of the
+two models, `C0`: those who edit the menus of discs change it to turn an ordinary menu into a pop-up one
+(Doom9, **B**).
+
+```
+ICS : 07 80 04 38 10 | 00 00 80 | c0 00 06 98     1920 × 1080, 23.976; composition 0, epoch start; 1688 bytes
+      c0 | 00 00 00 | 01                          preloaded, pop-up; no user time-out; 1 page
+      00 00 | 00 (8 times) | 00 00 | 00 00        page 0, version 0; no mask; no effect in or out
+      00 | 00 00 | ff ff | 00 | 21                no animation; default button 0; palette 0; 33 BOGs
+      00 00 01 | 00 00 | 00 01 | 00               BOG of button 0, alone in it; number 1; no auto action
+      01 76 02 cc | 00 0a 00 02 00 00 00 01       at (374, 716); up 10, down 2, left 0 (itself), right 1
+      00 00 00 00 00 | ff 00 01 00 01 00 | ff 00 02 00 02      objects 0, 1 and 2; no sound
+```
+
+*Its clip information*, `00006.clpi`, 296 bytes (the same in `BACKUP`): `Clip_stream_type` 1,
+**`application_type` 5**, 6,000,000 bytes a second, 480 packets; one ATC sequence and one STC sequence, of
+PCR `0x1001`, from 66,754 to 111,754 (45 kHz: the clip says that it lasts a second); one program, one stream
+`0x1400`, of coding type `0x91`, language `und`; **a CPI of length 0** (no EP map), no clip mark, no
+extension.
+
+*The PlayList* of the movie, `00001.mpls`. In the STN table of each PlayItem, `number_of_IG` is 1, and the
+entry follows those of the video, of the sound and of the subtitles: `09 02 00 00 14 00 00 00 00 00` (type 2,
+sub-path 0, clip 0 of it, PID `0x1400`), then its attributes, `05 91 75 6e 64 00`. After the PlayItems, one
+SubPath:
+
+```
+00 00 00 24 | 00 | 03 | 00 00 | 00 | 01           36 bytes; type 3; not repeated; one SubPlayItem
+00 1c | "00006" "M2TS" | 00 00 00 02              28 bytes; the clip; connection condition 1, a single clip
+00 | 00 01 04 c2 | 00 01 b4 8a                    STC 0; IN 66,754; OUT 111,754
+00 00 | 00 00 00 00                               PlayItem 0, time 0: not used by a sub-path of this type
+```
+
+*What the buttons run* (§10.3 for the encodings):
+
+| Button | Commands |
+| --- | --- |
+| "Close" | `POPUP_OFF` |
+| chapter 3 of the movie | `POPUP_OFF`; `LINK_MK 2` |
+| subtitle track 2 | `SET_STREAM 0x0000C002`; `MOVE GPR[100], 2`; `POPUP_OFF` |
+| no subtitles | `SET_STREAM 0`; `MOVE GPR[100], 0x1000`; `POPUP_OFF` |
+| sound track 2, the movie having subtitles | `GE PSR2, 0x80000000`; `SET_STREAM 0x80024000`; `LT PSR2, 0x80000000`; `SET_STREAM 0x80020000`; `MOVE GPR[102], 2`; `POPUP_OFF` |
+| the main menu | `JUMP_TITLE 3` |
+
+The two comparisons ask for the sound track with the subtitles as they are, shown or not, since a
+`SET_STREAM` of the sound alone hides them in libbluray (§10.3). `SET_STREAM` names a track by its **place in
+the STN table of the PlayList that plays**, the registers keep its number on the disc: a copy of the PlayList
+that lists its tracks in another order needs a menu with other commands, hence a clip for each set of
+PlayLists whose buttons run the same.
+
+*What judged it*: the judges of `diagnostics/` (`popup.py`, `semantics.py`), which share no code with the
+writer — 547 checks of that disc without a fault on 2026-12-22 —, and VLC 3.0.24 (libbluray 1.4.1), on a disc
+of the same project: `_preload_m2ts(): loaded 92160 bytes from 00006.m2ts`, the key shows the menu over the
+movie, and its buttons change the sound, change and hide the subtitles, reach a chapter, go to the main menu
+and close the menu. **Not known**: everything that a set-top player makes of it, the two types above
+included, and whether the LG BD350, which followed no track number before a movie starts (§10.3), follows one
+during the movie.
+
 ## 11. Risks and open points
 
 **Hardware risks, ranked** (none could be cleared without a player; the spike only characterized them):
@@ -694,6 +824,10 @@ PNGs, maximum error of **8/255** per channel (`ig_reconstruct.py`).
    To be called defects only after re-reading the standard (level **C**).
 7. **PTS/DTS compliance of the video and menus with the decoder model** — 🟡 not demonstrated (menus: 1.001 s
    clip in infinite pause; animated loops not tried).
+8. **Pop-up menu never shown by a player** — 🟠 (release 2.1.0) the types of the sub-path and of its clip, the
+   absence of an EP map and the times of the segments follow documents and other programs (§10.4), and only a
+   software player was tried. A movie copied in another picture size than the one of the menu (1440 × 1080)
+   was not tried at all.
 
 **Software and environment risks**
 
@@ -726,6 +860,16 @@ PNGs, maximum error of **8/255** per channel (`ig_reconstruct.py`).
 * `udfkit`: <https://github.com/kajisho5/udfkit> · <https://pypi.org/project/udfkit/> — `oncemore`:
   <https://github.com/kajisho5/oncemore>
 * Community wiki of the Blu-ray formats (CC BY-SA 3.0): <https://github.com/lw/BluRay/wiki>
+* Pop-up menus (§10.4): white paper *2.B Audio Visual Application Format Specifications for BD-ROM* (March
+  2005):
+  <http://digilabcfu.weebly.com/uploads/1/0/2/3/10237615/2b_bdrom_audiovisualapplication_0305-12955-15269.pdf>
+  — *GEM Application Definition* of the Blu-ray Disc Association:
+  <https://us.blu-raydisc.com/wp-content/uploads/sites/2/2019/09/bdj_gem_application_definition-15496.pdf> —
+  manual of IG Editor: <https://www.dvd-logic.com/downloads/IGEditor.pdf> — patent US 7,978,955 B2:
+  <https://patents.google.com/patent/US7978955B2/en> — DiscCraft: <https://github.com/mOqOm/DiscCraft>
+  (`crates/bdmv/src/mpls.rs`, `crates/bdmv/src/clpi.rs`, `crates/pgs/src/ig.rs`) — the byte 810:
+  <http://forum.doom9.org/archive/index.php/t-181438.html> — a menu and a video of two sizes:
+  <https://forum.videohelp.com/threads/376371-MultiAVCHD-pop-up-menu-not-appearing-on-720p-videos>
 * UDF: <https://en.wikipedia.org/wiki/Universal_Disk_Format>
 * libbluray: <https://code.videolan.org/videolan/libbluray> (Anubis anti-bot challenge: **not bypassed**);
   sources read on the Debian mirror, version 1:1.5.0-3:

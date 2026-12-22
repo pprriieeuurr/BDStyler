@@ -69,7 +69,8 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     ejemplo al arrastrarlo. Si tocas el número o deshaces un cambio, esos límites se toman de nuevo desde
     donde está el elemento entonces.
   * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos
-    automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final. Bajo cada
+    automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final. Su menú
+    emergente está [más abajo](#el-menú-emergente-de-un-título). Bajo cada
     pista de subtítulos dibujada a partir de un texto (un archivo de subtítulos, una pista de texto del vídeo),
     **Color de las letras** y **Tamaño de las letras** le dan un aspecto propio en lugar del del disco (desde
     la 1.5.0); una pista de imágenes copiada conserva las imágenes que tiene, y una nota lo dice. **Desfase
@@ -117,6 +118,34 @@ simulación, tus propias plantillas y la grabación. Una forma girada con otro �
 vuelta se dibuja girada, pero el marco que la rodea, el que arrastras y cambias de tamaño, es el de su
 caja antes de girar.
 
+### El menú emergente de un título
+
+Un título puede tener un **menú emergente** (desde la 2.1.0, experimental): el menú que la tecla **Pop-up**
+del mando a distancia abre sobre la película mientras se reproduce
+([Vídeos y títulos](05-videos-and-titles.md#menú-emergente)). El teléfono hace el mismo que el ordenador.
+
+* En la pestaña **Títulos**, bajo los subtítulos del título, **Crear el menú emergente** hace un menú ya
+  preparado a partir de las pistas y los capítulos del título, y lo abre en la pestaña **Menús**. **Editar el
+  menú emergente** abre el que el título ya tiene.
+* **Rehacer el menú emergente** pone uno nuevo, ya preparado, en su lugar: hazlo después de cambiar las
+  pistas o los capítulos del título, a los que el menú no sigue. Lo que hayas cambiado en él a mano se pierde.
+  **Quitar el menú emergente** se lo quita al título. Ninguno de los dos pide confirmación: **Deshacer**
+  recupera el menú.
+* En la pestaña **Menús**, la lista de los menús lo tiene después de los demás, como **Menú emergente de
+  «Película»**. Se edita como ellos, sobre una imagen de la película, o un gris oscuro cuando el teléfono no
+  tiene ninguna que mostrar; eso nunca se graba. No se le pone nombre, ni fondo ni música. No se puede
+  duplicar ni establecer como menú principal, y ningún botón puede llevar a él.
+* **Cada botón lo cierra.** Uno sin acción solo hace eso, y dice **Cerrar el menú**. **Añadir una acción**
+  empieza por un capítulo del mismo título. El número de una pista o de un capítulo se escribe, como para
+  cualquier botón en el teléfono: las listas que el ordenador tiene para este menú no están aquí.
+* El teléfono no tiene simulación: para ver el menú abrirse sobre la película antes de grabar, abre el
+  proyecto en un ordenador ([Probar el disco en la pantalla](08-trying-the-disc.md)).
+
+> [!WARNING]
+> Nada de esto se ha probado todavía en un teléfono, en una tableta ni en un reproductor. Y un proyecto
+> guardado por esta versión de BDStyler, con menú emergente o sin él, ya no se puede abrir con la versión 2.0
+> ni con las anteriores, ni en un teléfono ni en un ordenador: actualiza BDStyler en cada uno.
+
 ## En una tableta
 
 En una pantalla grande, el editor muestra **la ventana de la versión 2.0**, la del ordenador: los mismos
@@ -147,6 +176,11 @@ aplicación (la lista de proyectos, la de vídeos, las licencias) toma los color
   elemento ([Los menús](06-menus.md#los-textos)) están en su pestaña **Estilo**: **Contorno** y **Sombra**
   de un texto, **Opacidad** de una imagen, **Degradado** y **Sombra** de una forma; la **Rotación** de una
   forma está en la sección **Forma** de la pestaña **Propiedades**.
+* **El menú emergente de un título** ([más arriba](#el-menú-emergente-de-un-título)): los comandos que lo
+  crean, lo abren, lo rehacen y lo quitan están en la pestaña **Título** del inspector; los del menú que está
+  en la pantalla están también en su pestaña **Propiedades**. La barra de estado dice entonces **Menú
+  emergente de «Película»**, y la línea de ese título está marcada en el panel lateral, cuyas imágenes
+  pequeñas son las de los demás menús.
 * **Oscuro o claro**: **Ver**, en la barra de estado, ofrece **Según el sistema** (por defecto),
   **Oscuro** o **Claro**.
 

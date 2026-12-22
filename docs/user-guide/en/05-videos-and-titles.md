@@ -183,6 +183,45 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
   BDStyler converts the video instead of copying it, and says so (a title whose copy is forced stops the
   compilation instead).
 
+### Pop-up menu
+
+A **pop-up menu** opens over the film while it plays: the viewer presses the **Pop-up** key of the remote,
+changes the language, the subtitles or the chapter, and the film goes on behind the menu all the while. It
+saves a trip back to the main menu. Each title has its own; during a title without one, the key does nothing.
+
+> [!WARNING]
+> **Pop-up menus are experimental: they have not been tried on a player yet.** Software reads the discs back
+> and finds in them the menu that BDStyler means, which does not tell what a set-top player makes of it. Try
+> such a disc on yours, on a [rewritable disc](10-burning.md#which-disc-to-buy) if you can, before you burn
+> several.
+
+* **Create the pop-up menu** makes a ready-made one and opens it in the editor. It is a dark bar at the bottom
+  of the picture, which holds:
+  * a row for the **sound**, if the title has more than one audio track on the disc: a button per track,
+    named by its language;
+  * a row for the **subtitles**, if the title has any on the disc: **None**, then a button per track;
+  * a row for the **chapters**, if the title has more than one: a button per chapter, by its number (the first
+    60 at most);
+  * **Main menu**, if the disc has a menu, and **Close**.
+* **Edit the pop-up menu**, which takes the place of the first button, opens the menu of the title in the
+  editor. It is changed like the others: [Menus](06-menus.md#the-pop-up-menu-of-a-title) says what is
+  different in it, and [Buttons](07-buttons.md#in-the-pop-up-menu-of-a-title) what its buttons do.
+* **Make the pop-up menu again** puts a new ready-made one in its place. Do it after you tick, untick or
+  reorder tracks, change the chapters or replace the video: the menu does not follow the title, and its
+  buttons stay as they were. What you changed in it by hand is lost (**Ctrl+Z** brings it back).
+* **Remove the pop-up menu** takes it away from the title, once you have confirmed.
+
+The right-click menu of a title, in the left pane, also creates, edits and removes its pop-up menu, and the
+line of a title that has one says **pop-up menu**.
+
+Many remotes have a single key for both menus (**TOP MENU / POP-UP MENU**). During a title that has a pop-up
+menu, that key opens it and does not go to the main menu: this is why the ready-made one has a **Main menu**
+button. If you draw your own, keep such a button.
+
+A pop-up menu has the size of the pictures of the disc. A video that is **copied** in another size
+(1440 × 1080: see **Video**, above) keeps its own, and a player may then not show the menu; the checks say
+so. Set **Video** back to **Automatic** for that title.
+
 ### Chapters
 
 The list of chapters, each with its start time and an optional name. Times are written

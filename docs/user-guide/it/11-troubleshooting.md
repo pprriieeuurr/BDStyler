@@ -162,6 +162,11 @@ Un pulsante di menu sceglie una traccia in base al suo **numero**: verifica, nel
 ogni titolo, che le tracce siano nello stesso ordine in tutti. Vedi
 [I pulsanti](07-buttons.md#la-lingua-scelta-viene-ricordata).
 
+### Il tasto Pop-up non fa niente
+
+I menu a comparsa sono sperimentali. Che cosa controllare è nelle
+[domande](13-glossary-and-faq.md#il-tasto-pop-up-non-fa-niente-sul-mio-lettore).
+
 ### Lo schermo diventa nero quando la musica di un menu ricomincia
 
 La musica dei menu è sperimentale (vedi [I menu](06-menus.md#la-musica)). Togli la musica dal menu se il

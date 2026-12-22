@@ -9,8 +9,9 @@ lleva cada flecha, qué hace cada botón, qué viene después del final de cada 
 
 Pulsa **F5**, o haz clic en **Simulación** arriba en la ventana o en la barra de estado. El editor deja de
 editar: el menú mostrado se convierte en una pantalla de televisor, con su botón predeterminado resaltado.
-Pulsa **Inicio** para empezar por el menú principal, como hace la tecla **Top Menu**. Pulsa **F5** otra vez,
-o haz clic en **Edición**, para volver a la edición.
+Pulsa **Inicio** para empezar por el menú principal, como hace la tecla **Top Menu**. Si el editor muestra el
+[menú emergente de un título](06-menus.md#el-menú-emergente-de-un-título), ese título se reproduce desde el
+principio, con su menú abierto. Pulsa **F5** otra vez, o haz clic en **Edición**, para volver a la edición.
 
 ## Las teclas
 
@@ -22,6 +23,7 @@ o haz clic en **Edición**, para volver a la edición.
 | **Av Pág** | Siguiente | capítulo siguiente del título en reproducción |
 | **Re Pág** | Anterior | capítulo anterior del título en reproducción |
 | **Fin** | | salta al final del título en reproducción, para ver qué viene después |
+| **P** | Pop-up | abre el menú emergente del título en reproducción, sobre él, o lo cierra |
 
 ![La simulación: el primer título, iniciado desde el menú y detenido en su segundo capítulo, con sus capítulos, las pistas elegidas y las teclas del mando a distancia](../../images/simulation.png)
 
@@ -31,6 +33,9 @@ o haz clic en **Edición**, para volver a la edición.
 * **Cuando se reproduce un título**: su nombre, el capítulo en curso y las pistas de audio y de subtítulos
   que usaría el reproductor, sobre una barra de sus capítulos. El vídeo en sí no se muestra, y el tiempo
   no pasa: usa **Av Pág**, **Re Pág** y **Fin** para moverte por el título.
+* **Cuando su menú emergente está abierto**: el menú, sobre esa misma pantalla. Las flechas, **Intro** y el
+  ratón actúan sobre sus botones, y cada uno de ellos lo cierra. Durante un título que no tiene menú
+  emergente, **P** no hace nada, y la barra de estado lo dice.
 * **La barra de estado** dice lo que ha hecho cada tecla, por ejemplo adónde lleva el final de un título.
 
 La simulación sigue el disco tal como BDStyler lo escribirá: el idioma elegido con un botón se mantiene
@@ -51,6 +56,8 @@ Una buena prueba, antes de cada disco:
 5. **Inicio** (Top Menu) vuelve al menú principal desde un título y desde cada menú.
 6. Los textos se leen bien y se quedan dentro de las zonas seguras (**Ver › Zonas seguras**, en la barra de
    estado).
+7. Durante cada título que tiene un menú emergente, **P** lo abre, sus botones hacen lo que dicen, y uno de
+   ellos lleva de vuelta al menú principal.
 
 La simulación no reproduce los vídeos, ni la música de los menús, ni los subtítulos, y no puede saber cómo
 se comportará un reproductor concreto. Parte del menú abierto, así que tampoco reproduce el título que

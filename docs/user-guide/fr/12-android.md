@@ -72,7 +72,8 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     reprises à partir de l'endroit où se trouve alors l'élément.
   * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des
     chapitres automatiques, ou ceux du fichier), ses pistes audio et ses sous-titres, et ce qui se passe à
-    sa fin. Sous chaque piste de sous-titres dessinée à partir d'un texte (un fichier de sous-titres, une
+    sa fin. Son menu pop-up est [plus bas](#le-menu-pop-up-dun-titre).
+    Sous chaque piste de sous-titres dessinée à partir d'un texte (un fichier de sous-titres, une
     piste texte de la vidéo), **Couleur des lettres** et **Taille des lettres** lui donnent un aspect à
     elle au lieu de celui du disque (depuis la 1.5.0) ; une piste en images copiée garde les images
     qu'elle a, et une note le dit. **Décalage (ms)** déplace toute la piste dans le temps, pour toute piste
@@ -120,6 +121,34 @@ l'autre, la simulation, vos propres modèles, et la gravure. Une forme tournée 
 de tour est dessinée tournée, mais le cadre autour d'elle, celui que vous faites glisser et que vous
 redimensionnez, est celui de sa boîte avant qu'elle tourne.
 
+### Le menu pop-up d'un titre
+
+Un titre peut avoir un **menu pop-up** (depuis la 2.1.0, expérimental) : le menu que la touche **Pop-up** de
+la télécommande ouvre par-dessus le film pendant sa lecture
+([Vidéos et titres](05-videos-and-titles.md#menu-pop-up)). Le téléphone fait le même que l'ordinateur.
+
+* Dans l'onglet **Titres**, sous les sous-titres du titre, **Créer le menu pop-up** fait un menu tout prêt à
+  partir des pistes et des chapitres du titre, et l'ouvre dans l'onglet **Menus**. **Modifier le menu
+  pop-up** ouvre celui que le titre a déjà.
+* **Refaire le menu pop-up** en met un nouveau, tout prêt, à sa place : faites-le après avoir changé les
+  pistes ou les chapitres du titre, que le menu ne suit pas. Ce que vous y avez changé à la main est perdu.
+  **Retirer le menu pop-up** l'enlève. Aucun des deux ne demande de confirmation : **Annuler** fait revenir
+  le menu.
+* Dans l'onglet **Menus**, la liste des menus le donne après les autres, sous le nom de **Menu pop-up de
+  « Film »**. Il se modifie comme eux, par-dessus une image du film, ou un gris foncé quand le téléphone n'en
+  a pas à montrer ; cela n'est jamais gravé. Il n'a pas de nom à donner, ni fond ni musique. Il ne peut être
+  ni dupliqué ni choisi comme menu principal, et aucun bouton ne peut y mener.
+* **Chaque bouton le referme.** Un bouton sans action ne fait que cela, et dit **Fermer le menu**. **Ajouter
+  une action** commence par un chapitre du même titre. Vous tapez le numéro d'une piste ou d'un chapitre,
+  comme pour tout bouton sur le téléphone : les listes que l'ordinateur a pour ce menu n'y sont pas.
+* Le téléphone n'a pas de simulation : pour voir le menu s'ouvrir par-dessus le film avant de graver, ouvrez
+  le projet sur un ordinateur ([Essayer le disque à l'écran](08-trying-the-disc.md)).
+
+> [!WARNING]
+> Rien de tout cela n'a encore été essayé sur un téléphone, sur une tablette ni sur un lecteur. Et un projet
+> enregistré par cette version de BDStyler, avec ou sans menu pop-up, ne peut plus être ouvert par la version
+> 2.0 ni par les précédentes, sur un téléphone comme sur un ordinateur : mettez BDStyler à jour sur chacun.
+
 ## Sur une tablette
 
 Sur un grand écran, l'éditeur affiche **la fenêtre de la version 2.0**, celle de l'ordinateur : les
@@ -151,6 +180,10 @@ fenêtre.
   élément ([Les menus](06-menus.md#les-textes)) sont dans son onglet **Style** : **Contour** et **Ombre**
   d'un texte, **Opacité** d'une image, **Dégradé** et **Ombre** d'une forme ; la **Rotation** d'une forme
   est dans la section **Forme** de l'onglet **Propriétés**.
+* **Le menu pop-up d'un titre** ([plus haut](#le-menu-pop-up-dun-titre)) : les commandes qui le créent,
+  l'ouvrent, le refont et le retirent sont dans l'onglet **Titre** de l'inspecteur ; celles du menu affiché
+  sont aussi dans son onglet **Propriétés**. La barre d'état dit alors **Menu pop-up de « Film »**, et la
+  ligne de ce titre est marquée dans le panneau latéral, dont les petites images sont celles des autres menus.
 * **Sombre ou clair** : **Affichage**, dans la barre d'état, propose **Selon le système** (par défaut),
   **Sombre** ou **Clair**.
 

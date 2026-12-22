@@ -9,7 +9,8 @@ Blu-ray innen funktioniert: Das Handbuch erklärt jeden Begriff, wenn er zum ers
 Das Handbuch beschreibt **BDStyler 2.0**, dessen Fenster neu ist und unter Windows, Linux und macOS gleich
 ist ([Das Fenster](04-the-window.md) zeigt seine Teile). Version 2.0 erstellt dieselben Discs wie Version
 1.6, abgesehen von den Effekten der Menüs (Konturen, Schatten, Farbverläufe, gedrehte Formen,
-durchscheinende Bilder) ([wie Sie sie bekommen](02-installing.md#bdstyler-herunterladen)).
+durchscheinende Bilder) ([wie Sie sie bekommen](02-installing.md#bdstyler-herunterladen)). Das
+[Pop-up-Menü eines Titels](05-videos-and-titles.md#pop-up-menü) ist neu in 2.1.0 (experimentell).
 
 Diese Übersetzung folgt der [englischen Fassung](../en/README.md), die maßgeblich ist. Die Bildschirmfotos
 zeigen die englische Oberfläche; die Namen der Schaltflächen und Menüs stehen hier so, wie BDStyler sie
@@ -31,7 +32,8 @@ auf Deutsch anzeigt.
    einem Durchgang.
 4. [Das Fenster](04-the-window.md): die Werkzeugleiste, die Bereiche, die Ansicht Datei und jede
    Schaltfläche.
-5. [Videos und Titel](05-videos-and-titles.md): Videos hinzufügen, Kapitel, Tonspuren, Untertitel.
+5. [Videos und Titel](05-videos-and-titles.md): Videos hinzufügen, das Pop-up-Menü eines Titels, Kapitel,
+   Tonspuren, Untertitel.
 6. [Menüs](06-menus.md): Hintergründe, Texte, Bilder, Formen, Musik, Farben, Layout.
 7. [Schaltflächen](07-buttons.md): was eine Schaltfläche tut, wie sie aussieht und wie die
    Fernbedienung von einer zur nächsten springt.

@@ -9,8 +9,8 @@ is burned, what can be known without one.
 The **Checks** list of the **Compile disc** dialog — and `bdstyler-cli validate` — gathers:
 
 * the **validation of the project**: titles without a video, chapters beyond the end of a video or at the
-  same time, buttons outside their menu, arrows and actions that lead nowhere, missing files, menus without
-  a button…
+  same time, buttons outside their menu, buttons of a pop-up menu that overlap, arrows and actions that lead
+  nowhere, missing files, menus without a button…
 * the **plan of the disc**: what each video, sound track and subtitle track will become, and what will be
   lost on the way (a frame rate converted, an interlaced video deinterlaced, kept as fields (experimental) or left interlaced when you asked for it, a
   lossless track turned into AC-3, a copy refused);
@@ -120,6 +120,40 @@ subtitle tracks each movie starts with, and judge each one **twice**: by the num
 for, as libbluray takes it, and by the first track that the PlayList lists, which a set-top player such as
 the LG BD350 plays or shows whatever the number
 ([How a disc is built](01-how-a-disc-is-built.md#commands)).
+
+### The pop-up menus
+
+When a movie has a [pop-up menu](04-menus-in-depth.md#pop-up-menus) (experimental, since 2.1.0) and the disc
+is compared with its project, the judges look for the menu where a player does, and run its buttons:
+
+* **is it there, and whole?** In every PlayList that plays the movie, the menu must be the IG stream of a
+  sub-path of type 3, whose clip holds nothing else, and nothing may forbid the pop-up key. That clip must
+  hold one whole menu, which says of itself that it is read before the movie starts, waits for the key, and
+  has no time-out. The menu must start at a time of the movie, let the arrows, OK and the pop-up key do their
+  work, and have no button that acts by itself;
+* **is it the menu of the project?** Its buttons are counted, and compared with those of the plan: their
+  positions, their pictures, their neighbors, the one selected first. No two may overlap, and what is drawn
+  around them must do nothing and be out of reach of the arrows;
+* **what does each button do?** Its commands are run in each of these PlayLists, where a track does not
+  always have the same place: the tracks chosen, the subtitles shown or hidden, the chapter, reached without
+  the movie being started again, and the menu, which must close. The choice must then be the one that the
+  next movies start with.
+
+```text
+title 1: PlayList 00001: its pop-up menu is the IG stream of a sub-path (clip 00006)
+title 1: PlayList 00001: lets the pop-up key work
+title 1: clip 00006: one whole pop-up menu, read before the movie starts (out_of_mux, popup, epoch_start)
+pop-up menu of title 1: 12 buttons (expected 12)
+pop-up menu of title 1 / 'English': plays sound track 2, leaves the subtitles as they are
+pop-up menu of title 1 / 'English': the menu closes
+pop-up menu of title 1 / 'English': the same in the 6 PlayLists of the movie
+pop-up menu of title 1 / 'English': sound track 2 kept by the movies
+pop-up menu of title 1 / '2': goes to chapter 2, the movie not started again
+```
+
+On such a disc, a movie without a pop-up menu must have none (`title 2: no pop-up menu`). A disc without any
+gets no line about them. Without a project, the report only says which movies have such a menu, on the line
+of their PlayList, after the chapters and the tracks.
 
 ### libbluray
 

@@ -8,7 +8,8 @@ primera vez que aparece, y el [glosario](13-glossary-and-faq.md#glosario) las re
 La guía sigue **BDStyler 2.0**, cuya ventana es nueva e igual en Windows, Linux y macOS
 ([la ventana](04-the-window.md) muestra sus partes). La versión 2.0 crea los mismos discos que la versión
 1.6, salvo por los efectos de los menús (contornos, sombras, degradados, formas giradas, imágenes
-translúcidas) ([cómo conseguirla](02-installing.md#descargar-bdstyler)).
+translúcidas) ([cómo conseguirla](02-installing.md#descargar-bdstyler)). El
+[menú emergente de un título](05-videos-and-titles.md#menú-emergente) es nuevo en la 2.1.0 (experimental).
 
 Esta traducción sigue la [versión inglesa](../en/README.md), que es la de referencia. Las capturas de
 pantalla muestran la interfaz en inglés; los nombres de los botones y menús se dan aquí tal como BDStyler
@@ -27,7 +28,8 @@ los muestra en español.
 2. [Instalar BDStyler](02-installing.md): Windows, macOS, Linux y ffmpeg, que BDStyler necesita.
 3. [Tu primer disco, paso a paso](03-first-disc.md): de tus vídeos a un disco grabado, de una sola vez.
 4. [La ventana](04-the-window.md): la barra de herramientas, los paneles, la vista Archivo y cada botón.
-5. [Vídeos y títulos](05-videos-and-titles.md): añadir vídeos, capítulos, pistas de audio, subtítulos.
+5. [Vídeos y títulos](05-videos-and-titles.md): añadir vídeos, el menú emergente de un título, capítulos,
+   pistas de audio, subtítulos.
 6. [Los menús](06-menus.md): fondos, textos, imágenes, formas, música, colores, composición.
 7. [Los botones](07-buttons.md): lo que hace un botón, su aspecto y cómo pasa el mando a distancia de uno
    a otro.

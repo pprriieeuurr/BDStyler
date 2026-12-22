@@ -189,9 +189,9 @@ Warning: 720p disc: experimental, tried in part on a single player, at 50 fps (1
   50 or 59.94 only).`, status 1 and nothing written.
 * A 720p disc is written at **23.976**, **50** or **59.94** frames a second, its clips and its menus are
   1280 × 720, and the video format 5 is what `index.bdmv`, the clip information files and the PlayLists
-  declare ([720p discs](02-video-and-audio.md#720p-discs-experimental)). It does not hold a pop-up menu or a
-  video background yet, a video is copied onto it only if it is already 1280 × 720 progressive at the rate of the
-  disc (experimental), and an interlaced source is deinterlaced picture by picture: it does not become 50p.
+  declare ([720p discs](02-video-and-audio.md#720p-discs-experimental)). A video is copied onto it only if it
+  is already 1280 × 720 progressive at the rate of the disc (experimental), and an interlaced source is
+  deinterlaced picture by picture: it does not become 50p.
 * `--video-format 1080` on a project that is a 720p disc gives it back as a 1080 disc, at the rate of that
   table (50 gives 25).
 * **`inspect --project`** takes both options, with the values that the disc was compiled with: a 720p disc is

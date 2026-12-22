@@ -44,6 +44,16 @@ The checks of a finished disc (**Diagnose a disc…**, `bdstyler-cli inspect`) a
 | Menu “*name*”: the music file “*path*” cannot be found. | Put the file back, or choose the music of the menu again. |
 | Duplicate identifier: *identifier* | Two items of a menu have the same identifier: this happens only in a project file edited by hand. Give one of them another identifier. |
 
+The pop-up menu of a title ([Pop-up menus](../advanced-guide/04-menus-in-depth.md#pop-up-menus)) is checked
+as the other menus are. Where a message gives the name of the menu, it begins with `Pop-up menu of “title”:`
+instead: *Pop-up menu of “title”: its default button no longer exists.*, for instance. Two of the checks
+above are not the same: a pop-up menu may have no visible button and its music is not used, which are
+[warnings](#pop-up-menus). And one more is for pop-up menus alone:
+
+| Message | What to do |
+|---|---|
+| Pop-up menu of “*title*”: the buttons “*first*” and “*second*” overlap; the format of the discs does not allow it, move them apart. | Everything that a pop-up menu shows is on the screen at the same time, each picture in a place of its own. Move or resize one of the two buttons, so that they have no pixel in common: the **Position** section of the **Properties** tab gives their places. A text, an image or a shape may be behind a button. |
+
 ### Actions
 
 The action of a button, of the end of a title, or of the start of the disc. The message begins with
@@ -52,7 +62,7 @@ The action of a button, of the end of a title, or of the start of the disc. The 
 | Message | What to do |
 |---|---|
 | … the target title does not exist. | The title was deleted: choose another action. For **Disc startup:**, in a project saved by an earlier version, tick **Play when the disc starts** on any title (in the **Playback** section of its **Title** tab), then untick it: the disc starts on the main menu again (deleting the title or the menu that starts the disc no longer leaves such a start). |
-| … the target menu does not exist. | The menu was deleted: choose another action. For **Disc startup:**, do the same as for a title. |
+| … the target menu does not exist. | The menu was deleted: choose another action. For **Disc startup:**, do the same as for a title. An action cannot lead to the pop-up menu of a title either, which only a project file edited by hand can ask for. |
 | … there is no menu to go to. | The action goes to the main menu, and the project has no menu. Add a menu; or, for a disc without menus, tick **Play when the disc starts** on a title and give every title an **At the end** that goes to no menu (see [Menus in depth](../advanced-guide/04-menus-in-depth.md#main-menu-first-play-and-top-menu)). |
 | … chapter *number* requested, “*name*” only has *count*. | Choose a chapter that exists, or add chapters to the title. |
 | … audio track number missing. | Choose the number of the audio track in the action, or another action. |
@@ -75,8 +85,11 @@ The action of a button, of the end of a title, or of the start of the disc. The 
 | Menu “*name*” at *width*×*height*: only 1920×1080 is supported. | As above, for the size of the menus: the same two ways to convert a menu. |
 | Frame rate of *rate* fps not supported (23.976, 50 or 59.94 only). | The disc is a 720p disc (`video_format` is `"720"` in the project file, or `--video-format 720` of the command line) and its rate is one of a 1080 disc, 25 or 29.97. Choose 23.976, 50 or 59.94 ([720p discs](../advanced-guide/02-video-and-audio.md#720p-discs-experimental)): changing the format of a project does it for you (25 becomes 50), and `--video-format 720` of the command line takes the rate of the new table before `--frame-rate` is applied. |
 | Menu “*name*” at *width*×*height*: only 1280×720 is supported. | The same for the size of the menus of a 720p disc: **Convert to the disc format** in the properties of the menu, or choose the video format again in the **Compile** window, which converts every menu. |
+| Pop-up menu of “*title*”: *width*×*height*, whereas the pictures of the disc are *disc width*×*disc height*. | The same for the pop-up menu of a title, on a 1080 disc as on a 720p one. |
 | Frame rate of *rate* fps not supported on a 720p disc. | Told when a 720p disc is written at a rate that its table does not hold, whatever the way the plan was made. Choose 23.976, 50 or 59.94. |
-| The pop-up menu is not supported yet on a 720p disc. · Menu “*name*”: an animated background is not supported yet on a 720p disc. | What a 720p disc does not write yet (experimental): the pop-up menu and the video background of a menu. Take them off, or write the disc at 1080. |
+| Menu “*name*”: an animated background is not supported yet on a 720p disc. | What the writer of 720p discs (experimental) refuses, and that a project does not ask for: the video background of a menu is not burned on any disc yet, its color is used instead. |
+| Pop-up menu of “*title*”: too many buttons and items: *number* pieces to show, 255 at most (move the items closer to one another, or take some away). | Told when the writing starts, before anything is encoded. On the disc, each button of a pop-up menu is a piece, and what lies around the buttons is cut into pieces that never go under one ([Pop-up menus](../advanced-guide/04-menus-in-depth.md#pop-up-menus)). Buttons in straight rows, with little scattered between them, need the fewest. |
+| Pop-up menu of “*title*”: its pictures are too large for the memory of a player: 16 million pixels at most, counting the three states of each button. | Told at the same moment. Make the largest buttons smaller. |
 | “*name*”: the forced copy of the video is impossible (*reasons*). Untick “Force the copy (at your own risk)” for the video to be re-encoded, or fix what prevents it. | The title is set to **Copy without re-encoding** with **Force the copy (at your own risk)** ticked, and the disc cannot take that video as it is: the *reasons* are those of the warning “the video cannot be copied” ([the picture of a title](#the-picture-of-a-title)): another codec, size, scan type or frame rate than the disc's, a title that is not analyzed or has no video track, a deinterlacing that is asked for (**Always deinterlace**; **Native 1080i** too, but only for a video that is not interlaced). When the video is the format of a disc that is not the project's, the last reason names the disc: “the disc must be 720p at 50 fps, to be set in the compile window”. A forced copy is made or the compilation stops (since 1.4.1): the video is not encoded in its place. Untick the box to have it re-encoded, choose a disc of the format of the video (a 1280 × 720 video wants a 720p disc, at its rate), or change the setting. The same sentence stops the compilation when the clip, once written, cannot go onto the disc as it is: two chapters that fall on the same key picture, a clip that does not start on an IDR picture and whose first picture cannot be made one (the reason is told: “does not start with an IDR picture, and its first picture cannot become one: *reason*”), a picture of another size than the disc's, a clip that ffmpeg cannot make. The **Title** tab reads **✗ forced copy impossible** next to **Analysis**, and the **Titles & videos** list gives the title a red dot and the same words, for what the plan can tell (a title that is not analyzed reads **? not analyzed**, and one that has no video track **✗ no video track**; the error is the same). |
 | “*name*”: the sound that is kept leaves less than 4 Mbit/s for the picture (the stream of a disc carries 48). | The title keeps sounds (LPCM, DTS) whose rates add up to more than the stream of a disc can hold beside a picture: the picture of an encoded title is held to what the sound leaves of the stream (at most 40 Mbit/s, as it always was), and below 4 Mbit/s the disc is not written. Set one of the sounds back to automatic, or keep fewer of them. Six channels at 192 kHz in 24 bits already take 27.6 Mbit/s, a DTS-HD Master Audio track up to 24.5 Mbit/s (its rate is the estimate of 1.5 times the one that the file gives, or 24.5 Mbit/s without one). |
 | “*name*”: audio track *number* of *file* can no longer be kept as it is (*reason*). Analyze the title again. | Told when the writing starts, before anything is encoded: the file has changed since its analysis (a DTS that is now another kind, a lossless sound whose rate, depth or channels are not the same, a track that has gone), so that the sound of the plan would be declared wrongly. **Analyze again** the title and check what it keeps. |
@@ -125,6 +138,7 @@ These come when the compilation starts, from the folder and the image chosen.
 | Menu “*menu*”: background image “*image*” cannot be read (damaged file or unknown format); the background will be a plain color. | Save the picture again as PNG or JPEG. |
 | Menu “*menu*”: image “*image*” cannot be found; an “Image not found” marker will be burned in its place. | Put the picture back, or choose it again. |
 | Menu “*menu*”: image “*image*” cannot be read (damaged file or unknown format); an “Image not found” marker will be burned in its place. | Save the picture again as PNG or JPEG. |
+| “*title*”: the image “*image*” of its pop-up menu cannot be found; an “Image not found” marker will be burned in its place. · “*title*”: the image “*image*” of its pop-up menu cannot be read (damaged file or unknown format); an “Image not found” marker will be burned in its place. | The same for an image of the pop-up menu of a title. |
 
 ### Sound and subtitles chosen by a button
 
@@ -145,6 +159,26 @@ title played afterwards ([Menus in depth](../advanced-guide/04-menus-in-depth.md
 
 And for the end of a title or the start of the disc: *where*: **an audio/subtitle setting on its own is
 ignored (no destination).** — such an action must also go somewhere: a title, a chapter or a menu.
+
+### Pop-up menus
+
+A pop-up menu is shown over one title, whose tracks are known: what is judged first is whether this title has
+the track that a button asks for.
+
+| Message | What it means |
+|---|---|
+| Pop-up menus: an experimental feature, read back by software and not tried on a player yet. | Told once, for any disc that has one. Try the disc on your player before you burn several ([Pop-up menus](../advanced-guide/04-menus-in-depth.md#pop-up-menus)). |
+| Pop-up menu of “*title*”: it has no visible button, it will not be on the disc. | The title is then as if it had none, and the key of the remote does nothing during it. Show or add a button, or make the menu again. |
+| Pop-up menu of “*title*”: its background and its music are ignored, the movie is what is behind it. | Only in a project file edited by hand: the menu holds a music, or a background that is not a plain color. |
+| Pop-up menu of “*title*”, button “*label*”: audio track no. *number* requested, but this title only has *count*; the button does not change it. | The title has fewer audio tracks on the disc than the button expects, because some were unticked after the menu was made, for instance: choose another track in the action of the button, or **Make the pop-up menu again**. The button still does the rest of what it is for, and closes the menu. |
+| Pop-up menu of “*title*”, button “*label*”: subtitles no. *number* requested, but this title only has *count*; the button does not change them. | The same for the subtitles. |
+| Pop-up menu of “*title*”: the video of this title is copied at *width* × *height* and the menu is *menu width* × *menu height*; a player may not show it. Re-encode the video so that they have the same size. | The video is copied without re-encoding and does not have the size of the pictures of the disc: 1440 × 1080, most of the time. No such disc was tried. Set **Video** back to **Automatic** for the title. |
+
+Other warnings of this page are given for a pop-up menu too: a button that cannot be reached, that names
+itself as its own neighbor, that is hidden or that has two destinations; and, the disc remembering the
+**number** of the track that a button chooses, a track that does not exist in another title or that is not
+the same there. The last two are told once for each pop-up menu, by its first button that they are true of.
+That of the sound chosen without the subtitles is not given: such a button keeps the subtitles as they are.
 
 ### The picture of a title
 

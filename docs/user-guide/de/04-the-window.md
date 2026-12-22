@@ -67,11 +67,13 @@ mehr Platz zu geben.
   Titel](05-videos-and-titles.md#die-analyse-eines-videos)), ein paar Worten (wenn sein Video zu
   konvertieren, erzwungen kopiert oder unbrauchbar ist), seiner Länge und der Zahl seiner Kapitel; der
   Titel, der die Disc startet, sagt außerdem **startet die Disc**
-  ([Wiedergabe](05-videos-and-titles.md#wiedergabe)); ein Platzhalter ohne Video zeigt
+  ([Wiedergabe](05-videos-and-titles.md#wiedergabe)), und einer mit einem
+  [Pop-up-Menü](05-videos-and-titles.md#pop-up-menü) sagt **Pop-up-Menü**; ein Platzhalter ohne Video zeigt
   **(auszuwählen)**. Klicken Sie auf einen Titel, um rechts die Registerkarte **Titel** zu sehen;
   doppelklicken Sie auf einen Platzhalter, um sein Video zu wählen; ein Rechtsklick auf einen Titel öffnet
   seine Befehle (sein Video wählen, erneut analysieren, umbenennen, löschen, beim Start der Disc
-  abspielen). Die Schaltfläche über der Liste fügt Videos hinzu.
+  abspielen, sein Pop-up-Menü erstellen, bearbeiten oder entfernen). Die Schaltfläche über der Liste fügt
+  Videos hinzu.
 * **Ebenen**: eine Zeile für jedes Element des geöffneten Menüs, das vorderste oben, mit einem Auge, um es
   auszublenden, und einem Schloss, um es zu schützen, dann eine Zeile für den **Hintergrund** des Menüs.
   Die Schaltfläche mit dem Trichter filtert die Zeilen. Der [Abschnitt Ebenen von
@@ -118,10 +120,10 @@ korrigieren ist, sowie die Warnungen.
 Links steht, was als Nächstes zu tun ist (zum Beispiel **Vorlage „Film“ • 1 Videoplatzhalter zu füllen •
 Ziehen Sie Ihre Videos in das Fenster**), für einen Augenblick ersetzt durch Meldungen: was ein Befehl
 gerade getan hat oder was eine Taste in der Simulation bewirkt hat. Weiter rechts steht, welches Menü
-geöffnet ist (**Menü 1 von 2**), wie viele Elemente ausgewählt sind und wo sich die Maus auf dem Menü
-befindet. Dann kommen die Schaltfläche **Ansicht**, **Bearbeiten**, der Zoom (**−**, ein Schieberegler,
-**+**, der Prozentwert und die Schaltfläche, die das Menü ans Fenster anpasst, **Strg+0**) und
-**Simulation**.
+geöffnet ist (**Menü 1 von 2** oder **Pop-up-Menü von „Film“**), wie viele Elemente ausgewählt sind und wo
+sich die Maus auf dem Menü befindet. Dann kommen die Schaltfläche **Ansicht**, **Bearbeiten**, der Zoom
+(**−**, ein Schieberegler, **+**, der Prozentwert und die Schaltfläche, die das Menü ans Fenster anpasst,
+**Strg+0**) und **Simulation**.
 
 **Ansicht** öffnet die Optionen des Editors:
 

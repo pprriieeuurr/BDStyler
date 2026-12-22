@@ -127,9 +127,9 @@ Before you click **Compile**, the **Checks** list says what BDStyler found, line
 
 * **✗**, in red: an **error**. The disc cannot be made until you fix it. The line says what and where.
 * **⚠**: a **warning**. The disc can be made, but something will not be as you might expect: a video
-  whose frame rate is converted, a soundtrack that loses quality, a hidden button, a menu with music
-  (experimental), a size above 90 % of the disc chosen (no disc filled close to its capacity has been
-  burned yet)…
+  whose frame rate is converted, a soundtrack that loses quality, a hidden button, a menu with music or a
+  pop-up menu (both experimental), a size above 90 % of the disc chosen (no disc filled close to its
+  capacity has been burned yet)…
 * **✓**: good news, such as the size fitting on the disc chosen with room to spare.
 
 The list also says how the videos will be converted, and how much room the disc may take compared with
@@ -143,6 +143,7 @@ The errors you are most likely to meet, and what to do:
 | A menu has no button | add a button: a disc menu needs at least one |
 | An item goes beyond the frame of the menu | move it back inside the frame of the menu (the size of the disc) |
 | A menu is not the size of the disc | click an empty part of the menu, then **Convert to the disc format** on the **Properties** tab (or change the video format in the Compile window, which converts every menu) |
+| Two buttons of a pop-up menu overlap | move them apart: the format of the discs does not allow it |
 | A file is missing (video, subtitles, music) | put it back, or choose it again |
 | ffmpeg cannot be found | see [Installing ffmpeg](02-installing.md#installing-ffmpeg) |
 

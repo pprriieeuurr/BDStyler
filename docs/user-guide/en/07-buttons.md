@@ -69,6 +69,22 @@ and the whole disc follows.
 > The disc remembers a **number**, not a language. If "track 2" is English in one title and a commentary
 > in another, the viewer gets the commentary there. Give the same order to the tracks of every title.
 
+### In the pop-up menu of a title
+
+The buttons of a [pop-up menu](05-videos-and-titles.md#pop-up-menu) have the same actions, with a few
+differences:
+
+* **Every button closes the menu.** A button without an action does only that: **Close the menu** stands where
+  the other menus say **No action**.
+* **Choose audio track** and **Choose subtitles** act at once on the film, which goes on. The tracks are those
+  of the title, in a list that gives their numbers and their languages. The choice is remembered for the
+  titles started afterwards, as above. If the title no longer has that track, the button leaves the sound or
+  the subtitles as they are, and the checks say so.
+* **Play from a chapter** of the same title goes there without starting the film again. The chapters are in a
+  list too, with their names and their times.
+* **Go to a menu**, and **Play a title** or **Play from a chapter** when it is another title, leave the film,
+  as the buttons of any menu do.
+
 ## Moving between buttons: navigation
 
 On a player, the arrows of the remote go from one button to the next. For each button and each arrow,

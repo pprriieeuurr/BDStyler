@@ -19,6 +19,9 @@ tienen [su propio capítulo](07-buttons.md).
 Un disco puede tener todos los menús que quieras: uno para los capítulos, otro para los idiomas, otro para
 los extras… Los botones llevan de uno a otro.
 
+El menú que la tecla **Pop-up** del mando abre sobre una película no es uno de estos: pertenece a su título
+([más abajo](#el-menú-emergente-de-un-título)).
+
 ## Las propiedades de un menú
 
 Haz clic en una parte vacía del menú (o pulsa **Esc**): la pestaña **Propiedades** del panel derecho
@@ -413,6 +416,31 @@ donde se recortan. No cuentan cuando el elemento se mueve, se atrae o se alinea,
 lo selecciona. Como el resto del menú, forman parte de su imagen de fondo, a todo color; los botones no
 tienen efectos así ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en inglés).
 
+## El menú emergente de un título
+
+Un título puede tener un menú propio que se abre sobre la película: su **menú emergente**, una función
+experimental. Sus comandos están en el título, no en la lista de los menús:
+[Vídeos y títulos](05-videos-and-titles.md#menú-emergente) dice cómo crearlo, abrirlo y quitarlo. Una vez
+abierto en el editor, sus textos, imágenes, formas, botones, capas y guías son los de cualquier menú, y
+**Ctrl+Z** también. Esto es lo que cambia:
+
+* **La película está detrás.** El editor muestra en su lugar una pantalla gris oscuro, que nunca se graba. El
+  menú no tiene ni fondo ni música: sus propiedades no los ofrecen. Deja libre la mayor parte de la imagen, y
+  pon los textos y los botones sobre una forma, como la barra oscura del menú ya preparado: tienen que leerse
+  sobre una escena clara igual que sobre una oscura. La barra y los nombres de las filas de ese menú están
+  [bloqueados](#visible-y-bloqueado): desbloquéalos para moverlos.
+* **No se le pone nombre.** BDStyler lo llama **Menú emergente de «Película»**, por su título, cuya
+  línea es la que está seleccionada en el panel izquierdo mientras el menú está en el editor. No puede ser el
+  menú principal, y ningún botón puede llevar a él: solo lo abre la tecla del mando.
+* **Sus botones no pueden solaparse.** El formato de los discos lo prohíbe, y las comprobaciones rechazan el
+  disco hasta que se separan.
+* **Reparte 254 colores** entre sus botones, sus textos, sus formas y sus imágenes, mientras que el fondo de
+  un menú normal conserva todos los suyos. Los colores lisos y los textos no lo notan; una foto, un degradado
+  o una sombra ancha pueden mostrar escalones.
+* **Le caben unos cien botones**, todos en la pantalla a la vez. El menú ya preparado se queda dentro de lo
+  que permite el formato; un menú tuyo que no lo haga se rechaza al empezar la compilación, con lo que hay
+  que hacer.
+
 ## Los colores de todo el proyecto
 
 **Paleta de colores…**, en la pestaña **Estilo** cuando no hay nada seleccionado (haz clic en una parte
@@ -425,7 +453,8 @@ menú. Escribir «paleta» en la [búsqueda de comandos](04-the-window.md#la-bar
   elemento conserva su opacidad.
 * En un proyecto hecho a partir de una plantilla también se ofrecen las **Combinaciones de colores** de
   la plantilla: un clic vuelve a pintar todos los menús con otra combinación. Un elemento que hayas
-  pintado tú de otro color lo conserva.
+  pintado tú de otro color lo conserva. Un [menú emergente](#el-menú-emergente-de-un-título) sigue siendo
+  oscuro: solo sus botones seleccionados siguen la combinación.
 * El color de un contorno, de una sombra o del final de un degradado solo es uno de los colores de los
   menús mientras ese efecto está activo. Desactivado (un contorno de 0 píxeles, **Sombra** o **Degradado**
   sin marcar), no aparece en la lista, y ni un cambio de color ni una combinación de colores lo tocan.
@@ -436,7 +465,8 @@ Todo el cambio se deshace con un solo **Ctrl+Z**.
 
 **Archivo › Guardar como plantilla** guarda los menús del proyecto, con sus imágenes y su música, como una
 plantilla tuya. Después se ofrece en las páginas **Inicio** y **Nuevo**, junto a las plantillas de
-BDStyler. Consulta [Templates](../../advanced-guide/05-templates.md) (en inglés) para dar una plantilla a
-otra persona.
+BDStyler. Los menús emergentes de los títulos quedan fuera: sus botones son las pistas y los capítulos de tus
+vídeos. Consulta [Templates](../../advanced-guide/05-templates.md) (en inglés) para dar una plantilla a otra
+persona.
 
 Siguiente: [Los botones](07-buttons.md).

@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 7). How the file is saved, read, brought up to date and moved is in
+(schema 8). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `7`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.0.0b3 and the releases before it refuse a schema 7 file, as they would drop what it holds when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `8`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.0 and the releases before it refuse a schema 8 file, as they would drop the pop-up menus that it may hold when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -43,7 +43,8 @@ again would drop what the release does not know.
 | 5 | 1.3 and 1.4; 2.0.0b1 and 2.0.0b2 | the deinterlacing of a title and the field order of its video, and with them the video format of the disc, the AC-3 bit rate, the normalization of the loudness, the original sound of a track and the average frame rate of a video |
 | 6 | 1.5 and 1.6 | the look of the subtitles: `subtitle_outline`, `subtitle_margin`, `subtitle_box` and `subtitle_font` for the disc, `color`, `size`, `offset_ms`, `forced` and `keep_styles` for each subtitle track |
 | 6 | 2.0.0b3 only | **another content under the same number**: the effects of the elements and the shapes turned by any angle, without the look of the subtitles ([below](#the-files-of-200b3)) |
-| 7 | 2.0.0rc1 and the releases after it | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the centre of their box, and the look of the subtitles of schema 6 |
+| 7 | 2.0, from 2.0.0rc1 | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the centre of their box, and the look of the subtitles of schema 6 |
+| 8 | 2.1.0, its pre-releases included, and the releases after it | the pop-up menu of a title: `popup` (experimental) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
@@ -53,20 +54,22 @@ standard quality, and from schema 6 to 7, which rewrites the shapes of the menus
 A release refuses a schema above the one it writes. The releases before 1.5 and the first two betas of 2.0
 refuse a schema 6 file (whichever of the two kinds it is), and every release before 2.0.0rc1, the 1.x
 releases and the betas of 2.0 alike, refuses a schema 7 file: it would lose the effects of the elements when
-it saved it again. A template (`.bdtemplate`, see [Templates](../advanced-guide/05-templates.md)) holds a
-project and follows the same rules: 2.0.0rc1 and the releases after it write them at schema 7. An earlier
-version that is given such a template to import refuses it (“created by a more recent version”); in the list
-of its templates, it shows none of those that 2.0.0rc1 wrote, and says nothing.
+it saved it again. In the same way, 2.0 and every release before it refuse a schema 8 file, which is what
+2.1.0 writes for every project, with a pop-up menu or without. A template (`.bdtemplate`, see
+[Templates](../advanced-guide/05-templates.md)) holds a project and follows the same rules: 2.0 writes them
+at schema 7 (from 2.0.0rc1), 2.1.0 at schema 8, although a template holds no pop-up menu. An earlier version
+that is given such a template to import refuses it (“created by a more recent version”); in the list of its
+templates, it shows none of those that a later schema wrote, and says nothing.
 
 ### The files of 2.0.0b3
 
 That release gave the number 6 to the effects of the elements before release 1.5 took it for the look of the
 subtitles. A file that it saved says schema 6, holds the effects, and has none of the look of the subtitles.
 
-* **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7. The migration
-  leaves as they are the shapes that carry `gradient` or `shadow` (2.0.0b3 wrote those fields in every
-  shape, and turned its shapes about their centre as schema 7 does); the look of the subtitles is read with
-  its defaults.
+* **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7, or 8 since
+  2.1.0. The migration leaves as they are the shapes that carry `gradient` or `shadow` (2.0.0b3 wrote those
+  fields in every shape, and turned its shapes about their centre as schema 7 does); the look of the
+  subtitles is read with its defaults.
 * **1.5 and 1.6** open it too, since it says schema 6, but they know none of the effects: what they save has
   none of them. Nor do they read the rotation as 2.0.0b3 does: a shape turned by `90` or `270` fills its
   `rect` there, as in schema 6 (so it is not the same picture unless its `rect` is a square), and a shape
@@ -123,6 +126,7 @@ subtitles. A file that it saved says schema 6, holds the effects, and has none o
 | `copy_unchecked` | `true`, `false` | `false` | with `"encoding": "remux"`: the video is copied even if it fails the checks of a copy (since 1.4.0); it must still be H.264 with the size, scan type and frame rate of a row of the table, the disc's frame rate being the video's whatever its stream announces, and the compilation stops, with the reason, if the copy cannot be made (since 1.4.1, at once and before anything is written when the disc cannot take the video; otherwise when the clip is examined, which must also start on an IDR picture, or on an I picture that the compilation can make one: since 1.6.0 it makes the first picture of a film cut in an open GOP an IDR picture without re-encoding it). A player may refuse it. It has no effect on a title that is not set to `remux`. An earlier version ignores the field, and drops it when it saves the project |
 | `deinterlace` | `"auto"`, `"off"`, `"on"`, `"fields"` | `"auto"` | what an encoded title does against interlaced video (schema 5): `auto`: the video is deinterlaced when the analysis says it is interlaced; `off`: never, the two fields of each picture are encoded as they come, and a comb shows on the motion; `on`: always, even when the video is flagged progressive, for a file whose flag is wrong; `fields` (experimental, shown as **Native 1080i**: the fields kept from a source, at 25 frames per second, were played in part on one player, the checklist not run; native 1080i at 29.97 and the fields built from the pictures were not tried on a player): the video is written as 1080i, only on a disc at 25 or 29.97 frames per second, either with the fields kept, for a 1920×1080 4:2:0 video of the disc's rate whose analysis says it is interlaced with a known `field_order`, or with the fields built from the pictures, top field first, for a progressive video at twice the rate of the disc (50 on 25, 59.94 or 60 on 29.97); otherwise the title is treated as `auto` and the plan says why. A title asked to be copied as is (`remux`) goes through no filter: with `on` it is encoded instead (or the compilation stops, when the copy is forced); with `auto` or `off` an interlaced video that the copy accepts (1920×1080 at 25 or 29.97 on a disc at that rate) is copied with its fields as they are; with `fields` it is copied too when its video is interlaced (a copy keeps the fields, which is what `fields` asks for) and encoded when it is progressive. A copy that the examination of the clip refuses is encoded as the choice says |
 | `end_action` | [action](#action) | `{"kind": "jump_menu"}` | what happens at the end of the title: back to the main menu by default |
+| `popup` | [menu](#menu) or `null` | `null` | the **pop-up menu** of the title (experimental, since 2.1.0; schema 8, optional: a file without it has none): what the **Pop-up** key of the remote shows over the title while it plays. It is a menu like those of `menus`, with an `id` of its own, but it is not in that list, and no action can lead to it. What a menu does [in this place](#a-pop-up-menu) is not quite the same. Read back by software, not tried on a player |
 
 ### chapter
 
@@ -186,6 +190,19 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 | `elements` | list of [elements](#elements) | `[]` | what the menu holds, from the back to the front: the last one is drawn over the others |
 | `default_button_id` | id or `null` | `null` | the button selected when the menu shows up; `null`: the first visible button |
 | `guides` | list of [guides](#guides) | `[]` | the guides of the editor, in the order they were drawn (schema 4) |
+
+### a pop-up menu
+
+The `popup` of a [title](#title) has the fields of a menu, and these differences
+([Pop-up menus](../advanced-guide/04-menus-in-depth.md#pop-up-menus) says why):
+
+* `name`, `background` and `music` are kept but not used: the interface names the menu after its title, and
+  the movie is what is behind it. The checks warn of a `background` that is not a color, and of a `music`;
+* `resolution` must be the one of the disc, as for the other menus;
+* `elements`: no two visible buttons may overlap, or the project is refused (`popup.buttons_overlap`).
+  Without a visible button, the menu is not on the disc (a warning);
+* the `actions` of its buttons act on the title that is playing, and each button closes the menu
+  ([action](#action)).
 
 ### guides
 
@@ -349,7 +366,7 @@ outline of 50 pixels, offsets of 200, a blur of 50.
 
 | `kind` | Does | Fields used |
 |---|---|---|
-| `"none"` | nothing | |
+| `"none"` | nothing; on a button of a pop-up menu, as without any action: closes it | |
 | `"jump_title"` | plays a title from its start | `title_id` |
 | `"play_chapter"` | plays a title from a chapter | `title_id`, `chapter_number` (1 = the first) |
 | `"jump_menu"` | shows a menu | `menu_id`; `null`: the main menu |
@@ -359,6 +376,11 @@ outline of 50 pixels, offsets of 200, a blur of 50.
 Every action has the five fields; those its kind does not use keep their defaults: `title_id` and `menu_id`
 `null`, `chapter_number` `1`, `stream_number` `null`. A track choice alone makes sense only on a button:
 at the end of a title or at the start of the disc, an action must go somewhere.
+
+On a button of the [pop-up menu](#a-pop-up-menu) of a title, `"set_audio"` and `"set_subtitle"` change the
+track of the movie that is playing, at once; `"play_chapter"` with the `title_id` of that same title goes to
+the chapter without starting the movie again, and `"jump_title"` with it, to its start. The other
+destinations leave the movie, as from any menu.
 
 ## coloring
 
@@ -373,13 +395,14 @@ another. An element whose color was changed by hand keeps its color.
 
 ## An example
 
-A menu of the "Movie" template, with one of its buttons; the other elements are left out:
+A title with its pop-up menu, and a menu of the "Movie" template. Of each of the two menus, one button is
+shown; the other elements are left out:
 
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 7,
-  "app_version": "2.0.0",
+  "schema_version": 8,
+  "app_version": "2.1.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -412,8 +435,41 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
         ],
         "subtitle_tracks": [],
         "encoding": "auto",
+        "copy_unchecked": false,
         "deinterlace": "auto",
-        "end_action": { "kind": "jump_menu", "title_id": null, "menu_id": null, "chapter_number": 1, "stream_number": null }
+        "end_action": { "kind": "jump_menu", "title_id": null, "menu_id": null, "chapter_number": 1, "stream_number": null },
+        "popup": {
+          "id": "b1db1b0afaf946e99db11f6f271e4200",
+          "name": "Pop-up menu",
+          "resolution": "1920x1080",
+          "background": { "kind": "color", "color": "#0B1220FF", "image_path": null, "video_path": null, "fit": "cover" },
+          "music": null,
+          "elements": [
+            {
+              "kind": "button",
+              "id": "0a53bada688c4945b97cdb1f72a15cbe",
+              "name": "Close",
+              "rect": { "x": 607, "y": 938, "width": 145, "height": 60 },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "Close",
+              "font": { "family": "Arial", "size": 30, "bold": false, "italic": false },
+              "style": {
+                "normal": { "fill": "#FFFFFF1F", "border_color": "#FFFFFF00", "border_width": 0, "text_color": "#FFFFFFFF" },
+                "selected": { "fill": "#C0262DFF", "border_color": "#FFFFFFFF", "border_width": 3, "text_color": "#FFFFFFFF" },
+                "activated": { "fill": "#FFFFFFFF", "border_color": "#C0262DFF", "border_width": 3, "text_color": "#0B1220FF" },
+                "corner_radius": 10
+              },
+              "navigation": { "up": null, "down": null, "left": null, "right": null },
+              "actions": [],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            }
+          ],
+          "default_button_id": "0a53bada688c4945b97cdb1f72a15cbe",
+          "guides": []
+        }
       }
     ],
     "menus": [

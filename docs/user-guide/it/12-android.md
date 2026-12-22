@@ -69,7 +69,8 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     modifica, quei limiti vengono ripresi da dove si trova allora l'elemento.
   * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli
     automatici, o quelli del file), le sue tracce audio e i suoi sottotitoli, e che cosa succede alla
-    fine. Sotto ogni traccia di sottotitoli disegnata da un testo (un file di sottotitoli, una traccia di
+    fine. Il suo menu a comparsa è [più sotto](#il-menu-a-comparsa-di-un-titolo).
+    Sotto ogni traccia di sottotitoli disegnata da un testo (un file di sottotitoli, una traccia di
     testo del video), **Colore delle lettere** e **Dimensione delle lettere** le danno un aspetto proprio
     invece di quello del disco (dalla 1.5.0); una traccia a immagini copiata mantiene le immagini che ha, e
     una nota lo dice. **Sfasamento (ms)** sposta tutta la traccia nel tempo, per ogni traccia che va sul
@@ -117,6 +118,34 @@ simulazione, i tuoi modelli e la masterizzazione. Una forma ruotata di un angolo
 giro viene disegnata ruotata, ma la cornice intorno a essa, quella che trascini e ridimensioni, è quella
 del suo riquadro prima che ruoti.
 
+### Il menu a comparsa di un titolo
+
+Un titolo può avere un **menu a comparsa** (dalla 2.1.0, sperimentale): il menu che il tasto **Pop-up** del
+telecomando apre sopra il film mentre viene riprodotto
+([Video e titoli](05-videos-and-titles.md#menu-a-comparsa)). Il telefono fa lo stesso menu del computer.
+
+* Nella scheda **Titoli**, sotto i sottotitoli del titolo, **Crea il menu a comparsa** fa un menu già pronto
+  dalle tracce e dai capitoli del titolo, e lo apre nella scheda **Menu**. **Modifica il menu a comparsa**
+  apre quello che il titolo ha già.
+* **Rifai il menu a comparsa** ne mette uno nuovo, già pronto, al suo posto: fallo dopo aver cambiato le
+  tracce o i capitoli del titolo, che il menu non segue. Ciò che hai modificato a mano si perde. **Rimuovi il
+  menu a comparsa** lo toglie al titolo. Nessuno dei due chiede conferma: **Annulla** fa tornare il menu.
+* Nella scheda **Menu**, l'elenco dei menu lo ha dopo gli altri, come **Menu a comparsa di “Film”**. Si
+  modifica come loro, sopra un'immagine del film, o un grigio scuro quando il telefono non ne ha da mostrare;
+  questo non viene mai masterizzato. Non ha un nome da dare, né sfondo né musica. Non si può duplicare né
+  impostare come menu principale, e nessun pulsante può portarci.
+* **Ogni pulsante lo chiude.** Uno senza azione fa solo questo, e dice **Chiudi il menu**. **Aggiungi
+  un'azione** comincia con un capitolo dello stesso titolo. Il numero di una traccia o di un capitolo si
+  scrive, come per qualsiasi pulsante sul telefono: gli elenchi che il computer ha per questo menu non ci
+  sono.
+* Il telefono non ha la simulazione: per vedere il menu aprirsi sopra il film prima di masterizzare, apri il
+  progetto su un computer ([Provare il disco sullo schermo](08-trying-the-disc.md)).
+
+> [!WARNING]
+> Niente di tutto questo è ancora stato provato su un telefono, su un tablet o su un lettore. E un progetto
+> salvato da questa versione di BDStyler, con o senza menu a comparsa, non può più essere aperto dalla
+> versione 2.0 né dalle precedenti, né su un telefono né su un computer: aggiorna BDStyler su ognuno.
+
 ## Su un tablet
 
 Su uno schermo grande l'editor mostra **la finestra della versione 2.0**, quella del computer: gli
@@ -147,6 +176,11 @@ video, le licenze) prende i colori della finestra.
   elemento ([I menu](06-menus.md#i-testi)) sono nella sua scheda **Stile**: **Contorno** e **Ombra** di un
   testo, **Opacità** di un'immagine, **Sfumatura** e **Ombra** di una forma; la **Rotazione** di una forma
   è nella sezione **Forma** della scheda **Proprietà**.
+* **Il menu a comparsa di un titolo** ([più sopra](#il-menu-a-comparsa-di-un-titolo)): i comandi che lo
+  creano, lo aprono, lo rifanno e lo rimuovono sono nella scheda **Titolo** dell'ispettore; quelli del menu
+  sullo schermo sono anche nella sua scheda **Proprietà**. La barra di stato dice allora **Menu a comparsa di
+  “Film”**, e la riga di quel titolo è evidenziata nel pannello laterale, le cui piccole immagini sono quelle
+  degli altri menu.
 * **Scuro o chiaro**: **Visualizza**, nella barra di stato, offre **Come il sistema** (predefinito),
   **Scuro** o **Chiaro**.
 

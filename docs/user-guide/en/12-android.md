@@ -66,7 +66,8 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     a drag. If you touch the number or undo a change, these limits are taken again from where the item
     stands then.
   * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, or
-    those of the file), its audio tracks and subtitles, and what happens at its end. Under each subtitle
+    those of the file), its audio tracks and subtitles, and what happens at its end. Its pop-up menu is
+    [below](#the-pop-up-menu-of-a-title). Under each subtitle
     track that is drawn from a text (a subtitle file, a text track of the video), **Letter color** and **Letter
     size** give it a look of its own instead of the disc's (since 1.5.0); a copied picture track keeps the
     pictures it has, and a note says so. **Offset (ms)** moves the whole track in time, for any track that
@@ -111,6 +112,33 @@ What the phone does not do: select several items at once, copy and paste between
 your own templates, and burning. A shape turned by another angle than a quarter turn is drawn turned, but
 the frame around it, the one that you drag and resize, is that of its box before it turns.
 
+### The pop-up menu of a title
+
+A title can have a **pop-up menu** (since 2.1.0, experimental): the menu that the **Pop-up** key of the
+remote opens over the film while it plays ([Videos and titles](05-videos-and-titles.md#pop-up-menu)). The
+phone makes the same one as the computer.
+
+* In the **Titles** tab, under the subtitles of the title, **Create the pop-up menu** makes a ready-made menu
+  from the tracks and the chapters of the title, and opens it in the **Menus** tab. **Edit the pop-up menu**
+  opens the one that the title already has.
+* **Make the pop-up menu again** puts a new ready-made one in its place: do it after you change the tracks or
+  the chapters of the title, which the menu does not follow. What you changed in it by hand is lost.
+  **Remove the pop-up menu** takes it away. Neither asks you to confirm: **Undo** brings the menu back.
+* In the **Menus** tab, the list of the menus has it after the others, as **Pop-up menu of “Film”**. It is
+  edited like them, over a picture of the film, or a dark gray when the phone has none to show; this is never
+  burned. It has no name to give, no background and no music. It cannot be duplicated or made the main menu,
+  and no button can lead to it.
+* **Every button closes it.** One without an action does only that, and says **Close the menu**. **Add
+  action** starts with a chapter of the same title. You type the number of a track or of a chapter, as for any
+  button on the phone: the lists that the computer has for this menu are not there.
+* The phone has no simulation: to see the menu open over the film before you burn, open the project on a
+  computer ([Trying your disc on the screen](08-trying-the-disc.md)).
+
+> [!WARNING]
+> Nothing of this has been tried on a phone, on a tablet or on a player yet. And a project saved by this
+> version of BDStyler, with a pop-up menu or without one, can no longer be opened by version 2.0 or older, on
+> a phone or on a computer: update BDStyler on each of them.
+
 ## On a tablet
 
 On a large screen the editor shows **the window of 2.0**, the one of the computer: the same projects,
@@ -141,6 +169,10 @@ colors of the window.
   element ([Menus](06-menus.md#texts)) are on its **Style** tab: **Outline** and **Shadow** of a text,
   **Opacity** of an image, **Gradient** and **Shadow** of a shape; the **Rotation** of a shape is in the
   **Shape** section of the **Properties** tab.
+* **The pop-up menu of a title** ([above](#the-pop-up-menu-of-a-title)): the commands that create it, open
+  it, make it again and remove it are in the **Title** tab of the inspector; those for the menu on the screen
+  are in its **Properties** tab too. The status bar then says **Pop-up menu of “Film”**, and the line of that
+  title is marked in the side panel, whose small pictures are those of the other menus.
 * **Dark or light**: **View**, in the status bar, offers **Follow the system** (the default), **Dark**
   or **Light**.
 

@@ -103,12 +103,16 @@ panel. Each of its changes to the items is one step of **Undo**.
 | Add a **Shape**: **Rectangle**, **Ellipse**, **Triangle**, **Diamond**, **Pentagon**, **Hexagon**, **Octagon**, **Star**, **Heart**, **Arrow**, **Chevron**, **Parallelogram**, **Cross**, **Banner**, **Speech bubble** | **Shape** in the toolbar, which lists them | |
 | Add a **Button** | **Button** in the toolbar | B |
 | **Background: color…**, **Background: image…** | the **Background** section of the **Properties** tab, with nothing selected on the menu; the search | |
-| **Color palette…**: change a color in every menu, or the color scheme of the template | **Color palette…** in the **Style** tab, with nothing selected | |
+| **Color palette…**: change a color in every menu, the pop-up menus included, or the color scheme of the template | **Color palette…** in the **Style** tab, with nothing selected | |
 | **Automatic button navigation**: the neighbors up, down, left and right of each button, from their places | **Compute the menu navigation** in the **Navigation** tab | |
 | **Convert to the disc format**: takes a menu whose size is not the one of the disc (1920 × 1080 or 1280 × 720) to that size, with its items (one undo step) | the button in the **Properties** tab of the menu, which shows the size | |
 
 The music of a menu, its background, the actions of its buttons and everything else about the selected item
 are set in the pane on the right.
+
+The pop-up menu of a title is not in the list of the menus: it opens from its title (below). It is edited
+with the same commands, but it has no name, no background and no music of its own, and cannot be the main
+menu.
 
 ## Titles
 
@@ -122,6 +126,9 @@ are set in the pane on the right.
 | **Rename the title…** | the **Name** field of the **Title** tab; right-click (**Rename…**) | F2 on the title |
 | **Delete title** | right-click (**Delete**) | Delete or Backspace on the title |
 | **Play when the disc starts**: a box; the disc begins with this title, before any menu (one title at a time; unticked, the disc starts on the main menu) | the **Playback** section of the **Title** tab; right-click on the title | |
+| **Create the pop-up menu**, called **Edit the pop-up menu** once the title has one: the menu that the **Pop-up** key of the remote shows over the title (experimental, since 2.1.0; see [Pop-up menu](../user-guide/en/05-videos-and-titles.md#pop-up-menu)) | the **Pop-up menu** section of the **Title** tab; right-click on the title; the search | |
+| **Make the pop-up menu again**: the ready-made menu, from the tracks and the chapters that the title has now | the **Pop-up menu** section of the **Title** tab, when the title has one | |
+| **Remove the pop-up menu** | the **Pop-up menu** section of the **Title** tab; right-click on the title | |
 
 The chapters, the tracks, the subtitles, the encoding and the end of a title are set in the **Title** tab;
 the time offset, the forced flag and the styles kept of a subtitle track (since 1.5.0) are under the table of
@@ -170,8 +177,12 @@ its subtitle tracks, and the command line has no option for them: they are `offs
 | ↑ ↓ ← → | the arrows: move between the buttons |
 | Enter, Space | **OK**: activate the selected button |
 | Home | **Top Menu** |
+| P | **Pop-up**: opens the pop-up menu of the title that is playing, or closes it (since 2.1.0) |
 | Page Down, Page Up | next chapter, previous chapter |
 | End | the end of the title: what the disc does when it ends |
 | F5 | leave the simulation |
+
+The simulation starts from the menu that is in the editor; from the pop-up menu of a title, it starts that
+title, with the menu open.
 
 See also: [the window](../user-guide/en/04-the-window.md), [the command line](../advanced-guide/07-command-line.md).

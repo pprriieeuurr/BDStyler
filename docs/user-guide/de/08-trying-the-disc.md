@@ -10,7 +10,9 @@ Ende jedes Titels folgt und was die Taste **Top Menu** bewirkt.
 Drücken Sie **F5** oder klicken Sie oben im Fenster oder in der Statusleiste auf **Simulation**. Der
 Editor hört auf zu bearbeiten: Das angezeigte Menü wird zum Fernsehbild, seine Standardschaltfläche ist
 hervorgehoben. Drücken Sie **Pos1**, um wie mit der Taste **Top Menu** beim Hauptmenü zu beginnen.
-Drücken Sie erneut **F5** oder klicken Sie auf **Bearbeiten**, um zum Bearbeiten zurückzukehren.
+Zeigt der Editor das [Pop-up-Menü eines Titels](06-menus.md#das-pop-up-menü-eines-titels), läuft dieser Titel
+von Anfang an, mit geöffnetem Menü. Drücken Sie erneut **F5** oder klicken Sie auf **Bearbeiten**, um zum
+Bearbeiten zurückzukehren.
 
 ## Die Tasten
 
@@ -22,6 +24,7 @@ Drücken Sie erneut **F5** oder klicken Sie auf **Bearbeiten**, um zum Bearbeite
 | **Bild ab** | Weiter | nächstes Kapitel des laufenden Titels |
 | **Bild auf** | Zurück | vorheriges Kapitel des laufenden Titels |
 | **Ende** | | springt ans Ende des laufenden Titels, um zu sehen, was danach kommt |
+| **P** | Pop-up | öffnet das Pop-up-Menü des laufenden Titels, über ihm, oder schließt es |
 
 ![Die Simulation: der erste Titel, aus dem Menü gestartet und bei seinem zweiten Kapitel angehalten, mit seinen Kapiteln, den gewählten Spuren und den Tasten der Fernbedienung](../../images/simulation.png)
 
@@ -32,6 +35,9 @@ Drücken Sie erneut **F5** oder klicken Sie auf **Bearbeiten**, um zum Bearbeite
 * **Wenn ein Titel läuft**: sein Name, das laufende Kapitel und die Ton- und Untertitelspuren, die der
   Player verwenden würde, über einer Leiste seiner Kapitel. Das Video selbst wird nicht gezeigt, und es
   vergeht keine Zeit: Bewegen Sie sich mit **Bild ab**, **Bild auf** und **Ende** durch den Titel.
+* **Wenn sein Pop-up-Menü geöffnet ist**: das Menü, über demselben Bild. Die Pfeiltasten, die
+  **Eingabetaste** und die Maus wirken auf seine Schaltflächen, und jede von ihnen schließt es. Während eines
+  Titels ohne Pop-up-Menü tut **P** nichts, und die Statusleiste sagt es.
 * **Die Statusleiste** sagt, was jede Taste bewirkt hat, zum Beispiel wohin das Ende eines Titels führt.
 
 Die Simulation folgt der Disc, wie BDStyler sie schreiben wird: Die von einer Schaltfläche gewählte
@@ -54,6 +60,8 @@ Eine gute Probe vor jeder Disc:
 5. **Pos1** (Top Menu) holt das Hauptmenü aus einem Titel und aus jedem Menü zurück.
 6. Die Texte sind lesbar und bleiben in den Sicherheitsbereichen (**Ansicht › Sicherheitsbereiche**, in der
    Statusleiste).
+7. Während jedes Titels mit Pop-up-Menü öffnet **P** es, seine Schaltflächen tun, was sie sagen, und eine von
+   ihnen führt zurück zum Hauptmenü.
 
 Die Simulation spielt weder die Videos noch die Musik der Menüs noch die Untertitel, und sie kann nicht
 sagen, wie sich ein bestimmter Player verhält. Sie beginnt mit dem geöffneten Menü, spielt also auch den

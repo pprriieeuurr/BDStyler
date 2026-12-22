@@ -19,6 +19,9 @@ außer den Schaltflächen, die [ein eigenes Kapitel](07-buttons.md) haben.
 Eine Disc kann beliebig viele Menüs haben: eines für die Kapitel, eines für die Sprachen, eines für die
 Extras … Schaltflächen führen von einem zum anderen.
 
+Das Menü, das die **Pop-up**-Taste der Fernbedienung über einem Film öffnet, ist keines davon: Es gehört zu
+seinem Titel ([weiter unten](#das-pop-up-menü-eines-titels)).
+
 ## Die Eigenschaften eines Menüs
 
 Klicken Sie auf einen leeren Teil des Menüs (oder drücken Sie **Esc**): Die Registerkarte
@@ -437,6 +440,32 @@ verschoben, eingerastet oder ausgerichtet wird, und ein Klick auf sie wählt es 
 Menüs gehören sie zu seinem Hintergrundbild, in voller Farbe; die Schaltflächen haben keine solchen
 Effekte ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), auf Englisch).
 
+## Das Pop-up-Menü eines Titels
+
+Ein Titel kann ein eigenes Menü haben, das sich über dem Film öffnet: sein **Pop-up-Menü**, eine
+experimentelle Funktion. Seine Befehle stehen beim Titel, nicht in der Liste der Menüs:
+[Videos und Titel](05-videos-and-titles.md#pop-up-menü) sagt, wie Sie es erstellen, öffnen und entfernen. Ist
+es im Editor geöffnet, sind seine Texte, Bilder, Formen, Schaltflächen, Ebenen und Hilfslinien die eines jeden
+Menüs, und **Strg+Z** ebenso. Das ist anders:
+
+* **Der Film ist dahinter.** Der Editor zeigt an seiner Stelle eine dunkelgraue Fläche, die nie gebrannt wird.
+  Das Menü hat weder Hintergrund noch Musik: Seine Eigenschaften bieten sie nicht an. Lassen Sie den größten
+  Teil des Bildes frei, und legen Sie die Texte und die Schaltflächen auf eine Form, etwa die dunkle Leiste
+  des fertigen Menüs: Sie müssen über einer hellen Szene ebenso lesbar sein wie über einer dunklen. Die
+  Leiste und die Namen der Zeilen dieses Menüs sind [gesperrt](#sichtbar-und-gesperrt): Entsperren Sie sie,
+  um sie zu verschieben.
+* **Es bekommt keinen Namen.** BDStyler nennt es **Pop-up-Menü von „Film“**, nach seinem Titel, dessen Zeile
+  im linken Bereich ausgewählt ist, solange das Menü im Editor ist. Es kann nicht das Hauptmenü sein, und
+  keine Schaltfläche kann dorthin führen: Nur die Taste der Fernbedienung öffnet es.
+* **Seine Schaltflächen dürfen sich nicht überlappen.** Das Format der Discs verbietet es, und die Prüfungen
+  lehnen die Disc ab, bis sie auseinandergerückt sind.
+* **Seine Schaltflächen, Texte, Formen und Bilder teilen sich 254 Farben**, während der Hintergrund eines
+  gewöhnlichen Menüs alle seine Farben behält. Einfarbige Flächen und Texte leiden nicht darunter; ein Foto,
+  ein Farbverlauf oder ein breiter Schatten kann Stufen zeigen.
+* **Es fasst etwa hundert Schaltflächen**, alle gleichzeitig auf dem Bildschirm. Das fertige Menü bleibt in
+  dem, was das Format erlaubt; ein eigenes Menü, das darüber hinausgeht, wird zu Beginn der Kompilierung
+  abgelehnt, mit dem Hinweis, was zu tun ist.
+
 ## Die Farben des ganzen Projekts
 
 **Farbpalette…**, auf der Registerkarte **Stil**, wenn nichts ausgewählt ist (klicken Sie auf einen leeren
@@ -450,7 +479,8 @@ Vorschau eines Menüs. Wenn Sie „Palette“ in die [Befehlssuche](04-the-windo
   jedem Menü, und jedes Element behält seine Deckkraft.
 * Bei einem Projekt aus einer Vorlage stehen auch die **Farbvarianten** der Vorlage zur Wahl: Ein Klick
   färbt alle Menüs in einer anderen Variante neu. Ein Element, das Sie selbst in einer anderen Farbe
-  gefärbt haben, behält sie.
+  gefärbt haben, behält sie. Ein [Pop-up-Menü](#das-pop-up-menü-eines-titels) bleibt dunkel: Nur seine
+  ausgewählten Schaltflächen folgen der Variante.
 * Die Farbe einer Kontur, eines Schattens oder des Endes eines Farbverlaufs gehört nur zu den Farben der
   Menüs, solange dieser Effekt an ist. Ist er aus (eine Kontur von 0 Pixeln, kein Häkchen bei **Schatten**
   oder **Farbverlauf**), wird sie nicht aufgelistet, und weder eine Farbänderung noch eine Farbvariante
@@ -462,7 +492,8 @@ Die ganze Änderung ist ein einziger Schritt von **Strg+Z**.
 
 **Datei › Als Vorlage speichern** bewahrt die Menüs des Projekts mit ihren Bildern und ihrer Musik als
 eigene Vorlage auf. Sie erscheint dann auf den Seiten **Start** und **Neu**, neben den Vorlagen von
-BDStyler. Siehe [Templates](../../advanced-guide/05-templates.md) (auf Englisch), um eine Vorlage an
+BDStyler. Die Pop-up-Menüs der Titel gehören nicht dazu: Ihre Schaltflächen sind die Spuren und die Kapitel
+Ihrer Videos. Siehe [Templates](../../advanced-guide/05-templates.md) (auf Englisch), um eine Vorlage an
 jemand anderen weiterzugeben.
 
 Weiter: [Schaltflächen](07-buttons.md).

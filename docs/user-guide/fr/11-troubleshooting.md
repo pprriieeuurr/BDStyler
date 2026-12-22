@@ -163,6 +163,11 @@ Un bouton de menu choisit une piste par son **numéro** : vérifiez, dans l'ongl
 titre, que les pistes sont partout dans le même ordre. Voir
 [Les boutons](07-buttons.md#la-langue-choisie-est-retenue).
 
+### La touche Pop-up ne fait rien
+
+Les menus pop-up sont expérimentaux. Ce qu'il faut vérifier est dans les
+[questions](13-glossary-and-faq.md#la-touche-pop-up-ne-fait-rien-sur-mon-lecteur).
+
 ### L'écran devient noir quand la musique d'un menu repart
 
 La musique des menus est expérimentale (voir [Les menus](06-menus.md#la-musique)). Retirez la musique du

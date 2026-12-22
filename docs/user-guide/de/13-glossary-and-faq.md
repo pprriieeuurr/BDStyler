@@ -88,6 +88,9 @@
 * **PGS**: das Bildformat der Blu-ray-Untertitel. BDStyler zeichnet Text-Untertitel in PGS und wandelt die
   Bild-Untertitel von DVDs und Fernsehaufnahmen darin um (experimentell).
 * **Platzhalter**: ein Titel einer Vorlage, der auf sein Video wartet.
+* **Pop-up-Menü**: ein Menü, das die **Pop-up**-Taste der Fernbedienung über einem laufenden Titel öffnet, um
+  die Sprache, die Untertitel oder das Kapitel zu ändern (experimentell). Siehe
+  [Videos und Titel](05-videos-and-titles.md#pop-up-menü).
 * **Projekt**: Ihre Arbeit in BDStyler, in einer `.bdstyler`-Datei gespeichert.
 * **Schaltfläche**: ein Element eines Menüs, das der Zuschauer hervorheben und bestätigen kann.
 * **Sicherheitsbereiche**: die Teile des Bildes, die jeder Fernseher zeigt; ihre Ränder können
@@ -208,6 +211,23 @@ noch keine Einstellung. Der Android-Editor hat eine (**Datenträgerbezeichnung**
 ### Kann ein Menü ein Video im Hintergrund zeigen?
 
 Noch nicht: Ein Menü hat einen festen Hintergrund (eine Farbe oder ein Bild) und kann Musik spielen.
+
+### Die Pop-up-Taste tut auf meinem Player nichts
+
+* Die Taste wirkt nur, **während ein Titel läuft**, und nur bei einem Titel mit
+  [Pop-up-Menü](05-videos-and-titles.md#pop-up-menü): Der linke Bereich schreibt **Pop-up-Menü** in seine
+  Zeile. Das Menü braucht eine sichtbare Schaltfläche, und die Disc muss kompiliert worden sein, nachdem Sie
+  das Menü erstellt haben.
+* Probieren Sie die anderen Tasten. Viele Fernbedienungen haben eine Taste **Pop-up Menu**; andere haben eine
+  einzige Taste für beide Menüs, **TOP MENU / POP-UP MENU**, die das Pop-up-Menü öffnet, während der Titel
+  läuft.
+* Lesen Sie die Prüfungen des Fensters **Disc kompilieren** noch einmal: Sie sagen, wenn das Menü keine
+  sichtbare Schaltfläche hat und wenn ein Video in einer anderen Größe als der des Menüs kopiert wird (ein
+  Player zeigt das Menü dann womöglich nicht).
+* **Pop-up-Menüs sind experimentell**: Software liest sie auf den Discs von BDStyler zurück, und sie wurden
+  **noch nicht auf einem Player ausprobiert**. Zeigt Ihrer nichts oder zeigt er das Menü schlecht, melden Sie
+  es bitte mit Marke und Modell des Players (**Problem melden…**, unter **Datei › Hilfe**). Sagen Sie es auch,
+  wenn es funktioniert.
 
 ### Kann ich die Disc auf einem Computer ansehen?
 

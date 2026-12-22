@@ -6,9 +6,9 @@ files that BDStyler reads and writes, the command line, and the limits of what i
 [user guide](../user-guide/en/README.md), which walks through the interface step by step, and does not
 repeat it.
 
-Everything here describes **BDStyler 2.0**, whose discs are those of 1.6.0,
-but for the effects of the menus. When a behavior comes from a trial on real hardware, the guide says so and
-names the hardware; when nothing was tried, it says that too.
+Everything here describes **BDStyler 2.0**, whose discs are those of 1.6.0, but for the effects of the menus
+and, since 2.1.0, the pop-up menus. When a behavior comes from a trial on real hardware, the guide says so
+and names the hardware; when nothing was tried, it says that too.
 
 ## Contents
 
@@ -20,7 +20,7 @@ names the hardware; when nothing was tried, it says that too.
 3. [Subtitles](03-subtitles.md): the sources, how text is drawn, the PGS stream, the tracks shown at
    start and those chosen in a menu.
 4. [Menus in depth](04-menus-in-depth.md): what a menu becomes on the disc, the palette of the buttons,
-   navigation, actions, music, and what is not burned yet.
+   navigation, actions, music, the pop-up menu of a title, and what is not burned yet.
 5. [Templates](05-templates.md): the built-in templates, slots, `.bdtemplate` files.
 6. [Files and settings](06-files-and-settings.md): the project file, the preferences, the configuration
    folder, the recovery copies, the journal, and the settings that the interface does not show yet.

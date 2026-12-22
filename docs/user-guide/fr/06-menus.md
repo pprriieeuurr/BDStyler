@@ -19,6 +19,9 @@ les boutons, qui ont [leur propre chapitre](07-buttons.md).
 Un disque peut avoir autant de menus que vous voulez : un pour les chapitres, un pour les langues, un pour
 les bonus… Des boutons mènent de l'un à l'autre.
 
+Le menu que la touche **Pop-up** de la télécommande ouvre par-dessus un film n'est pas de ceux-là : il
+appartient à son titre ([plus bas](#le-menu-pop-up-dun-titre)).
+
 ## Les propriétés d'un menu
 
 Cliquez sur une partie vide du menu (ou appuyez sur **Échap**) : l'onglet **Propriétés** du volet de droite
@@ -422,6 +425,31 @@ sur eux ne le sélectionne pas. Comme le reste du menu, ils font partie de son i
 couleurs ; les boutons n'ont pas de tels effets
 ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), en anglais).
 
+## Le menu pop-up d'un titre
+
+Un titre peut avoir un menu à lui, qui s'ouvre par-dessus le film : son **menu pop-up**, une fonction
+expérimentale. Ses commandes sont sur le titre, pas dans la liste des menus :
+[Vidéos et titres](05-videos-and-titles.md#menu-pop-up) dit comment le créer, l'ouvrir et le retirer. Une fois
+qu'il est ouvert dans l'éditeur, ses textes, ses images, ses formes, ses boutons, ses calques et ses repères
+sont ceux de n'importe quel menu, et **Ctrl+Z** aussi. Voici ce qui est différent :
+
+* **Le film est derrière.** L'éditeur montre à sa place un écran gris foncé, qui n'est jamais gravé. Le menu
+  n'a ni fond ni musique : ses propriétés n'en proposent pas. Laissez libre la plus grande partie de l'image,
+  et posez les textes et les boutons sur une forme, comme la barre sombre du menu tout prêt : ils doivent se
+  lire sur une scène claire comme sur une scène sombre. La barre et les noms des lignes de ce menu sont
+  [verrouillés](#visible-et-verrouillé) : déverrouillez-les pour les déplacer.
+* **Il n'a pas de nom à donner.** BDStyler l'appelle **Menu pop-up de « Film »**, d'après son titre, dont la
+  ligne est celle qui est sélectionnée dans le volet de gauche tant que le menu est dans l'éditeur. Il ne peut
+  pas être le menu principal, et aucun bouton ne peut y mener : seule la touche de la télécommande l'ouvre.
+* **Ses boutons ne peuvent pas se chevaucher.** Le format des disques l'interdit, et les vérifications
+  refusent le disque tant qu'ils ne sont pas écartés l'un de l'autre.
+* **Il partage 254 couleurs** entre ses boutons, ses textes, ses formes et ses images, alors que le fond d'un
+  menu ordinaire garde toutes les siennes. Les couleurs unies et les textes n'en souffrent pas ; une photo, un
+  dégradé ou une ombre large peuvent montrer des paliers.
+* **Il contient une centaine de boutons**, tous à l'écran en même temps. Le menu tout prêt reste dans ce que
+  le format permet ; un menu à vous qui n'y reste pas est refusé au début de la compilation, avec ce qu'il
+  faut faire.
+
 ## Les couleurs de tout le projet
 
 **Palette de couleurs…**, dans l'onglet **Style** quand rien n'est sélectionné (cliquez sur une partie vide
@@ -434,7 +462,8 @@ menu. Taper « palette » dans la [recherche de commande](04-the-window.md#la-ba
   chaque élément gardant son opacité.
 * Pour un projet fait à partir d'un modèle, les **Coloris** du modèle sont proposés aussi : un clic
   repeint tous les menus dans un autre coloris. Un élément que vous avez peint vous-même d'une autre
-  couleur la garde.
+  couleur la garde. Un [menu pop-up](#le-menu-pop-up-dun-titre) reste sombre : seuls ses boutons
+  sélectionnés suivent le coloris.
 * La couleur d'un contour, d'une ombre ou de la fin d'un dégradé ne fait partie des couleurs des menus que
   tant que cet effet est actif. Désactivé (un contour de 0 pixel, **Ombre** ou **Dégradé** décoché), elle
   n'est pas listée, et ni un changement de couleur ni un coloris n'y touche.
@@ -445,7 +474,8 @@ Tout le changement s'annule d'un seul **Ctrl+Z**.
 
 **Fichier › Enregistrer comme modèle** garde les menus du projet, avec leurs images et leurs musiques,
 comme un modèle à vous. Il est ensuite proposé dans les pages **Accueil** et **Nouveau**, à côté des
-modèles de BDStyler. Voir [Templates](../../advanced-guide/05-templates.md) (en anglais) pour donner un
+modèles de BDStyler. Les menus pop-up des titres n'en font pas partie : leurs boutons sont les pistes et les
+chapitres de vos vidéos. Voir [Templates](../../advanced-guide/05-templates.md) (en anglais) pour donner un
 modèle à quelqu'un d'autre.
 
 Suite : [Les boutons](07-buttons.md).

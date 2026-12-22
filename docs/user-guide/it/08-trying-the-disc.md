@@ -9,8 +9,10 @@ ogni freccia, che cosa fa ogni pulsante, che cosa viene dopo la fine di ogni tit
 
 Premi **F5**, oppure fai clic su **Simulazione** in alto nella finestra o nella barra di stato.
 L'editor smette di modificare: il menu mostrato diventa uno schermo televisivo, con il suo pulsante
-predefinito evidenziato. Premi **Home** per partire dal menu principale, come fa il tasto **Top Menu**.
-Premi di nuovo **F5**, oppure fai clic su **Modifica**, per tornare alla modifica.
+predefinito evidenziato. Premi **Home** per partire dal menu principale, come fa il tasto **Top Menu**. Se
+l'editor mostra il [menu a comparsa di un titolo](06-menus.md#il-menu-a-comparsa-di-un-titolo), quel titolo
+viene riprodotto dall'inizio, con il suo menu aperto. Premi di nuovo **F5**, oppure fai clic su **Modifica**,
+per tornare alla modifica.
 
 ## I tasti
 
@@ -22,6 +24,7 @@ Premi di nuovo **F5**, oppure fai clic su **Modifica**, per tornare alla modific
 | **Pag giù** | Successivo | capitolo successivo del titolo in riproduzione |
 | **Pag su** | Precedente | capitolo precedente del titolo in riproduzione |
 | **Fine** | | salta alla fine del titolo in riproduzione, per vedere che cosa viene dopo |
+| **P** | Pop-up | apre il menu a comparsa del titolo in riproduzione, sopra di esso, o lo chiude |
 
 ![La simulazione: il primo titolo, avviato dal menu e fermo al suo secondo capitolo, con i suoi capitoli, le tracce scelte e i tasti del telecomando](../../images/simulation.png)
 
@@ -32,6 +35,9 @@ Premi di nuovo **F5**, oppure fai clic su **Modifica**, per tornare alla modific
 * **Quando viene riprodotto un titolo**: il suo nome, il capitolo in corso e le tracce audio e di
   sottotitoli che il lettore userebbe, sopra una barra dei suoi capitoli. Il video in sé non viene
   mostrato, e il tempo non scorre: usa **Pag giù**, **Pag su** e **Fine** per muoverti nel titolo.
+* **Quando il suo menu a comparsa è aperto**: il menu, sopra quella stessa schermata. Le frecce, **Invio** e
+  il mouse agiscono sui suoi pulsanti, e ciascuno di essi lo chiude. Durante un titolo che non ha un menu a
+  comparsa, **P** non fa niente, e la barra di stato lo dice.
 * **La barra di stato** dice che cosa ha fatto ogni tasto, per esempio dove porta la fine di un titolo.
 
 La simulazione segue il disco come BDStyler lo scriverà: la lingua scelta con un pulsante resta nei
@@ -53,6 +59,8 @@ Una buona prova, prima di ogni disco:
 5. **Home** (Top Menu) torna al menu principale da un titolo e da ogni menu.
 6. I testi si leggono bene e restano dentro le zone di sicurezza (**Visualizza › Zone di sicurezza**, nella
    barra di stato).
+7. Durante ogni titolo che ha un menu a comparsa, **P** lo apre, i suoi pulsanti fanno ciò che dicono, e uno
+   di essi riporta al menu principale.
 
 La simulazione non riproduce i video, né la musica dei menu, né i sottotitoli, e non può sapere come si
 comporterà un lettore particolare. Parte dal menu aperto, quindi non riproduce nemmeno il titolo che avvia

@@ -140,8 +140,8 @@ par ligne :
   corrigée. La ligne dit quoi et où.
 * **⚠** : un **avertissement**. Le disque peut être fabriqué, mais quelque chose ne sera pas comme vous
   pourriez l'attendre : une vidéo dont la cadence est convertie, une bande-son qui perd en qualité, un
-  bouton caché, un menu avec musique (expérimental), une taille de plus de 90 % du disque choisi (aucun disque rempli
-  près de sa capacité n'a encore été gravé)…
+  bouton caché, un menu avec musique ou un menu pop-up (tous deux expérimentaux), une taille de plus de 90 %
+  du disque choisi (aucun disque rempli près de sa capacité n'a encore été gravé)…
 * **✓** : une bonne nouvelle, comme la taille qui tient sur le disque choisi avec de la marge.
 
 La liste dit aussi comment les vidéos seront converties, et combien de place le disque peut prendre, par
@@ -155,6 +155,7 @@ Les erreurs que vous rencontrerez le plus souvent, et que faire :
 | Un menu n'a pas de bouton | ajoutez un bouton : un menu de disque en demande au moins un |
 | Un élément dépasse du cadre du menu | ramenez-le dans le cadre du menu (la taille du disque) |
 | Un menu n'est pas à la taille du disque | cliquez sur une partie vide du menu, puis sur **Convertir au format du disque** dans l'onglet **Propriétés** (ou changez le format vidéo dans la boîte **Compiler le disque**, ce qui convertit tous les menus) |
+| Deux boutons d'un menu pop-up se chevauchent | écartez-les : le format des disques ne le permet pas |
 | Un fichier manque (vidéo, sous-titres, musique) | remettez-le en place, ou choisissez-le à nouveau |
 | ffmpeg est introuvable | voir [Installer ffmpeg](02-installing.md#installer-ffmpeg) |
 

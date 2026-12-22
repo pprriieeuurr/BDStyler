@@ -18,9 +18,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, and what follows is about
-> them. **A project saved by this version no longer opens in 1.x, nor in the betas of 2.0** (the project
-> file is at schema 7). The whole pipeline works and its output is read back by independent software
-> (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
+> them. 2.1.0 adds the **pop-up menu of a title**
+> ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)), which is **experimental**: read back
+> by software and played in VLC, **it has been tried on no player**. **A project saved by 2.1.0 no longer
+> opens in 2.0 or in any earlier version** (the project file is at schema 8). The whole pipeline works and
+> its output is read back by independent software (libbluray, VLC), but **only two set-top players have
+> tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
 > again — fixed in 1.0.0, which the Panasonic played without that fault and the LG has not played since.
@@ -93,7 +96,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   with their images and music, and its titles as video slots to fill. Your templates are offered with the
   others, can be renamed or deleted, and are shared as `.bdtemplate` files: **Export…** writes one,
   **Import a template…** (or a drop on the window, or a double click where BDStyler is installed) adds one
-  that you received. A template holds no video, subtitle or chapter.
+  that you received. A template holds no video, subtitle, chapter or pop-up menu.
 * **WYSIWYG menu editor** (1920×1080, or 1280×720 on a 720p disc): text, images, shapes (fifteen, from the rectangle to the heart, the
   star or the speech bubble) and buttons; **graphic effects** for what is not a button — an outline around
   a text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, an image
@@ -104,14 +107,23 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
   choose the audio track or the subtitles. A **simulation mode** lets you try the disc as with a remote
   control: its menus, the movies they start (chapter by chapter, with the tracks chosen), what follows the
-  end of each one and the Top Menu key, as the disc asks for them. On the disc, the buttons keep their
-  colors: BDStyler itself chooses the 254 colors that it gives a Blu-ray menu, its flat areas exact.
+  end of each one, the Top Menu key and the Pop-up key, as the disc asks for them. On the disc, the buttons
+  keep their colors: BDStyler itself chooses the 254 colors that it gives a Blu-ray menu, its flat areas
+  exact.
 * **Music in the menus**: a sound file (MP3, AAC, FLAC, WAV…) chosen in the properties of a menu is
   played while the menu is shown, again and again from its start; a short one is repeated on the disc
   until it lasts five minutes, as a player may black the screen for a moment each time it starts the
   music of a menu again. An **experimental** option: the one player tried plays such a menu, its buttons
   and the tracks that they choose; that the button chosen stays chosen when the music starts again is
   fixed in 1.0.0 and has not been tried there yet.
+* **A pop-up menu for a title** (new in 2.1.0, **experimental, not tried on a player yet**): the Pop-up key
+  of the remote shows it over the movie, which goes on behind it. BDStyler makes it in one click from the
+  title — a button for each sound track, subtitle track and chapter where there is a choice, one for the
+  main menu and one that closes it —, and you change it like any other menu. A track chosen there changes at
+  once and stays chosen for the titles that follow, a chapter is reached without starting the movie again,
+  and every button closes the menu. The simulation shows it (key `P`). BDStyler's own judges read such a disc
+  back and VLC played it; the [qualification disc](docs/QUALIFICATION.md) has a variant to try it on a
+  player, `--popup`.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
   ↻ to convert), chapters (typed in, automatic every N minutes, taken from the file, or **detected** at
   the black pictures, the silences or the scene changes of the video, in one step that Undo takes back;
@@ -282,8 +294,9 @@ until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only c
   burn it on a computer. The compilation takes about as long as the videos, often longer, and goes on with
   the screen off. The **editor** opens a project made on a computer, makes one from a template, or takes
   over the quick disc above, then changes its menus (texts, images, shapes and buttons, moved and resized
-  with a finger; their colors, their graphic effects, actions and navigation), its titles (videos, chapters, audio tracks,
-  subtitles) and the settings and colors of the disc, with undo and redo, and compiles it. A project saved
+  with a finger; their colors, their graphic effects, actions and navigation), its titles (videos,
+  chapters, audio tracks, subtitles, pop-up menu) and the settings and colors of the disc, with undo and
+  redo, and compiles it. A project saved
   back keeps the paths that the computer reads; a file missing on the phone is searched for by its name, or
   chosen by hand (a file that Android gives no path to is copied into `Download/BDStyler/Media`). Not there: selecting several elements, copy and paste between menus, the simulation, your
   own templates, burning. **The editor has not been used on a phone yet** (its screens are only compiled
@@ -362,7 +375,7 @@ where the same commands use `.venv/bin/python`.
    ![The templates in the File view: an empty project and eleven templates, the “Series” one selected with what it holds and its three colorings, and the button that imports a template](docs/images/start-page.png)
 
 2. Click a title in the list on the left: the **Title** tab on the right sets its chapters, audio tracks
-   and subtitles.
+   and subtitles, and makes its pop-up menu.
 
    <details>
    <summary>The Title tab of a video with four chapters, two audio tracks and two subtitle tracks</summary>
@@ -376,9 +389,9 @@ where the same commands use `.venv/bin/python`.
    the tabs on the right set what it does (**Properties**), how it looks in its three states (**Style**) and
    where the remote-control arrows lead from it (**Navigation**). With nothing selected, **Style** shows the
    colors of the menus. **Simulation** (the switch at the top, or F5) lets you try the disc with the remote
-   control: arrows and Enter in the menus, Home for the Top Menu, Page Up and Page Down for the chapters of
-   a movie, End for its end. A movie shows over the menu with its chapters and its tracks, and the status
-   bar says what each key did.
+   control: arrows and Enter in the menus, Home for the Top Menu, P for the pop-up menu of a movie, Page Up
+   and Page Down for the chapters of a movie, End for its end. A movie shows over the menu with its
+   chapters and its tracks, and the status bar says what each key did.
 
    <details>
    <summary>The color palette: change a color everywhere, or switch to another coloring of the template</summary>

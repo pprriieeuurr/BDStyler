@@ -194,6 +194,48 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
   **Deinterlacciare sempre**, BDStyler converte il video invece di copiarlo, e lo dice (per un titolo la cui
   copia è forzata, la compilazione si interrompe invece).
 
+### Menu a comparsa
+
+Un **menu a comparsa** si apre sopra il film mentre viene riprodotto: lo spettatore preme il tasto **Pop-up**
+del telecomando, cambia la lingua, i sottotitoli o il capitolo, e il film continua dietro il menu per tutto
+quel tempo. Risparmia un passaggio dal menu principale. Ogni titolo ha il suo; durante un titolo che non ce
+l'ha, il tasto non fa niente.
+
+> [!WARNING]
+> **I menu a comparsa sono sperimentali: non sono ancora stati provati su un lettore.** Dei programmi
+> rileggono i dischi e vi trovano il menu che BDStyler ha voluto, il che non dice che cosa ne faccia un
+> lettore da salotto. Prova un disco così sul tuo, se puoi su un
+> [disco riscrivibile](10-burning.md#quale-disco-comprare), prima di masterizzarne diversi.
+
+* **Crea il menu a comparsa** ne fa uno già pronto e lo apre nell'editor. È una barra scura in fondo
+  all'immagine, che contiene:
+  * una riga per l'**audio**, se il titolo ha più di una traccia audio sul disco: un pulsante per traccia,
+    con il nome della sua lingua;
+  * una riga per i **sottotitoli**, se il titolo ne ha sul disco: **Nessuno**, poi un pulsante per traccia;
+  * una riga per i **capitoli**, se il titolo ne ha più di uno: un pulsante per capitolo, con il suo numero
+    (i primi 60 al massimo);
+  * **Menu principale**, se il disco ha un menu, e **Chiudi**.
+* **Modifica il menu a comparsa**, che prende il posto del primo pulsante, apre il menu del titolo
+  nell'editor. Si modifica come gli altri: [I menu](06-menus.md#il-menu-a-comparsa-di-un-titolo) dice che
+  cosa ha di diverso, e [I pulsanti](07-buttons.md#nel-menu-a-comparsa-di-un-titolo) che cosa fanno i suoi
+  pulsanti.
+* **Rifai il menu a comparsa** ne mette uno nuovo, già pronto, al suo posto. Fallo dopo aver spuntato, tolto
+  la spunta o riordinato delle tracce, cambiato i capitoli o sostituito il video: il menu non segue il
+  titolo, e i suoi pulsanti restano com'erano. Ciò che hai modificato a mano si perde (**Ctrl+Z** lo fa
+  tornare).
+* **Rimuovi il menu a comparsa** lo toglie al titolo, una volta che hai confermato.
+
+Anche il menu del clic destro su un titolo, nel riquadro di sinistra, crea, modifica e rimuove il suo menu a
+comparsa, e la riga di un titolo che ne ha uno dice **menu a comparsa**.
+
+Molti telecomandi hanno un solo tasto per i due menu (**TOP MENU / POP-UP MENU**). Durante un titolo che ha
+un menu a comparsa, quel tasto lo apre e non va al menu principale: per questo quello già pronto ha un
+pulsante **Menu principale**. Se disegni il tuo, tieni un pulsante così.
+
+Un menu a comparsa ha la dimensione delle immagini del disco. Un video che viene **copiato** in un'altra
+dimensione (1440 × 1080: vedi **Video**, più sopra) mantiene la sua, e un lettore può allora non mostrare il
+menu; le verifiche lo dicono. Rimetti **Video** su **Automatico** per quel titolo.
+
 ### Capitoli
 
 L'elenco dei capitoli, ciascuno con il suo istante di inizio e un nome facoltativo. Gli istanti si

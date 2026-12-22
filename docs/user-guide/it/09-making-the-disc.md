@@ -141,8 +141,8 @@ per riga:
   e dove.
 * **⚠**: un **avviso**. Il disco si può creare, ma qualcosa non sarà come forse ti aspetti: un video i cui
   fotogrammi al secondo vengono convertiti, una traccia audio che perde qualità, un pulsante nascosto, un
-  menu con musica (sperimentale), una dimensione superiore al 90 % del disco scelto (non è ancora stato
-  masterizzato nessun disco riempito quasi al limite della capacità)…
+  menu con musica o un menu a comparsa (entrambi sperimentali), una dimensione superiore al 90 % del disco
+  scelto (non è ancora stato masterizzato nessun disco riempito quasi al limite della capacità)…
 * **✓**: una buona notizia, come il fatto che la dimensione stia nel disco scelto con spazio da vendere.
 
 L'elenco dice anche come verranno convertiti i video e quanto spazio può occupare il disco, confrontato
@@ -156,6 +156,7 @@ Gli errori che più probabilmente incontrerai, e che cosa fare:
 | Un menu non ha nessun pulsante | aggiungi un pulsante: un menu di un disco ne ha bisogno di almeno uno |
 | Un elemento esce dalla cornice del menu | rimettilo dentro la cornice del menu (la dimensione del disco) |
 | Un menu non ha la dimensione del disco | fai clic su una parte vuota del menu, poi **Converti al formato del disco** nella scheda **Proprietà** (oppure cambia il formato video nella finestra Compila, che converte ogni menu) |
+| Due pulsanti di un menu a comparsa si sovrappongono | allontanali: il formato dei dischi non lo permette |
 | Manca un file (video, sottotitoli, musica) | rimettilo al suo posto, oppure sceglilo di nuovo |
 | ffmpeg non viene trovato | vedi [Installare ffmpeg](02-installing.md#installare-ffmpeg) |
 

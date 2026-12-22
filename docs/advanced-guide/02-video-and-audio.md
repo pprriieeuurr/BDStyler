@@ -525,8 +525,9 @@ A 1080 disc is written exactly as before. What a 720p disc does, and what it doe
 * **The checks of a finished disc** look for what a 720p disc declares: format 5 and the rate code of the
   disc (1 for 23.976, 6 for 50, 7 for 59.94) in `index.bdmv`, in every clip and every PlayList, and the
   rate code in every menu. A disc at 1080 is checked as it always has been.
-* **Not on a 720p disc yet.** A pop-up menu and the video background of a menu are refused with their reason
-  (they are not written for this format), and nothing is written.
+* **Menus.** The pop-up menu of a title ([Menus in depth](04-menus-in-depth.md#pop-up-menus), experimental)
+  is written at 1280 × 720 like the other menus, and was not tried on a player. The video background of a
+  menu is not on a 720p disc yet, nor on any other.
 * **A disc to try it.** The qualification disc has a variant for it, `--video-format 720`
   ([QUALIFICATION.md](../QUALIFICATION.md), section L): the same disc, its menus, titles and subtitles, at
   1280 × 720 and 50 pictures a second, with a white bar that crosses the movie at a steady speed. Software

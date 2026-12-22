@@ -76,6 +76,9 @@
   titoli](05-videos-and-titles.md#sottotitoli).
 * **Masterizzare**: scrivere un'immagine ISO su un disco vergine. **Masterizzatore**: l'unità che lo fa.
 * **Menu**: una schermata del disco con dei pulsanti.
+* **Menu a comparsa**: un menu che il tasto **Pop-up** del telecomando apre sopra un titolo mentre viene
+  riprodotto, per cambiare la lingua, i sottotitoli o il capitolo (sperimentale). Vedi
+  [Video e titoli](05-videos-and-titles.md#menu-a-comparsa).
 * **Menu principale**: il menu mostrato all'avvio del disco (a meno che lo avvii un titolo) e quando lo
   spettatore preme **Top Menu**.
 * **Modalità bozza**: una compilazione rapida che non segue le regole del Blu-ray, solo per prove.
@@ -207,6 +210,22 @@ ancora un'impostazione per questo. L'editor Android ce l'ha (**Etichetta del vol
 ### Un menu può mostrare un video di sfondo?
 
 Non ancora: un menu ha uno sfondo fisso (un colore o un'immagine), e può riprodurre musica.
+
+### Il tasto Pop-up non fa niente sul mio lettore
+
+* Il tasto funziona solo **durante la riproduzione di un titolo**, e solo di un titolo che ha un
+  [menu a comparsa](05-videos-and-titles.md#menu-a-comparsa): il riquadro di sinistra scrive **menu a
+  comparsa** sulla sua riga. Al menu serve un pulsante visibile, e il disco deve essere stato compilato dopo
+  la creazione del menu.
+* Prova gli altri tasti. Molti telecomandi hanno un tasto **Pop-up Menu**; altri hanno un solo tasto per i
+  due menu, **TOP MENU / POP-UP MENU**, che apre il menu a comparsa durante la riproduzione del titolo.
+* Rileggi le verifiche della finestra **Compila il disco**: dicono quando il menu non ha nessun pulsante
+  visibile, e quando un video viene copiato in una dimensione diversa da quella del menu (un lettore può
+  allora non mostrare il menu).
+* **I menu a comparsa sono sperimentali**: dei programmi li rileggono sui dischi di BDStyler, e **non sono
+  ancora stati provati su un lettore**. Se il tuo non mostra niente, o mostra male il menu, per favore
+  segnalalo con la marca e il modello del lettore (**Segnala un problema…**, in **File › Aiuto**). Segnalalo
+  anche se funziona.
 
 ### Posso guardare il disco su un computer?
 

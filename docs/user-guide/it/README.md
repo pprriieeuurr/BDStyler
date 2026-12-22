@@ -8,7 +8,8 @@ compare, e il [glossario](13-glossary-and-faq.md#glossario) le raccoglie tutte.
 La guida segue **BDStyler 2.0**, la cui finestra è nuova ed è la stessa su Windows, Linux e macOS
 ([la finestra](04-the-window.md) ne mostra le parti). La versione 2.0 crea gli stessi dischi della
 versione 1.6, tranne che per gli effetti dei menu (contorni, ombre, sfumature, forme ruotate,
-immagini traslucide) ([come ottenerla](02-installing.md#scaricare-bdstyler)).
+immagini traslucide) ([come ottenerla](02-installing.md#scaricare-bdstyler)). Il
+[menu a comparsa di un titolo](05-videos-and-titles.md#menu-a-comparsa) è nuovo nella 2.1.0 (sperimentale).
 
 Questa traduzione segue la [versione inglese](../en/README.md), che fa fede. Le schermate mostrano
 l'interfaccia in inglese; i nomi dei pulsanti e dei menu sono riportati qui come BDStyler li mostra in
@@ -29,7 +30,8 @@ italiano.
 3. [Il tuo primo disco, passo dopo passo](03-first-disc.md): dai tuoi video a un disco masterizzato, in
    una volta sola.
 4. [La finestra](04-the-window.md): la barra degli strumenti, i riquadri, la vista File e ogni pulsante.
-5. [Video e titoli](05-videos-and-titles.md): aggiungere video, capitoli, tracce audio, sottotitoli.
+5. [Video e titoli](05-videos-and-titles.md): aggiungere video, il menu a comparsa di un titolo, capitoli,
+   tracce audio, sottotitoli.
 6. [I menu](06-menus.md): sfondi, testi, immagini, forme, musica, colori, impaginazione.
 7. [I pulsanti](07-buttons.md): che cosa fa un pulsante, il suo aspetto e come il telecomando passa
    dall'uno all'altro.

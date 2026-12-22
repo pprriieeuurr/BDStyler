@@ -7,8 +7,8 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by BDStyler 2.0, its betas and its
-release candidate included, has been played on a player yet, and no compatibility is promised.
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by BDStyler 2.0 or 2.1, their
+pre-releases included, has been played on a player yet, and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
 BDStyler 1.6.0 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS tracks
@@ -81,6 +81,16 @@ angle, a translucent image) came after these trials: **no player has shown a men
 part of the background picture of the menu, which both players showed, but no disc played there held such
 an element. The qualification disc now carries two, with a line of its checklist for them (A4).
 
+The **pop-up menu of a title** (since 2.1.0) came after these trials as well: **no player has been tried with
+one**. In software, a disc with two of them was read back by BDStyler's judges without a fault, and played in
+VLC 3.0.24 (libbluray 1.4.1): the key showed the menu over the movie, and its buttons changed the sound,
+changed and hid the subtitles, reached a chapter, opened the main menu and closed the menu. A set-top player
+may do otherwise. The **LG BD350** in particular took the first track that a PlayList lists, whatever number
+a command asked for before the movie started; whether it obeys the same command during the movie, which is
+what a button of a pop-up menu runs, is not known: its buttons for the sound and the subtitles may have no
+effect there. The qualification disc made with `--popup` ([QUALIFICATION.md](../QUALIFICATION.md), checklist
+S) is there to try it.
+
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
 
@@ -139,7 +149,7 @@ windows were not changed.
   lines: a 720p disc (1280 × 720, progressive at 23.976, 50 or 59.94 frames a second) is written by the command line with
   `--video-format 720`, from a project whose `video_format` is `"720"`, or with **Video format** in the
   **Compile disc** dialog on a computer (and the **Disc** tab of the Android editor), and
-  such a disc has no pop-up menu, no video background and no native 1080i, and it copies a video without
+  such a disc has no video background and no native 1080i, and it copies a video without
   re-encoding only if the video is already 1280 × 720 progressive at the rate of the disc
   ([720p discs](02-video-and-audio.md#720p-discs-experimental)). No DVD-quality disc, no Ultra HD (4K), no 3D.
 * One frame rate for the whole disc: 23.976, 25 or 29.97 frames per second (23.976, 50 or 59.94 on a 720p
@@ -160,7 +170,7 @@ windows were not changed.
   variant for each rate for that (`--cadence 25` and `--cadence 29.97`, checklist K of
   [QUALIFICATION.md](../QUALIFICATION.md)).
 * One disc per project, BD-25 or BD-50: no splitting over several discs.
-* HDMV navigation only: no BD-J, no pop-up menu over a movie, no random or shuffled playback.
+* HDMV navigation only: no BD-J, no random or shuffled playback.
 * No region code and no copy protection, which a disc you burn does not need.
 
 **The picture**
@@ -312,6 +322,15 @@ windows were not changed.
 * No real thumbnail on a button yet: a play sign holds its place.
 * No sound on the buttons, no animated buttons.
 * Music is experimental.
+* **Pop-up menus are experimental** ([Menus in depth](04-menus-in-depth.md#pop-up-menus)): no player has
+  shown one yet. A title has one at most, on one page, without a background, a music or a time-out. It does
+  not show which track is playing, and it does not follow its title when the tracks or the chapters change.
+  Its buttons may not overlap, and they share 254 colors with all that is drawn around them.
+* On a remote that has one key for both menus (**TOP MENU / POP-UP MENU**), that key opens the pop-up menu
+  during a movie that has one: the main menu is then reached through a button of it. The standard pop-up menu
+  has that button; one that you draw needs it.
+* A movie that is **copied in another picture size** than the one of the disc (1440 × 1080) has not been
+  tried with a pop-up menu, which has the size of the disc: the checks say that a player may not show it.
 * The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
   and shapes: a button has none. A gradient is linear, between two colors; a shadow is one color, blurred;
   an image does not turn, and neither does a text
@@ -379,6 +398,19 @@ measured on the windows of 1.6.0, not measured again on those of 2.0.
 * **No disc that starts with a title has been tried on a player.** BDStyler locks no key of the remote
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
+
+## Known limits of 2.1.0
+
+* **Pop-up menus were tried on no player** ([above](#on-a-set-top-player)), and only in one software player,
+  VLC. A disc made without any is the disc that 2.0.0 makes.
+* **Their controls** in the window were checked by automated tests and by pictures taken without a screen; on
+  **an Android phone or tablet they have never run** ([Android in depth](11-android.md)).
+* **A project saved by 2.1.0 no longer opens in 2.0 or any earlier version**: the project file is at schema 8
+  ([Files and settings](06-files-and-settings.md#the-project-file)), whether the project has a pop-up menu or
+  not. Keep a copy of the projects that you still want to open in another version. The same goes for the
+  [templates](05-templates.md#the-bdtemplate-file) that it saves.
+* The texts of the pop-up menus in English, German, Spanish and Italian were not reviewed by a native
+  speaker.
 
 ## Known limits of 2.0.0
 

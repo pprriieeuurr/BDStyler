@@ -63,11 +63,12 @@ spazio a una.
 * **Titoli & video**: una riga per titolo, con un pallino colorato (spiegato in
   [Video e titoli](05-videos-and-titles.md#lanalisi-di-un-video)), qualche parola quando il suo video è da
   convertire, in copia forzata o inutilizzabile, la sua durata e il suo numero di capitoli; il titolo che
-  avvia il disco dice anche **avvia il disco** ([Riproduzione](05-videos-and-titles.md#riproduzione)); in
+  avvia il disco dice anche **avvia il disco** ([Riproduzione](05-videos-and-titles.md#riproduzione)), e
+  quello che ha un [menu a comparsa](05-videos-and-titles.md#menu-a-comparsa) dice **menu a comparsa**; in
   uno slot senza video c'è scritto **(da scegliere)**. Fai clic su un titolo per vedere a destra la scheda
   **Titolo**; fai doppio clic su uno slot per sceglierne il video; fai clic destro su un titolo per i suoi
   comandi (scegliere il video, analizzarlo di nuovo, rinominarlo, eliminarlo, riprodurlo all'avvio del
-  disco). Il pulsante sopra l'elenco aggiunge video.
+  disco, creare, modificare o rimuovere il suo menu a comparsa). Il pulsante sopra l'elenco aggiunge video.
 * **Livelli**: una riga per ogni elemento del menu aperto, quello davanti in alto, con un occhio per
   nasconderlo e un lucchetto per proteggerlo, poi una riga per lo **Sfondo** del menu. Il pulsante a forma
   di imbuto filtra le righe. La [sezione Livelli dei menu](06-menus.md#livelli) dice tutto in proposito.
@@ -111,10 +112,10 @@ pronto** o **Verifica Blu-ray: da correggere**, e **Dettagli ›** elenca che co
 
 A sinistra, che cosa fare dopo (per esempio **Modello «Film» • 1 slot video da riempire • Trascina e
 rilascia i tuoi video**), sostituito per un momento dai messaggi: ciò che un comando ha appena fatto, o ciò
-che un tasto ha fatto nella simulazione. Più a destra, quale menu è aperto (**Menu 1 di 2**), quanti
-elementi sono selezionati e dove si trova il mouse sul menu. Poi il pulsante **Visualizza**, **Modifica**,
-lo zoom (**−**, un cursore, **+**, la percentuale e il pulsante che adatta il menu alla finestra,
-**Ctrl+0**) e **Simulazione**.
+che un tasto ha fatto nella simulazione. Più a destra, quale menu è aperto (**Menu 1 di 2**, o
+**Menu a comparsa di «Film»**), quanti elementi sono selezionati e dove si trova il mouse sul menu. Poi il
+pulsante **Visualizza**, **Modifica**, lo zoom (**−**, un cursore, **+**, la percentuale e il pulsante che
+adatta il menu alla finestra, **Ctrl+0**) e **Simulazione**.
 
 **Visualizza** apre le opzioni dell'editor:
 

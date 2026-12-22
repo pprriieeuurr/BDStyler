@@ -196,6 +196,47 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
   **Desentrelazar siempre**, BDStyler convierte el vídeo en lugar de copiarlo, y lo dice (en un título cuya
   copia es forzada, la compilación se detiene en su lugar).
 
+### Menú emergente
+
+Un **menú emergente** se abre sobre la película mientras se reproduce: el espectador pulsa la tecla
+**Pop-up** del mando a distancia, cambia el idioma, los subtítulos o el capítulo, y la película sigue detrás
+del menú todo ese tiempo. Ahorra un rodeo por el menú principal. Cada título tiene el suyo; durante un título
+que no lo tiene, la tecla no hace nada.
+
+> [!WARNING]
+> **Los menús emergentes son experimentales: todavía no se han probado en un reproductor.** Unos programas
+> vuelven a leer los discos y encuentran en ellos el menú que BDStyler ha querido, lo que no dice qué hace
+> con él un reproductor de salón. Prueba un disco así en el tuyo, si puedes en un
+> [disco regrabable](10-burning.md#qué-disco-comprar), antes de grabar varios.
+
+* **Crear el menú emergente** hace uno ya preparado y lo abre en el editor. Es una barra oscura al pie de la
+  imagen, que contiene:
+  * una fila para el **sonido**, si el título tiene más de una pista de audio en el disco: un botón por
+    pista, con el nombre de su idioma;
+  * una fila para los **subtítulos**, si el título los tiene en el disco: **Ninguno**, y luego un botón por
+    pista;
+  * una fila para los **capítulos**, si el título tiene más de uno: un botón por capítulo, con su número (los
+    60 primeros como mucho);
+  * **Menú principal**, si el disco tiene un menú, y **Cerrar**.
+* **Editar el menú emergente**, que ocupa el lugar del primer botón, abre el menú del título en el editor. Se
+  cambia como los demás: [Los menús](06-menus.md#el-menú-emergente-de-un-título) dice qué tiene de diferente,
+  y [Los botones](07-buttons.md#en-el-menú-emergente-de-un-título), lo que hacen sus botones.
+* **Rehacer el menú emergente** pone uno nuevo, ya preparado, en su lugar. Hazlo después de marcar, desmarcar
+  o reordenar pistas, de cambiar los capítulos o de sustituir el vídeo: el menú no sigue al título, y sus
+  botones se quedan como estaban. Lo que hayas cambiado en él a mano se pierde (**Ctrl+Z** lo recupera).
+* **Quitar el menú emergente** se lo quita al título, una vez que lo has confirmado.
+
+El menú del clic derecho sobre un título, en el panel izquierdo, también crea, edita y quita su menú
+emergente, y la línea de un título que lo tiene dice **menú emergente**.
+
+Muchos mandos tienen una sola tecla para los dos menús (**TOP MENU / POP-UP MENU**). Durante un título que
+tiene un menú emergente, esa tecla lo abre y no va al menú principal: por eso el que viene preparado tiene un
+botón **Menú principal**. Si dibujas el tuyo, conserva un botón así.
+
+Un menú emergente tiene el tamaño de las imágenes del disco. Un vídeo que se **copia** con otro tamaño
+(1440 × 1080: consulta **Vídeo**, más arriba) conserva el suyo, y un reproductor puede entonces no mostrar el
+menú; las comprobaciones lo dicen. Vuelve a poner **Vídeo** en **Automático** para ese título.
+
 ### Capítulos
 
 La lista de capítulos, cada uno con su instante de inicio y un nombre opcional. Los instantes se escriben

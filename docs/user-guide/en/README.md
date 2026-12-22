@@ -8,7 +8,8 @@ time it comes up, and the [glossary](13-glossary-and-faq.md#glossary) gathers th
 The guide follows **BDStyler 2.0**, whose window is new and the same on Windows, Linux and macOS
 ([the window](04-the-window.md) shows its parts). Version 2.0 makes the same discs as version 1.6, but
 for the effects of the menus (outlines, shadows, gradients, turned shapes, translucent images)
-([how to get it](02-installing.md#downloading-bdstyler)).
+([how to get it](02-installing.md#downloading-bdstyler)). The
+[pop-up menu of a title](05-videos-and-titles.md#pop-up-menu) is new in 2.1.0 (experimental).
 
 > [!IMPORTANT]
 > BDStyler is young. Its discs are checked by independent software, but **only two set-top players have
@@ -22,7 +23,8 @@ for the effects of the menus (outlines, shadows, gradients, turned shapes, trans
 2. [Installing BDStyler](02-installing.md): Windows, macOS, Linux, and ffmpeg, which BDStyler needs.
 3. [Your first disc, step by step](03-first-disc.md): from your videos to a burned disc in one sitting.
 4. [The window](04-the-window.md): the toolbar, the panes, the File view and every button.
-5. [Videos and titles](05-videos-and-titles.md): adding videos, chapters, audio tracks, subtitles.
+5. [Videos and titles](05-videos-and-titles.md): adding videos, the pop-up menu of a title, chapters,
+   audio tracks, subtitles.
 6. [Menus](06-menus.md): backgrounds, texts, pictures, shapes, music, colors, arranging things.
 7. [Buttons](07-buttons.md): what a button does, how it looks, and how the remote moves between them.
 8. [Trying your disc on the screen](08-trying-the-disc.md): the simulation of the remote control.

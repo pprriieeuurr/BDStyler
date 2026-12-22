@@ -195,6 +195,47 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
   désentrelacer**, BDStyler convertit la vidéo au lieu de la copier, et le dit (pour un titre dont la copie
   est forcée, la compilation s'arrête à la place).
 
+### Menu pop-up
+
+Un **menu pop-up** s'ouvre par-dessus le film pendant sa lecture : le spectateur appuie sur la touche
+**Pop-up** de la télécommande, change la langue, les sous-titres ou le chapitre, et le film continue derrière
+le menu pendant tout ce temps. Cela évite un détour par le menu principal. Chaque titre a le sien ; pendant
+un titre qui n'en a pas, la touche ne fait rien.
+
+> [!WARNING]
+> **Les menus pop-up sont expérimentaux : ils n'ont pas encore été essayés sur un lecteur.** Des logiciels
+> relisent les disques et y trouvent le menu que BDStyler a voulu, ce qui ne dit pas ce qu'en fait un lecteur
+> de salon. Essayez un tel disque sur le vôtre, si possible sur un
+> [disque réinscriptible](10-burning.md#quel-disque-acheter), avant d'en graver plusieurs.
+
+* **Créer le menu pop-up** en fait un tout prêt et l'ouvre dans l'éditeur. C'est une barre sombre au bas de
+  l'image, qui contient :
+  * une ligne pour le **son**, si le titre a plus d'une piste audio sur le disque : un bouton par piste, qui
+    porte le nom de sa langue ;
+  * une ligne pour les **sous-titres**, si le titre en a sur le disque : **Aucun**, puis un bouton par piste ;
+  * une ligne pour les **chapitres**, si le titre en a plus d'un : un bouton par chapitre, avec son numéro
+    (les 60 premiers au plus) ;
+  * **Menu principal**, si le disque a un menu, et **Fermer**.
+* **Modifier le menu pop-up**, qui prend la place du premier bouton, ouvre le menu du titre dans l'éditeur. Il
+  se modifie comme les autres : [Les menus](06-menus.md#le-menu-pop-up-dun-titre) dit ce qu'il a de
+  différent, et [Les boutons](07-buttons.md#dans-le-menu-pop-up-dun-titre) ce que font ses boutons.
+* **Refaire le menu pop-up** en met un nouveau, tout prêt, à sa place. Faites-le après avoir coché, décoché ou
+  réordonné des pistes, changé les chapitres ou remplacé la vidéo : le menu ne suit pas le titre, et ses
+  boutons restent comme ils étaient. Ce que vous y avez changé à la main est perdu (**Ctrl+Z** le fait
+  revenir).
+* **Retirer le menu pop-up** l'enlève du titre, une fois que vous avez confirmé.
+
+Le menu du clic droit sur un titre, dans le volet de gauche, crée, modifie et retire lui aussi son menu
+pop-up, et la ligne d'un titre qui en a un dit **menu pop-up**.
+
+Beaucoup de télécommandes n'ont qu'une touche pour les deux menus (**TOP MENU / POP-UP MENU**). Pendant un
+titre qui a un menu pop-up, cette touche l'ouvre et ne va pas au menu principal : c'est pourquoi celui qui est
+tout prêt a un bouton **Menu principal**. Si vous dessinez le vôtre, gardez un tel bouton.
+
+Un menu pop-up a la taille des images du disque. Une vidéo **copiée** dans une autre taille (1440 × 1080 :
+voir **Vidéo**, plus haut) garde la sienne, et un lecteur peut alors ne pas montrer le menu ; les
+vérifications le disent. Remettez **Vidéo** sur **Automatique** pour ce titre.
+
 ### Chapitres
 
 La liste des chapitres, chacun avec son instant de début et un nom facultatif. Les instants s'écrivent

@@ -166,6 +166,11 @@ Eine Menüschaltfläche wählt eine Spur über ihre **Nummer**: Prüfen Sie auf 
 jedes Titels, ob die Spuren überall in derselben Reihenfolge stehen. Siehe
 [Schaltflächen](07-buttons.md#die-gewählte-sprache-bleibt-erhalten).
 
+### Die Pop-up-Taste tut nichts
+
+Pop-up-Menüs sind experimentell. Was zu prüfen ist, steht in den
+[Fragen](13-glossary-and-faq.md#die-pop-up-taste-tut-auf-meinem-player-nichts).
+
 ### Der Bildschirm wird schwarz, wenn die Musik eines Menüs neu beginnt
 
 Menümusik ist experimentell (siehe [Menüs](06-menus.md#musik)). Entfernen Sie die Musik aus dem Menü,

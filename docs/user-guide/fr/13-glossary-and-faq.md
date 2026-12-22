@@ -82,6 +82,9 @@
   **Compiler le disque** amène tout son que BDStyler encode à -23 LUFS (le niveau que l'EBU R128
   recommande pour un programme). Voir [Fabriquer le disque](09-making-the-disc.md#encodage).
 * **Menu** : un écran du disque avec des boutons.
+* **Menu pop-up** : un menu que la touche **Pop-up** de la télécommande ouvre par-dessus un titre pendant sa
+  lecture, pour changer la langue, les sous-titres ou le chapitre (expérimental). Voir
+  [Vidéos et titres](05-videos-and-titles.md#menu-pop-up).
 * **Menu principal** : le menu affiché au démarrage du disque (sauf si un titre le démarre) et quand le
   spectateur appuie sur **Top Menu**.
 * **Mode brouillon** : une compilation rapide qui ne suit pas les règles du Blu-ray, pour les essais
@@ -209,6 +212,22 @@ pas encore de réglage pour cela. L'éditeur Android en a un (**Nom du volume**)
 ### Un menu peut-il montrer une vidéo en fond ?
 
 Pas encore : un menu a un fond fixe (une couleur ou une image), et peut jouer une musique.
+
+### La touche Pop-up ne fait rien sur mon lecteur
+
+* La touche n'agit que **pendant la lecture d'un titre**, et seulement d'un titre qui a un
+  [menu pop-up](05-videos-and-titles.md#menu-pop-up) : le volet de gauche écrit **menu pop-up** sur sa ligne.
+  Il faut au menu un bouton visible, et le disque doit avoir été compilé après la création du menu.
+* Essayez les autres touches. Beaucoup de télécommandes ont une touche **Pop-up Menu** ; d'autres ont une
+  seule touche pour les deux menus, **TOP MENU / POP-UP MENU**, qui ouvre le menu pop-up pendant la lecture
+  du titre.
+* Relisez les vérifications de la boîte **Compiler le disque** : elles disent quand le menu n'a aucun bouton
+  visible, et quand une vidéo est copiée dans une autre taille que celle du menu (un lecteur peut alors ne
+  pas montrer le menu).
+* **Les menus pop-up sont expérimentaux** : des logiciels les relisent sur les disques de BDStyler, et ils
+  n'ont **pas encore été essayés sur un lecteur**. Si le vôtre ne montre rien, ou montre mal le menu, merci de
+  le signaler avec la marque et le modèle du lecteur (**Signaler un problème…**, dans **Fichier › Aide**). Si
+  cela marche, dites-le aussi.
 
 ### Puis-je regarder le disque sur un ordinateur ?
 
