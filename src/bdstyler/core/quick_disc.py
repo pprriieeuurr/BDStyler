@@ -172,13 +172,15 @@ def shown_text(element: TextElement | Button | ImageElement) -> str:
 def find_items(
     items: Sequence[MenuItem], reference: str, shown: Callable[[MenuItem], str]
 ) -> list[MenuItem]:
-    """Those of ``items`` that ``reference`` names: a number (digits only) names one; otherwise
-    what ``shown`` gives of them (the text, the label or the file name that ``templates`` lists),
-    as it is or else without regard to capitals, names every one that has it; failing that, the
-    name of an element does. Spaces do not count.
+    """Those of ``items`` that ``reference`` names: a number (digits only) names the one of that
+    number. Otherwise, or when none has it, what ``shown`` gives of them (the text, the label or
+    the file name that ``templates`` lists), as it is or else without regard to capitals, names
+    every one that has it; failing that, the name of an element does. Spaces do not count.
     """
     if reference.isdecimal():
-        return [item for item in items if item.number == int(reference)]
+        numbered = [item for item in items if item.number == int(reference)]
+        if numbered:
+            return numbered
     written = _spaced(reference)
     if not written:
         return []
@@ -195,10 +197,11 @@ def _spaced(text: str) -> str:
 
 
 def find_menus(project: Project, reference: str) -> list[Menu]:
-    """The menus that ``reference`` names: a number (from 1), or a name."""
-    if reference.isdecimal():
-        number = int(reference)
-        return project.menus[number - 1 : number] if number else []
+    """The menus that ``reference`` names: a number (from 1), or a name (made of digits too,
+    when no menu has that number).
+    """
+    if reference.isdecimal() and 0 < int(reference) <= len(project.menus):
+        return [project.menus[int(reference) - 1]]
     wanted = name_key(reference)
     return [menu for menu in project.menus if name_key(menu.name) == wanted]
 

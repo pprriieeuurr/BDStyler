@@ -168,6 +168,15 @@ class TestMenuItems:
         assert quick_disc.shown_text(found.element) == "Press OK"
         assert quick_disc.find_items(texts, "   ", lambda i: "") == []
 
+    def test_digits_that_are_no_number_name_what_bears_them(self) -> None:
+        project = build_template("movie")
+        project.menus[0].elements.append(TextElement(name="Year", text="2025"))
+        project.menus[1].name = "1999"
+        texts = quick_disc.text_items(project)
+        [year] = quick_disc.find_items(texts, "2025", lambda i: quick_disc.shown_text(i.element))
+        assert quick_disc.shown_text(year.element) == "2025"
+        assert quick_disc.find_menus(project, "1999") == [project.menus[1]]
+
     def test_a_superscript_is_not_a_number(self) -> None:
         project = build_template("movie")
         assert quick_disc.find_items(quick_disc.text_items(project), "²", lambda i: "") == []
