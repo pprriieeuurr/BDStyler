@@ -6,6 +6,7 @@ from collections.abc import Iterator
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QApplication, QComboBox, QFormLayout, QPushButton, QStyle
 
 from bdstyler.gui.qt_utils import tone
@@ -24,6 +25,16 @@ ROWS = [
     TrackRow(burned=False, name="#2 · DTS", language="eng", disc="2 · copiée", disc_tip="Piste 2"),
     TrackRow(burned=True, name="Fichier · film.srt", language="ger", disc="2 · rendue"),
 ]
+
+
+def test_the_tooltip_of_a_track_shows_its_name_as_written(qapp: QApplication) -> None:
+    table = TrackTable()
+    name = "<i>Commentary</i> <2>"
+    table.set_rows([TrackRow(True, "#1 · AC-3", "eng", disc="1", name_tip=name)])
+    document = QTextDocument()
+    document.setHtml(table.table.item(0, TRACK).toolTip())
+    assert document.toPlainText() == name
+    table.close()
 
 
 @pytest.fixture

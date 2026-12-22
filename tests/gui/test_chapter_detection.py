@@ -19,8 +19,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QTimer
-from PySide6.QtGui import QFontMetrics
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QFontMetrics, QTextDocument
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import i18n
@@ -96,6 +96,17 @@ def no_slot_errors(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 def chapters_of(title: Title) -> list[tuple[int, str]]:
     return [(chapter.time_ms, chapter.name) for chapter in title.sorted_chapters()]
+
+
+def test_a_message_is_shown_as_written(qapp: QApplication) -> None:
+    editor = ChapterEditor()
+    message = "Error opening input file /tmp/<i>Film.mkv."
+    editor._show(message, error=True)
+    assert editor.message_label.textFormat() == Qt.TextFormat.PlainText
+    document = QTextDocument()
+    document.setHtml(editor.message_label.toolTip())
+    assert document.toPlainText() == message
+    editor.close()
 
 
 def table_names(editor: ChapterEditor) -> list[str]:

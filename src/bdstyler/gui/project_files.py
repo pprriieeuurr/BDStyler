@@ -30,6 +30,7 @@ from bdstyler.tasks import OperationCancelled
 from .actions import WindowActions
 from .background import run_task
 from .document import ProjectDocument
+from .qt_utils import literal_tooltip
 from .recovery import RecoveryChoice, RecoveryDialog, RecoveryKeeper
 from .template_gallery import StartChoice
 
@@ -296,7 +297,7 @@ class ProjectFiles(WindowActions):
             action = menu.addAction(f"&{number % 10}  {label}" if number <= 10 else label)
             action.setData(str(path))
             action.setStatusTip(str(path))
-            action.setToolTip(str(path))
+            action.setToolTip(literal_tooltip(str(path)))
         menu.addSeparator()
         menu.addAction(self.act_clear_recent)
         menu.menuAction().setEnabled(bool(recent))

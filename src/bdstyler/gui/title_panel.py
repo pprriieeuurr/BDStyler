@@ -77,6 +77,7 @@ from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument
 from .properties_panel import FormSection, ValueCombo, align_names
+from .qt_utils import literal_tooltip
 from .subtitle_track_box import SubtitleTrackBox
 from .track_table import TrackRow, TrackTable
 
@@ -408,7 +409,7 @@ class TitlePanel(QScrollArea):
             # path stays in the tooltip.
             source = title.source_path
             self.source_label.setText(source.name if source else tr("aucun pour l'instant"))
-            self.source_label.setToolTip(str(source or ""))
+            self.source_label.setToolTip(literal_tooltip(str(source or "")))
             self.video_button.setText(
                 tr("Choisir la vidéo…") if source is None else tr("Remplacer la vidéo…")
             )
