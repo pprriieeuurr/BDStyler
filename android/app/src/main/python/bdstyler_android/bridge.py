@@ -298,7 +298,7 @@ def editor_pictures(menu_id: str, button_state: str) -> str:
     with _lock:
         if _pictures is None:
             _pictures = preview.Pictures()
-        menu = _open_editor().project.get_menu(menu_id)
+        menu = _open_editor().project.find_menu(menu_id)
         if menu is None:
             return json.dumps({})
         return json.dumps(_pictures.of_menu(menu, ButtonState(button_state)))

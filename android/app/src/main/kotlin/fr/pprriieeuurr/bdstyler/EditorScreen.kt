@@ -50,8 +50,9 @@ private const val MENUS = 0
 private const val TITLES = 1
 private const val DISC = 2
 
-/** What the tabs of the editor need: the model, the project it shows, and how to choose a file
- * ([Purpose]) or to ask for the permission of notifications before compiling. */
+/** What the tabs of the editor need: the model, the project it shows, how to choose a file
+ * ([Purpose]), to ask for the permission of notifications before compiling, or to bring the menu
+ * chosen on the screen (the phone has a tab for the menus, the tablet always shows one). */
 class EditorContext(
     val model: EditorModel,
     val project: ProjectState,
@@ -60,6 +61,7 @@ class EditorContext(
     val choose: (Purpose) -> Unit,
     val findFiles: () -> Unit,
     val compile: (draft: Boolean) -> Unit,
+    val showMenu: () -> Unit,
 )
 
 /** The editor of a project, the whole screen. `busy`: the sample disc is being compiled. */
@@ -143,6 +145,7 @@ fun EditorScreen(model: EditorModel, project: ProjectState, busy: Boolean) {
         choose,
         findFiles = { askMedia.launch(mediaPermissions()) },
         compile = compile,
+        showMenu = { tab = MENUS },
     )
     // The videos cover the editor, which stays as it was.
     Box(Modifier.fillMaxSize()) {

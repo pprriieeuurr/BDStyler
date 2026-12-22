@@ -216,6 +216,16 @@
     <string name="subtitles_at_start">Al inicio</string>
     <string name="subtitles_off">Desactivados</string>
     <string name="subtitles_add_file">Añadir un archivo de subtítulos</string>
+    <string name="title_popup">Menú emergente</string>
+    <string name="title_popup_hint">La tecla Pop-up del mando lo muestra sobre la película, que continúa: unos botones para el sonido, los subtítulos y los capítulos. Experimental, aún no probado en un reproductor.</string>
+    <string name="title_popup_create">Crear el menú emergente</string>
+    <string name="title_popup_edit">Editar el menú emergente</string>
+    <string name="title_popup_again">Rehacer el menú emergente</string>
+    <string name="title_popup_again_hint">Tiene las pistas y los capítulos que tenía el título cuando se creó. Si han cambiado desde entonces, rehazlo: lo que se haya cambiado en él a mano se pierde («Deshacer» lo recupera).</string>
+    <string name="title_popup_remove">Quitar el menú emergente</string>
+    <string name="menu_popup_of">Menú emergente de «%1$s»</string>
+    <string name="popup_close">Cerrar el menú</string>
+    <string name="popup_buttons_hint">Cada botón de un menú emergente lo cierra; uno sin acción solo hace eso.</string>
     <string name="title_delete">Eliminar el título</string>
     <string name="disc_edit">Modificar en el editor</string>
     <string name="disc_project_name">Nombre del proyecto</string>

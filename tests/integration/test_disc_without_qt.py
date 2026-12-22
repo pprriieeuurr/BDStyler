@@ -12,6 +12,7 @@ import pytest
 
 from bdstyler.bdmv.plan import plan_from_json
 from bdstyler.core.project_io import save_project
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.tracks import subtitle_file_track
 from bdstyler.diagnostics import bdparse, semantics
 from bdstyler.diagnostics.expectations import expectations_from_plan
@@ -75,6 +76,7 @@ assert not [n for n in sys.modules if n.startswith("PySide6.") or n == "bdstyler
 
 
 def test_a_disc_compiled_without_qt_passes_the_judges(tmp_path: Path) -> None:
+    """Its film has a pop-up menu: a stream of its own, drawn in pure Python as the menu is."""
     assert FFMPEG is not None
     film, srt = tmp_path / "film.mkv", tmp_path / "film.fr.srt"
     subprocess.run(
@@ -90,6 +92,7 @@ def test_a_disc_compiled_without_qt_passes_the_judges(tmp_path: Path) -> None:
     project.add_title(title)
     play = Action(kind=ActionKind.JUMP_TITLE, title_id=title.id)
     project.menus[0].elements += [TextElement(text="Été"), Button(label="Lire", actions=[play])]
+    title.popup = standard_popup(project, title)
     save_project(project, tmp_path / "project.bdstyler")
     done = subprocess.run(
         [sys.executable, "-c", COMPILE],
@@ -102,7 +105,10 @@ def test_a_disc_compiled_without_qt_passes_the_judges(tmp_path: Path) -> None:
         expectations_from_plan(plan), bdparse.read_disc(tmp_path / "DISC")
     )
     assert semantics.failures(checks) == []
-    assert "title 1: 1 subtitle track(s) in the MPLS (expected 1)" in [c.text for c in checks]
+    texts = [check.text for check in checks]
+    assert "title 1: 1 subtitle track(s) in the MPLS (expected 1)" in texts
+    # no subtitles, those of the film, the main menu, and closing it
+    assert "pop-up menu of title 1: 4 buttons (expected 4)" in texts
 
 
 def test_the_loudness_modules_import_without_qt() -> None:

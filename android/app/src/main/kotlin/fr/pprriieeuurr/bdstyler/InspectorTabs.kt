@@ -147,8 +147,15 @@ private fun MenuPropertiesTab(editor: EditorContext, menu: MenuState) {
     val bd = LocalBd.current
     val buttons = menu.elements.count { it.content is ElementContent.Push }
     val issues = editor.project.issues.filter { it.menuId == menu.id }
-    FormSection(stringResource(R.string.menu_title)) {
-        MenuNameField(editor, menu)
+    val owner = editor.project.popupOwner(menu.id)
+    if (owner == null) {
+        FormSection(stringResource(R.string.menu_title)) {
+            MenuNameField(editor, menu)
+        }
+    } else {
+        FormSection(stringResource(R.string.title_popup)) {
+            PopupMenu(editor, owner, titled = false, shown = true)
+        }
     }
     FormSection(stringResource(R.string.inspector_information)) {
         InfoRow(stringResource(R.string.menu_elements), "${menu.elements.size}")
@@ -169,8 +176,10 @@ private fun MenuPropertiesTab(editor: EditorContext, menu: MenuState) {
         }
         MenuResolutionFields(editor, menu)
     }
-    FormSection(stringResource(R.string.menu_music)) {
-        MenuMusicField(editor, menu)
+    if (owner == null) {
+        FormSection(stringResource(R.string.menu_music)) {
+            MenuMusicField(editor, menu)
+        }
     }
 }
 
@@ -268,6 +277,9 @@ private fun TitleTab(editor: EditorContext, title: TitleState?) {
     FormSection(stringResource(R.string.title_subtitles)) {
         Subtitles(editor, title, titled = false)
     }
+    FormSection(stringResource(R.string.title_popup)) {
+        PopupMenu(editor, title, titled = false)
+    }
     TitleActions(editor, title)
 }
 
@@ -320,8 +332,10 @@ private fun StyleTab(editor: EditorContext, menu: MenuState?, element: ElementSt
         return
     }
     if (element == null) {
-        FormSection(stringResource(R.string.menu_background)) {
-            MenuBackgroundFields(editor, menu)
+        if (editor.project.popupOwner(menu.id) == null) { // behind a pop-up menu is its title
+            FormSection(stringResource(R.string.menu_background)) {
+                MenuBackgroundFields(editor, menu)
+            }
         }
         Colors(editor)
         return

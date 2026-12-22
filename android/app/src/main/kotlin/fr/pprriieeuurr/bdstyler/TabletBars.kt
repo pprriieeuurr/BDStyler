@@ -507,11 +507,19 @@ internal fun TabletStatusBar(
             )
             if (menu != null) {
                 val number = project.menus.indexOfFirst { it.id == menu.id } + 1
+                val owner = project.popupOwner(menu.id)
                 Text(
-                    stringResource(R.string.status_menu, number, project.menus.size),
+                    if (owner == null) {
+                        stringResource(R.string.status_menu, number, project.menus.size)
+                    } else {
+                        stringResource(R.string.menu_popup_of, owner.name)
+                    },
                     color = bd.muted,
                     fontSize = 12.sp,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    // The name of a title may be long: the zoom keeps its place beside it.
+                    modifier = Modifier.widthIn(max = 260.dp),
                 )
             }
             ViewMenu(editor, menu, view, sidebar, inspector, toggleSidebar, toggleInspector)

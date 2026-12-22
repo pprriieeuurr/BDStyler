@@ -88,6 +88,7 @@ from bdstyler.core.project_io import (
     save_project,
 )
 from bdstyler.core.slots import empty_slots, natural_order, video_fields
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.subtitle_choices import SUBTITLE_TRACK_COLORS, SUBTITLE_TRACK_SIZES
 from bdstyler.core.templates import build_template, get_template, infer_coloring, templates
 from bdstyler.core.tracks import (
@@ -153,6 +154,7 @@ from bdstyler.models import (
     valid_subtitle_offset,
     validate_project,
 )
+from bdstyler.models.validation import popup_name
 from bdstyler_android import films_disc
 from bdstyler_android.rendering import installed_fonts
 
@@ -600,9 +602,12 @@ class Editor:
                 yield background.video_path, "video", menu.name
             if menu.music is not None:
                 yield menu.music.path, "audio", menu.name
-            for element in menu.elements:
-                if isinstance(element, ImageElement) and element.path is not None:
-                    yield element.path, "image", menu.name
+            for path in _image_files(menu):
+                yield path, "image", menu.name
+        for title in self.project.titles:
+            if title.popup is not None:  # the disc uses neither its background nor its music
+                for path in _image_files(title.popup):
+                    yield path, "image", popup_name(title)
 
     def _missing(self) -> dict[Path, dict[str, Any]]:
         """The files that the disc needs and that are not there, by path."""
@@ -677,11 +682,20 @@ class Editor:
             raise EditError(f"unsupported frame rate: {value}")
         setattr(self.project.disc, field, parsed)
 
+    def _action(self, data: Mapping[str, Any]) -> Action:
+        """An action sent by the application; none leads to a pop-up menu, which only the key of
+        the remote shows, over its title.
+        """
+        action = _read_action(data)
+        if self.project.popup_owner(action.menu_id) is not None:
+            raise EditError(f"not a menu of the disc: {action.menu_id}")
+        return action
+
     def op_set_first_play(self, action: Mapping[str, Any]) -> None:
-        self.project.first_play = _read_action(action)
+        self.project.first_play = self._action(action)
 
     def op_set_top_menu(self, menu_id: str) -> None:
-        self.project.top_menu_id = self._menu(menu_id).id
+        self.project.top_menu_id = self._disc_menu(menu_id).id
 
     def _coloring(self) -> Coloring | None:
         return self.project.coloring or self._template_colors
@@ -705,9 +719,19 @@ class Editor:
 
     # -- menus -------------------------------------------------------------------
     def _menu(self, menu_id: str) -> Menu:
-        menu = self.project.get_menu(menu_id)
+        """A menu of the disc, or the pop-up menu of a title."""
+        menu = self.project.find_menu(menu_id)
         if menu is None:
             raise KeyError(menu_id)
+        return menu
+
+    def _disc_menu(self, menu_id: str) -> Menu:
+        """A menu of the disc, for what a pop-up menu cannot have or be: a background, a music,
+        the main menu, a place in the list of the menus.
+        """
+        menu = self._menu(menu_id)
+        if self.project.popup_owner(menu_id) is not None:
+            raise EditError(f"not a menu of the disc: {menu_id}")
         return menu
 
     def op_add_menu(self) -> dict[str, str]:
@@ -720,7 +744,7 @@ class Editor:
         return {"menu_id": menu.id}
 
     def op_duplicate_menu(self, menu_id: str) -> dict[str, str]:
-        source = self._menu(menu_id)
+        source = self._disc_menu(menu_id)
         menu = copy.deepcopy(source)
         menu.id = new_id()
         menu.name = f"{source.name} (2)"
@@ -734,7 +758,7 @@ class Editor:
         return {"menu_id": menu.id}
 
     def op_delete_menu(self, menu_id: str) -> None:
-        self.project.remove_menu(menu_id)
+        self.project.remove_menu(self._disc_menu(menu_id).id)
         if self.project.top_menu_id == menu_id:
             menus = self.project.menus
             self.project.top_menu_id = menus[0].id if menus else None
@@ -758,12 +782,13 @@ class Editor:
                 raise KeyError(value)
             menu.default_button_id = value or None
         else:
+            menu = self._disc_menu(menu_id)
             name = field.partition(".")[2]
             menu.background = replace(menu.background, **{name: _converted(name, value)})
 
     def op_set_music(self, menu_id: str, path: str = "") -> None:
         """The music of a menu, from a sound file (``""``: none)."""
-        menu = self._menu(menu_id)
+        menu = self._disc_menu(menu_id)
         menu.music = media_import.menu_music(Path(path)) if path else None
 
     def op_auto_navigation(self, menu_id: str) -> None:
@@ -892,7 +917,7 @@ class Editor:
         """The box of an element as the run of changes being made found it (:meth:`apply`), or
         ``None`` outside such a run.
         """
-        menu = self._run.get_menu(menu_id) if self._run is not None else None
+        menu = self._run.find_menu(menu_id) if self._run is not None else None
         element = menu.get_element(element_id) if menu is not None else None
         return element.extent if element is not None else None
 
@@ -921,7 +946,7 @@ class Editor:
     def op_set_actions(
         self, menu_id: str, element_id: str, actions: Sequence[Mapping[str, Any]]
     ) -> None:
-        self._button(menu_id, element_id).actions = [_read_action(action) for action in actions]
+        self._button(menu_id, element_id).actions = [self._action(action) for action in actions]
 
     def op_set_navigation(
         self, menu_id: str, element_id: str, direction: str, target: str = ""
@@ -935,12 +960,28 @@ class Editor:
     def op_copy_style(self, menu_id: str, element_id: str, everywhere: bool = False) -> None:
         """Gives the other buttons of the menu, or of the project, the look of this one."""
         source = self._button(menu_id, element_id)
-        menus = self.project.menus if everywhere else [self._menu(menu_id)]
+        menus = self.project.every_menu() if everywhere else [self._menu(menu_id)]
         for menu in menus:
             for button in menu.buttons():
                 if button.id != source.id:
                     button.style = copy.deepcopy(source.style)
                     button.font = copy.deepcopy(source.font)
+
+    # -- the pop-up menu of a title ------------------------------------------------------
+    def op_create_popup(self, title_id: str) -> dict[str, str]:
+        """Gives a title the standard pop-up menu, made from its tracks and its chapters as they
+        are now, in place of the one that it may have. The new one takes the identifier of the
+        old one: the screen that shows it goes on showing it, also when the step is undone.
+        """
+        title = self._title(title_id)
+        popup = standard_popup(self.project, title)
+        if title.popup is not None:
+            popup.id = title.popup.id
+        title.popup = popup
+        return {"menu_id": popup.id}
+
+    def op_remove_popup(self, title_id: str) -> None:
+        self._title(title_id).popup = None
 
     # -- titles ----------------------------------------------------------------------
     def _title(self, title_id: str) -> Title:
@@ -987,7 +1028,7 @@ class Editor:
             raise EditError(f"unknown title field: {field}")
 
     def op_set_end_action(self, title_id: str, action: Mapping[str, Any]) -> None:
-        self._title(title_id).end_action = _read_action(action)
+        self._title(title_id).end_action = self._action(action)
 
     def op_move_title(self, title_id: str, delta: int) -> None:
         titles = self.project.titles
@@ -1535,6 +1576,15 @@ def _name(path: PurePath) -> str:
     return PureWindowsPath(path.as_posix()).name
 
 
+def _image_files(menu: Menu) -> list[Path]:
+    """The files of the image elements of a menu."""
+    return [
+        element.path
+        for element in menu.elements
+        if isinstance(element, ImageElement) and element.path is not None
+    ]
+
+
 def _common_tail(a: PurePath, b: PurePath) -> int:
     """Number of parent folders of the same name, going up from the file."""
     left = PureWindowsPath(a.as_posix()).parts[:-1]
@@ -1765,6 +1815,7 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
         "encoding": title.encoding.value,
         "deinterlace": title.deinterlace.value,
         "end_action": _action_state(title.end_action),
+        "popup": _menu_state(title.popup, project, lost) if title.popup is not None else None,
         "chapters": [
             {"time": format_timecode(chapter.time_ms), "name": chapter.name}
             for chapter in title.sorted_chapters()
@@ -1774,10 +1825,24 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
         "subtitles": [
             _subtitle_state(track, number, title, project)
             for track, number in zip(
-                title.subtitle_tracks, numbering(title.subtitle_tracks), strict=True
+                title.subtitle_tracks, _subtitle_numbers(title, project), strict=True
             )
         ],
     }
+
+
+def _subtitle_numbers(title: Title, project: Project) -> list[int | None]:
+    """The number of each subtitle track on the disc, which the buttons ask for: a checked track
+    that the disc cannot take is not on it, and those after it have one less.
+    """
+    frame = project.disc.video_format.size
+    numbers: list[int | None] = []
+    count = 0
+    for track in title.subtitle_tracks:
+        burned = track.enabled and subtitle_source_for(track, title.media, frame) is not None
+        count += burned
+        numbers.append(count if burned else None)
+    return numbers
 
 
 def _subtitle_state(

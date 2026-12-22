@@ -216,6 +216,16 @@
     <string name="subtitles_at_start">All’avvio</string>
     <string name="subtitles_off">Disattivati</string>
     <string name="subtitles_add_file">Aggiungi un file di sottotitoli</string>
+    <string name="title_popup">Menu a comparsa</string>
+    <string name="title_popup_hint">Il tasto Pop-up del telecomando lo mostra sul film, che continua: alcuni pulsanti per l’audio, i sottotitoli e i capitoli. Sperimentale, non ancora provato su un lettore.</string>
+    <string name="title_popup_create">Crea il menu a comparsa</string>
+    <string name="title_popup_edit">Modifica il menu a comparsa</string>
+    <string name="title_popup_again">Rifai il menu a comparsa</string>
+    <string name="title_popup_again_hint">Ha le tracce e i capitoli che il titolo aveva quando è stato creato. Se da allora sono cambiati, rifallo: quello che vi è stato cambiato a mano va perso («Annulla» lo riporta).</string>
+    <string name="title_popup_remove">Rimuovi il menu a comparsa</string>
+    <string name="menu_popup_of">Menu a comparsa di “%1$s”</string>
+    <string name="popup_close">Chiudi il menu</string>
+    <string name="popup_buttons_hint">Ogni pulsante di un menu a comparsa lo chiude; uno senza azione fa solo questo.</string>
     <string name="title_delete">Elimina il titolo</string>
     <string name="disc_edit">Modifica nell’editor</string>
     <string name="disc_project_name">Nome del progetto</string>

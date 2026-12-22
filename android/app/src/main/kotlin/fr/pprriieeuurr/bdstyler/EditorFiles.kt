@@ -187,12 +187,13 @@ class EditorFiles(private val context: Context) {
         return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
-    /** The first frame of a video, as a menu with a video background starts. */
-    fun videoFrame(path: String): Bitmap? {
+    /** The key frame of a video nearest to `atMs`: 0 for the first one, as a menu with a video
+     * background starts. */
+    fun videoFrame(path: String, atMs: Long): Bitmap? {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(path)
-            retriever.getFrameAtTime(0)?.let { frame ->
+            retriever.getFrameAtTime(atMs * 1_000)?.let { frame ->
                 val side = maxOf(frame.width, frame.height)
                 if (side <= SHOWN_SIDE) {
                     frame

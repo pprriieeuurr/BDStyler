@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -133,6 +134,7 @@ private fun TitleDetails(editor: EditorContext, title: TitleState) {
     Chapters(editor, title)
     Audio(editor, title)
     Subtitles(editor, title)
+    PopupMenu(editor, title)
     TitleActions(editor, title)
 }
 
@@ -177,6 +179,47 @@ internal fun TitleEncodingFields(editor: EditorContext, title: TitleState) {
         title.deinterlace,
         { set("deinterlace", it) },
     )
+}
+
+/** The menu that the Pop-up key of the remote shows over the title: made, opened, made again or
+ * removed; `titled`: with its heading (the tablet puts its own above); `shown`: among the
+ * properties of that menu, which is then on the screen already. */
+@Composable
+internal fun PopupMenu(editor: EditorContext, title: TitleState, titled: Boolean = true, shown: Boolean = false) {
+    val model = editor.model
+    val popup = title.popup
+    val focus = LocalFocusManager.current
+    val home = LocalKeyboardHome.current
+    // The time typed for a chapter and not confirmed is applied first: the menu is made from the
+    // chapters, and the phone goes to another tab.
+    val leaveField = { if (home != null) home() else focus.clearFocus() }
+    val create = {
+        leaveField()
+        model.createPopup(title.id, editor.showMenu)
+    }
+
+    if (titled) SectionTitle(stringResource(R.string.title_popup))
+    Text(stringResource(R.string.title_popup_hint), style = MaterialTheme.typography.bodySmall)
+    if (popup == null) {
+        OutlinedButton(onClick = create) { Text(stringResource(R.string.title_popup_create)) }
+        return
+    }
+    Text(stringResource(R.string.title_popup_again_hint), style = MaterialTheme.typography.bodySmall)
+    Column { // not a row: three such names are wider than a phone and than the inspector
+        if (!shown) {
+            OutlinedButton(onClick = {
+                leaveField()
+                model.selectMenu(popup.id)
+                editor.showMenu()
+            }) {
+                Text(stringResource(R.string.title_popup_edit))
+            }
+        }
+        TextButton(onClick = create) { Text(stringResource(R.string.title_popup_again)) }
+        TextButton(onClick = { model.edit("remove_popup", "title_id" to title.id) }) {
+            Text(stringResource(R.string.title_popup_remove), color = MaterialTheme.colorScheme.error)
+        }
+    }
 }
 
 /** The title moved up or down the list of the disc, or deleted. */

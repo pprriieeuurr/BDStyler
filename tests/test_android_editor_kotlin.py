@@ -2832,6 +2832,168 @@ def test_the_texts_of_the_subtitle_row_are_there_in_every_language(folder: str) 
 
 
 # --------------------------------------------------------------------------- #
+# The pop-up menu of a title (issue #13, EXPERIMENTAL)
+# --------------------------------------------------------------------------- #
+def of_the_disc(text: str, name: str) -> str:
+    """What the function ``name`` does only for a menu of the disc: the braces that follow its
+    ``if (owner == null)``, ``owner`` being the title whose pop-up menu is shown.
+    """
+    body = function(text, name)
+    assert re.search(r"val owner = (?:editor\.)?project\.popupOwner\(menu\.id\)", body), name
+    return "\n".join(
+        body[match.end() : closing(body, match.end() - 1)]
+        for match in re.finditer(r"if \(owner == null\) \{", body)
+    )
+
+
+def test_the_title_makes_opens_makes_again_and_removes_its_pop_up_menu() -> None:
+    """One section, on the phone and in the inspector of the tablet: what it asks of the core, and
+    that the menu made is the one that the screen then shows.
+    """
+    text = dict(sources())
+    section = function(text["TitlesTab.kt"], "PopupMenu")
+    created = section.index("title_popup_create")
+    assert section.index("if (popup == null) {") < created < section.index("return")
+    for name in ("title_popup_edit", "title_popup_again", "title_popup_remove"):
+        assert section.index(f"stringResource(R.string.{name})") > section.index("return"), name
+    assert "stringResource(R.string.title_popup_hint)" in section[:created]
+    assert section.count("onClick = create") == 2  # made, and made again
+    assert "model.createPopup(title.id, editor.showMenu)" in section
+    assert re.search(r"model\.selectMenu\(popup\.id\)\s+editor\.showMenu\(\)", section)
+    assert 'model.edit("remove_popup", "title_id" to title.id)' in section
+
+    assert "PopupMenu(editor, title)" in function(text["TitlesTab.kt"], "TitleDetails")
+    assert "PopupMenu(editor, title, titled = false)" in function(
+        text["InspectorTabs.kt"], "TitleTab"
+    )
+    made = block(text["Editor.kt"], "fun createPopup(")
+    assert 'stringOrNull("menu_id")' in made and "selectMenu(menuId)" in made
+    # the phone goes to its tab of the menus, on its own thread
+    assert "viewModelScope.launch { shown() }" in made
+    assert "showMenu = { tab = MENUS }" in text["EditorScreen.kt"]
+
+
+def test_the_answer_of_a_pop_up_menu_made_is_the_menu_to_show(bridge: ModuleType) -> None:
+    bridge.editor_new("movie", "")
+    film = json.loads(bridge.editor_state())["state"]["titles"][0]["id"]
+    done = json.loads(bridge.editor_edit("create_popup", json.dumps({"title_id": film}), ""))
+    [title] = done["state"]["titles"]
+    assert done["error"] is None and done["result"] == {"menu_id": title["popup"]["id"]}
+
+
+def test_the_menu_shown_may_be_the_pop_up_menu_of_a_title() -> None:
+    """Every screen looks for the menu shown among those of the titles too: looked for among the
+    menus of the disc alone, a pop-up menu would leave the canvas at the first change made in it,
+    and a tap on one of its problems would open "this project has no menu".
+    """
+    text = dict(sources())
+    state = text["EditorState.kt"]
+    assert "menus.firstOrNull { it.id == id } ?: popupOwner(id)?.popup" in state
+    assert "titles.firstOrNull { it.popup != null && it.popup.id == id }" in state
+    assert "project.menu(_menuId.value)" in block(text["Editor.kt"], "private fun show(")
+    assert "editor.project.menu(menuId)" in function(text["MenuCanvas.kt"], "MenusTab")
+    assert "project.menu(menuId)" in function(text["TabletEditor.kt"], "TabletEditor")
+    for file, content in text.items():
+        assert not re.search(r"\.menus\.\w+ \{ it\.id == _?menuId", content), file
+
+
+def test_a_pop_up_menu_has_no_background_no_music_and_is_no_menu_of_the_disc() -> None:
+    """What the core refuses for a pop-up menu is not offered for it, on the phone or on the
+    tablet, and the phone offers to remove it in place of deleting it.
+    """
+    text = dict(sources())
+    phone = of_the_disc(text["Properties.kt"], "MenuProperties")
+    for field in ("MenuNameField(", "MenuBackgroundFields(", "MenuMusicField("):
+        assert field in phone, field
+        assert function(text["Properties.kt"], "MenuProperties").count(field) == 1, field
+    entries = of_the_disc(text["MenuCanvas.kt"], "MenuWorkspace")
+    for name in ("menu_duplicate", "menu_delete", "menu_set_main"):
+        assert f"R.string.{name})" in entries, name
+        assert function(text["MenuCanvas.kt"], "MenuWorkspace").count(f"R.string.{name})") == 1
+    workspace = function(text["MenuCanvas.kt"], "MenuWorkspace")
+    assert 'model.edit("remove_popup", "title_id" to owner.id)' in workspace
+
+    tablet = of_the_disc(text["InspectorTabs.kt"], "MenuPropertiesTab")
+    assert "MenuNameField(" in tablet and "MenuMusicField(" in tablet
+    style = function(text["InspectorTabs.kt"], "StyleTab")
+    shown = style.index("if (editor.project.popupOwner(menu.id) == null) {")
+    assert "MenuBackgroundFields(" in style[shown : closing(style, style.index("{", shown))]
+    commands = function(text["TabletEditor.kt"], "windowCommands")
+    assert "val ofDisc = menuId != null && project.popupOwner(menuId) == null" in commands
+    for name, condition in (
+        ("menu_duplicate", "ofDisc"),
+        ("menu_delete", "ofDisc && project.menus.size > 1"),
+        ("menu_set_main", "ofDisc && menuId != project.topMenuId"),
+    ):
+        after = commands[commands.index(f"R.string.{name})") :]
+        asked = re.search(r"enabled = (.*?)[,)]", after)
+        assert asked is not None and asked[1] == condition, name
+
+
+def test_nothing_leads_to_a_pop_up_menu() -> None:
+    """The lists of where a button, the end of a title and the start of the disc lead name the
+    menus of the disc. The phone chooses the menu to show in another one, which has them all.
+    """
+    text = dict(sources())
+    assert "project.menus.map { Choice(it.id, it.name) }" in function(
+        text["Properties.kt"], "ActionFields"
+    )
+    for file, name in (("TitlesTab.kt", "EndAction"), ("DiscTab.kt", "FirstPlay")):
+        lists = function(text[file], name)
+        assert "for (menu in project.menus) options +=" in lists, name
+        assert "popup" not in lists, name
+    pop_ups = "Choice(title.popup.id, stringResource(R.string.menu_popup_of, title.name))"
+    assert f"menus += {pop_ups}" in function(text["MenuCanvas.kt"], "MenuWorkspace")
+
+
+def test_a_pop_up_menu_is_shown_over_its_title() -> None:
+    """The canvas has a frame of the title behind it, and a plain dark ground when there is none:
+    not the background of the menu, which the disc does not use. The status of the tablet names
+    the title, a pop-up menu having no number among the menus.
+    """
+    text = dict(sources())
+    canvas = function(text["MenuCanvas.kt"], "MenuCanvas")
+    assert (
+        "if (film == null) menu.background else "
+        'BackgroundState("video", NO_FILM, null, film.path, "contain")' in canvas
+    )
+    assert "atMs = frameAt" in canvas and "film.durationMs / 10" in canvas
+    _, rest = drawing()
+    assert '(background.kind == "color" || (film != null && backgroundImage == null))' in rest
+    assert "film = owner" in function(text["MenuCanvas.kt"], "MenuWorkspace")
+    assert "film = editor.project.popupOwner(menu.id)" in function(
+        text["TabletCanvas.kt"], "CanvasViewport"
+    )
+    status = function(text["TabletBars.kt"], "TabletStatusBar")
+    assert "stringResource(R.string.menu_popup_of, owner.name)" in status
+    # the frame of the instant asked, and not the one kept for the start of the same video
+    assert '"$path|${File(path).lastModified()}|$atMs"' in text["Editor.kt"]
+    assert "getFrameAtTime(atMs * 1_000)" in text["EditorFiles.kt"]  # in microseconds
+
+
+def test_a_button_of_a_pop_up_menu_says_that_it_closes_the_menu(editor: ModuleType) -> None:
+    """A button without an action, or whose action is "nothing", closes the menu; one line says that
+    every button does. An action added concerns the title of the menu: a chapter of it.
+    """
+    text = dict(sources())["Properties.kt"]
+    actions = function(text, "ButtonActions")
+    assert (
+        "if (owner != null && actions.isEmpty()) Text(stringResource(R.string.popup_close))"
+        in actions
+    )
+    assert "if (owner != null) Text(stringResource(R.string.popup_buttons_hint)" in actions
+    kinds = actions[actions.index("val kind = when {") :]
+    assert re.match(r'val kind = when \{\s+owner != null -> "play_chapter"', kinds)
+    assert "defaultAction(editor.project, kind, owner)" in kinds
+    chosen = function(text, "defaultAction")
+    assert '"jump_title", "play_chapter" -> ActionState(kind, titleId = (owner ?: ' in chosen
+    fields = function(text, "ActionFields")
+    assert "change(defaultAction(project, it, owner)" in fields
+    assert 'if (it.key == "none") Choice(it.key, close) else it' in fields
+    assert "none" in {each["key"] for each in editor.choices()["action_kinds"]}
+
+
+# --------------------------------------------------------------------------- #
 # The texts
 # --------------------------------------------------------------------------- #
 def texts(folder: str) -> dict[str, list[str]]:
@@ -2927,6 +3089,119 @@ def test_the_effects_have_the_names_that_the_desktop_application_gives_them() ->
     properties = dict(sources())["Properties.kt"]
     for name in LABELS:
         assert f"stringResource(R.string.{name})" in properties, name
+
+
+#: The words of the pop-up menu, the same in the desktop application, the application and the
+#: guides: in English, French, German, Spanish and Italian.
+POPUP_LABELS = {
+    "title_popup": (
+        "Pop-up menu",
+        "Menu pop-up",
+        "Pop-up-Menü",
+        "Menú emergente",
+        "Menu a comparsa",
+    ),
+    "title_popup_create": (
+        "Create the pop-up menu",
+        "Créer le menu pop-up",
+        "Pop-up-Menü erstellen",
+        "Crear el menú emergente",
+        "Crea il menu a comparsa",
+    ),
+    "title_popup_edit": (
+        "Edit the pop-up menu",
+        "Modifier le menu pop-up",
+        "Pop-up-Menü bearbeiten",
+        "Editar el menú emergente",
+        "Modifica il menu a comparsa",
+    ),
+    "title_popup_again": (
+        "Make the pop-up menu again",
+        "Refaire le menu pop-up",
+        "Pop-up-Menü neu erstellen",
+        "Rehacer el menú emergente",
+        "Rifai il menu a comparsa",
+    ),
+    "title_popup_remove": (
+        "Remove the pop-up menu",
+        "Retirer le menu pop-up",
+        "Pop-up-Menü entfernen",
+        "Quitar el menú emergente",
+        "Rimuovi il menu a comparsa",
+    ),
+    "popup_close": (
+        "Close the menu",
+        "Fermer le menu",
+        "Menü schließen",
+        "Cerrar el menú",
+        "Chiudi il menu",
+    ),
+}
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_pop_up_menu_has_the_same_words_everywhere(folder: str) -> None:
+    """Those of the table, and those that the catalogs of the desktop application give to the same
+    French texts (``tests/test_i18n.py`` says which ones they do not have yet).
+    """
+    position = ("values", *LANGUAGES).index(folder)
+    found = texts(folder)
+    for name, words in POPUP_LABELS.items():
+        assert found[name] == [words[position]], name
+    language = folder.partition("-")[2] or "en"
+    if language != SOURCE_LANGUAGE:
+        catalog = parse_po((LOCALE_DIR / f"{language}.po").read_text(encoding="utf-8"))
+        translated = {
+            message.msgid: message.translations[0]
+            for message in catalog
+            if message.msgctxt is None and not message.obsolete and message.translations[0]
+        }
+        for words in POPUP_LABELS.values():
+            assert translated.get(words[1], words[position]) == words[position], words[1]
+
+
+@pytest.mark.parametrize("folder", ["values", *LANGUAGES])
+def test_the_texts_of_the_pop_up_menu_say_the_key_and_that_no_player_was_tried(
+    folder: str,
+) -> None:
+    found = texts(folder)
+    [hint] = found["title_popup_hint"]
+    [again] = found["title_popup_again_hint"]
+    [closing_line] = found["popup_buttons_hint"]
+    key, said, tried, undo = {
+        "values": ("Pop-up key", "Experimental", "not tried on a player yet", "“Undo”"),
+        "values-fr": (
+            "touche Pop-up",
+            "Expérimental",
+            "pas encore essayé sur une platine",
+            "« Annuler »",
+        ),
+        "values-de": (
+            "Pop-up-Taste",
+            "Experimentell",
+            "noch nicht auf einem Player ausprobiert",
+            "„Rückgängig“",
+        ),
+        "values-es": (
+            "tecla Pop-up",
+            "Experimental",
+            "aún no probado en un reproductor",
+            "«Deshacer»",
+        ),
+        "values-it": (
+            "tasto Pop-up",
+            "Sperimentale",
+            "non ancora provato su un lettore",
+            "«Annulla»",
+        ),
+    }[folder]
+    assert key in hint and said in hint and tried in hint
+    assert undo in again and undo.strip("“”«»„ ") == found["editor_undo"][0]
+    assert placeholders(hint + again + closing_line) == []
+    assert placeholders(found["menu_popup_of"][0]) == ["%1$s"]
+    if folder != "values-fr":  # no French left in a language that is not French
+        for text in (hint, again, closing_line, found["menu_popup_of"][0]):
+            assert not re.search(r"[çâêîôûëïÿœæ]| :", text)
 
 
 #: The two offsets of a shadow, by the text that the desktop application has translated.

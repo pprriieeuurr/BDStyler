@@ -76,10 +76,15 @@ private fun FileProperty(label: String, path: String?, choose: () -> Unit, remov
 /** The properties of the menu shown, and the list of its elements. */
 @Composable
 fun MenuProperties(editor: EditorContext, menu: MenuState) {
-    SectionTitle(stringResource(R.string.menu_title))
-    MenuNameField(editor, menu)
-    MenuBackgroundFields(editor, menu)
-    MenuMusicField(editor, menu)
+    val owner = editor.project.popupOwner(menu.id)
+    if (owner == null) {
+        SectionTitle(stringResource(R.string.menu_title))
+        MenuNameField(editor, menu)
+        MenuBackgroundFields(editor, menu)
+        MenuMusicField(editor, menu)
+    } else { // a pop-up menu goes by its title, and is shown over it: no background, no music
+        PopupMenu(editor, owner, shown = true)
+    }
     MenuDefaultButtonField(editor, menu)
 
     SectionTitle(stringResource(R.string.menu_elements))
@@ -703,10 +708,12 @@ internal fun ButtonThumbnailFields(editor: EditorContext, button: ElementContent
     }
 }
 
-/** What the button does, in order, as the player runs the commands. */
+/** What the button does, in order, as the player runs the commands. Every button of a pop-up menu
+ * closes it: one that does nothing else is its "close" button. */
 @Composable
 internal fun ButtonActions(editor: EditorContext, menu: MenuState, element: ElementState, button: ElementContent.Push) {
     val actions = button.actions
+    val owner = editor.project.popupOwner(menu.id)
 
     fun put(next: List<ActionState>, merge: String = "") = editor.model.edit(
         "set_actions",
@@ -716,6 +723,7 @@ internal fun ButtonActions(editor: EditorContext, menu: MenuState, element: Elem
         merge = merge,
     )
 
+    if (owner != null && actions.isEmpty()) Text(stringResource(R.string.popup_close))
     actions.forEachIndexed { index, action ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${index + 1}.", Modifier.weight(1f))
@@ -729,16 +737,21 @@ internal fun ButtonActions(editor: EditorContext, menu: MenuState, element: Elem
                 put(actions.filterIndexed { each, _ -> each != index })
             }
         }
-        ActionFields(editor, action, Triple(editor.generation, element.id, index)) { next, merge ->
+        ActionFields(editor, action, owner, Triple(editor.generation, element.id, index)) { next, merge ->
             put(actions.mapIndexed { each, old -> if (each == index) next else old }, merge)
         }
     }
     TextButton(onClick = {
-        val kind = if (editor.project.titles.isEmpty()) "none" else "jump_title"
-        put(actions + defaultAction(editor.project, kind))
+        val kind = when {
+            owner != null -> "play_chapter"
+            editor.project.titles.isEmpty() -> "none"
+            else -> "jump_title"
+        }
+        put(actions + defaultAction(editor.project, kind, owner))
     }) {
         Text(stringResource(R.string.action_add))
     }
+    if (owner != null) Text(stringResource(R.string.popup_buttons_hint), style = MaterialTheme.typography.bodySmall)
 }
 
 private fun <T> List<T>.swapped(first: Int, second: Int): List<T> =
@@ -747,28 +760,32 @@ private fun <T> List<T>.swapped(first: Int, second: Int): List<T> =
         it[second] = this[first]
     }
 
-/** An action of a kind just chosen, on what it most likely concerns (as on the desktop). */
-fun defaultAction(project: ProjectState, kind: String): ActionState = when (kind) {
-    "jump_title", "play_chapter" -> ActionState(kind, titleId = project.titles.firstOrNull()?.id)
+/** An action of a kind just chosen, on what it most likely concerns (as on the desktop): for a
+ * button of the pop-up menu of `owner`, that title. */
+fun defaultAction(project: ProjectState, kind: String, owner: TitleState? = null): ActionState = when (kind) {
+    "jump_title", "play_chapter" -> ActionState(kind, titleId = (owner ?: project.titles.firstOrNull())?.id)
     "set_audio" -> ActionState(kind, streamNumber = 1)
     else -> ActionState(kind)
 }
 
-/** The kind of an action and what it concerns. */
+/** The kind of an action and what it concerns; `owner`: the title of the pop-up menu it is in. */
 @Composable
 private fun ActionFields(
     editor: EditorContext,
     action: ActionState,
+    owner: TitleState?,
     sync: Any,
     change: (ActionState, String) -> Unit,
 ) {
     val project = editor.project
+    val close = stringResource(R.string.popup_close)
+    val kinds = editor.choices.list("action_kinds")
     Column(Modifier.padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ChoiceField(
             stringResource(R.string.action_kind),
-            editor.choices.list("action_kinds"),
+            if (owner == null) kinds else kinds.map { if (it.key == "none") Choice(it.key, close) else it },
             action.kind,
-            { change(defaultAction(project, it), "") },
+            { change(defaultAction(project, it, owner), "") },
         )
         if (action.kind == "jump_title" || action.kind == "play_chapter") {
             val titles = project.titles.map { Choice(it.id, it.name) }

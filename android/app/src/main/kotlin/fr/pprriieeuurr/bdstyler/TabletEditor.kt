@@ -85,7 +85,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
     val usage by model.usage.collectAsState()
     val message by model.message.collectAsState()
     val closing by model.closing.collectAsState()
-    val menu = project.menus.firstOrNull { it.id == menuId }
+    val menu = project.menu(menuId)
     val element = menu?.elements?.firstOrNull { it.id == elementId }
     val title = project.title(titleId)
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
@@ -241,7 +241,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                             editor,
                             menu,
                             element,
-                            titleId,
+                            titleId ?: project.popupOwner(menuId)?.id, // a pop-up menu is not among the menus
                             metrics,
                             showTitle = {
                                 model.selectTitle(it)
@@ -446,6 +446,7 @@ private fun windowCommands(
     val display = stringResource(R.string.command_group_view)
     val menuId = menu?.id
     val elementId = element?.id
+    val ofDisc = menuId != null && project.popupOwner(menuId) == null // and not the pop-up menu of a title
     val commands = mutableListOf<Command>()
 
     commands += Command(
@@ -526,18 +527,18 @@ private fun windowCommands(
         }
     }
 
-    commands += Command(stringResource(R.string.menu_duplicate), menus, icon = "duplicate", enabled = menuId != null) {
+    commands += Command(stringResource(R.string.menu_duplicate), menus, icon = "duplicate", enabled = ofDisc) {
         if (menuId != null) model.addMenu(menuId)
     }
     commands += Command(
         stringResource(R.string.menu_delete), menus, icon = "delete",
-        enabled = menuId != null && project.menus.size > 1,
+        enabled = ofDisc && project.menus.size > 1,
     ) {
         if (menuId != null) model.edit("delete_menu", "menu_id" to menuId)
     }
     commands += Command(
         stringResource(R.string.menu_set_main), menus, icon = "star",
-        enabled = menuId != null && menuId != project.topMenuId,
+        enabled = ofDisc && menuId != project.topMenuId,
     ) {
         if (menuId != null) model.edit("set_top_menu", "menu_id" to menuId)
     }

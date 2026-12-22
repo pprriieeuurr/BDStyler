@@ -214,6 +214,16 @@
     <string name="subtitles_at_start">Beim Start</string>
     <string name="subtitles_off">Aus</string>
     <string name="subtitles_add_file">Untertiteldatei hinzufügen</string>
+    <string name="title_popup">Pop-up-Menü</string>
+    <string name="title_popup_hint">Die Pop-up-Taste der Fernbedienung zeigt es über dem Film, der weiterläuft: einige Schaltflächen für den Ton, die Untertitel und die Kapitel. Experimentell, noch nicht auf einem Player ausprobiert.</string>
+    <string name="title_popup_create">Pop-up-Menü erstellen</string>
+    <string name="title_popup_edit">Pop-up-Menü bearbeiten</string>
+    <string name="title_popup_again">Pop-up-Menü neu erstellen</string>
+    <string name="title_popup_again_hint">Es hat die Spuren und die Kapitel, die der Titel beim Erstellen hatte. Haben sie sich seitdem geändert, erstellen Sie es neu: Was darin von Hand geändert wurde, geht dann verloren („Rückgängig“ holt es zurück).</string>
+    <string name="title_popup_remove">Pop-up-Menü entfernen</string>
+    <string name="menu_popup_of">Pop-up-Menü von „%1$s“</string>
+    <string name="popup_close">Menü schließen</string>
+    <string name="popup_buttons_hint">Jede Schaltfläche eines Pop-up-Menüs schließt es; eine ohne Aktion tut nur das.</string>
     <string name="title_delete">Titel löschen</string>
     <string name="disc_edit">Im Editor bearbeiten</string>
     <string name="disc_project_name">Name des Projekts</string>

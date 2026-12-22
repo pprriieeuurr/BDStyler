@@ -23,6 +23,13 @@ data class ProjectState(
     val variants: List<VariantState>,
 ) {
     fun title(id: String?): TitleState? = titles.firstOrNull { it.id == id }
+
+    /** The menu of that identifier: a menu of the disc, or the pop-up menu of a title. The menus that
+     * a button can lead to are `menus` alone. */
+    fun menu(id: String?): MenuState? = menus.firstOrNull { it.id == id } ?: popupOwner(id)?.popup
+
+    /** The title whose pop-up menu has that identifier; null: a menu of the disc, or none. */
+    fun popupOwner(id: String?): TitleState? = titles.firstOrNull { it.popup != null && it.popup.id == id }
 }
 
 data class DiscState(
@@ -151,6 +158,8 @@ data class LookState(val fill: String, val borderColor: String, val borderWidth:
 data class TitleState(
     val id: String,
     val name: String,
+    /** Where the video is on the phone (null: the title has none yet). */
+    val path: String?,
     val file: String,
     val missing: Boolean,
     val symbol: String,
@@ -160,6 +169,8 @@ data class TitleState(
     val encoding: String,
     val deinterlace: String,
     val endAction: ActionState,
+    /** The menu that the Pop-up key of the remote shows over the title (null: none). */
+    val popup: MenuState?,
     val chapters: List<ChapterState>,
     val sourceChapters: Int,
     val audio: List<AudioState>,
@@ -452,6 +463,7 @@ private fun parseElement(element: JSONObject): ElementState {
 private fun parseTitle(title: JSONObject) = TitleState(
     id = title.getString("id"),
     name = title.getString("name"),
+    path = title.stringOrNull("path"),
     file = title.getString("file"),
     missing = title.getBoolean("missing"),
     symbol = title.getString("symbol"),
@@ -461,6 +473,7 @@ private fun parseTitle(title: JSONObject) = TitleState(
     encoding = title.getString("encoding"),
     deinterlace = title.getString("deinterlace"),
     endAction = parseAction(title.getJSONObject("end_action")),
+    popup = title.optJSONObject("popup")?.let(::parseMenu),
     chapters = title.list("chapters") { ChapterState(it.getString("time"), it.getString("name")) },
     sourceChapters = title.getInt("source_chapters"),
     audio = title.list("audio") {

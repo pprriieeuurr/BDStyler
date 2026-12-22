@@ -29,6 +29,7 @@ from bdstyler.core.disc_choices import (
     field_heading,
 )
 from bdstyler.core.disc_start import title_start
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.subtitle_look import font_note
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
@@ -45,6 +46,7 @@ from bdstyler.models import (
     FPS_25,
     Action,
     ActionKind,
+    Chapter,
     Deinterlace,
     DiscSettings,
     ElementKind,
@@ -1319,6 +1321,113 @@ def test_what_starts_the_disc_follows_a_deletion_on_the_phone_as_on_the_desktop(
     else:
         ops.delete_menu(doc, ids[deleted])
         session.apply("delete_menu", {"menu_id": ids[deleted]})
+    assert session.project == doc.project
+    doc.undo_stack.undo()
+    session.undo()
+    assert session.project == doc.project == sample_project
+
+
+# --------------------------------------------------------------------------- #
+# The pop-up menu of a title (issue #13)
+# --------------------------------------------------------------------------- #
+def popups(project: Project) -> list[Any]:
+    """The pop-up menu of each title (``None``: it has none), apart from the identifiers."""
+    return [
+        without_ids(title.popup) if title.popup is not None else None for title in project.titles
+    ]
+
+
+def test_the_pop_up_menu_of_a_title_is_made_and_removed_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    """Made, made again after the title has changed, and removed: the same menu each time, and one
+    step of Undo for each. Removed again, it is no step.
+    """
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    film = sample_project.titles[0].id
+    menus = [without_ids(menu) for menu in sample_project.menus]
+    chapters = [Chapter(time_ms=time) for time in (0, 60_000, 120_000)]
+
+    def same() -> list[Any]:
+        assert popups(session.project) == popups(doc.project)
+        assert [without_ids(menu) for menu in session.project.menus] == menus
+        assert [without_ids(menu) for menu in doc.project.menus] == menus
+        return popups(session.project)
+
+    seen = [same()]
+    assert seen == [[None, None]]
+    ops.add_popup(doc, film)
+    session.apply("create_popup", {"title_id": film})
+    seen.append(same())
+    doc.require_title(film).chapters = copy.deepcopy(chapters)  # outside the steps of both
+    session.project.titles[0].chapters = copy.deepcopy(chapters)
+    ops.add_popup(doc, film)
+    session.apply("create_popup", {"title_id": film})
+    seen.append(same())
+    assert seen[1] != seen[2] and None not in (seen[1][0], seen[2][0])
+    for _ in range(2):  # the second time, there is nothing left to remove
+        ops.remove_popup(doc, film)
+        session.apply("remove_popup", {"title_id": film})
+    assert same() == seen[0]
+    for expected in reversed(seen):
+        doc.undo_stack.undo()
+        session.undo()
+        assert same() == expected
+
+
+@pytest.mark.parametrize("name", ["duplicate", "front", "left", "navigation", "delete"])
+def test_the_same_command_gives_the_same_pop_up_menu(
+    editor: ModuleType, sample_project: Project, name: str
+) -> None:
+    """The commands of a menu, in the pop-up menu of a title."""
+    title = sample_project.titles[0]
+    popup = title.popup = standard_popup(sample_project, title)
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    target = popup.buttons()[0].id
+    where = {"menu_id": popup.id, "element_id": target}
+    if name == "duplicate":
+        ops.duplicate_elements(doc, popup.id, [target])
+        session.apply("duplicate_element", where)
+    elif name == "front":
+        ops.reorder_elements(doc, popup.id, [target], "front")
+        session.apply("reorder_element", {**where, "mode": "front"})
+    elif name == "left":
+        ops.align_elements(doc, popup.id, [target], "left")
+        session.apply("align_element", {**where, "mode": "left"})
+    elif name == "navigation":
+        ops.apply_auto_navigation(doc, popup.id)
+        session.apply("auto_navigation", {"menu_id": popup.id})
+    else:
+        ops.delete_elements(doc, popup.id, [target])
+        session.apply("delete_element", where)
+    assert popups(session.project) == popups(doc.project) != popups(sample_project)
+
+
+def test_a_pop_up_menu_follows_the_size_of_the_disc_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    title = sample_project.titles[0]
+    title.popup = standard_popup(sample_project, title)
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    ops.set_video_format(doc, VideoFormat.HD_720)
+    session.apply("set_disc", {"field": "video_format", "value": "720"})
+    assert session.project == doc.project
+    changed = session.project.titles[0].popup
+    assert changed.size == (1280, 720) and without_ids(changed) != without_ids(title.popup)
+
+
+def test_a_title_deleted_takes_its_pop_up_menu_with_it_as_on_the_desktop(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    title = sample_project.titles[0]
+    title.popup = standard_popup(sample_project, title)
+    doc = ProjectDocument(copy.deepcopy(sample_project))
+    session = editor.Editor(copy.deepcopy(sample_project))
+    ops.delete_title(doc, title.id)
+    session.apply("delete_title", {"title_id": title.id})
     assert session.project == doc.project
     doc.undo_stack.undo()
     session.undo()

@@ -8,6 +8,7 @@ window shows up say it as the code does.
 from __future__ import annotations
 
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -315,3 +316,37 @@ def test_each_language_of_the_guide_says_that_a_tablet_has_shown_the_window_only
             encoding="utf-8"
         )
         assert said in text, language
+
+
+def test_the_tablet_says_over_which_title_a_pop_up_menu_is_shown() -> None:
+    """A pop-up menu (issue #13) is not among the menus of the side panel: the row of its title is
+    marked there while it is on the canvas, and the status bar names the title in place of "Menu 1
+    of 2"."""
+    window = function(kotlin("TabletEditor.kt"), "TabletEditor")
+    sidebar = window[window.index("TabletSidebar(") : window.index("showTitle = {")]
+    assert "titleId ?: project.popupOwner(menuId)?.id," in sidebar
+    status = " ".join(function(kotlin("TabletBars.kt"), "TabletStatusBar").split())
+    assert (
+        "if (owner == null) { stringResource(R.string.status_menu, number, project.menus.size) } "
+        "else { stringResource(R.string.menu_popup_of, owner.name) }" in status
+    )
+
+
+def test_each_language_of_the_guide_names_the_commands_of_a_pop_up_menu_as_they_read() -> None:
+    commands = (
+        "title_popup_create",
+        "title_popup_edit",
+        "title_popup_again",
+        "title_popup_remove",
+        "popup_close",
+    )
+    for language in LANGUAGES:
+        folder = "values" if language == "en" else f"values-{language}"
+        file = ROOT / "android" / "app" / "src" / "main" / "res" / folder / "strings.xml"
+        shown = {each.get("name"): each.text or "" for each in ET.parse(file).getroot()}
+        path = ROOT / "docs" / "user-guide" / language / "12-android.md"
+        text = " ".join(path.read_text(encoding="utf-8").split())
+        for name in commands:
+            assert f"**{shown[name]}**" in text, (language, name)
+        before, _, _ = shown["menu_popup_of"].partition("%1$s")  # then the name of a title
+        assert text.count(f"**{before}") == 2, language  # on the phone, and on a tablet

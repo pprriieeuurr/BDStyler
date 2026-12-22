@@ -53,6 +53,9 @@ import kotlin.math.roundToInt
 /** Moves and sizes snap to this many pixels of the menu. */
 private const val SNAP = 10
 
+/** What stands for the picture of a title that cannot be shown, behind its pop-up menu. */
+private const val NO_FILM = "#262626FF"
+
 /** The menus of the project: the one shown, its elements, and the properties of what is
  * selected. */
 @Composable
@@ -60,7 +63,7 @@ fun MenusTab(editor: EditorContext) {
     val model = editor.model
     val menuId by model.menuId.collectAsState()
     val elementId by model.elementId.collectAsState()
-    val menu = editor.project.menus.firstOrNull { it.id == menuId }
+    val menu = editor.project.menu(menuId)
     if (menu == null) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.editor_no_menu))
@@ -105,23 +108,28 @@ private fun MenuWorkspace(editor: EditorContext, menu: MenuState, element: Eleme
     val buttonState by model.buttonState.collectAsState()
     val pictures by model.pictures.collectAsState()
     val mainMenu = project.topMenuId
+    val owner = project.popupOwner(menu.id) // the title that a pop-up menu is shown over
+    val menus = project.menus.map { Choice(it.id, (if (it.id == mainMenu) "★ " else "") + it.name) }.toMutableList()
+    for (title in project.titles) {
+        if (title.popup != null) menus += Choice(title.popup.id, stringResource(R.string.menu_popup_of, title.name))
+    }
 
     Row(verticalAlignment = Alignment.Bottom) {
-        ChoiceField(
-            "",
-            project.menus.map { Choice(it.id, (if (it.id == mainMenu) "★ " else "") + it.name) },
-            menu.id,
-            model::selectMenu,
-            modifier = Modifier.weight(1f),
-        )
+        ChoiceField("", menus, menu.id, model::selectMenu, modifier = Modifier.weight(1f))
         SymbolButton("＋", stringResource(R.string.menu_add)) { model.addMenu() }
         MenuButton("⋮") { close ->
-            MenuEntry(stringResource(R.string.menu_duplicate), close) { model.addMenu(menu.id) }
-            MenuEntry(stringResource(R.string.menu_delete), close, enabled = project.menus.size > 1) {
-                model.edit("delete_menu", "menu_id" to menu.id)
-            }
-            MenuEntry(stringResource(R.string.menu_set_main), close, enabled = menu.id != mainMenu) {
-                model.edit("set_top_menu", "menu_id" to menu.id)
+            if (owner == null) {
+                MenuEntry(stringResource(R.string.menu_duplicate), close) { model.addMenu(menu.id) }
+                MenuEntry(stringResource(R.string.menu_delete), close, enabled = project.menus.size > 1) {
+                    model.edit("delete_menu", "menu_id" to menu.id)
+                }
+                MenuEntry(stringResource(R.string.menu_set_main), close, enabled = menu.id != mainMenu) {
+                    model.edit("set_top_menu", "menu_id" to menu.id)
+                }
+            } else {
+                MenuEntry(stringResource(R.string.title_popup_remove), close) {
+                    model.edit("remove_popup", "title_id" to owner.id)
+                }
             }
             MenuEntry(stringResource(R.string.menu_auto_navigation), close) {
                 model.edit("auto_navigation", "menu_id" to menu.id)
@@ -176,7 +184,14 @@ private fun MenuWorkspace(editor: EditorContext, menu: MenuState, element: Eleme
             }
         }
     }
-    MenuCanvas(model, menu, element, pictures, Modifier.fillMaxWidth().aspectRatio(menu.width.toFloat() / menu.height))
+    MenuCanvas(
+        model,
+        menu,
+        element,
+        pictures,
+        Modifier.fillMaxWidth().aspectRatio(menu.width.toFloat() / menu.height),
+        film = owner,
+    )
     for (picture in pictures.values.mapNotNull { it.error }.distinct()) ErrorText(picture)
     Text(stringResource(R.string.editor_canvas_hint), style = MaterialTheme.typography.bodySmall)
 }
@@ -187,7 +202,9 @@ private data class Drag(val from: MenuState, val rect: IntRect)
 /**
  * The menu as the disc shows it, its elements drawn by the core. A touch selects an element; the
  * element selected moves when dragged, and its corner resizes it. `modifier` gives its size: the
- * width of the screen on the phone, the zoomed size of the menu on the tablet.
+ * width of the screen on the phone, the zoomed size of the menu on the tablet. `film`: the title
+ * that a pop-up menu is shown over; a frame of it stands behind the menu, whose own background the
+ * disc does not use.
  */
 @Composable
 internal fun MenuCanvas(
@@ -196,15 +213,17 @@ internal fun MenuCanvas(
     selected: ElementState?,
     pictures: Map<String, ElementPicture>,
     modifier: Modifier = Modifier,
+    film: TitleState? = null,
 ) {
-    val background = menu.background
+    val background = if (film == null) menu.background else BackgroundState("video", NO_FILM, null, film.path, "contain")
+    val frameAt = if (film == null) 0L else film.durationMs / 10 // a film often starts on a black picture
     val backgroundPath = when (background.kind) {
         "image" -> background.image
         "video" -> background.video
         else -> null
     }
-    val backgroundImage by produceState<ImageBitmap?>(null, backgroundPath, background.kind) {
-        value = backgroundPath?.let { model.fileImage(it, video = background.kind == "video") }
+    val backgroundImage by produceState<ImageBitmap?>(null, backgroundPath, background.kind, frameAt) {
+        value = backgroundPath?.let { model.fileImage(it, video = background.kind == "video", atMs = frameAt) }
     }
     val fileImages = HashMap<String, ImageBitmap?>()
     for (element in menu.elements) {
@@ -268,7 +287,9 @@ internal fun MenuCanvas(
         val scale = size.width / menu.width
         val screen = Rect(Offset.Zero, size)
         drawRect(Color.Black)
-        if (background.kind == "color") drawRect(projectColor(background.color))
+        if (background.kind == "color" || (film != null && backgroundImage == null)) {
+            drawRect(projectColor(background.color))
+        }
         backgroundImage?.let { drawFitted(it, screen, background.fit) }
 
         fun place(element: ElementState): Rect {

@@ -229,7 +229,14 @@ internal fun CanvasViewport(
                 )
                 .border(1.dp, bd.fieldBorder),
         ) {
-            MenuCanvas(model, menu, element, pictures, Modifier.fillMaxSize())
+            MenuCanvas(
+                model,
+                menu,
+                element,
+                pictures,
+                Modifier.fillMaxSize(),
+                film = editor.project.popupOwner(menu.id),
+            )
         }
         // Why an element is not drawn: under the menu on the phone, here over the ground, so that it
         // is read at any zoom.

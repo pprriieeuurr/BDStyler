@@ -329,7 +329,7 @@ def _title(title: Title) -> dict[str, Any]:
 
 
 def _menu(project: Project, menu_id: str) -> Menu:
-    menu = project.get_menu(menu_id)
+    menu = project.find_menu(menu_id)
     assert menu is not None, menu_id
     return menu
 

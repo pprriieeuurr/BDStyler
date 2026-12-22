@@ -225,6 +225,16 @@
     <string name="subtitles_at_start">At start</string>
     <string name="subtitles_off">Off</string>
     <string name="subtitles_add_file">Add a subtitle file</string>
+    <string name="title_popup">Pop-up menu</string>
+    <string name="title_popup_hint">The Pop-up key of the remote shows it over the movie, which plays on: a few buttons for the sound, the subtitles and the chapters. Experimental, not tried on a player yet.</string>
+    <string name="title_popup_create">Create the pop-up menu</string>
+    <string name="title_popup_edit">Edit the pop-up menu</string>
+    <string name="title_popup_again">Make the pop-up menu again</string>
+    <string name="title_popup_again_hint">It has the tracks and the chapters that the title had when it was made. If they have changed since, make it again: what was changed in it by hand is then lost (“Undo” brings it back).</string>
+    <string name="title_popup_remove">Remove the pop-up menu</string>
+    <string name="menu_popup_of">Pop-up menu of “%1$s”</string>
+    <string name="popup_close">Close the menu</string>
+    <string name="popup_buttons_hint">Every button of a pop-up menu closes it; one without an action does only that.</string>
     <string name="title_delete">Delete the title</string>
     <string name="disc_edit">Edit in the editor</string>
     <string name="disc_project_name">Name of the project</string>

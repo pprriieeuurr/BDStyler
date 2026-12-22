@@ -268,7 +268,7 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
     /** Shows the project, keeping the menu and the element selected if they are still there. */
     private fun show(state: JSONObject) {
         val project = parseProject(state)
-        val menu = project.menus.firstOrNull { it.id == _menuId.value }
+        val menu = project.menu(_menuId.value)
             ?: project.menus.firstOrNull { it.id == project.topMenuId }
             ?: project.menus.firstOrNull()
         _menuId.value = menu?.id
@@ -371,6 +371,15 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
             edit("add_menu", then = then)
         } else {
             edit("duplicate_menu", "menu_id" to menuId, then = then)
+        }
+    }
+
+    /** Gives a title the standard pop-up menu, in place of the one that it may have, and chooses
+     * it; the screen is then told (`shown`), on its own thread. */
+    fun createPopup(titleId: String, shown: () -> Unit) = edit("create_popup", "title_id" to titleId) { result ->
+        (result as? JSONObject)?.stringOrNull("menu_id")?.let { menuId ->
+            selectMenu(menuId)
+            viewModelScope.launch { shown() }
         }
     }
 
@@ -538,11 +547,12 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
         return bitmap.asImageBitmap()
     }
 
-    /** The picture of a file of the user's, or the first frame of a video; null if unreadable. */
-    suspend fun fileImage(path: String, video: Boolean): ImageBitmap? = withContext(Dispatchers.IO) {
-        val key = "$path|${File(path).lastModified()}"
+    /** The picture of a file of the user's, or the frame of a video at `atMs` (the first one by
+     * default); null if unreadable. */
+    suspend fun fileImage(path: String, video: Boolean, atMs: Long = 0): ImageBitmap? = withContext(Dispatchers.IO) {
+        val key = "$path|${File(path).lastModified()}|$atMs"
         loaded.get(key)
-            ?: runCatching { if (video) files.videoFrame(path) else files.picture(path) }
+            ?: runCatching { if (video) files.videoFrame(path, atMs) else files.picture(path) }
                 .getOrNull()
                 ?.asImageBitmap()
                 ?.also { loaded.put(key, it) }
