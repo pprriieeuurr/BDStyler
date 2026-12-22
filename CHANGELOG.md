@@ -11,6 +11,21 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.1.1 — 2026-12-23
+
+One fix, in the panel on the right of the window. Nothing changes in the project file, in the templates or
+in what is written on a disc.
+
+### Fixed
+
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written. Both rows also show a name that looks like HTML (`<b>`, which Linux and
+  macOS accept in a name) as it is written. The lines that are still followed ([SECURITY](SECURITY.md))
+  have the same defect, and get the fix in their next release.
+
 ## 2.1.0 — 2026-12-22
 
 Two requests of users: a template can **keep some of its pictures and musics as links** to their files
