@@ -1,6 +1,6 @@
 """Schema 8 of the project file: the pop-up menu that a title may have (issue #13).
 
-Release 2.0 and the ones before it read a project with the fields they know and write only those: a
+Release 2.1 and the ones before it read a project with the fields they know and write only those: a
 title that has a pop-up menu would come back without it when such a version saved the file again.
 Hence the new schema, so that they refuse the file instead.
 """

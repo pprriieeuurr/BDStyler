@@ -17,6 +17,7 @@ import pytest
 
 import bdstyler
 from bdstyler.gui import links
+from bdstyler.models import Project
 
 ROOT = Path(__file__).resolve().parents[1]
 FORMS = ROOT / ".github" / "ISSUE_TEMPLATE"
@@ -124,6 +125,33 @@ def test_the_lines_that_receive_fixes_are_the_ones_of_the_releases() -> None:
     # The fixes of a line are tested like those of main: the CI runs on the pushes to its branch.
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert re.search(r'^    branches: \[main, "\[0-9\]\+\.\[0-9\]\+\.x"\]$', workflow, re.MULTILINE)
+
+
+def test_the_examples_of_a_saved_file_are_ones_that_this_version_writes() -> None:
+    # The project and the template that the guides and the reference show: the version they name is
+    # this one (a release candidate may already name its release), with the schema that it writes.
+    # Two works that both moved these numbers are merged without a conflict, and may leave a pair
+    # that no version writes.
+    release = re.sub(r"(?:a|b|rc)\d+$", "", bdstyler.__version__)
+    shown = []
+    for path in DOCUMENTS:
+        for example in FENCE.findall(path.read_text(encoding="utf-8")):
+            version = re.search(r'"app_version": "([^"]+)"', example)
+            schema = re.search(r'"schema_version": (\d+)', example)
+            if version and schema:
+                shown.append((path.relative_to(ROOT).as_posix(), version[1], int(schema[1])))
+    assert len(shown) >= 3, shown  # the two guides and the reference
+    known = {(release, Project.SCHEMA_VERSION), (bdstyler.__version__, Project.SCHEMA_VERSION)}
+    assert [example for example in shown if example[1:] not in known] == []
+
+
+def test_the_pages_that_open_the_documentation_follow_the_same_version() -> None:
+    guides = [f"user-guide/{code}/README.md" for code in ("de", "en", "es", "fr", "it")]
+    named = {}
+    for page in ("README.md", "reference/README.md", *guides):
+        text = (ROOT / "docs" / page).read_text(encoding="utf-8")
+        named[page] = re.findall(r"BDStyler (\d+\.\d+)\b", text)[0]
+    assert len(set(named.values())) == 1, named
 
 
 def slug(heading: str) -> str:

@@ -873,6 +873,19 @@ class TestItsProperties:
         assert {"Menu", "Fond", "Musique"} <= set(others) and self.owner_line(window) == ""
         assert set(sections) - {"Menu pop-up"} == set(others) - {"Menu", "Fond", "Musique"}
 
+    def test_a_title_named_by_its_file_does_not_widen_the_panel(
+        self, window: MainWindow, qapp: QApplication
+    ) -> None:
+        # A new title has the name of its file, often one long word: a line that names it asked
+        # for the width of that word, and the fields of the panel went past its edge.
+        film = window.document.project.titles[0]
+        window.edit_title_popup(film.id)
+        name = "Le.Voyage.Extraordinaire.2024.MULTi.VFF.1080p.BluRay.x264-GROUPE"
+        window.document.apply_title_field(film.id, "name", name)
+        qapp.processEvents()
+        assert f"« {name} »" in self.owner_line(window).replace("\u200b", "")  # whole
+        assert window._props.horizontalScrollBar().maximum() == 0
+
     def test_its_size_is_the_one_of_the_disc_and_it_is_converted_with_it(
         self, window: MainWindow, menu_size_row: Callable[..., MenuSizeRow]
     ) -> None:

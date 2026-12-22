@@ -352,10 +352,10 @@ windows were not changed.
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0, 2.1 and 2.2 make the same discs, and their **Compile disc** and **Burn the disc** windows, drawn
-anew, work
-as those of 1.6.0: these problems are its own too. The widths and heights in pixels and points below were
-measured on the windows of 1.6.0, not measured again on those of 2.0.
+BDStyler 2.0, 2.1 and 2.2 make the same discs, but for the effects of the menus and, since 2.2.0, the pop-up
+menus, and their **Compile disc** and **Burn the disc** windows, drawn anew, work as those of 1.6.0: these
+problems are theirs too. The widths and heights in pixels and points below were measured on the windows of
+1.6.0, not measured again on those of 2.0.
 
 * **The subtitles of 1.5.0 were tried on no player**: the box behind the text, the converted DVD and DVB
   tracks, the forced flag and the kept ASS styles are **experimental**; whether a player shows a forced track while

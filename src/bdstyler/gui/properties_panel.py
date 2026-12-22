@@ -95,6 +95,7 @@ from .qt_utils import (
     AUDIO_FILTER,
     IMAGE_FILTER,
     VIDEO_FILTER,
+    breakable,
     color_swatch_icon,
     from_qcolor,
     literal_tooltip,
@@ -1377,12 +1378,13 @@ class PropertiesPanel(QScrollArea):
 
         def show_owner() -> None:
             if (owner := self._owner()) is not None:
-                shown.setText(
-                    tr(
-                        "La touche Pop-up de la télécommande l'affiche sur « {title} », qui "
-                        "continue : il n'a ni fond ni musique."
-                    ).format(title=owner.name)
-                )
+                text = tr(
+                    "La touche Pop-up de la télécommande l'affiche sur « {title} », qui "
+                    "continue : il n'a ni fond ni musique."
+                ).format(title=owner.name)
+                # A title starts with the name of its file, often one long word, which would widen
+                # the whole panel.
+                shown.setText(breakable(text))
 
         show_owner()
         self._refreshers.append(show_owner)

@@ -10965,8 +10965,8 @@ msgid ""
 "chaque titre devient un emplacement à remplir."
 msgstr ""
 "Il modello conserva i menu, con le loro immagini e la loro musica. Video, "
-"sottotitoli, capitoli e menu pop-up non ne fanno parte: ogni titolo diventa "
-"uno slot da riempire."
+"sottotitoli, capitoli e menu a comparsa non ne fanno parte: ogni titolo "
+"diventa uno slot da riempire."
 
 #: bdstyler/gui/template_form.py
 msgid "Remplacer"

@@ -6,9 +6,9 @@ que vous avez dessiné. Inutile de savoir comment un Blu-ray fonctionne de l'int
 explique chaque mot la première fois qu'il apparaît, et le [glossaire](13-glossary-and-faq.md#glossaire)
 les rassemble tous.
 
-Le guide suit **BDStyler 2.0**, dont la fenêtre est nouvelle et la même sous Windows, Linux et macOS
-([la fenêtre](04-the-window.md) en montre les parties). La version 2.0 fait les mêmes disques que la version
-1.6, aux effets des menus près (contours, ombres, dégradés, formes tournées, images translucides)
+Le guide suit **BDStyler 2.1**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
+macOS ([la fenêtre](04-the-window.md) en montre les parties). La version 2.1 fait les mêmes disques que
+la version 1.6, aux effets des menus près (contours, ombres, dégradés, formes tournées, images translucides)
 ([comment l'obtenir](02-installing.md#télécharger-bdstyler)). Le
 [menu pop-up d'un titre](05-videos-and-titles.md#menu-pop-up) est nouveau dans la 2.2.0 (expérimental).
 

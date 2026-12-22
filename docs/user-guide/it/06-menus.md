@@ -476,8 +476,7 @@ tuo modello. Viene poi offerto nelle pagine **Home** e **Nuovo**, accanto ai mod
 finestra che ne chiede il nome, una casella di **Immagini e musica** tiene un file **collegato** invece di
 copiarlo soltanto: ogni nuovo progetto legge allora quel file così com'è (una miniatura rifatta per ogni
 disco, per esempio). I menu a comparsa dei titoli restano fuori: i loro pulsanti sono le tracce e i capitoli
-dei tuoi video.
-Vedi
+dei tuoi video. Vedi
 [Templates](../../advanced-guide/05-templates.md) (in inglese) per dare un modello a qualcun altro.
 
 Avanti: [I pulsanti](07-buttons.md).
