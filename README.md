@@ -17,7 +17,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > **Version 2.1.0rc1.** The first release candidate of 2.1, to try the **pop-up menu of a title**
 > ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)): the menu that the Pop-up key of the
 > remote shows over the movie. It is **experimental**: read back by software and played in VLC, **it has
-> been tried on no player**. The latest stable version is 2.0.0, whose discs are those of this version but
+> been tried on no player**. The latest stable version is 2.0.1, whose discs are those of this version but
 > for that menu: they are those of 1.6.0, but for the menus that use a graphic effect (an outline, a shadow,
 > a gradient, a turned shape, a translucent image:
 > [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)), and what follows is about them.
