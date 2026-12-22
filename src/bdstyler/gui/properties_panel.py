@@ -80,6 +80,7 @@ from .qt_utils import (
     VIDEO_FILTER,
     color_swatch_icon,
     from_qcolor,
+    literal_tooltip,
     to_qcolor,
 )
 
@@ -950,7 +951,7 @@ class PropertiesPanel(QScrollArea):
                 name.setToolTip("")
                 return
             name.setText(_music_label(music))
-            name.setToolTip(str(music.path))
+            name.setToolTip(literal_tooltip(str(music.path)))
 
         def choose_music() -> None:
             menu = self._menu()
