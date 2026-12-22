@@ -10,6 +10,27 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.4.6 — 2026-12-22
+
+The fixes for those who stay on 1.4: the line receives the fixes of the later versions until 2026-12-25, one
+week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). They are the two fixes that 1.6.1 has too, as
+does 2.0.0rc1. Both defects were in every 1.x version until now (the second since 0.12.0), and the lines
+before 1.4, which are no longer followed, keep them. Nothing changes in the project file or in what is
+written on a disc.
+
+### Fixed
+
+* **Locking an element while it is selected takes its resize handles away** (both interfaces of the
+  computer; the Android editor is not concerned). Locking a selected element, with the box **Locked** of the
+  **Properties** tab, the padlock of the layers, or Undo and Redo, left its eight handles on the menu, and
+  dragging one of them resized the element that the lock was to keep as it is. Unlocking a selected element
+  gave no handles back until it was selected again. The handles now follow the lock, and a handle ignores a
+  press on a locked element.
+* **A command chosen with the arrows and Enter in the command search runs once** (modern interface, since
+  0.12.0). The choice reached the search twice, from the field and from the list of results, so a command
+  that opens a dialog opened it twice, and a toggle was switched back. A click on a result already ran it
+  once.
+
 ## 1.4.5 — 2026-12-18
 
 The fix for those who stay on 1.4: the line receives the fixes of the later versions until 2026-12-25,
@@ -720,7 +741,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-145)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-146)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1039,7 +1060,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-145)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-146)).
 
 ## 1.1.3 — 2026-12-11
 
