@@ -354,6 +354,19 @@ class TestTheBurn:
         assert dialog.wait()
         assert drive.finalized
 
+    def test_no_key_stops_a_burn_that_has_just_started(
+        self, make_burn_dialog: Callable[..., BurnDialog], burning: SimpleNamespace
+    ) -> None:
+        drive = burning.blank(seconds_per_megabyte=2.0)
+        dialog = make_burn_dialog(drive)
+        dialog.burn_button.setFocus()
+        QTest.keyClick(dialog.burn_button, Qt.Key.Key_Return)
+        assert dialog.is_running()
+        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            QTest.keyClick(dialog.focusWidget(), key)
+        assert dialog.cancel_button.isEnabled()  # no stop was asked
+        assert dialog.wait() and drive.finalized
+
     def test_a_disc_is_burned_checked_and_ejected(
         self,
         make_burn_dialog: Callable[..., BurnDialog],
