@@ -471,8 +471,8 @@ bdstyler-cli burn DISC                                # burn the disc folder (th
   template, its menus, with the pictures, texts and linked files that `new` can change, numbered.
 * `new PROJECT VIDEO... --template TEMPLATE` makes a project from a template: the videos take its slots in the
   order of their names, the slots left empty are removed, and its linked files are used. Options set the
-  name, the disc, the quality, the frame rate, the video format and the look of the subtitles, replace
-  backgrounds, musics, pictures and texts, and add subtitle files; `new --help` lists them
+  name, the disc, the quality, the frame rate, the video format and the size and color of the subtitles,
+  replace backgrounds, musics, pictures and texts, and add subtitle files; `new --help` lists them
   ([the command line](docs/advanced-guide/07-command-line.md#new-a-project-from-a-template-and-videos)).
 * `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings, how the movies will be
   encoded and whether the disc chosen in the project holds them. With `--iso`, the ISO image is wanted too,

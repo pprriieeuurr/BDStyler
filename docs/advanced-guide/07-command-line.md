@@ -321,7 +321,7 @@ makes). When the project names a font and draws subtitles from a
 text, both commands ask Qt for the font families of the machine, once, and a family that the machine lacks is a
 **warning**, in the text and in the `warnings` of `--json` (see [the
 checks](../reference/checks.md#the-disc)); the compilation goes on with the usual font. For a project that
-names no font, `validate` starts Qt only if a menu shows an SVG picture.
+names no font, `validate` starts Qt only to read a picture that may be a drawing (SVG).
 
 ### The offset, the forced flag and the styles of a subtitle track have no option
 

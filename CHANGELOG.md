@@ -91,19 +91,21 @@ from a project of the new command.
 ### Added
 
 * **Links in templates** ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)). **Save as template** now lists the pictures and musics
-  of the menus, each with a box: a checked file stays linked, and a project made from the template then reads
-  the file itself, as it is — a thumbnail made anew for each disc, for instance. The boxes are unchecked,
-  but for those of the template being replaced. The template keeps a copy of each linked file all the same:
-  it takes the place of a file that is missing, unreadable or of another kind, with a warning, and it is
-  what **Export…** shares. The links are written beside the templates (`template-links/` in the
-  configuration folder), never in the `.bdtemplate`: a template shared carries no path of your computer,
-  and one received carries no link.
+  of the menus, with a box for each file of yours: a checked file stays linked, and a project made from the
+  template then reads the file itself, as it is — a thumbnail made anew for each disc, for instance. The
+  copy that a template gave to a project has no box, unless the template being replaced linked to its file:
+  to link it, choose your own file again. The boxes are unchecked, but for those of the template being
+  replaced. The template keeps a copy of each linked file all the same: in the window, it takes the place of
+  a file that is missing, unreadable or of another kind, with a warning (`bdstyler-cli new` stops instead,
+  unless `--use-copies` is given), and it is what **Export…** shares. The links are written beside the
+  templates (`template-links/` in the configuration folder), never in the `.bdtemplate`: a template shared
+  carries no path of your computer, and one received carries no link.
 * **A project from a template and videos, on the command line** ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)).
   `bdstyler-cli new PROJECT VIDEO... --template TEMPLATE` writes a project: the videos fill the slots of the
   template in the order of their names, the slots left empty are removed with the buttons that led to them,
   and the linked files of the template are used. Options set the name, the disc, the quality, the frame rate,
-  the video format and the look of the subtitles, choose the colors of a template of BDStyler, replace the
-  backgrounds, musics, pictures and texts of the menus, and add subtitle files to videos.
+  the video format and the size and color of the subtitles, choose the colors of a template of BDStyler,
+  replace the backgrounds, musics, pictures and texts of the menus, and add subtitle files to videos.
   `bdstyler-cli templates` names the templates and lists what `new` can change in one. The project is then
   checked, compiled and burned like any other ([the command line](docs/advanced-guide/07-command-line.md)).
 * **`burn --saved-settings`** takes the burner, the speed and the ejection of the last burn of the **Burn the

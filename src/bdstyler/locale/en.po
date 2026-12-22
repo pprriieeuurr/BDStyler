@@ -3500,8 +3500,12 @@ msgid "Format vidéo"
 msgstr "Video format"
 
 #: bdstyler/cli.py
-msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
-msgstr "The links of the template are out of date: its copies are taken."
+msgid ""
+"Les liens du modèle ne sont plus à jour : « new » ne prend ses copies "
+"qu'avec --use-copies."
+msgstr ""
+"The links of the template are out of date: “new” takes its copies only with "
+"--use-copies."
 
 #: bdstyler/cli.py
 msgid "aucune"
@@ -11705,6 +11709,9 @@ msgstr "“{name}” contains no readable SRT subtitles."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan not supported: {problems}"
+
+#~ msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
+#~ msgstr "The links of the template are out of date: its copies are taken."
 
 #~ msgid ""
 #~ "Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, "

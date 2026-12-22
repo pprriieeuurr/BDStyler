@@ -3091,7 +3091,9 @@ msgid "Format vidéo"
 msgstr ""
 
 #: bdstyler/cli.py
-msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
+msgid ""
+"Les liens du modèle ne sont plus à jour : « new » ne prend ses copies "
+"qu'avec --use-copies."
 msgstr ""
 
 #: bdstyler/cli.py
