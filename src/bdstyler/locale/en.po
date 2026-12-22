@@ -4357,7 +4357,7 @@ msgid_plural "{count} fichiers examinés dans « {folder} »…"
 msgstr[0] "{count} file examined in “{folder}”…"
 msgstr[1] "{count} files examined in “{folder}”…"
 
-#: bdstyler/core/media_import.py
+#: bdstyler/core/media_import.py bdstyler/core/user_templates.py
 #, python-brace-format
 msgid "« {name} » ne contient aucune piste audio."
 msgstr "“{name}” contains no audio track."
@@ -5733,9 +5733,33 @@ msgstr "The template is incomplete: {name} is missing."
 msgid "Modèle illisible : {error}"
 msgstr "Unreadable template: {error}"
 
+#: bdstyler/core/user_templates.py bdstyler/encoders/ffprobe.py
+#, python-brace-format
+msgid "Fichier introuvable : {path}"
+msgstr "File not found: {path}"
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Fichier trop volumineux : {path}"
+msgstr "File too large: {path}"
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Image illisible : {path}"
+msgstr "Unreadable picture: {path}"
+
 #: bdstyler/core/user_templates.py
 msgid "Aucun dossier de modèles."
 msgstr "There is no folder for templates."
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid ""
+"Les liens du modèle « {name} » ne sont plus à jour : ses images et sa "
+"musique sont les copies qu'il contient."
+msgstr ""
+"The links of the template “{name}” are out of date: its pictures and music "
+"are the copies that it holds."
 
 #: bdstyler/core/video_choices.py
 msgid "Automatique (selon l'analyse)"
@@ -5848,11 +5872,6 @@ msgstr "ffmpeg stopped with an error (code {returncode}): {detail}"
 #, python-brace-format
 msgid "« ffprobe » est introuvable : {hint}."
 msgstr "“ffprobe” cannot be found: {hint}."
-
-#: bdstyler/encoders/ffprobe.py
-#, python-brace-format
-msgid "Fichier introuvable : {path}"
-msgstr "File not found: {path}"
 
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
@@ -9861,6 +9880,14 @@ msgstr[1] ""
 "window, or choose “Add videos…”."
 
 #: bdstyler/gui/template_files.py
+msgid "Fichiers liés non utilisés"
+msgstr "Linked files not used"
+
+#: bdstyler/gui/template_files.py
+msgid "Le projet utilise à leur place les copies que contient le modèle :"
+msgstr "The project uses the copies that the template holds instead:"
+
+#: bdstyler/gui/template_files.py
 msgid "Modèle non enregistré"
 msgstr "Template not saved"
 
@@ -9949,6 +9976,11 @@ msgid "&Description :"
 msgstr "&Description:"
 
 #: bdstyler/gui/template_form.py
+#, python-brace-format
+msgid "{file} ({menus})"
+msgstr "{file} ({menus})"
+
+#: bdstyler/gui/template_form.py
 msgid "Enregistrer comme modèle"
 msgstr "Save as template"
 
@@ -9968,6 +10000,22 @@ msgstr "Slot {number}:"
 #: bdstyler/gui/template_form.py
 msgid "Emplacements vidéo"
 msgstr "Video slots"
+
+#: bdstyler/gui/template_form.py
+msgid "Images et musique"
+msgstr "Pictures and music"
+
+#: bdstyler/gui/template_form.py
+msgid ""
+"Les fichiers cochés restent liés : les projets créés à partir du modèle les "
+"lisent tels qu'ils sont alors (une vignette refaite pour chaque disque, par "
+"exemple). Le modèle en garde tout de même une copie, qui sert si le fichier "
+"manque : c'est elle que l'export partage."
+msgstr ""
+"The files checked stay linked: the projects made from the template read them "
+"as they are then (a thumbnail made anew for each disc, for instance). The "
+"template still keeps a copy of them, used if the file is missing: it is the "
+"copy that exporting shares."
 
 #: bdstyler/gui/template_form.py
 msgid ""

@@ -4458,7 +4458,7 @@ msgid_plural "{count} fichiers examinés dans « {folder} »…"
 msgstr[0] "{count} Datei in „{folder}“ geprüft…"
 msgstr[1] "{count} Dateien in „{folder}“ geprüft…"
 
-#: bdstyler/core/media_import.py
+#: bdstyler/core/media_import.py bdstyler/core/user_templates.py
 #, python-brace-format
 msgid "« {name} » ne contient aucune piste audio."
 msgstr "„{name}“ enthält keine Tonspur."
@@ -5859,9 +5859,33 @@ msgstr "Die Vorlage ist unvollständig: {name} fehlt."
 msgid "Modèle illisible : {error}"
 msgstr "Vorlage nicht lesbar: {error}"
 
+#: bdstyler/core/user_templates.py bdstyler/encoders/ffprobe.py
+#, python-brace-format
+msgid "Fichier introuvable : {path}"
+msgstr "Datei nicht gefunden: {path}"
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Fichier trop volumineux : {path}"
+msgstr "Datei zu groß: {path}"
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Image illisible : {path}"
+msgstr "Bild nicht lesbar: {path}"
+
 #: bdstyler/core/user_templates.py
 msgid "Aucun dossier de modèles."
 msgstr "Es gibt keinen Ordner für Vorlagen."
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid ""
+"Les liens du modèle « {name} » ne sont plus à jour : ses images et sa "
+"musique sont les copies qu'il contient."
+msgstr ""
+"Die Verknüpfungen der Vorlage „{name}“ sind nicht mehr aktuell: Ihre Bilder "
+"und ihre Musik sind die Kopien, die sie enthält."
 
 #: bdstyler/core/video_choices.py
 msgid "Automatique (selon l'analyse)"
@@ -5978,11 +6002,6 @@ msgstr "ffmpeg wurde mit einem Fehler beendet (Code {returncode}): {detail}"
 #, python-brace-format
 msgid "« ffprobe » est introuvable : {hint}."
 msgstr "„ffprobe“ wurde nicht gefunden: {hint}."
-
-#: bdstyler/encoders/ffprobe.py
-#, python-brace-format
-msgid "Fichier introuvable : {path}"
-msgstr "Datei nicht gefunden: {path}"
 
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
@@ -10068,6 +10087,14 @@ msgstr[1] ""
 "in das Fenster oder wählen Sie „Videos hinzufügen…“."
 
 #: bdstyler/gui/template_files.py
+msgid "Fichiers liés non utilisés"
+msgstr "Verknüpfte Dateien nicht verwendet"
+
+#: bdstyler/gui/template_files.py
+msgid "Le projet utilise à leur place les copies que contient le modèle :"
+msgstr "Das Projekt verwendet stattdessen die Kopien, die die Vorlage enthält:"
+
+#: bdstyler/gui/template_files.py
 msgid "Modèle non enregistré"
 msgstr "Vorlage nicht gespeichert"
 
@@ -10158,6 +10185,11 @@ msgid "&Description :"
 msgstr "&Beschreibung:"
 
 #: bdstyler/gui/template_form.py
+#, python-brace-format
+msgid "{file} ({menus})"
+msgstr "{file} ({menus})"
+
+#: bdstyler/gui/template_form.py
 msgid "Enregistrer comme modèle"
 msgstr "Als Vorlage speichern"
 
@@ -10177,6 +10209,23 @@ msgstr "Platzhalter {number}:"
 #: bdstyler/gui/template_form.py
 msgid "Emplacements vidéo"
 msgstr "Videoplatzhalter"
+
+#: bdstyler/gui/template_form.py
+msgid "Images et musique"
+msgstr "Bilder und Musik"
+
+#: bdstyler/gui/template_form.py
+msgid ""
+"Les fichiers cochés restent liés : les projets créés à partir du modèle les "
+"lisent tels qu'ils sont alors (une vignette refaite pour chaque disque, par "
+"exemple). Le modèle en garde tout de même une copie, qui sert si le fichier "
+"manque : c'est elle que l'export partage."
+msgstr ""
+"Die angekreuzten Dateien bleiben verknüpft: Die aus der Vorlage erstellten "
+"Projekte lesen sie so, wie sie dann sind (zum Beispiel ein für jede Disc neu "
+"erstelltes Vorschaubild). Die Vorlage behält trotzdem eine Kopie davon, die "
+"verwendet wird, wenn die Datei fehlt: Diese Kopie wird beim Exportieren "
+"weitergegeben."
 
 #: bdstyler/gui/template_form.py
 msgid ""

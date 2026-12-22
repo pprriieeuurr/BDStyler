@@ -9,10 +9,11 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
-from PySide6.QtGui import QDropEvent
+from PySide6.QtGui import QColor, QDropEvent, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
+from bdstyler.core import user_templates
 from bdstyler.core.templates import BLANK, build_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, write_template
 from bdstyler.gui import template_files
@@ -20,7 +21,7 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.shell.file_view import HOME, NEW, FileView
 from bdstyler.gui.template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
-from bdstyler.models import ImageElement, Project
+from bdstyler.models import Background, BackgroundKind, ImageElement, Project
 
 
 @pytest.fixture
@@ -559,3 +560,154 @@ def test_a_file_that_is_no_template_is_reported(
     [(title, text)] = errors
     assert title == "Import impossible" and text.startswith("broken.bdtemplate\n\n")
     assert store.templates() == []
+
+
+# --------------------------------------------------------------------------- #
+# Pictures and musics kept as links
+# --------------------------------------------------------------------------- #
+def picture(path: Path, color: str) -> Path:
+    """A real picture: a linked one is read before it takes the place of the copy."""
+    image = QImage(4, 4, QImage.Format.Format_RGB32)
+    image.fill(QColor(color))
+    assert image.save(str(path))
+    return path
+
+
+def linked_project(folder: Path) -> tuple[Project, Path, Path]:
+    """The "movie" template with a background and a logo of its own; with those two files."""
+    folder.mkdir(exist_ok=True)
+    thumbnail = picture(folder / "thumbnail.png", "red")
+    logo = picture(folder / "logo.png", "blue")
+    project = build_template("movie")
+    project.menus[0].background = Background(kind=BackgroundKind.IMAGE, image_path=thumbnail)
+    project.menus[0].elements.append(ImageElement(path=logo))
+    return project, thumbnail, logo
+
+
+def test_the_save_dialog_offers_to_keep_pictures_linked(qapp: QApplication, tmp_path: Path) -> None:
+    project, thumbnail, logo = linked_project(tmp_path / "Pictures & co")
+    dialog = SaveTemplateDialog(project)
+    dialog.name_edit.setText("Mine")
+    assert not dialog.links_box.isHidden()
+    assert [row.file for row in dialog.link_rows] == [thumbnail, logo]
+    first = dialog.link_rows[0]
+    assert first.box.text() == f"thumbnail.png ({project.menus[0].name})"
+    assert first.path.text() == str(thumbnail)
+    assert not any(row.box.isChecked() for row in dialog.link_rows)
+    assert dialog.form().links == {}
+    first.box.click()
+    assert dialog.form().links == {thumbnail: thumbnail}
+    assert SaveTemplateDialog(build_template("movie")).links_box.isHidden()  # no file at all
+
+
+def test_the_boxes_of_the_template_replaced_are_checked_as_its_name_is_typed(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    project, thumbnail, logo = linked_project(tmp_path / "pictures")
+    asked: list[str] = []
+
+    def previous(name: str) -> dict[Path, Path]:
+        asked.append(name)
+        return {thumbnail: thumbnail} if name == "Old" else {}
+
+    dialog = SaveTemplateDialog(project, taken=["Old"], previous=previous)
+    thumb_box, logo_box = (row.box for row in dialog.link_rows)
+    dialog.name_edit.setText("Ol")
+    assert not thumb_box.isChecked()
+    dialog.name_edit.setText("Old")
+    assert thumb_box.isChecked() and not logo_box.isChecked()
+    logo_box.click()  # the user's own choices stay as they are typed over
+    thumb_box.click()
+    dialog.name_edit.setText("Older")
+    dialog.name_edit.setText("Old")
+    assert logo_box.isChecked() and not thumb_box.isChecked()
+    assert dialog.form().links == {logo: logo}
+    assert asked.count("Old") == 1  # asked once for a name
+
+
+def test_a_copy_that_bdstyler_made_is_offered_for_the_file_it_stands_for(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    project, thumbnail, _logo = linked_project(tmp_path / "pictures")
+    original = tmp_path / "the next thumbnail.png"
+    dialog = SaveTemplateDialog(
+        project,
+        previous=lambda name: {thumbnail: original} if name == "Old" else {},
+        is_copy=lambda file: file == thumbnail,
+    )
+    dialog.name_edit.setText("New")
+    assert dialog.link_rows[0].isHidden() and not dialog.link_rows[1].isHidden()
+    dialog.name_edit.setText("Old")
+    row = dialog.link_rows[0]
+    assert not row.isHidden() and row.box.isChecked() and row.path.text() == str(original)
+    assert dialog.form().links == {thumbnail: original}
+
+
+def test_the_template_keeps_the_links_and_a_new_project_reads_them(
+    window: MainWindow, store: TemplateStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project, thumbnail, _logo = linked_project(tmp_path / "pictures")
+    window.set_document(ProjectDocument(project))
+
+    def keep(dialog: SaveTemplateDialog) -> int:
+        dialog.name_edit.setText("Mine")
+        dialog.link_rows[0].box.click()
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(SaveTemplateDialog, "exec", keep)
+    window.ask_new_template = window._ask_new_template_box
+    window.save_as_template()
+    [template] = store.templates()
+    links = store.links_of(template)
+    assert links is not None and list(links.targets.values()) == [thumbnail]
+
+    picture(thumbnail, "green")  # the next disc
+    window.new_from_template(template.key)  # no message: every link is read
+    made = window.document.project
+    assert made.menus[0].background.image_path == thumbnail
+    assert store.is_copy(made.menus[0].elements[-1].path)  # not linked: the copy of the template
+
+    messages: list[tuple[str, str]] = []
+    window.show_information = lambda title, text: messages.append((title, text))
+    thumbnail.unlink()
+    window.new_from_template(template.key)
+    [(title, text)] = messages
+    assert title == "Fichiers liés non utilisés"
+    assert str(thumbnail) in text and "copies que contient le modèle" in text
+    assert store.is_copy(window.document.project.menus[0].background.image_path)
+
+
+def test_a_project_made_from_the_template_saved_again_keeps_the_link(
+    window: MainWindow, store: TemplateStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The linked file is missing when the template is used: the project reads its copy, and
+    saving it over the template keeps the link to the file.
+    """
+    project, thumbnail, _logo = linked_project(tmp_path / "pictures")
+    template = store.add(project, "Mine", links={thumbnail: thumbnail})
+    thumbnail.unlink()
+    window.show_information = lambda title, text: None
+    window.new_from_template(template.key)
+
+    def again(dialog: SaveTemplateDialog) -> int:
+        dialog.name_edit.setText("mine")
+        assert dialog.link_rows[0].box.isChecked()
+        assert dialog.link_rows[0].path.text() == str(thumbnail)
+        return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr(SaveTemplateDialog, "exec", again)
+    window.ask_new_template = window._ask_new_template_box
+    window.save_as_template()
+    [saved] = store.templates()
+    links = store.links_of(saved)
+    assert links is not None and list(links.targets.values()) == [thumbnail]
+
+
+def test_the_choice_of_templates_never_looks_at_the_linked_files(
+    window: MainWindow, store: TemplateStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project, thumbnail, _logo = linked_project(tmp_path / "pictures")
+    store.add(project, "Mine", links={thumbnail: thumbnail})
+    monkeypatch.setattr(user_templates, "_check_target", lambda *a: pytest.fail("looked at"))
+    view = new_page(window)
+    assert any(key.startswith("user:") for key in view.gallery.values())

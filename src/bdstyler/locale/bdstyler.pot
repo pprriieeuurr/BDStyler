@@ -3863,7 +3863,7 @@ msgid_plural "{count} fichiers examinés dans « {folder} »…"
 msgstr[0] ""
 msgstr[1] ""
 
-#: bdstyler/core/media_import.py
+#: bdstyler/core/media_import.py bdstyler/core/user_templates.py
 #, python-brace-format
 msgid "« {name} » ne contient aucune piste audio."
 msgstr ""
@@ -5167,8 +5167,30 @@ msgstr ""
 msgid "Modèle illisible : {error}"
 msgstr ""
 
+#: bdstyler/core/user_templates.py bdstyler/encoders/ffprobe.py
+#, python-brace-format
+msgid "Fichier introuvable : {path}"
+msgstr ""
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Fichier trop volumineux : {path}"
+msgstr ""
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Image illisible : {path}"
+msgstr ""
+
 #: bdstyler/core/user_templates.py
 msgid "Aucun dossier de modèles."
+msgstr ""
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid ""
+"Les liens du modèle « {name} » ne sont plus à jour : ses images et sa "
+"musique sont les copies qu'il contient."
 msgstr ""
 
 #: bdstyler/core/video_choices.py
@@ -5259,11 +5281,6 @@ msgstr ""
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
 msgid "« ffprobe » est introuvable : {hint}."
-msgstr ""
-
-#: bdstyler/encoders/ffprobe.py
-#, python-brace-format
-msgid "Fichier introuvable : {path}"
 msgstr ""
 
 #: bdstyler/encoders/ffprobe.py
@@ -9068,6 +9085,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: bdstyler/gui/template_files.py
+msgid "Fichiers liés non utilisés"
+msgstr ""
+
+#: bdstyler/gui/template_files.py
+msgid "Le projet utilise à leur place les copies que contient le modèle :"
+msgstr ""
+
+#: bdstyler/gui/template_files.py
 msgid "Modèle non enregistré"
 msgstr ""
 
@@ -9156,6 +9181,11 @@ msgid "&Description :"
 msgstr ""
 
 #: bdstyler/gui/template_form.py
+#, python-brace-format
+msgid "{file} ({menus})"
+msgstr ""
+
+#: bdstyler/gui/template_form.py
 msgid "Enregistrer comme modèle"
 msgstr ""
 
@@ -9174,6 +9204,18 @@ msgstr ""
 
 #: bdstyler/gui/template_form.py
 msgid "Emplacements vidéo"
+msgstr ""
+
+#: bdstyler/gui/template_form.py
+msgid "Images et musique"
+msgstr ""
+
+#: bdstyler/gui/template_form.py
+msgid ""
+"Les fichiers cochés restent liés : les projets créés à partir du modèle les "
+"lisent tels qu'ils sont alors (une vignette refaite pour chaque disque, par "
+"exemple). Le modèle en garde tout de même une copie, qui sert si le fichier "
+"manque : c'est elle que l'export partage."
 msgstr ""
 
 #: bdstyler/gui/template_form.py
