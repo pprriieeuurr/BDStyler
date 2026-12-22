@@ -4442,6 +4442,11 @@ msgstr ""
 msgid "Modèle invalide — {error}"
 msgstr ""
 
+#: bdstyler/core/user_templates.py bdstyler/models/validation.py
+#, python-brace-format
+msgid "Identifiant en double : {duplicate}"
+msgstr ""
+
 #: bdstyler/core/user_templates.py
 #, python-brace-format
 msgid "Le modèle est incomplet : il manque {name}."
@@ -8649,11 +8654,6 @@ msgstr ""
 
 #: bdstyler/models/validation.py
 msgid "Le menu principal désigné n'existe plus."
-msgstr ""
-
-#: bdstyler/models/validation.py
-#, python-brace-format
-msgid "Identifiant en double : {duplicate}"
 msgstr ""
 
 #: bdstyler/models/validation.py

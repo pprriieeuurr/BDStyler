@@ -398,6 +398,19 @@ def _newer() -> TemplateError:
     return TemplateError(tr("Ce modèle a été créé par une version plus récente de BDStyler."))
 
 
+def _duplicate_id(project: Project) -> str | None:
+    """An identifier that two titles, two menus or two elements of a menu of ``project`` share."""
+    groups = [[title.id for title in project.titles], [menu.id for menu in project.menus]]
+    groups += [[element.id for element in menu.elements] for menu in project.menus]
+    for identifiers in groups:
+        seen: set[str] = set()
+        for identifier in identifiers:
+            if identifier in seen:
+                return identifier
+            seen.add(identifier)
+    return None
+
+
 def _content(archive: zipfile.ZipFile) -> TemplateContent:
     entries = _entries_of(archive)
     if JSON_NAME not in entries:
@@ -424,6 +437,14 @@ def _content(archive: zipfile.ZipFile) -> TemplateContent:
     except project_io.ProjectFormatError as exc:
         raise TemplateError(tr("Modèle invalide — {error}").format(error=exc)) from exc
     project = template_project(project)  # whatever it held: slots, no video
+    if duplicate := _duplicate_id(project):  # a title or an element would stand for another
+        raise TemplateError(
+            tr("Modèle invalide — {error}").format(
+                error=tr("Identifiant en double : {duplicate}").format(duplicate=duplicate[:100])
+            )
+        )
+    # a lone surrogate, such as the JSON escape "\ud800", cannot be written anywhere: refused
+    json.dumps([name, description, to_jsonable(project)], ensure_ascii=False).encode("utf-8")
 
     def check(file: Path, kind: str) -> Path:
         inside = file.as_posix()
