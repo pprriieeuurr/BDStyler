@@ -7,11 +7,11 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by BDStyler 2.0, its betas and its
-release candidate included, has been played on a player yet, and no compatibility is promised.
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by BDStyler 2.0 (its betas and its
+release candidate included) or 2.1 has been played on a player yet, and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.6.0 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.6.0, 2.0 and 2.1 write them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -128,7 +128,7 @@ points and in German at 11.25 points. The Windows platform of Qt was also tried 
 911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended is still a
 few pixels too high (see the known problems below). The main window also opens no larger than its screen, its
 frame included, at its first start and when the size that it kept was made on a screen of another size; it was
-checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-200)). The other
+checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-210)). The other
 windows were not changed.
 
 ## What BDStyler does not do
@@ -333,7 +333,8 @@ windows were not changed.
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0 makes the same discs, and its **Compile disc** and **Burn the disc** windows, drawn anew, work
+BDStyler 2.0 and 2.1 make the same discs, and their **Compile disc** and **Burn the disc** windows, drawn
+anew, work
 as those of 1.6.0: these problems are its own too. The widths and heights in pixels and points below were
 measured on the windows of 1.6.0, not measured again on those of 2.0.
 
@@ -381,13 +382,16 @@ measured on the windows of 1.6.0, not measured again on those of 2.0.
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
 
-## Known limits of 2.0.0
+## Known limits of 2.1.0
 
 The new window of 2.0.0 was checked by automated tests and by pictures of it taken without a screen, in
 the five languages of the interface, from a window of 1280 × 750 pixels up to one of 1920 × 1000;
 **nobody has reported using it for a whole project on a real screen yet**. What was not checked, or is not
 as it should be:
 
+* **What 2.1.0 adds** — the links of templates, `bdstyler-cli templates` and `new`, `burn --saved-settings` —
+  is checked by automated tests, and `new` by one run on Linux with ffmpeg; the boxes of **Save as template**
+  have not been seen on a real screen, and no player has played a disc made from a project of `new`.
 * **A window lower than 700 pixels** was not checked: a Full HD laptop screen at 150 % leaves about 670 pixels
   under its taskbar, and the window then opens no larger than that screen ([Screens](#screens)). The window
   asks for at least **473 pixels in height without a project and 574 with one open** (479 and 583 with a text

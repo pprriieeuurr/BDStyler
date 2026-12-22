@@ -76,6 +76,25 @@ What a template keeps:
 
 What it does not keep: the videos, the subtitles, the chapters, and the other settings of the disc.
 
+### Linked pictures and musics
+
+**Save as template** lists the pictures and the musics of the menus, each with a box. A checked file stays
+**linked**: a project made from the template — on the **New** page, or with
+[`bdstyler-cli new`](07-command-line.md#new-a-project-from-a-template-and-videos) — reads that file itself,
+so that what it holds when the disc is compiled is what the disc shows. This is how a thumbnail made anew for
+each disc comes into every project without touching the template.
+
+* The boxes are unchecked, but for the files that the template being replaced linked to. A file that is
+  already a copy made by BDStyler for a project of a template has no box, unless that template linked to it.
+* The template keeps a **copy** of each linked file, as it does for the others. It takes the place of a
+  linked file that is missing, unreadable or of another kind, and the window says so (the command line
+  stops, unless `--use-copies`). It is also what **Export…** shares.
+* The links are not in the `.bdtemplate` file: they are written beside the templates, in the
+  `template-links` folder ([Files and settings](06-files-and-settings.md#the-configuration-folder)), so a
+  template that is shared carries no path of your computer, and one that you receive carries no link.
+  Renaming a template keeps its links; deleting it removes them; and a template file changed otherwise than
+  by BDStyler (replaced by hand, for instance) loses them.
+
 ### The `.bdtemplate` file
 
 A `.bdtemplate` file is a ZIP archive:
@@ -93,7 +112,7 @@ assets/music1.mp3
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "2.0.1",
+  "app_version": "2.1.0",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
   "schema_version": 7,

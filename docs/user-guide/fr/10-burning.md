@@ -79,7 +79,8 @@ cet ordinateur (jamais dans le projet).
   s'écrit une fois, et la relecture est la seule preuve qu'il est bon : la case ne doit donc pas rester
   décochée par accident d'un disque au suivant. La décocher ne dure que le temps de la boîte ouverte.
 * La [ligne de commande](../../advanced-guide/07-command-line.md#burn-burn-an-image) (en anglais)
-  n'utilise pas les choix mémorisés, pour qu'un script fasse la même chose à chaque fois.
+  n'utilise les choix mémorisés qu'avec `--saved-settings`, pour qu'un script fasse la même chose à chaque
+  fois tant qu'il ne les demande pas.
 
 Cliquez sur **Graver**. BDStyler prend le graveur (les autres programmes ne peuvent pas s'en servir
 pendant ce temps), écrit l'image, ferme un BD-R, relit tout le disque, et l'éjecte.

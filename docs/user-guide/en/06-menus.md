@@ -410,7 +410,10 @@ The whole change is one step of **Ctrl+Z**.
 ## Saving your menus as a template
 
 **File › Save as template** keeps the menus of the project, with their pictures and music, as a template
-of your own. It is then offered on the **Home** and **New** pages, next to BDStyler's templates. See
+of your own. It is then offered on the **Home** and **New** pages, next to BDStyler's templates. In the
+window that asks for its name, a box of **Pictures and music** keeps a file **linked** instead of copied
+only: each new project then reads that file as it is (a thumbnail made anew for each disc, for instance).
+See
 [Templates](../../advanced-guide/05-templates.md) to share a template with someone else.
 
 Next: [Buttons](07-buttons.md).

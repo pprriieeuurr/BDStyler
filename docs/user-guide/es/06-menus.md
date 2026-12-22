@@ -436,7 +436,10 @@ Todo el cambio se deshace con un solo **Ctrl+Z**.
 
 **Archivo › Guardar como plantilla** guarda los menús del proyecto, con sus imágenes y su música, como una
 plantilla tuya. Después se ofrece en las páginas **Inicio** y **Nuevo**, junto a las plantillas de
-BDStyler. Consulta [Templates](../../advanced-guide/05-templates.md) (en inglés) para dar una plantilla a
+BDStyler. En la ventana que pide su nombre, una casilla de **Imágenes y música** deja un archivo **enlazado**
+en lugar de solo copiarlo: cada proyecto nuevo lee entonces ese archivo tal como está (una miniatura rehecha
+para cada disco, por ejemplo).
+Consulta [Templates](../../advanced-guide/05-templates.md) (en inglés) para dar una plantilla a
 otra persona.
 
 Siguiente: [Los botones](07-buttons.md).

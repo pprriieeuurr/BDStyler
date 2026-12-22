@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version with later fixes (2.0.1)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (2.1.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -76,7 +76,10 @@
   where they are renamed, deleted, exported and imported; a template file is also imported when dropped
   on the window or opened with BDStyler. Kept in `templates/` of the configuration folder; a project made
   from one refers to copies of its files in `template-files/`, named after their content, which deleting
-  the template leaves in place.
+  the template leaves in place. A picture or a music can be **kept as a link** (a box of the save dialog):
+  the link is written in `template-links/`, beside the templates, bound to the SHA-256 of the template file
+  (`core/template_links.py`), and a project made from the template reads the file itself; the copy of the
+  template takes its place when the file cannot be used (`TemplateStore.apply_links`).
 * Atomic saving / opening of projects; **recent projects** (Home and Open pages of the File view, ten at
   most; a project that has disappeared is removed from the list when it is chosen).
 * **Movable projects** (`core/locations.py`, schema 2 of the project file): a file stored in the project
@@ -141,18 +144,24 @@
   asks; an ISO image gets its UDF structures checked; both are then opened by libbluray through `ffprobe
   bluray:`, if ffprobe embeds it. The reading runs outside the interface thread and can be stopped; the
   report says what the disc holds, what was verified, what libbluray read, and what none of it proves.
-* **Command line** (`cli.py`, `bdstyler-cli`): `validate` runs the checks of the "Compile disc" dialog
+* **Command line** (`cli.py`, `bdstyler-cli`): `templates` names BDStyler's templates that take videos, and
+  yours, and what can be changed in one; `new` writes a project from a template and videos — slots filled in the order of the
+  names, the others removed, pictures, musics, texts and subtitles replaced or added, linked files applied
+  (`core/quick_disc.py`, which the disc of videos of the Android application uses too); `validate` runs the
+  checks of the "Compile disc" dialog
   (`--json` for scripts); `compile` writes the disc folder, and the ISO image with `--iso`, through the same
   pipeline, its progress on the error output, Ctrl+C stopping it and removing what it wrote; `inspect`
   makes the diagnosis of "Diagnose a disc" and writes it as JSON (a folder compared with what a project
   asks, with `--project`); `burn` burns an ISO image, or a disc folder (the one that holds `BDMV`), on a
   blank BD-R or on a BD-RE as the "Burn the disc" dialog does (`--drive`, `--speed`, `--overwrite`,
-  `--no-verify`, `--no-eject`, `--copies`; `--list-drives` names the burners and their disc;
+  `--no-verify`, `--no-eject`, `--copies`, `--saved-settings` for the burner, speed and ejection of the last
+  burn of the window; `--list-drives` names the burners and their disc;
   `--verify-only` reads a disc back and compares it with an image), its progress on the error output,
   Ctrl+C stopping it — or, with `--system-tool`, hands the image to the burning tool of the system and
   returns at once (for a folder, the image it makes stays beside it). Exit codes 0 (success), 1 (cannot
   be compiled, failed, problems found, burn failed or impossible, no burning tool opened), 2 (invalid
-  command line, unreadable project, image, folder or burner not found) and 130 (interrupted); messages in
+  command line, unreadable project, image, folder or burner not found, project that `new` cannot make) and
+  130 (interrupted); messages in
   the language of the Preferences.
 * **Standalone application** (`tools/build_app.py`, `package` extra): PyInstaller builds, for the system
   and the architecture it runs on, `dist/BDStyler/` (windowed `BDStyler.exe` with icon and version resource
@@ -259,8 +268,9 @@
   ejection of the last burn again (`burn_drive`, `burn_speed`, `burn_eject` of `core/settings.py`, saved by
   `SettingsStore.set_burn_choices` when a burn starts; `Drive.key` — the location, else the name, never the
   address — names the burner, `find_drive` finds it again). They are preferences of the machine, not of the
-  project (`core/project_io.py` and the project format do not know them), and only the dialog reads them:
-  `bdstyler-cli burn` stays deterministic. Whether the disc is verified is never kept, since a write-once
+  project (`core/project_io.py` and the project format do not know them), and besides the dialog only
+  `bdstyler-cli burn --saved-settings` reads them: without it, a burn of the command line stays
+  deterministic. Whether the disc is verified is never kept, since a write-once
   disc is proven good by that read-back alone: every dialog opens with it ticked. A burn stopped while it writes closes a BD-R properly and
   says that it is lost, or says that a BD-RE can be burned again; quitting BDStyler is refused while a disc
   burns, and while one is checked (`BurnDialog.is_running()` is the *busy* flag of both).
@@ -574,7 +584,7 @@ BDStyler/
 ├─ src/bdstyler/
 │  ├─ __init__.py                    ✅ __version__
 │  ├─ __main__.py                    ✅ python -m bdstyler
-│  ├─ cli.py                         ✅ bdstyler-cli: validate, compile, inspect, burn — without the window
+│  ├─ cli.py                         ✅ bdstyler-cli: templates, new, validate, compile, inspect, burn — without the window
 │  ├─ tasks.py                       ✅ long-task contract: progress, cancellation, tool errors
 │  ├─ files.py                       ✅ erasing files and folders, even marked "read-only"
 │  ├─ subtitles.py                   ✅ text subtitles: tolerant SRT reading, styles, non-overlapping screens (a span may carry a color and a
@@ -636,6 +646,8 @@ BDStyler/
 │  │  │                                 blurred, shadow and outline layers, the bands of a gradient, how far they reach
 │  │  │                                 (pure Python, no Qt)
 │  │  ├─ user_templates.py           ✅ templates of the user: .bdtemplate files, written, checked, kept
+│  │  ├─ template_links.py           ✅ what a template keeps as links, written beside it, bound to its file
+│  │  ├─ quick_disc.py               ✅ a project from a template and videos (command line, Android): slots, replacements
 │  │  ├─ qualification.py            ✅ qualification disc project (content that describes itself; its `--cadence` variant: a disc at 25
 │  │  │                                 or 29.97 with two titles made from a source at twice that rate; its `--video-format 720` variant:
 │  │  │                                 the same disc at 1280×720 and 50, its menus converted by `video_format`; its `--loudness` variant:
@@ -947,8 +959,8 @@ BDStyler/
    ├─ conftest.py                      sample project, session QApplication, --run-slow option
    ├─ models/ · core/ · test_tasks.py  pure logic
    ├─ test_cli.py                      the command line: its commands, help in each language, Ctrl+C
-   ├─ cli/                             `burn` of the command line on the simulated drive: copies, verify-only,
-   │                                   a disc folder, the next disc; `--frame-rate` and `--video-format` of `validate`, `compile`
+   ├─ cli/                             `templates` and `new`; `burn` of the command line on the simulated drive:
+   │                                   copies, verify-only, saved settings, a disc folder, the next disc; `--frame-rate` and `--video-format` of `validate`, `compile`
    │                                   and `inspect` (shared fixtures in its conftest)
    ├─ test_repository.py               the forms that "Report a problem…" opens, the links of the documents, the version
    ├─ test_android_bridge.py           the Python side of the Android application: imports, ffmpeg, language
@@ -1228,7 +1240,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **24751 tests** without a display, **54 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **24991 tests** without a display, **54 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion
@@ -1295,10 +1307,16 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
   real burning tool**, a fixture makes one that tried fail —, the script of macOS **run by a real shell**
   with a stand-in for `hdiutil` and a file name full of quotes (POSIX), a real program started detached, the
   questions and refusals of the interface, the button and the box of the "Compile" dialog, the entry of the
-  File view. The command line: its four commands, their exit codes, a burn on a simulated drive and its
+  File view. The command line: its commands, their exit codes, a burn on a simulated drive and its
   stop, Ctrl+C once then twice (a real `SIGINT`), help without French in each language, a real disc compiled
   through `bdstyler-cli` then accepted by `inspect`; the build script's spec file run with stand-ins for
   PyInstaller, and its check of `bdstyler-cli` against the real one.
+* **A project from a template and videos, and the links of templates** (`tests/core/test_quick_disc.py`,
+  `tests/cli/test_templates_new.py`, `tests/cli/test_saved_settings.py`, `tests/core/test_template_links.py`,
+  `tests/gui/test_user_templates_gui.py`): the references of menus, pictures and texts, the slots and their
+  removal, each option of `new` and each refusal of it (nothing written), real videos analyzed where ffmpeg
+  is there; the links written, read, applied, refused for another kind of file or a changed template, kept by
+  a renaming and removed with the template; the sounds that are refused as a music.
   For subtitles: SRT reading (timing variants, encodings, styles, `{\anN}`, skipped blocks), merging of
   overlaps, guessed languages, plan (sources, numbering, track at start, button traps, rule shared with the
   panel), PGS encoder read back by `bdmvkit.pgs` (palette, cropping, ranges, compositions, split segments), Qt
@@ -1867,7 +1885,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.6.0, 1.6.1, 1.6.2, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0 and 2.0.1,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.6.0, 1.6.1, 1.6.2, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1 and 2.1.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -2090,3 +2108,10 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    (`diagnostics/bdparse.py`: a table of programs that starts with program 0, the menu that a remote shows
    over a movie), and the project editor of Android gives a subtitle track the number that it has on the
    disc (`editor.py`: `_subtitle_numbers`). The 1.6, 1.5 and 1.4 lines have them in 1.6.3, 1.5.4 and 1.4.8.
+21. ✅ **Links in templates, and a project from the command line** (2026-12-22, release 2.1.0, issues 35 and
+   36): a picture or a music of a template of the user can stay a link to its file, written beside the
+   templates and never in the `.bdtemplate` (`core/template_links.py`); `bdstyler-cli templates` and `new`
+   make a project from a template and videos (`core/quick_disc.py`); the music of a menu is read only in
+   formats that hold their sound (`encoders/tools.py: SOUND_INPUT`). **Left**: the new boxes of **Save as
+   template** have not been seen on a real screen, and no player has played a disc made from a project of
+   `new`.

@@ -78,8 +78,8 @@ grabación: no las eliges en cada disco. Se guardan cuando empieza una grabació
 * **Comprobar el disco después de la grabación** *no* se recuerda: se marca cada vez. Un BD-R se escribe
   una sola vez, y la relectura es la única prueba de que está bien, así que no debe quedar desmarcada por
   descuido de un disco al siguiente. Desmarcarla dura solo lo que la ventana abierta.
-* La [línea de comandos](../../advanced-guide/07-command-line.md#burn-burn-an-image) no usa las elecciones
-  recordadas, para que un script haga lo mismo cada vez.
+* La [línea de comandos](../../advanced-guide/07-command-line.md#burn-burn-an-image) usa las elecciones recordadas
+  solo con `--saved-settings`, para que un script haga lo mismo cada vez mientras no las pida.
 
 Haz clic en **Grabar**. BDStyler toma la grabadora (los demás programas no pueden usarla mientras tanto),
 escribe la imagen, cierra un BD-R, vuelve a leer todo el disco y lo expulsa.

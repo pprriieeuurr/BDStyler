@@ -445,7 +445,10 @@ Tout le changement s'annule d'un seul **Ctrl+Z**.
 
 **Fichier › Enregistrer comme modèle** garde les menus du projet, avec leurs images et leurs musiques,
 comme un modèle à vous. Il est ensuite proposé dans les pages **Accueil** et **Nouveau**, à côté des
-modèles de BDStyler. Voir [Templates](../../advanced-guide/05-templates.md) (en anglais) pour donner un
+modèles de BDStyler. Dans la fenêtre qui demande son nom, une case de la partie **Images et musique** garde un fichier
+**lié** au lieu de le copier seulement : chaque nouveau projet lit alors ce fichier tel qu'il est (une
+vignette refaite pour chaque disque, par exemple).
+Voir [Templates](../../advanced-guide/05-templates.md) (en anglais) pour donner un
 modèle à quelqu'un d'autre.
 
 Suite : [Les boutons](07-buttons.md).

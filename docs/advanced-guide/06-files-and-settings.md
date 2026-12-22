@@ -10,7 +10,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 {
   "format": "bdstyler-project",
   "schema_version": 7,
-  "app_version": "2.0.1",
+  "app_version": "2.1.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -124,6 +124,7 @@ settings.json        the preferences
 logs/                the journal
 recovery/            the recovery copies
 templates/           your templates, one .bdtemplate file each
+template-links/      what your templates keep as links to your files, one .json file each
 template-files/      the pictures and musics of the projects made from your templates
 ```
 
@@ -179,9 +180,9 @@ Three things about the burn fields:
   its read-back is the only proof that it is good, so every burn window opens with the box ticked; unticking
   it lasts as long as that window. A `burn_verify` key that you add to the file is ignored (and dropped at
   the next write).
-* The command line never reads them: `bdstyler-cli burn` takes the first burner that holds a disc, at the
-  automatic speed, and ejects, unless its options say otherwise, so that a script does the same thing every
-  time.
+* The command line reads them only with `bdstyler-cli burn --saved-settings`: otherwise it takes the first
+  burner that holds a disc, at the automatic speed, and ejects, unless its options say otherwise, so that a
+  script does the same thing every time.
 
 The ffmpeg folder applies to the whole of BDStyler: it is put at the head of the `PATH` of the program, so
 that the analysis, the encoding, `bdmvkit` and the programs that BDStyler starts all use the same ffmpeg.

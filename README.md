@@ -14,7 +14,10 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.0.1.** A new interface (one window in place of the two of 1.x), dark or light as you
+> **Version 2.1.0.** New since 2.0: templates can keep pictures and musics as links to their files
+> ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)), and the command line makes a project from a template and videos
+> ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)).
+> Since 2.0: a new interface (one window in place of the two of 1.x), dark or light as you
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
 > the discs it writes are those of 1.6.0 but for the menus that use an effect, and what follows is about
@@ -91,10 +94,11 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   everywhere it is used. A project made from a template switches between its three colorings, previewed,
   whenever you like.
 * **Your own templates**: **Save as template** (**File** view) keeps the menus of your project,
-  with their images and music, and its titles as video slots to fill. Your templates are offered with the
-  others, can be renamed or deleted, and are shared as `.bdtemplate` files: **Export…** writes one,
-  **Import a template…** (or a drop on the window, or a double click where BDStyler is installed) adds one
-  that you received. A template holds no video, subtitle or chapter.
+  with their images and music, and its titles as video slots to fill. A picture or a music can stay a link
+  to its file, read again by each new project (a thumbnail made anew for each disc, for instance). Your
+  templates are offered with the others, can be renamed or deleted, and are shared as `.bdtemplate` files:
+  **Export…** writes one, **Import a template…** (or a drop on the window, or a double click where BDStyler
+  is installed) adds one that you received. A template holds no video, subtitle or chapter.
 * **WYSIWYG menu editor** (1920×1080, or 1280×720 on a 720p disc): text, images, shapes (fifteen, from the rectangle to the heart, the
   star or the speech bubble) and buttons; **graphic effects** for what is not a button — an outline around
   a text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, an image
@@ -228,8 +232,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   **System tool…** hands the image to the burning tool of the system instead (the Windows Disc Image
   Burner; Brasero, K3b or Xfburn on Linux; `hdiutil` in a Terminal window on macOS), which burns in its own
   window.
-* **[Command line](#command-line)** (`bdstyler-cli`): check a project, compile it, read a finished disc
-  back or burn its image, without the window — for scripts.
+* **[Command line](#command-line)** (`bdstyler-cli`): make a project from a template and videos, check a
+  project, compile it, read a finished disc back or burn its image, without the window — for scripts.
 * **`.bdstyler` projects** (JSON) that move along with their videos; recent projects. A project opens
   when it is dropped on the window, or by a double click where BDStyler is installed (Windows installer,
   macOS application, Debian package).
@@ -302,8 +306,9 @@ until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only c
   upright, split screen) keeps the three tabs of the editor. **A tablet has shown it once, with the third beta; no whole project has been reported edited on one, and this version has not run on one.**
 
 **Where BDStyler keeps its own files**: its preferences (`settings.json`), its journal (`logs/`), the
-copies of unsaved changes (`recovery/`), your templates (`templates/`) and the images and music of the
-projects made from them (`template-files/`) are in one folder — `%APPDATA%\BDStyler` on Windows,
+copies of unsaved changes (`recovery/`), your templates (`templates/`), the links of their pictures and
+music (`template-links/`) and the images and music of the projects made from them (`template-files/`) are
+in one folder — `%APPDATA%\BDStyler` on Windows,
 `~/Library/Application Support/BDStyler` on macOS, `~/.config/bdstyler` on Linux (or under
 `$XDG_CONFIG_HOME`). The `BDSTYLER_CONFIG_DIR` environment variable names another folder, for a portable
 installation. Uninstalling BDStyler leaves that folder in place.
@@ -432,10 +437,13 @@ system and, for a disc that a player refuses, the make and model of the player a
 
 ## Command line
 
-`bdstyler-cli` does without the window what the **Compile disc** dialog does, to script a compilation, to
-check a disc or to burn it:
+`bdstyler-cli` makes a project from a template and videos, and does without the window what the **Compile
+disc** dialog does, to script a whole disc, to check it or to burn it:
 
 ```powershell
+bdstyler-cli templates                                # BDStyler's templates that take videos, and yours
+# a project from a template and videos, the slots left empty removed:
+bdstyler-cli new season.bdstyler ep1.mkv ep2.mkv --template series
 bdstyler-cli validate movie.bdstyler                  # can it be compiled? what blocks, what is degraded
 bdstyler-cli compile movie.bdstyler --out DISC --iso movie.iso
 bdstyler-cli inspect DISC --project movie.bdstyler > report.json
@@ -446,6 +454,13 @@ bdstyler-cli burn movie.iso --copies 3                # three discs in a row, ch
 bdstyler-cli burn DISC                                # burn the disc folder (the one that holds BDMV) through a temporary image
 ```
 
+* `templates [TEMPLATE] [--json]` names BDStyler's templates that take videos, and all of yours; with a
+  template, its menus, with the pictures, texts and linked files that `new` can change, numbered.
+* `new PROJECT VIDEO... --template TEMPLATE` makes a project from a template: the videos take its slots in the
+  order of their names, the slots left empty are removed, and its linked files are used. Options set the
+  name, the disc, the quality, the frame rate, the video format and the look of the subtitles, replace
+  backgrounds, musics, pictures and texts, and add subtitle files; `new --help` lists them
+  ([the command line](docs/advanced-guide/07-command-line.md#new-a-project-from-a-template-and-videos)).
 * `validate PROJECT [--iso] [--json]` runs the checks of the dialog: errors, warnings, how the movies will be
   encoded and whether the disc chosen in the project holds them. With `--iso`, the ISO image is wanted too,
   so what it lacks blocks as well.
@@ -459,13 +474,16 @@ bdstyler-cli burn DISC                                # burn the disc folder (th
   UDF structures checked (`udf`); for both, `libbluray` says what libbluray makes of them, if ffprobe
   embeds it. `problems` lists everything found wrong. The progress goes to the error output; **Ctrl+C**
   stops the reading.
-* `burn IMAGE [--drive DRIVE] [--speed SPEED] [--overwrite] [--no-verify] [--no-eject]` burns an ISO image
+* `burn IMAGE [--drive DRIVE] [--speed SPEED] [--overwrite] [--no-verify] [--no-eject] [--saved-settings]`
+  burns an ISO image
   on a blank BD-R or on a BD-RE, as **Burn the disc** does: the image is written (a new BD-RE is formatted
   first), a BD-R is closed, the disc is read again and compared with the image, then ejected; the progress
   goes to the error output. A BD-RE that holds something is erased only with `--overwrite`. The burner is
   the one that holds a disc to burn (one that erases nothing, if there is one), or the one that `--drive`
   names (`D:`, `/dev/sr0`) as `burn --list-drives` lists them; the speed goes up to 2× and no faster unless
-  `--speed` asks (`4`, `6`…, `max`). **Ctrl+C** stops the burn: a BD-R whose writing has begun is lost, a
+  `--speed` asks (`4`, `6`…, `max`). `--saved-settings` takes the burner, the speed and the ejection of
+  the last burn of the window instead, where the options do not say.
+  **Ctrl+C** stops the burn: a BD-R whose writing has begun is lost, a
   BD-RE can be burned again. `burn IMAGE --system-tool` opens the burning tool of the system on the image
   instead, and returns at once: the burn is started and followed in the window of that tool (on macOS,
   `hdiutil` in a Terminal window, which burns as soon as a disc is in the drive).
@@ -489,7 +507,8 @@ bdstyler-cli burn DISC                                # burn the disc folder (th
 
 Exit codes: 0 success; 1 the project cannot be compiled, its compilation failed, the disc has problems,
 the burn failed or cannot be done, or no burning tool could be opened; 2 invalid command line, unreadable
-project, image, folder or burner not found; 130 interrupted. The messages follow the language of the
+project, image, folder or burner not found, project that `new` cannot make;
+130 interrupted. The messages follow the language of the
 Preferences, and `--help` details each command. `bdstyler-cli.exe` is next to `BDStyler.exe` (the
 installer does not add its folder to the `PATH`), in `BDStyler.app/Contents/MacOS/` on macOS, next to
 `BDStyler` in the Linux archive; from source, `bdstyler-cli` or `python -m bdstyler.cli`.

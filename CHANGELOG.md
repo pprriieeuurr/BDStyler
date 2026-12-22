@@ -11,6 +11,56 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.1.0 — 2026-12-22
+
+Two requests of users: a template can **keep some of its pictures and musics as links** to their files
+([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)), and the command line **makes a project from a template and videos**
+([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)). A security fix for the music of the menus comes with them
+([SECURITY](SECURITY.md)). The project file and the `.bdtemplate` file do not change. **Not tried yet**: the
+new boxes of **Save as template** have not been seen on a real screen, and no player has played a disc made
+from a project of the new command.
+
+### Added
+
+* **Links in templates** ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)). **Save as template** now lists the pictures and musics
+  of the menus, each with a box: a checked file stays linked, and a project made from the template then reads
+  the file itself, as it is — a thumbnail made anew for each disc, for instance. The boxes are unchecked,
+  but for those of the template being replaced. The template keeps a copy of each linked file all the same:
+  it takes the place of a file that is missing, unreadable or of another kind, with a warning, and it is
+  what **Export…** shares. The links are written beside the templates (`template-links/` in the
+  configuration folder), never in the `.bdtemplate`: a template shared carries no path of your computer,
+  and one received carries no link.
+* **A project from a template and videos, on the command line** ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)).
+  `bdstyler-cli new PROJECT VIDEO... --template TEMPLATE` writes a project: the videos fill the slots of the
+  template in the order of their names, the slots left empty are removed with the buttons that led to them,
+  and the linked files of the template are used. Options set the name, the disc, the quality, the frame rate,
+  the video format and the look of the subtitles, choose the colors of a template of BDStyler, replace the
+  backgrounds, musics, pictures and texts of the menus, and add subtitle files to videos.
+  `bdstyler-cli templates` names the templates and lists what `new` can change in one. The project is then
+  checked, compiled and burned like any other ([the command line](docs/advanced-guide/07-command-line.md)).
+* **`burn --saved-settings`** takes the burner, the speed and the ejection of the last burn of the **Burn the
+  disc** window, where the command line does not say otherwise. Without it, a script does the same thing
+  every time, as before.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Names and paths show in tool tips as they are written**, even those that look like HTML.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
+
+### Compatibility
+
+The project file stays at **schema 7** and the `.bdtemplate` file does not change: 2.0 opens the projects
+and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0, a new project made from
+a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
+preferences and templates.
+
 ## 2.0.1 — 2026-12-22
 
 Two fixes: the diagnosis of the discs that other tools make, and the subtitle tracks that a button asks for

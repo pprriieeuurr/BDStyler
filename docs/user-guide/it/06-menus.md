@@ -437,7 +437,11 @@ Tutta la modifica si annulla con un solo **Ctrl+Z**.
 ## Salvare i tuoi menu come modello
 
 **File › Salva come modello** salva i menu del progetto, con le loro immagini e la loro musica, come un
-tuo modello. Viene poi offerto nelle pagine **Home** e **Nuovo**, accanto ai modelli di BDStyler. Vedi
+tuo modello. Viene poi offerto nelle pagine **Home** e **Nuovo**, accanto ai modelli di BDStyler. Nella
+finestra che ne chiede il nome, una casella di **Immagini e musica** tiene un file **collegato** invece di
+copiarlo soltanto: ogni nuovo progetto legge allora quel file così com'è (una miniatura rifatta per ogni
+disco, per esempio).
+Vedi
 [Templates](../../advanced-guide/05-templates.md) (in inglese) per dare un modello a qualcun altro.
 
 Avanti: [I pulsanti](07-buttons.md).
