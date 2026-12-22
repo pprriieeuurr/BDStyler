@@ -3467,9 +3467,12 @@ msgid "Format vidéo"
 msgstr "Formato video"
 
 #: bdstyler/cli.py
-msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
+msgid ""
+"Les liens du modèle ne sont plus à jour : « new » ne prend ses copies "
+"qu'avec --use-copies."
 msgstr ""
-"I collegamenti del modello non sono più aggiornati: si usano le sue copie."
+"I collegamenti del modello non sono più aggiornati: «new» usa le sue copie "
+"solo con --use-copies."
 
 #: bdstyler/cli.py
 msgid "aucune"
@@ -11471,6 +11474,10 @@ msgstr "«{name}» non contiene alcun sottotitolo SRT leggibile."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Piano non supportato: {problems}"
+
+#~ msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
+#~ msgstr ""
+#~ "I collegamenti del modello non sono più aggiornati: si usano le sue copie."
 
 #~ msgid ""
 #~ "relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "

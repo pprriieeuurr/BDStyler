@@ -248,7 +248,11 @@ class TestTemplates:
         data["template_sha256"] = "0" * 64
         sidecar.write_text(json.dumps(data), encoding="utf-8")
         assert run_cli("templates", linked.key) == cli.SUCCESS
-        assert "Les liens du modèle ne sont plus à jour" in capsys.readouterr().out
+        # "new" stops on such links: the line says what it takes to take the copies
+        assert (
+            "Les liens du modèle ne sont plus à jour : « new » ne prend ses copies qu'avec "
+            "--use-copies." in capsys.readouterr().out
+        )
 
     def test_an_unknown_template(self, run_cli: Run, capsys: pytest.CaptureFixture[str]) -> None:
         assert run_cli("templates", "nope") == cli.UNUSABLE

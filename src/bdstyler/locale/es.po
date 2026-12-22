@@ -3448,9 +3448,12 @@ msgid "Format vidéo"
 msgstr "Formato de vídeo"
 
 #: bdstyler/cli.py
-msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
+msgid ""
+"Les liens du modèle ne sont plus à jour : « new » ne prend ses copies "
+"qu'avec --use-copies."
 msgstr ""
-"Los enlaces de la plantilla ya no están actualizados: se toman sus copias."
+"Los enlaces de la plantilla ya no están actualizados: «new» solo toma sus "
+"copias con --use-copies."
 
 #: bdstyler/cli.py
 msgid "aucune"
@@ -11447,6 +11450,10 @@ msgstr "«{name}» no contiene ningún subtítulo SRT legible."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan no admitido: {problems}"
+
+#~ msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
+#~ msgstr ""
+#~ "Los enlaces de la plantilla ya no están actualizados: se toman sus copias."
 
 #~ msgid ""
 #~ "relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "

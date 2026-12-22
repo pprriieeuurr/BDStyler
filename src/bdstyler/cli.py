@@ -1152,7 +1152,12 @@ def _print_template(described: dict[str, Any]) -> None:
     if described["variants"]:
         print(tr("Variantes : {list}").format(list=", ".join(described["variants"])))
     if described["links_out_of_date"]:
-        print(tr("Les liens du modèle ne sont plus à jour : ses copies sont prises."))
+        print(
+            tr(
+                "Les liens du modèle ne sont plus à jour : « new » ne prend ses copies qu'avec "
+                "--use-copies."
+            )
+        )
 
     def shown(entry: dict[str, Any] | None) -> str:
         if entry is None or "file" not in entry:
