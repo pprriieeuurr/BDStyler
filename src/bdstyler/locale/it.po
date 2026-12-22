@@ -5572,6 +5572,15 @@ msgstr "Impossibile avviare ffprobe: {error}"
 
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
+msgid ""
+"« {name} » n'est pas un son que BDStyler puisse lire pour un menu : "
+"convertissez-le en FLAC ou en MP3."
+msgstr ""
+"«{name}» non è un suono che BDStyler possa leggere per un menu: convertilo "
+"in FLAC o MP3."
+
+#: bdstyler/encoders/ffprobe.py
+#, python-brace-format
 msgid "code de retour {returncode}"
 msgstr "codice di uscita {returncode}"
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -852,5 +854,34 @@ class TestMenuMusic:
         def probe(path: Path) -> MediaInfo:
             raise BackendUnavailableError("« ffprobe » est introuvable")
 
-        monkeypatch.setattr(media_import, "probe_media", probe)  # the one used by default
+        monkeypatch.setattr(media_import, "probe_sound", probe)  # the one used by default
         assert menu_music(Path("theme.mp3")) == MenuMusic(path=Path("theme.mp3"))
+
+
+#: A manifest of DASH: ffmpeg, given such a file, opens the sound that it names.
+_MANIFEST = (
+    '<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static" '
+    'profiles="urn:mpeg:dash:profile:isoff-on-demand:2011" mediaPresentationDuration="PT1S">'
+    '<Period><AdaptationSet mimeType="audio/mp4"><Representation id="1" bandwidth="128000">'
+    "<BaseURL>private.m4a</BaseURL></Representation></AdaptationSet></Period></MPD>"
+)
+
+
+@pytest.mark.integration
+@pytest.mark.skipif(shutil.which("ffprobe") is None, reason="ffprobe required")
+@pytest.mark.parametrize(
+    "start",  # what makes the file look like a sound that a template accepts
+    [b"<!--ftypjp2 -->\n", b"ID3\x03\x00\x10\x00\x00\x00\x00<!--123456fLaC -->\n"],
+)
+def test_a_manifest_named_like_a_sound_does_not_make_ffmpeg_read_another_file(
+    start: bytes, tmp_path: Path
+) -> None:
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1", "private.m4a"],
+        cwd=tmp_path,
+        check=True,
+    )
+    music = tmp_path / "music1.m4a"
+    music.write_bytes(start + _MANIFEST.encode())
+    with pytest.raises(ProbeError, match=r"« music1\.m4a » n'est pas un son"):
+        menu_music(music)
