@@ -799,6 +799,23 @@ class TestStatusAndHeader:
         assert "Coller" not in search.search("coller")  # nothing to paste: left out
         assert search.search("   ") == []
 
+    def test_a_command_chosen_with_the_arrows_and_enter_runs_once(
+        self, window: ModernWindow
+    ) -> None:
+        """Enter on a result of the list reaches the search twice, from the list
+        (``activated``) and from the field (``returnPressed``): the command runs once all the
+        same, and a command that opens a dialog opens it once.
+        """
+        search = window._header.search
+        ran: list[bool] = []
+        window.act_grid.triggered.connect(lambda: ran.append(True))
+        names = search.search("grille")
+        search.setText(names[0])  # what the arrows leave in the field
+        search.completer().activated.emit(names[0])
+        search.returnPressed.emit()
+        QTest.qWait(0)
+        assert len(ran) == 1
+
     def test_alt_q_goes_to_the_search(self, window: ModernWindow) -> None:
         window.open_backstage()
         window.act_search.trigger()

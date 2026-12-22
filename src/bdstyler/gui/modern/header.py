@@ -123,10 +123,16 @@ class CommandSearch(QLineEdit):
         return list(self._found)
 
     def run(self, name: str) -> None:
-        """Runs the command listed as ``name``, then empties the field."""
+        """Runs the command listed as ``name``, then empties the field.
+
+        Enter on a result that the arrows chose reaches this twice, from the field
+        (``returnPressed``) and from the list (``activated``): the list of results is forgotten
+        by the first, so that the command runs once.
+        """
         action = self._found.get(name)
         if action is None:
             return
+        self._found = {}
         self.clearFocus()
         QTimer.singleShot(0, self, self.clear)  # after the list has written its choice
         QTimer.singleShot(0, action, action.trigger)  # once the list is closed
