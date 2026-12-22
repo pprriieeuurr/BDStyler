@@ -845,27 +845,33 @@ class TestALongFileName:
 
     @pytest.fixture
     def shown(
-        self, panel: TitlePanel, film: Title, qapp: QApplication
+        self, doc: ProjectDocument, film: Title, qapp: QApplication
     ) -> Iterator[Callable[[str], TitlePanel]]:
-        """Shows the panel, 320 px wide, on a title whose file has the name given."""
+        """Shows a panel, 320 px wide, on a title whose file has the name given."""
+        panels: list[TitlePanel] = []
 
         def show(name: str) -> TitlePanel:
             film.source_path = Path("films") / name
-            panel.refresh()
+            panel = TitlePanel()
+            panels.append(panel)
+            panel.set_context(doc, film.id)
             panel.resize(320, 700)
             panel.show()
             qapp.processEvents()
             return panel
 
         yield show
-        panel.close()
+        for panel in panels:
+            panel.close()
 
     @pytest.mark.parametrize("name", [NAME, "V" * 90 + ".mkv"], ids=["with dots", "letters only"])
     def test_it_wraps_and_the_panel_does_not_scroll_sideways(
         self, shown: Callable[[str], TitlePanel], name: str
     ) -> None:
+        # with a wide font (macOS), the rest of the panel asks for a few pixels more by itself
+        alone = shown("Film.mkv").horizontalScrollBar().maximum()
         panel = shown(name)
-        assert panel.horizontalScrollBar().maximum() == 0
+        assert panel.horizontalScrollBar().maximum() == alone
         label = panel.source_label
         assert label.text() == name
         assert label.height() >= label.heightForWidth(label.width())  # every line of it is there
