@@ -17,10 +17,13 @@ import sys
 from collections.abc import Mapping, MutableMapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Final
 
 from bdstyler.i18n import tr, tr_noop
 
 __all__ = [
+    "SOUND_FORMATS",
+    "SOUND_INPUT",
     "TOOLS",
     "TOOL_HINT",
     "ToolInfo",
@@ -36,6 +39,17 @@ TOOLS = ("ffmpeg", "ffprobe")
 TOOL_HINT = tr_noop(
     "installez ffmpeg, puis indiquez son dossier dans les Préférences ou ajoutez-le au PATH"
 )
+#: The formats that hold their sound themselves (the names of ffmpeg's readers), the only ones
+#: that ffmpeg may open for the music of a menu. A file can be named like a sound, begin like one,
+#: and be a playlist or a manifest (HLS, DASH, concat): ffmpeg would then read the other files or
+#: addresses that it names, and the music of a template received from someone else would hold
+#: them. A video file with sound can be a music too (mp4, mkv, avi, MPEG, FLV).
+SOUND_FORMATS: Final = (
+    "mp3,aac,flac,ogg,ac3,eac3,matroska,asf,wav,w64,mov,aiff,caf,au,amr,ape,wv,tta,mpc,mpc8,"
+    "dts,dtshd,truehd,mlp,loas,voc,tak,shn,dsf,iff,oma,rm,nut,avi,mpeg,mpegts,flv"
+)
+#: Given to ffmpeg or ffprobe before the input that is the music of a menu.
+SOUND_INPUT: Final = ("-format_whitelist", SOUND_FORMATS)
 #: Environment variable: folder that BDStyler placed at the head of the PATH.
 _MARK = "BDSTYLER_TOOLS_DIR"
 _CREATION_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0

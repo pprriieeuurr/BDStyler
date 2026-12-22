@@ -27,6 +27,7 @@ from typing import Any
 import pytest
 
 from bdstyler.bdmv import disc_720
+from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.tasks import BackendError
 
 from .disc_720_support import FakeProgram, FakeProgramItem
@@ -351,6 +352,10 @@ class TestSameAsBdmvkit:
             fast=fast, music=music, keys=keys,
         )  # fmt: skip
         expected = [argument.replace("1920:1080", "1280:720") for argument in rebased(theirs, fps)]
+        if music:  # what BDStyler adds: the music read in the formats of sounds only
+            at = ours.index(music) - 1 - len(SOUND_INPUT)
+            assert ours[at : at + len(SOUND_INPUT)] == list(SOUND_INPUT)
+            del ours[at : at + len(SOUND_INPUT)]
         assert ours == expected
 
     def test_that_comparison_is_made_of_a_real_command(
