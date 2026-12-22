@@ -428,7 +428,11 @@ couleurs ; les boutons n'ont pas de tels effets
 ## Le menu pop-up d'un titre
 
 Un titre peut avoir un menu à lui, qui s'ouvre par-dessus le film : son **menu pop-up**, une fonction
-expérimentale. Ses commandes sont sur le titre, pas dans la liste des menus :
+expérimentale.
+
+![Le menu pop-up du titre « Day 1 » dans l'éditeur : une barre sombre avec une ligne pour le son, une pour les sous-titres et une pour les chapitres, sur l'écran gris qui tient la place du film](../../images/popup-menu.png)
+
+Ses commandes sont sur le titre, pas dans la liste des menus :
 [Vidéos et titres](05-videos-and-titles.md#menu-pop-up) dit comment le créer, l'ouvrir et le retirer. Une fois
 qu'il est ouvert dans l'éditeur, ses textes, ses images, ses formes, ses boutons, ses calques et ses repères
 sont ceux de n'importe quel menu, et **Ctrl+Z** aussi. Voici ce qui est différent :

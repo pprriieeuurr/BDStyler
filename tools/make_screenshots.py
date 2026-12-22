@@ -19,6 +19,7 @@ Steps:
 3. **screenshots** of the project reopened in the application: ``main-window.png``,
    ``title-panel.png`` (with the picture of the title, once ffmpeg has extracted it),
    ``color-palette.png`` (its colors and the variants of its template),
+   ``popup-menu.png`` (the pop-up menu made for ``Day 1``, in the editor, and then undone),
    ``start-page.png`` (the templates, in the File view) and ``simulation.png``;
 4. a **real compilation** (encoding, ``BDMV/`` folder, ISO image) in the dialog of the
    application, photographed when it ends (``compile-dialog.png``); then the burn of that image
@@ -70,7 +71,7 @@ from bdstyler.gui.frame_loader import stop_all_jobs
 from bdstyler.gui.frame_preview import PreviewState
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.shell.inspector import PROPERTIES
-from bdstyler.models import Button, Project, TextElement
+from bdstyler.models import ActionKind, Button, Project, TextElement
 
 ROOT = Path(__file__).resolve().parent.parent
 NAME = "Summer Holiday"
@@ -132,7 +133,7 @@ BURNER_DISC = ("CMCMAG", "BA5", 0)
 BURNER_SPEED = 4
 BURN_SHOWN = 0.3
 IMAGES = (
-    "main-window", "title-panel", "color-palette", "start-page", "simulation",
+    "main-window", "title-panel", "popup-menu", "color-palette", "start-page", "simulation",
     "compile-dialog", "burn-dialog", "diagnosis",
 )  # fmt: skip
 
@@ -413,6 +414,29 @@ def shoot_window(shooter: Shooter, window: MainWindow, wanted: set[str]) -> None
         window.act_simulation.setChecked(False)
 
 
+def shoot_popup(shooter: Shooter, window: MainWindow) -> None:
+    """The pop-up menu that BDStyler makes for the first day, in the editor, the button of its
+    second subtitles selected. It is then undone: the other images show a project without one."""
+    document = window.document
+    title = document.project.titles[0]
+    window.edit_title_popup(title.id)
+    scene = window.current_scene()
+    if title.popup is None or scene is None or scene.menu_id != title.popup.id:
+        raise ScreenshotError("the pop-up menu is not in the editor")
+    scene.select_ids(
+        [
+            button.id
+            for button in title.popup.buttons()
+            for action in button.actions
+            if action.kind is ActionKind.SET_SUBTITLE and action.stream_number == 2
+        ]
+    )
+    window.statusBar().clearMessage()
+    shooter.shoot(window, "popup-menu")
+    document.undo_stack.undo()
+    settle(shooter.app)
+
+
 def shoot_palette(shooter: Shooter, window: MainWindow) -> None:
     """The color palette of the sample project, made from the "Series" template."""
     dialog = window.edit_palette()
@@ -575,6 +599,8 @@ def main(argv: list[str] | None = None) -> int:
         window = open_window(project)
         print("Screenshots...")
         shoot_window(shooter, window, wanted)
+        if "popup-menu" in wanted:
+            shoot_popup(shooter, window)
         if "color-palette" in wanted:
             shoot_palette(shooter, window)
         if "start-page" in wanted:

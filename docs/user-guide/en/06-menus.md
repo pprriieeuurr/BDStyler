@@ -395,6 +395,9 @@ buttons have no such effects ([Menus in depth](../../advanced-guide/04-menus-in-
 ## The pop-up menu of a title
 
 A title can have a menu of its own that opens over the film: its **pop-up menu**, an experimental feature.
+
+![The pop-up menu of the title “Day 1” in the editor: a dark bar with a row for the sound, one for the subtitles and one for the chapters, over the gray screen that stands for the film](../../images/popup-menu.png)
+
 Its commands are on the title, not in the list of menus:
 [Videos and titles](05-videos-and-titles.md#pop-up-menu) says how to make it, open it and remove it. Once it
 is open in the editor, its texts, pictures, shapes, buttons, layers and guides are those of any menu, and so

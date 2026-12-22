@@ -420,7 +420,11 @@ colori pieni; i pulsanti non hanno effetti simili
 ## Il menu a comparsa di un titolo
 
 Un titolo può avere un menu tutto suo che si apre sopra il film: il suo **menu a comparsa**, una funzione
-sperimentale. I suoi comandi sono sul titolo, non nell'elenco dei menu:
+sperimentale.
+
+![Il menu a comparsa del titolo «Day 1» nell'editor: una barra scura con una riga per l'audio, una per i sottotitoli e una per i capitoli, sopra lo schermo grigio che sta al posto del film](../../images/popup-menu.png)
+
+I suoi comandi sono sul titolo, non nell'elenco dei menu:
 [Video e titoli](05-videos-and-titles.md#menu-a-comparsa) dice come crearlo, aprirlo e rimuoverlo. Una volta
 aperto nell'editor, i suoi testi, immagini, forme, pulsanti, livelli e guide sono quelli di qualsiasi menu, e
 così pure **Ctrl+Z**. Ecco che cosa cambia:

@@ -419,7 +419,11 @@ tienen efectos así ([Menus in depth](../../advanced-guide/04-menus-in-depth.md)
 ## El menú emergente de un título
 
 Un título puede tener un menú propio que se abre sobre la película: su **menú emergente**, una función
-experimental. Sus comandos están en el título, no en la lista de los menús:
+experimental.
+
+![El menú emergente del título «Day 1» en el editor: una barra oscura con una fila para el sonido, otra para los subtítulos y otra para los capítulos, sobre la pantalla gris que representa la película](../../images/popup-menu.png)
+
+Sus comandos están en el título, no en la lista de los menús:
 [Vídeos y títulos](05-videos-and-titles.md#menú-emergente) dice cómo crearlo, abrirlo y quitarlo. Una vez
 abierto en el editor, sus textos, imágenes, formas, botones, capas y guías son los de cualquier menú, y
 **Ctrl+Z** también. Esto es lo que cambia:
