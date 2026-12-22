@@ -5333,6 +5333,11 @@ msgstr "This template was created by a newer version of BDStyler."
 msgid "Modèle invalide — {error}"
 msgstr "Invalid template — {error}"
 
+#: bdstyler/core/user_templates.py bdstyler/models/validation.py
+#, python-brace-format
+msgid "Identifiant en double : {duplicate}"
+msgstr "Duplicate identifier: {duplicate}"
+
 #: bdstyler/core/user_templates.py
 #, python-brace-format
 msgid "Le modèle est incomplet : il manque {name}."
@@ -10033,11 +10038,6 @@ msgstr "The project contains no title."
 #: bdstyler/models/validation.py
 msgid "Le menu principal désigné n'existe plus."
 msgstr "The designated main menu no longer exists."
-
-#: bdstyler/models/validation.py
-#, python-brace-format
-msgid "Identifiant en double : {duplicate}"
-msgstr "Duplicate identifier: {duplicate}"
 
 #: bdstyler/models/validation.py
 #, python-brace-format
