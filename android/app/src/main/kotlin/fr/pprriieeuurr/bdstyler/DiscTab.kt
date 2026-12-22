@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +30,12 @@ import androidx.compose.ui.unit.dp
 /** The disc: its settings and colors, what is wrong with the project, and its compilation.
  * `busy`: the sample disc is being compiled. */
 @Composable
-fun DiscTab(editor: EditorContext, busy: Boolean, jump: (IssueState) -> Unit) {
+fun DiscTab(
+    editor: EditorContext,
+    busy: Boolean,
+    draft: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
+    jump: (IssueState) -> Unit,
+) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -39,7 +45,7 @@ fun DiscTab(editor: EditorContext, busy: Boolean, jump: (IssueState) -> Unit) {
         Colors(editor)
         Issues(editor, jump)
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        Compiling(editor, busy)
+        Compiling(editor, busy, draft)
     }
 }
 
@@ -198,20 +204,19 @@ private fun Missing(editor: EditorContext) {
 }
 
 @Composable
-private fun Compiling(editor: EditorContext, busy: Boolean) {
+private fun Compiling(editor: EditorContext, busy: Boolean, draft: MutableState<Boolean>) {
     val model = editor.model
     val compilation by Compilation.state.collectAsState()
     val check by model.check.collectAsState()
     val tasks by model.busy.collectAsState()
-    var draft by rememberSaveable { mutableStateOf(false) }
     val compiling = compilation is Compilation.Running
 
-    SwitchRow(stringResource(R.string.disc_draft), draft, { draft = it })
+    SwitchRow(stringResource(R.string.disc_draft), draft.value, { draft.value = it })
     ButtonRow {
         OutlinedButton(onClick = model::checkProject, enabled = tasks == 0) {
             Text(stringResource(R.string.disc_check))
         }
-        Button(onClick = { editor.compile(draft) }, enabled = !busy && !compiling && tasks == 0) {
+        Button(onClick = { editor.compile(draft.value) }, enabled = !busy && !compiling && tasks == 0) {
             Text(stringResource(R.string.disc_compile))
         }
     }

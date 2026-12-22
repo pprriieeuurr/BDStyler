@@ -110,7 +110,7 @@ The project inside refers to its pictures and musics as `assets/imageN.ext` and 
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes. A template has the schema of the project file: one saved by
 2.1.0 is schema 8 (the pictures of the buttons are in it, whether or not it has any), and BDStyler
-2.0.0rc1 and the releases before it refuse it. One saved by 2.0.0rc1 is schema 7 (the
+2.0.0 and the releases before it refuse it. One saved by 2.0.0 is schema 7 (the
 [effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) are in it), and BDStyler 1.6
 and the releases before it, 2.0.0b3 and the earlier betas of 2.0 refuse it. One
 of release 1.5 or 1.6 is schema 6, which 1.4 and the releases before it refuse; one of 2.0.0b3 is schema 6

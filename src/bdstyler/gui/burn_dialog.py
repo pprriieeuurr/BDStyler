@@ -59,7 +59,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QEvent, QSize, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QCloseEvent, QGuiApplication, QResizeEvent, QShowEvent
+from PySide6.QtGui import QCloseEvent, QGuiApplication, QKeyEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -929,7 +929,8 @@ class BurnDialog(ShellDialog):
         self._refresh()
         self._make_room(roomy=True)  # the progress box has appeared
         self.cancel_button.setEnabled(True)
-        self.cancel_button.setFocus()
+        # not on "Stop": a key pressed by habit, or still held, would stop the burn with no question
+        self.log_view.setFocus()
         worker.progressed.connect(self._on_progress)
         worker.succeeded.connect(self._on_verified if self._verifying else self._on_succeeded)
         worker.failed.connect(self._on_failed)
@@ -1237,6 +1238,16 @@ class BurnDialog(ShellDialog):
         if left:
             _LOG.warning("%s", left_message(left))
         super().done(result)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        """Return typed in a field only takes its value. A dialog gives that key to its default
+        button, which would burn at once, and for good on a blank disc. A button that has the focus
+        answers it itself.
+        """
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._busy:

@@ -23,13 +23,9 @@ unter **Assets** die Datei herunter, die zu Ihrem Computer passt:
 „Systemtyp“ zeigt „x64-basierter Prozessor“ oder „ARM-basierter Prozessor“.
 
 > [!NOTE]
-> **Version 2.0, deren Fenster dieses Handbuch beschreibt, ist ein Release Candidate.** Die oben genannte neueste Version
-> ist noch die letzte Version 1, und das gilt auch für die Seite, die **Neueste Version online** öffnet. Um
-> 2.0 auszuprobieren, holen Sie sie aus [allen
-> Versionen](https://github.com/pprriieeuurr/BDStyler/releases), wo sie als **Pre-release** gekennzeichnet
-> ist. Über eine Version 1 installiert, ersetzt sie diese und behält deren Einstellungen. Ein Projekt, das
-> sie speichert, hat ein neueres Format, als Version 1 lesen kann: Bewahren Sie eine Kopie der Projekte
-> auf, die Sie dort noch öffnen wollen.
+> **Sie kommen von Version 1?** Version 2.0 wird darüber installiert, ersetzt sie und behält deren
+> Einstellungen. Ein Projekt, das sie speichert, hat ein neueres Format, als Version 1 lesen kann:
+> Bewahren Sie eine Kopie der Projekte auf, die Sie dort noch öffnen wollen.
 
 > [!TIP]
 > `SHA256SUMS.txt` in derselben Liste nennt eine Prüfsumme jeder Datei. Sie zu prüfen ist freiwillig; es

@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -94,6 +95,10 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
     var inspector by rememberSaveable { mutableStateOf(true) }
     var tab by rememberSaveable { mutableIntStateOf(INSPECTOR_PROPERTIES) }
     var compile by rememberSaveable { mutableStateOf(false) }
+    // Kept here, not in the Compile window: the window steps aside while the videos are listed, and what
+    // was chosen in it must still be there when it comes back. A closed window forgets it.
+    val draft = rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(compile) { if (!compile) draft.value = false }
     val rootFocus = remember { FocusRequester() }
     val searchFocus = remember { FocusRequester() }
     var rootFocused by remember { mutableStateOf(false) }
@@ -300,8 +305,10 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
         }
     }
 
-    if (compile) {
-        CompileDialog(editor, usage, busy, dismiss = { compile = false }) { issue ->
+    // A dialog is a window of its own, above the screen: it steps aside while the list of videos
+    // is shown (the Choose of a missing video), and comes back with what is left to find.
+    if (compile && !covered) {
+        CompileDialog(editor, usage, busy, draft, dismiss = { compile = false }) { issue ->
             toWindow() // a value typed behind the dialog is applied before the selection moves
             compile = false
             when {
@@ -367,6 +374,7 @@ private fun CompileDialog(
     editor: EditorContext,
     usage: UsageState?,
     busy: Boolean,
+    draft: MutableState<Boolean>,
     dismiss: () -> Unit,
     jump: (IssueState) -> Unit,
 ) {
@@ -404,7 +412,7 @@ private fun CompileDialog(
                     }
                     Hairline()
                 }
-                Box(Modifier.weight(1f).fillMaxWidth()) { DiscTab(editor, busy, jump) }
+                Box(Modifier.weight(1f).fillMaxWidth()) { DiscTab(editor, busy, draft, jump) }
             }
         }
     }

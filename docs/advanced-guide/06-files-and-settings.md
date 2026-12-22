@@ -45,7 +45,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   message that says so: BDStyler 1.0, which writes schema 3, refuses a schema 4 file the same way, BDStyler
   1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and the first two betas of 2.0, which
   write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write schema 6, a schema 7 one, and
-  BDStyler 2.0.0rc1, which writes schema 7, a schema 8 one, rather than open it and drop its guides and
+  BDStyler 2.0 (2.0.0rc1 and 2.0.0), which writes schema 7, a schema 8 one, rather than open it and drop its guides and
   groups, the deinterlacing of its titles, the look of its subtitles, the effects of its elements or the
   pictures of its buttons when it saves it again, or draw its turned shapes another way.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
@@ -85,7 +85,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     that names `offset_ms`. The [reference](../reference/project-file.md#subtitle-track) lists them.
   * **Schema 7** holds the effects of the elements
     ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)), optional fields too: a project
-    without any looks the same. Every file saved by 2.0.0rc1 says schema 7, whatever the project uses, so
+    without any looks the same. Every file saved by 2.0 (from 2.0.0rc1) says schema 7, whatever the project uses, so
     that every earlier version refuses it rather than open it and drop the effects.
   * **Schema 8** (release 2.1.0) holds the pictures of the buttons, optional fields too: a button of a
     project that has none is drawn as a box, as before. A button has `style.image_path` (a picture for its

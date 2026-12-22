@@ -15,7 +15,8 @@ from types import SimpleNamespace
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QWidget
 
 from bdstyler.burn import BurnOptions, BurnReport, Disc, DiscState
@@ -329,6 +330,43 @@ class TestTheOptions:
 
 # --------------------------------------------------------------------------- #
 class TestTheBurn:
+    def test_return_typed_in_a_field_does_not_start_it(
+        self, make_burn_dialog: Callable[..., BurnDialog], burning: SimpleNamespace
+    ) -> None:
+        drive = burning.blank()
+        dialog = make_burn_dialog(drive)
+        for widget in (
+            dialog.copies_spin,
+            dialog.drive_combo,
+            dialog.speed_combo,
+            dialog.verify_check,
+            dialog.eject_check,
+            dialog,
+        ):
+            widget.setFocus()
+            for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                QTest.keyClick(widget, key)
+                assert not dialog.is_running()
+        assert not burning.writes(drive)
+        dialog.burn_button.setFocus()
+        QTest.keyClick(dialog.burn_button, Qt.Key.Key_Return)  # the button that was asked for
+        assert dialog.is_running()
+        assert dialog.wait()
+        assert drive.finalized
+
+    def test_no_key_stops_a_burn_that_has_just_started(
+        self, make_burn_dialog: Callable[..., BurnDialog], burning: SimpleNamespace
+    ) -> None:
+        drive = burning.blank(seconds_per_megabyte=2.0)
+        dialog = make_burn_dialog(drive)
+        dialog.burn_button.setFocus()
+        QTest.keyClick(dialog.burn_button, Qt.Key.Key_Return)
+        assert dialog.is_running()
+        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            QTest.keyClick(dialog.focusWidget(), key)
+        assert dialog.cancel_button.isEnabled()  # no stop was asked
+        assert dialog.wait() and drive.finalized
+
     def test_a_disc_is_burned_checked_and_ejected(
         self,
         make_burn_dialog: Callable[..., BurnDialog],

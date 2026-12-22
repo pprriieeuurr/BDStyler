@@ -6,10 +6,9 @@ te. Non serve sapere come funziona un Blu-ray all'interno: la guida spiega ogni 
 compare, e il [glossario](13-glossary-and-faq.md#glossario) le raccoglie tutte.
 
 La guida segue **BDStyler 2.0**, la cui finestra è nuova ed è la stessa su Windows, Linux e macOS
-([la finestra](04-the-window.md) ne mostra le parti). La versione 2.0 è una release candidate: crea gli stessi dischi
-della versione 1.6, tranne che per gli effetti dei menu (contorni, ombre, sfumature, forme ruotate,
-immagini traslucide), e la nuova interfaccia è ancora in prova ([come
-ottenerla](02-installing.md#scaricare-bdstyler)).
+([la finestra](04-the-window.md) ne mostra le parti). La versione 2.0 crea gli stessi dischi della
+versione 1.6, tranne che per gli effetti dei menu (contorni, ombre, sfumature, forme ruotate,
+immagini traslucide) ([come ottenerla](02-installing.md#scaricare-bdstyler)).
 
 Questa traduzione segue la [versione inglese](../en/README.md), che fa fede. Le schermate mostrano
 l'interfaccia in inglese; i nomi dei pulsanti e dei menu sono riportati qui come BDStyler li mostra in

@@ -7,8 +7,8 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by 2.0.0b1, 2.0.0b2, 2.0.0b3 or
-2.0.0rc1 has been played on a player yet, and no compatibility is promised.
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by BDStyler 2.0, its betas and its
+release candidate included, has been played on a player yet, and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
 BDStyler 1.6.0 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS tracks
@@ -127,7 +127,7 @@ points and in German at 11.25 points. The Windows platform of Qt was also tried 
 911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended is still a
 few pixels too high (see the known problems below). The main window also opens no larger than its screen, its
 frame included, at its first start and when the size that it kept was made on a screen of another size; it was
-checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-200rc1)). The other
+checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-200)). The other
 windows were not changed.
 
 ## What BDStyler does not do
@@ -351,8 +351,9 @@ windows were not changed.
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0 makes the same discs, and its **Compile disc** and **Burn the disc** windows are those of 1.6.0,
-so these are its problems too.
+BDStyler 2.0 makes the same discs, and its **Compile disc** and **Burn the disc** windows, drawn anew, work
+as those of 1.6.0: these problems are its own too. The widths and heights in pixels and points below were
+measured on the windows of 1.6.0, not measured again on those of 2.0.
 
 * **The subtitles of 1.5.0 were tried on no player**: the box behind the text, the converted DVD and DVB
   tracks, the forced flag and the kept ASS styles are **experimental**; whether a player shows a forced track while
@@ -398,13 +399,12 @@ so these are its problems too.
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
 
-## Known limits of 2.0.0rc1
+## Known limits of 2.0.0
 
-2.0.0rc1 is a **release candidate**, to try and to report what is missing or wrong: 1.6.0 is still the
-latest stable version. The new window was checked by automated tests and by pictures of it taken without a
-screen, in the five languages of the interface, from a window of 1280 × 750 pixels up to one of 1920 ×
-1000; **nobody has used it for a whole project on a real screen yet**. What was not checked, or is not as
-it should be:
+The new window of 2.0.0 was checked by automated tests and by pictures of it taken without a screen, in
+the five languages of the interface, from a window of 1280 × 750 pixels up to one of 1920 × 1000;
+**nobody has reported using it for a whole project on a real screen yet**. What was not checked, or is not
+as it should be:
 
 * **A window lower than 700 pixels** was not checked: a Full HD laptop screen at 150 % leaves about 670 pixels
   under its taskbar, and the window then opens no larger than that screen ([Screens](#screens)). The window
@@ -437,9 +437,9 @@ it should be:
   controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
   texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
 * **A project saved by 2.1.0 no longer opens in the releases before it**: the project file is at schema 8,
-  and 2.0.0rc1, which writes schema 7, refuses it ([the project file](../reference/project-file.md),
-  [Files and settings](06-files-and-settings.md#the-project-file)). The same goes for a project of 2.0.0rc1
-  in the releases before it and in the betas of 2.0 (schema 7).
+  and 2.0 (2.0.0 and its release candidate), which writes schema 7, refuses it ([the project file](../reference/project-file.md),
+  [Files and settings](06-files-and-settings.md#the-project-file)). The same goes for a project of 2.0
+  (2.0.0rc1 and later) in 1.x and in the betas of 2.0 (schema 7).
   **A project of 2.0.0b3 is to be opened by 2.0.0rc1 or later**: it says schema 6, which releases 1.5 and
   1.6 know, so they open it, but they know none of its effects and drop them when they save it again. Keep a
   copy of the projects that you still want to open in another version.
