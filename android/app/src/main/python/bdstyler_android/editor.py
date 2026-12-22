@@ -1774,10 +1774,24 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
         "subtitles": [
             _subtitle_state(track, number, title, project)
             for track, number in zip(
-                title.subtitle_tracks, numbering(title.subtitle_tracks), strict=True
+                title.subtitle_tracks, _subtitle_numbers(title, project), strict=True
             )
         ],
     }
+
+
+def _subtitle_numbers(title: Title, project: Project) -> list[int | None]:
+    """The number of each subtitle track on the disc, which the buttons ask for: a checked track
+    that the disc cannot take is not on it, and those after it have one less.
+    """
+    frame = project.disc.video_format.size
+    numbers: list[int | None] = []
+    count = 0
+    for track in title.subtitle_tracks:
+        burned = track.enabled and subtitle_source_for(track, title.media, frame) is not None
+        count += burned
+        numbers.append(count if burned else None)
+    return numbers
 
 
 def _subtitle_state(
