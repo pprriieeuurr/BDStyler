@@ -13,7 +13,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QColor, QTextDocument
+from PySide6.QtGui import Qt as RichText
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QFormLayout,
@@ -29,11 +32,12 @@ from bdstyler import i18n
 from bdstyler.core.settings import SettingsStore
 from bdstyler.gui import main_window as main_window_module
 from bdstyler.gui import operations as ops
+from bdstyler.gui.design.tokens import current
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.properties_panel import ActionsEditor
 from bdstyler.gui.shell.inspector import PROPERTIES, STYLE, TITLE
-from bdstyler.gui.shell.sidebar import _DETAIL
+from bdstyler.gui.shell.sidebar import _DETAIL, _title_detail
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.models import (
     ActionKind,
@@ -73,6 +77,12 @@ def popup_of(title: Title) -> Menu:
     """The pop-up menu that the title must have."""
     assert title.popup is not None
     return title.popup
+
+
+def close(color: QColor, wanted: QColor) -> bool:
+    """Whether ``color`` is ``wanted``, but for what antialiasing takes from it."""
+    pairs = zip(color.getRgb()[:3], wanted.getRgb()[:3], strict=True)
+    return all(abs(one - other) <= 24 for one, other in pairs)
 
 
 def labels(menu: Menu) -> list[str]:
@@ -566,6 +576,132 @@ class TestTheWindow:
         window.edit_title_popup(film.id)
         assert on_the_canvas(window) == popup.id
 
+    @pytest.mark.parametrize("way", ["the panel", "undo", "its menu", "its title"])
+    def test_that_of_another_title_does_not_take_its_place(
+        self, window: MainWindow, asked: Asked, way: str
+    ) -> None:
+        """Both were opened. The tabs would show the one that is left, and its title would come with
+        it to the panel: the next change would be made to a title that nobody chose."""
+        doc = window.document
+        film, bonus = doc.project.titles
+        window.edit_title_popup(bonus.id)
+        window.edit_title_popup(film.id)
+        window.show_title(film.id)
+        if way == "the panel":
+            window._title_panel.popup_remove_button.click()
+        elif way == "undo":
+            window.act_undo.trigger()
+        elif way == "its menu":
+            window.act_delete_menu.trigger()
+        else:
+            ops.delete_title(doc, film.id)
+        assert on_the_canvas(window) == doc.project.menus[0].id
+        left = None if way == "its title" else film.id
+        assert window._title_panel.title_id == left
+        assert window._navigation.video_list.current_id() == (left or "")
+        assert bonus.popup is not None and bonus.popup.id in window._views  # still open behind
+
+    @pytest.mark.parametrize("place", ["before", "after", "none"])
+    def test_a_menu_of_the_disc_that_goes_away_leaves_its_place_to_another_one(
+        self, window: MainWindow, place: str
+    ) -> None:
+        """Whatever was opened next to it: the next menu of the disc that is open, else the main
+        one."""
+        doc = window.document
+        film, bonus = doc.project.titles
+        main, second = (menu.id for menu in doc.project.menus)
+        third = ops.add_menu(doc)
+        for identifier in list(window._views):
+            window._close_view(identifier)
+        window.edit_title_popup(film.id)
+        for identifier in {"before": [second, third], "after": [third, second]}.get(place, [third]):
+            window.open_menu(identifier)
+            window.edit_title_popup(film.id if identifier == third else bonus.id)
+        window.open_menu(third)
+        window.show_title(bonus.id)
+        ops.delete_menu(doc, third)
+        assert on_the_canvas(window) == (main if place == "none" else second)
+        assert window._title_panel.title_id == bonus.id
+
+    def test_without_a_menu_of_the_disc_the_canvas_has_nothing_to_show(
+        self, window: MainWindow
+    ) -> None:
+        doc = window.document
+        film, bonus = doc.project.titles
+        window.edit_title_popup(bonus.id)
+        window.edit_title_popup(film.id)
+        for menu in list(doc.project.menus):
+            ops.delete_menu(doc, menu.id)
+        assert on_the_canvas(window) == popup_of(film).id  # it stays, and so does its title
+        window.show_title(film.id)
+        window._title_panel.popup_again_button.click()
+        assert on_the_canvas(window) == popup_of(film).id
+        ops.remove_popup(doc, film.id)
+        assert window.current_view() is None and window._views == {}
+        assert window._canvas.currentWidget() is window._empty_canvas
+        assert window._title_panel.title_id == film.id
+        window.edit_title_popup(bonus.id)
+        assert on_the_canvas(window) == popup_of(bonus).id
+
+    def test_the_keyboard_that_comes_to_the_list_of_the_menus_changes_nothing(
+        self, window: MainWindow, asked: Asked
+    ) -> None:
+        """No thumbnail is current during a pop-up menu: Qt would choose the first one as the Tab
+        key reaches the list, and the list would open it."""
+        film, main = window.document.project.titles[0], window.document.project.menus[0]
+        window.edit_title_popup(film.id)
+        menus = window._navigation.menu_list
+        menus.setFocus(Qt.FocusReason.TabFocusReason)
+        assert menus.hasFocus() and menus.current_id() == ""
+        assert on_the_canvas(window) == popup_of(film).id
+        edge = QPoint(menus.viewport().width() // 2, 0)  # of the frame around the list
+        accent = QColor(current().accent)
+        framed = menus.viewport().grab().toImage().pixelColor(edge)
+        assert close(framed, accent)  # where the keyboard is, as no thumbnail says it
+        QTest.keyClick(menus, Qt.Key.Key_Delete)
+        assert asked.questions == [] and len(window.document.project.menus) == 2
+        QTest.keyClick(menus, Qt.Key.Key_Right)  # an arrow chooses one
+        assert on_the_canvas(window) == menus.current_id() != ""
+        assert menus.current_id() in {menu.id for menu in window.document.project.menus}
+        assert not close(menus.viewport().grab().toImage().pixelColor(edge), accent)
+        window.open_menu(main.id)
+        window._title_panel.setFocus()
+        menus.setFocus(Qt.FocusReason.TabFocusReason)
+        assert menus.current_id() == main.id  # with a menu of the disc, it is the one shown
+
+    def test_the_keyboard_that_comes_to_the_list_of_the_titles_chooses_one(
+        self, window: MainWindow
+    ) -> None:
+        """As before the pop-up menus: its rows show themselves in the inspector, no more."""
+        titles = window._navigation.video_list
+        titles.setCurrentRow(-1)
+        titles.setFocus(Qt.FocusReason.TabFocusReason)
+        assert titles.current_id() == window.document.project.titles[0].id
+
+    def test_a_name_that_looks_like_html_is_read_as_it_is(
+        self, window: MainWindow, asked: Asked
+    ) -> None:
+        """A tooltip and a message box guess whether their text is rich text: the name of the title
+        was in bold, its marks gone."""
+        doc = window.document
+        film = doc.project.titles[0]
+        film.name = "<b>Le grand départ</b>, version intégrale non coupée et remasterisée " * 3
+        doc.titleChanged.emit(film.id)
+        window.edit_title_popup(film.id)
+        QApplication.processEvents()
+
+        def read(text: str) -> str:
+            assert RichText.mightBeRichText(text)
+            page = QTextDocument()
+            page.setHtml(text)
+            return page.toPlainText()
+
+        assert film.name.strip() in read(window._menu_label.toolTip())
+        window.delete_menu(popup_of(film).id)
+        ((heading, question),) = asked.questions
+        assert heading == "Retirer le menu pop-up"
+        assert f"Retirer le menu pop-up de « {film.name.strip()}" in read(question)
+
     def test_it_has_the_name_of_its_title(self, window: MainWindow) -> None:
         doc = window.document
         film = doc.project.titles[0]
@@ -728,6 +864,10 @@ class TestItsProperties:
         )
         doc.apply_title_field(film.id, "name", "La mer")
         assert "« La mer »" in self.owner_line(window)
+        doc.apply_title_field(film.id, "name", "<b>La</b> <img src='C:/x.png'>")
+        line = window._props._sections[0].box.findChild(QLabel, "popup-owner")
+        assert isinstance(line, QLabel) and "« <b>La</b> <img src='C:/x.png'> »" in line.text()
+        assert line.textFormat() is Qt.TextFormat.PlainText  # as it was typed
         window.open_menu(doc.project.menus[0].id)
         others = self.sections(window)
         assert {"Menu", "Fond", "Musique"} <= set(others) and self.owner_line(window) == ""
@@ -857,17 +997,22 @@ class TestTheRows:
         doc.undo_stack.undo()
         assert not any("pop-up" in text for text in row(window, film))
 
-    def test_it_is_said_before_the_chapters_which_a_narrow_row_cuts(
-        self, window: MainWindow
-    ) -> None:
+    def test_it_is_said_first_since_a_narrow_row_cuts_the_end(self, window: MainWindow) -> None:
+        """The state of a video also has its mark before the name, its duration is in the panel."""
         doc = window.document
         film, bonus = doc.project.titles
         ops.add_popup(doc, film.id)
         ops.add_popup(doc, bonus.id)
         assert row(window, film)[0] == "menu pop-up · 2 chapitres"
-        assert row(window, bonus)[0] == "non analysé · menu pop-up"
+        assert row(window, bonus)[0] == "menu pop-up · non analysé"
         ops.set_disc_start(doc, film.id, True)
         assert row(window, film)[0] == "démarre le disque · menu pop-up · 2 chapitres"
+        ops.set_disc_start(doc, bonus.id, True)
+        assert row(window, bonus)[0] == "démarre le disque · menu pop-up"
+        described = _title_detail(slot := Title(name="Épisode 3", popup=Menu()), "○", "à choisir")
+        assert slot.source_path is None and described == "menu pop-up · (à choisir)"
+        converted = Title(name="Film", source_path=Path("f.mkv"), popup=Menu())
+        assert _title_detail(converted, "↻", "à convertir") == "menu pop-up · à convertir"
 
 
 # --------------------------------------------------------------------------- #

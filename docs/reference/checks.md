@@ -45,9 +45,11 @@ The checks of a finished disc (**Diagnose a disc…**, `bdstyler-cli inspect`) a
 | Duplicate identifier: *identifier* | Two items of a menu have the same identifier: this happens only in a project file edited by hand. Give one of them another identifier. |
 
 The pop-up menu of a title ([Pop-up menus](../advanced-guide/04-menus-in-depth.md#pop-up-menus)) is checked
-as the other menus are. Where a message gives the name of the menu, it begins with `Pop-up menu of “title”:`
-instead: *Pop-up menu of “title”: its default button no longer exists.*, for instance. Two of the checks
-above are not the same: a pop-up menu may have no visible button and its music is not used, which are
+as the other menus are, and every message about it, or about something in it, begins with the title that has
+it: *Pop-up menu of “title”: its default button no longer exists.*, or *Pop-up menu of “title” — “label” points
+to a button that is not in this menu.*, for instance. The pop-up menus that BDStyler makes have the same
+buttons: the name of one of them would not tell which menu is meant. Two of the checks above are not the
+same: a pop-up menu may have no visible button and its music is not used, which are
 [warnings](#pop-up-menus). And one more is for pop-up menus alone:
 
 | Message | What to do |
@@ -57,7 +59,8 @@ above are not the same: a pop-up menu may have no visible button and its music i
 ### Actions
 
 The action of a button, of the end of a title, or of the start of the disc. The message begins with
-`Button “label”:`, `End of title “name”:` or `Disc startup:`.
+`Button “label”:`, `End of title “name”:` or `Disc startup:`; for a button of a pop-up menu, with
+`Pop-up menu of “title” — Button “label”:`.
 
 | Message | What to do |
 |---|---|
@@ -142,8 +145,9 @@ These come when the compilation starts, from the folder and the image chosen.
 
 ### Sound and subtitles chosen by a button
 
-The message begins with `Button “label”:`. The disc remembers the **number** of the track chosen, for every
-title played afterwards ([Menus in depth](../advanced-guide/04-menus-in-depth.md)).
+The message begins with `Button “label”:`, after `Pop-up menu of “title” —` when the button is in a pop-up
+menu. The disc remembers the **number** of the track chosen, for every title played afterwards
+([Menus in depth](../advanced-guide/04-menus-in-depth.md)).
 
 | Message | What it means |
 |---|---|
@@ -170,15 +174,19 @@ the track that a button asks for.
 | Pop-up menus: an experimental feature, read back by software and not tried on a player yet. | Told once, for any disc that has one. Try the disc on your player before you burn several ([Pop-up menus](../advanced-guide/04-menus-in-depth.md#pop-up-menus)). |
 | Pop-up menu of “*title*”: it has no visible button, it will not be on the disc. | The title is then as if it had none, and the key of the remote does nothing during it. Show or add a button, or make the menu again. |
 | Pop-up menu of “*title*”: its background and its music are ignored, the movie is what is behind it. | Only in a project file edited by hand: the menu holds a music, or a background that is not a plain color. |
+| Pop-up menu of “*title*”: next to “*label*”, a strip less than 8 pixels wide stays empty on the disc, and the movie shows through what is drawn there. Move these buttons further from their neighbors and from the edge of the picture, align them, or put them against each other. | All that a pop-up menu shows is cut into pictures, and none is less than 8 pixels wide or high. Between two buttons that nearly touch, between two rows that are close and not aligned, or between a button and the edge of the picture, there is then no room for one, and the bar has a slit there, which neither the editor nor the simulator shows. Given once for a menu, when something is drawn at such a place. Converting a project from 1080 to 720 brings the buttons closer: 12 pixels become 8. |
+| Pop-up menu of “*title*”: the button “*label*” is *width* × *height* pixels; a player may not show a picture of less than 8 × 8. | The least that the authoring tools of the format accept. The button is written as it is; no player was tried with one. Make it larger. |
 | Pop-up menu of “*title*”, button “*label*”: audio track no. *number* requested, but this title only has *count*; the button does not change it. | The title has fewer audio tracks on the disc than the button expects, because some were unticked after the menu was made, for instance: choose another track in the action of the button, or **Make the pop-up menu again**. The button still does the rest of what it is for, and closes the menu. |
 | Pop-up menu of “*title*”, button “*label*”: subtitles no. *number* requested, but this title only has *count*; the button does not change them. | The same for the subtitles. |
 | Pop-up menu of “*title*”: the video of this title is copied at *width* × *height* and the menu is *menu width* × *menu height*; a player may not show it. Re-encode the video so that they have the same size. | The video is copied without re-encoding and does not have the size of the pictures of the disc: 1440 × 1080, most of the time. No such disc was tried. Set **Video** back to **Automatic** for the title. |
 
 Other warnings of this page are given for a pop-up menu too: a button that cannot be reached, that names
-itself as its own neighbor, that is hidden or that has two destinations; and, the disc remembering the
-**number** of the track that a button chooses, a track that does not exist in another title or that is not
-the same there. The last two are told once for each pop-up menu, by its first button that they are true of.
-That of the sound chosen without the subtitles is not given: such a button keeps the subtitles as they are.
+itself as its own neighbor, that is hidden or that has two destinations; one that asks for a track that the
+title that it starts does not have; and, the disc remembering the **number** of the track that a button
+chooses, a track that does not exist in another title or that is not the same there. The last two are told
+once for each pop-up menu, by its first button that they are true of. That of the sound chosen without the
+subtitles is not given: such a button keeps the subtitles as they are, and a title that it starts shows its
+own.
 
 ### The picture of a title
 

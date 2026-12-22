@@ -462,7 +462,9 @@ Menüs, und **Strg+Z** ebenso. Das ist anders:
   im linken Bereich ausgewählt ist, solange das Menü im Editor ist. Es kann nicht das Hauptmenü sein, und
   keine Schaltfläche kann dorthin führen: Nur die Taste der Fernbedienung öffnet es.
 * **Seine Schaltflächen dürfen sich nicht überlappen.** Das Format der Discs verbietet es, und die Prüfungen
-  lehnen die Disc ab, bis sie auseinandergerückt sind.
+  lehnen die Disc ab, bis sie auseinandergerückt sind. Lassen Sie **8 Pixel oder mehr** zwischen zwei
+  Schaltflächen, oder gar nichts: Wo sie sich fast berühren, kann die Disc nicht zeigen, was dazwischen
+  gezeichnet ist (die Leiste zum Beispiel), und die Prüfungen warnen Sie davor.
 * **Seine Schaltflächen, Texte, Formen und Bilder teilen sich 254 Farben**, während der Hintergrund eines
   gewöhnlichen Menüs alle seine Farben behält. Einfarbige Flächen und Texte leiden nicht darunter; ein Foto,
   ein Farbverlauf oder ein breiter Schatten kann Stufen zeigen.

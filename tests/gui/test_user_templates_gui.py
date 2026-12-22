@@ -11,7 +11,7 @@ import pytest
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QDropEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMessageBox
 
 from bdstyler.core.templates import BLANK, build_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, write_template
@@ -180,6 +180,13 @@ def test_the_save_dialog_proposes_the_name_and_the_slots(qapp: QApplication) -> 
     project.name = "Vacances"
     assert SaveTemplateDialog(project).name_edit.text() == "Vacances"
     assert SaveTemplateDialog(Project()).slots_box.isHidden()
+
+
+def test_it_says_what_a_template_does_not_keep(qapp: QApplication) -> None:
+    """Before it is saved: a pop-up menu drawn by hand would not come back."""
+    dialog = SaveTemplateDialog(Project())
+    notes = [each.text() for each in dialog.findChildren(QLabel)]
+    assert any("les chapitres et les menus pop-up n'en font pas partie" in text for text in notes)
 
 
 @pytest.mark.parametrize("name", ["", "Vacances"])  # without, or with a name proposed

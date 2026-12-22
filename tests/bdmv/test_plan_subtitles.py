@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
+from bdstyler import i18n
 from bdstyler.bdmv.plan import (
     MAX_SUBTITLE_TRACKS,
     DiscPlan,
@@ -453,6 +455,26 @@ class TestButtons:
             )
         (warning,) = self.choose(sample_project, 2)
         assert "dans « Bonus » ; « Suite 1 » ; « Suite 2 » (+ 2 autres), qui gardent" in warning
+
+    @pytest.mark.parametrize(
+        ("code", "names"),
+        [
+            ("en", "“Bonus”; “Suite”"),
+            ("de", "„Bonus“; „Suite“"),
+            ("es", "«Bonus»; «Suite»"),
+            ("it", "«Bonus»; «Suite»"),
+        ],
+    )
+    def test_their_names_are_quoted_as_the_language_does(
+        self, sample_project: Project, srt: Path, language: None, code: str, names: str
+    ) -> None:
+        film, bonus = sample_project.titles
+        film.subtitle_tracks = [SubtitleTrack(path=srt), SubtitleTrack(path=srt)]
+        bonus.subtitle_tracks = [SubtitleTrack(path=srt)]
+        sample_project.add_title(replace(bonus, id="suite", name="Suite"))
+        i18n.install(code)
+        (warning,) = self.choose(sample_project, 2)
+        assert names in warning, warning
 
     def test_a_movie_without_subtitles_is_not_counted(
         self, sample_project: Project, srt: Path

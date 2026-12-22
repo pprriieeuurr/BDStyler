@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QWidgetAction,
 )
 
+from ..qt_utils import plain_tooltip
 from . import icons
 from .tokens import current
 
@@ -176,7 +177,7 @@ class ElidedLabel(QLabel):
         width = max(0, self.contentsRect().width())
         shown = metrics.elidedText(self._full, self._mode, width) if width else self._full
         super().setText(shown)
-        self.setToolTip(self._full if shown != self._full else "")
+        self.setToolTip(plain_tooltip(self._full) if shown != self._full else "")
 
 
 class Pill(QLabel):

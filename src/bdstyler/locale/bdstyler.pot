@@ -1599,6 +1599,14 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
+"{popup} : à côté de {names}, une bande de moins de {least} pixels reste vide "
+"sur le disque, et le film s'y voit à travers le décor. Écartez davantage ces "
+"boutons de leurs voisins et du bord de l'image, alignez-les ou collez-les."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
 "{popup} : la vidéo de ce titre est copiée en {width} × {height} et le menu "
 "fait {menu_width} × {menu_height} ; une platine peut ne pas l'afficher. "
 "Ré-encodez la vidéo pour qu'ils aient la même taille."
@@ -1669,6 +1677,11 @@ msgstr ""
 msgid ""
 "choisir l'audio sans préciser les sous-titres les coupe sur certains "
 "lecteurs (libbluray) ; ajoutez-lui « Choisir les sous-titres »."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py bdstyler/core/pipeline.py bdstyler/gui/descriptions.py
+#, python-brace-format
+msgid "« {name} »"
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -4555,11 +4568,6 @@ msgstr ""
 msgid ""
 "Le disque occupe {size}, {excess} de plus qu'un BD-25 n'en contient : "
 "gravez-le sur un BD-50."
-msgstr ""
-
-#: bdstyler/core/pipeline.py bdstyler/gui/descriptions.py
-#, python-brace-format
-msgid "« {name} »"
 msgstr ""
 
 #: bdstyler/core/pipeline.py
@@ -9431,8 +9439,8 @@ msgstr ""
 #: bdstyler/gui/template_form.py
 msgid ""
 "Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, "
-"les sous-titres et les chapitres n'en font pas partie : chaque titre devient "
-"un emplacement à remplir."
+"les sous-titres, les chapitres et les menus pop-up n'en font pas partie : "
+"chaque titre devient un emplacement à remplir."
 msgstr ""
 
 #: bdstyler/gui/template_form.py
@@ -10127,6 +10135,13 @@ msgstr ""
 msgid ""
 "{popup} : les boutons « {first} » et « {second} » se chevauchent ; le format "
 "des disques ne le permet pas, écartez-les."
+msgstr ""
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"{popup} : le bouton « {label} » fait {width} × {height} pixels ; une platine "
+"peut ne pas afficher une image de moins de {least} × {least}."
 msgstr ""
 
 #: bdstyler/models/validation.py

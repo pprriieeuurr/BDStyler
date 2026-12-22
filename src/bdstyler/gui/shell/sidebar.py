@@ -31,6 +31,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QAction,
     QColor,
+    QFocusEvent,
     QFont,
     QKeyEvent,
     QPainter,
@@ -119,27 +120,27 @@ def _clock(milliseconds: int) -> str:
 
 
 def _title_detail(title: Title, symbol: str, status: str, *, starts: bool = False) -> str:
-    """What follows the name of a title: whether the disc starts with it, its duration, whether it
-    has a pop-up menu, its chapters, or what it needs. A video that is to convert, that is copied
+    """What follows the name of a title: whether the disc starts with it, whether it has a pop-up
+    menu, its duration, its chapters, or what it needs. A video that is to convert, that is copied
     whatever the checks of a copy say (a forced copy) or that is unusable (no video, or a forced
-    copy that the disc cannot take) says so first: the mark before the name is a shape, and the
-    words are what a person who does not see it is told.
+    copy that the disc cannot take) says so before its duration: the mark before the name is a
+    shape, and the words are what a person who does not see it is told. A narrow row cuts the end:
+    what nothing else on the row shows comes first.
     """
-    facts = [start_mark()] if starts else []
-    popup = _popup_mark(title)
+    marks = [*([start_mark()] if starts else []), *_popup_mark(title)]
     if is_slot(title):
-        return " · ".join([*facts, tr("(à choisir)"), *popup])
+        return " · ".join([*marks, tr("(à choisir)")])
+    facts: list[str] = []
     if symbol in ("↻", "⚠", "✗"):
         facts.append(status)
     if title.duration_ms:
         facts.append(_clock(title.duration_ms))
     chapters = len(title.chapters)
-    if not facts and not chapters:
+    if not starts and not facts and not chapters:
         facts.append(status)
-    facts += popup  # before the chapters: a narrow row cuts its end
     if chapters:
         facts.append(trn("{count} chapitre", "{count} chapitres", chapters).format(count=chapters))
-    return " · ".join(facts)
+    return " · ".join([*marks, *facts])
 
 
 def _popup_mark(title: Title) -> list[str]:
@@ -198,6 +199,46 @@ class _ProjectList(QListWidget):
             self.itemClicked.emit(self.currentItem())
         else:
             super().keyPressEvent(event)
+
+
+class _MenuList(_ProjectList):
+    """The menus of the disc. None is current while the editor shows the pop-up menu of a title,
+    which has no thumbnail.
+    """
+
+    def focusInEvent(self, event: QFocusEvent) -> None:
+        """The keyboard comes to the list. Qt then makes its first item current if it has none,
+        and the menu that becomes current is shown: the Tab key alone would replace the pop-up
+        menu. Nothing is chosen yet, and a frame says where the keyboard is.
+        """
+        if self.currentItem() is not None:
+            super().focusInEvent(event)
+            return
+        blocker = QSignalBlocker(self)
+        try:
+            super().focusInEvent(event)
+            self.setCurrentRow(-1)
+        finally:
+            blocker.unblock()
+
+    def currentChanged(
+        self,
+        chosen: QModelIndex | QPersistentModelIndex,
+        before: QModelIndex | QPersistentModelIndex,
+        /,
+    ) -> None:
+        super().currentChanged(chosen, before)
+        self.viewport().update()  # all of it: the frame comes or goes
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        if not self.hasFocus() or self.currentItem() is not None:
+            return
+        painter = QPainter(self.viewport())
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(QColor(current().accent), 1))
+        frame = QRectF(self.viewport().rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        painter.drawRoundedRect(frame, 6, 6)
 
 
 class _MenuDelegate(QStyledItemDelegate):
@@ -574,7 +615,7 @@ class Sidebar(QWidget):
         self._timer.timeout.connect(self.refresh_thumbnails)
 
         # -- the menus ---------------------------------------------------------
-        self.menu_list = _ProjectList()
+        self.menu_list = _MenuList()
         self.menu_list.setObjectName("menuList")
         self.menu_list.setViewMode(QListView.ViewMode.IconMode)
         self.menu_list.setFlow(QListView.Flow.LeftToRight)

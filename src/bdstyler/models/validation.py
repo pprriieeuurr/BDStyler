@@ -16,9 +16,14 @@ from bdstyler.i18n import tr
 
 from .action import Action, ActionKind
 from .button import Button
-from .menu import Menu
+from .elements import ImageElement, TextElement
+from .menu import Menu, MenuElement
 from .project import Project
 from .title import Title
+
+#: The least width and height of a picture of a menu, in pixels: what the authoring tools of the
+#: format accept (``bdstyler.bdmv.popup_stream`` cuts none that is smaller).
+_LEAST_PICTURE = 8
 
 
 class Severity(StrEnum):
@@ -63,6 +68,17 @@ def validate_project(project: Project) -> list[Issue]:
 def popup_name(title: Title) -> str:
     """How the messages call the pop-up menu of a title: by its title, not by a name of its own."""
     return tr("Menu pop-up de « {title} »").format(title=title.name)
+
+
+def in_popup(issue: Issue, title: Title) -> Issue:
+    """``issue``, about something of the pop-up menu of ``title``, whose message says so: the menus
+    that BDStyler makes for the titles of a disc have the same buttons, and a message that names one
+    of them would not tell which.
+    """
+    popup = popup_name(title)
+    named = issue.message.startswith(popup)
+    message = issue.message if named else f"{popup} — {issue.message}"
+    return replace(issue, message=message, title_id=title.id)
 
 
 def _check_menu(project: Project, menu: Menu, owner: Title | None = None) -> list[Issue]:
@@ -137,7 +153,7 @@ def _check_menu(project: Project, menu: Menu, owner: Title | None = None) -> lis
         )
     bounds = menu.bounds
     for element in menu.elements:
-        label = element.name or type(element).__name__
+        label = _called(element)
         if not element.in_frame(element.rect, bounds):
             # The objects of an IG stream must fit in the graphics plane: the box of a button, of
             # a text and of an image lies inside the frame. A shape is only painted into the
@@ -182,7 +198,21 @@ def _check_menu(project: Project, menu: Menu, owner: Title | None = None) -> lis
                 )
     if popup is not None:
         issues.extend(_check_overlaps(menu, popup))
+        issues.extend(_check_small_buttons(menu, popup))
     return issues
+
+
+def _called(element: MenuElement) -> str:
+    """What a message calls an element: its name or, without one, what it shows, as the lists of
+    the window do."""
+    shown = ""
+    if isinstance(element, Button):
+        shown = element.label
+    elif isinstance(element, TextElement):
+        shown = next((line for line in element.text.splitlines() if line.strip()), "")
+    elif isinstance(element, ImageElement) and element.path is not None:
+        shown = element.path.name
+    return element.name or shown.strip() or type(element).__name__
 
 
 def _check_overlaps(menu: Menu, popup: str) -> list[Issue]:
@@ -208,6 +238,32 @@ def _check_overlaps(menu: Menu, popup: str) -> list[Issue]:
                 )
             )
     return issues
+
+
+def _check_small_buttons(menu: Menu, popup: str) -> list[Issue]:
+    """The buttons of a pop-up menu less than 8 pixels wide or high: their pictures are written as
+    they are, and some decoders are said to take none that small.
+    """
+    return [
+        Issue(
+            Severity.WARNING,
+            "popup.button_small",
+            tr(
+                "{popup} : le bouton « {label} » fait {width} × {height} pixels ; une platine "
+                "peut ne pas afficher une image de moins de {least} × {least}."
+            ).format(
+                popup=popup,
+                label=button.label,
+                width=button.rect.width,
+                height=button.rect.height,
+                least=_LEAST_PICTURE,
+            ),
+            menu.id,
+            button.id,
+        )
+        for button in menu.buttons()
+        if button.visible and min(button.rect.width, button.rect.height) < _LEAST_PICTURE
+    ]
 
 
 def _check_button(
@@ -318,8 +374,7 @@ def _check_title(project: Project, title: Title) -> list[Issue]:
     )
     if title.popup is not None:
         issues.extend(
-            replace(issue, title_id=title.id)
-            for issue in _check_menu(project, title.popup, owner=title)
+            in_popup(issue, title) for issue in _check_menu(project, title.popup, owner=title)
         )
     return issues
 

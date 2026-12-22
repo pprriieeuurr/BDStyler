@@ -387,6 +387,19 @@ class TestTheTracks:
             assert bytes.fromhex("48400200") + register.to_bytes(4, "big") in start
             assert track == 2
 
+    def test_the_first_sound_chosen_again_over_a_copy(self, tmp_path: Path) -> None:
+        """It is number 2 for the player there: the movie to come, which has none of the other
+        sounds chosen, asks for its own first one — whichever was chosen, the third too."""
+        film = movie(1, SOUNDS[0], SOUNDS[2], sounds=3)
+        disc = made(disc_of(film, movie(2, sounds=2)), tmp_path)
+        (copy,) = disc.playlists_of(1)[1:]
+        player = disc.press(copy, "sound 1")
+        assert (player.sound, player.registers) == (2, {AUDIO_REGISTER: 1})
+        assert disc.objects[disc.numbers["title:2"] - 1][:2] == [
+            bytes.fromhex("48400400 00000066 00000001"),  # if the register 102 is 1 or more
+            bytes.fromhex("51C00001 80010000 00000000"),  # SET_STREAM, sound 1
+        ]
+
     @pytest.mark.parametrize("sounds", [1, 32])
     def test_as_many_tracks_as_a_playlist_can_list(self, tmp_path: Path, sounds: int) -> None:
         texts = 32
@@ -485,6 +498,26 @@ class TestWhereItLeads:
             assert (player.subtitle, player.subtitles_shown) == (2, shown)
             assert player.registers[AUDIO_REGISTER] == 2
             assert player.went == ("title", 2)
+
+    @pytest.mark.parametrize("chapter", [1, 2], ids=["its start", "a chapter"])
+    def test_a_sound_then_another_movie(self, tmp_path: Path, chapter: int) -> None:
+        """That movie shows its own subtitles: the register that tells it that the button chose its
+        tracks is only for a button that chose subtitles, and asking for a sound hides them."""
+        there = Destination.to_chapter(2, chapter)
+        buttons = [
+            button("sound", there, audio=2),
+            button("both", there, audio=2, subtitle=2),
+            button("neither", there),
+        ]
+        film = movie(1, *buttons, sounds=2, subtitles=2)
+        disc = made(disc_of(film, movie(2, sounds=2, subtitles=2, shown=2)), tmp_path)
+        chose = {kit_nav.STREAMS_REG: 1}
+        for playlist in disc.playlists_of(1):
+            assert disc.press(playlist, "sound").registers == {AUDIO_REGISTER: 2}
+            both = {AUDIO_REGISTER: 2, SUBTITLE_REGISTER: 2}
+            assert disc.press(playlist, "both").registers == both | chose
+            assert disc.press(playlist, "neither").registers == {}
+            assert disc.press(playlist, "sound").went == disc.press(playlist, "neither").went
 
     def test_a_jump_that_leads_nowhere_only_closes(self, tmp_path: Path) -> None:
         """What the plan makes of a jump to a title that the disc does not have."""

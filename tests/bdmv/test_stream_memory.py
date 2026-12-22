@@ -135,9 +135,10 @@ def run(commands: list[bytes], **registers: int) -> Played:
     for _ in range(100):
         command = words(commands[position])
         insn = bdparse.Instruction.decode(command[0])
-        if insn.group == 1:  # equality is the only comparison here
-            assert insn.compare_option == 2
-            position += 1 if values.get(command[1], 0) == command[2] else 2
+        if insn.group == 1:  # the two comparisons that the objects make: equal to, at least
+            value, wanted = values.get(command[1], 0), command[2]
+            holds = {2: value == wanted, 4: value >= wanted}[insn.compare_option]
+            position += 1 if holds else 2
         elif insn.name == "GOTO":
             assert command[1] < len(commands), "a jump out of the object"
             position = command[1]
@@ -491,6 +492,53 @@ class TestSound:
         disc = completed(source, tmp_path)
         assert (disc.buttons, disc.objects) == before
         assert len(list((disc.root / "BDMV" / "PLAYLIST").glob("*.mpls"))) == 2
+
+    #: Movies of 3, 2, 1 and 2 sound tracks, the last one alone with subtitles.
+    FIRST_AND_THIRD = (button("original", "menu:main", audio=1), button("third", "audio:3"))
+
+    @pytest.mark.parametrize("chosen", [0, 1, 3], ids=["nothing", "the first", "the third"])
+    def test_the_first_track_is_asked_for_once_chosen_over_a_movie(
+        self, tmp_path: Path, chosen: int
+    ) -> None:
+        """A pop-up menu asks for a track by its place in the PlayList that plays, where the first
+        one may be the second: the player keeps that number, and a movie that has none of the other
+        tracks chosen would play its second one. It would also be left with the number of a track
+        that it does not have, where the checks promise its first one.
+        """
+        source = program([], tracks=(0, 0, 0, 2), own={4: 2}, sounds=(3, 2, 1, 2))
+        source.titles[0].popup_buttons = list(self.FIRST_AND_THIRD)
+        _, before = written(source)
+        disc = completed(source, tmp_path)
+        for index in (1, 3):
+            played = run(disc.objects[index], r102=chosen)
+            assert played.sound == (1 if chosen else None)
+            assert played.playlist == index + 1 or index == 3
+        assert run(disc.objects[0], r102=chosen).sound == (1 if chosen else None)  # by its place
+        # asking for a sound hides the subtitles: the movie sets its own after it
+        assert starting(disc, 3, r102=chosen) == 2
+        assert disc.objects[2] == before[2]  # one track only: nothing to ask for
+
+    def test_a_track_that_the_next_movie_does_not_have_without_a_choice_of_the_first(
+        self, tmp_path: Path
+    ) -> None:
+        """The buttons of the bar may offer the second and the third sounds alone."""
+        source = program([], tracks=(0, 0, 0), sounds=(3, 2, 3))
+        source.titles[0].popup_buttons = [button("b", "audio:2"), button("c", "audio:3")]
+        disc = completed(source, tmp_path)
+        for chosen, listed in ((0, None), (2, "copy"), (3, "itself")):
+            played = run(disc.objects[1], r102=chosen)
+            assert played.sound == (1 if chosen else None)
+            assert (played.playlist == 2) == (listed != "copy")
+        # a movie that has them all is as on any disc: nothing more to ask for
+        assert disc.objects[2].count(hdmv.set_streams(audio=1)) == 2
+
+    def test_the_same_buttons_in_a_menu_of_the_disc(self, tmp_path: Path) -> None:
+        """No movie plays then: the first track is asked for by its own number."""
+        source = program(list(self.FIRST_AND_THIRD), tracks=(0, 0), sounds=(3, 2))
+        _, before = written(source)
+        disc = completed(source, tmp_path)
+        assert disc.objects[0] != before[0]
+        assert disc.objects[1:] == before[1:]
 
 
 class TestAsBefore:

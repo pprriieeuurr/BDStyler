@@ -128,8 +128,7 @@ def standard_popup(project: Project, title: Title) -> Menu:
             captioned.add(row.caption)
             menu.elements.append(_caption(row.caption, y))
         menu.elements.append(
-            Button(
-                name=entry.label,
+            Button(  # without a name: the lists call it by its label, which may be changed
                 rect=Rect(x, y, width, _LINE),
                 label=entry.label,
                 font=FontStyle(family=_FAMILY, size=_FONT, bold=False),

@@ -14,7 +14,7 @@ Three files, or parts of files:
   of a disc has (PAT, PMT, SIT), the clock (PCR) on a stream of its own, and the segments of the
   menu, each in a PES packet of a bounded length. Its menu is there at the very time at which the
   movie starts, as on the discs of the studios: their clocks have nothing in common, but a time
-  outside the movie has been seen to be a problem;
+  outside the movie is said to be refused by some players;
 * its **information** (:func:`clip_information`): "sub-TS for a sub-path of an interactive graphics
   menu" (application type 5), its times and its only stream;
 * in the **PlayList** (:func:`with_popup`): a sub-path of type 3 that plays that clip, and an entry
@@ -95,8 +95,10 @@ def _tables() -> tuple[tuple[int, bytes], ...]:
     inner = b"\x00\x01\xc1\x00\x00" + struct.pack(">HH", 0xE000 | _PCR_PID, 0xF000 | len(described))
     inner += described + streams
     pmt = b"\x02\xb0" + bytes([len(inner) + 4]) + inner
-    # a partial transport stream descriptor (its peak rate), then service 1, "running"
-    partial = b"\x63\x08\xc1\x5a\xae\xff\xff\xff\xff\xff"
+    # a partial transport stream descriptor (its peak rate, in units of 400 bit/s; nothing is
+    # said of the least rate nor of the buffer), then service 1, "running"
+    peak = _PACKET * 8 * _ARRIVAL // _STEP // 400
+    partial = b"\x63\x08" + (0xC00000 | peak).to_bytes(3, "big") + b"\xff" * 5
     inner = b"\xff\xff\xc1\x00\x00\xf0" + bytes([len(partial)]) + partial + b"\x00\x01\x80\x00"
     sit = b"\x7f\xf0" + bytes([len(inner) + 4]) + inner
     return (0, _crc(pat)), (_PMT_PID, _crc(pmt)), (_SIT_PID, _crc(sit))

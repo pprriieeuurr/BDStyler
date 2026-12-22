@@ -3119,7 +3119,7 @@ POPUP_LABELS = {
         "Make the pop-up menu again",
         "Refaire le menu pop-up",
         "Pop-up-Menü neu erstellen",
-        "Rehacer el menú emergente",
+        "Volver a crear el menú emergente",
         "Rifai il menu a comparsa",
     ),
     "title_popup_remove": (

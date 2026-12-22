@@ -1796,6 +1796,17 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
+"{popup} : à côté de {names}, une bande de moins de {least} pixels reste vide "
+"sur le disque, et le film s'y voit à travers le décor. Écartez davantage ces "
+"boutons de leurs voisins et du bord de l'image, alignez-les ou collez-les."
+msgstr ""
+"{popup}: junto a {names}, una franja de menos de {least} píxeles queda vacía "
+"en el disco, y la película se ve allí a través de la decoración. Aleja más "
+"estos botones de sus vecinos y del borde de la imagen, alinéalos o pégalos."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
 "{popup} : la vidéo de ce titre est copiée en {width} × {height} et le menu "
 "fait {menu_width} × {menu_height} ; une platine peut ne pas l'afficher. "
 "Ré-encodez la vidéo pour qu'ils aient la même taille."
@@ -1890,6 +1901,11 @@ msgid ""
 msgstr ""
 "elegir el audio sin indicar los subtítulos los desactiva en algunos "
 "reproductores (libbluray); añádele «Elegir los subtítulos»."
+
+#: bdstyler/bdmv/plan.py bdstyler/core/pipeline.py bdstyler/gui/descriptions.py
+#, python-brace-format
+msgid "« {name} »"
+msgstr "«{name}»"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -5192,11 +5208,6 @@ msgid ""
 msgstr ""
 "El disco ocupa {size}, {excess} más de lo que cabe en un BD-25: grábalo en "
 "un BD-50."
-
-#: bdstyler/core/pipeline.py bdstyler/gui/descriptions.py
-#, python-brace-format
-msgid "« {name} »"
-msgstr "«{name}»"
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
@@ -8771,7 +8782,7 @@ msgstr "Menú {number}"
 
 #: bdstyler/gui/operations.py bdstyler/gui/title_panel.py
 msgid "Refaire le menu pop-up"
-msgstr "Rehacer el menú emergente"
+msgstr "Volver a crear el menú emergente"
 
 #: bdstyler/gui/operations.py
 msgid "Analyser le titre"
@@ -10372,12 +10383,12 @@ msgstr "Huecos de vídeo"
 #: bdstyler/gui/template_form.py
 msgid ""
 "Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, "
-"les sous-titres et les chapitres n'en font pas partie : chaque titre devient "
-"un emplacement à remplir."
+"les sous-titres, les chapitres et les menus pop-up n'en font pas partie : "
+"chaque titre devient un emplacement à remplir."
 msgstr ""
 "La plantilla conserva los menús, con sus imágenes y su música. Los vídeos, "
-"los subtítulos y los capítulos no forman parte de ella: cada título se "
-"convierte en un hueco por llenar."
+"los subtítulos, los capítulos y los menús emergentes no forman parte de "
+"ella: cada título se convierte en un hueco por llenar."
 
 #: bdstyler/gui/template_form.py
 msgid "Un modèle porte déjà ce nom : il sera remplacé."
@@ -11143,6 +11154,15 @@ msgstr ""
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid ""
+"{popup} : le bouton « {label} » fait {width} × {height} pixels ; une platine "
+"peut ne pas afficher une image de moins de {least} × {least}."
+msgstr ""
+"{popup}: el botón «{label}» mide {width} × {height} píxeles; puede que un "
+"reproductor no muestre una imagen de menos de {least} × {least}."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "« {label} » pointe vers un bouton absent de ce menu."
 msgstr "«{label}» apunta a un botón que no está en este menú."
 
@@ -11267,6 +11287,15 @@ msgstr "«{name}» no contiene ningún subtítulo SRT legible."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan no admitido: {problems}"
+
+#~ msgid ""
+#~ "Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, "
+#~ "les sous-titres et les chapitres n'en font pas partie : chaque titre devient "
+#~ "un emplacement à remplir."
+#~ msgstr ""
+#~ "La plantilla conserva los menús, con sus imágenes y su música. Los vídeos, "
+#~ "los subtítulos y los capítulos no forman parte de ella: cada título se "
+#~ "convierte en un hueco por llenar."
 
 #~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
 #~ msgstr "el menú emergente aún no se admite en un disco 720p"

@@ -87,7 +87,10 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
     val closing by model.closing.collectAsState()
     val menu = project.menu(menuId)
     val element = menu?.elements?.firstOrNull { it.id == elementId }
-    val title = project.title(titleId)
+    // The title that the side panel marks: the one chosen there or, a pop-up menu not being among the menus,
+    // the one that the menu on the screen is shown over.
+    val markedTitle = titleId ?: project.popupOwner(menuId)?.id
+    val title = project.title(markedTitle)
     val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     val metrics = metricsFor(width)
     val view = remember { CanvasView() }
@@ -241,7 +244,7 @@ fun TabletEditor(editor: EditorContext, busy: Boolean, working: Boolean, covered
                             editor,
                             menu,
                             element,
-                            titleId ?: project.popupOwner(menuId)?.id, // a pop-up menu is not among the menus
+                            markedTitle,
                             metrics,
                             showTitle = {
                                 model.selectTitle(it)

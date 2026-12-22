@@ -438,11 +438,13 @@ così pure **Ctrl+Z**. Ecco che cosa cambia:
   quella selezionata nel riquadro di sinistra finché il menu è nell'editor. Non può essere il menu
   principale, e nessun pulsante può portarci: lo apre solo il tasto del telecomando.
 * **I suoi pulsanti non possono sovrapporsi.** Il formato dei dischi lo vieta, e le verifiche rifiutano il
-  disco finché non vengono allontanati.
+  disco finché non vengono allontanati. Lascia **8 pixel o più** tra due pulsanti, oppure niente: dove quasi
+  si toccano, il disco non può mostrare ciò che è disegnato tra loro (la barra, per esempio), e le verifiche
+  ti avvisano.
 * **Divide 254 colori** tra i suoi pulsanti, i suoi testi, le sue forme e le sue immagini, mentre lo sfondo
   di un menu normale conserva tutti i suoi. Le tinte unite e i testi non ne risentono; una foto, una
   sfumatura o un'ombra larga possono mostrare dei gradini.
-* **Contiene un centinaio di pulsanti**, tutti sullo schermo insieme. Il menu già pronto resta entro ciò che
+* **Può contenere un centinaio di pulsanti**, tutti sullo schermo insieme. Il menu già pronto resta entro ciò che
   il formato permette; un menu tuo che non lo fa viene rifiutato all'inizio della compilazione, con
   l'indicazione di che cosa fare.
 

@@ -585,7 +585,11 @@ audio track after the first one that a title has, BDStyler keeps that choice the
 * if a button chooses the first audio track too, the object asks for it again before the branches (the
   player's audio key may have changed it);
 * a title without the track chosen plays its PlayList as it is, with its first track; a disc whose buttons
-  choose no audio track after the first is written as before, and so are the titles with one audio track.
+  choose no audio track after the first is written as before, and so are the titles with one audio track;
+* on a disc whose pop-up menus choose an audio track (release 2.1.0), every title with two or more asks for its
+  first one when it is the one chosen, whichever others it has, and when it does not have the one chosen: a
+  pop-up menu names a track by its place in the PlayList that plays, where the first one may be the second, and
+  the player keeps that number (§10.4).
 
 Seen to work on that player (2026-12-08, [QUALIFICATION §5](QUALIFICATION.md#5-results), trial disc
 ESSAI_VOIX): the audio and subtitle tracks chosen held from one title to the next, and at a chapter.
@@ -790,7 +794,9 @@ The two comparisons ask for the sound track with the subtitles as they are, show
 `SET_STREAM` of the sound alone hides them in libbluray (§10.3). `SET_STREAM` names a track by its **place in
 the STN table of the PlayList that plays**, the registers keep its number on the disc: a copy of the PlayList
 that lists its tracks in another order needs a menu with other commands, hence a clip for each set of
-PlayLists whose buttons run the same.
+PlayLists whose buttons run the same. A button that starts another title with a sound, and says nothing of the
+subtitles, does not run the `MOVE GPR[5], 1` of `bdmvkit` (“the link chose the streams”): that title then sets its
+own subtitles, which it would else leave hidden.
 
 *What judged it*: the judges of `diagnostics/` (`popup.py`, `semantics.py`), which share no code with the
 writer — 547 checks of that disc without a fault on 2026-12-22 —, and VLC 3.0.24 (libbluray 1.4.1), on a disc

@@ -30,6 +30,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
+from typing import TypeGuard
 
 from bdstyler.bdmv.audio_chain import (
     CODECS,
@@ -60,6 +61,7 @@ from bdstyler.bdmv.field_coding import (
     fields_built,
     first_field_name,
 )
+from bdstyler.bdmv.popup_stream import MIN_SIZE, places_left_empty
 from bdstyler.bdmv.rate_conversion import Conversion, conversion_of, frame_pick, resample_note
 from bdstyler.bdmv.subtitle_bitmap import converted_note
 from bdstyler.bdmv.subtitle_look import box_note, look_ignored_note
@@ -104,7 +106,7 @@ from bdstyler.models import (
     to_jsonable,
     validate_project,
 )
-from bdstyler.models.validation import popup_name
+from bdstyler.models.validation import in_popup, popup_name
 from bdstyler.subtitle_files import is_styled_file, is_subtitle_file
 
 __all__ = [
@@ -1349,6 +1351,8 @@ _KEPT_BY_NUMBER = frozenset(
         "action.subtitle_track_differs",
     }
 )
+#: Those of a track that the title started by the button does not have.
+_NOT_IN_THE_TITLE = frozenset({"action.audio_out_of_range", "action.subtitle_out_of_range"})
 
 
 def _sound_tracks(title: Title, plans: Sequence[AudioPlan]) -> tuple[_Burned, ...]:
@@ -1640,7 +1644,7 @@ def _popup_plan(
         return Issue(Severity.WARNING, code, message, menu.id, element, title.id)
 
     shown, hidden = _shown_buttons(menu)
-    notes = [replace(issue, title_id=title.id) for issue in hidden]
+    notes = [in_popup(issue, title) for issue in hidden]
     if not shown:
         text = tr("{popup} : il n'a aucun bouton visible, il ne sera pas sur le disque.")
         return None, [*notes, note("popup.no_buttons", text.format(popup=name))]
@@ -1653,7 +1657,7 @@ def _popup_plan(
     others: dict[str, Issue] = {}  # of what the other movies do of a choice, the first of a kind
     for ordinal, button in enumerate(shown, 1):
         jump, audio, subtitle, extra = _resolve_button(button, numbering, menu)
-        notes += [replace(issue, title_id=title.id) for issue in extra]
+        notes += [in_popup(issue, title) for issue in extra]
         if audio is not None and audio > sounds:
             text = tr(
                 "{popup}, bouton « {label} » : piste audio n° {number} demandée, mais ce titre "
@@ -1670,12 +1674,26 @@ def _popup_plan(
             message = text.format(popup=name, label=button.label, number=subtitle, available=texts)
             notes.append(note("popup.subtitle_out_of_range", message, button))
             subtitle = None
-        for issue in _stream_notes(button, menu, None, audio, subtitle, voiced, subtitled):
+        # Its own movie goes on, whose tracks were just counted; another one starts, with its own.
+        # A sound alone hides no subtitles here, whatever plays then (:mod:`bdstyler.bdmv.popup`).
+        starts = jump if _plays_a_movie(jump) and jump.number != number else None
+        for issue in _stream_notes(button, menu, starts, audio, subtitle, voiced, subtitled):
             if issue.code in _KEPT_BY_NUMBER:
-                others.setdefault(issue.code, replace(issue, title_id=title.id))
+                others.setdefault(issue.code, in_popup(issue, title))
+            elif issue.code in _NOT_IN_THE_TITLE:
+                notes.append(in_popup(issue, title))
         stem = f"popups/{slug}/button{ordinal:02d}"
         buttons.append(_button_plan(button, shown, stem, jump, audio, subtitle))
     width, height = menu.size
+    if beside := _beside_empty_places(menu, shown):
+        text = tr(
+            "{popup} : à côté de {names}, une bande de moins de {least} pixels reste vide sur le "
+            "disque, et le film s'y voit à travers le décor. Écartez davantage ces boutons de "
+            "leurs voisins et du bord de l'image, alignez-les ou collez-les."
+        )
+        names = _some_names([button.label for button in beside])
+        message = text.format(popup=name, names=names, least=MIN_SIZE)
+        notes.append(note("popup.empty_places", message, beside[0]))
     plan = MenuPlan(
         number=number,
         slug=slug,
@@ -1688,6 +1706,20 @@ def _popup_plan(
         buttons=tuple(buttons),
     )
     return plan, [*notes, *others.values()]
+
+
+def _beside_empty_places(menu: Menu, buttons: Sequence[Button]) -> list[Button]:
+    """Those of the ``buttons`` of a pop-up menu that touch a place too narrow for a picture where
+    the menu shows something, which will not be on the disc: judged on the boxes of its elements.
+    """
+    drawn = [each.rect for each in menu.elements if each.visible and not isinstance(each, Button)]
+    empty = [
+        place
+        for place in places_left_empty(menu.size, [button.rect for button in buttons])
+        if any(rect.intersects(place) for rect in drawn)
+    ]
+    around = [Rect(place.x - 1, place.y - 1, place.width + 2, place.height + 2) for place in empty]
+    return [button for button in buttons if any(button.rect.intersects(each) for each in around)]
 
 
 def _popup_size_notes(title: Title, popup: MenuPlan) -> list[Issue]:
@@ -1753,6 +1785,11 @@ def _music_notes(menus: Sequence[MenuPlan]) -> list[Issue]:
     ]
 
 
+def _plays_a_movie(jump: Destination | None) -> TypeGuard[Destination]:
+    """Whether a button plays a movie, from its start or a chapter."""
+    return jump is not None and jump.kind in (DestinationKind.TITLE, DestinationKind.CHAPTER)
+
+
 def _stream_notes(
     button: Button,
     menu: Menu,
@@ -1787,8 +1824,8 @@ def _stream_notes(
             )
         )
 
-    plays = jump is not None and jump.kind in (DestinationKind.TITLE, DestinationKind.CHAPTER)
-    launched = jump.number if plays and jump is not None else None
+    plays = _plays_a_movie(jump)
+    launched = jump.number if _plays_a_movie(jump) else None
     if audio is not None:
         available = most_sounds if launched is None else len(voiced[launched][1])
         if audio > available:
@@ -1874,7 +1911,7 @@ def _stream_notes(
 def _some_names(lacking: Sequence[str]) -> str:
     """The first names of a list, and how many more there are."""
     others = len(lacking) - 3
-    names = join_list(f"« {name} »" for name in lacking[:3])
+    names = join_list(tr("« {name} »").format(name=name) for name in lacking[:3])
     if others > 0:
         names += trn(" (+ {count} autre)", " (+ {count} autres)", others).format(count=others)
     return names

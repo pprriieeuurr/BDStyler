@@ -412,7 +412,8 @@ is **Ctrl+Z**. This is what is different:
   one selected in the left pane while the menu is in the editor. It cannot be the main menu, and no button
   can lead to it: only the key of the remote opens it.
 * **Its buttons may not overlap.** The format of the discs forbids it, and the checks refuse the disc until
-  they are moved apart.
+  they are moved apart. Leave **8 pixels or more** between two buttons, or none at all: where they nearly
+  touch, the disc cannot show what is drawn between them (the bar, for instance), and the checks warn you.
 * **It shares 254 colors** between its buttons, its texts, its shapes and its pictures, whereas the
   background of an ordinary menu keeps all of its colors. Plain colors and texts do not suffer from it; a
   photo, a gradient or a wide shadow may show steps.

@@ -127,8 +127,9 @@ del mando a distancia abre sobre la película mientras se reproduce
 * En la pestaña **Títulos**, bajo los subtítulos del título, **Crear el menú emergente** hace un menú ya
   preparado a partir de las pistas y los capítulos del título, y lo abre en la pestaña **Menús**. **Editar el
   menú emergente** abre el que el título ya tiene.
-* **Rehacer el menú emergente** pone uno nuevo, ya preparado, en su lugar: hazlo después de cambiar las
-  pistas o los capítulos del título, a los que el menú no sigue. Lo que hayas cambiado en él a mano se pierde.
+* **Volver a crear el menú emergente** pone uno nuevo, ya preparado, en su lugar: hazlo después de cambiar
+  las pistas o los capítulos del título, a los que el menú no sigue. Lo que hayas cambiado en él a mano se
+  pierde.
   **Quitar el menú emergente** se lo quita al título. Ninguno de los dos pide confirmación: **Deshacer**
   recupera el menú.
 * En la pestaña **Menús**, la lista de los menús lo tiene después de los demás, como **Menú emergente de
@@ -177,10 +178,10 @@ aplicación (la lista de proyectos, la de vídeos, las licencias) toma los color
   de un texto, **Opacidad** de una imagen, **Degradado** y **Sombra** de una forma; la **Rotación** de una
   forma está en la sección **Forma** de la pestaña **Propiedades**.
 * **El menú emergente de un título** ([más arriba](#el-menú-emergente-de-un-título)): los comandos que lo
-  crean, lo abren, lo rehacen y lo quitan están en la pestaña **Título** del inspector; los del menú que está
-  en la pantalla están también en su pestaña **Propiedades**. La barra de estado dice entonces **Menú
-  emergente de «Película»**, y la línea de ese título está marcada en el panel lateral, cuyas imágenes
-  pequeñas son las de los demás menús.
+  crean, lo abren, lo vuelven a crear y lo quitan están en la pestaña **Título** del inspector; los del menú
+  que está en la pantalla están también en su pestaña **Propiedades**. La barra de estado dice entonces
+  **Menú emergente de «Película»**, y la línea de ese título está marcada en el panel lateral, cuyas
+  imágenes pequeñas son las de los demás menús.
 * **Oscuro o claro**: **Ver**, en la barra de estado, ofrece **Según el sistema** (por defecto),
   **Oscuro** o **Claro**.
 

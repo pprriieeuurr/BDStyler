@@ -172,10 +172,10 @@ or *out of mux* —; the key of the remote then shows it over the movie, from th
   which is not the same in all of them. So the PlayLists whose buttons need other numbers have a clip of
   their own: the menus of a movie look the same, and differ by the commands of their buttons.
 * **What a button runs**: first the tracks that it chooses, in the movie that is playing, which it also
-  writes into the registers above, so that the next movies keep the choice; then the end of the menu (`Popup
-  Off`), whatever else it does; then, for a chapter of the same movie, a jump to its mark (`Link to Mark`),
-  which does not start the movie again: its tracks stay as they are. A button that leads elsewhere — another
-  title, a menu — makes the jump of an ordinary menu, which ends the movie and its menu.
+  writes into the registers above, so that the next movies keep the choice; then, if it stays in the movie,
+  the end of the menu (`Popup Off`); then, for a chapter of the same movie, a jump to its mark (`Link to
+  Mark`), which does not start the movie again: its tracks stay as they are. A button that leads elsewhere —
+  another title, a menu — makes the jump of an ordinary menu, which ends the movie and its menu.
 * **A sound track alone.** On a movie that has subtitles, a button that only chooses a sound track first
   looks at what the player shows (PSR 2), and asks for the same: a command for a sound track that says
   nothing of the subtitles hides them, as libbluray understands it (the second detail above).

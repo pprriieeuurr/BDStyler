@@ -207,7 +207,7 @@
     <string name="subtitle_track_size">Tamaño de las letras</string>
     <string name="subtitle_track_not_drawn">Solo una pista dibujada a partir de un texto puede tener un color y un tamaño propios.</string>
     <string name="subtitle_track_offset">Desfase (ms)</string>
-    <string name="subtitle_track_offset_hint">Un número positivo retrasa la pista y uno negativo la adelanta (escribe primero el signo menos). Los botones − y + lo cambian de 100 en 100 ms. Las pantallas que quedan antes del inicio o después del final del vídeo no se graban.</string>
+    <string name="subtitle_track_offset_hint">Un número positivo retrasa la pista y uno negativo la adelanta (escriba primero el signo menos). Los botones − y + lo cambian de 100 en 100 ms. Las pantallas que quedan antes del inicio o después del final del vídeo no se graban.</string>
     <string name="subtitle_track_forced">Subtítulos forzados (experimental)</string>
     <string name="subtitle_track_forced_hint">Marca cada subtítulo de esta pista como forzado. Nunca probado en un reproductor. Que un reproductor muestre una pista forzada con los subtítulos desactivados depende de la pista de subtítulos que mantenga seleccionada, algo que BDStyler no controla. Una pista PGS copiada tal cual conserva sus propios indicadores.</string>
     <string name="subtitle_track_keep_styles">Mantener los estilos del archivo (experimental)</string>
@@ -220,8 +220,8 @@
     <string name="title_popup_hint">La tecla Pop-up del mando lo muestra sobre la película, que continúa: unos botones para el sonido, los subtítulos y los capítulos. Experimental, aún no probado en un reproductor.</string>
     <string name="title_popup_create">Crear el menú emergente</string>
     <string name="title_popup_edit">Editar el menú emergente</string>
-    <string name="title_popup_again">Rehacer el menú emergente</string>
-    <string name="title_popup_again_hint">Tiene las pistas y los capítulos que tenía el título cuando se creó. Si han cambiado desde entonces, rehazlo: lo que se haya cambiado en él a mano se pierde («Deshacer» lo recupera).</string>
+    <string name="title_popup_again">Volver a crear el menú emergente</string>
+    <string name="title_popup_again_hint">Tiene las pistas y los capítulos que tenía el título cuando se creó. Si han cambiado desde entonces, vuelva a crearlo: lo que se haya cambiado en él a mano se pierde («Deshacer» lo recupera).</string>
     <string name="title_popup_remove">Quitar el menú emergente</string>
     <string name="menu_popup_of">Menú emergente de «%1$s»</string>
     <string name="popup_close">Cerrar el menú</string>

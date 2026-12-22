@@ -17,6 +17,7 @@ from PySide6.QtGui import (
     QPixmap,
     QResizeEvent,
 )
+from PySide6.QtGui import Qt as RichText  # that of QtCore does not have mightBeRichText
 from PySide6.QtWidgets import QLabel, QWidget
 
 from bdstyler.i18n import tr_noop
@@ -90,6 +91,13 @@ def plain_tooltip(*lines: str) -> str:
     """
     escaped = (html.escape(line, quote=False).replace("\n", "<br>") for line in lines)
     return f"<qt>{'<br>'.join(escaped)}</qt>"
+
+
+def plain_message(text: str) -> str:
+    """``text`` for a message box, which guesses as a tooltip does whether it is rich text: as it
+    is, or escaped when a name in it looks like rich text.
+    """
+    return plain_tooltip(text) if RichText.mightBeRichText(text) else text
 
 
 def to_qcolor(value: str) -> QColor:

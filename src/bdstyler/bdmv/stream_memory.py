@@ -152,6 +152,16 @@ def remembered_streams(disc_dir: Path) -> Iterator[Relisted]:
             chosen = {chosen_by(button.action, "subtitle", button.subtitle) for button in buttons}
             subtitles = sorted(number for number in chosen if number is not None)
             sounds = sounds_kept(self)
+            # A pop-up menu asks for a sound track by its place in the PlayList that plays, and the
+            # player keeps that number: in a copy that lists another one first, the first track of
+            # the movie is not number 1, and the movies to come have to ask for theirs. So does a
+            # movie that lacks the track chosen, as the checks of the project promise: the menu
+            # that BDStyler makes offers every sound of its movie, the others may have fewer.
+            over_a_movie = any(
+                chosen_by(button.action, "audio", button.audio)
+                for title in self.program.titles
+                for button in title.popup_buttons
+            )
             # the copies take the numbers that follow the PlayLists of bdmvkit
             free = len(self.titles) + sum(map(len, self.item_playlists.values())) + 1
             numbers: dict[tuple[int, _Order, _Order], int] = {}
@@ -168,8 +178,14 @@ def remembered_streams(disc_dir: Path) -> Iterator[Relisted]:
                 return number
 
             for index, title, playlist, play in _starts(hdmv, self):
-                voices = [number for number in sounds if 2 <= number <= len(title.audio)]
-                if not title.subtitles and not voices:
+                count = len(title.audio)
+                voices = [number for number in sounds if 2 <= number <= count]
+                first_again: bytes | None = None
+                if over_a_movie and count > 1 and set(sounds) - set(voices):
+                    first_again = hdmv.if_at_least(AUDIO_REGISTER, 1)
+                elif 1 in sounds and voices:
+                    first_again = hdmv.if_equal(AUDIO_REGISTER, 1)
+                if not title.subtitles and not voices and first_again is None:
                     continue
                 commands = written[index]
                 at = commands.index(play(playlist))  # after the title's own settings
@@ -180,7 +196,7 @@ def remembered_streams(disc_dir: Path) -> Iterator[Relisted]:
                     commands[at + 1 :],
                     subtitles,
                     voices,
-                    1 in sounds,
+                    first_again,
                     playlist,
                     play,
                     copy_of,
@@ -230,7 +246,7 @@ def _completed(
     ends: list[bytes],
     choices: Sequence[int],
     voices: Sequence[int],
-    first_again: bool,
+    first_again: bytes | None,
     playlist: int,
     play: Callable[[int], bytes],
     copy_of: Callable[[int, _Order, _Order], int],
@@ -243,9 +259,9 @@ def _completed(
     ``start`` and ``ends`` are what ``bdmvkit`` writes before and after playing its PlayList
     (``playlist``, with ``play``); ``choices`` the subtitle tracks that the buttons of the disc
     choose (0: off); ``voices`` the sound tracks after the first that they choose and the title
-    has, ``first_again`` whether they choose its first one too. ``links_reset`` and
-    ``links_chose``: how ``bdmvkit`` notes that a link chose the streams (``None``: no link of the
-    disc does).
+    has, ``first_again`` the condition of asking for its first one before any of them (``None``:
+    never). ``links_reset`` and ``links_chose``: how ``bdmvkit`` notes that a link chose the streams
+    (``None``: no link of the disc does).
     """
     count = len(title.subtitles)
     own = next((k for k, sub in enumerate(title.subtitles, 1) if sub.default), 0)
@@ -298,8 +314,8 @@ def _completed(
             ],
             subtitled(()),
         )
-        if first_again:  # chosen after another one, or after the sound key of the player
-            code = [hdmv.if_equal(AUDIO_REGISTER, 1), hdmv.set_streams(audio=1), *code]
+    if first_again is not None:  # chosen after another one, or after the sound key of the player
+        code = [first_again, hdmv.set_streams(audio=1), *code]
     if (relisted or voices) and not ends:  # the jumps of the object need a command to reach
         ends = [hdmv.move(*_NOTHING)]
     return _assembled(hdmv, code) + ends

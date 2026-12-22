@@ -45,6 +45,7 @@ from bdstyler.models import Rect
 
 __all__ = [
     "MAX_GROUPS",
+    "MIN_SIZE",
     "Part",
     "PopupButton",
     "PopupError",
@@ -53,6 +54,7 @@ __all__ = [
     "Segment",
     "page_of",
     "parts_around",
+    "places_left_empty",
     "segments",
 ]
 
@@ -60,13 +62,14 @@ __all__ = [
 ICS, PDS, ODS, END = 0x18, 0x14, 0x15, 0x80
 #: What a page may hold: its number of button overlap groups is one byte.
 MAX_GROUPS = 255
-#: The decoded objects of a page all stay in the memory of the player, which has 16 MiB for them.
+#: The decoded objects of a page all stay in the memory of the player: 16 MiB, as far as is known
+#: (the figure that those who read discs give; the specification is not public).
 MAX_DECODED = 16 * 1024 * 1024
 #: The largest payload of a segment: with its 3 bytes and the 13 of the times and of the header of
 #: its PES packet, the length of that packet still fits in 16 bits (as for the subtitles).
 _MAX_SEGMENT = 0xFFEF
 #: The least width and height of an object, the minimum of some decoders (as for the subtitles).
-_MIN_SIZE = 8
+MIN_SIZE = 8
 #: What is lost where nothing can be cut.
 _NOWHERE = sys.maxsize
 #: Rows without anything visible that cut a part in two: they would only take memory.
@@ -148,8 +151,8 @@ def parts_around(panel: bytes, size: tuple[int, int], buttons: Sequence[Rect]) -
     """``panel`` — an RGBA picture as large as the frame, transparent where the movie is seen — cut
     into parts that never go under ``buttons``, each cropped to what is visible in it.
 
-    A place less than 8 pixels wide or high, between two buttons that nearly touch, stays empty: no
-    decoder is asked for an object that small.
+    A place less than 8 pixels wide or high (:func:`places_left_empty`) stays empty: no decoder is
+    asked for an object that small.
     """
     width, height = size
     if len(panel) != width * height * 4:
@@ -159,6 +162,16 @@ def parts_around(panel: bytes, size: tuple[int, int], buttons: Sequence[Rect]) -
     found = [part for place in places for part in _visible_parts(opacity, width, place)]
     found.sort(key=lambda rect: (rect.y, rect.x))
     return [Part(rect, _cropped(panel, width, rect)) for rect in found]
+
+
+def places_left_empty(size: tuple[int, int], buttons: Sequence[Rect]) -> list[Rect]:
+    """The places around ``buttons`` where :func:`parts_around` cuts nothing, less than 8 pixels
+    wide or high: whatever a menu shows there, the disc shows the movie. They are between two
+    buttons that nearly touch, beside those of two rows that are close and not aligned, or between
+    a button and the edge of the picture.
+    """
+    places = _joined(_free_places(Rect(0, 0, *size), buttons))
+    return [place for place in places if min(place.width, place.height) < MIN_SIZE]
 
 
 def _free_places(frame: Rect, buttons: Sequence[Rect]) -> list[Rect]:
@@ -202,14 +215,14 @@ def _cut(start: int, end: int, taken: Sequence[tuple[int, int, int]]) -> tuple[i
     """
     best = (_NOWHERE, 0)
     edges = {edge for first, last, _ in taken for edge in (first, last)}
-    for step in (0, -_MIN_SIZE, _MIN_SIZE):
+    for step in (0, -MIN_SIZE, MIN_SIZE):
         for line in sorted(edge + step for edge in edges):
-            if not start + _MIN_SIZE <= line <= end - _MIN_SIZE:
+            if not start + MIN_SIZE <= line <= end - MIN_SIZE:
                 continue
             gaps = [(max(first - line, line - last), length) for first, last, length in taken]
             if min(gaps)[0] < 0:
                 continue  # it would cross a button
-            lost = sum(gap * length for gap, length in gaps if gap < _MIN_SIZE)
+            lost = sum(gap * length for gap, length in gaps if gap < MIN_SIZE)
             if not lost:
                 return 0, line
             before = sum(last <= line for _, last, _ in taken)
@@ -251,7 +264,7 @@ def _joined(places: Sequence[Rect]) -> list[Rect]:
 
 def _visible_parts(opacity: bytes, width: int, place: Rect) -> list[Rect]:
     """What is visible in ``place``: boxes one below the other, cut where enough rows are empty."""
-    if place.width < _MIN_SIZE or place.height < _MIN_SIZE:
+    if place.width < MIN_SIZE or place.height < MIN_SIZE:
         return []
     boxes: list[Rect] = []
     first = last = -1  # the rows of the box being made
@@ -274,7 +287,7 @@ def _visible_parts(opacity: bytes, width: int, place: Rect) -> list[Rect]:
 
 def _grown(box: Rect, place: Rect) -> Rect:
     """``box`` made at least 8 pixels wide and high, inside ``place``."""
-    width, height = max(box.width, _MIN_SIZE), max(box.height, _MIN_SIZE)
+    width, height = max(box.width, MIN_SIZE), max(box.height, MIN_SIZE)
     x = min(box.x, place.right - width)
     y = min(box.y, place.bottom - height)
     return Rect(x, y, width, height)

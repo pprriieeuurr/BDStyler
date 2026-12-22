@@ -446,12 +446,14 @@ sont ceux de n'importe quel menu, et **Ctrl+Z** aussi. Voici ce qui est différe
   ligne est celle qui est sélectionnée dans le volet de gauche tant que le menu est dans l'éditeur. Il ne peut
   pas être le menu principal, et aucun bouton ne peut y mener : seule la touche de la télécommande l'ouvre.
 * **Ses boutons ne peuvent pas se chevaucher.** Le format des disques l'interdit, et les vérifications
-  refusent le disque tant qu'ils ne sont pas écartés l'un de l'autre.
+  refusent le disque tant qu'ils ne sont pas écartés l'un de l'autre. Laissez **8 pixels ou plus** entre deux
+  boutons, ou rien du tout : là où ils se touchent presque, le disque ne peut pas montrer ce qui est dessiné
+  entre eux (la barre, par exemple), et les vérifications vous préviennent.
 * **Il partage 254 couleurs** entre ses boutons, ses textes, ses formes et ses images, alors que le fond d'un
   menu ordinaire garde toutes les siennes. Les couleurs unies et les textes n'en souffrent pas ; une photo, un
   dégradé ou une ombre large peuvent montrer des paliers.
-* **Il contient une centaine de boutons**, tous à l'écran en même temps. Le menu tout prêt reste dans ce que
-  le format permet ; un menu à vous qui n'y reste pas est refusé au début de la compilation, avec ce qu'il
+* **Il peut contenir une centaine de boutons**, tous à l'écran en même temps. Le menu tout prêt reste dans ce
+  que le format permet ; un menu à vous qui n'y reste pas est refusé au début de la compilation, avec ce qu'il
   faut faire.
 
 ## Les couleurs de tout le projet

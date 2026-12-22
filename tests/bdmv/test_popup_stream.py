@@ -23,6 +23,7 @@ from bdstyler.bdmv.popup_stream import (
     Segment,
     page_of,
     parts_around,
+    places_left_empty,
     segments,
 )
 from bdstyler.models import Rect
@@ -83,10 +84,16 @@ def cut(size: tuple[int, int], buttons: Sequence[Rect], rect: Rect | None = None
 
 
 def lost(size: tuple[int, int], buttons: Sequence[Rect], rect: Rect | None = None) -> int:
-    """How many pixels of the bar no part shows: the movie is seen through them."""
+    """How many pixels of the bar no part shows: the movie is seen through them. With a bar as
+    large as the frame, they are those of the places that the plan of the disc is told of."""
     drawn = pixels_of(size, cut(size, buttons, rect))
     wanted = bar(size, rect or Rect(0, 0, *size), buttons)
-    return sum(one != other for one, other in zip(drawn[3::4], wanted[3::4], strict=True))
+    count = sum(one != other for one, other in zip(drawn[3::4], wanted[3::4], strict=True))
+    if rect is None:
+        empty = places_left_empty(size, buttons)
+        assert count == sum(place.width * place.height for place in empty)
+        assert all(0 < min(place.width, place.height) < 8 for place in empty)
+    return count
 
 
 def out_of_reach(size: tuple[int, int], buttons: Sequence[Rect]) -> int:

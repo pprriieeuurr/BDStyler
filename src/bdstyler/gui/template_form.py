@@ -213,8 +213,8 @@ class SaveTemplateDialog(_NameDialog):
         note = label(
             tr(
                 "Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, les "
-                "sous-titres et les chapitres n'en font pas partie : chaque titre devient un "
-                "emplacement à remplir."
+                "sous-titres, les chapitres et les menus pop-up n'en font pas partie : chaque "
+                "titre devient un emplacement à remplir."
             ),
             "muted",
         )

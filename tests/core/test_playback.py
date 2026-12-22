@@ -526,6 +526,28 @@ class TestPopup:
         assert state.subtitle is None  # it starts with its own: none
         assert state.message == "« Voir le bonus » → « Bonus », chapitre 1"
 
+    @pytest.mark.parametrize("own", [None, 1, 2])
+    def test_a_sound_and_another_movie_which_shows_its_own_subtitles(
+        self, project: Project, film: Title, tmp_path: Path, own: int | None
+    ) -> None:
+        """Those of the movie that was playing are not kept: the disc keeps what a button chose, and
+        this one chose no subtitles. A button of a menu leaves them to the player."""
+        bonus = project.titles[1]
+        bonus.audio_tracks = [TrackSelection(stream_index=k, language="und") for k in (1, 2)]
+        bonus.subtitle_tracks = [
+            SubtitleTrack(path=tmp_path / f"{language}.srt", language=language, default=k == own)
+            for k, language in enumerate(("fra", "eng"), 1)
+        ]
+        assert film.popup is not None
+        button = film.popup.get_button("p-bonus")
+        assert button is not None
+        button.actions.insert(0, Action(kind=ActionKind.SET_AUDIO, stream_number=2))
+        player = self.during(project, film)
+        assert player.state.subtitle == 1
+        state = player.activate("p-bonus")
+        assert state.title is not None and state.title.name == "Bonus"
+        assert (state.audio, state.subtitle) == (2, own)
+
     def test_the_tracks_chosen_are_kept_like_those_of_a_menu(
         self, project: Project, film: Title, tmp_path: Path
     ) -> None:

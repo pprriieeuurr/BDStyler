@@ -20,6 +20,7 @@ from bdstyler.diagnostics.semantics import (
     ExpectedDisc,
     ExpectedMenu,
     ExpectedTitle,
+    _Judge,
     check_disc,
     check_files,
     failures,
@@ -75,6 +76,10 @@ def set_button(number: int) -> Command:
 
 def if_equal(register: int, value: int) -> Command:
     return (0x48400200, register, value)
+
+
+def if_at_least(register: int, value: int) -> Command:
+    return (0x48400400, register, value)
 
 
 #: Closes the pop-up menu.
@@ -1226,6 +1231,13 @@ class TestPopup:
                 id="a sound that chooses subtitles",
             ),
             pytest.param(
+                (1,), "Sound 1",
+                [set_stream(audio=1, shown=True), IF_HIDDEN, set_stream(audio=1),
+                 move(SOUND, 1), POPUP_OFF],
+                "plays sound track 1, leaves the subtitles as they are (wrong in PlayList 00001)",
+                id="a sound that shows the subtitles before it looks at them",
+            ),
+            pytest.param(
                 (1,), "No subtitles", [move(KEPT, OFF), POPUP_OFF],
                 "hides the subtitles (wrong in PlayList 00001)",
                 id="a choice that is only for the next movie",
@@ -1249,6 +1261,11 @@ class TestPopup:
                 (1, 3, 4, 5), "Close", [POPUP_OFF, link_mark(1)],
                 "the menu closes (wrong in PlayList 00001, 00003, 00004, 00005)",
                 id="a movie that jumps",
+            ),
+            pytest.param(
+                (1,), "Close", [POPUP_OFF, jump_object(5)],
+                "the menu closes (wrong in PlayList 00001)",
+                id="another movie, by its object",
             ),
             pytest.param(
                 (4,), "Scene 3", [link_mark(2)],
@@ -1282,11 +1299,6 @@ class TestPopup:
                 "the same in the 4 PlayLists of the movie",
                 id="another destination in one PlayList",
             ),
-            pytest.param(
-                (4,), "Subtitles 2", [set_stream(subtitle=1), move(KEPT, 1), POPUP_OFF],
-                "the same in the 4 PlayLists of the movie",
-                id="another number kept in one PlayList",
-            ),
         ],
     )  # fmt: skip
     def test_each_fault_of_a_button_is_named(
@@ -1296,6 +1308,17 @@ class TestPopup:
         for number in played:
             self.button(disc, number, label)["commands"] = commands
         assert judged(disc, self.expected()) == [f"pop-up menu of title 1 / '{label}': {failure}"]
+
+    def test_another_number_kept_in_one_playlist(self) -> None:
+        """The track is the right one, and the next movie shows another: every PlayList counts."""
+        disc = self.disc()
+        commands = [set_stream(subtitle=1), move(KEPT, 1), POPUP_OFF]
+        self.button(disc, 4, "Subtitles 2")["commands"] = commands
+        tag = "pop-up menu of title 1 / 'Subtitles 2'"
+        assert judged(disc, self.expected()) == [
+            f"{tag}: the same in the 4 PlayLists of the movie",
+            f"{tag}: subtitle track 2 kept by the movies (wrong in title 1)",
+        ]
 
     @pytest.mark.parametrize(
         ("label", "what"),
@@ -1313,6 +1336,103 @@ class TestPopup:
         assert judged(disc, self.expected()) == [
             f"pop-up menu of title 1 / '{label}': {what} (wrong in title 1)"
         ]
+
+    @classmethod
+    def with_subtitled_bonus(cls) -> tuple[ExpectedDisc, dict[str, Any]]:
+        """« Bonus » shows subtitles, unless none were asked for, or the button that starts it says
+        that it chose the tracks; the button of the menu plays it from its second chapter.
+        """
+        expected, disc = cls.expected(), cls.disc()
+        film, bonus = expected.titles
+        assert film.popup is not None
+        buttons = tuple(
+            dataclasses.replace(button, jump="chapter:2:2") if button.label == "Bonus" else button
+            for button in film.popup.buttons
+        )
+        film = dataclasses.replace(film, popup=dataclasses.replace(film.popup, buttons=buttons))
+        bonus = dataclasses.replace(bonus, chapters=2, subtitles=1, default_subtitle=1)
+        expected = dataclasses.replace(expected, titles=(film, bonus))
+        disc["playlists"]["00006"] = playlist("00006", ["video", "audio", "pg"], marks=2)
+        shown = start(set_stream(subtitle=1), (OFF, set_stream()))
+        objects = disc["mobj"]["objects"]
+        objects[5]["commands"] = [*shown, play_pl(6), jump_title(3)]
+        objects.append({"commands": [*shown, play_pl_mark(6, 1), jump_title(3)]})
+        for number in cls.ORDERS:
+            commands = cls.button(disc, number, "Bonus")["commands"]
+            assert commands.pop() == jump_title(2)
+            commands.append(jump_object(6))
+        return expected, disc
+
+    def test_a_chapter_of_another_movie_that_has_subtitles(self) -> None:
+        """The button leads to the object of that chapter, which shows the subtitles of its own
+        movie: this is not what the button does to the tracks of the one that plays.
+        """
+        checks = check_disc(*self.with_subtitled_bonus())
+        assert failures(checks) == []
+        texts = [check.text for check in checks]
+        tag = "pop-up menu of title 1 / 'Bonus'"
+        assert f"{tag}: plays sound track 2, leaves the subtitles as they are" in texts
+        assert f"{tag}: chapter 2 of title 2 -> PLAY_PL_PM (6, 2) (expected (6, 2))" in texts
+        assert f"{tag}: title 2 starts with its own subtitles" in texts
+
+    def test_a_sound_that_leaves_another_movie_without_its_subtitles(self) -> None:
+        """Asking for it hides them, and the movie thinks that the button chose what shows."""
+        expected, disc = self.with_subtitled_bonus()
+        for number in self.ORDERS:
+            self.button(disc, number, "Bonus")["commands"].insert(-1, move(CHOSE, 1))
+        assert judged(disc, expected) == [
+            "pop-up menu of title 1 / 'Bonus': title 2 starts with its own subtitles"
+        ]
+
+    @pytest.mark.parametrize("asked", [True, False], ids=["asked for", "left to the player"])
+    def test_a_sound_that_the_next_movie_does_not_have(self, asked: bool) -> None:
+        """« Film » has a third sound, « Bonus » two: the checks say that it then plays its first
+        one, and the player has the number 3 left from the movie before.
+        """
+        expected, disc = self.expected(), self.disc()
+        film, bonus = expected.titles
+        assert film.popup is not None
+        third = dataclasses.replace(film.popup.buttons[-1], label="Sound 3", audio=3, jump=None)
+        popup = dataclasses.replace(film.popup, buttons=(third,), default="Sound 3")
+        film = dataclasses.replace(film, audio=3, subtitles=0, popup=popup)
+        expected = dataclasses.replace(
+            expected, titles=(film, dataclasses.replace(bonus, audio=2)), menus=()
+        )
+        first = [if_at_least(self.SOUND, 1), set_stream(audio=1)] if asked else []
+        disc["playlists"]["00006"] = playlist("00006", ["video", "audio", "audio"], marks=1)
+        disc["mobj"]["objects"][0]["commands"] = [set_stream(audio=3), play_pl(1), jump_title(3)]
+        disc["mobj"]["objects"][5]["commands"] = [*first, play_pl(6), jump_title(3)]
+        disc["playlists"]["00001"] = playlist("00001", ["video", *["audio"] * 3], marks=3)
+        judge = _Judge(expected, disc)
+        pressed = [set_stream(audio=3, shown=True), move(self.SOUND, 3), POPUP_OFF]
+        judge.check_sound("the button", 3, pressed)
+        wrong = [] if asked else ["the button: sound track 3 kept by the movies (wrong in title 2)"]
+        assert [text for text in failures(judge.checks) if "kept" in text] == wrong
+
+    @pytest.mark.parametrize("asked", [True, False], ids=["asked for", "not asked for"])
+    def test_the_first_sound_chosen_where_it_is_not_the_first_listed(self, asked: bool) -> None:
+        """Over a PlayList that lists the second sound first, the first one is number 2 for the
+        player, which keeps that number: the next movie has to ask for its own first sound.
+        """
+        expected, disc = self.expected(), self.disc()
+        film, bonus = expected.titles
+        bonus = dataclasses.replace(bonus, audio=2)
+        expected = dataclasses.replace(expected, titles=(film, bonus))
+        for number, order in ((6, (0, 1)), (7, (1, 0))):
+            found = playlist("00006", ["video", "audio", "audio"], marks=1)
+            video, *sounds = found["items"][0]["streams"]
+            found["items"][0]["streams"] = [video, *(sounds[place] for place in order)]
+            disc["playlists"][f"{number:05d}"] = found
+        first = set_stream(audio=1) if asked else move(CHOSE, 0)
+        disc["mobj"]["objects"][5]["commands"] = [
+            if_equal(self.SOUND, 1), first,
+            if_equal(self.SOUND, 2), goto(6), play_pl(6), goto(8),
+            set_stream(audio=1), play_pl(7),
+            jump_title(3),
+        ]  # fmt: skip
+        fault = "pop-up menu of title 1 / 'Sound 1': sound track 1 kept by the movies"
+        wrong = [] if asked else [f"{fault} (wrong in title 2)"]
+        assert judged(disc, expected) == wrong
 
     @pytest.mark.parametrize(
         ("spoil", "failure"),

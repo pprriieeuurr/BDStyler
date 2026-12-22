@@ -1776,6 +1776,18 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid ""
+"{popup} : à côté de {names}, une bande de moins de {least} pixels reste vide "
+"sur le disque, et le film s'y voit à travers le décor. Écartez davantage ces "
+"boutons de leurs voisins et du bord de l'image, alignez-les ou collez-les."
+msgstr ""
+"{popup}: next to {names}, a strip less than {least} pixels wide stays empty "
+"on the disc, and the movie shows through what is drawn there. Move these "
+"buttons further from their neighbors and from the edge of the picture, align "
+"them, or put them against each other."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
 "{popup} : la vidéo de ce titre est copiée en {width} × {height} et le menu "
 "fait {menu_width} × {menu_height} ; une platine peut ne pas l'afficher. "
 "Ré-encodez la vidéo pour qu'ils aient la même taille."
@@ -1870,6 +1882,11 @@ msgid ""
 msgstr ""
 "choosing the audio without specifying the subtitles turns them off on some "
 "players (libbluray); add “Choose subtitles” to it."
+
+#: bdstyler/bdmv/plan.py bdstyler/core/pipeline.py bdstyler/gui/descriptions.py
+#, python-brace-format
+msgid "« {name} »"
+msgstr "“{name}”"
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -5121,11 +5138,6 @@ msgid ""
 "gravez-le sur un BD-50."
 msgstr ""
 "The disc takes {size}, {excess} more than a BD-25 holds: burn it on a BD-50."
-
-#: bdstyler/core/pipeline.py bdstyler/gui/descriptions.py
-#, python-brace-format
-msgid "« {name} »"
-msgstr "“{name}”"
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
@@ -10251,11 +10263,12 @@ msgstr "Video slots"
 #: bdstyler/gui/template_form.py
 msgid ""
 "Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, "
-"les sous-titres et les chapitres n'en font pas partie : chaque titre devient "
-"un emplacement à remplir."
+"les sous-titres, les chapitres et les menus pop-up n'en font pas partie : "
+"chaque titre devient un emplacement à remplir."
 msgstr ""
 "The template keeps the menus, with their pictures and music. Videos, "
-"subtitles and chapters are not part of it: each title becomes a slot to fill."
+"subtitles, chapters and pop-up menus are not part of it: each title becomes "
+"a slot to fill."
 
 #: bdstyler/gui/template_form.py
 msgid "Un modèle porte déjà ce nom : il sera remplacé."
@@ -11012,6 +11025,15 @@ msgstr ""
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid ""
+"{popup} : le bouton « {label} » fait {width} × {height} pixels ; une platine "
+"peut ne pas afficher une image de moins de {least} × {least}."
+msgstr ""
+"{popup}: the button “{label}” is {width} × {height} pixels; a player may not "
+"show a picture of less than {least} × {least}."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "« {label} » pointe vers un bouton absent de ce menu."
 msgstr "“{label}” points to a button that is not in this menu."
 
@@ -11134,6 +11156,14 @@ msgstr "“{name}” contains no readable SRT subtitles."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan not supported: {problems}"
+
+#~ msgid ""
+#~ "Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, "
+#~ "les sous-titres et les chapitres n'en font pas partie : chaque titre devient "
+#~ "un emplacement à remplir."
+#~ msgstr ""
+#~ "The template keeps the menus, with their pictures and music. Videos, "
+#~ "subtitles and chapters are not part of it: each title becomes a slot to fill."
 
 #~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
 #~ msgstr "the pop-up menu is not supported yet on a 720p disc"

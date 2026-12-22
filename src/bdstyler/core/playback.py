@@ -21,7 +21,8 @@ It follows the commands that ``bdmvkit`` writes (``bdmvkit.nav``), as BDStyler c
 * "Top Menu" shows the main menu from anywhere (on a disc without a menu: the first movie);
 * "Pop-up" opens the pop-up menu of the movie playing, if it has one, over it, or closes it. Its
   buttons set the tracks as those of a menu do, but at once: the movie goes on. Each one closes
-  the menu; a chapter of the same movie is reached without starting it again
+  the menu; a chapter of the same movie is reached without starting it again, and another movie
+  starts with its own subtitles when the button asks for a sound alone
   (:mod:`bdstyler.bdmv.popup`).
 
 The plan is that of the disc (:func:`~bdstyler.bdmv.plan.compile_project`), its slots
@@ -176,7 +177,8 @@ class Player:
                 label=button.label, tracks=tracks_line(chosen)
             )
             return self._set(replace(chosen, message=message, notes=notes, entered=False))
-        keep = button.audio is not None or button.subtitle is not None
+        sound_alone = button.audio is not None and state.popup is None
+        keep = sound_alone or button.subtitle is not None
         after = self._go(button.jump, chosen, keep_tracks=keep)
         message = tr("« {label} » → {where}").format(label=button.label, where=_where(after))
         return self._set(replace(after, message=message, notes=notes + after.notes))

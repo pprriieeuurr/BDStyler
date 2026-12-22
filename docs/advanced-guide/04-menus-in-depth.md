@@ -246,8 +246,12 @@ the project file it is a menu like the others, kept in its title
   it); what lies around them is cut into parts that never go under a button, each one a button with a single
   picture, without a command, and that no arrow reaches; and the pictures of a real button hold what the menu
   shows behind it. All together, the buttons and the parts are **255 at most**: with more, the compilation
-  stops before anything is encoded, and says to bring the elements closer or to remove some. Between two
-  buttons less than 8 pixels apart, the place is left empty: the movie shows through it.
+  stops before anything is encoded, and says to bring the elements closer or to remove some. No picture is
+  less than 8 pixels wide or high, the least that the authoring tools of the format accept: a place
+  narrower than that (between two buttons that nearly touch, beside those of two rows that are close and
+  not aligned, between a button and the edge of the picture) is left empty, and the movie shows through it.
+  The checks warn about it when something is drawn there, and about a button that small, which is written
+  as it is.
 * **One palette of 254 colors for everything**, the texts, images and shapes included, where those of an
   ordinary menu are in the full colors of its background. A photo, a gradient or a blurred shadow shares
   these entries with the buttons ([The palette of the buttons](#the-palette-of-the-buttons)).
@@ -270,6 +274,9 @@ What its buttons do:
 * **Every button closes the menu**, whatever it does. A list of actions is cut to one jump, as elsewhere.
 * A track number that the title does not have is a warning, and the button leaves the sound, or the
   subtitles, as they are. The chapters are those of any action: one beyond the last stops the compilation.
+* A button that chooses a sound and says nothing of the subtitles leaves them as they are, and another title
+  that it starts shows its own. In an ordinary menu, the same button turns them off on some players, and the
+  checks say so.
 * No button, no **At the end** and no **When the disc starts** can lead to a pop-up menu: the key alone opens
   it.
 
@@ -278,9 +285,9 @@ the picture, inside the part that every television shows. Its rows hold the soun
 two or more), the subtitles (**None** first, when it has any), the chapters (when it has two or more, 60 at
 most), then **Main menu**, when the disc has one, and **Close**:
 
-* a button has the name of the language of its track, written in that language; two tracks of the same
-  language are told apart by the channels that the sound has on the disc (`5.1`, `2.0`), by “(forced)”, or by
-  a number;
+* a button has the name of the language of its track, written in that language, or in the one of the interface
+  when that language is not written in the Latin alphabet; two tracks of the same language are told apart by
+  the channels that the sound has on the disc (`5.1`, `2.0`), by “(forced)”, or by a number;
 * only the tracks that the disc will hold have a button, by their numbers in the **On disc** column;
 * a long row goes on with a second line. The picture has room for 12 lines, and the format for 115 buttons on
   them: a title that would need more has no button for its last chapters, then for the last tracks of its
@@ -295,9 +302,12 @@ It is made **from the title as it is at that moment**, and does not follow it af
 unchecked or moved, chapters added or another video leave its buttons as they were. **Make the pop-up menu
 again** starts from the title once more, and forgets what was changed by hand.
 
-**Room**: the clip of a standard menu takes from about 60 kB (7 buttons) to 350 kB (68 buttons, 60 of them
-chapters), once for each PlayList of the movie that needs its own. The size gauge counts it from above, a
-byte for each pixel: a few tens of megabytes.
+**Room**: the clip of a standard menu takes from about 60 kB (7 buttons) to 500 kB (76 buttons), once for each
+PlayList of the movie that needs its own, which is nearly every pair of a sound and a subtitle track. The size
+gauge counts it from above, a byte for each pixel, since the menu is not drawn yet: 27 MB for a title with two
+sounds and three subtitle tracks, 120 MB with four and eight (7 MB in fact), and nearly 1 GB with eight and
+twenty-five (100 MB in fact), which a video [**Fitted to the disc**](02-video-and-audio.md#fitted-to-the-disc)
+gives up.
 
 ## Main menu, First Play and Top Menu
 

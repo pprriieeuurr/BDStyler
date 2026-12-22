@@ -1370,6 +1370,7 @@ class PropertiesPanel(QScrollArea):
         shown over, and why it has neither background nor music to set."""
         shown = QLabel()
         shown.setObjectName("popup-owner")
+        shown.setTextFormat(Qt.TextFormat.PlainText)  # the name of the title as it was typed
         shown.setWordWrap(True)
         form.addRow(shown)
 

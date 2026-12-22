@@ -799,6 +799,12 @@ class TestPopupPlayback:
         window.act_simulation.setChecked(True)
         assert self.message(window) == f"{self.KEYS} · P : menu pop-up"
         window.act_simulation.setChecked(False)
+        assert film.popup is not None
+        for button in film.popup.buttons():  # without a button to show, it is not on the disc
+            button.visible = False
+        window.act_simulation.setChecked(True)
+        assert self.message(window) == self.KEYS
+        window.act_simulation.setChecked(False)
         film.popup = None
         window.act_simulation.setChecked(True)
         assert self.message(window) == self.KEYS

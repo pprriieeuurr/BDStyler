@@ -437,7 +437,9 @@ abierto en el editor, sus textos, imágenes, formas, botones, capas y guías son
   línea es la que está seleccionada en el panel izquierdo mientras el menú está en el editor. No puede ser el
   menú principal, y ningún botón puede llevar a él: solo lo abre la tecla del mando.
 * **Sus botones no pueden solaparse.** El formato de los discos lo prohíbe, y las comprobaciones rechazan el
-  disco hasta que se separan.
+  disco hasta que se separan. Deja **8 píxeles o más** entre dos botones, o nada en absoluto: donde casi se
+  tocan, el disco no puede mostrar lo que hay dibujado entre ellos (la barra, por ejemplo), y las
+  comprobaciones te avisan.
 * **Reparte 254 colores** entre sus botones, sus textos, sus formas y sus imágenes, mientras que el fondo de
   un menú normal conserva todos los suyos. Los colores lisos y los textos no lo notan; una foto, un degradado
   o una sombra ancha pueden mostrar escalones.

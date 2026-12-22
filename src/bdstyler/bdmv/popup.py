@@ -25,7 +25,8 @@ What a button runs, in this order:
   does, even nothing;
 * its **jump**. Within the movie, it is a "link to the mark" of the chapter: the movie goes on from
   there, its tracks and its menu as they are. Anywhere else, it is the jump of a menu; the movie
-  ends there, and its menu with it.
+  ends there, and its menu with it. Another movie that it starts shows its own subtitles, or those
+  kept, even when the button asked for a sound alone.
 """
 
 from __future__ import annotations
@@ -213,8 +214,12 @@ def _commands(
         shown = button.subtitle and _place(button.subtitle, subtitle)
         voice = None if button.audio is None else _place(button.audio, sound)
         commands[:1] = _streams(hdmv, voice, shown, has_subtitles=bool(title.subtitles))
-    if declared.action is not None:
-        return commands  # what it leads to takes its own tracks from the registers
+    if declared.action is not None:  # what it leads to takes its tracks from the registers
+        if button.subtitle is None:
+            # not "the button chose the tracks": a movie would then leave its own subtitles hidden
+            chose = hdmv.move(importlib.import_module("bdmvkit.nav").STREAMS_REG, 1)
+            commands = [command for command in commands if command != chose]
+        return commands
     commands.append(hdmv.popup_off())
     chapter = _own_chapter(title, button.jump)
     if chapter is not None:

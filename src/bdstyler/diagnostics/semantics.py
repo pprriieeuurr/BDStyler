@@ -26,7 +26,7 @@ need nothing but the disc: do its files agree with one another?
 from __future__ import annotations
 
 import operator
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -56,6 +56,7 @@ TRANSPARENT_ENTRY = 0xFF
 #: says whether they are.
 _PSR_SUBTITLES = 0x80000002
 _SHOWN = 0x80000000
+_TRACK = 0xFFF  # in that register: the number of the track
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -186,8 +187,8 @@ class _Machine:
 
     def run(self, commands: Sequence[Command]) -> tuple[str, int, int] | None:
         """Runs ``commands`` (and the objects they jump to) until they play a PlayList, jump to a
-        title or to a mark of the PlayList that plays: the name of that command and its operands;
-        ``None`` if they end without.
+        title, to a mark of the PlayList that plays or to an object that the machine does not have:
+        the name of that command and its operands; ``None`` if they end without.
         """
         position = 0
         for _ in range(_STEPS):
@@ -208,7 +209,7 @@ class _Machine:
                 return name, first, second
             if name == "JUMP_OBJECT":
                 if not 0 <= first < len(self.objects):
-                    return None
+                    return name, first, second
                 commands, position = self.objects[first]["commands"], 0
                 continue
             if name == "GOTO":
@@ -223,6 +224,10 @@ class _Machine:
                 self.audio = setting.audio if setting.audio is not None else self.audio
                 self.subtitle = setting.subtitle if setting.subtitle is not None else self.subtitle
                 self.shown = setting.subtitle_shown
+                state = self.registers.get(_PSR_SUBTITLES)
+                if state is not None:  # known: the next commands may look at it
+                    number = state & _TRACK if setting.subtitle is None else setting.subtitle
+                    self.registers[_PSR_SUBTITLES] = number | (_SHOWN if self.shown else 0)
             position += 1
         return None
 
@@ -359,6 +364,12 @@ class _Judge(_Files):
         self.menu_title = {
             menu.id: len(expected.titles) + number for number, menu in enumerate(expected.menus, 1)
         }
+        self.sounds_over_a_movie = any(
+            button.audio is not None
+            for title in expected.titles
+            if title.popup is not None
+            for button in title.popup.buttons
+        )
         # PlayList that each BD title plays (the first PLAY_PL of its object)
         self.playlist_of_title = {
             number: self.first(self.title_commands(number), "PLAY_PL")[0]
@@ -544,17 +555,20 @@ class _Judge(_Files):
         asked, listed = self.hears(machine, playlist, 1)
         self.check(asked and listed, f"title {number}: starts with its first sound track")
 
-    def hears(self, machine: _Machine, playlist: int | None, track: int) -> tuple[bool, bool]:
+    def hears(
+        self, machine: _Machine, playlist: int | None, track: int, *, left: bool = True
+    ) -> tuple[bool, bool]:
         """Whether sound track ``track`` plays once ``machine`` has run its commands and
         ``playlist`` plays: first by the number asked for, then by the first track listed (true
-        too when the number already failed). A number that the PlayList does not have is left to
-        the player.
+        too when the number already failed). ``left``: a number that the PlayList does not have is
+        left to the player.
         """
         listed = self.listed(playlist, "audio")
         wanted, number = AUDIO_PID + track - 1, machine.audio
-        asked = bool(listed) and (
-            number is None or not 1 <= number <= len(listed) or listed[number - 1] == wanted
-        )
+        if number is not None and 1 <= number <= len(listed):
+            asked = listed[number - 1] == wanted
+        else:
+            asked = bool(listed) and (number is None or left)
         return asked, not asked or listed[0] == wanted
 
     def shows(
@@ -738,7 +752,8 @@ class _Judge(_Files):
         kept: list[dict[int, int]] = []  # what the registers of the disc hold after it
         for played, wanted_commands in commands.items():
             for shown in (True, False) if title.subtitles else (False,):
-                machine = _Machine(self.objects, {_PSR_SUBTITLES: _SHOWN | 1 if shown else 1})
+                # its own commands only: a movie that it starts chooses its tracks itself
+                machine = _Machine((), {_PSR_SUBTITLES: _SHOWN | 1 if shown else 1})
                 outcome = machine.run(wanted_commands)
                 if not self.chooses(machine, played, wanted, shown=shown):
                     tracks.add(played)
@@ -762,14 +777,27 @@ class _Judge(_Files):
             self.check(not ends, f"{tag}: {what}{_in_playlists(ends)}")
         else:
             self.check_destination(tag, wanted.jump, main)
+            if wanted.audio is not None and wanted.subtitle is None:
+                self.check_own_subtitles(tag, main)
         if len(commands) > 1:
             same = all(registers == kept[0] for registers in kept)
             same = same and len({repr(self.jumps(each)) for each in commands.values()}) == 1
             self.check(same, f"{tag}: the same in the {len(commands)} PlayLists of the movie")
+        # what the movies to come play may not depend on the number that the track had here
         if wanted.subtitle is not None:
-            self.check_memory(tag, wanted.subtitle, main)
+            self.check_memory(tag, wanted.subtitle, *commands.values())
         if wanted.audio is not None:
-            self.check_sound(tag, wanted.audio, main)
+            self.check_sound(tag, wanted.audio, *commands.values())
+
+    def check_own_subtitles(self, tag: str, commands: list[Command]) -> None:
+        """The movie that a button starts, having asked for a sound alone, shows its own subtitles:
+        asking for a sound hides those that show.
+        """
+        machine, launched, played = self.after_button(commands)
+        title = self.expected.titles[launched - 1] if launched is not None else None
+        if title is not None and title.subtitles:
+            asked, _ = self.shows(machine, played, title.default_subtitle)
+            self.check(asked, f"{tag}: title {launched} starts with its own subtitles")
 
     def chooses(
         self, machine: _Machine, playlist: int, wanted: ExpectedButton, *, shown: bool
@@ -820,7 +848,7 @@ class _Judge(_Files):
         self,
         tag: str,
         what: str,
-        commands: list[Command],
+        commands: Iterable[list[Command]],
         movies: Sequence[int],
         judge: Callable[[int, _Machine, int | None], tuple[bool, bool]],
         *,
@@ -829,9 +857,9 @@ class _Judge(_Files):
     ) -> None:
         """What a button chooses is kept: judged in the movie it starts if it is one of
         ``at_launch``, and in every movie of ``movies`` started afterwards, by number and
-        (``placed``) by place (``judge``: movie, player, PlayList played).
+        (``placed``) by place (``judge``: movie, player, PlayList played). ``commands``: those of
+        the button, one list for each PlayList where it has others.
         """
-        machine, launched, played = self.after_button(commands)
         wrong: set[int] = set()  # not by the number asked for
         unlisted: set[int] = set()  # not the first track listed
 
@@ -842,11 +870,17 @@ class _Judge(_Files):
             if not first:
                 unlisted.add(movie)
 
-        if launched is not None and launched in at_launch:
-            at(launched, machine, played)
-        for number in movies:
-            later = machine.copy()
-            at(number, later, _played(later.run(self.title_commands(number))))
+        judged: list[list[Command]] = []
+        for each in commands:
+            if each in judged:
+                continue
+            judged.append(each)
+            machine, launched, played = self.after_button(each)
+            if launched is not None and launched in at_launch:
+                at(launched, machine, played)
+            for number in movies:
+                later = machine.copy()
+                at(number, later, _played(later.run(self.title_commands(number))))
 
         def where(found: set[int]) -> str:
             return f" (wrong in title {', '.join(map(str, sorted(found)))})" if found else ""
@@ -855,9 +889,10 @@ class _Judge(_Files):
         if placed:
             self.check(not unlisted, f"{tag}: {what} listed first by what plays{where(unlisted)}")
 
-    def check_memory(self, tag: str, chosen: int, commands: list[Command]) -> None:
+    def check_memory(self, tag: str, chosen: int, *commands: list[Command]) -> None:
         """The subtitles a button chooses (0: off) are kept: the movie it starts shows them, and
         so does every movie started afterwards that has them; the others show their own.
+        ``commands``: as :meth:`check_kept` takes them.
         """
         titles = {n: title for n, title in enumerate(self.expected.titles, 1) if title.subtitles}
         if not titles:
@@ -875,16 +910,22 @@ class _Judge(_Files):
             tag, what, commands, list(titles), judge, at_launch=has_it, placed=chosen > 0
         )
 
-    def check_sound(self, tag: str, chosen: int, commands: list[Command]) -> None:
+    def check_sound(self, tag: str, chosen: int, *commands: list[Command]) -> None:
         """The sound track a button chooses is kept: the movie it starts plays it, and so does
-        every movie started afterwards that has it; the others play their first one.
+        every movie started afterwards that has it; the others play their first one, which they
+        have to ask for on a disc whose pop-up menus choose sounds. ``commands``: as
+        :meth:`check_kept` takes them.
         """
         titles = {n: title for n, title in enumerate(self.expected.titles, 1) if title.audio > 1}
         if not titles:
             return
 
+        most = max(title.audio for title in titles.values())
+        left = chosen > most or not self.sounds_over_a_movie
+
         def judge(movie: int, state: _Machine, playlist: int | None) -> tuple[bool, bool]:
-            return self.hears(state, playlist, chosen if chosen <= titles[movie].audio else 1)
+            track = chosen if chosen <= titles[movie].audio else 1
+            return self.hears(state, playlist, track, left=left)
 
         what = f"sound track {chosen}"
         movies = list(titles)

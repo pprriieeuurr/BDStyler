@@ -152,6 +152,13 @@ class TestWhatItOffers:
         assert labels(popup.buttons()) == ["Français", "English", "Fermer"]
         assert validate_project(project) == []
 
+    def test_its_buttons_have_no_name_but_their_label(self) -> None:
+        """An element without a name is called by what it shows: once "Français" reads "VF", so do
+        the lists and the messages. A name would go on saying "Français"."""
+        title = film([("fre", 6), ("eng", 2)], ("fre",), 12)
+        buttons = standard_popup(disc_of(title), title).buttons()
+        assert len(buttons) == 18 and {button.name for button in buttons} == {""}
+
     def test_the_rows_in_their_order_with_their_captions(self) -> None:
         title = film([("fre", 6), ("eng", 2)], ("fre", "jpn"), 3)
         popup = standard_popup(disc_of(title), title)
@@ -639,10 +646,12 @@ class TestMakingIt:
         assert read.titles[0].popup == title.popup
 
     def test_it_can_be_edited_like_any_menu(self) -> None:
-        """What is not a button is locked: a click in the editor takes a button, not the bar."""
+        """What is not a button is locked, and has a name: a click in the editor takes a button,
+        not the bar."""
         popup = standard_popup(disc_of(title := TITLES["a usual film"]()), title)
         assert popup.resolution is MenuResolution.HD_1080
         for element in popup.elements:
             assert element.locked is not isinstance(element, Button)
-            assert element.visible and element.name
+            assert bool(element.name) is element.locked
+            assert element.visible
         assert popup.elements[0] is bar_of(popup)  # under everything

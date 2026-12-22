@@ -183,6 +183,16 @@ class TestTheTables:
         (section,) = set(self.sections(clip, SIT))
         assert section[0] == 0x7F
 
+    def test_the_peak_rate_it_tells_is_that_of_the_clip(self, clip: PopupClip) -> None:
+        """In units of 400 bit/s, after two bits that are set, in the descriptor 0x63 of the SIT."""
+        (section,) = set(self.sections(clip, SIT))
+        assert section[10:12] == b"\x63\x08"
+        told = int.from_bytes(section[12:15], "big")
+        times = arrivals(packets_of(clip.data))
+        (step,) = {later - earlier for earlier, later in pairwise(times)}
+        assert told >> 22 == 3
+        assert (told & 0x3FFFFF) * 400 == 188 * 8 * HERTZ / step == 40_608_000
+
     def test_they_come_back_often_enough(self) -> None:
         """Every 100 ms for the program and the clock, every second for the service."""
         packets = packets_of(clip_of(large_menu(), STARTS["ours"]).data)

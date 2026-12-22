@@ -532,7 +532,8 @@ class TestGrid:
 
     def test_the_three_answers_of_a_player_are_told_apart(self) -> None:
         text = " ".join(block().split())
-        assert "Three answers to tell apart" in text and "S5 to S8 and S12" in text
+        assert "Three answers to tell apart" in text
+        assert "S5 to S8 are made to tell the three answers apart" in text
         for answer in ("the right track", "the wrong one", "nothing"):
             assert f"**{answer}**" in text, answer
         assert "LG BD350" in text and "is not known" in text
@@ -540,6 +541,14 @@ class TestGrid:
         meanings = " ".join(after.split("* **I1, I2**")[0].split())
         for answer in ("*the right track*:", "*The wrong track*", "*Nothing*:"):
             assert answer in meanings, answer
+
+    def test_the_movie_must_not_end_among_the_rows_that_tell_them_apart(self) -> None:
+        """Played again, it starts with the tracks that the buttons asked for, on a copy of the
+        PlayList that lists them first: a player that ignores the buttons seems to obey them."""
+        text = " ".join(block().split())
+        assert q.FULL.film_seconds == 240
+        assert "**The movie lasts 4 minutes: do S1 to S8 in one play of it.**" in text
+        assert "eject and reinsert the disc, play the movie again and start again at S5" in text
 
 
 class TestTheOtherPartsOfTheDocument:

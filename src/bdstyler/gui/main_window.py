@@ -103,7 +103,14 @@ from .palette_dialog import PaletteDialog
 from .preferences_dialog import PreferencesDialog
 from .project_files import is_project_file
 from .properties_panel import PropertiesPanel
-from .qt_utils import IMAGE_FILTER, VIDEO_EXTENSIONS, VIDEO_FILTER, from_qcolor, to_qcolor
+from .qt_utils import (
+    IMAGE_FILTER,
+    VIDEO_EXTENSIONS,
+    VIDEO_FILTER,
+    from_qcolor,
+    plain_message,
+    to_qcolor,
+)
 from .recovery import RecoveryChoice, RecoveryKeeper
 from .shell.file_view import HOME, NEW, FileView
 from .shell.inspector import PROPERTIES, TITLE, Inspector
@@ -707,7 +714,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self.close_backstage()
         old = self._doc
         for menu_id in list(self._views):
-            self._discard_tab(menu_id)
+            self._close_view(menu_id)
         if old is not None:
             old.blockSignals(True)
             old.deleteLater()
@@ -889,6 +896,34 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         return view
 
     def _discard_tab(self, menu_id: str) -> None:
+        """A menu is no longer in the project: its view closes. If it was the one shown, a menu of
+        the disc takes its place, and not the pop-up menu of another title, which would bring that
+        title with it to the list on the left and to the title panel: what is done next would be
+        done to that one.
+        """
+        view = self._views.get(menu_id)
+        if view is not None and view is self.current_view():
+            self._show_a_menu_of_the_disc()
+        self._close_view(menu_id)
+
+    def _show_a_menu_of_the_disc(self) -> None:
+        """The next open one, as the tabs would choose it, else the main menu. Without any menu of
+        the disc, the views of the other pop-up menus close: the canvas then has nothing to show.
+        """
+        project, shown = self.document.project, self._tabs.currentIndex()
+        for index in (*range(shown + 1, self._tabs.count()), *reversed(range(shown))):
+            view = self._tabs.widget(index)
+            if isinstance(view, MenuView) and project.get_menu(view.menu_scene.menu_id) is not None:
+                self._tabs.setCurrentIndex(index)
+                return
+        main = project.main_menu()
+        if main is not None:
+            self.open_menu(main.id)
+            return
+        for menu_id in [each for each in self._views if project.popup_owner(each) is not None]:
+            self._close_view(menu_id)
+
+    def _close_view(self, menu_id: str) -> None:
         view = self._views.pop(menu_id, None)
         scene = self._scenes.pop(menu_id, None)
         if scene is not None:
@@ -1899,7 +1934,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
                     "est annulable.",
                     count,
                 )
-            answer = QMessageBox.question(self, heading, question.format(name=name, count=count))
+            question = plain_message(question.format(name=name, count=count))
+            answer = QMessageBox.question(self, heading, question)
             if answer != QMessageBox.StandardButton.Yes:
                 return
         ops.delete_menu(self.document, menu.id)
@@ -2176,7 +2212,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
             "Fin : fin du titre"
         )
-        if any(title.popup is not None for title in self.document.project.titles):
+        # those of the disc that is played: a menu without a button to show is not on it
+        titles = self._player.plan.titles if self._player is not None else ()
+        if any(title.popup is not None for title in titles):
             keys = f"{keys} · {popup_key()}"
         return keys
 

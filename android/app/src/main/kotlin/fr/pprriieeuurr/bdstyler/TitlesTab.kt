@@ -190,8 +190,8 @@ internal fun PopupMenu(editor: EditorContext, title: TitleState, titled: Boolean
     val popup = title.popup
     val focus = LocalFocusManager.current
     val home = LocalKeyboardHome.current
-    // The time typed for a chapter and not confirmed is applied first: the menu is made from the
-    // chapters, and the phone goes to another tab.
+    // Leaves the field that has the keyboard: the phone goes to another tab, and the shortcuts of the tablet
+    // work only while its window has the keyboard.
     val leaveField = { if (home != null) home() else focus.clearFocus() }
     val create = {
         leaveField()

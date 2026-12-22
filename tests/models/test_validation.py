@@ -23,6 +23,7 @@ from bdstyler.models import (
     Issue,
     MediaInfo,
     Menu,
+    MenuElement,
     MenuResolution,
     Navigation,
     Project,
@@ -703,6 +704,30 @@ def test_a_title_of_unknown_duration_may_have_chapters(sample_project: Project) 
     assert "title.chapter_beyond_duration" in codes(sample_project, Severity.ERROR)
 
 
+@pytest.mark.parametrize(
+    ("element", "called"),
+    [
+        (Button(name="Lecture", label="Lire"), "Lecture"),
+        (Button(label="Lire"), "Lire"),
+        (Button(label=" "), "Button"),
+        (TextElement(text="\n Mon film \nla suite"), "Mon film"),
+        (TextElement(text=""), "TextElement"),
+        (ImageElement(path=Path("photos/plage.png")), "plage.png"),
+        (ImageElement(), "ImageElement"),
+    ],
+    ids=lambda value: value if isinstance(value, str) else "",
+)
+def test_an_element_without_a_name_is_called_by_what_it_shows(
+    sample_project: Project, element: MenuElement, called: str
+) -> None:
+    """As in the lists of the window, where it is to be found."""
+    element.rect = Rect(1900, 0, 100, 50)
+    sample_project.menus[0].elements.append(element)
+    (issue,) = [i for i in validate_project(sample_project) if i.code == "element.outside"]
+    assert issue.element_id == element.id
+    assert issue.message.startswith(f"« {called} » dépasse du cadre 1920×1080")
+
+
 # --------------------------------------------------------------------------- #
 # The pop-up menu of a title
 # --------------------------------------------------------------------------- #
@@ -768,6 +793,18 @@ POPUP_FAULTS: dict[str, tuple[Callable[[Project, Menu], None], str, Severity, st
         Severity.ERROR,
         "a",
     ),
+    "an arrow to itself": (
+        lambda project, menu: setattr(menu.buttons()[0], "navigation", Navigation(down="a")),
+        "button.nav_self",
+        Severity.WARNING,
+        "a",
+    ),
+    "the picture of a title that is gone": (
+        lambda project, menu: setattr(menu.buttons()[0], "thumbnail_title_id", "gone"),
+        "button.thumbnail_title_missing",
+        Severity.ERROR,
+        "a",
+    ),
     "a title that is gone": (
         lambda project, menu: menu.buttons()[0].actions.append(
             Action(kind=ActionKind.JUMP_TITLE, title_id="gone")
@@ -789,6 +826,12 @@ POPUP_FAULTS: dict[str, tuple[Callable[[Project, Menu], None], str, Severity, st
         "popup.buttons_overlap",
         Severity.ERROR,
         "over",
+    ),
+    "a button thinner than any picture": (
+        lambda project, menu: menu.elements.append(small("line", 0, 500, rect=Rect(0, 500, 90, 7))),
+        "popup.button_small",
+        Severity.WARNING,
+        "line",
     ),
 }
 
@@ -812,7 +855,8 @@ class TestPopupMenus:
     def test_what_is_wrong_is_found_with_its_title_and_its_menu(
         self, sample_project: Project, fault: str
     ) -> None:
-        """Both identifiers: the window opens the menu, and the list of titles knows whose it is."""
+        """Both identifiers: the window opens the menu, and the list of titles knows whose it is.
+        The words too: the menus made for the titles of a disc all have a button of that name."""
         spoil, code, severity, element = POPUP_FAULTS[fault]
         menu = popup_of(sample_project, small("a", 0))
         spoil(sample_project, menu)
@@ -821,8 +865,10 @@ class TestPopupMenus:
         assert issue.title_id == sample_project.titles[0].id
         # what is said of a menu names it by its title: "Sans titre" names no menu of the disc
         assert menu.name not in issue.message
-        if element is None or code.startswith(("element.", "popup.")):
-            assert issue.message.startswith("Menu pop-up de « Film » : ")
+        assert issue.message.startswith(
+            ("Menu pop-up de « Film » : ", "Menu pop-up de « Film » — ")
+        )
+        assert issue.message.count("Menu pop-up") == 1
 
     def test_the_menus_of_the_disc_are_said_as_they_were(self, sample_project: Project) -> None:
         """The pop-up menu of a title changes nothing to what is said of the others."""
@@ -916,3 +962,36 @@ class TestButtonsThatOverlap:
         first, second, *_ = sample_project.menus[0].buttons()
         second.rect = first.rect
         assert "popup.buttons_overlap" not in codes(sample_project)
+
+
+class TestButtonsTooSmall:
+    """No authoring tool takes a picture less than 8 pixels wide or high; what a player does with
+    one is not known. Those of the ordinary menus are left as they always were."""
+
+    @pytest.mark.parametrize(
+        ("width", "height", "fine"),
+        [(8, 8, True), (7, 300, False), (300, 7, False), (1, 1, False), (300, 8, True)],
+    )
+    def test_from_eight_pixels_on(
+        self, sample_project: Project, width: int, height: int, fine: bool
+    ) -> None:
+        line = small("line", 0, 0, rect=Rect(100, 100, width, height))
+        popup_of(sample_project, line)
+        found = [i.element_id for i in found_in_popup(sample_project)]
+        assert found == ([] if fine else ["line"])
+        line.visible = False  # it is not on the disc
+        assert found_in_popup(sample_project) == []
+
+    def test_what_is_said(self, sample_project: Project) -> None:
+        popup_of(sample_project, small("Trait", 0, 0, rect=Rect(100, 157, 100, 6)))
+        (issue,) = found_in_popup(sample_project)
+        assert issue.message == (
+            "Menu pop-up de « Film » : le bouton « Trait » fait 100 × 6 pixels ; une platine peut "
+            "ne pas afficher une image de moins de 8 × 8."
+        )
+        assert codes(sample_project, Severity.ERROR) == []
+
+    def test_one_of_a_menu_of_the_disc_is_not_judged(self, sample_project: Project) -> None:
+        first, *_ = sample_project.menus[0].buttons()
+        first.rect = Rect(100, 100, 100, 6)
+        assert "popup.button_small" not in codes(sample_project)

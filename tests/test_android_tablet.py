@@ -323,8 +323,11 @@ def test_the_tablet_says_over_which_title_a_pop_up_menu_is_shown() -> None:
     marked there while it is on the canvas, and the status bar names the title in place of "Menu 1
     of 2"."""
     window = function(kotlin("TabletEditor.kt"), "TabletEditor")
+    assert "val markedTitle = titleId ?: project.popupOwner(menuId)?.id\n" in window
     sidebar = window[window.index("TabletSidebar(") : window.index("showTitle = {")]
-    assert "titleId ?: project.popupOwner(menuId)?.id," in sidebar
+    assert "markedTitle," in sidebar
+    # and the Title tab of the inspector shows that title, not an invitation to choose one
+    assert "val title = project.title(markedTitle)\n" in window
     status = " ".join(function(kotlin("TabletBars.kt"), "TabletStatusBar").split())
     assert (
         "if (owner == null) { stringResource(R.string.status_menu, number, project.menus.size) } "

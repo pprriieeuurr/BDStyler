@@ -125,7 +125,7 @@ def popup_of(title: Title, *buttons: tuple[str, Sequence[Action]]) -> Menu:
                 Button(
                     id=name,
                     label=name,
-                    rect=Rect(120 + 20 * place, 850, 15, 40),
+                    rect=Rect(120 + 20 * place, 850, 12, 40),
                     actions=list(actions),
                     navigation=Navigation(
                         left=names[place - 1] if place else None,
@@ -374,6 +374,9 @@ class TestItsButtons:
             "a",
             title.id,
         )
+        assert note.message == (
+            "Menu pop-up de « Film » — Bouton « a » masqué : il n'est ni gravé ni sélectionnable."
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -495,6 +498,35 @@ class TestWhatIsSaid:
             issue.code for issue in said(compile_project(project), project.menus[0])
         }
 
+    def test_a_sound_and_another_title_do_not_hide_its_subtitles_either(self) -> None:
+        """They do when a button of an ordinary menu asks for them, which is warned about."""
+        one = film("Un", sounds=("fra", "eng"), texts=("fra",))
+        other = film("Deux", sounds=("fra", "eng"), texts=("fra",))
+        play = Action(kind=ActionKind.JUMP_TITLE, title_id=other.id)
+        menu = popup_of(one, ("a", [sound(2), play]), ("b", [sound(1), chapter(other, 2)]))
+        plan = compile_project(project_of(one, other))
+        assert said(plan, menu) == []
+
+    @pytest.mark.parametrize("scene", [False, True], ids=["from its start", "from a chapter"])
+    def test_a_track_that_the_title_it_starts_does_not_have(self, scene: bool) -> None:
+        """Said of that title for each such button, and not of « the others », which keep theirs."""
+        one = film("Un", sounds=["fra"] * 3, texts=["fra"] * 3)
+        other = film("Deux", sounds=["fra"] * 2, texts=["fra"])
+        play = Action(kind=ActionKind.JUMP_TITLE, title_id=other.id)
+        there = chapter(other, 2) if scene else play
+        menu = popup_of(one, ("a", [sound(3), text(3), there]), ("b", [text(2), there]))
+        plan = compile_project(project_of(one, other))
+        notes = said(plan, menu)
+        assert [(issue.code, issue.element_id, issue.title_id) for issue in notes] == [
+            ("action.audio_out_of_range", "a", one.id),
+            ("action.subtitle_out_of_range", "a", one.id),
+            ("action.subtitle_out_of_range", "b", one.id),
+        ]
+        assert notes[1].message == (
+            "Menu pop-up de « Un » — Bouton « a » : sous-titres n° 3 demandés, mais le titre qu'il "
+            "lance n'en a que 1."
+        )
+
     def test_what_the_other_titles_make_of_a_choice_is_said_once(self) -> None:
         """The disc keeps the number of a track, as for a choice made in a menu. A row of buttons
         chooses them all: one message of each kind is enough."""
@@ -557,6 +589,92 @@ class TestWhatIsSaid:
             assert "1440 × 1080" in note.message and "1920 × 1080" in note.message
 
 
+class TestPlacesLeftEmpty:
+    """No picture is less than 8 pixels wide or high: a place narrower than that stays empty on
+    the disc, and the movie shows where the menu has a bar. (``test_popup_stream.py`` checks that
+    the places judged here are those that the disc does not show.)"""
+
+    BAR = ShapeElement(id="bar", rect=Rect(100, 700, 1700, 340))
+
+    def beside(self, *elements: Button | TextElement | ShapeElement) -> list[Issue]:
+        """What is said of a menu made of these elements, once per menu at most."""
+        title = film()
+        title.popup = Menu(elements=list(elements))
+        found = said(compile_project(project_of(title)), title.popup)
+        assert {issue.title_id for issue in found} <= {title.id}
+        return [issue for issue in found if issue.code == "popup.empty_places"]
+
+    def button(self, name: str, x: int, y: int, width: int = 100, height: int = 50) -> Button:
+        return Button(id=name, label=name.upper(), rect=Rect(x, y, width, height))
+
+    @pytest.mark.parametrize("gap", range(10))
+    @pytest.mark.parametrize(("across", "down"), [(1, 0), (0, 1)], ids=["beside", "below"])
+    def test_between_two_buttons_that_nearly_touch(self, gap: int, across: int, down: int) -> None:
+        first = self.button("a", 400, 800)
+        second = self.button("b", 400 + across * (100 + gap), 800 + down * (50 + gap))
+        found = self.beside(self.BAR, first, second)
+        assert [issue.element_id for issue in found] == (["a"] if 0 < gap < 8 else [])
+        assert all("à côté de « A » ; « B »," in issue.message for issue in found)
+
+    def test_beside_the_buttons_of_two_rows_that_are_not_aligned(self) -> None:
+        """Each is 8 pixels away from the others, or more."""
+        row = [
+            self.button("a", 220, 730, 80, 24),
+            self.button("b", 310, 733, 80, 24),
+            self.button("c", 400, 730, 80, 24),
+        ]
+        below = [self.button("d", 220, 765, 120, 24), self.button("e", 350, 767, 130, 24)]
+        (found,) = self.beside(self.BAR, *row, *below)
+        assert "à côté de « E »," in found.message and found.element_id == "e"
+        below[1].rect = Rect(350, 765, 130, 24)
+        assert self.beside(self.BAR, *row, *below) == []
+
+    def test_between_a_button_and_the_edge_of_the_picture(self) -> None:
+        bar = ShapeElement(id="bar", rect=Rect(0, 900, 1920, 180))
+        assert self.beside(bar, self.button("a", 4, 950))[0].element_id == "a"
+        assert self.beside(bar, self.button("a", 400, 1025))[0].element_id == "a"
+        assert self.beside(bar, self.button("a", 0, 1030)) == []
+        assert self.beside(bar, self.button("a", 8, 1022)) == []
+
+    def test_only_where_something_is_drawn(self) -> None:
+        """Without a bar the movie is what shows between two buttons, as in the editor."""
+        pair = self.button("a", 400, 800), self.button("b", 505, 800)
+        elsewhere = ShapeElement(id="bar", rect=Rect(100, 700, 400, 340))
+        hidden = ShapeElement(id="bar", rect=Rect(100, 700, 1700, 340), visible=False)
+        text = TextElement(id="text", text="Son", rect=Rect(480, 790, 60, 40))
+        assert self.beside(*pair) == []
+        assert self.beside(elsewhere, *pair) == []
+        assert self.beside(hidden, *pair) == []
+        assert len(self.beside(*pair, text)) == 1  # over them or under them
+        pair[1].visible = False
+        assert self.beside(self.BAR, *pair) == []
+
+    def test_a_grid_is_one_message(self) -> None:
+        names = "abcdef"
+        grid = [
+            self.button(name, 400 + 105 * (place % 3), 800 + 55 * (place // 3))
+            for place, name in enumerate(names)
+        ]
+        (found,) = self.beside(self.BAR, *grid)
+        assert found.severity is Severity.WARNING
+        assert found.message == (
+            "Menu pop-up de « Film » : à côté de « A » ; « B » ; « C » (+ 3 autres), une bande de "
+            "moins de 8 pixels reste vide sur le disque, et le film s'y voit à travers le décor. "
+            "Écartez davantage ces boutons de leurs voisins et du bord de l'image, alignez-les ou "
+            "collez-les."
+        )
+
+    def test_a_disc_of_720_lines_brings_the_buttons_closer(self) -> None:
+        title = film()
+        title.popup = Menu(
+            elements=[self.BAR, self.button("a", 400, 800), self.button("b", 510, 800)]
+        )
+        project, code = project_of(title), "popup.empty_places"
+        assert code not in {issue.code for issue in said(compile_project(project), title.popup)}
+        apply_video_format(project, VideoFormat.HD_720)
+        assert code in {issue.code for issue in said(compile_project(project), title.popup)}
+
+
 class TestErrors:
     def test_what_the_format_does_not_allow_stops_the_making(self) -> None:
         title = film()
@@ -564,7 +682,7 @@ class TestErrors:
         menu.elements.append(TextElement(id="out", rect=Rect(1900, 0, 100, 50)))
         below = menu.get_button("b")
         assert below is not None
-        below.rect = Rect(121, 851, 15, 40)
+        below.rect = Rect(121, 851, 12, 40)
         with pytest.raises(PlanError) as refused:
             compile_project(project_of(title))
         found = {(issue.code, issue.element_id) for issue in refused.value.issues}

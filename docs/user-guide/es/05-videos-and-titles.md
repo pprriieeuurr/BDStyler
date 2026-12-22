@@ -221,9 +221,10 @@ que no lo tiene, la tecla no hace nada.
 * **Editar el menú emergente**, que ocupa el lugar del primer botón, abre el menú del título en el editor. Se
   cambia como los demás: [Los menús](06-menus.md#el-menú-emergente-de-un-título) dice qué tiene de diferente,
   y [Los botones](07-buttons.md#en-el-menú-emergente-de-un-título), lo que hacen sus botones.
-* **Rehacer el menú emergente** pone uno nuevo, ya preparado, en su lugar. Hazlo después de marcar, desmarcar
-  o reordenar pistas, de cambiar los capítulos o de sustituir el vídeo: el menú no sigue al título, y sus
-  botones se quedan como estaban. Lo que hayas cambiado en él a mano se pierde (**Ctrl+Z** lo recupera).
+* **Volver a crear el menú emergente** pone uno nuevo, ya preparado, en su lugar. Hazlo después de marcar,
+  desmarcar o reordenar pistas, de cambiar los capítulos o de sustituir el vídeo: el menú no sigue al título,
+  y sus botones se quedan como estaban. Lo que hayas cambiado en él a mano se pierde (**Ctrl+Z** lo
+  recupera).
 * **Quitar el menú emergente** se lo quita al título, una vez que lo has confirmado.
 
 El menú del clic derecho sobre un título, en el panel izquierdo, también crea, edita y quita su menú
