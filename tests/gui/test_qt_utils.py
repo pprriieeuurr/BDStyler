@@ -14,7 +14,15 @@ from PySide6 import QtGui
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QClipboard, QColor, QContextMenuEvent, QImage, QTextDocument
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QMenu, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QFormLayout,
+    QLabel,
+    QMenu,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from bdstyler.gui import qt_utils
 from bdstyler.gui.qt_utils import (
@@ -171,6 +179,32 @@ class TestBreakableLabel:
         plain.setWordWrap(True)
         assert label.minimumSizeHint().width() < plain.minimumSizeHint().width() / 2
         assert label.text() == label.accessibleName() == self.NAME
+
+    def test_every_line_has_its_room_when_the_name_changes(self, qapp: QApplication) -> None:
+        """In the form of a panel that scrolls, that of a title: another title is chosen."""
+        content, form = QWidget(), QWidget()
+        label = BreakableLabel()
+        QFormLayout(form).addRow("Fichier", label)
+        column = QVBoxLayout(content)
+        column.addWidget(form)
+        column.addStretch()
+        panel = QScrollArea()
+        panel.setWidgetResizable(True)
+        panel.setWidget(content)
+        panel.show()
+        cut, hints_too_low = [], 0
+        for width in range(180, 420, 20):
+            panel.resize(width, 400)
+            for name in ("Film.mkv", self.NAME * 2):
+                label.setText(name)
+                for _ in range(6):  # the height goes up from a layout to the one that holds it
+                    qapp.processEvents()
+            needed = label.heightForWidth(label.width())
+            hints_too_low += label.sizeHint().height() < needed
+            if label.height() < needed:
+                cut.append(f"{width} px: {label.height()} of {needed}")
+        assert hints_too_low  # what the form goes by: or this test would show nothing
+        assert not cut
 
     @pytest.mark.parametrize(
         "name",
