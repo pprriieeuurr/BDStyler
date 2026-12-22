@@ -23,6 +23,7 @@ import pytest
 
 from bdstyler.bdmv.disc_format import VIDEO_FORMAT_EXPERIMENTAL
 from bdstyler.bdmv.plan import DestinationKind, DiscPlan, compile_project
+from bdstyler.bdmv.popup_clip import PopupClip, clip_information
 from bdstyler.core import qualification as q
 from bdstyler.core.project_io import project_to_dict
 from bdstyler.core.video_format import apply_video_format, rates_of
@@ -409,11 +410,12 @@ class TestConstants:
         # the main script grew by a few lines for each variant: their parts are in their modules
         # (30 lines for the 720p disc, 40 for the sound that is kept, 30 for the loudness, 30 for
         # the picture subtitle tracks, which hold the five PG tracks of the movie to its checks,
-        # and 30 for the subtitle files, which hold its seven to them;
+        # and 30 for the subtitle files, which hold its seven to them, and 30 for the pop-up menu
+        # of the movie: the option, its checks and its section of the sheet;
         # the copy of the bonus in each format and its judges are in ``qualification_copy.py``,
         # and the check of the copied bonus that the script had left it: it did not grow)
         main = len((TOOLS / "make_qualification_disc.py").read_text(encoding="utf-8").splitlines())
-        assert main <= 1123 + 30 + 40 + 30 + 30 + 30
+        assert main <= 1123 + 30 + 40 + 30 + 30 + 30 + 30
 
 
 class TestOptions:
@@ -700,6 +702,28 @@ class TestJudges:
         checks = tool.check_picture(Path("00001.m2ts"))
         assert [c.ok for c in checks] == [False, False]
         assert "no SPS read" in checks[1].detail
+
+    def test_the_clip_of_a_popup_menu_has_no_picture_to_judge(
+        self, tool: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """The disc of ``--popup`` has clips that hold nothing but the menu of the movie; its other
+        clips, those of the menus of the disc included, are judged as before."""
+        of_popup = clip_information(PopupClip(data=bytes(192 * 32), start=0, end=45_000))
+        assert of_popup[47] == 5  # the application type, as BDStyler writes it
+        types = {"00001": 1, "00002": 1, "00003": 6, "00006": 5, "00007": 5}
+        for folder in ("STREAM", "CLIPINF"):
+            (tmp_path / "BDMV" / folder).mkdir(parents=True)
+        for name, kind in types.items():
+            (tmp_path / "BDMV" / "STREAM" / f"{name}.m2ts").write_bytes(b"")
+            information = tmp_path / "BDMV" / "CLIPINF" / f"{name}.clpi"
+            information.write_bytes(of_popup[:47] + bytes([kind]) + of_popup[48:])
+        judged: list[str] = []
+        monkeypatch.setattr(tool, "check_picture", lambda clip: judged.append(clip.stem) or [])
+        for other in ("check_motion", "check_subtitles"):
+            monkeypatch.setattr(tool, other, lambda film: film.stem)
+        monkeypatch.setattr(tool, "check_declared", lambda disc: ["declared"])
+        assert tool.checks(tmp_path) == ["00001", "00001", "declared"]
+        assert judged == ["00001", "00002", "00003"]
 
     def test_the_motion_judge_wants_a_steady_pan_of_the_right_step(
         self, tool: ModuleType, monkeypatch: pytest.MonkeyPatch

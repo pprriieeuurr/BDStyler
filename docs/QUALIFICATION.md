@@ -184,8 +184,8 @@ PlayLists and the IG stream of each menu declare with the parsers of `bdstyler.d
 code 6, an IG plane of 1280×720); the others are those of every disc, the judges of `bdstyler.diagnostics`
 included. The sheet adds checklist L (§3). `--video-format 720` does not go with `--copy` (a copied 720p video is
 `--copy 720p50`, a disc of its own), `--music`, `--interlaced`, `--fields` nor `--cadence` (a 720p disc has no
-1080i and no 25 or 29.97 frames per second): the tool refuses them. Make it a disc of its own
-(`--out out\qualification-720`), and run it without `--draft`. The checks cannot say that a player plays it: one
+1080i and no 25 or 29.97 frames per second): the tool refuses them. It goes with `--popup` (below). Make it a disc of
+its own (`--out out\qualification-720`), and run it without `--draft`. The checks cannot say that a player plays it: one
 player played it in part, as said above, and no row of checklist L has been checked on one.
 
 `--keep-audio` makes **the same disc, whose movie has two more sound tracks that BDStyler keeps as they are instead
@@ -312,6 +312,26 @@ a palette of several colours, with a picture that covers two places, with a dela
 player shows of a forced track while the subtitles are off is not known** (Q5): BDStyler writes no command that selects a forced
 track or shows it with the subtitles off (`docs/BLURAY_MENUS.md`, 10.3).
 
+`--popup` makes **the same disc, whose movie has a pop-up menu** (since 2.1.0, **experimental**, **not tried on a player
+yet**): while the movie plays, the Pop-up key of the remote shows a bar of buttons over the picture, and the movie goes on.
+It is the menu that BDStyler makes of any title, not one drawn for the test: two sounds, three subtitle tracks and
+"Aucun" (none), four chapters, "Menu principal" (main menu) and "Fermer" (close), twelve buttons in all. **The bonus has
+none**: a movie without a pop-up menu, on a disc that has one, is a case of its own. The menu is not mixed with the movie:
+it is alone in a small clip, which the player reads whole before the movie starts and which each PlayList of the movie
+names. This disc has six of them: that of the movie, and the five copies that list first the tracks that a button can
+choose; each has a clip of its own (`00006` to `00011`, after those of the other menus), because a button asks for a track
+by its place in the PlayList that plays. Two more software checks: the plan announces the menu, once, and leaves nothing
+out of it (`popup.experimental`); and one line gathers what the independent judge of `bdstyler.diagnostics` reads of it on
+the written disc: in each PlayList of the movie, the entry and the clip that carry the menu, a stream that is read before
+the movie and waits for the key, its pictures, the button that each arrow leads to and what each button runs (the track, the
+chapter, the jump, the end of the menu), and none of it on the bonus. That line fails on a disc made without the option, as
+a test shows. The sheet adds checklist S (§3). `--popup` goes with `--video-format 720` (the menu is then 1280×720, like the
+picture; the sheet has both checklists, L and S), and with no other option: `--copy`, `--music`, `--interlaced`, `--fields`,
+`--cadence`, `--keep-audio`, `--loudness`, `--subtitle-look`, `--bitmap-subtitles` and `--subtitle-formats` are refused (one
+experiment at a time). Make it a disc of its own (`--out out\qualification-popup`), and run it without `--draft`. The checks
+read what BDStyler writes, **not what a player shows**: the menu was read back by software (these judges, VLC with
+libbluray), and no player was tried.
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -419,14 +439,16 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to Q: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
-of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
+after the grid, G to Q and S (a 720p disc with a pop-up menu holds two, L and S): **L** is the one of a 720p disc
+(`--video-format 720`, played in part on one player, the checklist not run), **M** the one of a disc whose movie keeps a
+DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
 disc whose sounds were brought to one level (`--loudness`, not tried on a player yet), **O** the one of a disc whose
 subtitles have a box, the thick outline and a margin (`--subtitle-look`, not tried on a player yet), **P** the one of a disc
 whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not tried on a player yet), **Q** the one of a
 disc whose movie has four subtitle files, an ASS, a WebVTT, a delayed and a forced one (`--subtitle-formats`, not tried on a
-player yet). **R**, the one of a disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes
-out of BDStyler from a project, and **no player has tried it yet**.
+player yet). **S** is the one of a disc whose movie has a pop-up menu (`--popup`, not tried on a player yet). **R**, the one of a
+disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes out of BDStyler from a project,
+and **no player has tried it yet**.
 
 <!-- grille -->
 ## Test checklist
@@ -477,7 +499,11 @@ thick outline and a low or a high margin, and track 2 is yellow and larger (sect
 `--bitmap-subtitles`, everything above stands but the movie has two more subtitle tracks, 4 (a DVD one) and 5 (a DVB one),
 which are converted pictures of four colours: a subtitle player lists them after the German one (section P). On a disc made
 with `--subtitle-formats`, everything above stands but the movie has four more subtitle tracks, 4 to 7, which are files: an
-ASS file with colours and places, a WebVTT file, a delayed SRT file and a forced SRT file (section Q).
+ASS file with colours and places, a WebVTT file, a delayed SRT file and a forced SRT file (section Q). On a disc made
+with `--popup`, everything above stands and the movie also has a pop-up menu, which the Pop-up key of the remote shows over
+the picture (section S). **If the remote has one key for both menus** (TOP MENU / POP-UP MENU), that key shows the pop-up
+menu during the movie: where sections C to E say "Top Menu" during the movie, press it, then ↑ and OK ("Menu
+principal").
 
 Under the buttons of the main menu, in its middle, two items show the graphic effects of the menu elements
 (discs made with BDStyler 2.0.0b3 or later; the earlier discs, those of §5 included, do not
@@ -848,6 +874,63 @@ itself (A2, F1).
 | R8 | During the intro (R5), press ⏭ (next chapter), then the Menu key. Note what the player does | free text: BDStyler locks no key of the remote, so the player may go to the next chapter, show the menu, or refuse the key; say which | whether a player lets the viewer skip a title that starts the disc. NOT YET TRIED | | |
 | R9 | Say which player and which firmware | free text | | | |
 
+<!-- popup -->
+### S. Pop-up menu over the movie (discs made with `--popup` only)
+
+On these discs the movie "Film d'essai" has a **pop-up menu** (since 2.1.0, **experimental**, **not tried on a player yet**):
+during the movie, the Pop-up key of the remote shows a dark, translucent bar at the bottom of the picture, and **the movie goes
+on behind it**. The bar has four lines: "Son" (sound), "Sous-titres" (subtitles), "Chapitres" (chapters) and a last one without
+a name. **OK on any button closes the bar.** It opens with "Français" of the line "Son" selected (blue, with a white frame);
+the keys below start from there. If the selection is somewhere else when the bar opens, note it, and go to the button by eye.
+
+| Button | Keys, from the bar just opened | What OK does, the movie going on |
+| --- | --- | --- |
+| "Français" (sound) | none | 440 Hz, continuous |
+| "English" (sound) | → | 880 Hz with beeps |
+| "Aucun" (no subtitles) | ↓ | the subtitles go |
+| "Français" (subtitles) | ↓ → | "FR n° k — prévu à m:ss" |
+| "English" (subtitles) | ↓ → → | "EN #k — due at m:ss" |
+| "Deutsch" (subtitles) | ↓ → → → | "DE Nr. k — erwartet um m:ss" |
+| "1" (chapter) | ↓ ↓ | time ≈ 0:00 |
+| "2" (chapter) | ↓ ↓ → | time ≈ 1:00 |
+| "3" (chapter) | ↓ ↓ → → | time ≈ 2:00 |
+| "4" (chapter) | ↓ ↓ → → → | time ≈ 3:00 |
+| "Menu principal" (main menu) | ↑ | the main menu |
+| "Fermer" (close) | ↑ → | nothing but closing the bar |
+
+A subtitle shows every 10 s (0:05, 0:15, 0:25…) and stays 4 s, at the bottom of the picture, **behind the bar**: after a choice
+of subtitles, let the bar close and wait for the next one, 10 s at most, before judging. The movie starts without subtitles.
+
+**Three answers to tell apart.** A button can give **the right track**, **the wrong one** (always the first of the list, whatever
+the button says) or **nothing** (no change at all). The LG BD350 does not follow the track number that a button of the main menu
+gives (§5), and what it does with one given during a movie is not known: S5 to S8 and S12 are made to tell the three answers
+apart, so note which one you get, not only "KO".
+
+Do the rows in this order, after A to F; on a player that has already played another disc of this tool, this section can be done
+alone. If time is short, S1 to S11 say the most. Verified by software on the written disc (§1); **not tried on a player yet**.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| S1 | Eject and reinsert the disc (the tracks chosen before are then forgotten), then "Lire le film". When the time burned in the picture passes 0:10, press the Pop-up key (S17: which one it is) and leave the bar on the screen for 30 s | The bar shows at once, whole, its four lines and its twelve buttons readable, "Français" of "Son" selected. **The movie goes on**: the picture moves behind the bar, the time keeps counting, the 440 Hz tone does not stop. Nothing flickers, and the bar stays: it has no time-out | the menu read before the movie (a stream alone in its clip, which the PlayList names in a sub-path) and shown by the key. Not tried on a player yet | | |
+| S2 | In the bar: → ←, then ↓ → → →, then ↓ ← ← ←, then ↓ →, then ↓, then ↑. Do not press OK | The selection goes to "English", "Français" (sound); "Aucun", "Français", "English", "Deutsch" (subtitles); "4", "3", "2", "1" (chapters); "Menu principal", "Fermer"; then from the last line to the first, "English" (sound), and back to "Fermer". Moving changes neither the sound nor the subtitles | the neighbors of the buttons on every line, from the last line to the first and back. Not tried on a player yet | | |
+| S3 | The Pop-up key again; then once more | The bar goes at once and nothing of it stays on the picture; then it shows again, "Français" of "Son" selected. The movie never stops | the key closes the menu that it opened; the button selected first. Not tried on a player yet | | |
+| S4 | "Fermer" (↑ → OK), then the Pop-up key | The bar goes ("Fermer" may turn white for a moment). **Nothing else changes**: the 440 Hz, no subtitles, the time going on. The key shows the bar again | a button that only closes the menu (`POPUP_OFF`). Not tried on a player yet | | |
+| S5 | **Sound**: "English" (→ OK) | 880 Hz with beeps, **the movie going on from where it is** (the time does not start again from 0:00), still without subtitles. If you still hear 440 Hz, the answer is "nothing" or "the wrong track": S6 says which | a sound track chosen during the movie (`SET_STREAM` with a number, sent by a button of the pop-up menu). Not tried on a player yet | | |
+| S6 | If S5 left the 440 Hz, first change to the 880 Hz with the **Audio** key of the remote. Then sound "Français" (OK) | 440 Hz again, the movie going on. **If S5 failed**: 440 Hz here means that the player obeys the button but takes the first track of the list; still 880 Hz, that it does not obey at all | the same, back to the first track; what S5 alone cannot say. Not tried on a player yet | | |
+| S7 | **Subtitles**: "English" (↓ → → OK), wait for a subtitle; then "Deutsch" (↓ → → → OK), wait for one | "EN #k — due at m:ss", then "DE Nr. k — erwartet um m:ss", each at the time that it says; the sound does not change. **"FR n° k" both times**: the player shows the first track of the list, whatever the button. **No subtitle at all**: it does not obey | a subtitle track chosen during the movie. Not tried on a player yet | | |
+| S8 | With the subtitles of S7 on, sound "English" (→ OK) and wait for a subtitle; then "Aucun" (↓ OK) and wait 10 s | 880 Hz, **and the subtitles still there, in the same language**; then no subtitles any more, the 880 Hz going on | a choice of sound leaves the subtitles as they are (the button asks the player whether they are shown, then says the same); the subtitles turned off during the movie. Not tried on a player yet | | |
+| S9 | **Chapters**: choose the subtitles "Deutsch" (↓ → → → OK), then the chapter "3" (↓ ↓ → → OK); then the chapter "1" (↓ ↓ OK) | "CHAPITRE 3 / 4", time ≈ 0:02:00 (to within a second), then "CHAPITRE 1 / 4", ≈ 0:00:00, without any menu in between. **The tracks stay**: 880 Hz and "DE Nr. k" (those that you had, if S5 to S8 failed) | a chapter reached within the movie, which is not started again ("link to mark"). Not tried on a player yet | | |
+| S10 | "Menu principal" (↑ OK) | The main menu, whole, its buttons answering the arrows, and nothing of the bar on it | a jump out of the movie from its pop-up menu. Not tried on a player yet | | |
+| S11 | **What was chosen is kept**: in the main menu, "Lire le film" | The movie from 0:00 with the tracks that S8 and S9 chose: 880 Hz with beeps, and "DE Nr. k" from 0:05, **even if S5 to S9 gave other ones**: the disc keeps what the buttons asked for | the registers in which a button of the pop-up menu keeps its choice, as those of the other menus do, and the copy of the PlayList that lists these two tracks first. Not tried on a player yet | | |
+| S12 | **The same after a choice in the main menu**: "Menu principal" (↑ OK), then "Film en VO sous-titrée" (880 Hz, "EN #k"). Then in the bar: sound "Français" (OK), sound "English" (→ OK); subtitles "Deutsch" (↓ → → → OK), "Français" (↓ → OK), "English" (↓ → → OK), waiting for a subtitle each time; chapter "3" (↓ ↓ → → OK) | Each button still gives what it says: 440 Hz, then 880 Hz; "DE Nr. k", "FR n° k", then "EN #k"; then ≈ 0:02:00, the tracks kept. **880 Hz and "EN #k" whatever the button** would be the first tracks of the list: on this copy they are the English ones | the disc then plays a copy of the PlayList that lists the English tracks first: its pop-up menu must name each track by its place in that copy. Not tried on a player yet | | |
+| S13 | **The first seconds**: "Menu principal" (↑ OK), then "Lire le film", and press the Pop-up key as soon as the picture of the movie shows. Then ⏭, and the key at once | The bar shows at the first press, both times. The movie starts as fast as "Bonus" does, without a longer black screen: note the seconds if not | the menu is there before the first picture (it is read before the movie, not in it), and after a jump. Not tried on a player yet | | |
+| S14 | **Paused**: Pause, then the Pop-up key; try the arrows, "Fermer", then Play | **Note** what the player does: the bar over the still picture, or nothing until Play. Both can be; what matters is that Play goes on with the movie, and that the key works again afterwards | whether a player shows a pop-up menu over a still picture: the sources that were read disagree. Not tried on a player yet | | |
+| S15 | **The end with the bar open**: chapter "4" (↓ ↓ → → → OK), fast forward to about 3:45, then the Pop-up key, and touch nothing until the end | At 4:00 the main menu shows by itself, as in C14, whole, its buttons answering the arrows, and nothing of the bar stays | the end of a movie whose pop-up menu is open. Not tried on a player yet | | |
+| S16 | **The bonus has no pop-up menu**: "Bonus", then the Pop-up key during the bonus | **No bar.** The bonus goes on with its 660 Hz (the player may say that the key does nothing here); a key that is also the Top Menu key brings the main menu instead, as on any disc | a movie without a pop-up menu on a disc that has one: nothing of the menu of the movie played before. Not tried on a player yet | | |
+| S17 | **The keys**: write the name of the key that shows the bar during the movie. If the remote has another menu key (Disc Menu, Title, Top Menu…), press it during the movie, the bar closed, then the bar open | Free text. The other key should bring the main menu (C13), whether the bar is open or not | what each remote calls the Pop-up key: some have a key of its own, others one key for both menus. Not tried on a player yet | | |
+| S18 | Say which player, which firmware and which television you used, and anything odd: a bar that comes late, in two steps or without its colours, a black screen, a sound that cuts, a key that does nothing | free text | what a player does with a pop-up menu that BDStyler makes. Not tried on a player yet | | |
+<!-- /popup -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -999,6 +1082,34 @@ itself (A2, F1).
   the PG number is left at 0, the display flag cleared). **Q6**: a picture left on the screen is the clearing display set of
   the track that was playing. Until Q1 to Q7 pass on a player, the colours, the places and the forced flag stay experimental
   and every other part (the formats, the offset) stays "not tried on a player yet" in every text that describes them.
+* **S1 to S18** (`--popup` disc): the menu was read back in every PlayList of the movie before burning (what carries it, its
+  stream, its pictures, what each button runs: `diagnostics/popup.py`, `diagnostics/semantics.py`), so a failure says first
+  what the player does with it. **S1, no bar at all**: try every menu key of the remote first (S17). Then the size: of the
+  failures reported for the discs of other tools, a menu that does not have the size of the movie's picture is the best known
+  cause. Here both are 1920×1080, and 1280×720 with `--video-format 720`: a bar on one of these discs and none on the other
+  points there. Then the way in: the sub-path of type 3 and the entry of the stream table that name the clip of the menu, and
+  its clip information (`bdmv/popup_clip.py`); then the stream (`bdmv/popup_stream.py`: read before the movie, waiting for the
+  key, the times of the decoder model). `bdstyler-cli inspect` on the disc says if one of its files is damaged. **S1, a bar
+  without its buttons or buttons without the bar**: only a button can be drawn, so the bar and the names of its lines are cut
+  into pieces that are buttons without any key (`parts_around`); wrong colours are the palette, as for A2. **S2**: the arrows
+  are those of the menu (`core/standard_popup.py`), and only the player can lose them. **S3, S4**: `POPUP_OFF`, which every
+  button runs. **S5 to S8**, by the answer: *the right track*: the player follows the number of a track during a movie, even
+  if it does not when a movie starts (the LG BD350, §5), and nothing is to be changed. *The wrong track* (the first of the
+  list: 440 Hz and "FR n° k" after "Lire le film", 880 Hz and "EN #k" after "Film en VO sous-titrée"): it obeys the command
+  and ignores the number, as the LG BD350 does in the main menu; the way out is the one found there, a copy of the PlayList
+  that lists the chosen track first (`bdmv/stream_memory.py`), but it starts the movie again, from a chapter at best.
+  *Nothing*: it refuses the command from a pop-up menu; the sound and the subtitles are then left to the keys of the remote on
+  this player, or need that same copy. The sound and the subtitles may give different answers. In both cases **S11** should be
+  right all the same: a button also keeps its choice in the registers, and the main menu then plays the copy that lists these
+  tracks first. **S8 alone**, subtitles that go with the choice of a sound: the button compares the register of the subtitles
+  (PSR 2) and runs one `SET_STREAM` out of two (`bdmv/popup.py`, `_streams`), which the player does not do as libbluray does.
+  **S9**: a movie that starts again or loses its tracks points at the "link to mark" (`_LINK_MARK`, same file). **S11** wrong
+  with S5 to S8 right: the registers and the copies of the PlayList (`bdmv/stream_memory.py`). **S12** wrong with S5 to S8
+  right: the place of a track in a copy (`_place`). **S13**: a long black screen before the movie is the player reading the
+  clip of the menu (90 KB); a bar that only comes after some seconds, a player that reads it late. **S14** is not a failure
+  either way. **S15, S16**: a bar that stays on the main menu or shows on the bonus is one that the player keeps from the
+  PlayList before. Until S1 to S18 pass on a player, the pop-up menu stays experimental, and "not tried on a player yet" in
+  every text that describes it.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are
@@ -1062,7 +1173,8 @@ for the audio too; 880 Hz: for the subtitles only) and the result of E3.
 No fix is possible in BDStyler alone: these commands are those of `bdmvkit` 0.8.0, the pinned version.
 Options, to be chosen once the hypothesis is confirmed: set the tracks in the title's object, just before
 playback, from a register set by the button (a change in `bdmvkit`); or offer these choices during the
-movie, in a pop-up menu (which `bdmvkit` can write).
+movie, in a pop-up menu. (Since 2.1.0 BDStyler makes such a menu itself, not tried on a player yet: `--popup`,
+section S.)
 
 #### D2 — no cause found in the disc
 
@@ -1117,7 +1229,8 @@ playback — assumes that the player accepts, at that moment, a track that is no
 it to the test without changing anything in `bdmvkit`: the **bonus** now has two subtitle tracks and starts
 on track **2** (English), which the title's object chooses before playback (trial D3). English in D3: the
 approach is right for D1. French: the player refuses at that point too, and another approach will be needed
-(a pop-up menu during the movie, for example).
+(a pop-up menu during the movie, for example: BDStyler makes one since 2.1.0, for a use of its own, and whether
+this player follows a track number there is the question of S5 to S8).
 
 **Answered on 2026-12-08**: no — the player did not follow a number set by the title's object either (see
 "A disc made with 0.16.0" below), and 0.16.1 lists the chosen track first instead
@@ -1507,3 +1620,20 @@ video written again since 1.1.1, are shown. For M1, the player lists four sound 
 What this trial does not say: which speaker plays each of the six tones of tracks 3 and 4 (a television
 alone), what an amplifier receives, and anything of DTS-HD (High Resolution, Master Audio), of other LPCM
 arrangements, rates or depths, or of another player. Keeping the original sound stays **experimental**.
+
+### Discs with a pop-up menu (`--popup`) — 2026-12-22: made, not tried on a player yet
+
+The movie of these discs has the pop-up menu that BDStyler makes of a title
+([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)), checklist S. **No player has played one yet**; the two
+players of this document are to try it, and what they do goes here:
+
+| Player | Date, firmware | Key that shows the bar | The bar (S1 to S4, S13 to S16) | Sound (S5, S6, S8, S12) | Subtitles (S7, S8, S12) | Chapters, main menu, choices kept (S9 to S11) |
+| --- | --- | --- | --- | --- | --- | --- |
+| LG BD350 | not tried yet | | | | | |
+| Panasonic DP-UB150 | not tried yet | | | | | |
+
+For the sound and for the subtitles, one of the three answers of checklist S: the right track, the wrong one (the first of the
+list), or nothing.
+
+What is expected of the LG BD350 is **not known**: it follows no track number in the menus of the disc, nor just before a
+movie (trial discs ESSAI_ST and ESSAI_AU, above), and no trial has sent it one during a movie.

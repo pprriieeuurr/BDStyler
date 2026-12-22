@@ -34,6 +34,7 @@ from qualification_support import Check, streams, tool
 from bdstyler.bdmv.video_copy import VideoCopyError, scan_video
 from bdstyler.core.pipeline import subtitle_style
 from bdstyler.diagnostics import bdparse
+from bdstyler.diagnostics.popup import MENU_CLIP
 from bdstyler.models import DiscSettings, VideoFormat
 from bdstyler.subtitles import SubtitleStyle
 
@@ -308,12 +309,22 @@ def check_subtitles(film: Path) -> Check:
     )
 
 
+def has_picture(clip: Path) -> bool:
+    """Whether ``clip`` is one with a video, as its clip information says: that of a pop-up menu
+    (``--popup``) holds nothing but the menu, whose plane :func:`check_declared` reads.
+    """
+    information = clip.parent.parent / "CLIPINF" / f"{clip.stem}.clpi"
+    info = bdparse.parse_clpi(information.read_bytes())
+    return bool(info["clip_info"]["application_type"] != MENU_CLIP)
+
+
 def checks(disc: Path) -> list[Check]:
     """Every judge of the 720p disc: its clips, the bar of the movie, what its files declare."""
     stream_dir = disc / "BDMV" / "STREAM"
     found: list[Check] = []
     for clip in sorted(stream_dir.glob("*.m2ts")):  # the movie, the bonus, the three menus
-        found += check_picture(clip)
+        if has_picture(clip):
+            found += check_picture(clip)
     film = stream_dir / "00001.m2ts"
     return [*found, check_motion(film), check_subtitles(film), *check_declared(disc)]
 

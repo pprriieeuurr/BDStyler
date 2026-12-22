@@ -3,7 +3,7 @@
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
         [--copy [FORMAT]] [--music] [--interlaced | --fields | --cadence {25,29.97} |
         --video-format 720 | --keep-audio | --loudness | --subtitle-look {low,high} |
-        --bitmap-subtitles | --subtitle-formats]
+        --bitmap-subtitles | --subtitle-formats | --popup [--video-format 720]]
 
 Steps:
 
@@ -65,7 +65,10 @@ experimental, not tried on a player yet; ``qualification_bitmap.py``, checklist 
 ``--subtitle-formats``: four subtitle files more in the movie, an ASS file that keeps its colors and
 places, a WebVTT file, an SRT file that is delayed by 1500 ms and a forced SRT file (since 1.5.0,
 the colors, the places and the forced flag experimental, not tried on a player yet;
-``qualification_formats.py``, checklist Q), alone too.
+``qualification_formats.py``, checklist Q), alone too. ``--popup``: the movie has the pop-up menu
+that BDStyler makes of a title, which the Pop-up key of the remote shows over the picture while
+it plays on (since 2.1.0, experimental, not tried on a player yet; ``qualification_popup.py``,
+checklist S), alone too but for ``--video-format 720``, which goes with it.
 Return code: 0 if all the checks pass.
 """
 
@@ -99,6 +102,7 @@ import qualification_cadence as cadence_tool
 import qualification_copy as copy_tool
 import qualification_formats as formats_tool
 import qualification_loudness as loudness_tool
+import qualification_popup as popup_tool
 import qualification_subtitles as subtitles_tool
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from qualification_support import (
@@ -818,13 +822,14 @@ def check_palettes(read: dict[str, Any]) -> Check:
 
 
 def check_judges(
-    plan: DiscPlan, disc: Path, iso: Path | None, *, sounds: bool = False
+    plan: DiscPlan, disc: Path, iso: Path | None, *, sounds: bool = False, popup: bool = False
 ) -> list[Check]:
     """The independent judges of ``bdstyler.diagnostics``, which share no code with the writer:
     the disc does what the plan asks (titles, chapters, menus, buttons, EP tables, BACKUP), the
     palette of its menus leaves alone the entry that the format keeps transparent, and the image
     has sound UDF structures. ``sounds`` (``--keep-audio``): one more check says what the judge
-    found about the coding type of each sound track."""
+    found about the coding type of each sound track; ``popup`` (``--popup``): one more, what it
+    found about the pop-up menu of the movie."""
     read = bdparse.read_disc(disc)
     judged = semantics.check_disc(expectations_from_plan(plan), read)
     failed = semantics.failures(judged)
@@ -839,6 +844,8 @@ def check_judges(
     ]
     if sounds:
         checks.append(audio_tool.check_judged(judged))
+    if popup:
+        checks.append(popup_tool.check_judged(judged, read))
     if iso is not None:
         report = udfcheck.check_image(iso)
         found = (
@@ -899,6 +906,7 @@ def write_sheet(
     subtitle_look: str | None = None,
     bitmap: bool = False,
     subtitle_formats: bool = False,
+    popup: bool = False,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -956,6 +964,8 @@ def write_sheet(
             ' the last button of the "Langues (essais)" menu) — checklist I at the end.',
             "",
         ]
+    if popup:  # a 720p disc may have it too
+        lines += popup_tool.banner()
     lines += ["| Item | Value |", "| --- | --- |"]
     lines += [f"| {name} | {value} |" for name, value in versions.items()]
     if iso is not None:
@@ -1008,6 +1018,8 @@ def write_sheet(
         lines += [grid(bitmap_tool.START, bitmap_tool.END), ""]
     elif subtitle_formats:
         lines += [grid(formats_tool.START, formats_tool.END), ""]
+    if popup:
+        lines += [grid(popup_tool.START, popup_tool.END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -1042,6 +1054,7 @@ def main(argv: list[str] | None = None) -> int:
     subtitles_tool.add_arguments(parser)
     bitmap_tool.add_arguments(parser)
     formats_tool.add_arguments(parser)
+    popup_tool.add_arguments(parser)
     args = parser.parse_args(argv)
     copy = copy_tool.selected(args)
     cadence = cadence_tool.selected(args)
@@ -1051,6 +1064,7 @@ def main(argv: list[str] | None = None) -> int:
     subtitle_look = subtitles_tool.selected(args)
     bitmap = bitmap_tool.selected(args)
     subtitle_formats = formats_tool.selected(args)
+    popup = popup_tool.selected(args)
     why = (
         copy_tool.refusal(args)
         or cadence_tool.refusal(args)
@@ -1060,6 +1074,7 @@ def main(argv: list[str] | None = None) -> int:
         or subtitles_tool.refusal(args)
         or bitmap_tool.refusal(args)
         or formats_tool.refusal(args)
+        or popup_tool.refusal(args)
     )
     if why is not None:
         print(f"ERROR: {why}", file=sys.stderr)
@@ -1140,6 +1155,7 @@ def main(argv: list[str] | None = None) -> int:
             subtitle_look=subtitle_look,
             bitmap_subtitles=bitmap,
             subtitle_formats=subtitle_formats,
+            popup=popup,
         )
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
@@ -1208,6 +1224,8 @@ def main(argv: list[str] | None = None) -> int:
             checks += bitmap_tool.checks(job.plan, film_clip, sources.film.parent)
         if subtitle_formats:
             checks += formats_tool.checks(job.plan, film_clip)
+        if popup:
+            checks.append(popup_tool.check_announced(job.plan))
         checks += check_pes(stream_dir)
         checks += check_pg_timing(film_clip, frame, {**MOVIE_PG, **more_pg})
         checks += check_subtitles(film_clip, bonus_clip, more_shown)
@@ -1217,9 +1235,8 @@ def main(argv: list[str] | None = None) -> int:
             checks += check_music(job.plan, stream_dir, spec)
         film_languages = audio_tool.FILM_LANGUAGES if keep_audio else more_languages
         checks += check_languages(disc, {**LANGUAGES, "00001.mpls": film_languages})
-        checks += check_judges(
-            job.plan, disc, report.iso.path if report.iso is not None else None, sounds=keep_audio
-        )
+        image = report.iso.path if report.iso is not None else None
+        checks += check_judges(job.plan, disc, image, sounds=keep_audio, popup=popup)
         if spec is q.FULL:
             more = {"00003": spec.interlaced_seconds} if sources.interlaced else {}
             if cadence is not None:
@@ -1261,6 +1278,7 @@ def main(argv: list[str] | None = None) -> int:
             subtitle_look=subtitle_look,
             bitmap=bitmap,
             subtitle_formats=subtitle_formats,
+            popup=popup,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

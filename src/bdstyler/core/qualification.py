@@ -35,6 +35,7 @@ from pathlib import Path
 from bdstyler.core import media_import, qualification_menu
 from bdstyler.core import qualification_bitmap as bitmaps
 from bdstyler.core import qualification_formats as formats
+from bdstyler.core import qualification_popup as popups
 from bdstyler.core import qualification_subtitles as looks
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.qualification_copy import chosen, configure
@@ -309,6 +310,7 @@ def build_project(
     subtitle_look: str | None = None,
     bitmap_subtitles: bool = False,
     subtitle_formats: bool = False,
+    popup: bool = False,
 ) -> Project:
     """The disc's project: two titles (three with an interlaced source, four with a source at
     twice the rate of the disc), three menus (main, chapters, language tests).
@@ -351,6 +353,8 @@ def build_project(
     ``--bitmap-subtitles``, ``--subtitle-formats``; since 1.5.0, not tried on a player yet): a look
     of the subtitles, two picture tracks, four subtitle files (``sources.formats``); each alone,
     each in its module (``qualification_subtitles``, ``_bitmap``, ``_formats``).
+    ``popup`` (``--popup``, since 2.1.0, experimental, not tried on a player yet): the movie has
+    the standard pop-up menu, the bonus none (``qualification_popup``). Alone too, but for 720p.
     """
     alone = any((music, sources.interlaced, cadence_rate, native_fields, keep_audio, loudness))
     copying = chosen(
@@ -392,6 +396,8 @@ def build_project(
                 "a disc with its loudness set does not go with an interlaced source, a copy,"
                 " a cadence, a 720p disc or a kept sound"
             )
+    if popup and (alone or extras or subtitle_look or bitmap_subtitles or subtitle_formats):
+        raise ValueError(popups.REFUSED)
     project = Project.new("Disque d'essai BDStyler")
     project.disc.volume_label = VOLUME_LABEL
     project.disc.normalize_loudness = loudness
@@ -507,6 +513,8 @@ def build_project(
     if video_format is VideoFormat.HD_720:  # the menus were laid out for 1920 x 1080
         apply_video_format(project, video_format)
         project.disc.frame_rate = HD_720_RATE
+    if popup:  # of the movie as it is on the disc: its tracks, its chapters, its size
+        popups.configure(project)
     if copying is not None:
         configure(project, copying)
     if subtitle_look is not None:
