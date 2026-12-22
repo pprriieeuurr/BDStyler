@@ -549,6 +549,26 @@ and 1.4).
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
 
+## 1.6.3 — 2026-12-22
+
+The fixes for those who stay on 1.6: the line receives the fixes of the later versions until
+2026-12-29, one week after the publication of 2.0.0 ([SECURITY](SECURITY.md)). They are the two fixes that
+2.0.1 has, for the diagnosis of a disc and for the project editor of the Android application. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **The diagnosis of a disc made by another tool goes to its end.** **Diagnose a disc** (and
+  `bdstyler-cli inspect`) stopped with “not a PMT”, and judged nothing, on a disc whose clips name another
+  table before their program, as discs made by other tools can. The menus that a remote shows over a movie,
+  which such discs also have, are read too: a movie that has one is described as a movie, no longer as a menu,
+  and its playlist is no longer said to be wrong.
+* **Android: a button made from the list of the subtitle tracks shows the track that was meant.** In the
+  project editor, the number of a track also counted the checked tracks that the disc cannot take (a PGS
+  track made for another size of picture, for instance), which are left out of it: the button showed the next
+  track, or none. The numbers are those of the disc now, as they were in the window on a computer. A button
+  made before keeps its number: choose its track again if the title has such a track.
+
 ## 1.6.2 — 2026-12-22
 
 Two fixes of the **Burn the disc** window: a key pressed in passing no longer starts or stops a burn. Every
@@ -820,6 +840,26 @@ written differently in two cases only: a copied video made with open GOPs has it
 pictures that open them, where they were on IDR pictures (or the copy was refused), and a forced copy of
 a video that starts on an I picture that is not an IDR picture starts on an IDR picture, which stopped
 the compilation before.
+
+## 1.5.4 — 2026-12-22
+
+The fixes for those who stay on 1.5: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). They are the two fixes that
+2.0.1 has, for the diagnosis of a disc and for the project editor of the Android application. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **The diagnosis of a disc made by another tool goes to its end.** **Diagnose a disc** (and
+  `bdstyler-cli inspect`) stopped with “not a PMT”, and judged nothing, on a disc whose clips name another
+  table before their program, as discs made by other tools can. The menus that a remote shows over a movie,
+  which such discs also have, are read too: a movie that has one is described as a movie, no longer as a menu,
+  and its playlist is no longer said to be wrong.
+* **Android: a button made from the list of the subtitle tracks shows the track that was meant.** In the
+  project editor, the number of a track also counted the checked tracks that the disc cannot take (a PGS
+  track made for another size of picture, for instance), which are left out of it: the button showed the next
+  track, or none. The numbers are those of the disc now, as they were in the window on a computer. A button
+  made before keeps its number: choose its track again if the title has such a track.
 
 ## 1.5.3 — 2026-12-22
 
@@ -1153,6 +1193,26 @@ It has **never run on a phone**: its new choices are held by the tests of its ed
 integration checks, through qemu, that the ffmpeg of its APK has the decoders (`dvdsub`, `dvbsub`), the
 filters (`format`, `premultiply`, `unpremultiply`, `scale`, `pad`, `settb`, `setpts`), the `png` encoder and
 the `image2` muxer that the conversion of DVD and DVB pictures needs.
+
+## 1.4.8 — 2026-12-22
+
+The fixes for those who stay on 1.4: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). They are the two fixes that
+2.0.1 has, for the diagnosis of a disc and for the project editor of the Android application. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **The diagnosis of a disc made by another tool goes to its end.** **Diagnose a disc** (and
+  `bdstyler-cli inspect`) stopped with “not a PMT”, and judged nothing, on a disc whose clips name another
+  table before their program, as discs made by other tools can. The menus that a remote shows over a movie,
+  which such discs also have, are read too: a movie that has one is described as a movie, no longer as a menu,
+  and its playlist is no longer said to be wrong.
+* **Android: a button made from the list of the subtitle tracks shows the track that was meant.** In the
+  project editor, the number of a track also counted the checked tracks that the disc cannot take (a PGS
+  track made for another size of picture, for instance), which are left out of it: the button showed the next
+  track, or none. The numbers are those of the disc now, as they were in the window on a computer. A button
+  made before keeps its number: choose its track again if the title has such a track.
 
 ## 1.4.7 — 2026-12-22
 
