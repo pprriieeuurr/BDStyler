@@ -94,6 +94,7 @@ from .qt_utils import (
     AUDIO_FILTER,
     IMAGE_FILTER,
     VIDEO_FILTER,
+    BreakableLabel,
     color_swatch_icon,
     from_qcolor,
     literal_tooltip,
@@ -1404,8 +1405,7 @@ class PropertiesPanel(QScrollArea):
     def _build_menu_music(self) -> None:
         """The music of the menu: a sound file played again and again while the menu is shown."""
         form = self._section(tr("Musique"), "music")
-        name = QLabel()
-        name.setWordWrap(True)
+        name = BreakableLabel()
         host = QWidget()
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)

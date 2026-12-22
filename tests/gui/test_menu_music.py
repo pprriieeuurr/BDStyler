@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+import shiboken6
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QFileDialog, QGroupBox, QLabel, QMessageBox, QPushButton
 
 from bdstyler.core import media_import
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.properties_panel import PropertiesPanel
 from bdstyler.models import AudioStreamInfo, MediaInfo, MenuMusic, Project
 
 
@@ -131,3 +135,58 @@ def test_the_music_of_another_menu_is_its_own(window: MainWindow, choose: Path) 
     QApplication.processEvents()
     assert shown(window) == "Aucune : le menu est silencieux."
     assert other.music is None
+
+
+class TestTheNameOfTheFile:
+    """It is often one long word, which no line can break: the row "File" asked for all of its
+    width, the panel scrolled sideways and the ends of its fields were out of view.
+    """
+
+    @pytest.fixture
+    def shown_at_320(
+        self, qapp: QApplication, sample_project: Project
+    ) -> Iterator[Callable[[str], tuple[PropertiesPanel, QLabel]]]:
+        """Shows the form of a menu, 320 px wide, whose music has the name given: the panel, and
+        the label that says that name."""
+        doc = ProjectDocument(sample_project)
+        menu = sample_project.menus[0]
+        panel = PropertiesPanel()
+
+        def show(name: str) -> tuple[PropertiesPanel, QLabel]:
+            menu.music = MenuMusic(path=Path("sons") / name, duration_ms=185_300)
+            panel.set_context(doc, menu.id, [])
+            panel.resize(320, 700)
+            panel.show()
+            qapp.processEvents()
+            labels = panel.findChildren(QLabel)
+            (label,) = [label for label in labels if label.text() == f"{name} (3:05)"]
+            return panel, label
+
+        yield show
+        panel.hide()
+        shiboken6.delete(panel)
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "Vacances.En.Bretagne.2026.Episode.03.Le.Phare.1080p.BluRay.x265.10bit.DTS.mkv",
+            "V" * 90 + ".flac",
+        ],
+        ids=["with dots", "letters only"],
+    )
+    def test_a_long_one_wraps_and_the_panel_does_not_scroll_sideways(
+        self, shown_at_320: Callable[[str], tuple[PropertiesPanel, QLabel]], name: str
+    ) -> None:
+        panel, label = shown_at_320(name)
+        assert panel.horizontalScrollBar().maximum() == 0
+        assert label.height() >= label.heightForWidth(label.width())  # every line of it is there
+        assert label.height() >= 2 * label.fontMetrics().height()
+
+    def test_one_that_looks_like_markup_is_shown_as_it_is_written(
+        self, shown_at_320: Callable[[str], tuple[PropertiesPanel, QLabel]]
+    ) -> None:
+        _panel, label = shown_at_320("<i>Theme.flac")  # a name that Linux and macOS accept
+        as_written = QLabel("<i>Theme.flac (3:05)")
+        as_written.setTextFormat(Qt.TextFormat.PlainText)
+        label.setWordWrap(False)
+        assert label.sizeHint() == as_written.sizeHint()  # "<i>" takes its room: it is shown
