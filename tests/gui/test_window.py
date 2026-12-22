@@ -89,6 +89,7 @@ PANELS = {
     "act_title_rename",
     "act_title_delete",
     "act_title_start",  # and the box of "Lecture", in the panel of the title
+    "act_title_popup",  # and the button of "Menu pop-up", there too
     # the button of the free slots, over the titles
     "act_remove_slots",
     # the "Style", "Navigation" and "Properties" tabs of the panel on the right

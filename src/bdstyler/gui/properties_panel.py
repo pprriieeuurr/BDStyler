@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
@@ -82,7 +83,7 @@ from bdstyler.tasks import ToolError
 
 from . import operations as ops
 from .commands import SetFieldCommand, Target
-from .descriptions import describe_action
+from .descriptions import chapter_choices, describe_action, sound_choices, subtitle_choices
 from .design import icons
 from .design.tokens import current as theme_colors
 from .design.widgets import Dot, IconButton, clear_layout, separator
@@ -451,6 +452,10 @@ class ActionsEditor(QWidget):
     """Ordered list of actions + form of the current action.
 
     Emits ``changed(list[Action])`` (a copy) at each change; never touches the model.
+
+    A button of a pop-up menu acts on one title, the ``owner`` of the menu: its chapters and its
+    tracks are chosen in a list, by name, where the other buttons ask for a number. To do nothing
+    is to close the menu, and a line says that every button closes it.
     """
 
     changed = Signal(list)
@@ -458,6 +463,7 @@ class ActionsEditor(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._project: Project | None = None
+        self._owner: Title | None = None  # of the pop-up menu that the button is in
         self._actions: list[Action] = []
         self._loading = False
 
@@ -480,7 +486,7 @@ class ActionsEditor(QWidget):
         buttons.addStretch(1)
 
         self._kind = ValueCombo()
-        self._kind.set_options([(kind, tr(text)) for kind, text in _ACTION_KINDS])
+        self._show_kinds()
         self._kind.activated.connect(self._on_kind_activated)
         self._target_label = QLabel()
         self._target = ValueCombo()
@@ -488,6 +494,15 @@ class ActionsEditor(QWidget):
         self._number_label = QLabel()
         self._number = QSpinBox()
         self._number.valueChanged.connect(self._on_number_changed)
+        self._choice_label = QLabel()
+        self._choice = ValueCombo()  # in place of the number: what it designates in the title
+        self._choice.activated.connect(self._on_choice_activated)
+        self._closes = QLabel(
+            tr("Chaque bouton referme le menu pop-up ; sans action, un bouton ne fait que cela.")
+        )
+        self._closes.setWordWrap(True)
+        self._closes.setProperty("role", "subtle")
+        self._closes.setVisible(False)
 
         form = QFormLayout()
         form.setContentsMargins(0, 0, 0, 0)
@@ -498,6 +513,7 @@ class ActionsEditor(QWidget):
         form.addRow(tr("Action"), self._kind)
         form.addRow(self._target_label, self._target)
         form.addRow(self._number_label, self._number)
+        form.addRow(self._choice_label, self._choice)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -505,6 +521,7 @@ class ActionsEditor(QWidget):
         layout.addWidget(self._list)
         layout.addLayout(buttons)
         layout.addLayout(form)
+        layout.addWidget(self._closes)
         self._load_current()
 
     @staticmethod
@@ -518,8 +535,14 @@ class ActionsEditor(QWidget):
         return button
 
     # -- data -------------------------------------------------------------
-    def set_data(self, actions: Sequence[Action], project: Project) -> None:
+    def set_data(
+        self, actions: Sequence[Action], project: Project, owner: Title | None = None
+    ) -> None:
         self._project = project
+        if owner is not self._owner:
+            self._owner = owner
+            self._show_kinds()
+            self._closes.setVisible(owner is not None)
         self._actions = copy.deepcopy(list(actions))
         row = max(self._list.currentRow(), 0)
         self._refresh_list(select=min(row, len(self._actions) - 1))
@@ -531,8 +554,16 @@ class ActionsEditor(QWidget):
     def _emit(self) -> None:
         self.changed.emit(copy.deepcopy(self._actions))
 
+    def _show_kinds(self) -> None:
+        options = [(kind, tr(text)) for kind, text in _ACTION_KINDS]
+        if self._owner is not None:
+            options[0] = (ActionKind.NONE, tr("Fermer le menu"))
+        self._kind.set_options(options)
+
     def _text_for(self, action: Action) -> str:
-        return describe_action(self._project, action) if self._project else action.kind.value
+        if self._project is None:
+            return action.kind.value
+        return describe_action(self._project, action, self._owner)
 
     def _refresh_list(self, select: int) -> None:
         self._loading = True
@@ -542,6 +573,10 @@ class ActionsEditor(QWidget):
                 self._list.addItem(self._text_for(action))
             if self._actions:
                 self._list.setCurrentRow(max(0, min(select, len(self._actions) - 1)))
+            elif self._owner is not None:  # what a button without an action does in such a menu
+                closing = QListWidgetItem(self._text_for(Action()))
+                closing.setFlags(Qt.ItemFlag.NoItemFlags)  # nothing to choose nor to remove
+                self._list.addItem(closing)
         finally:
             self._loading = False
         self._load_current()
@@ -569,6 +604,7 @@ class ActionsEditor(QWidget):
             if action is None:
                 self._set_target_visible(False)
                 self._set_number_visible(False)
+                self._set_choice_visible(False)
                 return
             self._kind.select_value(action.kind)
             self._populate_target(action)
@@ -583,6 +619,10 @@ class ActionsEditor(QWidget):
     def _set_number_visible(self, visible: bool) -> None:
         self._number_label.setVisible(visible)
         self._number.setVisible(visible)
+
+    def _set_choice_visible(self, visible: bool) -> None:
+        self._choice_label.setVisible(visible)
+        self._choice.setVisible(visible)
 
     def _populate_target(self, action: Action) -> None:
         project = self._project
@@ -618,36 +658,65 @@ class ActionsEditor(QWidget):
             ActionKind.SET_AUDIO,
             ActionKind.SET_SUBTITLE,
         )
-        self._set_number_visible(shows_number)
+        choices = self._choices(action) if shows_number else []
+        self._set_number_visible(shows_number and not choices)
+        self._set_choice_visible(bool(choices))
         if not shows_number:
             return
         self._number.setSpecialValueText("")
         if kind is ActionKind.PLAY_CHAPTER:
-            self._number_label.setText(tr("Chapitre"))
+            name, value = tr("Chapitre"), action.chapter_number
             self._number.setRange(1, 999)
-            self._number.setValue(action.chapter_number)
         elif kind is ActionKind.SET_AUDIO:
-            self._number_label.setText(tr("Piste audio"))
+            name, value = tr("Piste audio"), action.stream_number or 1
             self._number.setRange(1, 32)
-            self._number.setValue(action.stream_number or 1)
         else:
-            self._number_label.setText(tr("Sous-titres"))
+            name, value = tr("Sous-titres"), action.stream_number or 0
             self._number.setRange(0, 32)
             self._number.setSpecialValueText(tr("Désactivés"))
-            self._number.setValue(action.stream_number or 0)
+        if choices:
+            if all(number != value for number, _ in choices):
+                choices.append((value, f"{value} · {tr('(introuvable)')}"))
+            self._choice_label.setText(name)
+            self._choice.set_options(choices)
+            self._choice.select_value(value)
+        else:
+            self._number_label.setText(name)
+            self._number.setValue(value)
+
+    def _choices(self, action: Action) -> list[tuple[int, str]]:
+        """What the number of the action can designate, each with its name. Nothing: the number is
+        asked for, because any title may be playing when the button is pressed (a menu of the
+        disc), or because the title has nothing to list (it is not analyzed yet).
+        """
+        project, owner = self._project, self._owner
+        if project is None or owner is None:
+            return []
+        if action.kind is ActionKind.PLAY_CHAPTER:
+            title = project.get_title(action.title_id)
+            return chapter_choices(title) if title is not None else []
+        if action.kind is ActionKind.SET_AUDIO:
+            return sound_choices(project, owner)
+        tracks = subtitle_choices(project, owner)
+        return [(0, tr("Désactivés")), *tracks] if tracks else []
 
     # -- user reactions ----------------------------------------------
     def _default_action(self, kind: ActionKind) -> Action:
         titles = self._project.titles if self._project is not None else []
-        first_title = titles[0].id if titles else None
+        title = self._owner or (titles[0] if titles else None)
         if kind in (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER):
-            return Action(kind=kind, title_id=first_title)
+            return Action(kind=kind, title_id=title.id if title is not None else None)
         if kind is ActionKind.SET_AUDIO:
             return Action(kind=kind, stream_number=1)
         return Action(kind=kind)  # NONE, JUMP_MENU (main menu), SET_SUBTITLE (disabled)
 
     def _add(self) -> None:
-        kind = ActionKind.JUMP_TITLE if self._project and self._project.titles else ActionKind.NONE
+        if self._owner is not None:  # its movie is playing: a chapter of it
+            kind = ActionKind.PLAY_CHAPTER
+        elif self._project and self._project.titles:
+            kind = ActionKind.JUMP_TITLE
+        else:
+            kind = ActionKind.NONE
         self._actions.append(self._default_action(kind))
         self._refresh_list(select=len(self._actions) - 1)
         self._emit()
@@ -691,8 +760,16 @@ class ActionsEditor(QWidget):
             action.menu_id = value
         else:
             action.title_id = value
+            self._loading = True
+            try:
+                self._configure_number(action)  # the chapters are those of that title
+            finally:
+                self._loading = False
         self._refresh_item(self._list.currentRow())
         self._emit()
+
+    def _on_choice_activated(self, index: int) -> None:
+        self._on_number_changed(self._choice.value_at(index))
 
     def _on_number_changed(self, value: int) -> None:
         action = self._current()
@@ -865,7 +942,11 @@ class PropertiesPanel(QScrollArea):
     def _menu(self) -> Menu | None:
         if self._doc is None or self._menu_id is None:
             return None
-        return self._doc.project.get_menu(self._menu_id)
+        return self._doc.project.find_menu(self._menu_id)
+
+    def _owner(self) -> Title | None:
+        """The title whose pop-up menu is shown; ``None`` for a menu of the disc."""
+        return self._doc.project.popup_owner(self._menu_id) if self._doc is not None else None
 
     def _element(self) -> MenuElement | None:
         menu = self._menu()
@@ -1187,22 +1268,28 @@ class PropertiesPanel(QScrollArea):
 
     # -------------------------------------------------------------- form: menu
     def _build_menu_form(self, menu: Menu) -> None:
+        popup = self._owner() is not None
         self._build_menu_identity(menu)
-        self._build_menu_background(menu)
-        self._build_menu_music()
+        if not popup:  # behind a pop-up menu there is the movie, with its sound
+            self._build_menu_background(menu)
+            self._build_menu_music()
         self._build_menu_information()
         self._build_menu_navigation(menu)
         self._build_menu_palette()
         self._layout.addStretch(1)
 
     def _build_menu_identity(self, menu: Menu) -> None:
-        form = self._section(tr("Menu"), "menu")
-        name = QLineEdit(menu.name)
-        name.textEdited.connect(
-            lambda text: self._push_menu("name", text, tr("Renommer le menu"), mergeable=True)
-        )
-        self._primary_field = name
-        form.addRow(tr("Nom"), name)
+        if self._owner() is not None:
+            form = self._section(tr("Menu pop-up"), "menu")
+            self._add_popup_owner(form)
+        else:
+            form = self._section(tr("Menu"), "menu")
+            name = QLineEdit(menu.name)
+            name.textEdited.connect(
+                lambda text: self._push_menu("name", text, tr("Renommer le menu"), mergeable=True)
+            )
+            self._primary_field = name
+            form.addRow(tr("Nom"), name)
 
         # The size of a menu is the one of the disc: it is shown, not chosen. A menu of the other
         # size (a project of another disc, a menu of an older version) says so and is converted,
@@ -1277,6 +1364,26 @@ class PropertiesPanel(QScrollArea):
         default.select_value(menu.default_button_id)
         default.activated.connect(lambda i: self._set_default_button(default.value_at(i)))
         form.addRow(tr("Bouton par défaut"), default)
+
+    def _add_popup_owner(self, form: QFormLayout) -> None:
+        """What a pop-up menu has where the other menus have their name: the title that it is
+        shown over, and why it has neither background nor music to set."""
+        shown = QLabel()
+        shown.setObjectName("popup-owner")
+        shown.setWordWrap(True)
+        form.addRow(shown)
+
+        def show_owner() -> None:
+            if (owner := self._owner()) is not None:
+                shown.setText(
+                    tr(
+                        "La touche Pop-up de la télécommande l'affiche sur « {title} », qui "
+                        "continue : il n'a ni fond ni musique."
+                    ).format(title=owner.name)
+                )
+
+        show_owner()
+        self._refreshers.append(show_owner)
 
     def _build_menu_background(self, menu: Menu) -> None:
         form = self._section(tr("Fond"), "background")
@@ -1828,13 +1935,15 @@ class PropertiesPanel(QScrollArea):
         doc = self._doc
         form = self._section(tr("Actions à la validation"), "actions")
         editor = ActionsEditor()
-        editor.set_data(button.actions, doc.project)
+        editor.set_data(button.actions, doc.project, self._owner())
         editor.changed.connect(
             lambda actions: self._push_element(
                 "actions", actions, tr("Actions du bouton"), mergeable=False
             )
         )
-        self._refreshers.append(lambda: editor.set_data(self._read("actions"), doc.project))
+        self._refreshers.append(
+            lambda: editor.set_data(self._read("actions"), doc.project, self._owner())
+        )
         form.addRow(editor)
 
     def _build_thumbnail(self, button: Button) -> None:

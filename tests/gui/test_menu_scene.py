@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
 from PySide6.QtGui import QImage, QKeyEvent, QPainter
@@ -21,6 +23,7 @@ from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.gui.painting import paint_button
 from bdstyler.models import (
     Background,
+    BackgroundKind,
     Button,
     ButtonState,
     ElementKind,
@@ -349,14 +352,20 @@ class TestSimulation:
         pressed: list[str] = []
         scene.remotePressed.connect(pressed.append)
         scene.set_simulation(True)
-        for k in (Qt.Key.Key_Home, Qt.Key.Key_PageDown, Qt.Key.Key_PageUp, Qt.Key.Key_End):
+        for k in (
+            Qt.Key.Key_Home,
+            Qt.Key.Key_PageDown,
+            Qt.Key.Key_PageUp,
+            Qt.Key.Key_End,
+            Qt.Key.Key_P,
+        ):
             event = key_event(k)
             scene.keyPressEvent(event)
             assert event.isAccepted()
-        assert pressed == ["top_menu", "next_chapter", "previous_chapter", "end"]
+        assert pressed == ["top_menu", "next_chapter", "previous_chapter", "end", "popup"]
         other = key_event(Qt.Key.Key_A)
         scene.keyPressEvent(other)
-        assert not other.isAccepted() and len(pressed) == 4
+        assert not other.isAccepted() and len(pressed) == 5
 
     def test_a_movie_hides_the_menu(self, scene: MenuScene) -> None:
         activated: list[str] = []
@@ -409,14 +418,183 @@ class TestSimulation:
         assert scene.display_state_for(item) is ButtonState.ACTIVATED
 
 
+def drawn(scene: MenuScene, width: int = 960, height: int = 540) -> QImage:
+    """The menu as the scene draws it, by itself, at this size."""
+    image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(0)
+    painter = QPainter(image)
+    scene.render(painter, QRectF(0, 0, width, height), scene.sceneRect())
+    painter.end()
+    return image
+
+
+class TestThePopupMenuOfATitle:
+    """The movie is behind it: the editor draws what stands for the movie, and the simulation the
+    movie that plays."""
+
+    KEYS = "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
+
+    @pytest.fixture
+    def popup(self, doc: ProjectDocument) -> MenuScene:
+        """The scene of the standard pop-up menu of the film: chapters 1 and 2, main menu, close."""
+        return MenuScene(doc, ops.add_popup(doc, doc.project.titles[0].id))
+
+    @staticmethod
+    def buttons(popup: MenuScene) -> dict[str, str]:
+        """The identifiers of its buttons, by their labels."""
+        menu = popup.menu()
+        assert menu is not None
+        return {button.label: button.id for button in menu.buttons()}
+
+    @staticmethod
+    def playing(popup: MenuScene) -> Player:
+        """A player at the start of the film, its pop-up menu open."""
+        player = Player(compile_project(popup.document.project))
+        player.show_popup(popup.document.project.titles[0].id)
+        return player
+
+    def test_it_is_edited_as_the_menus_of_the_disc(
+        self, doc: ProjectDocument, scene: MenuScene, popup: MenuScene
+    ) -> None:
+        menu = popup.menu()
+        assert menu is doc.project.titles[0].popup and menu is not None
+        assert popup.is_popup() and not scene.is_popup()
+        assert popup.sceneRect() == QRectF(0, 0, 1920, 1080)
+        close = self.buttons(popup)["Fermer"]
+        item = popup.item_for(close)
+        assert item is not None and len(popup.items()) == len(menu.elements)
+        left = item.pos().x()
+        popup.select_ids([close])
+        popup.keyPressEvent(key_event(Qt.Key.Key_Left))
+        assert item.pos().x() == left - 1 and item.element.rect.x == left - 1
+
+    def test_the_place_of_the_movie_is_behind_it_whatever_background_it_has(
+        self, popup: MenuScene, tmp_path: Path
+    ) -> None:
+        """The disc has no background there: one that the menu still has is not drawn."""
+        menu = popup.menu()
+        assert menu is not None
+        usual = drawn(popup)
+        corner = usual.pixelColor(4, 4)
+        assert corner.alpha() == 255 and 0 < corner.lightness() < 100  # neither black nor clear
+        words = {usual.pixelColor(x, y).name() for x in range(300, 660) for y in range(50, 130)}
+        assert len(words) > 3  # it says what will be there
+        menu.background = Background(color="#FFFFFF")
+        assert drawn(popup) == usual
+        menu.background = Background(
+            kind=BackgroundKind.IMAGE, image_path=tmp_path / "gone.png", color="#FF0000"
+        )
+        assert drawn(popup) == usual
+
+    def test_the_grid_is_the_one_of_a_dark_background(
+        self, doc: ProjectDocument, scene: MenuScene, popup: MenuScene
+    ) -> None:
+        lighter = {}
+        for name, each in (("disc", scene), ("pop-up", popup)):
+            menu = each.menu()
+            assert menu is not None
+            menu.elements.clear()
+            menu.background = Background(color="#FFFFFF")
+            each.set_grid_size(40)
+            each.set_show_grid(True)
+            image = drawn(each)
+            line, beside = image.pixelColor(20, 330), image.pixelColor(30, 330)
+            assert line != beside
+            lighter[name] = line.lightness() > beside.lightness()
+        assert lighter == {"disc": False, "pop-up": True}  # both menus are white
+
+    def test_the_movie_is_behind_it_while_it_is_open(self, popup: MenuScene) -> None:
+        activated: list[str] = []
+        popup.buttonActivated.connect(activated.append)
+        popup.set_simulation(True)
+        state = self.playing(popup).state
+        popup.set_playback(state)
+        assert popup.film() is state and popup.playback() is None
+        assert popup.playback_texts() == [
+            "Film",
+            "Chapitre 1 sur 2 · 0:00",
+            "Audio : piste 1 (und) · Sous-titres : aucun",
+            "Flèches, Entrée : boutons du menu · P : fermer le menu pop-up",
+        ]
+        ids = self.buttons(popup)
+        assert popup.simulation_focus() == ids["1"]  # its buttons have the keys
+        popup.keyPressEvent(key_event(Qt.Key.Key_Right))
+        popup.keyPressEvent(key_event(Qt.Key.Key_Return))
+        popup.simulate_click(ids["Fermer"])
+        assert activated == [ids["2"], ids["Fermer"]]
+
+    def test_the_movie_covers_it_once_it_is_closed(self, popup: MenuScene) -> None:
+        activated: list[str] = []
+        popup.buttonActivated.connect(activated.append)
+        popup.set_simulation(True)
+        player = self.playing(popup)
+        popup.set_playback(player.state)
+        closed = player.popup_key()
+        popup.set_playback(closed)
+        assert popup.playback() is closed and popup.film() is None
+        assert popup.playback_texts()[-1] == f"{self.KEYS} · P : menu pop-up"
+        focus = popup.simulation_focus()
+        for k in (Qt.Key.Key_Right, Qt.Key.Key_Return):
+            popup.keyPressEvent(key_event(k))
+        popup.simulate_click(self.buttons(popup)["Fermer"])
+        assert popup.simulation_focus() == focus and activated == []
+
+    def test_the_movie_is_drawn_behind_its_buttons_or_over_them(self, popup: MenuScene) -> None:
+        popup.set_simulation(True)
+        player = self.playing(popup)
+        popup.set_playback(player.state)
+        opened = drawn(popup)
+        popup.set_playback(player.popup_key())
+        closed = drawn(popup)
+        menu = popup.menu()
+        assert menu is not None
+        center = menu.buttons()[0].rect.center
+        x, y = round(center[0] / 2), round(center[1] / 2) - 12  # above the number of the button
+        assert opened.pixelColor(4, 4) == closed.pixelColor(4, 4)  # the screen of the movie
+        assert opened.pixelColor(4, 4).lightness() < 20
+        assert closed.pixelColor(x, y) == closed.pixelColor(4, 4)
+        assert opened.pixelColor(x, y).lightness() > 60  # the button selected, on the movie
+
+    def test_open_over_its_movie_it_is_not_the_menu_of_another_tab(
+        self, scene: MenuScene, popup: MenuScene
+    ) -> None:
+        """A menu of the disc whose tab is shown has the movie over it, whatever is open there."""
+        scene.set_simulation(True)
+        state = self.playing(popup).state
+        scene.set_playback(state)
+        assert scene.playback() is state and scene.film() is None
+
+    def test_leaving_the_simulation_leaves_the_movie(self, popup: MenuScene) -> None:
+        usual = drawn(popup)
+        popup.set_playback(self.playing(popup).state)  # editing: nothing is played
+        assert popup.film() is None and drawn(popup) == usual
+        popup.set_simulation(True)
+        popup.set_playback(self.playing(popup).state)
+        popup.set_simulation(False)
+        assert popup.film() is None and popup.playback_texts() == []
+        assert drawn(popup) == usual
+
+    def test_the_key_is_said_during_a_movie_that_has_one_only(
+        self, doc: ProjectDocument, scene: MenuScene, popup: MenuScene
+    ) -> None:
+        scene.set_simulation(True)
+        player = Player(compile_project(doc.project))
+        for title, keys in zip(
+            doc.project.titles, (f"{self.KEYS} · P : menu pop-up", self.KEYS), strict=True
+        ):
+            player.show_menu(scene.menu_id)
+            [button] = [
+                each
+                for each in doc.project.menus[0].buttons()
+                if any(action.title_id == title.id for action in each.actions)
+            ]
+            scene.set_playback(player.activate(button.id))
+            assert scene.playback_texts()[-1] == keys
+
+
 class TestRendering:
     def render(self, scene: MenuScene) -> QImage:
-        image = QImage(960, 540, QImage.Format.Format_ARGB32_Premultiplied)
-        image.fill(0)
-        painter = QPainter(image)
-        scene.render(painter, QRectF(0, 0, 960, 540), scene.sceneRect())
-        painter.end()
-        return image
+        return drawn(scene)
 
     def test_a_movie_and_the_stop_are_drawn_over_the_menu(self, scene: MenuScene) -> None:
         scene.set_simulation(True)

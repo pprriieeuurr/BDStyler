@@ -1,9 +1,12 @@
 """Editing scene of a menu: reflects the model; selection, snapping, preview, simulation.
 
+The pop-up menu of a title is edited as the other menus. The movie is behind it on the disc: the
+scene draws what stands for the movie, never the background of the menu, which is not used.
+
 In simulation, the scene is the screen of a player: the arrows and Enter use the menu, the other
 keys of the remote go to the main window (``remotePressed``), which plays the disc
-(``core/playback.py``); a movie playing, or the stop, is then drawn over the menu
-(:meth:`MenuScene.set_playback`).
+(``core/playback.py``); a movie playing, or the stop, is then drawn over the menu, or behind it
+when it is the pop-up menu open over that movie (:meth:`MenuScene.set_playback`).
 """
 
 from __future__ import annotations
@@ -31,7 +34,7 @@ from bdstyler.models import BackgroundKind, ButtonState, Direction, Menu
 from .. import operations as ops
 from ..design.tokens import current
 from ..document import ProjectDocument
-from ..painting import draw_pixmap_fitted, paint_missing
+from ..painting import draw_pixmap_fitted, paint_missing, paint_movie_place
 from ..qt_utils import load_pixmap, to_qcolor
 from .drag import SNAP_PX, DragSession, Snapper, menu_lines
 from .items import ButtonItem, ElementItem, create_item
@@ -56,6 +59,7 @@ _REMOTE_KEYS = {
     Qt.Key.Key_PageDown: RemoteKey.NEXT_CHAPTER,
     Qt.Key.Key_PageUp: RemoteKey.PREVIOUS_CHAPTER,
     Qt.Key.Key_End: RemoteKey.END,
+    Qt.Key.Key_P: RemoteKey.POPUP,
 }
 #: What the player shows instead of the menu (simulation): a dark screen, its texts, the chapters.
 _PLAYBACK_SCREEN = QColor(8, 10, 14)
@@ -126,6 +130,7 @@ class MenuScene(QGraphicsScene):
         self._sim_focus: str | None = None
         self._sim_activated: str | None = None
         self._playback: Playback | None = None  # a movie or the stop, drawn over the menu
+        self._film: Playback | None = None  # the movie behind the menu, a pop-up menu open
         self._sim_timer = QTimer(self)
         self._sim_timer.setSingleShot(True)
         self._sim_timer.setInterval(250)
@@ -153,7 +158,11 @@ class MenuScene(QGraphicsScene):
         return self._doc
 
     def menu(self) -> Menu | None:
-        return self._doc.project.get_menu(self._menu_id)
+        return self._doc.project.find_menu(self._menu_id)
+
+    def is_popup(self) -> bool:
+        """The menu is the pop-up menu of a title: the movie is behind it."""
+        return self._doc.project.popup_owner(self._menu_id) is not None
 
     def item_for(self, element_id: str) -> ElementItem | None:
         return self._items.get(element_id)
@@ -641,7 +650,7 @@ class MenuScene(QGraphicsScene):
         self.simulation = enabled
         self.simulationChanged.emit(enabled)
         self._sim_activated = None
-        self._playback = None
+        self._playback = self._film = None
         self._sim_timer.stop()
         menu = self.menu()
         default = menu.default_button() if menu is not None else None
@@ -674,22 +683,31 @@ class MenuScene(QGraphicsScene):
 
     def set_playback(self, state: Playback | None) -> None:
         """What the simulated player shows instead of this menu: a movie or the stop, drawn over
-        it (the menu cannot be used then); ``None``, or a menu: the menu itself.
+        it (the menu cannot be used then); ``None``, or a menu: the menu itself. A movie whose
+        open pop-up menu is this one is drawn behind it, and the menu has the keys.
         """
         shown = state if self.simulation and state is not None else None
         if shown is not None and shown.screen is Screen.MENU:
             shown = None
-        if shown is not self._playback:
-            self._playback = shown
+        film = None
+        if shown is not None and shown.popup is not None and shown.popup.source_id == self._menu_id:
+            shown, film = None, shown
+        if shown is not self._playback or film is not self._film:
+            self._playback, self._film = shown, film
             self.update()
 
     def playback(self) -> Playback | None:
         """The movie or the stop drawn over the menu; ``None``: the menu is shown."""
         return self._playback
 
+    def film(self) -> Playback | None:
+        """The movie drawn behind the menu, which is its pop-up menu, open (simulation)."""
+        return self._film
+
     def playback_texts(self) -> list[str]:
-        """The texts drawn over the menu: what the player shows, its notes, the keys."""
-        state = self._playback
+        """The texts drawn over the menu, or behind the pop-up menu of a movie: what the player
+        shows, its notes, the keys."""
+        state = self._playback if self._playback is not None else self._film
         if state is None:
             return []
         notes = [f"⚠ {note}" for note in state.notes]
@@ -747,11 +765,17 @@ class MenuScene(QGraphicsScene):
         if menu is None:
             return
         canvas = self.sceneRect()
+        if self._film is not None:
+            self._paint_playback(painter, self._film)
+            return
+        popup = self.is_popup()
         background = menu.background
         painter.save()
         painter.setClipRect(canvas)
         painter.fillRect(canvas, to_qcolor(background.color))
-        if background.kind is BackgroundKind.IMAGE:
+        if popup:
+            paint_movie_place(painter, canvas)
+        elif background.kind is BackgroundKind.IMAGE:
             pixmap = load_pixmap(background.image_path)
             if pixmap is not None:
                 draw_pixmap_fitted(painter, pixmap, canvas, background.fit)
@@ -762,17 +786,17 @@ class MenuScene(QGraphicsScene):
             paint_missing(painter, canvas, tr("Vidéo de fond en boucle\n{name}").format(name=name))
         painter.restore()
         if self.show_grid and not self.simulation:
-            self._paint_grid(painter, canvas, menu)
+            light = (
+                not popup  # the movie is dark, whatever color the menu has
+                and background.kind is BackgroundKind.COLOR
+                and to_qcolor(background.color).lightnessF() > 0.6
+            )
+            self._paint_grid(painter, canvas, light)
 
-    def _paint_grid(self, painter: QPainter, canvas: QRectF, menu: Menu) -> None:
+    def _paint_grid(self, painter: QPainter, canvas: QRectF, light: bool) -> None:
         step = self.grid_size
         if step <= 0 or step * painter.worldTransform().m11() < 6:  # too dense: unreadable
             return
-        background = menu.background
-        light = (
-            background.kind is BackgroundKind.COLOR
-            and to_qcolor(background.color).lightnessF() > 0.6
-        )
         pen = QPen(_GRID_ON_LIGHT if light else _GRID_ON_DARK)
         pen.setCosmetic(True)
         painter.setPen(pen)
@@ -809,8 +833,9 @@ class MenuScene(QGraphicsScene):
         painter.restore()
 
     def _paint_playback(self, painter: QPainter, state: Playback) -> None:
-        """The movie playing, or the stop, over the menu: what the player shows instead of it.
-        The sizes are those of a 1080-line screen.
+        """The movie playing, or the stop, over the menu: what the player shows instead of it, or
+        behind it when it is the pop-up menu of that movie. The sizes are those of a 1080-line
+        screen.
         """
         canvas = self.sceneRect()
         unit = canvas.height() / 1080
@@ -832,8 +857,9 @@ class MenuScene(QGraphicsScene):
                 )
         for note in state.notes:
             top = self._paint_text(painter, f"⚠ {note}", top + 28 * unit, 28, _PLAYBACK_NOTE)
-        keys = _playback_keys(state)
-        self._paint_text(painter, keys, canvas.bottom() - 90 * unit, 26, _PLAYBACK_KEYS)
+        # At the bottom, or at the top when a pop-up menu, which hides the bottom, is open.
+        place = canvas.bottom() - 90 * unit if state.popup is None else canvas.top() + 64 * unit
+        self._paint_text(painter, _playback_keys(state), place, 26, _PLAYBACK_KEYS)
         painter.restore()
 
     def _paint_text(
@@ -952,10 +978,22 @@ def _end_rubber_band(view: QGraphicsView) -> None:
 
 
 def _playback_keys(state: Playback) -> str:
-    """The keys that act on what the player shows instead of the menu (simulation)."""
-    if state.screen is Screen.MOVIE:
-        return tr("Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu")
-    return tr("Origine : Top Menu")
+    """The keys that act on what the player shows instead of the menu (simulation), or on the
+    pop-up menu open over the movie."""
+    if state.popup is not None:
+        return tr("Flèches, Entrée : boutons du menu · P : fermer le menu pop-up")
+    if state.screen is not Screen.MOVIE:
+        return tr("Origine : Top Menu")
+    keys = tr("Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu")
+    if state.title is not None and state.title.popup is not None:
+        keys = f"{keys} · {popup_key()}"
+    return keys
+
+
+def popup_key() -> str:
+    """The key that stands for the Pop-up key of the remote (simulation), said where the movie, or
+    the disc, has a pop-up menu."""
+    return tr("P : menu pop-up")
 
 
 # ---------------------------------------------------------------------------

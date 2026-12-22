@@ -8,6 +8,7 @@ import weakref
 from collections.abc import Callable, Iterator
 
 import pytest
+from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -19,10 +20,13 @@ from PySide6.QtWidgets import (
 
 from bdstyler import i18n
 from bdstyler.core.palette import apply_changes, color_uses, palette_of
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.templates import get_template, infer_coloring
+from bdstyler.gui import painting
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.palette_dialog import PaletteDialog, describe_color
+from bdstyler.gui.template_gallery import VARIANT_SIZE
 from bdstyler.models import Menu, Project
 
 
@@ -181,6 +185,86 @@ class TestDialog:
         reference = weakref.ref(dialog)
         del dialog
         assert reference() is None
+
+
+class TestPopupMenus:
+    """The pop-up menus of the titles have their colors too: they are among the menus previewed,
+    under the names of their titles."""
+
+    @pytest.fixture
+    def project(self) -> Project:
+        """A disc with one menu, whose first title has the standard pop-up menu."""
+        project = series()
+        title = project.titles[0]
+        title.name = "Le départ"
+        title.popup = standard_popup(project, title)
+        return project
+
+    @staticmethod
+    def pictures(dialog: PaletteDialog) -> list[QImage]:
+        """The menu as each coloring of the template would make it."""
+        return [
+            dialog.variants.item(row).icon().pixmap(VARIANT_SIZE).toImage()
+            for row in range(dialog.variants.count())
+        ]
+
+    def test_they_follow_the_menus_of_the_disc_in_the_list(
+        self, qapp: QApplication, project: Project
+    ) -> None:
+        assert dialog_for(series()).menu_combo.isHidden()  # one menu: nothing to choose
+        dialog = dialog_for(project)
+        combo = dialog.menu_combo
+        assert not combo.isHidden()
+        assert [combo.itemText(i) for i in range(combo.count())] == [
+            project.menus[0].name,
+            "Menu pop-up de « Le départ »",
+        ]
+        before, colorings = dialog.preview.pixmap().toImage(), self.pictures(dialog)
+        combo.setCurrentIndex(1)
+        shown = dialog.preview.pixmap().toImage()
+        assert shown != before and shown.pixelColor(2, 2) == QColor(painting._MOVIE_PLACE)
+        others = self.pictures(dialog)
+        assert len(others) == len(colorings) and all(
+            one != other for one, other in zip(others, colorings, strict=True)
+        )  # the colorings are those of the menu chosen
+        assert dialog._project.top_menu_id == project.top_menu_id  # which is not the main menu
+
+    def test_they_change_with_the_colors_of_the_disc(
+        self, qapp: QApplication, project: Project
+    ) -> None:
+        title = project.titles[0]
+        assert title.popup is not None
+        dialog = dialog_for(project)
+        dialog.menu_combo.setCurrentIndex(1)
+        before = dialog.preview.pixmap().toImage()
+        selected = title.popup.buttons()[0].style.selected.fill[:7]
+        dialog.pick_color = picking("#123456")
+        dialog.change_color(selected)
+        assert dialog.preview.pixmap().toImage() != before
+        changed = {use.menu_id for use, _color in dialog.changes()}
+        assert title.popup.id in changed  # with whatever else had that color
+
+    def test_a_long_name_does_not_widen_the_dialog(
+        self, qapp: QApplication, project: Project
+    ) -> None:
+        usual = dialog_for(project).minimumSizeHint().width()
+        project.titles[0].name = "Le grand départ, version intégrale non coupée " * 4
+        assert dialog_for(project).minimumSizeHint().width() == usual
+
+    def test_the_one_that_is_open_is_previewed(self, window: MainWindow, project: Project) -> None:
+        window.set_document(ProjectDocument(project))
+        title = project.titles[0]
+        assert title.popup is not None
+        window.edit_title_popup(title.id)
+        dialog = window.edit_palette()
+        assert dialog.menu_combo.currentData() == title.popup.id
+        before = title.popup.buttons()[0].style.selected.fill
+        dialog.variants.select_variant("amber")  # its buttons follow those of the main menu
+        dialog.accept()
+        assert title.popup.buttons()[0].style.selected.fill != before
+        assert window.document.undo_stack.count() == 1
+        window.act_undo.trigger()
+        assert title.popup.buttons()[0].style.selected.fill == before
 
 
 class TestWindow:

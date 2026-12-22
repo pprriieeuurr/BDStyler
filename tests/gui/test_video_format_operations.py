@@ -146,6 +146,26 @@ class TestChangingTheFormat:
         assert change is not None and [c.menu_id for c in change.conversions] == [main_menu(doc).id]
         assert doc.project.menus[1] == before
 
+    def test_the_pop_up_menus_of_the_titles_follow_in_the_same_step(self, at_25: Project) -> None:
+        doc = ProjectDocument(at_25)
+        film = at_25.titles[0]
+        ops.add_popup(doc, film.id)
+        popup = film.popup
+        assert popup is not None and popup.size == (1920, 1080)
+        before = copy.deepcopy(doc.project)
+        spy = Spy(doc)
+        change = ops.set_video_format(doc, VideoFormat.HD_720)
+        assert change is not None and popup.size == (1280, 720)
+        assert inside(popup) and spy.outside == 0
+        assert ops.describe_format_change(change) == (
+            "Disque en 1280 × 720, 3 menus convertis, cadence 50 i/s."
+        )
+        assert doc.undo_stack.count() == 2  # making it, and this one step
+        doc.undo_stack.undo()
+        assert doc.project == before
+        doc.undo_stack.redo()
+        assert popup.size == (1280, 720)
+
     def test_no_moment_leaves_an_element_outside_its_menu(self, at_25: Project) -> None:
         # a button that fills the plane, and one at its far corner: where rounding would show
         first = at_25.menus[0]
@@ -249,6 +269,18 @@ class TestConvertingAMenu:
         assert menu.resolution is MenuResolution.HD_1080 and inside(menu) and spy.outside == 0
         play = menu.get_button("btn-play")
         assert play is not None and abs(play.rect.width - 480) <= 2  # 480 -> 320 -> 480
+
+    def test_a_pop_up_menu_is_converted_alone_too(self, sample_project: Project) -> None:
+        doc = ProjectDocument(sample_project)
+        film = sample_project.titles[0]
+        ops.add_popup(doc, film.id)
+        doc.project.disc.video_format = VideoFormat.HD_720  # a project of another disc
+        popup = film.popup
+        assert popup is not None and ops.convert_menu(doc, popup.id)
+        assert popup.size == (1280, 720) and inside(popup)
+        assert main_menu(doc).size == (1920, 1080)  # the others: not asked
+        doc.undo_stack.undo()
+        assert popup.size == (1920, 1080)
 
     def test_the_text_is_in_the_language_of_the_interface(
         self, sample_project: Project, language: None

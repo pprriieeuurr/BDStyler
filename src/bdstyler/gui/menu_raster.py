@@ -39,7 +39,7 @@ from bdstyler.bdmv.plan import DiscPlan, MenuPlan
 from bdstyler.i18n import tr
 from bdstyler.models import BackgroundKind, Button, ButtonState, Menu, Project
 
-from .painting import draw_pixmap_fitted, paint_button, paint_element
+from .painting import draw_pixmap_fitted, paint_button, paint_element, paint_movie_place
 from .qt_utils import RASTER_FORMAT, load_pixmap, to_qcolor
 
 __all__ = [
@@ -87,6 +87,17 @@ def render_panel(menu: Menu) -> QImage:
     return image
 
 
+def _over_the_movie(menu: Menu) -> QImage:
+    """A pop-up menu without its buttons, on what stands for the movie; opaque."""
+    width, height = menu.size
+    image = QImage(width, height, RASTER_FORMAT)
+    painter = QPainter(image)
+    paint_movie_place(painter, QRectF(0, 0, width, height))
+    _paint_around(painter, menu)
+    painter.end()
+    return image.convertToFormat(QImage.Format.Format_RGB32)
+
+
 def _paint_around(painter: QPainter, menu: Menu) -> None:
     """Paints the visible elements of the menu, except the buttons."""
     for element in menu.elements:
@@ -113,11 +124,12 @@ def render_button(button: Button, state: ButtonState, panel: QImage | None = Non
     return image.convertToFormat(QImage.Format.Format_ARGB32)
 
 
-def render_menu_preview(menu: Menu, width: int | None = None) -> QImage:
+def render_menu_preview(menu: Menu, width: int | None = None, *, popup: bool = False) -> QImage:
     """The whole menu as it shows on the screen: background, then the visible buttons, the
-    default one selected; scaled down to ``width`` pixels if given (the templates' previews).
+    default one selected; scaled down to ``width`` pixels if given (the templates' previews). A
+    ``popup`` menu has the place of the movie behind it, as in the editor.
     """
-    image = render_background(menu)
+    image = _over_the_movie(menu) if popup else render_background(menu)
     default = menu.default_button()
     painter = QPainter(image)
     for button in menu.buttons():

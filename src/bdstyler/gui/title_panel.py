@@ -1,10 +1,13 @@
 """Panel of a title: name, file and analysis, whether it starts the disc, end of playback, video,
-chapters, tracks.
+pop-up menu, chapters, tracks.
 
 Like the properties panel, it is never the source of truth: each change goes through an
 undoable command, and it reads itself again from the model when the model changes elsewhere
 (undo, new analysis…). Refusals (impossible track or language) are shown in the panel,
 without a modal dialog.
+
+The pop-up menu (EXPERIMENTAL) is drawn in the editor, like any menu: the panel says whether the
+title has one, and asks the window to make it, open it, make it again or take it away.
 
 Audio tracks: only the **checked** ones are burned, in the **order** of the table — track 1
 of the disc is the one a player usually starts with, and it is this number that the
@@ -154,6 +157,9 @@ class TitlePanel(QScrollArea):
     analyzeRequested = Signal(str)  # identifier of the title to analyze again
     reportRequested = Signal(str)  # identifier of the title whose analysis report to show
     chooseVideoRequested = Signal(str)  # identifier of the title whose video to choose
+    popupRequested = Signal(str)  # … whose pop-up menu to open, made first if there is none
+    popupAgainRequested = Signal(str)  # … whose pop-up menu to make again
+    popupRemovalRequested = Signal(str)  # … whose pop-up menu to take away
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -189,6 +195,7 @@ class TitlePanel(QScrollArea):
 
         layout.addWidget(self._build_identity())
         layout.addWidget(self._build_playback())
+        layout.addWidget(self._build_popup())
         chapters = FormSection(tr("Chapitres"))
         self.chapters_box = chapters.box  # its title counts the chapters
         self.chapters = ChapterEditor()
@@ -270,6 +277,39 @@ class TitlePanel(QScrollArea):
         # The name of each row stands above its list: beside it, "Désentrelacement" would widen
         # the group (measured: up to 73 px, by language and font) in a panel that has no room.
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
+        return section
+
+    def _build_popup(self) -> FormSection:
+        section = FormSection(tr("Menu pop-up"))
+        form = section.form
+        self._popup_form = form
+        self.popup_label = QLabel()
+        self.popup_label.setWordWrap(True)
+        self.popup_button = QPushButton()  # makes the menu, or opens the one there is
+        self.popup_button.clicked.connect(self._request_popup)
+        self.popup_again_button = QPushButton(tr("Refaire le menu pop-up"))
+        self.popup_again_button.setToolTip(
+            tr(
+                "Fait de nouveau le menu standard, à partir des pistes et des chapitres que le "
+                "titre a maintenant. Ce qui a été changé à la main est perdu ; « Annuler » le "
+                "fait revenir."
+            )
+        )
+        self.popup_again_button.clicked.connect(self._request_popup_again)
+        self.popup_remove_button = QPushButton(tr("Retirer le menu pop-up"))
+        self.popup_remove_button.clicked.connect(self._request_popup_removal)
+        form.addRow(self.popup_label)
+        form.addRow(self.popup_button)
+        form.addRow(self.popup_again_button)
+        form.addRow(self.popup_remove_button)
+        form.addRow(
+            _hint(
+                tr(
+                    "Expérimental : jamais essayé sur une platine. Le film continue pendant que "
+                    "le menu est affiché, et chaque bouton referme le menu."
+                )
+            )
+        )
         return section
 
     def _build_audio(self) -> FormSection:
@@ -382,6 +422,13 @@ class TitlePanel(QScrollArea):
         else:
             self.refresh()
 
+    def on_element_changed(self, menu_id: str, _element_id: str) -> None:
+        """An element of a menu was added, removed or changed: of the pop-up menu of the title,
+        the buttons are counted again, and nothing else is read."""
+        title = self._title()
+        if title is not None and title.popup is not None and title.popup.id == menu_id:
+            self._show_popup(title)
+
     def on_title_removed(self, title_id: str) -> None:
         if title_id == self._title_id:
             self.set_context(self._doc, None)
@@ -427,6 +474,7 @@ class TitlePanel(QScrollArea):
             self._show_forced_copy(title)
             self.deinterlace_combo.select_value(title.deinterlace)
             self._show_deinterlace_hint()
+            self._show_popup(title)
             self.chapters_box.setTitle(tr("Chapitres ({count})").format(count=len(title.chapters)))
             self._fill_audio(title)
             self._fill_subtitles(title)
@@ -463,6 +511,37 @@ class TitlePanel(QScrollArea):
         stops = tr("Si la copie est impossible, la compilation s'arrête et dit pourquoi.")
         both = f"{what} {starts} {stops}"
         self.unchecked_check.setToolTip(both if copied else f"{both} {when}")
+
+    def _show_popup(self, title: Title) -> None:
+        """Whether the title has a pop-up menu, with how many buttons — those that show: without
+        any, the disc does not have the menu —, and what can be done with it."""
+        popup = title.popup
+        shown = sum(button.visible for button in popup.buttons()) if popup is not None else 0
+        if popup is None:
+            text = tr("La touche Pop-up de la télécommande ne fait rien pendant ce titre.")
+        elif shown:
+            text = trn(
+                "{count} bouton, que la touche Pop-up de la télécommande affiche sur le film.",
+                "{count} boutons, que la touche Pop-up de la télécommande affiche sur le film.",
+                shown,
+            ).format(count=shown)
+        else:
+            text = tr("Aucun bouton visible : ce menu ne sera pas sur le disque.")
+        self.popup_label.setText(text)
+        self.popup_button.setText(
+            tr("Créer le menu pop-up") if popup is None else tr("Modifier le menu pop-up")
+        )
+        self.popup_button.setToolTip(
+            tr(
+                "Fait un menu standard à partir des pistes et des chapitres du titre : le son, "
+                "les sous-titres, les chapitres, le menu principal. Il se modifie ensuite comme "
+                "les autres menus."
+            )
+            if popup is None
+            else ""
+        )
+        for button in (self.popup_again_button, self.popup_remove_button):
+            self._popup_form.setRowVisible(button, popup is not None)
 
     def _refresh_end_actions(self) -> None:
         """The ends of playback alone, read again: the rest of the panel shows the title only,
@@ -704,6 +783,18 @@ class TitlePanel(QScrollArea):
     def _request_report(self) -> None:
         if self._title_id is not None:
             self.reportRequested.emit(self._title_id)
+
+    def _request_popup(self) -> None:
+        if self._title_id is not None:
+            self.popupRequested.emit(self._title_id)
+
+    def _request_popup_again(self) -> None:
+        if self._title_id is not None:
+            self.popupAgainRequested.emit(self._title_id)
+
+    def _request_popup_removal(self) -> None:
+        if self._title_id is not None:
+            self.popupRemovalRequested.emit(self._title_id)
 
     # -- audio tracks ------------------------------------------------------------
     def _on_audio_burn_toggled(self, row: int, burned: bool) -> None:

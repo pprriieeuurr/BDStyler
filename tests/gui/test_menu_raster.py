@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from bdstyler.bdmv.menu_palette import MAX_COLORS, color_count
 from bdstyler.bdmv.plan import compile_project
 from bdstyler.core import effects
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.templates import build_template
 from bdstyler.gui import painting
 from bdstyler.gui.menu_raster import (
@@ -22,6 +23,8 @@ from bdstyler.gui.menu_raster import (
     render_background,
     render_button,
     render_menu_assets,
+    render_menu_preview,
+    render_panel,
 )
 from bdstyler.gui.qt_utils import RASTER_FORMAT
 from bdstyler.models import (
@@ -656,6 +659,83 @@ class TestButtons:
             for state in ButtonState
         }
         assert len(set(pixels.values())) == 3
+
+
+class TestPopupMenus:
+    """The pop-up menu of a title has the movie behind it: its pictures are transparent there, and
+    a preview shows what stands for the movie."""
+
+    BAR = 0xD9  # the opacity of the bar of the standard one
+
+    @pytest.fixture
+    def popup(self, qapp: QApplication, sample_project: Project) -> Menu:
+        """The standard one of the film, whose background is not used."""
+        film = sample_project.titles[0]
+        film.popup = standard_popup(sample_project, film)
+        film.popup.background.color = "#FF0000"
+        return film.popup
+
+    def test_the_panel_is_all_that_is_not_a_button_on_nothing(self, popup: Menu) -> None:
+        panel = render_panel(popup)
+        assert (panel.width(), panel.height()) == popup.size
+        assert panel.pixelColor(4, 4).alpha() == 0  # the movie, and no background
+        bar, first = popup.elements[0].rect, popup.buttons()[0].rect
+        above = panel.pixelColor(bar.x + bar.width // 2, bar.y + 6)
+        assert above.alpha() == self.BAR and above.blue() > above.red()  # its own dark blue
+        x, y = first.x + 6, first.y + 6
+        assert panel.pixelColor(x, y) == above  # behind the buttons too: they are not in it
+        popup.elements[0].visible = False
+        assert render_panel(popup).pixelColor(x, y).alpha() == 0
+
+    def test_a_button_holds_what_the_panel_shows_in_its_place(self, popup: Menu) -> None:
+        """The disc shows one picture at a time there: that of the button, whose rounded corners
+        and translucent colors are drawn on the panel."""
+        button, panel = popup.buttons()[0], render_panel(popup)
+        before = panel.copy()
+        for state in ButtonState:
+            alone, over = render_button(button, state), render_button(button, state, panel)
+            assert over.size() == alone.size() and over.format() == QImage.Format.Format_ARGB32
+            assert alone.pixelColor(0, 0).alpha() == 0  # its rounded corner
+            assert over.pixelColor(0, 0).alpha() == self.BAR
+        faint = render_button(button, ButtonState.NORMAL)
+        x, y = 8, button.rect.height // 2  # its fill, beside its label
+        assert faint.pixelColor(x, y).alpha() < self.BAR
+        assert render_button(button, ButtonState.NORMAL, panel).pixelColor(x, y).alpha() > self.BAR
+        assert panel == before  # the panel serves every button
+
+    def test_the_pictures_of_the_disc_have_a_hole_at_each_button(
+        self, sample_project: Project, popup: Menu, tmp_path: Path
+    ) -> None:
+        plan = compile_project(sample_project)
+        written = render_menu_assets(sample_project, plan, tmp_path)
+        menu_plan = plan.titles[0].popup
+        assert menu_plan is not None and plan.titles[1].popup is None
+        assert len(written) == 2 + 3 * 5 + 1 + 3 * len(popup.buttons())
+        panel = QImage(str(tmp_path / menu_plan.background))
+        assert (panel.width(), panel.height()) == popup.size
+        assert panel.pixelColor(4, 4).alpha() == 0
+        for button in menu_plan.buttons:
+            place = button.rect
+            middle = place.y + place.height // 2
+            assert panel.pixelColor(place.x, middle).alpha() == 0
+            assert panel.pixelColor(place.x - 1, middle).alpha() == self.BAR  # beside it, the bar
+            image = QImage(str(tmp_path / button.images.selected))
+            assert (image.width(), image.height()) == (place.width, place.height)
+            assert image.pixelColor(place.width // 2, 6).alpha() == 255
+
+    def test_a_preview_has_the_place_of_the_movie_behind_it(self, popup: Menu) -> None:
+        image = render_menu_preview(popup, popup=True)
+        assert (image.width(), image.height()) == popup.size and not image.hasAlphaChannel()
+        place = QColor(painting._MOVIE_PLACE)
+        assert rgb(image, 4, 4) == (place.red(), place.green(), place.blue())
+        assert rgb(render_menu_preview(popup), 4, 4) == (255, 0, 0)  # as a menu of the disc
+        first, last = popup.buttons()[0], popup.buttons()[-1]
+        assert popup.default_button() is first
+        fills = [rgb(image, each.rect.x + 8, each.rect.y + 30) for each in (first, last)]
+        accent = QColor(first.style.selected.fill[:7])
+        assert fills[0] == (accent.red(), accent.green(), accent.blue()) != fills[1]
+        reduced = render_menu_preview(popup, 480, popup=True)
+        assert (reduced.width(), reduced.height()) == (480, 270)
 
 
 class TestMenuAssets:

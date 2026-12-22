@@ -780,6 +780,75 @@ def simulation_texts(project: Project) -> list[str]:
     return seen
 
 
+def popup_texts(qapp: QApplication, project: Project, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """What the pop-up menu of a title adds to the window: its properties and the actions of a
+    button of each kind, the panel and the right click of its title, the undo of its making and of
+    a second one, its simulation (open over the movie, closed, each kind of button), the question
+    asked before it is taken away, and what the key does then.
+    """
+    movie = project.titles[0]
+    window = open_window(qapp, project)
+    seen: list[str] = []
+
+    def look() -> None:
+        qapp.processEvents()
+        window._layers.flush()
+        seen.extend(texts(window))
+
+    def played() -> None:
+        scene = window.current_scene()
+        assert scene is not None
+        seen.extend([window.statusBar().currentMessage(), *scene.playback_texts()])
+
+    def press_popup_key() -> None:
+        event = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_P, Qt.KeyboardModifier.NoModifier)
+        scene = window.current_scene()
+        assert scene is not None
+        scene.keyPressEvent(event)
+        played()
+
+    def question(_parent: QWidget, heading: str, text: str) -> QMessageBox.StandardButton:
+        seen.extend([heading, *text.split("\n")])
+        return QMessageBox.StandardButton.Yes
+
+    window.edit_title_popup(movie.id)  # it has none yet: it is made
+    look()
+    popup, scene = movie.popup, window.current_scene()
+    assert popup is not None and scene is not None
+    kinds = {b.actions[0].kind if b.actions else ActionKind.NONE: b.id for b in popup.buttons()}
+    assert len(kinds) == 5  # a sound, subtitles, a chapter, the main menu, the one that closes it
+    for button_id in kinds.values():
+        scene.select_ids([button_id])
+        look()
+    window.show_title(movie.id)
+    look()
+    for menu in context_menus(window):
+        seen += menu_texts(menu)
+
+    window.act_simulation.setChecked(True)  # from its tab: the movie plays, the menu open
+    look()
+    played()
+    press_popup_key()  # closed
+    for button_id in kinds.values():
+        window.edit_title_popup(movie.id)  # open again, from wherever the last one led
+        shown = window.current_scene()
+        assert shown is not None
+        shown.simulate_click(button_id)
+        played()
+    window.act_simulation.setChecked(False)
+
+    window.make_title_popup(movie.id)  # in place of the first
+    look()
+    monkeypatch.setattr(QMessageBox, "question", question)
+    window.remove_title_popup(movie.id)
+    look()
+    window.act_simulation.setChecked(True)
+    window.current_scene().simulate_click("btn-play")
+    press_popup_key()  # a movie that has none
+    close(window)
+    return seen
+
+
 def playback_texts(project: Project) -> list[str]:
     """What the simulation of the disc says (``core/playback.py``): a menu, a hidden button, one
     that only chooses tracks, a movie chapter by chapter until its end and the stop, "Top Menu",
@@ -923,6 +992,22 @@ def test_the_window_is_in_english(qapp: QApplication, project: Project) -> None:
     built |= {"&Undo Duplicate", "(none)", "(not found)"}
     assert built <= set(seen)
     assert window_parts() <= set(seen)
+    assert french_leftovers(seen) == []
+
+
+def test_the_pop_up_menu_of_a_title_is_in_english(
+    qapp: QApplication, project: Project, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = popup_texts(qapp, project, monkeypatch)
+    assert {
+        "Edit the pop-up menu",
+        "Make the pop-up menu again",
+        "Remove the pop-up menu",
+        "&Undo Create the pop-up menu",
+        "&Undo Make the pop-up menu again",
+        "&Undo Remove the pop-up menu",
+        "Close the menu",  # what a button without an action does
+    } <= set(seen)
     assert french_leftovers(seen) == []
 
 
@@ -1100,6 +1185,20 @@ def test_the_window_is_translated(
     built.add(tr("&Annuler {action}").format(action=tr("Dupliquer")))
     assert built <= set(seen)
     assert window_parts() <= set(seen)
+    assert untranslated(seen, language) == []
+
+
+def test_the_pop_up_menu_of_a_title_is_translated(
+    qapp: QApplication,
+    language: str,
+    translated_project: Project,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = popup_texts(qapp, translated_project, monkeypatch)
+    built = {tr("Modifier le menu pop-up"), tr("Fermer le menu"), tr("menu pop-up")}
+    for step in ("Créer le menu pop-up", "Refaire le menu pop-up", "Retirer le menu pop-up"):
+        built.add(tr("&Annuler {action}").format(action=tr(step)))
+    assert built <= set(seen) | {part for text in seen for part in text.split(" · ")}
     assert untranslated(seen, language) == []
 
 

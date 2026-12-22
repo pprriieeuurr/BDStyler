@@ -284,7 +284,7 @@ class LayersPanel(QTreeWidget):
     def _menu(self) -> Menu | None:
         scene, doc = self._live_scene(), self._doc
         return (
-            doc.project.get_menu(scene.menu_id) if scene is not None and doc is not None else None
+            doc.project.find_menu(scene.menu_id) if scene is not None and doc is not None else None
         )
 
     def menu(self) -> Menu | None:

@@ -119,23 +119,32 @@ def _clock(milliseconds: int) -> str:
 
 
 def _title_detail(title: Title, symbol: str, status: str, *, starts: bool = False) -> str:
-    """What follows the name of a title: whether the disc starts with it, its duration and
-    chapters, or what it needs. A video that is to convert, that is copied whatever the checks of
-    a copy say (a forced copy) or that is unusable (no video, or a forced copy that the disc
-    cannot take) says so first: the mark before the name is a shape, and the words are what a
-    person who does not see it is told.
+    """What follows the name of a title: whether the disc starts with it, its duration, whether it
+    has a pop-up menu, its chapters, or what it needs. A video that is to convert, that is copied
+    whatever the checks of a copy say (a forced copy) or that is unusable (no video, or a forced
+    copy that the disc cannot take) says so first: the mark before the name is a shape, and the
+    words are what a person who does not see it is told.
     """
     facts = [start_mark()] if starts else []
+    popup = _popup_mark(title)
     if is_slot(title):
-        return " · ".join([*facts, tr("(à choisir)")])
+        return " · ".join([*facts, tr("(à choisir)"), *popup])
     if symbol in ("↻", "⚠", "✗"):
         facts.append(status)
     if title.duration_ms:
         facts.append(_clock(title.duration_ms))
     chapters = len(title.chapters)
+    if not facts and not chapters:
+        facts.append(status)
+    facts += popup  # before the chapters: a narrow row cuts its end
     if chapters:
         facts.append(trn("{count} chapitre", "{count} chapitres", chapters).format(count=chapters))
-    return " · ".join(facts) if facts else status
+    return " · ".join(facts)
+
+
+def _popup_mark(title: Title) -> list[str]:
+    """What the row of a title says of its pop-up menu: nothing if it has none."""
+    return [tr("menu pop-up")] if title.popup is not None else []
 
 
 class _ProjectList(QListWidget):
@@ -538,6 +547,8 @@ class Sidebar(QWidget):
     reportRequested = Signal(str)
     chooseVideoRequested = Signal(str)
     startRequested = Signal(str, bool)  # title identifier, whether the disc starts with it
+    popupRequested = Signal(str)  # title whose pop-up menu to open, made first if it has none
+    popupRemovalRequested = Signal(str)  # title whose pop-up menu to take away
     removeSlotsRequested = Signal()
     titleSelected = Signal(str)
     #: The settings of the background of the menu shown were asked for.
@@ -769,7 +780,8 @@ class Sidebar(QWidget):
 
     # ------------------------------------------------------------------- layers
     def _follow_layers(self) -> None:
-        """The number of elements in the header of the layers, and the background under them."""
+        """The number of elements in the header of the layers, and the background under them (a
+        pop-up menu has none: the movie is behind it)."""
         menu = self.layers_panel.menu()
         if menu is None:
             self.layers_label.setText(tr("CALQUES"))
@@ -778,7 +790,8 @@ class Sidebar(QWidget):
             return
         self.layers_label.setText(tr("CALQUES ({count})").format(count=len(menu.elements)))
         self.background_row.show_background(menu.background)
-        self.background_row.show()
+        popup = self._doc is not None and self._doc.project.popup_owner(menu.id) is not None
+        self.background_row.setVisible(not popup)
         self._fit_layers()
 
     def _fit_layers(self) -> None:
@@ -948,7 +961,8 @@ class Sidebar(QWidget):
                 report = describe_title(
                     title, disc.frame_rate, disc.video_format, disc.normalize_loudness
                 )
-                heading = f"{title.name} — {status}" + (" — " + start_mark() if starts else "")
+                marks = [*([start_mark()] if starts else []), *_popup_mark(title)]
+                heading = " — ".join([title.name, status, *marks])
                 item.setToolTip(plain_tooltip(heading, *report))
                 item.setData(Qt.ItemDataRole.AccessibleTextRole, heading)
                 self.video_list.addItem(item)
@@ -975,6 +989,18 @@ class Sidebar(QWidget):
         row = self.video_list.row_of(title_id)
         if row >= 0:
             self.video_list.setCurrentRow(row)
+
+    def mark_title(self, title_id: str) -> None:
+        """Marks the title whose pop-up menu the editor shows, without asking for its settings."""
+        row = self.video_list.row_of(title_id)
+        if row < 0:
+            return
+        blocker = QSignalBlocker(self.video_list)
+        try:
+            self.video_list.setCurrentRow(row)
+            self.video_list.scrollToItem(self.video_list.item(row))
+        finally:
+            blocker.unblock()
 
     # ----------------------------------------------------------------- requests
     def _on_menu_clicked(self, item: QListWidgetItem) -> None:

@@ -201,22 +201,28 @@ def _summary(description: str) -> str:
 
 
 def template_preview(
-    template: Offered | None, project: Project, ratio: float = 1.0, size: QSize = PREVIEW_SIZE
+    template: Offered | None,
+    project: Project,
+    ratio: float = 1.0,
+    size: QSize = PREVIEW_SIZE,
+    menu_id: str | None = None,
 ) -> QPixmap:
-    """The main menu, reduced; the empty project gets a "+" so as not to look broken.
+    """The main menu, reduced — or ``menu_id``, any menu of the project, the pop-up menus of its
+    titles too; the empty project gets a "+" so as not to look broken.
 
     Drawn with as many pixels as the screen shows (``ratio``: its device pixel ratio), so that
     the preview stays sharp on a high-density screen.
     """
     pixels = size * ratio
-    menu = project.main_menu()
+    menu = project.find_menu(menu_id) or project.main_menu()
     if template is not None and template.key == BLANK:
         image = _blank_picture(pixels)
     elif menu is None:  # every template has one; a blank picture otherwise
         image = QImage(pixels, QImage.Format.Format_RGB32)
         image.fill(QColor("black"))
     else:
-        image = render_menu_preview(menu, pixels.width())
+        popup = project.popup_owner(menu.id) is not None
+        image = render_menu_preview(menu, pixels.width(), popup=popup)
     pixmap = QPixmap.fromImage(image)
     pixmap.setDevicePixelRatio(ratio)
     return pixmap
@@ -239,10 +245,14 @@ def _blank_picture(size: QSize) -> QImage:
 
 
 def preview_icon(
-    template: Offered | None, project: Project, ratio: float = 1.0, size: QSize = PREVIEW_SIZE
+    template: Offered | None,
+    project: Project,
+    ratio: float = 1.0,
+    size: QSize = PREVIEW_SIZE,
+    menu_id: str | None = None,
 ) -> QIcon:
     """:func:`template_preview` as an icon that keeps its colors when its item is selected."""
-    picture = template_preview(template, project, ratio, size)
+    picture = template_preview(template, project, ratio, size, menu_id)
     icon = QIcon(picture)
     icon.addPixmap(picture, QIcon.Mode.Selected)  # no tint over the preview
     return icon

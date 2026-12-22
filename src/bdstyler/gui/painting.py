@@ -55,6 +55,10 @@ from bdstyler.models.shapes import Point, drawing, outline, quarter_box
 
 from .qt_utils import RASTER_FORMAT, load_pixmap, to_qcolor
 
+#: What stands for the movie behind a pop-up menu: dark as a movie is, but lighter than the bar
+#: of the standard pop-up menu, which would not be seen on black.
+_MOVIE_PLACE = QColor("#3b414c")
+_MOVIE_PLACE_TEXT = QColor("#a7afbd")
 _ALIGNMENTS = {
     TextAlign.LEFT: Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
     TextAlign.CENTER: Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop,
@@ -462,6 +466,27 @@ def paint_missing(painter: QPainter, area: QRectF, message: str) -> None:
     font.setPixelSize(max(12, min(28, round(area.height() / 6))))
     painter.setFont(font)
     painter.drawText(area, message, _wrapped(Qt.AlignmentFlag.AlignCenter))
+    painter.restore()
+
+
+def paint_movie_place(painter: QPainter, area: QRectF) -> None:
+    """The place of the movie behind a pop-up menu, in the editor and in the previews (never on a
+    disc): opaque and dark whatever the background of that menu, which the disc does not have,
+    and it says what will be there.
+    """
+    painter.save()
+    painter.fillRect(area, _MOVIE_PLACE)
+    font = QFont(painter.font())
+    font.setPixelSize(max(1, round(area.height() / 30)))
+    painter.setFont(font)
+    painter.setPen(_MOVIE_PLACE_TEXT)
+    # High on the picture: a pop-up menu is nearly always at its bottom.
+    band = QRectF(area.left(), area.top() + area.height() * 0.1, area.width(), area.height() * 0.12)
+    painter.drawText(
+        band,
+        tr("Le film est ici, derrière le menu pop-up"),
+        _wrapped(Qt.AlignmentFlag.AlignCenter),
+    )
     painter.restore()
 
 

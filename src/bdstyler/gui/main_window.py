@@ -69,11 +69,13 @@ from bdstyler.models import (
     BackgroundKind,
     ButtonState,
     ElementKind,
+    Menu,
     Project,
     ShapeKind,
     Title,
     VideoFormat,
 )
+from bdstyler.models.validation import popup_name
 from bdstyler.tasks import OperationCancelled
 
 from . import clipboard, links
@@ -95,7 +97,7 @@ from .diagnosis_dialog import DiagnosisDialog
 from .document import ProjectDocument
 from .guide_actions import GuideActions
 from .menu_editor.items import ElementItem
-from .menu_editor.scene import MenuScene
+from .menu_editor.scene import MenuScene, popup_key
 from .menu_editor.view import MenuView
 from .palette_dialog import PaletteDialog
 from .preferences_dialog import PreferencesDialog
@@ -121,6 +123,10 @@ _FRAME_ROOM = QSize(32, 64)
 #: Pause (ms) after the last change of the project before the size gauges are computed again:
 #: a drag changes an element at the rate of the mouse.
 _GAUGE_DELAY_MS = 200
+#: Width (px) that the name of the menu shown takes in the status bar at the most; and the one that
+#: a narrow window always leaves it, which holds the number of any menu ("Menu 12 sur 12").
+_WIDEST_MENU_LABEL = 320
+_NARROWEST_MENU_LABEL = 120
 #: Keys of the settings of the layout (the geometry of the window is under "window/").
 _SPLITTER_KEY = "editor/splitter"
 #: Whether the user set the widths of the panels, which then stay as they are.
@@ -284,6 +290,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._title_panel.analyzeRequested.connect(self.reanalyze_title)
         self._title_panel.reportRequested.connect(self.show_title_report)
         self._title_panel.chooseVideoRequested.connect(self.choose_title_video)
+        self._title_panel.popupRequested.connect(self.edit_title_popup)
+        self._title_panel.popupAgainRequested.connect(self.make_title_popup)
+        self._title_panel.popupRemovalRequested.connect(self.remove_title_popup)
         self._format_pane = Inspector(self._props, self._title_panel, self._metrics)
         navigation.menuActivated.connect(self._format_pane.show_selection)
 
@@ -300,6 +309,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         tree.titleSelected.connect(self.show_title)
         tree.chooseVideoRequested.connect(self.choose_title_video)
         tree.startRequested.connect(self.set_disc_start)
+        tree.popupRequested.connect(self.edit_title_popup)
+        tree.popupRemovalRequested.connect(self.remove_title_popup)
         tree.removeSlotsRequested.connect(self.remove_empty_slots)
 
     def _build_window(self) -> None:
@@ -454,7 +465,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         # and not 2 px from it as the bar places a widget.
         self._hint_label.setContentsMargins(4, 0, 0, 0)
         status.addWidget(self._hint_label, 1)
-        self._menu_label = QLabel()
+        #: The menu shown. A pop-up menu has the name of its title, which may be a long one: it
+        #: is cut where there is no room for it, and never keeps the window wide.
+        self._menu_label = ElidedLabel()
+        self._menu_label.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
+        self._menu_label.setMaximumWidth(_WIDEST_MENU_LABEL)
         status.addWidget(self._menu_label)
         self._selection_label = QLabel()
         self._cursor_label = QLabel()
@@ -765,7 +780,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         doc.guidesChanged.connect(self._on_guides_changed)  # Clear the guides
         doc.menuChanged.connect(self._props.on_menu_changed)
         doc.titleChanged.connect(self._title_panel.on_title_changed)
+        doc.titleChanged.connect(self._on_title_changed)
         doc.titleRemoved.connect(self._title_panel.on_title_removed)
+        for signal in (doc.elementAdded, doc.elementRemoved, doc.elementChanged):
+            signal.connect(self._title_panel.on_element_changed)  # the buttons of its pop-up menu
         for signal in (
             doc.titleAdded,
             doc.titleRemoved,  # another title than the one shown: it leaves the ends of playback
@@ -839,9 +857,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         return [w.menu_scene.menu_id for w in widgets if isinstance(w, MenuView)]
 
     def open_menu(self, menu_id: str) -> MenuView | None:
-        """Shows the menu in the editor (creating its view if needed) and gives it the focus."""
+        """Shows the menu in the editor (creating its view if needed) and gives it the focus; the
+        pop-up menu of a title is opened like the menus of the disc.
+        """
         doc = self._doc
-        menu = doc.project.get_menu(menu_id) if doc is not None else None
+        menu = doc.project.find_menu(menu_id) if doc is not None else None
         if doc is None or menu is None:
             return None
         view = self._views.get(menu_id)
@@ -862,9 +882,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             view.customContextMenuRequested.connect(self._on_context_menu_requested)
             self._scenes[menu_id] = scene
             self._views[menu_id] = view
-            self._tabs.addTab(view, _tab_text(menu.name))
+            self._tabs.addTab(view, _tab_text(self._menu_name(menu)))
         self._tabs.setCurrentWidget(view)
         self._follow_current_menu()
+        self._show_popup_owner()
         return view
 
     def _discard_tab(self, menu_id: str) -> None:
@@ -891,12 +912,46 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._show_zoom(view.zoom if view is not None else None)
         self._follow_tab_in_simulation()
         self._follow_current_menu()
+        self._show_popup_owner()
 
     def _on_menu_changed(self, menu_id: str) -> None:
         view, doc = self._views.get(menu_id), self._doc
-        menu = doc.project.get_menu(menu_id) if doc is not None else None
+        menu = doc.project.find_menu(menu_id) if doc is not None else None
         if view is not None and menu is not None:
-            self._tabs.setTabText(self._tabs.indexOf(view), _tab_text(menu.name))
+            self._tabs.setTabText(self._tabs.indexOf(view), _tab_text(self._menu_name(menu)))
+
+    def _on_title_changed(self, title_id: str) -> None:
+        """A title renamed: its pop-up menu has its name."""
+        if not self._alive() or self._doc is None:
+            return
+        title = self._doc.project.get_title(title_id)
+        if title is not None and title.popup is not None:
+            self._on_menu_changed(title.popup.id)
+            self._follow_current_menu()
+
+    def _menu_name(self, menu: Menu) -> str:
+        """What the window calls a menu: its name, or the title whose pop-up menu it is."""
+        owner = self.document.project.popup_owner(menu.id)
+        return popup_name(owner) if owner is not None else menu.name
+
+    def _popup_shown(self) -> Title | None:
+        """The title whose pop-up menu is in the editor; ``None``: a menu of the disc is."""
+        scene = self.current_scene()
+        if scene is None or self._doc is None:
+            return None
+        return self._doc.project.popup_owner(scene.menu_id)
+
+    def _show_popup_owner(self) -> None:
+        """A pop-up menu came to the editor: its title is the one of the list on the left and of
+        the title panel, on which the commands of the titles act. The inspector stays where it is.
+        """
+        owner = self._popup_shown() if self._alive() else None
+        if owner is None:
+            return
+        self._navigation.mark_title(owner.id)
+        if self._title_panel.title_id != owner.id:
+            self._title_panel.set_context(self.document, owner.id)
+            self._update_title_actions()
 
     def _keep_a_menu_shown(self, *_args: object) -> None:
         """Without tabs, nothing else brings back a menu when the one shown is removed."""
@@ -908,7 +963,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
 
     def _follow_current_menu(self, *_args: object) -> None:
         """The menu shown: its thumbnail chosen, its number in the status bar, and the canvas
-        — or, without a menu to show, the way to make one.
+        — or, without a menu to show, the way to make one. The pop-up menu of a title has no
+        thumbnail and no number: the status bar says whose it is.
         """
         if not self._alive() or self._doc is None or not isValid(self._canvas):
             return
@@ -918,11 +974,15 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._navigation.set_current_menu(menu_id)
         menus = [menu.id for menu in self._doc.project.menus]
         text = ""
-        if menu_id is not None and menu_id in menus:
+        if (owner := self._popup_shown()) is not None:
+            text = popup_name(owner)
+        elif menu_id is not None and menu_id in menus:
             text = tr("Menu {number} sur {count}").format(
                 number=menus.index(menu_id) + 1, count=len(menus)
             )
-        self._menu_label.setText(text)
+        label = self._menu_label
+        label.setText(text)
+        label.setMinimumWidth(min(label.sizeHint().width(), _NARROWEST_MENU_LABEL))
 
     # ------------------------------------------------------------ synchronization
     def _sync_panels(self) -> None:
@@ -1020,12 +1080,14 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             self.act_add_shape,
             *self.shape_actions.values(),
             self.act_add_button,
-            self.act_bg_color,
-            self.act_bg_image,
             self.act_auto_nav,
             self.act_select_all,
         ):
             action.setEnabled(editing)
+        # A pop-up menu has the movie behind it, and the name of its title.
+        popup = self._popup_shown() is not None
+        for action in (self.act_bg_color, self.act_bg_image):
+            action.setEnabled(editing and not popup)
         for action in (
             self.act_cut,
             self.act_copy,
@@ -1045,10 +1107,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._update_guide_actions(editing)
         self.act_paste.setEnabled(editing and clipboard.has_elements())
         # the colors of all the menus, whichever one is shown
-        has_menus = self._doc is not None and bool(self._doc.project.menus)
+        has_menus = self._doc is not None and bool(self._doc.project.every_menu())
         self.act_palette.setEnabled(has_menus and not self._view_settings.simulation)
-        for action in (self.act_rename_menu, self.act_delete_menu, self.act_set_main):
-            action.setEnabled(scene is not None)
+        self.act_delete_menu.setEnabled(scene is not None)
+        for action in (self.act_rename_menu, self.act_set_main):
+            action.setEnabled(scene is not None and not popup)
         for action in (self.act_zoom_in, self.act_zoom_out, self.act_zoom_fit, self.act_zoom_100):
             action.setEnabled(scene is not None)
         if self._backstage_open():
@@ -1109,6 +1172,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self.act_title_start.setChecked(
             title is not None and starts_disc(self.document.project, title.id)
         )
+        has_popup = title is not None and title.popup is not None
+        self.act_title_popup.setEnabled(title is not None)
+        self.act_title_popup.setText(
+            tr("Modifier le menu pop-up") if has_popup else tr("Créer le menu pop-up")
+        )
 
     def _choose_selected_video(self) -> None:
         if (title := self._selected_title()) is not None:
@@ -1133,6 +1201,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
     def _start_with_selected_title(self, on: bool) -> None:
         if (title := self._selected_title()) is not None:
             self.set_disc_start(title.id, on)
+
+    def _edit_selected_popup(self) -> None:
+        if (title := self._selected_title()) is not None:
+            self.edit_title_popup(title.id)
 
     # ===================================================================== window
     def edit_preferences(self) -> PreferencesDialog:
@@ -1691,7 +1763,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
     def choose_background_color(self) -> None:
         scene = self.current_scene()
         menu = scene.menu() if scene is not None else None
-        if scene is None or menu is None:
+        if menu is None or self._popup_shown() is not None:
             return
         chosen = QColorDialog.getColor(
             to_qcolor(menu.background.color),
@@ -1703,6 +1775,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             self.set_background(color=from_qcolor(chosen))
 
     def choose_background_image(self) -> None:
+        if self._popup_shown() is not None:
+            return
         chosen, _ = QFileDialog.getOpenFileName(self, tr("Image de fond"), "", tr(IMAGE_FILTER))
         if chosen:
             self.set_background(image_path=Path(chosen))
@@ -1745,9 +1819,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             ops.recolor(self.document, dialog.changes(), dialog.coloring())
 
     def set_background(self, *, color: str | None = None, image_path: Path | None = None) -> None:
-        """Changes the background of the current menu (a single undo step)."""
+        """Changes the background of the current menu (a single undo step); a pop-up menu, which
+        has the movie behind it, is left as it is."""
         scene = self.current_scene()
-        if scene is None:
+        if scene is None or self._popup_shown() is not None:
             return
         doc, menu_id = self.document, scene.menu_id
         with doc.macro(tr("Fond du menu")):
@@ -1798,28 +1873,66 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             )
 
     def delete_menu(self, menu_id: str | None = None) -> None:
+        """Removes a menu, or takes its pop-up menu away from a title, once confirmed."""
         target = self._menu_id_or_current(menu_id)
-        menu = self.document.project.get_menu(target) if target else None
+        project = self.document.project
+        menu = project.find_menu(target) if target else None
         if menu is None:
             return
+        owner = project.popup_owner(menu.id)
         if menu.elements:
-            answer = QMessageBox.question(
-                self,
-                tr("Supprimer le menu"),
-                trn(
+            count = len(menu.elements)
+            if owner is None:
+                heading, name = tr("Supprimer le menu"), menu.name
+                question = trn(
                     "Supprimer le menu « {name} » et son élément ?\nCette action est annulable.",
                     "Supprimer le menu « {name} » et ses {count} éléments ?\nCette action est "
                     "annulable.",
-                    len(menu.elements),
-                ).format(name=menu.name, count=len(menu.elements)),
-            )
+                    count,
+                )
+            else:
+                heading, name = tr("Retirer le menu pop-up"), owner.name
+                question = trn(
+                    "Retirer le menu pop-up de « {name} » et son élément ?\nCette action est "
+                    "annulable.",
+                    "Retirer le menu pop-up de « {name} » et ses {count} éléments ?\nCette action "
+                    "est annulable.",
+                    count,
+                )
+            answer = QMessageBox.question(self, heading, question.format(name=name, count=count))
             if answer != QMessageBox.StandardButton.Yes:
                 return
         ops.delete_menu(self.document, menu.id)
 
+    def edit_title_popup(self, title_id: str) -> None:
+        """Opens the pop-up menu of the title in the editor, after making the standard one if the
+        title has none."""
+        title = self.document.project.get_title(title_id)
+        if title is None:
+            return
+        if title.popup is None:
+            self.make_title_popup(title_id)
+            return
+        self.open_menu(title.popup.id)
+        self._format_pane.show_selection()
+
+    def make_title_popup(self, title_id: str) -> None:
+        """Gives the title the standard pop-up menu, in place of the one it has, and opens it."""
+        if self.document.project.get_title(title_id) is not None:
+            ops.add_popup(self.document, title_id)  # the menuAdded signal opens it
+            self._format_pane.show_selection()
+
+    def remove_title_popup(self, title_id: str) -> None:
+        """Takes its pop-up menu away from the title, once confirmed."""
+        title = self.document.project.get_title(title_id)
+        if title is not None and title.popup is not None:
+            self.delete_menu(title.popup.id)
+
     def set_main_menu(self, menu_id: str | None = None) -> None:
+        """Makes a menu of the disc its main menu (never the pop-up menu of a title)."""
         target = self._menu_id_or_current(menu_id)
-        if target is not None and target != self.document.project.top_menu_id:
+        project = self.document.project
+        if project.get_menu(target) is not None and target != project.top_menu_id:
             self.document.undo_stack.push(
                 SetFieldCommand.for_project(
                     self.document, "top_menu_id", target, tr("Menu principal")
@@ -2059,15 +2172,19 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
 
     def _simulation_keys(self) -> str:
         """The keys of the remote, which the status bar says when the simulation starts."""
-        return tr(
+        keys = tr(
             "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
             "Fin : fin du titre"
         )
+        if any(title.popup is not None for title in self.document.project.titles):
+            keys = f"{keys} · {popup_key()}"
+        return keys
 
     def _simulated_player(self) -> Player | None:
         """The player of the simulation, made again if the project has changed since: it then
-        plays the disc as it is now, from the menu of the tab. ``None`` outside the simulation,
-        or when the disc cannot be made (``_player_problem`` says why).
+        plays the disc as it is now, from the menu of the tab (a pop-up menu: from the start of
+        its movie, the menu open). ``None`` outside the simulation, or when the disc cannot be
+        made (``_player_problem`` says why).
         """
         if not self._view_settings.simulation or self._doc is None:
             return None
@@ -2084,9 +2201,16 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
                 return None
             self._player, self._player_problem = Player(plan), ""
             scene = self.current_scene()
-            if scene is not None and any(menu.source_id == scene.menu_id for menu in plan.menus):
-                self._show_playback(self._player.show_menu(scene.menu_id))
+            menus = {menu.source_id for menu in plan.menus}
+            if scene is not None and (scene.menu_id in menus or scene.is_popup()):
+                self._show_playback(self._show_in_player(self._player, scene.menu_id))
         return self._player
+
+    def _show_in_player(self, player: Player, menu_id: str) -> Playback:
+        """The simulated player goes to a menu of the disc, or to a movie with its pop-up menu
+        open."""
+        owner = self.document.project.popup_owner(menu_id)
+        return player.show_popup(owner.id) if owner is not None else player.show_menu(menu_id)
 
     def _menus_only(self) -> str:
         return tr(
@@ -2100,18 +2224,21 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             return
         player = self._simulated_player()
         if player is not None and not _shows_menu(player.state, scene.menu_id):
-            self._show_playback(player.show_menu(scene.menu_id))
+            self._show_playback(self._show_in_player(player, scene.menu_id))
 
     def _show_playback(self, state: Playback) -> None:
         """Shows what the simulated player shows: a menu in its tab, from its default button if
-        the key entered it; a movie, or the stop, over the menu of the tab. The status bar says
-        what the key did, and what the plan warns of about it.
+        the key entered it; a pop-up menu in its own, the movie behind it; a movie, or the stop,
+        over the menu of the tab. The status bar says what the key did, and what the plan warns
+        of about it.
         """
-        if state.screen is Screen.MENU and state.menu is not None:
+        shown = state.menu if state.screen is Screen.MENU else state.popup
+        if shown is not None:
             for each in self._scenes.values():
                 each.set_playback(None)
-            view = self.open_menu(state.menu.source_id)
+            view = self.open_menu(shown.source_id)
             if view is not None:
+                view.menu_scene.set_playback(state)  # the movie behind it, if it is a pop-up menu
                 if state.entered:
                     view.menu_scene.restart_simulation()
                 view.setFocus()
@@ -2142,7 +2269,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             self._follow_menu_jump(scene, button_id)
             return
         if not _shows_menu(player.state, scene.menu_id):
-            player.show_menu(scene.menu_id)  # the menu that is seen
+            self._show_in_player(player, scene.menu_id)  # the menu that is seen
         self._show_playback(player.activate(button_id))
 
     def _follow_menu_jump(self, scene: MenuScene, button_id: str) -> None:
@@ -2154,7 +2281,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         button = menu.get_button(button_id) if menu is not None else None
         if doc is None or button is None:
             return
-        actions = describe_actions(doc.project, button.actions)
+        actions = describe_actions(doc.project, button.actions, self._popup_shown())
         self.statusBar().showMessage(
             tr("« {label} » → {actions}").format(label=button.label, actions=actions), 8000
         )
@@ -2294,9 +2421,10 @@ def _redo_label(action: str) -> str:
 
 
 def _shows_menu(state: Playback, menu_id: str) -> bool:
-    """The simulated player shows the menu ``menu_id``, with nothing over it."""
-    menu = state.menu
-    return state.screen is Screen.MENU and menu is not None and menu.source_id == menu_id
+    """The simulated player shows the menu ``menu_id``, with nothing over it: a menu of the disc,
+    or the pop-up menu open over its movie."""
+    menu = state.menu if state.screen is Screen.MENU else state.popup
+    return menu is not None and menu.source_id == menu_id
 
 
 def _element_item_at(view: MenuView, pos: QPoint) -> ElementItem | None:

@@ -1,16 +1,32 @@
-"""Readable texts describing the actions (tooltips, list of actions, status bar)."""
+"""Readable texts describing the actions (tooltips, list of actions, status bar), and the chapters
+and tracks of a title, by the numbers that the actions give them.
+"""
 
 from __future__ import annotations
 
+from bdstyler.bdmv.audio_chain import layout_name
+from bdstyler.bdmv.plan import (
+    MAX_SUBTITLE_TRACKS,
+    SubtitleSource,
+    audio_plan_for,
+    subtitle_source_for,
+)
+from bdstyler.core.languages import language_label
+from bdstyler.core.pipeline import format_duration
+from bdstyler.core.tracks import disc_numbers
 from bdstyler.i18n import tr
-from bdstyler.models import Action, ActionKind, Project
+from bdstyler.models import Action, ActionKind, Project, Title
 
 
-def describe_action(project: Project, action: Action) -> str:
-    """Short, translatable, plain-language sentence, e.g. ``Play title "Film"``."""
+def describe_action(project: Project, action: Action, owner: Title | None = None) -> str:
+    """Short, translatable, plain-language sentence, e.g. ``Play title "Film"``.
+
+    ``owner``: the title whose pop-up menu has the button. Its tracks are then known by more than
+    their numbers, and to do nothing is to close that menu, as every button of it does.
+    """
     kind = action.kind
     if kind is ActionKind.NONE:
-        return tr("Aucune action")
+        return tr("Aucune action") if owner is None else tr("Fermer le menu")
     if kind is ActionKind.JUMP_TITLE:
         title = project.get_title(action.title_id)
         return (
@@ -38,19 +54,85 @@ def describe_action(project: Project, action: Action) -> str:
         return tr("Lire {name} au chapitre {chapter_number}").format(
             name=name, chapter_number=action.chapter_number
         )
+    number = action.stream_number
     if kind is ActionKind.SET_AUDIO:
+        names = dict(sound_choices(project, owner)) if owner is not None else {}
         return tr("Choisir la piste audio {stream_number}").format(
-            stream_number=action.stream_number or "?"
+            stream_number=names.get(number or 0, number or "?")
         )
-    if action.stream_number is None:
+    if number is None:
         return tr("Désactiver les sous-titres")
-    return tr("Choisir les sous-titres {stream_number}").format(stream_number=action.stream_number)
+    names = dict(subtitle_choices(project, owner)) if owner is not None else {}
+    return tr("Choisir les sous-titres {stream_number}").format(
+        stream_number=names.get(number, number)
+    )
 
 
-def describe_actions(project: Project, actions: list[Action]) -> str:
+def describe_actions(project: Project, actions: list[Action], owner: Title | None = None) -> str:
+    """The actions of a button, in their order; ``owner`` as for :func:`describe_action`."""
     if not actions:
-        return tr("Aucune action")
-    return tr(" puis ").join(describe_action(project, action) for action in actions)
+        return describe_action(project, Action(), owner)
+    return tr(" puis ").join(describe_action(project, action, owner) for action in actions)
+
+
+# --------------------------------------------------------------------------- #
+# What the actions number
+# --------------------------------------------------------------------------- #
+def chapter_choices(title: Title) -> list[tuple[int, str]]:
+    """The chapters of ``title``, by the numbers of the actions: number, name, instant."""
+    return [
+        (number, _choice(number, chapter.name, format_duration(chapter.time_ms / 1000)))
+        for number, chapter in enumerate(title.sorted_chapters(), 1)
+    ]
+
+
+def sound_choices(project: Project, title: Title) -> list[tuple[int, str]]:
+    """The sound tracks that ``title`` has on the disc, by their numbers there: number, language,
+    channels — those of the disc, which has fewer than the file of a sound that is converted."""
+    streams = {s.index: s for s in title.media.audio} if title.media is not None else {}
+    numbers = disc_numbers(title.audio_tracks)
+    choices: list[tuple[int, str]] = []
+    for track in title.audio_tracks:
+        index = track.stream_index
+        if (number := numbers.get(index)) is None:
+            continue
+        channels = ""
+        if (stream := streams.get(index)) is not None:
+            louder = project.disc.normalize_loudness
+            plan = audio_plan_for(
+                stream, track.language, index, mode=track.audio_mode, normalize=louder
+            )
+            channels = layout_name(plan.channels)
+        choices.append((number, _choice(number, _language(track.language), channels)))
+    return choices
+
+
+def subtitle_choices(project: Project, title: Title) -> list[tuple[int, str]]:
+    """The subtitle tracks that ``title`` has on the disc, by their numbers there: number,
+    language, whether they are forced. A checked track that the disc cannot take has none."""
+    frame = project.disc.video_format.size
+    choices: list[tuple[int, str]] = []
+    for track in title.subtitle_tracks:
+        source = subtitle_source_for(track, title.media, frame) if track.enabled else None
+        if source is None or len(choices) == MAX_SUBTITLE_TRACKS:
+            continue
+        forced = track.forced
+        if source is SubtitleSource.PGS and title.media is not None:
+            # a copied track keeps the flags of its own pictures, as the file says
+            forced = any(s.forced for s in title.media.subtitles if s.index == track.stream_index)
+        number = len(choices) + 1
+        facts = _language(track.language), tr("forcés") if forced else ""
+        choices.append((number, _choice(number, *facts)))
+    return choices
+
+
+def _choice(number: int, *facts: str) -> str:
+    return " · ".join([str(number), *(fact for fact in facts if fact)])
+
+
+def _language(code: str) -> str:
+    """The language as the buttons of the menus write it, or its code when it has no name."""
+    return language_label(code) or code
 
 
 def start_mark() -> str:

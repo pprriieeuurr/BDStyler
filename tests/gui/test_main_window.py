@@ -28,6 +28,7 @@ from bdstyler.core.locations import map_paths
 from bdstyler.core.playback import Screen
 from bdstyler.core.project_io import FILE_EXTENSION, load_project, save_project
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.templates import BLANK
 from bdstyler.gui import operations as ops
 from bdstyler.gui import project_files
@@ -50,6 +51,7 @@ from bdstyler.models import (
     Project,
     ShapeElement,
     ShapeKind,
+    SubtitleStreamInfo,
     SubtitleTrack,
     TextElement,
     Title,
@@ -668,6 +670,219 @@ class TestPlayback:
         assert self.message(window).startswith("Menu « ")
 
 
+class TestPopupPlayback:
+    """The pop-up menu of a movie in the simulation: the key P is the "Pop-up" key of the remote."""
+
+    KEYS = (
+        "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+        "Fin : fin du titre"
+    )
+
+    @pytest.fixture
+    def film(self, sample_project: Project, analysed_title: Callable[..., Title]) -> Title:
+        """The film of the sample, analysed, with two sounds, two subtitle tracks and its standard
+        pop-up menu."""
+        film = sample_project.titles[0]
+        analysed = analysed_title(5_400_000, audio=(1, 2), write=False)
+        assert analysed.media is not None
+        film.media, film.audio_tracks = analysed.media, analysed.audio_tracks
+        for track, language in zip(film.audio_tracks, ("fre", "eng"), strict=True):
+            track.language = language
+        for index, language in ((3, "fre"), (4, "eng")):
+            film.media.subtitles.append(
+                SubtitleStreamInfo(index=index, codec="subrip", language=language)
+            )
+            film.subtitle_tracks.append(SubtitleTrack(stream_index=index, language=language))
+        film.popup = standard_popup(sample_project, film)
+        return film
+
+    @staticmethod
+    def shown(window: MainWindow) -> MenuScene:
+        scene = window.current_scene()
+        assert scene is not None
+        return scene
+
+    @staticmethod
+    def message(window: MainWindow) -> str:
+        return window.statusBar().currentMessage()
+
+    def press(self, window: MainWindow, *keys: Qt.Key) -> None:
+        """Keys pressed in the menu that the window shows."""
+        for each in keys:
+            self.shown(window).keyPressEvent(key(each))
+
+    def choose(self, window: MainWindow, label: str, row: str = "") -> None:
+        """A click on the button ``label`` of the pop-up menu, in the part of the menu whose first
+        button is ``row`` (two of them may have the same label)."""
+        menu = self.shown(window).menu()
+        assert menu is not None
+        buttons = menu.buttons()
+        start = next(i for i, each in enumerate(buttons) if row in ("", each.label))
+        button = next(each for each in buttons[start:] if each.label == label)
+        self.shown(window).simulate_click(button.id)
+
+    def film_playing(self, window: MainWindow) -> MenuScene:
+        """The film started from the main menu, whose scene is given."""
+        window.act_simulation.setChecked(True)
+        main = self.shown(window)
+        self.press(window, Qt.Key.Key_Return)  # "Lire le film", the default button
+        state = main.playback()
+        assert state is not None and state.screen is Screen.MOVIE
+        return main
+
+    def test_p_opens_it_over_the_movie_and_closes_it(self, film: Title, window: MainWindow) -> None:
+        main = self.film_playing(window)
+        assert main.playback_texts()[-1].endswith("Origine : Top Menu · P : menu pop-up")
+        self.press(window, Qt.Key.Key_P)
+        popup = self.shown(window)
+        assert popup is not main and film.popup is not None
+        assert popup.menu_id == film.popup.id and popup.simulation
+        assert popup.playback() is None and popup.film() is not None  # the movie, behind it
+        assert self.message(window) == "Menu pop-up de « Film »"
+        self.press(window, Qt.Key.Key_P)
+        assert self.shown(window) is popup  # its tab stays, the movie over it
+        assert popup.film() is None and popup.playback() is not None
+        assert self.message(window) == "Menu pop-up fermé"
+        self.press(window, Qt.Key.Key_P, Qt.Key.Key_P, Qt.Key.Key_End)  # and the movie goes on
+        assert self.shown(window) is main and main.playback() is None
+        assert self.message(window) == "Fin de « Film » → menu « Menu principal »"
+
+    def test_the_arrows_and_enter_use_its_buttons(self, film: Title, window: MainWindow) -> None:
+        self.film_playing(window)
+        self.press(window, Qt.Key.Key_P)
+        popup, menu = self.shown(window), film.popup
+        assert menu is not None and popup.simulation_focus() == menu.buttons()[0].id
+        self.press(window, Qt.Key.Key_Right, Qt.Key.Key_Return)  # the second sound
+        assert self.message(window) == ("« English » : Audio : piste 2 (eng) · Sous-titres : aucun")
+        state = popup.playback()
+        assert state is not None and (state.audio, state.chapter) == (2, 1)  # closed, playing
+        self.press(window, Qt.Key.Key_P)  # open again, from its default button
+        assert popup.simulation_focus() == menu.buttons()[0].id
+        assert popup.playback_texts()[2] == "Audio : piste 2 (eng) · Sous-titres : aucun"
+
+    def test_a_click_on_each_kind_of_button(self, film: Title, window: MainWindow) -> None:
+        main = self.film_playing(window)
+        self.press(window, Qt.Key.Key_P)
+        self.choose(window, "Français", row="Aucun")  # of the subtitles
+        assert self.message(window) == (
+            "« Français » : Audio : piste 1 (fre) · Sous-titres : piste 1 (fre)"
+        )
+        self.press(window, Qt.Key.Key_P)
+        self.choose(window, "2")  # a chapter of the same movie
+        state = self.shown(window).playback()
+        assert state is not None and (state.chapter, state.subtitle) == (2, 1)
+        assert self.message(window) == "« 2 » → « Film », chapitre 2"
+        self.press(window, Qt.Key.Key_P)
+        self.choose(window, "Fermer")
+        assert self.message(window) == "« Fermer » : menu pop-up fermé"
+        assert self.shown(window).playback_texts()[1] == "Chapitre 2 sur 2 · 10:00"
+        self.press(window, Qt.Key.Key_P)
+        self.choose(window, "Menu principal")
+        assert self.shown(window) is main and main.playback() is None
+        assert self.message(window) == "« Menu principal » → menu « Menu principal »"
+
+    def test_a_movie_without_one_says_so(self, film: Title, window: MainWindow) -> None:
+        window.act_simulation.setChecked(True)
+        main = self.shown(window)
+        before = self.message(window)
+        self.press(window, Qt.Key.Key_P)  # in a menu of the disc, the key does nothing
+        assert self.message(window) == before and main.playback() is None
+        main.simulate_click("btn-extras")
+        assert "P :" not in main.playback_texts()[-1]
+        self.press(window, Qt.Key.Key_P)
+        assert self.shown(window) is main and main.playback() is not None
+        assert self.message(window) == "« Bonus » n'a pas de menu pop-up."
+
+    def test_the_status_bar_says_the_key_when_the_disc_has_one_only(
+        self, film: Title, window: MainWindow
+    ) -> None:
+        window.act_simulation.setChecked(True)
+        assert self.message(window) == f"{self.KEYS} · P : menu pop-up"
+        window.act_simulation.setChecked(False)
+        film.popup = None
+        window.act_simulation.setChecked(True)
+        assert self.message(window) == self.KEYS
+
+    def test_from_its_tab_the_movie_plays_with_it_open(
+        self, film: Title, window: MainWindow
+    ) -> None:
+        window.edit_title_popup(film.id)
+        popup = self.shown(window)
+        window.act_simulation.setChecked(True)
+        assert self.shown(window) is popup and popup.film() is not None
+        assert popup.playback_texts()[1] == "Chapitre 1 sur 2 · 0:00"
+        self.choose(window, "2")
+        self.press(window, Qt.Key.Key_P)
+        assert popup.playback_texts()[1] == "Chapitre 2 sur 2 · 10:00"  # the movie went on
+        window.act_simulation.setChecked(False)  # and the menu is there to edit again
+        assert self.shown(window) is popup and popup.film() is None and popup.playback() is None
+        assert window.act_add_text.isEnabled() and not window.act_bg_color.isEnabled()
+
+    def test_the_tab_of_one_opened_during_the_simulation(
+        self, film: Title, window: MainWindow
+    ) -> None:
+        """The player shows the menu that the user opens, a pop-up menu over its movie too."""
+        window.act_simulation.setChecked(True)
+        main = self.shown(window)
+        window.edit_title_popup(film.id)
+        popup = self.shown(window)
+        assert popup is not main and popup.film() is not None
+        assert self.message(window) == "Menu pop-up de « Film »"
+        click_item(window._navigation.menu_list, 0)  # and a menu of the disc again
+        assert self.shown(window) is main and self.message(window) == "Menu « Menu principal »"
+        assert popup.film() is None
+
+    def test_one_that_is_not_on_the_disc_leaves_its_movie(
+        self, film: Title, window: MainWindow
+    ) -> None:
+        """Without a button that shows, the disc does not have the menu: from its tab, the movie
+        plays alone and the player says why."""
+        assert film.popup is not None
+        for button in film.popup.buttons():
+            button.visible = False
+        window.edit_title_popup(film.id)
+        popup = self.shown(window)
+        window.act_simulation.setChecked(True)
+        state = popup.playback()
+        assert popup.film() is None and state is not None and state.screen is Screen.MOVIE
+        self.press(window, Qt.Key.Key_P)
+        assert self.message(window) == "« Film » n'a pas de menu pop-up."
+
+    def test_a_change_during_the_simulation_is_played_at_once(
+        self, film: Title, window: MainWindow
+    ) -> None:
+        doc = window.document
+        self.film_playing(window)
+        self.press(window, Qt.Key.Key_P)
+        popup, menu = self.shown(window), film.popup
+        assert menu is not None
+        ops.delete_elements(doc, menu.id, [menu.buttons()[0].id])
+        assert popup.film() is None  # the movie is left: the disc changed
+        self.press(window, Qt.Key.Key_P)  # the disc as it is now, from the menu of the tab
+        assert self.shown(window) is popup and popup.playback() is not None
+        self.press(window, Qt.Key.Key_P)
+        assert popup.film() is not None
+        ops.remove_popup(doc, film.id)  # its tab goes, with the menu
+        assert self.shown(window) is not popup and self.shown(window).film() is None
+        self.press(window, Qt.Key.Key_Home, Qt.Key.Key_Return, Qt.Key.Key_P)
+        assert self.message(window) == "« Film » n'a pas de menu pop-up."
+
+    def test_a_disc_that_cannot_be_made_has_its_buttons_said_in_words(
+        self, film: Title, window: MainWindow
+    ) -> None:
+        window.document.project.menus[1].elements.clear()  # "Chapitres" without a button
+        window.edit_title_popup(film.id)
+        window.act_simulation.setChecked(True)
+        popup = self.shown(window)
+        assert popup.film() is None and "« Chapitres »" in self.message(window)
+        self.choose(window, "English", row="Français")
+        assert self.message(window) == "« English » → Choisir la piste audio 2 · English · stéréo"
+        self.choose(window, "Fermer")
+        assert self.message(window) == "« Fermer » → Fermer le menu"
+        self.choose(window, "Menu principal")
+        assert self.shown(window) is not popup
+
+
 class TestPropertiesPanel:
     def test_menu_form_when_nothing_selected(self, window: MainWindow) -> None:
         scene = window.current_scene()
@@ -1162,6 +1377,158 @@ class TestActionsEditor:
         editor.set_data(emitted[-1], sample_project)  # what the inspector does with a change
         assert editor._target.currentText() == sample_project.titles[0].name
         assert editor._target.findText("(aucun)") == -1
+
+
+class TestActionsOfAPopupMenu:
+    """The actions of a button of a pop-up menu: they act on the title that has the menu, so that
+    its chapters and its tracks are chosen by name, in a list."""
+
+    @pytest.fixture
+    def film(self, sample_project: Project, analysed_title: Callable[..., Title]) -> Title:
+        """The film of the sample, analysed, with two sounds and a subtitle track."""
+        film = sample_project.titles[0]
+        analysed = analysed_title(5_400_000, audio=(1, 2), write=False)
+        assert analysed.media is not None
+        film.media, film.audio_tracks = analysed.media, analysed.audio_tracks
+        for track, language in zip(film.audio_tracks, ("fre", "eng"), strict=True):
+            track.language = language
+        for stream in film.media.audio:
+            stream.channels = 6
+        film.media.subtitles = [SubtitleStreamInfo(index=3, codec="subrip", language="fre")]
+        film.subtitle_tracks = [SubtitleTrack(stream_index=3, language="fre")]
+        return film
+
+    @staticmethod
+    def make(project: Project, film: Title | None, *actions: Action) -> ActionsEditor:
+        editor = ActionsEditor()
+        editor.set_data(actions, project, film)
+        return editor
+
+    @staticmethod
+    def listed(combo: QComboBox) -> list[str]:
+        return [combo.itemText(index) for index in range(combo.count())]
+
+    @staticmethod
+    def choose(combo: QComboBox, text: str) -> None:
+        index = combo.findText(text)
+        assert index >= 0
+        combo.setCurrentIndex(index)
+        combo.activated.emit(index)  # what a click in the list does
+
+    @staticmethod
+    def rows(editor: ActionsEditor) -> list[str]:
+        return [editor._list.item(row).text() for row in range(editor._list.count())]
+
+    def test_the_tracks_and_the_chapters_are_chosen_in_a_list(
+        self, qapp: QApplication, sample_project: Project, film: Title
+    ) -> None:
+        editor = self.make(sample_project, film, Action(kind=ActionKind.SET_AUDIO, stream_number=1))
+        emitted: list[list[Action]] = []
+        editor.changed.connect(emitted.append)
+        combo = editor._choice
+        assert not combo.isHidden() and editor._number.isHidden()
+        assert editor._choice_label.text() == "Piste audio"
+        assert self.listed(combo) == ["1 · Français · 5.1", "2 · English · 5.1"]
+        self.choose(combo, "2 · English · 5.1")
+        assert emitted[-1] == [Action(kind=ActionKind.SET_AUDIO, stream_number=2)]
+        assert self.rows(editor) == ["Choisir la piste audio 2 · English · 5.1"]
+
+        self.choose(editor._kind, "Choisir les sous-titres")
+        assert self.listed(combo) == ["Désactivés", "1 · Français"]
+        assert emitted[-1] == [Action(kind=ActionKind.SET_SUBTITLE)]  # none, first of the list
+        self.choose(combo, "1 · Français")
+        assert emitted[-1] == [Action(kind=ActionKind.SET_SUBTITLE, stream_number=1)]
+        self.choose(combo, "Désactivés")
+        assert emitted[-1] == [Action(kind=ActionKind.SET_SUBTITLE)]
+
+        self.choose(editor._kind, "Lire à partir d'un chapitre")
+        assert self.listed(combo) == ["1 · Début · 0:00", "2 · Milieu · 10:00"]
+        self.choose(combo, "2 · Milieu · 10:00")
+        chapter = Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2)
+        assert emitted[-1] == [chapter]
+
+    def test_a_new_action_proposes_a_chapter_of_the_title(
+        self, qapp: QApplication, sample_project: Project, film: Title
+    ) -> None:
+        bonus = sample_project.titles[1]
+        editor = self.make(sample_project, bonus)
+        emitted: list[list[Action]] = []
+        editor.changed.connect(emitted.append)
+        editor._add()
+        assert emitted[-1] == [Action(kind=ActionKind.PLAY_CHAPTER, title_id=bonus.id)]
+        self.choose(editor._kind, "Lire un titre")
+        assert emitted[-1] == [Action(kind=ActionKind.JUMP_TITLE, title_id=bonus.id)]
+
+    def test_the_other_titles_and_the_menus_of_the_disc_stay_available(
+        self, qapp: QApplication, sample_project: Project, film: Title
+    ) -> None:
+        """A pop-up menu is nobody's target; the chapters are those of the title chosen."""
+        film.popup = standard_popup(sample_project, film)
+        editor = self.make(
+            sample_project,
+            film,
+            Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=2),
+        )
+        assert self.listed(editor._target) == ["Film", "Bonus"]
+        self.choose(editor._target, "Bonus")  # which has no chapter to list: a number is asked
+        assert editor._choice.isHidden() and not editor._number.isHidden()
+        assert editor._number.value() == 2 and editor.current_actions()[0].chapter_number == 2
+        self.choose(editor._target, "Film")
+        assert editor._choice.currentText() == "2 · Milieu · 10:00"
+        self.choose(editor._kind, "Aller à un menu")
+        assert self.listed(editor._target) == [
+            "(menu principal)",
+            "Menu principal",
+            "Chapitres",
+        ]
+
+    def test_a_number_that_the_title_does_not_have_is_shown(
+        self, qapp: QApplication, sample_project: Project, film: Title
+    ) -> None:
+        editor = self.make(sample_project, film, Action(kind=ActionKind.SET_AUDIO, stream_number=7))
+        assert editor._choice.currentText() == "7 · (introuvable)"
+        assert editor.current_actions()[0].stream_number == 7  # and is not changed
+        self.choose(editor._choice, "1 · Français · 5.1")
+        assert editor.current_actions()[0].stream_number == 1
+
+    def test_a_title_that_is_not_analysed_has_its_numbers(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        bonus = sample_project.titles[1]
+        editor = self.make(
+            sample_project, bonus, Action(kind=ActionKind.SET_AUDIO, stream_number=2)
+        )
+        assert editor._choice.isHidden() and editor._number.value() == 2
+
+    def test_a_button_without_an_action_closes_the_menu(
+        self, qapp: QApplication, sample_project: Project, film: Title
+    ) -> None:
+        editor = self.make(sample_project, film)
+        assert self.rows(editor) == ["Fermer le menu"]
+        item = editor._list.item(0)
+        assert item.flags() == Qt.ItemFlag.NoItemFlags  # it says it, there is nothing to choose
+        assert editor._list.currentRow() == -1 and editor.current_actions() == []
+        assert editor._kind.isHidden() or not editor._kind.isEnabled()
+        assert not editor._closes.isHidden()
+        assert "Chaque bouton referme le menu pop-up" in editor._closes.text()
+        editor._add()
+        assert self.rows(editor) == ["Lire « Film » au chapitre 1"]
+        self.choose(editor._kind, "Fermer le menu")
+        assert editor.current_actions() == [Action(kind=ActionKind.NONE)]
+        editor._remove()
+        assert self.rows(editor) == ["Fermer le menu"] and editor.current_actions() == []
+
+    def test_the_buttons_of_the_menus_of_the_disc_are_as_before(
+        self, qapp: QApplication, sample_project: Project, film: Title
+    ) -> None:
+        """Any title may be playing when they are pressed: their tracks are numbers."""
+        editor = self.make(sample_project, film, Action(kind=ActionKind.SET_AUDIO, stream_number=2))
+        editor.set_data([Action(kind=ActionKind.SET_AUDIO, stream_number=2)], sample_project)
+        assert editor._choice.isHidden() and editor._number.value() == 2
+        assert self.rows(editor) == ["Choisir la piste audio 2"]
+        assert editor._closes.isHidden() and editor._kind.findText("Fermer le menu") == -1
+        editor.set_data([], sample_project)
+        assert self.rows(editor) == []
 
 
 def _line_edit():  # type: ignore[no-untyped-def]

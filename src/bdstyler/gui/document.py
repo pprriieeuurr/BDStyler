@@ -47,6 +47,7 @@ class ProjectDocument(QObject):
     """A project being edited."""
 
     # Structure
+    # The pop-up menu of a title is a menu for these three: ``Project.popup_owner`` tells which
     menuAdded = Signal(str)  # menu_id
     menuRemoved = Signal(str)
     menuChanged = Signal(str)  # name, resolution, background, default button, stacking order
@@ -122,7 +123,8 @@ class ProjectDocument(QObject):
 
     # -- safe access ----------------------------------------------------------
     def require_menu(self, menu_id: str) -> Menu:
-        menu = self.project.get_menu(menu_id)
+        """The menu of the disc or the pop-up menu of a title that has this identifier."""
+        menu = self.project.find_menu(menu_id)
         if menu is None:
             raise KeyError(tr("Menu introuvable : {menu_id}").format(menu_id=menu_id))
         return menu
@@ -200,10 +202,25 @@ class ProjectDocument(QObject):
         self.titleAdded.emit(title.id)
 
     def apply_remove_title(self, title_id: str) -> Title:
+        """Removes the title, and its pop-up menu with it: said first, so that what shows that
+        menu has left it before it hears that the title is gone. A title that comes back says
+        nothing of its pop-up menu, which nobody asked to see again."""
         title = self.project.remove_title(title_id)
+        if title.popup is not None:
+            self.menuRemoved.emit(title.popup.id)
         self.titleRemoved.emit(title_id)
         return title
 
     def apply_title_field(self, title_id: str, path: str, value: Any) -> None:
         set_by_path(self.require_title(title_id), path, value)
+        self.titleChanged.emit(title_id)
+
+    def apply_title_popup(self, title_id: str, popup: Menu | None) -> None:
+        """Gives the title this pop-up menu, in place of the one it had (``None``: no more)."""
+        title = self.require_title(title_id)
+        replaced, title.popup = title.popup, popup
+        if replaced is not None:
+            self.menuRemoved.emit(replaced.id)
+        if popup is not None:
+            self.menuAdded.emit(popup.id)
         self.titleChanged.emit(title_id)

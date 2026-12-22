@@ -376,6 +376,27 @@ class AddTitleCommand(QUndoCommand):
         self._doc.apply_remove_title(self._title.id)
 
 
+class SetTitlePopupCommand(QUndoCommand):
+    """Gives a title a pop-up menu, in place of the one it has, or takes it away (``None``).
+
+    The menus themselves are kept, never copies: the steps before and after this one name their
+    elements, and an open canvas holds them.
+    """
+
+    def __init__(self, doc: ProjectDocument, title_id: str, popup: Menu | None, text: str) -> None:
+        super().__init__(text)
+        self._doc = doc
+        self._title_id = title_id
+        self._new = popup
+        self._old = doc.require_title(title_id).popup
+
+    def redo(self) -> None:
+        self._doc.apply_title_popup(self._title_id, self._new)
+
+    def undo(self) -> None:
+        self._doc.apply_title_popup(self._title_id, self._old)
+
+
 class RemoveTitleCommand(QUndoCommand):
     """Removes a title. A disc that started with it starts on its main menu instead, and
     ``undo`` gives back the title and the start of the disc.

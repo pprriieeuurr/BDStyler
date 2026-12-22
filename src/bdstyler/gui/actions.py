@@ -91,6 +91,7 @@ _ICONS = {
     "act_title_rename": "menu_rename",
     "act_title_delete": "delete",
     "act_title_start": "play",
+    "act_title_popup": "menu",
     "act_zoom_in": "zoom_in",
     "act_zoom_out": "zoom_out",
     "act_zoom_fit": "zoom_fit",
@@ -321,6 +322,12 @@ class WindowActions(QMainWindow):
         self.act_title_start.setStatusTip(tr("Le disque démarre par ce titre, avant tout menu"))
         self.act_title_start.setCheckable(True)
         self.act_title_start.triggered.connect(window._start_with_selected_title)
+        # Its text follows the title selected, which may have the menu already.
+        self.act_title_popup = a(
+            tr("Créer le menu pop-up"),
+            window._edit_selected_popup,
+            tip=tr("Les boutons que la touche Pop-up de la télécommande affiche pendant ce titre"),
+        )
         # View
         self.act_zoom_in = a(tr("Zoom a&vant"), window.zoom_in, shortcut=SK.ZoomIn)
         self.act_zoom_out = a(tr("Zoom a&rrière"), window.zoom_out, shortcut=SK.ZoomOut)
@@ -644,7 +651,7 @@ class WindowActions(QMainWindow):
             ]
         )
         titles_menu.addSeparator()
-        titles_menu.addAction(self.act_title_start)
+        titles_menu.addActions([self.act_title_start, self.act_title_popup])
 
         view_menu = bar.addMenu(tr("&Affichage"))
         view_menu.addActions(

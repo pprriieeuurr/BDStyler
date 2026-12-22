@@ -461,6 +461,13 @@ msgstr "menu “{name}” at {width}×{height}: only 1920×1080 is supported"
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"{popup} : {width}×{height}, alors que les images du disque sont en {frame}"
+msgstr ""
+"{popup}: {width}×{height}, whereas the pictures of the disc are {frame}"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
 "d'un disque en porte {total:g})"
 msgstr ""
@@ -738,7 +745,7 @@ msgstr "MP4 text"
 msgid "codec inconnu"
 msgstr "unknown codec"
 
-#: bdstyler/bdmv/compliance.py
+#: bdstyler/bdmv/compliance.py bdstyler/gui/descriptions.py
 msgid "forcés"
 msgstr "forced"
 
@@ -950,8 +957,8 @@ msgid "un débit vidéo de {rate} bit/s est hors de 1 à {limit} bit/s"
 msgstr "a video bit rate of {rate} bit/s is outside 1 to {limit} bit/s"
 
 #: bdstyler/bdmv/disc_720.py
-msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
-msgstr "the pop-up menu is not supported yet on a 720p disc"
+msgid "le menu pop-up de bdmvkit n'est pas géré sur un disque 720p"
+msgstr "the pop-up menu of bdmvkit is not supported on a 720p disc"
 
 #: bdstyler/bdmv/disc_720.py
 #, python-brace-format
@@ -1735,6 +1742,57 @@ msgid "Bouton « {label} » masqué : il n'est ni gravé ni sélectionnable."
 msgstr "Button “{label}” hidden: it is neither burned nor selectable."
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "{popup} : il n'a aucun bouton visible, il ne sera pas sur le disque."
+msgstr "{popup}: it has no visible button, it will not be on the disc."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"{popup} : son fond et sa musique sont ignorés, c'est le film qui est "
+"derrière."
+msgstr ""
+"{popup}: its background and its music are ignored, the movie is what is "
+"behind it."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"{popup}, bouton « {label} » : piste audio n° {number} demandée, mais ce "
+"titre n'en a que {available} ; le bouton ne la change pas."
+msgstr ""
+"{popup}, button “{label}”: audio track no. {number} requested, but this "
+"title only has {available}; the button does not change it."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"{popup}, bouton « {label} » : sous-titres n° {number} demandés, mais ce "
+"titre n'en a que {available} ; le bouton ne les change pas."
+msgstr ""
+"{popup}, button “{label}”: subtitles no. {number} requested, but this title "
+"only has {available}; the button does not change them."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"{popup} : la vidéo de ce titre est copiée en {width} × {height} et le menu "
+"fait {menu_width} × {menu_height} ; une platine peut ne pas l'afficher. "
+"Ré-encodez la vidéo pour qu'ils aient la même taille."
+msgstr ""
+"{popup}: the video of this title is copied at {width} × {height} and the "
+"menu is {menu_width} × {menu_height}; a player may not show it. Re-encode "
+"the video so that they have the same size."
+
+#: bdstyler/bdmv/plan.py
+msgid ""
+"Menus pop-up : fonction expérimentale, relue par des logiciels et pas encore "
+"essayée sur platine."
+msgstr ""
+"Pop-up menus: an experimental feature, read back by software and not tried "
+"on a player yet."
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "Musique des menus : fonction expérimentale, relue par des logiciels et "
 "encore peu essayée sur platine."
@@ -1851,6 +1909,37 @@ msgid ""
 msgstr ""
 "Button “{label}”: only the first destination is kept (a disc button makes a "
 "single jump)."
+
+#: bdstyler/bdmv/popup.py
+#, python-brace-format
+msgid "{popup} : {error}."
+msgstr "{popup}: {error}."
+
+#: bdstyler/bdmv/popup_stream.py
+msgid "un menu pop-up a besoin d'au moins un bouton"
+msgstr "a pop-up menu needs at least one button"
+
+#: bdstyler/bdmv/popup_stream.py
+#, python-brace-format
+msgid ""
+"trop de boutons et d'éléments : {count} morceaux à afficher, {most} au plus "
+"(rapprochez les éléments, ou retirez-en)"
+msgstr ""
+"too many buttons and items: {count} pieces to show, {most} at most (move the "
+"items closer to one another, or take some away)"
+
+#: bdstyler/bdmv/popup_stream.py
+#, python-brace-format
+msgid ""
+"ses images sont trop grandes pour la mémoire d'une platine : {most} millions "
+"de pixels au plus, en comptant les trois états de chaque bouton"
+msgstr ""
+"its pictures are too large for the memory of a player: {most} million pixels "
+"at most, counting the three states of each button"
+
+#: bdstyler/bdmv/popup_stream.py
+msgid "trop de boutons pour un menu pop-up"
+msgstr "too many buttons for a pop-up menu"
 
 #: bdstyler/bdmv/rate_conversion.py
 msgid ""
@@ -3739,6 +3828,10 @@ msgid_plural "{count} sous-titres"
 msgstr[0] "{count} subtitle"
 msgstr[1] "{count} subtitles"
 
+#: bdstyler/core/diagnosis.py bdstyler/gui/shell/sidebar.py
+msgid "menu pop-up"
+msgstr "pop-up menu"
+
 #: bdstyler/core/diagnosis.py
 #, python-brace-format
 msgid "Le disque n'a pas pu être relu : {error}"
@@ -4350,6 +4443,74 @@ msgstr "This file contains no video."
 msgid "Le fichier vidéo est introuvable."
 msgstr "The video file cannot be found."
 
+#: bdstyler/core/languages.py
+msgid "Arabe"
+msgstr "Arabic"
+
+#: bdstyler/core/languages.py
+msgid "Arménien"
+msgstr "Armenian"
+
+#: bdstyler/core/languages.py
+msgid "Bulgare"
+msgstr "Bulgarian"
+
+#: bdstyler/core/languages.py
+msgid "Chinois"
+msgstr "Chinese"
+
+#: bdstyler/core/languages.py
+msgid "Géorgien"
+msgstr "Georgian"
+
+#: bdstyler/core/languages.py
+msgid "Grec"
+msgstr "Greek"
+
+#: bdstyler/core/languages.py
+msgid "Hébreu"
+msgstr "Hebrew"
+
+#: bdstyler/core/languages.py
+msgid "Hindi"
+msgstr "Hindi"
+
+#: bdstyler/core/languages.py
+msgid "Japonais"
+msgstr "Japanese"
+
+#: bdstyler/core/languages.py
+msgid "Coréen"
+msgstr "Korean"
+
+#: bdstyler/core/languages.py
+msgid "Macédonien"
+msgstr "Macedonian"
+
+#: bdstyler/core/languages.py
+msgid "Persan"
+msgstr "Persian"
+
+#: bdstyler/core/languages.py
+msgid "Russe"
+msgstr "Russian"
+
+#: bdstyler/core/languages.py
+msgid "Serbe"
+msgstr "Serbian"
+
+#: bdstyler/core/languages.py
+msgid "Thaï"
+msgstr "Thai"
+
+#: bdstyler/core/languages.py
+msgid "Tibétain"
+msgstr "Tibetan"
+
+#: bdstyler/core/languages.py
+msgid "Ukrainien"
+msgstr "Ukrainian"
+
 #: bdstyler/core/locations.py
 #, python-brace-format
 msgid "{count} fichier examiné dans « {folder} »…"
@@ -4710,6 +4871,26 @@ msgstr ""
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
+msgid ""
+"« {title} » : l'image « {image} » de son menu pop-up est introuvable ; un "
+"repère « Image introuvable » sera gravé à sa place."
+msgstr ""
+"“{title}”: the image “{image}” of its pop-up menu cannot be found; an “Image "
+"not found” marker will be burned in its place."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
+msgid ""
+"« {title} » : l'image « {image} » de son menu pop-up ne peut pas être lue "
+"(fichier abîmé ou format inconnu) ; un repère « Image introuvable » sera "
+"gravé à sa place."
+msgstr ""
+"“{title}”: the image “{image}” of its pop-up menu cannot be read (damaged "
+"file or unknown format); an “Image not found” marker will be burned in its "
+"place."
+
+#: bdstyler/core/pipeline.py
+#, python-brace-format
 msgid "Le dossier du disque doit être un chemin complet : « {disc_dir} »."
 msgstr "The disc folder must be a full path: “{disc_dir}”."
 
@@ -4974,6 +5155,15 @@ msgstr "“{label}” → {where}"
 
 #: bdstyler/core/playback.py
 #, python-brace-format
+msgid "« {title} » n'a pas de menu pop-up."
+msgstr "“{title}” has no pop-up menu."
+
+#: bdstyler/core/playback.py
+msgid "Menu pop-up fermé"
+msgstr "Pop-up menu closed"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
 msgid "« {title} » n'a pas d'autre chapitre après celui-ci."
 msgstr "“{title}” has no other chapter after this one."
 
@@ -4986,6 +5176,11 @@ msgstr "End of “{title}” → {where}"
 #, python-brace-format
 msgid "Top Menu → {where}"
 msgstr "Top Menu → {where}"
+
+#: bdstyler/core/playback.py
+#, python-brace-format
+msgid "« {label} » : menu pop-up fermé"
+msgstr "“{label}”: pop-up menu closed"
 
 #: bdstyler/core/playback.py
 #, python-brace-format
@@ -5094,6 +5289,55 @@ msgstr "Invalid JSON file: {error}"
 msgid "Préférences non enregistrées ({path}) : {error}"
 msgstr "Preferences not saved ({path}): {error}"
 
+#: bdstyler/core/standard_popup.py bdstyler/gui/properties_panel.py
+#: bdstyler/gui/title_panel.py
+msgid "Menu pop-up"
+msgstr "Pop-up menu"
+
+#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
+msgid "Décor"
+msgstr "Decoration"
+
+#: bdstyler/core/standard_popup.py
+msgid "Son"
+msgstr "Sound"
+
+#: bdstyler/core/standard_popup.py
+msgid "Aucun"
+msgstr "None"
+
+#: bdstyler/core/standard_popup.py bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/subtitle_look_box.py
+#: bdstyler/gui/title_panel.py
+msgid "Sous-titres"
+msgstr "Subtitles"
+
+#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
+#: bdstyler/gui/title_panel.py
+msgid "Chapitres"
+msgstr "Chapters"
+
+#: bdstyler/core/standard_popup.py bdstyler/gui/burn_dialog.py
+#: bdstyler/gui/compile_dialog.py bdstyler/gui/design/dialog.py
+#: bdstyler/gui/diagnosis_dialog.py bdstyler/gui/shell/title_bar.py
+msgid "Fermer"
+msgstr "Close"
+
+#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
+#: bdstyler/gui/main_window.py bdstyler/models/project.py
+msgid "Menu principal"
+msgstr "Main menu"
+
+#: bdstyler/core/standard_popup.py
+#, python-brace-format
+msgid "Piste {number}"
+msgstr "Track {number}"
+
+#: bdstyler/core/standard_popup.py
+#, python-brace-format
+msgid "{language} (forcés)"
+msgstr "{language} (forced)"
+
 #: bdstyler/core/subtitle_choices.py
 msgid "Comme le disque"
 msgstr "Like the disc"
@@ -5158,10 +5402,6 @@ msgid ""
 "disponible ?)"
 msgstr "the subtitle at {start:.3f} s could not be drawn (no font available?)"
 
-#: bdstyler/core/templates.py
-msgid "Décor"
-msgstr "Decoration"
-
 #: bdstyler/core/templates.py bdstyler/core/user_templates.py
 #: bdstyler/gui/template_form.py bdstyler/models/project.py
 msgid "Nouveau projet"
@@ -5170,15 +5410,6 @@ msgstr "New project"
 #: bdstyler/core/templates.py
 msgid "Film"
 msgstr "Movie"
-
-#: bdstyler/core/templates.py bdstyler/gui/main_window.py
-#: bdstyler/models/project.py
-msgid "Menu principal"
-msgstr "Main menu"
-
-#: bdstyler/core/templates.py bdstyler/gui/title_panel.py
-msgid "Chapitres"
-msgstr "Chapters"
 
 #: bdstyler/core/templates.py
 msgid "TITRE DU FILM"
@@ -6290,6 +6521,17 @@ msgstr "Play when the disc starts"
 msgid "Le disque démarre par ce titre, avant tout menu"
 msgstr "The disc starts with this title, before any menu"
 
+#: bdstyler/gui/actions.py bdstyler/gui/main_window.py
+#: bdstyler/gui/operations.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/title_panel.py
+msgid "Créer le menu pop-up"
+msgstr "Create the pop-up menu"
+
+#: bdstyler/gui/actions.py
+msgid ""
+"Les boutons que la touche Pop-up de la télécommande affiche pendant ce titre"
+msgstr "The buttons that the Pop-up key of the remote shows during this title"
+
 #: bdstyler/gui/actions.py
 msgid "Zoom a&vant"
 msgstr "Zoom &in"
@@ -6669,12 +6911,6 @@ msgstr ""
 #: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
 msgid "Progression"
 msgstr "Progress"
-
-#: bdstyler/gui/burn_dialog.py bdstyler/gui/compile_dialog.py
-#: bdstyler/gui/design/dialog.py bdstyler/gui/diagnosis_dialog.py
-#: bdstyler/gui/shell/title_bar.py
-msgid "Fermer"
-msgstr "Close"
 
 #: bdstyler/gui/burn_dialog.py
 msgid "Arrêter la gravure"
@@ -7202,11 +7438,6 @@ msgstr "Draft mode: fast encoding, NOT compliant (for tests)"
 msgid "Encodage"
 msgstr "Encoding"
 
-#: bdstyler/gui/compile_dialog.py bdstyler/gui/properties_panel.py
-#: bdstyler/gui/subtitle_look_box.py bdstyler/gui/title_panel.py
-msgid "Sous-titres"
-msgstr "Subtitles"
-
 #: bdstyler/gui/compile_dialog.py bdstyler/gui/diagnosis_dialog.py
 msgid "Vérifications"
 msgstr "Checks"
@@ -7374,6 +7605,10 @@ msgstr "Details &copied"
 #: bdstyler/gui/descriptions.py bdstyler/gui/properties_panel.py
 msgid "Aucune action"
 msgstr "No action"
+
+#: bdstyler/gui/descriptions.py bdstyler/gui/properties_panel.py
+msgid "Fermer le menu"
+msgstr "Close the menu"
 
 #: bdstyler/gui/descriptions.py
 #, python-brace-format
@@ -7942,6 +8177,11 @@ msgstr[1] "{count} selected"
 msgid "{name}[*] — BDStyler"
 msgstr "{name}[*] — BDStyler"
 
+#: bdstyler/gui/main_window.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/title_panel.py
+msgid "Modifier le menu pop-up"
+msgstr "Edit the pop-up menu"
+
 #: bdstyler/gui/main_window.py
 msgid "Annulez la compilation ou attendez sa fin avant de quitter BDStyler."
 msgstr ""
@@ -8046,6 +8286,26 @@ msgstr[0] ""
 "This can be undone."
 msgstr[1] ""
 "Delete menu “{name}” and its {count} items?\n"
+"This can be undone."
+
+#: bdstyler/gui/main_window.py bdstyler/gui/operations.py
+#: bdstyler/gui/shell/project_menu.py bdstyler/gui/title_panel.py
+msgid "Retirer le menu pop-up"
+msgstr "Remove the pop-up menu"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid ""
+"Retirer le menu pop-up de « {name} » et son élément ?\n"
+"Cette action est annulable."
+msgid_plural ""
+"Retirer le menu pop-up de « {name} » et ses {count} éléments ?\n"
+"Cette action est annulable."
+msgstr[0] ""
+"Remove the pop-up menu of “{name}” and its item?\n"
+"This can be undone."
+msgstr[1] ""
+"Remove the pop-up menu of “{name}” and its {count} items?\n"
 "This can be undone."
 
 #: bdstyler/gui/main_window.py bdstyler/gui/operations.py
@@ -8216,13 +8476,21 @@ msgstr ""
 "{name}"
 
 #: bdstyler/gui/menu_editor/scene.py
+msgid "Flèches, Entrée : boutons du menu · P : fermer le menu pop-up"
+msgstr "Arrows, Enter: buttons of the menu · P: close the pop-up menu"
+
+#: bdstyler/gui/menu_editor/scene.py
+msgid "Origine : Top Menu"
+msgstr "Home: Top Menu"
+
+#: bdstyler/gui/menu_editor/scene.py
 msgid ""
 "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
 msgstr "PgUp / PgDn: chapters · End: end of the title · Home: Top Menu"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid "Origine : Top Menu"
-msgstr "Home: Top Menu"
+msgid "P : menu pop-up"
+msgstr "P: pop-up menu"
 
 #: bdstyler/gui/menu_raster.py
 msgid "La rasterisation nécessite une QGuiApplication (polices, dessin)."
@@ -8391,6 +8659,10 @@ msgstr "Convert to the disc format"
 msgid "Menu {number}"
 msgstr "Menu {number}"
 
+#: bdstyler/gui/operations.py bdstyler/gui/title_panel.py
+msgid "Refaire le menu pop-up"
+msgstr "Make the pop-up menu again"
+
 #: bdstyler/gui/operations.py
 msgid "Analyser le titre"
 msgstr "Analyze title"
@@ -8507,6 +8779,10 @@ msgstr "Styles kept by a subtitle track"
 #: bdstyler/gui/operations.py
 msgid "Sous-titres au lancement"
 msgstr "Subtitles at start"
+
+#: bdstyler/gui/painting.py
+msgid "Le film est ici, derrière le menu pop-up"
+msgstr "The movie is here, behind the pop-up menu"
 
 #: bdstyler/gui/painting.py bdstyler/raster/menus.py
 msgid "aucune image"
@@ -8881,6 +9157,14 @@ msgid "Descendre"
 msgstr "Move down"
 
 #: bdstyler/gui/properties_panel.py
+msgid ""
+"Chaque bouton referme le menu pop-up ; sans action, un bouton ne fait que "
+"cela."
+msgstr ""
+"Every button closes the pop-up menu; without an action, a button does only "
+"that."
+
+#: bdstyler/gui/properties_panel.py
 msgid "Action"
 msgstr "Action"
 
@@ -8992,6 +9276,15 @@ msgstr "Resolution"
 #: bdstyler/gui/properties_panel.py
 msgid "(premier bouton)"
 msgstr "(first button)"
+
+#: bdstyler/gui/properties_panel.py
+#, python-brace-format
+msgid ""
+"La touche Pop-up de la télécommande l'affiche sur « {title} », qui continue "
+": il n'a ni fond ni musique."
+msgstr ""
+"The Pop-up key of the remote shows it over “{title}”, which plays on: it has "
+"neither background nor music."
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/shell/sidebar.py
 msgid "Couleur unie"
@@ -10145,6 +10438,23 @@ msgid "Désentrelacement"
 msgstr "Deinterlacing"
 
 #: bdstyler/gui/title_panel.py
+msgid ""
+"Fait de nouveau le menu standard, à partir des pistes et des chapitres que "
+"le titre a maintenant. Ce qui a été changé à la main est perdu ; « Annuler » "
+"le fait revenir."
+msgstr ""
+"Makes the standard menu again, from the tracks and chapters that the title "
+"has now. What was changed by hand is lost; “Undo” brings it back."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Expérimental : jamais essayé sur une platine. Le film continue pendant que "
+"le menu est affiché, et chaque bouton referme le menu."
+msgstr ""
+"Experimental: never tried on a player. The movie plays on while the menu is "
+"shown, and every button closes the menu."
+
+#: bdstyler/gui/title_panel.py
 msgid "Pistes audio"
 msgstr "Audio tracks"
 
@@ -10236,6 +10546,35 @@ msgstr ""
 #: bdstyler/gui/title_panel.py
 msgid "Si la copie est impossible, la compilation s'arrête et dit pourquoi."
 msgstr "If the copy is impossible, the compilation stops and says why."
+
+#: bdstyler/gui/title_panel.py
+msgid "La touche Pop-up de la télécommande ne fait rien pendant ce titre."
+msgstr "The Pop-up key of the remote does nothing during this title."
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid ""
+"{count} bouton, que la touche Pop-up de la télécommande affiche sur le film."
+msgid_plural ""
+"{count} boutons, que la touche Pop-up de la télécommande affiche sur le film."
+msgstr[0] ""
+"{count} button, which the Pop-up key of the remote shows over the movie."
+msgstr[1] ""
+"{count} buttons, which the Pop-up key of the remote shows over the movie."
+
+#: bdstyler/gui/title_panel.py
+msgid "Aucun bouton visible : ce menu ne sera pas sur le disque."
+msgstr "No visible button: this menu will not be on the disc."
+
+#: bdstyler/gui/title_panel.py
+msgid ""
+"Fait un menu standard à partir des pistes et des chapitres du titre : le "
+"son, les sous-titres, les chapitres, le menu principal. Il se modifie "
+"ensuite comme les autres menus."
+msgstr ""
+"Makes a standard menu from the tracks and chapters of the title: the sound, "
+"the subtitles, the chapters, the main menu. It is then edited like the other "
+"menus."
 
 #: bdstyler/gui/title_panel.py
 msgid "Retour au menu principal"
@@ -10603,6 +10942,11 @@ msgstr "The designated main menu no longer exists."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid "Menu pop-up de « {title} »"
+msgstr "Pop-up menu of “{title}”"
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "Identifiant en double : {duplicate}"
 msgstr "Duplicate identifier: {duplicate}"
 
@@ -10618,6 +10962,11 @@ msgstr "The default button of “{name}” no longer exists."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid "{popup} : son bouton par défaut n'existe plus."
+msgstr "{popup}: its default button no longer exists."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid ""
 "Le menu « {name} » est en {width} × {height}, le disque en {disc_width} × "
 "{disc_height} : convertissez-le au format du disque (ses éléments sont "
@@ -10629,13 +10978,37 @@ msgstr ""
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid ""
+"{name} : il est en {width} × {height}, le disque en {disc_width} × "
+"{disc_height} ; convertissez-le au format du disque (ses éléments sont "
+"déplacés et redimensionnés)."
+msgstr ""
+"{name}: it is {width} × {height}, the disc is {disc_width} × {disc_height}; "
+"convert it to the disc format (its elements are moved and resized)."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "« {label} » dépasse du cadre {width}×{height} du menu « {name} »."
 msgstr "“{label}” extends beyond the {width}×{height} frame of menu “{name}”."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid "{name} : « {label} » dépasse du cadre {width}×{height}."
+msgstr "{name}: “{label}” extends beyond the {width}×{height} frame."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "Le bouton « {label} » n'est pas atteignable à la télécommande."
 msgstr "Button “{label}” cannot be reached with the remote."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"{popup} : les boutons « {first} » et « {second} » se chevauchent ; le format "
+"des disques ne le permet pas, écartez-les."
+msgstr ""
+"{popup}: the buttons “{first}” and “{second}” overlap; the format of the "
+"discs does not allow it, move them apart."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
@@ -10761,6 +11134,9 @@ msgstr "“{name}” contains no readable SRT subtitles."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan not supported: {problems}"
+
+#~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
+#~ msgstr "the pop-up menu is not supported yet on a 720p disc"
 
 #, python-brace-format
 #~ msgid ""

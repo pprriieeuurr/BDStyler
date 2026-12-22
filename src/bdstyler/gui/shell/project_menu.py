@@ -52,6 +52,16 @@ def fill_context_menu(
         start.setCheckable(True)
         start.setChecked(doc is not None and starts_disc(doc.project, identifier))
         start.triggered.connect(lambda on: view.startRequested.emit(identifier, on))
+        popup = _has_popup(doc, identifier)
+        menu.addAction(
+            tr("Modifier le menu pop-up") if popup else tr("Créer le menu pop-up"),
+            lambda: view.popupRequested.emit(identifier),
+        )
+        if popup:
+            menu.addAction(
+                tr("Retirer le menu pop-up"),
+                lambda: view.popupRemovalRequested.emit(identifier),
+            )
         menu.addSeparator()
         menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("title", identifier))
         menu.addAction(tr("Supprimer"), lambda: view.deleteRequested.emit("title", identifier))
@@ -72,3 +82,9 @@ def _slot(doc: ProjectDocument | None, title_id: str) -> bool:
     """Whether the title ``title_id`` is a free slot, still without its video."""
     title = doc.project.get_title(title_id) if doc is not None else None
     return title is not None and is_slot(title)
+
+
+def _has_popup(doc: ProjectDocument | None, title_id: str) -> bool:
+    """Whether the title ``title_id`` has a pop-up menu."""
+    title = doc.project.get_title(title_id) if doc is not None else None
+    return title is not None and title.popup is not None

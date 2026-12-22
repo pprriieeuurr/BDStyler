@@ -39,6 +39,7 @@ from bdstyler.core.palette import (
 from bdstyler.core.templates import get_template
 from bdstyler.i18n import join_list, tr, tr_noop
 from bdstyler.models import Coloring, Menu, Project
+from bdstyler.models.validation import popup_name
 
 from .design import icons
 from .design.accent import swatch_icon
@@ -56,6 +57,9 @@ __all__ = ["PaletteDialog", "describe_color"]
 _PREVIEW = QSize(480, 270)
 #: Height of the line above the colors and above the preview, so that both start level.
 _HEADING = 30
+#: Width of the list of the menus at the most: the preview under it does not get wider for the
+#: name of a pop-up menu, which has that of its title.
+_WIDEST_NAME = 360
 #: Side of the swatch of a color.
 _SWATCH = 20
 #: The property of a button of a color: that color.
@@ -161,11 +165,15 @@ class PaletteDialog(ShellDialog):
         body.addLayout(colors, 1)
 
         self.menu_combo = QComboBox()
+        self.menu_combo.setMaximumWidth(_WIDEST_NAME)
         for menu in self._project.menus:
             self.menu_combo.addItem(menu.name, menu.id)
+        for title in self._project.titles:
+            if title.popup is not None:
+                self.menu_combo.addItem(popup_name(title), title.popup.id)
         shown = menu_id or getattr(self._project.main_menu(), "id", None)
         self.menu_combo.setCurrentIndex(max(0, self.menu_combo.findData(shown)))
-        self.menu_combo.setVisible(len(self._project.menus) > 1)
+        self.menu_combo.setVisible(self.menu_combo.count() > 1)
         self.menu_combo.currentIndexChanged.connect(self._menu_chosen)
         heading = QWidget()
         heading.setFixedHeight(_HEADING)
@@ -273,7 +281,7 @@ class PaletteDialog(ShellDialog):
 
     # ------------------------------------------------------------------ showing
     def _shown_menu(self) -> Menu | None:
-        return self._project.get_menu(self.menu_combo.currentData())
+        return self._project.find_menu(self.menu_combo.currentData())
 
     def _refresh(self) -> None:
         self._refreshing = True
@@ -289,7 +297,9 @@ class PaletteDialog(ShellDialog):
         if menu is None:
             return
         ratio = self.devicePixelRatioF()
-        pixmap = QPixmap.fromImage(render_menu_preview(menu, round(_PREVIEW.width() * ratio)))
+        popup = self._project.popup_owner(menu.id) is not None
+        width = round(_PREVIEW.width() * ratio)
+        pixmap = QPixmap.fromImage(render_menu_preview(menu, width, popup=popup))
         pixmap.setDevicePixelRatio(ratio)
         self.preview.setPixmap(pixmap)
 
@@ -306,8 +316,7 @@ class PaletteDialog(ShellDialog):
             sample = copy.deepcopy(self._project)
             changes, _coloring = use_variant(sample, coloring, key)
             apply_changes(sample, changes)
-            sample.top_menu_id = menu_id  # the preview shows the menu chosen
-            icon = preview_icon(template, sample, ratio, VARIANT_SIZE)
+            icon = preview_icon(template, sample, ratio, VARIANT_SIZE, menu_id)
             choices.append((key, names.get(key, key), icon))
         current = next(
             (

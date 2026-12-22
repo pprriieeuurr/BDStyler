@@ -29,6 +29,7 @@ from bdstyler.core.menu_scaling import MenuChange, scaling_changes
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import Change
 from bdstyler.core.slots import SlotRemoval, empty_slots, plan_slot_removal, video_fields
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.tracks import (
     moved,
     moved_at,
@@ -81,6 +82,7 @@ from .commands import (
     ReorderElementsCommand,
     SetFieldCommand,
     SetGuidesCommand,
+    SetTitlePopupCommand,
 )
 from .document import ProjectDocument
 
@@ -605,7 +607,31 @@ def add_menu(doc: ProjectDocument, name: str | None = None) -> str:
 
 
 def delete_menu(doc: ProjectDocument, menu_id: str) -> None:
-    doc.undo_stack.push(RemoveMenuCommand(doc, menu_id))
+    """Removes a menu of the disc, or takes the pop-up menu of a title away from it."""
+    owner = doc.project.popup_owner(menu_id)
+    if owner is not None:
+        remove_popup(doc, owner.id)
+    else:
+        doc.undo_stack.push(RemoveMenuCommand(doc, menu_id))
+
+
+def add_popup(doc: ProjectDocument, title_id: str) -> str:
+    """Gives the title the standard pop-up menu, made from its tracks and chapters as they are
+    now (:mod:`bdstyler.core.standard_popup`); it takes the place of the one that the title has.
+    One undo step; returns the identifier of the menu.
+    """
+    title = doc.require_title(title_id)
+    text = tr("Créer le menu pop-up") if title.popup is None else tr("Refaire le menu pop-up")
+    popup = standard_popup(doc.project, title)
+    doc.undo_stack.push(SetTitlePopupCommand(doc, title_id, popup, text))
+    return popup.id
+
+
+def remove_popup(doc: ProjectDocument, title_id: str) -> None:
+    """Takes its pop-up menu away from the title, in one undo step (none if it has none)."""
+    if doc.require_title(title_id).popup is not None:
+        text = tr("Retirer le menu pop-up")
+        doc.undo_stack.push(SetTitlePopupCommand(doc, title_id, None, text))
 
 
 def add_title(doc: ProjectDocument, path: Path, analysis: Analysis | None = None) -> str:
