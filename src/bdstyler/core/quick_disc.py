@@ -81,9 +81,12 @@ def absolute(path: str | Path) -> Path:
     made = Path(path).absolute()
     if ".." not in made.parts:
         return made
-    if sys.platform == "win32":  # where ".." is read as text
-        return Path(os.path.abspath(made))
-    # up to the last "..", as the system goes; what follows it is kept as written
+    # Windows reads ".." as text; elsewhere the system follows the links that come before it
+    return Path(os.path.abspath(made)) if sys.platform == "win32" else _followed(made)
+
+
+def _followed(made: Path) -> Path:
+    """``made`` resolved up to its last "..", as the system goes; the rest is kept as written."""
     end = len(made.parts) - made.parts[::-1].index("..")
     return Path(*made.parts[:end]).resolve().joinpath(*made.parts[end:])
 

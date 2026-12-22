@@ -18,6 +18,7 @@ import pytest
 from PySide6.QtGui import QColor, QImage
 
 from bdstyler import cli
+from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.core import media_import, user_templates
 from bdstyler.core.project_io import load_project
 from bdstyler.core.slots import empty_slots
@@ -58,6 +59,13 @@ def config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     folder = tmp_path / "config"
     monkeypatch.setenv("BDSTYLER_CONFIG_DIR", str(folder))
     return folder
+
+
+@pytest.fixture(autouse=True)
+def tools_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``new`` and ``validate`` say when ffmpeg is missing: not every machine that runs the tests
+    has it, and these tests are about the project that is made."""
+    monkeypatch.setattr(BdmvkitWriter, "missing_requirements", lambda writer: [])
 
 
 @pytest.fixture(autouse=True)
