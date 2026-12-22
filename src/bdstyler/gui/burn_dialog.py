@@ -59,7 +59,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QCloseEvent, QGuiApplication, QResizeEvent, QShowEvent
+from PySide6.QtGui import QCloseEvent, QGuiApplication, QKeyEvent, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -1145,6 +1145,16 @@ class BurnDialog(FittedDialog):
         if left:
             _LOG.warning("%s", left_message(left))
         super().done(result)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        """Return typed in a field only takes its value. A dialog gives that key to its default
+        button, which would burn at once, and for good on a blank disc. A button that has the focus
+        answers it itself.
+        """
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self._busy:
