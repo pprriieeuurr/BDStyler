@@ -52,7 +52,7 @@ def choose(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     )
     monkeypatch.setattr(
         media_import,
-        "probe_media",
+        "probe_sound",
         lambda found: MediaInfo(path=found, duration_ms=185_300, audio=[AudioStreamInfo(index=0)]),
     )
     return path
@@ -112,7 +112,7 @@ def test_a_file_without_sound_is_refused_with_its_reason(
         raise ProbeError("ffprobe n'a pas pu lire « theme.mp3 »")
 
     said: list[str] = []
-    monkeypatch.setattr(media_import, "probe_media", probe)
+    monkeypatch.setattr(media_import, "probe_sound", probe)
     monkeypatch.setattr(
         QMessageBox,
         "warning",

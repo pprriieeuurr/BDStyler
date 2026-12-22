@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Final
 
 from bdstyler.encoders.ffmpeg import FfmpegError, find_ffmpeg, run_ffmpeg
+from bdstyler.encoders.tools import SOUND_INPUT
 from bdstyler.i18n import tr
 from bdstyler.tasks import BackendUnavailableError, CancelCheck, ToolError
 
@@ -119,14 +120,22 @@ def meter_layout(channels: int) -> str:
 
 
 def loudness_command(
-    ffmpeg: str, source: Path, stream: int | None, channels: int, duration_s: float | None
+    ffmpeg: str,
+    source: Path,
+    stream: int | None,
+    channels: int,
+    duration_s: float | None,
+    *,
+    sound: bool = False,
 ) -> list[str]:
     """The command that measures audio stream ``stream`` of ``source`` (``None``: its first one)
     as a track of ``channels`` channels, over its first ``duration_s`` seconds (``None`` or 0:
     all of it): the sound is decoded to nowhere through the meter, and its summary is in the log.
+    ``sound``: ``source`` is the music of a menu (:data:`~bdstyler.encoders.tools.SOUND_INPUT`).
     """
     command = [
-        ffmpeg, "-hide_banner", "-nostdin", "-v", "info", "-i", str(source),
+        ffmpeg, "-hide_banner", "-nostdin", "-v", "info",
+        *(SOUND_INPUT if sound else ()), "-i", str(source),
         "-map", f"0:{stream}" if stream is not None else "0:a:0",
     ]  # fmt: skip
     if duration_s:
@@ -154,6 +163,7 @@ def measure_loudness(
     ffmpeg: str | None = None,
     on_fraction: Callable[[float], None] | None = None,
     cancel: CancelCheck | None = None,
+    sound: bool = False,
 ) -> Loudness:
     """Measures audio stream ``stream`` of ``source`` (``None``: the first one) as a track of
     ``channels`` channels (see :func:`loudness_command`), the first ``duration_s`` seconds of it.
@@ -169,7 +179,7 @@ def measure_loudness(
     reader = _SummaryReader()
     try:
         run_ffmpeg(
-            loudness_command(executable, source, stream, channels, duration_s),
+            loudness_command(executable, source, stream, channels, duration_s, sound=sound),
             duration_s=duration_s or 0.0,
             on_fraction=on_fraction,
             cancel=cancel,
