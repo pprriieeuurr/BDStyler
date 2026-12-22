@@ -575,7 +575,9 @@ class TemplateStore:
     """
 
     def __init__(self, base: Path | None) -> None:
-        self.base = base
+        # absolute, as the projects made from a template name its copies: a relative one would
+        # be read from the folder of each project
+        self.base = None if base is None else base.absolute()
 
     @property
     def available(self) -> bool:
