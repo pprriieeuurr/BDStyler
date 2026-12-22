@@ -10,6 +10,28 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.6.1 — 2026-12-22
+
+Two fixes of the editor that came out of the work on 2.0: an element that is locked while it is selected no
+longer keeps the handles that resize it, and a command chosen with the arrows and Enter in the command
+search of the modern interface runs once instead of twice. Both were in every 1.x version until now (the
+second since 0.12.0); 2.0.0rc1 has both fixes, the 1.5 and 1.4 lines receive them in releases of their own
+(1.5.2 and 1.4.6), and the earlier lines, which are no longer followed, do not ([SECURITY](SECURITY.md)).
+Nothing changes in the project file or in what is written on a disc.
+
+### Fixed
+
+* **Locking an element while it is selected takes its resize handles away** (both interfaces of the
+  computer; the Android editor is not concerned). Locking a selected element, with the box **Locked** of the
+  **Properties** tab, the padlock of the layers, or Undo and Redo, left its eight handles on the menu, and
+  dragging one of them resized the element that the lock was to keep as it is. Unlocking a selected element
+  gave no handles back until it was selected again. The handles now follow the lock, and a handle ignores a
+  press on a locked element.
+* **A command chosen with the arrows and Enter in the command search runs once** (modern interface, since
+  0.12.0). The choice reached the search twice, from the field and from the list of results, so a command
+  that opens a dialog opened it twice, and a toggle was switched back. A click on a result already ran it
+  once.
+
 ## 1.6.0 — 2026-12-18
 
 Three changes to what a disc is made of. A video copied without encoding can have its chapters on the I
@@ -1244,7 +1266,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-160)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-161)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1563,7 +1585,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-160)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-161)).
 
 ## 1.1.3 — 2026-12-11
 
