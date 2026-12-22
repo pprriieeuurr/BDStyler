@@ -5,6 +5,7 @@ the File view, imported, exported, renamed, deleted, and dropped on the window.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -22,7 +23,7 @@ from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.screen_fit import FRAME_ROOM, FitScrollArea
 from bdstyler.gui.shell.file_view import HOME, NEW, FileView
 from bdstyler.gui.template_form import RenameTemplateDialog, SaveTemplateDialog, TemplateForm
-from bdstyler.models import Background, BackgroundKind, ImageElement, Project
+from bdstyler.models import Background, BackgroundKind, ImageElement, Project, new_id
 
 
 @pytest.fixture
@@ -710,6 +711,35 @@ def test_the_dialog_opens_inside_a_small_screen(
         assert area is not None
         scrolls = area.verticalScrollBar().isVisible()
         assert scrolls or area.widget().height() <= area.viewport().height()  # no box cut
+    finally:
+        dialog.close()
+
+
+@pytest.mark.parametrize(
+    "file", ["a.png", "fond_des_menus_vacances_en_bretagne_2025_version_finale_v3_1920x1080.png"]
+)
+def test_a_picture_of_every_menu_does_not_widen_the_dialog(
+    qapp: QApplication, on_screen: Callable[[QRect], None], tmp_path: Path, file: str
+) -> None:
+    on_screen(QRect(0, 0, 1280, 672))
+    project = build_template("series")
+    while len(project.menus) < 10:
+        name = f"Chapitres {len(project.menus) % 2}"  # two menus can bear one name: each counts
+        project.menus.append(replace(project.menus[0], id=new_id(), name=name))
+    shared = picture(tmp_path / file, "red")
+    for menu in project.menus:
+        menu.background = Background(kind=BackgroundKind.IMAGE, image_path=shared)
+    dialog = SaveTemplateDialog(project)
+    dialog.show()
+    try:
+        QApplication.processEvents()
+        area = dialog.findChild(FitScrollArea)
+        assert area is not None
+        assert dialog.width() <= 1280 - FRAME_ROOM.width()
+        assert not area.horizontalScrollBar().isVisible()
+        [row] = dialog.link_rows
+        assert row.box.text().endswith("(10 menus)")
+        assert file in row.box.toolTip() and "Chapitres 1" in row.box.toolTip()
     finally:
         dialog.close()
 

@@ -22,16 +22,20 @@ from PySide6.QtWidgets import (
 )
 
 from bdstyler.core.user_templates import MAX_NAME, TemplateFile, name_key, template_files
-from bdstyler.i18n import join_list, tr
+from bdstyler.i18n import join_list, tr, trn
 from bdstyler.models import Project
 
 from .design.dialog import ShellDialog
 from .design.style_dialogs import add_footer_box, section_title, size_to_content
 from .design.widgets import ElidedLabel, label
-from .qt_utils import breakable
+from .qt_utils import breakable, literal_tooltip
 from .screen_fit import FitScrollArea, bounded_height
 
 __all__ = ["RenameTemplateDialog", "SaveTemplateDialog", "TemplateForm"]
+
+#: The menus that a box names before it says only how many there are, and the width that its
+#: text takes at most, so that it does not widen the dialog: what is left out is in its tooltip.
+_NAMED_MENUS, _BOX_WIDTH = 3, 420
 
 
 @dataclass(frozen=True, slots=True)
@@ -165,7 +169,7 @@ class _LinkRow(QWidget):
     def __init__(self, item: TemplateFile, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.file = item.path
-        self._menus = item.menus
+        self._menus, self._menu_count = item.menus, item.menu_count
         self.box = QCheckBox()
         #: The file that the projects made from the template will read.
         self.path = ElidedLabel("", "muted", Qt.TextElideMode.ElideMiddle)
@@ -181,8 +185,17 @@ class _LinkRow(QWidget):
 
     def show_file(self, file: Path) -> None:
         """Names the row after ``file``, which the projects made from the template will read."""
-        text = tr("{file} ({menus})").format(file=file.name, menus=join_list(self._menus))
-        self.box.setText(text.replace("&", "&&"))  # a name, not an access key
+        every = join_list(self._menus)
+        menus, count = every, self._menu_count
+        if count > _NAMED_MENUS:  # a picture of every menu: how many says enough
+            menus = trn("{count} menu", "{count} menus", count).format(count=count)
+        self.box.ensurePolished()  # measured with the font of the interface
+        text = tr("{file} ({menus})").format(file=file.name, menus=menus)
+        metrics = self.box.fontMetrics()
+        shown = metrics.elidedText(text, Qt.TextElideMode.ElideMiddle, _BOX_WIDTH)
+        self.box.setText(shown.replace("&", "&&"))  # a name, not an access key
+        full = tr("{file} ({menus})").format(file=file.name, menus=every)
+        self.box.setToolTip(literal_tooltip(full) if shown != full else "")
         self.path.setText(str(file))
 
 

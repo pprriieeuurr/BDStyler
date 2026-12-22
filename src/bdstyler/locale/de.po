@@ -4248,6 +4248,7 @@ msgstr[0] "{count} Titel"
 msgstr[1] "{count} Titel"
 
 #: bdstyler/core/diagnosis.py bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/template_form.py
 #, python-brace-format
 msgid "{count} menu"
 msgid_plural "{count} menus"

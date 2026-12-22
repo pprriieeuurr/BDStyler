@@ -196,24 +196,26 @@ class TemplateFile:
 
     path: Path
     kind: str  # "image" or "music"
-    menus: tuple[str, ...]  # the names of the menus that use it
+    menus: tuple[str, ...]  # the names of the menus that use it, each once
+    menu_count: int  # how many menus use it: two can bear the same name
 
 
 def template_files(project: Project) -> list[TemplateFile]:
     """The pictures and musics that a template of ``project`` would copy, in the order of the
     menus.
     """
-    found: dict[tuple[Path, str], list[str]] = {}
-    for menu in template_project(project).menus:
+    found: dict[tuple[Path, str], dict[int, str]] = {}  # the menus, by their place
+    for index, menu in enumerate(template_project(project).menus):
 
-        def collect(path: Path, kind: str, name: str = menu.name) -> Path:
-            names = found.setdefault((path, kind), [])
-            if name not in names:
-                names.append(name)
+        def collect(path: Path, kind: str, place: int = index, name: str = menu.name) -> Path:
+            found.setdefault((path, kind), {})[place] = name
             return path
 
         _map_menu_files(menu, collect)
-    return [TemplateFile(path, kind, tuple(names)) for (path, kind), names in found.items()]
+    return [
+        TemplateFile(path, kind, tuple(dict.fromkeys(menus.values())), len(menus))
+        for (path, kind), menus in found.items()
+    ]
 
 
 def _files_of(project: Project) -> list[tuple[Path, str]]:
