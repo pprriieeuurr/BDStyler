@@ -45,9 +45,10 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > (1.6.0) has been played either. **No compatibility is promised** with other players: do not
 > burn anything counting on it. Burning has been tried on Windows only, with one drive —
 > and what 1.1.0 adds to it (copies, a disc folder, checking a disc) on the simulated burner of the tests
-> only. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
-> tried from its sources, on Windows): its Macs run macOS 15, and **no macOS 13 or 14 has started the
-> macOS applications**, built for macOS 13 since 1.2.0. The project editor of the Android application has
+> only. The applications for Windows and Linux have only been started by the CI (BDStyler was
+> tried from its sources, on Windows). BDStyler **was reported to work on macOS 13** (2026-12-22), for
+> which the macOS applications are built since 1.2.0; the Macs of the CI run macOS 15, and no macOS 14 has
+> started them yet. The project editor of the Android application has
 > not run on a phone yet, and its tablet window has only been seen once, with the third beta. Please report
 > what goes wrong.
 
@@ -332,8 +333,8 @@ installation. Uninstalling BDStyler leaves that folder in place.
   installs over the previous one.
 
 Each package is built, installed and started (self-test) by the continuous integration on its system; the
-Debian packages are also installed on a clean Debian. Beyond that, the Linux and macOS versions have not
-been used by anyone yet. The APK is only built there: the same ffmpeg, linked statically, compiles the
+Debian packages are also installed on a clean Debian. Beyond that, the Linux version has not
+been used by anyone yet; the macOS one was reported to work on macOS 13 (2026-12-22). The APK is only built there: the same ffmpeg, linked statically, compiles the
 sample disc of the application in an emulator. The application itself has been tried on one phone, before
 it had an editor.
 

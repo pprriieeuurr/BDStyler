@@ -112,9 +112,10 @@ yet: the size gauge turns amber above 90 % of the disc for that reason
 
 BDStyler runs on Windows, macOS and Linux: its tests run on all three for every change, and the continuous
 integration installs and starts each package there. On a real machine, BDStyler has been used from its
-sources, on Windows. The macOS applications are built for macOS 13 and newer, with an older Qt than those
+sources, on Windows, and it **was reported to work on macOS 13** (2026-12-22). The macOS applications are
+built for macOS 13 and newer, with an older Qt than those
 of Windows and Linux (6.11, the last one that accepts macOS 13); the machines of the continuous integration
-run macOS 15, and **no macOS 13 or 14 has started them yet**: the build only checks that nothing in the
+run macOS 15, and no macOS 14 has started them yet: the build checks that nothing in the
 application asks for a newer system. On Android, the quick disc was tried on one phone; the project editor has not been
 used on a phone yet ([Android in depth](11-android.md)).
 
@@ -361,8 +362,8 @@ measured on the windows of 1.6.0, not measured again on those of 2.0.
   encoders made, not on real DVDs or recordings ([Subtitles](03-subtitles.md)).
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
-* **macOS 13 and 14**: the macOS applications are built for them since 1.2.0, and no Mac that old has
-  started them yet ([Systems](#systems)).
+* **macOS 14**: the macOS applications are built for macOS 13 and newer since 1.2.0. BDStyler was
+  reported to work on macOS 13; no Mac with macOS 14 has started it yet ([Systems](#systems)).
 * **A video whose sound starts before its picture** (seen with an MPEG-TS file, as a television capture
   can be): the build counts the chapters and the end of the video from the start of the sound. With a
   sound 0.7 s ahead, each chapter started 0.7 s before the picture that the chapter editor showed, and
@@ -430,9 +431,9 @@ as it should be:
   the screen.
 * **The title bar that BDStyler draws on Windows** was not used with the mouse (moving, resizing by the
   edges, the Snap Layouts of Windows 11).
-* **The Windows, Linux and macOS applications** were only started by the continuous integration (the
-  window was run from its sources on Windows), no macOS older than 15 ran it ([Systems](#systems)), and
-  the menu bar at the top of the screen on macOS was not looked at.
+* **The Windows and Linux applications** were only started by the continuous integration (the
+  window was run from its sources on Windows). BDStyler was reported to work on macOS 13
+  ([Systems](#systems)), without a word on the menu bar at the top of the screen, which was not looked at.
 * **In a narrow pane**, the description of a track is cut in the tables of the **Title** tab (point at it
   to read it whole, or widen the pane), and the resolution of a menu, in the **Properties** tab, wraps
   onto two lines.
