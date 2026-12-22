@@ -5,9 +5,9 @@ vacaciones, un concierto…) y te gustaría un **disco Blu-ray** que lea un repr
 diseñado por ti. No hace falta saber cómo funciona un Blu-ray por dentro: la guía explica cada palabra la
 primera vez que aparece, y el [glosario](13-glossary-and-faq.md#glosario) las reúne todas.
 
-La guía sigue **BDStyler 2.0**, cuya ventana es nueva e igual en Windows, Linux y macOS
-([la ventana](04-the-window.md) muestra sus partes). La versión 2.0 crea los mismos discos que la versión
-1.6, salvo por los efectos de los menús (contornos, sombras, degradados, formas giradas, imágenes
+La guía sigue **BDStyler 2.1**, cuya ventana, nueva en la 2.0, es igual en Windows, Linux y macOS
+([la ventana](04-the-window.md) muestra sus partes). La versión 2.1 crea los mismos discos que la
+versión 1.6, salvo por los efectos de los menús (contornos, sombras, degradados, formas giradas, imágenes
 translúcidas) ([cómo conseguirla](02-installing.md#descargar-bdstyler)).
 
 Esta traducción sigue la [versión inglesa](../en/README.md), que es la de referencia. Las capturas de

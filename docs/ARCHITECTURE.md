@@ -1311,12 +1311,6 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
   stop, Ctrl+C once then twice (a real `SIGINT`), help without French in each language, a real disc compiled
   through `bdstyler-cli` then accepted by `inspect`; the build script's spec file run with stand-ins for
   PyInstaller, and its check of `bdstyler-cli` against the real one.
-* **A project from a template and videos, and the links of templates** (`tests/core/test_quick_disc.py`,
-  `tests/cli/test_templates_new.py`, `tests/cli/test_saved_settings.py`, `tests/core/test_template_links.py`,
-  `tests/gui/test_user_templates_gui.py`): the references of menus, pictures and texts, the slots and their
-  removal, each option of `new` and each refusal of it (nothing written), real videos analyzed where ffmpeg
-  is there; the links written, read, applied, refused for another kind of file or a changed template, kept by
-  a renaming and removed with the template; the sounds that are refused as a music.
   For subtitles: SRT reading (timing variants, encodings, styles, `{\anN}`, skipped blocks), merging of
   overlaps, guessed languages, plan (sources, numbering, track at start, button traps, rule shared with the
   panel), PGS encoder read back by `bdmvkit.pgs` (palette, cropping, ranges, compositions, split segments), Qt
@@ -1429,6 +1423,12 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
   and the changelog name alike; and the entry point itself: `main()` with and without a project, then **in a
   separate process, with an option of Qt before the project**. No test may open a modal dialog (the
   suite would wait for ever): the windows of these tests fail on any question they did not replace.
+* **A project from a template and videos, and the links of templates** (`tests/core/test_quick_disc.py`,
+  `tests/cli/test_templates_new.py`, `tests/cli/test_saved_settings.py`, `tests/core/test_template_links.py`,
+  `tests/gui/test_user_templates_gui.py`): the references of menus, pictures and texts, the slots and their
+  removal, each option of `new` and each refusal of it (nothing written), real videos analyzed where ffmpeg
+  is there; the links written, read, applied, refused for another kind of file or a changed template, kept by
+  a renaming and removed with the template; the sounds that are refused as a music.
 * **The picture of a title** (chapter editor and thumbnail dialog): the arithmetic on its own (the snapped
   instants and the steps at 23.976, 25 and 29.97 pictures a second, the last picture, the cache within its
   budget), the ffmpeg command (every option, the seek margin, the half millisecond, a failing or silent

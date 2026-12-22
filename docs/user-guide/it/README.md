@@ -5,8 +5,8 @@ un concerto…) e vorresti un **disco Blu-ray** che un lettore da salotto legga,
 te. Non serve sapere come funziona un Blu-ray all'interno: la guida spiega ogni parola la prima volta che
 compare, e il [glossario](13-glossary-and-faq.md#glossario) le raccoglie tutte.
 
-La guida segue **BDStyler 2.0**, la cui finestra è nuova ed è la stessa su Windows, Linux e macOS
-([la finestra](04-the-window.md) ne mostra le parti). La versione 2.0 crea gli stessi dischi della
+La guida segue **BDStyler 2.1**, la cui finestra, nuova nella 2.0, è la stessa su Windows, Linux e macOS
+([la finestra](04-the-window.md) ne mostra le parti). La versione 2.1 crea gli stessi dischi della
 versione 1.6, tranne che per gli effetti dei menu (contorni, ombre, sfumature, forme ruotate,
 immagini traslucide) ([come ottenerla](02-installing.md#scaricare-bdstyler)).
 
