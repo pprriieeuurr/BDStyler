@@ -59,6 +59,7 @@ from bdstyler.bdmv.capacity import BD25_BYTES, BD50_BYTES, Content, image_size, 
 from bdstyler.bdmv.pgs import Display, PgsError
 from bdstyler.bdmv.plan import SubtitlePlan, SubtitleSource, TitlePlan
 from bdstyler.core.bitmap_subtitles import produce as produce_bitmap_subtitles
+from bdstyler.core.button_pictures import missing_button_pictures
 from bdstyler.core.subtitle_look import InstalledFonts, font_note, subtitle_style
 from bdstyler.core.subtitle_reading import track_cues
 from bdstyler.core.subtitle_streams import not_drawn, write_displays
@@ -463,7 +464,7 @@ def _missing_videos(plan: DiscPlan) -> list[str]:
 
 def _missing_pictures(project: Project, readable: ReadablePicture | None) -> tuple[str, ...]:
     """Menu images missing, or that cannot be read (``readable``): the disc would be burned
-    without them.
+    without them. The pictures of the buttons come last (:mod:`bdstyler.core.button_pictures`).
     """
     found: list[str] = []
     for menu in project.menus:
@@ -502,7 +503,7 @@ def _missing_pictures(project: Project, readable: ReadablePicture | None) -> tup
                         "sa place."
                     ).format(menu=menu.name, image=element.path.name)
                 )
-    return tuple(found)
+    return tuple(found) + missing_button_pictures(project, readable)
 
 
 def _missing_font(

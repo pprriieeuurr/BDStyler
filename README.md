@@ -103,7 +103,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   more or less opaque — drawn into the picture of the menu, in full color (no player has shown a menu
   with them yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
   guides and the grid), rulers with guides you drag out of them, alignment and even spacing, grouping, a layers
-  list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), its
+  list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), which can show
+  **a picture** instead of the rounded box (one for the three states or one for each, since 2.1.0; no player
+  has shown one yet, and the qualification disc has a variant for it, `--image-buttons`:
+  [QUALIFICATION](docs/QUALIFICATION.md)), its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
   choose the audio track or the subtitles. A **simulation mode** lets you try the disc as with a remote
   control: its menus, the movies they start (chapter by chapter, with the tracks chosen), what follows the

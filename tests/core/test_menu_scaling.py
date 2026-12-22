@@ -7,6 +7,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 from fractions import Fraction
+from pathlib import Path
 from typing import Any, get_args, get_type_hints
 
 import pytest
@@ -25,6 +26,7 @@ from bdstyler.core.templates import templates
 from bdstyler.models import (
     Button,
     ButtonStyle,
+    FitMode,
     FontStyle,
     Guide,
     GuideOrientation,
@@ -492,6 +494,52 @@ class TestACopyIsMade:
         apply_menu_changes(menu, [change])
         guides.append(Guide(GuideOrientation.HORIZONTAL, 5))
         assert menu.guides == [Guide(GuideOrientation.VERTICAL, 100)]
+
+
+class TestThePicturesOfAButton:
+    """A picture is a file and a way of filling the button, not a length: going to another size
+    changes the button, and the picture follows it (it is fitted to the new size when drawn).
+    """
+
+    @staticmethod
+    def with_pictures() -> tuple[Menu, Button]:
+        menu = a_menu()
+        button = next(e for e in menu.elements if isinstance(e, Button))
+        button.style.image_path = Path("images/shared é.png")
+        button.style.image_fit = FitMode.CONTAIN
+        button.style.normal.image_path = Path("images/n.png")
+        button.style.activated.image_path = Path("images/a.png")
+        return menu, button
+
+    @pytest.mark.parametrize("target", [TO_720, TO_1080])
+    def test_the_pictures_and_the_fit_are_left_as_they_are(self, target: MenuResolution) -> None:
+        menu, _ = self.with_pictures()
+        menu.resolution = TO_720 if target is TO_1080 else TO_1080
+        scaled = next(e for e in scaled_menu(menu, target).elements if isinstance(e, Button))
+        assert scaled.style.image_path == Path("images/shared é.png")
+        assert scaled.style.image_fit is FitMode.CONTAIN
+        assert scaled.style.normal.image_path == Path("images/n.png")
+        assert scaled.style.selected.image_path is None
+        assert scaled.style.activated.image_path == Path("images/a.png")
+
+    def test_no_picture_is_among_the_changes(self) -> None:
+        menu, button = self.with_pictures()
+        fields = {change.field for change in scaling_changes(menu, TO_720)}
+        assert not {f for f in fields if "image" in f}
+        assert by_field(scaling_changes(menu, TO_720))[(button.id, "style.corner_radius")] == 16
+
+    def test_a_menu_with_pictures_has_the_changes_of_the_same_menu_without(self) -> None:
+        with_pictures, _ = self.with_pictures()
+        assert by_field(scaling_changes(with_pictures, TO_720)) == by_field(
+            scaling_changes(a_menu(), TO_720)
+        )
+
+    def test_the_menu_of_a_picture_is_a_copy(self) -> None:
+        menu, button = self.with_pictures()
+        scaled = scaled_menu(menu, TO_720)
+        scaled_button = next(e for e in scaled.elements if isinstance(e, Button))
+        scaled_button.style.image_path = Path("changed.png")
+        assert button.style.image_path == Path("images/shared é.png")
 
 
 class TestOrder:

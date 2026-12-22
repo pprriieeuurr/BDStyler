@@ -23,6 +23,8 @@ from bdstyler.core.project_io import load_project, save_project
 from bdstyler.models import (
     Background,
     BackgroundKind,
+    Button,
+    ButtonState,
     ImageElement,
     MediaInfo,
     Project,
@@ -237,3 +239,108 @@ class TestFinding:
         context = TaskContext(cancel=lambda: next(checks) == stop_after)
         with pytest.raises(OperationCancelled):
             find_in_folder([tmp_path / "x" / "c.mkv"], tmp_path, context=context)
+
+
+class TestThePicturesOfAButton:
+    """The pictures of a button (release 2.1.0) are paths of the model like the others: the walk
+    that makes them relative, finds them again and relinks them is the generic one, and nothing
+    in it names them.
+    """
+
+    @staticmethod
+    def project_with(shared: Path | None, *own: Path | None) -> tuple[Project, Button]:
+        """A project whose only button shows ``shared`` and, in each state, ``own``."""
+        project = Project.new("Boutons")
+        button = Button(label="Lire")
+        button.style.image_path = shared
+        for state, path in zip(ButtonState, own, strict=True):
+            button.style.for_state(state).image_path = path
+        project.menus[0].elements.append(button)
+        return project, button
+
+    def test_the_four_pictures_of_a_button_are_found(self, tmp_path: Path) -> None:
+        shared, normal, selected, activated = (tmp_path / f"{name}.png" for name in "wxyz")
+        project, _ = self.project_with(shared, normal, selected, activated)
+        assert sorted(project_paths(project)) == sorted([shared, normal, selected, activated])
+
+    def test_a_picture_that_a_button_uses_twice_is_listed_once(self, tmp_path: Path) -> None:
+        picture = tmp_path / "same.png"
+        project, _ = self.project_with(picture, picture, None, picture)
+        assert project_paths(project) == [picture]
+
+    def test_a_button_without_a_picture_adds_no_path(self) -> None:
+        project, _ = self.project_with(None, None, None, None)
+        assert project_paths(project) == []
+
+    def test_the_pictures_of_the_project_folder_are_saved_relative_and_found_again(
+        self, tmp_path: Path
+    ) -> None:
+        folder = tmp_path / "Mes disques"
+        shared = touch(folder / "images" / "fond.png")
+        own = touch(folder / "images" / "survol.png")
+        outside = touch(tmp_path / "ailleurs" / "dehors.png")
+        project, button = self.project_with(shared, None, own, outside)
+        project_file = folder / "disque.bdstyler"
+        save_project(project, project_file)
+        style = json.loads(project_file.read_text(encoding="utf-8"))["project"]["menus"][0][
+            "elements"
+        ][0]["style"]
+        assert style["image_path"] == "images/fond.png"
+        assert style["selected"]["image_path"] == "images/survol.png"
+        assert style["activated"]["image_path"] == outside.as_posix()
+        assert style["normal"]["image_path"] is None
+        assert button.style.image_path == shared  # the project in memory is not touched
+        loaded = load_project(project_file)
+        reloaded = loaded.menus[0].elements[0]
+        assert isinstance(reloaded, Button) and reloaded.style.image_path == shared
+        assert reloaded.style.selected.image_path == own
+        assert reloaded.style.activated.image_path == outside
+        assert missing_files(loaded) == []
+
+    def test_moving_the_project_folder_moves_its_pictures(self, tmp_path: Path) -> None:
+        folder = tmp_path / "avant" / "projet"
+        shared = touch(folder / "images" / "fond.png")
+        own = touch(folder / "états" / "normal.png")
+        project, _ = self.project_with(shared, own, None, None)
+        save_project(project, folder / "p.bdstyler")
+        moved = tmp_path / "après" / "projet renommé"
+        moved.parent.mkdir()
+        shutil.move(folder, moved)
+        loaded = load_project(moved / "p.bdstyler")
+        button = loaded.menus[0].elements[0]
+        assert isinstance(button, Button)
+        assert button.style.image_path == moved / "images" / "fond.png"
+        assert button.style.normal.image_path == moved / "états" / "normal.png"
+        assert missing_files(loaded) == []
+
+    def test_a_missing_picture_is_reported_once(self, tmp_path: Path) -> None:
+        gone, here = tmp_path / "perdue.png", touch(tmp_path / "là.png")
+        project, _ = self.project_with(gone, gone, here, gone)
+        assert missing_files(project) == [gone]
+
+    def test_a_missing_picture_of_one_state_is_reported(self, tmp_path: Path) -> None:
+        gone = tmp_path / "perdue.png"
+        project, _ = self.project_with(None, None, None, gone)
+        assert missing_files(project) == [gone]
+
+    def test_relinking_repairs_every_picture_of_the_button(self, tmp_path: Path) -> None:
+        lost, other = tmp_path / "old" / "a.png", tmp_path / "old" / "b.png"
+        found, other_found = tmp_path / "new" / "a.png", tmp_path / "new" / "b.png"
+        project, _ = self.project_with(lost, lost, other, None)
+        repaired = relink(project, {lost: found, other: other_found})
+        button = repaired.menus[0].elements[0]
+        assert isinstance(button, Button)
+        assert [button.style.image_path, button.style.normal.image_path] == [found, found]
+        assert button.style.selected.image_path == other_found
+        assert button.style.activated.image_path is None
+        assert button.style.image_for(ButtonState.ACTIVATED) == found  # the shared one shows
+        original = project.menus[0].elements[0]
+        assert isinstance(original, Button) and original.style.image_path == lost  # not touched
+
+    def test_the_search_by_name_finds_a_picture_in_a_folder(self, tmp_path: Path) -> None:
+        lost = tmp_path / "perdu" / "fond.png"
+        project, _ = self.project_with(lost, None, None, None)
+        new = touch(tmp_path / "retrouvé" / "fond.png")
+        found = find_in_folder(missing_files(project), tmp_path / "retrouvé")
+        assert found == {lost: new}
+        assert missing_files(relink(project, found)) == []

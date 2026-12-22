@@ -311,6 +311,25 @@ windows were not changed.
 * No video background yet: the background color is used.
 * No real thumbnail on a button yet: a play sign holds its place.
 * No sound on the buttons, no animated buttons.
+* **A picture on a button** (since 2.1.0), **not tried on a player yet**: a button shows one picture for its
+  three states or one for each, drawn the same way by the editor, by the disc on a computer and by the Android
+  application. On the disc all the buttons of a page share **one palette of 254 colors** and there is **no
+  dithering**: a flat logo is kept as it is as long as the pictures of the menu have 254 colors or fewer
+  together, and a photograph is cut into bands where its colors are smooth, the more visibly the more
+  pictures the menu holds ([Menus in depth](04-menus-in-depth.md#the-palette-of-the-buttons)). A photograph
+  weighs, in the stream of the menu, about half a byte for each pixel of each state (twelve buttons of
+  620 × 110 pixels, a different photograph for each state: 1.1 MB, against 0.14 MB for plain boxes), more with
+  grain, and it is **read back by software only**: where the packets of such a stream sit in the clip of the
+  menu was looked at on that disc (the last of them comes before the time the menu is shown, by the
+  arrival times that BDStyler writes, and they are crowded into a short moment: about 113 Mbit/s over
+  83 ms, where the stream of a disc is 48 Mbit/s), and **no player was tried with any of it**. A picture
+  that is missing or cannot be read is announced before the disc is written and leaves the plain box
+  ([the checks](../reference/checks.md#menus-and-buttons)).
+* **The qualification disc** made with `--image-buttons` ([QUALIFICATION.md](../QUALIFICATION.md), checklist S)
+  has six buttons that try the pictures on a player: a picture for each state, one picture whose border alone
+  changes, a picture with transparent parts on a plate, a smooth picture of more colors than a palette holds,
+  a picture that is not there and a button with none. The software checks read the pictures back from the clip of
+  the menu. Every row of it says **not tried on a player yet**.
 * Music is experimental.
 * The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
   and shapes: a button has none. A gradient is linear, between two colors; a shadow is one color, blurred;
@@ -417,9 +436,10 @@ it should be:
   tested, and their pictures were looked at, but **no player has shown a menu that has one**, and their
   controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
   texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
-* **A project saved by 2.0.0rc1 no longer opens in the releases before it, nor in the betas of 2.0**: the
-  project file is at schema 7 ([the project file](../reference/project-file.md),
-  [Files and settings](06-files-and-settings.md#the-project-file)).
+* **A project saved by 2.1.0 no longer opens in the releases before it**: the project file is at schema 8,
+  and 2.0.0rc1, which writes schema 7, refuses it ([the project file](../reference/project-file.md),
+  [Files and settings](06-files-and-settings.md#the-project-file)). The same goes for a project of 2.0.0rc1
+  in the releases before it and in the betas of 2.0 (schema 7).
   **A project of 2.0.0b3 is to be opened by 2.0.0rc1 or later**: it says schema 6, which releases 1.5 and
   1.6 know, so they open it, but they know none of its effects and drop them when they save it again. Keep a
   copy of the projects that you still want to open in another version.

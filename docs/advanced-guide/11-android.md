@@ -222,6 +222,28 @@ phone and the menus of a disc made on it show them as the computer does, the fon
 * **a shape turned by another angle** is drawn turned, but its frame and its handle are those of its box
   before it turns. On the computer they turn with the shape.
 
+**The pictures of the buttons** ([the picture of a button](04-menus-in-depth.md#the-picture-of-a-button)) are
+set with `set_element`, on the fields `style.image_path` (one picture for the three states, `""` takes it
+off), `style.image_fit` (`contain`, `cover` or `stretch`) and `style.<state>.image_path` for one state; one
+undo step each, a fit that does not exist refused with nothing changed. They are in `_element_state` under
+`style` (`image_path`, `image_fit`, `image_missing`, and `image_path` and `image_missing` in each state), so
+that **Give this look to the buttons** (`copy_style`, which copies the whole style) carries them. Every
+picture a button names is a file of the project like any other: it is listed among the missing files
+(kind `image`, under the name of the menu), found by **Find them on this phone**, and replaced by a
+relink. The picker of the application chooses among the images of the phone, as for the image of an
+element, and copies the file where it can be opened if it has to be.
+
+The picture of a button in the editor is drawn by the same code as the disc (`draw_button`), so its
+file is read by ffmpeg, in the application as on the computer. The name of the drawing (`picture_key`)
+then holds the file, the date it was written, its size and the fit, so that a file replaced under the
+same name is drawn again, and a button without a picture keeps the name it always had. Where that fails
+(a picture the phone cannot read, ffmpeg that does not start, a program that fails), the button is drawn as
+the box without any picture and the editor says nothing is wrong: the editor never fails for a picture. The
+**compilation** is stricter: with a picture that is there and no ffmpeg, it stops and says so, as for the
+other pictures of a menu. A project made on a computer with pictures on its buttons opens on the phone (schema 8), and a
+version of the application before 2.1.0 refuses it ([the project file](../reference/project-file.md#the-schemas)).
+None of it has been tried on a phone, and the buttons with a picture are **not tried on a player yet**.
+
 > [!WARNING]
 > The editor has not been used on a phone yet: keep a copy of a project before you save over it on the
 > phone.

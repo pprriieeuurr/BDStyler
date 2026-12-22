@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import math
 import re
-import shutil
-import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 from typing import NamedTuple
@@ -18,7 +16,6 @@ from typing import NamedTuple
 from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.core import effects
-from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.models import (
     BLACK,
@@ -45,24 +42,17 @@ from bdstyler.models.shapes import (
     drawing,
     quarter_box,
 )
-from bdstyler.tasks import BackendUnavailableError
 
 from . import RasterError
-from .canvas import Box, Canvas, Cover, Polygon, png
+from .canvas import Box, Canvas, Cover, Polygon, clipped, png
 from .fonts import read_face
+from .picture_decode import Decoded, decode
 
 __all__ = ["draw_button", "draw_element", "render_menu_assets"]
 
 #: Where Qt cuts a line: after spaces, after a hyphen (or one of a few signs) inside a word, around
 #: a dash.
 _CUTS = re.compile(r"(?<=[ \t])(?=[^ \t])|(?<=\w[-/!?…|])(?=[^\W\d])|(?<=[–—])(?=[^ \t])|(?=—)")
-#: The filters of ffmpeg that fit a picture to a frame.
-_FITS = {
-    FitMode.STRETCH: "scale={w}:{h}",
-    FitMode.COVER: "scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}",
-    FitMode.CONTAIN: "scale={w}:{h}:force_original_aspect_ratio=decrease,"
-    "pad={w}:{h}:-1:-1:color=black@0",
-}
 #: The share of the free room that stays at the left of a line.
 _ALIGNMENTS = {TextAlign.LEFT: 0.0, TextAlign.CENTER: 0.5, TextAlign.RIGHT: 1.0}
 
@@ -74,8 +64,12 @@ def render_menu_assets(
 
     ``plan`` must have been compiled from the *current* state of ``project``: if a menu or a
     button has disappeared or changed size since, :class:`RasterError` asks to recompile.
+
+    A picture that several buttons or menus show, at the same size, is read once for this call
+    (:mod:`bdstyler.raster.picture_decode`).
     """
     written: list[Path] = []
+    pictures_read: Decoded = {}
 
     def save(name: str, pixels: bytes, width: int, height: int) -> None:
         path = directory / name
@@ -91,7 +85,7 @@ def render_menu_assets(
                     "Le menu « {name} » a changé depuis la compilation du plan : recompilez."
                 ).format(name=menu_plan.name)
             )
-        save(menu_plan.background, _background(menu, fonts).rgb(), *menu.size)
+        save(menu_plan.background, _background(menu, fonts, pictures_read).rgb(), *menu.size)
         names: list[str] = []
         pictures: list[_Painter] = []
         for button_plan in menu_plan.buttons:
@@ -104,16 +98,16 @@ def render_menu_assets(
                 )
             for state in ButtonState:
                 names.append(button_plan.images.for_state(state))
-                pictures.append(_button(button, state, fonts))
+                pictures.append(_button(button, state, fonts, pictures_read))
         shared = share_palette([picture.rgba() for picture in pictures])
         for name, pixels, picture in zip(names, shared, pictures, strict=True):
             save(name, pixels, picture.width, picture.height)
     return written
 
 
-def _background(menu: Menu, fonts: Path) -> _Painter:
+def _background(menu: Menu, fonts: Path, read: Decoded | None = None) -> _Painter:
     """The color and the picture of the menu, then its visible elements, except the buttons."""
-    painter = _Painter(*menu.size, fonts)
+    painter = _Painter(*menu.size, fonts, read)
     screen = _Area(0, 0, *menu.size)
     painter.box(screen, BLACK)  # a translucent color is composed over black
     painter.box(screen, menu.background.color)
@@ -167,17 +161,35 @@ def draw_element(element: TextElement | ShapeElement, fonts: Path) -> Canvas:
     return painter
 
 
-def draw_button(button: Button, state: ButtonState, fonts: Path) -> Canvas:
-    """A button in ``state``, at its size, as the disc shows it."""
-    return _button(button, state, fonts)
+def draw_button(
+    button: Button, state: ButtonState, fonts: Path, read: Decoded | None = None
+) -> Canvas:
+    """A button in ``state``, at its size, as the disc shows it.
+
+    ``read``: the pictures already read by ffmpeg for what is drawn with this one, and where it
+    puts those it reads (:data:`~bdstyler.raster.picture_decode.Decoded`); none are kept without.
+    """
+    return _button(button, state, fonts, read)
 
 
-def _button(button: Button, state: ButtonState, fonts: Path) -> _Painter:
+def _button(
+    button: Button, state: ButtonState, fonts: Path, read: Decoded | None = None
+) -> _Painter:
+    """The fill of the state, the picture of the button in it, the border, then the label: the
+    border is over the picture, which is over the fill, and a picture that cannot be read leaves
+    the plain box.
+    """
     style = button.style.for_state(state)
-    painter = _Painter(button.rect.width, button.rect.height, fonts)
+    painter = _Painter(button.rect.width, button.rect.height, fonts, read)
     area = _Area(0, 0, painter.width, painter.height)
     radius = button.style.corner_radius
-    painter.box(area, style.fill, radius, style.border_color, style.border_width)
+    inside, ring = painter.box_shape(area, radius, style.border_width)
+    painter.fill(inside, RGBA.from_hex(style.fill))
+    picture = button.style.image_for(state)
+    if picture is not None:
+        painter.image(area, picture, button.style.image_fit, clip=inside)
+    if ring:
+        painter.fill(ring, RGBA.from_hex(style.border_color))
     padding = max(8.0, style.border_width + 4.0)
     content = area.inset(padding, padding / 2)
     if button.thumbnail_title_id is not None:  # a video: the sign that plays it
@@ -222,9 +234,10 @@ def _placed(outline: Sequence[Point], area: _Area) -> Polygon:
 class _Painter(Canvas):
     """Draws what the menus are made of."""
 
-    def __init__(self, width: int, height: int, fonts: Path) -> None:
+    def __init__(self, width: int, height: int, fonts: Path, read: Decoded | None = None) -> None:
         super().__init__(width, height)
         self._fonts = fonts
+        self._read = read
 
     def box(
         self,
@@ -240,18 +253,28 @@ class _Painter(Canvas):
         A border that fits well, as nearly all do, is what its two edges leave between them,
         each one the middle of the border moved by half of it; any other one takes more.
         """
+        inside, ring = self.box_shape(area, radius, thickness)
+        self.fill(inside, RGBA.from_hex(color))
+        if ring:
+            self.fill(ring, RGBA.from_hex(border))
+
+    @staticmethod
+    def box_shape(
+        area: _Area, radius: float, thickness: int
+    ) -> tuple[list[Polygon], list[Polygon]]:
+        """The outlines of what :meth:`box` fills with its color (the inside, which goes to the
+        middle of the border), and with its border (the ring, none without a border): so that a
+        picture can be laid between them.
+        """
         if thickness and not box_stroke_fits(area.width, area.height, radius, thickness):
             inside, ring = box_drawing(*area, radius, thickness)
-            self.fill([inside], RGBA.from_hex(color))
-            if ring:
-                self.fill(ring, RGBA.from_hex(border))
-            return
+            return [inside], ring
         half = thickness / 2
         edge = area.inset(half, half)  # the middle of the border: the color goes that far
-        self.fill([box_outline(*edge, radius)], RGBA.from_hex(color))
+        ring = []
         if thickness:
             ring = [box_outline(*edge, radius, half), box_outline(*edge, radius, -half)[::-1]]
-            self.fill(ring, RGBA.from_hex(border))
+        return [box_outline(*edge, radius)], ring
 
     def shape(self, area: _Area, element: ShapeElement) -> None:
         """The shape of an element whose box is the area, turned about the middle of that box,
@@ -353,26 +376,26 @@ class _Painter(Canvas):
                 polygons += face.polygons(glyph, font.size, left + x, round(top + ascent))
         return polygons, None if fits else area.pixels()
 
-    def image(self, area: _Area, path: Path | None, fit: FitMode, opacity: int = 100) -> bool:
-        """A picture fitted to the area, at ``opacity`` percent; ``False`` if it cannot be read."""
-        if path is None or not path.is_file():
-            return False
-        ffmpeg = shutil.which("ffmpeg")
-        if ffmpeg is None:
-            raise BackendUnavailableError(
-                tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
-            )
+    def image(
+        self,
+        area: _Area,
+        path: Path | None,
+        fit: FitMode,
+        opacity: int = 100,
+        clip: list[Polygon] | None = None,
+    ) -> bool:
+        """A picture fitted to the area, at ``opacity`` percent, and, if ``clip`` is given, only
+        where it is inside these outlines, with their smooth edges; ``False`` if it cannot be
+        read.
+        """
         left, top, right, bottom = area.pixels()
-        filters = f"format=gbrap,premultiply=inplace=1,{_FITS[fit]}"
-        command = [
-            ffmpeg, "-v", "error", "-nostdin", "-noautorotate", "-i", str(path),
-            "-vf", filters.format(w=right - left, h=bottom - top), "-frames:v", "1",
-            "-f", "rawvideo", "-pix_fmt", "rgba", "-",
-        ]  # fmt: skip
-        done = subprocess.run(command, capture_output=True, check=False)
-        if done.returncode:
+        pixels = decode(path, fit, right - left, bottom - top, self._read)
+        if pixels is None:
             return False
-        self.paste(effects.faded(done.stdout, opacity), right - left, left, top)
+        pixels = effects.faded(pixels, opacity)
+        if clip is not None:
+            pixels = clipped(pixels, right - left, clip, left, top)
+        self.paste(pixels, right - left, left, top)
         return True
 
     def missing(self, area: _Area, path: Path | None) -> None:

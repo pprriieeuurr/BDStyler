@@ -33,6 +33,53 @@ use **View**, at the bottom of the window: **Normal state**, **Selected state** 
 > Make the **Selected** state stand out clearly: a different background color, or a thick border. On a
 > television seen from a sofa, a subtle change goes unnoticed.
 
+## Pictures on a button
+
+Instead of the rounded box, a button can show a picture: an illustration, a photograph, an icon. It is
+chosen in the **Appearance (3 states)** section of the **Style** tab, with the same file types as a still
+image of the menu (PNG, JPEG, BMP, GIF, WebP or TIFF). A button with no picture is a box, as before.
+
+* **Image for the three states** (above the tabs of the states): one picture for the button, in its three
+  states. **…** chooses the file, **×** takes it off, and the field also accepts a path typed or pasted.
+  Below it, **Scaling** says how the picture fills the button: **Fill (crop)** (the default) covers it and
+  cuts what overflows, **Fit inside** shows the whole picture and leaves the background around it, and
+  **Stretch** gives it the shape of the button.
+* **Image**, at the bottom of each tab of the states (**Normal**, **Selected**, **Activated**): a picture for
+  that state alone, which that state shows **instead of** the one for the three states. Left empty, the
+  state shows the picture of the three states, or none if there is none.
+
+Each choice, change or removal is one step for **Ctrl+Z**. The picture is shown in the editor at once,
+in the state chosen with **View** at the bottom of the window.
+
+How it is drawn, from back to front: the **Background** color of the state, the picture, the **Border**,
+then the **label**. So:
+
+* the picture fills the whole button, the border included, and is cut to its rounded corners;
+* the **Background** is the plate behind the picture: it shows where the picture is transparent, and
+  through it where it is translucent. For a picture that should stand alone, make the background fully
+  transparent;
+* the **label** stays over the picture. Leave it empty for an illustration that carries its own text, or
+  pick a **Text** color that reads on the picture;
+* with one picture for the three states, what tells the states apart is what is drawn over it: a
+  translucent **Background**, a thick **Border** in a clear color on **Selected**, the color of the text.
+  Or give the **Selected** state a picture of its own.
+
+> [!WARNING]
+> A picture that is not there when the disc is made (moved, deleted) or that cannot be read leaves the
+> plain box in that state: the background, the border and the label, with no mark on it. The **Compile
+> disc** dialog warns about it, naming the menu, the button and the file, before anything is encoded, and
+> the disc is still made. In the editor the plain box shows at once.
+
+> [!NOTE]
+> The buttons of a menu share **254 colors** in all. A picture made of a few flat colors keeps them; a
+> photograph is reduced to the colors left, so it can show **bands** where it fades, and many buttons with
+> many photographs make the reduction coarser for all of them. A picture is also reduced to the size of the
+> button, so a very large photograph weighs no more on the disc than a small one. Pictures on the buttons
+> are **not tried on a player yet**: make a rewritable disc or a folder first
+> ([Making the disc](09-making-the-disc.md)), and try it on your player.
+
+[How the picture is drawn and written to the disc](../../advanced-guide/04-menus-in-depth.md#the-picture-of-a-button).
+
 ## What a button does: its actions
 
 The **Actions on activation** section of the **Properties** tab lists what happens when the viewer presses

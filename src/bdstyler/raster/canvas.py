@@ -13,7 +13,7 @@ from itertools import pairwise
 from bdstyler.core.effects import Gradient
 from bdstyler.models import RGBA
 
-__all__ = ["Box", "Canvas", "Cover", "Polygon", "Run", "png", "runs"]
+__all__ = ["Box", "Canvas", "Cover", "Polygon", "Run", "clipped", "png", "runs"]
 
 #: A closed outline, in pixels, y downwards.
 Polygon = list[tuple[float, float]]
@@ -46,6 +46,22 @@ def runs(polygons: Iterable[Polygon], box: Box) -> Iterator[Run]:
             share = min(255, round(abs(inside) * 255))
             if share and max(x, left) < min(following, right):
                 yield y, max(x, left), min(following, right), share
+
+
+def clipped(pixels: bytes, width: int, polygons: Iterable[Polygon], left: int, top: int) -> bytes:
+    """A picture whose corner is at (``left``, ``top``) (four bytes a pixel, the colors multiplied
+    by the opacity, ``width`` pixels a line) cut to the inside of the outlines: each pixel is
+    kept by as much as the outlines cover it, as :meth:`Canvas.fill` lays a color, and goes
+    where they do not.
+    """
+    box = left, top, left + width, top + len(pixels) // (4 * width)
+    cut = bytearray(len(pixels))
+    for y, start, end, share in runs(polygons, box):
+        first = 4 * ((y - top) * width + start - left)
+        last = 4 * ((y - top) * width + end - left)
+        part = pixels[first:last]
+        cut[first:last] = part if share == 255 else part.translate(_shares(share))
+    return bytes(cut)
 
 
 def _cross(line: defaultdict[int, float], x0: float, x1: float, height: float) -> None:

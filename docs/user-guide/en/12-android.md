@@ -49,6 +49,13 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
   * **Menus**: touch an item to select it, drag it to move it, drag its corner to resize it. Add texts,
     images, shapes and buttons; set their colors, the actions of the buttons and their navigation; the
     background and the music of the menu; add, duplicate or delete menus, and choose the main menu.
+    A button can show a picture ([Buttons](07-buttons.md#pictures-on-a-button)): in its **Look**, **Picture of
+    the three states** with its **Scaling**, and **Picture of this state** for the state chosen above it;
+    **Choose…** takes a picture of the phone and **Remove** takes it off. A picture that is missing is said
+    under its name, and **Give this look to the buttons** carries the pictures with the colors. A
+    picture that is missing or that cannot be read leaves the plain box for that button, in the editor and on
+    the disc, as on a computer; a disc whose picture is there but that the application cannot draw because
+    ffmpeg is missing is not made, as for any other picture of a menu.
     The effects of a text, an image and a shape are set here too, with the same fields and the same
     limits as on a computer: **Outline**, **Shadow**, **Opacity**, **Rotation** and **Gradient** (see
     [Menus](06-menus.md#texts)). The menu is drawn with them. The **−** and **+** buttons of an angle go

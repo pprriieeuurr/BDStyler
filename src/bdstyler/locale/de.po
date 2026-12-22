@@ -573,7 +573,7 @@ msgid "Menu « {menu} » : durée de {file} inconnue."
 msgstr "Menü „{menu}“: Dauer von {file} unbekannt."
 
 #: bdstyler/bdmv/bdmvkit_writer.py bdstyler/encoders/ffmpeg.py
-#: bdstyler/raster/menus.py
+#: bdstyler/raster/picture_decode.py
 #, python-brace-format
 msgid "« ffmpeg » est introuvable : {hint}."
 msgstr "„ffmpeg“ wurde nicht gefunden: {hint}."
@@ -3596,6 +3596,32 @@ msgid "{count} écran n'a pas pu être gravé ({causes})"
 msgid_plural "{count} écrans n'ont pas pu être gravés ({causes})"
 msgstr[0] "{count} Bild konnte nicht gebrannt werden ({causes})"
 msgstr[1] "{count} Bilder konnten nicht gebrannt werden ({causes})"
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : l'image « {image} » du bouton « {button} » est introuvable "
+"; le bouton sera gravé sans elle (couleur de fond, bordure et texte)."
+msgstr ""
+"Menü „{menu}“: Das Bild „{image}“ der Schaltfläche „{button}“ wurde nicht "
+"gefunden; die Schaltfläche wird ohne das Bild gebrannt (Hintergrundfarbe, "
+"Rahmen und Text)."
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : l'image « {image} » du bouton « {button} » ne peut pas "
+"être lue (fichier abîmé ou format inconnu) ; le bouton sera gravé sans elle "
+"(couleur de fond, bordure et texte)."
+msgstr ""
+"Menü „{menu}“: Das Bild „{image}“ der Schaltfläche „{button}“ ist nicht "
+"lesbar (beschädigte Datei oder unbekanntes Format); die Schaltfläche wird "
+"ohne das Bild gebrannt (Hintergrundfarbe, Rahmen und Text)."
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid "n° {number}"
+msgstr "Nr. {number}"
 
 #: bdstyler/core/chapter_detection.py
 msgid "Images noires"
@@ -7089,6 +7115,53 @@ msgstr ""
 "Abbilds zum Löschen freigegeben haben: Es wurde nichts geschrieben. Starten "
 "Sie den Brennvorgang erneut."
 
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Contenir"
+msgstr "Einpassen"
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Remplir (rogner)"
+msgstr "Füllen (beschneiden)"
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Étirer"
+msgstr "Strecken"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "Image des trois états"
+msgstr "Bild für alle drei Zustände"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "(aucune — boîte seule)"
+msgstr "(keines — nur Rechteck)"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid ""
+"Une image pour les trois états. Elle est dessinée sur le fond du bouton, "
+"sous sa bordure et son texte."
+msgstr ""
+"Ein Bild für alle drei Zustände. Es wird über den Hintergrund der "
+"Schaltfläche gezeichnet, unter ihren Rahmen und ihren Text."
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Ajustement"
+msgstr "Skalierung"
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/layer_rows.py
+#: bdstyler/gui/main_window.py bdstyler/gui/properties_panel.py
+msgid "Image"
+msgstr "Bild"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "(celle des trois états)"
+msgstr "(das der drei Zustände)"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "L'image de cet état seul. Vide : l'état montre l'image des trois états."
+msgstr ""
+"Das Bild nur dieses Zustands. Leer: Der Zustand zeigt das Bild aller drei "
+"Zustände."
+
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
 msgstr "Beginn"
@@ -8002,11 +8075,6 @@ msgstr "Schaltfläche"
 #: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
 msgid "Texte"
 msgstr "Text"
-
-#: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
-#: bdstyler/gui/properties_panel.py
-msgid "Image"
-msgstr "Bild"
 
 #: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
 #: bdstyler/gui/properties_panel.py
@@ -9146,6 +9214,10 @@ msgid "Parcourir"
 msgstr "Durchsuchen"
 
 #: bdstyler/gui/properties_panel.py
+msgid "Retirer le fichier"
+msgstr "Datei entfernen"
+
+#: bdstyler/gui/properties_panel.py
 msgid " px"
 msgstr " px"
 
@@ -9205,24 +9277,8 @@ msgid "Couleur"
 msgstr "Farbe"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Remplir (rogner)"
-msgstr "Füllen (beschneiden)"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Contenir"
-msgstr "Einpassen"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Étirer"
-msgstr "Strecken"
-
-#: bdstyler/gui/properties_panel.py
 msgid "Ajustement du fond"
 msgstr "Skalierung des Hintergrunds"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Ajustement"
-msgstr "Skalierung"
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Vidéo"

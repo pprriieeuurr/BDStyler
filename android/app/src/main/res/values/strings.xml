@@ -179,6 +179,9 @@
     <string name="action_subtitle">Subtitle track (0: off)</string>
     <string name="button_look">Look</string>
     <string name="button_state">State</string>
+    <string name="button_picture">Picture of the three states</string>
+    <string name="button_picture_state">Picture of this state</string>
+    <string name="button_picture_state_hint">None: this state shows the picture of the three states.</string>
     <string name="button_copy_menu">Give this look to the buttons of this menu</string>
     <string name="button_copy_project">Give it to every button of the project</string>
     <string name="button_navigation">Navigation with the remote</string>

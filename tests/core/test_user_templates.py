@@ -293,8 +293,10 @@ def test_every_file_of_the_model_is_handled() -> None:
                     found.add((name, field.name))
     assert found == {
         ("Background", "image_path"),  # kept
+        ("ButtonStyle", "image_path"),  # kept
         ("ImageElement", "path"),  # kept
         ("MenuMusic", "path"),  # kept
+        ("StateStyle", "image_path"),  # kept
         ("Background", "video_path"),  # left out
         ("MediaInfo", "path"),  # left out with the video of a title
         ("SubtitleTrack", "path"),  # left out

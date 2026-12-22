@@ -34,6 +34,7 @@ from pathlib import Path
 
 from bdstyler.core import media_import, qualification_menu
 from bdstyler.core import qualification_bitmap as bitmaps
+from bdstyler.core import qualification_buttons as pictures
 from bdstyler.core import qualification_formats as formats
 from bdstyler.core import qualification_subtitles as looks
 from bdstyler.core.navigation import auto_navigation
@@ -177,6 +178,7 @@ class QualificationSources:
     interlaced: Path | None = None  # source coded with fields (``--interlaced``) + AC-3 tone
     cadence: Path | None = None  # progressive source at twice the rate of the disc (``--cadence``)
     formats: tuple[Path, ...] = ()  # the files of ``--subtitle-formats``, as ``formats.TRACKS``
+    buttons: Path | None = None  # the folder of the pictures of ``--image-buttons``
 
 
 # --------------------------------------------------------------------------- #
@@ -309,6 +311,7 @@ def build_project(
     subtitle_look: str | None = None,
     bitmap_subtitles: bool = False,
     subtitle_formats: bool = False,
+    image_buttons: bool = False,
 ) -> Project:
     """The disc's project: two titles (three with an interlaced source, four with a source at
     twice the rate of the disc), three menus (main, chapters, language tests).
@@ -351,6 +354,8 @@ def build_project(
     ``--bitmap-subtitles``, ``--subtitle-formats``; since 1.5.0, not tried on a player yet): a look
     of the subtitles, two picture tracks, four subtitle files (``sources.formats``); each alone,
     each in its module (``qualification_subtitles``, ``_bitmap``, ``_formats``).
+    ``image_buttons`` (``--image-buttons``, since 2.1.0, not tried on a player yet): the six
+    buttons of the main menu show pictures (``sources.buttons``); alone, in its own module.
     """
     alone = any((music, sources.interlaced, cadence_rate, native_fields, keep_audio, loudness))
     copying = chosen(
@@ -515,6 +520,8 @@ def build_project(
         bitmaps.configure(project)
     if subtitle_formats:
         formats.add_files(project, sources.formats)
+    if image_buttons:
+        pictures.configure(project, sources.buttons)
     return project
 
 

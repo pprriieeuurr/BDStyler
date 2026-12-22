@@ -67,7 +67,9 @@ page (and on **Home**, which shows the first ones of that list). Choose it on **
 What a template keeps:
 
 * the menus, with their pictures and their music (a looping video background becomes a solid color), their
-  guides, the groups of their elements and the effects of these;
+  guides, the groups of their elements and the effects of these; from 2.1.0, the pictures of the buttons
+  too (the one that the three states of a button share, and the one of each state), which are kept in the
+  file as any other picture of the template;
 * the titles, each one as an empty slot with its name and what it plays when it ends; the buttons still
   lead to them;
 * what the disc starts with, and how the colors follow the color schemes of a template;
@@ -87,16 +89,19 @@ assets/image2.jpg
 assets/music1.mp3
 ```
 
+The pictures are those of the background, of the image elements and of the buttons. A picture used in
+several places, by several buttons for instance, is stored once.
+
 `template.json` holds:
 
 ```text
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "2.0.0rc1",
+  "app_version": "2.1.0",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 7,
+  "schema_version": 8,
   "project": { … the project, as in a project file … }
 }
 ```
@@ -104,8 +109,10 @@ assets/music1.mp3
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes. A template has the schema of the project file: one saved by
-2.0.0rc1 is schema 7 (the [effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) are
-in it), and BDStyler 1.6 and the releases before it, 2.0.0b3 and the earlier betas of 2.0 refuse it. One
+2.1.0 is schema 8 (the pictures of the buttons are in it, whether or not it has any), and BDStyler
+2.0.0rc1 and the releases before it refuse it. One saved by 2.0.0rc1 is schema 7 (the
+[effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) are in it), and BDStyler 1.6
+and the releases before it, 2.0.0b3 and the earlier betas of 2.0 refuse it. One
 of release 1.5 or 1.6 is schema 6, which 1.4 and the releases before it refuse; one of 2.0.0b3 is schema 6
 too, and 1.5 and 1.6 read it without its effects. A template of an earlier schema is brought up to date
 like a project ([Files and settings](06-files-and-settings.md#the-project-file)).

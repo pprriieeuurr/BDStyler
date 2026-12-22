@@ -20,7 +20,7 @@ video format of the disc) by the painters of the editor itself:
 
 So only the buttons change on screen. A text, an image or a shape placed over a button belongs to the
 background: it stays the same whatever the state of the button. Put into the button itself (its **Text**,
-its fills, its borders) what must change when it is selected.
+its fills, its borders, its picture) what must change when it is selected.
 
 Other things to know:
 
@@ -126,6 +126,42 @@ The undo is the exact way back, since it restores the saved values. The elements
 so the navigation of the buttons and the default button of the menu are those of the menu before. The
 checks of a converted menu are the same as for any menu, in the pixels of its new size.
 
+## The picture of a button
+
+Since 2.1.0 a button can show a picture instead of the rounded box. The fields are in
+[the project file](../reference/project-file.md#button-style): one picture for the three states of the
+button, or one for each state (which wins for that state), and how the picture fills the button. The editor,
+the disc written on the computer and the Android application draw it the same way, in this order:
+
+1. **the fill** of the state, which is the plate behind the picture. A plate that is not clear shows where
+   the picture is transparent, and through it where it is translucent; nothing tints the picture and
+   nothing changes the fill by itself, so a picture with no plate is a button with a clear fill;
+2. **the picture**, fitted into the **whole** button, the border included (not into the space left for the
+   text), and cut to the rounded outline of the fill, so that the corners stay round whatever the picture
+   is. The fit is the one of the button: **cover** fills the button and cuts what overflows, **contain**
+   shows all of the picture and lets the plate show around it, **stretch** gives it the shape of the
+   button. A picture of exactly the size of the button is not scaled, whatever the fit;
+3. **the border** of the state, over the picture: a translucent border lets the picture show under it;
+4. **the text**, over everything.
+
+With one picture for the three states, what tells them apart is what is drawn over it: the fill (a
+translucent plate tints it), the border and the color of the text. A **Selected** state with a thick
+colored border over the picture that the other two share is one way.
+
+A picture that cannot be read (the file is missing, it is not a picture, or the program that reads it,
+ffmpeg, gives up) leaves the plain box in that state: fill, border and text, with no mark on it, and the
+disc is still written. A state whose own picture cannot be read does not show the shared one instead. A file
+that is missing is reported with the others of the project ([Paths, and moving a
+project](06-files-and-settings.md#paths-and-moving-a-project)). Both cases are also **announced before
+anything is encoded**, in the checks of the compilation and of `bdstyler-cli validate`, one sentence for
+each picture of each button that is burned, with the name of the menu, of the button and of the file
+([the checks](../reference/checks.md#menus-and-buttons)): a warning, which does not stop the compilation.
+Without ffmpeg, a picture that is there cannot be drawn, as for the other pictures of a menu.
+
+On the disc, the pictures of all the buttons of a menu share the 254 colors of [the
+palette](#the-palette-of-the-buttons): a picture made of a few flat colors is kept as it is, a
+photograph is reduced with the others. How a player shows these pictures is **not tried on a player yet**.
+
 ## The palette of the buttons
 
 An IG stream gives a menu **one palette of 256 entries**, shared by the three pictures of all its buttons.
@@ -146,10 +182,30 @@ antialiasing, takes the nearest one. Left to itself, `bdmvkit` would drop the lo
 until few enough colors remain: a faint fill would disappear, and colors would move by up to 31 levels
 out of 255 on the templates.
 
+A menu of boxes and text has a thousand colors or so, and the choice above looks at all of them. The
+pictures that a button may show (since 2.1.0) have far more: a photograph of 620 × 110 pixels easily has
+tens of thousands, and twelve buttons of three photographs each, hundreds of thousands, where looking at
+every one would take about forty seconds on the computer and the window would wait. **Up to 16,384 different
+colors in the pictures of a menu nothing changes**: the choice is the one described above, and a menu of
+boxes and text, which is far below that number, is written as it always was. Above it, BDStyler first gathers
+the colors that share their five upper bits in each channel (more bits are dropped if that still leaves more
+than 16,384 groups), stands for each group by the color that most pixels have, and chooses the 254 colors
+among the groups with the same rule; each pixel then takes the entry of its group. The work no longer grows
+with the number of colors: the twelve buttons above take about 2.5 seconds, and the pictures lose about as much as with
+the full choice (measured: a mean difference of 4.0 levels out of 255 against 4.4 with the full choice, and
+52 levels for the worst pixel against 33). **There is no dithering**: a smooth gradient or a sky is cut into
+bands, the more visibly the more pictures the buttons of the menu hold, since they all share the 254
+entries. The pictures of a menu also weigh: about half a byte for each pixel of each state in the stream of
+the menu for the photographs measured (twelve buttons of 620 × 110 pixels with a different photograph for
+each state: 1.1 MB, against 0.14 MB for plain boxes), and a photograph with grain will weigh more. Nothing of
+this has been **tried on a player yet**.
+
 In practice:
 
 * buttons in a few flat colors are reproduced exactly; many colors, gradients of opacity or a busy
   picture inside the buttons of one menu share the 254 entries;
+* a logo or a flat drawing on a button is kept as it is as long as all the pictures of the menu together
+  have 254 colors or fewer; a photograph is reduced, and shows bands where its colors are smooth;
 * the background has no such limit: put photos and gradients there.
 
 ## Navigation

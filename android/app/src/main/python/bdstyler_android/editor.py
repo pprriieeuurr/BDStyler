@@ -153,7 +153,7 @@ from bdstyler.models import (
     valid_subtitle_offset,
     validate_project,
 )
-from bdstyler_android import films_disc
+from bdstyler_android import button_pictures, films_disc
 from bdstyler_android.rendering import installed_fonts
 
 #: Steps that can be undone.
@@ -209,6 +209,7 @@ _ELEMENT_FIELDS: Mapping[type[MenuElement], set[str]] = {
     Button: _COMMON
     | _FONT
     | {"label", "style.corner_radius", "thumbnail_title_id", "thumbnail_time"}
+    | button_pictures.FIELDS
     | {
         f"style.{state.value}.{field}"
         for state in ButtonState
@@ -603,6 +604,9 @@ class Editor:
             for element in menu.elements:
                 if isinstance(element, ImageElement) and element.path is not None:
                     yield element.path, "image", menu.name
+                if isinstance(element, Button):
+                    for picture in button_pictures.pictures_of(element):
+                        yield picture, "image", menu.name
 
     def _missing(self) -> dict[Path, dict[str, Any]]:
         """The files that the disc needs and that are not there, by path."""
@@ -1490,7 +1494,7 @@ def _converted(name: str, value: Any) -> Any:
     """A value from JSON, as the field ``name`` holds it."""
     if name == "align":
         return TextAlign(value)
-    if name == "fit":
+    if name in ("fit", "image_fit"):
         return FitMode(value)
     if name == "shape":
         return ShapeKind(value)
@@ -1670,13 +1674,18 @@ def _element_state(element: MenuElement, lost: set[Path]) -> dict[str, Any]:
                 "border_color": style.for_state(each).border_color,
                 "border_width": style.for_state(each).border_width,
                 "text_color": style.for_state(each).text_color,
+                **button_pictures.look_state(style.for_state(each), lost),
             }
             for each in ButtonState
         }
         state.update(
             label=element.label,
             font=_font_state(element.font),
-            style={"corner_radius": style.corner_radius, **looks},
+            style={
+                "corner_radius": style.corner_radius,
+                **button_pictures.style_state(style, lost),
+                **looks,
+            },
             navigation={way.value: element.navigation.get(way) for way in Direction},
             actions=[_action_state(action) for action in element.actions],
             thumbnail_title_id=element.thumbnail_title_id,

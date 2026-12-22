@@ -1706,6 +1706,91 @@ def test_each_value_of_the_state_of_an_element_is_read_from_the_key_of_its_name(
                 assert re.fullmatch(rf'element\.\w+\("{key}"\)', read), f"{kind}.{name}: {read}"
 
 
+def test_each_key_of_the_style_of_a_button_and_of_its_states_is_read(
+    bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The picture of a button, as the application reads it, is made of every key that the core
+    says of the style and of each state: the one that the states share, how it is fitted, whether
+    its file is missing, and the picture of each state alone.
+    """
+    monkeypatch.setattr(media_import, "probe_media", probe)
+    answers = rich_answers(bridge, tmp_path)
+    elements = [element for menu in answers["state"]["menus"] for element in menu["elements"]]
+    buttons = [element for element in elements if element["kind"] == "button"]
+    state = dict(sources())["EditorState.kt"]
+    parsed = function(state, "parseElement")
+    read = {
+        receiver: set(re.findall(rf'\b{receiver}\.\w+\("(\w+)"', parsed))
+        for receiver in ("style", "look")
+    }
+    looks = ("normal", "selected", "activated")
+    written_style = merged([button["style"] for button in buttons]) - set(looks)
+    written_look = merged([button["style"][each] for button in buttons for each in looks])
+    assert read["style"] - set(looks) == written_style
+    assert read["look"] == written_look
+    assert {"image_path", "image_fit", "image_missing"} <= written_style
+    assert {"image_path", "image_missing"} <= written_look
+
+
+def test_each_value_of_the_look_of_a_button_is_read_from_the_key_of_its_name() -> None:
+    """Two paths, or two switches, given for each other compile: the picture of a state would
+    show as the one of the three states, or a missing file as one that is there.
+    """
+    state = dict(sources())["EditorState.kt"]
+    parsed = function(state, "parseElement")
+    [look] = made(state, parsed, "LookState")
+    assert list(look) == declared(state, "LookState")
+    for name, read in look.items():
+        key = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", name).lower()
+        assert re.fullmatch(rf'look\.\w+\("{key}"\)', read), f"{name}: {read}"
+    for name, getter in (
+        ("imagePath", "stringOrNull"),
+        ("imageFit", "getString"),
+        ("imageMissing", "getBoolean"),
+    ):
+        key = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", name).lower()
+        assert f'{name} = style.{getter}("{key}")' in parsed, name
+
+
+def test_the_picture_of_a_button_is_chosen_among_the_files_of_the_phone(
+    editor: ModuleType,
+) -> None:
+    """The picture of the three states, or of one state, is picked as an image of the phone and
+    set as the field of the same name of the button: a field that the editor takes, which the
+    rows of the properties set when it is taken off.
+    """
+    text = dict(sources())
+    editor_kt, screen = text["Editor.kt"], text["EditorScreen.kt"]
+    assert (
+        "data class ButtonImage(val menuId: String, val elementId: String, val state: String)"
+        in (editor_kt)
+    )
+    choosing = block(screen, "val choose: (Purpose) -> Unit =")
+    images = choosing.split('document.launch(arrayOf("image/*"))')[0]
+    assert "purpose is Purpose.ButtonImage" in images
+    assert 'arrayOf("audio/*")' not in images and 'arrayOf("*/*")' not in images
+    picked = block(editor_kt, "fun picked(")
+    branch_of_picture = picked[picked.index("is Purpose.ButtonImage") :]
+    branch_of_picture = branch_of_picture[: branch_of_picture.index("is Purpose.BackgroundImage")]
+    assert 'edit(\n                        "set_element"' in branch_of_picture
+    fields = set(re.findall(r'"(style(?:\.\$\{purpose\.state\})?\.image_path)"', branch_of_picture))
+    assert fields == {"style.image_path", "style.${purpose.state}.image_path"}
+    taken = editor._ELEMENT_FIELDS[Button]
+    assert "style.image_path" in taken
+    assert {f"style.{state}.image_path" for state in ("normal", "selected", "activated")} <= taken
+    properties = text["Properties.kt"]
+    for field in ("style.image_path", "style.image_fit", "style.$state.image_path"):
+        assert f'set("{field}"' in properties, field
+    asked = {
+        name: re.findall(r"Purpose\.ButtonImage\(([^)]*)\)", function(properties, name))
+        for name in ("ButtonPictureFields", "ButtonStatePictureField")
+    }
+    assert asked == {
+        "ButtonPictureFields": ['menu.id, element.id, ""'],  # the three states
+        "ButtonStatePictureField": ["menu.id, element.id, state"],  # the state shown
+    }
+
+
 def refreshing() -> str:
     """The body of ``refreshPictures`` of Editor.kt, which asks the core for the pictures of the
     menu shown.

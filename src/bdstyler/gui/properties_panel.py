@@ -81,6 +81,7 @@ from bdstyler.models.shapes import ROUNDED
 from bdstyler.tasks import ToolError
 
 from . import operations as ops
+from .button_picture_rows import add_shared_rows, add_state_row, fit_options
 from .commands import SetFieldCommand, Target
 from .descriptions import describe_action
 from .design import icons
@@ -1089,7 +1090,19 @@ class PropertiesPanel(QScrollArea):
         self._add_spin(form, tr("Taille"), f"{base}.size", 1, 600)
         self._add_checks(form, ((tr("Gras"), f"{base}.bold"), (tr("Italique"), f"{base}.italic")))
 
-    def _add_path(self, form: QFormLayout, label: str, path: str, file_filter: str) -> QLineEdit:
+    def _add_path(
+        self,
+        form: QFormLayout,
+        label: str,
+        path: str,
+        file_filter: str,
+        *,
+        clearable: bool = False,
+    ) -> QLineEdit:
+        """A row for a file: its path, and the button that opens the file dialog. A field that
+        may hold no file (a picture that a button can do without) has a button that empties it;
+        emptied by hand, it is the same step.
+        """
         host = QWidget()
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
@@ -1112,8 +1125,19 @@ class PropertiesPanel(QScrollArea):
                 edit.setText(chosen)
                 commit()
 
+        def clear() -> None:
+            edit.clear()
+            commit()
+
         edit.editingFinished.connect(commit)
         browse.clicked.connect(lambda _checked=False: choose())
+        if clearable:
+            remove = QToolButton()
+            remove.setText("×")
+            remove.setToolTip(tr("Retirer le fichier"))
+            remove.setProperty("variant", "box")
+            remove.clicked.connect(lambda _checked=False: clear())
+            row.addWidget(remove)
 
         def refresh() -> None:
             if not edit.hasFocus():  # do not overwrite an input in progress
@@ -1692,16 +1716,7 @@ class PropertiesPanel(QScrollArea):
 
     def _add_image_content(self, form: QFormLayout) -> None:
         self._add_path(form, tr("Fichier"), "path", tr(IMAGE_FILTER))
-        self._add_combo(
-            form,
-            tr("Ajustement"),
-            "fit",
-            [
-                (FitMode.CONTAIN, tr("Contenir")),
-                (FitMode.COVER, tr("Remplir (rogner)")),
-                (FitMode.STRETCH, tr("Étirer")),
-            ],
-        )
+        self._add_combo(form, tr("Ajustement"), "fit", fit_options())
 
     def _build_image_style(self) -> None:
         form = self._section(tr("Opacité"), "opacity", "style")
@@ -1797,8 +1812,10 @@ class PropertiesPanel(QScrollArea):
             self._add_color(sub, tr("Bordure"), f"{base}.border_color")
             self._add_spin(sub, tr("Épaisseur"), f"{base}.border_width", 0, 50)
             self._add_color(sub, tr("Texte"), f"{base}.text_color")
+            add_state_row(self, sub, state)
             states.addTab(page, tr(_STATE_LABELS[state]))
         look = self._section(tr("Apparence (3 états)"), "appearance", "style")
+        add_shared_rows(self, look)
         look.addRow(states)
         self._add_spin(look, tr("Rayon des coins"), "style.corner_radius", 0, 200)
 

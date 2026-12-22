@@ -564,7 +564,7 @@ msgid "Menu « {menu} » : durée de {file} inconnue."
 msgstr "Menu “{menu}”: duration of {file} unknown."
 
 #: bdstyler/bdmv/bdmvkit_writer.py bdstyler/encoders/ffmpeg.py
-#: bdstyler/raster/menus.py
+#: bdstyler/raster/picture_decode.py
 #, python-brace-format
 msgid "« ffmpeg » est introuvable : {hint}."
 msgstr "“ffmpeg” cannot be found: {hint}."
@@ -3503,6 +3503,32 @@ msgid "{count} écran n'a pas pu être gravé ({causes})"
 msgid_plural "{count} écrans n'ont pas pu être gravés ({causes})"
 msgstr[0] "{count} screen could not be burned ({causes})"
 msgstr[1] "{count} screens could not be burned ({causes})"
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : l'image « {image} » du bouton « {button} » est introuvable "
+"; le bouton sera gravé sans elle (couleur de fond, bordure et texte)."
+msgstr ""
+"Menu “{menu}”: the picture “{image}” of the button “{button}” cannot be "
+"found; the button will be burned without it (background color, border and "
+"text)."
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : l'image « {image} » du bouton « {button} » ne peut pas "
+"être lue (fichier abîmé ou format inconnu) ; le bouton sera gravé sans elle "
+"(couleur de fond, bordure et texte)."
+msgstr ""
+"Menu “{menu}”: the picture “{image}” of the button “{button}” cannot be read "
+"(damaged file or unknown format); the button will be burned without it "
+"(background color, border and text)."
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid "n° {number}"
+msgstr "no. {number}"
 
 #: bdstyler/core/chapter_detection.py
 msgid "Images noires"
@@ -6932,6 +6958,53 @@ msgstr ""
 "The disc in the burner is no longer the one that you agreed to erase while "
 "the image was prepared: nothing was written. Start the burn again."
 
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Contenir"
+msgstr "Fit inside"
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Remplir (rogner)"
+msgstr "Fill (crop)"
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Étirer"
+msgstr "Stretch"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "Image des trois états"
+msgstr "Image for the three states"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "(aucune — boîte seule)"
+msgstr "(none — plain box)"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid ""
+"Une image pour les trois états. Elle est dessinée sur le fond du bouton, "
+"sous sa bordure et son texte."
+msgstr ""
+"One image for the three states. It is drawn over the background of the "
+"button, under its border and its text."
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Ajustement"
+msgstr "Scaling"
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/layer_rows.py
+#: bdstyler/gui/main_window.py bdstyler/gui/properties_panel.py
+msgid "Image"
+msgstr "Image"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "(celle des trois états)"
+msgstr "(as for the three states)"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "L'image de cet état seul. Vide : l'état montre l'image des trois états."
+msgstr ""
+"The image of this state only. Empty: the state shows the image of the three "
+"states."
+
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
 msgstr "Start"
@@ -7834,11 +7907,6 @@ msgstr "Button"
 #: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
 msgid "Texte"
 msgstr "Text"
-
-#: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
-#: bdstyler/gui/properties_panel.py
-msgid "Image"
-msgstr "Image"
 
 #: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
 #: bdstyler/gui/properties_panel.py
@@ -8956,6 +9024,10 @@ msgid "Parcourir"
 msgstr "Browse"
 
 #: bdstyler/gui/properties_panel.py
+msgid "Retirer le fichier"
+msgstr "Remove the file"
+
+#: bdstyler/gui/properties_panel.py
 msgid " px"
 msgstr " px"
 
@@ -9014,24 +9086,8 @@ msgid "Couleur"
 msgstr "Color"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Remplir (rogner)"
-msgstr "Fill (crop)"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Contenir"
-msgstr "Fit inside"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Étirer"
-msgstr "Stretch"
-
-#: bdstyler/gui/properties_panel.py
 msgid "Ajustement du fond"
 msgstr "Background scaling"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Ajustement"
-msgstr "Scaling"
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Vidéo"

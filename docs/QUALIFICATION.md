@@ -312,6 +312,32 @@ a palette of several colours, with a picture that covers two places, with a dela
 player shows of a forced track while the subtitles are off is not known** (Q5): BDStyler writes no command that selects a forced
 track or shows it with the subtitles off (`docs/BLURAY_MENUS.md`, 10.3).
 
+`--image-buttons` makes **the same disc, whose main menu shows pictures on its buttons** (since 2.1.0, **not tried on a
+player yet**; the pictures of the buttons are a feature of release 2.1.0 and no player has shown one). The six buttons keep
+their texts and their actions and get a look each, from pictures that the tool draws with formulas and writes as PNG files
+of 620 × 110 pixels (`images\` beside the media: no picture file is shipped): **button 1** ("Lire le film") has **a picture
+for each state** (a checkerboard of 20 px squares, blue and slate at rest, green and lime when selected, orange and red when
+pressed), **button 2** ("Film en VO sous-titrée") **one picture for its three states**, diagonal stripes whose **border alone
+changes** (light grey 3 px, yellow 8 px, rose 8 px), **button 3** ("Chapitres") **a picture with transparent parts on a plate**
+(pale yellow and pale blue bars 40 px wide and 40 px apart, in front of a slate, a teal and a brown plate), **button 4**
+("Bonus") **a smooth picture of about 64,000 colours** that no palette of 254 entries holds (bands are expected), **button 5**
+("Bonus sans sous-titres") **a picture that is not there** (its file is named and never written: the button is burned as a
+plain box and the compilation says so once) and **button 6** ("Langues (essais)") **no picture**, the plain box of every other
+disc, to tell it from the fifth. The software checks read the pictures of the six buttons in their three states back from the
+clip of the main menu (the objects of its stream and its palettes, with the reader of `bdstyler.diagnostics`, which shares no
+code with the writing) and judge them against the formulas, laid over black and over white, in two bands of each button that
+its text does not reach (rows 8 to 23 and 86 to 101, columns 24 to 595): the flat pictures **within 4 levels** of what each
+state must show (1 measured), the smooth picture **within 12 levels on average and 64 at most** (7 and 36 measured) with
+**more than 32 colours** kept (110 measured), the plain boxes within 4 levels (1), the **border** of each state **within 8
+levels** of its colour (5 measured) and of its width, the four corners of every picture clear (the picture is cut to the
+rounded outline), and palettes of at most 255 entries with the entry 255 left alone; the compilation must also announce the
+missing picture once, and no other. They fail on a disc made without the pictures, as a test shows. The sheet adds checklist S
+(§3). `--image-buttons` does not go with `--copy`, `--music`, `--interlaced`, `--fields`, `--cadence`, `--keep-audio`,
+`--loudness`, `--subtitle-look`, `--bitmap-subtitles`, `--subtitle-formats` nor `--video-format 720` (one experiment at a
+time): the tool refuses them. Make it a disc of its own (`--out out\qualification-buttons`), and run it without `--draft`.
+The checks measure the pictures that BDStyler writes, **not what a player shows**: no player was tried with pictures on its
+buttons, with a page of that many colours, with a picture cut to a rounded outline or with a border drawn over a picture.
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -419,13 +445,14 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to Q: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
+after the grid, G to Q and S: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
 of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
 disc whose sounds were brought to one level (`--loudness`, not tried on a player yet), **O** the one of a disc whose
 subtitles have a box, the thick outline and a margin (`--subtitle-look`, not tried on a player yet), **P** the one of a disc
 whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not tried on a player yet), **Q** the one of a
 disc whose movie has four subtitle files, an ASS, a WebVTT, a delayed and a forced one (`--subtitle-formats`, not tried on a
-player yet). **R**, the one of a disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes
+player yet), and **S** the one of a disc whose main menu shows pictures on its buttons (`--image-buttons`, not tried on a player
+yet). **R**, the one of a disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes
 out of BDStyler from a project, and **no player has tried it yet**.
 
 <!-- grille -->
@@ -477,7 +504,9 @@ thick outline and a low or a high margin, and track 2 is yellow and larger (sect
 `--bitmap-subtitles`, everything above stands but the movie has two more subtitle tracks, 4 (a DVD one) and 5 (a DVB one),
 which are converted pictures of four colours: a subtitle player lists them after the German one (section P). On a disc made
 with `--subtitle-formats`, everything above stands but the movie has four more subtitle tracks, 4 to 7, which are files: an
-ASS file with colours and places, a WebVTT file, a delayed SRT file and a forced SRT file (section Q).
+ASS file with colours and places, a WebVTT file, a delayed SRT file and a forced SRT file (section Q). On a disc made with
+`--image-buttons`, everything above stands but the buttons of the main menu show pictures instead of the plain box: four of
+them in a way of their own, the fifth with a picture that is not there and the sixth with none (section S).
 
 Under the buttons of the main menu, in its middle, two items show the graphic effects of the menu elements
 (discs made with BDStyler 2.0.0b3 or later; the earlier discs, those of §5 included, do not
@@ -848,6 +877,36 @@ itself (A2, F1).
 | R8 | During the intro (R5), press ⏭ (next chapter), then the Menu key. Note what the player does | free text: BDStyler locks no key of the remote, so the player may go to the next chapter, show the menu, or refuse the key; say which | whether a player lets the viewer skip a title that starts the disc. NOT YET TRIED | | |
 | R9 | Say which player and which firmware | free text | | | |
 
+<!-- image-buttons -->
+### S. Pictures on the buttons of the main menu (discs made with `--image-buttons` only)
+
+On these discs the six buttons of the main menu keep their texts and their actions and show **pictures** (since 2.1.0, **not
+tried on a player yet**), each in a way of its own; the tool draws the pictures and the checks of §1 read them back from the
+clip. In the left column, from the top: **"Lire le film"** has **a picture for each state**, a checkerboard of 20 px squares,
+**blue and slate** at rest, **green and lime** when the button is selected, **orange and red** while it is pressed;
+**"Film en VO sous-titrée"** has **one picture for its three states**, diagonal stripes (purple, pink, blue and green), and
+only its **border** changes, **light grey and thin** at rest, **yellow and thick** when selected, **rose and thick** while
+pressed; **"Chapitres"** has **a picture with holes in it**, vertical bars (pale yellow, pale blue) with the **plate** behind
+them showing between them, **slate** at rest, **teal** when selected, **brown** while pressed. In the right column, from the
+top: **"Bonus"** has **a smooth picture of very many colours**, the same in its three states (the page has 254 colours for
+all its pictures, so **bands** are expected), **"Bonus sans sous-titres"** has **a picture that is not there**, so it is the
+**plain box**, and **"Langues (essais)"** has **no picture**: it is the plain box of every other disc, and the two look
+alike. The picture, the sound and the navigation are those of the other discs: sections A to F apply as they are. Verified by
+software on the written clip (the pictures of the six buttons in their three states read back and judged, §1); **not tried
+on a player yet**.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| S1 | Insert the disc, wait for the main menu, and look at the six buttons for 10 s without touching anything ("Lire le film" is selected) | All six buttons are drawn, **none blank and none missing**: "Lire le film" in its **selected** look (green and lime squares), the five others at rest (stripes with a light grey border, bars on a slate plate, the smooth picture, two plain dark boxes). The label of each stands in front of its picture, readable, and the **corners are rounded as on the other discs**: no picture sticks out of them. The picture is stable, no flicker | the page of the menu with its pictures through one palette of 254 colours (`bdmv/menu_palette.py`: one player drew none of the buttons of three earlier discs because of their palette, §5), each picture cut to the rounded outline of its button (`raster/menus.py`). Not tried on a player yet | | |
+| S2 | ↓ then ↑ (the selection leaves "Lire le film" and comes back), then OK on it and watch the button until the movie starts (that look may be too short to see: say so) | At rest the squares are **blue and slate**, selected **green and lime**, pressed **orange and red**: **each state has its own picture**, squares of 20 px with sharp edges, the label in front. Then the movie starts as in B4 | a picture for each of the three states of a button (`StateStyle.image_path`): the three objects of its states are three pictures, not one picture and two colours. Not tried on a player yet | | |
+| S3 | ↓ onto "Film en VO sous-titrée", look at it, then ↓ again (it is at rest) and ↑ (selected again) | The **stripes are the same** in the three looks and do not move: only the **border** changes, **thin and light grey** at rest, **thick and yellow** when selected (drawn over the stripes, which are cut by it, not pushed in), **thick and rose** while pressed (OK: it may be too short to see) | one picture shared by the three states and the border of each state drawn over it (`ButtonStyle.image_path`; draw order of the renderer: fill, picture, border, label). Not tried on a player yet | | |
+| S4 | ↓ ↓ from "Lire le film" onto "Chapitres" (selected), look at it, then ↑ (at rest) and look again | The **bars do not move**; the **plate shows between the bars and around them** and changes with the state: **slate** at rest, **teal** when selected, **brown** while pressed. Nothing of the page behind the button (the background picture) shows through the gaps | a picture with transparent parts over an opaque fill of each state, which a player must lay over its page as it lays any object. Not tried on a player yet | | |
+| S5 | → from "Lire le film" to "Bonus" and look closely at it at rest, then ↓ and ↑ | A **smooth** picture of many colours, **the same** in the three looks, with a **border** that changes (thin and grey, thick and yellow). **Steps of colour** (bands) are expected, because a palette holds 254 colours for the whole page: **say how visible they are**. No block of a wrong colour, no flicker | a picture of far more colours than the page's palette holds, reduced with bounded error (`bdmv/menu_palette.py`: above 16,384 distinct colours the choice is made among buckets of colours); how the player draws it and how the eye takes the bands. Not tried on a player yet | | |
+| S6 | Compare "Bonus sans sous-titres" and "Langues (essais)": → from "Film en VO sous-titrée" onto the first, then ↓ onto the second, and look at both selected and at rest | The **two look alike**: the dark box and its grey border at rest, the blue box and its thick yellow border when selected, each with its label. "Bonus sans sous-titres" shows no picture and no sign of one that is missing | a button whose picture is not found is burned as the plain box (`core/button_pictures.py`: the compilation announced it, once); the control of the sixth button. Not tried on a player yet | | |
+| S7 | Go round the six buttons with the arrows, slowly then fast (↓ ↓ → ↑ ↑ ← and again), then from a movie the Top Menu key, then OK on each of the six buttons in turn | The selection follows each key **at once**: no wait before the new look, nothing blank for an instant, no picture left on a button that was left. The page comes up with all its pictures. Each button does what its label says, as in B to E | the pictures make the objects of the page heavier than boxes of colour: whether a player loads and shows them without a delay (not measured), and the commands of the buttons, which the pictures do not change. Not tried on a player yet | | |
+| S8 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a colour that is wrong, a picture cut or shifted at an edge, a border under the picture, a label that cannot be read on its picture | free text | whether a player or a television changes the colours of a page of many pictures, the edge of a picture or the border drawn over it. Not tried on a player yet | | |
+<!-- /image-buttons -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -999,6 +1058,22 @@ itself (A2, F1).
   the PG number is left at 0, the display flag cleared). **Q6**: a picture left on the screen is the clearing display set of
   the track that was playing. Until Q1 to Q7 pass on a player, the colours, the places and the forced flag stay experimental
   and every other part (the formats, the offset) stays "not tried on a player yet" in every text that describes them.
+* **S1 to S8** (`--image-buttons` disc): the pictures of the six buttons in their three states were read back from the clip
+  before burning (the count, the flat pictures, the smooth one, the plain boxes, the borders, the corners and the palettes:
+  `core/qualification_buttons.py`), so a failure is the player's before it is the drawing's. **S1** (a button blank or
+  missing, a wrong colour on the whole page, a flicker) points first at the **palette** shared by the pictures of the page
+  (`bdmv/menu_palette.py`: 254 colours, flat areas exact, and above 16,384 distinct colours a choice among buckets of colours),
+  as the discs of §5 that showed no button did; a picture that sticks out of a rounded corner points at the cut of the picture
+  to the outline (`raster/menus.py`, `raster/canvas.py: clipped`). **S2** (the same picture in the three looks, or the wrong
+  one) points at the object that each state of the button names; with **S3** fine, one picture shared by three states is not
+  the fault. **S3** (a border under the picture, a border of the wrong width or colour) points at the draw order of the
+  renderer (fill, picture, border, label: `raster/menus.py`, `gui/painting.py`). **S4** (the page showing through the gaps)
+  points at the fill of the state, which the checks measured opaque. **S5** is not a failure either way: it says how visible
+  the bands of a reduced palette are on that player, and whether a picture of that many colours has to be reduced more (the
+  bound is in `core/qualification_buttons.py`). **S6** (the sixth button differs from the fifth) means the missing picture was
+  not left out. **S7** (a delay, a blank) is the weight of the pictures against the player's graphics memory and speed: nothing
+  in the software checks measures it. Until S1 to S8 pass on a player, the pictures of the buttons stay "not tried on a player
+  yet" in every text that describes them.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are

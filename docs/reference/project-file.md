@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 7). How the file is saved, read, brought up to date and moved is in
+(schema 8). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `7`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.0.0b3 and the releases before it refuse a schema 7 file, as they would drop what it holds when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `8`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.0.0rc1 and the releases before it refuse a schema 8 file, as they would drop what it holds when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -43,27 +43,37 @@ again would drop what the release does not know.
 | 5 | 1.3 and 1.4; 2.0.0b1 and 2.0.0b2 | the deinterlacing of a title and the field order of its video, and with them the video format of the disc, the AC-3 bit rate, the normalization of the loudness, the original sound of a track and the average frame rate of a video |
 | 6 | 1.5 and 1.6 | the look of the subtitles: `subtitle_outline`, `subtitle_margin`, `subtitle_box` and `subtitle_font` for the disc, `color`, `size`, `offset_ms`, `forced` and `keep_styles` for each subtitle track |
 | 6 | 2.0.0b3 only | **another content under the same number**: the effects of the elements and the shapes turned by any angle, without the look of the subtitles ([below](#the-files-of-200b3)) |
-| 7 | 2.0.0rc1 and the releases after it | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the centre of their box, and the look of the subtitles of schema 6 |
+| 7 | 2.0.0rc1 | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the centre of their box, and the look of the subtitles of schema 6 |
+| 8 | 2.1.0 and the releases after it | the pictures of the buttons: `image_path` and `image_fit` for a button, `image_path` for each of its three states ([button style](#button-style)) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
 standard quality, and from schema 6 to 7, which rewrites the shapes of the menus (see
-[a turned shape](#a-turned-shape)).
+[a turned shape](#a-turned-shape)). The one from schema 7 to 8 changes nothing: a file of schema 7 has no
+picture on its buttons, and the new fields are read with their defaults.
 
 A release refuses a schema above the one it writes. The releases before 1.5 and the first two betas of 2.0
-refuse a schema 6 file (whichever of the two kinds it is), and every release before 2.0.0rc1, the 1.x
+refuse a schema 6 file (whichever of the two kinds it is), every release before 2.0.0rc1, the 1.x
 releases and the betas of 2.0 alike, refuses a schema 7 file: it would lose the effects of the elements when
-it saved it again. A template (`.bdtemplate`, see [Templates](../advanced-guide/05-templates.md)) holds a
-project and follows the same rules: 2.0.0rc1 and the releases after it write them at schema 7. An earlier
-version that is given such a template to import refuses it (“created by a more recent version”); in the list
-of its templates, it shows none of those that 2.0.0rc1 wrote, and says nothing.
+it saved it again. And 2.0.0rc1 and the releases before 2.1.0 refuse a schema 8 file, for the same reason:
+they would lose the pictures of the buttons when they saved it again, and the buttons would be drawn as plain
+boxes. A project saved by 2.1.0 or later says schema 8 whether or not a button holds a picture, because the
+number is the one of the release and not of what the project uses. A template (`.bdtemplate`, see
+[Templates](../advanced-guide/05-templates.md)) holds a project and follows the same rules: 2.1.0 and the
+releases after it write them at schema 8. An earlier version that is given such a template to import refuses
+it (“created by a more recent version”); in the list of its templates, it shows none of those that 2.1.0
+wrote, and says nothing.
+
+Schema 8 is the only change of the format in release 2.1.0: whatever else that release adds to the file has a
+default, reads back as it was in a file of schema 7, and is written at schema 8 too.
 
 ### The files of 2.0.0b3
 
 That release gave the number 6 to the effects of the elements before release 1.5 took it for the look of the
 subtitles. A file that it saved says schema 6, holds the effects, and has none of the look of the subtitles.
 
-* **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7. The migration
+* **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7 (schema 8 from
+  2.1.0). The migration
   leaves as they are the shapes that carry `gradient` or `shadow` (2.0.0b3 wrote those fields in every
   shape, and turned its shapes about their centre as schema 7 does); the look of the subtitles is read with
   its defaults.
@@ -336,6 +346,16 @@ outline of 50 pixels, offsets of 200, a blur of 50.
 |---|---|---|
 | `normal`, `selected`, `activated` | state style | the button at rest, when the remote is on it, and for a moment when it is pressed. Each: `fill` (color), `border_color` (color), `border_width` (integer), `text_color` (color) |
 | `corner_radius` | integer | rounded corners, `12` by default |
+| `image_path` | path or `null` | a picture for the three states, since 2.1.0 (schema 8). `null` by default: the button is drawn as a box. A state with a picture of its own (below) shows that one instead. Like every path of the file, it is written with `/` and is relative to the folder of the project when the picture is in it or below it |
+| `image_fit` | text | how the picture fills the button, since 2.1.0 (schema 8): `"cover"` (the default: it fills the button and what overflows is cut), `"contain"` (all of it is seen, and the fill of the state shows in the rest of the button) or `"stretch"` (it takes the shape of the button) |
+
+Each of the three states (`normal`, `selected`, `activated`) holds one more field since 2.1.0 (schema 8):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `image_path` | path or `null` | the picture of that state, `null` by default: the state shows the `image_path` of the button, or no picture if it has none |
+
+A file of schema 7 or before has none of the three fields: it opens with a button drawn as a box, as it was.
 
 #### font
 
@@ -378,8 +398,8 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 7,
-  "app_version": "2.0.0rc1",
+  "schema_version": 8,
+  "app_version": "2.1.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -435,10 +455,12 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
             "label": "Play",
             "font": { "family": "Arial", "size": 44, "bold": true, "italic": false },
             "style": {
-              "normal": { "fill": "#FFFFFF0F", "border_color": "#FFFFFF40", "border_width": 2, "text_color": "#E5E5E5FF" },
-              "selected": { "fill": "#C0262DFF", "border_color": "#C0262DFF", "border_width": 2, "text_color": "#FFFFFFFF" },
-              "activated": { "fill": "#F2F2F2FF", "border_color": "#F2F2F2FF", "border_width": 2, "text_color": "#0B0B10FF" },
-              "corner_radius": 8
+              "normal": { "fill": "#FFFFFF0F", "border_color": "#FFFFFF40", "border_width": 2, "text_color": "#E5E5E5FF", "image_path": null },
+              "selected": { "fill": "#C0262DFF", "border_color": "#C0262DFF", "border_width": 2, "text_color": "#FFFFFFFF", "image_path": null },
+              "activated": { "fill": "#F2F2F2FF", "border_color": "#F2F2F2FF", "border_width": 2, "text_color": "#0B0B10FF", "image_path": null },
+              "corner_radius": 8,
+              "image_path": null,
+              "image_fit": "cover"
             },
             "navigation": { "up": null, "down": null, "left": null, "right": null },
             "actions": [

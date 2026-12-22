@@ -170,6 +170,9 @@
     <string name="action_subtitle">Sottotitoli (0: disattivati)</string>
     <string name="button_look">Aspetto</string>
     <string name="button_state">Stato</string>
+    <string name="button_picture">Immagine dei tre stati</string>
+    <string name="button_picture_state">Immagine di questo stato</string>
+    <string name="button_picture_state_hint">Nessuna: questo stato mostra l’immagine dei tre stati.</string>
     <string name="button_copy_menu">Applica questo aspetto ai pulsanti del menu</string>
     <string name="button_copy_project">Applicalo a tutti i pulsanti del progetto</string>
     <string name="button_navigation">Navigazione col telecomando</string>

@@ -4,13 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from PySide6.QtGui import QFont, QFontDatabase
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.gui import painting, subtitle_raster
+
+if TYPE_CHECKING:
+    from .picture_support import FakeFfmpeg
 
 
 class UnhintedFont(QFont):
@@ -32,3 +35,13 @@ def fonts(
     yield bundled_fonts
     for font in loaded:
         QFontDatabase.removeApplicationFont(font)
+
+
+@pytest.fixture
+def fake_ffmpeg(monkeypatch: pytest.MonkeyPatch) -> FakeFfmpeg:
+    """ffmpeg is the stand-in of ``picture_support``: it reads the pictures with Qt, and counts
+    those that it is asked for (``runs``). Works where there is no ffmpeg.
+    """
+    from .picture_support import install_fake_ffmpeg
+
+    return install_fake_ffmpeg(monkeypatch)

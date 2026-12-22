@@ -170,6 +170,9 @@
     <string name="action_subtitle">Subtítulos (0: desactivados)</string>
     <string name="button_look">Apariencia</string>
     <string name="button_state">Estado</string>
+    <string name="button_picture">Imagen de los tres estados</string>
+    <string name="button_picture_state">Imagen de este estado</string>
+    <string name="button_picture_state_hint">Ninguna: este estado muestra la imagen de los tres estados.</string>
     <string name="button_copy_menu">Aplicar esta apariencia a los botones del menú</string>
     <string name="button_copy_project">Aplicarla a todos los botones del proyecto</string>
     <string name="button_navigation">Navegación con el mando</string>

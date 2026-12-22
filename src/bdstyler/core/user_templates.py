@@ -42,6 +42,7 @@ from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import join_list, tr
 from bdstyler.models import (
     BackgroundKind,
+    Button,
     DiscSettings,
     ImageElement,
     Project,
@@ -155,7 +156,8 @@ def template_project(project: Project) -> Project:
 
 def _map_files(project: Project, transform: Callable[[Path, str], Path]) -> None:
     """Replaces, in ``project`` itself, each file of its menus by ``transform(path, kind)``;
-    ``kind``: "image" or "music".
+    ``kind``: "image" or "music". The pictures of a button (the one that its states share and
+    those of each state) are images like the others.
     """
     for menu in project.menus:
         if menu.background.image_path is not None:
@@ -163,6 +165,10 @@ def _map_files(project: Project, transform: Callable[[Path, str], Path]) -> None
         for element in menu.elements:
             if isinstance(element, ImageElement) and element.path is not None:
                 element.path = transform(element.path, "image")
+            elif isinstance(element, Button):
+                for carrier in element.style.image_carriers():
+                    if carrier.image_path is not None:
+                        carrier.image_path = transform(carrier.image_path, "image")
         if menu.music is not None:
             menu.music.path = transform(menu.music.path, "music")
 

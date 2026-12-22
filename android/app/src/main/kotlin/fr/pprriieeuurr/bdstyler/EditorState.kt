@@ -128,10 +128,15 @@ sealed interface ElementContent {
         val shadow: ShadowState,
     ) : ElementContent
 
+    /** `imagePath`: the picture that the three states share, fitted as `imageFit` says, and
+     * `imageMissing`: its file is not there. */
     data class Push(
         val label: String,
         val font: FontState,
         val cornerRadius: Int,
+        val imagePath: String?,
+        val imageFit: String,
+        val imageMissing: Boolean,
         val looks: Map<String, LookState>,
         val navigation: Map<String, String?>,
         val actions: List<ActionState>,
@@ -145,8 +150,15 @@ data class FontState(val size: Int, val bold: Boolean, val italic: Boolean)
 /** The shadow under a text or a shape: whether it is drawn, and how (pixels of the menu). */
 data class ShadowState(val shown: Boolean, val color: String, val dx: Int, val dy: Int, val blur: Int)
 
-/** The look of a button in one of its states. */
-data class LookState(val fill: String, val borderColor: String, val borderWidth: Int, val textColor: String)
+/** The look of a button in one of its states; `imagePath`: the picture of that state alone, if it has one. */
+data class LookState(
+    val fill: String,
+    val borderColor: String,
+    val borderWidth: Int,
+    val textColor: String,
+    val imagePath: String?,
+    val imageMissing: Boolean,
+)
 
 data class TitleState(
     val id: String,
@@ -417,6 +429,9 @@ private fun parseElement(element: JSONObject): ElementState {
                 label = element.getString("label"),
                 font = parseFont(element),
                 cornerRadius = style.getInt("corner_radius"),
+                imagePath = style.stringOrNull("image_path"),
+                imageFit = style.getString("image_fit"),
+                imageMissing = style.getBoolean("image_missing"),
                 looks = listOf("normal", "selected", "activated").associateWith { state ->
                     val look = style.getJSONObject(state)
                     LookState(
@@ -424,6 +439,8 @@ private fun parseElement(element: JSONObject): ElementState {
                         look.getString("border_color"),
                         look.getInt("border_width"),
                         look.getString("text_color"),
+                        look.stringOrNull("image_path"),
+                        look.getBoolean("image_missing"),
                     )
                 },
                 navigation = listOf("up", "down", "left", "right")

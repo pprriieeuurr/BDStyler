@@ -168,6 +168,9 @@
     <string name="action_subtitle">Untertitelspur (0: aus)</string>
     <string name="button_look">Aussehen</string>
     <string name="button_state">Zustand</string>
+    <string name="button_picture">Bild der drei Zustände</string>
+    <string name="button_picture_state">Bild dieses Zustands</string>
+    <string name="button_picture_state_hint">Keines: Dieser Zustand zeigt das Bild der drei Zustände.</string>
     <string name="button_copy_menu">Dieses Aussehen auf die Schaltflächen des Menüs übertragen</string>
     <string name="button_copy_project">Auf alle Schaltflächen des Projekts übertragen</string>
     <string name="button_navigation">Navigation mit der Fernbedienung</string>

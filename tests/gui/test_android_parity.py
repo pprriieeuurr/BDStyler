@@ -48,6 +48,7 @@ from bdstyler.models import (
     Deinterlace,
     DiscSettings,
     ElementKind,
+    FitMode,
     Guide,
     GuideOrientation,
     ImageElement,
@@ -1210,6 +1211,46 @@ def test_the_font_chosen_on_the_desktop_is_kept_by_the_phone_and_reported_as_mis
     phone = font_note("Arial", True, installed_fonts)
     desktop = font_note("Arial", True, lambda: ["DejaVu Sans"])
     assert phone == desktop is not None and "Arial" in phone
+
+
+def test_the_pictures_of_a_button_are_set_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, doc: ProjectDocument, sample_project: Project, tmp_path: Path
+) -> None:
+    """The panel pushes the path and the fit as the model holds them; the phone is given the text
+    that its screens write, and the project that results is the same, step by step and undone.
+    """
+    menu_id = sample_project.menus[0].id
+    session = editor.Editor(copy.deepcopy(sample_project))
+    shared, own = tmp_path / "shared.png", tmp_path / "own.png"
+    steps: list[tuple[str, Any, Any]] = [
+        ("style.image_path", shared, shared.as_posix()),
+        ("style.image_fit", FitMode.CONTAIN, "contain"),
+        ("style.selected.image_path", own, own.as_posix()),
+        ("style.normal.image_path", shared, shared.as_posix()),
+        ("style.activated.image_path", own, own.as_posix()),
+        ("style.selected.image_path", None, ""),
+        ("style.image_path", None, ""),
+    ]
+    for field, desktop, phone in steps:
+        doc.undo_stack.push(
+            SetFieldCommand.for_element(doc, menu_id, "btn-play", field, desktop, "x")
+        )
+        session.apply(
+            "set_element",
+            {"menu_id": menu_id, "element_id": "btn-play", "field": field, "value": phone},
+        )
+        assert session.project == doc.project, field
+    for _ in steps:
+        doc.undo_stack.undo()
+        session.undo()
+        assert session.project == doc.project
+    assert session.project == sample_project
+    for _ in steps:
+        doc.undo_stack.redo()
+        session.redo()
+    assert session.project == doc.project
+    button = session.project.menus[0].get_button("btn-play")
+    assert button is not None and button.style.image_fit is FitMode.CONTAIN
 
 
 def test_the_box_is_set_on_the_phone_as_on_the_desktop(

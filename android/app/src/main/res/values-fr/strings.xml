@@ -170,6 +170,9 @@
     <string name="action_subtitle">Sous-titres (0 : désactivés)</string>
     <string name="button_look">Apparence</string>
     <string name="button_state">État</string>
+    <string name="button_picture">Image des trois états</string>
+    <string name="button_picture_state">Image de cet état</string>
+    <string name="button_picture_state_hint">Aucune : cet état montre l’image des trois états.</string>
     <string name="button_copy_menu">Donner cette apparence aux boutons du menu</string>
     <string name="button_copy_project">La donner à tous les boutons du projet</string>
     <string name="button_navigation">Navigation à la télécommande</string>

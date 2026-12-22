@@ -3,7 +3,7 @@
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
         [--copy [FORMAT]] [--music] [--interlaced | --fields | --cadence {25,29.97} |
         --video-format 720 | --keep-audio | --loudness | --subtitle-look {low,high} |
-        --bitmap-subtitles | --subtitle-formats]
+        --bitmap-subtitles | --subtitle-formats | --image-buttons]
 
 Steps:
 
@@ -65,7 +65,11 @@ experimental, not tried on a player yet; ``qualification_bitmap.py``, checklist 
 ``--subtitle-formats``: four subtitle files more in the movie, an ASS file that keeps its colors and
 places, a WebVTT file, an SRT file that is delayed by 1500 ms and a forced SRT file (since 1.5.0,
 the colors, the places and the forced flag experimental, not tried on a player yet;
-``qualification_formats.py``, checklist Q), alone too.
+``qualification_formats.py``, checklist Q), alone too. ``--image-buttons``: pictures on the six
+buttons of the main menu, one for each state, one for the three states with a border of its own in
+each, one with transparent parts on a plate, a smooth one of many colors, one that is not found
+and none (since 2.1.0, not tried on a player yet; ``qualification_buttons.py``, checklist S), alone
+too.
 Return code: 0 if all the checks pass.
 """
 
@@ -95,6 +99,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "windows" if sys.platform == "win32" el
 import qualification_720 as hd720_tool
 import qualification_audio as audio_tool
 import qualification_bitmap as bitmap_tool
+import qualification_buttons as buttons_tool
 import qualification_cadence as cadence_tool
 import qualification_copy as copy_tool
 import qualification_formats as formats_tool
@@ -241,6 +246,7 @@ def make_media(
     loudness: bool = False,
     bitmap: bool = False,
     formats: bool = False,
+    image_buttons: bool = False,
 ) -> q.QualificationSources:
     """The test media; ``copy``: the bonus encoded the way a Blu-ray wants it in the format of
     that variant (bdmvkit's settings, a key picture on its chapter), to be copied onto the disc as
@@ -253,7 +259,8 @@ def make_media(
     ``keep_audio``: two sound tracks more in the movie, a DTS 5.1 and a lossless 5.1;
     ``loudness``: each sound at a level of its own, and the music of the main menu;
     ``bitmap``: two picture subtitle tracks more in the movie, a DVD and a DVB one;
-    ``formats``: four subtitle files more, written beside the others (ASS, WebVTT, SRT, SRT).
+    ``formats``: four subtitle files more, written beside the others (ASS, WebVTT, SRT, SRT);
+    ``image_buttons``: the pictures of the buttons of the main menu, written in a folder of theirs.
     """
     rate, field_rate = (FPS_25_TEXT, FIELDS_50_TEXT) if fields else (FPS, FIELDS)
     if cadence is not None:
@@ -277,6 +284,7 @@ def make_media(
         interlaced=folder / "entrelace.mkv" if interlaced else None,
         cadence=folder / "cadence.mkv" if cadence is not None else None,
         formats=formats_tool.write_sources(folder) if formats else (),
+        buttons=buttons_tool.write_sources(folder) if image_buttons else None,
     )
     sources.film_srt.write_text(q.film_subtitles_fr(spec), encoding="utf-8")
     sources.bonus_srt.write_text(q.bonus_subtitles_fr(spec), encoding="utf-8")
@@ -899,6 +907,7 @@ def write_sheet(
     subtitle_look: str | None = None,
     bitmap: bool = False,
     subtitle_formats: bool = False,
+    image_buttons: bool = False,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -949,6 +958,8 @@ def write_sheet(
         lines += bitmap_tool.banner()
     elif subtitle_formats:
         lines += formats_tool.banner()
+    elif image_buttons:
+        lines += buttons_tool.banner()
     elif interlaced:
         lines += [
             "> **Interlaced source** (`--interlaced`, experimental, not tried on a player yet): a"
@@ -1008,6 +1019,8 @@ def write_sheet(
         lines += [grid(bitmap_tool.START, bitmap_tool.END), ""]
     elif subtitle_formats:
         lines += [grid(formats_tool.START, formats_tool.END), ""]
+    elif image_buttons:
+        lines += [grid(buttons_tool.START, buttons_tool.END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -1042,6 +1055,7 @@ def main(argv: list[str] | None = None) -> int:
     subtitles_tool.add_arguments(parser)
     bitmap_tool.add_arguments(parser)
     formats_tool.add_arguments(parser)
+    buttons_tool.add_arguments(parser)
     args = parser.parse_args(argv)
     copy = copy_tool.selected(args)
     cadence = cadence_tool.selected(args)
@@ -1051,6 +1065,7 @@ def main(argv: list[str] | None = None) -> int:
     subtitle_look = subtitles_tool.selected(args)
     bitmap = bitmap_tool.selected(args)
     subtitle_formats = formats_tool.selected(args)
+    image_buttons = buttons_tool.selected(args)
     why = (
         copy_tool.refusal(args)
         or cadence_tool.refusal(args)
@@ -1060,6 +1075,7 @@ def main(argv: list[str] | None = None) -> int:
         or subtitles_tool.refusal(args)
         or bitmap_tool.refusal(args)
         or formats_tool.refusal(args)
+        or buttons_tool.refusal(args)
     )
     if why is not None:
         print(f"ERROR: {why}", file=sys.stderr)
@@ -1106,6 +1122,7 @@ def main(argv: list[str] | None = None) -> int:
             loudness=loudness,
             bitmap=bitmap,
             formats=subtitle_formats,
+            image_buttons=image_buttons,
         )
 
         print("2/4 Project and compilation", flush=True)
@@ -1140,6 +1157,7 @@ def main(argv: list[str] | None = None) -> int:
             subtitle_look=subtitle_look,
             bitmap_subtitles=bitmap,
             subtitle_formats=subtitle_formats,
+            image_buttons=image_buttons,
         )
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
@@ -1208,6 +1226,8 @@ def main(argv: list[str] | None = None) -> int:
             checks += bitmap_tool.checks(job.plan, film_clip, sources.film.parent)
         if subtitle_formats:
             checks += formats_tool.checks(job.plan, film_clip)
+        if image_buttons:
+            checks += buttons_tool.checks(job.plan, job.warnings, stream_dir)
         checks += check_pes(stream_dir)
         checks += check_pg_timing(film_clip, frame, {**MOVIE_PG, **more_pg})
         checks += check_subtitles(film_clip, bonus_clip, more_shown)
@@ -1261,6 +1281,7 @@ def main(argv: list[str] | None = None) -> int:
             subtitle_look=subtitle_look,
             bitmap=bitmap,
             subtitle_formats=subtitle_formats,
+            image_buttons=image_buttons,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

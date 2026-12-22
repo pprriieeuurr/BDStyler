@@ -498,24 +498,50 @@ def _paint_thumbnail_placeholder(painter: QPainter, area: QRectF) -> None:
     painter.drawPolygon(triangle)
 
 
+def _paint_button_picture(
+    painter: QPainter, button: Button, state: ButtonState, body: QRectF
+) -> None:
+    """The picture that a button shows in ``state``, if it has one that can be read, fitted to
+    the whole button and cut to the rounded outline of its fill (``body``); nothing else, so that
+    the plain box stays where the file is missing or damaged.
+    """
+    pixmap = load_pixmap(button.style.image_for(state))
+    if pixmap is None:
+        return
+    radius = button.style.corner_radius
+    outline = QPainterPath()
+    outline.addRoundedRect(body, radius, radius)
+    painter.save()
+    # Within the clip that the painter already has: the editor and the sidebar draw in one.
+    painter.setClipPath(outline, Qt.ClipOperation.IntersectClip)
+    whole = QRectF(0, 0, button.rect.width, button.rect.height)
+    draw_pixmap_fitted(painter, pixmap, whole, button.style.image_fit)
+    painter.restore()
+
+
 def paint_button(
     painter: QPainter, button: Button, state: ButtonState = ButtonState.NORMAL
 ) -> None:
-    """Draws a button in one of its three states (normal, selected, activated)."""
+    """Draws a button in one of its three states (normal, selected, activated): its fill, the
+    picture that it has in that state, its border, then its label.
+    """
     style = button.style.for_state(state)
     width, height = button.rect.width, button.rect.height
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
+    # The fill, the picture over it, the border over both: the border of a pen is drawn apart.
     half = style.border_width / 2
     body = QRectF(0, 0, width, height).adjusted(half, half, -half, -half)
-    painter.setBrush(QBrush(to_qcolor(style.fill)))
-    if style.border_width > 0:
-        painter.setPen(QPen(to_qcolor(style.border_color), style.border_width))
-    else:
-        painter.setPen(Qt.PenStyle.NoPen)
     radius = button.style.corner_radius
+    painter.setBrush(QBrush(to_qcolor(style.fill)))
+    painter.setPen(Qt.PenStyle.NoPen)
     painter.drawRoundedRect(body, radius, radius)
+    _paint_button_picture(painter, button, state, body)
+    if style.border_width > 0:
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(to_qcolor(style.border_color), style.border_width))
+        painter.drawRoundedRect(body, radius, radius)
 
     padding = max(8.0, style.border_width + 4.0)
     content = QRectF(0, 0, width, height).adjusted(padding, padding / 2, -padding, -padding / 2)

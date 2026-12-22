@@ -499,7 +499,7 @@ msgid "Menu « {menu} » : durée de {file} inconnue."
 msgstr ""
 
 #: bdstyler/bdmv/bdmvkit_writer.py bdstyler/encoders/ffmpeg.py
-#: bdstyler/raster/menus.py
+#: bdstyler/raster/picture_decode.py
 #, python-brace-format
 msgid "« ffmpeg » est introuvable : {hint}."
 msgstr ""
@@ -3089,6 +3089,26 @@ msgid "{count} écran n'a pas pu être gravé ({causes})"
 msgid_plural "{count} écrans n'ont pas pu être gravés ({causes})"
 msgstr[0] ""
 msgstr[1] ""
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : l'image « {image} » du bouton « {button} » est introuvable "
+"; le bouton sera gravé sans elle (couleur de fond, bordure et texte)."
+msgstr ""
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : l'image « {image} » du bouton « {button} » ne peut pas "
+"être lue (fichier abîmé ou format inconnu) ; le bouton sera gravé sans elle "
+"(couleur de fond, bordure et texte)."
+msgstr ""
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid "n° {number}"
+msgstr ""
 
 #: bdstyler/core/chapter_detection.py
 msgid "Images noires"
@@ -6276,6 +6296,49 @@ msgid ""
 "gravure."
 msgstr ""
 
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Contenir"
+msgstr ""
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Remplir (rogner)"
+msgstr ""
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Étirer"
+msgstr ""
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "Image des trois états"
+msgstr ""
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "(aucune — boîte seule)"
+msgstr ""
+
+#: bdstyler/gui/button_picture_rows.py
+msgid ""
+"Une image pour les trois états. Elle est dessinée sur le fond du bouton, "
+"sous sa bordure et son texte."
+msgstr ""
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Ajustement"
+msgstr ""
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/layer_rows.py
+#: bdstyler/gui/main_window.py bdstyler/gui/properties_panel.py
+msgid "Image"
+msgstr ""
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "(celle des trois états)"
+msgstr ""
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "L'image de cet état seul. Vide : l'état montre l'image des trois états."
+msgstr ""
+
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
 msgstr ""
@@ -7128,11 +7191,6 @@ msgstr ""
 #: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
 #: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
 msgid "Texte"
-msgstr ""
-
-#: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
-#: bdstyler/gui/properties_panel.py
-msgid "Image"
 msgstr ""
 
 #: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
@@ -8211,6 +8269,10 @@ msgid "Parcourir"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
+msgid "Retirer le fichier"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
 msgid " px"
 msgstr ""
 
@@ -8265,23 +8327,7 @@ msgid "Couleur"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
-msgid "Remplir (rogner)"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid "Contenir"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid "Étirer"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
 msgid "Ajustement du fond"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid "Ajustement"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py

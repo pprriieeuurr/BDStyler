@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import os
+from collections import OrderedDict
 from pathlib import Path
 
 from PySide6.QtCore import QLibraryInfo, QObject, QRectF, QSize, QTranslator
@@ -131,32 +132,53 @@ def color_swatch_icon(value: str, size: int = 16) -> QIcon:
 # --------------------------------------------------------------------------- #
 # Image cache
 # --------------------------------------------------------------------------- #
-_PIXMAP_CACHE: dict[tuple[str, int], QPixmap] = {}
+#: The pictures decoded to be drawn, the one used least recently first; the key of a picture is its
+#: path, the date of its modification and its size, so that a file written again is read again.
+_PIXMAP_CACHE: OrderedDict[tuple[str, int, int], QPixmap] = OrderedDict()
+#: How many pictures are kept, and how many bytes they take decoded (four a pixel): a menu of twelve
+#: buttons with a picture for each of their three states draws thirty-six, and a photograph of
+#: 4000 by 3000 pixels is 48 MB once decoded.
 _PIXMAP_CACHE_LIMIT = 64
+_PIXMAP_CACHE_BYTES = 256 * 1024 * 1024
+
+
+def _decoded_bytes(pixmap: QPixmap) -> int:
+    return pixmap.width() * pixmap.height() * 4
 
 
 def load_pixmap(path: Path | None) -> QPixmap | None:
-    """Loads an image (cache invalidated by the modification date).
+    """Loads an image (cache invalidated by the modification date and the size).
 
     Returns ``None`` if the path is empty, the file missing or unreadable — the caller then
     shows a "missing image" marker rather than crashing.
+
+    The cache keeps the pictures used last: when it holds more than ``_PIXMAP_CACHE_LIMIT`` of
+    them, or more than ``_PIXMAP_CACHE_BYTES`` once decoded, the one used longest ago goes, and the
+    next one if that is not enough; the picture just loaded always stays, however big it is.
     """
     if path is None:
         return None
     try:
-        mtime = os.stat(path).st_mtime_ns
-    except OSError:
+        status = os.stat(path)
+    except (OSError, ValueError):  # a name that cannot be one (a null character) is no file
         return None
-    key = (str(path), mtime)
+    key = (str(path), status.st_mtime_ns, status.st_size)
     cached = _PIXMAP_CACHE.get(key)
     if cached is not None:
+        _PIXMAP_CACHE.move_to_end(key)
         return cached
     pixmap = QPixmap(str(path))
     if pixmap.isNull():
         return None
-    if len(_PIXMAP_CACHE) >= _PIXMAP_CACHE_LIMIT:
-        _PIXMAP_CACHE.clear()
+    for older in [held for held in _PIXMAP_CACHE if held[0] == key[0]]:
+        del _PIXMAP_CACHE[older]  # the file as it was before it was written again
     _PIXMAP_CACHE[key] = pixmap
+    held_bytes = sum(_decoded_bytes(held) for held in _PIXMAP_CACHE.values())
+    while len(_PIXMAP_CACHE) > 1 and (
+        len(_PIXMAP_CACHE) > _PIXMAP_CACHE_LIMIT or held_bytes > _PIXMAP_CACHE_BYTES
+    ):
+        _, evicted = _PIXMAP_CACHE.popitem(last=False)
+        held_bytes -= _decoded_bytes(evicted)
     return pixmap
 
 
@@ -172,7 +194,7 @@ def picture_readable(path: Path) -> bool:
     """
     try:
         status = os.stat(path)
-    except OSError:
+    except (OSError, ValueError):  # idem
         return False
     key = (str(path), status.st_mtime_ns, status.st_size)
     readable = _READABLE_CACHE.get(key)
