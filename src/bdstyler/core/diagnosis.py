@@ -373,7 +373,9 @@ def _playlist(playlist: Mapping[str, Any]) -> str:
     items = playlist["items"]
     duration = format_duration(sum(item["duration_s"] for item in items))
     streams = items[0]["streams"] if items else []
-    if any(stream["kind"] == "ig" for stream in streams):
+    # a sub-path of type 3 plays the menu that a remote shows over a movie: not a menu itself
+    popup = any(path["type"] == 3 for path in playlist.get("subpaths", ()))
+    if not popup and any(stream["kind"] == "ig" for stream in streams):
         return tr("menu, {duration}").format(duration=duration)
     chapters = sum(1 for mark in playlist["marks"] if mark.get("type") == 1)
     audio = [_language(stream, 1) for stream in streams if stream["kind"] == "audio"]

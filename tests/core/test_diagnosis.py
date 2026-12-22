@@ -431,6 +431,27 @@ class TestReport:
         )
         assert "seul un essai sur une platine" in report_["Limites"][0].text
 
+    def test_a_film_with_a_popup_is_no_menu(self) -> None:
+        """Both have an IG stream: that of a pop-up menu, on the discs of other tools, is in a clip
+        that a sub-path of the PlayList plays (type 3). A sub-path for something else (type 5: a
+        second sound) is none.
+        """
+        film = playlist(3723.4, [("video", "61"), ("audio", "31667265"), ("ig", "756e64")], 12)
+        film["subpaths"] = [{"type": 3, "items": [{"clip": "00009"}]}]
+        menu = playlist(1, [("video", "61"), ("ig", "667265")], 1)
+        menu["subpaths"] = [{"type": 5, "items": [{"clip": "00008"}]}]
+        plain = playlist(1, [("video", "61"), ("ig", "667265")], 1)
+        found = Diagnosis(
+            Path("DISQUE"),
+            "folder",
+            disc={**DISC, "playlists": {"00001": film, "00002": menu, "00003": plain}},
+        )
+        assert texts(sections(found)["Contenu"])[1:4] == [
+            "00001.mpls : 1:02:03, 12 chapitres, 1 piste audio (fre), 0 sous-titre",
+            "00002.mpls : menu, 0:01",
+            "00003.mpls : menu, 0:01",
+        ]
+
     def test_compared_with_a_project(self) -> None:
         found = Diagnosis(
             Path("DISQUE"), "folder", disc=DISC, checks=(Check(True, "a"),), compared=True

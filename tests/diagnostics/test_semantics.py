@@ -885,6 +885,16 @@ class TestFiles:
         disc["streams"]["00002"]["ig"]["palettes"] = [{"id": 0, "entries": 0, "max_index": None}]
         assert failures(check_files(disc)) == []  # an empty palette defines nothing
 
+    @pytest.mark.parametrize("application", [0, 1, 2, 3, 4, 5, 6, 7])
+    def test_only_the_clip_of_a_pop_up_menu_needs_no_entry_point(self, application: int) -> None:
+        """The discs of other tools have such menus, alone in a clip that is read whole."""
+        disc = coherent_disc()
+        disc["streams"]["00003"] = clip([], 160)
+        information = {"application_type": application, "source_packets": 160}
+        disc["clips"]["00003"] = {"clip_info": information, "cpi_type": 0}
+        failure = [] if application == 5 else ["clip 00003: no EP table"]
+        assert failures(check_files(disc)) == failure
+
     def test_what_the_disc_does_is_not_their_business(self) -> None:
         disc = coherent_disc()
         menu_button(disc, 0)["commands"][3] = jump_title(2)  # a wrong destination
