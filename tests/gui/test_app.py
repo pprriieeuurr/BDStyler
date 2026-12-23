@@ -383,6 +383,34 @@ class TestMain:
         qapp.processEvents()
         assert seen.window.document.path == project_file
 
+    def test_a_packaged_application_gives_its_programs_the_library_path_of_the_system(
+        self,
+        run: Callable[..., tuple[int, Run]],
+        packaged: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        seen: list[str | None] = []
+        monkeypatch.setattr(
+            app_module.SettingsStore,
+            "apply",
+            lambda store: seen.append(os.environ.get("LD_LIBRARY_PATH")),
+        )
+        code, _ = run()
+        assert code == 7 and seen[0] is None  # gone as the application starts, not at its end
+
+    def test_the_self_test_of_a_packaged_application_has_it_too(
+        self, qapp: QApplication, packaged: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        seen: list[str | None] = []
+
+        def self_test(app: QApplication, report: Path | None) -> int:
+            seen.append(os.environ.get("LD_LIBRARY_PATH"))
+            return 0
+
+        monkeypatch.setattr(app_module, "run_self_test", self_test)
+        assert main(["bdstyler", "--self-test"]) == 0
+        assert seen == [None]  # before it asks ffmpeg for its version
+
 
 def test_the_value_of_an_option_of_qt_is_not_a_project(tmp_path: Path) -> None:
     # "BDStyler -platform offscreen Vacances.bdstyler", in a process of its own: Qt takes its
