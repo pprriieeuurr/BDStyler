@@ -45,6 +45,9 @@ file and the `.bdtemplate` file do not change.
 * **A selection drawn right after a click** on an empty spot selected nothing, and a drag with the middle button
   right after a middle click did not pan the canvas. Both now do what they do after a pause; a quick second
   middle click on an element no longer opens its properties.
+* **A click on a guide** could move it, by a pixel or a few or onto the grid, and added a step to undo: the
+  pixel of the screen under the mouse is often not the pixel of the menu where the guide is. It could even
+  remove a guide lying on the edge of the menu. A guide now stays where it is until the mouse moves.
 
 ## 1.4.10 — 2026-12-23
 

@@ -19,7 +19,7 @@ from bdstyler.gui.menu_editor.items import HandleAnchor
 from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.models import Guide, GuideOrientation
 
-from .guide_support import GuideMouse, guide_columns, guide_rows
+from .guide_support import NO_KEYS, GuideMouse, guide_columns, guide_rows
 
 HORIZONTAL, VERTICAL = GuideOrientation.HORIZONTAL, GuideOrientation.VERTICAL
 #: Menu pixels of the sample menu where nothing is: no element, no guide, ten pixels from the grid.
@@ -296,6 +296,83 @@ class TestMoving:
         before = steps(doc)
         guide_mouse.drag(guide_mouse.at(1400, 1200), guide_mouse.at(1400, 900))
         assert Guide(HORIZONTAL, 1200) in guides_of(doc) and steps(doc) == before
+
+
+class TestAClick:
+    """A press and a release with no movement between them leave the guide where it is, though the
+    pixel of the screen under the mouse is another pixel of the menu, or off it.
+    """
+
+    @pytest.mark.parametrize(
+        ("zoom", "position", "away", "snap"),
+        [
+            (0.4, 501, 0, False),  # on its line: a pixel of the screen is 2.5 of the menu
+            (0.5, 500, 2, False),  # two pixels of the screen from it, within the grip
+            (2.0, 500, 3, False),
+            (0.5, 503, 0, True),  # off the grid
+            (0.5, 0, -2, False),  # on the edge of the menu: beyond it, where it was removed
+        ],
+    )
+    def test_it_moves_nothing(
+        self,
+        qapp: QApplication,
+        doc: ProjectDocument,
+        menu_id: str,
+        ruled_view: MenuView,
+        guide_mouse: GuideMouse,
+        zoom: float,
+        position: int,
+        away: int,
+        snap: bool,
+    ) -> None:
+        guide_ops.add_guide(doc, menu_id, HORIZONTAL, position)
+        doc.undo_stack.clear()
+        scene = ruled_view.menu_scene
+        scene.set_snap(snap)
+        ruled_view.set_zoom(zoom)
+        ruled_view.centerOn(1400, position)
+        qapp.processEvents()
+        place = guide_mouse.at(1400, position) + QPoint(0, away)
+        under, grid = ruled_view.scene_point(QPointF(place)).y(), scene.snap_grid() or 1
+        assert round(under / grid) * grid != position, "the test needs another place under it"
+        drawn = guide_rows(scene)
+        guide_mouse.press(place)
+        assert ruled_view._guides.active  # taken
+        assert guide_rows(scene) == drawn  # and not drawn under the mouse before it moves
+        guide_mouse.release(place)
+        assert guides_of(doc) == [Guide(HORIZONTAL, position)] and steps(doc) == 0
+
+    def test_a_double_click_moves_nothing_either(
+        self, doc: ProjectDocument, ruled: MenuView, guide_mouse: GuideMouse
+    ) -> None:
+        ruled.menu_scene.set_snap(False)
+        place = guide_mouse.at(1400, 500) + QPoint(0, 2)
+        guide_mouse.press(place)
+        guide_mouse.release(place)
+        QTest.mouseDClick(ruled.viewport(), Qt.MouseButton.LeftButton, NO_KEYS, place)
+        QTest.mouseRelease(ruled.viewport(), Qt.MouseButton.LeftButton, NO_KEYS, place)
+        assert guides_of(doc) == [Guide(HORIZONTAL, 500), Guide(VERTICAL, 1000)]
+        assert steps(doc) == 0
+
+    def test_a_drag_of_one_pixel_of_the_screen_still_moves_it(
+        self, doc: ProjectDocument, ruled: MenuView, guide_mouse: GuideMouse
+    ) -> None:
+        ruled.menu_scene.set_snap(False)
+        on = guide_mouse.at(1400, 500)
+        guide_mouse.drag(on, on + QPoint(0, 1))
+        assert guides_of(doc)[0] == Guide(HORIZONTAL, 502)
+
+    def test_once_moved_it_is_where_the_mouse_is_even_back_where_it_was_taken(
+        self, doc: ProjectDocument, ruled: MenuView, guide_mouse: GuideMouse
+    ) -> None:
+        ruled.menu_scene.set_snap(False)
+        place = guide_mouse.at(1400, 500) + QPoint(0, 2)
+        guide_mouse.press(place)
+        guide_mouse.move_to(place + QPoint(0, 60))
+        guide_mouse.move_to(place)
+        assert guide_rows(ruled.menu_scene) == {504}
+        guide_mouse.release(place)
+        assert guides_of(doc)[0] == Guide(HORIZONTAL, 504)
 
 
 @pytest.mark.parametrize("zoom", [0.5, 1.0, 2.0])
