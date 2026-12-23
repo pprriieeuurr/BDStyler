@@ -12,7 +12,7 @@ they are opened). No compatibility with set-top players is promised (see the war
 
 ## Unreleased
 
-The fixes of 2.1.3, and one more, for those who stay on 1.5: the line receives the fixes of the later
+The fixes of 2.1.3, and others, for those who stay on 1.5: the line receives the fixes of the later
 versions until 2026-12-25, one week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). The project
 file and the `.bdtemplate` file do not change.
 
@@ -36,6 +36,12 @@ file and the `.bdtemplate` file do not change.
 * **A picture whose path holds a null character no longer stops the drawing of a menu.** Only a project file
   edited by hand can hold such a path. Drawing a menu with an image of that path stopped with an error
   (`ValueError: stat: embedded null character in path`); the picture is now treated as a file that is missing.
+* **A drag right after a click** (to the system, a double click) moved the elements on the screen and saved
+  nothing: they were back where they had been at the next change, and the disc was made with them there. It
+  now moves them as any drag does, takes a guide lying over an element rather than the element, and no longer
+  opens, under the mouse, the hidden pane on the right of the modern interface: a double click now brings up
+  the properties when the button is let go. Two quick **Ctrl**+clicks on an element are two clicks, one that
+  adds it to the selection and one that takes it out, instead of leaving nothing selected.
 
 ## 1.5.6 — 2026-12-23
 
