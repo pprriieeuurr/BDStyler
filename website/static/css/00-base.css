@@ -29,11 +29,11 @@
 }
 
 /* The fonts of the computer until those of the site are there, resized to take the same width
-   (measured on titles and texts of the first page, in English and in French). */
+   (measured on the titles of the tutorials and the texts of the first page). */
 @font-face {
   font-family: "Wide fallback";
   src: local("Impact");
-  size-adjust: 88%;
+  size-adjust: 85.5%;
 }
 @font-face {
   font-family: "Plain fallback";
