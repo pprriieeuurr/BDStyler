@@ -133,9 +133,15 @@ un'immagine del menu.
 
 ## Selezionare, spostare, ridimensionare
 
-* **Fai clic** su un elemento per selezionarlo. **Ctrl**+clic aggiunge un elemento alla selezione, o lo
-  toglie. Trascina su una parte vuota del menu per selezionare tutti gli elementi di un rettangolo.
-  **Ctrl+A** seleziona tutto; **Esc** non seleziona niente.
+* **Fai clic** su un elemento per selezionarlo. **Ctrl**+clic, o **Maiusc**+clic, aggiunge un elemento alla
+  selezione, o lo toglie. **Ctrl+A** seleziona tutto, elementi bloccati compresi; **Esc** non seleziona
+  niente.
+* **Traccia un rettangolo** partendo da una parte vuota del menu per selezionare tutti gli elementi che
+  tocca; con **Ctrl** o **Maiusc** premuto, si aggiungono alla selezione. Il rettangolo può partire anche da
+  un elemento [bloccato](#visibile-e-bloccato), come un'immagine di sfondo o la cornice di alcuni modelli,
+  e non prende gli elementi bloccati: **Canc** poi non li elimina. L'unica eccezione è l'elemento bloccato
+  di un [gruppo](#raggruppare), che viene con il suo gruppo quando il rettangolo tocca un elemento non
+  bloccato del gruppo.
 * **Trascina** un elemento selezionato per spostarlo. I **tasti freccia** lo spostano di un pixel,
   **Maiusc**+frecce di dieci.
 * **Trascina una maniglia** (i quadratini intorno alla selezione) per ridimensionarlo.
@@ -199,8 +205,9 @@ Puoi anche trascinare una riga dell'[elenco dei livelli](#livelli) nel punto del
 Seleziona due o più elementi e premi **Ctrl+G** (il pulsante **Raggruppa** della barra degli strumenti,
 oppure clic destro) per farne un **gruppo**. Gli elementi di un gruppo vengono trattati come uno solo:
 
-* un clic su uno di essi, o un rettangolo tracciato attraverso uno di essi, seleziona tutto il gruppo;
-  **Ctrl**+clic su uno di essi aggiunge tutto il gruppo alla selezione, o lo toglie;
+* un clic su uno di essi, o un rettangolo di selezione che ne tocca uno non bloccato, seleziona tutto il
+  gruppo, elementi bloccati compresi; **Ctrl**+clic (o **Maiusc**+clic) su uno di essi aggiunge tutto il
+  gruppo alla selezione, o lo toglie;
 * un trascinamento o i tasti freccia spostano il gruppo come un blocco;
 * i comandi di impilamento (**Porta in primo piano**…) spostano tutto il gruppo e tengono i suoi elementi
   vicini: in un gruppo non si infila mai un altro elemento in mezzo;

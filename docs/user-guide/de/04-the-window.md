@@ -86,11 +86,11 @@ oder nur die Ebenen (**Ebenenbereich**) ein oder aus.
 Das Menü wird in der Größe eines Blu-ray-Menüs gezeigt, 1920 × 1080 Pixel (1280 × 720 bei einer
 720p-Disc, einem experimentellen Format), verkleinert oder vergrößert, damit es ins Fenster
 passt: Der Zoom ändert die Ansicht, nie das Menü. Klicken Sie auf ein Element, um es auszuwählen;
-**Strg**+Klick wählt mehrere aus; ziehen Sie über einen leeren Teil des Menüs, um alles in einem
-Rechteck auszuwählen. Ein Rechtsklick öffnet die Befehle, die für das Element unter der Maus
-gelten. [Menüs](06-menus.md) erklärt alles, was Sie hier tun können. Sie können auch Dateien aus Ihrem
-Dateimanager auf das Fenster ziehen: Videos werden zu Titeln, und ein auf dem Menü abgelegtes Bild wird zu
-einem Bild des Menüs.
+**Strg**+Klick oder **Umschalt**+Klick wählt mehrere aus; ziehen Sie von einer leeren Stelle des Menüs oder
+von einem gesperrten Element aus, um die Elemente in einem Rechteck auszuwählen. Ein Rechtsklick öffnet die
+Befehle, die für das Element unter der Maus gelten. [Menüs](06-menus.md) erklärt alles, was Sie hier tun
+können. Sie können auch Dateien aus Ihrem Dateimanager auf das Fenster ziehen: Videos werden zu Titeln, und
+ein auf dem Menü abgelegtes Bild wird zu einem Bild des Menüs.
 
 ## Der Bereich Eigenschaften
 

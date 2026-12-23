@@ -139,9 +139,15 @@ des Menüs.
 
 ## Auswählen, verschieben, Größe ändern
 
-* **Klicken** Sie auf ein Element, um es auszuwählen. **Strg**+Klick fügt ein Element der Auswahl hinzu
-  oder entfernt es. Ziehen Sie über einen leeren Teil des Menüs, um alle Elemente in einem Rechteck
-  auszuwählen. **Strg+A** wählt alles aus; **Esc** hebt die Auswahl auf.
+* **Klicken** Sie auf ein Element, um es auszuwählen. **Strg**+Klick oder **Umschalt**+Klick fügt ein
+  Element der Auswahl hinzu oder entfernt es. **Strg+A** wählt alles aus, auch gesperrte Elemente; **Esc**
+  hebt die Auswahl auf.
+* **Ziehen Sie ein Rechteck** von einer leeren Stelle des Menüs aus auf, um alle Elemente auszuwählen, die
+  es berührt; mit gedrückter **Strg**- oder **Umschalt**taste kommen sie zur Auswahl hinzu. Das Rechteck
+  kann auch auf einem [gesperrten](#sichtbar-und-gesperrt) Element beginnen, etwa einem Hintergrundbild
+  oder dem Rahmen mancher Vorlagen, und es erfasst keine gesperrten Elemente: **Entf** löscht sie danach also
+  nicht. Die einzige Ausnahme ist ein gesperrtes Element einer [Gruppe](#gruppieren): Es kommt mit seiner
+  Gruppe, wenn das Rechteck ein nicht gesperrtes Element der Gruppe berührt.
 * **Ziehen** Sie ein ausgewähltes Element, um es zu verschieben. Die **Pfeiltasten** verschieben es um
   einen Pixel, **Umschalt**+Pfeiltasten um zehn.
 * **Ziehen Sie einen Griff** (die kleinen Quadrate um die Auswahl), um die Größe zu ändern.
@@ -205,8 +211,9 @@ Wählen Sie zwei oder mehr Elemente aus und drücken Sie **Strg+G** (die Schaltf
 Werkzeugleiste oder per Rechtsklick), um sie zu einer **Gruppe** zu machen. Die Elemente einer Gruppe
 werden wie eines behandelt:
 
-* Ein Klick auf eines von ihnen oder ein Rahmen, den Sie über eines ziehen, wählt die ganze Gruppe aus;
-  **Strg**+Klick auf eines von ihnen fügt die ganze Gruppe der Auswahl hinzu oder nimmt sie heraus;
+* Ein Klick auf eines von ihnen oder ein Auswahlrechteck, das ein nicht gesperrtes berührt, wählt die
+  ganze Gruppe aus, gesperrte Elemente eingeschlossen; **Strg**+Klick (oder **Umschalt**+Klick) auf eines
+  von ihnen fügt die ganze Gruppe der Auswahl hinzu oder nimmt sie heraus;
 * Ziehen oder die Pfeiltasten verschieben die Gruppe als Block;
 * die Befehle der Stapelreihenfolge (**In den Vordergrund** …) verschieben die ganze Gruppe und halten
   ihre Elemente beieinander: In eine Gruppe schiebt sich nie ein anderes Element dazwischen;

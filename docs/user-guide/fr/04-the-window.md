@@ -80,11 +80,12 @@ titres**) ou seulement les calques (**Volet des calques**).
 
 Le menu est montré à la taille d'un menu Blu-ray, 1920 × 1080 pixels (1280 × 720 sur un disque 720p, un
 format expérimental), réduit ou agrandi pour tenir dans la fenêtre : le zoom change la vue, jamais le
-menu. Cliquez sur un élément pour le sélectionner ; **Ctrl**+clic en sélectionne plusieurs ; faites glisser
-sur une partie vide du menu pour sélectionner tout ce qui est dans un rectangle. Un clic droit ouvre les
-commandes qui s'appliquent à ce qui est sous la souris. [Les menus](06-menus.md) expliquent tout ce que
-vous pouvez faire ici. Vous pouvez aussi faire glisser des fichiers de votre gestionnaire de fichiers sur
-la fenêtre : les vidéos deviennent des titres, et une image déposée sur le menu devient une image du menu.
+menu. Cliquez sur un élément pour le sélectionner ; **Ctrl**+clic ou **Maj**+clic en sélectionne plusieurs ;
+faites glisser à partir d'une partie vide du menu, ou d'un élément verrouillé, pour sélectionner les éléments
+d'un rectangle. Un clic droit ouvre les commandes qui s'appliquent à ce qui est sous la souris.
+[Les menus](06-menus.md) expliquent tout ce que vous pouvez faire ici. Vous pouvez aussi faire glisser des
+fichiers de votre gestionnaire de fichiers sur la fenêtre : les vidéos deviennent des titres, et une image
+déposée sur le menu devient une image du menu.
 
 ## Le volet Propriétés
 

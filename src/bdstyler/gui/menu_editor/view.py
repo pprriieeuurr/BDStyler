@@ -57,6 +57,19 @@ def _image_paths(mime: QMimeData) -> list[Path]:
     return [path for path in paths if path.suffix.lower() in IMAGE_EXTENSIONS]
 
 
+def _shift_as_ctrl(event: QMouseEvent) -> None:
+    """With the mouse on the menu, Shift does what Ctrl does, as in many programs: a press, a
+    release or a double click of the left button made with Shift is given Ctrl too, before the
+    view reads it (to say whether a rubber band adds to the selection) and before the scene does
+    (whether a click adds an item to it, or takes it out). Qt knows Ctrl only.
+    """
+    if (
+        event.button() == Qt.MouseButton.LeftButton
+        and event.modifiers() & Qt.KeyboardModifier.ShiftModifier
+    ):
+        event.setModifiers(event.modifiers() | Qt.KeyboardModifier.ControlModifier)
+
+
 def _fit_margin(width: int, height: int) -> int:
     """The room left around a menu fitted in a viewport of ``width`` × ``height`` pixels; none in
     one too small to give any away.
@@ -115,6 +128,8 @@ class MenuView(QGraphicsView):
     """Shows a :class:`MenuScene` on the canvas of the interface.
 
     * The menu casts a shadow on the canvas, and is outlined while images are dragged over it.
+    * A drag on an empty part of the menu (or on a locked element, ``MenuScene``) draws a rubber
+      band; Shift does what Ctrl does (:func:`_shift_as_ctrl`).
     * Ctrl + wheel: zoom centered on the cursor; wheel: scrolling.
     * Middle button: panning.
     * As long as the user has not zoomed by hand, the menu is fitted to the window again, with
@@ -394,22 +409,31 @@ class MenuView(QGraphicsView):
         if event.button() == left and self._guides.begin_move(event.position()):
             event.accept()  # a guide is taken: not the scene's press
             return
+        _shift_as_ctrl(event)
         super().mousePressEvent(event)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         # Qt sends the second press of a double click as this event alone: it is a press all the
-        # same. With the middle button, and over no element with the left one, it is nothing but a
+        # same. With the middle button, and with the left one over no element or over a locked one
+        # that a band can be drawn from (``MenuScene.background_element``), it is nothing but a
         # press: the canvas is panned, or a selection is drawn (Qt draws none from a double click)
         button, left = event.button(), Qt.MouseButton.LeftButton
-        if button == Qt.MouseButton.MiddleButton or (
-            button == left and self.itemAt(event.position().toPoint()) is None
-        ):
+        if button == Qt.MouseButton.MiddleButton:
             self.mousePressEvent(event)
             return
-        if button == left:  # on an element: a guide lying over it is taken first
+        _shift_as_ctrl(event)  # the second of two quick clicks is a click with Shift too
+        if button == left:  # a guide lying over an element is taken first
             self._left_pressed(event.buttons())
             if self._guides.begin_move(event.position()):
                 event.accept()
+                return
+            pos = event.position().toPoint()
+            locked = self.menu_scene.background_element(self, pos)
+            if locked is not None or self.itemAt(pos) is None:
+                self.mousePressEvent(event)
+                toggling = event.modifiers() & Qt.KeyboardModifier.ControlModifier
+                if locked is not None and not toggling:
+                    self.menu_scene.double_clicked(locked)  # picked out and edited at the release
                 return
         super().mouseDoubleClickEvent(event)
 
@@ -448,6 +472,7 @@ class MenuView(QGraphicsView):
             self._guides.finish(event.position())
             event.accept()
             return
+        _shift_as_ctrl(event)
         super().mouseReleaseEvent(event)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:

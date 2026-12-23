@@ -133,9 +133,15 @@ convierte en una imagen del menú.
 
 ## Seleccionar, mover, cambiar el tamaño
 
-* **Haz clic** en un elemento para seleccionarlo. **Ctrl**+clic añade un elemento a la selección, o lo
-  quita. Arrastra sobre una parte vacía del menú para seleccionar todos los elementos de un rectángulo.
-  **Ctrl+A** lo selecciona todo; **Esc** no selecciona nada.
+* **Haz clic** en un elemento para seleccionarlo. **Ctrl**+clic, o **Mayús**+clic, añade un elemento a la
+  selección, o lo quita. **Ctrl+A** lo selecciona todo, elementos bloqueados incluidos; **Esc** no
+  selecciona nada.
+* **Arrastra un rectángulo** desde una parte vacía del menú para seleccionar todos los elementos que
+  toque; con **Ctrl** o **Mayús** pulsada, se añaden a la selección. El rectángulo también puede empezar
+  sobre un elemento [bloqueado](#visible-y-bloqueado), como una imagen de fondo o el marco de algunas
+  plantillas, y no selecciona los elementos bloqueados: **Supr** no los elimina después. La única
+  excepción es un elemento bloqueado de un [grupo](#agrupar), que va con su grupo cuando el rectángulo toca
+  un elemento del grupo que no está bloqueado.
 * **Arrastra** un elemento seleccionado para moverlo. Las **flechas del teclado** lo mueven un píxel,
   **Mayús**+flechas diez.
 * **Arrastra un tirador** (los cuadritos alrededor de la selección) para cambiar su tamaño.
@@ -196,8 +202,9 @@ También puedes arrastrar una fila de la [lista de capas](#capas) al lugar que q
 Selecciona dos elementos o más y pulsa **Ctrl+G** (o el botón **Agrupar** de la barra de herramientas, o
 clic derecho) para hacer de ellos un **grupo**. Los elementos de un grupo se tratan como uno solo:
 
-* un clic en uno de ellos, o un marco dibujado sobre uno de ellos, selecciona todo el grupo; **Ctrl**+clic
-  en uno de ellos añade todo el grupo a la selección, o lo quita de ella;
+* un clic en uno de ellos, o un rectángulo de selección que toque uno no bloqueado, selecciona todo el
+  grupo, elementos bloqueados incluidos; **Ctrl**+clic (o **Mayús**+clic) en uno de ellos añade todo el
+  grupo a la selección, o lo quita de ella;
 * arrastrar o usar las flechas del teclado mueve el grupo como un bloque;
 * los comandos de apilamiento (**Traer al frente**…) mueven todo el grupo y mantienen juntos sus
   elementos: nunca se cuela otro elemento en medio de un grupo;

@@ -68,11 +68,14 @@ another menu, another project or another window of BDStyler.
 | Move the selection by 1 pixel, by 10 pixels | the keyboard | the arrows; Shift+the arrows |
 | Clear the selection | the keyboard | Esc |
 
-With the mouse: a click selects an item (the whole group, if it is in one), a frame drawn around items
-selects them, **Ctrl**+click adds an item to the selection or takes it out of it; a drag moves the selection,
-the handles resize it; a double-click on an item puts the cursor in its main field of the **Properties** tab
-(the text of a text or a button) and, on an item of a group, picks it out of the group until the selection
-changes. **Ctrl**+the wheel zooms around the mouse; the middle button moves the view.
+With the mouse: a click selects an item (the whole group, if it is in one), a rectangle drawn over items
+selects them, **Ctrl**+click or **Shift**+click adds an item to the selection or takes it out of it, and a
+rectangle drawn with either key held adds to the selection. A rectangle can also start on a locked item, and
+does not pick up locked items, but for those of a group, which come with their group when the rectangle
+touches an item of it that is not locked. A drag moves the selection, the handles resize it; a double-click
+on an item puts the cursor in its main field of the **Properties** tab (the text of a text or a button) and,
+on an item of a group, picks it out of the group until the selection changes. **Ctrl**+the wheel zooms around
+the mouse; the middle button moves the view.
 
 ## Layers
 

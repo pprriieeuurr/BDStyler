@@ -81,11 +81,11 @@ dei titoli**) o solo i livelli (**Riquadro dei livelli**).
 Il menu viene mostrato alla dimensione di un menu Blu-ray, 1920 × 1080 pixel (1280 × 720 su un disco 720p,
 un formato sperimentale), ridotto o ingrandito per
 stare nella finestra: lo zoom cambia la vista, mai il menu. Fai clic su un elemento per selezionarlo;
-**Ctrl**+clic ne seleziona più di uno; trascina su una parte vuota del menu per selezionare tutto ciò che
-sta dentro un rettangolo. Un clic destro apre i comandi che si applicano a ciò che c'è sotto il mouse.
-[I menu](06-menus.md) spiegano tutto ciò che puoi fare qui. Puoi anche trascinare dei file dal tuo gestore
-di file nella finestra: i video diventano titoli, e un'immagine rilasciata sul menu diventa un'immagine del
-menu.
+**Ctrl**+clic o **Maiusc**+clic ne seleziona più di uno; trascina da una parte vuota del menu, o da un
+elemento bloccato, per selezionare gli elementi di un rettangolo. Un clic destro apre i comandi che si
+applicano a ciò che c'è sotto il mouse. [I menu](06-menus.md) spiegano tutto ciò che puoi fare qui. Puoi anche
+trascinare dei file dal tuo gestore di file nella finestra: i video diventano titoli, e un'immagine rilasciata
+sul menu diventa un'immagine del menu.
 
 ## Il riquadro Proprietà
 

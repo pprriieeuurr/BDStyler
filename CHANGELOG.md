@@ -31,6 +31,15 @@ warning of the [README](README.md)).
   pages of a chapter menu can be moved too: an update of the chapter menu then shares the chapters out among
   them in their new order, and their **Previous** and **Next** buttons follow.
 
+### Changed
+
+* **Selecting several items** ([issue 39](https://github.com/pprriieeuurr/BDStyler/issues/39)):
+  **Shift**+click and **Shift**+drag add to the selection, as **Ctrl** does. A selection rectangle can now
+  start on a locked item, such as the frame of the **Movie and extras** and **Wedding** templates, and it no
+  longer picks up locked items (a click, **Ctrl+A** and the layers list still select them, and a locked item
+  of a group still comes with its group), so **Delete** after a rectangle no longer removes the frames. Two
+  quick **Shift**+clicks on an item are two clicks, as two quick **Ctrl**+clicks are.
+
 ### Fixed
 
 * **A drag right after a click** (to the system, a double click) moved the elements on the screen and saved

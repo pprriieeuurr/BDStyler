@@ -1649,10 +1649,13 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         button is held gives up the gesture going on (a drag, a resize, a rubber band, a guide in
         hand, the panning) before the menu opens: the menu takes the release of that button. The
         element under the pointer is picked first, where it is drawn, so that a click on the
-        element being dragged keeps it selected.
+        element being dragged keeps it selected; but a rubber band is given up first, as it moves
+        nothing and, while it is drawn, no locked element is found under the pointer.
         """
         if self._view_settings.simulation:
             return None
+        if view.menu_scene.banding():
+            view.cancel_gesture()
         item = _element_item_at(view, pos)
         view.cancel_gesture()
         scene = view.menu_scene

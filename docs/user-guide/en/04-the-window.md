@@ -75,10 +75,11 @@ layers (**Layers pane**).
 
 The menu is shown at the size of a Blu-ray menu, 1920 × 1080 pixels (1280 × 720 on a 720p disc, an
 experimental format), reduced or enlarged to fit the window: the zoom changes the view, never the menu.
-Click an item to select it; **Ctrl**+click selects several; drag on an empty part of the menu to select
-everything in a rectangle. A right-click opens the commands that apply to what is under the mouse.
-[Menus](06-menus.md) explains everything you can do here. You can also drag files from your file manager
-onto the window: videos become titles, and a picture dropped on the menu becomes an image of the menu.
+Click an item to select it; **Ctrl**+click or **Shift**+click selects several; drag from an empty part of the
+menu, or from a locked item, to select the items in a rectangle. A right-click opens the commands that apply
+to what is under the mouse. [Menus](06-menus.md) explains everything you can do here. You can also drag files
+from your file manager onto the window: videos become titles, and a picture dropped on the menu becomes an
+image of the menu.
 
 ## The Properties pane
 

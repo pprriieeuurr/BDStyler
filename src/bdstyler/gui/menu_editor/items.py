@@ -442,6 +442,20 @@ class ElementItem(QGraphicsItem):
     def boundingRect(self) -> QRectF:
         return QRectF(self._bounds)
 
+    def collidesWithPath(
+        self,
+        path: QPainterPath,
+        mode: Qt.ItemSelectionMode = Qt.ItemSelectionMode.IntersectsItemShape,
+    ) -> bool:
+        # While a rubber band is drawn, a locked element collides with nothing, so that the band,
+        # whose selection Qt works out here, does not take it: the frames that the templates put
+        # around the screen would come with every band, and be deleted with the rest, or be what
+        # an alignment aligns on. A click, Ctrl+A and the layers still select it.
+        scene = self.menu_scene()
+        if self._element.locked and scene is not None and scene.banding():
+            return False
+        return super().collidesWithPath(path, mode)
+
     def shape(self) -> QPainterPath:
         path = QPainterPath()
         if self._rotation % 90:
@@ -517,8 +531,8 @@ class ElementItem(QGraphicsItem):
 
     def mouseDoubleClickEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         scene = self.menu_scene()
-        # With Ctrl the second of two quick clicks is a click, not a double click: each adds the
-        # element to the selection or takes it out.
+        # With Ctrl (or Shift, see the view) the second of two quick clicks is a click, not a
+        # double click: each adds the element to the selection or takes it out.
         toggling = event.modifiers() & Qt.KeyboardModifier.ControlModifier
         if scene is not None and not scene.simulation and not toggling:
             if event.button() != Qt.MouseButton.LeftButton:

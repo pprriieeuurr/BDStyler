@@ -123,9 +123,14 @@ the right. You can also drag a picture from your file manager and drop it on the
 
 ## Selecting, moving, resizing
 
-* **Click** an item to select it. **Ctrl**+click adds an item to the selection, or removes it. Drag on an
-  empty part of the menu to select every item in a rectangle. **Ctrl+A** selects everything; **Esc**
-  selects nothing.
+* **Click** an item to select it. **Ctrl**+click, or **Shift**+click, adds an item to the selection, or
+  removes it. **Ctrl+A** selects everything, locked items included; **Esc** selects nothing.
+* **Drag a rectangle** from an empty part of the menu to select every item it touches; with **Ctrl** or
+  **Shift** held, the rectangle adds to the selection. It can also start on a [locked](#visible-and-locked)
+  item, such as a background picture or the frame of some templates, and it does not pick up locked items,
+  so **Delete** does not remove them afterwards. The one exception is a locked item of a
+  [group](#grouping), which comes with its group when the rectangle touches an item of the group that is
+  not locked.
 * **Drag** a selected item to move it. The **arrow keys** move it by one pixel, **Shift**+arrows by ten.
 * **Drag a handle** (the small squares around the selection) to resize it.
 * **Delete** removes the selection.
@@ -182,8 +187,9 @@ You can also drag a row of the [layers list](#layers) to the place you want it i
 Select two items or more and press **Ctrl+G** (the **Group** button of the toolbar, or right-click) to
 make them a **group**. The items of a group are handled as one:
 
-* a click on one of them, or a frame drawn across one of them, selects the whole group; **Ctrl**+click on
-  one of them adds the whole group to the selection, or takes it out of it;
+* a click on one of them, or a selection rectangle drawn across one that is not locked, selects the whole
+  group, locked items included; **Ctrl**+click (or **Shift**+click) on one of them adds the whole group to
+  the selection, or takes it out of it;
 * a drag or the arrow keys move the group as a block;
 * the stacking commands (**Bring to front**…) move the whole group and keep its items next to each other:
   a group never gets another item slipped in between;

@@ -131,9 +131,15 @@ sur le menu : elle devient une image.
 
 ## Sélectionner, déplacer, redimensionner
 
-* **Cliquez** sur un élément pour le sélectionner. **Ctrl**+clic ajoute un élément à la sélection, ou l'en
-  retire. Faites glisser sur une partie vide du menu pour sélectionner tous les éléments d'un rectangle.
-  **Ctrl+A** sélectionne tout ; **Échap** ne sélectionne plus rien.
+* **Cliquez** sur un élément pour le sélectionner. **Ctrl**+clic, ou **Maj**+clic, ajoute un élément à la
+  sélection, ou l'en retire. **Ctrl+A** sélectionne tout, éléments verrouillés compris ; **Échap** ne
+  sélectionne plus rien.
+* **Tracez un rectangle** à partir d'une partie vide du menu pour sélectionner tous les éléments qu'il
+  touche ; avec **Ctrl** ou **Maj** enfoncée, ils s'ajoutent à la sélection. Le rectangle peut aussi partir
+  d'un élément [verrouillé](#visible-et-verrouillé), comme une image de fond ou le cadre de certains
+  modèles, et il ne prend pas les éléments verrouillés : **Suppr** les laisse donc en place. Seule
+  exception : l'élément verrouillé d'un [groupe](#grouper), qui vient avec son groupe quand le rectangle
+  touche un élément non verrouillé de ce groupe.
 * **Faites glisser** un élément sélectionné pour le déplacer. Les **flèches du clavier** le déplacent d'un
   pixel, **Maj**+flèches de dix.
 * **Faites glisser une poignée** (les petits carrés autour de la sélection) pour la redimensionner.
@@ -196,8 +202,9 @@ pile.
 Sélectionnez deux éléments ou plus et appuyez sur **Ctrl+G** (le bouton **Grouper** de la barre d'outils,
 ou clic droit) pour en faire un **groupe**. Les éléments d'un groupe sont traités comme un seul :
 
-* un clic sur l'un d'eux, ou un cadre tracé en travers de l'un d'eux, sélectionne tout le groupe ;
-  **Ctrl**+clic sur l'un d'eux ajoute tout le groupe à la sélection, ou l'en retire ;
+* un clic sur l'un d'eux, ou un rectangle de sélection tracé en travers d'un élément non verrouillé,
+  sélectionne tout le groupe, éléments verrouillés compris ; **Ctrl**+clic (ou **Maj**+clic) sur l'un d'eux
+  ajoute tout le groupe à la sélection, ou l'en retire ;
 * un glissement ou les flèches du clavier déplacent le groupe d'un bloc ;
 * les commandes d'empilement (**Premier plan**…) déplacent tout le groupe et gardent ses éléments les uns
   contre les autres : un autre élément ne se glisse jamais au milieu d'un groupe ;
