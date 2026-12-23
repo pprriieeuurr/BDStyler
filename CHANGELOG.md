@@ -35,6 +35,12 @@ file and the `.bdtemplate` file do not change.
   Page keys have one name everywhere, **RePág** and **AvPág**. Fifteen Spanish texts, seven of them on
   Android, and three Italian ones now address the user as all the others do. Two words were wrong in Spanish,
   and one in German.
+* **A drag right after a click** (to the system, a double click) moved the elements on the screen and saved
+  nothing: they were back where they had been at the next change, and the disc was made with them there. It
+  now moves them as any drag does, takes a guide lying over an element rather than the element, and no longer
+  opens a hidden pane on the right under the mouse: a double click now opens the properties when the button is
+  let go. Two quick **Ctrl**+clicks on an element are two clicks, one that adds it to the selection and one
+  that takes it out, instead of leaving nothing selected.
 * **A picture whose path holds a null character no longer stops the drawing of a menu.**
   Only a project file edited by hand can hold such a path. Drawing a menu with a picture of that path
   stopped with an error (`ValueError: stat: embedded null character in path`); the picture is now treated as
