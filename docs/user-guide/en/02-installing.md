@@ -60,15 +60,16 @@ message about BDStyler, and click **Open Anyway**. You only do this once.
 **Debian, Ubuntu and their relatives**: in a terminal, in the folder of the downloaded file:
 
 ```bash
-sudo apt install ./bdstyler_1.0.0_amd64.deb
+sudo apt install ./bdstyler_1.0.0_amd64.deb ffmpeg
 ```
 
-This adds BDStyler to the applications menu, the `bdstyler` and `bdstyler-cli` commands, and ffmpeg
-(which the package recommends). Your file manager then opens `.bdstyler` and `.bdtemplate` files with
-BDStyler.
+This installs BDStyler, with its entry in the applications menu, the `bdstyler` and `bdstyler-cli` commands,
+and ffmpeg. Your file manager then opens `.bdstyler` and `.bdtemplate` files with BDStyler.
 
 **Other distributions**: unpack the `.tar.gz` archive and start `BDStyler/BDStyler`. It uses the graphics
 libraries of your desktop (OpenGL, EGL, X11 or Wayland).
+
+Before 2.1.3, BDStyler cannot use the ffmpeg of most recent Linux systems.
 
 ## Installing ffmpeg
 
@@ -98,13 +99,15 @@ the path.
 
 ### On Linux
 
-The Debian package of BDStyler installs it. Otherwise: `sudo apt install ffmpeg`, or the package of
-your distribution.
+The command given above, in the section [Linux](#linux), installs ffmpeg along with BDStyler. Otherwise:
+`sudo apt install ffmpeg`, or the package of your distribution. On Fedora, take the [full ffmpeg of RPM
+Fusion](https://rpmfusion.org/Howto/Multimedia): the package of Fedora, `ffmpeg-free`, does not have
+libx264.
 
 ### Telling BDStyler where ffmpeg is
 
-If ffmpeg is "on the PATH" (the list of folders where the system looks for programs, which winget, apt
-and the Debian package take care of), BDStyler finds it by itself. Otherwise, or to be sure:
+If ffmpeg is "on the PATH" (the list of folders where the system looks for programs, which winget and apt
+take care of), BDStyler finds it by itself. Otherwise, or to be sure:
 
 1. Start BDStyler and open **File › Preferences**.
 2. Under **ffmpeg and ffprobe folder**, click **Browse…** and choose the folder that contains `ffmpeg`

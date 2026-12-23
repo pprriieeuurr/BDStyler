@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from bdsite import check, fonts, labels, release, search
+from bdsite import check, defects, fonts, labels, release, search
 from bdsite.config import ADDRESS, DEFAULT, DOCS, LANGUAGES, PAGES, ROOT, STATIC, WEBSITE
 from bdsite.layout import DETECT, LANGUAGE, SCRIPT, STYLES, document
 from bdsite.pages import docs, download, faq, home, notfound, templates, tutorials
@@ -49,7 +49,8 @@ def build(
     if faults:
         return Site(release.load(str(WEBSITE / "data" / "release.json")), texts), faults
     kind = "web" if font_source == "web" else "files" if font_source != "none" else "none"
-    site = Site(release=release.load(release_source), texts=texts, fonts=kind)
+    offered = release.load(release_source)
+    site = Site(release=offered, texts=defects.current(texts, offered.version), fonts=kind)
     library = docs.read(list(texts))
     lessons = {language: tutorials.load(language) for language in texts}
     for language in texts:

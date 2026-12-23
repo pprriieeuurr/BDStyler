@@ -31,7 +31,7 @@ _KEYS = {
     "en": {"Enter", "Home", "End", "Page Down", "Delete", "Shift", "Ctrl", "Cmd"},
     "fr": {"Entrée", "Début", "Fin", "Pg Suiv", "Suppr", "Maj", "Ctrl", "Cmd"},
     "de": {"Eingabetaste", "Pos1", "Ende", "Bild ab", "Entf", "Umschalt", "Strg", "Cmd"},
-    "es": {"Intro", "Inicio", "Fin", "Av Pág", "Supr", "Mayús", "Ctrl", "Cmd"},
+    "es": {"Intro", "Inicio", "Fin", "AvPág", "Supr", "Mayús", "Ctrl", "Cmd"},
     "it": {"Invio", "Home", "Fine", "Pag giù", "Canc", "Maiusc", "Ctrl", "Cmd"},
 }
 _SIGNS = {"+", "…", "X", "Y"}

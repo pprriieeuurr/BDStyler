@@ -13,8 +13,9 @@ NBSP = "\u00a0"
 _UNITS = r"(?:[KMGT]B|[KMGT]o|kb/s|Mbit/s|px|dp|k?Hz|bits?|LUFS|LU|cm|mm|ms|min|h|s|%)"
 _NUMBER = re.compile(rf"(?<=\d) (?={_UNITS}(?![\w/’]))")
 _APOSTROPHE = re.compile(r"(?<=[^\W\d_])'")
-#: The signs of the videos named in a row, and a maker before its model: they stay on one line.
-_TOGETHER = re.compile(r"(?<=[✓↻⚠✗]) (?=[✓↻⚠✗])|(?<=\bLG) (?=B[DU]\d)")
+#: The signs of the videos named in a row, the sign that begins a label ("? not analyzed"), and a
+#: maker before its model: they stay on one line.
+_TOGETHER = re.compile(r"(?<=[✓↻⚠✗]) (?=[✓↻⚠✗])|(?<=^[?✓↻⚠✗]) (?=\w)|(?<=\bLG) (?=B[DU]\d)")
 _FRENCH = (
     (re.compile(r"« ?"), "«" + NBSP),
     (re.compile(r" ?»"), NBSP + "»"),

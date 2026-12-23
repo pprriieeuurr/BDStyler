@@ -317,6 +317,26 @@ class TestTheCell:
         )
         assert cell(panel, FILE) == "3 · rendue"  # the other track is not concerned
 
+    def test_the_row_grows_with_the_second_line_and_comes_back_without_it(
+        self, panel: TitlePanel, doc: ProjectDocument, choose_look: Choose
+    ) -> None:
+        """A row that keeps the height of one line cuts the second one: "2 · rendue…" was all that
+        was read of the look of a track."""
+        table = panel.subtitle_tracks.table
+        usual = table.rowHeight(TEXT)
+        line = table.fontMetrics().lineSpacing()
+        panel.subtitle_tracks.table.selectRow(TEXT)
+        choose_look(panel, color=SubtitleColor.YELLOW)  # one step to undo
+        assert cell(panel, TEXT) == "2 · rendue\njaune"
+        assert table.rowHeight(TEXT) >= usual + line
+        assert table.rowHeight(FILE) == usual  # the other track is not concerned
+        doc.undo_stack.undo()
+        assert table.rowHeight(TEXT) == usual
+        doc.undo_stack.redo()
+        assert table.rowHeight(TEXT) >= usual + line
+        choose_look(panel, color=None)
+        assert table.rowHeight(TEXT) == usual
+
     def test_each_of_the_two_is_said_alone(self, panel: TitlePanel, choose_look: Choose) -> None:
         panel.subtitle_tracks.table.selectRow(FILE)
         choose_look(panel, size=SubtitleSize.SMALL)

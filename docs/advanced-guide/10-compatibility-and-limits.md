@@ -389,6 +389,7 @@ the five languages of the interface, from a window of 1280 × 750 pixels up to o
 **nobody has reported using it for a whole project on a real screen yet**. What was not checked, or is not
 as it should be:
 
+* **Before 2.1.3**, BDStyler cannot use the ffmpeg of most recent Linux systems.
 * **What 2.1.0 adds** — the links of templates, `bdstyler-cli templates` and `new`, `burn --saved-settings` —
   is checked by automated tests, and `new` by one run on Linux with ffmpeg; the boxes of **Save as template**
   have not been seen on a real screen, and no player has played a disc made from a project of `new`.
@@ -404,8 +405,9 @@ as it should be:
 * **The title bar that BDStyler draws on Windows** was not used with the mouse (moving, resizing by the
   edges, the Snap Layouts of Windows 11).
 * **The Windows and Linux applications** were only started by the continuous integration (the
-  window was run from its sources on Windows). BDStyler was reported to work on macOS 13
-  ([Systems](#systems)), without a word on the menu bar at the top of the screen, which was not looked at.
+  window was run from its sources on Windows); those of Linux were also tried in containers.
+  BDStyler was reported to work on macOS 13 ([Systems](#systems)), without a word on the menu bar at the top
+  of the screen, which was not looked at.
 * **In a narrow pane**, the description of a track is cut in the tables of the **Title** tab (point at it
   to read it whole, or widen the pane), and the resolution of a menu, in the **Properties** tab, wraps
   onto two lines.

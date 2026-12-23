@@ -62,15 +62,17 @@ fino al messaggio che riguarda BDStyler e fai clic su **Apri comunque**. Va fatt
 **Debian, Ubuntu e derivate**: in un terminale, nella cartella del file scaricato:
 
 ```bash
-sudo apt install ./bdstyler_1.0.0_amd64.deb
+sudo apt install ./bdstyler_1.0.0_amd64.deb ffmpeg
 ```
 
-Questo aggiunge BDStyler al menu delle applicazioni, i comandi `bdstyler` e `bdstyler-cli`, e ffmpeg (che
-il pacchetto raccomanda). Il tuo gestore di file apre poi i file `.bdstyler` e `.bdtemplate` con
-BDStyler.
+Il comando installa anche ffmpeg, mette BDStyler nel menu delle applicazioni e aggiunge i comandi `bdstyler`
+e `bdstyler-cli`. Il tuo gestore di file apre poi i file `.bdstyler` e `.bdtemplate` con BDStyler.
 
-**Altre distribuzioni**: estrai l'archivio `.tar.gz` e avvia `BDStyler/BDStyler`. Usa le librerie
-grafiche del tuo desktop (OpenGL, EGL, X11 o Wayland).
+**Altre distribuzioni**: estrai l'archivio `.tar.gz` e avvia `BDStyler/BDStyler`. Il programma usa le
+librerie grafiche del tuo desktop (OpenGL, EGL, X11 o Wayland).
+
+Prima della versione 2.1.3, BDStyler non riesce a usare l'ffmpeg della maggior parte dei sistemi Linux
+recenti.
 
 ## Installare ffmpeg
 
@@ -100,13 +102,15 @@ della cartella, **Cmd+Maiusc+G** permette di digitare il percorso.
 
 ### Su Linux
 
-Il pacchetto Debian di BDStyler lo installa. Altrimenti: `sudo apt install ffmpeg`, o il pacchetto della
-tua distribuzione.
+Il comando indicato più in alto, nella sezione [Linux](#linux), installa ffmpeg insieme a BDStyler.
+Altrimenti: `sudo apt install ffmpeg`, o il pacchetto della tua distribuzione. Su Fedora prendi il
+[pacchetto ffmpeg completo fornito da
+RPM Fusion](https://rpmfusion.org/Howto/Multimedia): il pacchetto di Fedora, `ffmpeg-free`, non ha libx264.
 
 ### Indicare a BDStyler dove si trova ffmpeg
 
 Se ffmpeg è «nel PATH» (l'elenco delle cartelle in cui il sistema cerca i programmi, di cui si occupano
-winget, apt e il pacchetto Debian), BDStyler lo trova da solo. Altrimenti, o per esserne sicuro:
+winget e apt), BDStyler lo trova da solo. Altrimenti, o per esserne sicuro:
 
 1. Avvia BDStyler e apri **File › Preferenze**.
 2. In **Cartella di ffmpeg e ffprobe**, fai clic su **Sfoglia…** e scegli la cartella che contiene
@@ -116,11 +120,11 @@ winget, apt e il pacchetto Debian), BDStyler lo trova da solo. Altrimenti, o per
    **✓ ffmpeg, con libx264 — C:\ffmpeg\bin\ffmpeg.exe**. Una riga che inizia con ✗ dice che cosa non va.
 4. Fai clic su **OK**.
 
-Lasciare il campo vuoto significa: usare il ffmpeg del PATH.
+Lasciare il campo vuoto significa: usare l'ffmpeg del PATH.
 
 > [!NOTE]
 > La **diagnostica** di un disco ([Creare il disco](09-making-the-disc.md#verificare-il-disco)) può anche
-> aprire il disco con **libbluray**, la libreria che usano molti lettori e VLC, se il ffprobe che hai
+> aprire il disco con **libbluray**, la libreria che usano molti lettori e VLC, se l'ffprobe che hai
 > installato la include (molte versioni complete la includono). Altrimenti la diagnostica lo segnala e fa
 > tutto il resto.
 

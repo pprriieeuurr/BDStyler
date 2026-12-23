@@ -150,16 +150,23 @@ text = "Dans BDStyler, ouvrez **Fichier › Préférences**. Sous **Dossier de f
 [install.linux]
 name = "Linux"
 aside_title = "Une autre distribution ?"
-aside = "Décompressez l'archive `.tar.gz` et lancez `BDStyler/BDStyler`. Installez aussi le paquet ffmpeg de votre distribution."
+aside = "À la place des deux premières étapes, décompressez l'archive `.tar.gz` et installez le paquet ffmpeg de votre distribution (sous Fedora, le [ffmpeg complet de RPM Fusion](https://rpmfusion.org/Howto/Multimedia) : celui de Fedora n'a pas l'encodeur libx264). La suite est la même, mais BDStyler n'est pas dans le menu des applications : c'est `BDStyler/BDStyler` qui le lance."
 
 [[install.linux.steps]]
 title = "Installez le paquet"
 text = "Sous Debian, Ubuntu et leurs dérivées, ouvrez un terminal dans le dossier du fichier téléchargé et tapez cette commande (sur un ordinateur Arm, le nom du fichier finit par `arm64.deb`)."
-command = "sudo apt install ./bdstyler_{version}_amd64.deb"
+command = "sudo apt install ./bdstyler_{version}_amd64.deb ffmpeg"
 
 [[install.linux.steps]]
 title = "Rien d'autre à installer"
-text = "Le paquet installe aussi ffmpeg, le logiciel libre qui lit et convertit les vidéos."
+text = "La même commande installe aussi ffmpeg, le logiciel libre qui lit et convertit les vidéos."
+
+[[install.linux.steps]]
+until = "linux-ffmpeg"
+title = "Sur un Linux récent, une étape de plus"
+text = "Sur la plupart des systèmes plus récents qu'Ubuntu 22.04 et Debian 12 (Ubuntu 24.04, Linux Mint 22, Debian 13, Fedora, Arch…), BDStyler {version} ne peut pas se servir du ffmpeg du système, et ne lit aucune vidéo. (Sur un ordinateur Arm, Ubuntu 24.04 à 26.04, Debian 13 et Fedora 45 n'ont pas besoin de cette étape.) En attendant qu'une nouvelle version corrige ce défaut, copiez cette commande, collez-la dans le terminal et appuyez sur **Entrée**."
+command = '''mkdir -p ~/bdstyler-ffmpeg; printf '#!/bin/sh\nunset LD_LIBRARY_PATH\nexec /usr/bin/${0##*/} "$@"\n' | tee ~/bdstyler-ffmpeg/ffmpeg > ~/bdstyler-ffmpeg/ffprobe; chmod +x ~/bdstyler-ffmpeg/*'''
+then = "Elle crée un dossier `bdstyler-ffmpeg` dans votre dossier personnel. Lancez BDStyler et ouvrez **Fichier › Préférences**. Sous **Dossier de ffmpeg et ffprobe**, cliquez sur **Parcourir…** et choisissez ce dossier. Cliquez sur **Vérifier** : les deux lignes doivent commencer par ✓. Si elles commencent par ✗, c'est sans doute ffmpeg lui-même qui manque : tapez `sudo apt install ffmpeg` dans le terminal, puis cliquez de nouveau sur **Vérifier**. Cliquez enfin sur **OK**."
 
 [[install.linux.steps]]
 title = "Lancez BDStyler"
@@ -319,10 +326,15 @@ other_linux_arm64 = "**Arm64**, paquet Debian"
 other_linux_x64 = "**x64**, paquet Debian"
 warning_windows = "Windows affichera un message à l'ouverture du fichier : la marche à suivre est [juste en dessous](#install)."
 warning_macos = "macOS refusera le premier lancement : la marche à suivre est [juste en dessous](#install)."
-note_linux = "Le paquet Debian installe aussi ffmpeg."
+note_linux = "Une seule commande installe BDStyler et ffmpeg."
 note_android = "Le disque se fait sur le téléphone ou la tablette, puis se grave sur un ordinateur."
 steps = "L'installer,\npas à pas"
 files = "Tous les fichiers"
+
+[download.defect_linux]
+until = "linux-ffmpeg"
+x64 = "**Sur un Linux récent** (Ubuntu 24.04 ou plus récent, Linux Mint 22, Debian 13, Fedora, Arch…), BDStyler {version} ne lit aucune vidéo sans une étape de plus : elle est [juste en dessous](#install-linux)."
+arm64 = "**Sur certains systèmes récents** (Ubuntu 26.10, Fedora 43 et 44…), BDStyler {version} ne lit aucune vidéo sans une étape de plus : elle est [juste en dessous](#install-linux). Ubuntu 24.04 à 26.04, Debian 13 et Fedora 45 n'en ont pas besoin."
 
 [download.table]
 installer = "Installateur"
@@ -387,7 +399,7 @@ title = "Pour graver,\nil faut"
 list = [
     ["Un graveur Blu-ray", "Interne ou USB. Un graveur de DVD ne suffit pas. La gravure par BDStyler n'a été essayée que sous Windows."],
     ["Des disques vierges", "Des BD-R (gravés une fois) ou des BD-RE (réinscriptibles, parfaits pour les essais). [Quel disque acheter](guide:10-burning#which-disc-to-buy)"],
-    ["ffmpeg", "Le logiciel libre qui lit et convertit les vidéos. Sous Windows et macOS, il s'installe à part, en quelques minutes ; le paquet Debian l'installe pour vous, et l'application Android le contient."],
+    ["ffmpeg", "Le logiciel libre qui lit et convertit les vidéos. Sous Windows et macOS, il s'installe à part, en quelques minutes ; sous Debian et Ubuntu, il s'installe avec BDStyler, et l'application Android le contient."],
     ["De la place", "Pour un disque de 25 Go : jusqu'à 25 Go pour son dossier, autant pour son image ISO, et un peu plus pendant que BDStyler travaille."],
 ]
 without = "Pas de graveur ? Vous pouvez préparer le disque et fabriquer son image ISO, puis la graver plus tard ou ailleurs."
@@ -600,8 +612,14 @@ more = "guide:02-installing#macos"
 [[faq.groups.list]]
 id = "ffmpeg"
 question = "Pourquoi faut-il installer ffmpeg ?"
-answer = "C'est le logiciel libre dont BDStyler se sert pour lire et convertir les vidéos. Sous Windows, une commande suffit. Sur un Mac, il faut aussi dire à BDStyler où est ffmpeg. Le paquet Debian de BDStyler l'installe pour vous, et l'application Android le contient."
+answer = "C'est le logiciel libre dont BDStyler se sert pour lire et convertir les vidéos. Sous Windows, une commande suffit. Sur un Mac, il faut aussi dire à BDStyler où est ffmpeg. Sous Debian et Ubuntu, il s'installe avec BDStyler, et l'application Android le contient."
 more = "guide:02-installing#installing-ffmpeg"
+
+[[faq.groups.list]]
+id = "linux-videos"
+until = "linux-ffmpeg"
+question = "Sous Linux, BDStyler ne lit aucune de mes vidéos. Que faire ?"
+answer = "Installez d'abord ffmpeg, s'il manque : `sudo apt install ffmpeg`, ou le paquet de votre distribution. Même une fois ffmpeg installé, BDStyler {version} ne peut pas s'en servir sur la plupart des systèmes plus récents qu'Ubuntu 22.04 et Debian 12 : chaque titre reste **? non analysé**. En attendant qu'une nouvelle version corrige ce défaut, [une commande et un réglage](page:download#install-linux) suffisent. Sélectionnez ensuite chaque titre déjà présent dans votre projet et cliquez sur **Analyser à nouveau**."
 
 [[faq.groups.list]]
 id = "internet"

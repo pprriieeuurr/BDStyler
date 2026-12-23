@@ -12,6 +12,7 @@ import sys
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
+from xml.etree import ElementTree
 
 import pytest
 
@@ -348,40 +349,60 @@ def test_the_catalogs_of_the_repository_are_up_to_date_and_complete() -> None:
     assert tool.check() == []
 
 
-# The Spanish and Italian catalogs address the user as "tú" / "tu" (the German one as "Sie"): a
-# line in the formal register ("usted", "voi") next to the others shows on one dialog. Forms that
-# are also words of another kind ("se inserte", "copie masterizzate") are looked for at the start
-# of a sentence only.
+# The Spanish and Italian texts address the user as "tú" / "tu" (the German ones as "Sie"): a line
+# in the formal register ("usted", "voi") next to the others shows on one dialog. Forms that are
+# also words of another kind ("se inserte", "un toque", "copie masterizzate") are looked for where
+# an order starts only: a sentence, a line, what follows a colon or is between parentheses.
+ORDER_START = r"(?:^|[.:;!?] |[(>])"
 FORMAL_REGISTER = {
     "es": (
-        r"\b(usted(es)?|retire|abra|saque|sáquelo|repita|grabe|bórrela|borre|compile|ejecute|marque"
-        r"|compruébelo|compruebe|elija|cierre|detenga|espere|pulse|haga|seleccione|guarde"
-        r"|asegúrese|vuelva a (?:ponerlo|intentarlo|iniciar))\b",
-        r"(?:^|[.:;!?] )(?:Inserte|Use|Vuelva)\b",
+        r"\b(usted(es)?|retire|abra|saque|sáquelo|repita|grabe|bórrela|borre|compile|compílelo"
+        r"|ejecute|marque|compruébelo|compruebe|elija|cierre|detenga|espere|pulse|haga|seleccione"
+        r"|guarde|guárdelo|asegúrese|arrástrelo|cópielos|búsquelos|mejor use"
+        r"|vuelva a (?:ponerlo|poner|intentarlo|iniciar)|cuyo original conserva)\b",
+        r"(?:[Ii]nserte|[Uu]se|[Vv]uelva|[Aa]nalice|[Cc]ree|[Mm]odifique|[Cc]ambie|[Aa]ñada"
+        r"|[Tt]oque (?:una?|el|la|los|las))\b",
     ),
     "it": (
         r"\b(voi|avete|inserite|estraete|estraetelo|rimettete|rimettetelo|ripetete|aprite"
         r"|cancellate|cancellatela|compilate|avviate|spuntate|verificatelo|riavviate|scegliete"
-        r"|chiudete|attendete|aspettate|premete|controllate|riprovate)\b",
-        r"(?:^|[.:;!?] )(?:Masterizzate|Salvate|Usate)\b",
+        r"|chiudete|attendete|aspettate|premete|controllate|riprovate|di cui conservate)\b",
+        r"(?:Masterizzate|Salvate|[Uu]sate|[Rr]iportate)\b",
     ),
 }
 
 
+def formal(language: str, texts: list[tuple[str, str]]) -> list[str]:
+    """What is in the formal register among these texts, each with the name that finds it."""
+    anywhere = re.compile(FORMAL_REGISTER[language][0], re.IGNORECASE)
+    at_the_start = re.compile(ORDER_START + FORMAL_REGISTER[language][1], re.MULTILINE)
+    return [
+        f"{name!r}: {found.group(0)!r}"
+        for name, text in texts
+        for found in [anywhere.search(text) or at_the_start.search(text)]
+        if found
+    ]
+
+
 @pytest.mark.parametrize("language", sorted(FORMAL_REGISTER))
 def test_the_catalogs_address_the_user_in_the_familiar_register(language: str) -> None:
-    anywhere = re.compile(FORMAL_REGISTER[language][0], re.IGNORECASE)
-    sentence_start = re.compile(FORMAL_REGISTER[language][1])  # capitals matter there
     text = (tool.LOCALE / f"{language}.po").read_text(encoding="utf-8")
-    formal = [
-        f"{message.msgid[:50]!r}: {found.group(0)!r}"
+    translated = [
+        (message.msgid[:50], translation)
         for message in parse_po(text)
         if not message.is_header and not message.obsolete
         for translation in message.translations
-        for found in [anywhere.search(translation) or sentence_start.search(translation)]
-        if found
     ]
-    assert formal == []
+    assert formal(language, translated) == []
+
+
+@pytest.mark.parametrize("language", sorted(FORMAL_REGISTER))
+def test_the_android_application_addresses_the_user_in_the_familiar_register(language: str) -> None:
+    resources = ROOT / "android" / "app" / "src" / "main" / "res" / f"values-{language}"
+    entries = ElementTree.parse(resources / "strings.xml").getroot()
+    shown = [(entry.get("name", ""), "".join(entry.itertext()).strip()) for entry in entries]
+    assert len(shown) > 200  # the texts were found
+    assert formal(language, shown) == []
 
 
 # The French sources write a frame rate "i/s" (images par seconde); every translation writes "fps".

@@ -584,7 +584,7 @@ class TestPlayback:
     ) -> None:
         scene = self.start(window)
         assert self.message(window) == (  # the keys of the remote
-            "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+            "F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : chapitres · "
             "Fin : fin du titre"
         )
         scene.keyPressEvent(key(Qt.Key.Key_Return))  # "Lire le film", the default button
@@ -608,7 +608,7 @@ class TestPlayback:
         scene.keyPressEvent(key(Qt.Key.Key_End))
         state = scene.playback()
         assert state is not None and state.screen is Screen.STOPPED
-        assert scene.playback_texts() == ["Lecture arrêtée", "Origine : Top Menu"]
+        assert scene.playback_texts() == ["Lecture arrêtée", "Début : Top Menu"]
         scene.keyPressEvent(key(Qt.Key.Key_Home))
         assert scene.playback() is None and scene.simulation_focus() == "btn-play"
         assert self.message(window) == "Top Menu → menu « Menu principal »"

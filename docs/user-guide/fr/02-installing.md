@@ -63,15 +63,17 @@ ne le faites qu'une fois.
 **Debian, Ubuntu et leurs dérivées** : dans un terminal, dans le dossier du fichier téléchargé :
 
 ```bash
-sudo apt install ./bdstyler_1.0.0_amd64.deb
+sudo apt install ./bdstyler_1.0.0_amd64.deb ffmpeg
 ```
 
-Cela ajoute BDStyler au menu des applications, les commandes `bdstyler` et `bdstyler-cli`, et ffmpeg (que
-le paquet recommande). Votre gestionnaire de fichiers ouvre ensuite les fichiers `.bdstyler` et
+Cela installe BDStyler, avec son entrée dans le menu des applications, les commandes `bdstyler` et
+`bdstyler-cli`, et ffmpeg. Votre gestionnaire de fichiers ouvre ensuite les fichiers `.bdstyler` et
 `.bdtemplate` avec BDStyler.
 
 **Autres distributions** : décompressez l'archive `.tar.gz` et lancez `BDStyler/BDStyler`. Il utilise les
 bibliothèques graphiques de votre bureau (OpenGL, EGL, X11 ou Wayland).
+
+Avant la version 2.1.3, BDStyler ne peut pas se servir du ffmpeg de la plupart des systèmes Linux récents.
 
 ## Installer ffmpeg
 
@@ -101,13 +103,14 @@ du dossier, **Cmd+Maj+G** permet de taper le chemin.
 
 ### Sous Linux
 
-Le paquet Debian de BDStyler l'installe. Sinon : `sudo apt install ffmpeg`, ou le paquet de votre
-distribution.
+La commande donnée plus haut, dans la section [Linux](#linux), installe ffmpeg avec BDStyler. Sinon :
+`sudo apt install ffmpeg`, ou le paquet de votre distribution. Sous Fedora, prenez le [ffmpeg complet de RPM
+Fusion](https://rpmfusion.org/Howto/Multimedia) : le paquet de Fedora, `ffmpeg-free`, n'a pas libx264.
 
 ### Indiquer à BDStyler où est ffmpeg
 
-Si ffmpeg est « dans le PATH » (la liste des dossiers où le système cherche les programmes, ce dont winget,
-apt et le paquet Debian s'occupent), BDStyler le trouve tout seul. Sinon, ou pour en être sûr :
+Si ffmpeg est « dans le PATH » (la liste des dossiers où le système cherche les programmes, ce dont winget
+et apt s'occupent), BDStyler le trouve tout seul. Sinon, ou pour en être sûr :
 
 1. Lancez BDStyler et ouvrez **Fichier › Préférences**.
 2. Sous **Dossier de ffmpeg et ffprobe**, cliquez sur **Parcourir…** et choisissez le dossier qui contient

@@ -150,16 +150,23 @@ text = "Öffnen Sie in BDStyler **Datei › Einstellungen**. Geben Sie bei **Ord
 [install.linux]
 name = "Linux"
 aside_title = "Eine andere Distribution?"
-aside = "Entpacken Sie das `.tar.gz`-Archiv und starten Sie `BDStyler/BDStyler`. Installieren Sie außerdem das ffmpeg-Paket Ihrer Distribution."
+aside = "Statt der ersten beiden Schritte entpacken Sie das `.tar.gz`-Archiv und installieren das ffmpeg-Paket Ihrer Distribution (unter Fedora das [vollständige ffmpeg von RPM Fusion](https://rpmfusion.org/Howto/Multimedia): Dem von Fedora fehlt der Encoder libx264). Der Rest ist gleich, nur steht BDStyler nicht im Anwendungsmenü: Sie starten es mit `BDStyler/BDStyler`."
 
 [[install.linux.steps]]
 title = "Paket installieren"
 text = "Unter Debian, Ubuntu und verwandten Systemen öffnen Sie ein Terminal im Ordner der heruntergeladenen Datei und geben diesen Befehl ein. (Auf einem Computer mit Arm-Prozessor endet der Dateiname auf `arm64.deb`.)"
-command = "sudo apt install ./bdstyler_{version}_amd64.deb"
+command = "sudo apt install ./bdstyler_{version}_amd64.deb ffmpeg"
 
 [[install.linux.steps]]
-title = "Mehr brauchen Sie nicht"
-text = "Das Paket installiert auch ffmpeg, das kostenlose Programm, das die Videos liest und umwandelt."
+title = "Nichts weiter zu installieren"
+text = "Derselbe Befehl installiert auch ffmpeg, das kostenlose Programm, das die Videos liest und umwandelt."
+
+[[install.linux.steps]]
+until = "linux-ffmpeg"
+title = "Auf einem neueren Linux: ein Schritt mehr"
+text = "Auf den meisten Systemen, die neuer sind als Ubuntu 22.04 und Debian 12 (Ubuntu 24.04, Linux Mint 22, Debian 13, Fedora, Arch …), kann BDStyler {version} das ffmpeg des Systems nicht verwenden und liest kein Video. (Auf einem Computer mit Arm-Prozessor brauchen Ubuntu 24.04 bis 26.04, Debian 13 und Fedora 45 diesen Schritt nicht.) Bis eine neue Version diesen Fehler behebt, helfen ein Befehl und eine Einstellung: Kopieren Sie diesen Befehl, fügen Sie ihn in das Terminal ein und drücken Sie die **Eingabetaste**."
+command = '''mkdir -p ~/bdstyler-ffmpeg; printf '#!/bin/sh\nunset LD_LIBRARY_PATH\nexec /usr/bin/${0##*/} "$@"\n' | tee ~/bdstyler-ffmpeg/ffmpeg > ~/bdstyler-ffmpeg/ffprobe; chmod +x ~/bdstyler-ffmpeg/*'''
+then = "Der Befehl legt in Ihrem persönlichen Ordner einen Unterordner namens `bdstyler-ffmpeg` an. Starten Sie BDStyler und öffnen Sie **Datei › Einstellungen**. Klicken Sie unter **Ordner von ffmpeg und ffprobe** auf **Durchsuchen…** und wählen Sie diesen Unterordner. Klicken Sie auf **Prüfen**: Beide Zeilen müssen mit ✓ beginnen. Beginnen sie mit ✗, fehlt wahrscheinlich ffmpeg selbst: Geben Sie im Terminal `sudo apt install ffmpeg` ein und klicken Sie noch einmal auf **Prüfen**. Klicken Sie zum Schluss auf **OK**."
 
 [[install.linux.steps]]
 title = "BDStyler starten"
@@ -319,10 +326,15 @@ other_linux_arm64 = "**Arm64**, Debian-Paket"
 other_linux_x64 = "**x64**, Debian-Paket"
 warning_windows = "Beim Öffnen der Datei zeigt Windows eine Warnung: Was dann zu tun ist, steht [gleich hier unten](#install)."
 warning_macos = "Beim ersten Öffnen blockiert macOS BDStyler: Was dann zu tun ist, steht [gleich hier unten](#install)."
-note_linux = "Das Debian-Paket installiert auch ffmpeg."
+note_linux = "Ein einziger Befehl installiert BDStyler und ffmpeg."
 note_android = "Die Disc entsteht auf dem Telefon oder Tablet und wird dann am Computer gebrannt."
 steps = "So wird's\ninstalliert"
 files = "Alle Dateien"
+
+[download.defect_linux]
+until = "linux-ffmpeg"
+x64 = "**Auf einem neueren Linux** (Ubuntu ab 24.04, Linux Mint 22, Debian 13, Fedora, Arch …) liest BDStyler {version} zunächst kein Video: Was dann zu tun ist, steht [gleich hier unten](#install-linux)."
+arm64 = "**Auf einigen neueren Systemen** (Ubuntu 26.10, Fedora 43 und 44 …) liest BDStyler {version} zunächst kein Video: Was dann zu tun ist, steht [gleich hier unten](#install-linux). Ubuntu 24.04 bis 26.04, Debian 13 und Fedora 45 sind nicht betroffen."
 
 [download.table]
 installer = "Installations\u00ADprogramm"
@@ -387,7 +399,7 @@ title = "Zum Brennen\nbrauchen Sie"
 list = [
     ["Einen Blu-ray-Brenner", "Eingebaut oder per USB. Ein DVD-Brenner kann das nicht. Das Brennen mit BDStyler wurde nur unter Windows ausprobiert."],
     ["Leere Discs", "BD-R (einmal beschreibbar) oder BD-RE (wiederbeschreibbar, ideal zum Ausprobieren). [Welche Disc kaufen?](guide:10-burning#which-disc-to-buy)"],
-    ["ffmpeg", "Das kostenlose Programm, das die Videos liest und umwandelt. Unter Windows und macOS installieren Sie es extra, in wenigen Minuten; das Debian-Paket installiert es für Sie, und in der Android-App ist es enthalten."],
+    ["ffmpeg", "Das kostenlose Programm, das die Videos liest und umwandelt. Unter Windows und macOS installieren Sie es extra, in wenigen Minuten; unter Debian und Ubuntu wird es zusammen mit BDStyler installiert, und in der Android-App ist es enthalten."],
     ["Speicherplatz", "Für eine 25-GB-Disc: bis zu 25 GB für ihren Ordner, noch einmal so viel für ihr ISO-Abbild und etwas mehr, während BDStyler arbeitet."],
 ]
 without = "Kein Brenner? Sie können die Disc trotzdem gestalten, ihr ISO-Abbild erstellen und es später oder anderswo brennen."
@@ -600,8 +612,14 @@ more = "guide:02-installing#macos"
 [[faq.groups.list]]
 id = "ffmpeg"
 question = "Warum muss ich ffmpeg installieren?"
-answer = "Mit diesem kostenlosen Programm liest BDStyler die Videos und wandelt sie um. Unter Windows genügt ein Befehl. Auf dem Mac müssen Sie BDStyler außerdem sagen, wo ffmpeg liegt. Das Debian-Paket von BDStyler installiert ffmpeg für Sie, und in der Android-App ist es enthalten."
+answer = "Mit diesem kostenlosen Programm liest BDStyler die Videos und wandelt sie um. Unter Windows genügt ein Befehl. Auf dem Mac müssen Sie BDStyler außerdem sagen, wo ffmpeg liegt. Unter Debian und Ubuntu wird ffmpeg zusammen mit BDStyler installiert, und in der Android-App ist es enthalten."
 more = "guide:02-installing#installing-ffmpeg"
+
+[[faq.groups.list]]
+id = "linux-videos"
+until = "linux-ffmpeg"
+question = "Unter Linux liest BDStyler keines meiner Videos. Was soll ich tun?"
+answer = "Installieren Sie zuerst ffmpeg, falls es fehlt: `sudo apt install ffmpeg` oder das Paket Ihrer Distribution. Auf den meisten Systemen, die neuer sind als Ubuntu 22.04 und Debian 12, kann BDStyler {version} es auch dann nicht verwenden: Jeder Titel bleibt **? nicht analysiert**. Bis eine neue Version diesen Fehler behebt, genügen [ein Befehl und eine Einstellung](page:download#install-linux). Sind schon Videos in Ihrem Projekt, wählen Sie danach jeden Titel aus und klicken auf **Erneut analysieren**."
 
 [[faq.groups.list]]
 id = "internet"

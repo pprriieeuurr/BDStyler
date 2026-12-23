@@ -8,6 +8,9 @@
 # "latest:" for the notes of the release. {version}, {minor}, {date} and {size} are filled in when the
 # site is built. Write plain spaces and apostrophes: the typography is put in by the build.
 #
+# A group with `until` is there because of a defect of BDStyler, and leaves the site by itself once the
+# defect is corrected: see bdsite/defects.py.
+#
 # Nothing here may promise more than the documentation does: what was tried, and on what, is in
 # docs/advanced-guide/10-compatibility-and-limits.md.
 
@@ -160,16 +163,23 @@ text = "In BDStyler, open **File › Preferences**. Under **ffmpeg and ffprobe f
 [install.linux]
 name = "Linux"
 aside_title = "Another distribution?"
-aside = "Unpack the `.tar.gz` archive and start `BDStyler/BDStyler`. Install the ffmpeg package of your distribution as well."
+aside = "In place of the first two steps, unpack the `.tar.gz` archive and install the ffmpeg package of your distribution (on Fedora, the [full ffmpeg of RPM Fusion](https://rpmfusion.org/Howto/Multimedia): Fedora's own lacks the libx264 encoder). The rest is the same, but BDStyler is not in the applications menu: `BDStyler/BDStyler` starts it."
 
 [[install.linux.steps]]
 title = "Install the package"
 text = "On Debian, Ubuntu and their relatives, open a terminal in the folder of the downloaded file and type this command (on an Arm computer, the name of the file ends in `arm64.deb`)."
-command = "sudo apt install ./bdstyler_{version}_amd64.deb"
+command = "sudo apt install ./bdstyler_{version}_amd64.deb ffmpeg"
 
 [[install.linux.steps]]
 title = "Nothing more to install"
-text = "The package also installs ffmpeg, the free program that reads and converts the videos."
+text = "The same command also installs ffmpeg, the free program that reads and converts the videos."
+
+[[install.linux.steps]]
+until = "linux-ffmpeg"
+title = "On a recent Linux, one more step"
+text = "On most systems newer than Ubuntu 22.04 and Debian 12 (Ubuntu 24.04, Linux Mint 22, Debian 13, Fedora, Arch…), BDStyler {version} cannot use the ffmpeg of the system, and reads no video. (On an Arm computer, Ubuntu 24.04 to 26.04, Debian 13 and Fedora 45 do not need this step.) Until a new version corrects this defect, copy this command, paste it into the terminal and press **Enter**."
+command = '''mkdir -p ~/bdstyler-ffmpeg; printf '#!/bin/sh\nunset LD_LIBRARY_PATH\nexec /usr/bin/${0##*/} "$@"\n' | tee ~/bdstyler-ffmpeg/ffmpeg > ~/bdstyler-ffmpeg/ffprobe; chmod +x ~/bdstyler-ffmpeg/*'''
+then = "It makes a folder named `bdstyler-ffmpeg` in your home folder. Start BDStyler and open **File › Preferences**. Under **ffmpeg and ffprobe folder**, click **Browse…** and choose that folder. Click **Check**: both lines must start with ✓. If they start with ✗, ffmpeg itself is probably missing: type `sudo apt install ffmpeg` in the terminal, then click **Check** again. At the end, click **OK**."
 
 [[install.linux.steps]]
 title = "Start BDStyler"
@@ -329,10 +339,15 @@ other_linux_arm64 = "**Arm64**, Debian package"
 other_linux_x64 = "**x64**, Debian package"
 warning_windows = "Windows will show a warning when you open the file: what to do is [just below](#install)."
 warning_macos = "macOS will block BDStyler the first time you open it: what to do is [just below](#install)."
-note_linux = "The Debian package installs ffmpeg too."
+note_linux = "One command installs BDStyler and ffmpeg."
 note_android = "The disc is made on the phone or the tablet, then burned on a computer."
 steps = "Install it,\nstep by step"
 files = "All the files"
+
+[download.defect_linux]
+until = "linux-ffmpeg"
+x64 = "**On a recent Linux** (Ubuntu 24.04 or newer, Linux Mint 22, Debian 13, Fedora, Arch…), BDStyler {version} reads no video until you do one more step: it is [just below](#install-linux)."
+arm64 = "**On some recent systems** (Ubuntu 26.10, Fedora 43 and 44…), BDStyler {version} reads no video until you do one more step: it is [just below](#install-linux). Ubuntu 24.04 to 26.04, Debian 13 and Fedora 45 do not need it."
 
 [download.table]
 installer = "Installer"
@@ -397,7 +412,7 @@ title = "To burn,\nyou need"
 list = [
     ["A Blu-ray burner", "Internal or USB. A DVD burner cannot do it. Burning with BDStyler has been tried on Windows only."],
     ["Blank discs", "BD-R (burned once) or BD-RE (rewritable, ideal for testing). [Which disc to buy](guide:10-burning#which-disc-to-buy)"],
-    ["ffmpeg", "The free program that reads and converts the videos. On Windows and macOS, you install it separately, in a few minutes; the Debian package installs it for you, and the Android app includes it."],
+    ["ffmpeg", "The free program that reads and converts the videos. On Windows and macOS, you install it separately, in a few minutes; on Debian and Ubuntu, it is installed with BDStyler, and the Android app includes it."],
     ["Disk space", "For a 25 GB disc: up to 25 GB for its folder, as much for its ISO image, and some more while BDStyler works."],
 ]
 without = "No burner? You can design the disc and make its ISO image, then burn it later or elsewhere."
@@ -611,8 +626,14 @@ more = "guide:02-installing#macos"
 [[faq.groups.list]]
 id = "ffmpeg"
 question = "Why do I have to install ffmpeg?"
-answer = "It is the free program that BDStyler uses to read and convert the videos. On Windows, one command is enough. On a Mac, you also have to tell BDStyler where ffmpeg is. The Debian package of BDStyler installs ffmpeg for you, and the Android app contains it."
+answer = "It is the free program that BDStyler uses to read and convert the videos. On Windows, one command is enough. On a Mac, you also have to tell BDStyler where ffmpeg is. On Debian and Ubuntu, ffmpeg is installed with BDStyler, and the Android app contains it."
 more = "guide:02-installing#installing-ffmpeg"
+
+[[faq.groups.list]]
+id = "linux-videos"
+until = "linux-ffmpeg"
+question = "On Linux, BDStyler reads none of my videos. What should I do?"
+answer = "First install ffmpeg, if it is missing: `sudo apt install ffmpeg`, or the package of your distribution. Even then, on most systems newer than Ubuntu 22.04 and Debian 12, BDStyler {version} cannot use it: every title stays **? not analyzed**. Until a new version corrects this defect, [one command and one setting](page:download#install-linux) are enough. Then select each title that is already in your project and click **Analyze again**."
 
 [[faq.groups.list]]
 id = "internet"

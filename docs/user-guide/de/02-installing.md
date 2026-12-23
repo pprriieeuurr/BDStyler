@@ -62,15 +62,16 @@ scrollen Sie zur Meldung über BDStyler und klicken Sie auf **Dennoch öffnen**.
 **Debian, Ubuntu und ihre Ableger**: In einem Terminal, im Ordner der heruntergeladenen Datei:
 
 ```bash
-sudo apt install ./bdstyler_1.0.0_amd64.deb
+sudo apt install ./bdstyler_1.0.0_amd64.deb ffmpeg
 ```
 
-Das fügt BDStyler dem Anwendungsmenü hinzu, dazu die Befehle `bdstyler` und `bdstyler-cli` sowie ffmpeg
-(das das Paket empfiehlt). Ihr Dateimanager öffnet `.bdstyler`- und `.bdtemplate`-Dateien danach mit
-BDStyler.
+Das installiert BDStyler (samt Eintrag im Anwendungsmenü), die Befehle `bdstyler` und `bdstyler-cli` sowie
+ffmpeg. Ihr Dateimanager öffnet `.bdstyler`- und `.bdtemplate`-Dateien danach mit BDStyler.
 
 **Andere Distributionen**: Entpacken Sie das `.tar.gz`-Archiv und starten Sie `BDStyler/BDStyler`. Es
 verwendet die Grafikbibliotheken Ihres Desktops (OpenGL, EGL, X11 oder Wayland).
+
+Vor Version 2.1.3 kann BDStyler das ffmpeg der meisten neueren Linux-Systeme nicht verwenden.
 
 ## ffmpeg installieren
 
@@ -100,14 +101,15 @@ Ordnerauswahl können Sie mit **Cmd+Umschalt+G** den Pfad eintippen.
 
 ### Unter Linux
 
-Das Debian-Paket von BDStyler installiert es. Andernfalls: `sudo apt install ffmpeg` oder das Paket Ihrer
-Distribution.
+Der Befehl weiter oben, im Abschnitt [Linux](#linux), installiert ffmpeg zusammen mit BDStyler. Andernfalls:
+`sudo apt install ffmpeg` oder das Paket Ihrer Distribution. Nehmen Sie unter Fedora das
+[vollständige ffmpeg von RPM
+Fusion](https://rpmfusion.org/Howto/Multimedia): Das Paket von Fedora, `ffmpeg-free`, hat kein libx264.
 
 ### BDStyler sagen, wo ffmpeg ist
 
-Wenn ffmpeg „im PATH“ liegt (der Liste der Ordner, in denen das System nach Programmen sucht, worum sich
-winget, apt und das Debian-Paket kümmern), findet BDStyler es von selbst. Andernfalls, oder um sicher zu
-sein:
+Wenn ffmpeg „im PATH“ liegt (der Liste der Ordner, in denen das System nach Programmen sucht; winget und apt
+kümmern sich darum), findet BDStyler es von selbst. Andernfalls, oder um sicher zu sein:
 
 1. Starten Sie BDStyler und öffnen Sie **Datei › Einstellungen**.
 2. Klicken Sie unter **Ordner von ffmpeg und ffprobe** auf **Durchsuchen…** und wählen Sie den Ordner,

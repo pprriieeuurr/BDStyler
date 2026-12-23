@@ -13,6 +13,34 @@ warning of the [README](README.md)).
 
 ## Unreleased
 
+### Fixed
+
+* **The Linux packages read videos on recent Linux systems.** BDStyler made the ffmpeg and ffprobe of the
+  system load its own libraries, which are older there: the two programs did not start
+  (``version `GLIBCXX_3.4.32' not found``, for instance), and no video could be read, in the window or by
+  `bdstyler-cli`. This was so on most systems newer than Ubuntu 22.04 and Debian 12 on x64, and on a few
+  on Arm64 (Ubuntu 26.10, Fedora 43 and 44). If you made the `bdstyler-ffmpeg` folder to get around it,
+  it is no longer needed: clear the field under **ffmpeg and ffprobe folder** in **File › Preferences**,
+  then delete `bdstyler-ffmpeg` from your home folder.
+* **The Linux packages no longer send the programs they open to BDStyler's Qt plugins.** The browser and
+  the file manager opened from the window received `QT_PLUGIN_PATH` and `QML2_IMPORT_PATH` pointing
+  inside BDStyler: one made with a recent Qt could load BDStyler's plugins in place of its own and not
+  start.
+* **Videos added together are put in the order of their names whatever the accents.** A letter with an accent
+  was sorted after all the others: `Été.mkv` came after `Zoo.mkv`, and `Épisode 2.mkv` after `Making of.mkv`.
+  This order decides which slot of a template each video fills, in the window, on Android and with
+  `bdstyler-cli new`. The accents are now left aside; the Spanish `ñ` is still a letter of its own, after `n`.
+* **Key names and words corrected.** A simulation calls the Home key by the name that is on the keyboard, in
+  French (**Début**, not “Origine”) and in Italian (**Home**, not “Inizio”). In Spanish, the Page keys have one
+  name everywhere, **RePág** and **AvPág**. Fifteen Spanish texts, seven of them on Android, and three Italian
+  ones now address the user as all the others do. Two words were wrong in Spanish, and one in German.
+
+## 2.1.2 — 2026-12-23
+
+Two fixes, in the panel on the right of the window, and one change: **Online documentation** opens the
+documentation of the web site. Nothing changes in the project file, in the templates or in what is written
+on a disc.
+
 ### Changed
 
 * **Online documentation** (**File › Help**; F1, or ⌘? on a Mac) opens the documentation on the
@@ -22,16 +50,12 @@ warning of the [README](README.md)).
 
 ### Fixed
 
-* **The Linux packages use the ffmpeg of the system again** on the systems newer than Ubuntu 22.04 and
-  Debian 12 where they could not: Ubuntu 24.04, Debian 13, Fedora 45 and Arch Linux among them, on x64.
-  BDStyler handed its own libraries on to ffmpeg and ffprobe, which then did not start
-  (``version `GLIBCXX_3.4.32' not found``, for instance): no video could be read, in the window or by
-  `bdstyler-cli`. The folder that the release notes had you make to get around it is no longer needed:
-  you can empty the **ffmpeg and ffprobe folder** of **File → Preferences**.
-* **The Linux packages no longer send the programs they open to BDStyler's Qt plugins.** The browser and
-  the file manager opened from the window received `QT_PLUGIN_PATH` and `QML2_IMPORT_PATH` pointing
-  inside BDStyler: one made with a recent Qt could load BDStyler's plugins in place of its own and not
-  start.
+* **The look of a subtitle track shows in full in the table of the tracks.** A track with a color or a size
+  of its own (since 1.5.0) says it on a second line of its **On disc** cell, but the row kept the height of
+  one line: the first line ended in “…”, and the look could only be read in the tool tip. Such a row is now
+  two lines tall. The 2.0, 1.6 and 1.5 lines have the fix in 2.0.3, 1.6.5 and 1.5.6.
+* **The last lines of a very long file name are no longer cut** when another title is chosen in a narrow
+  panel. The 2.0, 1.6, 1.5 and 1.4 lines have the fix in 2.0.3, 1.6.5, 1.5.6 and 1.4.10.
 
 ## 2.1.1 — 2026-12-23
 

@@ -14,7 +14,9 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
+import subprocess
 import sys
 import tarfile
 import urllib.request
@@ -27,10 +29,15 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "website"))
 
-from bdsite import check, fonts, labels, release, texts
+from bdsite import check, defects, fonts, labels, release, texts
 from bdsite.config import ADDRESS, BOOKS, DEFAULT, LANGUAGES, PAGES, REPOSITORY, ROOT, WEBSITE
 from bdsite.pages import docs
-from bdsite.site import Page, Site, View
+from bdsite.site import Page, Site, View, load_texts
+
+from bdstyler import cli
+from bdstyler.core.settings import SettingsStore
+from bdstyler.encoders.ffprobe import run_probe
+from bdstyler.tasks import BackendUnavailableError
 
 
 def load(path: Path, name: str) -> ModuleType:
@@ -360,14 +367,135 @@ def test_a_file_from_elsewhere_is_not_offered() -> None:
         release.read(answer)
 
 
+# ------------------------------------------------------------------ the defects of the release
+
+
+@pytest.mark.parametrize(
+    ("fixed", "warned"),
+    [("", True), ("2.1.10", True), ("2.2.0", True), ("2.1.9", False), ("2.1.8", False)],
+)
+def test_a_warning_lasts_as_long_as_the_defect(
+    monkeypatch: pytest.MonkeyPatch, fixed: str, warned: bool
+) -> None:
+    monkeypatch.setitem(defects.FIXED_IN, "linux-ffmpeg", fixed)
+    about = {"text": "Careful", "until": "linux-ffmpeg"}
+    written = {"steps": [{"title": "Install"}, about], "page": {"note": about, "title": "Get it"}}
+    without = {"steps": [{"title": "Install"}], "page": {"title": "Get it"}}
+    assert defects.current(written, "2.1.9") == (written if warned else without)
+
+
+def test_a_warning_about_an_unknown_defect_stops_the_build() -> None:
+    with pytest.raises(KeyError, match="linux-fmpeg"):
+        defects.current({"note": {"text": "Careful", "until": "linux-fmpeg"}}, "2.1.9")
+
+
+@pytest.mark.parametrize("warned", [True, False])
+def test_the_pages_warn_about_ffmpeg_on_linux_until_it_is_corrected(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, warned: bool
+) -> None:
+    offered = release.read(ANSWER).version
+    monkeypatch.setitem(defects.FIXED_IN, "linux-ffmpeg", "" if warned else offered)
+    source = str(WEBSITE / "data" / "release.json")
+    out = tmp_path / "site"
+    _, faults = website_build.build(
+        out, release_source=source, font_source="none", languages=["fr"]
+    )
+    assert not faults, "\n".join(faults)
+    for language in ("en", "fr"):
+        page, questions = (page_of(out, language, name) for name in ("download", "faq"))
+        # the steps are read twice: on the page, and in the window that follows a download
+        assert page.count("mkdir -p ~/bdstyler-ffmpeg") == (2 if warned else 0), language
+        # one for each processor: the page shows that of the reader
+        assert page.count("of-warning") == (2 if warned else 0), language
+        assert questions.count('id="linux-videos"') == (1 if warned else 0), language
+
+
+#: How the guide begins what it says of the systems that this defect concerns.
+RECENT_LINUX = {
+    "en": "On a recent Linux",
+    "fr": "Sur un Linux récent",
+    "de": "Auf einem neueren Linux",
+    "es": "En un Linux reciente",
+    "it": "Su un Linux recente",
+}
+
+
+def test_the_documentation_warns_about_ffmpeg_on_linux_until_it_is_corrected() -> None:
+    """It is read on GitHub too, where nothing leaves by itself."""
+    waiting = not defects.FIXED_IN["linux-ffmpeg"]
+    commands = {
+        step["command"]
+        for text in load_texts().values()
+        for step in text["install"]["linux"]["steps"]
+        if step.get("until") == "linux-ffmpeg"
+    }
+    (command,) = commands
+    for language in LANGUAGES:
+        guide = ROOT / "docs" / "user-guide" / language
+        installing = (guide / "02-installing.md").read_text(encoding="utf-8")
+        trouble = (guide / "11-troubleshooting.md").read_text(encoding="utf-8")
+        assert (f"\n> {command}\n" in installing) is waiting, language
+        assert ("(02-installing.md#linux)" in trouble) is waiting, language
+        for chapter, places in ((installing, 2), (trouble, 1)):
+            found = " ".join(chapter.split()).count(RECENT_LINUX[language])
+            assert found == (places if waiting else 0), language
+    for name in ("README.md", "docs/advanced-guide/10-compatibility-and-limits.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert ("user-guide/en/02-installing.md#linux)" in text) is waiting, name
+
+
+@pytest.mark.usefixtures("language")
+def test_the_site_is_told_when_ffmpeg_is_corrected_on_linux(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Whoever corrects the defect may not know that the site warns about it.
+
+    BDStyler starts here as its package for Linux does: PyInstaller has put the folder of its
+    libraries in ``LD_LIBRARY_PATH``. Has it left when a video is read?
+    """
+    own = os.path.join(os.sep, "opt", "bdstyler", "_internal")
+    given: list[str | None] = []
+
+    def start(*_: Any, env: Any = None, **__: Any) -> None:
+        given.append((os.environ if env is None else env).get("LD_LIBRARY_PATH"))
+        raise OSError("not started")
+
+    monkeypatch.setattr(sys, "_MEIPASS", own, raising=False)
+    monkeypatch.setattr(os, "environ", {**os.environ, "LD_LIBRARY_PATH": own})
+    monkeypatch.setattr(subprocess, "Popen", start)
+    assert cli.main(["--version"], settings=SettingsStore(None, environ={})) == 0
+    with pytest.raises(BackendUnavailableError):
+        run_probe(Path(__file__), ffprobe="ffprobe")
+    waiting = not defects.FIXED_IN["linux-ffmpeg"]
+    assert (given[-1] == own) is waiting, (
+        "website/bdsite/defects.py does not say what the application does: see 'Warning about a "
+        "defect' in website/README.md"
+    )
+
+
 # ------------------------------------------------------------------ the texts and the labels
 
 
 def test_a_translation_is_compared_with_the_english_texts() -> None:
-    english = {"a": "Go to [x](page:faq), {count} `y`", "b": ["one", "two"], "c": {"d": "**z**"}}
-    good = {"a": "{count} `y` : [x](page:faq)", "b": ["un", "deux"], "c": {"d": "**w**"}}
+    english = {
+        "a": "Go to [x](page:faq), {count} `y`",
+        "b": ["one", "two"],
+        "c": {"d": "**z**"},
+        "e": {"command": "make x"},
+    }
+    good = {
+        "a": "{count} `y` : [x](page:faq)",
+        "b": ["un", "deux"],
+        "c": {"d": "**w**"},
+        "e": {"command": "make x"},
+    }
     assert not list(texts.differences(english, good))
-    bad = {"a": "[x](page:docs) `z`", "b": ["un"], "c": {"d": "w", "e": ""}}
+    bad = {
+        "a": "[x](page:docs) `z`",
+        "b": ["un"],
+        "c": {"d": "w", "e": ""},
+        "e": {"command": "faire x"},
+    }
     found = "\n".join(texts.differences(english, bad))
     for expected in (
         "a: not the same values",
@@ -376,6 +504,7 @@ def test_a_translation_is_compared_with_the_english_texts() -> None:
         "b: 1 items, 2 in English",
         "c.d: not as many words in bold",
         "c.e: not in English",
+        "e.command: not the same as in English",
     ):
         assert expected in found
 
@@ -386,7 +515,7 @@ def test_a_translation_is_compared_with_the_english_texts() -> None:
         ("en", "Click **File › Save as template**, then **Ctrl+Z**, **F5** or **Page Down**."),
         ("fr", "Cliquez sur **Fichier › Enregistrer comme modèle**, ou **Ctrl+Z**, **Pg Suiv**."),
         ("de", "**Datei**, **Strg+Z**, **Bild ab**"),
-        ("es", "**Archivo**, **Ctrl+Z**, **Av Pág**"),
+        ("es", "**Archivo**, **Ctrl+Z**, **AvPág**"),
         ("it", "**File**, **Ctrl+Z**, **Pag giù**"),
     ],
 )

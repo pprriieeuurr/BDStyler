@@ -63,7 +63,7 @@ msgstr "{count} canales"
 
 #: bdstyler/bdmv/audio_chain.py
 msgid "variante du DTS inconnue : analysez de nouveau le fichier"
-msgstr "variante de DTS desconocida: analice de nuevo el archivo"
+msgstr "variante de DTS desconocida: analiza de nuevo el archivo"
 
 #: bdstyler/bdmv/audio_chain.py bdstyler/bdmv/compliance.py
 msgid "DTS Express : réservé aux pistes secondaires"
@@ -123,7 +123,7 @@ msgstr ""
 
 #: bdstyler/bdmv/audio_chain.py
 msgid "profondeur des échantillons inconnue : analysez de nouveau le fichier"
-msgstr "profundidad de las muestras desconocida: analice de nuevo el archivo"
+msgstr "profundidad de las muestras desconocida: analiza de nuevo el archivo"
 
 #: bdstyler/bdmv/audio_chain.py
 #, python-brace-format
@@ -1049,7 +1049,7 @@ msgstr "título sin analizar"
 
 #: bdstyler/bdmv/field_coding.py
 msgid "ordre des trames inconnu (analysez de nouveau le fichier)"
-msgstr "orden de los campos desconocido (analice de nuevo el archivo)"
+msgstr "orden de los campos desconocido (analiza de nuevo el archivo)"
 
 #: bdstyler/bdmv/field_coding.py
 #, python-brace-format
@@ -1094,7 +1094,7 @@ msgstr ""
 
 #: bdstyler/bdmv/field_coding.py
 msgid "cadence moyenne de la source inconnue (analysez de nouveau le fichier)"
-msgstr "cadencia media de la fuente desconocida (analice el archivo de nuevo)"
+msgstr "cadencia media de la fuente desconocida (analiza el archivo de nuevo)"
 
 #: bdstyler/bdmv/field_coding.py
 #, python-brace-format
@@ -1894,7 +1894,7 @@ msgstr ""
 "se conserva aproximadamente una imagen de cada {pick} de la fuente, pero la "
 "elección queda en manos del filtro de cadencia (la cadencia media de la "
 "fuente es desconocida) y puede hacerse a saltos desiguales, con posibles "
-"tirones; analice de nuevo el archivo para una elección a intervalos "
+"tirones; analiza de nuevo el archivo para una elección a intervalos "
 "regulares."
 
 #: bdstyler/bdmv/rate_conversion.py
@@ -2486,7 +2486,7 @@ msgid ""
 msgstr ""
 "{failure} No se escribió nada más y la grabadora dice que el disco sigue "
 "virgen, pero en las pruebas un BD-R grabado de nuevo tras un fallo así no se "
-"pudo volver a leer: mejor use un disco nuevo."
+"pudo volver a leer: mejor usa un disco nuevo."
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
@@ -4728,7 +4728,7 @@ msgstr ""
 "debajo de {peak:g} dBTP: el sonido se mide primero entero y luego se escribe "
 "con una ganancia constante, sin tocar su dinámica. Una pista AC-3 que se "
 "copiaría se codifica de nuevo, con una pequeña pérdida; un sonido cuyo "
-"original conserva (DTS, LPCM, AC-3 conservado) nunca se toca, y el disco no "
+"original conservas (DTS, LPCM, AC-3 conservado) nunca se toca, y el disco no "
 "es entonces uniforme para él. La compilación tarda más. Nivel verificado con "
 "una medición por software (ebur128, alrededor de 1 LU), nunca probado en un "
 "reproductor: lo que se oye depende de la mezcla estéreo, del control de "
@@ -5156,7 +5156,7 @@ msgid ""
 "Le son d'origine gardé de « {name} » en prend {rate} : repassez ces pistes "
 "en AC-3 dans le panneau du titre pour laisser plus de place à l'image."
 msgstr ""
-"El sonido original conservado de «{name}» ocupa {rate}: vuelva a poner estas "
+"El sonido original conservado de «{name}» ocupa {rate}: vuelve a poner estas "
 "pistas en AC-3 en el panel del título para dejar más espacio a la imagen."
 
 #: bdstyler/core/pipeline.py
@@ -6200,8 +6200,7 @@ msgstr "Un partido, 6 mejores momentos y las entrevistas."
 
 #: bdstyler/core/templates.py
 msgid "Un spectacle en 4 actes et ses coulisses, sur une scène à rideaux."
-msgstr ""
-"Un espectáculo en 4 actos y su trastienda, en un escenario con telones."
+msgstr "Un espectáculo en 4 actos y sus bastidores, en un escenario con telón."
 
 #: bdstyler/core/tracks.py
 #, python-brace-format
@@ -6963,7 +6962,7 @@ msgstr "Modo s&imulación (mando a distancia)"
 
 #: bdstyler/gui/actions.py
 msgid ""
-"Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+"Flèches : naviguer · Entrée : valider · Début : Top Menu · Pg préc. / Pg "
 "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
 msgstr ""
 "Flechas: navegar · Intro: validar · Inicio: Top Menu · RePág / AvPág: "
@@ -7714,8 +7713,8 @@ msgid ""
 "suivante : 10 secondes. Ctrl + Page précédente ou suivante : une minute. "
 "Début ou Fin : le début ou la dernière image."
 msgstr ""
-"Flechas: una imagen. Mayús + flechas: un segundo. Re Pág o Av Pág: 10 "
-"segundos. Ctrl + Re Pág o Av Pág: un minuto. Inicio o Fin: el principio o la "
+"Flechas: una imagen. Mayús + flechas: un segundo. RePág o AvPág: 10 "
+"segundos. Ctrl + RePág o AvPág: un minuto. Inicio o Fin: el principio o la "
 "última imagen."
 
 #: bdstyler/gui/commands.py bdstyler/gui/operations.py
@@ -8307,7 +8306,7 @@ msgstr "Retroceder diez segundos"
 
 #: bdstyler/gui/frame_preview.py
 msgid "Page suivante"
-msgstr "Av Pág"
+msgstr "AvPág"
 
 #: bdstyler/gui/frame_preview.py
 msgid "Reculer d'une seconde"
@@ -8339,7 +8338,7 @@ msgstr "Avanzar diez segundos"
 
 #: bdstyler/gui/frame_preview.py
 msgid "Page précédente"
-msgstr "Re Pág"
+msgstr "RePág"
 
 #: bdstyler/gui/frame_preview.py
 msgid ""
@@ -8753,7 +8752,7 @@ msgstr "Nombre del título:"
 
 #: bdstyler/gui/main_window.py
 msgid ""
-"F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : "
+"F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : "
 "chapitres · Fin : fin du titre"
 msgstr ""
 "F5: edición · flechas, Intro · Inicio: Top Menu · RePág/AvPág: capítulos · "
@@ -8845,12 +8844,11 @@ msgstr ""
 "{name}"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid ""
-"Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
+msgid "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Début : Top Menu"
 msgstr "RePág / AvPág: capítulos · Fin: final del título · Inicio: Top Menu"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid "Origine : Top Menu"
+msgid "Début : Top Menu"
 msgstr "Inicio: Top Menu"
 
 #: bdstyler/gui/menu_raster.py
@@ -9607,7 +9605,7 @@ msgstr ""
 #: bdstyler/gui/properties_panel.py
 #, python-brace-format
 msgid "{width} × {height} (celle du disque)"
-msgstr "{width} × {height} (el del disco)"
+msgstr "{width} × {height} (la del disco)"
 
 #: bdstyler/gui/properties_panel.py
 #, python-brace-format
