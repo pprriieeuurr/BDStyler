@@ -16,6 +16,7 @@ from typing import Any
 from PySide6.QtCore import QLineF, QObject, QPointF, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import (
+    QApplication,
     QGraphicsItem,
     QGraphicsScene,
     QGraphicsSceneMouseEvent,
@@ -107,6 +108,9 @@ class MenuScene(QGraphicsScene):
         #: being released with Ctrl held, which toggles the item under it.
         self._chosen: set[str] = set()
         self._toggling = False
+        #: The element that the second press of a double click is on (``double_clicked``), until
+        #: the release acts on it or a drag makes it a press like another.
+        self._double_clicked: str | None = None
         #: The drag of the selection that is going on, and the lines it lies on (pink).
         self._drag: DragSession | None = None
         self._hit_lines: tuple[Line, ...] = ()
@@ -485,6 +489,15 @@ class MenuScene(QGraphicsScene):
     def request_edit(self, element_id: str) -> None:
         self.editRequested.emit(element_id)
 
+    def double_clicked(self, element_id: str) -> None:
+        """The second press of a double click is on this element. Qt sends it as a double click
+        alone, not as a press, but it is one: a drag from it moves what a drag from any press
+        moves. Without a drag, the release picks the element out of its group and asks for its
+        properties. Done at the press, that would make the drag of a group move one of its
+        members, and could open the pane and change the size of the canvas under the drag.
+        """
+        self._double_clicked = element_id
+
     def button_number(self, element_id: str) -> int:
         menu = self.menu()
         if menu is not None:
@@ -516,6 +529,7 @@ class MenuScene(QGraphicsScene):
         given up (Escape).
         """
         held, self._press_positions, self._drag = self._press_positions, {}, None
+        self._double_clicked = None
         grabber = self.mouseGrabberItem()
         while grabber is not None:  # a handle that lets go of the mouse drops its preview
             grabber.ungrabMouse()
@@ -545,15 +559,27 @@ class MenuScene(QGraphicsScene):
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self.give_up_lost_gesture(event.buttons())
+            self._double_clicked = None
         super().mousePressEvent(event)
         if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
-            held = self._held()
-            if self._grabbed() is not None:  # a drag (not a handle), which never resizes:
-                for item in held:  # from the sizes of the model, which a resize whose release
-                    if not _at_its_size(item):  # was lost may have left the items without
-                        item.sync_from_model()
-            self._press_positions = {item.element_id: QPointF(item.pos()) for item in held}
-            self._drag = self._begin_drag(event.scenePos(), held)
+            self._hold_for_drag(event)
+
+    def mouseDoubleClickEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        super().mouseDoubleClickEvent(event)  # to the item under the mouse, as a press
+        if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
+            self._hold_for_drag(event)  # for a drag too, see double_clicked
+
+    def _hold_for_drag(self, event: QGraphicsSceneMouseEvent) -> None:
+        """Takes what a drag from this press of the left button moves, once Qt has given the
+        press to an item: the element grabbed and the selection, where they are now.
+        """
+        held = self._held()
+        if self._grabbed() is not None:  # a drag (not a handle), which never resizes:
+            for item in held:  # from the sizes of the model, which a resize whose release
+                if not _at_its_size(item):  # was lost may have left the items without
+                    item.sync_from_model()
+        self._press_positions = {item.element_id: QPointF(item.pos()) for item in held}
+        self._drag = self._begin_drag(event.scenePos(), held)
 
     def _grabbed(self) -> ElementItem | None:
         """The element that has the mouse (not one of its handles)."""
@@ -606,6 +632,12 @@ class MenuScene(QGraphicsScene):
             # window). Qt lets go of the mouse at this move; the gesture is given up with it,
             # before the user aims at what is drawn.
             self.cancel_gesture()
+        if self._double_clicked is not None and event.buttons() & Qt.MouseButton.LeftButton:
+            # The second press of a double click is held: nothing moves until the mouse has gone
+            # as far as a drag goes, or the release would put back what was shown moving
+            if not _dragged(event):
+                return
+            self._double_clicked = None  # it was the press of a drag
         if self._drag is not None and event.buttons() & Qt.MouseButton.LeftButton:
             self._drag.moved(event.scenePos())  # before Qt moves the items, which ask where
             self.set_hit_lines(self._drag.hit_lines)
@@ -613,6 +645,9 @@ class MenuScene(QGraphicsScene):
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         left = event.button() == Qt.MouseButton.LeftButton
+        double_clicked = None
+        if left:
+            double_clicked, self._double_clicked = self._double_clicked, None
         # Qt toggles an item at the release of a Ctrl+click: a group leaves the selection whole.
         self._toggling = left and bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         try:
@@ -630,15 +665,19 @@ class MenuScene(QGraphicsScene):
                         item.setPos(self._drag.position(item.element_id) - item.placed_offset())
             self._drag = None
             self.set_hit_lines(())
-        if not left or not self._press_positions:
-            return
-        start, self._press_positions = self._press_positions, {}
-        dragged = [item for item in self._items.values() if item.element_id in start]
-        if any(item.pos() != start[item.element_id] for item in dragged):
-            self.commit_geometries(dragged)  # all of them: the others tell who moves whole
-        else:  # nothing moved: each is drawn where the model has it (an arrow key may have
-            for item in dragged:  # moved it while the button was held, the drag put it back)
-                item.sync_from_model()
+        if left and self._press_positions:
+            start, self._press_positions = self._press_positions, {}
+            dragged = [item for item in self._items.values() if item.element_id in start]
+            # a double click moves nothing, however the mouse jittered
+            if double_clicked is None and any(i.pos() != start[i.element_id] for i in dragged):
+                self.commit_geometries(dragged)  # all of them: the others tell who moves whole
+            else:  # nothing moved: each is drawn where the model has it (an arrow key may have
+                for item in dragged:  # moved it while the button was held, the drag put it back)
+                    item.sync_from_model()
+        # not in simulation (F5 with the button down): the pane would take the keys of the remote
+        if double_clicked is not None and not self.simulation and double_clicked in self._items:
+            self.narrow_to(double_clicked)
+            self.request_edit(double_clicked)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
@@ -961,6 +1000,14 @@ class MenuScene(QGraphicsScene):
                 painter.setBrush(color)
                 painter.drawLine(start, end)
                 painter.drawPolygon(_arrow_head(start, end, 12.0 / scale))
+
+
+def _dragged(event: QGraphicsSceneMouseEvent) -> bool:
+    """Whether the mouse has gone far enough from where the left button went down to be dragging:
+    the distance of the platform, as for a rubber band.
+    """
+    way = event.screenPos() - event.buttonDownScreenPos(Qt.MouseButton.LeftButton)
+    return way.manhattanLength() >= QApplication.startDragDistance()
 
 
 def _at_its_size(item: ElementItem) -> bool:

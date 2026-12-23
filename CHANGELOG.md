@@ -11,6 +11,17 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Fixed
+
+* **A drag right after a click** (to the system, a double click) moved the elements on the screen and saved
+  nothing: they were back where they had been at the next change, and the disc was made with them there. It
+  now moves them as any drag does, takes a guide lying over an element rather than the element, and no longer
+  opens a hidden pane on the right under the mouse: a double click now opens the properties when the button is
+  let go. Two quick **Ctrl**+clicks on an element are two clicks, one that adds it to the selection and one
+  that takes it out, instead of leaving nothing selected.
+
 ## 2.2.0 — 2026-12-23
 
 **Before you install: 2.2.0 has no pop-up menu.** The release candidate
