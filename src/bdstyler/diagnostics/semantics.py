@@ -18,9 +18,12 @@ track number ``N`` of a title is its ``N``-th one as BDStyler multiplexes them, 
 
 The pop-up menu of a movie (:mod:`.popup`) is judged in every PlayList that plays the movie: its
 buttons choose a track by its place in the PlayList that plays, which is not the same in all. A
-button is left at the command that goes to a chapter, as at the one that closes the menu: what it
-has after that does not count, though libbluray runs it, for a set-top player did not
-(docs/QUALIFICATION.md §5).
+button is run twice there. First as a set-top player should, by the guide of an authoring program:
+it is left at the command that goes to a chapter, after which its relay runs, and at the one that
+closes the menu, after which nothing does (docs/QUALIFICATION.md §5: seen on a player for the second
+only). Then to its end, as libbluray does, without its relay. One that stays in the movie has to end
+alike both times. The next movies then start with the tracks that it chose, and with their others as
+if nobody had pressed it.
 
 Without expectations (a disc whose project is unknown), :func:`check_files` makes the checks that
 need nothing but the disc: do its files agree with one another?
@@ -31,6 +34,7 @@ from __future__ import annotations
 import operator
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from typing import Any
 
 from bdstyler.diagnostics.audio_types import ExpectedSound, check_sounds
@@ -436,6 +440,7 @@ class _Judge(_Files):
             if title.popup is not None
             for button in title.popup.buttons
         )
+        self.starts: dict[tuple[int, int, int], tuple[Any, Any]] = {}  # found by starts_with
         # PlayList that each BD title plays (the first PLAY_PL of its object)
         self.playlist_of_title = {
             number: self.first(self.title_commands(number), "PLAY_PL")[0]
@@ -881,6 +886,7 @@ class _Judge(_Files):
             self.check_memory(tag, wanted.subtitle, *commands.values())
         if wanted.audio is not None:
             self.check_sound(tag, wanted.audio, *commands.values())
+        self.check_others(tag, wanted, kept)
 
     def check_own_subtitles(self, tag: str, commands: list[Command]) -> None:
         """The movie that a button starts, having asked for a sound alone, shows its own subtitles:
@@ -1023,6 +1029,62 @@ class _Judge(_Files):
         what = f"sound track {chosen}"
         movies = list(titles)
         self.check_kept(tag, what, commands, movies, judge, at_launch=movies, placed=True)
+
+    def check_others(
+        self, tag: str, wanted: ExpectedButton, kept: Iterable[Mapping[int, int]]
+    ) -> None:
+        """A button of a pop-up menu leaves the next movies the tracks that it does not choose: none
+        of them depends on a register that it writes (``kept``: what it leaves there), which would
+        give them another one, or lose the one that another button chose.
+        """
+        held: dict[int, set[int]] = {}  # what they may hold as a movie starts: nothing, or a choice
+        for registers in kept:
+            for register, value in registers.items():
+                held.setdefault(register, {0, *self.written.get(register, ())}).add(value)
+        judged = False
+        wrong: set[int] = set()
+        for number, title in enumerate(self.expected.titles, 1):
+            sound = wanted.audio is None and title.audio > 1
+            subtitles = wanted.subtitle is None and title.subtitles > 0
+            judged = judged or sound or subtitles
+            for register, values in held.items():
+                starts = [self.starts_with(number, register, value) for value in values]
+                if sound and len({heard for heard, _ in starts}) > 1:
+                    wrong.add(number)
+                if subtitles and len({seen for _, seen in starts}) > 1:
+                    wrong.add(number)
+        if judged:
+            where = f" (wrong in title {', '.join(map(str, sorted(wrong)))})" if wrong else ""
+            what = "the tracks that it does not choose stay as they are in the next movies"
+            self.check(not wrong, f"{tag}: {what}{where}")
+
+    @cached_property
+    def written(self) -> dict[int, set[int]]:
+        """What the buttons of the disc write in each register, where the next movies find it."""
+        found: dict[int, set[int]] = {}
+        for stream in self.disc["streams"].values():
+            for page in ((stream.get("ig") or {}).get("ics") or {}).get("pages", ()):
+                for button in (button for group in page["bogs"] for button in group["buttons"]):
+                    for command in button["commands"]:
+                        name, number, value = immediate_operands(command)
+                        if name == "MOVE" and number is None and value is not None:
+                            found.setdefault(command[1], set()).add(value)
+        return found
+
+    def starts_with(self, number: int, register: int, value: int) -> tuple[Any, Any]:
+        """The tracks that movie ``number`` starts with, by their PIDs, when ``register`` holds
+        ``value`` and the others nothing: the sound, then the subtitles, shown or not and which.
+        """
+        key = (number, register, value)
+        if key not in self.starts:
+            machine = _Machine(self.objects, {register: value})
+            playlist = _played(machine.run(self.title_commands(number)))
+            sounds, subtitles = self.listed(playlist, "audio"), self.listed(playlist, "pg")
+            # a movie that asks for no track in particular plays the first one listed
+            heard = sounds[(machine.audio or 1) - 1 :][:1]
+            seen = subtitles[(machine.subtitle or 1) - 1 :][:1] if machine.shown else []
+            self.starts[key] = tuple(heard), (machine.shown, *seen)
+        return self.starts[key]
 
     def playlist(self, title: int) -> dict[str, Any] | None:
         """The PlayList that BD title ``title`` plays; ``None``, and a check that fails, if the

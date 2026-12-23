@@ -1091,6 +1091,7 @@ class TestPopup:
     #: libbluray goes on, and they close it themselves. The numbers of the relays come after those
     #: of the nine buttons and of the two parts of the panel.
     RELAYS = {"Start": 11, "Scene 3": 12}
+    OTHERS = "the tracks that it does not choose stay as they are in the next movies"
 
     @classmethod
     def expected(cls) -> ExpectedDisc:
@@ -1241,11 +1242,13 @@ class TestPopup:
             f"{popup} / 'Sound 2': the menu closes",
             f"{popup} / 'Sound 2': sound track 2 kept by the movies",
             f"{popup} / 'Sound 2': sound track 2 listed first by what plays",
+            f"{popup} / 'Sound 2': {self.OTHERS}",
             f"{popup} / 'Subtitles 2': shows subtitle track 2",
             f"{popup} / 'Subtitles 2': subtitle track 2 listed first by what plays",
             f"{popup} / 'No subtitles': hides the subtitles",
             f"{popup} / 'No subtitles': subtitles off kept by the movies",
             f"{popup} / 'Close': the menu closes",
+            f"{popup} / 'Close': {self.OTHERS}",
             f"{popup} / 'Menu': -> title 3 (expected 3)",
             f"{popup} / 'Bonus': -> title 2 (expected 2)",
         ):
@@ -1522,6 +1525,51 @@ class TestPopup:
             self.button(disc, number, "Scene 3")["commands"][:2] = commands
         assert judged(disc, self.expected()) == []
 
+    @pytest.mark.parametrize(
+        ("label", "written"),
+        [
+            pytest.param("Close", move(SOUND, 2), id="a sound, by a button that chooses nothing"),
+            pytest.param("Close", move(KEPT, 2), id="subtitles, by a button that chooses nothing"),
+            pytest.param("Close", move(KEPT, 0), id="the subtitles of another button forgotten"),
+            pytest.param("Close", move(SOUND, 0), id="the sound of another button forgotten"),
+            pytest.param("Scene 3", move(KEPT, 2), id="subtitles, by a chapter"),
+            pytest.param("Menu", move(KEPT, 2), id="subtitles, by a jump"),
+            pytest.param("Sound 1", move(KEPT, 2), id="subtitles, by a choice of sound"),
+            pytest.param("Subtitles 2", move(SOUND, 2), id="a sound, by a choice of subtitles"),
+        ],
+    )
+    def test_what_the_next_movies_keep_without_being_asked(
+        self, label: str, written: Command
+    ) -> None:
+        """Nothing changes in the movie that plays: the next one starts with another track, or
+        without the one that another button chose.
+        """
+        disc = self.disc()
+        for number in self.ORDERS:
+            self.button(disc, number, label)["commands"].insert(0, written)
+        assert judged(disc, self.expected()) == [
+            f"pop-up menu of title 1 / '{label}': {self.OTHERS} (wrong in title 1)"
+        ]
+
+    def test_a_register_that_changes_none_of_the_other_tracks(self) -> None:
+        """One that no movie reads, and the note that a button chose what shows, when it did."""
+        for label, register in (("Close", 7), ("Subtitles 2", CHOSE)):
+            disc = self.disc()
+            for number in self.ORDERS:
+                self.button(disc, number, label)["commands"].insert(0, move(register, 1))
+            assert judged(disc, self.expected()) == []
+
+    def test_movies_without_a_track_to_leave(self) -> None:
+        """One sound and no subtitles in each: there is nothing to say of them."""
+        titles = tuple(
+            dataclasses.replace(title, audio=1, subtitles=0, default_subtitle=None, popup=None)
+            for title in self.expected().titles
+        )
+        close = ExpectedButton(id="close", label="Close", x=0, y=0, width=WIDTH, height=HEIGHT)
+        judge = _Judge(dataclasses.replace(self.expected(), titles=titles), self.disc())
+        judge.check_others("the button", close, [{self.SOUND: 2, KEPT: 2}])
+        assert judge.checks == []
+
     def test_a_choice_that_is_moved_into_a_number(self) -> None:
         """A command that moves a value into another one stores nothing: no movie keeps it."""
         disc = self.disc()
@@ -1617,7 +1665,18 @@ class TestPopup:
         for number in self.ORDERS:
             self.button(disc, number, "Bonus")["commands"].insert(-1, move(CHOSE, 1))
         assert judged(disc, expected) == [
-            "pop-up menu of title 1 / 'Bonus': title 2 starts with its own subtitles"
+            "pop-up menu of title 1 / 'Bonus': title 2 starts with its own subtitles",
+            f"pop-up menu of title 1 / 'Bonus': {self.OTHERS} (wrong in title 2)",
+        ]
+
+    @pytest.mark.parametrize("label", ["Close", "Scene 3", "Menu", "Sound 1"])
+    def test_another_movie_that_thinks_that_the_button_chose(self, label: str) -> None:
+        """It would leave its own subtitles out, whichever button it was."""
+        expected, disc = self.with_subtitled_bonus()
+        for number in self.ORDERS:
+            self.button(disc, number, label)["commands"].insert(0, move(CHOSE, 1))
+        assert judged(disc, expected) == [
+            f"pop-up menu of title 1 / '{label}': {self.OTHERS} (wrong in title 2)"
         ]
 
     @pytest.mark.parametrize("asked", [True, False], ids=["asked for", "left to the player"])

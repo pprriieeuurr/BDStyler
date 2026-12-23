@@ -145,7 +145,7 @@ is compared with its project, the judges look for the menu where a player does, 
   from running there. Both must come to the same. A command that a button has no reason to run there is a
   fault too: another page or another button selected, a button of another group shown or hidden, a value read
   from a register that the button has not set. The choice must then be the one that the next movies start
-  with.
+  with, and the tracks that the button does not choose must be there what they would have been without it.
 
 ```text
 title 1: PlayList 00001: its pop-up menu is the IG stream of a sub-path (clip 00006)
@@ -159,6 +159,7 @@ pop-up menu of title 1 / 'English': plays sound track 2, leaves the subtitles as
 pop-up menu of title 1 / 'English': the menu closes
 pop-up menu of title 1 / 'English': the same in the 6 PlayLists of the movie
 pop-up menu of title 1 / 'English': sound track 2 kept by the movies
+pop-up menu of title 1 / 'English': the tracks that it does not choose stay as they are in the next movies
 pop-up menu of title 1 / '2': goes to chapter 2, the movie not started again
 ```
 

@@ -835,7 +835,7 @@ subtitles, does not run the `MOVE GPR[5], 1` of `bdmvkit` (“the link chose the
 own subtitles, which it would else leave hidden.
 
 *What judged it*: the judges of `diagnostics/` (`popup.py`, `semantics.py`), which share no code with the
-writer — 469 checks of that disc without a fault on 2026-12-23 —, and VLC 3.0.24 (libbluray 1.4.1): `_preload_m2ts():
+writer — 481 checks of that disc without a fault on 2026-12-23 —, and VLC 3.0.24 (libbluray 1.4.1): `_preload_m2ts():
 loaded 92160 bytes from 00006.m2ts`, the key shows the menu over the movie, and its buttons change the sound,
 change and hide the subtitles, reach a chapter, go to the main menu and close the menu. **Then a player**, the
 Panasonic DP-UB150, on 2026-12-23: all of this but the chapters, whose buttons ran `POPUP_OFF; LINK_MK 2` on the
