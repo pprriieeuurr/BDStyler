@@ -35,7 +35,9 @@ from bdstyler.core.user_templates import TemplateError, read_template, write_tem
 from bdstyler.models import (
     Button,
     ButtonState,
+    ChapterPages,
     FitMode,
+    Menu,
     Project,
     to_jsonable,
 )
@@ -138,7 +140,8 @@ class TestVersion:
         assert "Schema 8 adds the pictures of the buttons" in text
         for key in ("image_path", "image_fit"):
             assert key in text
-        assert "It is the one bump of release 2.1: the other fields that release adds" in text
+        assert "It is the one bump of release 2.2.0: the other fields that release adds" in text
+        assert "menus[].chapter_pages" in text
         assert '"schema_version": 8' in text
 
 
@@ -425,3 +428,167 @@ class TestTheVideoThumbnailAddsNoField:
         data = project_to_dict(sample_project)
         plain = button_data(data, "btn-extras")
         assert (plain["thumbnail_title_id"], plain["thumbnail_time_ms"]) == (None, 0)
+
+
+class TestChapterPages:
+    """The mark of a page of a generated chapter menu (#16, since 2.2.0): one optional field of a
+    menu, ``null`` for an ordinary one. It adds no schema and no migration: schema 8 holds it.
+    """
+
+    @pytest.fixture
+    def paged(self, sample_project: Project) -> Project:
+        """The sample, and a last menu that is a page of the chapter menu of its first title."""
+        mark = ChapterPages(title_id=sample_project.titles[0].id, columns=2, rows=3)
+        sample_project.add_menu(Menu(name="Page 1 — Film", chapter_pages=mark))
+        return sample_project
+
+    @staticmethod
+    def page_data(data: dict[str, Any]) -> dict[str, Any]:
+        """The JSON of the last menu of an envelope, the page."""
+        menu: dict[str, Any] = data["project"]["menus"][-1]
+        return menu
+
+    def test_it_adds_no_schema_and_no_migration(self, paged: Project) -> None:
+        assert Project.SCHEMA_VERSION == 8
+        assert set(project_io._MIGRATIONS) == set(range(1, 8))
+        payload = to_jsonable(paged)
+        assert project_io._MIGRATIONS[7](copy.deepcopy(payload)) == payload
+
+    def test_a_file_without_the_field_loads_as_ordinary_menus(self, paged: Project) -> None:
+        data = project_to_dict(paged)
+        for menu in data["project"]["menus"]:
+            del menu["chapter_pages"]
+        loaded = project_from_dict(data)
+        assert [menu.chapter_pages for menu in loaded.menus] == [None] * len(paged.menus)
+        assert loaded.menus[:-1] == paged.menus[:-1]
+
+    def test_the_mark_is_written_as_an_object_and_read_back(
+        self, paged: Project, tmp_path: Path
+    ) -> None:
+        path = tmp_path / "p.bdstyler"
+        save_project(paged, path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["schema_version"] == 8
+        assert self.page_data(data)["chapter_pages"] == {
+            "title_id": paged.titles[0].id,
+            "columns": 2,
+            "rows": 3,
+        }
+        loaded = load_project(path)
+        assert loaded.menus[-1].chapter_pages == ChapterPages(
+            title_id=paged.titles[0].id, columns=2, rows=3
+        )
+        assert loaded == map_paths(paged, lambda path: tmp_path / path)
+        save_project(loaded, path)  # and again: the file does not change
+        assert json.loads(path.read_text(encoding="utf-8")) == data
+
+    def test_an_ordinary_menu_is_written_with_null(self, sample_project: Project) -> None:
+        data = project_to_dict(sample_project)
+        menus = data["project"]["menus"]
+        assert menus and all("chapter_pages" in menu for menu in menus)
+        assert all(menu["chapter_pages"] is None for menu in menus)
+
+    def test_a_page_keeps_its_mark_and_the_others_stay_ordinary(self, paged: Project) -> None:
+        loaded = project_from_dict(project_to_dict(paged))
+        assert [menu.chapter_pages is not None for menu in loaded.menus] == [
+            *[False] * (len(paged.menus) - 1),
+            True,
+        ]
+
+    def test_a_schema_7_file_loads_with_none(self, paged: Project) -> None:
+        """What release 2.0.0 wrote has no such field: its menus are ordinary ones."""
+        data = as_schema_7(paged)
+        for menu in data["project"]["menus"]:
+            del menu["chapter_pages"]
+        loaded = project_from_dict(data)
+        assert all(menu.chapter_pages is None for menu in loaded.menus)
+        assert loaded.menus[:-1] == paged.menus[:-1]
+
+    @pytest.mark.parametrize("value", [0, 6, -1, 100])
+    def test_a_column_count_out_of_the_limits_is_refused_with_its_place(
+        self, paged: Project, value: int
+    ) -> None:
+        data = project_to_dict(paged)
+        self.page_data(data)["chapter_pages"]["columns"] = value
+        place = f"menus[{len(paged.menus) - 1}].chapter_pages"
+        with pytest.raises(ProjectFormatError, match=re.escape(place)) as refused:
+            project_from_dict(data)
+        assert "ChapterPages.columns" in str(refused.value)
+        assert "de 1 à 5" in str(refused.value)
+
+    @pytest.mark.parametrize("value", [0, 5, -2])
+    def test_a_row_count_out_of_the_limits_is_refused_with_its_place(
+        self, paged: Project, value: int
+    ) -> None:
+        data = project_to_dict(paged)
+        self.page_data(data)["chapter_pages"]["rows"] = value
+        place = f"menus[{len(paged.menus) - 1}].chapter_pages"
+        with pytest.raises(ProjectFormatError, match=re.escape(place)) as refused:
+            project_from_dict(data)
+        assert "ChapterPages.rows" in str(refused.value) and "de 1 à 4" in str(refused.value)
+
+    @pytest.mark.parametrize("value", ["3", 2.5, True, None, [3]])
+    @pytest.mark.parametrize("field", ["columns", "rows"])
+    def test_a_grid_that_is_not_a_number_is_refused_with_its_place(
+        self, paged: Project, field: str, value: object
+    ) -> None:
+        data = project_to_dict(paged)
+        self.page_data(data)["chapter_pages"][field] = value
+        place = f"menus[{len(paged.menus) - 1}].chapter_pages.{field}"
+        with pytest.raises(ProjectFormatError, match=re.escape(place)) as refused:
+            project_from_dict(data)
+        assert "entier attendu" in str(refused.value)
+
+    @pytest.mark.parametrize("value", ["x", 3, [], True])
+    def test_a_mark_that_is_not_an_object_is_refused_with_its_place(
+        self, paged: Project, value: object
+    ) -> None:
+        data = project_to_dict(paged)
+        self.page_data(data)["chapter_pages"] = value
+        place = f"menus[{len(paged.menus) - 1}].chapter_pages"
+        with pytest.raises(ProjectFormatError, match=re.escape(place)) as refused:
+            project_from_dict(data)
+        assert "objet attendu" in str(refused.value)
+
+    @pytest.mark.parametrize("value", [3, None])
+    def test_a_title_that_is_not_text_is_refused_with_its_place(
+        self, paged: Project, value: object
+    ) -> None:
+        data = project_to_dict(paged)
+        self.page_data(data)["chapter_pages"]["title_id"] = value
+        place = f"menus[{len(paged.menus) - 1}].chapter_pages.title_id"
+        with pytest.raises(ProjectFormatError, match=re.escape(place)) as refused:
+            project_from_dict(data)
+        assert "texte attendu" in str(refused.value)
+
+    def test_a_mark_without_its_title_is_refused(self, paged: Project) -> None:
+        data = project_to_dict(paged)
+        del self.page_data(data)["chapter_pages"]["title_id"]
+        place = f"menus[{len(paged.menus) - 1}].chapter_pages.title_id"
+        with pytest.raises(ProjectFormatError, match=re.escape(place)) as refused:
+            project_from_dict(data)
+        assert "champ obligatoire manquant" in str(refused.value)
+
+    def test_the_edge_grids_are_accepted(self, paged: Project) -> None:
+        for columns, rows in [(1, 1), (5, 4), (1, 4), (5, 1)]:
+            data = project_to_dict(paged)
+            self.page_data(data)["chapter_pages"].update(columns=columns, rows=rows)
+            mark = project_from_dict(data).menus[-1].chapter_pages
+            assert mark is not None and (mark.columns, mark.rows) == (columns, rows)
+
+    def test_the_mark_goes_into_a_template_with_the_page(
+        self, movie: Project, tmp_path: Path
+    ) -> None:
+        """The file of a template holds the JSON of its menus: the mark is in it."""
+        movie.add_menu(
+            Menu(name="Page 1 — Film", chapter_pages=ChapterPages(title_id="t", columns=4, rows=1))
+        )
+        path = tmp_path / "t.bdtemplate"
+        write_template(path, movie, "Avec pages")
+        with zipfile.ZipFile(path) as archive:
+            menus = json.loads(archive.read("template.json"))["project"]["menus"]
+        assert menus[-1]["chapter_pages"] == {"title_id": "t", "columns": 4, "rows": 1}
+        assert all(menu["chapter_pages"] is None for menu in menus[:-1])
+        assert read_template(path).project.menus[-1].chapter_pages == ChapterPages(
+            title_id="t", columns=4, rows=1
+        )

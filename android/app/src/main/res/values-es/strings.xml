@@ -198,6 +198,10 @@
     <string name="chapter_import">Usar los capítulos del archivo (%1$d)</string>
     <string name="chapter_minutes">Intervalo (minutos)</string>
     <string name="chapter_auto">Capítulos automáticos</string>
+    <string name="chapter_menu_generate">Generar el menú de capítulos</string>
+    <string name="chapter_menu_update">Actualizar el menú de capítulos</string>
+    <string name="chapter_menu_generate_hint">Añade páginas después de tus menús: un botón por capítulo (3 columnas por 2 filas), «Anterior», «Siguiente» y «Volver» al menú principal. Todavía nada lleva a ellas: añade un botón «Ir a un menú» que apunte a la primera página. Aún no probado en un reproductor.</string>
+    <string name="chapter_menu_update_hint">Pone al día los botones de capítulos y los botones «Anterior» y «Siguiente» según los capítulos, y añade o quita páginas al final. El resto de las páginas se queda como está.</string>
     <string name="title_audio">Pistas de audio</string>
     <string name="title_no_audio">Ninguna pista de audio.</string>
     <string name="title_subtitles">Subtítulos</string>

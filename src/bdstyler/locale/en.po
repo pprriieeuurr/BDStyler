@@ -4015,6 +4015,91 @@ msgstr "This file has no audio track: silences cannot be detected."
 msgid "Recherche des chapitres dans « {name} »…"
 msgstr "Looking for chapters in “{name}”…"
 
+#: bdstyler/core/chapter_menus.py
+msgid "Ce titre n'existe pas dans le projet."
+msgstr "This title does not exist in the project."
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid ""
+"« {title} » n'a pas encore de vidéo : choisissez-en une avant de créer ou de "
+"mettre à jour son menu de chapitres."
+msgstr ""
+"“{title}” has no video yet: choose one before creating or updating its "
+"chapter menu."
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid ""
+"Le fichier de « {title} » ne contient pas de vidéo : il ne peut pas avoir de "
+"menu de chapitres."
+msgstr ""
+"The file of “{title}” contains no video: it cannot have a chapter menu."
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid ""
+"« {title} » doit avoir au moins deux chapitres pour avoir un menu de "
+"chapitres : il en a {count}."
+msgstr ""
+"“{title}” needs at least two chapters to have a chapter menu: it has {count}."
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid "« {title} » n'a pas de menu de chapitres à mettre à jour."
+msgstr "“{title}” has no chapter menu to update."
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid ""
+"« {title} » a déjà un menu de chapitres : mettez-le à jour plutôt que d'en "
+"créer un autre."
+msgstr ""
+"“{title}” already has a chapter menu: update it rather than creating another "
+"one."
+
+#: bdstyler/core/chapter_menus.py
+msgid ""
+"Le projet n'a aucun menu : créez-en un avant de générer le menu de "
+"chapitres, qui doit pouvoir renvoyer vers un menu."
+msgstr ""
+"The project has no menu: create one before generating the chapter menu, "
+"which must be able to lead back to a menu."
+
+#: bdstyler/core/chapter_menus.py
+msgid "Depuis le début"
+msgstr "From the start"
+
+#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
+#: bdstyler/gui/title_panel.py
+msgid "Chapitres"
+msgstr "Chapters"
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid "Page {number} — {title}"
+msgstr "Page {number} — {title}"
+
+#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
+msgid "Retour"
+msgstr "Back"
+
+#: bdstyler/core/chapter_menus.py
+msgid "Précédent"
+msgstr "Previous"
+
+#: bdstyler/core/chapter_menus.py
+msgid "Suivant"
+msgstr "Next"
+
+#: bdstyler/core/chapter_menus.py
+msgid "Le menu vers lequel « Retour » mène n'existe pas."
+msgstr "The menu that “Back” leads to does not exist."
+
+#: bdstyler/core/chapter_menus.py
+msgid "Le menu dont les pages reprennent le style n'existe pas."
+msgstr "The menu whose style the pages take does not exist."
+
 #: bdstyler/core/chapters.py
 #, python-brace-format
 msgid "Timecode invalide : {text!r} (attendu HH:MM:SS.mmm)"
@@ -4035,6 +4120,7 @@ msgstr "The automatic chapter interval must be at least 1 second"
 
 #: bdstyler/core/chapters.py bdstyler/core/media_import.py
 #: bdstyler/core/slots.py bdstyler/core/templates.py
+#: bdstyler/models/chapter_pages.py
 #, python-brace-format
 msgid "Chapitre {number}"
 msgstr "Chapter {number}"
@@ -5691,14 +5777,10 @@ msgstr "New project"
 msgid "Film"
 msgstr "Movie"
 
-#: bdstyler/core/templates.py bdstyler/gui/main_window.py
-#: bdstyler/models/project.py
+#: bdstyler/core/templates.py bdstyler/gui/chapter_menu_dialog.py
+#: bdstyler/gui/main_window.py bdstyler/models/project.py
 msgid "Menu principal"
 msgstr "Main menu"
-
-#: bdstyler/core/templates.py bdstyler/gui/title_panel.py
-msgid "Chapitres"
-msgstr "Chapters"
 
 #: bdstyler/core/templates.py
 msgid "TITRE DU FILM"
@@ -5716,10 +5798,6 @@ msgstr "Play"
 #: bdstyler/core/templates.py
 msgid "CHAPITRES"
 msgstr "CHAPTERS"
-
-#: bdstyler/core/templates.py
-msgid "Retour"
-msgstr "Back"
 
 #: bdstyler/core/templates.py
 #, python-brace-format
@@ -6899,6 +6977,12 @@ msgstr "Re&name the title…"
 msgid "&Supprimer le titre"
 msgstr "&Delete the title"
 
+#: bdstyler/gui/actions.py bdstyler/gui/chapter_menu_actions.py
+#: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/title_panel.py
+msgid "Générer le menu de chapitres…"
+msgstr "Generate the chapter menu…"
+
 #: bdstyler/gui/actions.py bdstyler/gui/shell/project_menu.py
 #: bdstyler/gui/title_panel.py
 msgid "Lire au démarrage du disque"
@@ -7749,6 +7833,152 @@ msgstr[1] "{count} chapters detected"
 #, python-brace-format
 msgid "des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}"
 msgstr "buttons lead to chapter {needed}, the video only has {count}"
+
+#: bdstyler/gui/chapter_menu_actions.py
+msgid "Menu de chapitres"
+msgstr "Chapter menu"
+
+#: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid ""
+"Menu de chapitres créé : {count} page. Placez un bouton « Aller à un menu » "
+"vers « {name} »"
+msgid_plural ""
+"Menu de chapitres créé : {count} pages. Placez un bouton « Aller à un menu » "
+"vers « {name} »"
+msgstr[0] ""
+"Chapter menu created: {count} page. Place a “Go to a menu” button that goes "
+"to “{name}”"
+msgstr[1] ""
+"Chapter menu created: {count} pages. Place a “Go to a menu” button that goes "
+"to “{name}”"
+
+#: bdstyler/gui/chapter_menu_actions.py
+msgid "Le menu de chapitres est déjà à jour"
+msgstr "The chapter menu is already up to date"
+
+#: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid "Menu de chapitres mis à jour : {changes}"
+msgstr "Chapter menu updated: {changes}"
+
+#: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid "{count} page ajoutée"
+msgid_plural "{count} pages ajoutées"
+msgstr[0] "{count} page added"
+msgstr[1] "{count} pages added"
+
+#: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid "{count} page retirée"
+msgid_plural "{count} pages retirées"
+msgstr[0] "{count} page removed"
+msgstr[1] "{count} pages removed"
+
+#: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid "{count} bouton touché"
+msgid_plural "{count} boutons touchés"
+msgstr[0] "{count} button changed"
+msgstr[1] "{count} buttons changed"
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/chapter_menu_ops.py
+msgid "Générer le menu de chapitres"
+msgstr "Generate the chapter menu"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "Une &image de la vidéo sur chaque bouton (expérimental)"
+msgstr "A &picture of the video on each button (experimental)"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
+"Chaque bouton de chapitre montre l'image de la vidéo au début du chapitre. "
+"Expérimental : pas encore essayé sur un lecteur."
+msgstr ""
+"Each chapter button shows the picture of the video at the start of its "
+"chapter. Experimental: not tried on a player yet."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Colonnes :"
+msgstr "&Columns:"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Lignes :"
+msgstr "&Rows:"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Retour mène à :"
+msgstr "&Back button leads to:"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
+"Le premier chapitre commence après le début de la vidéo : la première page "
+"commence par un bouton « Depuis le début »."
+msgstr ""
+"The first chapter starts after the beginning of the video: the first page "
+"starts with a “From the start” button."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Générer"
+msgstr "&Generate"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
+"Aucun bouton ne mène encore à ce menu : une fois les pages créées, un bouton "
+"« Aller à un menu » vers la première page reste à placer."
+msgstr ""
+"No button leads to this menu yet: once the pages are created, a “Go to a "
+"menu” button toward the first page is still to be placed."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"{chapters} chapitres : {count} page, avec {cells} boutons de chapitre au "
+"plus."
+msgid_plural ""
+"{chapters} chapitres : {count} pages, avec {cells} boutons de chapitre au "
+"plus chacune."
+msgstr[0] ""
+"{chapters} chapters: {count} page, with at most {cells} chapter buttons."
+msgstr[1] ""
+"{chapters} chapters: {count} pages, with at most {cells} chapter buttons "
+"each."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"Jusqu'à {count} boutons sur une page : le plus grand nombre essayé sur un "
+"lecteur est {played}, au-delà rien n'est garanti."
+msgstr ""
+"Up to {count} buttons on a page: the largest number tried on a player is "
+"{played}; beyond that nothing is guaranteed."
+
+#: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/chapter_menu_ops.py
+msgid "Mettre à jour le menu de chapitres"
+msgstr "Update the chapter menu"
+
+#: bdstyler/gui/chapter_menu_entry.py
+msgid ""
+"Met à jour les boutons de chapitres et de navigation d'après les chapitres "
+"du titre, et ajoute ou retire des pages. Le reste des pages (titres, décors, "
+"fonds, boutons faits à la main) reste comme il est."
+msgstr ""
+"Brings the chapter and navigation buttons up to date with the chapters of "
+"the title, and adds or removes pages. The rest of the pages (headings, "
+"decorations, backgrounds, buttons made by hand) stays as it is."
+
+#: bdstyler/gui/chapter_menu_entry.py
+msgid "Les chapitres ont changé depuis la création des pages."
+msgstr "The chapters changed since the pages were made."
+
+#: bdstyler/gui/chapter_menu_entry.py
+msgid ""
+"Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
+"« Précédent », « Suivant » et « Retour » entre les pages."
+msgstr ""
+"Creates the pages of the chapter menu of the title: one button per chapter, "
+"with “Previous”, “Next” and “Back” between the pages."
 
 #: bdstyler/gui/chapter_slider.py
 msgid "Position dans la vidéo"
@@ -11331,6 +11561,44 @@ msgstr "“{label}” extends beyond the {width}×{height} frame of menu “{nam
 #, python-brace-format
 msgid "Le bouton « {label} » n'est pas atteignable à la télécommande."
 msgstr "Button “{label}” cannot be reached with the remote."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid "{count} chapitre sans bouton"
+msgid_plural "{count} chapitres sans bouton"
+msgstr[0] "{count} chapter without a button"
+msgstr[1] "{count} chapters without a button"
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid "{count} bouton pour un chapitre qui n'existe plus"
+msgid_plural "{count} boutons pour des chapitres qui n'existent plus"
+msgstr[0] "{count} button for a chapter that no longer exists"
+msgstr[1] "{count} buttons for chapters that no longer exist"
+
+#: bdstyler/models/validation.py
+msgid "le bouton « Depuis le début » manque"
+msgstr "the “From the start” button is missing"
+
+#: bdstyler/models/validation.py
+msgid "un bouton « Depuis le début » est en trop"
+msgstr "there is a “From the start” button too many"
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid "{count} bouton ne porte plus le nom de son chapitre"
+msgid_plural "{count} boutons ne portent plus le nom de leur chapitre"
+msgstr[0] "{count} button no longer shows the name of its chapter"
+msgstr[1] "{count} buttons no longer show the name of their chapter"
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : les chapitres de « {title} » ont changé depuis la création "
+"du menu de chapitres ({what}). Mettre à jour le menu de chapitres."
+msgstr ""
+"Menu “{menu}”: the chapters of “{title}” have changed since the chapter menu "
+"was made ({what}). Update the chapter menu."
 
 #: bdstyler/models/validation.py
 #, python-brace-format

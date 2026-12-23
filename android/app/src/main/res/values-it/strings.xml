@@ -198,6 +198,10 @@
     <string name="chapter_import">Usa i capitoli del file (%1$d)</string>
     <string name="chapter_minutes">Intervallo (minuti)</string>
     <string name="chapter_auto">Capitoli automatici</string>
+    <string name="chapter_menu_generate">Genera il menu dei capitoli</string>
+    <string name="chapter_menu_update">Aggiorna il menu dei capitoli</string>
+    <string name="chapter_menu_generate_hint">Aggiunge pagine dopo i tuoi menu: un pulsante per capitolo (3 colonne per 2 righe), “Precedente”, “Successivo” e “Indietro” verso il menu principale. Per ora niente porta a queste pagine: aggiungi un pulsante “Vai a un menu” che punti alla prima pagina. Non ancora provato su un lettore.</string>
+    <string name="chapter_menu_update_hint">Aggiorna i pulsanti dei capitoli e i pulsanti “Precedente” e “Successivo” in base ai capitoli, e aggiunge o toglie pagine in fondo. Il resto delle pagine resta com’è.</string>
     <string name="title_audio">Tracce audio</string>
     <string name="title_no_audio">Nessuna traccia audio.</string>
     <string name="title_subtitles">Sottotitoli</string>

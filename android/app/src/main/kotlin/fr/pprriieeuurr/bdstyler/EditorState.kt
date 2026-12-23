@@ -174,6 +174,10 @@ data class TitleState(
     val endAction: ActionState,
     val chapters: List<ChapterState>,
     val sourceChapters: Int,
+    /** How many pages the chapter menu of the title has (0: it has none). */
+    val chapterMenuPages: Int,
+    /** Why its chapter menu cannot be generated, or updated when it has pages (empty if it can). */
+    val chapterMenuReason: String,
     val audio: List<AudioState>,
     val subtitles: List<SubtitleState>,
 )
@@ -480,6 +484,8 @@ private fun parseTitle(title: JSONObject) = TitleState(
     endAction = parseAction(title.getJSONObject("end_action")),
     chapters = title.list("chapters") { ChapterState(it.getString("time"), it.getString("name")) },
     sourceChapters = title.getInt("source_chapters"),
+    chapterMenuPages = title.getInt("chapter_menu_pages"),
+    chapterMenuReason = title.getString("chapter_menu_reason"),
     audio = title.list("audio") {
         AudioState(
             it.getInt("stream_index"),

@@ -540,6 +540,8 @@ class Sidebar(QWidget):
     reportRequested = Signal(str)
     chooseVideoRequested = Signal(str)
     startRequested = Signal(str, bool)  # title identifier, whether the disc starts with it
+    #: The chapter menu of this title is to be generated, or updated if it has pages.
+    chapterMenuRequested = Signal(str)
     removeSlotsRequested = Signal()
     titleSelected = Signal(str)
     #: The settings of the background of the menu shown were asked for.
@@ -553,6 +555,9 @@ class Sidebar(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._doc: ProjectDocument | None = None
         self._changed: set[str] = set()  # menus whose thumbnail is out of date
+        #: The picture of each menu in its card, with what it was drawn from: a list made again
+        #: draws only the menus that are not as they were (``_picture``).
+        self._pictures: dict[str, tuple[tuple[object, ...], QPixmap]] = {}
         #: Where the pictures of the videos that buttons show come from, if the window has one.
         self._thumbnails: ThumbnailLoader | None = None
         self._metrics = metrics
@@ -811,6 +816,7 @@ class Sidebar(QWidget):
     def set_document(self, doc: ProjectDocument | None) -> None:
         self._doc = doc
         self._changed.clear()
+        self._pictures.clear()
         if doc is not None:
             # Bound methods of this widget: Qt cuts the connections when it is destroyed.
             doc.menuAdded.connect(self._rebuild_menus)
@@ -839,12 +845,27 @@ class Sidebar(QWidget):
         for menu_id in menu_ids if isinstance(menu_ids, tuple) else ():
             self._on_element_changed(menu_id)
 
-    def _picture(self, menu: Menu) -> QPixmap:
-        ratio = self.devicePixelRatioF()
-        width = self._thumbnail
+    def _picture(self, menu: Menu, *, fresh: bool = False) -> QPixmap:
+        """The picture of ``menu`` for its card: the one drawn before if the menu, the width and
+        the pictures of its videos are as they were (a menu is drawn in about 12 ms, and a list
+        made again for each of the pages of a chapter menu drew all of them each time), drawn
+        again if ``fresh``: what a menu says it changed has to show whatever the cache holds,
+        as the files it names are not looked at.
+        """
+        pixels = round(self._thumbnail * self.devicePixelRatioF())
         frames = self._thumbnails.frames_for(menu) if self._thumbnails is not None else None
-        pixmap = QPixmap.fromImage(render_menu_preview(menu, round(width * ratio), frames=frames))
-        pixmap.setDevicePixelRatio(pixmap.width() / width)
+        signature = (
+            self._thumbnail,
+            pixels,
+            repr(menu),
+            tuple(sorted((button, id(frame)) for button, frame in (frames or {}).items())),
+        )
+        cached = self._pictures.get(menu.id)
+        if cached is not None and cached[0] == signature and not fresh:
+            return cached[1]
+        pixmap = QPixmap.fromImage(render_menu_preview(menu, pixels, frames=frames))
+        pixmap.setDevicePixelRatio(pixmap.width() / self._thumbnail)
+        self._pictures[menu.id] = (signature, pixmap)
         return pixmap
 
     def _describe_menu(self, item: QListWidgetItem, menu: Menu) -> None:
@@ -888,7 +909,7 @@ class Sidebar(QWidget):
             for menu in menus:
                 item = QListWidgetItem()
                 item.setData(_ID, menu.id)
-                item.setData(_PICTURE, self._picture(menu))
+                item.setData(_PICTURE, self._picture(menu, fresh=menu.id in self._changed))
                 self._describe_menu(item, menu)
                 self.menu_list.addItem(item)
             card = QListWidgetItem(tr("Nouveau menu"))
@@ -896,6 +917,8 @@ class Sidebar(QWidget):
             card.setToolTip(tr("Nouveau menu"))
             self.menu_list.addItem(card)
             self.menus_label.setText(tr("MENUS ({count})").format(count=len(menus)))
+            for gone in self._pictures.keys() - {menu.id for menu in menus}:
+                del self._pictures[gone]
             row = self.menu_list.row_of(current_id) if current_id else -1
             if row >= 0:
                 self.menu_list.setCurrentRow(row)
@@ -925,7 +948,7 @@ class Sidebar(QWidget):
             row = self.menu_list.row_of(menu_id)
             if menu is not None and row >= 0:
                 item = self.menu_list.item(row)
-                item.setData(_PICTURE, self._picture(menu))
+                item.setData(_PICTURE, self._picture(menu, fresh=True))
                 self._describe_menu(item, menu)
 
     def set_current_menu(self, menu_id: str | None) -> None:

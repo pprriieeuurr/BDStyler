@@ -73,6 +73,7 @@ from bdstyler.subtitle_files import dialog_patterns
 from . import operations as ops
 from .audio_mode_box import AudioModeBox
 from .chapter_editor import ChapterEditor
+from .chapter_menu_entry import chapter_menu_entry
 from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument
@@ -155,6 +156,8 @@ class TitlePanel(QScrollArea):
     analyzeRequested = Signal(str)  # identifier of the title to analyze again
     reportRequested = Signal(str)  # identifier of the title whose analysis report to show
     chooseVideoRequested = Signal(str)  # identifier of the title whose video to choose
+    #: The chapter menu of the title is to be generated, or updated when it has pages.
+    chapterMenuRequested = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -194,6 +197,9 @@ class TitlePanel(QScrollArea):
         self.chapters_box = chapters.box  # its title counts the chapters
         self.chapters = ChapterEditor()
         chapters.form.addRow(self.chapters)
+        self.chapter_menu_button = QPushButton(tr("Générer le menu de chapitres…"))
+        self.chapter_menu_button.clicked.connect(self._request_chapter_menu)
+        chapters.form.addRow(self.chapter_menu_button)
         layout.addWidget(chapters)
         layout.addWidget(self._build_audio())
         subtitles = self._build_subtitles()
@@ -427,6 +433,7 @@ class TitlePanel(QScrollArea):
             self.deinterlace_combo.select_value(title.deinterlace)
             self._show_deinterlace_hint()
             self.chapters_box.setTitle(tr("Chapitres ({count})").format(count=len(title.chapters)))
+            self._show_chapter_menu_button(title)
             self._fill_audio(title)
             self._fill_subtitles(title)
         finally:
@@ -703,6 +710,30 @@ class TitlePanel(QScrollArea):
     def _request_report(self) -> None:
         if self._title_id is not None:
             self.reportRequested.emit(self._title_id)
+
+    def _request_chapter_menu(self) -> None:
+        if self._title_id is not None:
+            self.chapterMenuRequested.emit(self._title_id)
+
+    def on_menu_edited(self, menu_id: str, *_args: object) -> None:
+        """An element or a setting of a menu changed: if that menu is a page of the chapter menu
+        of the title, the button says again whether the pages are up to date.
+        """
+        title = self._title()
+        menu = self._doc.project.get_menu(menu_id) if self._doc is not None else None
+        if title is not None and menu is not None and menu.chapter_pages is not None:
+            self._show_chapter_menu_button(title)
+
+    def _show_chapter_menu_button(self, title: Title) -> None:
+        """The button of the chapter menu says what it does for this title, and why not when it
+        cannot (the same as the command of the window and the right click on the title).
+        """
+        assert self._doc is not None  # a title is shown only in the context of its project
+        entry = chapter_menu_entry(self._doc.project, title.id)
+        if entry is not None:
+            self.chapter_menu_button.setText(entry.text)
+            self.chapter_menu_button.setEnabled(entry.enabled)
+            self.chapter_menu_button.setToolTip(literal_tooltip(entry.tip))
 
     # -- audio tracks ------------------------------------------------------------
     def _on_audio_burn_toggled(self, row: int, burned: bool) -> None:

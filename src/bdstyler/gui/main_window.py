@@ -53,6 +53,7 @@ from bdstyler.burn import Backend, BurnReport
 from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
+from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.core.disc_choices import DiscValue, field_heading
 from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.groups import ReorderMode
@@ -83,6 +84,7 @@ from .arrange_actions import ArrangeActions
 from .background import run_task
 from .burn import Burner
 from .burn_dialog import BurnDialog
+from .chapter_menu_actions import ChapterMenuActions
 from .commands import SetFieldCommand
 from .compile_dialog import CompileDialog, DiscChoice, default_output_base
 from .descriptions import describe_actions
@@ -145,7 +147,7 @@ class ViewSettings:
     rulers: bool = False
 
 
-class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
+class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, ChapterMenuActions):
     """The window of BDStyler."""
 
     def __init__(
@@ -203,6 +205,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self.choose_video: Callable[[str], Path | None] = self._choose_video_box
         #: Template made from the project: what names it, or ``None``.
         self.ask_new_template: Callable[[Project], TemplateForm | None] = self._ask_new_template_box
+        #: How the chapter menu of a title is made: the choices of the user, or ``None``.
+        self.ask_chapter_menu: Callable[[Project, Title], ChapterMenuOptions | None] = (
+            self._ask_chapter_menu_box
+        )
         #: A template of the user renamed: its new name and description, or ``None``.
         self.ask_template_name: Callable[[UserTemplate], tuple[str, str] | None] = (
             self._ask_template_name_box
@@ -289,6 +295,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._title_panel.analyzeRequested.connect(self.reanalyze_title)
         self._title_panel.reportRequested.connect(self.show_title_report)
         self._title_panel.chooseVideoRequested.connect(self.choose_title_video)
+        self._title_panel.chapterMenuRequested.connect(self.request_chapter_menu)
         self._format_pane = Inspector(self._props, self._title_panel, self._metrics)
         navigation.menuActivated.connect(self._format_pane.show_selection)
 
@@ -305,6 +312,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         tree.titleSelected.connect(self.show_title)
         tree.chooseVideoRequested.connect(self.choose_title_video)
         tree.startRequested.connect(self.set_disc_start)
+        tree.chapterMenuRequested.connect(self.request_chapter_menu)
         tree.removeSlotsRequested.connect(self.remove_empty_slots)
 
     def _build_window(self) -> None:
@@ -758,7 +766,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             # The elements too: one that leaves its menu or aims at nothing makes the project
             # impossible to compile, and the gauge then has no size to show.
             signal.connect(self._schedule_size_gauge)
-        doc.menuAdded.connect(self.open_menu)
+        doc.menuAdded.connect(self._on_menu_added)
         doc.menuRemoved.connect(self._discard_tab)
         doc.menuRemoved.connect(self._keep_a_menu_shown)  # after its view is gone
         doc.menuChanged.connect(self._on_menu_changed)
@@ -790,6 +798,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             doc.projectChanged,
         ):
             signal.connect(self._on_structure_changed)
+        # the pages of a chapter menu edited: "up to date" or not, for its button and its command
+        for signal in (doc.menuChanged, doc.elementAdded, doc.elementRemoved, doc.elementChanged):
+            signal.connect(self._on_menu_edited)
         doc.modifiedChanged.connect(self._on_modified_changed)
         doc.pathChanged.connect(self._update_window_title)
         # We use the *values carried* by the signals rather than reading the stack again: during
@@ -1113,6 +1124,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             action.setEnabled(title is not None)
         for action in (self.act_title_analyze, self.act_title_report):
             action.setEnabled(title is not None and not is_slot(title))
+        self._update_chapter_menu_action(title.id if title is not None else None)
         self.act_title_start.setEnabled(title is not None)
         self.act_title_start.setChecked(
             title is not None and starts_disc(self.document.project, title.id)

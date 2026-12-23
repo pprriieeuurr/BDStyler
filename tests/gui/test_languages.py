@@ -52,6 +52,7 @@ from bdstyler.bdmv.plan import compile_project
 from bdstyler.burn.engine import MmcBackend
 from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.core import diagnosis, media_import
+from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.core.diagnosis import Libbluray, Stream
 from bdstyler.core.playback import Player, screen_lines, tracks_line
 from bdstyler.core.recovery import Recovery
@@ -62,6 +63,7 @@ from bdstyler.encoders.tools import ToolInfo, inspect_tool
 from bdstyler.gui import layer_ops
 from bdstyler.gui import operations as ops
 from bdstyler.gui.burn_dialog import BurnDialog
+from bdstyler.gui.chapter_menu_dialog import ChapterMenuDialog
 from bdstyler.gui.compile_dialog import CompileDialog
 from bdstyler.gui.crash import ErrorDialog
 from bdstyler.gui.diagnosis_dialog import DiagnosisDialog
@@ -84,6 +86,7 @@ from bdstyler.models import (
     ActionKind,
     AudioStreamInfo,
     Button,
+    Chapter,
     ImageElement,
     MediaInfo,
     Project,
@@ -1288,6 +1291,80 @@ def user_template_texts(
     return [text.replace(str(folder), "") for text in seen if text]
 
 
+def chapter_menu_texts(qapp: QApplication, project: Project) -> list[str]:
+    """What the chapter menu of a title says (issue 16): the button of the panel of the title in
+    each state (to generate, to update, refused), the entry of the right click, the command, the
+    dialog (as it opens, with the warning of a page with many buttons, and for a title whose first
+    chapter is after the start), and the status bar after a generation, an update and an update
+    that has nothing to change; the reasons of a refusal.
+    """
+    movie = project.titles[0]
+    movie.chapters = [
+        Chapter(time_ms=10_000 * number) for number in range(1, 14)
+    ]  # the start is not one
+    slot = Title(name="Free")
+    project.add_title(slot)
+    window = open_window(qapp, project)
+    seen: list[str] = []
+    window.report_error = lambda caption, text: seen.extend([caption, *text.split("\n")])
+    window.ask_chapter_menu = lambda project, title: ChapterMenuOptions()
+
+    def look() -> None:
+        seen.extend(texts(window))
+        seen.append(window.statusBar().currentMessage())
+        seen.extend(menu_texts(window._navigation.context_menu(*first_title(window))))
+
+    window.show_title(movie.id)
+    look()  # to generate
+    dialog = ChapterMenuDialog(project, movie)
+    seen += texts(dialog)
+    dialog.columns.setValue(5)
+    dialog.rows.setValue(4)  # a page with more buttons than a player was tried with
+    seen += texts(dialog)
+    window.request_chapter_menu(movie.id)  # generated
+    look()
+    ops.add_chapter(window.document, movie.id, 400_000)
+    look()  # the chapters changed
+    window.request_chapter_menu(movie.id)  # updated
+    seen.append(window.statusBar().currentMessage())
+    window.request_chapter_menu(movie.id)  # nothing to change
+    seen.append(window.statusBar().currentMessage())
+    window.show_title(slot.id)
+    look()  # refused: no video
+    window.request_chapter_menu(slot.id)
+    close(window)
+    return [text for text in seen if text]
+
+
+def first_title(window: MainWindow) -> tuple[QListWidget, QPoint]:
+    """The list of titles of the panel on the left and the place of its first row."""
+    listing = window._navigation.video_list
+    return listing, listing.visualItemRect(listing.item(0)).center()
+
+
+def test_the_chapter_menu_is_in_english(qapp: QApplication, project: Project) -> None:
+    seen = chapter_menu_texts(qapp, project)
+    assert {
+        "Generate the chapter menu…",
+        "Update the chapter menu",
+        "Generate the chapter menu",  # the title of the dialog
+        "&Columns:",
+        "&Rows:",
+        "&Back button leads to:",
+        "13 chapters: 3 pages, with at most 6 chapter buttons each.",
+        "13 chapters: 1 page, with at most 20 chapter buttons.",
+        "A &picture of the video on each button (experimental)",
+        "The chapter menu is already up to date",
+        "Chapter menu",  # the title of the box of a refusal
+    } <= set(seen)
+    assert any(
+        text.startswith("Chapter menu created: 3 pages. Place a “Go to a menu” button")
+        for text in seen
+    )
+    assert any(re.match(r"Chapter menu updated: \d+ buttons? changed", text) for text in seen)
+    assert french_leftovers(seen) == []
+
+
 def test_the_color_palette_is_in_english(qapp: QApplication, english: None) -> None:
     seen = palette_texts()
     assert {
@@ -1298,6 +1375,24 @@ def test_the_color_palette_is_in_english(qapp: QApplication, english: None) -> N
     } <= set(seen)
     assert any(text.startswith("Menu backgrounds") for text in seen)
     assert french_leftovers(seen) == []
+
+
+def test_the_chapter_menu_is_translated(
+    qapp: QApplication, language: str, translated_project: Project
+) -> None:
+    seen = chapter_menu_texts(qapp, translated_project)
+    for source in (
+        "Générer le menu de chapitres…",
+        "Mettre à jour le menu de chapitres",
+        "Générer le menu de chapitres",
+        "&Colonnes :",
+        "&Lignes :",
+        "&Retour mène à :",
+        "Le menu de chapitres est déjà à jour",
+    ):
+        assert tr(source) in seen, source
+        assert tr(source) != source
+    assert untranslated(seen, language) == []
 
 
 def test_the_color_palette_is_translated(qapp: QApplication, language: str) -> None:

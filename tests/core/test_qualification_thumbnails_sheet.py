@@ -64,7 +64,9 @@ REFUSED = [
     (["--video-format", "720"], "--video-format 720"),
     (["--image-buttons"], "--image-buttons"),
 ]
-NEUTRAL = {"--help", "--out", "--quick", "--draft", "--no-iso", "--thumbnails"}
+#: The options that need no refusal here: the plain ones, this one, and the one of the chapter menus
+#: (#16), which is the newer variant and refuses this option itself (``qualification_chapters.py``).
+NEUTRAL = {"--help", "--out", "--quick", "--draft", "--no-iso", "--thumbnails", "--chapter-menus"}
 
 
 @pytest.fixture
@@ -344,7 +346,7 @@ class TestTheMainScript:
     ) -> None:
         tree = ast.parse((TOOLS / "make_qualification_disc.py").read_text(encoding="utf-8"))
         text = " ".join((ast.get_docstring(tree) or "").split())
-        assert "--image-buttons | --thumbnails]" in text  # the usage line
+        assert "--image-buttons | --thumbnails" in text  # the usage line (--chapter-menus follows)
         paragraph = text.split("``--thumbnails``:")[1].split("Return code")[0]
         for wanted in (
             "five buttons show a video",
@@ -566,7 +568,8 @@ class TestGrid:
     def test_the_checklists_before_the_grid_point_at_it(self) -> None:
         text = GRID.read_text(encoding="utf-8")
         before = " ".join(text.split("<!-- grille -->")[0].split())
-        assert "G to Q, S and T" in before and "G to Q and S" not in before
+        # the range grew with the chapter menus (U, #16): it was "G to Q, S and T" until then
+        assert "G to Q and S to U" in before and "G to Q, S and T" not in before
         assert "**T** the one of a disc whose buttons show a frame of a video" in before
         assert "(`--thumbnails`, not tried on a player yet)" in before
         assert "(`--image-buttons`, not tried on a player yet)" in before  # S is still there

@@ -37,6 +37,7 @@ from bdstyler.bdmv.plan import (
 from bdstyler.core import media_import
 from bdstyler.core.alignment import aligned
 from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS
+from bdstyler.core.chapter_menus import ChapterMenuError
 from bdstyler.core.chapters import (
     auto_chapters,
     edit_chapter,
@@ -153,7 +154,7 @@ from bdstyler.models import (
     valid_subtitle_offset,
     validate_project,
 )
-from bdstyler_android import button_pictures, films_disc
+from bdstyler_android import button_pictures, chapter_menus, films_disc
 from bdstyler_android.rendering import installed_fonts
 
 #: Steps that can be undone.
@@ -728,6 +729,7 @@ class Editor:
         menu = copy.deepcopy(source)
         menu.id = new_id()
         menu.name = f"{source.name} (2)"
+        menu.chapter_pages = None  # a copy of a page is a menu of its own, not one more page
         menu.elements = _copies(source.elements, (0, 0), source.bounds)
         copied = {}
         for element, clone in zip(source.elements, menu.elements, strict=True):
@@ -1041,6 +1043,25 @@ class Editor:
         if title.media is None or not title.media.chapters:
             raise EditError(tr("Le fichier vidéo ne contient aucun chapitre."))
         title.chapters = media_import.chapters_for(title.media)
+
+    def op_generate_chapter_menu(self, title_id: str) -> dict[str, list[str]]:
+        """Adds the pages of the chapter menu of the title after the last menu (a button for each
+        chapter, 3 columns by 2 rows a page, "Retour" to the main menu); answers their ids.
+        """
+        try:
+            return {"menu_ids": chapter_menus.generate(self.project, title_id)}
+        except ChapterMenuError as exc:
+            raise EditError(str(exc)) from exc
+
+    def op_update_chapter_menu(self, title_id: str) -> None:
+        """Brings the pages of the chapter menu of the title up to date with its chapters: only
+        the buttons that the pages were made with change, and pages are added or taken away at the
+        end.
+        """
+        try:
+            chapter_menus.update(self.project, title_id)
+        except ChapterMenuError as exc:
+            raise EditError(str(exc)) from exc
 
     def op_set_audio(
         self,
@@ -1779,6 +1800,7 @@ def _title_state(title: Title, project: Project, lost: set[Path]) -> dict[str, A
             for chapter in title.sorted_chapters()
         ],
         "source_chapters": len(title.media.chapters) if title.media is not None else 0,
+        **chapter_menus.state(project, title.id),
         "audio": _audio_state(title, project.disc.normalize_loudness),
         "subtitles": [
             _subtitle_state(track, number, title, project)

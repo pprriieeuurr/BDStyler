@@ -207,6 +207,10 @@
     <string name="chapter_import">Use the file’s chapters (%1$d)</string>
     <string name="chapter_minutes">Interval (minutes)</string>
     <string name="chapter_auto">Automatic chapters</string>
+    <string name="chapter_menu_generate">Generate the chapter menu</string>
+    <string name="chapter_menu_update">Update the chapter menu</string>
+    <string name="chapter_menu_generate_hint">Adds pages after your menus: a button for each chapter (3 columns by 2 rows), “Previous”, “Next” and “Back” to the main menu. Nothing leads to them yet: add a “Go to a menu” button aimed at the first page. Not tried on a player yet.</string>
+    <string name="chapter_menu_update_hint">Brings the chapter buttons and the “Previous” and “Next” buttons up to date with the chapters, and adds or removes pages at the end. The rest of the pages stays as it is.</string>
     <string name="title_audio">Audio tracks</string>
     <string name="title_no_audio">No audio track.</string>
     <string name="title_subtitles">Subtitles</string>

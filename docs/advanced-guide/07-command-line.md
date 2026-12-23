@@ -376,6 +376,21 @@ in the `warnings` of `--json`, see [the checks](../reference/checks.md#the-volum
 run ffmpeg to measure, so it does not know whether a sound can be measured. An ffmpeg without the `ebur128`
 filter stops `compile` with a message, before anything is encoded.
 
+### The chapter menu has no command
+
+Since 2.2.0, **the pages of a chapter menu are made in BDStyler, not by the command line**: the desktop application
+and the Android application generate them and bring them up to date (**Generate the chapter menu…**, then **Update
+the chapter menu**: [Menus in depth](04-menus-in-depth.md#chapter-menus-made-from-the-chapters-of-a-title)). There
+is no sub-command and no option for it, neither on `new` nor on `compile`; `compile` takes the pages as the project
+holds them, as it takes any menu.
+
+What the command line does say is when the pages are out of date. `validate` and `compile` report, once for each
+title whose chapters changed after its pages were made, the warning “the chapters of *title* have changed since
+the chapter menu was made” ([the checks](../reference/checks.md#menus-and-buttons), `menu.chapters_stale`), in the
+text and in `warnings` of `--json`. It never makes `ready` false and never stops `compile`: the disc is made with the
+pages as they are. A project made from a template whose titles wait for their video is not judged until a video is
+in each slot.
+
 ## `inspect`: check a finished disc
 
 ```text

@@ -623,6 +623,8 @@ NOT_LENGTHS = {
     ("MenuMusic", "duration_ms"),  # a time
     ("Action", "chapter_number"),  # a number of the disc
     ("Action", "stream_number"),  # a number of the disc
+    ("ChapterPages", "columns"),  # a number of buttons of a generated chapter page
+    ("ChapterPages", "rows"),  # a number of buttons of a generated chapter page
 }
 #: What is scaled apart from the table ``LENGTHS``.
 SCALED_APART = {
@@ -693,6 +695,7 @@ class TestNothingIsForgotten:
         names = {cls.__name__ for cls in reachable(Menu)}
         assert {"Button", "TextElement", "ShapeElement", "FontStyle", "StateStyle", "Rect"} <= names
         assert {"ButtonStyle", "Guide", "Action", "MenuMusic", "Background"} <= names
+        assert "ChapterPages" in names  # the marker of a generated chapter page
 
     def test_every_table_entry_is_a_field_that_scaling_really_changes(self) -> None:
         changed = {(c.element_id, c.field) for c in scaling_changes(a_menu(), TO_720)}

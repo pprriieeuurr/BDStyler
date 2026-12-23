@@ -18,6 +18,30 @@ have [their own chapter](07-buttons.md).
 A disc can have as many menus as you like: one for the chapters, one for the languages, one for the
 extras… Buttons lead from one to the other.
 
+**The pages of a chapter menu.** When a title has many chapters, **Generate the chapter menu…** (under the chapters
+in the **Title** tab, [Videos and titles](05-videos-and-titles.md#chapters)) makes the pages for you, since 2.2.0: each
+one is a menu of its own, named “Page 1 — *Title*”, “Page 2 — *Title*”… (the number comes first, so that the panel on the left, which cuts a long name at its end, still tells the pages apart), with a button for each chapter and, under them,
+**Previous**, **Back** and **Next**. They are menus like the others, and you can open and change them as you
+like. What to know about them (not tried on a player yet):
+
+* They are added after your last menu, with the look of the main menu: its background, its buttons and its font,
+  copied. **The music of a menu is not copied**, because each page is a clip of its own.
+* **Nothing leads to the first page**: put a button with the action **Go to a menu** toward it in the menu where you
+  want it ([Buttons](07-buttons.md)).
+* When the chapters change, **Update the chapter menu** brings the buttons that BDStyler made up to date, adds or takes
+  away pages at the end, and leaves your changes: decorations, texts, backgrounds, the buttons you made and the menu that
+  **Back** leads to. A button that plays a chapter of the title, or goes to the page before or after, counts as made by BDStyler even if
+  you made it yourself, and one whose label you changed gets the name of its chapter again. The number of columns and
+  rows cannot change when you update: delete the pages and generate them again.
+* If you delete a page by hand, **Update the chapter menu** makes it again, and the buttons that led to it are aimed
+  at the pages that stay. A button of yours that led to a page that an update takes away points at nothing afterwards:
+  aim it at another page.
+* If you delete the title, its pages stay, with buttons that lead nowhere: delete them as any menu. A template that you
+  make from a project keeps its pages: once a video is in each slot, bring them up to date with **Update the
+  chapter menu**.
+* Pictures of the video on the buttons are an experiment (the **Generate** dialog has a box for them); a button of a page
+  is like any other for the **Color palette**, which changes its colors with those of the other menus.
+
 ## The properties of a menu
 
 Click an empty part of the menu (or press **Esc**): the **Properties** tab of the right pane shows the menu

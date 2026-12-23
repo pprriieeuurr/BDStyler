@@ -3072,3 +3072,94 @@ def test_the_settings_of_a_subtitle_track_have_the_whole_width_under_its_row() -
     ):
         assert track.index(setting, row) > settings, setting
     assert track.count("Modifier.weight(1f)") == 1  # nothing else is left to share the width
+
+
+# --------------------------------------------------------------------------- #
+# The chapter menu of a title (issue 16)
+# --------------------------------------------------------------------------- #
+CHAPTER_MENU_TEXTS = (
+    "chapter_menu_generate",
+    "chapter_menu_update",
+    "chapter_menu_generate_hint",
+    "chapter_menu_update_hint",
+)
+
+
+def test_the_titles_screen_reads_the_chapter_menu_that_the_core_says(
+    bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(media_import, "probe_media", probe)
+    state = dict(sources())["EditorState.kt"]
+    assert declared(state, "TitleState").count("chapterMenuPages") == 1
+    assert declared(state, "TitleState").count("chapterMenuReason") == 1
+    parsed = function(state, "parseTitle")
+    assert 'chapterMenuPages = title.getInt("chapter_menu_pages")' in parsed
+    assert 'chapterMenuReason = title.getString("chapter_menu_reason")' in parsed
+
+    def edit(operation: str, **values: Any) -> dict[str, Any]:
+        return json.loads(bridge.editor_edit(operation, json.dumps(values), ""))
+
+    bridge.editor_new("movie", "")
+    video = tmp_path / "film.mkv"
+    video.write_bytes(b"x")
+    [slot] = json.loads(bridge.editor_state())["state"]["titles"]
+    assert slot["chapter_menu_pages"] == 0 and isinstance(slot["chapter_menu_reason"], str)
+    assert slot["chapter_menu_reason"] != ""  # a slot has no video: the reason says so
+    done = edit("add_videos", paths=[str(video)])
+    [title] = done["state"]["titles"]
+    assert title["chapter_menu_pages"] == 0 and title["chapter_menu_reason"] == ""
+
+    # the operations are asked as Kotlin asks them, and the answer is what the screen shows
+    made = edit("generate_chapter_menu", title_id=title["id"])
+    assert made["error"] is None and len(made["result"]["menu_ids"]) == 1
+    [title] = made["state"]["titles"]
+    assert title["chapter_menu_pages"] == 1 and title["chapter_menu_reason"] == ""
+    again = edit("generate_chapter_menu", title_id=title["id"])
+    assert again["error"] and again["state"]["titles"][0]["chapter_menu_pages"] == 1
+    updated = edit("update_chapter_menu", title_id=title["id"])
+    assert updated["error"] is None and updated["result"] is None
+
+
+def test_the_button_of_the_chapter_menu_is_in_the_chapters_of_the_phone_and_the_tablet() -> None:
+    text = dict(sources())
+    chapters = function(text["TitlesTab.kt"], "Chapters")
+    update = 'model.edit("update_chapter_menu", "title_id" to title.id)'
+    generate = 'model.edit("generate_chapter_menu", "title_id" to title.id)'
+    # the pages that exist are updated, and the others generated (each a call that is written out),
+    # by a button that is off for as long as the core gives a reason
+    updating = chapters.index("title.chapterMenuPages > 0")
+    assert updating < chapters.index(update) < chapters.index("} else {", chapters.index(update))
+    assert chapters.index("} else {", chapters.index(update)) < chapters.index(generate)
+    for call in (update, generate):
+        assert f"TextButton(onClick = {{ {call} }}, enabled = menuReady)" in chapters
+    assert "val menuReady = title.chapterMenuReason.isEmpty()" in chapters
+    # what is said under the button is the reason that the button is off, else what it does
+    assert "Text(title.chapterMenuReason.ifEmpty { menuHint }" in chapters
+    for name in CHAPTER_MENU_TEXTS:
+        assert f"R.string.{name}" in chapters
+    # the phone shows the chapters of a title in its Titles screen, the tablet in its inspector
+    assert "Chapters(editor, title)" in text["TitlesTab.kt"]
+    assert "Chapters(editor, title, titled = false)" in text["InspectorTabs.kt"]
+
+
+@pytest.mark.parametrize(
+    ("folder", "player"),
+    [
+        ("values", "player"),
+        ("values-fr", "platine"),
+        ("values-de", "Player"),
+        ("values-es", "reproductor"),
+        ("values-it", "lettore"),
+    ],
+)
+def test_the_texts_of_the_chapter_menu_are_there_in_every_language(
+    folder: str, player: str
+) -> None:
+    found = texts(folder)
+    for name in CHAPTER_MENU_TEXTS:
+        [text] = found[name]
+        assert text and placeholders(text) == []
+        if folder != "values-fr":  # no French left in a language that is not French
+            assert not re.search(r"[çâêîôûëïÿœæ]| :", text), name
+    # the text that offers the pages says that they were not tried on a player
+    assert player in found["chapter_menu_generate_hint"][0]

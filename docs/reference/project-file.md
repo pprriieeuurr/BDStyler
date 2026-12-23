@@ -44,7 +44,7 @@ again would drop what the release does not know.
 | 6 | 1.5 and 1.6 | the look of the subtitles: `subtitle_outline`, `subtitle_margin`, `subtitle_box` and `subtitle_font` for the disc, `color`, `size`, `offset_ms`, `forced` and `keep_styles` for each subtitle track |
 | 6 | 2.0.0b3 only | **another content under the same number**: the effects of the elements and the shapes turned by any angle, without the look of the subtitles ([below](#the-files-of-200b3)) |
 | 7 | 2.0.0rc1 to 2.1.2 | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the center of their box, and the look of the subtitles of schema 6 |
-| 8 | 2.2.0 and the releases after it | the pictures of the buttons: `image_path` and `image_fit` for a button, `image_path` for each of its three states ([button style](#button-style)) |
+| 8 | 2.2.0 and the releases after it | the pictures of the buttons: `image_path` and `image_fit` for a button, `image_path` for each of its three states ([button style](#button-style)); and the mark of the pages of a chapter menu: `chapter_pages` of a menu ([menu](#menu)) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
@@ -196,6 +196,33 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 | `elements` | list of [elements](#elements) | `[]` | what the menu holds, from the back to the front: the last one is drawn over the others |
 | `default_button_id` | id or `null` | `null` | the button selected when the menu shows up; `null`: the first visible button |
 | `guides` | list of [guides](#guides) | `[]` | the guides of the editor, in the order they were drawn (schema 4) |
+| `chapter_pages` | [chapter pages](#chapter-pages) or `null` | `null` | what makes this menu a page of the chapter menu of a title that BDStyler generated (since 2.2.0, schema 8) |
+
+### chapter pages
+
+The mark that BDStyler puts on each page of a chapter menu that it generates (**Generate the chapter menu…**, see
+[Commands](commands.md)): it is how the application finds the pages of a title again to bring them up to date,
+and how the check “the chapters of *title* have changed since the chapter menu was made”
+([the checks](checks.md#menus-and-buttons)) knows which menu to look at. A page is otherwise a menu like any
+other, with its elements and its buttons; the buttons carry no mark, they are told by what they do (play a
+chapter of the title, play the title, go to a menu). Since 2.2.0, in schema 8; a file of schema 7 has no mark and
+reads back as it was.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `title_id` | id | | the title whose chapters the page lists; it need not exist (see below) |
+| `columns` | integer, 1 to 5 | `3` | the columns of chapter buttons of the grid the page was laid out in |
+| `rows` | integer, 1 to 4 | `2` | the rows of that grid |
+
+The grid is kept because a page of two chapters looks the same in a grid of 2 × 1 and in one of 3 × 2: the
+update lays the pages out in the grid they were made in. A grid outside these ranges is refused when the file is
+read, and the project is not opened. The mark of a page whose title was deleted is kept (the page is then an
+ordinary menu that the update refuses to touch), and a page that has no title yet because it comes from a
+template is not judged until a video is put in the slot.
+
+```json
+"chapter_pages": { "title_id": "191a5292a5f94009b7af22173d5260e5", "columns": 3, "rows": 2 }
+```
 
 ### guides
 

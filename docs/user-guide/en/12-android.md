@@ -73,7 +73,11 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     a drag. If you touch the number or undo a change, these limits are taken again from where the item
     stands then.
   * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, or
-    those of the file), its audio tracks and subtitles, and what happens at its end. Under each subtitle
+    those of the file), the pages of its chapter menu (**Generate the chapter menu**, then **Update the chapter menu**
+    when the chapters change: pages of 3 columns by 2 rows, **Back** to the main menu, the look of the main menu, no
+    picture of the video; see [Menus](06-menus.md#managing-the-menus), the pages are not tried on a player yet, and
+    nothing leads to the first one until you add a **Go to a menu** button toward it), its audio tracks and subtitles,
+    and what happens at its end. Under each subtitle
     track that is drawn from a text (a subtitle file, a text track of the video), **Letter color** and **Letter
     size** give it a look of its own instead of the disc's (since 1.5.0); a copied picture track keeps the
     pictures it has, and a note says so. **Offset (ms)** moves the whole track in time, for any track that

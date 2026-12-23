@@ -134,13 +134,19 @@ def media(
     return found
 
 
-def normalized(project: Project) -> str:
-    """The JSON of a project, its identifiers numbered by their first appearance (they are drawn
-    at random, and say nothing about what the project is).
+def numbered(value: Any) -> str:
+    """The JSON of ``value`` (a project as ``project_to_dict`` gives it, or a part of one), its
+    identifiers numbered by their first appearance (they are drawn at random, and say nothing about
+    what the project is).
     """
-    text = json.dumps(project_to_dict(project), sort_keys=True, ensure_ascii=False)
+    text = json.dumps(value, sort_keys=True, ensure_ascii=False)
     seen: dict[str, int] = {}
     return re.sub(r"\b[0-9a-f]{32}\b", lambda m: f"#{seen.setdefault(m.group(0), len(seen))}", text)
+
+
+def normalized(project: Project) -> str:
+    """The JSON of a project, its identifiers numbered by their first appearance."""
+    return numbered(project_to_dict(project))
 
 
 def key_paths(value: Any, prefix: str = "") -> set[str]:

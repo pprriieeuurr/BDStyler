@@ -10,6 +10,7 @@ import pytest
 
 from bdstyler import i18n
 from bdstyler.bdmv import PlanError, compile_project
+from bdstyler.core.chapter_menus import ELLIPSIS, ChapterMenuOptions, chapter_pages
 from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.models import (
     FPS_23_976,
@@ -19,10 +20,12 @@ from bdstyler.models import (
     ActionKind,
     Button,
     Chapter,
+    FontStyle,
     FrameRate,
     ImageElement,
     Issue,
     MediaInfo,
+    Menu,
     MenuResolution,
     Project,
     Rect,
@@ -872,3 +875,198 @@ class TestTheInstantOfAThumbnail:
         ]
         assert issue.severity is Severity.ERROR
         assert (issue.menu_id, issue.element_id) == (sample_project.menus[0].id, "btn-play")
+
+
+class TestChapterPagesAreOutOfDate:
+    """The pages that BDStyler generated for a title no longer list its chapters (issue 16, since
+    2.2.0): a warning on the first page of the set, once, whatever the number of pages.
+    """
+
+    CODE = "menu.chapters_stale"
+
+    @staticmethod
+    def with_pages(chapters: int = 7, options: ChapterMenuOptions | None = None) -> Project:
+        """A project whose film has ``chapters`` chapters, made into pages, a minute apart."""
+        project = Project.new("Pages")
+        film = Title(
+            name="Film",
+            source_path=Path("film.mkv"),
+            chapters=[Chapter(time_ms=60_000 * n) for n in range(chapters)],
+        )
+        project.add_title(film)
+        play = Button(
+            label="Lecture",
+            rect=Rect(160, 400, 400, 90),
+            actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)],
+        )
+        project.menus[0].elements.append(play)
+        project.menus[0].default_button_id = play.id
+        for page in chapter_pages(
+            project, film.id, options, measure=lambda text, font: 10.0 * len(text)
+        ):
+            project.add_menu(page)
+        return project
+
+    def stale(self, project: Project) -> list[Issue]:
+        return [issue for issue in validate_project(project) if issue.code == self.CODE]
+
+    def test_pages_that_match_the_chapters_say_nothing(self) -> None:
+        for chapters in (2, 6, 7, 13):
+            assert self.stale(self.with_pages(chapters)) == []
+
+    def test_a_chapter_that_came_after_the_pages_is_a_warning_on_the_first_page(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters.append(Chapter(time_ms=600_000))
+        (issue,) = self.stale(project)
+        first = project.menus[1]
+        assert issue.severity is Severity.WARNING
+        assert (issue.menu_id, issue.element_id, issue.title_id) == (
+            first.id,
+            None,
+            project.titles[0].id,
+        )
+        assert issue.message == (
+            "Menu « Page 1 — Film » : les chapitres de « Film » ont changé depuis la création du "
+            "menu de chapitres (1 chapitre sans bouton). Mettre à jour le menu de chapitres."
+        )
+
+    def test_it_is_a_warning_the_project_can_still_be_compiled(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters.append(Chapter(time_ms=600_000))
+        assert not [
+            i
+            for i in validate_project(project)
+            if i.severity is Severity.ERROR and i.code == self.CODE
+        ]
+        assert self.CODE in {w.code for w in compile_project(project).warnings}
+
+    def test_one_warning_for_the_set_even_when_every_page_is_stale(self) -> None:
+        project = self.with_pages(13)
+        title = project.titles[0]
+        del title.chapters[3:]
+        pages = [m for m in project.menus if m.chapter_pages]
+        assert len(pages) == 3
+        (issue,) = self.stale(project)
+        assert issue.menu_id == pages[0].id
+        assert "10 boutons pour des chapitres qui n'existent plus" in issue.message
+
+    def test_two_titles_have_each_their_warning(self) -> None:
+        project = self.with_pages(7)
+        other = Title(
+            name="Bonus",
+            source_path=Path("bonus.mkv"),
+            chapters=[Chapter(time_ms=60_000 * n) for n in range(3)],
+        )
+        project.add_title(other)
+        for page in chapter_pages(project, other.id, measure=lambda text, font: 10.0 * len(text)):
+            project.add_menu(page)
+        project.titles[0].chapters.pop()
+        other.chapters.append(Chapter(time_ms=600_000))
+        issues = self.stale(project)
+        assert sorted(i.title_id or "" for i in issues) == sorted([project.titles[0].id, other.id])
+
+    def test_a_renamed_chapter_is_said(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters[2].name = "Le départ"
+        (issue,) = self.stale(project)
+        assert "1 bouton ne porte plus le nom de son chapitre" in issue.message
+
+    def test_a_chapter_named_whose_button_shows_it_whole_or_cut_is_not_out_of_date(self) -> None:
+        project = self.with_pages(7)
+        name = "Une très longue histoire de bouton qui ne tient pas dans sa case"
+        project.titles[0].chapters[1].name = name
+        assert len(self.stale(project)) == 1
+        button = project.menus[1].buttons()[1]
+        button.label = name
+        assert self.stale(project) == []
+        button.label = name[:20].rstrip() + ELLIPSIS  # cut short: what the generator does
+        assert self.stale(project) == []
+        button.label = name[:5] + "x" + ELLIPSIS
+        assert len(self.stale(project)) == 1
+        button.label = ELLIPSIS + name[20:]
+        assert len(self.stale(project)) == 1
+        button.label = name + "!" + ELLIPSIS  # longer than the name is not a cut
+        assert len(self.stale(project)) == 1
+
+    def test_a_name_that_the_user_shortened_by_hand_is_taken_for_a_change(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters[1].name = "Intro"
+        project.menus[1].buttons()[1].label = "Intr"
+        assert len(self.stale(project)) == 1
+
+    def test_the_start_button_is_expected_when_the_first_chapter_comes_after_the_start(
+        self,
+    ) -> None:
+        project = self.with_pages(7)
+        assert self.stale(project) == []
+        project.titles[0].chapters[0].time_ms = 5_000
+        (issue,) = self.stale(project)
+        assert "le bouton « Depuis le début » manque" in issue.message
+
+    def test_a_start_button_that_is_no_longer_needed_is_too_many(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters[0].time_ms = 5_000
+        project.menus[1:] = []
+        for page in chapter_pages(
+            project, project.titles[0].id, measure=lambda t, f: 10.0 * len(t)
+        ):
+            project.add_menu(page)
+        assert self.stale(project) == []
+        project.titles[0].chapters[0].time_ms = 0
+        (issue,) = self.stale(project)
+        assert "un bouton « Depuis le début » est en trop" in issue.message
+
+    def test_several_changes_are_listed_together(self) -> None:
+        project = self.with_pages(7)
+        title = project.titles[0]
+        title.chapters[0].time_ms = 5_000
+        title.chapters[1].name = "Nom"
+        title.chapters.append(Chapter(time_ms=700_000))
+        (issue,) = self.stale(project)
+        assert "le bouton « Depuis le début » manque" in issue.message
+        assert "1 chapitre sans bouton" in issue.message
+        assert "1 bouton ne porte plus le nom de son chapitre" in issue.message
+
+    def test_a_slot_that_waits_for_its_video_is_skipped(self) -> None:
+        project = self.with_pages(7)
+        title = project.titles[0]
+        title.chapters.append(Chapter(time_ms=700_000))
+        title.source_path = None
+        assert self.stale(project) == []
+
+    def test_a_title_that_is_gone_is_left_to_the_other_checks(self) -> None:
+        project = self.with_pages(7)
+        project.titles.clear()
+        assert self.stale(project) == []
+        assert "action.target_missing" in codes(project)
+
+    def test_a_menu_that_is_not_a_chapter_page_is_not_judged(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters.append(Chapter(time_ms=700_000))
+        for menu in project.menus:
+            menu.chapter_pages = None
+        assert self.stale(project) == []
+
+    def test_an_edit_of_an_unrelated_menu_changes_nothing(self) -> None:
+        project = self.with_pages(7)
+        project.add_menu(Menu(name="Autre"))
+        assert self.stale(project) == []
+
+    def test_a_button_of_the_pages_that_the_user_added_is_not_a_chapter(self) -> None:
+        project = self.with_pages(7)
+        project.menus[1].elements.append(
+            Button(label="Bonus", rect=Rect(160, 960, 300, 60), actions=[])
+        )
+        assert self.stale(project) == []
+
+    def test_the_font_of_the_label_does_not_matter(self) -> None:
+        project = self.with_pages(7)
+        for button in project.menus[1].buttons():
+            button.font = FontStyle(family="Courier", size=20)
+        assert self.stale(project) == []
+
+    def test_the_other_checks_of_the_project_are_unchanged(self) -> None:
+        project = self.with_pages(7)
+        before = codes(project)
+        project.titles[0].chapters.append(Chapter(time_ms=700_000))
+        assert [c for c in codes(project) if c != self.CODE] == before

@@ -126,6 +126,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   music of a menu again. An **experimental** option: the one player tried plays such a menu, its buttons
   and the tracks that they choose; that the button chosen stays chosen when the music starts again is
   fixed in 1.0.0 and has not been tried there yet.
+* **Chapter menus made for you** (since 2.2.0): one command makes the pages of the menu of a title's chapters, a grid of buttons per page with **Previous**, **Back** and **Next**, in the look of your main menu, and brings them up to date when the chapters change (a button of the **Title** tab, and on Android); no player has shown one yet, and the qualification disc has a variant for it, `--chapter-menus`: [QUALIFICATION](docs/QUALIFICATION.md).
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
   ↻ to convert), chapters (typed in, automatic every N minutes, taken from the file, or **detected** at
   the black pictures, the silences or the scene changes of the video, in one step that Undo takes back;

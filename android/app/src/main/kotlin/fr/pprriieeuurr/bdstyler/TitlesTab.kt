@@ -284,6 +284,23 @@ internal fun Chapters(editor: EditorContext, title: TitleState, titled: Boolean 
             autoButton()
         }
     }
+    // The chapter menu: its pages are generated once, then brought up to date with the chapters.
+    val menuReady = title.chapterMenuReason.isEmpty()
+    ButtonRow {
+        if (title.chapterMenuPages > 0) {
+            TextButton(onClick = { model.edit("update_chapter_menu", "title_id" to title.id) }, enabled = menuReady) {
+                Text(stringResource(R.string.chapter_menu_update))
+            }
+        } else {
+            TextButton(onClick = { model.edit("generate_chapter_menu", "title_id" to title.id) }, enabled = menuReady) {
+                Text(stringResource(R.string.chapter_menu_generate))
+            }
+        }
+    }
+    val menuHint = stringResource(
+        if (title.chapterMenuPages > 0) R.string.chapter_menu_update_hint else R.string.chapter_menu_generate_hint,
+    )
+    Text(title.chapterMenuReason.ifEmpty { menuHint }, style = MaterialTheme.typography.bodySmall)
     val index = edited
     if (index != null) {
         val chapter = title.chapters.getOrNull(index)

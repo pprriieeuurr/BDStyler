@@ -374,6 +374,29 @@ without `--draft`. The checks measure the frames and the holes that BDStyler wri
 tried with a frame in the background of a menu, with a transparent area that large in a button, or with the border of a state
 drawn round it.
 
+`--chapter-menus` makes **the same disc, whose "Chapitres" menu is made by the generator of chapter menus** (since 2.2.0, **not
+tried on a player yet**; a menu of several pages generated from the chapters of a title is a feature of release 2.2.0 and no
+player has shown one). The four chapters of the movie are named "Chapitre k · m:ss" (the label of the buttons of the menu
+made by hand), and the menu is **two pages of two chapter buttons side by side** ("Chapitre 1 · 0:00" and "Chapitre 2 · 1:00",
+then "Chapitre 3 · 2:00" and "Chapitre 4 · 3:00" on the full disc; 0:10, 0:20 and 0:30 with `--quick`): "Retour" leads to
+the main menu on both pages, "Suivant" is on the first page only and "Précédent" on the second only. A page is a menu like any
+other, a clip of its own with no music; the "Chapitres" button of the main menu and the end of the bonus lead to the **first
+page**, and nothing leads to the second but "Suivant". The labels are cut with an estimate of the width of a text and not with
+a font, so that the pages are the same on every machine (none of this disc is long enough to be cut). The software checks play
+the plan of the disc with the player of the application, as a viewer with a remote would (the main menu leads to the first
+page, "Suivant" to the second, each chapter button starts the movie at its time, "Précédent" and "Retour" go back, the Top
+Menu key goes to the main menu, the end of the bonus leads to the first page, the arrows reach every button, the pages have
+no music), then read the disc that was written back with the reader of `bdstyler.diagnostics` (which shares no code with the
+writing) and hold it to what the sheet says, with the jump of each button written out in `core/qualification_chapter_menus.py`
+and not derived from the plan: the index lists the two movies and four menus, and each page has its buttons, their places,
+their neighbors and the page that opens. They fail on a disc made without the option, as a test shows. The sheet adds
+checklist U (§3). `--chapter-menus` does not go with `--copy`, `--music`, `--interlaced`, `--fields`, `--cadence`,
+`--keep-audio`, `--loudness`, `--subtitle-look`, `--bitmap-subtitles`, `--subtitle-formats`, `--image-buttons`, `--thumbnails`
+nor `--video-format 720` (one experiment at a time): the tool refuses them. Make it a disc of its own (`--out
+out\qualification-chapters`), and run it without `--draft`. The checks measure what BDStyler writes, **not what a player
+shows**: no player was tried with a menu of several pages made this way, with a button that leads to the page before or the
+page after, or with a chapter button on a page that is not the first.
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -481,14 +504,15 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to Q, S and T: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
+after the grid, G to Q and S to U: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
 of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
 disc whose sounds were brought to one level (`--loudness`, not tried on a player yet), **O** the one of a disc whose
 subtitles have a box, the thick outline and a margin (`--subtitle-look`, not tried on a player yet), **P** the one of a disc
 whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not tried on a player yet), **Q** the one of a
 disc whose movie has four subtitle files, an ASS, a WebVTT, a delayed and a forced one (`--subtitle-formats`, not tried on a
 player yet), **S** the one of a disc whose main menu shows pictures on its buttons (`--image-buttons`, not tried on a player
-yet), and **T** the one of a disc whose buttons show a frame of a video (`--thumbnails`, not tried on a player yet). **R**, the one of a disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes
+yet), **T** the one of a disc whose buttons show a frame of a video (`--thumbnails`, not tried on a player yet), and **U** the one of a disc whose
+chapter menu is made by the generator, two pages (`--chapter-menus`, not tried on a player yet). **R**, the one of a disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes
 out of BDStyler from a project, and **no player has tried it yet**.
 
 <!-- grille -->
@@ -545,7 +569,9 @@ ASS file with colours and places, a WebVTT file, a delayed SRT file and a forced
 them in a way of their own, the fifth with a picture that is not there and the sixth with none (section S). On a disc made
 with `--thumbnails`, everything above stands but the movie has a band across the middle of its picture whose colour is that of
 its chapter (red, green, blue, yellow), and five buttons show a frame of a video instead of the plain box: the four of the
-"Chapitres" menu and "Bonus" of the main menu (section T).
+"Chapitres" menu and "Bonus" of the main menu (section T). On a disc made with `--chapter-menus`, everything above stands but
+the "Chapitres" menu is two pages of two chapter buttons side by side, "Retour" on both, "Suivant" on the first and "Précédent" on
+the second, and the "Chapitres" button of the main menu leads to the first page (section U).
 
 Under the buttons of the main menu, in its middle, two items show the graphic effects of the menu elements
 (discs made with BDStyler 2.0.0b3 or later; the earlier discs, those of §5 included, do not
@@ -973,6 +999,30 @@ holes and the borders read back and judged, §1); **not tried on a player yet**.
 | T7 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a frame that is black, cut or shifted at an edge, a border under the frame, a colour that is clearly wrong, a label that cannot be read | free text | whether a player or a television changes the colours or the edge of a frame burned in a menu, or draws the transparent area as black. Not tried on a player yet | | |
 <!-- /thumbnails -->
 
+<!-- chapter-menus -->
+### U. Chapter menus of two pages (discs made with `--chapter-menus` only)
+
+On these discs the **"Chapitres" menu is made by the generator of chapter menus** and has **two pages** (since 2.2.0, **not
+tried on a player yet**). The four chapters of the movie are named "Chapitre 1 · 0:00", "Chapitre 2 · 1:00", "Chapitre 3 ·
+2:00" and "Chapitre 4 · 3:00" (0:10, 0:20 and 0:30 on a disc made with `--quick`). **Page 1** shows the first two side by side
+and, under them, **"Retour"** (to the main menu) and **"Suivant"**; there is **no "Précédent"** on it. **Page 2** shows the other
+two, and under them **"Précédent"** and **"Retour"**; there is **no "Suivant"** on it. The "Chapitres" button of the main menu
+(the third of the left column) leads to **page 1**, and so does the end of the bonus. The look of the pages is that of the other
+menus of the disc (blue box, yellow frame when selected, orange when activated), the pages have **no music** and no frame of a
+video. The sound and the navigation of the rest of the disc are those of the other discs: sections A to F apply as they are.
+Verified by software on the plan and on the written disc (§1); **not tried on a player yet**.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| U1 | Insert the disc, wait for the main menu, go to "Chapitres" (↓ ↓ from "Lire le film") and OK. Look at the page for 10 s without touching anything | **Page 1** of the chapter menu: two chapter buttons **side by side**, "Chapitre 1 · 0:00" and "Chapitre 2 · 1:00", and under them "Retour" and "Suivant". **No "Précédent"**. "Chapitre 1 · 0:00" is selected (blue box, yellow frame), the labels fit in their buttons and can be read, nothing is missing or blank, the picture is stable | the "Chapitres" button of the main menu leads to the **first generated page** and not to a page that is gone; the page is a menu of the disc like the others (a clip of its own, an IG stream). Not tried on a player yet | | |
+| U2 | On page 1, go round the four buttons with the arrows, slowly then fast (→ ↓ ← ↑ and again) | The selection reaches **all four buttons** ("Chapitre 1 · 0:00", "Chapitre 2 · 1:00", "Retour", "Suivant") and follows each key **at once**: no wait before the new look, nothing blank for an instant, no button that cannot be reached | the neighbors written for a page of a grid of two columns and one row, and the buttons under it. Not tried on a player yet | | |
+| U3 | OK on "Suivant" | **Page 2** comes up: "Chapitre 3 · 2:00" and "Chapitre 4 · 3:00" side by side, and under them "Précédent" and "Retour". **No "Suivant"**. "Chapitre 3 · 2:00" is selected. The change of page is clean: no black picture left for long, no button of page 1 left on the screen | a jump from one menu to another menu of the same title: the page after, with the first chapter of the page selected. Not tried on a player yet | | |
+| U4 | On page 2, OK on "Chapitre 4 · 3:00" | The movie starts at about **3:00**: "TITRE 1", "CHAPITRE 4 / 4", the time at about 00:03:00 | a chapter button of the **second** page: it starts the movie at the chapter that its label says (`PLAY_CHAPTER` of chapter 4), not at the first one. Not tried on a player yet | | |
+| U5 | While the movie plays press the Top Menu key, then OK on "Chapitres" (page 1), OK on "Suivant" (page 2), OK on "Précédent", and OK on "Suivant" again, then on "Retour" | The Top Menu key shows the **main menu**. "Chapitres" always shows **page 1**, never the page that was left. "Précédent" shows **page 1** and "Retour" shows the **main menu**, each at once | the Top Menu key of a disc with pages, and the buttons that go back: the page before (`JUMP_MENU` to page 1) and the main menu (`JUMP_MENU` to the first menu of the disc). Not tried on a player yet | | |
+| U6 | From the main menu go to "Chapitres" and, on page 1, OK on "Chapitre 2 · 1:00" | The movie starts at about **1:00**: "TITRE 1", "CHAPITRE 2 / 4", the time at about 00:01:00 | a chapter button of the **first** page, which is not the first chapter of the title. Not tried on a player yet | | |
+| U7 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a page that does not come up, a button that leads somewhere else than its label says, a label that is cut or cannot be read, a delay between two pages | free text | whether a player follows a menu of several pages made this way, and how long it takes to change page. Not tried on a player yet | | |
+<!-- /chapter-menus -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -1156,6 +1206,17 @@ holes and the borders read back and judged, §1); **not tried on a player yet**.
   frame_box`, `raster/thumbnails.py`: the hole is exactly the box and the border is the button's own). **T6** is the
   buttons' own action, section D. Until T1 to T7 pass on a player, the frames in the buttons stay "not tried on a player yet"
   and **experimental** in every text that describes them.
+* **U1 to U7** (`--chapter-menus` disc): the plan of the disc was played with the player of the application and the disc that
+  was written was read back and held to what the sheet says (the index, the buttons of each page, their places and
+  neighbors, the jump of each button: `core/qualification_chapter_menus.py`), so a failure is the player's before it is the
+  generator's. **U1** (a page that does not come up, or a menu that is not the first page) points first at the jump of the
+  "Chapitres" button of the main menu, which the tool aims at the first page; **U2** (a button that cannot be reached, a
+  selection that does not follow a key) at the neighbors of the buttons of the page, which the checks read back. **U3** and
+  **U5** (a jump to the wrong page, a page left on the screen) point at the jump of "Suivant", "Précédent" and "Retour",
+  which the checks measured; a page that stays black for a while is the player loading the stream of a menu, not the jump.
+  **U4** and **U6** (a chapter button that starts the movie at the wrong chapter) point at the chapter of the button, as
+  section D does. Until U1 to U7 pass on a player, the chapter menus of several pages stay "not tried on a player yet" in
+  every text that describes them.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are

@@ -31,6 +31,8 @@ from bdstyler.core.disc_choices import (
 from bdstyler.core.disc_start import title_start
 from bdstyler.core.subtitle_look import font_note
 from bdstyler.gui import operations as ops
+from bdstyler.gui.chapter_menu_entry import chapter_menu_entry
+from bdstyler.gui.chapter_menu_ops import generate_chapter_menu, update_chapter_menu
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.disc_combos import RateChoice
 from bdstyler.gui.document import ProjectDocument
@@ -66,8 +68,11 @@ from bdstyler.models import (
     TextElement,
     VideoFormat,
     VideoStreamInfo,
+    pages_of,
     to_jsonable,
 )
+
+from ..core.chapter_menus_support import anonymous, film, liberation, pages_for, project_of
 
 ANDROID_PYTHON = Path(__file__).resolve().parents[2] / "android" / "app" / "src" / "main" / "python"
 
@@ -1364,3 +1369,73 @@ def test_what_starts_the_disc_follows_a_deletion_on_the_phone_as_on_the_desktop(
     doc.undo_stack.undo()
     session.undo()
     assert session.project == doc.project == sample_project
+
+
+# --------------------------------------------------------------------------- #
+# The chapter menu of a title: made, updated and undone on the phone as on the desktop
+# --------------------------------------------------------------------------- #
+def test_the_chapter_menu_is_made_and_updated_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, bundled_fonts: Path
+) -> None:
+    names = ["Introduction", "A name too long for the button that has to hold it, really", "Fin"]
+    title = film(13, names=names, first_ms=5_000, duration_ms=1_000_000)
+    project = project_of(title)
+    doc = ProjectDocument(copy.deepcopy(project))
+    session = editor.Editor(copy.deepcopy(project))
+    measure = liberation(bundled_fonts)
+
+    # the pages: the same ones, with the same font to cut the labels
+    generate_chapter_menu(doc, title.id, measure=measure)
+    session.apply("generate_chapter_menu", {"title_id": title.id})
+    assert anonymous(to_jsonable(session.project)) == anonymous(to_jsonable(doc.project))
+    made = copy.deepcopy(session.project)
+
+    # the chapters change: an update does the same to the pages
+    ops.add_chapter(doc, title.id, 700_000)
+    session.apply("add_chapter", {"title_id": title.id, "time": "00:11:40.000"})
+    ops.delete_chapters(doc, title.id, [3])
+    session.apply("delete_chapter", {"title_id": title.id, "index": 3})
+    ops.update_chapter(doc, title.id, 1, name="Renamed")
+    session.apply("edit_chapter", {"title_id": title.id, "index": 1, "name": "Renamed"})
+    before = anonymous(to_jsonable(doc.project))
+    assert before == anonymous(to_jsonable(session.project))
+    update_chapter_menu(doc, title.id, measure=measure)
+    session.apply("update_chapter_menu", {"title_id": title.id})
+    assert before != anonymous(to_jsonable(doc.project))  # something was done
+    assert anonymous(to_jsonable(session.project)) == anonymous(to_jsonable(doc.project))
+
+    # and each is one step of the history, on the phone as on the computer
+    session.undo()
+    assert anonymous(to_jsonable(session.project)) == before
+    session.undo()
+    session.undo()
+    session.undo()
+    assert session.project == made
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    ["ready", "slot", "one chapter", "pages", "pages of a slot", "pages of one chapter", "no menu"],
+)
+def test_the_titles_screen_and_the_title_panel_offer_the_same_chapter_menu(
+    editor: ModuleType, scenario: str
+) -> None:
+    title = film(1 if scenario == "one chapter" else 7, source=scenario != "slot")
+    project = project_of(title)
+    if scenario.startswith("pages"):
+        pages_for(project, title)
+        if scenario == "pages of a slot":
+            title.source_path = None
+        if scenario == "pages of one chapter":
+            title.chapters = title.chapters[:1]
+    if scenario == "no menu":
+        project.menus.clear()
+        project.top_menu_id = None
+    [shown] = editor.Editor(project).state()["titles"]
+    entry = chapter_menu_entry(project, title.id)
+
+    assert entry is not None
+    assert shown["chapter_menu_pages"] == len(pages_of(project, title.id))
+    assert (shown["chapter_menu_pages"] > 0) is entry.updating
+    assert shown["chapter_menu_reason"] == (entry.reason or "")
+    assert (shown["chapter_menu_reason"] == "") is entry.enabled

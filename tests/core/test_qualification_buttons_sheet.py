@@ -702,7 +702,8 @@ class TestGrid:
     def test_the_checklists_before_the_grid_point_at_it(self) -> None:
         text = GRID.read_text(encoding="utf-8")
         before = " ".join(text.split("<!-- grille -->")[0].split())
-        assert "G to Q" in before and "G to Q, S and T" in before  # T is the frames' (#1)
+        # T is the frames' (#1) and U the pages' (#16): the range was "G to Q, S and T" until U
+        assert "G to Q" in before and "G to Q and S to U" in before
         assert "G to P" not in before
         assert "**S** the one of a disc whose main menu shows pictures on its buttons" in before
         assert "(`--image-buttons`, not tried on a player yet)" in before

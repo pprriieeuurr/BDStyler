@@ -99,7 +99,13 @@ none of them, so its buttons are the boxes that they were, and the migration cha
 version before 2.2.0 refuses a schema 8 file, as it would drop the pictures when it saved it
 again. A path is made relative to the project folder, found again and relinked like the others. A
 value that is not a path, or not in the list of ``image_fit``, is refused with its place.
-It is the one bump of release 2.1: the other fields that release adds have a default too and reuse
+Schema 8 also holds the mark of the pages that the chapter menu of a title is made of
+(``menus[].chapter_pages``: ``null`` for an ordinary menu, otherwise an object with the ``title_id``
+of the title, the ``columns`` of the grid, from 1 to 5, and its ``rows``, from 1 to 4). A file
+without it has only ordinary menus; a version that does not know it ignores it and keeps such a page
+as an ordinary menu. A number out of its limits, a value that is not a number or not an object, is
+refused with its place.
+It is the one bump of release 2.2.0: the other fields that release adds have a default too and reuse
 it.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a

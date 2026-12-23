@@ -9,6 +9,7 @@ from bdstyler.i18n import tr
 
 from .base import new_id
 from .button import Button
+from .chapter_pages import ChapterPages
 from .color import normalize_color
 from .elements import ImageElement, ShapeElement, TextElement
 from .enums import BackgroundKind, FitMode, MenuResolution
@@ -58,6 +59,11 @@ class Menu:
     default_button_id: str | None = None
     #: Guides of the editor, in the order they were drawn: neither shown nor burned on the disc.
     guides: list[Guide] = field(default_factory=list)
+    #: Set on a page that BDStyler generated from the chapters of a title: which title and which
+    #: grid (:mod:`bdstyler.models.chapter_pages`); ``None`` for every other menu. Since 2.2.0,
+    #: schema 8, optional: a version that does not know it ignores it, and the page is then an
+    #: ordinary menu.
+    chapter_pages: ChapterPages | None = None
 
     @property
     def size(self) -> tuple[int, int]:

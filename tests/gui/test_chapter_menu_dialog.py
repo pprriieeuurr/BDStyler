@@ -1,0 +1,346 @@
+"""The dialog that asks how the chapter menu of a title is made (issue 16, since 2.2.0): what it
+offers and starts from, the sentence that says what the grid makes, the warning about a page with
+many buttons, what it returns, how the window runs and frees it, and that it holds on a small
+screen in every language. The pages themselves: ``tests/core/test_chapter_menus*.py``.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from collections.abc import Callable, Iterator
+
+import pytest
+import shiboken6
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect
+from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QLabel, QWidget
+
+from bdstyler import i18n
+from bdstyler.core.chapter_menus import ChapterMenuOptions
+from bdstyler.gui import screen_fit
+from bdstyler.gui.chapter_menu_dialog import PLAYED_BUTTONS, ChapterMenuDialog, most_buttons
+from bdstyler.gui.document import ProjectDocument
+from bdstyler.gui.main_window import MainWindow
+from bdstyler.models import MAX_COLUMNS, MAX_ROWS, Project, Title
+
+from ..core.chapter_menus_support import film, project_of
+
+Make = Callable[..., ChapterMenuDialog]
+LANGUAGES = i18n.available_languages()
+
+
+def world(chapters: int = 13, *, first_ms: int = 0, extra_menus: int = 0) -> tuple[Project, Title]:
+    """A project of a film of ``chapters`` chapters, the first at ``first_ms``."""
+    title = film(chapters, first_ms=first_ms, duration_ms=2_000_000)
+    return project_of(title, extra_menus=extra_menus), title
+
+
+@pytest.fixture
+def make(qapp: QApplication) -> Iterator[Make]:
+    """``make(chapters, first_ms=0, extra_menus=0)``: the dialog on a project of a film."""
+    made: list[ChapterMenuDialog] = []
+
+    def build(chapters: int = 13, **kwargs: int) -> ChapterMenuDialog:
+        project, title = world(chapters, **kwargs)
+        dialog = ChapterMenuDialog(project, title)
+        made.append(dialog)
+        return dialog
+
+    yield build
+    for dialog in made:
+        if shiboken6.isValid(dialog):
+            shiboken6.delete(dialog)
+
+
+def shown(dialog: ChapterMenuDialog) -> ChapterMenuDialog:
+    """``dialog``, shown, with the events of its layout handled."""
+    dialog.show()
+    for _ in range(10):
+        QApplication.processEvents()
+    return dialog
+
+
+def seen(dialog: ChapterMenuDialog, label: QLabel) -> bool:
+    """Whether ``label`` shows in ``dialog``."""
+    return label.isVisibleTo(dialog)
+
+
+class TestWhatItOffers:
+    def test_it_starts_from_the_grid_of_the_templates_and_the_main_menu(self, make: Make) -> None:
+        dialog = make(13, extra_menus=2)
+        assert (dialog.columns.value(), dialog.rows.value()) == (3, 2)
+        assert dialog.back.currentIndex() == 0 and dialog.back.itemText(0) == "Menu principal"
+        assert not dialog.thumbnails.isChecked()
+        assert dialog.options() == ChapterMenuOptions()
+
+    def test_the_grid_cannot_go_beyond_what_the_generator_takes(self, make: Make) -> None:
+        dialog = make()
+        dialog.columns.setValue(99)
+        dialog.rows.setValue(99)
+        assert (dialog.columns.value(), dialog.rows.value()) == (MAX_COLUMNS, MAX_ROWS)
+        dialog.columns.setValue(-4)
+        dialog.rows.setValue(0)
+        assert (dialog.columns.value(), dialog.rows.value()) == (1, 1)
+        assert dialog.options() == ChapterMenuOptions(columns=1, rows=1)
+
+    def test_the_menus_to_go_back_to_are_the_main_menu_then_each_menu(
+        self, qapp: QApplication
+    ) -> None:
+        project, title = world(13, extra_menus=2)
+        dialog = ChapterMenuDialog(project, title)
+        try:
+            listed = [dialog.back.itemText(i) for i in range(dialog.back.count())]
+            assert listed == ["Menu principal", *[menu.name for menu in project.menus]]
+            assert [menu.name for menu in project.menus] == ["Menu principal", "Menu 2", "Menu 3"]
+        finally:
+            shiboken6.delete(dialog)
+
+    def test_the_menu_chosen_is_the_one_that_back_leads_to(self, qapp: QApplication) -> None:
+        project, title = world(13, extra_menus=2)
+        dialog = ChapterMenuDialog(project, title)
+        try:
+            assert dialog.options().back_menu_id is None
+            dialog.back.setCurrentIndex(3)
+            assert dialog.options().back_menu_id == project.menus[2].id
+            dialog.back.setCurrentIndex(1)  # the main menu, named
+            assert dialog.options().back_menu_id == project.menus[0].id
+            dialog.back.setCurrentIndex(0)  # the main menu, whichever it is
+            assert dialog.options().back_menu_id is None
+        finally:
+            shiboken6.delete(dialog)
+
+    def test_the_options_are_those_of_the_grid_the_menu_and_the_pictures(self, make: Make) -> None:
+        dialog = make(13)
+        dialog.columns.setValue(2)
+        dialog.rows.setValue(3)
+        dialog.thumbnails.setChecked(True)
+        assert dialog.options() == ChapterMenuOptions(columns=2, rows=3, thumbnails=True)
+
+    def test_what_it_returns_cannot_be_changed(self, make: Make) -> None:
+        options = make().options()
+        with pytest.raises(dataclasses.FrozenInstanceError):
+            options.columns = 4  # type: ignore[misc]
+
+    def test_it_has_no_choice_of_the_menu_to_take_the_look_from(self, make: Make) -> None:
+        assert make().options().style_from is None
+
+
+class TestWhatItSays:
+    def test_the_sentence_says_how_many_pages_the_grid_makes(self, make: Make) -> None:
+        dialog = make(13)
+        assert dialog.summary.text() == (
+            "13 chapitres : 3 pages, avec 6 boutons de chapitre au plus chacune."
+        )
+        dialog.columns.setValue(2)
+        dialog.rows.setValue(2)
+        assert dialog.pages == 4 and "4 pages" in dialog.summary.text()
+        dialog.columns.setValue(5)
+        dialog.rows.setValue(4)
+        assert dialog.pages == 1
+        assert dialog.summary.text() == (
+            "13 chapitres : 1 page, avec 20 boutons de chapitre au plus."
+        )
+
+    def test_the_start_of_the_title_counts_as_a_button_of_the_grid(self, make: Make) -> None:
+        late = shown(make(6, first_ms=4_000))  # 6 chapters and the start: 7 buttons
+        assert late.pages == 2
+        assert seen(late, late.start_note) and "Depuis le début" in late.start_note.text()
+        from_start = shown(make(6))
+        assert from_start.pages == 1
+        assert not seen(from_start, from_start.start_note)
+
+    def test_it_says_that_nothing_leads_to_the_pages_yet(self, make: Make) -> None:
+        text = make().notes.text()
+        assert "Aucun bouton ne mène encore" in text and "Aller à un menu" in text
+
+    def test_the_pictures_of_the_video_are_said_not_to_be_tried_on_a_player(
+        self, make: Make
+    ) -> None:
+        dialog = make()
+        assert dialog.thumbnails.text().replace("&", "") == (
+            "Une image de la vidéo sur chaque bouton (expérimental)"
+        )
+        assert "pas encore essayé sur un lecteur" in dialog.thumbnails.toolTip()
+
+    def test_a_page_with_more_buttons_than_a_player_was_tried_with_is_warned(
+        self, make: Make
+    ) -> None:
+        dialog = shown(make(40))
+        assert PLAYED_BUTTONS == 12
+        assert not seen(dialog, dialog.warning)  # 3 x 2 and the three buttons of navigation
+        dialog.columns.setValue(3)
+        dialog.rows.setValue(3)  # 9 and 3: 12, the number that was played
+        assert not seen(dialog, dialog.warning)
+        dialog.rows.setValue(4)  # 12 and 3
+        assert seen(dialog, dialog.warning)
+        assert "15 boutons" in dialog.warning.text() and "12" in dialog.warning.text()
+        dialog.columns.setValue(1)
+        assert not seen(dialog, dialog.warning)
+
+    def test_a_page_alone_is_judged_by_its_own_buttons(self, make: Make) -> None:
+        dialog = shown(make(4))
+        dialog.columns.setValue(5)
+        dialog.rows.setValue(4)  # 20 places, but 4 chapters on one page, and "Retour"
+        assert not seen(dialog, dialog.warning)
+
+    def test_most_buttons_counts_the_navigation_of_the_fullest_page(self) -> None:
+        assert most_buttons(4, 6) == 5  # the chapters and "Retour"
+        assert most_buttons(6, 6) == 7
+        assert most_buttons(7, 6) == 8  # the first page: 6, "Suivant" and "Retour"
+        assert most_buttons(13, 6) == 9  # the page in the middle has the three of navigation
+        assert most_buttons(12, 6) == 8  # two pages: none has both neighbors
+        assert most_buttons(2, 20) == 3
+        assert most_buttons(100, 20) == 23
+
+
+class TestTheKeys:
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_no_two_fields_share_an_access_key(self, make: Make, language: None, name: str) -> None:
+        i18n.install(name)
+        dialog = make(13)
+        texts = [label.text() for label in dialog.findChildren(QLabel)]
+        texts += [box.text() for box in dialog.findChildren(QCheckBox)]
+        texts.append(dialog.accept_button.text())
+        keys = [text[text.index("&") + 1].lower() for text in texts if "&" in text]
+        assert len(keys) >= 5, (name, texts)
+        assert len(keys) == len(set(keys)), (name, keys)
+
+
+class TestInTheWindow:
+    @pytest.fixture
+    def window(self, qapp: QApplication) -> MainWindow:
+        title = film(13, duration_ms=2_000_000)
+        win = MainWindow(ProjectDocument(project_of(title)), restore_state=False)
+        win.resize(1400, 850)
+        win.show()
+        qapp.processEvents()
+        return win
+
+    def ask(
+        self,
+        window: MainWindow,
+        monkeypatch: pytest.MonkeyPatch,
+        result: QDialog.DialogCode,
+        edit: Callable[[ChapterMenuDialog], None] = lambda dialog: None,
+    ) -> tuple[ChapterMenuOptions | None, list[ChapterMenuDialog]]:
+        """What ``ask_chapter_menu`` answers when the dialog is closed with ``result``, and the
+        dialogs that it ran (none of them is really run)."""
+        ran: list[ChapterMenuDialog] = []
+
+        def run(dialog: ChapterMenuDialog) -> QDialog.DialogCode:
+            ran.append(dialog)
+            edit(dialog)
+            return result
+
+        monkeypatch.setattr(ChapterMenuDialog, "exec", run)
+        title = window.document.project.titles[0]
+        return window.ask_chapter_menu(window.document.project, title), ran
+
+    @staticmethod
+    def freed(dialog: ChapterMenuDialog) -> bool:
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        return not shiboken6.isValid(dialog)
+
+    def test_ok_gives_what_was_chosen_and_the_dialog_is_freed(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def edit(dialog: ChapterMenuDialog) -> None:
+            dialog.columns.setValue(2)
+            dialog.thumbnails.setChecked(True)
+
+        options, ran = self.ask(window, monkeypatch, QDialog.DialogCode.Accepted, edit)
+        assert options == ChapterMenuOptions(columns=2, thumbnails=True)
+        [dialog] = ran
+        assert self.freed(dialog)
+
+    def test_cancel_gives_nothing_and_the_dialog_is_freed(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        options, ran = self.ask(window, monkeypatch, QDialog.DialogCode.Rejected)
+        assert options is None
+        [dialog] = ran
+        assert self.freed(dialog)
+
+    def test_the_window_asks_through_a_function_that_a_test_replaces(
+        self, window: MainWindow
+    ) -> None:
+        asked: list[Title] = []
+
+        def answer(project: Project, title: Title) -> ChapterMenuOptions:
+            asked.append(title)
+            return ChapterMenuOptions(columns=1, rows=1)
+
+        window.ask_chapter_menu = answer
+        title = window.document.project.titles[0]
+        window.request_chapter_menu(title.id)
+        assert asked == [title]
+        assert len(window.document.project.menus) == 1 + 13  # a page for each chapter
+
+
+class TestOnASmallScreen:
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_it_holds_in_every_language(
+        self,
+        make: Make,
+        language: None,
+        on_screen: Callable[[QRect], None],
+        name: str,
+    ) -> None:
+        i18n.install(name)
+        small = QRect(0, 0, 1024, 536)
+        on_screen(small)
+        dialog = make(13, first_ms=4_000)
+        dialog.columns.setValue(5)
+        dialog.rows.setValue(4)  # the warning shows too: the most the dialog says
+        shown(dialog)
+        allowed = screen_fit.room(small)
+        assert dialog.width() <= allowed.width() and dialog.height() <= allowed.height()
+        assert dialog.minimumSizeHint().height() <= allowed.height()
+        assert small.contains(dialog.frameGeometry())
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_nothing_is_cut_off(
+        self, make: Make, language: None, on_screen: Callable[[QRect], None], name: str
+    ) -> None:
+        i18n.install(name)
+        on_screen(QRect(0, 0, 1920, 1040))
+        dialog = make(13, first_ms=4_000)
+        dialog.columns.setValue(5)
+        dialog.rows.setValue(4)
+        shown(dialog)
+        for label in (dialog.summary, dialog.warning, dialog.start_note, dialog.notes):
+            assert seen(dialog, label), label.text()
+            assert label.heightForWidth(label.width()) <= label.height(), label.text()
+        for widget in (dialog.columns, dialog.rows, dialog.back, dialog.thumbnails):
+            assert inside(widget, dialog), widget
+            assert widget.height() >= widget.minimumSizeHint().height(), widget  # not squeezed
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_the_dialog_grows_when_the_warning_comes(
+        self, make: Make, language: None, on_screen: Callable[[QRect], None], name: str
+    ) -> None:
+        i18n.install(name)
+        on_screen(QRect(0, 0, 1920, 1040))
+        dialog = shown(make(13))
+        before = dialog.height()
+        dialog.columns.setValue(5)
+        dialog.rows.setValue(4)
+        for _ in range(5):
+            QApplication.processEvents()
+        assert seen(dialog, dialog.warning)
+        assert dialog.height() > before
+        for widget in (dialog.columns, dialog.rows, dialog.back, dialog.thumbnails):
+            assert widget.height() >= widget.minimumSizeHint().height(), widget
+        assert dialog.warning.heightForWidth(dialog.warning.width()) <= dialog.warning.height()
+
+    def test_the_dialog_is_not_wider_than_it_asks_for(
+        self, make: Make, on_screen: Callable[[QRect], None]
+    ) -> None:
+        on_screen(QRect(0, 0, 1920, 1040))
+        dialog = shown(make(13))
+        assert dialog.width() == max(dialog.minimumWidth(), dialog.sizeHint().width())
+
+
+def inside(widget: QWidget, dialog: QWidget) -> bool:
+    """The whole of ``widget`` is inside ``dialog``."""
+    top_left = widget.mapTo(dialog, QPoint(0, 0))
+    return dialog.rect().contains(QRect(top_left, widget.size()))

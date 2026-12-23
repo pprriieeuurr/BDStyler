@@ -10,6 +10,7 @@ from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.slots import empty_slots, is_slot
 from bdstyler.i18n import tr
 
+from ..chapter_menu_entry import chapter_menu_entry
 from ..document import ProjectDocument
 
 __all__ = ["fill_context_menu"]
@@ -48,6 +49,8 @@ def fill_context_menu(
         for action in (report, analyze):
             action.setEnabled(not slot)
         menu.addSeparator()
+        _add_chapter_menu(menu, view, doc, identifier)
+        menu.addSeparator()
         start = menu.addAction(tr("Lire au démarrage du disque"))
         start.setCheckable(True)
         start.setChecked(doc is not None and starts_disc(doc.project, identifier))
@@ -72,3 +75,17 @@ def _slot(doc: ProjectDocument | None, title_id: str) -> bool:
     """Whether the title ``title_id`` is a free slot, still without its video."""
     title = doc.project.get_title(title_id) if doc is not None else None
     return title is not None and is_slot(title)
+
+
+def _add_chapter_menu(menu: QMenu, view: Any, doc: ProjectDocument | None, title_id: str) -> None:
+    """The entry that generates the chapter menu of the title, or updates it; it says in its
+    status tip why it cannot be used when it cannot.
+    """
+    entry = chapter_menu_entry(doc.project, title_id) if doc is not None else None
+    action = menu.addAction(
+        entry.text if entry is not None else tr("Générer le menu de chapitres…"),
+        lambda: view.chapterMenuRequested.emit(title_id),
+    )
+    action.setEnabled(entry is not None and entry.enabled)
+    if entry is not None:
+        action.setStatusTip(entry.tip)

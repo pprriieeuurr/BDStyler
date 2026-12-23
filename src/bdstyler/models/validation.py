@@ -12,10 +12,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 from itertools import pairwise
 
-from bdstyler.i18n import tr
+from bdstyler.i18n import join_list, tr, trn
 
 from .action import Action, ActionKind
 from .button import Button
+from .chapter_pages import pages_of, staleness
 from .menu import Menu
 from .project import Project
 from .title import Title
@@ -54,6 +55,7 @@ def validate_project(project: Project) -> list[Issue]:
     issues.extend(_check_action(project, project.first_play, where=tr("Lancement du disque")))
     for menu in project.menus:
         issues.extend(_check_menu(project, menu))
+    issues.extend(_check_chapter_pages(project))
     for title in project.titles:
         issues.extend(_check_title(project, title))
     return issues
@@ -154,6 +156,60 @@ def _check_menu(project: Project, menu: Menu) -> list[Issue]:
                         button.id,
                     )
                 )
+    return issues
+
+
+def _check_chapter_pages(project: Project) -> list[Issue]:
+    """The pages that BDStyler generated for a title no longer list exactly its chapters.
+
+    One warning for each title, on its first page. It is not said for a title that has no video
+    yet (a slot of a template: the chapters come with the video, and the update then brings the
+    pages right), nor for a title that is gone (``action.target_missing`` says it).
+    """
+    issues: list[Issue] = []
+    for title in project.titles:
+        pages = pages_of(project, title.id)
+        if not pages or title.source_path is None:
+            continue
+        stale = staleness(project, title)
+        if not stale:
+            continue
+        what = []
+        if stale.missing:
+            what.append(
+                trn(
+                    "{count} chapitre sans bouton",
+                    "{count} chapitres sans bouton",
+                    len(stale.missing),
+                ).format(count=len(stale.missing))
+            )
+        if stale.surplus:
+            what.append(
+                trn(
+                    "{count} bouton pour un chapitre qui n'existe plus",
+                    "{count} boutons pour des chapitres qui n'existent plus",
+                    stale.surplus,
+                ).format(count=stale.surplus)
+            )
+        if stale.from_start_missing:
+            what.append(tr("le bouton « Depuis le début » manque"))
+        if stale.from_start_surplus:
+            what.append(tr("un bouton « Depuis le début » est en trop"))
+        if stale.renamed:
+            what.append(
+                trn(
+                    "{count} bouton ne porte plus le nom de son chapitre",
+                    "{count} boutons ne portent plus le nom de leur chapitre",
+                    len(stale.renamed),
+                ).format(count=len(stale.renamed))
+            )
+        message = tr(
+            "Menu « {menu} » : les chapitres de « {title} » ont changé depuis la création du menu "
+            "de chapitres ({what}). Mettre à jour le menu de chapitres."
+        ).format(menu=pages[0].name, title=title.name, what=join_list(what))
+        issues.append(
+            Issue(Severity.WARNING, "menu.chapters_stale", message, pages[0].id, None, title.id)
+        )
     return issues
 
 

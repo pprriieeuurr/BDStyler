@@ -3,7 +3,7 @@
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
         [--copy [FORMAT]] [--music] [--interlaced | --fields | --cadence {25,29.97} |
         --video-format 720 | --keep-audio | --loudness | --subtitle-look {low,high} |
-        --bitmap-subtitles | --subtitle-formats | --image-buttons | --thumbnails]
+        --bitmap-subtitles | --subtitle-formats | --image-buttons | --thumbnails | --chapter-menus]
 
 Steps:
 
@@ -72,7 +72,9 @@ and none (since 2.2.0, not tried on a player yet; ``qualification_buttons.py``, 
 too. ``--thumbnails``: five buttons show a video, the four of the "Chapitres" menu the movie at
 their chapter and "Bonus" the bonus, the picture burned in the background of the menu with a hole
 in the button over it (since 2.2.0, not tried on a player yet; ``qualification_thumbnails.py``,
-checklist T), alone too.
+checklist T), alone too. ``--chapter-menus``: the "Chapitres" menu is made by the generator of
+the application, two pages of two chapter buttons with "Retour", "Suivant" and "Précédent" (since
+2.2.0, not tried on a player yet; ``qualification_chapters.py``, checklist U), alone too.
 Return code: 0 if all the checks pass.
 """
 
@@ -104,6 +106,7 @@ import qualification_audio as audio_tool
 import qualification_bitmap as bitmap_tool
 import qualification_buttons as buttons_tool
 import qualification_cadence as cadence_tool
+import qualification_chapters as chapters_tool
 import qualification_copy as copy_tool
 import qualification_formats as formats_tool
 import qualification_loudness as loudness_tool
@@ -917,6 +920,7 @@ def write_sheet(
     subtitle_formats: bool = False,
     image_buttons: bool = False,
     thumbnails: bool = False,
+    chapter_menus: bool = False,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -971,6 +975,8 @@ def write_sheet(
         lines += buttons_tool.banner()
     elif thumbnails:
         lines += thumbnails_tool.banner()
+    elif chapter_menus:
+        lines += chapters_tool.banner()
     elif interlaced:
         lines += [
             "> **Interlaced source** (`--interlaced`, experimental, not tried on a player yet): a"
@@ -1034,6 +1040,8 @@ def write_sheet(
         lines += [grid(buttons_tool.START, buttons_tool.END), ""]
     elif thumbnails:
         lines += [grid(thumbnails_tool.START, thumbnails_tool.END), ""]
+    elif chapter_menus:
+        lines += [grid(chapters_tool.START, chapters_tool.END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -1070,6 +1078,7 @@ def main(argv: list[str] | None = None) -> int:
     formats_tool.add_arguments(parser)
     buttons_tool.add_arguments(parser)
     thumbnails_tool.add_arguments(parser)
+    chapters_tool.add_arguments(parser)
     args = parser.parse_args(argv)
     copy = copy_tool.selected(args)
     cadence = cadence_tool.selected(args)
@@ -1081,6 +1090,7 @@ def main(argv: list[str] | None = None) -> int:
     subtitle_formats = formats_tool.selected(args)
     image_buttons = buttons_tool.selected(args)
     thumbnails = thumbnails_tool.selected(args)
+    chapter_menus = chapters_tool.selected(args)
     why = (
         copy_tool.refusal(args)
         or cadence_tool.refusal(args)
@@ -1092,6 +1102,7 @@ def main(argv: list[str] | None = None) -> int:
         or formats_tool.refusal(args)
         or buttons_tool.refusal(args)
         or thumbnails_tool.refusal(args)
+        or chapters_tool.refusal(args)
     )
     if why is not None:
         print(f"ERROR: {why}", file=sys.stderr)
@@ -1178,6 +1189,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         if thumbnails:
             thumbnails_tool.configure(project)
+        if chapter_menus:
+            chapters_tool.configure(project)
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
         iso = None if args.no_iso else out / f"{q.VOLUME_LABEL}.iso"
@@ -1252,6 +1265,8 @@ def main(argv: list[str] | None = None) -> int:
             checks += thumbnails_tool.checks(
                 job.plan, job.warnings, stream_dir, sources, spec, batch, project
             )
+        if chapter_menus:
+            checks += chapters_tool.checks(job.plan, disc, spec)
         checks += check_pes(stream_dir)
         checks += check_pg_timing(film_clip, frame, {**MOVIE_PG, **more_pg})
         checks += check_subtitles(film_clip, bonus_clip, more_shown)
@@ -1307,6 +1322,7 @@ def main(argv: list[str] | None = None) -> int:
             subtitle_formats=subtitle_formats,
             image_buttons=image_buttons,
             thumbnails=thumbnails,
+            chapter_menus=chapter_menus,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

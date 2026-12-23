@@ -308,7 +308,8 @@ windows were not changed.
 **The menus**
 
 * 1920 × 1080 (1280 × 720 on a 720p disc, an experiment that was played in part on one player at 50 frames a
-  second, the checklist not run: all the menus of a disc have the size of its video format); one page per menu; no time-out.
+  second, the checklist not run: all the menus of a disc have the size of its video format); one page per menu (the
+  pages of a generated chapter menu are menus of their own, see below); no time-out.
 * No video background yet: the background color is used.
 * **A video thumbnail on a button** (since 2.2.0), **experimental and not tried on a player yet**: a button
   shows a picture taken from a video, burned in the **background** of the menu while the area of the button is
@@ -371,6 +372,40 @@ windows were not changed.
   the bonus. The frame is burned in the background of the menu and the area of the button over it is transparent. The
   software checks read the menus back from the clips and compare each box with the frame cut straight from the video.
   Every row of it says **not tried on a player yet**.
+* **A chapter menu made by BDStyler** (since 2.2.0), **not tried on a player yet**: **Generate the chapter menu…**
+  makes the pages of a title, a grid of chapter buttons on each, with **Previous**, **Back** and **Next**
+  ([Menus in depth](04-menus-in-depth.md#chapter-menus-made-from-the-chapters-of-a-title)). What is known of it, and
+  what is not:
+  * **No player was tried with it.** A page is an ordinary menu, so what was seen of the other menus applies to
+    it, and nothing more: the largest page a player was tried with has **12 buttons** (the home menu of disc B on the
+    LG BD350), and the largest disc 17 menus and 98 buttons in all
+    ([On a set-top player](#on-a-set-top-player)). A grid of 5 columns by 4 rows makes pages of up to 23 buttons;
+    the dialog warns above 12 and makes them all the same, with no guarantee.
+  * **BDStyler sets no limit on the number of pages.** A title has as many chapters as it is given (a detection
+    gives 999 at the most) and each page is a menu of its own, so a title of hundreds of chapters in a grid of one
+    button makes hundreds of menus: no such disc was made, and none was tried on a player. The library under it
+    (`bdmvkit`) refuses a menu of more than 9999 buttons, which a page of 23 buttons at the most never comes near.
+    A page is the clip of a menu without music: about 80 KB for a page of two chapter buttons on the
+    qualification disc.
+  * **The music of a menu is not copied** to its pages, and **the first page is not linked**: nothing leads to it
+    until you place a button that goes to that menu.
+  * **A page does not follow the chapters by itself.** **Update the chapter menu** brings it up to date when you ask,
+    and the check `menu.chapters_stale` says when it is needed
+    ([the checks](../reference/checks.md#menus-and-buttons)). The grid cannot be changed by an update: delete the
+    pages and generate them again.
+  * **A page of a title that has lost its video**, or of a title that was deleted, cannot be updated: the command
+    says why, and the pages stay as menus.
+  * **The picture of the video on the buttons** is the experiment of the thumbnails, off to start from, with all their
+    limits above; the phone does not make it.
+  * **The phone** makes the pages with a grid of 3 × 2, **Back** to the main menu and the look of the main menu; it has
+    no screen of options (a choice of the grid is for the computer), and the font that cuts the names is its own,
+    Liberation Sans ([Android in depth](11-android.md)).
+* **The qualification disc** made with `--chapter-menus` ([QUALIFICATION.md](../QUALIFICATION.md), checklist U) has
+  the plain disc with its chapter menu replaced by two pages of two chapter buttons each, the four chapters of its
+  movie named by their times: the buttons that play a chapter, the two arrows between the pages, the button that
+  goes back, and the two places that led to the old menu (the main menu and the end of the bonus) leading to the
+  first page. The software checks play the project as a player would, read the written disc back, and compare it
+  with what the sheet says and not with what the project asks. Every row of it says **not tried on a player yet**.
 * Music is experimental.
 * The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
   and shapes: a button has none. A gradient is linear, between two colors; a shadow is one color, blurred;

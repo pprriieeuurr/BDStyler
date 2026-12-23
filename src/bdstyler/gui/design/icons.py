@@ -76,6 +76,7 @@ ICONS: dict[str, str] = {
     "menu": f'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 10h10" {_BOLD}/><path d="M7.5 14.5h3M13.5 14.5h3"/>',
     "menu_new": f'<path d="M11.5 19H3.5V5h17v6.5"/><path d="M7 10h10"/><path d="M17.5 14v7M14 17.5h7" {_BOLD}/>',
     "menu_rename": f'<path d="M10 19H3.5V5h17v5.5"/><path d="M7 10h8"/><path d="M12.5 19l6-6 2.5 2.5-6 6h-2.5z" {_ACCENT}/>',
+    "chapter_menu": f'<rect x="3.5" y="3.5" width="17" height="17" rx="1.5"/><path d="M7 6.5h4v4H7zM13 6.5h4v4h-4zM7 12h4v2.5H7zM13 12h4v2.5h-4z" {_ACCENT}/><path d="M7 17.5h2M11 17.5h2M15 17.5h2"/>',
     "menu_delete": f'<path d="M11.5 19H3.5V5h17v6.5"/><path d="M7 10h10"/><path d="M14.5 14.5l6 6M20.5 14.5l-6 6" {_BOLD}/>',
     "star": f'<path d="M12 3.5l2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8-4.2-4.1 5.9-.9z" {_ACCENT}/>',
     # -- elements ---------------------------------------------------------

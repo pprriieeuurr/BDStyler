@@ -294,6 +294,105 @@ The [simulation](../user-guide/en/08-trying-the-disc.md) runs these rules — th
 included — without a picture: what it shows is what the disc asks of a player. What a given player makes
 of it is not simulated.
 
+## Chapter menus made from the chapters of a title
+
+> [!WARNING]
+> **Not tried on a player yet.** The pages are menus like any other, and the disc that holds them is read back
+> by independent software, but no generated page has been played on a set-top player. The qualification disc
+> that does it (`--chapter-menus`, checklist U of [QUALIFICATION.md](../QUALIFICATION.md)) waits for one.
+
+**Generate the chapter menu…** (the button under the chapters of the **Title** tab, the right-click menu of
+the title and the **Titles** menu of the menu bar; on Android, the **Titles** tab) makes the pages of the menu
+that lists the chapters of a title, in one undo step. Nothing is computed by the disc: each page is an ordinary
+menu, one interactive page in a clip of its own, and the disc has no command that the other menus do not have.
+The title needs its video and at least two chapters, and the project needs a menu to go back to. The
+reference lists what is refused and says why ([Commands](../reference/commands.md)).
+
+* **The grid.** Each page holds a grid of chapter buttons: 3 columns by 2 rows to start from, from 1 to 5
+  columns and from 1 to 4 rows. The chapters fill the pages in order and the last page may be less full.
+  Under the grid a row has **Previous** (from the second page), **Back** and **Next** (until the last
+  page); the pages lead to each other and nowhere else, whatever the grid is. A page therefore holds the cells of
+  the grid (the chapters, and **From the start** where there is one) plus one to three buttons of navigation.
+  The dialog warns about a page that holds more than 12 buttons, the largest number a player was tried with (the
+  home menu of disc B on the LG BD350, [On a set-top player](10-compatibility-and-limits.md#on-a-set-top-player));
+  the pages are made all the same.
+* **What a button does.** The button of chapter *n* plays the *n*-th chapter of the title, in time.
+  When the first chapter starts after the beginning of the video, the disc adds a chapter at 0 s that no number
+  reaches, and the first page starts with a button **From the start**, which plays the title from its start.
+  **Back** leads to the menu chosen in the dialog (the main menu to start from; the action is “Go to a menu” with
+  no menu, which follows the main menu at the compilation, so that a main menu that changes is followed).
+* **The label** is the name of the chapter, on one line, or **Chapter *n*** (in the language of the interface)
+  for a chapter that has none. A name too long for its button is cut and ends with “…”: the width of the text is
+  that of the font the editor draws with (the font of the phone on Android, Liberation Sans), so that the cut text is the same
+  in the editor, in the preview and on the disc, and it never wraps. The name stays whole in the chapter.
+* **The look** is copied from a menu of the project, the main one to start from: its background, the style of its
+  buttons (their pictures included) and their font. They are copies, never objects that the pages share with
+  that menu or with each other. **The music is never copied**: every page is a clip of its own, and the clip of a
+  menu with music lasts at least five minutes ([Music](#music)), about 300 MB of picture alone at the rate that
+  the disc counts, which would be written again for each page. The colors of a page are ordinary colors of the project: the **Color palette** lists
+  them with those of the other menus, replacing a color changes them too, and the variants of a template give
+  them their colors as they do to the menu the pages were copied from (tried on the movie template).
+* **The pictures of the video on the buttons** are an experiment of the dialog, off to start from, which
+  needs the video thumbnails of [the video thumbnail of a button](#the-video-thumbnail-of-a-button) and shares all their
+  limits, none of them tried on a player. The phone makes none.
+* **Nothing leads to the first page** until you add it: a **Go to a menu** button toward it is still to be placed
+  on the menu you want, and the dialog says so, then the status bar names the page to aim at. The pages go after
+  the last menu of the project, never first, so that they cannot become the main menu.
+* **The name of a page** is “Page *n* — *Title*” (“Seite”, “Página”, “Pagina” in the other languages of the
+  interface), the number first: the cards of the panel on the left, the tabs and the choice of a menu cut a long
+  name at its end, and names that began with the title would read the same. An update never renames a page.
+
+**The mark of a page** is one field of the menu, `chapter_pages` (the title and the grid, schema 8: see
+[the project file](../reference/project-file.md#chapter-pages)). The buttons carry none: a button is generated when it
+does what a generated button does, that is when its only action plays a chapter of the title, plays the title, or
+goes to a menu. A button that you make yourself with one of these actions on such a page counts as generated, and one
+with another action (or with two) is yours.
+
+**When the chapters change**, the same command reads **Update the chapter menu** and the check
+`menu.chapters_stale` says that the pages are out of date ([the checks](../reference/checks.md#menus-and-buttons);
+`validate` reports it too, and it never stops a compilation). The update is a plan, made once and
+applied in one undo step; the plan is the difference between the pages as they are and the pages as the
+generator would lay them out now, kept to the generated buttons:
+
+* the *n*-th generated button of a page is the *n*-th cell of the grid that page was made in (the grid is in the
+  mark): it gets that cell's action, place and, when the name of its chapter changed, label;
+* pages are added after the last one, or taken away from the end, and the links between them are made again;
+* **what stays as it is**: the decorations, the texts and the heading, the background, the music, the guides, the
+  name of every page, the buttons you made, the button that goes back (its target is the choice of whoever generated
+  the pages, so an update never rewrites it) and the look of every button that stays;
+* a label that shows the name of its chapter, whole or cut and ended with “…”, is up to date, and so is
+  **Chapter *n*** in any language of the interface; a label that you wrote yourself counts as out of date and is
+  rewritten (a button you made with another action is left alone). A label that was cut stays as it was cut,
+  wherever that was (which letter it is depends on the font of whoever made the page), except one that is
+  nothing but “…”, which gets the name of its chapter as far as it fits;
+* the picture of the video on a button stays where its moment falls inside its chapter.
+
+Some things the update does not do, or does in a particular way:
+
+* **The grid does not change on update.** To use another one, delete the pages and generate them again.
+* **A title that is deleted leaves its pages**, whose buttons then point at nothing: their own check stops the
+  compilation, button by button ([Actions](#actions)), the update refuses (the title is not there) and
+  `menu.chapters_stale` does not judge them. Delete the pages as you delete any menu.
+* **Removing chapters can leave a page with no button** if you also took the buttons away by hand: the
+  check `menu.no_buttons` says it. When the last chapters of a page are removed, the page is taken away.
+* **A page that you deleted by hand is made again.** The ordinary command that deletes a menu leaves the buttons
+  that led to it aimed at nothing (`action.target_missing`), and the check says that the pages are out of date
+  (the chapters of the page have no button). The update reads such a button by its place, since the page it
+  led to is gone: at the left of the page it is the link to the page before, at the right the link to the page
+  after, and a button in the middle is the button that goes back (its target is not the update's to change). A button
+  of yours with such a target, at the left or the right of a page, is therefore taken for a link as well (and taken
+  away on the first or the last page, where there is no page to go to).
+  The links of the pages that stay are aimed at their neighbors as they are now, the chapters of the page that went
+  fall to the pages that follow and to the page that is made at the end, and the page that comes is named with the
+  next number that no menu of the project has in its name yet, so that the pages stay told apart (an update never
+  renames a page that stays).
+* **A button of yours that leads to a page that an update takes away** (a button on another menu, or one you made on
+  a page) points at nothing afterwards: `action.target_missing` says it, and the button is yours to aim at another
+  page. The update does not guess where it should go.
+* **A template made from a project with chapter pages keeps them**, and its titles become slots. The pages are not
+  judged while the slot waits for a video (the check skips them); the update, asked once a video is in the slot,
+  brings them up to the chapters of that video.
+
 ## Music
 
 > [!WARNING]

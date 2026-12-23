@@ -256,6 +256,22 @@ extraction asks of ffmpeg the filters `select`, `showinfo`, `split`, `scale` and
 the application lists the filters of its other features, not those of this one. **No phone has taken or burned
 such a picture**, and a disc with one is **not tried on a player yet**.
 
+**The chapter menu of a title** (since 2.2.0, **not tried on a player yet**) is made by the same code as on the
+computer ([Menus in depth](04-menus-in-depth.md#chapter-menus-made-from-the-chapters-of-a-title)):
+`bdstyler_android/chapter_menus.py` gives it what only the phone knows, how wide a text is in Liberation Sans (so
+that a name too long for its button is cut to the room it has in the font that the phone draws, and the text is the
+same in the editor and on the disc), and puts the result in the project. The **Titles** tab has **Generate the chapter
+menu** under the chapters of a title, which reads **Update the chapter menu** once the title has pages. Each is one
+operation of the editor (`generate_chapter_menu`, `update_chapter_menu`), one step of its history, and a refusal
+changes nothing and says why under the button (the same sentences as on the computer, in the language of the phone). The
+pages have the choices that the dialog of the computer starts from and the phone has no screen to change: a grid of
+3 columns by 2 rows, **Back** to the main menu, the look of the main menu, **no picture of the video** on the buttons.
+They go after the last menu of the project, and **nothing leads to the first one** until a **Go to a menu** button is
+added by hand in the **Menus** tab. A chapter menu made on a computer, with another grid or with pictures of the
+video, is updated on the phone in the grid it was made in (the mark of its pages holds it) and keeps its pictures of
+the video, as the update of the computer does. None of it has been tried on a phone, and the pages are **not tried on
+a player yet**.
+
 > [!WARNING]
 > The editor has not been used on a phone yet: keep a copy of a project before you save over it on the
 > phone.

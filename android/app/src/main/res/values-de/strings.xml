@@ -196,6 +196,10 @@
     <string name="chapter_import">Kapitel der Datei übernehmen (%1$d)</string>
     <string name="chapter_minutes">Abstand (Minuten)</string>
     <string name="chapter_auto">Automatische Kapitel</string>
+    <string name="chapter_menu_generate">Kapitelmenü erzeugen</string>
+    <string name="chapter_menu_update">Kapitelmenü aktualisieren</string>
+    <string name="chapter_menu_generate_hint">Fügt nach Ihren Menüs Seiten hinzu: eine Schaltfläche pro Kapitel (3 Spalten, 2 Zeilen) sowie „Vorherige“, „Nächste“ und „Zurück“ zum Hauptmenü. Noch führt nichts dorthin: Fügen Sie eine Schaltfläche „Zu einem Menü wechseln“ hinzu, die auf die erste Seite zeigt. Noch auf keinem Player ausprobiert.</string>
+    <string name="chapter_menu_update_hint">Bringt die Kapitel-Schaltflächen sowie „Vorherige“ und „Nächste“ mit den Kapiteln auf den neuesten Stand und fügt am Ende Seiten hinzu oder entfernt sie. Der Rest der Seiten bleibt, wie er ist.</string>
     <string name="title_audio">Tonspuren</string>
     <string name="title_no_audio">Keine Tonspur.</string>
     <string name="title_subtitles">Untertitel</string>

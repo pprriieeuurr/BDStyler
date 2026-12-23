@@ -201,6 +201,19 @@ The list of chapters, each with its start time and an optional name. Times are w
 Two chapters cannot start at the same time, nor after the end of the video: BDStyler refuses and says
 why. Start the first chapter at `00:00:00.000`, the beginning of the video, as players expect.
 
+Under the list, **Generate the chapter menu…** (since 2.2.0) makes the pages of a menu with one button for each
+chapter, with **Previous**, **Next** and **Back** buttons between the pages, so that you do not have to place the
+buttons one by one when a title has many chapters. It asks how many columns and rows a page has (3 by 2 to start from,
+at most 5 by 4), which menu **Back** leads to, and, as an experiment, whether each button shows a picture of the
+video; the pages are added after your last menu, in one undo step, with the look of your main menu. **Nothing leads
+to them yet**: add a **Go to a menu** button toward the first page, in the menu where you want it
+([Buttons](07-buttons.md)). The button needs a video with at least two chapters, and a project that has a menu. When
+you change the chapters afterwards, the same button reads **Update the chapter menu**: it adds or takes away the
+buttons and the pages that the chapters need, and leaves alone what you changed in the pages. The checks before the
+compilation warn when the pages are out of date, and the same command is in the right-click menu of the title and in the
+**Titles** menu of the menu bar. These pages have not been tried on a player yet
+([Menus](06-menus.md#managing-the-menus) tells what they are, and what to do with them).
+
 #### Placing chapters on the picture
 
 Above the list, the pane shows **the picture of the video** at an instant, so that you can put a chapter

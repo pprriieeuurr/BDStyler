@@ -360,3 +360,48 @@ class TestHelpMenu:
             assert opened_outside == []
         finally:
             win.close()
+
+
+class TestTheChapterMenuCommand:
+    """The command of the chapter menu of a title (issue 16, since 2.2.0): in the "Titles" menu of
+    the menu bar of macOS, found by the search, with an icon and no keys of its own; its text and
+    state are those of the right click and of the button (``test_chapter_menu_window.py``).
+    """
+
+    def test_it_is_in_the_titles_menu_before_the_start_of_the_disc(
+        self, mac_window: MainWindow
+    ) -> None:
+        [titles] = [e.menu() for e in mac_window.menuBar().actions() if e.text() == "&Titres"]
+        entries = [a for a in titles.actions() if not a.isSeparator()]
+        names = [a.text() for a in entries]
+        assert names.index(mac_window.act_title_chapter_menu.text()) == (
+            names.index(mac_window.act_title_start.text()) - 1
+        )
+
+    def test_the_search_offers_it_and_it_has_an_icon_but_no_keys(self, window: MainWindow) -> None:
+        command = window.act_title_chapter_menu
+        assert command in window._searchable_commands()
+        assert not command.icon().isNull()
+        assert command.shortcuts() == []
+        assert len(window._toolbar.buttons) == 13  # no tool of the toolbar for it
+
+    def test_it_says_what_the_title_shown_allows(self, window: MainWindow) -> None:
+        command = window.act_title_chapter_menu
+        film = window.document.project.titles[0]
+        window.show_title(film.id)
+        assert (command.text(), command.isEnabled()) == ("Générer le menu de chapitres…", True)
+        assert "un bouton par chapitre" in command.statusTip()
+        bonus = window.document.project.titles[1]  # no chapter
+        window.show_title(bonus.id)
+        assert (command.text(), command.isEnabled()) == ("Générer le menu de chapitres…", False)
+        assert "au moins deux chapitres" in command.statusTip()
+
+    @pytest.mark.parametrize("name", i18n.available_languages())
+    def test_its_text_has_no_access_key_in_any_language(
+        self, mac_window: MainWindow, language: None, name: str
+    ) -> None:
+        """The text comes from the title shown, as the button and the right click say it: no "&",
+        which the button and the entry of the right click do not have either."""
+        i18n.install(name)
+        mac_window.show_title(mac_window.document.project.titles[0].id)
+        assert "&" not in mac_window.act_title_chapter_menu.text()

@@ -91,6 +91,7 @@ _ICONS = {
     "act_title_rename": "menu_rename",
     "act_title_delete": "delete",
     "act_title_start": "play",
+    "act_title_chapter_menu": "chapter_menu",
     "act_zoom_in": "zoom_in",
     "act_zoom_out": "zoom_out",
     "act_zoom_fit": "zoom_fit",
@@ -315,6 +316,10 @@ class WindowActions(QMainWindow):
         self.act_title_report = a(tr("&Rapport d'analyse…"), window._report_selected_title)
         self.act_title_rename = a(tr("Re&nommer le titre…"), window._rename_selected_title)
         self.act_title_delete = a(tr("&Supprimer le titre"), window._delete_selected_title)
+        # Its text and its tip are those of ``chapter_menu_entry``, which follow the title shown.
+        self.act_title_chapter_menu = a(
+            tr("Générer le menu de chapitres…"), window._chapter_menu_of_selected_title
+        )
         # Not made by ``a``, which follows ``toggled``: the box shows what the project says, and
         # must not push a command when it is set to it.
         self.act_title_start = QAction(tr("Lire au démarrage du disque"), self)
@@ -644,6 +649,7 @@ class WindowActions(QMainWindow):
             ]
         )
         titles_menu.addSeparator()
+        titles_menu.addAction(self.act_title_chapter_menu)
         titles_menu.addAction(self.act_title_start)
 
         view_menu = bar.addMenu(tr("&Affichage"))
