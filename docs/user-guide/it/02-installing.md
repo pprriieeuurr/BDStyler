@@ -14,8 +14,8 @@ scarica il file adatto al tuo computer:
 | Windows 11 su Arm (PC Snapdragon…) | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
 | Mac con chip Apple (M1 e successivi), macOS 13 o successivo | `BDStyler-<version>-macos-arm64.dmg` | |
 | Mac con processore Intel, macOS 13 o successivo | `BDStyler-<version>-macos-x64.dmg` | |
-| Linux x64: Ubuntu 22.04, Debian 12 o successivi | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
-| Linux Arm64: Ubuntu 24.04, Debian 13 o successivi | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
+| Linux x64: Ubuntu 22.04 o Debian 12, o successivi | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
+| Linux Arm64: Ubuntu 24.04 o Debian 13, o successivi | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 | Android 8 o successivo (arm64) | `BDStyler-<version>-android-arm64.apk` | vedi [BDStyler su Android](12-android.md) |
 
 `<version>` è il numero della versione, come `1.0.0` o `2.0.0b1` (che il nome del pacchetto Debian scrive

@@ -70,10 +70,11 @@ Die Musik läuft in einer Schleife, solange das Menü angezeigt wird. Eine kurze
 wiederholt, damit sie mindestens fünf Minuten dauert.
 
 > [!WARNING]
-> **Menümusik ist experimentell.** Auf dem einzigen Player, der sie abgespielt hat, wurde der Bildschirm
+> **Menümusik ist experimentell.** Zwei Player haben sie abgespielt. Auf dem ersten wurde der Bildschirm
 > bei jedem Neustart der Musik ein paar Sekunden schwarz, und die Hervorhebung sprang zur ersten
-> Schaltfläche zurück. Version 1.0 ändert, wie die Disc damit umgeht, aber seitdem hat sie kein Player
-> abgespielt. Probieren Sie sie zuerst auf einer wiederbeschreibbaren Disc aus.
+> Schaltfläche zurück. Version 1.0 hat geändert, wie die Disc damit umgeht: Auf dem zweiten, mit einer
+> Disc der Version 1.0, trat weder das eine noch das andere auf; der erste wurde seitdem nicht noch einmal
+> ausprobiert. Probieren Sie sie zuerst auf einer wiederbeschreibbaren Disc aus.
 
 ## Elemente hinzufügen
 

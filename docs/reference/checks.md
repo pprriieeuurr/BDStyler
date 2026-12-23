@@ -64,7 +64,6 @@ The action of a button, of the end of a title, or of the start of the disc. The 
 | Missing: “ffmpeg” (install ffmpeg, then set its folder in the Preferences or add it to the PATH). | See [Installing ffmpeg](../user-guide/en/02-installing.md#installing-ffmpeg). The same for “ffprobe”. |
 | Missing: the “bdmvkit” Python library (pip install "bdstyler[bdmvkit]"). | Only when BDStyler runs from its source code: install it as the message says. |
 | No ISO image: Missing: the “udfkit” Python library (pip install "bdstyler[udfkit]"). | The same; it stops only the ISO image, not the disc folder. |
-
 | This “ffmpeg” cannot measure loudness: it lacks the filter “*name*”. | Only when **Normalize the volume** is ticked (since 1.3.0): the compilation stops, before anything is encoded, when it starts to measure the sound. Use an ffmpeg that has the `ebur128` filter (a full build has it), or untick the box. See [Loudness normalisation](../advanced-guide/02-video-and-audio.md#loudness-normalisation). |
 
 ### What the disc cannot hold
@@ -228,8 +227,8 @@ The message begins with `“title”:`.
 
 The **time offset** of a track has no check: it is accepted for every kind of track, a copied PGS track included. What it
 pushes out of the video is known only when the subtitles are written, so it is a **warning of the report of the
-compilation** and not of the plan: *“*track*: *n* subtitles pushed out of the video by the *±x* ms offset: not
-burned”* for a track drawn from a text, *n* screens for a copied PGS track, and *n before the start of the video* in the
+compilation** and not of the plan: “*track*: *n* subtitles pushed out of the video by the *±x* ms offset: not
+burned” for a track drawn from a text, *n* screens for a copied PGS track, and *n before the start of the video* in the
 line of a converted picture track. Nothing is said when nothing was pushed out, and a track with no offset never says anything.
 
 ### Chapters

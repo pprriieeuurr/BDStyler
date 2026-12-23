@@ -66,10 +66,11 @@ La musique joue en boucle tant que le menu est affiché. Une musique courte est 
 durer au moins cinq minutes.
 
 > [!WARNING]
-> **La musique des menus est expérimentale.** Sur le seul lecteur qui l'a jouée, chaque fois que la
-> musique repartait, l'écran devenait noir quelques secondes et la surbrillance revenait au premier
-> bouton. La version 1.0 change la façon dont le disque s'en occupe, mais aucun lecteur ne l'a jouée
-> depuis. Essayez-la d'abord sur un disque réinscriptible.
+> **La musique des menus est expérimentale.** Deux lecteurs l'ont jouée. Sur le premier, chaque fois que
+> la musique repartait, l'écran devenait noir quelques secondes et la surbrillance revenait au premier
+> bouton. La version 1.0 a changé la façon dont le disque s'en occupe : le second lecteur, avec un disque
+> de la version 1.0, n'a montré ni l'un ni l'autre ; le premier n'a pas été réessayé. Essayez-la d'abord
+> sur un disque réinscriptible.
 
 ## Ajouter des éléments
 

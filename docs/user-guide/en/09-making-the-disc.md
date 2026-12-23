@@ -171,7 +171,8 @@ At the end the dialog says **Done.**, and compares the real size of the disc wit
 too large for a BD-25 is reported, with the advice to burn it on a BD-50.
 
 * **Open folder** shows the disc folder.
-* **Diagnose the disc** checks it (below).
+* **Diagnose the disc** closes this dialog and checks the disc (below). To burn it afterwards, use **File ›
+  Burn an ISO image**.
 * **Burn the disc…** burns the ISO image (see [Burning](10-burning.md)), on as many discs as you ask
   ([Burning several copies](10-burning.md#burning-several-copies)). Without an ISO image, it burns the
   disc folder instead, through a temporary image that BDStyler writes first and erases afterwards

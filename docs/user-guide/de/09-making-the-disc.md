@@ -194,7 +194,8 @@ Disc: Eine Disc, die für eine BD-25 zu groß ist, wird gemeldet, mit dem Rat, s
 brennen.
 
 * **Ordner öffnen** zeigt den Disc-Ordner.
-* **Disc diagnostizieren** prüft sie (siehe unten).
+* **Disc diagnostizieren** schließt dieses Fenster und prüft die Disc (siehe unten). Um sie danach zu
+  brennen, gehen Sie über **Datei › ISO-Abbild brennen**.
 * **Disc brennen…** brennt das ISO-Abbild (siehe [Brennen](10-burning.md)), auf so vielen Discs, wie Sie
   verlangen ([Mehrere Kopien brennen](10-burning.md#mehrere-kopien-brennen)). Ohne ISO-Abbild brennt es
   stattdessen den Disc-Ordner, über ein temporäres Abbild, das BDStyler zuerst schreibt und danach löscht

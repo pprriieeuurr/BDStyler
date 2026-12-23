@@ -188,7 +188,8 @@ scelto: se un disco è troppo grande per un BD-25, viene indicato, con il consig
 BD-50.
 
 * **Apri la cartella** mostra la cartella del disco.
-* **Diagnostica il disco** lo verifica (vedi sotto).
+* **Diagnostica il disco** chiude questa finestra e verifica il disco (vedi sotto). Per masterizzarlo dopo,
+  usa **File › Masterizza un'immagine ISO**.
 * **Masterizza il disco…** masterizza l'immagine ISO (vedi [Masterizzare](10-burning.md)), su tutti i dischi
   che chiedi ([Masterizzare più copie](10-burning.md#masterizzare-più-copie)). Senza un'immagine ISO,
   masterizza invece la cartella del disco, tramite un'immagine temporanea che BDStyler scrive prima e

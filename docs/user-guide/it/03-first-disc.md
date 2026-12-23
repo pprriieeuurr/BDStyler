@@ -139,7 +139,8 @@ tutto e cancella ciò che è stato scritto.
 Quando la finestra indica **Completato.**, il disco esiste sul tuo disco fisso e compaiono tre pulsanti:
 
 * **Diagnostica il disco** rilegge il disco con verifiche indipendenti dal modo in cui è stato scritto.
-  Usalo: richiede un minuto e individua i problemi prima della masterizzazione.
+  Usalo: richiede un minuto e individua i problemi prima della masterizzazione. Questa finestra allora si
+  chiude.
 * **Apri la cartella** mostra la cartella del disco.
 * **Masterizza il disco…** apre la finestra di masterizzazione con l'immagine ISO.
 
@@ -147,8 +148,9 @@ Quando la finestra indica **Completato.**, il disco esiste sul tuo disco fisso e
 
 1. Metti un **BD-R** vergine o un **BD-RE** nel masterizzatore (vedi [quale disco
    comprare](10-burning.md#quale-disco-comprare)).
-2. Fai clic su **Masterizza il disco…**. La finestra trova da sola il masterizzatore e il disco; se non
-   mostra niente, aspetta qualche secondo o fai clic su **Aggiorna**.
+2. Fai clic su **Masterizza il disco…**. Dopo una diagnostica, usa invece **File › Masterizza un'immagine
+   ISO** e scegli l'immagine ISO che hai appena creato. La finestra trova da sola il masterizzatore e il
+   disco; se non mostra niente, aspetta qualche secondo o fai clic su **Aggiorna**.
 3. Lascia **Velocità: Automatica**, **Copie: 1**, **Verifica il disco dopo la masterizzazione** ed
    **Espelli il disco alla fine**.
 4. Fai clic su **Masterizza**.

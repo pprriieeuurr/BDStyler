@@ -132,15 +132,16 @@ written.
 When the dialog says **Done.**, the disc exists on your hard disk, and three buttons appear:
 
 * **Diagnose the disc** reads the disc back with checks that do not depend on how it was written. Use
-  it: it takes a minute and catches problems before you burn.
+  it: it takes a minute and catches problems before you burn. It closes this dialog.
 * **Open folder** shows the disc folder.
 * **Burn the disc…** opens the burning dialog with the ISO image.
 
 ## 8. Burn
 
 1. Put a blank **BD-R** or a **BD-RE** in the burner (see [which disc to buy](10-burning.md#which-disc-to-buy)).
-2. Click **Burn the disc…**. The dialog finds the burner and the disc by itself; if it shows nothing,
-   wait a few seconds or click **Refresh**.
+2. Click **Burn the disc…**. After a diagnosis, use **File › Burn an ISO image** instead, and choose the
+   ISO image that you have just made. The dialog finds the burner and the disc by itself; if it shows
+   nothing, wait a few seconds or click **Refresh**.
 3. Keep **Speed: Automatic**, **Copies: 1**, **Verify the disc after the burn** and **Eject the disc at
    the end**.
 4. Click **Burn**.

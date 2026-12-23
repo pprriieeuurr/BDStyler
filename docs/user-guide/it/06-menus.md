@@ -67,10 +67,11 @@ La musica suona in loop finché il menu viene mostrato. Una musica breve viene r
 durare almeno cinque minuti.
 
 > [!WARNING]
-> **La musica dei menu è sperimentale.** Sull'unico lettore che l'ha riprodotta, ogni volta che la musica
-> ricominciava lo schermo diventava nero per qualche secondo e l'evidenziazione tornava al primo
-> pulsante. La versione 1.0 cambia il modo in cui il disco la gestisce, ma da allora nessun lettore l'ha
-> riprodotta. Provala prima su un disco riscrivibile.
+> **La musica dei menu è sperimentale.** L'hanno riprodotta due lettori. Sul primo, ogni volta che la
+> musica ricominciava, lo schermo diventava nero per qualche secondo e l'evidenziazione tornava al primo
+> pulsante. La versione 1.0 ha cambiato il modo in cui il disco la gestisce: sul secondo, con un disco
+> della versione 1.0, non è successa nessuna delle due cose; il primo non è stato riprovato. Provala prima
+> su un disco riscrivibile.
 
 ## Aggiungere elementi
 

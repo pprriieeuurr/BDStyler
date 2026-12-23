@@ -67,10 +67,11 @@ La música suena en bucle mientras se muestra el menú. Una música corta se rep
 menos cinco minutos.
 
 > [!WARNING]
-> **La música de los menús es experimental.** En el único reproductor que la ha reproducido, cada vez que
-> la música volvía a empezar la pantalla se ponía negra unos segundos y el resaltado volvía al primer
-> botón. La versión 1.0 cambia la forma en que el disco lo gestiona, pero desde entonces no la ha
-> reproducido ningún reproductor. Pruébala primero en un disco regrabable.
+> **La música de los menús es experimental.** La han reproducido dos reproductores. En el primero, cada vez
+> que la música volvía a empezar la pantalla se ponía negra unos segundos y el resaltado volvía al primer
+> botón. La versión 1.0 cambió la forma en que el disco lo gestiona: en el segundo, con un disco de la
+> versión 1.0, no ocurrió ninguna de las dos cosas; el primero no se ha vuelto a probar. Pruébala primero
+> en un disco regrabable.
 
 ## Añadir elementos
 

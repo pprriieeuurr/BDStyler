@@ -65,10 +65,10 @@ The music plays in a loop for as long as the menu is shown. A short music is rep
 that it lasts at least five minutes.
 
 > [!WARNING]
-> **Menu music is experimental.** On the only player that has played it, each time the music started
+> **Menu music is experimental.** Two players have played it. On the first, each time the music started
 > again the screen went black for a few seconds and the highlight went back to the first button. Version
-> 1.0 changes how the disc handles this, but it has not been played on a player since. Try it on a
-> rewritable disc first.
+> 1.0 changed how the disc handles this: the second player, with a disc of version 1.0, showed neither;
+> the first has not been tried again. Try it on a rewritable disc first.
 
 ## Adding items
 

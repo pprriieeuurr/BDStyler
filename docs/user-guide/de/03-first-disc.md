@@ -144,7 +144,8 @@ Wenn das Fenster **Fertig.** anzeigt, liegt die Disc auf Ihrer Festplatte, und d
 erscheinen:
 
 * **Disc diagnostizieren** liest die Disc mit Prüfungen zurück, die unabhängig davon sind, wie sie
-  geschrieben wurde. Nutzen Sie sie: Das dauert eine Minute und findet Probleme vor dem Brennen.
+  geschrieben wurde. Nutzen Sie sie: Das dauert eine Minute und findet Probleme vor dem Brennen. Dieses
+  Fenster schließt sich dabei.
 * **Ordner öffnen** zeigt den Disc-Ordner.
 * **Disc brennen…** öffnet das Brennfenster mit dem ISO-Abbild.
 
@@ -152,8 +153,9 @@ erscheinen:
 
 1. Legen Sie eine leere **BD-R** oder eine **BD-RE** in den Brenner (siehe [welche Disc
    kaufen](10-burning.md#welche-disc-kaufen)).
-2. Klicken Sie auf **Disc brennen…**. Das Fenster findet Brenner und Disc von selbst; zeigt es nichts an,
-   warten Sie ein paar Sekunden oder klicken Sie auf **Aktualisieren**.
+2. Klicken Sie auf **Disc brennen…**. Nach einer Diagnose gehen Sie stattdessen über **Datei › ISO-Abbild
+   brennen** und wählen das ISO-Abbild, das Sie gerade erstellt haben. Das Fenster findet Brenner und Disc
+   von selbst; zeigt es nichts an, warten Sie ein paar Sekunden oder klicken Sie auf **Aktualisieren**.
 3. Behalten Sie **Geschwindigkeit: Automatisch**, **Kopien: 1**, **Disc nach dem Brennen überprüfen** und
    **Disc am Ende auswerfen**.
 4. Klicken Sie auf **Brennen**.

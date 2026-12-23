@@ -142,15 +142,17 @@ arrête tout et supprime ce qui a été écrit.
 Quand la boîte indique **Terminé.**, le disque existe sur votre disque dur, et trois boutons apparaissent :
 
 * **Diagnostiquer le disque** relit le disque avec des vérifications indépendantes de la façon dont il a
-  été écrit. Servez-vous-en : cela prend une minute et attrape les problèmes avant la gravure.
+  été écrit. Servez-vous-en : cela prend une minute et attrape les problèmes avant la gravure. Cette
+  boîte se ferme alors.
 * **Ouvrir le dossier** montre le dossier du disque.
 * **Graver le disque…** ouvre la boîte de gravure avec l'image ISO.
 
 ## 8. Graver
 
 1. Mettez un **BD-R** vierge ou un **BD-RE** dans le graveur (voir [quel disque acheter](10-burning.md#quel-disque-acheter)).
-2. Cliquez sur **Graver le disque…**. La boîte trouve toute seule le graveur et le disque ; si elle ne
-   montre rien, attendez quelques secondes ou cliquez sur **Actualiser**.
+2. Cliquez sur **Graver le disque…**. Après un diagnostic, passez plutôt par **Fichier › Graver une image
+   ISO** et choisissez l'image ISO que vous venez de faire. La boîte trouve toute seule le graveur et le
+   disque ; si elle ne montre rien, attendez quelques secondes ou cliquez sur **Actualiser**.
 3. Gardez **Vitesse : Automatique**, **Copies : 1**, **Vérifier le disque après la gravure** et
    **Éjecter le disque à la fin**.
 4. Cliquez sur **Graver**.

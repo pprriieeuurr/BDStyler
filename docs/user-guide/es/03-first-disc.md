@@ -130,7 +130,7 @@ Haz clic en **Compilar** en la barra de herramientas (o pulsa **Ctrl+Mayús+B**)
 * **Disco**: **BD-25** para un disco de 25 GB, el más común; **BD-50** para 50 GB.
 * **Vídeo**: deja **Calidad estándar (CRF 19)**.
 * **Comprobaciones**: lee esta lista. Una línea marcada con ✗, en rojo, bloquea el disco y dice por qué;
-  ⚠ es un aviso que conviene leer, ✓ una buena noticia.
+  ⚠ es una advertencia que conviene leer, ✓ una buena noticia.
   [Crear el disco](09-making-the-disc.md#las-comprobaciones) explica cada caso.
 
 Haz clic en **Compilar**. La barra muestra el avance, el paso en curso, el tiempo transcurrido y el tiempo
@@ -140,7 +140,7 @@ borra lo que se haya escrito.
 Cuando la ventana indica **Terminado.**, el disco existe en tu disco duro y aparecen tres botones:
 
 * **Diagnosticar el disco** vuelve a leer el disco con comprobaciones independientes de cómo se escribió.
-  Úsalo: tarda un minuto y detecta los problemas antes de grabar.
+  Úsalo: tarda un minuto y detecta los problemas antes de grabar. Esta ventana se cierra entonces.
 * **Abrir la carpeta** muestra la carpeta del disco.
 * **Grabar el disco…** abre la ventana de grabación con la imagen ISO.
 
@@ -148,8 +148,9 @@ Cuando la ventana indica **Terminado.**, el disco existe en tu disco duro y apar
 
 1. Pon un **BD-R** virgen o un **BD-RE** en la grabadora (consulta [qué disco
    comprar](10-burning.md#qué-disco-comprar)).
-2. Haz clic en **Grabar el disco…**. La ventana encuentra sola la grabadora y el disco; si no muestra
-   nada, espera unos segundos o haz clic en **Actualizar**.
+2. Haz clic en **Grabar el disco…**. Después de un diagnóstico, usa en su lugar **Archivo › Grabar una
+   imagen ISO** y elige la imagen ISO que acabas de crear. La ventana encuentra sola la grabadora y el
+   disco; si no muestra nada, espera unos segundos o haz clic en **Actualizar**.
 3. Deja **Velocidad: Automática**, **Copias: 1**, **Comprobar el disco después de la grabación** y
    **Expulsar el disco al final**.
 4. Haz clic en **Grabar**.

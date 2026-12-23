@@ -54,9 +54,10 @@ In the examples below, `bdstyler-cli` stands for that full path.
 bdstyler-cli templates [TEMPLATE] [--json] [--language CODE]
 ```
 
-Without `TEMPLATE`, names BDStyler's templates that have video slots ([Templates](05-templates.md)), then all
-of yours, each with its **key**, its name, the number of videos that it takes, its video format when it is not
-1080, its description, the colors of a template of BDStyler and the number of linked files of one of yours:
+Since 2.1.0. Without `TEMPLATE`, names BDStyler's templates that have video slots
+([Templates](05-templates.md)), then all of yours, each with its **key**, its name, the number of videos that
+it takes, its video format when it is not 1080, its description, the colors of a template of BDStyler and the
+number of linked files of one of yours:
 
 ```text
 > bdstyler-cli templates
@@ -102,11 +103,12 @@ With `--json`, the same as data: a list without `TEMPLATE`, each entry with `key
 bdstyler-cli new PROJECT VIDEO... --template TEMPLATE [options]
 ```
 
-Writes the project `PROJECT` (a `.bdstyler` file) made from a template: the videos fill its slots, in the
-order of their names (“Episode 2” before “Episode 10”; in the order given with `--keep-order`), the slots left
-empty are removed with the buttons that led to them, as **Remove the empty slots** does, and the linked files
-of the template are used. The rate of the disc is the one that suits the videos (in the window, the
-**Compile disc** dialog only suggests it). The videos are given one after the other, with no option between them.
+Since 2.1.0. Writes the project `PROJECT` (a `.bdstyler` file) made from a template: the videos fill its
+slots, in the order of their names (“Episode 2” before “Episode 10”; in the order given with `--keep-order`),
+the slots left empty are removed with the buttons that led to them, as **Remove the empty slots** does, and
+the linked files of the template are used. The rate of the disc is the one that suits the videos (in the
+window, the **Compile disc** dialog only suggests it). The videos are given one after the other, with no
+option between them.
 
 ```text
 > bdstyler-cli new season1.bdstyler "Episode 1.mkv" "Episode 2.mkv" --template "My series" --subtitles "Episode 1.mkv=ep1.srt"
@@ -416,7 +418,7 @@ then ejected. `IMAGE` may also be a disc folder, the one that holds `BDMV` ([bel
 | `--drive BURNER` | the burner to use, as `--list-drives` names it (`D:`, `/dev/sr0`); without it, the burner that holds a disc to burn (one that erases nothing, if there is one) |
 | `--speed SPEED` | a multiple (`2`, `4`, `6`…) or `max`; without it, the careful speed: 2× at most |
 | `--overwrite` | erases a BD-RE that holds data, and burns it; without it, such a disc is refused |
-| `--saved-settings` | the burner, the speed and the ejection of the last burn of the **Burn the disc** window, where the other options do not say; a speed that the disc does not offer is left to the automatic one; not with `--system-tool` |
+| `--saved-settings` | (since 2.1.0) the burner, the speed and the ejection of the last burn of the **Burn the disc** window, where the other options do not say; a speed that the disc does not offer is left to the automatic one; not with `--system-tool` |
 | `--no-verify` | does not read the disc back after the burn |
 | `--no-eject` | leaves the disc in the drive (with `--copies`, the last one: see below) |
 | `--copies NUMBER` | burns the image on that many discs in a row, from 1 to 99, changing the disc between two (below) |

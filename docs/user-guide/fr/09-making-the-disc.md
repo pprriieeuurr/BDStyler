@@ -186,7 +186,8 @@ la progression, le journal et les boutons restent visibles.
 disque trop grand pour un BD-25 est signalé, avec le conseil de le graver sur un BD-50.
 
 * **Ouvrir le dossier** montre le dossier du disque.
-* **Diagnostiquer le disque** le vérifie (ci-dessous).
+* **Diagnostiquer le disque** ferme cette boîte et vérifie le disque (ci-dessous). Pour le graver ensuite,
+  passez par **Fichier › Graver une image ISO**.
 * **Graver le disque…** grave l'image ISO (voir [Graver](10-burning.md)), sur autant de disques que vous
   en demandez ([Graver plusieurs copies](10-burning.md#graver-plusieurs-copies)). Sans image ISO, il grave
   le dossier du disque à la place, par une image temporaire que BDStyler écrit d'abord et efface ensuite

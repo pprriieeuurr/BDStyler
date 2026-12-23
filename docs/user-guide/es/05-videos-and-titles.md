@@ -421,8 +421,8 @@ pistas:
   su celda y las comprobaciones lo dicen.
 
 Lo que BDStyler solo puede saber una vez medido un sonido (demasiado bajo, o con picos demasiado agudos
-para llegar al nivel, o silencioso e imposible de medir) se dice **durante la compilación**, entre los
-avisos de su registro, no en las comprobaciones previas; un sonido que no se puede medir no recibe ninguna
+para llegar al nivel, o silencioso e imposible de medir) se dice **durante la compilación**, entre las
+advertencias de su registro, no en las comprobaciones previas; un sonido que no se puede medir no recibe ninguna
 ganancia, y una pista AC-3 que la casilla codifica de nuevo sigue codificada de nuevo.
 
 El nivel se verificó con una medición por software, a unos 1 LU, y **todavía no se ha probado en un
