@@ -11,6 +11,34 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+Fixes of 2.1.3 and 2.2.0 for those who stay on 2.0. The project file and the `.bdtemplate` file do not
+change.
+
+### Fixed
+
+* **The Linux packages read videos on recent Linux systems** (a fix of 2.1.3). BDStyler made the ffmpeg and
+  ffprobe of the system load its own libraries, which are older there: the two programs did not start
+  (``version `GLIBCXX_3.4.32' not found``, for instance), and no video could be read, in the window or by
+  `bdstyler-cli`. This was so on most systems newer than Ubuntu 22.04 and Debian 12 on x64, and on a few on
+  Arm64 (Ubuntu 26.10, Fedora 43 and 44). If you made the `bdstyler-ffmpeg` folder to get around it, it is no
+  longer needed: clear the field under **ffmpeg and ffprobe folder** in **File › Preferences**, then delete
+  `bdstyler-ffmpeg` from your home folder.
+* **Videos added together are put in the order of their names whatever the accents** (a fix of 2.1.3). A
+  letter with an accent was sorted after all the others: `Été.mkv` came after `Zoo.mkv`, and `Épisode 2.mkv`
+  after `Making of.mkv`. This order decides which slot of a template each video fills, in the window and on
+  Android. The accents are now left aside; the Spanish `ñ` is still a letter of its own, after `n`.
+* **Key names and words corrected** (a fix of 2.1.3). A simulation calls the Home key by the name that is on
+  the keyboard, in French (**Début**, not “Origine”) and in Italian (**Home**, not “Inizio”). In Spanish, the
+  Page keys have one name everywhere, **RePág** and **AvPág**. Fifteen Spanish texts, seven of them on
+  Android, and three Italian ones now address the user as all the others do. Two words were wrong in Spanish,
+  and one in German.
+* **A picture whose path holds a null character no longer stops the drawing of a menu** (a fix of 2.2.0).
+  Only a project file edited by hand can hold such a path. Drawing a menu with a picture of that path
+  stopped with an error (`ValueError: stat: embedded null character in path`); the picture is now treated as
+  a file that is missing.
+
 ## 2.0.3 — 2026-12-23
 
 The fixes of 2.1.2 for those who stay on 2.0: the line receives the fixes of the later versions until
