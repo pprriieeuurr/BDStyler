@@ -323,8 +323,9 @@ installation. Uninstalling BDStyler leaves that folder in place.
   installs over the previous one.
 
 Each package is built, installed and started (self-test) by the continuous integration on its system; the
-Debian packages are also installed on a clean Debian. Beyond that, the Linux version has not
-been used by anyone yet; the macOS one was reported to work on macOS 13 (2026-12-22). The APK is only built there: the same ffmpeg, linked statically, compiles the
+Debian packages are also installed on a clean Debian (the x64 one on a clean Ubuntu too), where they
+compile a disc. Beyond that, the Linux version has not been used by anyone yet; the macOS one was reported
+to work on macOS 13 (2026-12-22). The APK is only built there: the same ffmpeg, linked statically, compiles the
 sample disc of the application in an emulator. The application itself has been tried on one phone, before
 it had an editor.
 
