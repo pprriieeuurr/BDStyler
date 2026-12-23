@@ -21,6 +21,9 @@ button down reaches the element under the mouse. What a button still down is doi
 
 An element that joins the selection during a drag (Ctrl+A) used to jump to the corner of the
 menu and stay drawn there; it stays where it is.
+
+The simulation that begins with a button down (F5) gives up the gesture going on too: the drag
+used to be written at the release, while the menu was played, at a place that was not shown.
 """
 
 from __future__ import annotations
@@ -755,6 +758,31 @@ def test_a_resize_whose_handle_goes_with_the_selection_is_given_up(
     on_canvas.release()  # NW used to save the preview here
     assert rect_of(doc, PLAY) == play and undo_texts(doc) == []
     at_rest(scene)
+
+
+# --------------------------------------------------------------------------- #
+# The simulation begins with the button down (F5)
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("gesture", ["drag", "resize", "rubber band"])
+def test_the_simulation_that_begins_gives_up_the_gesture(
+    doc: ProjectDocument, editor_view: MenuView, plain: MenuScene, mouse: Mouse, gesture: str
+) -> None:
+    play = rect_of(doc, PLAY)
+    if gesture == "resize":
+        plain.select_ids([PLAY])
+        QApplication.processEvents()
+        mouse.last = handle_at(editor_view, PLAY, HandleAnchor.SE)
+        QTest.mousePress(editor_view.viewport(), LEFT, NO_KEYS, mouse.last)
+    else:
+        mouse.press(PLAY if gesture == "drag" else EMPTY)
+    mouse.move(20, 10)
+    plain.set_simulation(True)
+    assert editor_view.rubberBandRect().isNull()
+    at_rest(plain)  # at once
+    mouse.move(10, 0)
+    mouse.release()
+    assert rect_of(doc, PLAY) == play and undo_texts(doc) == []
+    at_rest(plain)
 
 
 # --------------------------------------------------------------------------- #
