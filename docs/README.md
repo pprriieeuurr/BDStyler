@@ -16,6 +16,9 @@ player, and assumes nothing. It is written in every language of the application:
 | Español | [Guía del usuario de BDStyler](user-guide/es/README.md) |
 | Italiano | [Guida dell'utente di BDStyler](user-guide/it/README.md) |
 
+The [web site](https://pprriieeuurr.github.io/BDStyler/docs/) shows the same chapters with a search, next to
+[tutorials](https://pprriieeuurr.github.io/BDStyler/tutorials/) that make a whole disc step by step.
+
 In BDStyler, **File** › **Help** › **Online documentation** (**F1**) opens the page of the project, which
 leads here.
 

@@ -3,7 +3,9 @@
 ### ⬇️ [Download the latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest)
 
 Installers for Windows, macOS and Linux, and the Android application: the files are under **Assets** on
-that page, and [Download](#download) says which one to take.
+that page, and [Download](#download) says which one to take. The
+**[web site](https://pprriieeuurr.github.io/BDStyler/)** offers the one that fits your computer, with written
+tutorials and the documentation.
 
 [![CI](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml/badge.svg)](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml)
 
@@ -52,7 +54,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > not run on a phone yet, and its tablet window has only been seen once, with the third beta. Please report
 > what goes wrong.
 
-**New to BDStyler?** The [user guide](docs/user-guide/README.md) takes you from installing it to watching
+**New to BDStyler?** The [tutorials](https://pprriieeuurr.github.io/BDStyler/tutorials/) make a whole disc
+with you, picture by picture. The [user guide](docs/user-guide/README.md) takes you from installing it to watching
 your disc, step by step, in [English](docs/user-guide/en/README.md), [français](docs/user-guide/fr/README.md),
 [Deutsch](docs/user-guide/de/README.md), [español](docs/user-guide/es/README.md) and
 [italiano](docs/user-guide/it/README.md). The [advanced guide](docs/advanced-guide/README.md) and the
@@ -258,8 +261,8 @@ Python and Qt included:
 | Windows 11 on Arm | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
 | macOS 13 or newer, Apple silicon | `BDStyler-<version>-macos-arm64.dmg` | |
 | macOS 13 or newer, Intel | `BDStyler-<version>-macos-x64.dmg` | |
-| Linux x64: Ubuntu 22.04, Debian 12 or newer (glibc 2.35) | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
-| Linux Arm64: Ubuntu 24.04, Debian 13 or newer (glibc 2.39) | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
+| Linux x64: Ubuntu 22.04 or Debian 12, or newer (glibc 2.35) | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
+| Linux Arm64: Ubuntu 24.04 or Debian 13, or newer (glibc 2.39) | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 
 `SHA256SUMS.txt` gives the SHA-256 sum of each file. **ffmpeg is not included**: install it, built with
 `libx264`, and point to its folder in the Preferences (**File → Preferences**) if it is not on the
@@ -617,6 +620,7 @@ assistant and still await a review by native speakers: corrections are welcome.
 
 | Document | Contents |
 | --- | --- |
+| [Web site](https://pprriieeuurr.github.io/BDStyler/) | The downloads, the tutorials, and the documentation with a search ([how it is made](website/README.md)) |
 | [docs/README.md](docs/README.md) | The home of the documentation |
 | [docs/user-guide/](docs/user-guide/README.md) | The user guide, for everyone, in English, French, German, Spanish and Italian |
 | [docs/advanced-guide/](docs/advanced-guide/README.md) | The advanced guide: what goes on the disc and why, files, command line, checks, burning, limits |

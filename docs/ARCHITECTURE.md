@@ -519,6 +519,9 @@ BDStyler/
 │  ├─ QUALIFICATION.md               qualification disc: building, burning, test checklist on a player
 │  ├─ SPIKE_BDMVKIT.md               spike report: disc produced with bdmvkit + udfkit, read back, risks
 │  └─ images/                        screenshots of the README (made by tools/make_screenshots.py)
+├─ website/                          the web site (GitHub Pages, .github/workflows/pages.yml): its texts and
+│                                    tutorials in five languages, its styles, scripts and pictures, and the
+│                                    program that builds it (standard library only); it shows docs/ as it is
 ├─ android/                          Android application (Gradle): Kotlin and Compose, and the Python core
 │                                    embedded by Chaquopy, without gui/: a disc of the videos of the phone
 │                                    (a template and its texts, compiled by a foreground service), an
