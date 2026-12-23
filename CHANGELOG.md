@@ -13,9 +13,10 @@ warning of the [README](README.md)).
 
 ## Unreleased
 
-The fixes of 2.1.3, and one more, for those who stay on 2.0: the line receives the fixes of the later
-versions until 2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). The project
-file and the `.bdtemplate` file do not change.
+The fixes of 2.1.3, and five more, for those who stay on 2.0: the line receives the fixes of the later
+versions until 2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). Four of the
+five are in the menu editor, where an element dragged right after a click was not saved. The project file
+and the `.bdtemplate` file do not change.
 
 ### Fixed
 
