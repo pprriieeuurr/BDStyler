@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction
+from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QApplication, QMenu, QStyleOptionViewItem, QWidget
 
 from bdstyler import i18n
@@ -275,7 +275,9 @@ class TestGenerating:
         w.window.request_chapter_menu(w.title.id)
         message = w.window.statusBar().currentMessage()
         assert "Aller à un menu" in message and w.pages()[0].name in message
-        assert "3 pages" in message and "Ctrl+Z" in message
+        keys = w.window.act_undo.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+        assert keys  # the message gives the shortcut of the system: Ctrl+Z, or ⌘Z on a Mac
+        assert "3 pages" in message and keys in message
 
     @pytest.mark.usefixtures("language")
     @pytest.mark.parametrize("code", ["fr", "en", "de", "es", "it"])
@@ -340,7 +342,9 @@ class TestUpdating:
         assert w.doc.undo_stack.count() == steps + 1
         assert w.doc.undo_stack.undoText() == UPDATE
         message = w.window.statusBar().currentMessage()
-        assert "mis à jour" in message and "Ctrl+Z" in message
+        keys = w.window.act_undo.shortcut().toString(QKeySequence.SequenceFormat.NativeText)
+        assert keys  # the message gives the shortcut of the system: Ctrl+Z, or ⌘Z on a Mac
+        assert "mis à jour" in message and keys in message
 
     def test_a_page_that_was_deleted_by_hand_is_made_again_and_the_project_is_whole(
         self, make_window: Callable[..., Window]

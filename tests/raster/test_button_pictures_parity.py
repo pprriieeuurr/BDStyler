@@ -139,11 +139,21 @@ class TestTheSameButton:
     def test_a_missing_file_is_the_same_plain_box(
         self, fit: FitMode, tmp_path: Path, fonts: Path
     ) -> None:
-        style = style_of(
+        """Each of the two draws the button whose file is missing as it draws the same button with
+        no picture at all, label included: to the last level. They are not compared with each
+        other here, as the other tests of this module do without a label: Qt and the drawing
+        without it do not write a text alike on every system (on Windows, 1.2 % of the channels
+        are 8 levels apart on the word of this button).
+        """
+        plain = style_of(fill="#1F2937CC", border=4)
+        missing = style_of(
             fill="#1F2937CC", border=4, image_path=tmp_path / "nowhere.png", image_fit=fit
         )
         for state in STATES:
-            assert difference(both(button_of(style, label="Lire"), state, fonts), 8) < 0.01
+            drawn = both(button_of(missing, label="Lire"), state, fonts)
+            expected = both(button_of(plain, label="Lire"), state, fonts)
+            assert difference((drawn[0], expected[0]), 0) == 0, "Qt"
+            assert difference((drawn[1], expected[1]), 0) == 0, "without Qt"
 
 
 @pytest.mark.usefixtures("reads")
