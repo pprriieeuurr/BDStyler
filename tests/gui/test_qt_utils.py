@@ -72,6 +72,13 @@ def test_nor_a_missing_one(tmp_path: Path) -> None:
     assert not picture_readable(tmp_path / "absente.png")
 
 
+def test_nor_a_name_that_cannot_be_one(qapp: QApplication, tmp_path: Path) -> None:
+    """A project file can hold a null character in a path; it names no file."""
+    path = tmp_path / "ab\0sente.png"
+    assert not picture_readable(path)
+    assert load_pixmap(path) is None
+
+
 def test_the_answer_follows_the_file(tmp_path: Path) -> None:
     path = tmp_path / "fond.png"
     path.write_bytes(b"factice")

@@ -190,7 +190,7 @@ def load_pixmap(path: Path | None) -> QPixmap | None:
         return None
     try:
         mtime = os.stat(path).st_mtime_ns
-    except OSError:
+    except (OSError, ValueError):  # a name that cannot be one (a null character) is no file
         return None
     key = (str(path), mtime)
     cached = _PIXMAP_CACHE.get(key)
@@ -217,7 +217,7 @@ def picture_readable(path: Path) -> bool:
     """
     try:
         status = os.stat(path)
-    except OSError:
+    except (OSError, ValueError):  # idem
         return False
     key = (str(path), status.st_mtime_ns, status.st_size)
     readable = _READABLE_CACHE.get(key)
