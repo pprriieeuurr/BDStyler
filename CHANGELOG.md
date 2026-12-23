@@ -41,6 +41,9 @@ file and the `.bdtemplate` file do not change.
   opens a hidden pane on the right under the mouse: a double click now opens the properties when the button is
   let go. Two quick **Ctrl**+clicks on an element are two clicks, one that adds it to the selection and one
   that takes it out, instead of leaving nothing selected.
+* **A selection drawn right after a click** on an empty spot selected nothing, and a drag with the middle button
+  right after a middle click did not pan the canvas. Both now do what they do after a pause; a quick second
+  middle click on an element no longer opens its properties.
 * **A picture whose path holds a null character no longer stops the drawing of a menu.**
   Only a project file edited by hand can hold such a path. Drawing a menu with a picture of that path
   stopped with an error (`ValueError: stat: embedded null character in path`); the picture is now treated as
