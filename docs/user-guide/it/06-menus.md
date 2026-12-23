@@ -23,6 +23,13 @@ hanno [un capitolo a sé](07-buttons.md).
   [Video e titoli](05-videos-and-titles.md#riproduzione)), quello che il tasto **Top Menu** del
   telecomando mostra di nuovo e a cui porta «torna al menu principale». Il menu principale ha una ★ nel
   riquadro di sinistra. Un disco ne ha sempre uno: il primo menu, a meno che tu non ne scelga un altro.
+* **Cambiare l'ordine dei menu**: trascina l'immagine di un menu in un altro punto del riquadro di sinistra,
+  oppure scegli **Sposta su** e **Sposta giù** nel suo menu del clic destro (**Sposta il menu in su** e
+  **Sposta il menu in giù** nella [ricerca dei comandi](04-the-window.md#la-barra-del-titolo)). Appena
+  fatto clic su un menu nel riquadro di sinistra, **Ctrl+↑** o **Ctrl+←** lo avvicina di un posto
+  all'inizio, **Ctrl+↓** o **Ctrl+→** di un posto alla fine. Non cambia nient'altro: il menu principale resta
+  lo stesso, ogni pulsante porta dove portava e **Ctrl+Z** rimette i menu al loro posto. Sul disco viene
+  prima il menu principale, poi gli altri in questo ordine.
 
 Un disco può avere tutti i menu che vuoi: uno per i capitoli, uno per le lingue, uno per gli extra… I
 pulsanti portano dall'uno all'altro.

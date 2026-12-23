@@ -21,6 +21,12 @@ have [their own chapter](07-buttons.md).
   when it starts (unless a title starts the disc: [Videos and titles](05-videos-and-titles.md#playback)), the
   one the **Top Menu** key of the remote brings back, and the one "back to main menu" leads to. The main
   menu has a ★ in the left pane. A disc always has one: the first menu, unless you choose another.
+* **Change the order of the menus** by dragging the picture of a menu to another place in the left pane, or
+  with **Move up** and **Move down** in its right-click menu (**Move menu up** and **Move menu down** in the
+  [command search](04-the-window.md#the-title-bar)). Just after a click on a menu in the left pane,
+  **Ctrl+↑** or **Ctrl+←** moves it one place earlier, **Ctrl+↓** or **Ctrl+→** one place later. Nothing
+  else changes: the main menu stays the same, each button leads where it did, and **Ctrl+Z** puts the menus
+  back. On the disc, the main menu comes first, then the others in this order.
 
 A disc can have as many menus as you like: one for the chapters, one for the languages, one for the
 extras… Buttons lead from one to the other.

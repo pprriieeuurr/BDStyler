@@ -306,6 +306,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         tree.addTitleRequested.connect(self.add_titles)
         tree.renameRequested.connect(self._rename_requested)
         tree.duplicateRequested.connect(self.duplicate_menu)
+        tree.moveRequested.connect(self.move_menu_by)
+        tree.movedTo.connect(self.move_menu_to)
         tree.deleteRequested.connect(self._delete_requested)
         tree.setMainMenuRequested.connect(self.set_main_menu)
         tree.analyzeRequested.connect(self.reanalyze_title)
@@ -839,6 +841,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         if self._alive():
             self._props.on_project_changed()
             self._update_title_actions()
+            self._update_actions()  # the menu shown may have another place in the list
 
     # ------------------------------------------------------------------ tabs
     def current_view(self) -> MenuView | None:
@@ -1074,6 +1077,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             self.act_set_main,
         ):
             action.setEnabled(scene is not None)
+        ids = [menu.id for menu in self._doc.project.menus] if self._doc is not None else []
+        # nowhere earlier for the first menu, nowhere later for the last one
+        place = ids.index(scene.menu_id) if scene is not None and scene.menu_id in ids else -1
+        self.act_menu_up.setEnabled(place > 0)
+        self.act_menu_down.setEnabled(0 <= place < len(ids) - 1)
         for action in (self.act_zoom_in, self.act_zoom_out, self.act_zoom_fit, self.act_zoom_100):
             action.setEnabled(scene is not None)
         if self._backstage_open():
@@ -1115,6 +1123,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             self.act_duplicate_menu,
             self.act_delete_menu,
             self.act_set_main,
+            self.act_menu_up,
+            self.act_menu_down,
             self.act_simulation,
         ]
 
@@ -1832,6 +1842,19 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         target = self._menu_id_or_current(menu_id)
         if target is not None and self.document.project.get_menu(target) is not None:
             ops.duplicate_menu(self.document, target)  # the menuAdded signal opens the copy
+
+    def move_menu_by(self, menu_id: str | None, delta: int) -> None:
+        """Takes the menu (the one shown by default) ``delta`` places later in the list of
+        menus, earlier if it is negative.
+        """
+        target = self._menu_id_or_current(menu_id)
+        ids = [menu.id for menu in self.document.project.menus]
+        if target is not None and target in ids:
+            self.move_menu_to(target, ids.index(target) + delta)
+
+    def move_menu_to(self, menu_id: str, index: int) -> None:
+        if self.document.project.get_menu(menu_id) is not None:
+            ops.move_menu(self.document, menu_id, index)
 
     def delete_menu(self, menu_id: str | None = None) -> None:
         target = self._menu_id_or_current(menu_id)

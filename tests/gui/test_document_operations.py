@@ -14,7 +14,7 @@ from bdstyler.core.alignment import AlignMode, Axis, enclosing
 from bdstyler.core.chapters import ChapterError, chapters_from_marks
 from bdstyler.core.disc_start import main_menu_start, title_start
 from bdstyler.core.palette import color_uses, use_variant
-from bdstyler.core.templates import build_template
+from bdstyler.core.templates import build_template, infer_coloring
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument, get_by_path, set_by_path
@@ -1042,6 +1042,112 @@ class TestDuplicateMenu:
         while doc.undo_stack.canUndo():
             doc.undo_stack.undo()
         assert to_jsonable(project) == before
+
+
+class TestMoveMenu:
+    """``move_menu``: a menu at another place of the list, in one undo step, which changes
+    neither the main menu nor where the buttons lead.
+    """
+
+    @pytest.fixture
+    def three(self, doc: ProjectDocument) -> list[str]:
+        """The sample project with a third menu, "Scènes", after its two."""
+        ops.add_menu(doc, "Scènes")
+        return [menu.id for menu in doc.project.menus]
+
+    def test_the_menu_goes_to_its_place_and_the_others_close_up(
+        self, doc: ProjectDocument, three: list[str]
+    ) -> None:
+        main, chapters, scenes = three
+        changed: list[bool] = []
+        doc.projectChanged.connect(lambda: changed.append(True))
+
+        def order() -> list[str]:
+            return [menu.id for menu in doc.project.menus]
+
+        assert ops.move_menu(doc, scenes, 0) and order() == [scenes, main, chapters]
+        assert ops.move_menu(doc, scenes, 1) and order() == [main, scenes, chapters]
+        assert ops.move_menu(doc, main, 10) and order() == [scenes, chapters, main]  # the end
+        assert ops.move_menu(doc, main, -3) and order() == [main, scenes, chapters]  # the start
+        assert len(changed) == 4
+
+    def test_one_undo_step_which_puts_it_back(self, doc: ProjectDocument, three: list[str]) -> None:
+        before = to_jsonable(doc.project)
+        steps = doc.undo_stack.count()
+        assert ops.move_menu(doc, three[2], 0)
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Déplacer le menu"
+        after = to_jsonable(doc.project)
+        doc.undo_stack.undo()
+        assert to_jsonable(doc.project) == before
+        doc.undo_stack.redo()
+        assert to_jsonable(doc.project) == after
+        doc.undo_stack.undo()
+        assert to_jsonable(doc.project) == before
+
+    @pytest.mark.parametrize(("moved", "index"), [(0, 0), (0, -1), (2, 2), (2, 7), (1, 1)])
+    def test_a_menu_that_is_there_already_is_no_step(
+        self, doc: ProjectDocument, three: list[str], moved: int, index: int
+    ) -> None:
+        before, steps = to_jsonable(doc.project), doc.undo_stack.count()
+        assert not ops.move_menu(doc, three[moved], index)
+        assert doc.undo_stack.count() == steps and to_jsonable(doc.project) == before
+
+    @pytest.mark.parametrize("unnamed", [None, "gone"])
+    @pytest.mark.parametrize(("moved", "index"), [(0, 2), (1, 0)])
+    def test_the_main_menu_stays_the_one_it_was(
+        self,
+        doc: ProjectDocument,
+        three: list[str],
+        unnamed: str | None,
+        moved: int,
+        index: int,
+    ) -> None:
+        """While no menu is named (or the one named is gone), the main menu is the first one, and
+        another order would make another menu the main one.
+        """
+        main = doc.project.menus[0]
+        doc.project.top_menu_id = unnamed
+        assert ops.move_menu(doc, three[moved], index)
+        assert doc.project.main_menu() is main and doc.project.top_menu_id == main.id
+        doc.undo_stack.undo()
+        assert doc.project.top_menu_id == unnamed
+
+    def test_the_disc_numbers_the_other_menus_in_their_new_order(
+        self, doc: ProjectDocument, sample_media: Path
+    ) -> None:
+        """The main menu first, whatever its place, then the others as they are listed; the
+        buttons lead where they did.
+        """
+        main, chapters = (menu.id for menu in doc.project.menus)
+        copied = ops.duplicate_menu(doc, chapters)
+        jump = compile_project(doc.project).menus[0].buttons[1].jump
+        assert jump == Destination.to_menu(2)  # "Chapitres"
+        assert ops.move_menu(doc, copied, 0)
+        plan = compile_project(doc.project)
+        assert [menu.source_id for menu in plan.menus] == [main, copied, chapters]
+        assert plan.menus[0].buttons[1].jump == Destination.to_menu(3)  # still "Chapitres"
+        assert plan.first_play == Destination.to_menu(1)
+
+    def test_the_colors_of_an_older_project_of_a_template_are_recorded(self, qapp: object) -> None:
+        """A project made from a template by a version that recorded no colors: they are found
+        by comparing its menus with the template, in the order of the template.
+        """
+        project = build_template("movie-bonuses")
+        project.coloring = None
+        found = infer_coloring(project)
+        assert found is not None
+        doc = ProjectDocument(project)
+        before = to_jsonable(project)
+        assert ops.move_menu(doc, project.menus[2].id, 0)
+        assert project.coloring == found
+        assert infer_coloring(project) is None  # they could not be found any more
+        doc.undo_stack.undo()
+        assert to_jsonable(project) == before
+
+    def test_a_menu_that_is_gone_is_refused(self, doc: ProjectDocument) -> None:
+        with pytest.raises(KeyError):
+            ops.move_menu(doc, "gone", 0)
 
 
 class TestTheStartOfTheDisc:

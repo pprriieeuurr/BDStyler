@@ -81,6 +81,7 @@ from .commands import (
     RemoveMenuCommand,
     RemoveTitleCommand,
     ReorderElementsCommand,
+    ReorderMenusCommand,
     SetFieldCommand,
     SetGuidesCommand,
 )
@@ -622,6 +623,27 @@ def duplicate_menu(doc: ProjectDocument, menu_id: str) -> str:
         _before_the_menus_change(doc, coloring, text)
         doc.undo_stack.push(AddMenuCommand(doc, clone, project.menus.index(source) + 1))
     return clone.id
+
+
+def move_menu(doc: ProjectDocument, menu_id: str, index: int) -> bool:
+    """Puts the menu at the place ``index`` of the list of menus (clamped to it), in one undo
+    step. Returns whether anything changed (``False``: the menu is there already). The main menu
+    stays the one it was, and no button leads anywhere else.
+    """
+    project = doc.project
+    menu = doc.require_menu(menu_id)
+    order = [other.id for other in project.menus]
+    old = order.index(menu.id)
+    index = max(0, min(index, len(order) - 1))
+    if index == old:
+        return False
+    order.insert(index, order.pop(old))
+    coloring = project.coloring or infer_coloring(project)  # found while the menus are as before
+    text = tr("Déplacer le menu")
+    with doc.macro(text):
+        _before_the_menus_change(doc, coloring, text)
+        doc.undo_stack.push(ReorderMenusCommand(doc, order, text))
+    return True
 
 
 def _before_the_menus_change(doc: ProjectDocument, coloring: Coloring | None, text: str) -> None:

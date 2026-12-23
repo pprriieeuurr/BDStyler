@@ -7067,6 +7067,14 @@ msgid "Définir comme menu &principal"
 msgstr "Als Haupt&menü festlegen"
 
 #: bdstyler/gui/actions.py
+msgid "&Monter le menu"
+msgstr "Menü nach &oben"
+
+#: bdstyler/gui/actions.py
+msgid "Descendre le men&u"
+msgstr "Menü nach un&ten"
+
+#: bdstyler/gui/actions.py
 msgid "&Texte"
 msgstr "&Text"
 
@@ -8707,6 +8715,10 @@ msgid "Titre introuvable : {title_id}"
 msgstr "Titel nicht gefunden: {title_id}"
 
 #: bdstyler/gui/document.py
+msgid "L'ordre demandé ne correspond pas aux menus du projet"
+msgstr "Die angeforderte Reihenfolge passt nicht zu den Menüs des Projekts"
+
+#: bdstyler/gui/document.py
 msgid "L'ordre demandé ne correspond pas aux éléments du menu"
 msgstr "Die angeforderte Reihenfolge passt nicht zu den Elementen des Menüs"
 
@@ -9503,6 +9515,10 @@ msgid "Dupliquer le menu"
 msgstr "Menü duplizieren"
 
 #: bdstyler/gui/operations.py
+msgid "Déplacer le menu"
+msgstr "Menü verschieben"
+
+#: bdstyler/gui/operations.py
 msgid "Analyser le titre"
 msgstr "Titel analysieren"
 
@@ -9986,11 +10002,11 @@ msgstr "Aktion hinzufügen"
 msgid "Supprimer l'action"
 msgstr "Aktion löschen"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
 msgid "Monter"
 msgstr "Nach oben"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
 msgid "Descendre"
 msgstr "Nach unten"
 

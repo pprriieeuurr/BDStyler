@@ -22,6 +22,14 @@ warning of the [README](README.md)).
   navigation and default button. A button that leads to its own menu leads to the copy, the main menu stays
   the same, and one **Undo** takes the copy away. In a project made from a template, the copy follows the
   color schemes as its menu does.
+* **Reorder the menus** ([issue 38](https://github.com/pprriieeuurr/BDStyler/issues/38)): drag the picture of
+  a menu to another place in the left pane, or use **Move up** and **Move down** in its right-click menu,
+  **Move menu up** and **Move menu down** in the command search (and in the **Menu** menu on a Mac), or
+  **Ctrl** with an arrow just after a click on the menu in the list. The main menu stays the same and each
+  button leads where it did, and one **Undo** puts the menus back. On the disc, the main menu comes first,
+  then the others in their new order. In a project made from a template, the color schemes keep working. The
+  pages of a chapter menu can be moved too: an update of the chapter menu then shares the chapters out among
+  them in their new order, and their **Previous** and **Next** buttons follow.
 
 ### Fixed
 

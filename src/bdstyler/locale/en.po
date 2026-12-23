@@ -6908,6 +6908,14 @@ msgid "Définir comme menu &principal"
 msgstr "Set as &main menu"
 
 #: bdstyler/gui/actions.py
+msgid "&Monter le menu"
+msgstr "Move menu &up"
+
+#: bdstyler/gui/actions.py
+msgid "Descendre le men&u"
+msgstr "Move menu d&own"
+
+#: bdstyler/gui/actions.py
 msgid "&Texte"
 msgstr "&Text"
 
@@ -8518,6 +8526,10 @@ msgid "Titre introuvable : {title_id}"
 msgstr "Title not found: {title_id}"
 
 #: bdstyler/gui/document.py
+msgid "L'ordre demandé ne correspond pas aux menus du projet"
+msgstr "The requested order does not match the menus of the project"
+
+#: bdstyler/gui/document.py
 msgid "L'ordre demandé ne correspond pas aux éléments du menu"
 msgstr "The requested order does not match the menu's items"
 
@@ -9300,6 +9312,10 @@ msgid "Dupliquer le menu"
 msgstr "Duplicate menu"
 
 #: bdstyler/gui/operations.py
+msgid "Déplacer le menu"
+msgstr "Move menu"
+
+#: bdstyler/gui/operations.py
 msgid "Analyser le titre"
 msgstr "Analyze title"
 
@@ -9775,11 +9791,11 @@ msgstr "Add an action"
 msgid "Supprimer l'action"
 msgstr "Delete action"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
 msgid "Monter"
 msgstr "Move up"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
 msgid "Descendre"
 msgstr "Move down"
 

@@ -330,8 +330,8 @@ switch), selecting several elements at once, copy and paste between menus, your 
 the safe areas, the rulers and guides, grouping and distributing elements, burning, and a main color other
 than blue; and, of the **View** menu, snapping that can be switched off, the navigation links and the button
 numbers drawn on the menu (the tablet snaps to 10 pixels, always), nor can a layer be dragged to move it in
-the stack. A video chosen for a menu or for a title opens the list of videos of the phone, full screen, as
-on the phone.
+the stack. The menus cannot be put in another order either. A video chosen for a menu or for a title opens
+the list of videos of the phone, full screen, as on the phone.
 
 As on the phone, a shape turned by another angle than a quarter turn is drawn turned, but its frame
 and its handle are those of its box before it turns: the canvas of the tablet is the one of the phone

@@ -23,6 +23,13 @@ les boutons, qui ont [leur propre chapitre](07-buttons.md).
   [Vidéos et titres](05-videos-and-titles.md#lecture)), celui que ramène la touche **Top Menu** de la
   télécommande, et celui où mène « retour au menu principal ». Le menu principal a un ★ dans le volet de
   gauche. Un disque en a toujours un : le premier menu, sauf si vous en choisissez un autre.
+* **Changer l'ordre des menus** : faites glisser l'image d'un menu à une autre place dans le volet de gauche,
+  ou choisissez **Monter** et **Descendre** dans son menu du clic droit (**Monter le menu** et **Descendre le
+  menu** dans la [recherche de commande](04-the-window.md#la-barre-de-titre)). Aussitôt après un clic sur un
+  menu dans le volet de gauche, **Ctrl+↑** ou **Ctrl+←** le rapproche d'une place du début, **Ctrl+↓** ou
+  **Ctrl+→** d'une place de la fin. Rien d'autre ne change : le menu principal reste le même, chaque bouton
+  mène au même endroit, et **Ctrl+Z** remet les menus à leur place. Sur le disque, le menu principal vient
+  en premier, puis les autres dans cet ordre.
 
 Un disque peut avoir autant de menus que vous voulez : un pour les chapitres, un pour les langues, un pour
 les bonus… Des boutons mènent de l'un à l'autre.

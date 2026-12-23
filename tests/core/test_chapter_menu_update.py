@@ -575,6 +575,30 @@ class TestRolesOfPagesTheUserMoved:
         assert numbers(project, title) == [[1, 2, 3, 4, 5, 6], [7, 8, 9]]
         assert issues(project) == []
 
+    def test_the_links_of_pages_put_in_another_order_say_where_they_lead(self) -> None:
+        # issue 38: the menus can be moved in the list, the pages of a chapter menu too
+        project, title = made(14)
+        first, second, third = pages_of(project, title.id)
+        project.menus.remove(second)
+        project.menus.insert(project.menus.index(first), second)
+        assert button_role(project, second, named(second, "Précédent")) == (Role.PREVIOUS, None)
+        assert button_role(project, first, named(first, "Suivant")) == (Role.NEXT, None)
+        updated(project, title)
+        pages = pages_of(project, title.id)
+        assert pages == [second, first, third]
+        assert numbers(project, title) == [[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12], [13, 14]]
+        for index, page in enumerate(pages):
+            links = {
+                button.label: button.actions[0].menu_id
+                for button in page.buttons()
+                if button.label in ("Précédent", "Suivant")
+            }
+            wanted = {"Précédent": pages[index - 1].id} if index else {}
+            if index + 1 < len(pages):
+                wanted["Suivant"] = pages[index + 1].id
+            assert links == wanted
+        assert whole(project, title) == []
+
     def test_a_link_that_skips_a_page_is_aimed_again_at_the_next_one(self) -> None:
         project, title = made(13)
         first, second, third = pages_of(project, title.id)

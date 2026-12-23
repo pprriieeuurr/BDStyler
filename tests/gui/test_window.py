@@ -83,6 +83,8 @@ PANELS = {
     "act_duplicate_menu",
     "act_delete_menu",
     "act_set_main",
+    "act_menu_up",
+    "act_menu_down",
     # the right click of a title of the panel on the left (and the buttons of its settings)
     "act_title_video",
     "act_title_analyze",
@@ -335,6 +337,7 @@ class TestFileView:
             window.act_undo,
             window.act_new_menu,
             window.act_duplicate_menu,
+            window.act_menu_down,  # the menu shown is the first one: nowhere earlier
             window.act_simulation,
         )
         for action in stopped:

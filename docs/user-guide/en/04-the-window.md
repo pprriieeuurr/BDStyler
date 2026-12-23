@@ -54,8 +54,9 @@ The pane on the left has three parts, one under the other; drag the line between
 more room.
 
 * **Menus**: each menu as a small numbered picture, the main menu with a ★ in the corner of its picture. Click one to
-  open it in the editor; the **+** button, or the **New menu** card, adds one. Right-click a menu to open,
-  rename, duplicate or delete it, or to set it as the main menu.
+  open it in the editor; the **+** button, or the **New menu** card, adds one. Drag one to another place to
+  [change the order of the menus](06-menus.md#managing-the-menus). Right-click a menu to open, rename,
+  duplicate, move or delete it, or to set it as the main menu.
 * **Titles & videos**: one line per title, with a colored dot (explained in
   [Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)), a few words when its video is to
   be converted, copied by force or unusable, its length and its number of chapters; the title that starts

@@ -23,6 +23,13 @@ außer den Schaltflächen, die [ein eigenes Kapitel](07-buttons.md) haben.
   Titel](05-videos-and-titles.md#wiedergabe)), das die Taste **Top Menu** der Fernbedienung zurückholt und
   zu dem „Zurück zum Hauptmenü“ führt. Das Hauptmenü hat im linken Bereich einen ★. Eine Disc hat immer
   eines: das erste Menü, außer Sie wählen ein anderes.
+* **Die Reihenfolge der Menüs ändern**: Ziehen Sie das Bild eines Menüs im linken Bereich an eine andere
+  Stelle, oder wählen Sie in seinem Rechtsklickmenü **Nach oben** und **Nach unten** (in der
+  [Befehlssuche](04-the-window.md#die-titelleiste): **Menü nach oben** und **Menü nach unten**). Direkt nach
+  einem Klick auf ein Menü im linken Bereich rücken Sie es mit **Strg+↑** oder **Strg+←** um eine Stelle zum
+  Anfang, mit **Strg+↓** oder **Strg+→** um eine Stelle zum Ende. Sonst ändert sich nichts: Das Hauptmenü bleibt
+  dasselbe, jede Schaltfläche führt wie bisher zum selben Ziel, und **Strg+Z** stellt die alte Reihenfolge
+  wieder her. Auf der Disc kommt das Hauptmenü zuerst, dann die anderen in dieser Reihenfolge.
 
 Eine Disc kann beliebig viele Menüs haben: eines für die Kapitel, eines für die Sprachen, eines für die
 Extras … Schaltflächen führen von einem zum anderen.

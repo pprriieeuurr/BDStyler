@@ -111,8 +111,9 @@ def button_role(project: Project, menu: Menu, button: Button) -> tuple[Role, int
     that is none of the generated ones (more than one action, or another kind of action).
 
     A jump to a menu is :attr:`Role.PREVIOUS` or :attr:`Role.NEXT` when it aims at another page
-    of the same set, before or after this one; at anything else that exists (a jump without a
-    target, which is the main menu, a menu of the user's, this very page) it is :attr:`Role.BACK`.
+    of the same set, before or after this one (:func:`_comes_before`); at anything else that
+    exists (a jump without a target, which is the main menu, a menu of the user's, this very
+    page) it is :attr:`Role.BACK`.
     A jump to a menu that is not in the project any more (a page deleted by hand) is told by where
     the button is on the page: at the left a link to the page before, at the right a link to the
     page after, in the middle the button that goes back.
@@ -127,13 +128,43 @@ def button_role(project: Project, menu: Menu, button: Button) -> tuple[Role, int
         if action.kind is ActionKind.JUMP_TITLE:
             return Role.FROM_START, None
     if action.kind is ActionKind.JUMP_MENU:
-        order = [page.id for page in pages_of(project, marker.title_id)]
+        pages = pages_of(project, marker.title_id)
+        order = [page.id for page in pages]
         if menu.id in order and action.menu_id in order and action.menu_id != menu.id:
-            earlier = order.index(action.menu_id) < order.index(menu.id)
+            earlier = _comes_before(pages[order.index(action.menu_id)], menu, order)
             return (Role.PREVIOUS if earlier else Role.NEXT), None
         if action.menu_id is not None and project.get_menu(action.menu_id) is None:
             return _gone_link(menu, button), None
         return Role.BACK, None
+    return None
+
+
+def _comes_before(page: Menu, other: Menu, order: list[str]) -> bool:
+    """Whether ``page`` comes before ``other``, two pages of one set, as far as a link between
+    them says: whether it plays earlier chapters, which is what the link was made for, even when
+    the menus of the project were put in another order since (the update then aims it where its
+    button says); else, ``order`` (the pages of the set in the order of the project).
+    """
+    first, second = _first_chapter(page), _first_chapter(other)
+    if first is not None and second is not None and first != second:
+        return first < second
+    return order.index(page.id) < order.index(other.id)
+
+
+def _first_chapter(page: Menu) -> int | None:
+    """The number of the chapter that the first chapter button of the generated page ``page``
+    plays, 0 for the button that plays its title from the start; ``None``: it has none.
+    """
+    marker = page.chapter_pages
+    for button in page.buttons():
+        if marker is None or len(button.actions) != 1:
+            continue
+        action = button.actions[0]
+        if action.title_id == marker.title_id:
+            if action.kind is ActionKind.PLAY_CHAPTER:
+                return action.chapter_number
+            if action.kind is ActionKind.JUMP_TITLE:
+                return 0
     return None
 
 

@@ -23,6 +23,13 @@ tienen [su propio capítulo](07-buttons.md).
   [Vídeos y títulos](05-videos-and-titles.md#reproducción)), el que vuelve a mostrar la tecla **Top
   Menu** del mando y al que lleva «volver al menú principal». El menú principal lleva una ★ en el panel
   izquierdo. Un disco siempre tiene uno: el primer menú, salvo que elijas otro.
+* **Cambiar el orden de los menús**: arrastra la imagen de un menú a otro sitio en el panel izquierdo, o
+  elige **Subir** y **Bajar** en su menú del clic derecho (**Subir el menú** y **Bajar el menú** en la
+  [búsqueda de comandos](04-the-window.md#la-barra-de-título)). Nada más hacer clic en un menú del panel
+  izquierdo, **Ctrl+↑** o **Ctrl+←** lo acerca un puesto al principio, y **Ctrl+↓** o **Ctrl+→** un puesto
+  al final. Nada más cambia: el menú principal sigue siendo el mismo, cada botón lleva adonde llevaba y
+  **Ctrl+Z** devuelve los menús a su sitio. En el disco, el menú principal va primero y luego los demás en
+  este orden.
 
 Un disco puede tener todos los menús que quieras: uno para los capítulos, otro para los idiomas, otro para
 los extras… Los botones llevan de uno a otro.
