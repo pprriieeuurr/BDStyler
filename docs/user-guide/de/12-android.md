@@ -79,9 +79,14 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     als durch dieses Feld geändert wurde, etwa durch Ziehen. Wenn Sie die Zahl antippen oder eine Änderung
     rückgängig machen, werden diese Grenzen neu bestimmt: von der Stelle aus, an der das Element dann
     steht.
-  * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest
-    (auch automatische Kapitel oder die der Datei), seine Tonspuren und Untertitel und was an seinem Ende
-    geschieht. Unter jeder Untertitelspur, die aus einem Text gezeichnet wird (eine Untertiteldatei, eine
+  * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest (auch
+    automatische Kapitel oder die der Datei), die Seiten seines Kapitelmenüs (**Kapitelmenü erzeugen**, danach
+    **Kapitelmenü aktualisieren**, wenn sich die Kapitel ändern: Seiten mit 3 Spalten und 2 Zeilen, **Zurück**
+    zum Hauptmenü, das Aussehen des Hauptmenüs, kein Bild des Videos; siehe
+    [Menüs](06-menus.md#menüs-verwalten), die Seiten wurden noch auf keinem Player ausprobiert, und nichts führt
+    zur ersten, bis Sie eine Schaltfläche **Zu einem Menü wechseln** dorthin hinzufügen), seine Tonspuren und
+    Untertitel und was an seinem Ende geschieht.
+    Unter jeder Untertitelspur, die aus einem Text gezeichnet wird (eine Untertiteldatei, eine
     Textspur des Videos), geben **Buchstabenfarbe** und **Buchstabengröße** ihr ein eigenes Aussehen statt
     dem der Disc (seit 1.5.0); eine kopierte Bildspur behält ihre Bilder, und ein Hinweis sagt das.
     **Verschiebung (ms)** verschiebt die ganze Spur zeitlich, für jede Spur, die auf die Disc kommt, auch

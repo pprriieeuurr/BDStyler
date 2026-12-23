@@ -75,8 +75,14 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     sobrepasa o es más largo que él, y cuando el elemento fue cambiado por algo distinto de ese campo, por
     ejemplo al arrastrarlo. Si tocas el número o deshaces un cambio, esos límites se toman de nuevo desde
     donde está el elemento entonces.
-  * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos
-    automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final. Bajo cada
+  * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos automáticos,
+    o los del archivo), las páginas de su menú de capítulos (**Generar el menú de capítulos**, y después
+    **Actualizar el menú de capítulos** cuando los capítulos cambian: páginas de 3 columnas por 2 filas,
+    **Volver** al menú principal, el aspecto del menú principal, sin imagen del vídeo; consulta [Los
+    menús](06-menus.md#gestionar-los-menús), las páginas todavía no se han probado en un reproductor, y nada
+    lleva a la primera hasta que añades un botón **Ir a un menú** hacia ella), sus pistas de audio y sus
+    subtítulos, y lo que ocurre al final.
+    Bajo cada
     pista de subtítulos dibujada a partir de un texto (un archivo de subtítulos, una pista de texto del vídeo),
     **Color de las letras** y **Tamaño de las letras** le dan un aspecto propio en lugar del del disco (desde
     la 1.5.0); una pista de imágenes copiada conserva las imágenes que tiene, y una nota lo dice. **Desfase

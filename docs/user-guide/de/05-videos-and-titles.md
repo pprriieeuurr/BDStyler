@@ -218,6 +218,21 @@ Zwei Kapitel können nicht zum selben Zeitpunkt beginnen, und keines nach dem En
 lehnt das ab und sagt, warum. Lassen Sie das erste Kapitel bei `00:00:00.000` beginnen, am Anfang des
 Videos, wie Player es erwarten.
 
+Unter der Liste erstellt **Kapitelmenü erzeugen…** (seit 2.2.0) die Seiten eines Menüs mit einer
+Schaltfläche für jedes Kapitel, mit den Schaltflächen **Vorherige**, **Nächste** und **Zurück** zwischen den
+Seiten, damit Sie bei einem Titel mit vielen Kapiteln die Schaltflächen nicht einzeln platzieren müssen. Es
+fragt, wie viele Spalten und Zeilen eine Seite hat (zum Einstieg 3 mal 2, höchstens 5 mal 4), zu welchem
+Menü **Zurück** führt und, als Experiment, ob jede Schaltfläche ein Bild des Videos zeigt; die Seiten werden
+nach Ihrem letzten Menü hinzugefügt, in einem Schritt zum Rückgängigmachen, im Aussehen Ihres Hauptmenüs.
+**Noch führt nichts zu ihnen**: Fügen Sie in dem Menü, in dem Sie sie haben möchten, eine Schaltfläche **Zu
+einem Menü wechseln** zur ersten Seite hinzu ([Schaltflächen](07-buttons.md)). Die Schaltfläche braucht ein
+Video mit mindestens zwei Kapiteln und ein Projekt, das ein Menü hat. Wenn Sie die Kapitel danach ändern,
+heißt dieselbe Schaltfläche **Kapitelmenü aktualisieren**: Sie fügt die Schaltflächen und die Seiten hinzu
+oder nimmt sie weg, die die Kapitel brauchen, und lässt in Ruhe, was Sie an den Seiten geändert haben. Die
+Prüfungen vor der Kompilierung warnen, wenn die Seiten nicht mehr aktuell sind, und derselbe Befehl steht
+im Rechtsklickmenü des Titels und im Menü **Titel** der Menüleiste. Diese Seiten wurden noch auf keinem
+Player ausprobiert ([Menüs](06-menus.md#menüs-verwalten) sagt, was sie sind und was man mit ihnen tut).
+
 #### Kapitel im Bild setzen
 
 Über der Liste zeigt der Bereich **das Bild des Videos** zu einem Zeitpunkt, damit Sie ein Kapitel dorthin

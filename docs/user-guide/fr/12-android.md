@@ -78,9 +78,14 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     ou est plus long que le menu, et après que l'élément a été modifié autrement que par ce champ, par
     exemple en le faisant glisser. Si vous touchez le nombre ou annulez une modification, ces limites sont
     reprises à partir de l'endroit où se trouve alors l'élément.
-  * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des
-    chapitres automatiques, ou ceux du fichier), ses pistes audio et ses sous-titres, et ce qui se passe à
-    sa fin. Sous chaque piste de sous-titres dessinée à partir d'un texte (un fichier de sous-titres, une
+  * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des chapitres
+    automatiques, ou ceux du fichier), les pages de son menu de chapitres (**Générer le menu de chapitres**,
+    puis **Mettre à jour le menu de chapitres** quand les chapitres changent : des pages de 3 colonnes sur 2
+    lignes, **Retour** au menu principal, l'aspect du menu principal, pas d'image de la vidéo ; voir [Les
+    menus](06-menus.md#gérer-les-menus), les pages n'ont pas encore été essayées sur un lecteur, et rien ne mène
+    à la première avant que vous ajoutiez un bouton **Aller à un menu** vers elle), ses pistes audio et ses
+    sous-titres, et ce qui se passe à sa fin.
+    Sous chaque piste de sous-titres dessinée à partir d'un texte (un fichier de sous-titres, une
     piste texte de la vidéo), **Couleur des lettres** et **Taille des lettres** lui donnent un aspect à
     elle au lieu de celui du disque (depuis la 1.5.0) ; une piste en images copiée garde les images
     qu'elle a, et une note le dit. **Décalage (ms)** déplace toute la piste dans le temps, pour toute piste

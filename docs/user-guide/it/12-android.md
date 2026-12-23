@@ -75,9 +75,14 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     termina pochi pixel prima, lo supera o è più lungo di esso, e dopo che l'elemento è stato modificato
     da qualcosa di diverso da quel campo, per esempio trascinandolo. Se tocchi il numero o annulli una
     modifica, quei limiti vengono ripresi da dove si trova allora l'elemento.
-  * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli
-    automatici, o quelli del file), le sue tracce audio e i suoi sottotitoli, e che cosa succede alla
-    fine. Sotto ogni traccia di sottotitoli disegnata da un testo (un file di sottotitoli, una traccia di
+  * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli automatici,
+    o quelli del file), le pagine del suo menu dei capitoli (**Genera il menu dei capitoli**, poi **Aggiorna il
+    menu dei capitoli** quando i capitoli cambiano: pagine di 3 colonne per 2 righe, **Indietro** verso il menu
+    principale, l'aspetto del menu principale, nessuna immagine del video; vedi [I
+    menu](06-menus.md#gestire-i-menu), le pagine non sono ancora state provate su un lettore, e niente porta
+    alla prima finché non aggiungi un pulsante **Vai a un menu** verso di essa), le sue tracce audio e i suoi
+    sottotitoli, e che cosa succede alla fine.
+    Sotto ogni traccia di sottotitoli disegnata da un testo (un file di sottotitoli, una traccia di
     testo del video), **Colore delle lettere** e **Dimensione delle lettere** le danno un aspetto proprio
     invece di quello del disco (dalla 1.5.0); una traccia a immagini copiata mantiene le immagini che ha, e
     una nota lo dice. **Sfasamento (ms)** sposta tutta la traccia nel tempo, per ogni traccia che va sul

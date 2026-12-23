@@ -19,6 +19,34 @@ hanno [un capitolo a sé](07-buttons.md).
 Un disco può avere tutti i menu che vuoi: uno per i capitoli, uno per le lingue, uno per gli extra… I
 pulsanti portano dall'uno all'altro.
 
+**Le pagine di un menu dei capitoli.** Quando un titolo ha molti capitoli, **Genera il menu dei capitoli…** (sotto
+i capitoli, nella scheda **Titolo**, [Video e titoli](05-videos-and-titles.md#capitoli)) crea le pagine al posto
+tuo, dalla 2.2.0: ognuna è un menu a sé, chiamato «Pagina 1 — *Titolo*», «Pagina 2 — *Titolo*»… (il numero viene
+per primo, perché il riquadro di sinistra, che taglia un nome lungo alla fine, permetta comunque di distinguere le
+pagine), con un pulsante per ogni capitolo e, sotto, **Precedente**, **Indietro** e **Successivo**. Sono menu
+come gli altri, e puoi aprirli e modificarli come vuoi. Che cosa sapere su di essi (non ancora provati su un
+lettore):
+
+* Vengono aggiunti dopo il tuo ultimo menu, con l'aspetto del menu principale: sfondo, pulsanti e carattere
+  vengono copiati. **La musica di un menu non viene copiata**, perché ogni pagina è un clip a sé.
+* **Niente porta alla prima pagina**: metti un pulsante con l'azione **Vai a un menu** verso di essa nel menu in
+  cui la vuoi ([Pulsanti](07-buttons.md)).
+* Quando i capitoli cambiano, **Aggiorna il menu dei capitoli** aggiorna i pulsanti creati da BDStyler, aggiunge o
+  toglie pagine in fondo e lascia le tue modifiche: decorazioni, testi, sfondi, i pulsanti che hai creato e il menu
+  a cui porta **Indietro**. Un pulsante che riproduce un capitolo del titolo, o che porta alla pagina precedente o
+  successiva, conta come creato da BDStyler anche se l'hai creato tu, e uno di cui hai cambiato l'etichetta
+  riprende il nome del suo capitolo. Il numero di colonne e di righe non può cambiare durante un aggiornamento:
+  elimina le pagine e generale di nuovo.
+* Se elimini una pagina a mano, **Aggiorna il menu dei capitoli** la ricrea, e i pulsanti che portavano ad essa
+  vengono diretti verso le pagine che restano. Un tuo pulsante che portava a una pagina che un aggiornamento
+  toglie, dopo non punta più a nulla: dirigilo verso un'altra pagina.
+* Se elimini il titolo, le sue pagine restano, con pulsanti che non portano da nessuna parte: eliminale come
+  qualsiasi menu. Un modello che crei da un progetto conserva le sue pagine: quando in ogni slot c'è un video,
+  aggiornale con **Aggiorna il menu dei capitoli**.
+* Le immagini del video sui pulsanti sono un esperimento (la finestra **Genera** ha una casella per esse); un
+  pulsante di una pagina è come gli altri per la **Tavolozza dei colori**, che ne cambia i colori insieme a
+  quelli degli altri menu.
+
 ## Le proprietà di un menu
 
 Fai clic su una parte vuota del menu (o premi **Esc**): la scheda **Proprietà** del riquadro di destra

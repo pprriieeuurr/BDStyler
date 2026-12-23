@@ -19,6 +19,37 @@ außer den Schaltflächen, die [ein eigenes Kapitel](07-buttons.md) haben.
 Eine Disc kann beliebig viele Menüs haben: eines für die Kapitel, eines für die Sprachen, eines für die
 Extras … Schaltflächen führen von einem zum anderen.
 
+**Die Seiten eines Kapitelmenüs.** Wenn ein Titel viele Kapitel hat, erstellt **Kapitelmenü erzeugen…** (unter
+den Kapiteln auf der Registerkarte **Titel**, [Videos und Titel](05-videos-and-titles.md#kapitel)) die Seiten
+für Sie, seit 2.2.0: Jede ist ein eigenes Menü mit dem Namen „Seite 1 — *Titel*“, „Seite 2 — *Titel*“ … (die
+Nummer steht vorn, damit der linke Bereich, der einen langen Namen an seinem Ende abschneidet, die Seiten
+trotzdem unterscheidet), mit einer Schaltfläche für jedes Kapitel und darunter
+**Vorherige**, **Zurück** und **Nächste**. Es sind Menüs wie die anderen, und Sie können sie öffnen und nach
+Belieben ändern. Was man über sie wissen sollte (noch auf keinem Player ausprobiert):
+
+* Sie werden nach Ihrem letzten Menü hinzugefügt, im Aussehen des Hauptmenüs: sein Hintergrund, seine
+  Schaltflächen und seine Schrift werden kopiert. **Die Musik eines Menüs wird nicht kopiert**, denn jede
+  Seite ist ein eigener Clip.
+* **Nichts führt zur ersten Seite**: Setzen Sie in dem Menü, in dem Sie sie haben möchten, eine Schaltfläche
+  mit der Aktion **Zu einem Menü wechseln** dorthin ([Schaltflächen](07-buttons.md)).
+* Wenn sich die Kapitel ändern, bringt **Kapitelmenü aktualisieren** die Schaltflächen, die BDStyler
+  erstellt hat, auf den neuen Stand, fügt am Ende Seiten hinzu oder nimmt sie weg und lässt Ihre Änderungen
+  in Ruhe: Dekorationen, Texte, Hintergründe, die Schaltflächen, die Sie erstellt haben, und das Menü, zu
+  dem **Zurück** führt. Eine Schaltfläche, die ein Kapitel des Titels abspielt oder zur Seite davor oder
+  danach führt, gilt als von BDStyler erstellt, auch wenn Sie sie selbst erstellt haben, und eine, deren
+  Beschriftung Sie geändert haben, bekommt wieder den Namen ihres Kapitels. Die Zahl der Spalten und Zeilen
+  lässt sich beim Aktualisieren nicht ändern: Löschen Sie die Seiten und erzeugen Sie sie neu.
+* Wenn Sie eine Seite von Hand löschen, erstellt **Kapitelmenü aktualisieren** sie neu, und die
+  Schaltflächen, die zu ihr führten, werden auf die Seiten gerichtet, die bleiben. Eine Schaltfläche von
+  Ihnen, die zu einer Seite führte, die eine Aktualisierung wegnimmt, zeigt danach auf nichts: Richten Sie
+  sie auf eine andere Seite.
+* Wenn Sie den Titel löschen, bleiben seine Seiten, mit Schaltflächen, die ins Leere führen: Löschen Sie sie
+  wie jedes Menü. Eine Vorlage, die Sie aus einem Projekt machen, behält ihre Seiten: Sobald in jedem
+  Platz ein Video ist, bringen Sie sie mit **Kapitelmenü aktualisieren** auf den neuen Stand.
+* Bilder des Videos auf den Schaltflächen sind ein Experiment (das Fenster **Kapitelmenü erzeugen** hat ein
+  Kästchen dafür); eine Schaltfläche einer Seite ist für die **Farbpalette** wie jede andere und ändert ihre
+  Farben mit denen der anderen Menüs.
+
 ## Die Eigenschaften eines Menüs
 
 Klicken Sie auf einen leeren Teil des Menüs (oder drücken Sie **Esc**): Die Registerkarte

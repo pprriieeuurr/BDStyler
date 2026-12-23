@@ -215,6 +215,20 @@ Dos capítulos no pueden empezar en el mismo instante, ni después del final del
 dice por qué. Haz que el primer capítulo empiece en `00:00:00.000`, al principio del vídeo, como esperan
 los reproductores.
 
+Bajo la lista, **Generar el menú de capítulos…** (desde la 2.2.0) crea las páginas de un menú con un botón por
+cada capítulo, con botones **Anterior**, **Siguiente** y **Volver** entre las páginas, para que no tengas que
+colocar los botones uno a uno cuando un título tiene muchos capítulos. Pregunta cuántas columnas y filas tiene una
+página (3 por 2 para empezar, como máximo 5 por 4), a qué menú lleva **Volver** y, como experimento, si cada
+botón muestra una imagen del vídeo; las páginas se añaden después de tu último menú, en un solo paso de
+deshacer, con el aspecto de tu menú principal. **Todavía nada lleva a ellas**: añade un botón **Ir a un menú**
+hacia la primera página, en el menú donde la quieras ([Los botones](07-buttons.md)). El botón necesita un vídeo
+con al menos dos capítulos, y un proyecto que tenga un menú. Cuando cambias los capítulos después, el mismo botón
+dice **Actualizar el menú de capítulos**: añade o quita los botones y las páginas que los capítulos necesitan, y
+no toca lo que hayas cambiado en las páginas. Las comprobaciones previas a la compilación avisan cuando las
+páginas están desfasadas, y el mismo comando está en el menú del clic derecho del título y en el menú **Títulos**
+de la barra de menús. Estas páginas todavía no se han probado en un reproductor
+([Los menús](06-menus.md#gestionar-los-menús) explica qué son y qué hacer con ellas).
+
 #### Colocar los capítulos en la imagen
 
 Encima de la lista, el panel muestra **la imagen del vídeo** en un instante, para que puedas poner un
