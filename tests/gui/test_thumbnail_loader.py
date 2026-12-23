@@ -1,4 +1,4 @@
-"""The loader of the pictures that buttons show of their videos (issue 1, since 2.1.0): which
+"""The loader of the pictures that buttons show of their videos (issue 1, since 2.2.0): which
 pictures it asks for and when, one extraction at a time, what it remembers, and that it ends clean.
 The extraction is the fake of ``conftest.py``, which serves a thumbnail at the size of its box and
 colours it with its instant.

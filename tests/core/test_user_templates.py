@@ -468,6 +468,9 @@ def test_the_format_is_read_in_the_file_not_in_its_name(
         b"ffconcat version 1.0\nfile '/etc/passwd'\n",
         b"ID3\x04\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00#EXTM3U\n",  # behind a tag
         b"<svg xmlns='http://www.w3.org/2000/svg'/>",
+        # a manifest of DASH that starts like a sound: ffmpeg reads the manifest
+        b"<!--ftypjp2 -->\n<MPD xmlns='urn:mpeg:dash:schema:mpd:2011'/>",
+        b"ID3\x03\x00\x10\x00\x00\x00\x00<!--123456fLaC -->\n<MPD/>",
     ],
 )
 def test_a_playlist_or_a_drawing_with_links_is_refused(content: bytes, tmp_path: Path) -> None:
@@ -529,6 +532,39 @@ def test_what_is_not_a_template_is_refused(tmp_path: Path) -> None:
 def test_a_template_of_a_later_version_says_so(received: Path, replaced: dict[str, int]) -> None:
     with pytest.raises(TemplateError, match="plus récente"):
         read_template(rewritten(received, **replaced))
+
+
+def test_a_relative_settings_folder_gives_absolute_copies(
+    tmp_path: Path, files: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    template = TemplateStore(Path("config")).add(holiday(files), "Relative")
+    assert all(path.is_absolute() for path in project_paths(template.build()))
+
+
+@pytest.mark.parametrize("where", ["titles", "menus", "elements"])
+def test_an_identifier_used_twice_is_refused(received: Path, where: str) -> None:
+    project = json.loads(contents(received)["template.json"])["project"]
+    if where == "titles":
+        project["titles"].append(dict(project["titles"][0]))
+    elif where == "menus":
+        project["menus"][1]["id"] = project["menus"][0]["id"]
+    else:
+        elements = project["menus"][0]["elements"]
+        elements[1]["id"] = elements[0]["id"]
+    with pytest.raises(TemplateError, match="Identifiant en double"):
+        read_template(rewritten(received, project=project))
+
+
+@pytest.mark.parametrize("key", ["name", "description", "project"])
+def test_characters_that_nothing_can_write_are_refused(received: Path, key: str) -> None:
+    data = json.loads(contents(received)["template.json"])
+    if key == "project":
+        data["project"]["menus"][0]["name"] = "a\ud800"
+    else:
+        data[key] = "a\ud800"
+    with pytest.raises(TemplateError, match="surrogates not allowed"):
+        read_template(rewritten(received, **{key: data[key]}))
 
 
 @pytest.mark.parametrize("project", [None, [], {"menus": "none"}, {"menus": [{"elements": 3}]}])

@@ -1,4 +1,4 @@
-"""The picture of a video in a button, for the drawing without Qt (experimental, since 2.1.0).
+"""The picture of a video in a button, for the drawing without Qt (experimental, since 2.2.0).
 
 The picture is a :class:`~bdstyler.encoders.ffmpeg.Frame` that was extracted at the size of its
 box (:mod:`bdstyler.core.thumbnail_area`), so it is laid as it is, one pixel on one pixel: it is

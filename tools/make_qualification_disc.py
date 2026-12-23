@@ -68,10 +68,10 @@ the colors, the places and the forced flag experimental, not tried on a player y
 ``qualification_formats.py``, checklist Q), alone too. ``--image-buttons``: pictures on the six
 buttons of the main menu, one for each state, one for the three states with a border of its own in
 each, one with transparent parts on a plate, a smooth one of many colors, one that is not found
-and none (since 2.1.0, not tried on a player yet; ``qualification_buttons.py``, checklist S), alone
+and none (since 2.2.0, not tried on a player yet; ``qualification_buttons.py``, checklist S), alone
 too. ``--thumbnails``: five buttons show a video, the four of the "Chapitres" menu the movie at
 their chapter and "Bonus" the bonus, the picture burned in the background of the menu with a hole
-in the button over it (since 2.1.0, not tried on a player yet; ``qualification_thumbnails.py``,
+in the button over it (since 2.2.0, not tried on a player yet; ``qualification_thumbnails.py``,
 checklist T), alone too.
 Return code: 0 if all the checks pass.
 """

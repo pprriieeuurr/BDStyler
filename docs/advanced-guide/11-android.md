@@ -110,7 +110,7 @@ alone, one operation each, and undone by going back to a copy made before.
   text of an AC-3 track that would be copied says that it is **encoded again to set the volume** once the
   setting is on, as the plan does. The plan and the writer are those of the computer, so a phone that
   compiles a project with the setting measures each sound with `ebur128`, the filter of its own ffmpeg, then
-  applies a constant gain, as a computer does ([Loudness normalisation](02-video-and-audio.md#loudness-normalisation)).
+  applies a constant gain, as a computer does ([Loudness normalization](02-video-and-audio.md#loudness-normalization)).
   **No phone has measured or compiled a sound this way**: the CI of the application lists neither the
   `ebur128` filter nor the `volume` one of the ffmpeg it builds, as it does the filters above.
 * **The look of the subtitles (#10, since 1.5.0)**: the **Disc** tab has a **Subtitle outline** and a
@@ -241,7 +241,7 @@ same name is drawn again, and a button without a picture keeps the name it alway
 the box without any picture and the editor says nothing is wrong: the editor never fails for a picture. The
 **compilation** is stricter: with a picture that is there and no ffmpeg, it stops and says so, as for the
 other pictures of a menu. A project made on a computer with pictures on its buttons opens on the phone (schema 8), and a
-version of the application before 2.1.0 refuses it ([the project file](../reference/project-file.md#the-schemas)).
+version of the application before 2.2.0 refuses it ([the project file](../reference/project-file.md#the-schemas)).
 None of it has been tried on a phone, and the buttons with a picture are **not tried on a player yet**.
 
 A button that shows a **video thumbnail** (experimental) keeps its play sign in the editor of the phone, which

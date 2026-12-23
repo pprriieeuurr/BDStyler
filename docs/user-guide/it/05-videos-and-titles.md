@@ -71,7 +71,7 @@ il file, dopo averlo sostituito o dopo aver sistemato ffmpeg.
 Seleziona un titolo nel riquadro di sinistra: la scheda **Titolo** del riquadro Proprietà, a destra, mostra
 tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica si annulla con **Ctrl+Z**.
 
-![La scheda Titolo: il nome, il file e la sua analisi, se il titolo avvia il disco e che cosa succede alla sua fine, i capitoli e le tracce audio e di sottotitoli](../../images/title-panel.png)
+![La scheda Titolo: il nome, il file e la sua analisi, se il titolo avvia il disco e che cosa succede alla sua fine, i capitoli e le tracce audio e di sottotitoli](../../images/it/title-panel.webp)
 
 ### Nome, file e analisi
 
@@ -427,7 +427,7 @@ può misurare non riceve nessun guadagno, e una traccia AC-3 che la casella codi
 codificata di nuovo.
 
 Il livello è stato verificato con una misura software, entro circa 1 LU, e **non è ancora stato provato su
-un lettore**. [Dettagli](../../advanced-guide/02-video-and-audio.md#loudness-normalisation).
+un lettore**. [Dettagli](../../advanced-guide/02-video-and-audio.md#loudness-normalization).
 
 ### Sottotitoli
 

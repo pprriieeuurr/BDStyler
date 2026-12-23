@@ -488,7 +488,7 @@ def test_the_key_of_a_picture(analysed_title: TitleFactory) -> None:
 
 
 def test_a_key_of_the_first_six_fields_is_a_preview() -> None:
-    # the fields that came with the thumbnails (2.1.0) have a default: older callers still work
+    # the fields that came with the thumbnails (2.2.0) have a default: older callers still work
     key = FrameKey(Path("film.mkv"), (1, 2), 0, 1000, 640, False)
     assert (key.height, key.fit) == (None, FrameFit.WIDTH)
     assert key == FrameKey(Path("film.mkv"), (1, 2), 0, 1000, 640, False, None, FrameFit.WIDTH)

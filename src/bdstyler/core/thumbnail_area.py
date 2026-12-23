@@ -20,7 +20,7 @@ rounding. It draws nothing and imports no Qt.
   number).
 
 Experimental: a thumbnail burned in the menu, and the large transparent area of the pictures of
-its button, have not been tried on a player yet (since 2.1.0).
+its button, have not been tried on a player yet (since 2.2.0).
 
 The padding is that of the *largest* border of the three states, so that the picture does not
 move when the selection does. For the border that the buttons of every template have (at most 4

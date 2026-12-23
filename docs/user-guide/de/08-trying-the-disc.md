@@ -23,7 +23,7 @@ Drücken Sie erneut **F5** oder klicken Sie auf **Bearbeiten**, um zum Bearbeite
 | **Bild auf** | Zurück | vorheriges Kapitel des laufenden Titels |
 | **Ende** | | springt ans Ende des laufenden Titels, um zu sehen, was danach kommt |
 
-![Die Simulation: der erste Titel, aus dem Menü gestartet und bei seinem zweiten Kapitel angehalten, mit seinen Kapiteln, den gewählten Spuren und den Tasten der Fernbedienung](../../images/simulation.png)
+![Die Simulation: der erste Titel, aus dem Menü gestartet und bei seinem zweiten Kapitel angehalten, mit seinen Kapiteln, den gewählten Spuren und den Tasten der Fernbedienung](../../images/de/simulation.webp)
 
 ## Was Sie sehen
 

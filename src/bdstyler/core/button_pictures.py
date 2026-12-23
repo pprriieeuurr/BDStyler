@@ -1,6 +1,6 @@
 """The pictures of the buttons that the disc would be burned without.
 
-A button shows the picture of its style (``ButtonStyle.image_for``, since 2.1.0). One that is
+A button shows the picture of its style (``ButtonStyle.image_for``, since 2.2.0). One that is
 missing, or that cannot be read, is not drawn: the button is burned as a plain box — its fill,
 its border and its text, as every button was before pictures — so that it stays usable; and the
 user is told before the disc is made, as for the other pictures of the menus

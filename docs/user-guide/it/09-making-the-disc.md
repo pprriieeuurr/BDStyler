@@ -8,7 +8,7 @@ Apri la finestra **Compila il disco** con **Compila** nella barra degli strument
 disco** o **Ctrl+Maiusc+B**. Prima salva il progetto: BDStyler salva una copia delle tue modifiche prima
 di compilare, ma un progetto salvato è più sicuro.
 
-![La finestra Compila il disco una volta scritto il disco: le verifiche, il registro e i pulsanti che aprono la cartella, diagnosticano o masterizzano il disco](../../images/compile-dialog.png)
+![La finestra Compila il disco una volta scritto il disco: le verifiche, il registro e i pulsanti che aprono la cartella, diagnosticano o masterizzano il disco](../../images/it/compile-dialog.webp)
 
 ## Output
 
@@ -188,7 +188,8 @@ scelto: se un disco è troppo grande per un BD-25, viene indicato, con il consig
 BD-50.
 
 * **Apri la cartella** mostra la cartella del disco.
-* **Diagnostica il disco** lo verifica (vedi sotto).
+* **Diagnostica il disco** chiude questa finestra e verifica il disco (vedi sotto). Per masterizzarlo dopo,
+  usa **File › Masterizza un'immagine ISO**.
 * **Masterizza il disco…** masterizza l'immagine ISO (vedi [Masterizzare](10-burning.md)), su tutti i dischi
   che chiedi ([Masterizzare più copie](10-burning.md#masterizzare-più-copie)). Senza un'immagine ISO,
   masterizza invece la cartella del disco, tramite un'immagine temporanea che BDStyler scrive prima e
@@ -208,7 +209,7 @@ la include). Falla prima di masterizzare: un minuto ora può salvare un disco.
   **Cartella…** o **Immagine ISO…**; seleziona **Confronta con il progetto aperto** per verificarlo rispetto
   al progetto che hai aperto. Poi fai clic su **Diagnostica**.
 
-![La diagnostica di un disco: ciò che contiene, le verifiche dei giudici indipendenti e ciò che libbluray ne fa](../../images/diagnosis.png)
+![La diagnostica di un disco: ciò che contiene, le verifiche dei giudici indipendenti e ciò che libbluray ne fa](../../images/it/diagnosis.webp)
 
 Il rapporto dice ciò che il disco contiene (titoli, menu, tracce), ogni verifica fatta e il suo
 risultato, ciò che libbluray ha trovato, e ciò che nessuna di queste verifiche può dimostrare: solo un

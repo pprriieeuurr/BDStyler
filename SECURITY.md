@@ -18,10 +18,11 @@ the 1.2 line). Since 1.0.0:
 
 | Line | Latest release | Fixes until |
 |---|---|---|
-| 2.0 | 2.0.0 | one week after the publication of 2.1.0 (a beta or a release candidate does not count) |
-| 1.6 | 1.6.2 | 2026-12-29 (2.0.0 was published on 2026-12-22) |
-| 1.5 | 1.5.3 | 2026-12-25 (1.6.0 was published on 2026-12-18) |
-| 1.4 | 1.4.7 | 2026-12-25 (1.5.0 was published on 2026-12-18) |
+| 2.1 | 2.1.2 | one week after the publication of 2.2.0 (a beta or a release candidate does not count) |
+| 2.0 | 2.0.2 | 2026-12-30 (2.1.0 was published on 2026-12-23) |
+| 1.6 | 1.6.4 | 2026-12-29 (2.0.0 was published on 2026-12-22) |
+| 1.5 | 1.5.5 | 2026-12-25 (1.6.0 was published on 2026-12-18) |
+| 1.4 | 1.4.9 | 2026-12-25 (1.5.0 was published on 2026-12-18) |
 | 1.3 | 1.3.4 | 2026-12-18 (1.4.0 was published on 2026-12-13) |
 | 1.2 | 1.2.6 | 2026-12-18 (1.3.0 was published on 2026-12-12) |
 | 1.1 | 1.1.8 | 2026-12-18 (1.2.0 was published on 2026-12-11) |
@@ -61,8 +62,10 @@ is not what the continuous integration built.
   statistics and no error reports. The links of its **Help** (a page of the File view, a menu on macOS)
   are handed to your browser, when you ask for them. (Installing from source uses `pip`, which downloads; the application does not.)
 * **Its own files** stay in its configuration folder (see the [README](README.md#download)): the
-  preferences, the journal, and the copies of unsaved changes. The journal and those copies name the
-  files and folders you worked on; they are never sent, and nothing but BDStyler reads them.
+  preferences, the journal, the copies of unsaved changes, your templates, the pictures and musics of the
+  projects made from them, and the links of your templates to files of the computer. The journal, the
+  recovery copies and the links name files and folders of yours; they are never sent, and nothing but
+  BDStyler reads them. A linked file is only read.
 * **Your files.** A compilation writes into the output folder you chose, which must be empty or absent,
   and next to the ISO image you named; a failed or cancelled compilation removes only what it created.
   Project files are JSON: they are read as data, never executed, and what they hold is bounded when

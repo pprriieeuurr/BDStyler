@@ -67,7 +67,7 @@ page (and on **Home**, which shows the first ones of that list). Choose it on **
 What a template keeps:
 
 * the menus, with their pictures and their music (a looping video background becomes a solid color), their
-  guides, the groups of their elements and the effects of these; from 2.1.0, the pictures of the buttons
+  guides, the groups of their elements and the effects of these; from 2.2.0, the pictures of the buttons
   too (the one that the three states of a button share, and the one of each state), which are kept in the
   file as any other picture of the template;
 * the titles, each one as an empty slot with its name and what it plays when it ends; the buttons still
@@ -77,6 +77,25 @@ What a template keeps:
   margin, box and font; a font that another computer lacks is kept, and announced there as missing).
 
 What it does not keep: the videos, the subtitles, the chapters, and the other settings of the disc.
+
+### Linked pictures and musics
+
+**Save as template** lists the pictures and the musics of the menus, each with a box. A checked file stays
+**linked**: a project made from the template — on the **New** page, or with
+[`bdstyler-cli new`](07-command-line.md#new-a-project-from-a-template-and-videos) — reads that file itself,
+so that what it holds when the disc is compiled is what the disc shows. This is how a thumbnail made anew for
+each disc comes into every project without touching the template.
+
+* The boxes are unchecked, but for the files that the template being replaced linked to. A file that is
+  already a copy made by BDStyler for a project of a template has no box, unless that template linked to it.
+* The template keeps a **copy** of each linked file, as it does for the others. It takes the place of a
+  linked file that is missing, unreadable or of another kind, and the window says so (the command line
+  stops, unless `--use-copies`). It is also what **Export…** shares.
+* The links are not in the `.bdtemplate` file: they are written beside the templates, in the
+  `template-links` folder ([Files and settings](06-files-and-settings.md#the-configuration-folder)), so a
+  template that is shared carries no path of your computer, and one that you receive carries no link.
+  Renaming a template keeps its links; deleting it removes them; and a template file changed otherwise than
+  by BDStyler (replaced by hand, for instance) loses them.
 
 ### The `.bdtemplate` file
 
@@ -98,7 +117,7 @@ several places, by several buttons for instance, is stored once.
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "2.1.0",
+  "app_version": "2.1.2",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
   "schema_version": 8,
@@ -109,7 +128,7 @@ several places, by several buttons for instance, is stored once.
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes. A template has the schema of the project file: one saved by
-2.1.0 is schema 8 (the pictures of the buttons are in it, whether or not it has any), and BDStyler
+2.2.0 is schema 8 (the pictures of the buttons are in it, whether or not it has any), and BDStyler
 2.0.0 and the releases before it refuse it. One saved by 2.0.0 is schema 7 (the
 [effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) are in it), and BDStyler 1.6
 and the releases before it, 2.0.0b3 and the earlier betas of 2.0 refuse it. One

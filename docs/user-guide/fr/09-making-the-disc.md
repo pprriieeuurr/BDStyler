@@ -8,7 +8,7 @@ Ouvrez la boîte **Compiler le disque** avec **Compiler** dans la barre d'outils
 disque** ou **Ctrl+Maj+B**. Enregistrez d'abord votre projet : BDStyler garde une copie de vos
 modifications avant de compiler, mais un projet enregistré est plus sûr.
 
-![La boîte Compiler le disque une fois le disque écrit : les vérifications, le journal, et les boutons qui ouvrent le dossier, diagnostiquent ou gravent le disque](../../images/compile-dialog.png)
+![La boîte Compiler le disque une fois le disque écrit : les vérifications, le journal, et les boutons qui ouvrent le dossier, diagnostiquent ou gravent le disque](../../images/fr/compile-dialog.webp)
 
 ## Sortie
 
@@ -186,7 +186,8 @@ la progression, le journal et les boutons restent visibles.
 disque trop grand pour un BD-25 est signalé, avec le conseil de le graver sur un BD-50.
 
 * **Ouvrir le dossier** montre le dossier du disque.
-* **Diagnostiquer le disque** le vérifie (ci-dessous).
+* **Diagnostiquer le disque** ferme cette boîte et vérifie le disque (ci-dessous). Pour le graver ensuite,
+  passez par **Fichier › Graver une image ISO**.
 * **Graver le disque…** grave l'image ISO (voir [Graver](10-burning.md)), sur autant de disques que vous
   en demandez ([Graver plusieurs copies](10-burning.md#graver-plusieurs-copies)). Sans image ISO, il grave
   le dossier du disque à la place, par une image temporaire que BDStyler écrit d'abord et efface ensuite
@@ -206,7 +207,7 @@ votre ffprobe l'inclut). Faites-le avant de graver : une minute maintenant peut 
   disque avec **Dossier…** ou **Image ISO…** ; cochez **Comparer au projet ouvert** pour le vérifier par
   rapport au projet ouvert. Cliquez ensuite sur **Diagnostiquer**.
 
-![Le diagnostic d'un disque : ce qu'il contient, les vérifications des juges indépendants, et ce qu'en fait libbluray](../../images/diagnosis.png)
+![Le diagnostic d'un disque : ce qu'il contient, les vérifications des juges indépendants, et ce qu'en fait libbluray](../../images/fr/diagnosis.webp)
 
 Le rapport dit ce que contient le disque (titres, menus, pistes), chaque vérification faite et son
 résultat, ce qu'a trouvé libbluray, et ce qu'aucune de ces vérifications ne peut prouver : seul un

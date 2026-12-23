@@ -144,7 +144,7 @@ class TestOptions:
             "--thumbnails",
             "five buttons show a picture of a video",
             "'Chapitres'",
-            "since 2.1.0",
+            "since 2.2.0",
             "not tried on a player",
             *(f"--{name}" for name in OTHERS),
             "--cadence",
@@ -300,7 +300,7 @@ class TestTheMainScript:
         self, main: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         text = sheet_of(main, tmp_path, monkeypatch, thumbnails=True)
-        assert "**Thumbnails** (`--thumbnails`, since 2.1.0" in text
+        assert "**Thumbnails** (`--thumbnails`, since 2.2.0" in text
         assert "not tried on a player yet" in text.split("## Software checks")[0]
         assert "### T. A frame of a video in the buttons" in text
         for other in "GHIJKLMNOPQS":
@@ -313,7 +313,7 @@ class TestTheMainScript:
         text = " ".join(" ".join(tool.banner()).split())
         for wanted in (
             "`--thumbnails`",
-            "since 2.1.0",
+            "since 2.2.0",
             "not tried on a player yet",
             "five buttons keep their texts and their actions",
             'the four of the "Chapitres" menu the movie one second after the start of their '
@@ -348,7 +348,7 @@ class TestTheMainScript:
         paragraph = text.split("``--thumbnails``:")[1].split("Return code")[0]
         for wanted in (
             "five buttons show a video",
-            "since 2.1.0, not tried on a player yet",
+            "since 2.2.0, not tried on a player yet",
             "``qualification_thumbnails.py``",
             "checklist T",
             "alone too",
@@ -460,7 +460,7 @@ class TestGrid:
             assert line.split("|")[4].strip().endswith("Not tried on a player yet"), line
             assert not line.split("|")[5].strip() and not line.split("|")[6].strip(), line
         text = " ".join(block().split())
-        assert "**not tried on a player yet**" in text and "since 2.1.0" in text
+        assert "**not tried on a player yet**" in text and "since 2.2.0" in text
 
     def test_the_rows_are_the_ones_that_the_five_buttons_are_judged_by(self) -> None:
         found = rows()
@@ -491,7 +491,7 @@ class TestGrid:
             "one second after the start of their chapter",
             "sections A to F apply as they are",
             "(its background)",
-            "since 2.1.0",
+            "since 2.2.0",
         ):
             assert wanted in text, wanted
         for earlier in ("1.5.0", "1.4.0", "1.3.0", "2.0.0"):
@@ -512,7 +512,7 @@ class TestGrid:
             f"palettes of at most {shots.MAX_ENTRIES} entries with the entry 255 left alone",
             f"smaller ({shots.LABEL_SIZE} px)",
             "1.4 to 3.9 levels",
-            "since 2.1.0",
+            "since 2.2.0",
             "not tried on a player yet",
         ):
             assert wanted in building, wanted

@@ -77,6 +77,7 @@ from ..design import icons, tokens
 from ..design.tokens import current
 from ..design.widgets import label, separator
 from ..document import ProjectDocument
+from ..qt_utils import literal_tooltip
 from ..template_gallery import (
     CardDelegate,
     Offered,
@@ -445,7 +446,7 @@ class _RecentList(QListWidget):
         for path in paths:
             item = QListWidgetItem(path.name)
             item.setData(_KEY, str(path))
-            item.setToolTip(str(path))
+            item.setToolTip(literal_tooltip(str(path)))
             self.addItem(item)
         row = _RecentDelegate.HEIGHT + _RecentDelegate._ROOM
         self.setFixedHeight(row * len(paths) + 2 * self.frameWidth())

@@ -1,6 +1,6 @@
 # 4. Das Fenster
 
-![Das Fenster von BDStyler: oben die Titelleiste und die Werkzeugleiste, links die Menüs, Titel und Ebenen, in der Mitte ein Menü in Bearbeitung und rechts die Eigenschaften der ausgewählten Schaltfläche](../../images/main-window.png)
+![Das Fenster von BDStyler: oben die Titelleiste und die Werkzeugleiste, links die Menüs, Titel und Ebenen, in der Mitte ein Menü in Bearbeitung und rechts die Eigenschaften der ausgewählten Schaltfläche](../../images/de/main-window.webp)
 
 BDStyler hat ein Fenster, unter Windows, Linux und macOS dasselbe (neu in Version 2.0, es ersetzt die
 zwei Oberflächen von Version 1). Von oben nach unten und von links nach rechts enthält es:

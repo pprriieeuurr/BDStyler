@@ -1,7 +1,7 @@
 """What the application and the documentation send their reader to exists in the repository:
 the forms of the page that "Report a problem…" opens, the address of the project, the version
-that the package and the documents name, the lines that still receive fixes, and the files and
-headings that the Markdown documents link to.
+that the package and the documents name, the lines that still receive fixes, the files and
+headings that the Markdown documents link to, and the screenshots of the guide in each language.
 
 No YAML reader is installed with the tests: the forms are read line by line, as much as it
 takes to catch what makes GitHub refuse one (a missing key, an unknown kind of field, the same
@@ -150,3 +150,19 @@ def test_the_links_of_a_document_lead_somewhere(document: Path) -> None:
         if missing or (anchor and file.suffix == ".md" and anchor not in anchors(file)):
             broken.append(target)
     assert not broken, broken
+
+
+@pytest.mark.parametrize("language", ["fr", "de", "es", "it"])
+def test_a_guide_shows_the_screenshots_of_its_language(language: str) -> None:
+    """Those of ``docs/images/`` are in English; each language has the same ones in its folder
+    (``tools/make_screenshots.py --language``)."""
+    images = ROOT / "docs" / "images"
+    english = {path.stem for path in images.glob("*.png")}
+    assert {path.stem for path in (images / language).glob("*.webp")} == english
+    shown = [
+        target
+        for chapter in (ROOT / "docs" / "user-guide" / language).glob("*.md")
+        for target in LINK.findall(chapter.read_text(encoding="utf-8"))
+        if "/images/" in target
+    ]
+    assert {target.rpartition("/")[0] for target in shown} == {f"../../images/{language}"}

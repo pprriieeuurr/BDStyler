@@ -424,7 +424,7 @@ still menu with 5 buttons, a menu with 4 buttons, chapters, audio `SET_STREAM`, 
 **statically**); **not tried**: looping animated menu, 12 buttons, thumbnails, subtitles, "Menu" button of
 the remote control.
 
-**Thumbnails** (since 2.1.0, experimental, **not tried on a player yet**): a button cannot hold the picture of a
+**Thumbnails** (since 2.2.0, experimental, **not tried on a player yet**): a button cannot hold the picture of a
 video, whose thousands of colours do not fit the 254 of the buttons of a page, and photographs put inside the
 objects of the buttons took 2.3 to 2.5 MB of interactive data where a page without pictures takes about 23 KB
 (measured). BDStyler therefore burns the frame in the **background** of the menu, a full-colour picture that is

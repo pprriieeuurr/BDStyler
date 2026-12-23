@@ -1,0 +1,78 @@
+/* ---------------------------------------------------------------- the short answers */
+.faq-top { padding: 22px 0 34px; background: var(--blue); color: #fff; }
+.faq-top h1 { margin-bottom: 14px; font: 800 21px/1.25 var(--plain); letter-spacing: -.01em; text-transform: none; }
+/* --word: the widest letters that let each question and its answer hold on one line of a phone. */
+.shorts p { font: 900 min(var(--word, 13.4vw), 78px)/.95 var(--wide); letter-spacing: -.005em; text-transform: uppercase; }
+.shorts:lang(fr) { --word: 12.4vw; }
+.shorts:lang(de) { --word: 11.8vw; }
+.shorts:lang(es) { --word: 10.8vw; }
+.shorts:lang(it) { --word: 10.4vw; }
+.shorts p + p { margin-top: 10px; }
+.shorts b { font-weight: 900; color: var(--yellow); }
+.faq-text { margin-top: 20px; }
+
+/* ---------------------------------------------------------------- the others, by subject */
+.group { border-bottom: 3px solid var(--ink); }
+.group > h2 { padding: 18px var(--m) 14px; background: var(--blue); color: #fff; font-size: min(13vw, 60px); line-height: .9; }
+.group.ink > h2 { background: var(--ink); }
+.group.yellow > h2 { background: var(--yellow); color: var(--ink); }
+.group > div { padding: 6px var(--m) 14px; }
+.answer { scroll-margin-top: 20px; padding: 22px 0 24px; border-top: 2px solid var(--ink); }
+.group > div > :first-child { border-top: 0; }
+.answer h3 { font: 800 38px/.98 var(--wide); letter-spacing: -.005em; }
+.answer p, .question p { margin-top: 10px; color: var(--text); }
+.question { scroll-margin-top: 20px; border-top: 2px solid var(--ink); }
+.question > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; }
+.question > summary:hover h3 { color: var(--blue); }
+.question h3 { font-size: 19px; font-weight: 700; line-height: 1.35; }
+.question > div { max-width: 760px; padding: 0 0 20px; }
+.question > div > p:first-child { margin-top: 0; }
+.more a { display: inline-flex; align-items: center; gap: 8px; padding: 4px 0; font-weight: 700; color: var(--ink); }
+
+.help { padding: 52px 0; background: var(--yellow); }
+.help h2 { font-size: min(21vw, 96px); }
+.help p { margin: 14px 0 22px; }
+
+@media (min-width: 700px) {
+  .faq-top { padding: calc(48 * var(--u)) 0 max(48px, 72 * var(--u)); }
+  .faq-top h1 { font-size: max(21px, 27 * var(--u)); }
+  .shorts p { font-size: calc(182 * var(--u)); line-height: .88; white-space: nowrap; }
+  .shorts.long p { font-size: calc(154 * var(--u)); }
+  .shorts p + p { margin: 0; }
+  .group { display: grid; grid-template-columns: calc(max(0px, (100vw - 1440px) / 2) + max(84px, 132 * var(--u))) minmax(0, 1fr); }
+  .group > h2 { display: flex; justify-content: flex-end; padding: 52px max(17px, 25 * var(--u)) 40px 0; }
+  .group > h2 span { font-size: max(54px, 82 * var(--u)); line-height: 1; white-space: nowrap; writing-mode: vertical-rl; }
+  .group > div { max-width: calc(1308px); padding: 40px var(--m) 44px max(30px, 60 * var(--u)); }
+  .answer { display: grid; grid-template-columns: minmax(0, 600fr) minmax(0, 528fr); gap: 0 calc(48 * var(--u)); padding: 22px 0 34px; }
+  .answer h3 { font-size: max(42px, 66 * var(--u)); line-height: .98; }
+  .answer p { margin: 0; padding-top: 7px; }
+  .question h3 { font-size: 21px; }
+  .help { padding: calc(76 * var(--u)) 0; }
+  .help .in { display: grid; grid-template-columns: minmax(0, 746fr) minmax(0, 526fr); align-items: center; gap: 24px; }
+  .help h2 { font-size: calc(160 * var(--u)); }
+  .help p { margin-top: 0; }
+  .help .btn { padding-inline: 18px; white-space: nowrap; }
+}
+
+@media (min-width: 1000px) {
+  .faq-text { position: absolute; right: var(--m); bottom: calc(12 * var(--u)); width: calc(306 * var(--u)); min-width: 200px; margin: 0; font-size: max(17px, 20 * var(--u)); line-height: 1.45; }
+}
+
+/* ---------------------------------------------------------------- an address that leads nowhere */
+.empty { padding: 44px 0 60px; background: var(--blue); color: #fff; }
+.empty .blank-case { margin-bottom: 40px; border: 0; background: linear-gradient(90deg, #083a93 0, #083a93 26px, var(--edge) 27px, var(--deep) 40px); }
+.empty .blank-face b { font: 900 76px/.8 var(--wide); }
+.empty h1 { font-size: min(17vw, 80px); }
+.empty p { max-width: 560px; margin: 18px 0 24px; }
+.empty .search { max-width: 560px; margin-top: 26px; }
+/* Its words are in the language of the address, its menus in English only: they would mix. */
+.translated .links, .translated .tools > .get, .translated .burger, .translated .credits, .translated .foot-columns > :not(.foot-mark), .translated .mention { display: none; }
+.translated .foot .in { padding-top: 0; padding-bottom: 36px; }
+.translated .foot-columns { margin-top: 0; padding-top: 40px; border-top: 0; }
+
+@media (min-width: 700px) {
+  .empty { padding: calc(90 * var(--u)) 0 calc(110 * var(--u)); }
+  .empty .in { display: grid; grid-template-columns: minmax(0, 480fr) minmax(0, 792fr); align-items: center; gap: 24px; }
+  .empty .blank-case { grid-column: auto; width: calc(340 * var(--u)); margin: 0; }
+  .empty h1 { font-size: calc(140 * var(--u)); }
+}

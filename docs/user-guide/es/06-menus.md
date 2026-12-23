@@ -67,10 +67,11 @@ La música suena en bucle mientras se muestra el menú. Una música corta se rep
 menos cinco minutos.
 
 > [!WARNING]
-> **La música de los menús es experimental.** En el único reproductor que la ha reproducido, cada vez que
-> la música volvía a empezar la pantalla se ponía negra unos segundos y el resaltado volvía al primer
-> botón. La versión 1.0 cambia la forma en que el disco lo gestiona, pero desde entonces no la ha
-> reproducido ningún reproductor. Pruébala primero en un disco regrabable.
+> **La música de los menús es experimental.** La han reproducido dos reproductores. En el primero, cada vez
+> que la música volvía a empezar la pantalla se ponía negra unos segundos y el resaltado volvía al primer
+> botón. La versión 1.0 cambió la forma en que el disco lo gestiona: en el segundo, con un disco de la
+> versión 1.0, no ocurrió ninguna de las dos cosas; el primero no se ha vuelto a probar. Pruébala primero
+> en un disco regrabable.
 
 ## Añadir elementos
 
@@ -419,7 +420,7 @@ tienen efectos así ([Menus in depth](../../advanced-guide/04-menus-in-depth.md)
 vacía del menú), enumera cada color que usan los menús, cada uno con lo que pinta, y una vista previa de un
 menú. Escribir «paleta» en la [búsqueda de comandos](04-the-window.md#la-barra-de-título) también la abre.
 
-![La paleta de colores de una serie: las tres combinaciones de colores de su plantilla, cada color de los menús con lo que pinta, y el menú principal con esos colores](../../images/color-palette.png)
+![La paleta de colores de una serie: las tres combinaciones de colores de su plantilla, cada color de los menús con lo que pinta, y el menú principal con esos colores](../../images/es/color-palette.webp)
 
 * Haz clic en un color para cambiarlo: cambia **en todas partes** donde se usa, en cada menú, y cada
   elemento conserva su opacidad.
@@ -436,7 +437,10 @@ Todo el cambio se deshace con un solo **Ctrl+Z**.
 
 **Archivo › Guardar como plantilla** guarda los menús del proyecto, con sus imágenes y su música, como una
 plantilla tuya. Después se ofrece en las páginas **Inicio** y **Nuevo**, junto a las plantillas de
-BDStyler. Consulta [Templates](../../advanced-guide/05-templates.md) (en inglés) para dar una plantilla a
+BDStyler. En la ventana que pide su nombre, una casilla de **Imágenes y música** deja un archivo **enlazado**
+en lugar de solo copiarlo: cada proyecto nuevo lee entonces ese archivo tal como está (una miniatura rehecha
+para cada disco, por ejemplo).
+Consulta [Templates](../../advanced-guide/05-templates.md) (en inglés) para dar una plantilla a
 otra persona.
 
 Siguiente: [Los botones](07-buttons.md).

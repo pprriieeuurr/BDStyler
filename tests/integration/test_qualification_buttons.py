@@ -133,7 +133,7 @@ def test_the_quick_disc_with_picture_buttons_is_built_checked_and_documented(
     assert "### S. " in sheet and "Not tried on a player yet" in sheet
     for other in "GHIJKLMNOPQ":
         assert f"### {other}. " not in sheet
-    assert "`--image-buttons`, since 2.1.0, not tried on a player yet" in sheet
+    assert "`--image-buttons`, since 2.2.0, not tried on a player yet" in sheet
     rows = [line.split(" | ")[0] for line in sheet.splitlines() if re.match(r"\| S\d ", line)]
     assert rows == [f"| S{k}" for k in range(1, 9)]
     assert not (out / "BDSTYLER_ESSAI.iso").exists()

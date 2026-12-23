@@ -1,6 +1,6 @@
 # 4. La finestra
 
-![La finestra di BDStyler: in alto la barra del titolo e la barra degli strumenti, a sinistra i menu, i titoli e i livelli, al centro un menu in modifica e a destra le proprietà del pulsante selezionato](../../images/main-window.png)
+![La finestra di BDStyler: in alto la barra del titolo e la barra degli strumenti, a sinistra i menu, i titoli e i livelli, al centro un menu in modifica e a destra le proprietà del pulsante selezionato](../../images/it/main-window.webp)
 
 BDStyler ha una sola finestra, la stessa su Windows, Linux e macOS (una novità della versione 2.0, che
 sostituisce le due interfacce della versione 1). Dall'alto in basso e da sinistra a destra, la finestra

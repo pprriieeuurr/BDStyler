@@ -200,7 +200,7 @@ def test_the_quick_disc_with_thumbnails_is_built_checked_and_documented(tmp_path
     assert "Not tried on a player yet" in sheet
     for other in "GHIJKLMNOPQS":
         assert f"### {other}. " not in sheet
-    assert "`--thumbnails`, since 2.1.0, not tried on a player yet" in sheet
+    assert "`--thumbnails`, since 2.2.0, not tried on a player yet" in sheet
     rows = [line.split(" | ")[0] for line in sheet.splitlines() if re.match(r"\| T\d ", line)]
     assert rows == [f"| T{k}" for k in range(1, 8)]
     assert not (out / "BDSTYLER_ESSAI.iso").exists()

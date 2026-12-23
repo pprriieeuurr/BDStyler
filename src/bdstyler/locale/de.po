@@ -898,7 +898,7 @@ msgstr "keine Videospur: Diese Datei kann kein Titel werden"
 msgid "aucune piste audio : un silence sera ajouté"
 msgstr "keine Tonspur: Stille wird hinzugefügt"
 
-#: bdstyler/bdmv/compliance.py
+#: bdstyler/bdmv/compliance.py bdstyler/cli.py
 msgid "durée inconnue"
 msgstr "unbekannte Dauer"
 
@@ -3142,6 +3142,14 @@ msgid "efface un BD-RE qui contient des données, et le grave"
 msgstr "löscht eine BD-RE mit Daten und brennt sie"
 
 #: bdstyler/cli.py
+msgid ""
+"reprend le graveur, la vitesse et l'éjection de la dernière gravure faite "
+"dans BDStyler, quand la ligne de commande ne les dit pas"
+msgstr ""
+"Brenner, Geschwindigkeit und Auswerfen vom letzten Brennvorgang in BDStyler "
+"übernehmen, soweit die Befehlszeile sie nicht angibt"
+
+#: bdstyler/cli.py
 msgid "NOMBRE"
 msgstr "ANZAHL"
 
@@ -3166,14 +3174,185 @@ msgstr ""
 #: bdstyler/cli.py
 msgid ""
 "relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "
-"--drive et --no-eject s'y ajoutent"
+"--drive, --no-eject et --saved-settings s'y ajoutent"
 msgstr ""
 "liest eine bereits gebrannte Disc zurück und vergleicht sie mit dem Abbild, "
-"ohne etwas zu schreiben: Nur --drive und --no-eject kommen dazu"
+"ohne etwas zu schreiben: Nur --drive, --no-eject und --saved-settings kommen "
+"dazu"
+
+#: bdstyler/cli.py
+msgid "nomme les modèles, et ce que « new » peut y changer"
+msgstr "die Vorlagen nennen und was „new“ darin ändern kann"
+
+#: bdstyler/cli.py
+msgid ""
+"Nomme les modèles de BDStyler qui reçoivent des vidéos, et les vôtres. Avec "
+"un modèle, ses menus, avec les images, les textes et les fichiers liés que « "
+"new » peut changer, numérotés."
+msgstr ""
+"Nennt die Vorlagen von BDStyler, die Videos aufnehmen, und Ihre eigenen. Mit "
+"einer Vorlage deren Menüs mit den Bildern, Texten und verknüpften Dateien, "
+"die „new“ ändern kann, nummeriert."
+
+#: bdstyler/cli.py
+msgid "MODÈLE"
+msgstr "VORLAGE"
+
+#: bdstyler/cli.py
+msgid ""
+"clé (series, user:Série), nom d'un de vos modèles ou fichier .bdtemplate"
+msgstr ""
+"Schlüssel (series, user:Serie), Name einer Ihrer Vorlagen oder "
+".bdtemplate-Datei"
+
+#: bdstyler/cli.py
+msgid "crée un projet depuis un modèle et des vidéos"
+msgstr "ein Projekt aus einer Vorlage und Videos erstellen"
+
+#: bdstyler/cli.py
+msgid ""
+"Crée un projet depuis un modèle : ses emplacements reçoivent les vidéos, "
+"ceux qui restent vides sont retirés. Il se vérifie et se compile ensuite "
+"comme tout projet. Les vidéos se donnent les unes à la suite des autres, "
+"sans option entre elles. Code de sortie : 0 si le projet est écrit, 2 sinon."
+msgstr ""
+"Erstellt ein Projekt aus einer Vorlage: Ihre Videoplatzhalter erhalten die "
+"Videos; leer bleibende Platzhalter werden entfernt. Anschließend wird es wie "
+"jedes Projekt geprüft und kompiliert. Die Videos werden nacheinander "
+"angegeben, ohne Option dazwischen. Rückgabewert: 0, wenn das Projekt "
+"geschrieben ist, sonst 2."
+
+#: bdstyler/cli.py
+msgid "VIDÉO"
+msgstr "VIDEO"
+
+#: bdstyler/cli.py
+msgid "vidéos des emplacements, dans l'ordre de leurs noms"
+msgstr "Videos für die Platzhalter, in der Reihenfolge ihrer Namen"
+
+#: bdstyler/cli.py
+msgid "modèle, comme « templates » le nomme (obligatoire)"
+msgstr "Vorlage, wie „templates“ sie nennt (erforderlich)"
+
+#: bdstyler/cli.py
+msgid "VARIANTE"
+msgstr "VARIANTE"
+
+#: bdstyler/cli.py
+msgid "couleurs d'un modèle de BDStyler : leur clé ou leur numéro"
+msgstr "Farben einer Vorlage von BDStyler: ihr Schlüssel oder ihre Nummer"
+
+#: bdstyler/cli.py
+msgid "NOM"
+msgstr "NAME"
+
+#: bdstyler/cli.py
+msgid "nom du projet et du disque (par défaut, celui du fichier)"
+msgstr "Name des Projekts und der Disc (standardmäßig der der Datei)"
+
+#: bdstyler/cli.py
+msgid "disque visé"
+msgstr "Ziel-Disc"
+
+#: bdstyler/cli.py
+msgid "qualité de la vidéo ; fit remplit le disque"
+msgstr "Videoqualität; fit füllt die Disc"
+
+#: bdstyler/cli.py
+msgid "FORMAT"
+msgstr "FORMAT"
+
+#: bdstyler/cli.py
+msgid ""
+"format vidéo du disque : 1080 ou 720 (expérimental) ; par défaut, celui du "
+"modèle (1080 pour ceux de BDStyler)"
+msgstr ""
+"Videoformat der Disc: 1080 oder 720 (experimentell); standardmäßig das der "
+"Vorlage (1080 bei denen von BDStyler)"
 
 #: bdstyler/cli.py
 msgid "CADENCE"
 msgstr "BILDRATE"
+
+#: bdstyler/cli.py
+msgid "cadence du disque (par défaut, celle qui convient aux vidéos)"
+msgstr "Bildrate der Disc (standardmäßig die zu den Videos passende)"
+
+#: bdstyler/cli.py
+msgid "taille des sous-titres dessinés depuis un texte"
+msgstr "Größe der aus Text gezeichneten Untertitel"
+
+#: bdstyler/cli.py
+msgid "couleur des sous-titres dessinés depuis un texte"
+msgstr "Farbe der aus Text gezeichneten Untertitel"
+
+#: bdstyler/cli.py
+msgid "[MENU=]IMAGE"
+msgstr "[MENÜ=]BILD"
+
+#: bdstyler/cli.py
+msgid "image de fond d'un menu (nom ou numéro), ou de tous"
+msgstr "Hintergrundbild eines Menüs (Name oder Nummer) oder aller Menüs"
+
+#: bdstyler/cli.py
+msgid "[MENU=]SON"
+msgstr "[MENÜ=]TON"
+
+#: bdstyler/cli.py
+msgid "musique d'un menu (nom ou numéro), ou de tous"
+msgstr "Musik eines Menüs (Name oder Nummer) oder aller Menüs"
+
+#: bdstyler/cli.py
+msgid "IMAGE=FICHIER"
+msgstr "BILD=DATEI"
+
+#: bdstyler/cli.py
+msgid "remplace une image posée sur un menu, désignée comme par « templates »"
+msgstr ""
+"ein auf einem Menü platziertes Bild ersetzen, benannt wie bei „templates“"
+
+#: bdstyler/cli.py
+msgid "TEXTE=NOUVEAU"
+msgstr "TEXT=NEU"
+
+#: bdstyler/cli.py
+msgid ""
+"remplace un texte ou le libellé d'un bouton, désigné comme par « templates »"
+msgstr ""
+"einen Text oder die Beschriftung einer Schaltfläche ersetzen, benannt wie "
+"bei „templates“"
+
+#: bdstyler/cli.py
+msgid "VIDÉO=FICHIER"
+msgstr "VIDEO=DATEI"
+
+#: bdstyler/cli.py
+msgid "ajoute un fichier de sous-titres (SRT, ASS, SSA ou WebVTT) à une vidéo"
+msgstr ""
+"eine Untertiteldatei (SRT, ASS, SSA oder WebVTT) zu einem Video hinzufügen"
+
+#: bdstyler/cli.py
+msgid "place les vidéos dans l'ordre de la ligne de commande"
+msgstr "die Videos in der Reihenfolge der Befehlszeile anordnen"
+
+#: bdstyler/cli.py
+msgid "prend la copie du modèle pour un fichier lié qui ne peut pas être lu"
+msgstr ""
+"für eine verknüpfte Datei, die nicht gelesen werden kann, die Kopie der "
+"Vorlage verwenden"
+
+#: bdstyler/cli.py
+msgid "remplace un projet déjà là"
+msgstr "ein vorhandenes Projekt ersetzen"
+
+#: bdstyler/cli.py
+msgid "LANGUE"
+msgstr "SPRACHE"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "langue des textes du modèle et des messages : {codes}"
+msgstr "Sprache der Texte der Vorlage und der Meldungen: {codes}"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -3203,10 +3382,6 @@ msgstr ""
 "1080 oder 720 (1280×720 mit 23.976, 50 oder 59.94 fps; EXPERIMENTELL, nur "
 "teilweise auf einem einzigen Player ausprobiert, mit 50 fps); Bildrate und "
 "Menüs folgen dem Format, vor --frame-rate"
-
-#: bdstyler/cli.py
-msgid "FORMAT"
-msgstr "FORMAT"
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -3277,6 +3452,263 @@ msgid "{percent} %"
 msgstr "{percent} %"
 
 #: bdstyler/cli.py
+#, python-brace-format
+msgid "langue « {code} » inconnue : {codes}"
+msgstr "unbekannte Sprache „{code}“: {codes}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Variantes : {list}"
+msgstr "Varianten: {list}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Fichiers liés : {count}"
+msgstr "Verknüpfte Dateien: {count}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{count} vidéo"
+msgid_plural "{count} vidéos"
+msgstr[0] "{count} Video"
+msgstr[1] "{count} Videos"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{key}  « {name} » : {videos}"
+msgstr "{key}  „{name}“: {videos}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{what} : {value}"
+msgstr "{what}: {value}"
+
+#: bdstyler/cli.py bdstyler/core/disc_choices.py
+msgid "Format vidéo"
+msgstr "Videoformat"
+
+#: bdstyler/cli.py
+msgid ""
+"Les liens du modèle ne sont plus à jour : « new » ne prend ses copies "
+"qu'avec --use-copies."
+msgstr ""
+"Die Verknüpfungen der Vorlage sind nicht mehr aktuell: „new“ verwendet ihre "
+"Kopien nur mit --use-copies."
+
+#: bdstyler/cli.py
+msgid "aucune"
+msgstr "keine"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{file} (lié à {path})"
+msgstr "{file} (verknüpft mit {path})"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Menu {number} « {name} »"
+msgstr "Menü {number} „{name}“"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "fond : {file}"
+msgstr "Hintergrund: {file}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "musique : {file}"
+msgstr "Musik: {file}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "image {number}"
+msgstr "Bild {number}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{what} « {name} »"
+msgstr "{what} „{name}“"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "texte {number} (bouton)"
+msgstr "Text {number} (Schaltfläche)"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "texte {number}"
+msgstr "Text {number}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {text} »"
+msgstr "„{text}“"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "la vidéo « {path} » est introuvable"
+msgstr "Das Video „{path}“ wurde nicht gefunden"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "cadence « {rate} » impossible pour ce disque : {rates}"
+msgstr "Bildrate „{rate}“ für diese Disc nicht möglich: {rates}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "le modèle « {name} » prend {count} vidéo, pas {given}"
+msgid_plural "le modèle « {name} » prend {count} vidéos, pas {given}"
+msgstr[0] "Die Vorlage „{name}“ nimmt {count} Video auf, nicht {given}"
+msgstr[1] "Die Vorlage „{name}“ nimmt {count} Videos auf, nicht {given}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "impossible d'écrire « {path} » : {error}"
+msgstr "„{path}“ kann nicht geschrieben werden: {error}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"« {name} » : ce qu'il désigne a été retiré du disque (emplacement non rempli "
+"ou chapitre absent)"
+msgstr ""
+"„{name}“: Was damit gemeint ist, wurde von der Disc entfernt (nicht "
+"gefüllter Platzhalter oder fehlendes Kapitel)"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"« {value} » n'est pas en UTF-8 : un projet ne peut pas le garder (renommez "
+"le fichier)"
+msgstr ""
+"„{value}“ ist kein gültiges UTF-8: Ein Projekt kann das nicht speichern "
+"(benennen Sie die Datei um)"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » n'est pas un nom de projet (.bdstyler)"
+msgstr "„{path}“ ist kein Projektname (.bdstyler)"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » existe déjà (--overwrite le remplace)"
+msgstr "„{path}“ ist bereits vorhanden (--overwrite ersetzt es)"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » n'est pas un projet BDStyler : il n'est pas remplacé"
+msgstr "„{path}“ ist kein BDStyler-Projekt: Es wird nicht ersetzt"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "« {path} » est aussi une des vidéos"
+msgstr "„{path}“ ist auch eines der Videos"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "le modèle « {name} » n'a pas de variantes"
+msgstr "Die Vorlage „{name}“ hat keine Varianten"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "variante « {variant} » inconnue : {list}"
+msgstr "unbekannte Variante „{variant}“: {list}"
+
+#: bdstyler/cli.py
+msgid ""
+"des fichiers liés du modèle ne peuvent pas être pris (--use-copies prend à "
+"leur place les copies du modèle) :"
+msgstr ""
+"Verknüpfte Dateien der Vorlage können nicht verwendet werden (--use-copies "
+"verwendet stattdessen die Kopien der Vorlage):"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{option} attend « nom=valeur », pas « {value} »"
+msgstr "{option} erwartet „Name=Wert“, nicht „{value}“"
+
+#: bdstyler/cli.py bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "aucun menu « {name} » : la commande templates les nomme"
+msgstr "kein Menü „{name}“: Der Befehl templates nennt sie"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"--subtitles attend « vidéo=fichier », la vidéo étant une de celles données : "
+"« {value} »"
+msgstr ""
+"--subtitles erwartet „Video=Datei“, wobei das Video eines der angegebenen "
+"ist: „{value}“"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Analyse de {file}"
+msgstr "{file} wird analysiert"
+
+#: bdstyler/cli.py
+msgid "des vidéos ne peuvent pas être prises :"
+msgstr "Videos können nicht verwendet werden:"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{file} : ce n'est pas une vidéo"
+msgstr "{file}: kein Video"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{file} : {error}"
+msgstr "{file}: {error}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Modèle : « {name} » ({key})"
+msgstr "Vorlage: „{name}“ ({key})"
+
+#: bdstyler/cli.py
+msgid ""
+"Les vidéos sont placées dans l'ordre de leurs noms, pas dans celui de la "
+"ligne de commande (--keep-order garde celui-ci)."
+msgstr ""
+"Die Videos sind nach ihren Namen angeordnet, nicht in der Reihenfolge der "
+"Befehlszeile (--keep-order behält diese bei)."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{count} emplacement non rempli retiré, avec les boutons qui y menaient."
+msgid_plural ""
+"{count} emplacements non remplis retirés, avec les boutons qui y menaient."
+msgstr[0] ""
+"{count} nicht gefüllter Platzhalter entfernt, samt den Schaltflächen, die "
+"dorthin führten."
+msgstr[1] ""
+"{count} nicht gefüllte Platzhalter entfernt, samt den Schaltflächen, die "
+"dorthin führten."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "{count} bouton de chapitre retiré : son chapitre n'existe pas."
+msgid_plural ""
+"{count} boutons de chapitre retirés : leurs chapitres n'existent pas."
+msgstr[0] "{count} Kapitelschaltfläche entfernt: Das Kapitel gibt es nicht."
+msgstr[1] "{count} Kapitelschaltflächen entfernt: Diese Kapitel gibt es nicht."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Cadence du disque : {rate}"
+msgstr "Bildrate der Disc: {rate}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "le projet ne peut pas encore être compilé : {error}"
+msgstr "Das Projekt kann noch nicht kompiliert werden: {error}"
+
+#: bdstyler/cli.py bdstyler/gui/project_files.py
+#, python-brace-format
+msgid "Projet enregistré : {path}"
+msgstr "Projekt gespeichert: {path}"
+
+#: bdstyler/cli.py
 msgid "aucune image à graver n'est donnée"
 msgstr "kein zu brennendes Abbild angegeben"
 
@@ -3338,6 +3770,36 @@ msgid ""
 msgstr ""
 "Hinweis: Die Discs werden zwischen den Kopien ausgeworfen, damit sie "
 "gewechselt werden; --no-eject gilt nur für die letzte."
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid "Vitesse de la dernière gravure : {speed}"
+msgstr "Geschwindigkeit des letzten Brennvorgangs: {speed}"
+
+#: bdstyler/cli.py
+#, python-brace-format
+msgid ""
+"La vitesse de la dernière gravure ({speed}) n'est pas proposée pour ce "
+"disque : la vitesse automatique est prise."
+msgstr ""
+"Die Geschwindigkeit des letzten Brennvorgangs ({speed}) wird für diese Disc "
+"nicht angeboten: Die automatische Geschwindigkeit wird verwendet."
+
+#: bdstyler/cli.py
+msgid ""
+"--saved-settings est incompatible avec --system-tool : l'outil du système a "
+"ses propres réglages"
+msgstr ""
+"--saved-settings ist mit --system-tool nicht vereinbar: Das Werkzeug des "
+"Systems hat eigene Einstellungen"
+
+#: bdstyler/cli.py
+msgid ""
+"Remarque : aucune gravure n'a encore été faite dans BDStyler, ses réglages "
+"par défaut sont pris."
+msgstr ""
+"Hinweis: In BDStyler wurde noch nicht gebrannt, es gelten seine "
+"Standardeinstellungen."
 
 #: bdstyler/cli.py
 #, python-brace-format
@@ -3814,6 +4276,7 @@ msgstr[0] "{count} Titel"
 msgstr[1] "{count} Titel"
 
 #: bdstyler/core/diagnosis.py bdstyler/gui/compile_dialog.py
+#: bdstyler/gui/template_form.py
 #, python-brace-format
 msgid "{count} menu"
 msgid_plural "{count} menus"
@@ -4023,10 +4486,6 @@ msgid ""
 msgstr ""
 "Die mittlere Bitrate, die die gewählte Disc füllt: Die Größe ist im Voraus "
 "bekannt, die Qualität hängt von der Dauer ab"
-
-#: bdstyler/core/disc_choices.py
-msgid "Format vidéo"
-msgstr "Videoformat"
 
 #: bdstyler/core/disc_choices.py
 msgid "1080 (1920 × 1080)"
@@ -4484,7 +4943,7 @@ msgid_plural "{count} fichiers examinés dans « {folder} »…"
 msgstr[0] "{count} Datei in „{folder}“ geprüft…"
 msgstr[1] "{count} Dateien in „{folder}“ geprüft…"
 
-#: bdstyler/core/media_import.py
+#: bdstyler/core/media_import.py bdstyler/core/user_templates.py
 #, python-brace-format
 msgid "« {name} » ne contient aucune piste audio."
 msgstr "„{name}“ enthält keine Tonspur."
@@ -5233,6 +5692,57 @@ msgstr "Ungültiges Projekt — {error}"
 msgid "Fichier JSON invalide : {error}"
 msgstr "Ungültige JSON-Datei: {error}"
 
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "modèle « {name} » introuvable : la commande templates les nomme"
+msgstr "Vorlage „{name}“ nicht gefunden: Der Befehl templates nennt sie"
+
+#: bdstyler/core/quick_disc.py bdstyler/core/user_templates.py
+#: bdstyler/encoders/ffprobe.py
+#, python-brace-format
+msgid "Fichier introuvable : {path}"
+msgstr "Datei nicht gefunden: {path}"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "plusieurs modèles s'appellent « {name} » : {keys}"
+msgstr "mehrere Vorlagen heißen „{name}“: {keys}"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid ""
+"« {name} » ne désigne rien dans les menus : la commande templates nomme les "
+"images et les textes"
+msgstr ""
+"„{name}“ bezeichnet nichts in den Menüs: Der Befehl templates nennt die "
+"Bilder und Texte"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "« {name} » est remplacé deux fois"
+msgstr "„{name}“ wird zweimal ersetzt"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "deux fichiers sont donnés pour tous les menus : {first} et {second}"
+msgstr "für alle Menüs sind zwei Dateien angegeben: {first} und {second}"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "le modèle n'a aucun menu : « {file} » ne peut pas y être placé"
+msgstr "die Vorlage hat kein Menü: „{file}“ kann nicht darin platziert werden"
+
+#: bdstyler/core/quick_disc.py
+#, python-brace-format
+msgid "deux fichiers sont donnés pour le menu « {name} » : {first} et {second}"
+msgstr ""
+"für das Menü „{name}“ sind zwei Dateien angegeben: {first} und {second}"
+
+#: bdstyler/core/quick_disc.py bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Image illisible : {path}"
+msgstr "Bild nicht lesbar: {path}"
+
 #: bdstyler/core/settings.py
 #, python-brace-format
 msgid "Préférences non enregistrées ({path}) : {error}"
@@ -5946,6 +6456,11 @@ msgstr "Diese Vorlage wurde mit einer neueren Version von BDStyler erstellt."
 msgid "Modèle invalide — {error}"
 msgstr "Ungültige Vorlage — {error}"
 
+#: bdstyler/core/user_templates.py bdstyler/models/validation.py
+#, python-brace-format
+msgid "Identifiant en double : {duplicate}"
+msgstr "Doppelte Kennung: {duplicate}"
+
 #: bdstyler/core/user_templates.py
 #, python-brace-format
 msgid "Le modèle est incomplet : il manque {name}."
@@ -5957,8 +6472,22 @@ msgid "Modèle illisible : {error}"
 msgstr "Vorlage nicht lesbar: {error}"
 
 #: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid "Fichier trop volumineux : {path}"
+msgstr "Datei zu groß: {path}"
+
+#: bdstyler/core/user_templates.py
 msgid "Aucun dossier de modèles."
 msgstr "Es gibt keinen Ordner für Vorlagen."
+
+#: bdstyler/core/user_templates.py
+#, python-brace-format
+msgid ""
+"Les liens du modèle « {name} » ne sont plus à jour : ses images et sa "
+"musique sont les copies qu'il contient."
+msgstr ""
+"Die Verknüpfungen der Vorlage „{name}“ sind nicht mehr aktuell: Ihre Bilder "
+"und ihre Musik sind die Kopien, die sie enthält."
 
 #: bdstyler/core/video_choices.py
 msgid "Automatique (selon l'analyse)"
@@ -6078,11 +6607,6 @@ msgstr "„ffprobe“ wurde nicht gefunden: {hint}."
 
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
-msgid "Fichier introuvable : {path}"
-msgstr "Datei nicht gefunden: {path}"
-
-#: bdstyler/encoders/ffprobe.py
-#, python-brace-format
 msgid "ffprobe n'a pas répondu en {timeout:g} s pour « {name} »."
 msgstr ""
 "ffprobe hat für „{name}“ nicht innerhalb von {timeout:g} s geantwortet."
@@ -6091,6 +6615,15 @@ msgstr ""
 #, python-brace-format
 msgid "Impossible de lancer ffprobe : {error}"
 msgstr "ffprobe kann nicht gestartet werden: {error}"
+
+#: bdstyler/encoders/ffprobe.py
+#, python-brace-format
+msgid ""
+"« {name} » n'est pas un son que BDStyler puisse lire pour un menu : "
+"convertissez-le en FLAC ou en MP3."
+msgstr ""
+"„{name}“ ist keine Tondatei, die BDStyler für ein Menü lesen kann: Wandeln "
+"Sie sie in FLAC oder MP3 um."
 
 #: bdstyler/encoders/ffprobe.py
 #, python-brace-format
@@ -6364,7 +6897,7 @@ msgstr "&Wiederherstellen"
 msgid "Co&uper"
 msgstr "&Ausschneiden"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/qt_utils.py
 msgid "&Copier"
 msgstr "&Kopieren"
 
@@ -6380,7 +6913,7 @@ msgstr "&Löschen"
 msgid "&Dupliquer"
 msgstr "&Duplizieren"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/qt_utils.py
 msgid "&Tout sélectionner"
 msgstr "Alles &markieren"
 
@@ -6597,7 +7130,7 @@ msgstr "Si&mulationsmodus (Fernbedienung)"
 
 #: bdstyler/gui/actions.py
 msgid ""
-"Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+"Flèches : naviguer · Entrée : valider · Début : Top Menu · Pg préc. / Pg "
 "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
 msgstr ""
 "Pfeiltasten: navigieren · Eingabe: bestätigen · Pos1: Top Menu · Bild↑ / "
@@ -8444,7 +8977,7 @@ msgstr "Name des Titels:"
 
 #: bdstyler/gui/main_window.py
 msgid ""
-"F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : "
+"F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : "
 "chapitres · Fin : fin du titre"
 msgstr ""
 "F5: Bearbeitung · Pfeile, Eingabe · Pos1: Top Menu · Bild↑/↓: Kapitel · "
@@ -8537,12 +9070,11 @@ msgstr ""
 "{name}"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid ""
-"Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
+msgid "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Début : Top Menu"
 msgstr "Bild↑ / Bild↓: Kapitel · Ende: Ende des Titels · Pos1: Top Menu"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid "Origine : Top Menu"
+msgid "Début : Top Menu"
 msgstr "Pos1: Top Menu"
 
 #: bdstyler/gui/menu_raster.py
@@ -9145,11 +9677,6 @@ msgstr "Speichern nicht möglich"
 
 #: bdstyler/gui/project_files.py
 #, python-brace-format
-msgid "Projet enregistré : {path}"
-msgstr "Projekt gespeichert: {path}"
-
-#: bdstyler/gui/project_files.py
-#, python-brace-format
 msgid "Enregistrer les modifications de « {display_name} » ?"
 msgstr "Änderungen an „{display_name}“ speichern?"
 
@@ -9258,8 +9785,8 @@ msgid ""
 "ensemble."
 msgstr ""
 "{count} Elemente ausgewählt.\n"
-"Verwenden Sie die Werkzeuge „Anordnen“ in der Symbolleiste, um sie gemeinsam "
-"zu verwalten."
+"Verwenden Sie die Werkzeuge „Anordnen“ in der Werkzeugleiste, um sie "
+"gemeinsam zu verwalten."
 
 #: bdstyler/gui/properties_panel.py
 msgid "Cet élément n'a pas de navigation : seuls les boutons en ont."
@@ -10198,6 +10725,14 @@ msgstr[1] ""
 "in das Fenster oder wählen Sie „Videos hinzufügen…“."
 
 #: bdstyler/gui/template_files.py
+msgid "Fichiers liés non utilisés"
+msgstr "Verknüpfte Dateien nicht verwendet"
+
+#: bdstyler/gui/template_files.py
+msgid "Le projet utilise à leur place les copies que contient le modèle :"
+msgstr "Das Projekt verwendet stattdessen die Kopien, die die Vorlage enthält:"
+
+#: bdstyler/gui/template_files.py
 msgid "Modèle non enregistré"
 msgstr "Vorlage nicht gespeichert"
 
@@ -10259,6 +10794,19 @@ msgid "Modèle « {name} » supprimé."
 msgstr "Vorlage „{name}“ gelöscht."
 
 #: bdstyler/gui/template_files.py
+msgid "Liens non gardés"
+msgstr "Verknüpfungen nicht gespeichert"
+
+#: bdstyler/gui/template_files.py
+#, python-brace-format
+msgid ""
+"Le modèle « {name} » est enregistré, mais pas ses liens vers les fichiers : "
+"{error}"
+msgstr ""
+"Die Vorlage „{name}“ ist gespeichert, ihre Verknüpfungen zu den Dateien "
+"jedoch nicht: {error}"
+
+#: bdstyler/gui/template_files.py
 msgid "Supprimer le modèle"
 msgstr "Vorlage löschen"
 
@@ -10288,6 +10836,11 @@ msgid "&Description :"
 msgstr "&Beschreibung:"
 
 #: bdstyler/gui/template_form.py
+#, python-brace-format
+msgid "{file} ({menus})"
+msgstr "{file} ({menus})"
+
+#: bdstyler/gui/template_form.py
 msgid "Enregistrer comme modèle"
 msgstr "Als Vorlage speichern"
 
@@ -10309,6 +10862,23 @@ msgid "Emplacements vidéo"
 msgstr "Videoplatzhalter"
 
 #: bdstyler/gui/template_form.py
+msgid "Images et musique"
+msgstr "Bilder und Musik"
+
+#: bdstyler/gui/template_form.py
+msgid ""
+"Les fichiers cochés restent liés : les projets créés à partir du modèle les "
+"lisent tels qu'ils sont alors (une vignette refaite pour chaque disque, par "
+"exemple). Le modèle en garde tout de même une copie, qui sert si le fichier "
+"manque : c'est elle que l'export partage."
+msgstr ""
+"Die angekreuzten Dateien bleiben verknüpft: Die aus der Vorlage erstellten "
+"Projekte lesen sie so, wie sie dann sind (zum Beispiel ein für jede Disc neu "
+"erstelltes Vorschaubild). Die Vorlage behält trotzdem eine Kopie davon, die "
+"verwendet wird, wenn die Datei fehlt: Diese Kopie wird beim Exportieren "
+"weitergegeben."
+
+#: bdstyler/gui/template_form.py
 msgid ""
 "Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, "
 "les sous-titres et les chapitres n'en font pas partie : chaque titre devient "
@@ -10319,16 +10889,21 @@ msgstr ""
 "Platzhalter, den man füllt."
 
 #: bdstyler/gui/template_form.py
-msgid "Un modèle porte déjà ce nom : il sera remplacé."
-msgstr "Eine Vorlage hat bereits diesen Namen: Sie wird ersetzt."
-
-#: bdstyler/gui/template_form.py
 msgid "Remplacer"
 msgstr "Ersetzen"
 
 #: bdstyler/gui/template_form.py
 msgid "Enregistrer le modèle"
 msgstr "Vorlage speichern"
+
+#: bdstyler/gui/template_form.py
+msgid "Un modèle porte déjà ce nom : il sera remplacé."
+msgstr "Eine Vorlage hat bereits diesen Namen: Sie wird ersetzt."
+
+#: bdstyler/gui/template_form.py
+#, python-brace-format
+msgid "Il ne sera plus lié à ces fichiers : {files}"
+msgstr "Die Vorlage ist dann nicht mehr mit diesen Dateien verknüpft: {files}"
 
 #: bdstyler/gui/template_gallery.py
 #, python-brace-format
@@ -10971,11 +11546,6 @@ msgstr "Das festgelegte Hauptmenü existiert nicht mehr."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
-msgid "Identifiant en double : {duplicate}"
-msgstr "Doppelte Kennung: {duplicate}"
-
-#: bdstyler/models/validation.py
-#, python-brace-format
 msgid "Le menu « {name} » n'a aucun bouton : il ne sera pas navigable."
 msgstr ""
 "Das Menü „{name}“ hat keine Schaltfläche: Es wird nicht navigierbar sein."
@@ -11144,6 +11714,18 @@ msgstr "„{name}“ enthält keine lesbaren SRT-Untertitel."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan nicht unterstützt: {problems}"
+
+#~ msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
+#~ msgstr ""
+#~ "Die Verknüpfungen der Vorlage sind nicht mehr aktuell: Ihre Kopien werden "
+#~ "verwendet."
+
+#~ msgid ""
+#~ "relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "
+#~ "--drive et --no-eject s'y ajoutent"
+#~ msgstr ""
+#~ "liest eine bereits gebrannte Disc zurück und vergleicht sie mit dem Abbild, "
+#~ "ohne etwas zu schreiben: Nur --drive und --no-eject kommen dazu"
 
 #, python-brace-format
 #~ msgid ""

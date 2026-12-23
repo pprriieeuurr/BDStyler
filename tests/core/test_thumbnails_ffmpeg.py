@@ -1,4 +1,4 @@
-"""The pictures of the videos that buttons show, with the real ffmpeg (issue 1, since 2.1.0): the
+"""The pictures of the videos that buttons show, with the real ffmpeg (issue 1, since 2.2.0): the
 picture is the size of the box of its button, it is the picture of the instant asked, and a tool
 that is missing or a file that cannot be read leave the play sign without ever raising.
 

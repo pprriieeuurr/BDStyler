@@ -130,7 +130,7 @@ class TestOptions:
         for wanted in (
             "--image-buttons",
             "pictures on the six buttons of the main menu",
-            "since 2.1.0",
+            "since 2.2.0",
             "not tried on a player",
             "--copy",
             "--music",
@@ -504,7 +504,7 @@ class TestTheMainScript:
         self, main: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         text = sheet_of(main, tmp_path, monkeypatch, image_buttons=True)
-        assert "**Pictures on the buttons** (`--image-buttons`, since 2.1.0" in text
+        assert "**Pictures on the buttons** (`--image-buttons`, since 2.2.0" in text
         assert "not tried on a player yet" in text.split("## Software checks")[0]
         assert "### S. Pictures on the buttons" in text
         for other in "GHIJKLMNOPQ":
@@ -517,7 +517,7 @@ class TestTheMainScript:
         text = " ".join(" ".join(tool.banner()).split())
         for wanted in (
             "`--image-buttons`",
-            "since 2.1.0",
+            "since 2.2.0",
             "not tried on a player yet",
             "keep their texts and their actions",
             "a picture for each state (button 1)",
@@ -601,7 +601,7 @@ class TestGrid:
             assert line.split("|")[4].strip().endswith("Not tried on a player yet"), line
             assert not line.split("|")[5].strip() and not line.split("|")[6].strip(), line
         text = " ".join(block().split())
-        assert "**not tried on a player yet**" in text and "since 2.1.0" in text
+        assert "**not tried on a player yet**" in text and "since 2.2.0" in text
 
     def test_the_rows_are_the_ones_that_the_six_buttons_are_judged_by(self) -> None:
         found = rows()
@@ -631,7 +631,7 @@ class TestGrid:
             "**teal**",
             "**brown**",
             f"a checkerboard of {buttons.CELL} px squares",
-            "since 2.1.0",
+            "since 2.2.0",
             "sections A to F apply as they are",
             '**"Lire le film"**',
             '**"Film en VO sous-titrée"**',
@@ -672,7 +672,7 @@ class TestGrid:
         for wanted in (
             "`--image-buttons` makes",
             "not tried on a player yet",
-            "since 2.1.0",
+            "since 2.2.0",
             "bdstyler.diagnostics",
             "without `--draft`",
             "checklist S",

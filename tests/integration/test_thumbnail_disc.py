@@ -1,5 +1,5 @@
 """Buttons that show a picture of a video, from project to disc with the real tools (issue 1, since
-2.1.0).
+2.2.0).
 
 It proves what the chain keeps of the pictures: ffmpeg gets the picture of the instant asked, the
 menu draws it in its background and leaves a hole in the pictures of the button, and the disc that

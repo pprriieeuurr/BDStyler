@@ -70,10 +70,11 @@ Die Musik läuft in einer Schleife, solange das Menü angezeigt wird. Eine kurze
 wiederholt, damit sie mindestens fünf Minuten dauert.
 
 > [!WARNING]
-> **Menümusik ist experimentell.** Auf dem einzigen Player, der sie abgespielt hat, wurde der Bildschirm
+> **Menümusik ist experimentell.** Zwei Player haben sie abgespielt. Auf dem ersten wurde der Bildschirm
 > bei jedem Neustart der Musik ein paar Sekunden schwarz, und die Hervorhebung sprang zur ersten
-> Schaltfläche zurück. Version 1.0 ändert, wie die Disc damit umgeht, aber seitdem hat sie kein Player
-> abgespielt. Probieren Sie sie zuerst auf einer wiederbeschreibbaren Disc aus.
+> Schaltfläche zurück. Version 1.0 hat geändert, wie die Disc damit umgeht: Auf dem zweiten, mit einer
+> Disc der Version 1.0, trat weder das eine noch das andere auf; der erste wurde seitdem nicht noch einmal
+> ausprobiert. Probieren Sie sie zuerst auf einer wiederbeschreibbaren Disc aus.
 
 ## Elemente hinzufügen
 
@@ -444,7 +445,7 @@ Teil des Menüs), listet jede Farbe, die die Menüs verwenden, jeweils mit dem, 
 Vorschau eines Menüs. Wenn Sie „Palette“ in die [Befehlssuche](04-the-window.md#die-titelleiste) eingeben,
 öffnet sie sich ebenfalls.
 
-![Die Farbpalette einer Serie: die drei Farbvarianten ihrer Vorlage, jede Farbe der Menüs mit dem, was sie färbt, und das Hauptmenü in diesen Farben](../../images/color-palette.png)
+![Die Farbpalette einer Serie: die drei Farbvarianten ihrer Vorlage, jede Farbe der Menüs mit dem, was sie färbt, und das Hauptmenü in diesen Farben](../../images/de/color-palette.webp)
 
 * Klicken Sie auf eine Farbe, um sie zu ändern: Sie ändert sich **überall**, wo sie verwendet wird, in
   jedem Menü, und jedes Element behält seine Deckkraft.
@@ -462,7 +463,10 @@ Die ganze Änderung ist ein einziger Schritt von **Strg+Z**.
 
 **Datei › Als Vorlage speichern** bewahrt die Menüs des Projekts mit ihren Bildern und ihrer Musik als
 eigene Vorlage auf. Sie erscheint dann auf den Seiten **Start** und **Neu**, neben den Vorlagen von
-BDStyler. Siehe [Templates](../../advanced-guide/05-templates.md) (auf Englisch), um eine Vorlage an
+BDStyler. Im Fenster, das nach dem Namen fragt, behält ein Kästchen unter **Bilder und Musik** eine Datei als
+**Verknüpfung**, statt sie nur zu kopieren: Jedes neue Projekt liest die Datei dann so, wie sie ist (zum
+Beispiel ein Vorschaubild, das für jede Disc neu erstellt wird).
+Siehe [Templates](../../advanced-guide/05-templates.md) (auf Englisch), um eine Vorlage an
 jemand anderen weiterzugeben.
 
 Weiter: [Schaltflächen](07-buttons.md).

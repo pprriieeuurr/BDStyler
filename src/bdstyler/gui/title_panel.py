@@ -77,6 +77,7 @@ from .commands import SetFieldCommand
 from .descriptions import describe_action
 from .document import ProjectDocument
 from .properties_panel import FormSection, ValueCombo, align_names
+from .qt_utils import BreakableLabel, literal_tooltip
 from .subtitle_track_box import SubtitleTrackBox
 from .track_table import TrackRow, TrackTable
 
@@ -207,8 +208,7 @@ class TitlePanel(QScrollArea):
         form = section.form
         self.name_edit = QLineEdit()
         self.name_edit.textEdited.connect(self._on_name_edited)
-        self.source_label = QLabel()
-        self.source_label.setWordWrap(True)
+        self.source_label = BreakableLabel()
         self.source_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.status_label = QLabel()
         self.status_label.setWordWrap(True)
@@ -404,11 +404,10 @@ class TitlePanel(QScrollArea):
         try:
             if self.name_edit.text() != title.name:
                 self.name_edit.setText(title.name)
-            # The name alone (a long path, without spaces, would widen the whole panel); the full
-            # path stays in the tooltip.
+            # The name alone: a path would take many lines; it is in the tooltip.
             source = title.source_path
             self.source_label.setText(source.name if source else tr("aucun pour l'instant"))
-            self.source_label.setToolTip(str(source or ""))
+            self.source_label.setToolTip(literal_tooltip(str(source or "")))
             self.video_button.setText(
                 tr("Choisir la vidéo…") if source is None else tr("Remplacer la vidéo…")
             )

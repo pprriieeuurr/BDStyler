@@ -1,4 +1,4 @@
-"""The picture of a video in a button, drawn without Qt (experimental, since 2.1.0).
+"""The picture of a video in a button, drawn without Qt (experimental, since 2.2.0).
 
 On the disc it is laid in the background of the menu, at the place of its button among the other
 elements, and the three pictures of the button are exactly transparent where it is. In an editor

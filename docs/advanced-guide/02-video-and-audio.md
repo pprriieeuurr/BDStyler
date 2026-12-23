@@ -142,14 +142,14 @@ picture is looked at, so it can follow every edit.
   is an upper bound (up to 24.5 Mbit/s, or 1.5 times the rate of its file), so a disc that holds such a
   track may read as "does not fit" and fit once written.
 * **A copied video** counts at the peak rate at constant quality (its examination holds it below). With
-  **Fitted to the disc** it counts at the rate measured when it was analysed (the peak while that rate is
+  **Fitted to the disc** it counts at the rate measured when it was analyzed (the peak while that rate is
   not known), and the encoded movies share what it leaves.
 * **Past 90 % of the room** of the disc chosen, the bar is amber and the tooltip says that no disc filled
   close to its capacity has been burned yet. The 90 % is where the display changes, not a safety margin:
   the number is an upper bound, and nothing in the gauge says that a disc is safe to burn.
 * **Not a draft**: the gauge counts the disc as it is written at the quality chosen. With **Fitted to the
   disc**, ticking **Draft mode** makes the dialog count a draft instead (constant quality: the encoding
-  chosen is ignored), so its size line then differs from the gauge's; the gauge is greyed out while that
+  chosen is ignored), so its size line then differs from the gauge's; the gauge is grayed out while that
   dialog is open.
 
 ## The frame rate of the disc
@@ -187,7 +187,7 @@ A new project is at **23.976**. To change it:
   modal: close it to undo), and the checks of the dialog are made again at once, so that the warnings
   about the converted videos follow the rate. The **Info** page of the **File** view shows it too. Under
   the list, BDStyler says which rate suits the videos when it is not the one
-  chosen, with a button to take it: for each analysed video the frame rate of a disc closest to its own
+  chosen, with a button to take it: for each analyzed video the frame rate of a disc closest to its own
   (a video above 40 frames per second counting as half its rate as many times as it takes: 50 or 60 fps
   as 25 or 30, 100 fps as 25), then the rate of most of the length of the videos wins (the first video's on
   a tie). It only suggests: BDStyler never changes the rate of the disc by itself, since it may be 25 on
@@ -340,7 +340,7 @@ What it does not do:
 * **The order of the fields is not a setting.** `parity=auto` follows the flag of each picture and, when
   there is none, takes the top field first. A video that is flagged wrongly, or not at all, with the
   bottom field first, may come out with a jerky motion: nothing in BDStyler corrects it.
-* **A telecined film** (24 pictures a second spread over 29.97 fields) is not recognised as such: it is
+* **A telecined film** (24 pictures a second spread over 29.97 fields) is not recognized as such: it is
   deinterlaced, or not, like any other video, according to its field order: BDStyler does not give it back
   its 24 whole pictures. Do that first, with the `fieldmatch` and `decimate` filters of ffmpeg.
 * **Progressive pictures stored as fields (PsF)** are not told apart: some cameras and broadcast files
@@ -392,9 +392,9 @@ warnings of the plan (`title.fields_unavailable`, [checks](../reference/checks.m
 
 * the video is **1920 × 1080** and runs at **the rate of the disc**: a 1080i50 file on a 25 disc, a
   1080i59.94 file on a 29.97 disc (`ffprobe` calls them 25 and 29.97 frames per second);
-* its colours are **4:2:0** (a 4:2:2 file, from a professional camera, is not kept as fields);
+* its colors are **4:2:0** (a 4:2:2 file, from a professional camera, is not kept as fields);
 * the analysis calls the video interlaced **and** knows which field comes first (`tff` or `bff`, from the
-  field order that `ffprobe` reports). A project analysed before this choice existed has no field order:
+  field order that `ffprobe` reports). A project analyzed before this choice existed has no field order:
   **Analyze again** in the **Title** tab, the plan says so.
 
 When all of that holds, the title is encoded with its fields, the first one being the one the analysis found
@@ -417,7 +417,7 @@ trames fabriquées à partir des images de la source (expérimental)" on its **D
 
 * **The top field comes first, always.** A progressive source has no order of its own; BDStyler writes the one
   that 1080i50 broadcasts use.
-* **No condition on the size, the colours or the order of the fields.** The video is scaled, barred and
+* **No condition on the size, the colors or the order of the fields.** The video is scaled, barred and
   converted to 4:2:0 as for any title *before* the fields are made, so a 1280 × 720 or a 4:2:2 file at 50 or
   59.94 pictures a second works too (measured below). The other conditions are the disc (25 or 29.97) and
   the rate of the source: **twice the rate of the disc**, 50 on 25, 59.94 or 60 on 29.97. A source at
@@ -830,7 +830,7 @@ break from a fade.
   counts. A black picture or a silence that lasts to the end of the file is closed there by the detector
   (at the last picture, at the end of the sound), so it ends where the file does and gives no chapter: a
   chapter at the very end would be shorter than the minimum gap.
-* **A chapter goes where the black picture or the silence ends**, since the programme starts again when
+* **A chapter goes where the black picture or the silence ends**, since the sequence starts when
   it stops; at the cut for a scene change; at the end of each stretch that is both black and silent for
   **Black and silence**.
 * **The times** are counted on the clock of the video alone, which is that of the picture that the chapter
@@ -860,7 +860,7 @@ break from a fade.
 ### When the picture or the sound changes in the middle
 
 Some files change in the middle: the picture goes from one size to another (two recordings joined), or
-the sound from one layout to another, such as a film in 5.1 and its adverts in stereo, or from one
+the sound from one layout to another, such as a film in 5.1 and its commercials in stereo, or from one
 sample rate to another. ffmpeg then rebuilds its whole chain of filters at that point. A detector that
 had found something before the change is thrown away with the old chain, and the new one starts from
 nothing. The log of ffmpeg keeps what the old detector had found, which is why BDStyler reads the log and
@@ -942,7 +942,7 @@ checks and in the import report, and the track says in the **On disc** column wh
 
 * **DTS** is copied by `bdmvkit` as the stream it is. The kind (DTS, DTS-HD High Resolution, DTS-HD
   Master Audio) is read from the **profile** that ffprobe gives; a DTS track whose profile is missing
-  (analyse the file again), **DTS Express** (reserved for secondary tracks), **DTS 96/24** (neither DTS
+  (analyze the file again), **DTS Express** (reserved for secondary tracks), **DTS 96/24** (neither DTS
   nor DTS-HD on a disc) or an unknown profile is not copied and is encoded.
 * **LPCM** is written by ffmpeg's `pcm_bluray` encoder with the channels, the rate and the depth of the
   source, with no remixing:
@@ -962,7 +962,7 @@ checks and in the import report, and the track says in the **On disc** column wh
   tracks or as an addition to an AC-3 core, not as the main track that BDStyler writes. TrueHD becomes
   LPCM, E-AC-3 becomes AC-3. FLAC, ALAC, AAC, Opus, MP3 and the rest are not Blu-ray formats.
 * A track that cannot be kept keeps the wish in the project (`audio_mode` stays `keep`): the **Title** tab
-  and the import report say why it is encoded. Analysing the file again keeps the wish of every track as
+  and the import report say why it is encoded. Analyzing the file again keeps the wish of every track as
   long as all the tracks that were chosen are still in the file; if one is gone, the choices are made
   again from the default.
 * **Which ffmpeg**: the arrangements of channels, rates and depths above were measured with the `pcm_bluray`
@@ -1017,10 +1017,10 @@ the rate of every track that is **encoded** as AC-3:
 * A track that is **copied** keeps the rate of its file; the music of a menu stays at 192 kbit/s.
 * The size gauge, the checks and **Fitted to the disc** count the sound at the rate chosen.
 
-### Loudness normalisation
+### Loudness normalization
 
-Since 1.3.0 a disc can bring every sound it **encodes** to the same level, so that going from one title to
-another, or from a menu to its movie, does not take a hand to the volume. It is the `disc.normalize_loudness`
+Since 1.3.0 a disc can bring every sound it **encodes** to the same level, so that you do not have to adjust the
+volume when you go from one title to another, or from a menu to its movie. It is the `disc.normalize_loudness`
 setting of the project file (`false` by default: a disc without it is written exactly as it always was, with
 the same commands to ffmpeg and to `bdmvkit` and the same progress bar). The target is the one of EBU R128:
 **-23 LUFS** (integrated loudness) with a true peak of **-2 dBTP** at most.

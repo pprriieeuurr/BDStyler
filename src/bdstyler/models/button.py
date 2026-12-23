@@ -26,7 +26,7 @@ class StateStyle:
     text_color: str = WHITE
     #: The picture of this state, which takes the place of the one that the three states share
     #: (:attr:`ButtonStyle.image_path`); ``None``: the state shows the shared one, if there is
-    #: one. Optional since 2.1.0.
+    #: one. Optional since 2.2.0.
     image_path: Path | None = None
 
     def __post_init__(self) -> None:
@@ -45,7 +45,7 @@ class ButtonStyle:
     At compile time each state is rasterized into a separate graphics object (ODS) of the IGS
     stream; the three share the palette (≤ 254 colors + transparency) of the menu page.
 
-    Since 2.1.0 a button may show a picture: one that the three states share
+    Since 2.2.0 a button may show a picture: one that the three states share
     (:attr:`image_path`), or one of its own for a state (:attr:`StateStyle.image_path`), which
     wins for that state. The fill of a state stays behind its picture, so that a picture with
     transparent parts shows it, and the border is drawn over the picture.
@@ -68,7 +68,7 @@ class ButtonStyle:
     )
     corner_radius: int = 12
     #: The picture that the states without one of their own show; ``None``: no picture, the box
-    #: of the fill and the border, which every button was until 2.1.0.
+    #: of the fill and the border, which every button was until 2.2.0.
     image_path: Path | None = None
     #: How a picture fills the whole button (a picture of the size of the button is not changed,
     #: whatever the mode).
@@ -149,7 +149,7 @@ class Button(ElementBase):
     #: Video thumbnail: title from which a frame is extracted (when the disc is compiled, and
     #: for the editor, which shows it) at ``thumbnail_time_ms``, snapped to a picture of the
     #: video, and burned into the menu background where the button's thumbnail box is (since
-    #: 2.1.0; experimental, not tried on a player yet).
+    #: 2.2.0; experimental, not tried on a player yet).
     thumbnail_title_id: str | None = None
     thumbnail_time_ms: int = 0
 

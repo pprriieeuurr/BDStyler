@@ -42,7 +42,7 @@ brennen, mit **Brennen** in der Werkzeugleiste (**ISO-Abbild brennen…**) oder 
 brennen**. Wie Sie einen Disc-Ordner statt eines Abbilds brennen, steht unter [Einen Ordner
 brennen](#einen-ordner-brennen).
 
-![Das Fenster Disc brennen beim Schreiben: der Brenner und seine leere BD-R, die Geschwindigkeit, die Überprüfung und das Auswerfen, der Fortschritt und das Protokoll](../../images/burn-dialog.png)
+![Das Fenster Disc brennen beim Schreiben: der Brenner und seine leere BD-R, die Geschwindigkeit, die Überprüfung und das Auswerfen, der Fortschritt und das Protokoll](../../images/de/burn-dialog.webp)
 
 * **Abbild**: das zu brennende ISO-Abbild und seine Größe.
 * **Brenner**: die Brenner des Computers. **Aktualisieren** sucht sie erneut, etwa nachdem Sie einen
@@ -84,7 +84,8 @@ diesem Computer (nie im Projekt).
   soll also nicht versehentlich von einer Disc zur nächsten entfernt bleiben. Das Entfernen gilt nur für
   das geöffnete Fenster.
 * Die [Befehlszeile](../../advanced-guide/07-command-line.md#burn-burn-an-image) (auf Englisch) verwendet
-  die gemerkten Einstellungen nicht, damit ein Skript jedes Mal dasselbe tut.
+  die gemerkten Einstellungen nur mit `--saved-settings`, damit ein Skript jedes Mal dasselbe tut, solange es
+  nicht danach fragt.
 
 Klicken Sie auf **Brennen**. BDStyler übernimmt den Brenner (andere Programme können ihn währenddessen
 nicht nutzen), schreibt das Abbild, schließt eine BD-R ab, liest die ganze Disc zurück und wirft sie aus.

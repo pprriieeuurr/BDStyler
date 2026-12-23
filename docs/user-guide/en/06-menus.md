@@ -61,14 +61,14 @@ A menu can play music while it is shown. In the **Music** section of the menu's 
 picks a sound file (MP3, M4A, AAC, FLAC, OGG, Opus, WAV, WMA, AC-3, MKA); **Remove** takes it away; a
 menu without music is silent.
 
-The music plays in a loop for as long as the menu is shown. A short music is repeated end to end so
+The music plays in a loop for as long as the menu is shown. A short piece of music is repeated end to end so
 that it lasts at least five minutes.
 
 > [!WARNING]
-> **Menu music is experimental.** On the only player that has played it, each time the music started
+> **Menu music is experimental.** Two players have played it. On the first, each time the music started
 > again the screen went black for a few seconds and the highlight went back to the first button. Version
-> 1.0 changes how the disc handles this, but it has not been played on a player since. Try it on a
-> rewritable disc first.
+> 1.0 changed how the disc handles this: the second player, with a disc of version 1.0, showed neither;
+> the first has not been tried again. Try it on a rewritable disc first.
 
 ## Adding items
 
@@ -189,9 +189,9 @@ jumps onto it, and a **pink line** across the menu shows what it lies on, until 
 Six pixels of the screen, not of the menu: the feel is the same at every zoom (at 50 % that is 12 pixels
 of the menu, at 200 % it is 3). The lines are:
 
-* the **left edge, the centre and the right edge** of the other items, and their top edge, centre and
+* the **left edge, the center and the right edge** of the other items, and their top edge, center and
   bottom edge (a left edge goes to a right edge as well as to another left edge);
-* the same lines of the **frame of the menu**: its edges and its two centre lines;
+* the same lines of the **frame of the menu**: its edges and its two center lines;
 * the **safe areas**, only while they are shown;
 * the **guides** of the menu, only while the [rulers](#rulers-and-guides) are shown.
 
@@ -348,7 +348,7 @@ player needs no font; but a project opened on another computer that lacks the fo
 
 ### Turning a shape
 
-A shape turns about the centre of its box, the rectangle that **X**, **Y**, **Width** and **Height**
+A shape turns about the center of its box, the rectangle that **X**, **Y**, **Width** and **Height**
 give. The box itself does not turn, so a turned shape may go beyond it; what goes beyond the menu is cut
 off on the disc, though the editor shows it around the menu. The frame and the handles of the selection
 turn with the shape: drag a handle to resize the shape along its own sides.
@@ -410,7 +410,10 @@ The whole change is one step of **Ctrl+Z**.
 ## Saving your menus as a template
 
 **File › Save as template** keeps the menus of the project, with their pictures and music, as a template
-of your own. It is then offered on the **Home** and **New** pages, next to BDStyler's templates. See
+of your own. It is then offered on the **Home** and **New** pages, next to BDStyler's templates. In the
+window that asks for its name, a box of **Pictures and music** keeps a file **linked** instead of copied
+only: each new project then reads that file as it is (a thumbnail made anew for each disc, for instance).
+See
 [Templates](../../advanced-guide/05-templates.md) to share a template with someone else.
 
 Next: [Buttons](07-buttons.md).

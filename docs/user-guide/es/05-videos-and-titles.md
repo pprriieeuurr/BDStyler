@@ -73,7 +73,7 @@ después de sustituirlo o de reparar ffmpeg.
 Selecciona un título en el panel izquierdo: la pestaña **Título** del panel Propiedades, a la derecha,
 muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se deshace con **Ctrl+Z**.
 
-![La pestaña Título: el nombre, el archivo y su análisis, si el título inicia el disco y lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
+![La pestaña Título: el nombre, el archivo y su análisis, si el título inicia el disco y lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/es/title-panel.webp)
 
 ### Nombre, archivo y análisis
 
@@ -221,8 +221,8 @@ Encima de la lista, el panel muestra **la imagen del vídeo** en un instante, pa
 capítulo donde empieza una escena en lugar de adivinar su instante.
 
 * Arrastra el control deslizante que hay bajo la imagen, o haz clic en él y usa las teclas: **←** y **→**
-  avanzan o retroceden una imagen, **Mayús + ←** y **Mayús + →** un segundo, **Re Pág** y **Av Pág** diez
-  segundos, **Ctrl + Re Pág** y **Ctrl + Av Pág** un minuto, **Inicio** y **Fin** van a la primera y a la
+  avanzan o retroceden una imagen, **Mayús + ←** y **Mayús + →** un segundo, **RePág** y **AvPág** diez
+  segundos, **Ctrl + RePág** y **Ctrl + AvPág** un minuto, **Inicio** y **Fin** van a la primera y a la
   última imagen. Los botones **−10 s** y **+10 s** a cada lado del control deslizante hacen lo mismo para
   diez segundos, y **−1 s**, **‹**, **›** y **+1 s** debajo de él para un segundo y una imagen.
 * El instante entre los botones es el de la imagen mostrada, con la misma forma que la lista. Siempre es
@@ -421,12 +421,12 @@ pistas:
   su celda y las comprobaciones lo dicen.
 
 Lo que BDStyler solo puede saber una vez medido un sonido (demasiado bajo, o con picos demasiado agudos
-para llegar al nivel, o silencioso e imposible de medir) se dice **durante la compilación**, entre los
-avisos de su registro, no en las comprobaciones previas; un sonido que no se puede medir no recibe ninguna
+para llegar al nivel, o silencioso e imposible de medir) se dice **durante la compilación**, entre las
+advertencias de su registro, no en las comprobaciones previas; un sonido que no se puede medir no recibe ninguna
 ganancia, y una pista AC-3 que la casilla codifica de nuevo sigue codificada de nuevo.
 
 El nivel se verificó con una medición por software, a unos 1 LU, y **todavía no se ha probado en un
-reproductor**. [Detalles](../../advanced-guide/02-video-and-audio.md#loudness-normalisation) (en inglés).
+reproductor**. [Detalles](../../advanced-guide/02-video-and-audio.md#loudness-normalization) (en inglés).
 
 ### Subtítulos
 

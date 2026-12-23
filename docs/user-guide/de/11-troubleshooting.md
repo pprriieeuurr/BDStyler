@@ -194,7 +194,9 @@ der Probleme gemeldet werden; **Protokollordner öffnen** zeigt das Protokoll.
 
 **Datei › Hilfe** zeigt die Version von BDStyler und fasst zusammen:
 
-* **Online-Dokumentation** (**F1**): die Seite von BDStyler auf GitHub, deren Abschnitt **Documentation** zu
+* **Online-Dokumentation** (**F1**, auf einem Mac **Cmd+?**): dieses Handbuch auf der
+  [Website von BDStyler](https://pprriieeuurr.github.io/BDStyler/de/docs/), mit einem Suchfeld, in der Sprache
+  der Oberfläche. Bis Version 2.1.1 öffnet sich stattdessen die Seite von BDStyler auf GitHub, die auch zu
   diesem Handbuch führt.
 * **Neueste Version online**: die Seite der neuesten Version. Vergleichen Sie sie mit Ihrer Version: Ihr
   Problem ist vielleicht schon behoben.

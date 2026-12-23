@@ -1,5 +1,5 @@
 """What the tests of the thumbnails of the buttons share: ffmpeg as a fake camera, the sample
-project's buttons that show a video, and the fixtures that make them (issue 1, since 2.1.0)."""
+project's buttons that show a video, and the fixtures that make them (issue 1, since 2.2.0)."""
 
 from __future__ import annotations
 

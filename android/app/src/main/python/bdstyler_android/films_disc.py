@@ -29,23 +29,40 @@ from typing import Any
 from bdstyler.bdmv.plan import without_forced_copy_box
 from bdstyler.core import media_import
 from bdstyler.core.media_import import disc_frame_rate
-from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.pipeline import assess, default_iso_backend, default_writer
 from bdstyler.core.project_io import load_project, save_project
-from bdstyler.core.slots import empty_slots, natural_order, plan_slot_removal, video_fields
+from bdstyler.core.quick_disc import (
+    fill_slots,
+    menu_texts,
+    remove_empty_slots,
+    remove_missing_chapters,
+    set_texts,
+)
+from bdstyler.core.slots import empty_slots, natural_order
 from bdstyler.core.templates import build_template, get_template, templates
 from bdstyler.files import remove_tree
-from bdstyler.models import (
-    ActionKind,
-    Button,
-    Menu,
-    Project,
-    TextElement,
-    Title,
-)
+from bdstyler.models import Project, Title
 from bdstyler.tasks import CancelCheck
 from bdstyler_android.compiling import Report, compile_and_check, new_result
 from bdstyler_android.rendering import installed_fonts
+
+__all__ = [
+    "DISC_FOLDER",
+    "IMAGE_MARGIN",
+    "PROJECT_FILE",
+    "build_project",
+    "compile_disc",
+    "compile_project",
+    "disc_frame_rate",
+    "iso_name",
+    "menu_texts",
+    "plan_disc",
+    "remove_empty_slots",
+    "remove_missing_chapters",
+    "room",
+    "set_texts",
+    "template_choices",
+]
 
 #: The project between the two steps, in the working folder.
 PROJECT_FILE = "project.bdstyler"
@@ -138,110 +155,15 @@ def room(folder: Path, size_bound: int | None) -> dict[str, int] | None:
 
 
 def build_project(template: str, analyses: Sequence[media_import.Analysis]) -> Project:
-    """The project of ``template`` whose slots play the analyzed videos, in this order; the slots
-    left empty are removed, with the buttons that led to them, and so are the buttons that ask a
-    video for a chapter that it does not have (:func:`remove_missing_chapters`).
+    """The project of ``template`` whose slots play the analyzed videos, in this order, as
+    :func:`bdstyler.core.quick_disc.fill_slots` makes it.
     """
     project = build_template(template)
     slots = empty_slots(project)
     if not analyses or len(analyses) > len(slots):
         raise ValueError(f"{template}: {len(slots)} videos at most, not {len(analyses)}")
-    for slot, analysis in zip(slots, analyses, strict=False):
-        for name, value in video_fields(project, slot, analysis).items():
-            setattr(slot, name, value)
-    remove_empty_slots(project)
-    remove_missing_chapters(project)
-    project.disc.frame_rate = disc_frame_rate(analyses, project.disc.video_format)
+    fill_slots(project, analyses)
     return project
-
-
-def remove_empty_slots(project: Project) -> None:
-    """The titles without a video and the buttons that led to them are removed, as by "Remove
-    the empty slots" of the desktop application (``gui.operations.remove_empty_slots``): what went
-    on to a removed title goes on to what followed it, and the menus that lost buttons get their
-    navigation computed again.
-    """
-    removal = plan_slot_removal(project)
-    for menu_id, button_ids in removal.buttons.items():
-        menu = _menu(project, menu_id)
-        gone = set(button_ids)
-        menu.elements = [element for element in menu.elements if element.id not in gone]
-        if menu.default_button_id in gone:
-            menu.default_button_id = None
-    for menu_id, button_id in removal.thumbnails:
-        button = _menu(project, menu_id).get_button(button_id)
-        if button is not None:
-            button.thumbnail_title_id = None
-    for title_id, action in removal.end_actions.items():
-        title = project.get_title(title_id)
-        if title is not None:
-            title.end_action = action
-    if removal.first_play is not None:
-        project.first_play = removal.first_play
-    for title_id in removal.titles:
-        project.remove_title(title_id)
-    for menu_id in removal.buttons:
-        _navigate_again(_menu(project, menu_id))
-
-
-def remove_missing_chapters(project: Project) -> None:
-    """The buttons that ask a video for a chapter that it does not have are removed, and the menus
-    that lose some get their navigation computed again.
-
-    A chapter menu of a template gets as many chapters as it has buttons, spread over a video
-    without any (``core.slots.video_fields``), unless the video is too short for them (a second
-    each at least); the chapters of a video that has some are kept, even fewer than the buttons.
-    The desktop application then points at the buttons left over, for the user to remove them:
-    a disc of videos is compiled without an editor, and would be refused.
-    """
-    chapters = {
-        title.id: max(1, len(title.chapters))  # a title without chapters has its start
-        for title in project.titles
-        if title.source_path is not None
-    }
-
-    def asks_too_much(button: Button) -> bool:
-        return any(
-            action.kind is ActionKind.PLAY_CHAPTER
-            and action.chapter_number > chapters.get(action.title_id or "", action.chapter_number)
-            for action in button.actions
-        )
-
-    for menu in project.menus:
-        gone = {button.id for button in menu.buttons() if asks_too_much(button)}
-        if gone:
-            menu.elements = [element for element in menu.elements if element.id not in gone]
-            if menu.default_button_id in gone:
-                menu.default_button_id = None
-            _navigate_again(menu)
-
-
-def menu_texts(project: Project) -> list[dict[str, str]]:
-    """The texts of the menus and the labels of their buttons, menu after menu."""
-    texts = []
-    for menu in project.menus:
-        for element in menu.elements:
-            if isinstance(element, Button):
-                kind, text = "button", element.label
-            elif isinstance(element, TextElement):
-                kind, text = "text", element.text
-            else:
-                continue
-            texts.append({"id": element.id, "menu": menu.name, "kind": kind, "text": text})
-    return texts
-
-
-def set_texts(project: Project, texts: Mapping[str, str]) -> None:
-    """Gives the elements named in ``texts`` (by identifier) their text or their label."""
-    for menu in project.menus:
-        for element in menu.elements:
-            text = texts.get(element.id)
-            if text is None:
-                continue
-            if isinstance(element, Button):
-                element.label = text
-            elif isinstance(element, TextElement):
-                element.text = text
 
 
 def compile_disc(
@@ -326,22 +248,6 @@ def _title(title: Title) -> dict[str, Any]:
         "symbol": symbol,
         "status": status,
     }
-
-
-def _menu(project: Project, menu_id: str) -> Menu:
-    menu = project.get_menu(menu_id)
-    assert menu is not None, menu_id
-    return menu
-
-
-def _navigate_again(menu: Menu) -> None:
-    """The navigation of the buttons left in ``menu``, computed again; without a default button,
-    the first one is selected.
-    """
-    for button_id, navigation in auto_navigation(menu.buttons()).items():
-        button = menu.get_button(button_id)
-        if button is not None:
-            button.navigation = navigation
 
 
 def _silent(phase: str, message: str, done: float) -> None:

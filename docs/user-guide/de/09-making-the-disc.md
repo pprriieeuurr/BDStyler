@@ -8,7 +8,7 @@ dann in ein ISO-Abbild gepackt, das zum Brennen bereit ist. Noch wird nichts geb
 Disc kompilieren** oder **Strg+Umschalt+B**. Speichern Sie zuerst Ihr Projekt: BDStyler sichert Ihre
 Änderungen vor dem Kompilieren, aber ein gespeichertes Projekt ist sicherer.
 
-![Das Fenster Disc kompilieren, nachdem die Disc geschrieben wurde: die Prüfungen, das Protokoll und die Schaltflächen, die den Ordner öffnen, die Disc diagnostizieren oder brennen](../../images/compile-dialog.png)
+![Das Fenster Disc kompilieren, nachdem die Disc geschrieben wurde: die Prüfungen, das Protokoll und die Schaltflächen, die den Ordner öffnen, die Disc diagnostizieren oder brennen](../../images/de/compile-dialog.webp)
 
 ## Ausgabe
 
@@ -194,7 +194,8 @@ Disc: Eine Disc, die für eine BD-25 zu groß ist, wird gemeldet, mit dem Rat, s
 brennen.
 
 * **Ordner öffnen** zeigt den Disc-Ordner.
-* **Disc diagnostizieren** prüft sie (siehe unten).
+* **Disc diagnostizieren** schließt dieses Fenster und prüft die Disc (siehe unten). Um sie danach zu
+  brennen, gehen Sie über **Datei › ISO-Abbild brennen**.
 * **Disc brennen…** brennt das ISO-Abbild (siehe [Brennen](10-burning.md)), auf so vielen Discs, wie Sie
   verlangen ([Mehrere Kopien brennen](10-burning.md#mehrere-kopien-brennen)). Ohne ISO-Abbild brennt es
   stattdessen den Disc-Ordner, über ein temporäres Abbild, das BDStyler zuerst schreibt und danach löscht
@@ -215,7 +216,7 @@ retten.
   **Ordner…** oder **ISO-Abbild…**; haken Sie **Mit dem geöffneten Projekt vergleichen** an, um sie mit dem
   geöffneten Projekt abzugleichen. Klicken Sie dann auf **Diagnostizieren**.
 
-![Die Diagnose einer Disc: was sie enthält, die Prüfungen der unabhängigen Prüfer und was libbluray daraus macht](../../images/diagnosis.png)
+![Die Diagnose einer Disc: was sie enthält, die Prüfungen der unabhängigen Prüfer und was libbluray daraus macht](../../images/de/diagnosis.webp)
 
 Der Bericht sagt, was die Disc enthält (Titel, Menüs, Spuren), jede durchgeführte Prüfung und ihr
 Ergebnis, was libbluray gefunden hat und was keine dieser Prüfungen beweisen kann: Nur ein Player kann

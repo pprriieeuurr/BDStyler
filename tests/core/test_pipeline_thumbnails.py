@@ -1,5 +1,5 @@
 """What ``assess`` and ``prepare`` say and do about the thumbnails of the buttons (issue 1, since
-2.1.0): the sentences come after every other warning, nothing is extracted and no process is run,
+2.2.0): the sentences come after every other warning, nothing is extracted and no process is run,
 and ``prepare`` keeps the three arguments of the renderer of the menus.
 """
 

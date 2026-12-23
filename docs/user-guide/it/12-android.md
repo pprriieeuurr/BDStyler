@@ -128,7 +128,7 @@ ridimensionata, con il progetto com'era. Su un tablet l'intera app (l'elenco dei
 video, le licenze) prende i colori della finestra.
 
 * **In alto**: il nome del progetto e se è salvato, il menu **File** (salva, salva con nome, compila,
-  chiudi), annulla, ripristina, salva e la **ricerca dei comandi** (con la tastiera: Alt+Q), che trova i
+  chiudi), annulla, ripeti, salva e la **ricerca dei comandi** (con la tastiera: Alt+Q), che trova i
   comandi principali della finestra dal loro nome (File, Modifica, Aggiungi, Organizza, Menu e
   Visualizza, che include lo zoom e le modalità). A destra della barra, due pulsanti mostrano o nascondono il
   pannello laterale e l'ispettore.

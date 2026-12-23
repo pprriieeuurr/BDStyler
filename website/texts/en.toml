@@ -1,0 +1,735 @@
+# The texts of the site in English, the reference of the other languages: each of them has the same
+# keys and lists of the same length, which the build checks.
+#
+# In a text: **bold**, *italic*, `code` and [links](target). A target is an address or, for the site
+# itself, "page:download", "tutorial:first-disc", "guide:02-installing#installing-ffmpeg",
+# "advanced:10-compatibility-and-limits", "reference:commands" (always the name and the anchor of the
+# English chapter, whatever the language), "repo:issues" for a page of the repository on GitHub and
+# "latest:" for the notes of the release. {version}, {minor}, {date} and {size} are filled in when the
+# site is built. Write plain spaces and apostrophes: the typography is put in by the build.
+#
+# Nothing here may promise more than the documentation does: what was tried, and on what, is in
+# docs/advanced-guide/10-compatibility-and-limits.md.
+
+[common]
+locale = "en_US"
+months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+date = "{month} {day}, {year}"
+megabytes = "{size} MB"
+hint = "This page is also available in English."
+hint_link = "Read it in English"
+close = "Close"
+copy = "Copy the command"
+copied = "Copied"
+card_alt = "A Blu-ray case and its printed disc, for a film called Summer in Brittany"
+note = "Note"
+tip = "Tip"
+important = "Important"
+warning = "Warning"
+caution = "Caution"
+table = "Table"
+
+[nav]
+label = "Pages"
+home = "BDStyler, home page"
+templates = "Templates"
+tutorials = "Tutorials"
+docs = "Documentation"
+faq = "FAQ"
+download = "Download"
+language = "Language"
+menu = "Menu"
+skip = "Skip to the content"
+
+[footer]
+credits = [
+    [["a free program called", "BDStyler"], ["a film by", "You"], ["starring", "Your videos"], ["menus drawn", "With the mouse"], ["menu music", "Your choice"]],
+    [["picture", "Full HD"], ["conversion", "ffmpeg"], ["burned on", "BD-R or BD-RE"], ["interface", "In five languages"]],
+    [["license", "GPL version 3 or later"], ["version", "{version}"]],
+]
+mention = "BDStyler is free software, under the GNU GPL version 3 or later. © 2026 the authors of BDStyler. This site sets no cookies and counts no visits. It is hosted by GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, United States; GitHub logs the IP addresses of visitors for security."
+
+[[footer.columns]]
+title = "BDStyler"
+links = [["Download", "page:download"], ["Templates", "page:templates"], ["What's new in {version}", "latest:"], ["Previous versions", "repo:releases"]]
+
+[[footer.columns]]
+title = "Learn"
+links = [["Tutorials", "page:tutorials"], ["Documentation", "page:docs"], ["Questions and answers", "page:faq"], ["Glossary", "guide:13-glossary-and-faq#glossary"]]
+
+[[footer.columns]]
+title = "The project"
+links = [["Source code on GitHub", "repo:"], ["Report a problem", "repo:issues"], ["Players tried", "advanced:10-compatibility-and-limits#on-a-set-top-player"], ["Translate or contribute", "repo:blob/main/CONTRIBUTING.md"]]
+
+# ------------------------------------------------------------------ the downloads
+[builds.windows-x64]
+button = "Download for Windows"
+note = "Version {version}, {size} installer"
+for = "Windows 10 or 11, x64 processor."
+seen = "You are on **Windows**, with an **x64** processor."
+
+[builds.windows-arm64]
+button = "Download for Windows"
+note = "Version {version} for Arm, {size} installer"
+for = "Windows 11 on Arm (Snapdragon PCs)."
+seen = "You are on **Windows 11**, with an **Arm** processor."
+
+[builds.macos-arm64]
+button = "Download for Mac"
+note = "Version {version} for Apple chips, {size}"
+for = "macOS 13 or newer, Apple chip (M1 and later)."
+seen = "You are on a **Mac** with an **Apple chip**."
+
+[builds.macos-x64]
+button = "Download for Mac"
+note = "Version {version} for Intel processors, {size}"
+for = "macOS 13 or newer, Intel processor."
+seen = "You are on a **Mac** with an **Intel** processor."
+
+[builds.linux-x64]
+button = "Download for Linux"
+note = "Version {version}, {size} Debian package"
+for = "Ubuntu 22.04 or Debian 12, or newer; x64 processor."
+seen = "You are on **Linux**, with an **x64** processor."
+
+[builds.linux-arm64]
+button = "Download for Linux"
+note = "Version {version} for Arm, {size} Debian package"
+for = "Ubuntu 24.04 or Debian 13, or newer; Arm64 processor."
+seen = "You are on **Linux**, with an **Arm** processor."
+
+[builds.android]
+button = "Get the Android app"
+note = "Version {version}, {size} APK file"
+for = "Android 8 or newer. To burn the disc, you need a computer."
+seen = "You are on **Android**."
+
+[get]
+any = "Download BDStyler"
+any_note = "Version {version}, free"
+systems = "For Windows, macOS, Linux and Android."
+other = "Another system?"
+apple_chip = "Mac, Apple chip"
+apple_chip_note = "M1 and later, {size}"
+intel_chip = "Mac, Intel"
+intel_chip_note = "Intel processor, {size}"
+which_mac = "The Apple menu › **About This Mac** says which one you have."
+ios = "BDStyler is not available for iPhone or iPad. It runs on Windows, macOS, Linux and Android."
+chromeos = "BDStyler has no version for ChromeOS. It runs on Windows, macOS, Linux and Android."
+old = "Your system looks too old for BDStyler, which needs a 64-bit system: Windows 10 (1809 or newer) or 11, macOS 13 or newer, a recent Linux, or Android 8 or newer."
+after_title = "Your download has started"
+after_text = "While it downloads, here is what to do next."
+after_more = "All the steps on one page"
+
+[install.windows]
+name = "Windows"
+aside_title = "Why this warning?"
+aside = "BDStyler is not signed with a publisher certificate, which costs money every year. If Smart App Control is turned on, Windows refuses unsigned programs without exception: see [what you can do then](guide:02-installing#windows)."
+
+[[install.windows.steps]]
+title = "Open the file"
+text = "If the browser holds the file back, choose to keep it. Windows then says “Windows protected your PC”: click **More info**, then **Run anyway**."
+
+[[install.windows.steps]]
+title = "Install ffmpeg"
+text = "It is the free program that reads and converts the videos. Open PowerShell or Terminal from the Start menu; copy this command, paste it there and press **Enter**. If Windows asks whether you agree to the terms, type the letter shown for Yes and press **Enter**. BDStyler then finds ffmpeg by itself; if BDStyler is already open, close it and start it again."
+command = "winget install Gyan.FFmpeg"
+
+[[install.windows.steps]]
+title = "Start BDStyler"
+text = "It is in the Start menu. Choose a template, add your videos: [your first disc](tutorial:first-disc) starts there."
+
+[install.macos]
+name = "macOS"
+aside_title = "Why this warning?"
+aside = "BDStyler is not signed with a developer certificate, which costs money every year. macOS therefore asks you to confirm, once."
+
+[[install.macos.steps]]
+title = "Drag BDStyler into Applications"
+text = "Open the `.dmg` file, then drag the icon. The first time, macOS refuses to start it: open **System Settings › Privacy & Security**, scroll down to the message about BDStyler and click **Open Anyway**."
+
+[[install.macos.steps]]
+title = "Install ffmpeg"
+text = "It is the free program that reads and converts the videos. If your Mac does not have [Homebrew](https://brew.sh), install it first; then copy this command, paste it into the Terminal and press **Enter**."
+command = "brew install ffmpeg"
+
+[[install.macos.steps]]
+title = "Tell BDStyler where ffmpeg is"
+text = "In BDStyler, open **File › Preferences**. Under **ffmpeg and ffprobe folder**, type `/opt/homebrew/bin` (Apple chip) or `/usr/local/bin` (Intel), click **Check**, then **OK**."
+
+[install.linux]
+name = "Linux"
+aside_title = "Another distribution?"
+aside = "Unpack the `.tar.gz` archive and start `BDStyler/BDStyler`. Install the ffmpeg package of your distribution as well."
+
+[[install.linux.steps]]
+title = "Install the package"
+text = "On Debian, Ubuntu and their relatives, open a terminal in the folder of the downloaded file and type this command (on an Arm computer, the name of the file ends in `arm64.deb`)."
+command = "sudo apt install ./bdstyler_{version}_amd64.deb"
+
+[[install.linux.steps]]
+title = "Nothing more to install"
+text = "The package also installs ffmpeg, the free program that reads and converts the videos."
+
+[[install.linux.steps]]
+title = "Start BDStyler"
+text = "It is in the applications menu. Choose a template, add your videos: [your first disc](tutorial:first-disc) starts there."
+
+[install.android]
+name = "Android"
+aside_title = "Not on Google Play"
+aside = "The application is signed with the key of the project: each new version installs over the previous one and keeps your data."
+
+[[install.android.steps]]
+title = "Open the file"
+text = "Android asks once whether your browser may install applications: allow it, then install."
+
+[[install.android.steps]]
+title = "Make a disc on the phone"
+text = "Choose up to eight videos and a template, then write the text of the menus. ffmpeg is included in the application."
+
+[[install.android.steps]]
+title = "Burn it on a computer"
+text = "Copy the ISO image from `Download/BDStyler` to a computer, then burn it there. [The tutorial](tutorial:android) goes through it all."
+
+# ------------------------------------------------------------------ the first page
+[home]
+title = "BDStyler: your videos on Blu-ray, with real menus"
+description = "Make Blu-ray discs with interactive menus from your own videos: draw the menus with the mouse, try the disc on the screen, burn it. Free and open source, for Windows, macOS and Linux. The Android app makes the disc image; a computer burns it."
+
+[home.cover]
+title = "Your film,\non a real\nBlu-ray."
+text = "Add your videos, draw the menus with the mouse, burn the disc.\nBDStyler is free and open source, and it all happens on your computer."
+sticker = "Free\n& open\nsource"
+case_alt = "The Blu-ray case of a film called Summer in Brittany"
+disc_alt = "Its printed disc"
+
+[home.back]
+title = "Real menus, drawn by you."
+lead = "Videos of a wedding, a trip, a concert, a series. All they lack is a disc to put in the player, and a menu to browse with the remote control."
+text = "BDStyler makes that disc. You add the videos, draw the menus with the mouse and link the buttons. It converts the videos, makes the Blu-ray, burns it and reads it back to check it. Everything happens on your computer, and the program is free."
+window = "The window: your menus on the left, the open one in the middle, the settings of the button on the right."
+window_alt = "The BDStyler window, with the “Summer in Brittany” menu being drawn"
+templates = "Eleven templates, so that you never start from nothing."
+templates_alt = "The BDStyler page where you choose a template"
+simulation = "The simulation, before you burn."
+simulation_alt = "The menu as the player will show it, one button selected"
+
+[home.facts]
+picture = ["Picture", "A 4K video is scaled down to it. BDStyler does the conversion."]
+picture_marks = ["Full HD"]
+sound = ["Sound", "Several tracks", "Several languages per film: the viewer chooses."]
+subtitles = ["Subtitles", "Several tracks per film, for the viewer to choose from."]
+menus = ["Menus", "Three states per button", "Backgrounds, texts, pictures, fifteen shapes, music, and one palette for the whole disc."]
+chapters = ["Chapters", "By hand or detected", "At black frames, silences and scene changes."]
+discs = ["Discs", "Read back in full after the burn, and compared with the image."]
+interface = ["Interface", "Five languages, dark or light."]
+systems = ["Systems", "Windows 10, macOS 13, Android 8 or newer, and Linux."]
+license = ["License", "GPL 3 or later", "Free and open source, with no advertising."]
+
+[home.steps]
+title = "Six steps"
+text = "In this order, from a video file to a burned disc."
+
+[[home.steps.list]]
+title = "Add your videos"
+text = "MP4, MKV, MOV, AVI… BDStyler examines them, then converts them to the Blu-ray format when it makes the disc."
+
+[[home.steps.list]]
+title = "Draw the menus"
+text = "A background, texts, pictures, buttons and fifteen shapes, placed with the mouse as on a slide."
+
+[[home.steps.list]]
+title = "Link the buttons"
+text = "Play a film, go to a chapter, open another menu, choose a language or subtitles."
+
+[[home.steps.list]]
+title = "Try it on the screen"
+text = "The simulation plays the menus before you burn: your keyboard becomes the remote control. The videos themselves are not shown."
+
+[[home.steps.list]]
+title = "Make the disc"
+text = "BDStyler writes the disc folder and its ISO image, then reads the image back to check it."
+
+[[home.steps.list]]
+title = "Burn it"
+text = "With a Blu-ray burner (a DVD burner cannot do it), on a BD-R or a BD-RE. The disc is read back in full and compared with the image, byte by byte."
+
+[home.shelf]
+title = "On the shelf"
+text = "Eleven templates, three color schemes each. Menus, buttons and navigation are ready: add your videos, and they fill the places kept for them."
+button = "See the templates"
+
+[home.viewer]
+title = "What the\nviewer sees"
+states = ["Three states per button", "Normal, selected, activated: you draw what the viewer sees when moving from one button to the next, then when pressing OK."]
+navigation = ["The remote control, set up in one click", "BDStyler links the buttons to each other for the four arrows. You can change anything by hand."]
+normal = "Normal"
+selected = "Selected"
+activated = "Activated"
+play = "Play"
+
+[home.tutorials]
+title = "The tutorials,\nin a box set"
+text = "Written step by step, with a picture of the window whenever it helps. If you follow only one, make it “Your first disc”."
+button = "All the tutorials"
+
+[home.private]
+title = "Nothing leaves\nyour computer"
+texts = [
+    "BDStyler never sends anything over the network and shows no advertising. Your videos and your projects stay with you.",
+    "A copy of your changes is put aside every minute, even if you forget to save.",
+    "BDStyler is free software, under the GPL license: you may use it, share it and change it.",
+]
+button = "Read the code on GitHub"
+disc_alt = "The recorded side of a disc"
+
+[home.new]
+title = "Version"
+number = "2"
+sticker = "New"
+day_alt = "The BDStyler window, light on one side and dark on the other"
+points = [
+    ["One window", "It replaces the two interfaces of version 1."],
+    ["Dark or light", "Like your system or as you choose, in the main color that you like."],
+    ["Effects in the menus", "Outlines, shadows, gradients, rotated shapes, translucent pictures."],
+    ["A window for Android tablets", "The editor, redesigned for touch, without the simulation or the burning. Hardly tried so far."],
+]
+
+[home.before]
+title = "Read before you burn"
+not_title = "What BDStyler does not do"
+not = [
+    "**DVDs**: only Blu-ray discs.",
+    "**4K, HDR or 3D**: the discs are in Full HD, and a 4K video is scaled down to it.",
+    "**Copying a commercial disc.**",
+    "**Editing or cutting a video**: prepare it first, in a video editor.",
+]
+players_title = "Two players have read its discs"
+players = ["LG BD350", "Panasonic DP-UB150"]
+players_text = "Those discs were made by version 1; none made by version 2 has been tried on a player yet. So nothing is promised, for any player: try your disc first on a BD-RE, which can be erased and burned again. [What was tried, and on what](advanced:10-compatibility-and-limits#what-was-tried-on-what)"
+
+[home.end]
+title = "That's\na wrap!"
+
+# ------------------------------------------------------------------ the downloads page
+[download]
+title = "Download BDStyler for Windows, macOS, Linux and Android"
+description = "BDStyler {version}: installers for Windows (x64 and Arm), macOS (Apple chips and Intel), Linux and Android, how to install each one, and what you need to burn a disc."
+heading = "Download"
+published = "Version {version}, published on {date}.\nFree, and open source under the GPL."
+systems = "Choose your system"
+portable = "**Portable version**, nothing to install"
+other_windows_arm64 = "**Windows 11 on Arm**, installer for Snapdragon PCs"
+other_windows_x64 = "**Windows 10 or 11, x64**, installer for most PCs"
+other_macos_arm64 = "**Apple chip**, M1 and later"
+other_macos_x64 = "**Intel processor**"
+archive = "**Archive**, for the other distributions"
+other_linux_arm64 = "**Arm64**, Debian package"
+other_linux_x64 = "**x64**, Debian package"
+warning_windows = "Windows will show a warning when you open the file: what to do is [just below](#install)."
+warning_macos = "macOS will block BDStyler the first time you open it: what to do is [just below](#install)."
+note_linux = "The Debian package installs ffmpeg too."
+note_android = "The disc is made on the phone or the tablet, then burned on a computer."
+steps = "Install it,\nstep by step"
+files = "All the files"
+
+[download.table]
+installer = "Installer"
+portable = "Portable version"
+image = "Disk image"
+package = "Debian package"
+archive = "Archive"
+application = "Application"
+recommended = "recommended"
+nothing = "nothing to install"
+others = "other distributions"
+
+[[download.table.rows]]
+system = "Windows"
+processor = "x64"
+which = "Most PCs"
+needs = "Windows 10 (1809 or newer) or 11"
+
+[[download.table.rows]]
+system = "Windows"
+processor = "Arm64"
+which = "Snapdragon PCs"
+needs = "Windows 11 on Arm"
+
+[[download.table.rows]]
+system = "macOS"
+processor = "Apple chip"
+which = "M1 and later"
+needs = "macOS 13 or newer"
+
+[[download.table.rows]]
+system = "macOS"
+processor = "Intel"
+which = "Older Macs"
+needs = "macOS 13 or newer"
+
+[[download.table.rows]]
+system = "Linux"
+processor = "x64"
+which = "Most PCs"
+needs = "Ubuntu 22.04 or Debian 12, or newer"
+
+[[download.table.rows]]
+system = "Linux"
+processor = "Arm64"
+which = "Arm computers"
+needs = "Ubuntu 24.04 or Debian 13, or newer"
+
+[[download.table.rows]]
+system = "Android"
+processor = "Arm64"
+which = "Phones and tablets"
+needs = "Android 8 or newer"
+
+[download.help]
+mac = ["Which Mac do I have?", "Apple menu › **About This Mac**: “Apple M…” chip or Intel processor."]
+windows = ["Which Windows do I have?", "**Settings › System › About**: “System type” says x64 or ARM."]
+check = ["Check a file", "Every version comes with a [SHA256SUMS.txt]({sums}) file: its fingerprints prove that your file is the one that was published."]
+
+[download.needs]
+title = "To burn,\nyou need"
+list = [
+    ["A Blu-ray burner", "Internal or USB. A DVD burner cannot do it. Burning with BDStyler has been tried on Windows only."],
+    ["Blank discs", "BD-R (burned once) or BD-RE (rewritable, ideal for testing). [Which disc to buy](guide:10-burning#which-disc-to-buy)"],
+    ["ffmpeg", "The free program that reads and converts the videos. On Windows and macOS, you install it separately, in a few minutes; the Debian package installs it for you, and the Android app includes it."],
+    ["Disk space", "For a 25 GB disc: up to 25 GB for its folder, as much for its ISO image, and some more while BDStyler works."],
+]
+without = "No burner? You can design the disc and make its ISO image, then burn it later or elsewhere."
+disc_alt = "A printed disc, Our memories"
+
+[download.more]
+old = ["Using version 1?", "Version 2 installs over it and keeps your preferences. A project saved with version 2 no longer opens in version 1: keep a copy of the old ones."]
+ios = ["An iPhone, an iPad?", "BDStyler is not available for iPhone or iPad."]
+previous = ["The previous versions", "They stay on the GitHub releases page, with their notes.", "Previous versions"]
+
+# ------------------------------------------------------------------ the templates page
+[templates]
+title = "BDStyler templates: eleven Blu-ray menus, three color schemes each"
+description = "Film, series, wedding, travel, concert, sport… Eleven ready-made Blu-ray discs whose menus and buttons are already linked: add your videos, change the texts and the colors, burn."
+heading = "Eleven\ntemplates,\nthree looks\neach."
+text = "Menus, buttons and navigation are ready: add your videos, and they fill the places kept for them. Texts, shapes and colors can be changed at any time, and you can add pictures."
+choose = "Choose a color scheme to see it larger."
+picture_alt = "The main menu of the {template} template, {scheme} color scheme"
+films = ["Films", "A film with its chapters and extras, or a whole season."]
+family = ["Family", "Parties, holidays, the wedding, and what was filmed in between."]
+stage = ["Stage & sport", "A concert, a play, a match: what a club or a theater company wants to keep."]
+empty_box = "Empty project"
+empty = ["Or start\nblank", "The empty project: a main menu, and nothing on it. The background, the texts and the buttons are yours."]
+share = ["And share\nyours", "Save a project as a template, then share its file. To add a template that someone sent you, drop it on the window. [The tutorial](tutorial:share-a-template)"]
+end = "Yours will be\nthe twelfth."
+
+[templates.list.movie]
+name = "Movie"
+text = "A film and a menu of six chapters, in a cinema style."
+schemes = ["Red", "Gold", "Midnight blue"]
+
+[templates.list.movie-bonuses]
+name = "Movie and extras"
+text = "A film, four chapters and three extras, in an elegant frame."
+schemes = ["Navy", "Burgundy", "Emerald"]
+
+[templates.list.direct-play]
+name = "Direct play"
+text = "The film starts as soon as the disc is inserted; its menu leads to six chapters."
+schemes = ["Black", "White", "Slate"]
+
+[templates.list.series]
+name = "Series"
+text = "Six episodes and “Play all”: each episode leads to the next."
+schemes = ["Teal", "Amber", "Purple"]
+
+[templates.list.wedding]
+name = "Wedding"
+text = "The ceremony, the reception, the dinner and the party, one after the other."
+schemes = ["Ivory", "Blush", "Sage"]
+
+[templates.list.birthday]
+name = "Birthday"
+text = "Four videos of a party, with balloons and confetti."
+schemes = ["Confetti", "Blue", "Party night"]
+
+[templates.list.travel]
+name = "Travel"
+text = "A trip in four stages along a route, one after the other."
+schemes = ["Sand", "Ocean", "Forest"]
+
+[templates.list.memories]
+name = "Memories"
+text = "Eight videos and large round shapes; after each video, the menu comes back."
+schemes = ["Coral", "Ocean", "Summer night"]
+
+[templates.list.concert]
+name = "Concert"
+text = "A concert cut into ten songs, with glowing lines."
+schemes = ["Neon", "Electric", "Embers"]
+
+[templates.list.show]
+name = "Show"
+text = "A show in four acts and a look backstage, on a stage with curtains."
+schemes = ["Red curtain", "Stage blue", "Black and gold"]
+
+[templates.list.sport]
+name = "Sport"
+text = "A match, six highlights and the interviews."
+schemes = ["Stadium", "Red", "Blue"]
+
+# ------------------------------------------------------------------ the tutorials
+[tutorials]
+title = "BDStyler tutorials: make a Blu-ray disc with menus, step by step"
+description = "Written tutorials with pictures: your first Blu-ray disc, a wedding disc, a series with “Play all”, languages and subtitles, a menu from scratch, burning without waste, a disc made on Android."
+heading = "The box set"
+count_words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"]
+lead = "{count} tutorials to learn BDStyler"
+text = "From the first video to the burned disc. Follow them in order, or pick the one you need."
+start = "If you follow only one, make it “Your first disc”."
+side = ["{count} tutorials", "{hours} in all", "The thickness of a spine shows how long the tutorial takes, not counting the conversion and the burn."]
+minutes = "{minutes} min"
+hours = "{hours} h {minutes} min"
+whole_hours = "{hours} hours"
+cover_alt = "The menu that you will have at the end"
+open = "Follow this tutorial"
+others = "The others"
+guide_title = "Looking for a detail?"
+guide_text = "The user guide describes every button, and you can search it."
+guide_button = "Open the guide"
+# On the page of a tutorial.
+back = "The box set"
+number = "Tutorial {number} of {count}"
+time = "Time"
+needs = "You need"
+inside = "In this tutorial"
+next = "Next"
+previous = "Previous"
+video = "Watch it as a video"
+follows = "This tutorial is for version 2 of BDStyler."
+
+# ------------------------------------------------------------------ the documentation
+[docs]
+title = "BDStyler documentation: user guide, advanced guide, reference"
+description = "The BDStyler user guide in five languages, the advanced guide and the reference: installing, videos, menus, buttons, burning, troubleshooting. With a search box."
+heading = "The booklet"
+lead = "The user guide, the advanced guide and the reference."
+search = "Search the documentation"
+search_example = "Subtitles, BD-RE, ffmpeg…"
+search_results = "{count} results"
+search_result = "1 result"
+search_none = "Nothing found. Try other words, or fewer of them."
+search_error = "The search could not be loaded. Check your connection, then type again."
+search_hint = "In the guides, the tutorials and the questions."
+# While the sources are ahead of the latest release.
+ahead = "These pages describe BDStyler {next}, which is not out yet. The version to download is {version}."
+contents = "Contents"
+groups = ["Start", "Design the disc", "Make and burn", "Go further"]
+books_title = "Three books"
+books = [
+    ["User guide", "For everyone, assuming nothing. 13 chapters.", "In English, French, German, Spanish and Italian"],
+    ["Advanced guide", "Exactly what goes on the disc, and the command line. 11 chapters.", "In English"],
+    ["Reference", "Every command, every check, every field of the project file.", "In English"],
+]
+start_title = "Where to start?"
+start = [
+    ["You are new to BDStyler", "[Your first disc](tutorial:first-disc) goes from your videos to a burned disc, step by step."],
+    ["Something goes wrong", "[The usual problems and their solutions](guide:11-troubleshooting), from the installation to the player."],
+    ["A word you don't know", "[The glossary](guide:13-glossary-and-faq#glossary) explains it simply."],
+    ["Your player", "[What was tried, and on what](advanced:10-compatibility-and-limits#what-was-tried-on-what): the players, the burner, the systems."],
+]
+sought_title = "Popular topics"
+sought = [
+    ["Install ffmpeg", "guide:02-installing#installing-ffmpeg"],
+    ["The signs of a video: ✓ ↻ ⚠ ✗", "guide:05-videos-and-titles#the-analysis-of-a-video"],
+    ["Create the chapters", "guide:05-videos-and-titles#chapters"],
+    ["Add subtitles", "guide:05-videos-and-titles#subtitles"],
+    ["Put music in a menu", "guide:06-menus#music"],
+    ["The arrows of the remote control", "guide:07-buttons#moving-between-buttons-navigation"],
+    ["Which disc to buy", "guide:10-burning#which-disc-to-buy"],
+    ["Burn several copies", "guide:10-burning#burning-several-copies"],
+    ["The disc is too large", "guide:11-troubleshooting#the-disc-is-too-large"],
+    ["The player does not read the disc", "guide:11-troubleshooting#the-player-does-not-read-the-disc-at-all"],
+]
+keys_title = "Keys to\nremember"
+keys = [
+    ["F5", "Simulation"],
+    ["Ctrl+Shift+B", "Compile the disc"],
+    ["Alt+Q", "Search for a command"],
+    ["Ctrl+Z", "Undo"],
+    ["Ctrl+D", "Duplicate"],
+    ["F1", "Open the documentation"],
+]
+keys_more = "[All the shortcuts](reference:commands). On a Mac, use **Cmd** instead of **Ctrl**, and **Cmd+?** instead of **F1**."
+# On the page of a chapter.
+guide = "User guide"
+advanced = "Advanced guide"
+reference = "Reference"
+chapter = "Chapter {number} of {count}"
+inside = "In this chapter"
+next = "Next"
+previous = "Previous"
+edit = "This page on GitHub"
+picture = "Open the full-size picture"
+
+# ------------------------------------------------------------------ the questions
+[faq]
+title = "Questions about BDStyler, the free Blu-ray maker"
+description = "Is BDStyler free? Does it make DVDs? Which players read its discs? How much video fits on a Blu-ray? The answers, by subject."
+heading = "Frequently asked questions"
+short = [["Free?", "Yes."], ["No burner?", "Fine."], ["DVDs?", "No."]]
+text = "The long answers are below, by subject."
+help_title = "No luck?"
+help_text = "Describe your problem on GitHub, with the BDStyler log if you have it. It takes a GitHub account, which is free."
+help_button = "Report a problem"
+more = "Read more"
+
+[[faq.groups]]
+id = "install"
+title = "Install"
+
+[[faq.groups.list]]
+id = "free"
+open = true
+question = "Is BDStyler free?"
+answer = "Yes. It is free software, under the GPL license: you may use it, share it and change it. It never shows advertising and never sends anything over the network."
+
+[[faq.groups.list]]
+id = "windows-warning"
+open = true
+question = "Windows says “Windows protected your PC”. What should I do?"
+answer = "Click **More info**, then **Run anyway**. BDStyler is not signed with a publisher certificate, which costs money every year; Windows therefore warns you the first time."
+more = "guide:11-troubleshooting#windows-refuses-to-start-bdstyler"
+
+[[faq.groups.list]]
+id = "macos-warning"
+question = "macOS says “Apple could not verify…”. What should I do?"
+answer = "Open **System Settings › Privacy & Security**, then click **Open Anyway** next to the message about BDStyler. You only do this once."
+more = "guide:02-installing#macos"
+
+[[faq.groups.list]]
+id = "ffmpeg"
+question = "Why do I have to install ffmpeg?"
+answer = "It is the free program that BDStyler uses to read and convert the videos. On Windows, one command is enough. On a Mac, you also have to tell BDStyler where ffmpeg is. The Debian package of BDStyler installs ffmpeg for you, and the Android app contains it."
+more = "guide:02-installing#installing-ffmpeg"
+
+[[faq.groups.list]]
+id = "internet"
+question = "Does BDStyler need an internet connection?"
+answer = "No. Some commands of its **Help** page open a page in your browser, and that is all. It does not look for new versions by itself either: they are announced on the [releases page](repo:releases)."
+
+[[faq.groups]]
+id = "videos"
+title = "Videos & discs"
+
+[[faq.groups.list]]
+id = "how-much"
+open = true
+question = "How much video fits on a disc?"
+answer = "It depends on the videos. The size gauge shows an estimate as you work. With the **Fitted to the disc** setting, the quality adapts so that everything fits."
+more = "guide:04-the-window#the-size-gauge"
+
+[[faq.groups.list]]
+id = "4k"
+question = "My videos are in 4K or at 60 frames per second: can I use them?"
+answer = "Yes: they are converted to Full HD, at the frame rate of the disc. The picture stays sharp; fast movements may look a little less smooth than in the original. One limit: HDR, which recent phones use by default, is not converted, and its colors come out pale or dull."
+more = "guide:13-glossary-and-faq#my-videos-are-in-4k-or-at-60-frames-per-second-can-i-use-them"
+
+[[faq.groups.list]]
+id = "several-films"
+open = true
+question = "Can I put several films on one disc?"
+answer = "Yes: each film is a title of the disc. Make a menu with a button for each one, or start from the **Movie and extras** template."
+
+[[faq.groups.list]]
+id = "dvd"
+question = "Can BDStyler make a DVD?"
+answer = "No: Blu-ray discs only. A DVD player cannot read a Blu-ray disc."
+
+[[faq.groups.list]]
+id = "original-sound"
+question = "Does the disc keep my DTS or TrueHD sound?"
+answer = "By default, BDStyler converts it to Dolby Digital, which every Blu-ray player reads. You can ask it to keep the original sound: where the Blu-ray format allows it, DTS is then copied, and TrueHD written as LPCM, without loss. This is experimental: only one player has read such a disc."
+more = "guide:13-glossary-and-faq#why-is-my-dts-or-truehd-or-flac-sound-converted-to-dolby-digital"
+
+[[faq.groups]]
+id = "menus"
+title = "Menus"
+
+[[faq.groups.list]]
+id = "video-background"
+open = true
+question = "Can a menu show a video in the background?"
+answer = "Not yet: a menu has a still background (a color or a picture) and can play music."
+
+[[faq.groups.list]]
+id = "without-menu"
+question = "Can the film start at once, without a menu?"
+answer = "Yes: start from the **Direct play** template, or tick **Play when the disc starts** on your film. The **Top Menu** key of the remote control then shows the menu. No disc that starts this way has been tried on a player yet."
+more = "guide:05-videos-and-titles#playback"
+
+[[faq.groups.list]]
+id = "change-template"
+question = "Can I change everything in a template?"
+answer = "Yes. A template is an ordinary project: its texts, its pictures, its shapes, its colors and its buttons can be moved, changed or deleted, at any time."
+more = "page:templates"
+
+[[faq.groups]]
+id = "burn"
+title = "Burn & watch"
+
+[[faq.groups.list]]
+id = "players"
+open = true
+question = "Will my disc play on every Blu-ray player?"
+answer = "That is the goal, but it cannot be promised yet: only two players, an LG BD350 and a Panasonic DP-UB150, have read BDStyler's discs so far, and those discs were made by version 1. Try yours first on a BD-RE, which can be erased and burned again."
+more = "advanced:10-compatibility-and-limits#what-was-tried-on-what"
+
+[[faq.groups.list]]
+id = "no-burner"
+open = true
+question = "I have no Blu-ray burner. Can I still use BDStyler?"
+answer = "Yes: design the disc and make its ISO image, a single file that holds everything. You will burn it later, on another computer or with another program."
+more = "guide:10-burning#with-another-program"
+
+[[faq.groups.list]]
+id = "copies"
+question = "Can I burn several copies?"
+answer = "Yes: set **Copies** in the **Burn the disc** dialog. BDStyler burns a disc, ejects it, waits for the next one and carries on by itself. So far, this has been tried on a simulated burner only. On macOS, the discs are burned one by one, with **Burn another disc**."
+more = "guide:10-burning#burning-several-copies"
+
+[[faq.groups.list]]
+id = "on-a-computer"
+question = "Can I watch the disc on a computer?"
+answer = "VLC plays the videos of the disc, with their languages and subtitles, but does not handle every kind of menu. Commercial Blu-ray player programs show the menus."
+
+[[faq.groups]]
+id = "projects"
+title = "Your projects"
+
+[[faq.groups.list]]
+id = "move-project"
+open = true
+question = "Can I move my project to another computer?"
+answer = "Yes: copy the folder of the project with its videos. If a file is not found when the project opens, BDStyler offers to search a folder for it."
+
+[[faq.groups.list]]
+id = "version-1"
+open = true
+question = "I used version 1. What happens to my projects?"
+answer = "Version 2 opens them. But a project saved with it no longer opens in version 1: keep a copy of the ones that you still need there."
+
+[[faq.groups.list]]
+id = "crash"
+question = "What if BDStyler or the computer stops before I save?"
+answer = "A copy of your changes is put aside every minute. At the next start, BDStyler offers to give you your work back."
+more = "guide:11-troubleshooting#bdstyler-closed-unexpectedly-or-the-computer-stopped"
+
+# ------------------------------------------------------------------ an address that leads nowhere
+[notfound]
+title = "Page not found"
+description = "This address leads nowhere on the BDStyler site."
+heading = "Empty\ncase"
+text = "This address leads nowhere: the page may have moved, or the link may be wrong."
+home = "Back to the home page"

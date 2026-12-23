@@ -3,7 +3,7 @@ buttons.
 
 ``tools/make_qualification_disc.py`` builds a disc whose buttons are boxes of colour with a text.
 With ``--image-buttons`` the six buttons of the main menu keep their texts and their actions and
-get a look each (since 2.1.0, **not tried on a player yet**): a picture for each of the three
+get a look each (since 2.2.0, **not tried on a player yet**): a picture for each of the three
 states, one picture for the three states with a border of its own in each, a picture with
 transparent parts in front of an opaque plate, a smooth picture of more colours than a palette
 holds, a picture whose file does not exist (the button is burned as a plain box) and no picture.
@@ -46,7 +46,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="pictures on the six buttons of the main menu: one for each state, one shared with a"
         " border of its own in each state, one with transparent parts on a plate, a smooth one of"
-        " many colors, one that is not found and none (since 2.1.0, not tried on a player yet);"
+        " many colors, one that is not found and none (since 2.2.0, not tried on a player yet);"
         " not with --copy, --music, --interlaced, --fields, --cadence, --keep-audio, --loudness,"
         " --subtitle-look, --bitmap-subtitles, --subtitle-formats or --video-format 720",
     )
@@ -184,7 +184,7 @@ def checks(plan: DiscPlan, warnings: Sequence[str], stream_dir: Path) -> list[Ch
 def banner() -> list[str]:
     """What the test sheet says before the checks, for a disc made with ``--image-buttons``."""
     return [
-        "> **Pictures on the buttons** (`--image-buttons`, since 2.1.0, not tried on a player yet):"
+        "> **Pictures on the buttons** (`--image-buttons`, since 2.2.0, not tried on a player yet):"
         " the six buttons of the main menu keep their texts and their actions and show pictures"
         " that the tool makes with formulas: a picture for each state (button 1), one picture for"
         " the three states with a border of its own in each (2), a picture with transparent parts"

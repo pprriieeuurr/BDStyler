@@ -66,10 +66,11 @@ La musique joue en boucle tant que le menu est affiché. Une musique courte est 
 durer au moins cinq minutes.
 
 > [!WARNING]
-> **La musique des menus est expérimentale.** Sur le seul lecteur qui l'a jouée, chaque fois que la
-> musique repartait, l'écran devenait noir quelques secondes et la surbrillance revenait au premier
-> bouton. La version 1.0 change la façon dont le disque s'en occupe, mais aucun lecteur ne l'a jouée
-> depuis. Essayez-la d'abord sur un disque réinscriptible.
+> **La musique des menus est expérimentale.** Deux lecteurs l'ont jouée. Sur le premier, chaque fois que
+> la musique repartait, l'écran devenait noir quelques secondes et la surbrillance revenait au premier
+> bouton. La version 1.0 a changé la façon dont le disque s'en occupe : le second lecteur, avec un disque
+> de la version 1.0, n'a montré ni l'un ni l'autre ; le premier n'a pas été réessayé. Essayez-la d'abord
+> sur un disque réinscriptible.
 
 ## Ajouter des éléments
 
@@ -428,7 +429,7 @@ couleurs ; les boutons n'ont pas de tels effets
 du menu), liste chaque couleur qu'utilisent les menus, chacune avec ce qu'elle peint, et un aperçu d'un
 menu. Taper « palette » dans la [recherche de commande](04-the-window.md#la-barre-de-titre) l'ouvre aussi.
 
-![La palette de couleurs d'une série : les trois coloris de son modèle, chaque couleur des menus avec ce qu'elle peint, et le menu principal dans ces couleurs](../../images/color-palette.png)
+![La palette de couleurs d'une série : les trois coloris de son modèle, chaque couleur des menus avec ce qu'elle peint, et le menu principal dans ces couleurs](../../images/fr/color-palette.webp)
 
 * Cliquez sur une couleur pour la changer : elle change **partout** où elle sert, dans chaque menu,
   chaque élément gardant son opacité.
@@ -445,7 +446,10 @@ Tout le changement s'annule d'un seul **Ctrl+Z**.
 
 **Fichier › Enregistrer comme modèle** garde les menus du projet, avec leurs images et leurs musiques,
 comme un modèle à vous. Il est ensuite proposé dans les pages **Accueil** et **Nouveau**, à côté des
-modèles de BDStyler. Voir [Templates](../../advanced-guide/05-templates.md) (en anglais) pour donner un
+modèles de BDStyler. Dans la fenêtre qui demande son nom, une case de la partie **Images et musique** garde un fichier
+**lié** au lieu de le copier seulement : chaque nouveau projet lit alors ce fichier tel qu'il est (une
+vignette refaite pour chaque disque, par exemple).
+Voir [Templates](../../advanced-guide/05-templates.md) (en anglais) pour donner un
 modèle à quelqu'un d'autre.
 
 Suite : [Les boutons](07-buttons.md).

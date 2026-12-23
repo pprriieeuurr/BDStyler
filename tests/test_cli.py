@@ -5,9 +5,13 @@ from __future__ import annotations
 import dataclasses
 import io
 import json
+import os
 import re
+import shutil
 import signal
 import struct
+import subprocess
+import sys
 import tomllib
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
@@ -507,6 +511,30 @@ class TestValidate:
         assert capsys.readouterr().err.startswith(f"bdstyler-cli: impossible d'ouvrir « {path} »")
 
 
+def test_a_drawing_with_text_is_read_without_ending_the_process(tmp_path: Path) -> None:
+    """Qt aborts when it draws text without an application: one is started for drawings."""
+    svg = tmp_path / "title.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="36">'
+        '<text x="2" y="20">Hello</text></svg>',
+        encoding="utf-8",
+    )
+    renamed = tmp_path / "title.png"
+    shutil.copyfile(svg, renamed)
+    code = (
+        "import sys; from pathlib import Path; from bdstyler import cli; "
+        "read = cli._qt_reading(); print(*[read(Path(p)) for p in sys.argv[1:]])"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code, str(svg), str(renamed)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
+    )
+    assert (done.returncode, done.stdout.split()) == (0, ["True", "True"]), done.stderr
+
+
 class TestCommandLine:
     def test_installed_as_a_console_command(self) -> None:
         pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
@@ -517,7 +545,9 @@ class TestCommandLine:
         assert capsys.readouterr().out.strip() == f"BDStyler {__version__}"
 
     @pytest.mark.parametrize("language", ["en", "de", "es", "it"])
-    @pytest.mark.parametrize("command", [[], ["validate"], ["compile"], ["inspect"], ["burn"]])
+    @pytest.mark.parametrize(
+        "command", [[], ["validate"], ["compile"], ["inspect"], ["burn"], ["templates"], ["new"]]
+    )
     def test_the_help_leaves_no_french_behind(
         self, language: str, command: list[str], capsys: pytest.CaptureFixture[str]
     ) -> None:

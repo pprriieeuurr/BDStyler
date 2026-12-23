@@ -23,7 +23,7 @@ Premi di nuovo **F5**, oppure fai clic su **Modifica**, per tornare alla modific
 | **Pag su** | Precedente | capitolo precedente del titolo in riproduzione |
 | **Fine** | | salta alla fine del titolo in riproduzione, per vedere che cosa viene dopo |
 
-![La simulazione: il primo titolo, avviato dal menu e fermo al suo secondo capitolo, con i suoi capitoli, le tracce scelte e i tasti del telecomando](../../images/simulation.png)
+![La simulazione: il primo titolo, avviato dal menu e fermo al suo secondo capitolo, con i suoi capitoli, le tracce scelte e i tasti del telecomando](../../images/it/simulation.webp)
 
 ## Che cosa vedi
 

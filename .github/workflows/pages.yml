@@ -1,0 +1,108 @@
+# "Web site": builds the site of BDStyler (website/) and publishes it with GitHub Pages, at
+# https://pprriieeuurr.github.io/BDStyler/
+#
+# * "build": the pages, with the downloads of the latest release (asked to GitHub) and the fonts
+#   (from npm, their fingerprints checked). The build fails for a link, a picture or a label that
+#   does not exist; the tests of the scripts follow. It runs on every branch and pull request that
+#   changes the site or what the site shows: the documentation, the labels of the application,
+#   which the tutorials quote, and its version, which the documentation describes.
+# * "deploy": publishes what was built, from main only.
+# * "refresh": a release has no right to publish the site (its run is on the tag, and only main may
+#   deploy): it starts this workflow again on main, which finds the new downloads.
+#
+# Every night the site is built again as it is: a release whose tag is older than this file, or on
+# another branch, does not start it. By hand:
+# gh workflow run pages.yml --ref main
+#
+# The repository has to say Settings > Pages > Source: GitHub Actions, or "deploy" fails.
+
+name: Web site
+
+on:
+  push:
+    branches: ["**"]
+    paths: &paths
+      - "website/**"
+      - "docs/**"
+      - "src/bdstyler/__init__.py"
+      - "src/bdstyler/i18n.py"
+      - "src/bdstyler/locale/*.po"
+      - "android/app/src/main/res/values*/strings.xml"
+      - "tests/website/**"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths: *paths
+  release:
+    types: [published, edited, unpublished, deleted]
+  schedule:
+    - cron: "41 4 * * *"  # every day, 04:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  # A site being published is not cut half way: the next one waits for it.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    # bash ("-eo pipefail"): a failing command stops the step, even in the middle of a block.
+    shell: bash
+
+jobs:
+  build:
+    name: Build and check
+    if: github.event_name != 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Build the site and check it
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python website/build.py --release fetch --fonts fetch
+
+      - name: Tests of the scripts
+        run: node --test tests/website/*.test.mjs
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out/site
+          retention-days: 7
+
+  deploy:
+    name: Publish
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.repository == 'pprriieeuurr/BDStyler'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  refresh:
+    name: Build again after a release
+    if: github.event_name == 'release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start this workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run pages.yml --ref main

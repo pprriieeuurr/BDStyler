@@ -1,5 +1,5 @@
 """The editor and the panel of the menus show the picture of the video that a button shows, where
-the play sign was (issue 1, since 2.1.0), and painting never extracts one: the window owns a loader
+the play sign was (issue 1, since 2.2.0), and painting never extracts one: the window owns a loader
 that asks when a menu opens or the project changes, and the painters only look the picture up.
 The extraction is the fake of ``conftest.py`` (a picture the size of the box, coloured by its
 instant).

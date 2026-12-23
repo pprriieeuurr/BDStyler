@@ -1,4 +1,4 @@
-"""The files of a menu whose buttons show a video (experimental, since 2.1.0): the picture is in
+"""The files of a menu whose buttons show a video (experimental, since 2.2.0): the picture is in
 the background of the menu and the three pictures of its button are transparent where it is, the
 same by both renderers; a button that has no picture keeps its sign and gets no hole.
 """

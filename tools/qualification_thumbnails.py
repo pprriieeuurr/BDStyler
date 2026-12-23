@@ -2,7 +2,7 @@
 
 ``tools/make_qualification_disc.py`` builds a disc whose buttons are boxes of colour with a text
 (and a play sign where a button shows a video). With ``--thumbnails`` five buttons keep their texts
-and their actions and show **the video** instead (since 2.1.0, **not tried on a player yet**): the
+and their actions and show **the video** instead (since 2.2.0, **not tried on a player yet**): the
 four buttons of the "Chapitres" menu show the movie one second after the start of their chapter,
 the "Bonus" button of the main menu shows the bonus five seconds in. The picture is cut from the
 video when the disc is compiled (``bdstyler.core.thumbnails``, before the menus are drawn), burned
@@ -56,7 +56,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="five buttons show a picture of a video: the four of the 'Chapitres' menu the movie"
         " at their chapter, 'Bonus' the bonus; the picture is burned in the background of the menu"
-        " and the button is transparent over it (since 2.1.0, not tried on a player yet); not with"
+        " and the button is transparent over it (since 2.2.0, not tried on a player yet); not with"
         " --copy, --music, --interlaced, --fields, --cadence, --keep-audio, --loudness,"
         " --subtitle-look, --bitmap-subtitles, --subtitle-formats, --image-buttons or"
         " --video-format 720",
@@ -277,7 +277,7 @@ def checks(
 def banner() -> list[str]:
     """What the test sheet says before the checks, for a disc made with ``--thumbnails``."""
     return [
-        "> **Thumbnails** (`--thumbnails`, since 2.1.0, not tried on a player yet): five buttons"
+        "> **Thumbnails** (`--thumbnails`, since 2.2.0, not tried on a player yet): five buttons"
         " keep their texts and their actions and show a picture of a video instead of the play"
         ' sign — the four of the "Chapitres" menu the movie one second after the start of their'
         " chapter (a band across the middle of the movie has the color of the chapter: red,"

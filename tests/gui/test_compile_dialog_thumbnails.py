@@ -1,5 +1,5 @@
 """The pictures of the videos that buttons show, in the "Compile disc" dialog (issue 1, since
-2.1.0): they are got before the menus are drawn, in a worker thread behind a dialog that can stop
+2.2.0): they are got before the menus are drawn, in a worker thread behind a dialog that can stop
 them, and burned in the background of the menu; a project that shows none compiles as it always did.
 
 ffmpeg is a fake camera (``tests/core/thumbnails_support.py``); the dialog, its threads and the

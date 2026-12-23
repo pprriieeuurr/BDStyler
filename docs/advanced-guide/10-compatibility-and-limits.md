@@ -7,11 +7,11 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by BDStyler 2.0, its betas and its
-release candidate included, has been played on a player yet, and no compatibility is promised.
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by BDStyler 2.0 (its betas and its
+release candidate included) or 2.1 has been played on a player yet, and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.6.0 and 2.0 write them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.6.0, 2.0 and 2.1 write them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -64,9 +64,9 @@ precision), **not tried on a player**. What a player does with that sound (its o
 No player has played a **disc with a look of its own for its subtitles** (since 1.5.0): a **box behind the
 text** (**experimental**: the picture of each subtitle is bigger, and its black is a partial opacity of the
 stream's palette, two things that no player was tried with), the thick outline, a margin of 60 or 120 pixels
-instead of 72, a colour and a size for one track. The pictures of the written streams were **read back by
+instead of 72, a color and a size for one track. The pictures of the written streams were **read back by
 software** (ffmpeg takes each track out of the clip, `bdmvkit.pgs.decode` reads it): the box, the outline,
-the margin, the colours and the sizes are where the project put them, and the plan says that the box is
+the margin, the colors and the sizes are where the project put them, and the plan says that the box is
 experimental; what a player or a television does with them is not known. A **low** margin (60 pixels, 5.6 %
 of the height) may be cut off by a television that overscans (the title safe area, 54 pixels, is what the
 numbers stay inside with the fonts that BDStyler draws with by default; a font of your own may need more
@@ -102,9 +102,10 @@ yet: the size gauge turns amber above 90 % of the disc for that reason
 
 BDStyler runs on Windows, macOS and Linux: its tests run on all three for every change, and the continuous
 integration installs and starts each package there. On a real machine, BDStyler has been used from its
-sources, on Windows. The macOS applications are built for macOS 13 and newer, with an older Qt than those
+sources, on Windows, and it **was reported to work on macOS 13** (2026-12-22). The macOS applications are
+built for macOS 13 and newer, with an older Qt than those
 of Windows and Linux (6.11, the last one that accepts macOS 13); the machines of the continuous integration
-run macOS 15, and **no macOS 13 or 14 has started them yet**: the build only checks that nothing in the
+run macOS 15, and no macOS 14 has started them yet: the build checks that nothing in the
 application asks for a newer system. On Android, the quick disc was tried on one phone; the project editor has not been
 used on a phone yet ([Android in depth](11-android.md)).
 
@@ -127,7 +128,7 @@ points and in German at 11.25 points. The Windows platform of Qt was also tried 
 911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended is still a
 few pixels too high (see the known problems below). The main window also opens no larger than its screen, its
 frame included, at its first start and when the size that it kept was made on a screen of another size; it was
-checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-200)). The other
+checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-210)). The other
 windows were not changed.
 
 ## What BDStyler does not do
@@ -153,7 +154,7 @@ windows were not changed.
   was tried above 23.976 played its discs only in part, without the checklist; a **change of speed** (a 25 fps video slowed to 23.976, about 4 % longer, its sound with it),
   which would have to move every chapter, subtitle and duration of the title with it; and the interpolation
   of pictures (`minterpolate`), which took 12 times the length of the video to compute in a measurement and
-  leaves visible artefacts. A disc at 25 and a disc at 29.97 frames per second (1080i with whole pictures) were
+  leaves visible artifacts. A disc at 25 and a disc at 29.97 frames per second (1080i with whole pictures) were
   **played in part on one player** (a Panasonic DP-UB150, 2026-12-11: each disc started and its movie played
   with its subtitles, with no delay; the checklist has not been run). The dropping of a picture in two and the
   real fields built from a video at twice the rate were **not tried on a player**: the qualification disc has a
@@ -218,7 +219,7 @@ windows were not changed.
   floating point samples, or 7.1 at 24 bits. Those tracks are converted to AC-3 and the track says why.
   See [Sound](02-video-and-audio.md#what-becomes-of-each-track).
 * **Normalizing the loudness** (since 1.3.0, off by default,
-  [how it works](02-video-and-audio.md#loudness-normalisation)) brings the sound that BDStyler **encodes** to
+  [how it works](02-video-and-audio.md#loudness-normalization)) brings the sound that BDStyler **encodes** to
   -23 LUFS within about 1 LU, and no more than that. It was **verified by software measurement** (`ebur128`,
   about 1 LU of precision, on the clips of discs written for the tests) and **not tried on a player**. Its limits:
   * **One gain for the whole track.** The gain is constant: the loud and the quiet scenes of a film keep their
@@ -262,7 +263,7 @@ windows were not changed.
   of the PGS format on every picture. **Not tried on a player.** What the flag does is **not known**: a player
   may show a forced track while the subtitles are off, or not, and which subtitle track it keeps selected then
   is not something BDStyler chooses (the navigation is unchanged: only the track **At start** is shown for
-  sure). Measured: ffmpeg's PGS decoder honours the flag (`-forced_subs_only`). Found in a binary, not run:
+  sure). Measured: ffmpeg's PGS decoder honors the flag (`-forced_subs_only`). Found in a binary, not run:
   libbluray 1.3.4 prints *forced_on_flag not implemented*. Not run at all: VLC, ffmpeg's `bluray:` protocol and
   any player. A PGS track copied from a video keeps the flags it has
   ([Subtitles](03-subtitles.md#forced-subtitles), [BLURAY_MENUS.md](../BLURAY_MENUS.md)).
@@ -309,7 +310,7 @@ windows were not changed.
 * 1920 × 1080 (1280 × 720 on a 720p disc, an experiment that was played in part on one player at 50 frames a
   second, the checklist not run: all the menus of a disc have the size of its video format); one page per menu; no time-out.
 * No video background yet: the background color is used.
-* **A video thumbnail on a button** (since 2.1.0), **experimental and not tried on a player yet**: a button
+* **A video thumbnail on a button** (since 2.2.0), **experimental and not tried on a player yet**: a button
   shows a picture taken from a video, burned in the **background** of the menu while the area of the button is
   made transparent in its three pictures ([Menus in depth](04-menus-in-depth.md#the-video-thumbnail-of-a-button)).
   What is known of it, and what is not:
@@ -320,7 +321,7 @@ windows were not changed.
     measured on flat bars, (200, 50, 50) comes out as (187, 31, 51), up to 19 levels of difference, where the
     same pixels tagged BT.709 are within 2. Then the background is converted to video by the menu encoder
     (`bdmvkit`, which this program does not change) with the BT.601 matrix and tagged BT.709, so that a player
-    that follows the tag shows (200, 50, 50) as (212, 62, 47) (greys are exact). The second shift applies to
+    that follows the tag shows (200, 50, 50) as (212, 62, 47) (grays are exact). The second shift applies to
     **every** menu background, not only to thumbnails, and the editor, which shows the picture as it is taken,
     does not show either.
   * **No tone mapping.** The picture of an HDR video is taken as its decoder gives it and looks washed out. A
@@ -345,7 +346,7 @@ windows were not changed.
   * The page of buttons itself stays small: about 23 KB of interactive data for a page of plain boxes
     (measured), against 2.3 to 2.5 MB when photographs are put inside the objects of the buttons.
 * No sound on the buttons, no animated buttons.
-* **A picture on a button** (since 2.1.0), **not tried on a player yet**: a button shows one picture for its
+* **A picture on a button** (since 2.2.0), **not tried on a player yet**: a button shows one picture for its
   three states or one for each, drawn the same way by the editor, by the disc on a computer and by the Android
   application. On the disc all the buttons of a page share **one palette of 254 colors** and there is **no
   dithering**: a flat logo is kept as it is as long as the pictures of the menu have 254 colors or fewer
@@ -391,7 +392,8 @@ windows were not changed.
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0 makes the same discs, and its **Compile disc** and **Burn the disc** windows, drawn anew, work
+BDStyler 2.0 and 2.1 make the same discs, and their **Compile disc** and **Burn the disc** windows, drawn
+anew, work
 as those of 1.6.0: these problems are its own too. The widths and heights in pixels and points below were
 measured on the windows of 1.6.0, not measured again on those of 2.0.
 
@@ -401,8 +403,8 @@ measured on the windows of 1.6.0, not measured again on those of 2.0.
   encoders made, not on real DVDs or recordings ([Subtitles](03-subtitles.md)).
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
-* **macOS 13 and 14**: the macOS applications are built for them since 1.2.0, and no Mac that old has
-  started them yet ([Systems](#systems)).
+* **macOS 14**: the macOS applications are built for macOS 13 and newer since 1.2.0. BDStyler was
+  reported to work on macOS 13; no Mac with macOS 14 has started it yet ([Systems](#systems)).
 * **A video whose sound starts before its picture** (seen with an MPEG-TS file, as a television capture
   can be): the build counts the chapters and the end of the video from the start of the sound. With a
   sound 0.7 s ahead, each chapter started 0.7 s before the picture that the chapter editor showed, and
@@ -439,13 +441,16 @@ measured on the windows of 1.6.0, not measured again on those of 2.0.
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
 
-## Known limits of 2.0.0
+## Known limits of 2.1.0
 
 The new window of 2.0.0 was checked by automated tests and by pictures of it taken without a screen, in
 the five languages of the interface, from a window of 1280 × 750 pixels up to one of 1920 × 1000;
 **nobody has reported using it for a whole project on a real screen yet**. What was not checked, or is not
 as it should be:
 
+* **What 2.1.0 adds** — the links of templates, `bdstyler-cli templates` and `new`, `burn --saved-settings` —
+  is checked by automated tests, and `new` by one run on Linux with ffmpeg; the boxes of **Save as template**
+  have not been seen on a real screen, and no player has played a disc made from a project of `new`.
 * **A window lower than 700 pixels** was not checked: a Full HD laptop screen at 150 % leaves about 670 pixels
   under its taskbar, and the window then opens no larger than that screen ([Screens](#screens)). The window
   asks for at least **473 pixels in height without a project and 574 with one open** (479 and 583 with a text
@@ -457,9 +462,9 @@ as it should be:
   the screen.
 * **The title bar that BDStyler draws on Windows** was not used with the mouse (moving, resizing by the
   edges, the Snap Layouts of Windows 11).
-* **The Windows, Linux and macOS applications** were only started by the continuous integration (the
-  window was run from its sources on Windows), no macOS older than 15 ran it ([Systems](#systems)), and
-  the menu bar at the top of the screen on macOS was not looked at.
+* **The Windows and Linux applications** were only started by the continuous integration (the
+  window was run from its sources on Windows). BDStyler was reported to work on macOS 13
+  ([Systems](#systems)), without a word on the menu bar at the top of the screen, which was not looked at.
 * **In a narrow pane**, the description of a track is cut in the tables of the **Title** tab (point at it
   to read it whole, or widen the pane), and the resolution of a menu, in the **Properties** tab, wraps
   onto two lines.
@@ -476,7 +481,7 @@ as it should be:
   tested, and their pictures were looked at, but **no player has shown a menu that has one**, and their
   controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
   texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
-* **A project saved by 2.1.0 no longer opens in the releases before it**: the project file is at schema 8,
+* **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 8,
   and 2.0 (2.0.0 and its release candidate), which writes schema 7, refuses it ([the project file](../reference/project-file.md),
   [Files and settings](06-files-and-settings.md#the-project-file)). The same goes for a project of 2.0
   (2.0.0rc1 and later) in 1.x and in the betas of 2.0 (schema 7).

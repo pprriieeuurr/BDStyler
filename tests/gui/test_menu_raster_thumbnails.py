@@ -1,4 +1,4 @@
-"""The picture of a video in a button, as Qt draws it (experimental, since 2.1.0).
+"""The picture of a video in a button, as Qt draws it (experimental, since 2.2.0).
 
 In the background of the menu on the disc, with a transparent hole in the three pictures of the
 button; inside the button in the editor and the previews; and nothing of this for a button that

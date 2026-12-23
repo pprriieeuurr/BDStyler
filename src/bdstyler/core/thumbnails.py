@@ -7,7 +7,7 @@ and never run ffmpeg, and ``core.pipeline.prepare`` calls them in the interface 
 pictures are extracted *before* it, here, in one batch that the interface runs in a worker
 (a dialog with progress and a Cancel button), that the command line runs where it is, and that
 the Android application runs before it prepares its disc. Experimental: a picture burned in the
-menu has not been tried on a player yet (since 2.1.0).
+menu has not been tried on a player yet (since 2.2.0).
 
 * :func:`wanted_thumbnails`, :func:`thumbnail_request`: the buttons that ask for a picture, each
   with the key of the picture it needs (the size of its box, covered, at the instant of a picture

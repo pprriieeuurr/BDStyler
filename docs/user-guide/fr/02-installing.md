@@ -14,8 +14,8 @@ Ouvrez la [dernière version](https://github.com/pprriieeuurr/BDStyler/releases/
 | Windows 11 sur Arm (PC Snapdragon…) | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
 | Mac à puce Apple (M1 et suivantes), macOS 13 ou plus récent | `BDStyler-<version>-macos-arm64.dmg` | |
 | Mac à processeur Intel, macOS 13 ou plus récent | `BDStyler-<version>-macos-x64.dmg` | |
-| Linux x64 : Ubuntu 22.04, Debian 12 ou plus récent | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
-| Linux Arm64 : Ubuntu 24.04, Debian 13 ou plus récent | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
+| Linux x64 : Ubuntu 22.04 ou Debian 12, ou plus récent | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
+| Linux Arm64 : Ubuntu 24.04 ou Debian 13, ou plus récent | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 | Android 8 ou plus récent (arm64) | `BDStyler-<version>-android-arm64.apk` | voir [BDStyler sur Android](12-android.md) |
 
 `<version>` est le numéro de la version, comme `1.0.0` ou `2.0.0b1` (que le nom du paquet Debian écrit
@@ -54,7 +54,7 @@ source](../../../README.md#installation-from-source) (en anglais), ce qui demand
 ## macOS
 
 Ouvrez le fichier `.dmg` et faites glisser **BDStyler** dans **Applications**. À la première ouverture,
-macOS refuse (« Apple n'a pas pu vérifier… ») : ouvrez **Réglages Système › Confidentialité et
+macOS refuse (« Apple n'a pas pu confirmer… ») : ouvrez **Réglages Système › Confidentialité et
 sécurité**, descendez jusqu'au message qui concerne BDStyler et cliquez sur **Ouvrir quand même**. Vous
 ne le faites qu'une fois.
 

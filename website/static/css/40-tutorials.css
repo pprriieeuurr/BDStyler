@@ -1,0 +1,157 @@
+/* ---------------------------------------------------------------- the box set */
+.tutorials-top { padding: 26px 0 36px; background: var(--blue); color: #fff; }
+.tutorials-head h1 { font-size: min(19vw, 108px); }
+.tutorials-head .lead { margin-top: 14px; font-size: 21px; font-weight: 800; line-height: 1.25; }
+.tutorials-head .lead + p { margin-top: 6px; }
+.boxed { margin-top: 44px; background: var(--ink); }
+.box-side { position: relative; padding: 22px 18px 34px; overflow: hidden; }
+.box-side b { display: block; font: 900 40px/.98 var(--wide); text-transform: uppercase; text-wrap: balance; }
+.box-side p { margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--pale); }
+.box-side img { display: none; }
+
+/* The spines: as thick as the tutorial is long (--t, in minutes). */
+.box { display: flex; align-items: stretch; gap: 3px; height: 420px; padding: 14px 10px 14px 12px; }
+.box li { flex: var(--t, 15) 1 28px; min-width: 0; color: var(--ink); transition: margin .25s; }
+.box a { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 14px 0 12px; overflow: hidden; text-decoration: none; }
+.box a:focus-visible { outline-color: var(--red); outline-offset: -4px; }
+.box b { font: 900 44px/.8 var(--wide); }
+.box a > span { flex: 1; min-height: 0; margin-top: 14px; overflow: hidden; font: 800 22px/1.05 var(--wide); text-transform: uppercase; white-space: nowrap; writing-mode: vertical-rl; }
+.box .long a > span { font-size: 20px; }
+.box .longer a > span { font-size: 17px; }
+.box i { margin-top: 10px; font: 500 21px/1.05 var(--wide); white-space: nowrap; writing-mode: vertical-rl; }
+.box .yellow { background: var(--yellow); }
+.box .white { background: #fff; }
+.box .sky { background: #bcd5ff; }
+.box .ink { background: var(--night); color: #fff; }
+.box .edge { background: var(--edge); }
+.boxed .box li:first-child, .box li:hover { margin-top: -34px; }
+
+@media (min-width: 700px) {
+  .tutorials-top { padding: calc(52 * var(--u)) 0 max(40px, 50 * var(--u)); }
+  .tutorials-head { display: flex; align-items: flex-start; justify-content: space-between; gap: calc(40 * var(--u)); }
+  .tutorials-head h1 { font-size: calc(184 * var(--u)); white-space: nowrap; }
+  .tutorials-head > div { width: calc(526 * var(--u)); min-width: 200px; }
+  .tutorials-head .lead { margin-top: calc(12 * var(--u)); font-size: max(20px, 26 * var(--u)); }
+  .box b { font-size: max(52px, 84 * var(--u)); }
+  .box a > span { font-size: 27px; }
+  .box .longer a > span { font-size: 18px; }
+  .box i { font-size: 25px; }
+}
+@media (min-width: 1000px) {
+  .boxed { display: flex; height: 560px; margin-top: calc(110 * var(--u)); }
+  .box-side { display: flex; flex: none; flex-direction: column; width: calc(236 * var(--u)); padding: 40px calc(24 * var(--u)) 0; }
+  .box-side p { margin-bottom: 12px; }
+  .box-side b { font-size: calc(44 * var(--u)); }
+  /* The disc rises from the bottom of the box: 250 pixels of it, or less under a longer text. */
+  .box-side img { display: block; width: 376px; max-width: none; margin: auto 0 -126px calc(-94 * var(--u)); }
+  .boxed .box { flex: 1; height: auto; min-width: 0; padding: 18px 16px 18px 0; }
+  .box .long a > span { font-size: 27px; }
+  .box .longer a > span { font-size: 23px; }
+  .boxed .box li:first-child, .boxed .box li:hover { margin-top: -56px; }
+}
+
+/* ---------------------------------------------------------------- the first one, then the others */
+.first { padding: 52px 0; }
+.first-picture img { width: 100%; }
+.first .num { display: block; margin: 26px 0 16px; font-size: 130px; }
+.first h2 { margin-bottom: 16px; font-size: min(15vw, 68px); }
+.first h2 a { text-decoration: none; }
+.duration { display: flex; align-items: center; gap: 9px; margin: 14px 0 22px; font-weight: 700; }
+.episodes { padding: 56px 0; background: var(--sky); }
+.episodes h2 { margin-bottom: 26px; font-size: min(22vw, 104px); }
+.episode { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 14px; align-items: start; padding: 16px 0; border-top: 3px solid var(--ink); text-decoration: none; }
+.episode img { width: 100%; }
+.episode strong { display: block; font-size: 19px; line-height: 1.25; }
+.episode strong b { margin-right: 9px; color: var(--blue); }
+.episode-text > span { display: block; margin-top: 5px; font-size: 16px; line-height: 1.45; color: var(--text); }
+.episode > i { grid-column: 2; margin-top: 6px; font-size: 17px; font-weight: 700; white-space: nowrap; }
+.episode:hover strong { text-decoration: underline; text-decoration-thickness: 2px; }
+@media (max-width: 379px) {
+  .episode { grid-template-columns: 96px minmax(0, 1fr); }
+}
+.to-guide { padding: 52px 0; }
+.to-guide h2 { font-size: min(16vw, 72px); }
+.to-guide p { margin: 14px 0 22px; }
+
+@media (min-width: 700px) {
+  .first .in { display: grid; grid-template-columns: minmax(0, 800fr) minmax(0, 440fr); gap: calc(56 * var(--u)); }
+  .first { padding: max(56px, 92 * var(--u)) 0; }
+  .first .num { margin: 0 0 calc(26 * var(--u)); padding-top: 12px; font-size: calc(190 * var(--u)); }
+  .first h2 { margin-bottom: calc(22 * var(--u)); font-size: max(44px, 80 * var(--u)); }
+  .episodes { padding: max(64px, 88 * var(--u)) 0 max(56px, 76 * var(--u)); }
+  .episodes h2 { margin-bottom: 44px; font-size: calc(140 * var(--u)); }
+  .episode { grid-template-columns: 224px minmax(0, 1fr) auto; gap: 0 22px; padding: 20px 0; }
+  .episode > i { grid-column: auto; margin: 0; }
+  .to-guide { padding: calc(76 * var(--u)) 0; }
+}
+@media (min-width: 1000px) {
+  .episodes ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+  .episode { grid-template-columns: calc(224 * var(--u)) minmax(0, 1fr) auto; height: 100%; }
+  .to-guide .in { display: grid; grid-template-columns: minmax(0, auto) minmax(200px, 1fr) auto; align-items: center; gap: 0 40px; }
+  .to-guide h2 { font-size: calc(84 * var(--u)); }
+  .to-guide .btn { white-space: nowrap; }
+  .to-guide p { margin: 0; }
+}
+
+/* ---------------------------------------------------------------- one tutorial */
+.trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; font-weight: 600; }
+.trail a { padding: 8px 0; text-underline-offset: 4px; }
+.trail > * + *::before { content: "›"; display: inline-block; margin: 0 10px; font-weight: 400; }
+.tutorial-top { padding: 14px 0 34px; background: var(--blue); color: #fff; }
+.tutorial-top h1 { margin-top: 14px; font-size: min(17vw, 76px); }
+.tutorial-top .lead { max-width: 780px; margin-top: 18px; font-size: 19px; font-weight: 500; line-height: 1.45; }
+.tutorial-facts { display: grid; gap: 20px; margin-top: 24px; }
+.tutorial-facts h2 { margin-bottom: 6px; font: 800 17px/1.3 var(--plain); letter-spacing: 0; text-transform: none; }
+.tutorial-time { font: 900 64px/.8 var(--wide); }
+.tutorial-facts li { position: relative; padding: 5px 0 5px 26px; }
+.tutorial-facts li::before { content: ""; position: absolute; left: 2px; top: .82em; width: 12px; height: 12px; background: var(--yellow); }
+.tutorial-top .btn { margin-top: 26px; }
+.tutorial-cover { width: 100%; margin-top: 28px; box-shadow: 0 0 0 5px #fff, 0 26px 50px rgb(6 27 68 / .4); }
+.tutorial-sheet { max-width: 1440px; margin: 0 auto; padding: 0 var(--m); }
+.tutorial-contents { margin-top: 30px; padding: 18px 20px 14px; background: var(--sky); }
+.tutorial-contents h2 { margin-bottom: 8px; font: 800 18px/1.3 var(--plain); letter-spacing: 0; text-transform: none; }
+.tutorial-contents ol { counter-reset: part; }
+.tutorial-contents a { display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid #a9bde0; font-size: 17px; line-height: 1.35; text-decoration: none; }
+.tutorial-contents a::before { counter-increment: part; content: counter(part); min-width: 23px; font: 900 25px/.9 var(--wide); color: var(--blue); text-align: right; }
+.tutorial-contents a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.tutorial-text { padding: 24px 0 20px; }
+.tutorial-text > .part { padding: 30px 0 14px; border-top: 3px solid var(--ink); }
+.tutorial-text > .part:first-child { border-top: 0; }
+.tutorial-text > p + .part, .tutorial-text > * + .part { margin-top: 22px; }
+.prose .part > h2:first-child { margin-top: 0; padding-top: 0; border: 0; }
+.prose .part > .step { position: relative; min-height: 60px; margin: 0 0 14px; padding: 2px 0 0 62px; font: 900 min(10.5vw, 46px)/.95 var(--wide); letter-spacing: -.005em; text-transform: uppercase; }
+.step .num { position: absolute; left: 0; top: 4px; font-size: 92px; }
+.step .two { font-size: 64px; }
+.tutorial-text code { white-space: nowrap; }
+
+.turns { display: grid; gap: 10px; max-width: 1440px; margin: 26px auto 0; padding: 0 var(--m); }
+.turn { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 14px 18px; background: var(--ink); color: #fff; text-decoration: none; }
+.turn i { display: block; font-size: 15px; color: var(--pale); }
+.turn b { display: block; font-size: 19px; line-height: 1.25; }
+.turn-next { background: var(--yellow); color: var(--ink); }
+.turn-next i { color: var(--ink); }
+.turn-next svg { order: 2; margin-left: auto; }
+.turn:hover b { text-decoration: underline; text-decoration-thickness: 2px; }
+.follows { max-width: 1440px; margin: 20px auto 0; padding: 0 var(--m) 52px; font-size: 16px; color: var(--text); }
+
+@media (min-width: 700px) {
+  .tutorial-top { padding: 26px 0 max(44px, 64 * var(--u)); }
+  .tutorial-top h1 { margin-top: 20px; font-size: max(80px, 132 * var(--u)); }
+  .tutorial-top .lead { margin-top: 22px; font-size: 22px; }
+  .tutorial-facts { grid-template-columns: auto 1fr; gap: 0 60px; margin-top: 34px; }
+  .tutorial-time { padding-top: 6px; font-size: 92px; }
+  .tutorial-text > .part { padding: 40px 0 20px 118px; }
+  .prose .part > .step { min-height: 0; padding: 0; font-size: 54px; }
+  .step .num { left: -118px; top: -2px; font-size: 148px; }
+  .step .two { font-size: 118px; }
+  .turns { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .turn-next { grid-column: 2; }
+}
+@media (min-width: 1000px) {
+  /* The menu that one gets: a photograph that stands over the edge of the sheet. */
+  .tutorial-top .in { display: grid; grid-template-columns: minmax(0, 1fr) calc(500 * var(--u)); gap: 0 calc(56 * var(--u)); align-items: end; }
+  .tutorial-cover { z-index: 1; margin: 0 0 calc(-104 * var(--u)); }
+  .tutorial-sheet { display: grid; grid-template-columns: 300px minmax(0, 860px); gap: 0 calc(90 * var(--u)); align-items: start; }
+  .tutorial-contents { position: sticky; top: 24px; max-height: calc(100vh - 48px); margin-top: 84px; overflow: auto; }
+  .tutorial-text { padding-top: 78px; }
+}

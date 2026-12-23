@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QApplication, QComboBox, QFormLayout, QPushButton, QStyle
 
 from bdstyler.gui.qt_utils import tone
@@ -24,6 +26,16 @@ ROWS = [
     TrackRow(burned=False, name="#2 · DTS", language="eng", disc="2 · copiée", disc_tip="Piste 2"),
     TrackRow(burned=True, name="Fichier · film.srt", language="ger", disc="2 · rendue"),
 ]
+
+
+def test_the_tooltip_of_a_track_shows_its_name_as_written(qapp: QApplication) -> None:
+    table = TrackTable()
+    name = "<i>Commentary</i> <2>"
+    table.set_rows([TrackRow(True, "#1 · AC-3", "eng", disc="1", name_tip=name)])
+    document = QTextDocument()
+    document.setHtml(table.table.item(0, TRACK).toolTip())
+    assert document.toPlainText() == name
+    table.close()
 
 
 @pytest.fixture
@@ -191,6 +203,58 @@ class TestPanelParts:
         qapp.processEvents()
         assert add.x() < remove.x() < tracks.up_button.x() < tracks.down_button.x()
         assert tracks.up_button.y() < combo.y() < tracks.message.y()
+
+
+class TestTheRoomOfTheRows:
+    """A cell of two lines (the look of its own that a subtitle track says) has a row that shows
+    both, and the table is as tall as its rows. Measured on the widgets (their own metrics).
+    """
+
+    TWO = TrackRow(True, "#4 · SRT · eng", "eng", disc="2 · rendue\njaune, grande")
+
+    @pytest.fixture
+    def shown(self, qapp: QApplication) -> Iterator[TrackTable]:
+        widget = TrackTable()
+        widget.set_rows([ROWS[0], self.TWO])
+        widget.resize(330, 300)
+        widget.show()
+        qapp.processEvents()
+        yield widget
+        widget.close()
+
+    def test_a_cell_of_two_lines_has_room_for_both(self, shown: TrackTable) -> None:
+        table = shown.table
+        line = table.fontMetrics().lineSpacing()
+        assert table.rowHeight(1) >= table.rowHeight(0) + line
+
+    def test_the_table_is_tall_enough_to_show_every_row(
+        self, shown: TrackTable, qapp: QApplication
+    ) -> None:
+        shown.set_rows([self.TWO] * 3)  # three rows of two lines: more than its least height
+        for _ in range(3):  # the layout grows the table, then the table drops its scroll bar
+            qapp.processEvents()
+        table = shown.table
+        assert not table.verticalScrollBar().isVisible()
+        assert table.viewport().height() >= sum(table.rowHeight(row) for row in range(3))
+
+    def test_a_row_is_its_usual_height_again_with_one_line(self, shown: TrackTable) -> None:
+        table = shown.table
+        usual = table.rowHeight(0)
+        shown.set_rows([ROWS[0], replace(self.TWO, disc="2 · rendue")])
+        assert table.rowHeight(1) == usual
+
+    def test_a_row_that_is_not_burned_keeps_its_usual_height(self, shown: TrackTable) -> None:
+        table = shown.table
+        shown.set_rows([ROWS[0], replace(self.TWO, burned=False)])  # the cell then says "—"
+        assert table.rowHeight(1) == table.rowHeight(0)
+
+    def test_the_second_line_takes_no_room_from_the_name_of_the_track(
+        self, shown: TrackTable
+    ) -> None:
+        header = shown.table.horizontalHeader()
+        metrics = shown.table.fontMetrics()
+        whole = metrics.horizontalAdvance(self.TWO.disc.replace("\n", " "))
+        assert header.sectionSize(DISC) < whole  # the column is as wide as its longest line
 
 
 class TestTheRoomOfTheColumns:

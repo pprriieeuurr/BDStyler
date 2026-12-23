@@ -267,10 +267,11 @@ class TestACommandThatMakesNoSense:
         self, run_cli: Run, capsys: pytest.CaptureFixture[str]
     ) -> None:
         assert run_cli("burn", "--help") == cli.SUCCESS
-        out = " ".join(capsys.readouterr().out.split())
+        # an option may be wrapped at one of its hyphens
+        out = " ".join(capsys.readouterr().out.split()).replace("- ", "-")
         assert "--verify-only" in out
         assert "relit un disque déjà gravé et le compare à l'image, sans rien écrire" in out
-        assert "seuls --drive et --no-eject s'y ajoutent" in out
+        assert "seuls --drive, --no-eject et --saved-settings s'y ajoutent" in out
 
 
 class TestCtrlC:

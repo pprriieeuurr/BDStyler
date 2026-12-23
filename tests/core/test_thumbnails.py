@@ -1,5 +1,5 @@
 """The pictures of the videos that buttons show, got before the disc is compiled (issue 1, since
-2.1.0): which buttons ask for one, what is said before, the batch that gets them, how a stop is
+2.2.0): which buttons ask for one, what is said before, the batch that gets them, how a stop is
 heard, and what is said when one cannot be had.
 
 ffmpeg is a fake camera here (``Camera``): the real one is in ``test_thumbnails_ffmpeg.py``. What

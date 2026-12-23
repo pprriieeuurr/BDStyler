@@ -1,5 +1,5 @@
 """The compilation of the phone and the pictures of the videos that buttons show (issue 1, since
-2.1.0): they are got before the disc is prepared, by the ffmpeg of the application, with their
+2.2.0): they are got before the disc is prepared, by the ffmpeg of the application, with their
 progress inside the compile phase; a stop ends the work before anything is written; what could not
 be had is said in the warnings. Nothing of it was tried on a device.
 

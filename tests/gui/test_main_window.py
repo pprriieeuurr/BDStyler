@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, TypeVar
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
-from PySide6.QtGui import QClipboard, QKeyEvent
+from PySide6.QtGui import QClipboard, QKeyEvent, QTextDocument
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -392,6 +392,13 @@ class TestMenus:
         assert menu_names(window)[1] == "R&D"
         assert window._tabs.tabText(window._tabs.indexOf(view)) == "R&&D"
 
+    def test_the_tooltip_of_a_menu_shows_its_name_as_written(self, window: MainWindow) -> None:
+        menu = window.document.project.menus[0]
+        window.document.apply_menu_field(menu.id, "name", "<b>Bonus</b> <1>")
+        document = QTextDocument()
+        document.setHtml(window._navigation.menu_list.item(0).toolTip())
+        assert document.toPlainText().startswith("<b>Bonus</b> <1> — ")
+
     def test_renaming_updates_the_panel(self, window: MainWindow) -> None:
         menu = window.document.project.menus[0]
         window.document.apply_menu_field(menu.id, "name", "Accueil")
@@ -577,7 +584,7 @@ class TestPlayback:
     ) -> None:
         scene = self.start(window)
         assert self.message(window) == (  # the keys of the remote
-            "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+            "F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : chapitres · "
             "Fin : fin du titre"
         )
         scene.keyPressEvent(key(Qt.Key.Key_Return))  # "Lire le film", the default button
@@ -601,7 +608,7 @@ class TestPlayback:
         scene.keyPressEvent(key(Qt.Key.Key_End))
         state = scene.playback()
         assert state is not None and state.screen is Screen.STOPPED
-        assert scene.playback_texts() == ["Lecture arrêtée", "Origine : Top Menu"]
+        assert scene.playback_texts() == ["Lecture arrêtée", "Début : Top Menu"]
         scene.keyPressEvent(key(Qt.Key.Key_Home))
         assert scene.playback() is None and scene.simulation_focus() == "btn-play"
         assert self.message(window) == "Top Menu → menu « Menu principal »"

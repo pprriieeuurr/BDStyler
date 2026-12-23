@@ -129,15 +129,15 @@ BDStyler records the button it leads to.
 * **Selected when the menu opens** makes this button the one highlighted when the menu appears (the
   **Default button** of the menu).
 
-**View › Navigation links** draws arrows between the buttons, and **View › Button numbers** numbers
-them, so that you can check the paths at a glance. The best check is the
+**View › Navigation links** draws arrows between the buttons, and **View › Button numbers** shows
+their numbers, so that you can check the paths at a glance. The best check is the
 [simulation](08-trying-the-disc.md): go everywhere with the arrows.
 
 The checks of the **Compile disc** dialog warn you about a button that no arrow can reach.
 
 ## Video thumbnails
 
-*Experimental, since 2.1.0: the picture is burned in the menu, and **no player has shown it yet**.*
+*Experimental, since 2.2.0: the picture is burned in the menu, and **no player has shown it yet**.*
 
 The **Video thumbnail** section of the **Properties** tab reserves the top of a button for a picture of a
 video: choose a **Source title** and a **Time**. The button then shows that picture where the play sign was,

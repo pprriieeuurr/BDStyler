@@ -15,6 +15,13 @@ files), its sizes are limited, and only the compressions that BDStyler writes ar
 The templates of the user are kept in their own folder (:class:`TemplateStore`). A project made
 from one refers to copies of its files, kept apart under names given by their content, so that
 neither renaming nor deleting the template takes them away.
+
+A template of the user may also keep some of them as links to files of this computer, so that a
+project made from it reads them as they are then (a picture made anew for each disc, for
+instance): the links are written beside the templates, never in them
+(:mod:`bdstyler.core.template_links`), and the copy that the template holds stands for a file that
+is not there. They are written after the template file: :class:`LinksError` says that only they
+could not be.
 """
 
 from __future__ import annotations
@@ -27,29 +34,33 @@ import logging
 import os
 import re
 import shutil
+import stat
 import tempfile
 import zipfile
 import zlib
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import IO, Any
 
-from bdstyler.core import project_io
+from bdstyler.core import project_io, template_links
 from bdstyler.core.locations import project_paths
 from bdstyler.core.templates import Variant
 from bdstyler.core.video_format import apply_video_format
+from bdstyler.encoders.ffprobe import ProbeError, probe_sound
 from bdstyler.i18n import join_list, tr
 from bdstyler.models import (
     BackgroundKind,
     Button,
     DiscSettings,
     ImageElement,
+    Menu,
     Project,
     Title,
     VideoFormat,
     to_jsonable,
 )
+from bdstyler.tasks import BackendUnavailableError
 
 from .. import __version__
 
@@ -57,15 +68,19 @@ __all__ = [
     "FILE_EXTENSION",
     "FORMAT_VERSION",
     "KEY_PREFIX",
+    "LinksError",
     "TemplateContent",
     "TemplateError",
+    "TemplateFile",
     "TemplateStore",
     "UserTemplate",
+    "check_menu_file",
     "extract_template",
     "is_template_file",
     "name_key",
     "read_template",
     "suggested_file_name",
+    "template_files",
     "template_project",
     "write_template",
 ]
@@ -118,6 +133,10 @@ class TemplateError(Exception):
     """A template that cannot be read or written; the message says why."""
 
 
+class LinksError(TemplateError):
+    """The template file was written, but what it links to could not be; the message says why."""
+
+
 def is_template_file(path: Path) -> bool:
     """A file named like a template (its content is judged when it is read)."""
     return path.suffix.lower() == FILE_EXTENSION
@@ -160,17 +179,49 @@ def _map_files(project: Project, transform: Callable[[Path, str], Path]) -> None
     those of each state) are images like the others.
     """
     for menu in project.menus:
-        if menu.background.image_path is not None:
-            menu.background.image_path = transform(menu.background.image_path, "image")
-        for element in menu.elements:
-            if isinstance(element, ImageElement) and element.path is not None:
-                element.path = transform(element.path, "image")
-            elif isinstance(element, Button):
-                for carrier in element.style.image_carriers():
-                    if carrier.image_path is not None:
-                        carrier.image_path = transform(carrier.image_path, "image")
-        if menu.music is not None:
-            menu.music.path = transform(menu.music.path, "music")
+        _map_menu_files(menu, transform)
+
+
+def _map_menu_files(menu: Menu, transform: Callable[[Path, str], Path]) -> None:
+    if menu.background.image_path is not None:
+        menu.background.image_path = transform(menu.background.image_path, "image")
+    for element in menu.elements:
+        if isinstance(element, ImageElement) and element.path is not None:
+            element.path = transform(element.path, "image")
+        elif isinstance(element, Button):
+            for carrier in element.style.image_carriers():
+                if carrier.image_path is not None:
+                    carrier.image_path = transform(carrier.image_path, "image")
+    if menu.music is not None:
+        menu.music.path = transform(menu.music.path, "music")
+
+
+@dataclass(frozen=True, slots=True)
+class TemplateFile:
+    """A picture or a music that a template of a project copies."""
+
+    path: Path
+    kind: str  # "image" or "music"
+    menus: tuple[str, ...]  # the names of the menus that use it, each once
+    menu_count: int  # how many menus use it: two can bear the same name
+
+
+def template_files(project: Project) -> list[TemplateFile]:
+    """The pictures and musics that a template of ``project`` would copy, in the order of the
+    menus.
+    """
+    found: dict[tuple[Path, str], dict[int, str]] = {}  # the menus, by their place
+    for index, menu in enumerate(template_project(project).menus):
+
+        def collect(path: Path, kind: str, place: int = index, name: str = menu.name) -> Path:
+            found.setdefault((path, kind), {})[place] = name
+            return path
+
+        _map_menu_files(menu, collect)
+    return [
+        TemplateFile(path, kind, tuple(dict.fromkeys(menus.values())), len(menus))
+        for (path, kind), menus in found.items()
+    ]
 
 
 def _files_of(project: Project) -> list[tuple[Path, str]]:
@@ -230,7 +281,10 @@ def _sound_format(stream: IO[bytes]) -> str | None:
         size = 0
         for byte in head[6:10]:
             size = size << 7 | byte & 0x7F
-        after = _at(stream, 10 + size + (10 if head[5] & 0x10 else 0), 64 * 1024).lstrip(b"\x00")
+        # only a tag of version 2.4 has a footer: what reads an earlier one takes no account of
+        # the flag, and would start reading before what was checked here
+        footer = 10 if head[3] == 4 and head[5] & 0x10 else 0
+        after = _at(stream, 10 + size + footer, 64 * 1024).lstrip(b"\x00")
         if after.startswith(b"fLaC"):
             return "flac"
         return _frame_format(after)
@@ -246,7 +300,8 @@ def _sound_format(stream: IO[bytes]) -> str | None:
             return extension
     if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
         return "wav"
-    if head[4:8] == b"ftyp":
+    # a box "ftyp" of an MP4 is small (its brands): a huge size is text that begins the file
+    if head[4:8] == b"ftyp" and 8 <= int.from_bytes(head[:4], "big") <= 4096:
         return "m4a"
     return _frame_format(head)
 
@@ -298,9 +353,12 @@ def _replacing(path: Path) -> Iterator[Path]:
         temporary.unlink(missing_ok=True)
 
 
-def write_template(path: Path, project: Project, name: str, description: str = "") -> None:
+def write_template(
+    path: Path, project: Project, name: str, description: str = ""
+) -> dict[tuple[Path, str], str]:
     """Writes ``project``, as :func:`template_project` keeps it, as the template ``path``, with
-    a copy of the pictures and musics of its menus; :class:`TemplateError`.
+    a copy of the pictures and musics of its menus; :class:`TemplateError`. Returns the name in
+    the template of each of these files, by the file and its kind.
 
     The template is written beside ``path`` and read back before it takes its place: when it
     cannot be written, or would not be read, what ``path`` held stays as it was.
@@ -358,6 +416,7 @@ def write_template(path: Path, project: Project, name: str, description: str = "
             read_template(temporary)
     except OSError as exc:
         raise TemplateError(f"{path.name}\n\n{exc}") from exc
+    return entries
 
 
 # --------------------------------------------------------------------------- #
@@ -404,6 +463,19 @@ def _newer() -> TemplateError:
     return TemplateError(tr("Ce modèle a été créé par une version plus récente de BDStyler."))
 
 
+def _duplicate_id(project: Project) -> str | None:
+    """An identifier that two titles, two menus or two elements of a menu of ``project`` share."""
+    groups = [[title.id for title in project.titles], [menu.id for menu in project.menus]]
+    groups += [[element.id for element in menu.elements] for menu in project.menus]
+    for identifiers in groups:
+        seen: set[str] = set()
+        for identifier in identifiers:
+            if identifier in seen:
+                return identifier
+            seen.add(identifier)
+    return None
+
+
 def _content(archive: zipfile.ZipFile) -> TemplateContent:
     entries = _entries_of(archive)
     if JSON_NAME not in entries:
@@ -430,6 +502,14 @@ def _content(archive: zipfile.ZipFile) -> TemplateContent:
     except project_io.ProjectFormatError as exc:
         raise TemplateError(tr("Modèle invalide — {error}").format(error=exc)) from exc
     project = template_project(project)  # whatever it held: slots, no video
+    if duplicate := _duplicate_id(project):  # a title or an element would stand for another
+        raise TemplateError(
+            tr("Modèle invalide — {error}").format(
+                error=tr("Identifiant en double : {duplicate}").format(duplicate=duplicate[:100])
+            )
+        )
+    # a lone surrogate, such as the JSON escape "\ud800", cannot be written anywhere: refused
+    json.dumps([name, description, to_jsonable(project)], ensure_ascii=False).encode("utf-8")
 
     def check(file: Path, kind: str) -> Path:
         inside = file.as_posix()
@@ -480,14 +560,21 @@ def read_template(path: Path) -> TemplateContent:
         return _content(archive)
 
 
+def _copy_name(archive: zipfile.ZipFile, inside: str) -> str:
+    """The name of the copy of the file ``inside``, below the folder of the copies: given by its
+    content.
+    """
+    digest = hashlib.sha256()
+    with archive.open(inside) as stream:
+        while block := stream.read(1 << 20):
+            digest.update(block)
+    return f"{digest.hexdigest()[:32]}/{PurePosixPath(inside).name}"
+
+
 def _extracted(archive: zipfile.ZipFile, inside: str, folder: Path) -> Path:
     """The copy of the file ``inside`` in ``folder``, under a name given by its content."""
     info = archive.getinfo(inside)
-    digest = hashlib.sha256()
-    with archive.open(info) as stream:
-        while block := stream.read(1 << 20):
-            digest.update(block)
-    target = folder / digest.hexdigest()[:32] / PurePosixPath(inside).name
+    target = folder / _copy_name(archive, inside)
     if target.is_file() and target.stat().st_size == info.file_size:
         return target
     try:
@@ -506,13 +593,56 @@ def extract_template(path: Path, folder: Path) -> Project:
     """A new project made from the template ``path``, its pictures and musics copied into
     ``folder``; :class:`TemplateError`.
     """
+    return _extracted_project(path, folder)[0]
+
+
+def _extracted_project(path: Path, folder: Path) -> tuple[Project, dict[str, Path]]:
+    """:func:`extract_template`, with the copy of each file by its name in the template."""
     with _opened(path) as archive:
         content = _content(archive)
-        targets = {inside: _extracted(archive, inside, folder) for inside in content.files}
+        copies = {inside: _extracted(archive, inside, folder) for inside in content.files}
     project = content.project
-    _map_files(project, lambda file, _kind: targets[file.as_posix()])
+    _map_files(project, lambda file, _kind: copies[file.as_posix()])
     project.name = tr("Nouveau projet")
-    return project
+    return project, copies
+
+
+def check_menu_file(target: Path, kind: str, readable: Callable[[Path], bool] | None) -> int | None:
+    """Whether ``target`` can be a picture (``kind`` "image") or a music ("music") of a menu as
+    a template takes it: the file must be of a format that a template accepts, a picture one that
+    ``readable`` reads, a music one with sound, whose length in milliseconds is returned
+    (``None``: unknown, or not a music); :class:`TemplateError`.
+    """
+    missing = tr("Fichier introuvable : {path}").format(path=target)
+    if not target.is_absolute() or str(target).startswith(("\\\\.\\", "\\\\?\\")):
+        raise TemplateError(missing)
+    try:
+        status = target.stat()
+        if not stat.S_ISREG(status.st_mode):
+            raise TemplateError(missing)
+        if status.st_size > MAX_FILE:
+            raise TemplateError(tr("Fichier trop volumineux : {path}").format(path=target))
+        with target.open("rb") as stream:
+            known = _format_of(stream, kind) is not None
+    except (OSError, ValueError) as exc:  # ValueError: a path that no file can have
+        raise TemplateError(missing) from exc
+    if kind == "image":
+        if not known or (readable is not None and not readable(target)):
+            raise TemplateError(tr("Image illisible : {path}").format(path=target))
+        return None
+    if not known:
+        raise _unsupported(str(target))
+    try:
+        info = probe_sound(target)
+    except BackendUnavailableError:
+        return None  # the compilation analyses it
+    except ProbeError as exc:
+        raise TemplateError(str(exc)) from exc
+    if not info.audio:
+        raise TemplateError(
+            tr("« {name} » ne contient aucune piste audio.").format(name=target.name)
+        )
+    return info.duration_ms if info.duration_ms > 0 else None
 
 
 # --------------------------------------------------------------------------- #
@@ -577,7 +707,9 @@ class TemplateStore:
     """
 
     def __init__(self, base: Path | None) -> None:
-        self.base = base
+        # absolute, as the projects made from a template name its copies: a relative one would
+        # be read from the folder of each project
+        self.base = None if base is None else base.absolute()
 
     @property
     def available(self) -> bool:
@@ -638,6 +770,21 @@ class TemplateStore:
         wanted = name_key(name)
         return next((t for t in self.templates() if name_key(t.name) == wanted), None)
 
+    def at(self, path: Path) -> UserTemplate:
+        """The template of the file ``path``: one of the store, or one that it does not keep,
+        whose pictures and musics are copied where those of the store are; :class:`TemplateError`.
+        """
+        folder = self._folder()
+        own = False
+        with contextlib.suppress(OSError):
+            own = is_template_file(path) and path.parent.samefile(folder)
+        if own:
+            path = folder / path.name
+        template = self._template(path, read_template(path))
+        if not own:
+            template.key = str(path)  # not one of the store: it has no links
+        return template
+
     def _new_path(self, name: str) -> Path:
         folder, stem = self._folder(), _stem(name)
         path, number = folder / f"{stem}{FILE_EXTENSION}", 1
@@ -653,11 +800,147 @@ class TemplateStore:
         description: str = "",
         *,
         replacing: UserTemplate | None = None,
+        links: Mapping[Path, Path] | None = None,
     ) -> UserTemplate:
-        """Makes a template of ``project``, in place of ``replacing`` if given."""
+        """Makes a template of ``project``, in place of ``replacing`` if given. ``links``: the
+        pictures and musics of the project that the template keeps as links, each by the path
+        that the project gives it, with the file that the projects made from the template read
+        (usually that very one). The template keeps no other link, not even those of the one that
+        it replaces, but it remembers the copies that have stood for the files that it keeps
+        linked (:meth:`linked_files`). :class:`LinksError`: the template is written, not its
+        links.
+        """
         path = replacing.path if replacing is not None else self._new_path(_checked_name(name))
-        write_template(path, project, name, description)
+        previous = self.links_of(replacing) if replacing is not None else None
+        written = write_template(path, project, name, description)
+        targets = {
+            inside: Path(os.path.abspath(links[file]))
+            for (file, _kind), inside in written.items()
+            if links is not None and file in links
+        }
+        try:
+            self._write_links(path, targets, self._copies_history(path, targets, previous))
+        except TemplateError as exc:
+            raise LinksError(str(exc)) from exc
         return self._template(path, read_template(path))
+
+    # ------------------------------------------------------------------ links
+    def links_of(self, template: UserTemplate) -> template_links.Links | None:
+        """What the template keeps as links; ``None``: nothing, as for a template that the store
+        does not keep.
+        """
+        if template.path.parent != self._folder():
+            return None
+        return template_links.read_links(self._folder(template_links.FOLDER), template.path)
+
+    def _copies_history(
+        self,
+        path: Path,
+        targets: Mapping[str, Path],
+        previous: template_links.Links | None,
+    ) -> dict[str, list[str]]:
+        """The copies that have stood for each file of ``targets``, by its name in the template
+        just written to ``path``: those that the links of the template it replaced
+        (``previous``) remember, and its own, the latest last.
+        """
+        if not targets:
+            return {}
+        before: dict[Path, list[str]] = {}
+        if previous is not None:
+            for inside, target in previous.targets.items():
+                before.setdefault(target, []).extend(previous.copies.get(inside, ()))
+        with _opened(path) as archive:
+            now = {inside: _copy_name(archive, inside) for inside in targets}
+        history: dict[str, list[str]] = {}
+        for inside, target in targets.items():
+            earlier = [name for name in before.get(target, ()) if name != now[inside]]
+            history[inside] = [*dict.fromkeys(earlier), now[inside]]
+        return history
+
+    def _write_links(
+        self,
+        path: Path,
+        targets: Mapping[str, Path],
+        copies: Mapping[str, Sequence[str]] | None = None,
+    ) -> None:
+        try:
+            template_links.write_links(self._folder(template_links.FOLDER), path, targets, copies)
+        except (OSError, UnicodeError) as exc:  # UnicodeError: a name of file not in UTF-8
+            if not targets:  # nothing is lost: what stays is out of date for this file
+                _LOG.warning("Links of a template not removed: %s (%s)", path, exc)
+                return
+            raise LinksError(f"{path.name}\n\n{exc}") from exc
+
+    def linked_files(self, template: UserTemplate, *, stale: bool = False) -> dict[Path, Path]:
+        """What stands, in a project made from ``template``, for what it links to: each linked
+        file, and the copies that have taken its place when it could not be used, of this
+        template and of those of its name that it replaced; each with the linked file. Nothing
+        for links that are out of date, unless ``stale``: they then say nothing of the copies
+        that the template holds now.
+        """
+        links = self.links_of(template)
+        if links is None or not (links.current or stale):
+            return {}
+        folder = self._folder("template-files")
+        found = {target: target for target in links.targets.values()}
+        for inside, target in links.targets.items():
+            for name in links.copies.get(inside, ()):
+                found[folder / name] = target
+        if links.current:
+            copies = _extracted_project(template.path, template.files)[1]
+            for inside, target in links.targets.items():
+                if inside in copies:
+                    found[copies[inside]] = target
+        return found
+
+    def is_copy(self, file: Path) -> bool:
+        """``file`` is a copy that a template of the user gave to a project."""
+        return self.base is not None and file.is_relative_to(self._folder("template-files"))
+
+    def apply_links(
+        self,
+        template: UserTemplate,
+        project: Project,
+        *,
+        readable: Callable[[Path], bool] | None = None,
+    ) -> list[str]:
+        """Makes ``project``, made from ``template``, read the files that the template links to
+        in place of its copies, where they can take their place (:func:`check_menu_file`;
+        ``readable``: whether a picture can be read). Returns what stays a copy and why, for the
+        user. Files that the project no longer uses are not looked at.
+        """
+        links = self.links_of(template)
+        if links is None:
+            return []
+        if not links.current:
+            return [
+                tr(
+                    "Les liens du modèle « {name} » ne sont plus à jour : ses images et sa "
+                    "musique sont les copies qu'il contient."
+                ).format(name=template.name)
+            ]
+        copies = _extracted_project(template.path, template.files)[1]
+        used = set(_files_of(project))
+        replaced: dict[tuple[Path, str], Path] = {}
+        lengths: dict[Path, int | None] = {}  # of the linked musics
+        problems: list[str] = []
+        for inside, target in sorted(links.targets.items()):
+            match = _ASSET.fullmatch(inside)
+            if match is None or inside not in copies or (copies[inside], match["kind"]) not in used:
+                continue
+            try:
+                length = check_menu_file(target, match["kind"], readable)
+            except TemplateError as exc:
+                problems.append(str(exc))
+                continue
+            replaced[copies[inside], match["kind"]] = target
+            if match["kind"] == "music":
+                lengths[target] = length
+        _map_files(project, lambda file, kind: replaced.get((file, kind), file))
+        for menu in project.menus:
+            if menu.music is not None and menu.music.path in lengths:
+                menu.music.duration_ms = lengths[menu.music.path]
+        return problems
 
     def import_file(self, source: Path) -> UserTemplate:
         """Adds the template ``source`` to those of the user, checked and written again; a name
@@ -685,8 +968,11 @@ class TemplateStore:
             raise TemplateError(f"{destination}\n\n{exc}") from exc
 
     def rename(self, template: UserTemplate, name: str, description: str) -> UserTemplate:
-        """Gives the template another name and description; its file keeps its name."""
+        """Gives the template another name and description; its file keeps its name.
+        :class:`LinksError`: it is renamed, but its links could not be written again.
+        """
         name = _checked_name(name)
+        links = self.links_of(template)  # read before the file changes
         with _opened(template.path) as source:
             content = _content(source)
             files = [(source.getinfo(inside), source.read(inside)) for inside in content.files]
@@ -701,6 +987,8 @@ class TemplateStore:
                     target.writestr(info, blob)
         except OSError as exc:
             raise TemplateError(f"{template.path.name}\n\n{exc}") from exc
+        if links is not None and links.current:  # out-of-date ones stay out of date
+            self._write_links(template.path, links.targets, links.copies)
         return self._template(template.path, read_template(template.path))
 
     def delete(self, template: UserTemplate) -> None:
@@ -709,6 +997,7 @@ class TemplateStore:
             template.path.unlink(missing_ok=True)
         except OSError as exc:
             raise TemplateError(f"{template.path.name}\n\n{exc}") from exc
+        self._write_links(template.path, {})
 
 
 def _numbered(name: str, number: int) -> str:

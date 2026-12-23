@@ -14,7 +14,7 @@ Rasterization choices:
 * the picture of a **video** that a button shows (extracted beforehand: nothing here runs ffmpeg)
   is laid in the background, where the button is, and the same area of the three pictures of the
   button is made transparent: the picture is in the menu video, so it takes none of the 254
-  colors of the buttons (experimental, since 2.1.0);
+  colors of the buttons (experimental, since 2.2.0);
 * the buttons of a menu share **one palette** on the disc (254 colors):
   :func:`~bdstyler.bdmv.menu_palette.share_palette` chooses it here, the flat areas exact, so
   that the writer keeps the pictures as they are instead of dropping bits of every channel;

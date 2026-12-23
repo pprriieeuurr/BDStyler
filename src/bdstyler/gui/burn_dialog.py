@@ -116,7 +116,7 @@ from .output_parts import (
     repolish,
     settings_form,
 )
-from .qt_utils import tone
+from .qt_utils import literal_tooltip, tone
 from .screen_fit import FitScrollArea, bounded_height, settle, too_high
 
 __all__ = ["BurnDialog", "BurnWorker", "Look", "Sight", "VerifyWorker", "look_at"]
@@ -265,7 +265,8 @@ class BurnDialog(ShellDialog):
         else:
             text = tr("Image : {name} ({size})")
         self.image_label = QLabel(text.format(name=self._name, size=format_size(self._size, 2)))
-        self.image_label.setToolTip(str(self._source))
+        self.image_label.setTextFormat(Qt.TextFormat.PlainText)  # a name, not markup
+        self.image_label.setToolTip(literal_tooltip(str(self._source)))
         card_row.addWidget(self.image_label, 1)
         layout.addWidget(card)
         self.folder_note = QLabel(
@@ -277,6 +278,7 @@ class BurnDialog(ShellDialog):
             )
         )
         self.folder_note.setWordWrap(True)
+        self.folder_note.setTextFormat(Qt.TextFormat.PlainText)  # a reason may quote a path
         self.folder_note.setVisible(self._folder)
         if self._folder and self._unusable:  # the reason must be seen, not found in a tooltip
             self.folder_note.setText(self._unusable)
@@ -304,6 +306,7 @@ class BurnDialog(ShellDialog):
         drive_form.addRow(tr("Graveur :"), row)
         self.disc_label = QLabel(tr("Recherche des graveurs…"))
         self.disc_label.setWordWrap(True)
+        self.disc_label.setTextFormat(Qt.TextFormat.PlainText)  # the name of the disc
         drive_form.addRow(tr("Disque :"), self.disc_label)
         settings_layout.addWidget(drive_holder)
         settings_layout.addWidget(separator())
@@ -402,6 +405,7 @@ class BurnDialog(ShellDialog):
         self.step_label = QLabel("")
         self.step_label.setObjectName("stepLabel")
         self.step_label.setWordWrap(True)
+        self.step_label.setTextFormat(Qt.TextFormat.PlainText)
         self.percent_label = QLabel("")
         self.percent_label.setObjectName("percentLabel")
         step_row.addWidget(self.step_label, 1)
@@ -423,6 +427,7 @@ class BurnDialog(ShellDialog):
         self.result_label = QLabel("")
         self.result_label.setObjectName("resultLabel")
         self.result_label.setWordWrap(True)
+        self.result_label.setTextFormat(Qt.TextFormat.PlainText)  # a failure quotes paths
         self.result_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.result_label.setVisible(False)
         layout.addWidget(self.result_label)
@@ -562,13 +567,15 @@ class BurnDialog(ShellDialog):
         reason = self.verify_obstacle()
         self.verify_button.setVisible(not waiting)  # the disc to come is the one to burn
         self.verify_button.setEnabled(idle and not reason)
-        self.verify_button.setToolTip(
-            reason or tr("Relit le disque du graveur et le compare à l'image, sans rien écrire")
+        self.verify_button.setToolTip(  # a reason may quote the path of the image
+            literal_tooltip(reason)
+            if reason
+            else tr("Relit le disque du graveur et le compare à l'image, sans rien écrire")
         )
         obstacle = self.obstacle()
         self.burn_button.setVisible(idle)
         self.burn_button.setEnabled(idle and not obstacle)
-        self.burn_button.setToolTip(obstacle)
+        self.burn_button.setToolTip(literal_tooltip(obstacle))
         self.burn_button.setText(self._burn_text())
         self.cancel_button.setVisible(self._busy or waiting)
         if waiting:  # nothing burns: stopping is giving up the next copies
@@ -1215,7 +1222,7 @@ class BurnDialog(ShellDialog):
         answer = QMessageBox.warning(
             self,
             tr("Effacer le disque ?"),
-            question,
+            literal_tooltip(question),  # a message box guesses rich text as a tooltip does
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )

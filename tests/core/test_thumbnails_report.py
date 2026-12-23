@@ -1,6 +1,6 @@
 """What the pictures of the buttons say and give: an instant past the end of the video (said once,
 by the project or by the batch), the line of the log, and how the renderer of the menus is handed
-the pictures (issue 1, since 2.1.0). ffmpeg is a fake camera: see ``thumbnails_support``."""
+the pictures (issue 1, since 2.2.0). ffmpeg is a fake camera: see ``thumbnails_support``."""
 
 from __future__ import annotations
 

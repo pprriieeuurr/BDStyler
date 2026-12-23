@@ -123,7 +123,7 @@ The **size gauge**, in the toolbar, tells you as you work how full the disc may 
 **Compile disc** dialog. It reads, for example, **Disc: BD-25 (1080p)** and, on the right, **≤ 18.4 GB /
 25.0 GB**, above a bar: on a BD-25, with video in 1080p (or another format of the disc), the disc may take
 *up to* 18.4 GB of its 25 GB. It follows what you do a moment after your last change: adding or deleting a
-title, analyzing a video, choosing a music for a menu, changing the disc or the video.
+title, analyzing a video, choosing music for a menu, changing the disc or the video.
 
 * **The size is an upper bound, never a promise.** Before the videos are converted, BDStyler cannot know
   how much room they will take. At **Standard quality** and **High quality** it counts every movie at the
@@ -149,7 +149,7 @@ title, analyzing a video, choosing a music for a menu, changing the disc or the 
 
 **Click the gauge** to choose the **Disc type** (**BD-25** or **BD-50**) and the **Video quality**
 (**Standard quality**, **High quality** or **Fitted to the disc**) without opening the dialog: the number
-changes at once. Each choice is one step that **Undo** takes back. The gauge is greyed out, with the
+changes at once. Each choice is one step that **Undo** takes back. The gauge is grayed out, with the
 reason in its tooltip, while the **Compile disc** dialog is open: close the dialog to change the disc.
 
 The gauge counts a disc as it will really be written, not a **Draft mode** one.

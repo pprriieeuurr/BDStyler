@@ -67,10 +67,11 @@ La musica suona in loop finché il menu viene mostrato. Una musica breve viene r
 durare almeno cinque minuti.
 
 > [!WARNING]
-> **La musica dei menu è sperimentale.** Sull'unico lettore che l'ha riprodotta, ogni volta che la musica
-> ricominciava lo schermo diventava nero per qualche secondo e l'evidenziazione tornava al primo
-> pulsante. La versione 1.0 cambia il modo in cui il disco la gestisce, ma da allora nessun lettore l'ha
-> riprodotta. Provala prima su un disco riscrivibile.
+> **La musica dei menu è sperimentale.** L'hanno riprodotta due lettori. Sul primo, ogni volta che la
+> musica ricominciava, lo schermo diventava nero per qualche secondo e l'evidenziazione tornava al primo
+> pulsante. La versione 1.0 ha cambiato il modo in cui il disco la gestisce: sul secondo, con un disco
+> della versione 1.0, non è successa nessuna delle due cose; il primo non è stato riprovato. Provala prima
+> su un disco riscrivibile.
 
 ## Aggiungere elementi
 
@@ -421,7 +422,7 @@ parte vuota del menu), elenca ogni colore usato dai menu, ciascuno con ciò che 
 un menu. La apre anche la [ricerca dei comandi](04-the-window.md#la-barra-del-titolo), digitando
 «tavolozza».
 
-![La tavolozza dei colori di una serie: le tre combinazioni di colori del suo modello, ogni colore dei menu con ciò che dipinge, e il menu principale con quei colori](../../images/color-palette.png)
+![La tavolozza dei colori di una serie: le tre combinazioni di colori del suo modello, ogni colore dei menu con ciò che dipinge, e il menu principale con quei colori](../../images/it/color-palette.webp)
 
 * Fai clic su un colore per cambiarlo: cambia **ovunque** venga usato, in ogni menu, e ogni elemento
   mantiene la sua opacità.
@@ -437,7 +438,11 @@ Tutta la modifica si annulla con un solo **Ctrl+Z**.
 ## Salvare i tuoi menu come modello
 
 **File › Salva come modello** salva i menu del progetto, con le loro immagini e la loro musica, come un
-tuo modello. Viene poi offerto nelle pagine **Home** e **Nuovo**, accanto ai modelli di BDStyler. Vedi
+tuo modello. Viene poi offerto nelle pagine **Home** e **Nuovo**, accanto ai modelli di BDStyler. Nella
+finestra che ne chiede il nome, una casella di **Immagini e musica** tiene un file **collegato** invece di
+copiarlo soltanto: ogni nuovo progetto legge allora quel file così com'è (una miniatura rifatta per ogni
+disco, per esempio).
+Vedi
 [Templates](../../advanced-guide/05-templates.md) (in inglese) per dare un modello a qualcun altro.
 
 Avanti: [I pulsanti](07-buttons.md).

@@ -128,7 +128,7 @@ Auf einem großen Bildschirm zeigt der Editor **das Fenster von Version 2.0**, d
 dieselben Projekte, dieselben Änderungen, dieselben Discs. Entscheidend ist die Größe des Fensters,
 nicht das Gerät: mindestens **840 dp breit und 480 dp hoch**. Ein Tablet im Querformat hat das. Ein
 Telefon im Querformat ist meist niedriger als 480 dp, und ein Tablet im Hochformat oder im geteilten
-Bildschirm meist schmaler als 840 dp: Sie behalten die drei Reiter oben, und der Bildschirm wechselt,
+Bildschirm meist schmaler als 840 dp: Sie behalten die drei Registerkarten oben, und der Bildschirm wechselt,
 wenn die Fenstergröße sich ändert, mit dem Projekt, wie es war. Auf einem Tablet übernimmt die ganze
 Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des Fensters.
 

@@ -1,4 +1,4 @@
-"""The pictures of a button (release 2.1.0): the one that its three states share, the one of each
+"""The pictures of a button (release 2.2.0): the one that its three states share, the one of each
 state, how it fills the button, and which picture a state shows.
 """
 

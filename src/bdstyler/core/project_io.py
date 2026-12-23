@@ -5,7 +5,7 @@ File format::
     {
       "format": "bdstyler-project",
       "schema_version": 8,
-      "app_version": "2.0.0",
+      "app_version": "2.1.2",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
     }
@@ -96,7 +96,7 @@ button (``style.image_fit``: ``"cover"``, ``"contain"`` or ``"stretch"``, ``"cov
 and the picture of each state (``style.normal.image_path``, ``style.selected.image_path`` and
 ``style.activated.image_path``, which win for their state). A project of schema 7 or before has
 none of them, so its buttons are the boxes that they were, and the migration changes nothing. Every
-version before 2.1.0 refuses a schema 8 file, as it would drop the pictures when it saved it
+version before 2.2.0 refuses a schema 8 file, as it would drop the pictures when it saved it
 again. A path is made relative to the project folder, found again and relinked like the others. A
 value that is not a path, or not in the list of ``image_fit``, is refused with its place.
 It is the one bump of release 2.1: the other fields that release adds have a default too and reuse

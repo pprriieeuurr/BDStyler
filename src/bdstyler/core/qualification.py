@@ -354,7 +354,7 @@ def build_project(
     ``--bitmap-subtitles``, ``--subtitle-formats``; since 1.5.0, not tried on a player yet): a look
     of the subtitles, two picture tracks, four subtitle files (``sources.formats``); each alone,
     each in its module (``qualification_subtitles``, ``_bitmap``, ``_formats``).
-    ``image_buttons`` (``--image-buttons``, since 2.1.0, not tried on a player yet): the six
+    ``image_buttons`` (``--image-buttons``, since 2.2.0, not tried on a player yet): the six
     buttons of the main menu show pictures (``sources.buttons``); alone, in its own module.
     """
     alone = any((music, sources.interlaced, cadence_rate, native_fields, keep_audio, loudness))

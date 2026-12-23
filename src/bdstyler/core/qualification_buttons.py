@@ -1,7 +1,7 @@
-"""The picture buttons of the qualification disc made with ``--image-buttons`` (since 2.1.0), and
+"""The picture buttons of the qualification disc made with ``--image-buttons`` (since 2.2.0), and
 the judge of what the written menu holds of them.
 
-A disc whose main menu shows pictures on its buttons, as release 2.1.0 lets the project choose
+A disc whose main menu shows pictures on its buttons, as release 2.2.0 lets the project choose
 (``ButtonStyle.image_path``, ``StateStyle.image_path``): **none of it was tried on a player yet**.
 The six buttons of the main menu keep their text and their actions (the checklist A to F applies
 as it is) and get a look each, the pictures being made by the tool with the formulas below (no file

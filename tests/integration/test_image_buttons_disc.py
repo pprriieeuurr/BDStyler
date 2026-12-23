@@ -1,4 +1,4 @@
-"""Buttons that show pictures, from project to disc with the real libraries (issue 18, since 2.1.0).
+"""Buttons that show pictures, from project to disc with the real libraries (issue 18, since 2.2.0).
 
 It proves what the chain keeps of the pictures: the stream of a menu read back by the independent
 judges of ``bdstyler.diagnostics`` holds the pictures that were asked, as close as the 254 colors

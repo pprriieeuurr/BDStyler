@@ -1,4 +1,4 @@
-"""``compile``: the pictures of the videos that buttons show (issue 1, since 2.1.0) are got before
+"""``compile``: the pictures of the videos that buttons show (issue 1, since 2.2.0) are got before
 the menus are drawn, with their progress on the error output; what could not be had is printed as a
 warning, with the line that counts them; Ctrl+C stops them. No option is added.
 

@@ -312,8 +312,8 @@ a palette of several colours, with a picture that covers two places, with a dela
 player shows of a forced track while the subtitles are off is not known** (Q5): BDStyler writes no command that selects a forced
 track or shows it with the subtitles off (`docs/BLURAY_MENUS.md`, 10.3).
 
-`--image-buttons` makes **the same disc, whose main menu shows pictures on its buttons** (since 2.1.0, **not tried on a
-player yet**; the pictures of the buttons are a feature of release 2.1.0 and no player has shown one). The six buttons keep
+`--image-buttons` makes **the same disc, whose main menu shows pictures on its buttons** (since 2.2.0, **not tried on a
+player yet**; the pictures of the buttons are a feature of release 2.2.0 and no player has shown one). The six buttons keep
 their texts and their actions and get a look each, from pictures that the tool draws with formulas and writes as PNG files
 of 620 × 110 pixels (`images\` beside the media: no picture file is shipped): **button 1** ("Lire le film") has **a picture
 for each state** (a checkerboard of 20 px squares, blue and slate at rest, green and lime when selected, orange and red when
@@ -338,8 +338,8 @@ time): the tool refuses them. Make it a disc of its own (`--out out\qualificatio
 The checks measure the pictures that BDStyler writes, **not what a player shows**: no player was tried with pictures on its
 buttons, with a page of that many colours, with a picture cut to a rounded outline or with a border drawn over a picture.
 
-`--thumbnails` makes **the same disc, whose buttons show a picture of a video** (since 2.1.0, **not tried on a player yet**; a
-frame of a video burned in a menu and the large transparent area of its button are features of release 2.1.0 and no player has
+`--thumbnails` makes **the same disc, whose buttons show a picture of a video** (since 2.2.0, **not tried on a player yet**; a
+frame of a video burned in a menu and the large transparent area of its button are features of release 2.2.0 and no player has
 shown one). Five buttons keep their texts and their actions and show a frame instead of the play sign: the four buttons of the
 "Chapitres" menu show **the movie one second after the start of their chapter**, and "Bonus" of the main menu shows **the
 bonus five seconds in** (the colour bars). The frame is cut from the video when the disc is compiled, burned in the
@@ -366,7 +366,7 @@ as a test shows. The sheet adds checklist T (§3). **A button that shows a video
 a button whose video cannot be read stops the compilation (no disc is written), a frame that ffmpeg cannot cut cannot be
 provoked on purpose on a disc made of files that it reads, and a button too small to hold a frame (under 18 × 9 pixels in the
 default look) leaves no room for a sign that a person could judge. Such a button is drawn as every button that shows a video was
-before 2.1.0 (opaque pictures, the play sign, no hole), and a disc whose frames all failed is byte for byte the disc of before
+before 2.2.0 (opaque pictures, the play sign, no hole), and a disc whose frames all failed is byte for byte the disc of before
 (`tests/integration/test_thumbnail_disc.py`), so that case is the unit tests' and no row of T asks for it. `--thumbnails` does not go with `--copy`, `--music`, `--interlaced`, `--fields`, `--cadence`, `--keep-audio`,
 `--loudness`, `--subtitle-look`, `--bitmap-subtitles`, `--subtitle-formats`, `--image-buttons` nor `--video-format 720` (one
 experiment at a time): the tool refuses them. Make it a disc of its own (`--out out\qualification-thumbnails`), and run it
@@ -919,7 +919,7 @@ itself (A2, F1).
 <!-- image-buttons -->
 ### S. Pictures on the buttons of the main menu (discs made with `--image-buttons` only)
 
-On these discs the six buttons of the main menu keep their texts and their actions and show **pictures** (since 2.1.0, **not
+On these discs the six buttons of the main menu keep their texts and their actions and show **pictures** (since 2.2.0, **not
 tried on a player yet**), each in a way of its own; the tool draws the pictures and the checks of §1 read them back from the
 clip. In the left column, from the top: **"Lire le film"** has **a picture for each state**, a checkerboard of 20 px squares,
 **blue and slate** at rest, **green and lime** when the button is selected, **orange and red** while it is pressed;
@@ -949,7 +949,7 @@ on a player yet**.
 <!-- thumbnails -->
 ### T. A frame of a video in the buttons (discs made with `--thumbnails` only)
 
-On these discs five buttons show **a frame of a video** instead of the play sign (since 2.1.0, **not tried on a player yet**):
+On these discs five buttons show **a frame of a video** instead of the play sign (since 2.2.0, **not tried on a player yet**):
 the four of the **"Chapitres"** menu show **the movie one second after the start of their chapter** and **"Bonus"** of the main
 menu shows **the bonus, the colour bars**. The frame fills the **top part of the button** (about three fifths of its height),
 the label stands **under it**, smaller, and the border of the button runs round both. The movie of this disc has **a band

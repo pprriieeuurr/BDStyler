@@ -18,7 +18,7 @@ Extracting a picture is :func:`bdstyler.encoders.ffmpeg.extract_frame`; its pict
 (``Frame``, ``FrameFit`` and ``NoFrameError`` are re-exported), as it does not call the encoders
 itself.
 
-The same keys serve the thumbnails of the buttons (since 2.1.0): a thumbnail is asked at the size
+The same keys serve the thumbnails of the buttons (since 2.2.0): a thumbnail is asked at the size
 of its area, covering it (:attr:`~bdstyler.encoders.ffmpeg.FrameFit.COVER`), so its key also holds
 the height and the fit, and never meets the key of a preview of the same width and instant.
 """
@@ -115,7 +115,7 @@ class FrameKey:
     The size is the ``width`` alone, the height following the aspect of the picture (a preview:
     ``height`` is ``None`` and ``fit`` is ``FrameFit.WIDTH``), or the ``width`` and the ``height``
     that the picture covers, what overflows being cropped (a thumbnail: ``FrameFit.COVER``). The
-    two last fields come with a default (since 2.1.0): a key made with the first six is a
+    two last fields come with a default (since 2.2.0): a key made with the first six is a
     preview, as it always was.
     """
 

@@ -1,4 +1,4 @@
-"""The pictures of the buttons in the templates of the user (release 2.1.0).
+"""The pictures of the buttons in the templates of the user (release 2.2.0).
 
 A template walks its files by hand (``user_templates._map_files``): a picture on a button is one
 of them, the one that its states share and the one of each state, with the same names under

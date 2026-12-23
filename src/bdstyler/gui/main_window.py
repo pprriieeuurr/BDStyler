@@ -63,7 +63,7 @@ from bdstyler.core.slots import chapters_needed, empty_slots, is_slot, natural_o
 from bdstyler.core.templates import infer_coloring
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, is_template_file
 from bdstyler.core.video_format import picture_name
-from bdstyler.i18n import tr, trc, trn
+from bdstyler.i18n import current_language, tr, trc, trn
 from bdstyler.models import (
     ActionKind,
     BackgroundKind,
@@ -2072,7 +2072,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
     def _simulation_keys(self) -> str:
         """The keys of the remote, which the status bar says when the simulation starts."""
         return tr(
-            "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+            "F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : chapitres · "
             "Fin : fin du titre"
         )
 
@@ -2246,8 +2246,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         QMessageBox.about(self, tr("À propos de BDStyler"), about_text())
 
     def show_documentation(self) -> None:
-        """Help → Documentation: the README of the project, in the browser."""
-        self.open_url(links.DOCUMENTATION_URL)
+        """Help → Documentation: the guides on the web site, in the language of the interface."""
+        self.open_url(links.documentation_url(current_language()))
 
     def report_problem(self) -> None:
         """Help → Report a problem: the page of the project where one is described."""

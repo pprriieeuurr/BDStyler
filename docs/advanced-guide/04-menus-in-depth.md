@@ -33,7 +33,7 @@ Other things to know:
 * a **Looping video** background is not burned yet: the background color is used instead, and the checks
   warn;
 * a button whose **Visible** box is unticked is not burned; the arrows that led to it do nothing;
-* the **Video thumbnail** of a button shows a picture of the video (since 2.1.0, **experimental**, not tried on
+* the **Video thumbnail** of a button shows a picture of the video (since 2.2.0, **experimental**, not tried on
   a player yet; see [The video thumbnail of a button](#the-video-thumbnail-of-a-button) below), and the
   play sign where the picture cannot be had;
 * the text is antialiased in gray, never with ClearType (whose colored edges are made for a computer
@@ -63,7 +63,7 @@ How they are drawn:
   two colors are mixed with their opacity. It is cut into bands of one color each, one level of red,
   green, blue or opacity apart, or a pixel wide where the shape is too short for that: no finer gradient
   fits in the picture.
-* **A turned shape** is made in its box and turned as a whole about the centre of the box, border and
+* **A turned shape** is made in its box and turned as a whole about the center of the box, border and
   rounded corners with it. A quarter turn is drawn exactly, on whole pixels, as before the effects.
 * **What goes beyond the menu is cut** on the disc; the editor on the computer shows it around the menu.
   Nothing checks a shadow, an outline or the points of a turned shape: the
@@ -128,7 +128,7 @@ checks of a converted menu are the same as for any menu, in the pixels of its ne
 
 ## The picture of a button
 
-Since 2.1.0 a button can show a picture instead of the rounded box. The fields are in
+Since 2.2.0 a button can show a picture instead of the rounded box. The fields are in
 [the project file](../reference/project-file.md#button-style): one picture for the three states of the
 button, or one for each state (which wins for that state), and how the picture fills the button. The editor,
 the disc written on the computer and the Android application draw it the same way, in this order:
@@ -164,7 +164,7 @@ photograph is reduced with the others. How a player shows these pictures is **no
 
 ## The video thumbnail of a button
 
-Since 2.1.0 a button can show **a picture of a video**: the **Video thumbnail** group of its properties takes a
+Since 2.2.0 a button can show **a picture of a video**: the **Video thumbnail** group of its properties takes a
 title and an instant (or **Choose on the picture…**, [The video thumbnail of a
 button](../user-guide/en/07-buttons.md#video-thumbnails) in the user guide). This is **experimental**: nothing of
 it has been tried on a player yet.
@@ -226,7 +226,7 @@ until few enough colors remain: a faint fill would disappear, and colors would m
 out of 255 on the templates.
 
 A menu of boxes and text has a thousand colors or so, and the choice above looks at all of them. The
-pictures that a button may show (since 2.1.0) have far more: a photograph of 620 × 110 pixels easily has
+pictures that a button may show (since 2.2.0) have far more: a photograph of 620 × 110 pixels easily has
 tens of thousands, and twelve buttons of three photographs each, hundreds of thousands, where looking at
 every one would take about forty seconds on the computer and the window would wait. **Up to 16,384 different
 colors in the pictures of a menu nothing changes**: the choice is the one described above, and a menu of
@@ -300,8 +300,10 @@ of it is not simulated.
 > Menu music is **experimental**: heard on a set-top player, but not yet confirmed in every case. Check it
 > on your player before you burn several discs.
 
-* **The file**: any sound file that ffmpeg reads (the dialog offers MP3, M4A, AAC, FLAC, OGG, Opus, WAV,
-  WMA, AC-3 and MKA). Its first audio track is encoded as AC-3 stereo.
+* **The file**: a sound file (the dialog offers MP3, M4A, AAC, FLAC, OGG, Opus, WAV, WMA, AC-3 and MKA), or
+  a video that has sound (MP4, MKV, AVI, MPEG, FLV). Its first audio track is encoded as AC-3 stereo. Since
+  2.1.0, a file that names other files (a playlist, a DASH or HLS manifest) is refused, as is a music in an
+  unusual format, which is to be converted to FLAC or MP3.
 * **The clip**: the background picture held for the whole length, with the music played several times in
   a row, so that the clip lasts **at least five minutes** (a 32-second music is played ten times). The
   length of each music is measured before anything is encoded.

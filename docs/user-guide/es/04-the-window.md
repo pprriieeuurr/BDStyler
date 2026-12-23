@@ -1,6 +1,6 @@
 # 4. La ventana
 
-![La ventana de BDStyler: la barra de título y la barra de herramientas arriba, los menús, los títulos y las capas a la izquierda, un menú en edición en el centro y las propiedades del botón seleccionado a la derecha](../../images/main-window.png)
+![La ventana de BDStyler: la barra de título y la barra de herramientas arriba, los menús, los títulos y las capas a la izquierda, un menú en edición en el centro y las propiedades del botón seleccionado a la derecha](../../images/es/main-window.webp)
 
 BDStyler tiene una sola ventana, la misma en Windows, Linux y macOS (novedad de la versión 2.0, que
 sustituye a las dos interfaces de la versión 1). De arriba abajo y de izquierda a derecha, contiene:

@@ -118,7 +118,7 @@ plain text at the bottom.
   BDStyler), `\h` is a no-break space.
 * **A file and the same script in a video are not read by the same code**, and three details differ (measured on
   ffmpeg 6.1.1): ffmpeg's conversion writes the alignment of the style and ignores an `{\an}` tag when the style
-  is not at the bottom centre, it loses the underline of a bold and underlined style at `{\b0}`, and it writes
+  is not at the bottom center, it loses the underline of a bold and underlined style at `{\b0}`, and it writes
   the copy of a line on a lower layer as a second line of text; the reader of BDStyler follows the players that
   draw ASS on the first two and leaves the copy out ([Layers](#an-ass-or-ssa-file), above). The text, the italic
   and the bold are the same.
@@ -397,7 +397,7 @@ may take different sounds and be copied or encoded):
    one PNG file for each change of what a track shows, in a folder of the compilation per track (the file
    name is its time, in sixteenths of a millisecond: the pictures that the decoder makes at one moment,
    which it does for a subtitle with no stop command, keep a name each and their order; about 25 kB a file
-   at most, read one at a time and removed as they are read; a cancelled compilation removes them all);
+   at most, read one at a time and removed as they are read; a canceled compilation removes them all);
 3. BDStyler reads them in order of time, finds the **displays** and their times, cuts out the part of
    each picture that is visible, gives it a palette, and writes the track's `.sup` stream with the
    segments and the time stamps of the decoder model, like the tracks it draws itself
@@ -445,7 +445,7 @@ deterministic **median cut** (the same picture always gives the same bytes), in 
 the color noise of a nearly transparent pixel weighs nothing; the entries are converted to BT.709 YCbCr,
 studio range, like the rest of the disc. Entry 0 is transparent and entry 255 is never written (some
 decoders keep it). A VobSub of white letters on black gives something like 50 dB against the source over
-grey; a picture with large smooth areas of many colors (a full-frame subpicture, rare) can look posterized
+gray; a picture with large smooth areas of many colors (a full-frame subpicture, rare) can look posterized
 with 254 entries. Only **one object** per display is written: the several regions of a DVB page are put
 together by ffmpeg, and BDStyler writes the one picture they make.
 
@@ -509,7 +509,7 @@ large rip); a phone is slower than a computer.
   stream is not read: ffmpeg's own rule applies, and a canvas smaller than the one the stream was made for
   moves or clips the picture without a word), **subpictures with no
   end** that a real authoring tool made (only ones written by hand were read), a VOB **without its palette**
-  (a `.vob` file has none: ffmpeg draws it in grey levels), a Matroska file whose video was **cropped** but
+  (a `.vob` file has none: ffmpeg draws it in gray levels), a Matroska file whose video was **cropped** but
   whose subtitle kept the 720 × 480 canvas (it is stretched over the cropped picture, the DVD convention), and
   **jumps in the timestamps**.
 

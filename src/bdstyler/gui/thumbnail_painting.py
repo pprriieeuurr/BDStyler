@@ -12,7 +12,7 @@ The picture was extracted at the size of the box and goes in it one pixel on one
 to the rounded outline of the fill of the button as it is with the widest border of its three
 states (``widest_border``), so that a button with big round corners and a thick border does not
 show the corners of its picture beyond that border, in any of the states. Experimental: not tried
-on a player yet (since 2.1.0).
+on a player yet (since 2.2.0).
 """
 
 from __future__ import annotations

@@ -100,6 +100,17 @@ class TestTheState:
         session.apply("set_disc", {"field": "video_format", "value": "720"})
         assert [track["drawn"] for track in tracks(session)] == [False, True, False, True]
 
+    def test_a_checked_track_that_the_disc_cannot_take_has_no_number(self, session: Any) -> None:
+        """Whoever makes a button reads there the number to ask for: the disc numbers the tracks
+        that it has, and it does not have that PGS track."""
+        session.apply("set_disc", {"field": "video_format", "value": "720"})
+        assert [track["enabled"] for track in tracks(session)] == [True] * 4
+        assert [track["on_disc"] for track in tracks(session)] == [False, True, True, True]
+        assert [track["number"] for track in tracks(session)] == [None, 1, 2, 3]
+        unchecked = {"title_id": session.film, "position": TEXT, "enabled": False}
+        session.apply("set_subtitle", unchecked)
+        assert [track["number"] for track in tracks(session)] == [None, None, 1, 2]
+
     def test_the_lists_are_offered_with_the_disc_s_entry_first(self, editor: ModuleType) -> None:
         offered = editor.choices()
         assert [each["key"] for each in offered["subtitle_track_colors"]] == ["", "white", "yellow"]
@@ -593,7 +604,7 @@ class TestFilesOfEveryFormat:
         assert [track["file"] for track in added] == [True] * 4
         assert [track["on_disc"] for track in added] == [True, True, True, False]
         assert [track["drawn"] for track in added] == [True, True, True, False]
-        assert [track["number"] for track in added] == [5, 6, 7, 8]  # the number the panel gives
+        assert [track["number"] for track in added] == [5, 6, 7, None]  # as on the disc
 
     def test_an_ass_file_can_be_shifted_and_given_a_look_like_an_srt_one(
         self, session: Any, tmp_path: Path

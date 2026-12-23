@@ -190,7 +190,9 @@ problemas; **Abrir la carpeta del registro** muestra el registro.
 
 **Archivo › Ayuda** muestra la versión de BDStyler y reúne:
 
-* **Documentación en línea** (**F1**): la página de BDStyler en GitHub, cuya sección **Documentation** lleva
+* **Documentación en línea** (**F1**, o **Cmd+?** en un Mac): esta guía en el
+  [sitio web de BDStyler](https://pprriieeuurr.github.io/BDStyler/es/docs/), con un buscador, en el idioma de
+  la interfaz. Hasta la versión 2.1.1 se abre en su lugar la página de BDStyler en GitHub, que también lleva
   a esta guía.
 * **Última versión en línea**: la página de la versión más reciente. Compárala con la tuya: puede que tu
   problema ya esté resuelto.

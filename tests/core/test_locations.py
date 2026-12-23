@@ -242,7 +242,7 @@ class TestFinding:
 
 
 class TestThePicturesOfAButton:
-    """The pictures of a button (release 2.1.0) are paths of the model like the others: the walk
+    """The pictures of a button (release 2.2.0) are paths of the model like the others: the walk
     that makes them relative, finds them again and relinks them is the generic one, and nothing
     in it names them.
     """

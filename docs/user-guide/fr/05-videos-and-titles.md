@@ -74,7 +74,7 @@ remplacé ou que vous avez réparé ffmpeg.
 Sélectionnez un titre dans le volet de gauche : l'onglet **Titre** du volet Propriétés, à droite, montre
 tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement s'annule avec **Ctrl+Z**.
 
-![L'onglet Titre : le nom, le fichier et son analyse, si le titre démarre le disque et ce qui se passe à sa fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
+![L'onglet Titre : le nom, le fichier et son analyse, si le titre démarre le disque et ce qui se passe à sa fin, les chapitres, et les pistes audio et de sous-titres](../../images/fr/title-panel.webp)
 
 ### Nom, fichier et analyse
 
@@ -424,7 +424,7 @@ avertissements de son journal, et non dans les vérifications qui la précèdent
 être mesuré ne reçoit aucun gain, et une piste AC-3 que la case encode à nouveau reste encodée à nouveau.
 
 Le niveau a été vérifié par une mesure logicielle, à environ 1 LU près, et **n'a pas encore été essayé
-sur un lecteur**. [Détails](../../advanced-guide/02-video-and-audio.md#loudness-normalisation) (en
+sur un lecteur**. [Détails](../../advanced-guide/02-video-and-audio.md#loudness-normalization) (en
 anglais).
 
 ### Sous-titres

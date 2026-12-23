@@ -6,7 +6,7 @@ effects of an element add to it (a shadow, an outline, a gradient) is worked out
 
 A button that shows a video is given the picture of its video, extracted beforehand (never here),
 by the caller: the picture goes into the background of the menu, where the button is, and the
-same area of the three pictures of the button is made transparent (since 2.1.0, experimental);
+same area of the three pictures of the button is made transparent (since 2.2.0, experimental);
 a button that has no picture keeps the play sign.
 """
 

@@ -41,7 +41,7 @@ degli strumenti (**Masterizza un'immagine ISO…**) o con **File › Masterizza 
 masterizzare un'immagine fatta in precedenza. Per masterizzare una cartella del disco invece di
 un'immagine, vedi [Masterizzare una cartella](#masterizzare-una-cartella).
 
-![La finestra Masterizza il disco durante la scrittura: il masterizzatore e il suo BD-R vergine, la velocità, la verifica e l'espulsione, l'avanzamento e il registro](../../images/burn-dialog.png)
+![La finestra Masterizza il disco durante la scrittura: il masterizzatore e il suo BD-R vergine, la velocità, la verifica e l'espulsione, l'avanzamento e il registro](../../images/it/burn-dialog.webp)
 
 * **Immagine**: l'immagine ISO da masterizzare, e la sua dimensione.
 * **Masterizzatore**: i masterizzatori del computer. **Aggiorna** li cerca di nuovo, per esempio dopo
@@ -80,8 +80,8 @@ computer (mai nel progetto).
 * **Verifica il disco dopo la masterizzazione** *non* viene memorizzata: è selezionata ogni volta. Un BD-R
   si scrive una sola volta e la rilettura è l'unica prova che è a posto: non deve restare deselezionata
   per sbaglio da un disco al successivo. Deselezionarla vale solo per la finestra aperta.
-* La [riga di comando](../../advanced-guide/07-command-line.md#burn-burn-an-image) non usa le scelte
-  memorizzate, così che uno script faccia ogni volta la stessa cosa.
+* La [riga di comando](../../advanced-guide/07-command-line.md#burn-burn-an-image) usa le scelte memorizzate
+  solo con `--saved-settings`, così che uno script faccia ogni volta la stessa cosa finché non le chiede.
 
 Fai clic su **Masterizza**. BDStyler prende il masterizzatore (gli altri programmi non possono usarlo nel
 frattempo), scrive l'immagine, chiude un BD-R, rilegge tutto il disco e lo espelle.

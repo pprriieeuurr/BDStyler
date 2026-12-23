@@ -11,6 +11,159 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Fixed
+
+* **Videos added together are put in the order of their names whatever the accents.** A letter with an accent
+  was sorted after all the others: `Été.mkv` came after `Zoo.mkv`, and `Épisode 2.mkv` after `Making of.mkv`.
+  This order decides which slot of a template each video fills, in the window, on Android and with
+  `bdstyler-cli new`. The accents are now left aside; the Spanish `ñ` is still a letter of its own, after `n`.
+* **Key names and words corrected.** A simulation calls the Home key by the name that is on the keyboard, in
+  French (**Début**, not “Origine”) and in Italian (**Home**, not “Inizio”). In Spanish, the Page keys have one
+  name everywhere, **RePág** and **AvPág**. Fifteen Spanish texts, seven of them on Android, and three Italian
+  ones now address the user as all the others do. Two words were wrong in Spanish, and one in German.
+
+## 2.1.2 — 2026-12-23
+
+Two fixes, in the panel on the right of the window, and one change: **Online documentation** opens the
+documentation of the web site. Nothing changes in the project file, in the templates or in what is written
+on a disc.
+
+### Changed
+
+* **Online documentation** (**File › Help**; F1, or ⌘? on a Mac) opens the documentation on the
+  [web site](https://pprriieeuurr.github.io/BDStyler/docs/), which has a search, in the language of the
+  interface. It opened the page of the project on GitHub. BDStyler itself still never goes on the network:
+  it hands the address to your browser.
+
+### Fixed
+
+* **The look of a subtitle track shows in full in the table of the tracks.** A track with a color or a size
+  of its own (since 1.5.0) says it on a second line of its **On disc** cell, but the row kept the height of
+  one line: the first line ended in “…”, and the look could only be read in the tool tip. Such a row is now
+  two lines tall. The 2.0, 1.6 and 1.5 lines have the fix in 2.0.3, 1.6.5 and 1.5.6.
+* **The last lines of a very long file name are no longer cut** when another title is chosen in a narrow
+  panel. The 2.0, 1.6, 1.5 and 1.4 lines have the fix in 2.0.3, 1.6.5, 1.5.6 and 1.4.10.
+
+## 2.1.1 — 2026-12-23
+
+One fix, in the panel on the right of the window. Nothing changes in the project file, in the templates or
+in what is written on a disc.
+
+### Fixed
+
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written. Both rows also show a name that looks like HTML (`<b>`, which Linux and
+  macOS accept in a name) as it is written. The 2.0, 1.6, 1.5 and 1.4 lines have the fix in 2.0.2, 1.6.4,
+  1.5.5 and 1.4.9.
+
+## 2.1.0 — 2026-12-22
+
+Two requests of users: a template can **keep some of its pictures and musics as links** to their files
+([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)), and the command line **makes a project from a template and videos**
+([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)). A security fix for the music of the menus comes with them
+([SECURITY](SECURITY.md)). The project file and the `.bdtemplate` file do not change. **Not tried yet**: the
+new boxes of **Save as template** have not been seen on a real screen, and no player has played a disc made
+from a project of the new command.
+
+### Added
+
+* **Links in templates** ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)). **Save as template** now lists the pictures and musics
+  of the menus, with a box for each file of yours: a checked file stays linked, and a project made from the
+  template then reads the file itself, as it is — a thumbnail made anew for each disc, for instance. The
+  copy that a template gave to a project has no box, unless the template being replaced linked to its file:
+  to link it, choose your own file again. The boxes are unchecked, but for those of the template being
+  replaced. The template keeps a copy of each linked file all the same: in the window, it takes the place of
+  a file that is missing, unreadable or of another kind, with a warning (`bdstyler-cli new` stops instead,
+  unless `--use-copies` is given), and it is what **Export…** shares. The links are written beside the
+  templates (`template-links/` in the configuration folder), never in the `.bdtemplate`: a template shared
+  carries no path of your computer, and one received carries no link.
+* **A project from a template and videos, on the command line** ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)).
+  `bdstyler-cli new PROJECT VIDEO... --template TEMPLATE` writes a project: the videos fill the slots of the
+  template in the order of their names, the slots left empty are removed with the buttons that led to them,
+  and the linked files of the template are used. Options set the name, the disc, the quality, the frame rate,
+  the video format and the size and color of the subtitles, choose the colors of a template of BDStyler,
+  replace the backgrounds, musics, pictures and texts of the menus, and add subtitle files to videos.
+  `bdstyler-cli templates` names the templates and lists what `new` can change in one. The project is then
+  checked, compiled and burned like any other ([the command line](docs/advanced-guide/07-command-line.md)).
+* **`burn --saved-settings`** takes the burner, the speed and the ejection of the last burn of the **Burn the
+  disc** window, where the command line does not say otherwise. Without it, a script does the same thing
+  every time, as before.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Names and paths show in tool tips as they are written**, even those that look like HTML.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
+
+### Compatibility
+
+The project file stays at **schema 7** and the `.bdtemplate` file does not change: 2.0 opens the projects
+and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0, a new project made from
+a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
+preferences and templates.
+
+## 2.0.2 — 2026-12-23
+
+The fixes for those who stay on 2.0: the line receives the fixes of the later versions until
+2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). They are those of 2.1.0,
+**a security fix first**, for the music of the menus, and the one of 2.1.1, for long file names. The project
+file and the `.bdtemplate` file do not change, and the discs are the same, but a music in an unusual format
+is now refused.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written.
+* **Names and paths show as they are written**, even those that look like HTML, in the tool tips, in both of
+  these rows and in the **Burn the disc** window.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
+
+## 2.0.1 — 2026-12-22
+
+Two fixes: the diagnosis of the discs that other tools make, and the subtitle tracks that a button asks for
+in the project editor of the Android application. The lines that are still followed
+([SECURITY](SECURITY.md)) have the same defects, and the fixes in 1.6.3, 1.5.4 and 1.4.8. Nothing changes in
+the project file or in what is written on a disc.
+
+### Fixed
+
+* **The diagnosis of a disc made by another tool goes to its end.** **Diagnose a disc** (and
+  `bdstyler-cli inspect`) stopped with “not a PMT”, and judged nothing, on a disc whose clips name another
+  table before their program, as discs made by other tools can. The menus that a remote shows over a movie,
+  which such discs also have, are read too: a movie that has one is described as a movie, no longer as a menu,
+  and its playlist is no longer said to be wrong.
+* **Android: a button made from the list of the subtitle tracks shows the track that was meant.** In the
+  project editor, the number of a track also counted the checked tracks that the disc cannot take (a PGS
+  track made for another size of picture, for instance), which are left out of it: the button showed the next
+  track, or none. The numbers are those of the disc now, as they were in the window on a computer. A button
+  made before keeps its number: choose its track again if the title has such a track.
+
+### Compatibility
+
+BDStyler was reported to work on **macOS 13** on 2026-12-22, for which the macOS applications are built since
+1.2.0; no macOS 14 has started them yet.
+
 ## 2.0.0 — 2026-12-22
 
 The first stable release of 2.0: **one window** for the whole application, the same on Windows, Linux and
@@ -474,6 +627,52 @@ and 1.4).
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
 
+## 1.6.4 — 2026-12-23
+
+The fixes for those who stay on 1.6: the line receives the fixes of the later versions until
+2026-12-29, one week after the publication of 2.0.0 ([SECURITY](SECURITY.md)). They are those of 2.1.0,
+**a security fix first**, for the music of the menus, and the one of 2.1.1, for long file names. The project
+file and the `.bdtemplate` file do not change, and the discs are the same, but a music in an unusual format
+is now refused.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written.
+* **Names and paths show as they are written**, even those that look like HTML, in the tool tips, in both of
+  these rows and in the **Burn the disc** window.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
+
+## 1.6.3 — 2026-12-22
+
+The fixes for those who stay on 1.6: the line receives the fixes of the later versions until
+2026-12-29, one week after the publication of 2.0.0 ([SECURITY](SECURITY.md)). They are the two fixes that
+2.0.1 has, for the diagnosis of a disc and for the project editor of the Android application. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **The diagnosis of a disc made by another tool goes to its end.** **Diagnose a disc** (and
+  `bdstyler-cli inspect`) stopped with “not a PMT”, and judged nothing, on a disc whose clips name another
+  table before their program, as discs made by other tools can. The menus that a remote shows over a movie,
+  which such discs also have, are read too: a movie that has one is described as a movie, no longer as a menu,
+  and its playlist is no longer said to be wrong.
+* **Android: a button made from the list of the subtitle tracks shows the track that was meant.** In the
+  project editor, the number of a track also counted the checked tracks that the disc cannot take (a PGS
+  track made for another size of picture, for instance), which are left out of it: the button showed the next
+  track, or none. The numbers are those of the disc now, as they were in the window on a computer. A button
+  made before keeps its number: choose its track again if the title has such a track.
+
 ## 1.6.2 — 2026-12-22
 
 Two fixes of the **Burn the disc** window: a key pressed in passing no longer starts or stops a burn. Every
@@ -745,6 +944,52 @@ written differently in two cases only: a copied video made with open GOPs has it
 pictures that open them, where they were on IDR pictures (or the copy was refused), and a forced copy of
 a video that starts on an I picture that is not an IDR picture starts on an IDR picture, which stopped
 the compilation before.
+
+## 1.5.5 — 2026-12-23
+
+The fixes for those who stay on 1.5: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). They are those of 2.1.0,
+**a security fix first**, for the music of the menus, and the one of 2.1.1, for long file names. The project
+file and the `.bdtemplate` file do not change, and the discs are the same, but a music in an unusual format
+is now refused.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written.
+* **Names and paths show as they are written**, even those that look like HTML, in the tool tips, in both of
+  these rows and in the **Burn the disc** window.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
+
+## 1.5.4 — 2026-12-22
+
+The fixes for those who stay on 1.5: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). They are the two fixes that
+2.0.1 has, for the diagnosis of a disc and for the project editor of the Android application. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **The diagnosis of a disc made by another tool goes to its end.** **Diagnose a disc** (and
+  `bdstyler-cli inspect`) stopped with “not a PMT”, and judged nothing, on a disc whose clips name another
+  table before their program, as discs made by other tools can. The menus that a remote shows over a movie,
+  which such discs also have, are read too: a movie that has one is described as a movie, no longer as a menu,
+  and its playlist is no longer said to be wrong.
+* **Android: a button made from the list of the subtitle tracks shows the track that was meant.** In the
+  project editor, the number of a track also counted the checked tracks that the disc cannot take (a PGS
+  track made for another size of picture, for instance), which are left out of it: the button showed the next
+  track, or none. The numbers are those of the disc now, as they were in the window on a computer. A button
+  made before keeps its number: choose its track again if the title has such a track.
 
 ## 1.5.3 — 2026-12-22
 
@@ -1078,6 +1323,52 @@ It has **never run on a phone**: its new choices are held by the tests of its ed
 integration checks, through qemu, that the ffmpeg of its APK has the decoders (`dvdsub`, `dvbsub`), the
 filters (`format`, `premultiply`, `unpremultiply`, `scale`, `pad`, `settb`, `setpts`), the `png` encoder and
 the `image2` muxer that the conversion of DVD and DVB pictures needs.
+
+## 1.4.9 — 2026-12-23
+
+The fixes for those who stay on 1.4: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). They are those of 2.1.0,
+**a security fix first**, for the music of the menus, and the one of 2.1.1, for long file names. The project
+file and the `.bdtemplate` file do not change, and the discs are the same, but a music in an unusual format
+is now refused.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written.
+* **Names and paths show as they are written**, even those that look like HTML, in the tool tips, in both of
+  these rows and in the **Burn the disc** window.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
+
+## 1.4.8 — 2026-12-22
+
+The fixes for those who stay on 1.4: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). They are the two fixes that
+2.0.1 has, for the diagnosis of a disc and for the project editor of the Android application. Nothing changes
+in the project file or in what is written on a disc.
+
+### Fixed
+
+* **The diagnosis of a disc made by another tool goes to its end.** **Diagnose a disc** (and
+  `bdstyler-cli inspect`) stopped with “not a PMT”, and judged nothing, on a disc whose clips name another
+  table before their program, as discs made by other tools can. The menus that a remote shows over a movie,
+  which such discs also have, are read too: a movie that has one is described as a movie, no longer as a menu,
+  and its playlist is no longer said to be wrong.
+* **Android: a button made from the list of the subtitle tracks shows the track that was meant.** In the
+  project editor, the number of a track also counted the checked tracks that the disc cannot take (a PGS
+  track made for another size of picture, for instance), which are left out of it: the button showed the next
+  track, or none. The numbers are those of the disc now, as they were in the window on a computer. A button
+  made before keeps its number: choose its track again if the title has such a track.
 
 ## 1.4.7 — 2026-12-22
 

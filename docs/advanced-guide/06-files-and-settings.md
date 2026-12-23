@@ -10,7 +10,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 {
   "format": "bdstyler-project",
   "schema_version": 8,
-  "app_version": "2.1.0",
+  "app_version": "2.1.2",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -30,14 +30,14 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 8 is the current one, from 2.1.0. An older project is brought up to date
+* **Versions**: `schema_version` 8 is the current one, from 2.2.0. An older project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
   deinterlacing of each title (`auto`, what a title without the choice does), schema 5 to 6 adds the look of
   the subtitles (a project that had none gets the look that every disc had), and schema 6 to 7 adds the
   effects of the elements (none of them is on) and changes what the rotation of a shape means: a shape now
-  turns about the centre of its box, so a shape that was turned by a quarter gets the box that draws the
+  turns about the center of its box, so a shape that was turned by a quarter gets the box that draws the
   same picture, and a rectangle or an ellipse, which ignored its rotation, loses it
   ([the project file](../reference/project-file.md#a-turned-shape)), and schema 7 to 8 adds the pictures of
   the buttons (none: a project that had none has none, and its buttons stay boxes); the menus of an older
@@ -51,7 +51,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
     the subtitles (below) when 2.0.0b3 had already given it to the effects of the elements, which went to
     schema 7 when the two lines met. A shape of a schema 6 file that carries `gradient` or `shadow` was
-    written by 2.0.0b3: the migration to schema 7 leaves it as it is, since it turns about the centre of its
+    written by 2.0.0b3: the migration to schema 7 leaves it as it is, since it turns about the center of its
     box already. **Releases 1.5 and 1.6 open a file of 2.0.0b3** (it says schema 6, which they know)
     **and know none of its effects: they drop them when they save it again**, without a word, so such a file
     is to be opened by 2.0.0rc1 or later, which saves it as schema 7.
@@ -87,15 +87,15 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)), optional fields too: a project
     without any looks the same. Every file saved by 2.0 (from 2.0.0rc1) says schema 7, whatever the project uses, so
     that every earlier version refuses it rather than open it and drop the effects.
-  * **Schema 8** (release 2.1.0) holds the pictures of the buttons, optional fields too: a button of a
+  * **Schema 8** (release 2.2.0) holds the pictures of the buttons, optional fields too: a button of a
     project that has none is drawn as a box, as before. A button has `style.image_path` (a picture for its
     three states), `style.image_fit` (`"cover"`, `"contain"` or `"stretch"`, how the picture fills the
     button) and, in each of its three states, `image_path` (the picture of that state, which wins over the
     shared one); a path is written like the others of the file, relative to the project when it is in its
     folder or below it, and is found again, relinked or reported missing with them
-    ([Paths, and moving a project](#paths-and-moving-a-project)). Every file saved by 2.1.0 says schema 8,
+    ([Paths, and moving a project](#paths-and-moving-a-project)). Every file saved by 2.2.0 says schema 8,
     whatever the project uses, so that every earlier version refuses it rather than open it and drop the
-    pictures. It is the one bump of release 2.1.0: the other fields that release adds are optional with a
+    pictures. It is the one bump of release 2.2.0: the other fields that release adds are optional with a
     default, and share it. The [reference](../reference/project-file.md#button-style) lists them.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
@@ -136,6 +136,7 @@ settings.json        the preferences
 logs/                the journal
 recovery/            the recovery copies
 templates/           your templates, one .bdtemplate file each
+template-links/      what your templates keep as links to your files, one .json file each
 template-files/      the pictures and musics of the projects made from your templates
 ```
 
@@ -191,9 +192,9 @@ Three things about the burn fields:
   its read-back is the only proof that it is good, so every burn window opens with the box ticked; unticking
   it lasts as long as that window. A `burn_verify` key that you add to the file is ignored (and dropped at
   the next write).
-* The command line never reads them: `bdstyler-cli burn` takes the first burner that holds a disc, at the
-  automatic speed, and ejects, unless its options say otherwise, so that a script does the same thing every
-  time.
+* The command line reads them only with `bdstyler-cli burn --saved-settings`: otherwise it takes the first
+  burner that holds a disc, at the automatic speed, and ejects, unless its options say otherwise, so that a
+  script does the same thing every time.
 
 The ffmpeg folder applies to the whole of BDStyler: it is put at the head of the `PATH` of the program, so
 that the analysis, the encoding, `bdmvkit` and the programs that BDStyler starts all use the same ffmpeg.

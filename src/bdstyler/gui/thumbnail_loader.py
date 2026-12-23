@@ -38,7 +38,7 @@ most for a project: a project of fifty chapter buttons does not queue fifty extr
 looked at. The others keep the play sign until their menu is opened.
 
 Everything here runs in the interface thread, but the extractions. Experimental: a picture of a
-video in a button has not been tried on a player yet (since 2.1.0).
+video in a button has not been tried on a player yet (since 2.2.0).
 """
 
 from __future__ import annotations

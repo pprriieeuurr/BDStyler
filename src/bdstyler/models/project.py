@@ -88,7 +88,7 @@ class Project:
     #: the outline and the margin of the subtitles of the disc); 7: the graphic effects of the menu
     #: elements (outline and shadow of a text, opacity of an image, gradient and shadow of a shape)
     #: and shapes turned by any angle, about the centre of their box; 8: the pictures of the
-    #: buttons (the one bump of release 2.1.0: the other fields that release adds, all with a
+    #: buttons (the one bump of release 2.2.0: the other fields that release adds, all with a
     #: default, reuse it).
     SCHEMA_VERSION: ClassVar[int] = 8
 
