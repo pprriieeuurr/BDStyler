@@ -135,6 +135,25 @@ Beside the image, BDStyler writes two small files:
 
 A compilation that fails or is stopped removes what it wrote ([How a disc is built](01-how-a-disc-is-built.md)).
 
+### Video thumbnails (experimental)
+
+When a button shows a picture of a video ([The video thumbnail of a
+button](04-menus-in-depth.md#the-video-thumbnail-of-a-button), since 2.1.0), `compile` takes the pictures
+**before** it draws the menus, one picture at a time, and prints the progress of that work on the error output
+like the rest (`Extracting the thumbnails…`, a line at each 5 %). On the output it then adds, with the other
+warnings, the experimental note (`Warning: Video thumbnails: experimental, never tried on a player…`), a warning
+for each picture that could not be taken (the play sign is burned in its place, the compilation goes on), and a
+line that counts them:
+
+```text
+Video thumbnails: 3 extracted, 1 kept with the play sign.
+```
+
+**Ctrl+C** during that work stops it at once (ffmpeg is stopped, nothing is written) and ends the command with
+**130** like any other stop. A project without a thumbnail does none of this. `validate` says before anything is
+extracted what would keep a picture (a video that is gone, a button too small, an instant after the end of the
+video) without running ffmpeg; a compilation that is **refused afterwards** has already taken its pictures.
+
 ### Another frame rate for one command
 
 `validate` and `compile` take `--frame-rate RATE`: the checks, or the disc, use that frame rate instead of

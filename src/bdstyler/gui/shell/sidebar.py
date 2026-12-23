@@ -11,6 +11,7 @@ filter shows only those whose kind or name contain a text.
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Sequence
 
 from PySide6.QtCore import (
@@ -77,6 +78,7 @@ from ..layer_rows import Toggle
 from ..layers_panel import LayersPanel
 from ..menu_raster import render_menu_preview
 from ..qt_utils import plain_tooltip, to_qcolor
+from ..thumbnail_loader import ThumbnailLoader
 from .project_menu import fill_context_menu
 from .title_bar import ActionButton
 
@@ -551,6 +553,8 @@ class Sidebar(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._doc: ProjectDocument | None = None
         self._changed: set[str] = set()  # menus whose thumbnail is out of date
+        #: Where the pictures of the videos that buttons show come from, if the window has one.
+        self._thumbnails: ThumbnailLoader | None = None
         self._metrics = metrics
         self._thumbnail = _thumbnail_width(metrics, metrics.sidebar_width)
         #: The height that the section of the menus was last given for its cards.
@@ -820,10 +824,26 @@ class Sidebar(QWidget):
         self._rebuild_menus()
         self._rebuild_titles()
 
+    def set_thumbnails(self, loader: ThumbnailLoader | None) -> None:
+        """Draws the buttons that show a video with their picture, as ``loader`` has it, and draws
+        again the menus whose pictures it gets (``None``: the play sign).
+        """
+        if self._thumbnails is not None:
+            with contextlib.suppress(RuntimeError, TypeError):
+                self._thumbnails.changed.disconnect(self._on_pictures_changed)
+        self._thumbnails = loader
+        if loader is not None:
+            loader.changed.connect(self._on_pictures_changed)
+
+    def _on_pictures_changed(self, menu_ids: object) -> None:
+        for menu_id in menu_ids if isinstance(menu_ids, tuple) else ():
+            self._on_element_changed(menu_id)
+
     def _picture(self, menu: Menu) -> QPixmap:
         ratio = self.devicePixelRatioF()
         width = self._thumbnail
-        pixmap = QPixmap.fromImage(render_menu_preview(menu, round(width * ratio)))
+        frames = self._thumbnails.frames_for(menu) if self._thumbnails is not None else None
+        pixmap = QPixmap.fromImage(render_menu_preview(menu, round(width * ratio), frames=frames))
         pixmap.setDevicePixelRatio(pixmap.width() / width)
         return pixmap
 

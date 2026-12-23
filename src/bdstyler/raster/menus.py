@@ -3,6 +3,11 @@
 Each element is drawn as ``gui/painting.py`` draws it: see there what it looks like. What the
 effects of an element add to it (a shadow, an outline, a gradient) is worked out by
 :mod:`bdstyler.core.effects`, for both. ffmpeg reads the pictures that the menus contain.
+
+A button that shows a video is given the picture of its video, extracted beforehand (never here),
+by the caller: the picture goes into the background of the menu, where the button is, and the
+same area of the three pictures of the button is made transparent (since 2.1.0, experimental);
+a button that has no picture keeps the play sign.
 """
 
 from __future__ import annotations
@@ -16,6 +21,15 @@ from typing import NamedTuple
 from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.core import effects
+from bdstyler.core.thumbnail_area import (
+    MenuFrames,
+    ProjectFrames,
+    frame_box,
+    frames_of,
+    layout_of,
+    widest_border,
+)
+from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.i18n import tr
 from bdstyler.models import (
     BLACK,
@@ -47,6 +61,7 @@ from . import RasterError
 from .canvas import Box, Canvas, Cover, Polygon, clipped, png
 from .fonts import read_face
 from .picture_decode import Decoded, decode
+from .thumbnails import lay_frame
 
 __all__ = ["draw_button", "draw_element", "render_menu_assets"]
 
@@ -58,7 +73,12 @@ _ALIGNMENTS = {TextAlign.LEFT: 0.0, TextAlign.CENTER: 0.5, TextAlign.RIGHT: 1.0}
 
 
 def render_menu_assets(
-    project: Project, plan: DiscPlan, directory: Path, fonts: Path
+    project: Project,
+    plan: DiscPlan,
+    directory: Path,
+    fonts: Path,
+    *,
+    frames: ProjectFrames | None = None,
 ) -> list[Path]:
     """Writes into ``directory`` all the pictures that ``plan`` names; returns the written files.
 
@@ -67,6 +87,12 @@ def render_menu_assets(
 
     A picture that several buttons or menus show, at the same size, is read once for this call
     (:mod:`bdstyler.raster.picture_decode`).
+
+    ``frames``: the picture of the video of some buttons, by the id of their menu and of the
+    button, each one of the size of its box (:func:`~bdstyler.core.thumbnail_area.frame_box`).
+    Such a button has its picture laid in the background of its menu and a transparent hole where
+    it is in each of its three pictures; one that has none (or that has one of another size)
+    keeps the play sign. Without ``frames`` every picture is what it always was.
     """
     written: list[Path] = []
     pictures_read: Decoded = {}
@@ -85,7 +111,8 @@ def render_menu_assets(
                     "Le menu « {name} » a changé depuis la compilation du plan : recompilez."
                 ).format(name=menu_plan.name)
             )
-        save(menu_plan.background, _background(menu, fonts, pictures_read).rgb(), *menu.size)
+        shown = frames_of(frames, menu.id, (button.id for button in menu_plan.buttons))
+        save(menu_plan.background, _background(menu, fonts, pictures_read, shown).rgb(), *menu.size)
         names: list[str] = []
         pictures: list[_Painter] = []
         for button_plan in menu_plan.buttons:
@@ -96,17 +123,24 @@ def render_menu_assets(
                         "Le bouton « {label} » a changé depuis la compilation du plan : recompilez."
                     ).format(label=button_plan.label)
                 )
+            frame = shown.get(button.id)
+            hole = frame_box(button, frame) is not None
             for state in ButtonState:
                 names.append(button_plan.images.for_state(state))
-                pictures.append(_button(button, state, fonts, pictures_read))
+                pictures.append(_button(button, state, fonts, pictures_read, hole=hole))
         shared = share_palette([picture.rgba() for picture in pictures])
         for name, pixels, picture in zip(names, shared, pictures, strict=True):
             save(name, pixels, picture.width, picture.height)
     return written
 
 
-def _background(menu: Menu, fonts: Path, read: Decoded | None = None) -> _Painter:
-    """The color and the picture of the menu, then its visible elements, except the buttons."""
+def _background(
+    menu: Menu, fonts: Path, read: Decoded | None = None, frames: MenuFrames | None = None
+) -> _Painter:
+    """The color and the picture of the menu, then its visible elements, the buttons only by the
+    picture of their video (``frames``, by the id of the button) where they have one, each at its
+    place among the others: what is over a button in the editor stays over its picture.
+    """
     painter = _Painter(*menu.size, fonts, read)
     screen = _Area(0, 0, *menu.size)
     painter.box(screen, BLACK)  # a translucent color is composed over black
@@ -114,7 +148,15 @@ def _background(menu: Menu, fonts: Path, read: Decoded | None = None) -> _Painte
     if menu.background.kind is BackgroundKind.IMAGE:
         painter.image(screen, menu.background.image_path, menu.background.fit)
     for element in menu.elements:
-        if isinstance(element, Button) or not element.visible:
+        if not element.visible:
+            continue
+        if isinstance(element, Button):
+            frame = frames.get(element.id) if frames else None
+            if frame is not None and (box := frame_box(element, frame)) is not None:
+                whole = _Area(0, 0, element.rect.width, element.rect.height)
+                radius, border = element.style.corner_radius, widest_border(element.style)
+                outline, _ = painter.box_shape(whole, radius, border)
+                lay_frame(painter, frame, box, outline, element.rect.x, element.rect.y)
             continue
         area = _Area(element.rect.x, element.rect.y, element.rect.right, element.rect.bottom)
         _element(painter, element, area)
@@ -162,23 +204,45 @@ def draw_element(element: TextElement | ShapeElement, fonts: Path) -> Canvas:
 
 
 def draw_button(
-    button: Button, state: ButtonState, fonts: Path, read: Decoded | None = None
+    button: Button,
+    state: ButtonState,
+    fonts: Path,
+    read: Decoded | None = None,
+    *,
+    frame: Frame | None = None,
+    hole: bool = False,
 ) -> Canvas:
     """A button in ``state``, at its size, as the disc shows it.
 
     ``read``: the pictures already read by ffmpeg for what is drawn with this one, and where it
     puts those it reads (:data:`~bdstyler.raster.picture_decode.Decoded`); none are kept without.
+
+    ``frame``: the picture of the video of a button that shows one, drawn in its place instead of
+    the play sign (what an editor shows); ``hole``: that place is made transparent instead (what
+    the disc has, the picture being in its background). Not both. Neither: the play sign.
     """
-    return _button(button, state, fonts, read)
+    return _button(button, state, fonts, read, frame=frame, hole=hole)
 
 
 def _button(
-    button: Button, state: ButtonState, fonts: Path, read: Decoded | None = None
+    button: Button,
+    state: ButtonState,
+    fonts: Path,
+    read: Decoded | None = None,
+    *,
+    frame: Frame | None = None,
+    hole: bool = False,
 ) -> _Painter:
-    """The fill of the state, the picture of the button in it, the border, then the label: the
-    border is over the picture, which is over the fill, and a picture that cannot be read leaves
-    the plain box.
+    """The fill of the state, the picture of the button in it, what a video has in its box, the
+    border, then the label: the border is over the picture, which is over the fill, and a picture
+    that cannot be read leaves the plain box.
+
+    What a video has in its box is its picture, if ``frame`` is the one for the box (cut to the
+    outline of the fill of the button with the widest border of its states), else a hole if
+    ``hole``, else the play sign, which is drawn over the border as it always was.
     """
+    if frame is not None and hole:
+        raise ValueError("a button shows the picture of its video or a hole in its place, not both")
     style = button.style.for_state(state)
     painter = _Painter(button.rect.width, button.rect.height, fonts, read)
     area = _Area(0, 0, painter.width, painter.height)
@@ -188,19 +252,25 @@ def _button(
     picture = button.style.image_for(state)
     if picture is not None:
         painter.image(area, picture, button.style.image_fit, clip=inside)
+    layout = layout_of(button)
+    shown = False  # the picture of the video, or its hole, is where the sign would be
+    if layout is not None and layout.box is not None:
+        if frame is not None and (box := frame_box(button, frame)) is not None:
+            outline, _ = painter.box_shape(area, radius, widest_border(button.style))
+            lay_frame(painter, frame, box, outline)
+            shown = True
+        elif hole:
+            painter.erase(layout.box)
+            shown = True
     if ring:
         painter.fill(ring, RGBA.from_hex(style.border_color))
-    padding = max(8.0, style.border_width + 4.0)
-    content = area.inset(padding, padding / 2)
-    if button.thumbnail_title_id is not None:  # a video: the sign that plays it
-        video = content._replace(bottom=content.top + content.height * 0.62)
-        painter.box(video, "#0000008C", 6)
-        x, y = (video.left + video.right) / 2, (video.top + video.bottom) / 2
-        size = min(video.width, video.height) * 0.3
-        left = x - size * 0.4
-        triangle = [(left, y - size / 2), (left, y + size / 2), (left + size, y)]
-        painter.fill([triangle], RGBA(255, 255, 255, 210))
-        content = content._replace(top=video.bottom + 4)
+    if layout is None:
+        padding = max(8.0, style.border_width + 4.0)
+        content = area.inset(padding, padding / 2)
+    else:
+        if not shown:
+            painter.sign(_Area(*layout.sign))
+        content = _Area(*layout.label)
     painter.text(content, button.label, button.font, style.text_color, 0.5, 0.5)
     return painter
 
@@ -275,6 +345,17 @@ class _Painter(Canvas):
         if thickness:
             ring = [box_outline(*edge, radius, half), box_outline(*edge, radius, -half)[::-1]]
         return [box_outline(*edge, radius)], ring
+
+    def sign(self, area: _Area) -> None:
+        """The sign that plays a video, where its picture is not: a dark rounded box with a
+        triangle in it.
+        """
+        self.box(area, "#0000008C", 6)
+        x, y = (area.left + area.right) / 2, (area.top + area.bottom) / 2
+        size = min(area.width, area.height) * 0.3
+        left = x - size * 0.4
+        triangle = [(left, y - size / 2), (left, y + size / 2), (left + size, y)]
+        self.fill([triangle], RGBA(255, 255, 255, 210))
 
     def shape(self, area: _Area, element: ShapeElement) -> None:
         """The shape of an element whose box is the area, turned about the middle of that box,

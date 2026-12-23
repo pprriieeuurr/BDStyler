@@ -1858,7 +1858,14 @@ class PropertiesPanel(QScrollArea):
         assert self._doc is not None
         doc = self._doc
         form = self._section(tr("Vignette vidéo"), "thumbnail")
+        note = tr(
+            "Le bouton montre l'image de la vidéo à cet instant ; elle est gravée dans le fond du "
+            "menu à la compilation du disque. Expérimental : jamais essayé sur une platine. Une "
+            "vidéo introuvable ou illisible laisse le signe de lecture à sa place."
+        )
+        self._sections[-1].setToolTip(note)
         title_combo = ValueCombo()
+        title_combo.setToolTip(note)
 
         def fill_titles() -> None:
             options: list[tuple[Any, str]] = [(None, tr("(aucune — texte seul)"))]
@@ -1874,6 +1881,7 @@ class PropertiesPanel(QScrollArea):
         form.addRow(tr("Titre source"), title_combo)
         moment = QLineEdit(format_timecode(button.thumbnail_time_ms))
         moment.setPlaceholderText(tr("HH:MM:SS.mmm"))
+        moment.setToolTip(note)
 
         def apply_moment(value: int) -> None:
             self._push_element(

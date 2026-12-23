@@ -424,6 +424,19 @@ still menu with 5 buttons, a menu with 4 buttons, chapters, audio `SET_STREAM`, 
 **statically**); **not tried**: looping animated menu, 12 buttons, thumbnails, subtitles, "Menu" button of
 the remote control.
 
+**Thumbnails** (since 2.1.0, experimental, **not tried on a player yet**): a button cannot hold the picture of a
+video, whose thousands of colours do not fit the 254 of the buttons of a page, and photographs put inside the
+objects of the buttons took 2.3 to 2.5 MB of interactive data where a page without pictures takes about 23 KB
+(measured). BDStyler therefore burns the frame in the **background** of the menu, a full-colour picture that is
+encoded as video, at the place of the button among the elements, and makes the area of the thumbnail
+**exactly transparent** in the three pictures of the button (alpha 0, so that the palette is not touched): the
+player shows the background through the hole, and the disc keeps the sizes of a page of plain boxes. A frame is
+a **compressed** picture of the video (the video of the menu is encoded at a rate of its own), its colours are
+**shifted** by the matrix of the menu encoder (see
+[Compatibility and limits](advanced-guide/10-compatibility-and-limits.md)), and what the player does
+with a button whose area is transparent (its highlight, the selected state) is the open question that only a
+player can answer.
+
 ## 10. Appendix: binary reference as found
 
 > The values come from `bdmvkit`'s code (`hdmv.py`, `igs.py`) — which claims to match libbluray —

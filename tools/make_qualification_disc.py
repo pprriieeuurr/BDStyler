@@ -3,7 +3,7 @@
     .venv\\Scripts\\python tools\\make_qualification_disc.py [--out FOLDER] [--quick] [--draft]
         [--copy [FORMAT]] [--music] [--interlaced | --fields | --cadence {25,29.97} |
         --video-format 720 | --keep-audio | --loudness | --subtitle-look {low,high} |
-        --bitmap-subtitles | --subtitle-formats | --image-buttons]
+        --bitmap-subtitles | --subtitle-formats | --image-buttons | --thumbnails]
 
 Steps:
 
@@ -69,7 +69,10 @@ the colors, the places and the forced flag experimental, not tried on a player y
 buttons of the main menu, one for each state, one for the three states with a border of its own in
 each, one with transparent parts on a plate, a smooth one of many colors, one that is not found
 and none (since 2.1.0, not tried on a player yet; ``qualification_buttons.py``, checklist S), alone
-too.
+too. ``--thumbnails``: five buttons show a video, the four of the "Chapitres" menu the movie at
+their chapter and "Bonus" the bonus, the picture burned in the background of the menu with a hole
+in the button over it (since 2.1.0, not tried on a player yet; ``qualification_thumbnails.py``,
+checklist T), alone too.
 Return code: 0 if all the checks pass.
 """
 
@@ -105,6 +108,7 @@ import qualification_copy as copy_tool
 import qualification_formats as formats_tool
 import qualification_loudness as loudness_tool
 import qualification_subtitles as subtitles_tool
+import qualification_thumbnails as thumbnails_tool
 from PySide6.QtGui import QFontDatabase, QGuiApplication
 from qualification_support import (
     BAR_HEIGHT,
@@ -247,6 +251,7 @@ def make_media(
     bitmap: bool = False,
     formats: bool = False,
     image_buttons: bool = False,
+    thumbnails: bool = False,
 ) -> q.QualificationSources:
     """The test media; ``copy``: the bonus encoded the way a Blu-ray wants it in the format of
     that variant (bdmvkit's settings, a key picture on its chapter), to be copied onto the disc as
@@ -260,7 +265,8 @@ def make_media(
     ``loudness``: each sound at a level of its own, and the music of the main menu;
     ``bitmap``: two picture subtitle tracks more in the movie, a DVD and a DVB one;
     ``formats``: four subtitle files more, written beside the others (ASS, WebVTT, SRT, SRT);
-    ``image_buttons``: the pictures of the buttons of the main menu, written in a folder of theirs.
+    ``image_buttons``: the pictures of the buttons of the main menu, written in a folder of theirs;
+    ``thumbnails``: a band across the middle of the movie, of the color of its chapter.
     """
     rate, field_rate = (FPS_25_TEXT, FIELDS_50_TEXT) if fields else (FPS, FIELDS)
     if cadence is not None:
@@ -300,6 +306,8 @@ def make_media(
     )  # fmt: skip
     if video720:  # the bar that judges the 50 pictures a second
         film_graph = hd720_tool.moving(film_graph, spec.film_seconds)
+    if thumbnails:  # the strips that the buttons show of it must look nothing alike
+        film_graph = thumbnails_tool.with_bands(film_graph, spec.film_chapters, spec.film_seconds)
     print("  test movie…", flush=True)
     more_inputs, more_maps, more_options = (
         audio_tool.film_arguments(spec.film_seconds, first_input=5) if keep_audio else ([], [], [])
@@ -908,6 +916,7 @@ def write_sheet(
     bitmap: bool = False,
     subtitle_formats: bool = False,
     image_buttons: bool = False,
+    thumbnails: bool = False,
 ) -> Path:
     versions = {
         "BDStyler": __version__,
@@ -960,6 +969,8 @@ def write_sheet(
         lines += formats_tool.banner()
     elif image_buttons:
         lines += buttons_tool.banner()
+    elif thumbnails:
+        lines += thumbnails_tool.banner()
     elif interlaced:
         lines += [
             "> **Interlaced source** (`--interlaced`, experimental, not tried on a player yet): a"
@@ -1021,6 +1032,8 @@ def write_sheet(
         lines += [grid(formats_tool.START, formats_tool.END), ""]
     elif image_buttons:
         lines += [grid(buttons_tool.START, buttons_tool.END), ""]
+    elif thumbnails:
+        lines += [grid(thumbnails_tool.START, thumbnails_tool.END), ""]
     sheet = out / "fiche-de-test.md"
     sheet.write_text("\n".join(lines), encoding="utf-8")
     return sheet
@@ -1056,6 +1069,7 @@ def main(argv: list[str] | None = None) -> int:
     bitmap_tool.add_arguments(parser)
     formats_tool.add_arguments(parser)
     buttons_tool.add_arguments(parser)
+    thumbnails_tool.add_arguments(parser)
     args = parser.parse_args(argv)
     copy = copy_tool.selected(args)
     cadence = cadence_tool.selected(args)
@@ -1066,6 +1080,7 @@ def main(argv: list[str] | None = None) -> int:
     bitmap = bitmap_tool.selected(args)
     subtitle_formats = formats_tool.selected(args)
     image_buttons = buttons_tool.selected(args)
+    thumbnails = thumbnails_tool.selected(args)
     why = (
         copy_tool.refusal(args)
         or cadence_tool.refusal(args)
@@ -1076,6 +1091,7 @@ def main(argv: list[str] | None = None) -> int:
         or bitmap_tool.refusal(args)
         or formats_tool.refusal(args)
         or buttons_tool.refusal(args)
+        or thumbnails_tool.refusal(args)
     )
     if why is not None:
         print(f"ERROR: {why}", file=sys.stderr)
@@ -1123,6 +1139,7 @@ def main(argv: list[str] | None = None) -> int:
             bitmap=bitmap,
             formats=subtitle_formats,
             image_buttons=image_buttons,
+            thumbnails=thumbnails,
         )
 
         print("2/4 Project and compilation", flush=True)
@@ -1159,13 +1176,16 @@ def main(argv: list[str] | None = None) -> int:
             subtitle_formats=subtitle_formats,
             image_buttons=image_buttons,
         )
+        if thumbnails:
+            thumbnails_tool.configure(project)
         save_project(project, out / "essai.bdstyler")
         disc = out / q.VOLUME_LABEL
         iso = None if args.no_iso else out / f"{q.VOLUME_LABEL}.iso"
+        render_assets, batch = thumbnails_tool.burned(project, render_menu_assets, thumbnails)
         job = prepare(
             project,
             CompileSettings(disc, iso, draft=args.draft),
-            render_assets=render_menu_assets,
+            render_assets=render_assets,
             writer=default_writer(),
             iso_backend=default_iso_backend(),
             render_subtitles=render_screen,
@@ -1228,6 +1248,10 @@ def main(argv: list[str] | None = None) -> int:
             checks += formats_tool.checks(job.plan, film_clip)
         if image_buttons:
             checks += buttons_tool.checks(job.plan, job.warnings, stream_dir)
+        if thumbnails:
+            checks += thumbnails_tool.checks(
+                job.plan, job.warnings, stream_dir, sources, spec, batch, project
+            )
         checks += check_pes(stream_dir)
         checks += check_pg_timing(film_clip, frame, {**MOVIE_PG, **more_pg})
         checks += check_subtitles(film_clip, bonus_clip, more_shown)
@@ -1282,6 +1306,7 @@ def main(argv: list[str] | None = None) -> int:
             bitmap=bitmap,
             subtitle_formats=subtitle_formats,
             image_buttons=image_buttons,
+            thumbnails=thumbnails,
         )
     except QualificationError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

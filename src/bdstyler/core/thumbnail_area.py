@@ -1,0 +1,213 @@
+"""Where the picture of a video goes in a button: one geometry for every way of drawing it.
+
+A button that shows a video (``Button.thumbnail_title_id``) keeps the top 62 % of its content for
+the picture and what is left, under it, for its label. The editor draws the real picture there,
+the Qt and the Qt-free renderers draw the play sign where there is none, and the disc carries the
+picture in the *background* of the menu while the same area of the three pictures of the button
+is made transparent (a hole): the picture of the background and the hole must be the same
+rectangle of whole pixels in the three states, and in both renderers. This module is the one
+place that says where it is, so that nothing else works out the 62 %, the padding or the
+rounding. It draws nothing and imports no Qt.
+
+* :func:`thumbnail_layout`: the area of the picture and of the label as the painters have always
+  drawn them (fractions of a pixel, so that a button without a picture is drawn byte for byte as
+  before), and the rectangle of whole pixels that the picture and the hole take;
+* :func:`frame_fits`, :func:`frame_box`: whether a picture is the one for that rectangle, and
+  where it goes in a button (the same test for pasting a picture and for punching its hole, so
+  that they cannot disagree);
+* :func:`frames_of`: the pictures that a menu is given, from those of a project;
+* :func:`half_up`: the rounding of Qt, which Python's ``round`` is not (it takes ties to the even
+  number).
+
+Experimental: a thumbnail burned in the menu, and the large transparent area of the pictures of
+its button, have not been tried on a player yet (since 2.1.0).
+
+The padding is that of the *largest* border of the three states, so that the picture does not
+move when the selection does. For the border that the buttons of every template have (at most 4
+pixels) that is the padding of 8 pixels that they always had in every state; a button whose
+border is wider than 4 pixels in one of its states has its picture, its play sign and its label
+start a little further in, in all of them.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable, Mapping
+from typing import Final, NamedTuple, Protocol
+
+from bdstyler.encoders.ffmpeg import Frame
+from bdstyler.models import Button, ButtonState, ButtonStyle
+
+__all__ = [
+    "MIN_HEIGHT",
+    "MIN_WIDTH",
+    "Area",
+    "Box",
+    "MenuFrames",
+    "ProjectFrames",
+    "ThumbnailLayout",
+    "frame_box",
+    "frame_fits",
+    "frames_of",
+    "half_up",
+    "layout_of",
+    "thumbnail_layout",
+    "widest_border",
+]
+
+#: Whole pixels ``(left, top, right, bottom)``: the right and the bottom edge are not in it.
+Box = tuple[int, int, int, int]
+#: The picture of each button of a menu that has one, by the id of the button.
+MenuFrames = Mapping[str, Frame]
+#: The same for a project, by the id of the menu and the id of the button: the ids of two buttons
+#: of two menus are not told apart by the button alone.
+ProjectFrames = Mapping[tuple[str, str], Frame]
+
+#: The least padding of a button, and what a border takes besides its own width: the room
+#: between the edge of the button and what it holds.
+_LEAST_PADDING: Final = 8.0
+_BORDER_ROOM: Final = 4.0
+#: The share of the content that the picture takes, and the gap between it and the label.
+_SHARE: Final = 0.62
+_GAP: Final = 4.0
+
+#: The smallest picture that is extracted: ``frame_command`` refuses a width under 2 pixels, and
+#: a picture needs a row. A smaller area keeps the play sign and has no hole.
+MIN_WIDTH: Final = 2
+MIN_HEIGHT: Final = 1
+
+
+class Area(NamedTuple):
+    """A rectangle in the coordinates of the button, in pixels that may be fractions."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+    @property
+    def width(self) -> float:
+        return self.right - self.left
+
+    @property
+    def height(self) -> float:
+        return self.bottom - self.top
+
+
+class _Sized(Protocol):
+    """What :func:`frame_fits` asks of a picture (:class:`~bdstyler.encoders.ffmpeg.Frame`)."""
+
+    @property
+    def width(self) -> int: ...
+
+    @property
+    def height(self) -> int: ...
+
+
+class ThumbnailLayout(NamedTuple):
+    """Where the parts of a button that shows a video are."""
+
+    #: Where the play sign is drawn when there is no picture: the top 62 % of the content, in
+    #: fractions of a pixel, as the painters have always taken it.
+    sign: Area
+    #: What the label has under it: from 4 pixels under the sign to the bottom of the content.
+    label: Area
+    #: The picture and its hole, in whole pixels: the sign area rounded half up, or ``None`` when
+    #: it is smaller than :data:`MIN_WIDTH` x :data:`MIN_HEIGHT` (nothing is extracted, nothing
+    #: is punched, the play sign stays).
+    box: Box | None
+
+    @property
+    def label_top(self) -> float:
+        """Where the label begins: 4 pixels under the sign."""
+        return self.label.top
+
+    @property
+    def size(self) -> tuple[int, int] | None:
+        """Width and height of the picture that fits :attr:`box`, ``None`` without a box."""
+        if self.box is None:
+            return None
+        left, top, right, bottom = self.box
+        return right - left, bottom - top
+
+
+def half_up(value: float) -> int:
+    """``value`` rounded to the nearest whole number, a half going up: how Qt rounds. (Python's
+    ``round`` takes a half to the even number: 50.5 is 50 and 51.5 is 52.)
+    """
+    return math.floor(value + 0.5)
+
+
+def widest_border(style: ButtonStyle) -> int:
+    """The widest border of the three states of ``style``, in pixels: what the padding of the
+    picture follows, and, with the radius, the outline that cuts the picture (the fill of the
+    button, as it is with that border, which goes to the middle of it): the same in every state,
+    so that the picture of the background, which the three states share, never shows beyond the
+    border of any of them.
+    """
+    return max(style.for_state(state).border_width for state in ButtonState)
+
+
+def thumbnail_layout(width: int, height: int, style: ButtonStyle) -> ThumbnailLayout:
+    """The layout of a button of ``width`` x ``height`` pixels with the look ``style``.
+
+    The padding is the same in the three states: that of the widest of their borders.
+    """
+    padding = max(_LEAST_PADDING, widest_border(style) + _BORDER_ROOM)
+    left, top = padding, padding / 2
+    right, bottom = width - padding, height - padding / 2
+    sign = Area(left, top, right, top + (bottom - top) * _SHARE)
+    label = Area(left, sign.bottom + _GAP, right, bottom)
+    return ThumbnailLayout(sign, label, _whole_pixels(sign))
+
+
+def _whole_pixels(area: Area) -> Box | None:
+    """``area`` rounded half up to whole pixels, ``None`` if what is left is too small to hold a
+    picture (or if the area is upside down: a button smaller than its padding).
+    """
+    left, top, right, bottom = (half_up(edge) for edge in area)
+    if right - left < MIN_WIDTH or bottom - top < MIN_HEIGHT:
+        return None
+    return left, top, right, bottom
+
+
+def frame_fits(frame: _Sized, layout: ThumbnailLayout) -> bool:
+    """Whether ``frame`` is a picture for the box of ``layout``: exactly its size. One that is
+    not (the button was resized since, or it has no box) is not drawn and gets no hole.
+    """
+    return layout.size == (frame.width, frame.height)
+
+
+def layout_of(button: Button) -> ThumbnailLayout | None:
+    """The layout of ``button`` if it shows a video, ``None`` for a button that does not."""
+    if button.thumbnail_title_id is None:
+        return None
+    return thumbnail_layout(button.rect.width, button.rect.height, button.style)
+
+
+def frame_box(button: Button, frame: Frame | None) -> Box | None:
+    """Where ``frame`` goes in ``button``, in whole pixels from its corner: its box, if the button
+    shows a video and ``frame`` is the picture for that box. ``None`` for no picture, a picture of
+    another size, a button that shows no video and a box that is too small: nothing is drawn, no
+    hole is punched, and the play sign is what the button shows.
+    """
+    layout = layout_of(button)
+    if frame is None or layout is None or not frame_fits(frame, layout):
+        return None
+    return layout.box
+
+
+def frames_of(
+    frames: ProjectFrames | None, menu_id: str, planned: Iterable[str]
+) -> dict[str, Frame]:
+    """The pictures of the buttons of the menu ``menu_id`` that are in ``planned`` (the ones that
+    are burned), by the id of the button: what the renderers of a menu are given.
+    """
+    if not frames:
+        return {}
+    wanted = set(planned)
+    return {
+        button_id: frame
+        for (menu, button_id), frame in frames.items()
+        if menu == menu_id and button_id in wanted
+    }

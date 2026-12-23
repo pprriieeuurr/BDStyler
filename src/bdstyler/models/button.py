@@ -146,8 +146,10 @@ class Button(ElementBase):
     style: ButtonStyle = field(default_factory=ButtonStyle)
     navigation: Navigation = field(default_factory=Navigation)
     actions: list[Action] = field(default_factory=list)
-    #: Video thumbnail: title from which a frame will be extracted (at compile time) at
-    #: ``thumbnail_time_ms``.
+    #: Video thumbnail: title from which a frame is extracted (when the disc is compiled, and
+    #: for the editor, which shows it) at ``thumbnail_time_ms``, snapped to a picture of the
+    #: video, and burned into the menu background where the button's thumbnail box is (since
+    #: 2.1.0; experimental, not tried on a player yet).
     thumbnail_title_id: str | None = None
     thumbnail_time_ms: int = 0
 

@@ -13,6 +13,7 @@ from PySide6.QtGui import QBitmap, QColor, QImage, QLinearGradient, QPainter, QR
 from bdstyler.bdmv.menu_palette import MAX_COLORS, color_count
 from bdstyler.bdmv.plan import compile_project
 from bdstyler.core.templates import build_template
+from bdstyler.core.thumbnail_area import ProjectFrames
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.gui import menu_raster
 from bdstyler.models import (
@@ -61,11 +62,15 @@ def project_with(*elements: MenuElement, background: Background | None = None) -
     return project
 
 
-def draw(project: Project, folder: Path, fonts: Path) -> list[Pair]:
-    """The pictures of the menus: the background first, then the three of each button."""
+def draw(
+    project: Project, folder: Path, fonts: Path, *, frames: ProjectFrames | None = None
+) -> list[Pair]:
+    """The pictures of the menus: the background first, then the three of each button; ``frames``:
+    the pictures of the videos that the buttons show, which both renderers are given.
+    """
     plan = compile_project(project)
-    theirs = menu_raster.render_menu_assets(project, plan, folder / "qt")
-    ours = menus.render_menu_assets(project, plan, folder / "ours", fonts)
+    theirs = menu_raster.render_menu_assets(project, plan, folder / "qt", frames=frames)
+    ours = menus.render_menu_assets(project, plan, folder / "ours", fonts, frames=frames)
     names = [path.relative_to(folder / "qt") for path in theirs]
     assert [path.relative_to(folder / "ours") for path in ours] == names
     pairs = [(QImage(str(qt)), QImage(str(our))) for qt, our in zip(theirs, ours, strict=True)]

@@ -337,8 +337,8 @@ outline of 50 pixels, offsets of 200, a blur of 50.
 | `style` | [button style](#button-style) | | how it looks in its three states |
 | `navigation` | `{"up", "down", "left", "right"}` | all `null` | the id of the button that each arrow of the remote goes to, in the same menu; `null`: the arrow does nothing |
 | `actions` | list of [actions](#action) | `[]` | what it does when activated: track choices, then one destination (only the first destination is kept) |
-| `thumbnail_title_id` | id or `null` | `null` | a title whose picture the button shows; BDStyler draws a play sign in its place |
-| `thumbnail_time_ms` | integer | `0` | the moment of that title to show |
+| `thumbnail_title_id` | id or `null` | `null` | a title whose picture the button shows (since 2.1.0, experimental: the editor shows it, and the disc has it in the background of the menu). Without a picture that can be taken (a slot, a video that is not analyzed or not found), a button too small, BDStyler draws a play sign in its place |
+| `thumbnail_time_ms` | integer | `0` | the moment of that title to show, in milliseconds, from 0; taken as the picture of the video that shows then (after the end of the video, its last picture) |
 
 #### button style
 

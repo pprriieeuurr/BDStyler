@@ -559,7 +559,8 @@ class ButtonItem(ElementItem):
         assert isinstance(element, Button)
         scene = self.menu_scene()
         state = scene.display_state_for(self) if scene is not None else ButtonState.NORMAL
-        paint_button(painter, element, state)
+        frame = scene.thumbnail_frame(element) if scene is not None else None
+        paint_button(painter, element, state, frame=frame)
 
     def paint_overlays(self, painter: QPainter, option: QStyleOptionGraphicsItem) -> None:
         scene = self.menu_scene()

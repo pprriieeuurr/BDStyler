@@ -15,7 +15,12 @@ that the interface and the tests share it:
 
 Extracting a picture is :func:`bdstyler.encoders.ffmpeg.extract_frame`; its pictures are the
 :class:`~bdstyler.encoders.ffmpeg.Frame` that the cache holds. The interface asks for them here
-(``Frame`` and ``NoFrameError`` are re-exported), as it does not call the encoders itself.
+(``Frame``, ``FrameFit`` and ``NoFrameError`` are re-exported), as it does not call the encoders
+itself.
+
+The same keys serve the thumbnails of the buttons (since 2.1.0): a thumbnail is asked at the size
+of its area, covering it (:attr:`~bdstyler.encoders.ffmpeg.FrameFit.COVER`), so its key also holds
+the height and the fit, and never meets the key of a preview of the same width and instant.
 """
 
 from __future__ import annotations
@@ -29,7 +34,7 @@ from pathlib import Path
 from typing import Final
 
 from bdstyler.bdmv.plan import deinterlace_for
-from bdstyler.encoders.ffmpeg import Frame, NoFrameError, extract_frame
+from bdstyler.encoders.ffmpeg import Frame, FrameFit, NoFrameError, extract_frame
 from bdstyler.i18n import tr
 from bdstyler.models import MediaInfo, Title, VideoStreamInfo
 from bdstyler.tasks import CancelCheck
@@ -38,6 +43,7 @@ __all__ = [
     "DEFAULT_BUDGET",
     "Frame",
     "FrameCache",
+    "FrameFit",
     "FrameKey",
     "FrameSource",
     "NoFrameError",
@@ -103,8 +109,14 @@ class FrameSource:
 
 @dataclass(frozen=True, slots=True)
 class FrameKey:
-    """What a picture is: the file as it was, the stream, the instant, the width asked and
+    """What a picture is: the file as it was, the stream, the instant, the size asked and
     whether it was deinterlaced. Two requests with the same key give the same picture.
+
+    The size is the ``width`` alone, the height following the aspect of the picture (a preview:
+    ``height`` is ``None`` and ``fit`` is ``FrameFit.WIDTH``), or the ``width`` and the ``height``
+    that the picture covers, what overflows being cropped (a thumbnail: ``FrameFit.COVER``). The
+    two last fields come with a default (since 2.1.0): a key made with the first six is a
+    preview, as it always was.
     """
 
     path: Path
@@ -113,6 +125,8 @@ class FrameKey:
     time_ms: int
     width: int
     deinterlace: bool
+    height: int | None = None
+    fit: FrameFit = FrameFit.WIDTH
 
 
 def _analysed(title: Title) -> tuple[Path, MediaInfo, VideoStreamInfo] | Unavailable:
@@ -258,8 +272,17 @@ def step_seconds(source: FrameSource, time_ms: int, seconds: int) -> int:
     return step_frames(source, time_ms, pictures if seconds > 0 else -pictures)
 
 
-def frame_key(source: FrameSource, time_ms: int, width: int) -> FrameKey:
-    """The key of the picture of ``source`` at ``time_ms``, ``width`` pixels wide."""
+def frame_key(
+    source: FrameSource,
+    time_ms: int,
+    width: int,
+    height: int | None = None,
+    fit: FrameFit = FrameFit.WIDTH,
+) -> FrameKey:
+    """The key of the picture of ``source`` at ``time_ms``, ``width`` pixels wide (a preview), or
+    ``width`` x ``height`` with ``fit`` :attr:`~bdstyler.encoders.ffmpeg.FrameFit.COVER` (a
+    thumbnail): the picture is then exactly that size, what overflows being cropped.
+    """
     return FrameKey(
         path=source.path,
         stamp=source.stamp,
@@ -267,6 +290,8 @@ def frame_key(source: FrameSource, time_ms: int, width: int) -> FrameKey:
         time_ms=time_ms,
         width=width,
         deinterlace=source.interlaced,
+        height=height,
+        fit=fit,
     )
 
 
@@ -283,6 +308,8 @@ def extract_for_preview(key: FrameKey, cancel: CancelCheck) -> Frame:
         key.time_ms / 1000,
         stream=key.stream,
         width=key.width,
+        height=key.height,
+        fit=key.fit,
         deinterlace=key.deinterlace,
         cancel=cancel,
     )

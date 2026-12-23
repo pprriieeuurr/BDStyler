@@ -103,7 +103,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), which can show
   **a picture** instead of the rounded box (one for the three states or one for each, since 2.1.0; no player
   has shown one yet, and the qualification disc has a variant for it, `--image-buttons`:
-  [QUALIFICATION](docs/QUALIFICATION.md)), its
+  [QUALIFICATION](docs/QUALIFICATION.md)), or **a frame of one of your videos** (a title and an instant,
+  taken by ffmpeg and burned in the background of the menu behind a transparent area of the button, since
+  2.1.0; **experimental**, no player has shown one yet, and the qualification disc has a variant for it,
+  `--thumbnails`: [QUALIFICATION](docs/QUALIFICATION.md)), its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
   choose the audio track or the subtitles. A **simulation mode** lets you try the disc as with a remote
   control: its menus, the movies they start (chapter by chapter, with the tracks chosen), what follows the

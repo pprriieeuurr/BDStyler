@@ -309,7 +309,41 @@ windows were not changed.
 * 1920 × 1080 (1280 × 720 on a 720p disc, an experiment that was played in part on one player at 50 frames a
   second, the checklist not run: all the menus of a disc have the size of its video format); one page per menu; no time-out.
 * No video background yet: the background color is used.
-* No real thumbnail on a button yet: a play sign holds its place.
+* **A video thumbnail on a button** (since 2.1.0), **experimental and not tried on a player yet**: a button
+  shows a picture taken from a video, burned in the **background** of the menu while the area of the button is
+  made transparent in its three pictures ([Menus in depth](04-menus-in-depth.md#the-video-thumbnail-of-a-button)).
+  What is known of it, and what is not:
+  * **No player was tried with it.** How a player shows a button whose area is fully transparent, in its normal,
+    selected and activated states, is not known. The picture is part of the video of the menu and is
+    **compressed** like the rest of the background, so it is less sharp than the frame it was taken from.
+  * **The colors are not exact.** A source that carries no color tags is read by ffmpeg as BT.601 even in HD:
+    measured on flat bars, (200, 50, 50) comes out as (187, 31, 51), up to 19 levels of difference, where the
+    same pixels tagged BT.709 are within 2. Then the background is converted to video by the menu encoder
+    (`bdmvkit`, which this program does not change) with the BT.601 matrix and tagged BT.709, so that a player
+    that follows the tag shows (200, 50, 50) as (212, 62, 47) (greys are exact). The second shift applies to
+    **every** menu background, not only to thumbnails, and the editor, which shows the picture as it is taken,
+    does not show either.
+  * **No tone mapping.** The picture of an HDR video is taken as its decoder gives it and looks washed out. A
+    video with a rotation tag is turned upright by ffmpeg itself (checked on one file with a 90 degree tag);
+    BDStyler does nothing for it.
+  * **A border wider than 4 pixels moves the picture, the sign and the label.** The box of the picture is cut
+    from the content of the button, inside the widest border of its three states, so a button with a border of
+    5 pixels or more in one state has them a little further in, in all of its states (a button that shows no
+    video is unchanged).
+  * **The border is drawn over the picture.** The box is a rectangle of whole pixels, and the border of the state
+    is drawn over it: with a large corner radius and a thick border (typically the selected or activated state),
+    the rounded inner corners of the border cover the corners of the picture, as they do in the editor.
+  * **A thumbnail is part of the background**, which a player cannot highlight: only the border, the fill
+    around the box and the label change with the state of the button.
+  * **A refused compilation has already paid for it.** The pictures are taken before the plan of the disc is
+    checked and the menus are drawn, so a compilation that is then refused has already spent the extraction
+    (about a tenth of a second for a picture of a short local file, more for a long file or a network drive);
+    `validate` says what would keep a picture without extracting anything.
+  * A picture that cannot be taken (ffmpeg missing or failing, a file that is gone, a file that does not answer
+    in 30 seconds) leaves the **play sign** and is said in the warnings, with the count of the pictures taken
+    and kept ([the checks](../reference/checks.md#menus-and-buttons)); it never stops the compilation.
+  * The page of buttons itself stays small: about 23 KB of interactive data for a page of plain boxes
+    (measured), against 2.3 to 2.5 MB when photographs are put inside the objects of the buttons.
 * No sound on the buttons, no animated buttons.
 * **A picture on a button** (since 2.1.0), **not tried on a player yet**: a button shows one picture for its
   three states or one for each, drawn the same way by the editor, by the disc on a computer and by the Android
@@ -330,6 +364,12 @@ windows were not changed.
   changes, a picture with transparent parts on a plate, a smooth picture of more colors than a palette holds,
   a picture that is not there and a button with none. The software checks read the pictures back from the clip of
   the menu. Every row of it says **not tried on a player yet**.
+* **The qualification disc** made with `--thumbnails` ([QUALIFICATION.md](../QUALIFICATION.md), checklist T) has five
+  buttons that try a frame of a video on a player: the four buttons of the chapter menu show the movie at their
+  chapter (a band of the color of the chapter across the movie tells the four apart) and "Bonus" of the main menu shows
+  the bonus. The frame is burned in the background of the menu and the area of the button over it is transparent. The
+  software checks read the menus back from the clips and compare each box with the frame cut straight from the video.
+  Every row of it says **not tried on a player yet**.
 * Music is experimental.
 * The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
   and shapes: a button has none. A gradient is linear, between two colors; a shadow is one color, blurred;

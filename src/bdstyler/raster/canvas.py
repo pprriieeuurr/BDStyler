@@ -211,6 +211,23 @@ class Canvas:
                 more = round(value * share / 255)
                 plane[part] = plane[part].translate(under).translate(_SUMS[more : more + 256])
 
+    def erase(self, box: Box) -> None:
+        """Makes the pixels of ``box`` (left, top, right, bottom: the last two outside) transparent
+        again, whatever was drawn there: a hole in the picture.
+
+        Whole pixels, with no smooth edge: what a rectangle of the pixels of the picture is, as
+        Qt makes it with ``CompositionMode_Clear``. What is outside the picture is ignored.
+        """
+        left, top = max(0, box[0]), max(0, box[1])
+        right, bottom = min(self.width, box[2]), min(self.height, box[3])
+        if left >= right:
+            return
+        nothing = bytes(right - left)
+        for row in range(top, bottom):
+            start = row * self.width
+            for plane in self._planes:
+                plane[start + left : start + right] = nothing
+
     def shade(
         self,
         polygons: Iterable[Polygon],

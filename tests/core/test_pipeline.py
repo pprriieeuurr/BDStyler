@@ -1589,7 +1589,13 @@ class TestDiscUsage:
         def forbidden(*args: object, **kwargs: object) -> None:
             raise AssertionError("assess does more than the gauge may")
 
-        for name in ("assess", "_missing_videos", "_missing_pictures", "missing_button_pictures"):
+        for name in (
+            "assess",
+            "_missing_videos",
+            "_missing_pictures",
+            "missing_button_pictures",
+            "thumbnail_warnings",
+        ):
             monkeypatch.setattr(pipeline, name, forbidden)
         monkeypatch.setattr(pipeline.shutil, "which", forbidden)
         (sample_media / "films" / "bonus.mp4").unlink()  # a missing video: assess would refuse

@@ -244,6 +244,18 @@ other pictures of a menu. A project made on a computer with pictures on its butt
 version of the application before 2.1.0 refuses it ([the project file](../reference/project-file.md#the-schemas)).
 None of it has been tried on a phone, and the buttons with a picture are **not tried on a player yet**.
 
+A button that shows a **video thumbnail** (experimental) keeps its play sign in the editor of the phone, which
+takes no picture from a video. The **compilation** takes them, before it draws the menus: one picture for each
+button (the same picture of the same video only once), by the ffmpeg of the application, one run at a time,
+and burns it in the background of the menu, the area of the button being transparent in its three pictures,
+as on a computer. A stop asked of the compilation ends that work first, and nothing is written. A picture that cannot be had (ffmpeg
+that fails or does not answer, a file that is gone) leaves the play sign and is said in the warnings of the
+compilation, with a line that counts the pictures got and the signs kept; it never stops the compilation. The
+extraction asks of ffmpeg the filters `select`, `showinfo`, `split`, `scale` and `crop` and writes raw pictures
+(`rawvideo`), which the ffmpeg of the application has like every other filter and format of its own; the CI of
+the application lists the filters of its other features, not those of this one. **No phone has taken or burned
+such a picture**, and a disc with one is **not tried on a player yet**.
+
 > [!WARNING]
 > The editor has not been used on a phone yet: keep a copy of a project before you save over it on the
 > phone.

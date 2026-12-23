@@ -38,6 +38,8 @@ from PySide6.QtGui import (
 )
 
 from bdstyler.core import effects
+from bdstyler.core.thumbnail_area import frame_box, layout_of
+from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.i18n import tr
 from bdstyler.models import (
     Button,
@@ -54,6 +56,7 @@ from bdstyler.models import (
 from bdstyler.models.shapes import Point, drawing, outline, quarter_box
 
 from .qt_utils import RASTER_FORMAT, load_pixmap, to_qcolor
+from .thumbnail_painting import paint_frame, punch_hole
 
 _ALIGNMENTS = {
     TextAlign.LEFT: Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop,
@@ -481,7 +484,9 @@ def paint_image(painter: QPainter, element: ImageElement) -> None:
 
 
 def _paint_thumbnail_placeholder(painter: QPainter, area: QRectF) -> None:
-    """Video thumbnail: the real frame will be extracted by ffmpeg at compile time."""
+    """The play sign, where the picture of a video is not (yet, or at all): a dark rounded box
+    with a triangle in it.
+    """
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(0, 0, 0, 140))
     painter.drawRoundedRect(area, 6, 6)
@@ -520,11 +525,25 @@ def _paint_button_picture(
 
 
 def paint_button(
-    painter: QPainter, button: Button, state: ButtonState = ButtonState.NORMAL
+    painter: QPainter,
+    button: Button,
+    state: ButtonState = ButtonState.NORMAL,
+    *,
+    frame: Frame | None = None,
+    hole: bool = False,
 ) -> None:
     """Draws a button in one of its three states (normal, selected, activated): its fill, the
     picture that it has in that state, its border, then its label.
+
+    A button that shows a video has a box for it in the top of its content (``thumbnail_area``).
+    There it shows the play sign; or, over the fill and the picture and under the border, the
+    picture of the video if ``frame`` is the one for that box (the editor, the previews); or,
+    with ``hole``, nothing: the pixels are made transparent, which is what the disc carries, the
+    picture of the video being in the background of its menu. Not both. A ``frame`` of another
+    size is not drawn, and the sign stays. Nothing here ever asks for a picture: the caller has it.
     """
+    if frame is not None and hole:
+        raise ValueError("a button shows the picture of its video or a hole in its place, not both")
     style = button.style.for_state(state)
     width, height = button.rect.width, button.rect.height
     painter.save()
@@ -538,23 +557,33 @@ def paint_button(
     painter.setPen(Qt.PenStyle.NoPen)
     painter.drawRoundedRect(body, radius, radius)
     _paint_button_picture(painter, button, state, body)
+    layout = layout_of(button)
+    shown = False  # the picture of the video, or its hole, is where the sign would be
+    if layout is not None and layout.box is not None:
+        if frame is not None and (box := frame_box(button, frame)) is not None:
+            paint_frame(painter, button, frame, box)
+            shown = True
+        elif hole:
+            punch_hole(painter, layout.box)
+            shown = True
     if style.border_width > 0:
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(to_qcolor(style.border_color), style.border_width))
         painter.drawRoundedRect(body, radius, radius)
 
-    padding = max(8.0, style.border_width + 4.0)
-    content = QRectF(0, 0, width, height).adjusted(padding, padding / 2, -padding, -padding / 2)
-    label_area = content
-    if button.thumbnail_title_id is not None:
-        thumb = QRectF(content.left(), content.top(), content.width(), content.height() * 0.62)
-        _paint_thumbnail_placeholder(painter, thumb)
-        label_area = QRectF(
-            content.left(),
-            thumb.bottom() + 4,
-            content.width(),
-            content.bottom() - thumb.bottom() - 4,
+    if layout is None:
+        padding = max(8.0, style.border_width + 4.0)
+        label_area = QRectF(0, 0, width, height).adjusted(
+            padding, padding / 2, -padding, -padding / 2
         )
+    else:
+        if not shown:  # drawn over the border, as it always was
+            sign = layout.sign
+            _paint_thumbnail_placeholder(
+                painter, QRectF(sign.left, sign.top, sign.width, sign.height)
+            )
+        area = layout.label
+        label_area = QRectF(area.left, area.top, area.width, area.height)
     painter.setPen(to_qcolor(style.text_color))
     painter.setFont(make_font(button.font))
     painter.drawText(label_area, button.label, _wrapped(Qt.AlignmentFlag.AlignCenter))

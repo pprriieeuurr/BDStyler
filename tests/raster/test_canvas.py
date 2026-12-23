@@ -170,6 +170,93 @@ class TestPaste:
             assert canvas.premultiplied() == expected
 
 
+# --------------------------------------------------------------------------- #
+# A hole
+# --------------------------------------------------------------------------- #
+def erased_by_pixel(canvas: Canvas, box: Box) -> bytes:
+    """What ``erase`` must make of the picture: each pixel of the box nothing, the others as they
+    were.
+    """
+    left, top, right, bottom = box
+    pixels = bytearray(canvas.premultiplied())
+    for row in range(canvas.height):
+        for column in range(canvas.width):
+            if left <= column < right and top <= row < bottom:
+                at = 4 * (row * canvas.width + column)
+                pixels[at : at + 4] = bytes(4)
+    return bytes(pixels)
+
+
+class TestErase:
+    @pytest.mark.parametrize(
+        "box",
+        [(3, 2, 9, 7), (0, 0, 20, 10), (0, 0, 1, 1), (19, 9, 20, 10), (5, 0, 6, 10), (0, 4, 20, 5)],
+    )
+    def test_the_pixels_of_the_box_are_nothing_and_the_others_as_they_were(self, box: Box) -> None:
+        canvas = painted(20, 10)
+        expected = erased_by_pixel(canvas, box)
+        canvas.erase(box)
+        assert canvas.premultiplied() == expected
+
+    def test_every_plane_is_exactly_zero_not_nearly(self) -> None:
+        canvas = painted(20, 10)
+        canvas.erase((2, 2, 18, 8))
+        for row in range(2, 8):
+            line = canvas.premultiplied()[4 * (row * 20 + 2) : 4 * (row * 20 + 18)]
+            assert line == bytes(4 * 16)
+        # and in the other forms of the picture
+        assert canvas.rgba()[4 * (3 * 20 + 3) :][:4] == bytes(4)
+        assert canvas.rgb()[3 * (3 * 20 + 3) :][:3] == bytes(3)
+
+    def test_a_translucent_color_over_an_opaque_one_is_erased_too(self) -> None:
+        canvas = Canvas(6, 2)
+        canvas.fill([box(0, 0, 6, 2)], RGBA(10, 200, 30, 255))
+        canvas.fill([box(0, 0, 6, 2)], RGBA(255, 0, 0, 77))
+        assert canvas.premultiplied()[3] == 255
+        canvas.erase((1, 0, 5, 2))
+        assert canvas.premultiplied()[4 : 4 + 16] == bytes(16)
+        assert canvas.premultiplied()[3] == 255  # the pixel before the box stays
+
+    @pytest.mark.parametrize(
+        "box",
+        [(-5, -5, 3, 3), (15, 5, 40, 40), (-10, 3, 100, 6), (2, -9, 7, 100), (-9, -9, 99, 99)],
+    )
+    def test_a_box_beyond_the_picture_is_cut_at_its_edge(self, box: Box) -> None:
+        canvas = painted(20, 10)
+        left, top, right, bottom = box
+        cut = max(left, 0), max(top, 0), min(right, 20), min(bottom, 10)
+        expected = erased_by_pixel(canvas, cut)
+        canvas.erase(box)
+        assert canvas.premultiplied() == expected
+
+    @pytest.mark.parametrize(
+        "box",
+        [
+            (5, 5, 5, 8),  # no width
+            (5, 5, 8, 5),  # no height
+            (8, 2, 3, 7),  # right of the left edge, reversed
+            (3, 7, 9, 2),  # bottom above the top
+            (20, 0, 30, 10),  # beyond the right edge
+            (0, 10, 20, 20),  # beyond the bottom
+            (-9, 0, -1, 10),  # before the left edge
+            (0, -9, 20, 0),  # above the top
+        ],
+    )
+    def test_an_empty_or_outside_box_changes_nothing(self, box: Box) -> None:
+        canvas = painted(20, 10)
+        before = canvas.premultiplied()
+        canvas.erase(box)
+        assert canvas.premultiplied() == before
+
+    def test_what_is_drawn_after_it_is_drawn_on_nothing(self) -> None:
+        canvas = painted(20, 10)
+        canvas.erase((4, 4, 10, 8))
+        canvas.fill([box(0, 0, 20, 10)], RGBA(255, 0, 0, 128))
+        # over nothing, half a red is half a red; over what was there it is more
+        assert canvas.premultiplied()[4 * (5 * 20 + 6) :][:4] == bytes((128, 0, 0, 128))
+        assert canvas.premultiplied()[4 * (5 * 20 + 12) :][:4] != bytes((128, 0, 0, 128))
+
+
 def test_a_picture_is_at_the_corner_of_what_it_shows() -> None:
     canvas = Canvas(3, 2)
     assert (canvas.left, canvas.top) == (0, 0)

@@ -63,6 +63,7 @@ from bdstyler.core.button_pictures import missing_button_pictures
 from bdstyler.core.subtitle_look import InstalledFonts, font_note, subtitle_style
 from bdstyler.core.subtitle_reading import track_cues
 from bdstyler.core.subtitle_streams import not_drawn, write_displays
+from bdstyler.core.thumbnails import thumbnail_warnings
 from bdstyler.encoders.ffmpeg import extract_text_subtitles
 from bdstyler.encoders.iso import IsoBackend, IsoResult, UdfkitBackend
 from bdstyler.files import remove_all, remove_empty_folder, remove_tree
@@ -220,6 +221,10 @@ def assess(
     only the missing ones are announced. ``fonts``: the font families of the machine, to announce
     a font of the subtitles that it lacks (the project names one, and a track is drawn from a
     text); ``None``: the machine cannot say, nothing is announced. It is only called when needed.
+
+    Nothing is extracted here, nor any process run: the thumbnails of the buttons are said by what
+    the model and one ``stat`` of each video tell (``core.thumbnails.thumbnail_warnings``, last),
+    and the callers that compile get the pictures before :func:`prepare`.
     """
     try:
         plan = compile_project(project)
@@ -239,6 +244,7 @@ def assess(
         tuple(issue.message for issue in plan.warnings)
         + _missing_pictures(project, readable)
         + _missing_font(project, plan, fonts)
+        + thumbnail_warnings(project)  # last: what is said of the thumbnails closes the list
     )
     bound, rates = _sizes(plan, writer)
     draft_bound = (

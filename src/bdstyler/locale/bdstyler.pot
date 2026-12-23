@@ -5084,6 +5084,71 @@ msgstr ""
 msgid "Un spectacle en 4 actes et ses coulisses, sur une scène à rideaux."
 msgstr ""
 
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid "{count} extraite"
+msgid_plural "{count} extraites"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid "{count} gardée avec le signe de lecture"
+msgid_plural "{count} gardées avec le signe de lecture"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/core/thumbnails.py
+msgid "Vignettes vidéo : aucune."
+msgstr ""
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid "Vignettes vidéo : {counts}."
+msgstr ""
+
+#: bdstyler/core/thumbnails.py
+msgid "Le bouton est trop petit pour contenir une image."
+msgstr ""
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid ""
+"La vignette de « {label} » ne peut pas être extraite : {reason} ; le signe "
+"de lecture sera gravé à sa place."
+msgstr ""
+
+#: bdstyler/core/thumbnails.py
+msgid ""
+"Vignettes vidéo : fonction expérimentale, jamais essayée sur une platine (le "
+"cadre est gravé dans le fond du menu et la zone du bouton est transparente)."
+msgstr ""
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid ""
+"La vignette de « {label} » est prise à {time}, après la dernière image de la "
+"vidéo ({last}) : la dernière image sera gravée."
+msgstr ""
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid ""
+"Les autres vignettes de « {name} » ne sont pas essayées : le signe de "
+"lecture sera gravé à leur place."
+msgstr ""
+
+#: bdstyler/core/thumbnails.py bdstyler/gui/compile_dialog.py
+msgid "Extraction des vignettes…"
+msgstr ""
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid ""
+"Les vignettes ne peuvent pas être extraites : {reason} ; le signe de lecture "
+"sera gravé à leur place."
+msgstr ""
+
 #: bdstyler/core/tracks.py
 #, python-brace-format
 msgid "Piste {position} absente de la sélection"
@@ -8544,6 +8609,14 @@ msgid "Vignette vidéo"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
+msgid ""
+"Le bouton montre l'image de la vidéo à cet instant ; elle est gravée dans le "
+"fond du menu à la compilation du disque. Expérimental : jamais essayé sur "
+"une platine. Une vidéo introuvable ou illisible laisse le signe de lecture à "
+"sa place."
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
 msgid "(aucune — texte seul)"
 msgstr ""
 
@@ -9856,12 +9929,19 @@ msgstr ""
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid "Bouton « {label} »"
+msgstr ""
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "La vignette de « {label} » référence un titre supprimé."
 msgstr ""
 
 #: bdstyler/models/validation.py
 #, python-brace-format
-msgid "Bouton « {label} »"
+msgid ""
+"Le moment de la vignette de « {label} » est à la fin du titre « {title} » ou "
+"après ({time} pour {duration}) : la dernière image sera gravée."
 msgstr ""
 
 #: bdstyler/models/validation.py

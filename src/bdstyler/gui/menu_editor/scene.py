@@ -25,14 +25,16 @@ from PySide6.QtWidgets import (
 from bdstyler.core.groups import expand_groups, selection_with_groups, with_followers
 from bdstyler.core.playback import Playback, RemoteKey, Screen, chapter_spans, screen_lines
 from bdstyler.core.snapping import SAFE_AREA_MARGINS, Box, Line
+from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.i18n import tr
-from bdstyler.models import BackgroundKind, ButtonState, Direction, Menu
+from bdstyler.models import BackgroundKind, Button, ButtonState, Direction, Menu
 
 from .. import operations as ops
 from ..design.tokens import current
 from ..document import ProjectDocument
 from ..painting import draw_pixmap_fitted, paint_missing
 from ..qt_utils import load_pixmap, to_qcolor
+from ..thumbnail_loader import ThumbnailLoader
 from .drag import SNAP_PX, DragSession, Snapper, menu_lines
 from .items import ButtonItem, ElementItem, create_item
 from .overlay import GuidePreview, paint_guides, paint_hit_lines
@@ -110,6 +112,8 @@ class MenuScene(QGraphicsScene):
         self._hit_lines: tuple[Line, ...] = ()
         #: The guide that the mouse is making or moving (drawn where it is for now).
         self._guide_preview: GuidePreview | None = None
+        #: Where the buttons that show a video get their picture, if the window has one.
+        self._thumbnails: ThumbnailLoader | None = None
 
         # Display settings (driven by the main window)
         self.snap_enabled = True
@@ -158,6 +162,28 @@ class MenuScene(QGraphicsScene):
     def item_for(self, element_id: str) -> ElementItem | None:
         return self._items.get(element_id)
 
+    def set_thumbnails(self, loader: ThumbnailLoader | None) -> None:
+        """Takes the pictures of the videos that buttons show from ``loader`` (``None``: the play
+        sign), and paints the buttons again each time it has a new one. Painting only looks them
+        up: it never asks for one.
+        """
+        if self._thumbnails is not None:
+            with contextlib.suppress(RuntimeError, TypeError):
+                self._thumbnails.changed.disconnect(self._on_thumbnails_changed)
+        self._thumbnails = loader
+        if loader is not None:
+            loader.changed.connect(self._on_thumbnails_changed)
+        self.update()
+
+    def thumbnail_frame(self, button: Button) -> Frame | None:
+        """The picture that ``button`` shows of its video now, ``None`` if there is none yet."""
+        loader = self._thumbnails
+        return loader.frame_for(self._menu_id, button) if loader is not None else None
+
+    def _on_thumbnails_changed(self, menu_ids: object) -> None:
+        if isinstance(menu_ids, tuple) and self._menu_id in menu_ids:
+            self.update()
+
     def dispose(self) -> None:
         """Detaches the scene from the document (to call before destroying the tab)."""
         for signal, slot in self._connections:
@@ -166,6 +192,7 @@ class MenuScene(QGraphicsScene):
                 signal.disconnect(slot)
         self._connections.clear()
         self._sim_timer.stop()
+        self.set_thumbnails(None)
 
     # ------------------------------------------------------------- settings
     def snap_grid(self) -> float | None:

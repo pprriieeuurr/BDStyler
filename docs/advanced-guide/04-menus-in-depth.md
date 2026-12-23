@@ -33,9 +33,9 @@ Other things to know:
 * a **Looping video** background is not burned yet: the background color is used instead, and the checks
   warn;
 * a button whose **Visible** box is unticked is not burned; the arrows that led to it do nothing;
-* the **Video thumbnail** of a button shows a play sign, in the editor and on the disc: taking the picture
-  from the video is planned for a later version. For a real picture, place a still of the video as an
-  **Image** element under the button;
+* the **Video thumbnail** of a button shows a picture of the video (since 2.1.0, **experimental**, not tried on
+  a player yet; see [The video thumbnail of a button](#the-video-thumbnail-of-a-button) below), and the
+  play sign where the picture cannot be had;
 * the text is antialiased in gray, never with ClearType (whose colored edges are made for a computer
   screen), on every system.
 
@@ -161,6 +161,49 @@ Without ffmpeg, a picture that is there cannot be drawn, as for the other pictur
 On the disc, the pictures of all the buttons of a menu share the 254 colors of [the
 palette](#the-palette-of-the-buttons): a picture made of a few flat colors is kept as it is, a
 photograph is reduced with the others. How a player shows these pictures is **not tried on a player yet**.
+
+## The video thumbnail of a button
+
+Since 2.1.0 a button can show **a picture of a video**: the **Video thumbnail** group of its properties takes a
+title and an instant (or **Choose on the picture…**, [The video thumbnail of a
+button](../user-guide/en/07-buttons.md#video-thumbnails) in the user guide). This is **experimental**: nothing of
+it has been tried on a player yet.
+
+**Where it goes.** The picture takes the top 62 % of the content of the button, inside its padding (8 pixels, more
+for a border wider than 4 pixels, taken from the widest of the three states so that the picture does not move
+when the selection does); the label has what is left under it, 4 pixels further down. A button of 480 × 90
+pixels with the default style has a box of 464 × 51 pixels, and a button too small for a box of 2 × 1 pixels keeps
+the play sign. The picture is **fitted to the box as cover** (it fills the box and what overflows is cut), so a
+wide, low box shows a band of the video: make the button taller to see more of it.
+
+**Which picture.** The instant is **snapped to a picture of the video** (at 23.976 pictures a second, 20 s becomes
+20.020 s: the picture that shows there), after the end of the video it is the last picture, and the picture is the
+one of the **source**, as the chapter editor shows it. It is taken by ffmpeg, one run for each picture (two
+buttons that show the same picture of the same video, at the same size, take it once), **before the menus are
+drawn**: the renderers of the menus never run ffmpeg.
+
+**How it is burned.** The three pictures of a button share at most 254 colors with all the buttons of the page,
+and the picture of a video has thousands, so it cannot be in them. It goes **in the background of the menu**,
+a full-color picture that is encoded as video with the rest of the background, **at the place of the button among
+the elements** (what is over the button in the editor stays over its picture), and the area of the thumbnail is
+made **exactly transparent** in the three pictures of the button (alpha 0, whole pixels, the palette is not
+touched). The player shows the background through the hole, so the interactive data of the page stays that of a
+page of boxes. Over the hole the button still draws its **border**, which can bring the picture an outline in
+the state that is selected or activated, and its **label**. The **play sign** is drawn, over the border, only where
+there is no picture: a button whose picture could not be had keeps its sign and has no hole.
+
+**In the editor.** The editor and the cards of the menu panel show the picture itself where the sign was, cut to the
+rounded outline of the button, as soon as it is extracted (one run of ffmpeg at a time, in the background; the
+sign shows meanwhile). It asks again when the title, the instant, the size of the button or the file of the
+video changes, after a pause of a quarter of a second so that dragging a handle asks once, and it remembers a
+picture that ffmpeg could not make so that it is not tried again at every repaint. The menu that is shown is done
+first, then the others, a few at a time. The Android editor keeps the play sign (the compilation of the phone takes
+the pictures, [Android](11-android.md)).
+
+**What to know.** The limits of a frame on a disc are listed in [Compatibility and
+limits](10-compatibility-and-limits.md): the picture is **compressed** with the rest of the background, its colors
+are shifted by the menu encoder and by an untagged source, an HDR video is not tone mapped, and the transparent
+area is not tried on any player.
 
 ## The palette of the buttons
 

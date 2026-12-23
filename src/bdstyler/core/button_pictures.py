@@ -19,7 +19,7 @@ from pathlib import Path
 from bdstyler.i18n import tr
 from bdstyler.models import Button, ButtonState, Project
 
-__all__ = ["missing_button_pictures"]
+__all__ = ["button_name", "missing_button_pictures"]
 
 
 def missing_button_pictures(
@@ -44,7 +44,9 @@ def missing_button_pictures(
                             "Menu « {menu} » : l'image « {image} » du bouton « {button} » est "
                             "introuvable ; le bouton sera gravé sans elle (couleur de fond, "
                             "bordure et texte)."
-                        ).format(menu=menu.name, image=path.name, button=_name(button, number))
+                        ).format(
+                            menu=menu.name, image=path.name, button=button_name(button, number)
+                        )
                     )
                 elif readable is not None and not readable(path):
                     found.append(
@@ -52,7 +54,9 @@ def missing_button_pictures(
                             "Menu « {menu} » : l'image « {image} » du bouton « {button} » ne peut "
                             "pas être lue (fichier abîmé ou format inconnu) ; le bouton sera "
                             "gravé sans elle (couleur de fond, bordure et texte)."
-                        ).format(menu=menu.name, image=path.name, button=_name(button, number))
+                        ).format(
+                            menu=menu.name, image=path.name, button=button_name(button, number)
+                        )
                     )
     return tuple(found)
 
@@ -67,7 +71,7 @@ def _shown(button: Button) -> list[Path]:
     return shown
 
 
-def _name(button: Button, number: int) -> str:
+def button_name(button: Button, number: int) -> str:
     """How a message calls a button: its text, else its name, else its number among the buttons
     that are burned (the one of the pictures of the plan, ``button01_normal.png``).
     """

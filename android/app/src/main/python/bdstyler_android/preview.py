@@ -19,6 +19,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from bdstyler.core.thumbnail_area import layout_of
 from bdstyler.models import Button, ButtonState, Menu, MenuElement, ShapeElement, TextElement
 from bdstyler.raster import RasterError
 from bdstyler.raster.canvas import Canvas
@@ -55,12 +56,22 @@ def picture_key(element: MenuElement, state: ButtonState) -> str | None:
             "button", element.label, element.font.size, element.font.bold, element.font.italic,
             style.fill, style.border_color, style.border_width, style.text_color,
             element.style.corner_radius, element.thumbnail_title_id is not None,
-            *drawing_name(element, state),
+            *_video_room(element), *drawing_name(element, state),
         )  # fmt: skip
     else:
         return None
     text = repr((*shown, rect.width, rect.height))
     return hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()
+
+
+def _video_room(button: Button) -> tuple[Any, ...]:
+    """Where the sign and the label of a button that shows a video are, which is part of how it is
+    drawn: they start inside the widest of the borders of its *three* states, so the picture of one
+    state changes when the border of another does, and its name must change with it. A button that
+    shows no video has nothing of it, and keeps the name that it always had.
+    """
+    layout = layout_of(button)
+    return () if layout is None else (layout.sign, layout.label)
 
 
 def _shadow(element: TextElement | ShapeElement) -> tuple[Any, ...]:

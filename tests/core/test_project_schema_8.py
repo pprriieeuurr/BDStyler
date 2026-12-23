@@ -369,3 +369,59 @@ class TestTemplates:
         buttons = buttons_of(content.project)
         assert buttons and all(b.style.image_path is None for b in buttons)
         assert content.project.menus == movie.menus
+
+
+class TestTheVideoThumbnailAddsNoField:
+    """The frame of a video in a button (#1) shows what two fields that were already in the file
+    ask for: it is not a new schema, and no migration reads or writes them.
+    """
+
+    @pytest.fixture
+    def shown(self, sample_project: Project) -> Project:
+        """The "Bonus" button shows the title "Bonus" at 1 min 23.456 s."""
+        button = buttons_of(sample_project)[2]
+        button.thumbnail_title_id = sample_project.titles[1].id
+        button.thumbnail_time_ms = 83_456
+        return sample_project
+
+    def test_the_two_fields_survive_a_save_and_a_load(self, shown: Project, tmp_path: Path) -> None:
+        path = tmp_path / "p.bdstyler"
+        save_project(shown, path)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        assert data["schema_version"] == Project.SCHEMA_VERSION == 8
+        extras = button_data(data, "btn-extras")
+        assert extras["thumbnail_title_id"] == shown.titles[1].id
+        assert extras["thumbnail_time_ms"] == 83_456
+        loaded = load_project(path)
+        assert loaded == map_paths(shown, lambda path: tmp_path / path)
+        assert buttons_of(loaded)[2].thumbnail_title_id == shown.titles[1].id
+        assert buttons_of(loaded)[2].thumbnail_time_ms == 83_456
+        save_project(loaded, path)  # and again: the file does not change
+        assert json.loads(path.read_text(encoding="utf-8")) == data
+
+    def test_a_file_of_schema_7_already_holds_them_and_loads_as_it_was(
+        self, shown: Project
+    ) -> None:
+        """What release 2.0.0 wrote: the fields are in it, and no migration adds or changes them."""
+        old = as_schema_7(shown)
+        extras = button_data(old, "btn-extras")
+        assert (extras["thumbnail_title_id"], extras["thumbnail_time_ms"]) == (
+            shown.titles[1].id,
+            83_456,
+        )
+        loaded = project_from_dict(old)
+        assert buttons_of(loaded)[2].thumbnail_title_id == shown.titles[1].id
+        assert buttons_of(loaded)[2].thumbnail_time_ms == 83_456
+
+    def test_no_migration_was_added_for_them(self, shown: Project) -> None:
+        # the bump of the release is the one of the pictures: 7 -> 8, the identity
+        assert set(project_io._MIGRATIONS) == set(range(1, 8))
+        payload = to_jsonable(shown)
+        assert project_io._MIGRATIONS[7](copy.deepcopy(payload)) == payload
+
+    def test_a_button_that_shows_no_video_writes_the_same_two_keys_as_before(
+        self, sample_project: Project
+    ) -> None:
+        data = project_to_dict(sample_project)
+        plain = button_data(data, "btn-extras")
+        assert (plain["thumbnail_title_id"], plain["thumbnail_time_ms"]) == (None, 0)

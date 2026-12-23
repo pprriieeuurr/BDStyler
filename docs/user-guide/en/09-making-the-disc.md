@@ -160,6 +160,14 @@ hidden once the compilation starts, so that the progress, the log and the button
   computer or in high quality.
 * You can keep working on other things. BDStyler refuses to quit while it compiles.
 * **Cancel compilation** stops at once and deletes what was written. Closing the dialog asks first.
+* When a button shows a **video thumbnail** (experimental, since 2.1.0), the first thing done is taking the
+  pictures from the videos: a small window, **Extracting the thumbnails…**, with a **Cancel** button, shows the
+  work and the dialog cannot be closed meanwhile. **Cancel** there stops it before anything is made, and the
+  dialog is as it was. A picture that cannot be taken (the video is gone, ffmpeg fails or does not answer)
+  leaves the play sign on its button and is said in the log. Then the log says how many were taken: *Video
+  thumbnails: 3 extracted, 1 kept with the play sign.* The pictures are taken before the last checks of the
+  compilation, so a compilation that is refused afterwards has already taken them. **Nothing of it has been tried on a player yet**
+  ([Video thumbnails](07-buttons.md#video-thumbnails)).
 * The log also says what the **subtitles** lost, when something was lost (and nothing when not). A track
   with an **offset** (from 1.5.0) that pushes subtitles before the start of the video, or to or past its end,
   does not burn them, and says how many: *3 subtitles pushed out of the video by the -1500 ms offset: not

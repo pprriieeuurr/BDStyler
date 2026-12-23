@@ -184,21 +184,8 @@ def _check_button(
                     button.id,
                 )
             )
-    if (
-        button.thumbnail_title_id is not None
-        and project.get_title(button.thumbnail_title_id) is None
-    ):
-        issues.append(
-            Issue(
-                Severity.ERROR,
-                "button.thumbnail_title_missing",
-                tr("La vignette de « {label} » référence un titre supprimé.").format(
-                    label=button.label
-                ),
-                menu.id,
-                button.id,
-            )
-        )
+    if button.thumbnail_title_id is not None:
+        issues.extend(_check_thumbnail(project, menu, button, button.thumbnail_title_id))
     for action in button.actions:
         issues.extend(
             _check_action(
@@ -210,6 +197,55 @@ def _check_button(
             )
         )
     return issues
+
+
+def _check_thumbnail(project: Project, menu: Menu, button: Button, title_id: str) -> list[Issue]:
+    """The video thumbnail of a button: its title is still there, and the instant is in it.
+
+    An instant at or past the end of a title whose duration is known is a warning, not an error:
+    the disc shows the last picture of the video (``core.thumbnails``). The duration is unknown
+    until the video is analysed (``None``, or ``0`` when the analysis found none), and a slot
+    waiting for its video has none: neither is judged, as for the chapters. Nor is a hidden
+    button: its picture is neither extracted nor burned, so it has nothing to be told about.
+    """
+    title = project.get_title(title_id)
+    if title is None:
+        return [
+            Issue(
+                Severity.ERROR,
+                "button.thumbnail_title_missing",
+                tr("La vignette de « {label} » référence un titre supprimé.").format(
+                    label=button.label
+                ),
+                menu.id,
+                button.id,
+            )
+        ]
+    duration = title.duration_ms
+    if (
+        not button.visible
+        or title.source_path is None
+        or not duration
+        or button.thumbnail_time_ms < duration
+    ):
+        return []
+    return [
+        Issue(
+            Severity.WARNING,
+            "button.thumbnail_beyond_end",
+            tr(
+                "Le moment de la vignette de « {label} » est à la fin du titre « {title} » "
+                "ou après ({time} pour {duration}) : la dernière image sera gravée."
+            ).format(
+                label=button.label,
+                title=title.name,
+                time=_timecode(button.thumbnail_time_ms),
+                duration=_timecode(duration),
+            ),
+            menu.id,
+            button.id,
+        )
+    ]
 
 
 def _check_title(project: Project, title: Title) -> list[Issue]:

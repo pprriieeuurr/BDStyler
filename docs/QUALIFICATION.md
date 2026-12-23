@@ -338,6 +338,42 @@ time): the tool refuses them. Make it a disc of its own (`--out out\qualificatio
 The checks measure the pictures that BDStyler writes, **not what a player shows**: no player was tried with pictures on its
 buttons, with a page of that many colours, with a picture cut to a rounded outline or with a border drawn over a picture.
 
+`--thumbnails` makes **the same disc, whose buttons show a picture of a video** (since 2.1.0, **not tried on a player yet**; a
+frame of a video burned in a menu and the large transparent area of its button are features of release 2.1.0 and no player has
+shown one). Five buttons keep their texts and their actions and show a frame instead of the play sign: the four buttons of the
+"Chapitres" menu show **the movie one second after the start of their chapter**, and "Bonus" of the main menu shows **the
+bonus five seconds in** (the colour bars). The frame is cut from the video when the disc is compiled, burned in the
+**background** of the menu, and the same area of the three pictures of the button is **transparent** (a hole), so that the
+frame shows through; the border of each state stays round it. "Retour au menu" and the five other buttons of the main menu show
+none: they are plain boxes, to tell them from the others. Their text is smaller (28 px) so that it stands under the frame. A
+button strip shows 604 × 63 pixels of a picture of 1920 × 1080, its middle, so **the movie of this disc has a band across its
+middle whose colour is that of its chapter** (red, green, blue, yellow): the plain test pattern of two instants of the movie
+looks alike in such a strip (1.4 to 3.9 levels measured between them). The tool cuts the frames **before** the project is
+compiled, as the application does for any project (`core/thumbnails.py: extract_thumbnails`, progress on stderr), and passes the
+renderer of the menus that carries them to the compilation. The software checks decode the first picture of the clips of the two
+menus with ffmpeg (which follows the colours the stream announces), read the pictures of the buttons of their pages back with
+the reader of `bdstyler.diagnostics` (which shares no code with the writing), and cut the frame that each box must show **straight
+from the video with ffmpeg**, not with the code of the application. They judge, on a grid of 16 × 3 cells of each box: the box of
+each button **within 25 levels** of its own frame (8.3 measured, 4.8 on average: the menu is encoded as video and converted with
+a matrix that its stream does not announce, which moves a saturated colour), **at least 20 levels nearer** to its own frame than
+to that of any other button (32.5 measured at least) and the five frames **at least 30 levels apart** (43.1 measured at least, 106.6
+at most); the three pictures of each of the five buttons **transparent over the whole box** (the four 8 px corners excepted,
+where the rounded border comes in) and **opaque all round it** (0 pixels measured of each); the **border** of each state within
+8 levels of its colour and of its width (1 measured); the buttons that show no video opaque over the place of the box; and
+palettes of at most 255 entries with the entry 255 left alone. The compilation must also have got the five frames (none kept
+with the play sign) and announced **once** that the thumbnails are experimental. They fail on a disc made without the option,
+as a test shows. The sheet adds checklist T (§3). **A button that shows a video and has no frame keeps the play sign: this disc has none**:
+a button whose video cannot be read stops the compilation (no disc is written), a frame that ffmpeg cannot cut cannot be
+provoked on purpose on a disc made of files that it reads, and a button too small to hold a frame (under 18 × 9 pixels in the
+default look) leaves no room for a sign that a person could judge. Such a button is drawn as every button that shows a video was
+before 2.1.0 (opaque pictures, the play sign, no hole), and a disc whose frames all failed is byte for byte the disc of before
+(`tests/integration/test_thumbnail_disc.py`), so that case is the unit tests' and no row of T asks for it. `--thumbnails` does not go with `--copy`, `--music`, `--interlaced`, `--fields`, `--cadence`, `--keep-audio`,
+`--loudness`, `--subtitle-look`, `--bitmap-subtitles`, `--subtitle-formats`, `--image-buttons` nor `--video-format 720` (one
+experiment at a time): the tool refuses them. Make it a disc of its own (`--out out\qualification-thumbnails`), and run it
+without `--draft`. The checks measure the frames and the holes that BDStyler writes, **not what a player shows**: no player was
+tried with a frame in the background of a menu, with a transparent area that large in a button, or with the border of a state
+drawn round it.
+
 ## 2. Burning
 
 * From BDStyler, on a blank **BD-R** or on a **BD-RE** (rewritable: it can be reused for the next trials):
@@ -445,14 +481,14 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to Q and S: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
+after the grid, G to Q, S and T: **L** is the one of a 720p disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one
 of a disc whose movie keeps a DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
 disc whose sounds were brought to one level (`--loudness`, not tried on a player yet), **O** the one of a disc whose
 subtitles have a box, the thick outline and a margin (`--subtitle-look`, not tried on a player yet), **P** the one of a disc
 whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not tried on a player yet), **Q** the one of a
 disc whose movie has four subtitle files, an ASS, a WebVTT, a delayed and a forced one (`--subtitle-formats`, not tried on a
-player yet), and **S** the one of a disc whose main menu shows pictures on its buttons (`--image-buttons`, not tried on a player
-yet). **R**, the one of a disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes
+player yet), **S** the one of a disc whose main menu shows pictures on its buttons (`--image-buttons`, not tried on a player
+yet), and **T** the one of a disc whose buttons show a frame of a video (`--thumbnails`, not tried on a player yet). **R**, the one of a disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes
 out of BDStyler from a project, and **no player has tried it yet**.
 
 <!-- grille -->
@@ -506,7 +542,10 @@ which are converted pictures of four colours: a subtitle player lists them after
 with `--subtitle-formats`, everything above stands but the movie has four more subtitle tracks, 4 to 7, which are files: an
 ASS file with colours and places, a WebVTT file, a delayed SRT file and a forced SRT file (section Q). On a disc made with
 `--image-buttons`, everything above stands but the buttons of the main menu show pictures instead of the plain box: four of
-them in a way of their own, the fifth with a picture that is not there and the sixth with none (section S).
+them in a way of their own, the fifth with a picture that is not there and the sixth with none (section S). On a disc made
+with `--thumbnails`, everything above stands but the movie has a band across the middle of its picture whose colour is that of
+its chapter (red, green, blue, yellow), and five buttons show a frame of a video instead of the plain box: the four of the
+"Chapitres" menu and "Bonus" of the main menu (section T).
 
 Under the buttons of the main menu, in its middle, two items show the graphic effects of the menu elements
 (discs made with BDStyler 2.0.0b3 or later; the earlier discs, those of §5 included, do not
@@ -907,6 +946,33 @@ on a player yet**.
 | S8 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a colour that is wrong, a picture cut or shifted at an edge, a border under the picture, a label that cannot be read on its picture | free text | whether a player or a television changes the colours of a page of many pictures, the edge of a picture or the border drawn over it. Not tried on a player yet | | |
 <!-- /image-buttons -->
 
+<!-- thumbnails -->
+### T. A frame of a video in the buttons (discs made with `--thumbnails` only)
+
+On these discs five buttons show **a frame of a video** instead of the play sign (since 2.1.0, **not tried on a player yet**):
+the four of the **"Chapitres"** menu show **the movie one second after the start of their chapter** and **"Bonus"** of the main
+menu shows **the bonus, the colour bars**. The frame fills the **top part of the button** (about three fifths of its height),
+the label stands **under it**, smaller, and the border of the button runs round both. The movie of this disc has **a band
+across the middle of its picture whose colour is that of its chapter**: **red** for chapter 1 (0:00), **green** for chapter 2
+(0:10), **blue** for chapter 3 (0:20) and **yellow** for chapter 4 (0:30); the band carries the burned line "Début attendu :
+m:ss". "Retour au menu" and the other five buttons of the main menu show **no frame**: they are the plain boxes of every other
+disc. The picture of the frame is part of the **picture of the menu** (its background), seen through a transparent area of the
+button, so the colours of a frame may differ a little from those of the movie (a saturated colour up to about 25 levels:
+the menu is converted with another matrix than the movie): **say so if the difference is large**. The sound and the navigation
+are those of the other discs: sections A to F apply as they are. Verified by software on the written clips (the frames, the
+holes and the borders read back and judged, §1); **not tried on a player yet**.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| T1 | Insert the disc, wait for the main menu, and look at "Bonus" (top right) and at the five other buttons for 10 s without touching anything ("Lire le film" is selected) | "Bonus" shows **a frame of colour bars** (grey, yellow, cyan, green, magenta, red, blue, grey, with a burned line of text over them) in the top part of the button, its label **under** the frame and readable. The five others are the **plain boxes** (blue, label in the middle). **Nothing black or blank** where the frame is, and nothing of the page behind the button shows round it. The picture is stable, no flicker | a picture burned in the background of the menu, seen through a transparent area of the button (`raster/menus.py`, `raster/thumbnails.py`); whether a player draws a transparent area that large as transparent and not as black. Not tried on a player yet | | |
+| T2 | → from "Lire le film" onto "Bonus", then ↓ ↑ (selected, then at rest), and OK on it only if you want the bonus to start (the frame is the same before) | The **frame is the same** in the three looks: only the **border** changes (thin and grey at rest, thick and yellow when selected, thick and white while pressed), and its colours do not change with the state. The label stays under it | the same area of the three pictures of the button is clear: a frame visible, with the right colours, in the three states. Not tried on a player yet | | |
+| T3 | Go to "Chapitres" (↓ ↓ from "Lire le film") and OK. Look at the four buttons for 10 s | **Four frames of the movie**, each with a **band of its own colour** (red, green, blue, yellow) and the burned line "Début attendu : 0:00", "0:10", "0:20", "0:30"; under each, its label "Chapitre k · m:ss" (the same time); "Retour au menu" is a plain box. The colours are those of the bands, a little duller or brighter perhaps | one frame per button, the right one for its chapter, in the right colours (the strip of a frame is the middle of the picture, covered). Not tried on a player yet | | |
+| T4 | In the "Chapitres" menu, go round the five buttons with the arrows, slowly then fast (↓ ↓ → ↑ ↑ ← and again), and watch each frame as the selection leaves it and reaches it | The selection follows each key **at once**. **No flicker**: a frame does not blink, change colour, go black or move when the selection reaches it or leaves it; only the border changes. Nothing blank for an instant | the large transparent areas of the three pictures of five buttons make the page heavy and change at each key: whether a player loads and shows them without a delay (not measured). Not tried on a player yet | | |
+| T5 | Look closely at the **border** of each frame button, at rest and selected: where the frame meets the border, and at the four corners | The border is **continuous and the same width all round** the button (thin and grey at rest, thick and yellow when selected), **round at the corners as on the other discs**. **No gap and no strip of another colour** between the frame and the border, no dark line round the frame, nothing of the frame that sticks out of a rounded corner | the border drawn round a hole (the frame is pasted in the background, the border is the button's own picture, whose inner outline cuts the corners of the box: `raster/thumbnails.py`). Not tried on a player yet | | |
+| T6 | From "Chapitres", OK on each of the four chapter buttons in turn (come back with the Top Menu key), and compare the frame of the button with the movie that starts | The movie starts **at the chapter** of the button, **with the band of the colour of its frame** (red for chapter 1, green for 2, blue for 3, yellow for 4) and the burned time of that chapter. The frame was **the picture of that chapter** | the frame is that of the button's own chapter and the buttons still do what they did (PLAY_CHAPTER), section D. Not tried on a player yet | | |
+| T7 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a frame that is black, cut or shifted at an edge, a border under the frame, a colour that is clearly wrong, a label that cannot be read | free text | whether a player or a television changes the colours or the edge of a frame burned in a menu, or draws the transparent area as black. Not tried on a player yet | | |
+<!-- /thumbnails -->
+
 ## 4. After the trials
 
 * **Everything OK**: first BDStyler disc played by a set-top player — to be recorded here (model, firmware,
@@ -1074,6 +1140,22 @@ on a player yet**.
   not left out. **S7** (a delay, a blank) is the weight of the pictures against the player's graphics memory and speed: nothing
   in the software checks measures it. Until S1 to S8 pass on a player, the pictures of the buttons stay "not tried on a player
   yet" in every text that describes them.
+* **T1 to T7** (`--thumbnails` disc): the five frames and the holes of the five buttons were read back from the clips of
+  the two menus before burning (the frame of each box against the frame cut from the video, the three pictures of each
+  button clear over the box, the borders, the plain boxes and the palettes: `core/qualification_thumbnails.py`), so a failure is
+  the player's before it is the drawing's. **T1** (a black or blank box where the frame should be, the page behind the button
+  showing round it) points first at the **transparent area**: a player that draws a pixel of alpha 0 as black over a large
+  area, or that does not accept so large an object, shows nothing of the frame (the fallback is the plain box: leave
+  `Button.thumbnail_title_id` of the button empty). **T2** (a frame whose colours change
+  with the state, a frame seen in one state only) points at the hole of the three pictures, which the checks measured
+  clear in each; a colour that is only off by a little is the conversion of the menu (a saturated colour moves by up to 25
+  levels, 8 measured) and not a fault. **T3** with a frame of the wrong chapter points at the instant (`core/thumbnails.py:
+  wanted_thumbnails`, `Button.thumbnail_time_ms`) and not at the player. **T4** (a flicker, a delay) is the weight of the
+  pages against the player's graphics memory and speed: nothing in the software checks measures it. **T5** (a gap, a strip of
+  another colour between frame and border, a corner that sticks out) points at the box and the hole (`core/thumbnail_area.py:
+  frame_box`, `raster/thumbnails.py`: the hole is exactly the box and the border is the button's own). **T6** is the
+  buttons' own action, section D. Until T1 to T7 pass on a player, the frames in the buttons stay "not tried on a player yet"
+  and **experimental** in every text that describes them.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
   suspect what the player does with the picture (compare with the other titles of the disc, which are

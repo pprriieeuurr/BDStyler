@@ -11,6 +11,10 @@ Rasterization choices:
   buttons, flattened in stacking order (an IG stream only carries buttons); opaque PNG;
 * each **button** = three RGBA images (normal, selected, activated) of the exact size of the
   button, drawn by ``paint_button``; hidden buttons are absent from the plan;
+* the picture of a **video** that a button shows (extracted beforehand: nothing here runs ffmpeg)
+  is laid in the background, where the button is, and the same area of the three pictures of the
+  button is made transparent: the picture is in the menu video, so it takes none of the 254
+  colors of the buttons (experimental, since 2.1.0);
 * the buttons of a menu share **one palette** on the disc (254 colors):
   :func:`~bdstyler.bdmv.menu_palette.share_palette` chooses it here, the flat areas exact, so
   that the writer keeps the pictures as they are instead of dropping bits of every channel;
@@ -24,6 +28,7 @@ and a ``QGuiApplication`` is needed (fonts, paint engine).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
@@ -31,11 +36,14 @@ from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
 from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan
+from bdstyler.core.thumbnail_area import MenuFrames, ProjectFrames, frame_box, frames_of
+from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.i18n import tr
 from bdstyler.models import BackgroundKind, Button, ButtonState, Menu, Project
 
 from .painting import draw_pixmap_fitted, paint_button, paint_element
 from .qt_utils import RASTER_FORMAT, load_pixmap, to_qcolor
+from .thumbnail_painting import paint_frame
 
 __all__ = [
     "RasterError",
@@ -50,8 +58,11 @@ class RasterError(RuntimeError):
     """Rasterization impossible (no Qt application, modified project, write refused)."""
 
 
-def render_background(menu: Menu) -> QImage:
-    """Opaque background of the menu: color, image, then the visible non-button elements."""
+def render_background(menu: Menu, *, frames: MenuFrames | None = None) -> QImage:
+    """Opaque background of the menu: color, image, then the visible elements. A button is there
+    only by the picture of its video, if ``frames`` (by the id of the button) has one for it, at
+    its place among the others: what is over the button stays over its picture.
+    """
     width, height = menu.size
     image = QImage(width, height, RASTER_FORMAT)
     painter = QPainter(image)
@@ -65,29 +76,54 @@ def render_background(menu: Menu) -> QImage:
         if pixmap is not None:
             draw_pixmap_fitted(painter, pixmap, QRectF(0, 0, width, height), background.fit)
     for element in menu.elements:
-        if isinstance(element, Button) or not element.visible:
+        if not element.visible:
             continue
         painter.save()
         painter.translate(element.rect.x, element.rect.y)
-        paint_element(painter, element)
+        if isinstance(element, Button):
+            _paint_video(painter, element, frames)
+        else:
+            paint_element(painter, element)
         painter.restore()
     painter.end()
     return image.convertToFormat(QImage.Format.Format_RGB32)  # opaque: no alpha channel
 
 
-def render_button(button: Button, state: ButtonState) -> QImage:
-    """RGBA image (straight alpha) of the size of the button, in the requested state."""
+def _paint_video(painter: QPainter, button: Button, frames: MenuFrames | None) -> None:
+    """The picture of the video of ``button``, in its box, if ``frames`` has the one for it."""
+    frame = frames.get(button.id) if frames else None
+    box = frame_box(button, frame)
+    if frame is not None and box is not None:
+        paint_frame(painter, button, frame, box)
+
+
+def render_button(
+    button: Button, state: ButtonState, *, frame: Frame | None = None, hole: bool = False
+) -> QImage:
+    """RGBA image (straight alpha) of the size of the button, in the requested state.
+
+    The area of a video: the play sign, or its picture ``frame``, or, with ``hole``, nothing
+    (what the disc has, the picture being in the background); see ``paint_button``.
+    """
     image = QImage(button.rect.width, button.rect.height, RASTER_FORMAT)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
-    paint_button(painter, button, state)
-    painter.end()
+    try:
+        paint_button(painter, button, state, frame=frame, hole=hole)
+    finally:
+        painter.end()  # a painter that is still on a picture when it goes takes the process down
     return image.convertToFormat(QImage.Format.Format_ARGB32)
 
 
-def render_menu_preview(menu: Menu, width: int | None = None) -> QImage:
+def render_menu_preview(
+    menu: Menu, width: int | None = None, *, frames: Mapping[str, Frame] | None = None
+) -> QImage:
     """The whole menu as it shows on the screen: background, then the visible buttons, the
     default one selected; scaled down to ``width`` pixels if given (the templates' previews).
+
+    ``frames``: the pictures of the videos that buttons show, by the id of the button, which are
+    drawn in their buttons instead of the play sign. Only those that the caller has: this never
+    asks for one.
     """
     image = render_background(menu)
     default = menu.default_button()
@@ -96,18 +132,29 @@ def render_menu_preview(menu: Menu, width: int | None = None) -> QImage:
         if button.visible:
             selected = default is not None and button.id == default.id
             state = ButtonState.SELECTED if selected else ButtonState.NORMAL
-            painter.drawImage(button.rect.x, button.rect.y, render_button(button, state))
+            frame = frames.get(button.id) if frames else None
+            painter.drawImage(
+                button.rect.x, button.rect.y, render_button(button, state, frame=frame)
+            )
     painter.end()
     if width is None or width >= image.width():
         return image
     return image.scaledToWidth(width, Qt.TransformationMode.SmoothTransformation)
 
 
-def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> list[Path]:
+def render_menu_assets(
+    project: Project, plan: DiscPlan, directory: Path, *, frames: ProjectFrames | None = None
+) -> list[Path]:
     """Writes into ``directory`` all the images that ``plan`` names; returns the written files.
 
     ``plan`` must have been compiled from the *current* state of ``project``: if a menu or a
     button has disappeared or changed size since, :class:`RasterError` asks to recompile.
+
+    ``frames``: the picture of the video of some buttons, by the id of their menu and of the
+    button, each one of the size of its box (:func:`~bdstyler.core.thumbnail_area.frame_box`).
+    Such a button has its picture in the background of its menu and a transparent hole where it
+    is in each of its three pictures; one that has none (or one of another size) keeps the play
+    sign. Without ``frames`` every picture is what it always was.
     """
     if QGuiApplication.instance() is None:
         raise RasterError(tr("La rasterisation nécessite une QGuiApplication (polices, dessin)."))
@@ -120,7 +167,8 @@ def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> lis
                     "Le menu « {name} » a changé depuis la compilation du plan : recompilez."
                 ).format(name=menu_plan.name)
             )
-        _save(render_background(menu), directory / menu_plan.background, written)
+        shown = frames_of(frames, menu.id, (button.id for button in menu_plan.buttons))
+        _save(render_background(menu, frames=shown), directory / menu_plan.background, written)
         paths: list[Path] = []
         pictures: list[QImage] = []
         for button_plan in menu_plan.buttons:
@@ -131,9 +179,10 @@ def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> lis
                         "Le bouton « {label} » a changé depuis la compilation du plan : recompilez."
                     ).format(label=button_plan.label)
                 )
+            hole = frame_box(button, shown.get(button.id)) is not None
             for state in ButtonState:
                 paths.append(directory / button_plan.images.for_state(state))
-                pictures.append(render_button(button, state))
+                pictures.append(render_button(button, state, hole=hole))
         for path, picture in zip(paths, _share_palette(pictures), strict=True):
             _save(picture, path, written)
     return written

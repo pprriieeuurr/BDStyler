@@ -113,6 +113,7 @@ from .size_gauge import SizeGauge, StatusRoom
 from .template_files import TemplateFiles
 from .template_form import TemplateForm
 from .template_gallery import StartChoice
+from .thumbnail_loader import ThumbnailLoader
 from .title_panel import TitlePanel
 
 ZOOM_STEP = 1.25
@@ -167,6 +168,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         #: Folder of the journal, which the Help menu opens; ``None``: no journal is kept.
         self.log_dir = log_dir
         self._doc: ProjectDocument | None = None
+        #: The pictures of the videos that buttons show (the editor and the thumbnails of the
+        #: menus draw them where the play sign was), got outside the interface thread.
+        self._thumbnails = ThumbnailLoader(self)
         self._scenes: dict[str, MenuScene] = {}
         self._views: dict[str, MenuView] = {}
         self._view_settings = ViewSettings(grid_step=self.settings_store.settings.grid_step)
@@ -271,6 +275,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         the right.
         """
         navigation = Sidebar(self._metrics)
+        navigation.set_thumbnails(self._thumbnails)
         self._connect_tree(navigation)
         #: The menus, titles and layers, on the left.
         self._navigation = self._tree = navigation
@@ -701,6 +706,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self.recovery.bind(doc)  # the previous project was saved or given up: its copy goes
         self._bind(doc)
         self.update_size_gauge()
+        self._thumbnails.set_document(doc)
         self._tree.set_document(doc)
         self._layers.set_document(doc)
         self._title_panel.set_context(doc, None)
@@ -847,6 +853,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         view = self._views.get(menu_id)
         if view is None:
             scene = MenuScene(doc, menu_id, self)
+            scene.set_thumbnails(self._thumbnails)
             self._apply_view_settings(scene)
             view = MenuView(scene)
             view.set_rulers_visible(self._view_settings.rulers)
@@ -864,6 +871,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             self._views[menu_id] = view
             self._tabs.addTab(view, _tab_text(menu.name))
         self._tabs.setCurrentWidget(view)
+        self._thumbnails.request_menu(menu)
         self._follow_current_menu()
         return view
 
@@ -1144,8 +1152,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         return dialog
 
     def _follow_preferences(self) -> None:
-        """After the Preferences: the main color may have changed."""
+        """After the Preferences: the main color may have changed, and ffmpeg may be found now,
+        so the pictures of the videos that failed are asked for again.
+        """
         self._apply_theme()
+        self._thumbnails.forget_failures()
 
     def _show_error_box(self, title: str, text: str) -> None:
         self._show_box(QMessageBox.Icon.Critical, title, text)
@@ -1187,6 +1198,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             return
         self.save_window_settings()
         self.recovery.close()  # closed normally: nothing to recover at the next start
+        self._thumbnails.dispose()
         super().closeEvent(event)
 
     def _layout_toggles(self) -> tuple[tuple[str, QAction], ...]:

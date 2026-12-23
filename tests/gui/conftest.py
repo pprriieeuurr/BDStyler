@@ -317,7 +317,8 @@ def offscreen_clipboard(qapp: QApplication) -> Iterator[QClipboard]:
 
 class FakeFrames:
     """Stands for ffmpeg in ``bdstyler.gui.frame_loader``: no process, a 4x3 picture whose colour
-    is the instant (:meth:`frame` tells which), and a record of what was asked.
+    is the instant (:meth:`frame` tells which; the size of the box of a thumbnail, which is asked
+    at its size), and a record of what was asked.
 
     An extraction that has nothing to wait for (no gate, no ``delay``) ends at once, whatever the
     cancellation; one that waits polls ``cancel()`` like ``run_capture`` does and ends in
@@ -353,11 +354,15 @@ class FakeFrames:
         return QColor(time_ms & 255, time_ms >> 8 & 255, time_ms >> 16 & 255)
 
     @classmethod
-    def frame(cls, time_ms: int) -> Frame:
-        """The picture made for an instant: every pixel has its colour, opaque."""
+    def frame(cls, time_ms: int, size: tuple[int, int] | None = None) -> Frame:
+        """The picture made for an instant: every pixel has its colour, opaque; of ``SIZE``
+        (4x3) unless a ``size`` is given (what :meth:`__call__` does for a key that covers a
+        box). ``SIZE`` is read when the picture is made: a test may change it.
+        """
+        width, height = size or cls.SIZE
         colour = cls.colour(time_ms)
         pixel = bytes([colour.red(), colour.green(), colour.blue(), 255])
-        return Frame(cls.SIZE[0], cls.SIZE[1], pixel * (cls.SIZE[0] * cls.SIZE[1]))
+        return Frame(width, height, pixel * (width * height))
 
     def hold(self, key: FrameKey | None = None) -> None:
         """The extractions of ``key`` (of every key: ``None``) wait until :meth:`release`."""
@@ -392,7 +397,9 @@ class FakeFrames:
                 time.sleep(0.002)
             if self._failure is not None:
                 raise self._failure
-            return self.frame(key.time_ms)
+            if key.height is None:  # a preview: the picture of the fake
+                return self.frame(key.time_ms)
+            return self.frame(key.time_ms, (key.width, key.height))  # a thumbnail: its box
         finally:
             with self._lock:
                 self._running -= 1
