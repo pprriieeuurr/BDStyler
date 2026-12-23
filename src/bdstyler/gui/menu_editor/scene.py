@@ -474,7 +474,7 @@ class MenuScene(QGraphicsScene):
         elements of a drag go back where the model has them, a resize drops its preview, a rubber
         band goes away, and no item keeps the mouse. For a gesture whose release will not come
         (a right click while the left button is held opens a menu, which takes it) or that is
-        given up (Escape).
+        given up (Escape, the simulation beginning).
         """
         held, self._press_positions, self._drag = self._press_positions, {}, None
         self._double_clicked = None
@@ -620,8 +620,7 @@ class MenuScene(QGraphicsScene):
             else:  # nothing moved: each is drawn where the model has it (an arrow key may have
                 for item in dragged:  # moved it while the button was held, the drag put it back)
                     item.sync_from_model()
-        # not in simulation (F5 with the button down): the pane would take the keys of the remote
-        if double_clicked is not None and not self.simulation and double_clicked in self._items:
+        if double_clicked is not None and double_clicked in self._items:
             self.narrow_to(double_clicked)
             self.request_edit(double_clicked)
 
@@ -650,6 +649,8 @@ class MenuScene(QGraphicsScene):
         """Remote control mode: arrows = navigation, Enter = activate; no more editing."""
         if enabled == self.simulation:
             return
+        if enabled:  # F5 with a button down: what the mouse was doing is given up, not written
+            self.cancel_gesture()
         self.simulation = enabled
         self.simulationChanged.emit(enabled)
         self._sim_activated = None
