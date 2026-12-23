@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `8`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.0.0 and the releases before it refuse a schema 8 file, as they would drop what it holds when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `8`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.1.2 and the releases before it refuse a schema 8 file, as they would drop what it holds when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -55,7 +55,7 @@ picture on its buttons, and the new fields are read with their defaults.
 A release refuses a schema above the one it writes. The releases before 1.5 and the first two betas of 2.0
 refuse a schema 6 file (whichever of the two kinds it is), every release before 2.0.0rc1, the 1.x
 releases and the betas of 2.0 alike, refuses a schema 7 file: it would lose the effects of the elements when
-it saved it again. And 2.0.0 and the releases before it refuse a schema 8 file, for the same reason:
+it saved it again. And 2.1.2 and the releases before it refuse a schema 8 file, for the same reason:
 they would lose the pictures of the buttons when they saved it again, and the buttons would be drawn as plain
 boxes. A project saved by 2.2.0 or later says schema 8 whether or not a button holds a picture, because the
 number is the one of the release and not of what the project uses. A template (`.bdtemplate`, see

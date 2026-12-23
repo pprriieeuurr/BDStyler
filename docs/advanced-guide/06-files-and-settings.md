@@ -45,7 +45,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   message that says so: BDStyler 1.0, which writes schema 3, refuses a schema 4 file the same way, BDStyler
   1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and the first two betas of 2.0, which
   write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write schema 6, a schema 7 one, and
-  BDStyler 2.0 (2.0.0rc1 and 2.0.0), which writes schema 7, a schema 8 one, rather than open it and drop its guides and
+  BDStyler 2.0 and 2.1 (2.0.0rc1 to 2.1.2), which write schema 7, a schema 8 one, rather than open it and drop its guides and
   groups, the deinterlacing of its titles, the look of its subtitles, the effects of its elements or the
   pictures of its buttons when it saves it again, or draw its turned shapes another way.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of

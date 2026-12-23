@@ -482,7 +482,7 @@ as it should be:
   controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
   texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
 * **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 8,
-  and 2.0 (2.0.0 and its release candidate), which writes schema 7, refuses it ([the project file](../reference/project-file.md),
+  and 2.0 and 2.1 (2.0.0rc1 to 2.1.2), which write schema 7, refuse it ([the project file](../reference/project-file.md),
   [Files and settings](06-files-and-settings.md#the-project-file)). The same goes for a project of 2.0
   (2.0.0rc1 and later) in 1.x and in the betas of 2.0 (schema 7).
   **A project of 2.0.0b3 is to be opened by 2.0.0rc1 or later**: it says schema 6, which releases 1.5 and

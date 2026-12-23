@@ -1,8 +1,8 @@
 """Schema 8 of the project file: the pictures of the buttons, and what became of schema 7.
 
-Release 2.0.0 and the ones before it read a project with the fields they know and write only
+Release 2.1.2 and the ones before it read a project with the fields they know and write only
 those: a button with a picture would come back as a plain box when such a version saved the file
-again. Hence the new schema, so that they refuse a file of release 2.1 instead (the one bump of the
+again. Hence the new schema, so that they refuse a file of release 2.2 instead (the one bump of the
 release: the fields that its other issues add are optional with a default and reuse it).
 
 Here, the picture that the three states of a button share (``style.image_path``), how it fills
@@ -124,7 +124,7 @@ class TestVersion:
 
     def test_a_project_that_uses_no_picture_says_8_as_well(self, tmp_path: Path) -> None:
         """The version is that of the release, not of what a project uses: the saved file of a
-        project of plain boxes is refused by 2.0.0 too, and that is the safe direction.
+        project of plain boxes is refused by 2.1.2 too, and that is the safe direction.
         """
         path = tmp_path / "p.bdstyler"
         save_project(Project.new("Démo"), path)
