@@ -108,6 +108,11 @@ def test_names_that_differ_by_an_accent_are_always_in_the_same_order() -> None:
     assert natural_order(names) == natural_order(names[::-1]) == names
 
 
+def test_natural_order_reads_only_decimal_digits_as_numbers() -> None:
+    names = [Path("Film 2²3.mkv"), Path("Film 10.mkv")]  # "²" is no digit for int()
+    assert natural_order(names[::-1]) == names
+
+
 def test_chapters_needed_by_the_menus() -> None:
     project = build_template("concert")
     assert chapters_needed(project, project.titles[0].id) == 10
