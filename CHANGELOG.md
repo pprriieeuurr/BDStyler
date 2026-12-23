@@ -20,6 +20,15 @@ warning of the [README](README.md)).
   interface. It opened the page of the project on GitHub. BDStyler itself still never goes on the network:
   it hands the address to your browser.
 
+### Fixed
+
+* **The Linux packages use the ffmpeg of the system again** on the systems newer than Ubuntu 22.04 and
+  Debian 12 where they could not: Ubuntu 24.04, Debian 13, Fedora 45 and Arch Linux among them, on x64.
+  BDStyler handed its own libraries on to ffmpeg and ffprobe, which then did not start
+  (``version `GLIBCXX_3.4.32' not found``, for instance): no video could be read, in the window or by
+  `bdstyler-cli`. The folder that the release notes had you make to get around it is no longer needed:
+  you can empty the **ffmpeg and ffprobe folder** of **File → Preferences**.
+
 ## 2.1.1 — 2026-12-23
 
 One fix, in the panel on the right of the window. Nothing changes in the project file, in the templates or

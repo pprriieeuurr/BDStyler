@@ -178,6 +178,17 @@ def output(capsys: pytest.CaptureFixture[str]) -> Any:
     return json.loads(capsys.readouterr().out)
 
 
+def test_a_packaged_command_line_gives_its_programs_the_library_path_of_the_system(
+    packaged: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str | None] = []
+    monkeypatch.setattr(
+        SettingsStore, "apply", lambda store: seen.append(os.environ.get("LD_LIBRARY_PATH"))
+    )
+    run("--version")
+    assert seen == [None]  # before anything is read or started
+
+
 class TestValidate:
     def test_a_compilable_project(
         self, tools: object, project_file: Path, capsys: pytest.CaptureFixture[str]
