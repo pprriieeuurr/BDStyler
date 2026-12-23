@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,31 @@ def test_a_slot_is_a_title_without_a_video() -> None:
 def test_natural_order_puts_episode_2_before_episode_10() -> None:
     paths = [Path("x/Épisode 10.mkv"), Path("y/épisode 2.mkv"), Path("Épisode 1.mkv")]
     assert natural_order(paths) == [paths[2], paths[1], paths[0]]
+
+
+@pytest.mark.parametrize("form", ["NFC", "NFD"])  # NFD: names written on a Mac may be so
+@pytest.mark.parametrize(
+    "ordered",
+    [
+        ("Ascension", "Été", "Zoo"),
+        ("Épisode 2", "Episode 3", "Épisode 10", "Making of"),
+        ("Cinéma", "Cœur", "Concert", "Vœux", "Voyage"),
+        ("Ägypten", "Alpen", "Straße", "Strom"),
+        ("Anuncio", "Año", "Navidad", "Nube", "Ñandú", "Órgano", "Oso"),
+        # Marks that are no accents: they make another letter, or are a vowel.
+        ("Игра", "История", "Йога", "Кино"),
+        ("カメラ", "カード", "ガラス", "ガード"),
+        ("กบ", "กา", "กิน"),
+    ],
+)
+def test_natural_order_leaves_the_accents_aside(ordered: tuple[str, ...], form: str) -> None:
+    names = [Path(f"{unicodedata.normalize(form, name)}.mkv") for name in ordered]
+    assert natural_order(names[::-1]) == names
+
+
+def test_names_that_differ_by_an_accent_are_always_in_the_same_order() -> None:
+    names = [Path("Ete.mkv"), Path("Eté.mkv"), Path("Été.mkv")]
+    assert natural_order(names) == natural_order(names[::-1]) == names
 
 
 def test_chapters_needed_by_the_menus() -> None:
