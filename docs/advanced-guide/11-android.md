@@ -240,7 +240,7 @@ same name is drawn again, and a button without a picture keeps the name it alway
 (a picture the phone cannot read, ffmpeg that does not start, a program that fails), the button is drawn as
 the box without any picture and the editor says nothing is wrong: the editor never fails for a picture. The
 **compilation** is stricter: with a picture that is there and no ffmpeg, it stops and says so, as for the
-other pictures of a menu. A project made on a computer with pictures on its buttons opens on the phone (schema 8), and a
+other pictures of a menu. A project made on a computer with pictures on its buttons opens on the phone (schema 9), and a
 version of the application before 2.2.0 refuses it ([the project file](../reference/project-file.md#the-schemas)).
 None of it has been tried on a phone, and the buttons with a picture are **not tried on a player yet**.
 

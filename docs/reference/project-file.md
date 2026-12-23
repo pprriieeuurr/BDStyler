@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 8). How the file is saved, read, brought up to date and moved is in
+(schema 9). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `8`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.1.2 and the releases before it refuse a schema 8 file, as they would drop what it holds when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `9`. An older file is brought up to date when it opens (a file of 2.2.0rc1 that has a pop-up menu is the one exception: [below](#the-files-of-220rc1)); a newer one is refused (BDStyler 2.1.3 and the releases before it, and the release candidate 2.2.0rc1, refuse a schema 9 file, as they would drop what it holds when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -32,7 +32,8 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 
 `schema_version` numbers the format. A release opens a file of its own schema or of an earlier one, bringing it
 up to date as it opens it, and refuses a later one, saying that the file comes from a newer version: saving it
-again would drop what the release does not know.
+again would drop what the release does not know. Release 2.2.0 has one exception: it refuses
+a file of the release candidate 2.2.0rc1 that has a pop-up menu, which it would lose ([below](#the-files-of-220rc1)).
 
 | Schema | Written by | What it brought |
 |---|---|---|
@@ -43,36 +44,59 @@ again would drop what the release does not know.
 | 5 | 1.3 and 1.4; 2.0.0b1 and 2.0.0b2 | the deinterlacing of a title and the field order of its video, and with them the video format of the disc, the AC-3 bit rate, the normalization of the loudness, the original sound of a track and the average frame rate of a video |
 | 6 | 1.5 and 1.6 | the look of the subtitles: `subtitle_outline`, `subtitle_margin`, `subtitle_box` and `subtitle_font` for the disc, `color`, `size`, `offset_ms`, `forced` and `keep_styles` for each subtitle track |
 | 6 | 2.0.0b3 only | **another content under the same number**: the effects of the elements and the shapes turned by any angle, without the look of the subtitles ([below](#the-files-of-200b3)) |
-| 7 | 2.0.0rc1 to 2.1.2 | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the center of their box, and the look of the subtitles of schema 6 |
-| 8 | 2.2.0 and the releases after it | the pictures of the buttons: `image_path` and `image_fit` for a button, `image_path` for each of its three states ([button style](#button-style)); and the mark of the pages of a chapter menu: `chapter_pages` of a menu ([menu](#menu)) |
+| 7 | 2.0.0rc1 to 2.1.3 | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the center of their box, and the look of the subtitles of schema 6 |
+| 8 | 2.2.0rc1 only | **a release candidate that no release followed**: the pop-up menu of a title (`popup`, a menu or `null`), which release 2.2.0 does not have ([below](#the-files-of-220rc1)) |
+| 9 | 2.2.0 and the releases after it | the pictures of the buttons: `image_path` and `image_fit` for a button, `image_path` for each of its three states ([button style](#button-style)); and the mark of the pages of a chapter menu: `chapter_pages` of a menu ([menu](#menu)) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
 standard quality, and from schema 6 to 7, which rewrites the shapes of the menus (see
-[a turned shape](#a-turned-shape)). The one from schema 7 to 8 changes nothing: a file of schema 7 has no
-picture on its buttons, and the new fields are read with their defaults.
+[a turned shape](#a-turned-shape)). The one from schema 7 to 8 changes nothing (a file of schema 7 has no
+pop-up menu), and neither does the one from 8 to 9 for a file where no title has one
+([below](#the-files-of-220rc1)): a file of schema 7 has no picture on its buttons, and the new fields
+are read with their defaults.
 
 A release refuses a schema above the one it writes. The releases before 1.5 and the first two betas of 2.0
 refuse a schema 6 file (whichever of the two kinds it is), every release before 2.0.0rc1, the 1.x
 releases and the betas of 2.0 alike, refuses a schema 7 file: it would lose the effects of the elements when
-it saved it again. And 2.1.2 and the releases before it refuse a schema 8 file, for the same reason:
-they would lose the pictures of the buttons when they saved it again, and the buttons would be drawn as plain
-boxes. A project saved by 2.2.0 or later says schema 8 whether or not a button holds a picture, because the
+it saved it again. And 2.1.3 and the releases before it, and the release candidate 2.2.0rc1, refuse a
+schema 9 file, for the same reason: they would lose the pictures of the buttons when they saved it again,
+and the buttons would be drawn as plain boxes. A project saved by 2.2.0 or later says schema 9 whether or
+not a button holds a picture, because the
 number is the one of the release and not of what the project uses. A template (`.bdtemplate`, see
 [Templates](../advanced-guide/05-templates.md)) holds a project and follows the same rules: 2.2.0 and the
-releases after it write them at schema 8. An earlier version that is given such a template to import refuses
+releases after it write them at schema 9. An earlier version that is given such a template to import refuses
 it (“created by a more recent version”); in the list of its templates, it shows none of those that 2.2.0
 wrote, and says nothing.
 
-Schema 8 is the only change of the format in release 2.2.0: whatever else that release adds to the file has a
-default, reads back as it was in a file of schema 7, and is written at schema 8 too.
+Schema 9 is the only change of the format in release 2.2.0 (schema 8 is that of the release candidate, below):
+whatever else that release adds to the file has a default, reads back as it was in a file of schema 7, and is
+written at schema 9 too.
+
+### The files of 2.2.0rc1
+
+That release candidate, which no release followed, gave a title a pop-up menu and wrote schema 8: each title
+of its files has a `popup` key, which is `null` for a title without one, or a menu. Release 2.2.0 does not
+have the pop-up menu. The number 8 stays the candidate's (the pictures of the buttons are schema 9), so that
+a file of one is not taken for a file of the other, and a file of the candidate is read for what it holds:
+
+* **No title has a pop-up menu** (every `popup` is `null`, as the candidate writes it, or the key is
+  missing): the file opens as a file of schema 7 does, and the `popup` keys are not read. Saved again, it
+  says schema 9, without them.
+* **A title has a pop-up menu** (a `popup` that is anything but `null`): the file is refused, and the message
+  names that title and the candidate, since opening it would drop the menu as soon as the project was saved
+  again. **Open it with 2.2.0rc1**, which keeps it. A template that the candidate makes keeps no pop-up
+  menu, so it opens; one edited by hand that has one is refused in the same way.
+
+A file saved by 2.2.0 does not open in the candidate (“more recent”), and 2.1.3 and the releases before it
+refuse every file of the candidate, with a pop-up menu or without one.
 
 ### The files of 2.0.0b3
 
 That release gave the number 6 to the effects of the elements before release 1.5 took it for the look of the
 subtitles. A file that it saved says schema 6, holds the effects, and has none of the look of the subtitles.
 
-* **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7 (schema 8 from
+* **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7 (schema 9 from
   2.2.0). The migration
   leaves as they are the shapes that carry `gradient` or `shadow` (2.0.0b3 wrote those fields in every
   shape, and turned its shapes about their center as schema 7 does); the look of the subtitles is read with
@@ -196,7 +220,7 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 | `elements` | list of [elements](#elements) | `[]` | what the menu holds, from the back to the front: the last one is drawn over the others |
 | `default_button_id` | id or `null` | `null` | the button selected when the menu shows up; `null`: the first visible button |
 | `guides` | list of [guides](#guides) | `[]` | the guides of the editor, in the order they were drawn (schema 4) |
-| `chapter_pages` | [chapter pages](#chapter-pages) or `null` | `null` | what makes this menu a page of the chapter menu of a title that BDStyler generated (since 2.2.0, schema 8) |
+| `chapter_pages` | [chapter pages](#chapter-pages) or `null` | `null` | what makes this menu a page of the chapter menu of a title that BDStyler generated (since 2.2.0, schema 9) |
 
 ### chapter pages
 
@@ -205,7 +229,7 @@ The mark that BDStyler puts on each page of a chapter menu that it generates (**
 and how the check “the chapters of *title* have changed since the chapter menu was made”
 ([the checks](checks.md#menus-and-buttons)) knows which menu to look at. A page is otherwise a menu like any
 other, with its elements and its buttons; the buttons carry no mark, they are told by what they do (play a
-chapter of the title, play the title, go to a menu). Since 2.2.0, in schema 8; a file of schema 7 has no mark and
+chapter of the title, play the title, go to a menu). Since 2.2.0, in schema 9; a file of schema 7 has no mark and
 reads back as it was.
 
 | Field | Type | Default | Meaning |
@@ -373,10 +397,10 @@ outline of 50 pixels, offsets of 200, a blur of 50.
 |---|---|---|
 | `normal`, `selected`, `activated` | state style | the button at rest, when the remote is on it, and for a moment when it is pressed. Each: `fill` (color), `border_color` (color), `border_width` (integer), `text_color` (color) |
 | `corner_radius` | integer | rounded corners, `12` by default |
-| `image_path` | path or `null` | a picture for the three states, since 2.2.0 (schema 8). `null` by default: the button is drawn as a box. A state with a picture of its own (below) shows that one instead. Like every path of the file, it is written with `/` and is relative to the folder of the project when the picture is in it or below it |
-| `image_fit` | text | how the picture fills the button, since 2.2.0 (schema 8): `"cover"` (the default: it fills the button and what overflows is cut), `"contain"` (all of it is seen, and the fill of the state shows in the rest of the button) or `"stretch"` (it takes the shape of the button) |
+| `image_path` | path or `null` | a picture for the three states, since 2.2.0 (schema 9). `null` by default: the button is drawn as a box. A state with a picture of its own (below) shows that one instead. Like every path of the file, it is written with `/` and is relative to the folder of the project when the picture is in it or below it |
+| `image_fit` | text | how the picture fills the button, since 2.2.0 (schema 9): `"cover"` (the default: it fills the button and what overflows is cut), `"contain"` (all of it is seen, and the fill of the state shows in the rest of the button) or `"stretch"` (it takes the shape of the button) |
 
-Each of the three states (`normal`, `selected`, `activated`) holds one more field since 2.2.0 (schema 8):
+Each of the three states (`normal`, `selected`, `activated`) holds one more field since 2.2.0 (schema 9):
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -425,7 +449,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 8,
+  "schema_version": 9,
   "app_version": "2.1.3",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {

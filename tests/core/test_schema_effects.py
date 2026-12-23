@@ -155,7 +155,7 @@ def new_values(element: Any) -> dict[str, Any]:
 
 class TestVersion:
     def test_the_schema_is_7_or_later(self) -> None:
-        """Schema 8 (the pictures of the buttons, ``test_project_schema_8``) keeps the effects."""
+        """Schema 9 (the pictures of the buttons, ``test_project_schema_9``) keeps the effects."""
         assert Project.SCHEMA_VERSION >= 7
 
     def test_a_saved_file_says_the_current_schema(

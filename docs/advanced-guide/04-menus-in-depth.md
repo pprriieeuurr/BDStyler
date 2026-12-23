@@ -342,7 +342,7 @@ reference lists what is refused and says why ([Commands](../reference/commands.m
   interface), the number first: the cards of the panel on the left, the tabs and the choice of a menu cut a long
   name at its end, and names that began with the title would read the same. An update never renames a page.
 
-**The mark of a page** is one field of the menu, `chapter_pages` (the title and the grid, schema 8: see
+**The mark of a page** is one field of the menu, `chapter_pages` (the title and the grid, schema 9: see
 [the project file](../reference/project-file.md#chapter-pages)). The buttons carry none: a button is generated when it
 does what a generated button does, that is when its only action plays a chapter of the title, plays the title, or
 goes to a menu. A button that you make yourself with one of these actions on such a page counts as generated, and one

@@ -5023,6 +5023,14 @@ msgid "Lecture arrêtée"
 msgstr ""
 
 #: bdstyler/core/project_io.py
+#, python-brace-format
+msgid ""
+"Ce projet a été enregistré par la version 2.2.0rc1 de BDStyler : son titre « "
+"{title} » a un menu pop-up, que cette version ne connaît pas et perdrait en "
+"enregistrant le projet de nouveau. Ouvrez-le avec la 2.2.0rc1."
+msgstr ""
+
+#: bdstyler/core/project_io.py
 msgid "Ce fichier n'est pas un projet BDStyler."
 msgstr ""
 

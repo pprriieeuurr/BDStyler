@@ -61,7 +61,7 @@ class Menu:
     guides: list[Guide] = field(default_factory=list)
     #: Set on a page that BDStyler generated from the chapters of a title: which title and which
     #: grid (:mod:`bdstyler.models.chapter_pages`); ``None`` for every other menu. Since 2.2.0,
-    #: schema 8, optional: a version that does not know it ignores it, and the page is then an
+    #: schema 9, optional: a version that does not know it ignores it, and the page is then an
     #: ordinary menu.
     chapter_pages: ChapterPages | None = None
 

@@ -1,9 +1,11 @@
-"""Schema 8 of the project file: the pictures of the buttons, and what became of schema 7.
+"""Schema 9 of the project file: the pictures of the buttons, and what became of schemas 7 and 8.
 
-Release 2.1.2 and the ones before it read a project with the fields they know and write only
-those: a button with a picture would come back as a plain box when such a version saved the file
-again. Hence the new schema, so that they refuse a file of release 2.2 instead (the one bump of the
-release: the fields that its other issues add are optional with a default and reuse it).
+Release 2.1.3 and the ones before it, and the release candidate 2.2.0rc1 (schema 8: its files are
+the subject of ``test_project_release_candidate``), read a project with the fields they know and
+write only those: a button with a picture would come back as a plain box when such a version saved
+the file again. Hence the new schema, so that they refuse a file of release 2.2 instead (the one
+bump of the release: the fields that its other issues add are optional with a default and reuse
+it).
 
 Here, the picture that the three states of a button share (``style.image_path``), how it fills
 the button (``style.image_fit``) and the picture of each state (``style.<state>.image_path``):
@@ -107,42 +109,44 @@ def decorated(sample_project: Project, pictures: Path) -> Project:
 
 
 class TestVersion:
-    def test_the_schema_is_8(self) -> None:
-        assert Project.SCHEMA_VERSION == 8
+    def test_the_schema_is_9(self) -> None:
+        assert Project.SCHEMA_VERSION == 9
 
     def test_every_older_schema_migrates(self) -> None:
-        """A bump without its migration would make every file of schema 7 unreadable."""
+        """A bump without its migration would make every file of schema 7 or 8 unreadable."""
         assert set(project_io._MIGRATIONS) == set(range(1, Project.SCHEMA_VERSION))
-        assert 7 in project_io._MIGRATIONS
+        assert 7 in project_io._MIGRATIONS and 8 in project_io._MIGRATIONS
 
-    def test_the_migration_from_7_changes_nothing(self, decorated: Project) -> None:
+    def test_the_migrations_from_7_and_8_change_nothing(self, decorated: Project) -> None:
+        """A project of this version holds no pop-up menu, which the guard of 8 looks for."""
         payload = to_jsonable(decorated)
-        assert project_io._MIGRATIONS[7](copy.deepcopy(payload)) == payload
+        for number in (7, 8):
+            assert project_io._MIGRATIONS[number](copy.deepcopy(payload)) == payload
 
-    def test_a_saved_file_says_8(self, sample_project: Project, tmp_path: Path) -> None:
+    def test_a_saved_file_says_9(self, sample_project: Project, tmp_path: Path) -> None:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
-        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 8
+        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 9
 
-    def test_a_project_that_uses_no_picture_says_8_as_well(self, tmp_path: Path) -> None:
+    def test_a_project_that_uses_no_picture_says_9_as_well(self, tmp_path: Path) -> None:
         """The version is that of the release, not of what a project uses: the saved file of a
-        project of plain boxes is refused by 2.1.2 too, and that is the safe direction.
+        project of plain boxes is refused by 2.1.3 too, and that is the safe direction.
         """
         path = tmp_path / "p.bdstyler"
         save_project(Project.new("Démo"), path)
-        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 8
+        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 9
 
-    def test_the_text_of_the_module_says_what_schema_8_holds(self) -> None:
+    def test_the_text_of_the_module_says_what_schema_9_holds(self) -> None:
         """The paragraph of the format, written with the code: it names the keys that the file
         has, and says that the other fields of the release reuse the schema.
         """
         text = " ".join((project_io.__doc__ or "").split())
-        assert "Schema 8 adds the pictures of the buttons" in text
+        assert "Schema 9 adds the pictures of the buttons" in text
         for key in ("image_path", "image_fit"):
             assert key in text
         assert "It is the one bump of release 2.2.0: the other fields that release adds" in text
         assert "menus[].chapter_pages" in text
-        assert '"schema_version": 8' in text
+        assert '"schema_version": 9' in text
 
 
 class TestSchema7Files:
@@ -161,13 +165,13 @@ class TestSchema7Files:
         """A project that holds no picture is the same one, read from schema 7."""
         assert project_from_dict(as_schema_7(sample_project)) == sample_project
 
-    def test_it_is_saved_again_as_schema_8_with_every_key(
+    def test_it_is_saved_again_as_schema_9_with_every_key(
         self, sample_project: Project, tmp_path: Path
     ) -> None:
         path = written(as_schema_7(sample_project), tmp_path / "v2_0.bdstyler")
         save_project(load_project(path), path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == 8
+        assert data["schema_version"] == 9
         style = button_data(data, "btn-play")["style"]
         assert style["image_path"] is None and style["image_fit"] == "cover"
         assert [style[state]["image_path"] for state in STATES] == [None] * 3
@@ -181,10 +185,10 @@ class TestSchema7Files:
     def test_a_file_without_the_keys_is_a_plain_box(self, sample_project: Project) -> None:
         """The fields are optional: a file written by hand, or by a tool, without them."""
         data = as_schema_7(sample_project)
-        data["schema_version"] = 8
+        data["schema_version"] = 9
         assert project_from_dict(data) == sample_project
 
-    def test_a_schema_6_file_goes_through_both_migrations(self, sample_project: Project) -> None:
+    def test_a_schema_6_file_goes_through_every_migration(self, sample_project: Project) -> None:
         data = as_schema_7(sample_project)
         data["schema_version"] = 6
         assert project_from_dict(data) == sample_project
@@ -206,7 +210,7 @@ class TestThePicturesAreKept:
         path = tmp_path / "p.bdstyler"
         save_project(decorated, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == 8
+        assert data["schema_version"] == 9
         loaded = load_project(path)
         # the paths of the sample are relative to the folder, which a load makes full
         assert loaded == map_paths(decorated, lambda path: tmp_path / path)
@@ -302,23 +306,23 @@ class TestEarlierVersionsRefuseThem:
         version of the format this release reads, so that the file can be taken to a newer one.
         """
         data = project_to_dict(decorated)
-        data["schema_version"] = 9
+        data["schema_version"] = 10
         with pytest.raises(ProjectFormatError, match="plus récente") as refused:
             project_from_dict(data)
-        assert "schéma 9" in str(refused.value) and "jusqu'au schéma 8" in str(refused.value)
+        assert "schéma 10" in str(refused.value) and "jusqu'au schéma 9" in str(refused.value)
 
-    def test_release_2_0_refuses_a_file_that_holds_a_picture(
+    def test_release_2_0_and_2_1_refuse_a_file_that_holds_a_picture(
         self, decorated: Project, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """What 2.0.0 would drop in silence when it saved the file again, it refuses to open
-        (it reads up to schema 7).
+        """What 2.0.0 and 2.1.3 would drop in silence when they saved the file again, they
+        refuse to open (they read up to schema 7).
         """
         path = tmp_path / "p.bdstyler"
         save_project(decorated, path)
         monkeypatch.setattr(Project, "SCHEMA_VERSION", 7)
         with pytest.raises(ProjectFormatError, match="plus récente") as refused:
             load_project(path)
-        assert "schéma 8" in str(refused.value) and "jusqu'au schéma 7" in str(refused.value)
+        assert "schéma 9" in str(refused.value) and "jusqu'au schéma 7" in str(refused.value)
 
 
 @pytest.fixture
@@ -340,20 +344,20 @@ def rewritten(path: Path, **replaced: Any) -> Path:
 
 
 class TestTemplates:
-    def test_a_template_is_written_at_8_and_the_next_one_is_refused(
+    def test_a_template_is_written_at_9_and_the_next_one_is_refused(
         self, movie: Project, tmp_path: Path
     ) -> None:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Mon modèle")
         with zipfile.ZipFile(path) as archive:
             data = json.loads(archive.read("template.json"))
-        assert data["schema_version"] == 8
+        assert data["schema_version"] == 9
         keys = data["project"]["menus"][0]["elements"]
         assert all(
             "image_path" in element["style"] for element in keys if element["kind"] == "button"
         )
         with pytest.raises(TemplateError, match="plus récente"):
-            read_template(rewritten(path, schema_version=9))
+            read_template(rewritten(path, schema_version=10))
 
     def test_a_template_of_release_2_0_still_loads_as_plain_boxes(
         self, movie: Project, tmp_path: Path
@@ -391,7 +395,7 @@ class TestTheVideoThumbnailAddsNoField:
         path = tmp_path / "p.bdstyler"
         save_project(shown, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == Project.SCHEMA_VERSION == 8
+        assert data["schema_version"] == Project.SCHEMA_VERSION == 9
         extras = button_data(data, "btn-extras")
         assert extras["thumbnail_title_id"] == shown.titles[1].id
         assert extras["thumbnail_time_ms"] == 83_456
@@ -417,10 +421,12 @@ class TestTheVideoThumbnailAddsNoField:
         assert buttons_of(loaded)[2].thumbnail_time_ms == 83_456
 
     def test_no_migration_was_added_for_them(self, shown: Project) -> None:
-        # the bump of the release is the one of the pictures: 7 -> 8, the identity
-        assert set(project_io._MIGRATIONS) == set(range(1, 8))
+        # the bump of the release is the one of the pictures, 8 -> 9, after the candidate's 7 -> 8:
+        # both leave a project of this version as it is (it has no pop-up menu)
+        assert set(project_io._MIGRATIONS) == set(range(1, Project.SCHEMA_VERSION))
         payload = to_jsonable(shown)
-        assert project_io._MIGRATIONS[7](copy.deepcopy(payload)) == payload
+        for number in (7, 8):
+            assert project_io._MIGRATIONS[number](copy.deepcopy(payload)) == payload
 
     def test_a_button_that_shows_no_video_writes_the_same_two_keys_as_before(
         self, sample_project: Project
@@ -432,7 +438,7 @@ class TestTheVideoThumbnailAddsNoField:
 
 class TestChapterPages:
     """The mark of a page of a generated chapter menu (#16, since 2.2.0): one optional field of a
-    menu, ``null`` for an ordinary one. It adds no schema and no migration: schema 8 holds it.
+    menu, ``null`` for an ordinary one. It adds no schema and no migration: schema 9 holds it.
     """
 
     @pytest.fixture
@@ -449,10 +455,11 @@ class TestChapterPages:
         return menu
 
     def test_it_adds_no_schema_and_no_migration(self, paged: Project) -> None:
-        assert Project.SCHEMA_VERSION == 8
-        assert set(project_io._MIGRATIONS) == set(range(1, 8))
+        assert Project.SCHEMA_VERSION == 9
+        assert set(project_io._MIGRATIONS) == set(range(1, 9))
         payload = to_jsonable(paged)
-        assert project_io._MIGRATIONS[7](copy.deepcopy(payload)) == payload
+        for number in (7, 8):
+            assert project_io._MIGRATIONS[number](copy.deepcopy(payload)) == payload
 
     def test_a_file_without_the_field_loads_as_ordinary_menus(self, paged: Project) -> None:
         data = project_to_dict(paged)
@@ -468,7 +475,7 @@ class TestChapterPages:
         path = tmp_path / "p.bdstyler"
         save_project(paged, path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        assert data["schema_version"] == 8
+        assert data["schema_version"] == 9
         assert self.page_data(data)["chapter_pages"] == {
             "title_id": paged.titles[0].id,
             "columns": 2,

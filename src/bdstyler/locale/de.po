@@ -5744,6 +5744,18 @@ msgid "Lecture arrêtée"
 msgstr "Wiedergabe angehalten"
 
 #: bdstyler/core/project_io.py
+#, python-brace-format
+msgid ""
+"Ce projet a été enregistré par la version 2.2.0rc1 de BDStyler : son titre « "
+"{title} » a un menu pop-up, que cette version ne connaît pas et perdrait en "
+"enregistrant le projet de nouveau. Ouvrez-le avec la 2.2.0rc1."
+msgstr ""
+"Dieses Projekt wurde mit Version 2.2.0rc1 von BDStyler gespeichert: Sein "
+"Titel „{title}“ hat ein Pop-up-Menü, das diese Version nicht kennt und beim "
+"erneuten Speichern des Projekts verlieren würde. Öffnen Sie es mit Version "
+"2.2.0rc1."
+
+#: bdstyler/core/project_io.py
 msgid "Ce fichier n'est pas un projet BDStyler."
 msgstr "Diese Datei ist kein BDStyler-Projekt."
 

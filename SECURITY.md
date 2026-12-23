@@ -7,7 +7,11 @@ the 1.2 line). Since 1.0.0:
 
 * the **latest line** (that of the latest stable version) receives the fixes and everything new;
 * a **beta** or a **release candidate** (2.0.0rc1) is not a line: the next one, or the first release of
-  its version (2.0.0), replaces it, and it receives no patch release;
+  its version (2.0.0), replaces it, and it receives no patch release. **One exception: 2.2.0rc1.**
+  Release 2.2.0 has no pop-up menu and refuses a project that has one, so it does not replace the
+  candidate for such a project: 2.2.0rc1 stays the version that opens it, until the first release that
+  has the pop-up menu replaces it. It was made from 2.1.0, so it has none of the fixes of 2.1.1 to
+  2.1.3, and it still receives no patch release;
 * **each earlier line keeps receiving fixes for one week after the publication of the version that
   follows it**, a minor one included (the 1.4 line: one week after 1.5.0 is published). A fix made for a
   newer version, a security fix first, is applied to every line still maintained, in a patch release of
@@ -31,7 +35,8 @@ the 1.2 line). Since 1.0.0:
 
 One week is seven days. After its date a line receives nothing more: move to
 the [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest), which opens the projects
-of every earlier one. A fix reaches the earlier lines after the latest one, not on the same day.
+of every earlier one, except a project of 2.2.0rc1 that has a pop-up menu (see the exception above). A fix
+reaches the earlier lines after the latest one, not on the same day.
 [CONTRIBUTING](CONTRIBUTING.md#fixes-for-the-earlier-lines) says how it is done.
 
 **Until 2026-12-18 the promise was one month.** The maintainer made it one week that day, and **the lines

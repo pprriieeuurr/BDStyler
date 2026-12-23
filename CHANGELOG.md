@@ -25,7 +25,8 @@ in the project file or in the templates.
   `bdstyler-cli`. This was so on most systems newer than Ubuntu 22.04 and Debian 12 on x64, and on a few
   on Arm64 (Ubuntu 26.10, Fedora 43 and 44). If you made the `bdstyler-ffmpeg` folder to get around it,
   it is no longer needed: clear the field under **ffmpeg and ffprobe folder** in **File › Preferences**,
-  then delete `bdstyler-ffmpeg` from your home folder.
+  then delete `bdstyler-ffmpeg` from your home folder, unless you keep an older version or 2.2.0rc1:
+  they still need both the folder and the field.
 * **Videos added together are put in the order of their names whatever the accents.** A letter with an accent
   was sorted after all the others: `Été.mkv` came after `Zoo.mkv`, and `Épisode 2.mkv` after `Making of.mkv`.
   This order decides which slot of a template each video fills, in the window, on Android and with

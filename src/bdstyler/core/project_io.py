@@ -4,7 +4,7 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 8,
+      "schema_version": 9,
       "app_version": "2.1.3",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
@@ -90,23 +90,34 @@ look of the subtitles that such a file lacks is read with its defaults). Version
 a schema 6 file but know none of the effects: they open it without them and write it back without
 them, so a file of 2.0.0b3 is to be opened by 2.0.0rc1 or later, which saves it as schema 7.
 
-Schema 8 adds the pictures of the buttons: the picture that the three states of a button share
+Schema 8 is the number of the release candidate 2.2.0rc1, which gave each title a pop-up menu
+(``titles[].popup``: a menu, or ``null`` for none) and which no release followed: release 2.2.0
+does not have the pop-up menu, and the number stays taken, so that a file of that candidate is
+not taken for one of release 2.2.0 (the reading ignores a field it does not know, so the menu
+would be dropped without a word when the project was saved again). A file of schema 8 is read
+as a file of schema 7 is, unless a title has a pop-up menu: it is then refused, with a message
+that names the title and the candidate, which opens it (``_release_candidate``). The menu
+decides and not the number: ``null`` is no menu. 2.1.3 and the releases before it refuse a
+schema 8 file, as they would drop the menu when they saved it again.
+
+Schema 9 adds the pictures of the buttons: the picture that the three states of a button share
 (``menus[].elements[].style.image_path``, a path, or ``null`` for none) with the way it fills the
 button (``style.image_fit``: ``"cover"``, ``"contain"`` or ``"stretch"``, ``"cover"`` without it),
 and the picture of each state (``style.normal.image_path``, ``style.selected.image_path`` and
 ``style.activated.image_path``, which win for their state). A project of schema 7 or before has
 none of them, so its buttons are the boxes that they were, and the migration changes nothing. Every
-version before 2.2.0 refuses a schema 8 file, as it would drop the pictures when it saved it
-again. A path is made relative to the project folder, found again and relinked like the others. A
-value that is not a path, or not in the list of ``image_fit``, is refused with its place.
-Schema 8 also holds the mark of the pages that the chapter menu of a title is made of
+version before 2.2.0 refuses a schema 9 file, the release candidate 2.2.0rc1 included, as it
+would drop the pictures when it saved it again. A path is made relative to the project folder,
+found again and relinked like the others. A value that is not a path, or not in the list of
+``image_fit``, is refused with its place.
+Schema 9 also holds the mark of the pages that the chapter menu of a title is made of
 (``menus[].chapter_pages``: ``null`` for an ordinary menu, otherwise an object with the ``title_id``
 of the title, the ``columns`` of the grid, from 1 to 5, and its ``rows``, from 1 to 4). A file
 without it has only ordinary menus; a version that does not know it ignores it and keeps such a page
 as an ordinary menu. A number out of its limits, a value that is not a number or not an object, is
 refused with its place.
-It is the one bump of release 2.2.0: the other fields that release adds have a default too and reuse
-it.
+It is the one bump of release 2.2.0: the other fields that release adds have a default too and
+reuse it.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -248,6 +259,32 @@ def _whole(value: Any) -> bool:
     return isinstance(value, int) or (isinstance(value, float) and value.is_integer())
 
 
+def _release_candidate(payload: dict[str, Any]) -> dict[str, Any]:
+    """8 → 9: a file of the release candidate 2.2.0rc1, which no release followed (see the text of
+    the module). That candidate gave each title a pop-up menu (``titles[].popup``, a menu or
+    ``null``) that this version does not have. A file where no title has one is read as a file of
+    schema 7 is (the ``null`` is not read); a file where a title has one is refused, since the menu
+    would be dropped when the project was saved again.
+
+    What decides is the menu itself, not the number of the schema: no other version wrote it.
+    """
+    titles = payload.get("titles")
+    if not isinstance(titles, list):  # absent: nothing to lose; invalid: reported later
+        return payload
+    for number, title in enumerate(titles, 1):
+        if isinstance(title, dict) and title.get("popup") is not None:
+            name = title.get("name")
+            label = name[:100] if isinstance(name, str) and name.strip() else str(number)
+            raise ProjectFormatError(
+                tr(
+                    "Ce projet a été enregistré par la version 2.2.0rc1 de BDStyler : son titre "
+                    "« {title} » a un menu pop-up, que cette version ne connaît pas et perdrait "
+                    "en enregistrant le projet de nouveau. Ouvrez-le avec la 2.2.0rc1."
+                ).format(title=label)
+            )
+    return payload
+
+
 #: ``N -> function`` transforming the content of ``"project"`` from schema N to N+1.
 _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     # 1 → 2: paths relative to the project allowed; the full paths of schema 1 remain valid.
@@ -261,8 +298,12 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     5: _unchanged,
     # 6 → 7: no effect, read with their defaults; the quarter turns of the shapes are rewritten.
     6: _quarter_turns,
-    # 7 → 8: no picture on the buttons; the fields are read with their defaults.
+    # 7 → 8: the pop-up menu of a title, which only the release candidate 2.2.0rc1 has: a file of
+    # schema 7 has none.
     7: _unchanged,
+    # 8 → 9: no picture on the buttons, read with their defaults; a file of that release candidate
+    # is read as a file of schema 7 is, unless a title has a pop-up menu, which is refused.
+    8: _release_candidate,
 }
 
 

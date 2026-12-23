@@ -518,8 +518,17 @@ as it should be:
   tested, and their pictures were looked at, but **no player has shown a menu that has one**, and their
   controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
   texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
-* **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 8,
-  and 2.0 and 2.1 (2.0.0rc1 to 2.1.2), which write schema 7, refuse it ([the project file](../reference/project-file.md),
+* **2.2.0 has no pop-up menu, which the release candidate 2.2.0rc1 had.** A project of the candidate
+  opens in 2.2.0 as long as no title has a pop-up menu, and is refused when one has (the menu would be
+  dropped the next time the project was saved): **keep 2.2.0rc1 to open those**, and do not install 2.2.0
+  over it, since the installers replace it (a portable version replaces nothing: unzip it in a folder of
+  its own). The candidate was made from 2.1.0: it has none of the fixes of 2.1.1 to 2.1.3, the one for
+  Linux included, and it receives no fix at all ([SECURITY](../../SECURITY.md#supported-versions)). A
+  project saved by 2.2.0 does not open in it.
+  The pop-up menu comes back in a later release.
+* **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 9,
+  and 2.0 and 2.1 (2.0.0rc1 to 2.1.3), which write schema 7, and the release candidate 2.2.0rc1, which writes
+  schema 8, refuse it ([the project file](../reference/project-file.md),
   [Files and settings](06-files-and-settings.md#the-project-file)). The same goes for a project of 2.0
   (2.0.0rc1 and later) in 1.x and in the betas of 2.0 (schema 7).
   **A project of 2.0.0b3 is to be opened by 2.0.0rc1 or later**: it says schema 6, which releases 1.5 and
