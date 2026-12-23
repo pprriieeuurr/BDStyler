@@ -21,9 +21,13 @@ messaggio che riguarda BDStyler, una volta.
 
 I video mostrano **? non analizzato** (un pallino grigio nel riquadro di sinistra) e la finestra **Compila
 il disco** dice che ffmpeg non viene trovato. Installa ffmpeg, poi indica la sua cartella in **File ›
-Preferenze** e fai clic su **Verifica**: le due righe devono iniziare con ✓ e dire **con libx264**. Vedi
-[Installare ffmpeg](02-installing.md#installare-ffmpeg). Poi seleziona ogni titolo e fai clic su
-**Analizza di nuovo** nella scheda **Titolo**.
+Preferenze** e fai clic su **Verifica**: le due righe devono iniziare con ✓, e quella di ffmpeg deve dire
+**con libx264**. Vedi [Installare ffmpeg](02-installing.md#installare-ffmpeg). Poi seleziona ogni titolo e
+fai clic su **Analizza di nuovo** nella scheda **Titolo**.
+
+**Su un Linux recente**, ffmpeg può non funzionare anche se è installato (**✗ ffmpeg: non riuscito**, con il
+codice 1 o 127): è un difetto di BDStyler. Nella sezione [Linux](02-installing.md#linux) del capitolo 2
+trovi il passo che lo aggira.
 
 ### L'interfaccia è in un'altra lingua
 
@@ -38,12 +42,13 @@ Fai clic su **Visualizza**, in basso nella finestra, e spunta **Riquadro dei men
 
 ### Un video non è stato analizzato
 
-Il titolo mostra **? non analizzato** (un pallino grigio): ffprobe non è riuscito a leggere il file,
-oppure ffmpeg non viene trovato (vedi [sopra](#ffmpeg-non-viene-trovato-o-non-ha-libx264)). La barra di
-stato ha detto perché quando il video è stato aggiunto. Verifica che il file si apra in un lettore video
-come VLC. Se si apre, salvalo di nuovo con un convertitore video (MP4 con video H.264 è la scelta più
-sicura) e poi scegli il file convertito con **Sostituisci il video…** (nella scheda **Titolo**, o con un
-clic destro sul titolo). Se non si apre, il file è danneggiato.
+Il titolo mostra **? non analizzato** (un pallino grigio): ffprobe non è riuscito a leggere il file, oppure
+ffmpeg non viene trovato o non si avvia. La barra di stato ne ha indicato il motivo quando il video è stato
+aggiunto. Se nessuno dei tuoi video è analizzato, la causa è quasi sempre ffmpeg: vedi
+[sopra](#ffmpeg-non-viene-trovato-o-non-ha-libx264). Se invece gli altri video sono analizzati, verifica che
+questo file si apra in un lettore video come VLC. Se si apre, salvalo di nuovo con un convertitore video
+(MP4 con video H.264 è la scelta più sicura) e poi scegli il file convertito con **Sostituisci il video…**
+(nella scheda **Titolo**, o con un clic destro sul titolo). Se non si apre, il file è danneggiato.
 
 ### Un video non ha una traccia video
 

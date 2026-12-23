@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 
 from ..config import REPOSITORY
-from ..layout import after_download, command, download_button
+from ..layout import after_download, download_button, step_body
 from ..site import Content, View
 
 SYSTEMS = {
@@ -69,11 +69,18 @@ def panel(view: View, system: str, build: str, *, first: bool) -> str:
             )
     seen = view.t(f"builds.{build}.seen")
     needs = view.t(f"builds.{build}.for")
+    # A defect of this version does not always concern the same systems on every processor.
+    defect = view.get("download").get(f"defect_{system}", {}).get(build.rpartition("-")[2])
+    warning = case_note(view, "warning", view.md(defect)) if defect else ""
     default = " is-default" if first else ""
     return (
         f'<div class="build b-{build}{default}"><p class="seen">{seen}</p><p class="needs">{needs}</p>'
-        f'{download_button(view, build)}<p class="file-name">{html.escape(name)}</p>{others}</div>'
+        f'{download_button(view, build)}<p class="file-name">{html.escape(name)}</p>{others}{warning}</div>'
     )
+
+
+def case_note(view: View, icon: str, text: str) -> str:
+    return f'<p class="case-note of-{icon}">{view.icon(icon, 22)}<span>{text}</span></p>'
 
 
 def accordion(view: View) -> str:
@@ -96,10 +103,7 @@ def accordion(view: View) -> str:
             f'<summary>{view.icon(system, 48)}<span class="case-name{kept}">{name}</span>'
             f"{view.icon('plus', 30, 'case-plus')}</summary>"
             f'<div class="case-open"><div class="case-text">{panels}'
-            + "".join(
-                f'<p class="case-note">{view.icon(icon, 22)}<span>{text}</span></p>'
-                for icon, text in notes
-            )
+            + "".join(case_note(view, icon, text) for icon, text in notes)
             + f"</div>{view.img('disc-data', '', cls='case-disc')}</div></details>"
         )
     return f'<div class="cases" data-detect="yes" role="group" aria-label="{view.tw("download.systems")}">{"".join(cases)}</div>'
@@ -112,8 +116,7 @@ def install(view: View) -> str:
         kept = " keep" if texts["name"][0].islower() else ""
         items = "".join(
             f'<li><b class="num" aria-hidden="true">{number}</b><div><h4>{view.md(step["title"])}</h4>'
-            f"<p>{view.md(step['text'])}</p>"
-            f"{command(view, step['command']) if step.get('command') else ''}</div></li>"
+            f"{step_body(view, step)}</div></li>"
             for number, step in enumerate(texts["steps"], 1)
         )
         opened = " open" if system == "windows" else ""

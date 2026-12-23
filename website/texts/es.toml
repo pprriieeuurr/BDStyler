@@ -150,16 +150,23 @@ text = "En BDStyler, abre **Archivo › Preferencias**. En **Carpeta de ffmpeg y
 [install.linux]
 name = "Linux"
 aside_title = "¿Otra distribución?"
-aside = "Descomprime el archivo `.tar.gz` y ejecuta `BDStyler/BDStyler`. Instala también el paquete ffmpeg de tu distribución."
+aside = "En lugar de los dos primeros pasos, descomprime el archivo `.tar.gz` e instala el paquete ffmpeg de tu distribución (en Fedora, el [ffmpeg completo de RPM Fusion](https://rpmfusion.org/Howto/Multimedia): al de Fedora le falta el codificador libx264). Lo demás es igual, pero BDStyler no está en el menú de aplicaciones: se inicia con `BDStyler/BDStyler`."
 
 [[install.linux.steps]]
 title = "Instala el paquete"
 text = "En Debian, Ubuntu y sus derivadas, abre un terminal en la carpeta del archivo descargado y escribe este comando (en un ordenador Arm, el nombre del archivo termina en `arm64.deb`)."
-command = "sudo apt install ./bdstyler_{version}_amd64.deb"
+command = "sudo apt install ./bdstyler_{version}_amd64.deb ffmpeg"
 
 [[install.linux.steps]]
 title = "No queda nada por instalar"
-text = "El paquete también instala ffmpeg, el programa libre que lee y convierte los vídeos."
+text = "El mismo comando también instala ffmpeg, el programa libre que lee y convierte los vídeos."
+
+[[install.linux.steps]]
+until = "linux-ffmpeg"
+title = "En un Linux reciente, un paso más"
+text = "En la mayoría de los sistemas más recientes que Ubuntu 22.04 y Debian 12 (Ubuntu 24.04, Linux Mint 22, Debian 13, Fedora, Arch…), BDStyler {version} no puede usar el ffmpeg del sistema y no lee ningún vídeo. (En un ordenador Arm, Ubuntu 24.04 a 26.04, Debian 13 y Fedora 45 no necesitan este paso). Mientras llega una versión que corrija este defecto, copia este comando, pégalo en el terminal y pulsa **Intro**."
+command = '''mkdir -p ~/bdstyler-ffmpeg; printf '#!/bin/sh\nunset LD_LIBRARY_PATH\nexec /usr/bin/${0##*/} "$@"\n' | tee ~/bdstyler-ffmpeg/ffmpeg > ~/bdstyler-ffmpeg/ffprobe; chmod +x ~/bdstyler-ffmpeg/*'''
+then = "Inicia BDStyler y abre **Archivo › Preferencias**. En **Carpeta de ffmpeg y ffprobe**, haz clic en **Examinar…** y elige la carpeta `bdstyler-ffmpeg`, que el comando ha creado en tu carpeta personal. Haz clic en **Comprobar**: las dos líneas deben empezar por ✓. Si empiezan por ✗, probablemente falta el propio ffmpeg: escribe `sudo apt install ffmpeg` en el terminal y vuelve a hacer clic en **Comprobar**. Por último, haz clic en **Aceptar**."
 
 [[install.linux.steps]]
 title = "Inicia BDStyler"
@@ -319,10 +326,15 @@ other_linux_arm64 = "**Arm64**, paquete Debian"
 other_linux_x64 = "**x64**, paquete Debian"
 warning_windows = "Windows mostrará un aviso cuando abras el archivo: mira [justo debajo](#install) qué hacer."
 warning_macos = "macOS bloqueará BDStyler la primera vez que lo abras: mira [justo debajo](#install) qué hacer."
-note_linux = "El paquete Debian también instala ffmpeg."
+note_linux = "Un solo comando instala BDStyler y ffmpeg."
 note_android = "El disco se hace en el teléfono o en la tableta y después se graba en un ordenador."
 steps = "Instálalo,\npaso a paso"
 files = "Todos los archivos"
+
+[download.defect_linux]
+until = "linux-ffmpeg"
+x64 = "**En un Linux reciente** (Ubuntu 24.04 o posterior, Linux Mint 22, Debian 13, Fedora, Arch…), BDStyler {version} necesita un paso más para leer los vídeos: lo tienes [justo debajo](#install-linux)."
+arm64 = "**En algunos sistemas recientes** (Ubuntu 26.10, Fedora 43 y 44…), BDStyler {version} necesita un paso más para leer los vídeos: lo tienes [justo debajo](#install-linux). Ubuntu 24.04 a 26.04, Debian 13 y Fedora 45 no lo necesitan."
 
 [download.table]
 installer = "Instalador"
@@ -387,7 +399,7 @@ title = "Para grabar,\nnecesitas"
 list = [
     ["Una grabadora de Blu-ray", "Interna o USB. Una grabadora de DVD no sirve. La grabación con BDStyler solo se ha probado en Windows."],
     ["Discos vírgenes", "BD-R (se graban una sola vez) o BD-RE (regrabables, ideales para las pruebas). [Qué disco comprar](guide:10-burning#which-disc-to-buy)"],
-    ["ffmpeg", "El programa libre que lee y convierte los vídeos. En Windows y macOS se instala aparte, en unos minutos; el paquete Debian lo instala por ti, y la aplicación Android ya lo incluye."],
+    ["ffmpeg", "El programa libre que lee y convierte los vídeos. En Windows y macOS se instala aparte, en unos minutos; en Debian y Ubuntu se instala junto con BDStyler, y la aplicación Android ya lo incluye."],
     ["Espacio en el disco duro", "Para un disco de 25 GB: hasta 25 GB para su carpeta, otros tantos para su imagen ISO y algo más mientras BDStyler trabaja."],
 ]
 without = "¿No tienes grabadora? Puedes diseñar el disco, crear su imagen ISO y grabarla más tarde o en otro sitio."
@@ -600,8 +612,15 @@ more = "guide:02-installing#macos"
 [[faq.groups.list]]
 id = "ffmpeg"
 question = "¿Por qué tengo que instalar ffmpeg?"
-answer = "Es el programa libre que BDStyler usa para leer y convertir los vídeos. En Windows basta con un comando. En un Mac, además, tienes que decirle a BDStyler dónde está ffmpeg. El paquete Debian de BDStyler lo instala por ti, y la aplicación Android ya lo incluye."
+answer = "Es el programa libre que BDStyler usa para leer y convertir los vídeos. En Windows basta con un comando. En un Mac, además, tienes que decirle a BDStyler dónde está ffmpeg. En Debian y Ubuntu se instala junto con BDStyler, y la aplicación Android ya lo incluye."
 more = "guide:02-installing#installing-ffmpeg"
+
+[[faq.groups.list]]
+id = "linux-videos"
+until = "linux-ffmpeg"
+question = "En Linux, BDStyler no lee ninguno de mis vídeos. ¿Qué hago?"
+answer = "Primero instala ffmpeg, si falta: `sudo apt install ffmpeg`, o el paquete de tu distribución. Aun así, en la mayoría de los sistemas más recientes que Ubuntu 22.04 y Debian 12, BDStyler {version} no puede usarlo: todos los títulos se quedan en **? sin analizar**. Hasta que una nueva versión corrija este defecto, basta con [un comando y un ajuste](page:download#install-linux). Después, selecciona cada título que ya esté en tu proyecto y haz clic en **Volver a analizar**."
+more = "guide:02-installing#linux"
 
 [[faq.groups.list]]
 id = "internet"

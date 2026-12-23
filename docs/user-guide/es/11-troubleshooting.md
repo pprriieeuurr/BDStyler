@@ -21,9 +21,13 @@ sobre BDStyler, una vez.
 
 Los vídeos muestran **? sin analizar** (un punto gris en el panel izquierdo) y la ventana **Compilar el
 disco** dice que no se encuentra ffmpeg. Instala ffmpeg, indica luego su carpeta en **Archivo ›
-Preferencias** y haz clic en **Comprobar**: las dos líneas deben empezar por ✓ y decir **con libx264**.
-Consulta [Instalar ffmpeg](02-installing.md#instalar-ffmpeg). Después, selecciona cada título y haz clic en
-**Volver a analizar** en la pestaña **Título**.
+Preferencias** y haz clic en **Comprobar**: las dos líneas deben empezar por ✓, y la de ffmpeg debe decir
+**con libx264**. Consulta [Instalar ffmpeg](02-installing.md#instalar-ffmpeg). Después, selecciona cada
+título y haz clic en **Volver a analizar** en la pestaña **Título**.
+
+**En un Linux reciente**, ffmpeg puede estar instalado y fallar de todos modos (**✗ ffmpeg: ha fallado**,
+con el código 1 o 127): es un defecto de BDStyler. El paso que lo evita está en el apartado
+[Linux](02-installing.md#linux) del capítulo 2.
 
 ### La interfaz está en otro idioma
 
@@ -38,12 +42,14 @@ Haz clic en **Ver**, abajo en la ventana, y marca **Panel de menús y títulos**
 
 ### Un vídeo no está analizado
 
-El título muestra **? sin analizar** (un punto gris): ffprobe no ha podido leer el archivo, o no se
-encuentra ffmpeg (consulta [más arriba](#no-se-encuentra-ffmpeg-o-no-tiene-libx264)). La barra de estado
-dijo por qué cuando se añadió el vídeo. Comprueba que el archivo se abre en un reproductor de vídeo como
-VLC. Si se abre, vuelve a guardarlo con un conversor de vídeo (MP4 con vídeo H.264 es lo más seguro) y
-elige después el archivo convertido con **Sustituir el vídeo…** (en la pestaña **Título**, o con clic
-derecho sobre el título). Si no se abre, el archivo está dañado.
+El título muestra **? sin analizar** (un punto gris): ffprobe no ha podido leer el archivo, o bien ffmpeg no
+se encuentra o no se inicia. La barra de estado dijo por qué cuando se añadió el vídeo. Si ninguno de tus
+vídeos está analizado, la causa suele ser ffmpeg: consulta [más
+arriba](#no-se-encuentra-ffmpeg-o-no-tiene-libx264). Si los demás vídeos sí están analizados, comprueba que
+este archivo se abre en un reproductor de vídeo como VLC. Si se abre, vuelve a guardarlo con un conversor de
+vídeo (MP4 con vídeo H.264 es lo más seguro) y elige después el archivo convertido con **Sustituir el
+vídeo…** (en la pestaña **Título**, o con clic derecho sobre el título). Si no se abre, el archivo está
+dañado.
 
 ### Un vídeo no tiene pista de vídeo
 
