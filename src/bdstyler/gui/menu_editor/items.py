@@ -287,12 +287,17 @@ class ElementItem(QGraphicsItem):
 
     def mouseDoubleClickEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         scene = self.menu_scene()
-        if scene is not None and not scene.simulation:
-            scene.narrow_to(self.element_id)
-            scene.request_edit(self.element_id)
-            event.accept()
-            return
-        super().mouseDoubleClickEvent(event)
+        # With Ctrl the second of two quick clicks is a click, not a double click: each adds the
+        # element to the selection or takes it out.
+        toggling = event.modifiers() & Qt.KeyboardModifier.ControlModifier
+        if scene is not None and not scene.simulation and not toggling:
+            if event.button() != Qt.MouseButton.LeftButton:
+                scene.narrow_to(self.element_id)
+                scene.request_edit(self.element_id)
+                event.accept()
+                return
+            scene.double_clicked(self.element_id)  # picked out and edited at the release
+        super().mouseDoubleClickEvent(event)  # QGraphicsItem: a press
 
 
 class TextItem(ElementItem):
