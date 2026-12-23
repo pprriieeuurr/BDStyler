@@ -12,7 +12,7 @@ they are opened). No compatibility with set-top players is promised (see the war
 
 ## Unreleased
 
-The fixes of 2.1.3, and one of 2.2.0, for those who stay on 1.6: the line receives the fixes of the later
+The fixes of 2.1.3, and one more, for those who stay on 1.6: the line receives the fixes of the later
 versions until 2026-12-29, one week after the publication of 2.0.0 ([SECURITY](SECURITY.md)). The project
 file and the `.bdtemplate` file do not change.
 
