@@ -109,7 +109,7 @@ reproductor. El teclado es el mando a distancia:
 | ↑ ↓ ← → | las flechas: pasar de un botón a otro |
 | Intro | OK: validar el botón resaltado |
 | Inicio | Top Menu: volver al menú principal |
-| Av Pág / Re Pág | capítulo siguiente / anterior, durante un título |
+| AvPág / RePág | capítulo siguiente / anterior, durante un título |
 | Fin | saltar al final del título |
 
 El vídeo en sí no se muestra: el editor indica qué título y qué capítulo se estarían reproduciendo, y la

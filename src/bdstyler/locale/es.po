@@ -5699,8 +5699,7 @@ msgstr "Un partido, 6 mejores momentos y las entrevistas."
 
 #: bdstyler/core/templates.py
 msgid "Un spectacle en 4 actes et ses coulisses, sur une scène à rideaux."
-msgstr ""
-"Un espectáculo en 4 actos y su trastienda, en un escenario con telones."
+msgstr "Un espectáculo en 4 actos y sus bastidores, en un escenario con telón."
 
 #: bdstyler/core/tracks.py
 #, python-brace-format
@@ -7204,8 +7203,8 @@ msgid ""
 "suivante : 10 secondes. Ctrl + Page précédente ou suivante : une minute. "
 "Début ou Fin : le début ou la dernière image."
 msgstr ""
-"Flechas: una imagen. Mayús + flechas: un segundo. Re Pág o Av Pág: 10 "
-"segundos. Ctrl + Re Pág o Av Pág: un minuto. Inicio o Fin: el principio o la "
+"Flechas: una imagen. Mayús + flechas: un segundo. RePág o AvPág: 10 "
+"segundos. Ctrl + RePág o AvPág: un minuto. Inicio o Fin: el principio o la "
 "última imagen."
 
 #: bdstyler/gui/commands.py bdstyler/gui/operations.py
@@ -7797,7 +7796,7 @@ msgstr "Retroceder diez segundos"
 
 #: bdstyler/gui/frame_preview.py
 msgid "Page suivante"
-msgstr "Av Pág"
+msgstr "AvPág"
 
 #: bdstyler/gui/frame_preview.py
 msgid "Reculer d'une seconde"
@@ -7829,7 +7828,7 @@ msgstr "Avanzar diez segundos"
 
 #: bdstyler/gui/frame_preview.py
 msgid "Page précédente"
-msgstr "Re Pág"
+msgstr "RePág"
 
 #: bdstyler/gui/frame_preview.py
 msgid ""
@@ -9102,7 +9101,7 @@ msgstr ""
 #: bdstyler/gui/properties_panel.py
 #, python-brace-format
 msgid "{width} × {height} (celle du disque)"
-msgstr "{width} × {height} (el del disco)"
+msgstr "{width} × {height} (la del disco)"
 
 #: bdstyler/gui/properties_panel.py
 #, python-brace-format
