@@ -405,6 +405,14 @@ figcaption { margin-top: 12px; font-size: 16px; line-height: 1.4; color: var(--t
   html { scroll-behavior: auto; }
   *, ::before, ::after { transition: none !important; animation: none !important; }
 }
+/* The high contrast of Windows: the system chooses the colors, and shows the borders that have none.
+   What was drawn by a background alone takes a border. */
+@media (forced-colors: active) {
+  .links a:not([aria-current]) { border-bottom-color: Canvas; }
+  .btn, .dl, .get, .search label, .cmd { border: 2px solid; }
+}
 @media print {
   .top, .hint, .foot, .search, .turns, .after { display: none; }
+  /* The answers and the steps that are folded. */
+  .question::details-content, .how::details-content { content-visibility: visible; block-size: auto; }
 }

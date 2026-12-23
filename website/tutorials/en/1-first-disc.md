@@ -16,7 +16,7 @@ In this tutorial, you make the disc of a summer holiday: â€œSummer in Brittanyâ€
 
 ## 1. Put your files in one folder
 
-Make a folder for the disc, and put everything in it: the film, the extras and the photo. The project will be saved there too, and the whole folder can then be moved or copied in one piece.
+Make a folder for the disc on your computer, and put everything in it: the film, the extras and the photo. If they are on a USB stick, copy them: many sticks cannot hold the image of a disc. The project will be saved there too, and the whole folder can then be moved or copied in one piece.
 
 Name the extras so that they sort in the order that you want. BDStyler follows the order of the names.
 

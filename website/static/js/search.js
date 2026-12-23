@@ -60,29 +60,53 @@ export function prepare(index) {
   });
 }
 
+/** The words that ask without saying what about, in the five languages, as `fold` writes them. Not
+    those that say something in another one ("son" and "ton" are a sound), nor "not" and "without". */
+const SMALL = new Set(
+  `an and are as at be by can could do does for from has have how if in into is it its me my of on or
+   should so than that the their them then there these they this those to was we what when where
+   which who why will with would you your
+   au aux avec ce ces cet cette comment dans de des du elle en est est-ce et il ils je la le les leur
+   ma mes mon nos notre nous ou par peut peut-on peux pour pourquoi puis puis-je quand que quel quelle
+   quelles quels qui quoi sa se ses si sont sur ta tes un une vos votre vous
+   als am auf aus bei beim das dass dem den der die diese dieser dieses du ein eine einem einen einer
+   eines er es fur habe haben hat ich ihr ihre im ist kann man mein meine meinem meinen meiner mich
+   mir mit muss nach oder sich sie sind und vom von vor wann warum welche welcher welches wenn wer
+   werden wie wir wird wo zu zum zur
+   al como con cual cuales cuando del desde donde el ella esta este esto hay las lo los mi mis para
+   pero por porque puede puedo quien su sus te tu tus una unas unos ya
+   agli ai alla alle allo che chi ci col come cosa da dai dal dalla dei della delle dello di dove ed
+   gli ho io mia mie miei mio nei nel nella nelle per perche posso puo quale quali quando quanto sono
+   sua sui sul sulla suo tua tuo uno`.split(/\s+/),
+);
+
 /** The words of a question. A hyphen joins ("Blu-ray"), and so does the point of a number ("5.1");
-    the other signs separate. A letter alone ("a disc", "l'image") counts when there is no more. */
+    the other signs separate. A letter alone ("a disc", "l'image") and the small words ("how do I")
+    count when there is no more. */
 export function words(question) {
   const all = fold(question).match(/[\p{L}\p{N}-]+(?:\.\p{N}+)*/gu) ?? [];
   const found = [...new Set(all)].filter((word) => /[^-]/.test(word));
   const longer = found.filter((word) => word.length > 1 || /\p{N}/u.test(word));
-  return longer.length ? longer : found;
+  const telling = longer.filter((word) => !SMALL.has(word));
+  return [telling, longer, found].find((list) => list.length) ?? [];
 }
 
-/** The sections that hold every word: those in the language of the reader, the best ones first. */
-export function find(sections, question) {
-  const asked = words(question);
-  if (!asked.length) return [];
-  const phrase = fold(question).trim().replace(/\s+/g, " ");
+/** The sections that hold every word of the question, but for `spared` of them, with their score. */
+function holding(sections, asked, phrase, spared) {
   const found = [];
   sections.forEach((section, order) => {
     let score = 0;
+    let missing = 0;
     for (const word of asked) {
       const heading = weight(section.foldedHeading, word);
       const title = weight(section.foldedTitle, word);
       const text = weight(section.foldedText, word);
       // A word of the title of the page is not enough: the section must be about it.
-      if (!heading && !text && !(title && !section.heading)) return;
+      if (!heading && !text && !(title && !section.heading)) {
+        missing += 1;
+        if (missing > spared) return;
+        continue;
+      }
       score += heading * 8 + title * 3 + text * 2;
       score += Math.min(places(section.foldedText, word).length, 6) * 0.4;
     }
@@ -90,6 +114,19 @@ export function find(sections, question) {
     if (asked.length > 1 && section.foldedText.includes(phrase)) score += 6;
     found.push({ section, score, order });
   });
+  return found;
+}
+
+/** The sections that answer: those in the language of the reader, the best ones first. They hold
+    every word. Of a whole sentence ("my new player does not read this disc"), a third of the words
+    may miss; and one of three words or more, rather than finding nothing. */
+export function find(sections, question) {
+  const asked = words(question);
+  if (!asked.length) return [];
+  const phrase = fold(question).trim().replace(/\s+/g, " ");
+  const spared = asked.length < 4 ? 0 : Math.floor(asked.length / 3);
+  let found = holding(sections, asked, phrase, spared);
+  if (!found.length && asked.length > 2) found = holding(sections, asked, phrase, spared + 1);
   found.sort(
     (a, b) => a.section.foreign - b.section.foreign || b.score - a.score || a.order - b.order,
   );

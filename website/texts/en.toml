@@ -47,7 +47,7 @@ credits = [
     [["picture", "Full HD"], ["conversion", "ffmpeg"], ["burned on", "BD-R or BD-RE"], ["interface", "In five languages"]],
     [["license", "GPL version 3 or later"], ["version", "{version}"]],
 ]
-mention = "BDStyler is free software, under the GNU GPL version 3 or later. © 2026 the authors of BDStyler."
+mention = "BDStyler is free software, under the GNU GPL version 3 or later. © 2026 the authors of BDStyler. This site sets no cookies and counts no visits. It is hosted by GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, United States, which logs the IP address of visitors for security."
 
 [[footer.columns]]
 title = "BDStyler"
@@ -132,7 +132,7 @@ text = "If the browser holds the file back, choose to keep it. Windows then says
 
 [[install.windows.steps]]
 title = "Install ffmpeg"
-text = "It is the free program that reads and converts the videos. Open PowerShell or Terminal from the Start menu and type this command; BDStyler then finds ffmpeg by itself. If BDStyler is already open, close it and start it again."
+text = "It is the free program that reads and converts the videos. Open PowerShell or Terminal from the Start menu, copy this command there and press **Enter**. If Windows asks whether you agree to the terms, type the letter shown for Yes, then **Enter**. BDStyler then finds ffmpeg by itself; if it is already open, close it and start it again."
 command = "winget install Gyan.FFmpeg"
 
 [[install.windows.steps]]
@@ -150,7 +150,7 @@ text = "Open the `.dmg` file, then drag the icon. The first time, macOS refuses 
 
 [[install.macos.steps]]
 title = "Install ffmpeg"
-text = "It is the free program that reads and converts the videos. If your Mac does not have [Homebrew](https://brew.sh), install it first; then type this command in the Terminal."
+text = "It is the free program that reads and converts the videos. If your Mac does not have [Homebrew](https://brew.sh), install it first; then copy this command into the Terminal and press **Enter**."
 command = "brew install ffmpeg"
 
 [[install.macos.steps]]
@@ -253,7 +253,7 @@ text = "BDStyler writes the disc folder and its ISO image, then reads the image 
 
 [[home.steps.list]]
 title = "Burn it"
-text = "On a BD-R or a BD-RE. The disc is read back in full and compared with the image, byte by byte."
+text = "With a Blu-ray burner (a DVD burner cannot do it), on a BD-R or a BD-RE. The disc is read back in full and compared with the image, byte by byte."
 
 [home.shelf]
 title = "On the shelf"
@@ -366,7 +366,7 @@ needs = "macOS 13 or newer"
 [[download.table.rows]]
 system = "macOS"
 processor = "Intel"
-which = "Intel processors"
+which = "Older Macs"
 needs = "macOS 13 or newer"
 
 [[download.table.rows]]
@@ -397,7 +397,7 @@ title = "To burn,\nyou need"
 list = [
     ["A Blu-ray burner", "Internal or USB. A DVD burner cannot do it. Burning with BDStyler has been tried on Windows only."],
     ["Blank discs", "BD-R (burned once) or BD-RE (rewritable, ideal for testing). [Which disc to buy](guide:10-burning#which-disc-to-buy)"],
-    ["ffmpeg", "The free program that reads and converts the videos. On Windows and macOS, you install it separately, in a few minutes; the Debian package installs it for you, and the Android application includes it."],
+    ["ffmpeg", "The free program that reads and converts the videos. On Windows and macOS, you install it separately, in a few minutes; the Debian package installs it for you, and the Android app includes it."],
     ["Disk space", "For a 25 GB disc: up to 25 GB for its folder, as much for its ISO image, and some more while BDStyler works."],
 ]
 without = "No burner? You can design the disc and make its ISO image, then burn it later or elsewhere."
@@ -520,7 +520,7 @@ search_example = "Subtitles, BD-RE, ffmpeg…"
 search_results = "{count} results"
 search_result = "1 result"
 search_none = "Nothing found. Try other words, or fewer of them."
-search_error = "The search could not be loaded. The contents are below."
+search_error = "The search could not be loaded. Check your connection, then type again."
 search_hint = "In the guides, the tutorials and the questions."
 # While the sources are ahead of the latest release.
 ahead = "These pages describe BDStyler {next}, which is not out yet. The version to download is {version}."
@@ -611,7 +611,7 @@ more = "guide:02-installing#macos"
 [[faq.groups.list]]
 id = "ffmpeg"
 question = "Why do I have to install ffmpeg?"
-answer = "It is the free program that BDStyler uses to read and convert the videos. On Windows, one command is enough. On a Mac, you also have to tell BDStyler where ffmpeg is. The Debian package of BDStyler installs ffmpeg for you, and the Android application contains it."
+answer = "It is the free program that BDStyler uses to read and convert the videos. On Windows, one command is enough. On a Mac, you also have to tell BDStyler where ffmpeg is. The Debian package of BDStyler installs ffmpeg for you, and the Android app contains it."
 more = "guide:02-installing#installing-ffmpeg"
 
 [[faq.groups.list]]

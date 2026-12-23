@@ -97,6 +97,28 @@ def test_the_search_leads_to_sections_that_exist(built: tuple[Path, Any, list[st
             assert not anchor or anchor in read[folder], (folder, anchor)
 
 
+def page_of(out: Path, language: str, name: str) -> str:
+    folder = out / name if language == DEFAULT else out / language / name
+    return (folder / "index.html").read_text(encoding="utf-8")
+
+
+def test_a_system_without_bdstyler_is_told_so(built: tuple[Path, Any, list[str]]) -> None:
+    """An iPhone, a Chromebook or an old Windows: the page says it before what it offers."""
+    for language in LANGUAGES:
+        before, found, _ = page_of(built[0], language, "download").partition('<div class="cases')
+        assert found, language
+        for system in ("ios", "chromeos", "old"):
+            assert before.count(f'<p class="v v-{system} without">') == 1, (language, system)
+
+
+def test_a_link_to_a_book_in_english_says_so(built: tuple[Path, Any, list[str]]) -> None:
+    for language in LANGUAGES:
+        links = re.findall(r'<a class="book [^>]*>', page_of(built[0], language, "docs"))
+        assert len(links) == len(BOOKS), language
+        in_english = [' hreflang="en"' in link for link in links]
+        assert in_english == [language not in book.languages for book in BOOKS], language
+
+
 def test_the_page_of_a_wrong_address_works_at_any_depth(
     built: tuple[Path, Any, list[str]],
 ) -> None:

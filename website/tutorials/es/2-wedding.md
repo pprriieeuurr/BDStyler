@@ -16,7 +16,7 @@ Emma y Pablo se casaron el 13 de junio de 2026. Sus cuatro vídeos duran 2 horas
 
 ## 1. Numera los vídeos en orden
 
-Pon un número delante de cada nombre: `1 - Ceremonia`, `2 - Cóctel`, `3 - Banquete`, `4 - Fiesta`. BDStyler añade los vídeos por orden de nombre, y así cada uno va solo a su hueco.
+Copia los vídeos y la foto en una carpeta de tu ordenador, no en una memoria USB. Después pon un número delante de cada nombre: `1 - Ceremonia`, `2 - Cóctel`, `3 - Banquete`, `4 - Fiesta`. BDStyler añade los vídeos por orden de nombre, y así cada uno va solo a su hueco.
 
 ## 2. Elige la plantilla Boda
 

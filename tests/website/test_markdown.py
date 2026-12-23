@@ -97,7 +97,7 @@ def test_a_construct_becomes_the_html_that_is_expected(text: str, expected: str)
 def test_a_table_keeps_its_columns_and_can_be_scrolled() -> None:
     table = "| Key | Does |\n|---|---:|\n| **F5** | `a \\| b` |\n| x | |"
     html = converter(table_label="Tabelle").convert(table).html
-    assert html.startswith('<div class="table" role="region" tabindex="0" aria-label="Tabelle">')
+    assert html.startswith('<div class="table" role="group" tabindex="0" aria-label="Tabelle">')
     assert '<th scope="col">Key</th><th scope="col" class="right">Does</th>' in html
     assert '<td><strong>F5</strong></td><td class="right"><code>a | b</code></td>' in html
     assert '<td>x</td><td class="right"></td>' in html

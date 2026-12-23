@@ -13,7 +13,7 @@ cover = "android"
 cover_alt = "The menu of the sample disc: eight videos from one year"
 +++
 
-The family's best videos often stay on a phone. The Android application of BDStyler makes a real Blu-ray disc out of them, menu included. The phone does everything but the burn: no phone has a Blu-ray burner.
+The family's best videos often stay on a phone. The BDStyler app for Android makes a real Blu-ray disc out of them, menu included. The phone does everything but the burn: no phone has a Blu-ray burner.
 
 > [!NOTE]
 > This has been done on one model of phone, a Galaxy S26 Ultra, with an early version of the application. Tell us if yours behaves differently.

@@ -97,7 +97,7 @@ def head(view: View, content: Content, versions: dict[str, str]) -> str:
         f'<meta property="og:locale" content="{view.get("common.locale")}">',
         '<meta name="twitter:card" content="summary_large_image">',
         f'<link rel="icon" type="image/png" href="{view.picture_url("icon")}">',
-        f'<link rel="apple-touch-icon" href="{view.picture_url("icon-touch")}">',
+        f'<link rel="apple-touch-icon" href="{view.picture_url("icon-apple")}">',
     ]
     if site.fonts == "files":
         for name in PRELOAD:
@@ -168,7 +168,7 @@ def header(view: View) -> str:
 {logo(view, 40)}
 <nav class="links" aria-label="{view.tw("nav.label")}">{links}</nav>
 <div class="tools">
-<details class="drop languages"><summary aria-label="{view.tw("nav.language")}">{view.icon("globe", 20)}<span>{code}</span>{view.icon("chevron_down", 16)}</summary><div class="drop-box">{languages}</div></details>
+<details class="drop languages"><summary>{view.icon("globe", 20)}<span>{code}</span><span class="hidden">{view.t("nav.language")}</span>{view.icon("chevron_down", 16)}</summary><div class="drop-box">{languages}</div></details>
 <a class="code" href="{REPOSITORY}" rel="noopener">{view.icon("github", 22)}<span>GitHub</span></a>
 {get}
 <details class="drop burger"><summary aria-label="{view.tw("nav.menu")}">{view.icon("burger", 30)}</summary><nav class="drop-box" aria-label="{view.tw("nav.label")}">{links}<a href="{REPOSITORY}" rel="noopener">GitHub</a>{get}</nav></details>

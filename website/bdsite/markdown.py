@@ -396,7 +396,7 @@ class Converter:
             top = f"<thead><tr>{''.join(titles)}</tr></thead>\n"
         label = html.escape(self.table_label or "Table")
         out.append(
-            f'<div class="table" role="region" tabindex="0" aria-label="{label}"><table>\n{top}'
+            f'<div class="table" role="group" tabindex="0" aria-label="{label}"><table>\n{top}'
             f"<tbody>\n{chr(10).join(body)}\n</tbody></table></div>"
         )
         return index

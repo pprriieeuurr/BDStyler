@@ -255,7 +255,7 @@ def render_one(view: View, tutorial: Tutorial, tutorials: list[Tutorial]) -> Con
     search = [("", title, plain(view.md(tutorial.goal)))]
     search += [(section.anchor, section.title, section.text) for section in document.sections]
     return Content(
-        title=f"{title} | {view.words(view.get('nav.tutorials'))} BDStyler",
+        title=f"{title} | {view.words(view.get('nav.tutorials'))} | BDStyler",
         description=view.words(tutorial.summary),
         body=body,
         kind="tutorial",

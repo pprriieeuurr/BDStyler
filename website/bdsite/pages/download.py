@@ -85,15 +85,22 @@ def accordion(view: View) -> str:
             panel(view, system, build, first=not index) for index, build in enumerate(builds)
         )
         note = "warning" if system in ("windows", "macos") else "note"
-        icon = "info"
+        notes = [("info", view.t(f"download.{note}_{system}"))]
+        if system == "macos":
+            # Safari does not say which processor the Mac has.
+            question, answer = view.get("download.help.mac")
+            notes.insert(0, ("macos", f"{view.md(question)} {view.md(answer)}"))
         opened = " open" if system == "windows" else ""
         cases.append(
             f'<details class="case" name="system" data-system="{system}"{opened}>'
             f'<summary>{view.icon(system, 48)}<span class="case-name{kept}">{name}</span>'
             f"{view.icon('plus', 30, 'case-plus')}</summary>"
             f'<div class="case-open"><div class="case-text">{panels}'
-            f'<p class="case-note">{view.icon(icon, 22)}<span>{view.t(f"download.{note}_{system}")}</span></p>'
-            f"</div>{view.img('disc-data', '', cls='case-disc')}</div></details>"
+            + "".join(
+                f'<p class="case-note">{view.icon(icon, 22)}<span>{text}</span></p>'
+                for icon, text in notes
+            )
+            + f"</div>{view.img('disc-data', '', cls='case-disc')}</div></details>"
         )
     return f'<div class="cases" data-detect="yes" role="group" aria-label="{view.tw("download.systems")}">{"".join(cases)}</div>'
 
@@ -192,9 +199,13 @@ def more(view: View) -> str:
 
 def render(view: View) -> Content:
     published = "<br>".join(view.md(line) for line in view.get("download.published").split("\n"))
+    without = "".join(
+        f'<p class="v v-{system} without">{view.t(f"get.{system}")}</p>'
+        for system in ("ios", "chromeos", "old")
+    )
     body = f"""<section class="download-top"><div class="in">
 <div class="top-head"><h1>{view.t("download.heading")}</h1><p>{published}</p></div>
-{accordion(view)}
+{without}{accordion(view)}
 </div></section>
 {install(view)}
 {table(view)}

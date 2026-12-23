@@ -90,3 +90,7 @@ the printed discs, and needs Chrome. The pictures of the guide are those of `doc
 
 `python -m pytest tests/website` builds the whole site and tests the converter, the release and the labels;
 `node --test tests/website/*.test.mjs` tests the detection of the system, the language offered and the search.
+
+The search looks for the words of a question in the titles and the texts of the documentation, the tutorials
+and the questions. It leaves out the small ones ("how do I"), which `static/js/search.js` lists for the five
+languages, and a long question may miss a few words: see `find` in the same file.

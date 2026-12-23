@@ -37,7 +37,7 @@ credits = [
     [["Bild", "Full HD"], ["Umwandlung", "ffmpeg"], ["gebrannt auf", "BD-R oder BD-RE"], ["Oberfläche", "In fünf Sprachen"]],
     [["Lizenz", "GPL Version 3 oder später"], ["Version", "{version}"]],
 ]
-mention = "BDStyler ist freie Software unter der GNU GPL, Version 3 oder später. © 2026 die Autoren von BDStyler."
+mention = "BDStyler ist freie Software unter der GNU GPL, Version 3 oder später. © 2026 die Autoren von BDStyler. Diese Website setzt keine Cookies und zählt keine Besuche. Sie liegt bei GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, USA; GitHub speichert aus Sicherheitsgründen die IP-Adressen der Besucher."
 
 [[footer.columns]]
 title = "BDStyler"
@@ -122,7 +122,7 @@ text = "Hält der Browser die Datei zurück, sagen Sie ihm, dass Sie sie behalte
 
 [[install.windows.steps]]
 title = "ffmpeg installieren"
-text = "Dieses kostenlose Programm liest die Videos und wandelt sie um. Öffnen Sie im Startmenü PowerShell oder Terminal und geben Sie diesen Befehl ein; danach findet BDStyler ffmpeg von selbst. Ist BDStyler schon geöffnet, schließen Sie es und starten Sie es neu."
+text = "Dieses kostenlose Programm liest die Videos und wandelt sie um. Öffnen Sie im Startmenü PowerShell oder Terminal, kopieren Sie diesen Befehl hinein und drücken Sie die **Eingabetaste**. Fragt Windows, ob Sie den Bedingungen zustimmen, tippen Sie den Buchstaben, der bei Ja steht, und dann die **Eingabetaste**. Danach findet BDStyler ffmpeg von selbst; ist es schon geöffnet, schließen Sie es und starten Sie es neu."
 command = "winget install Gyan.FFmpeg"
 
 [[install.windows.steps]]
@@ -140,7 +140,7 @@ text = "Öffnen Sie die `.dmg`-Datei und ziehen Sie das Symbol in den Ordner „
 
 [[install.macos.steps]]
 title = "ffmpeg installieren"
-text = "Dieses kostenlose Programm liest die Videos und wandelt sie um. Fehlt auf Ihrem Mac [Homebrew](https://brew.sh), installieren Sie es zuerst; geben Sie dann diesen Befehl im Terminal ein."
+text = "Dieses kostenlose Programm liest die Videos und wandelt sie um. Fehlt auf Ihrem Mac [Homebrew](https://brew.sh), installieren Sie es zuerst; kopieren Sie dann diesen Befehl ins Terminal und drücken Sie die **Eingabetaste**."
 command = "brew install ffmpeg"
 
 [[install.macos.steps]]
@@ -243,7 +243,7 @@ text = "BDStyler schreibt den Disc-Ordner und sein ISO-Abbild, dann liest es das
 
 [[home.steps.list]]
 title = "Brennen"
-text = "Auf eine BD-R oder eine BD-RE. Die Disc wird vollständig zurückgelesen und Byte für Byte mit dem Abbild verglichen."
+text = "Mit einem Blu-ray-Brenner (ein DVD-Brenner genügt nicht), auf eine BD-R oder eine BD-RE. Die Disc wird vollständig zurückgelesen und Byte für Byte mit dem Abbild verglichen."
 
 [home.shelf]
 title = "Im Regal"
@@ -356,7 +356,7 @@ needs = "macOS 13 oder neuer"
 [[download.table.rows]]
 system = "macOS"
 processor = "Intel"
-which = "Intel-Prozessoren"
+which = "Ältere Macs"
 needs = "macOS 13 oder neuer"
 
 [[download.table.rows]]
@@ -510,7 +510,7 @@ search_example = "Untertitel, BD-RE, ffmpeg …"
 search_results = "{count} Treffer"
 search_result = "1 Treffer"
 search_none = "Nichts gefunden. Versuchen Sie es mit anderen Wörtern oder mit weniger."
-search_error = "Die Suche konnte nicht geladen werden. Das Inhaltsverzeichnis steht weiter unten."
+search_error = "Die Suche konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und tippen Sie noch einmal."
 search_hint = "In den Handbüchern, den Tutorials und den Fragen."
 ahead = "Diese Seiten beschreiben BDStyler {next}, das noch nicht erschienen ist. Zum Herunterladen gibt es zurzeit Version {version}."
 contents = "Inhalt"

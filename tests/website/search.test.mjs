@@ -41,7 +41,7 @@ test("a hyphen joins two words, the other signs separate them", () => {
 });
 
 test("the point of a number does not cut it, and is the same as a comma", () => {
-  assert.deepEqual(words("sound in 5.1?"), ["sound", "in", "5.1"]);
+  assert.deepEqual(words("sound in 5.1?"), ["sound", "5.1"]);
   assert.deepEqual(words("23,976 fps."), ["23.976", "fps"]);
   const rates = prepare({
     pages: [["docs/guide/09/", "The disc", "User guide", 0]],
@@ -69,6 +69,18 @@ test("a letter alone counts when there is nothing else", () => {
   assert.deepEqual(marked("2 disc"), ["disc", "2"]);
 });
 
+test("the small words of a question count when there is nothing else", () => {
+  assert.deepEqual(words("How do I burn a disc?"), ["burn", "disc"]);
+  assert.deepEqual(words("Où est mon image ISO ?"), ["image", "iso"]);
+  assert.deepEqual(words("Wie brenne ich eine Disc?"), ["brenne", "disc"]);
+  assert.deepEqual(words("¿Cómo grabar un disco?"), ["grabar", "disco"]);
+  assert.deepEqual(words("Perché il disco non parte?"), ["disco", "non", "parte"]);
+  assert.deepEqual(words("how to"), ["how", "to"]);
+  // What they would change is kept, and what another language calls a sound.
+  assert.deepEqual(words("a disc without a menu, not read"), ["disc", "without", "menu", "not", "read"]);
+  assert.deepEqual(words("le son, der Ton"), ["son", "ton"]);
+});
+
 test("the words as they were typed count more, whatever the apostrophe", () => {
   const pages = prepare({
     pages: [["fr/docs/guide/10/", "Graver", "Guide", 0]],
@@ -84,6 +96,24 @@ test("a section must hold every word of the question", () => {
   assert.deepEqual(found("erased disc"), ["which-disc"]);
   assert.deepEqual(found("erased subtitles"), []);
   assert.deepEqual(found(""), []);
+});
+
+test("a whole sentence may miss a third of its words", () => {
+  const pages = prepare({
+    pages: [["docs/guide/11/", "Troubleshooting", "User guide", 0]],
+    sections: [
+      [0, "burner", "The burner is not found", "Plug it in, then look again."],
+      [0, "player", "The player does not read the disc", "Try a BD-R."],
+      [0, "television", "", "The television is not on the disc."],
+    ],
+  });
+  const answers = (question) => find(pages, question).map(({ anchor }) => anchor);
+  assert.deepEqual(answers("my new player does not read this disc"), ["player"]);
+  assert.deepEqual(answers("my old player cannot really ever read this disc"), []);
+  // One more may miss when nothing is found, from three words on.
+  assert.deepEqual(answers("player read disc"), ["player"]);
+  assert.deepEqual(answers("player read television"), ["player"]);
+  assert.deepEqual(answers("player television"), []);
 });
 
 test("the words are found without their accents, and by their beginning", () => {

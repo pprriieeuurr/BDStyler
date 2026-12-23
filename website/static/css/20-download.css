@@ -5,6 +5,7 @@
 .download-top h1:lang(fr) { --word: 18.4vw; }
 .download-top h1:lang(es) { --word: 21.6vw; }
 .top-head p { margin-top: 12px; line-height: 1.45; text-wrap: balance; }
+.without { margin-top: 20px; padding: 14px 18px; border-radius: 6px; background: #fff; color: var(--ink); font-weight: 700; }
 .cases { display: grid; gap: 6px; margin-top: 26px; color: var(--ink); }
 .case { border: solid var(--edge); border-width: 0 8px 0 14px; background: #fff; }
 .case > summary { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 8px 14px; }
@@ -25,6 +26,7 @@
 .other-file:hover span { text-decoration: underline; text-decoration-thickness: 2px; }
 .other-file i { margin-left: auto; font-weight: 700; white-space: nowrap; }
 .case-note { display: flex; gap: 14px; padding-top: 14px; border-top: 2px solid var(--ink); font-size: 16px; line-height: 1.45; color: var(--text); }
+.case-note + .case-note { margin-top: 14px; }
 .case-disc { display: none; }
 
 /* The panel of the processor that was recognised, else the one of most computers. */

@@ -845,6 +845,21 @@ def photograph(
     return shot
 
 
+def touch_icon(out: Path) -> None:
+    """The icon of an iPhone or an iPad: opaque, since they put black behind what is not, and with a
+    margin, since they round its corners."""
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QColor, QImage, QPainter
+
+    icon = QImage(180, 180, QImage.Format.Format_RGB32)
+    icon.fill(QColor("#e6f0ff"))
+    painter = QPainter(icon)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+    painter.drawImage(QRectF(22, 22, 136, 136), QImage(str(out / "icon-touch.png")))
+    painter.end()
+    icon.save(str(out / "icon-apple.png"))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--languages", nargs="+", choices=LANGUAGES, default=list(LANGUAGES))
@@ -891,6 +906,7 @@ def main() -> int:
         sunset = folder / "sunset.png"
         QImage(str(ART / "sunset.webp")).copy(QRect(769, 542, 718, 464)).save(str(sunset))
         cut(sunset, [("screen",)], 1, [(560,)], IMAGES / "all")
+        touch_icon(IMAGES / "all")
         for language in arguments.languages:
             words = WORDS[language]
             out = IMAGES / language

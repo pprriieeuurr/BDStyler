@@ -239,7 +239,9 @@ def contents(
                 f'<li><a href="{view.to(page)}"{here}>{number}'
                 f"<span><strong>{chapter.title_html}</strong>{text}</span></a></li>"
             )
-        title = f"<h3>{view.md(name)}</h3>" if name else ""
+        # Beside a chapter, the contents come before its title: no heading there.
+        tag, kind = ("h3", "") if current is None else ("p", ' class="contents-name"')
+        title = f"<{tag}{kind}>{view.md(name)}</{tag}>" if name else ""
         out.append(f'<div class="contents-group">{title}<ul>{"".join(items)}</ul></div>')
     return "".join(out)
 
@@ -269,8 +271,9 @@ def render_home(view: View, library: Library) -> Content:
     books = []
     for index, (book, texts) in enumerate(zip(BOOKS, view.get("docs.books"), strict=True)):
         page = view.site.find(f"{book.key}:README", view.language)
+        foreign = f' hreflang="{page.language}"' if page.language != view.language else ""
         books.append(
-            f'<li><a class="book book-{index + 1}" href="{view.to(page)}"><b>{view.md(texts[0])}</b>'
+            f'<li><a class="book book-{index + 1}" href="{view.to(page)}"{foreign}><b>{view.md(texts[0])}</b>'
             f"<span>{view.md(texts[1])}</span><i>{view.md(texts[2])}</i></a></li>"
         )
     body = f"""<section class="docs-top"><div class="in">
@@ -370,7 +373,7 @@ def render_chapter(view: View, library: Library, chapter: Chapter) -> Content:
         ],
     }
     return Content(
-        title=f"{html.escape(chapter.title)} | {html.escape(plain(book_title))} BDStyler",
+        title=tab_title(view, chapter, plain(book_title)),
         description=description(document),
         body=body,
         kind="reading",
@@ -380,6 +383,14 @@ def render_chapter(view: View, library: Library, chapter: Chapter) -> Content:
             for section in chapter.document.sections
         ],
     )
+
+
+def tab_title(view: View, chapter: Chapter, book_title: str) -> str:
+    """What the tab of the browser and the search engines show. The title of the first page of a
+    book is the name of the book, which says BDStyler already."""
+    if chapter.name == "README":
+        return f"{html.escape(chapter.title)} | {view.t('nav.docs')}"
+    return f"{html.escape(chapter.title)} | {html.escape(book_title)} | BDStyler"
 
 
 def description(document: Document) -> str:

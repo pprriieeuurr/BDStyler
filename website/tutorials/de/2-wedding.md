@@ -16,7 +16,7 @@ Emma und Paul haben am 13. Juni 2026 geheiratet. Ihre vier Videos dauern zusamme
 
 ## 1. Die Videos nummerieren
 
-Setzen Sie vor jeden Namen eine Nummer: `1 - Trauung`, `2 - Sektempfang`, `3 - Essen`, `4 - Feier`. BDStyler fügt Videos in der Reihenfolge ihrer Namen hinzu. So kommt jedes von selbst in den richtigen Platzhalter der Vorlage.
+Kopieren Sie die Videos und das Foto in einen Ordner auf Ihrem Computer, nicht auf einen USB-Stick. Setzen Sie dann vor jeden Namen eine Nummer: `1 - Trauung`, `2 - Sektempfang`, `3 - Essen`, `4 - Feier`. BDStyler fügt Videos in der Reihenfolge ihrer Namen hinzu. So kommt jedes von selbst in den richtigen Platzhalter der Vorlage.
 
 ## 2. Die Vorlage „Hochzeit“ wählen
 
