@@ -9642,8 +9642,8 @@ msgid ""
 "ensemble."
 msgstr ""
 "{count} Elemente ausgewählt.\n"
-"Verwenden Sie die Werkzeuge „Anordnen“ in der Symbolleiste, um sie gemeinsam "
-"zu verwalten."
+"Verwenden Sie die Werkzeuge „Anordnen“ in der Werkzeugleiste, um sie "
+"gemeinsam zu verwalten."
 
 #: bdstyler/gui/properties_panel.py
 msgid "Cet élément n'a pas de navigation : seuls les boutons en ont."
