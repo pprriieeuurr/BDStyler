@@ -37,7 +37,7 @@ credits = [
     [["imagen", "Full HD"], ["conversión", "ffmpeg"], ["grabado en", "BD-R o BD-RE"], ["interfaz", "En cinco idiomas"]],
     [["licencia", "GPL versión 3 o posterior"], ["versión", "{version}"]],
 ]
-mention = "BDStyler es software libre, con la licencia GNU GPL versión 3 o posterior. © 2026 los autores de BDStyler. Este sitio no usa cookies ni cuenta las visitas. Lo aloja GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, Estados Unidos, que registra la dirección IP de los visitantes por motivos de seguridad."
+mention = "BDStyler es software libre, con la licencia GNU GPL versión 3 o posterior. © 2026 los autores de BDStyler. Este sitio no usa cookies ni cuenta las visitas. Lo aloja GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, Estados Unidos; GitHub registra la dirección IP de los visitantes por motivos de seguridad."
 
 [[footer.columns]]
 title = "BDStyler"
@@ -122,7 +122,7 @@ text = "Si el navegador retiene el archivo, elige conservarlo. Después, Windows
 
 [[install.windows.steps]]
 title = "Instala ffmpeg"
-text = "Es el programa libre que lee y convierte los vídeos. Abre PowerShell o el Terminal desde el menú Inicio, copia ahí este comando y pulsa **Intro**. Si Windows te pregunta si aceptas las condiciones, escribe la letra que aparece junto a Sí y pulsa **Intro**. Después, BDStyler encuentra ffmpeg por sí solo; si ya está abierto, ciérralo y vuelve a iniciarlo."
+text = "Es el programa libre que lee y convierte los vídeos. Desde el menú Inicio, abre PowerShell o el Terminal; copia este comando, pégalo en la ventana y pulsa **Intro**. Si Windows te pregunta si aceptas los términos, escribe la letra que aparece junto a Sí y pulsa **Intro**. Después, BDStyler encuentra ffmpeg por sí solo; si BDStyler ya está abierto, ciérralo y vuelve a iniciarlo."
 command = "winget install Gyan.FFmpeg"
 
 [[install.windows.steps]]
@@ -140,7 +140,7 @@ text = "Abre el archivo `.dmg` y arrastra el icono. La primera vez, macOS se nie
 
 [[install.macos.steps]]
 title = "Instala ffmpeg"
-text = "Es el programa libre que lee y convierte los vídeos. Si tu Mac no tiene [Homebrew](https://brew.sh), instálalo primero; después, copia este comando en el Terminal y pulsa **Intro**."
+text = "Es el programa libre que lee y convierte los vídeos. Si tu Mac no tiene [Homebrew](https://brew.sh), instálalo primero; después, copia este comando, pégalo en el Terminal y pulsa **Intro**."
 command = "brew install ffmpeg"
 
 [[install.macos.steps]]

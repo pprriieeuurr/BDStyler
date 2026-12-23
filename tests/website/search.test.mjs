@@ -78,7 +78,11 @@ test("the small words of a question count when there is nothing else", () => {
   assert.deepEqual(words("how to"), ["how", "to"]);
   // What they would change is kept, and what another language calls a sound.
   assert.deepEqual(words("a disc without a menu, not read"), ["disc", "without", "menu", "not", "read"]);
+  assert.deepEqual(words("vor dem Menü, nach dem Film"), ["vor", "menu", "nach", "film"]);
   assert.deepEqual(words("le son, der Ton"), ["son", "ton"]);
+  // What is left of a word before an apostrophe.
+  assert.deepEqual(words("Qu’est-ce qu’un clip ?"), ["clip"]);
+  assert.deepEqual(words("Dov'è il menu? Cos’è? Com’è?"), ["menu"]);
 });
 
 test("the words as they were typed count more, whatever the apostrophe", () => {
@@ -92,13 +96,50 @@ test("the words as they were typed count more, whatever the apostrophe", () => {
   assert.equal(find(pages, "graver l'image")[0].anchor, "voulu");
 });
 
-test("a section must hold every word of the question", () => {
+test("of two words a section holds both, unless none does", () => {
   assert.deepEqual(found("erased disc"), ["which-disc"]);
-  assert.deepEqual(found("erased subtitles"), []);
+  assert.deepEqual(found("erased subtitles"), ["which-disc"]);
+  assert.deepEqual(found("television subtitles"), []);
   assert.deepEqual(found(""), []);
 });
 
-test("a whole sentence may miss a third of its words", () => {
+test("the title of a page finds what comes before its first heading", () => {
+  assert.deepEqual(found("burning").slice(0, 2), ["", "copies"]);
+  assert.equal(found("Vidéos et titres")[0], "sous-titres");
+});
+
+test("a title typed word for word comes first, even when it is made of small words", () => {
+  const pages = prepare({
+    pages: [["docs/guide/09/", "The disc", "User guide", 0]],
+    sections: [
+      [0, "check", "Check the disc", "Check it, then check it again."],
+      [0, "what", "What to check", "Its menus."],
+    ],
+  });
+  assert.deepEqual(find(pages, "What to check").map(({ anchor }) => anchor), ["what", "check"]);
+  assert.deepEqual(find(pages, "check").map(({ anchor }) => anchor), ["check", "what"]);
+});
+
+test("the other spelling of a word finds it, and what is found is marked", () => {
+  const pages = prepare({
+    pages: [["docs/guide/09/", "The disc", "User guide", 0]],
+    sections: [
+      [0, "gray", "The gray button", "Its color, in the center."],
+      [0, "grey", "", "A file named grey.png on a Blu-ray disc."],
+    ],
+  });
+  const answers = (question) => find(pages, question).map(({ anchor }) => anchor);
+  assert.deepEqual(answers("grey button"), ["gray"]);
+  assert.deepEqual(answers("colour centre"), ["gray"]);
+  assert.deepEqual(answers("gray"), ["gray"]);
+  assert.deepEqual(answers("bluray disk"), ["grey"]);
+  const marked = (text, question) =>
+    extract(text, question).filter(([, found]) => found).map(([piece]) => piece);
+  assert.deepEqual(marked("Its color, in the center.", "colour, centre"), ["color", "center"]);
+  assert.deepEqual(marked("On a Blu-ray disc.", "bluray"), ["Blu-ray"]);
+});
+
+test("a longer question may miss half of its words", () => {
   const pages = prepare({
     pages: [["docs/guide/11/", "Troubleshooting", "User guide", 0]],
     sections: [
@@ -109,11 +150,23 @@ test("a whole sentence may miss a third of its words", () => {
   });
   const answers = (question) => find(pages, question).map(({ anchor }) => anchor);
   assert.deepEqual(answers("my new player does not read this disc"), ["player"]);
-  assert.deepEqual(answers("my old player cannot really ever read this disc"), []);
-  // One more may miss when nothing is found, from three words on.
-  assert.deepEqual(answers("player read disc"), ["player"]);
   assert.deepEqual(answers("player read television"), ["player"]);
-  assert.deepEqual(answers("player television"), []);
+  // One more may miss when nothing is found.
+  assert.deepEqual(answers("my old player cannot really ever read this disc"), ["player"]);
+  assert.deepEqual(answers("a sentence about something else"), []);
+});
+
+test("a word that misses counts against the section", () => {
+  const pages = prepare({
+    pages: [["docs/guide/06/", "Menus", "User guide", 0]],
+    sections: [
+      [0, "two", "The sound", "One of a menu."],
+      [0, "three", "", "The sound of the menu is loud."],
+    ],
+  });
+  const answers = (question) => find(pages, question).map(({ anchor }) => anchor);
+  assert.deepEqual(answers("sound menu"), ["two", "three"]);
+  assert.deepEqual(answers("loud sound menu"), ["three", "two"]);
 });
 
 test("the words are found without their accents, and by their beginning", () => {

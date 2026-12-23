@@ -16,7 +16,7 @@ In questo tutorial crei il disco di una vacanza: «Estate in Bretagna». Usa i t
 
 ## 1. Metti i tuoi file in una cartella
 
-Crea sul tuo computer una cartella per il disco e mettici dentro tutto: il film, gli extra e la foto. Se sono su una chiavetta USB, copiali: molte chiavette non possono contenere l'immagine di un disco. Anche il progetto verrà salvato lì, così potrai spostare o copiare tutta la cartella in una volta sola.
+Crea sul tuo computer una cartella per il disco e mettici dentro tutto: il film, gli extra e la foto. Se sono su una chiavetta USB, copiali: molte chiavette non possono contenere un file grande quanto un disco. Anche il progetto verrà salvato in quella cartella, così potrai spostarla o copiarla tutta in una volta sola.
 
 Scegli i nomi degli extra in modo che siano già nell'ordine che vuoi: BDStyler segue l'ordine dei nomi.
 

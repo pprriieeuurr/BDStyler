@@ -16,7 +16,7 @@ In diesem Tutorial entsteht die Disc eines Sommerurlaubs: „Sommer in der Breta
 
 ## 1. Alle Dateien in einen Ordner legen
 
-Legen Sie auf Ihrem Computer einen Ordner für die Disc an und packen Sie alles hinein: den Film, die Extras und das Foto. Liegen sie auf einem USB-Stick, kopieren Sie sie: Viele Sticks können das Abbild einer Disc nicht aufnehmen. Auch das Projekt speichern Sie später dort. So lässt sich der ganze Ordner in einem Stück verschieben oder kopieren.
+Legen Sie auf Ihrem Computer einen Ordner für die Disc an und packen Sie alles hinein: den Film, die Extras und das Foto. Liegen die Dateien auf einem USB-Stick, kopieren Sie sie: Viele Sticks können keine Datei aufnehmen, die so groß ist wie eine Disc. Auch das Projekt speichern Sie später in diesem Ordner. So lässt er sich in einem Stück verschieben oder kopieren.
 
 Wählen Sie die Namen der Extras so, dass sie in der gewünschten Reihenfolge stehen: BDStyler sortiert nach Namen.
 

@@ -16,7 +16,7 @@ En este tutorial vas a hacer el disco de unas vacaciones: «Verano en Bretaña»
 
 ## 1. Reúne tus archivos en una carpeta
 
-Crea en tu ordenador una carpeta para el disco y mételo todo en ella: la película, los extras y la foto. Si están en una memoria USB, cópialos: en muchas no cabe la imagen de un disco. Ahí guardarás también el proyecto, y así podrás mover o copiar la carpeta entera de una vez.
+Crea en tu ordenador una carpeta para el disco y mételo todo en ella: la película, los extras y la foto. Si están en una memoria USB, cópialos: en muchas no cabe un archivo tan grande como un disco. En esa carpeta guardarás también el proyecto, y así podrás moverla o copiarla entera de una vez.
 
 Pon nombre a los extras de forma que queden ordenados como quieres: BDStyler sigue el orden de los nombres.
 

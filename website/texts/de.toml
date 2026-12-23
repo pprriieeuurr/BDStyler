@@ -122,7 +122,7 @@ text = "Hält der Browser die Datei zurück, sagen Sie ihm, dass Sie sie behalte
 
 [[install.windows.steps]]
 title = "ffmpeg installieren"
-text = "Dieses kostenlose Programm liest die Videos und wandelt sie um. Öffnen Sie im Startmenü PowerShell oder Terminal, kopieren Sie diesen Befehl hinein und drücken Sie die **Eingabetaste**. Fragt Windows, ob Sie den Bedingungen zustimmen, tippen Sie den Buchstaben, der bei Ja steht, und dann die **Eingabetaste**. Danach findet BDStyler ffmpeg von selbst; ist es schon geöffnet, schließen Sie es und starten Sie es neu."
+text = "Dieses kostenlose Programm liest die Videos und wandelt sie um. Öffnen Sie im Startmenü PowerShell oder Terminal, kopieren Sie diesen Befehl, fügen Sie ihn dort ein und drücken Sie die **Eingabetaste**. Fragt Windows, ob Sie den Bedingungen zustimmen, geben Sie den Buchstaben ein, der bei Ja steht, und drücken Sie noch einmal die **Eingabetaste**. Danach findet BDStyler ffmpeg von selbst; ist BDStyler schon geöffnet, schließen Sie es und starten Sie es neu."
 command = "winget install Gyan.FFmpeg"
 
 [[install.windows.steps]]
@@ -140,7 +140,7 @@ text = "Öffnen Sie die `.dmg`-Datei und ziehen Sie das Symbol in den Ordner „
 
 [[install.macos.steps]]
 title = "ffmpeg installieren"
-text = "Dieses kostenlose Programm liest die Videos und wandelt sie um. Fehlt auf Ihrem Mac [Homebrew](https://brew.sh), installieren Sie es zuerst; kopieren Sie dann diesen Befehl ins Terminal und drücken Sie die **Eingabetaste**."
+text = "Dieses kostenlose Programm liest die Videos und wandelt sie um. Fehlt auf Ihrem Mac [Homebrew](https://brew.sh), installieren Sie es zuerst; kopieren Sie dann diesen Befehl, fügen Sie ihn im Terminal ein und drücken Sie die **Eingabetaste**."
 command = "brew install ffmpeg"
 
 [[install.macos.steps]]
@@ -510,7 +510,7 @@ search_example = "Untertitel, BD-RE, ffmpeg …"
 search_results = "{count} Treffer"
 search_result = "1 Treffer"
 search_none = "Nichts gefunden. Versuchen Sie es mit anderen Wörtern oder mit weniger."
-search_error = "Die Suche konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und tippen Sie noch einmal."
+search_error = "Die Suche konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und geben Sie den Suchbegriff noch einmal ein."
 search_hint = "In den Handbüchern, den Tutorials und den Fragen."
 ahead = "Diese Seiten beschreiben BDStyler {next}, das noch nicht erschienen ist. Zum Herunterladen gibt es zurzeit Version {version}."
 contents = "Inhalt"

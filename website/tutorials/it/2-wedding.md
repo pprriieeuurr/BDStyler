@@ -16,7 +16,7 @@ Emma e Marco si sono sposati il 13 giugno 2026. I loro quattro video durano 2 or
 
 ## 1. Numera i video nell'ordine della giornata
 
-Copia i video e la foto in una cartella del tuo computer, non su una chiavetta USB. Poi metti un numero davanti a ogni nome: `1 - Cerimonia`, `2 - Aperitivo`, `3 - Pranzo`, `4 - Festa`. BDStyler aggiunge i video nell'ordine dei loro nomi, così ognuno va da solo nel suo slot.
+Copia i video e la foto in una cartella del tuo computer, non su una chiavetta USB. Poi metti un numero davanti al nome di ogni video: `1 - Cerimonia`, `2 - Aperitivo`, `3 - Pranzo`, `4 - Festa`. BDStyler aggiunge i video nell'ordine dei loro nomi, così ognuno va da solo nel suo slot.
 
 ## 2. Scegli il modello Matrimonio
 

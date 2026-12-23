@@ -16,7 +16,7 @@ Emma and Oliver were married on 13 June 2026. Their four videos last 2 hours and
 
 ## 1. Name the videos in the order of the day
 
-Copy the videos and the photo into a folder on your computer, not on a USB stick. Then put a number in front of each name: `1 - Ceremony`, `2 - Reception`, `3 - Dinner`, `4 - Party`. BDStyler adds videos in the order of their names, so that each one goes to its slot by itself.
+Copy the videos and the photo into a folder on your computer, not on a USB stick. Then put a number in front of the name of each video: `1 - Ceremony`, `2 - Reception`, `3 - Dinner`, `4 - Party`. BDStyler adds videos in the order of their names, so that each one goes to its slot by itself.
 
 ## 2. Choose the Wedding template
 

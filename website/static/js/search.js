@@ -17,8 +17,21 @@ export function fold(text) {
 
 const LETTER = /[\p{L}\p{N}]/u;
 
+/** Words that are also written in another way than on the site: the British spelling, since the
+    documentation in English has the American one, and a few names of discs. */
+const TWINS = new Map(
+  `analyse analyze analysed analyzed analysing analyzing bdr bd-r bdre bd-re behaviour behavior
+   bluray blu-ray blurays blu-ray cancelled canceled centre center centred centered colour color
+   coloured colored colours colors dialogue dialog disk disc disks discs grey gray greyed grayed
+   licence license neighbour neighbor neighbours neighbors normalisation normalization
+   normalise normalize normalised normalized popup pop-up programme program programmes programs
+   recognise recognize recognised recognized synchronise synchronize`
+    .match(/\S+\s+\S+/g)
+    .map((pair) => pair.split(/\s+/)),
+);
+
 /** Where `word` is in the folded `text`: at the beginning of a word if it is a short one, and alone
-    if it is a single sign. */
+    if it is a single sign. Where it is not, its twin will do. */
 function places(text, word) {
   const found = [];
   let at = text.indexOf(word);
@@ -26,10 +39,10 @@ function places(text, word) {
     const end = at + word.length;
     const starts = at === 0 || !LETTER.test(text[at - 1]);
     const ends = end === text.length || !LETTER.test(text[end]);
-    if (word.length > 4 || (starts && (ends || word.length > 1))) found.push({ at, starts, ends });
+    if (word.length > 4 || (starts && (ends || word.length > 1))) found.push({ at, end, starts, ends });
     at = text.indexOf(word, end);
   }
-  return found;
+  return !found.length && TWINS.has(word) ? places(text, TWINS.get(word)) : found;
 }
 
 /** How much `word` counts in a text: more as a whole word than as the beginning of one. */
@@ -54,30 +67,32 @@ export function prepare(index) {
       heading,
       text,
       foldedTitle: fold(title),
-      foldedHeading: fold(heading),
+      // What comes before the first heading of a page is under its title.
+      foldedHeading: fold(heading || title),
       foldedText: fold(text),
     };
   });
 }
 
 /** The words that ask without saying what about, in the five languages, as `fold` writes them. Not
-    those that say something in another one ("son" and "ton" are a sound), nor "not" and "without". */
+    those that say something in another one ("son" and "ton" are a sound), nor "not", "without",
+    "before" and "after". */
 const SMALL = new Set(
   `an and are as at be by can could do does for from has have how if in into is it its me my of on or
    should so than that the their them then there these they this those to was we what when where
    which who why will with would you your
    au aux avec ce ces cet cette comment dans de des du elle en est est-ce et il ils je la le les leur
-   ma mes mon nos notre nous ou par peut peut-on peux pour pourquoi puis puis-je quand que quel quelle
-   quelles quels qui quoi sa se ses si sont sur ta tes un une vos votre vous
+   ma mes mon nos notre nous ou par peut peut-on peux pour pourquoi puis puis-je qu quand que quel
+   quelle quelles quels qui quoi sa se ses si sont sur ta tes un une vos votre vous
    als am auf aus bei beim das dass dem den der die diese dieser dieses du ein eine einem einen einer
    eines er es fur habe haben hat ich ihr ihre im ist kann man mein meine meinem meinen meiner mich
-   mir mit muss nach oder sich sie sind und vom von vor wann warum welche welcher welches wenn wer
-   werden wie wir wird wo zu zum zur
+   mir mit muss oder sich sie sind und vom von wann warum welche welcher welches wenn wer werden wie
+   wir wird wo zu zum zur
    al como con cual cuales cuando del desde donde el ella esta este esto hay las lo los mi mis para
    pero por porque puede puedo quien su sus te tu tus una unas unos ya
-   agli ai alla alle allo che chi ci col come cosa da dai dal dalla dei della delle dello di dove ed
-   gli ho io mia mie miei mio nei nel nella nelle per perche posso puo quale quali quando quanto sono
-   sua sui sul sulla suo tua tuo uno`.split(/\s+/),
+   agli ai alla alle allo che chi ci col com come cos cosa da dai dal dalla dei della delle dello di
+   dov dove ed gli ho io mia mie miei mio nei nel nella nelle per perche posso puo quale quali quando
+   quanto sono sua sui sul sulla suo tua tuo uno`.split(/\s+/),
 );
 
 /** The words of a question. A hyphen joins ("Blu-ray"), and so does the point of a number ("5.1");
@@ -91,7 +106,7 @@ export function words(question) {
   return [telling, longer, found].find((list) => list.length) ?? [];
 }
 
-/** The sections that hold every word of the question, but for `spared` of them, with their score. */
+/** The sections that hold the words of the question, but for `spared` of them, with their score. */
 function holding(sections, asked, phrase, spared) {
   const found = [];
   sections.forEach((section, order) => {
@@ -102,7 +117,7 @@ function holding(sections, asked, phrase, spared) {
       const title = weight(section.foldedTitle, word);
       const text = weight(section.foldedText, word);
       // A word of the title of the page is not enough: the section must be about it.
-      if (!heading && !text && !(title && !section.heading)) {
+      if (!heading && !text) {
         missing += 1;
         if (missing > spared) return;
         continue;
@@ -110,23 +125,25 @@ function holding(sections, asked, phrase, spared) {
       score += heading * 8 + title * 3 + text * 2;
       score += Math.min(places(section.foldedText, word).length, 6) * 0.4;
     }
-    if (asked.length > 1 && section.foldedHeading.includes(phrase)) score += 20;
-    if (asked.length > 1 && section.foldedText.includes(phrase)) score += 6;
-    found.push({ section, score, order });
+    // The words as they were typed, one after the other: a title, a label, a message.
+    if (phrase.includes(" ") && section.foldedHeading.includes(phrase)) score += 40;
+    if (phrase.includes(" ") && section.foldedText.includes(phrase)) score += 24;
+    found.push({ section, score: score - missing * 20, order });
   });
   return found;
 }
 
 /** The sections that answer: those in the language of the reader, the best ones first. They hold
-    every word. Of a whole sentence ("my new player does not read this disc"), a third of the words
-    may miss; and one of three words or more, rather than finding nothing. */
+    the two words of "burn copies". A longer question has words that no section says: half of them
+    are enough, and each one that misses counts against the section. When nothing is found, one more
+    may miss. */
 export function find(sections, question) {
   const asked = words(question);
   if (!asked.length) return [];
   const phrase = fold(question).trim().replace(/\s+/g, " ");
-  const spared = asked.length < 4 ? 0 : Math.floor(asked.length / 3);
+  const spared = asked.length < 3 ? 0 : Math.floor(asked.length / 2);
   let found = holding(sections, asked, phrase, spared);
-  if (!found.length && asked.length > 2) found = holding(sections, asked, phrase, spared + 1);
+  if (!found.length && asked.length > 1) found = holding(sections, asked, phrase, spared + 1);
   found.sort(
     (a, b) => a.section.foreign - b.section.foreign || b.score - a.score || a.order - b.order,
   );
@@ -138,7 +155,7 @@ export function extract(text, question, length = 150) {
   const folded = fold(text);
   const asked = words(question);
   const marks = asked
-    .flatMap((word) => places(folded, word).map(({ at }) => [at, at + word.length]))
+    .flatMap((word) => places(folded, word).map(({ at, end }) => [at, end]))
     .sort((a, b) => a[0] - b[0]);
   let start = marks.length ? Math.max(0, marks[0][0] - 50) : 0;
   if (start) start = text.indexOf(" ", start) + 1 || start;

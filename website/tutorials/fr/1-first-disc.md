@@ -16,7 +16,7 @@ Dans ce tutoriel, vous faites le disque des vacances, « Été en Bretagne ». P
 
 ## 1. Rassemblez vos fichiers dans un dossier
 
-Créez un dossier pour le disque sur votre ordinateur, et mettez-y tout : le film, les bonus et la photo. S'ils sont sur une clé USB, copiez-les : beaucoup de clés ne peuvent pas contenir l'image d'un disque. Vous y enregistrerez aussi le projet, et le dossier entier pourra ensuite être déplacé ou copié d'un bloc.
+Créez sur votre ordinateur un dossier pour le disque, et mettez-y tout : le film, les bonus et la photo. S'ils sont sur une clé USB, copiez-les : beaucoup de clés ne peuvent pas contenir un fichier aussi gros qu'un disque. Vous enregistrerez aussi le projet dans ce dossier, qui pourra ensuite être déplacé ou copié d'un bloc.
 
 Donnez aux bonus des noms qui se rangent dans l'ordre que vous voulez : BDStyler suit l'ordre des noms.
 

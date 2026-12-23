@@ -47,7 +47,7 @@ credits = [
     [["picture", "Full HD"], ["conversion", "ffmpeg"], ["burned on", "BD-R or BD-RE"], ["interface", "In five languages"]],
     [["license", "GPL version 3 or later"], ["version", "{version}"]],
 ]
-mention = "BDStyler is free software, under the GNU GPL version 3 or later. © 2026 the authors of BDStyler. This site sets no cookies and counts no visits. It is hosted by GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, United States, which logs the IP address of visitors for security."
+mention = "BDStyler is free software, under the GNU GPL version 3 or later. © 2026 the authors of BDStyler. This site sets no cookies and counts no visits. It is hosted by GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, United States; GitHub logs the IP addresses of visitors for security."
 
 [[footer.columns]]
 title = "BDStyler"
@@ -132,7 +132,7 @@ text = "If the browser holds the file back, choose to keep it. Windows then says
 
 [[install.windows.steps]]
 title = "Install ffmpeg"
-text = "It is the free program that reads and converts the videos. Open PowerShell or Terminal from the Start menu, copy this command there and press **Enter**. If Windows asks whether you agree to the terms, type the letter shown for Yes, then **Enter**. BDStyler then finds ffmpeg by itself; if it is already open, close it and start it again."
+text = "It is the free program that reads and converts the videos. Open PowerShell or Terminal from the Start menu; copy this command, paste it there and press **Enter**. If Windows asks whether you agree to the terms, type the letter shown for Yes and press **Enter**. BDStyler then finds ffmpeg by itself; if BDStyler is already open, close it and start it again."
 command = "winget install Gyan.FFmpeg"
 
 [[install.windows.steps]]
@@ -150,7 +150,7 @@ text = "Open the `.dmg` file, then drag the icon. The first time, macOS refuses 
 
 [[install.macos.steps]]
 title = "Install ffmpeg"
-text = "It is the free program that reads and converts the videos. If your Mac does not have [Homebrew](https://brew.sh), install it first; then copy this command into the Terminal and press **Enter**."
+text = "It is the free program that reads and converts the videos. If your Mac does not have [Homebrew](https://brew.sh), install it first; then copy this command, paste it into the Terminal and press **Enter**."
 command = "brew install ffmpeg"
 
 [[install.macos.steps]]

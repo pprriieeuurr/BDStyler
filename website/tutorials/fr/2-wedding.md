@@ -16,7 +16,7 @@ Emma et Louis se sont mariés le 13 juin 2026. Leurs quatre vidéos durent 2 heu
 
 ## 1. Nommez les vidéos dans l'ordre de la journée
 
-Copiez les vidéos et la photo dans un dossier de votre ordinateur, pas sur une clé USB. Mettez ensuite un numéro devant chaque nom : `1 - Cérémonie`, `2 - Vin d'honneur`, `3 - Repas`, `4 - Soirée`. BDStyler ajoute les vidéos dans l'ordre de leurs noms : chacune ira ainsi toute seule à sa place.
+Copiez les vidéos et la photo dans un dossier de votre ordinateur, pas sur une clé USB. Mettez ensuite un numéro devant le nom de chaque vidéo : `1 - Cérémonie`, `2 - Vin d'honneur`, `3 - Repas`, `4 - Soirée`. BDStyler ajoute les vidéos dans l'ordre de leurs noms : chacune ira ainsi toute seule à sa place.
 
 ## 2. Choisissez le modèle Mariage
 

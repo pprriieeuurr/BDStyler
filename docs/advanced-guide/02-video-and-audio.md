@@ -830,7 +830,7 @@ break from a fade.
   counts. A black picture or a silence that lasts to the end of the file is closed there by the detector
   (at the last picture, at the end of the sound), so it ends where the file does and gives no chapter: a
   chapter at the very end would be shorter than the minimum gap.
-* **A chapter goes where the black picture or the silence ends**, since the program starts again when
+* **A chapter goes where the black picture or the silence ends**, since the sequence starts when
   it stops; at the cut for a scene change; at the end of each stretch that is both black and silent for
   **Black and silence**.
 * **The times** are counted on the clock of the video alone, which is that of the picture that the chapter
@@ -1019,8 +1019,8 @@ the rate of every track that is **encoded** as AC-3:
 
 ### Loudness normalization
 
-Since 1.3.0 a disc can bring every sound it **encodes** to the same level, so that going from one title to
-another, or from a menu to its movie, does not take a hand to the volume. It is the `disc.normalize_loudness`
+Since 1.3.0 a disc can bring every sound it **encodes** to the same level, so that you do not have to adjust the
+volume when you go from one title to another, or from a menu to its movie. It is the `disc.normalize_loudness`
 setting of the project file (`false` by default: a disc without it is written exactly as it always was, with
 the same commands to ffmpeg and to `bdmvkit` and the same progress bar). The target is the one of EBU R128:
 **-23 LUFS** (integrated loudness) with a true peak of **-2 dBTP** at most.
