@@ -214,13 +214,27 @@ class TestWhatDecidesIsTheMenu:
         self, sample_project: Project, version: int
     ) -> None:
         """No version but the candidate wrote the key: a file of schema 7 that has one was
-        edited by hand, or is not what it says, and is refused as well.
+        edited by hand, or is not what it says, and is refused as well (the schemas 1 to 8).
         """
         data = as_candidate(sample_project)
         data["schema_version"] = version
         data["project"]["titles"][0]["popup"] = SOME_MENU
         with pytest.raises(ProjectFormatError, match="menu pop-up"):
             project_from_dict(data)
+
+    def test_a_file_that_says_9_is_not_looked_at_for_a_pop_up_menu(
+        self, sample_project: Project
+    ) -> None:
+        """The edge, on purpose: schema 9 is this release, which has no pop-up menu and does not
+        read the key (no version writes it there; only a hand can), as it does not read any
+        field it does not know. The menu is not carried over: the project is saved without it.
+        """
+        data = project_to_dict(sample_project)
+        assert data["schema_version"] == 9
+        data["project"]["titles"][0]["popup"] = SOME_MENU
+        opened = project_from_dict(data)
+        assert opened == sample_project
+        assert "popup" not in project_to_dict(opened)["project"]["titles"][0]
 
     def test_null_or_no_key_at_all_is_no_pop_up_menu(self, sample_project: Project) -> None:
         data = as_candidate(sample_project)

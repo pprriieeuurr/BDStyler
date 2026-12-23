@@ -267,6 +267,9 @@ def _release_candidate(payload: dict[str, Any]) -> dict[str, Any]:
     would be dropped when the project was saved again.
 
     What decides is the menu itself, not the number of the schema: no other version wrote it.
+    It looks at every file of schema 1 to 8. A file that says 9 is one of this release or of a
+    later one: it is not looked at, and a ``popup`` that someone added to it by hand is ignored,
+    like any field that the reader does not know.
     """
     titles = payload.get("titles")
     if not isinstance(titles, list):  # absent: nothing to lose; invalid: reported later
