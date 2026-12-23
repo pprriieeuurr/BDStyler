@@ -113,6 +113,22 @@ and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0,
 a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
 preferences and templates.
 
+## 2.0.3 — 2026-12-23
+
+The fixes of 2.1.2 for those who stay on 2.0: the line receives the fixes of the later versions until
+2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)); the files of 2.0.2 said
+the 29th, a day short. The project file and the `.bdtemplate` file do not change, and the discs are the
+same.
+
+### Fixed
+
+* **The look of a subtitle track shows in full in the table of the tracks.** A track with a color or a size
+  of its own (since 1.5.0) says it on a second line of its **On disc** cell, but the row kept the height of
+  one line: the first line ended in “…”, and the look could only be read in the tool tip. Such a row is now
+  two lines tall.
+* **The last lines of a very long file name are no longer cut** when another title is chosen in a narrow
+  panel.
+
 ## 2.0.2 — 2026-12-23
 
 The fixes for those who stay on 2.0: the line receives the fixes of the later versions until
@@ -627,6 +643,21 @@ and 1.4).
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
 
+## 1.6.5 — 2026-12-23
+
+The fixes of 2.1.2 for those who stay on 1.6: the line receives the fixes of the later versions until
+2026-12-29, one week after the publication of 2.0.0 ([SECURITY](SECURITY.md)). The project file and the
+`.bdtemplate` file do not change, and the discs are the same.
+
+### Fixed
+
+* **The look of a subtitle track shows in full in the table of the tracks.** A track with a color or a size
+  of its own (since 1.5.0) says it on a second line of its **On disc** cell, but the row kept the height of
+  one line: the first line ended in “…”, and the look could only be read in the tool tip. Such a row is now
+  two lines tall.
+* **The last lines of a very long file name are no longer cut** when another title is chosen in a narrow
+  panel.
+
 ## 1.6.4 — 2026-12-23
 
 The fixes for those who stay on 1.6: the line receives the fixes of the later versions until
@@ -944,6 +975,21 @@ written differently in two cases only: a copied video made with open GOPs has it
 pictures that open them, where they were on IDR pictures (or the copy was refused), and a forced copy of
 a video that starts on an I picture that is not an IDR picture starts on an IDR picture, which stopped
 the compilation before.
+
+## 1.5.6 — 2026-12-23
+
+The fixes of 2.1.2 for those who stay on 1.5: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). The project file and the
+`.bdtemplate` file do not change, and the discs are the same.
+
+### Fixed
+
+* **The look of a subtitle track shows in full in the table of the tracks.** A track with a color or a size
+  of its own (since 1.5.0) says it on a second line of its **On disc** cell, but the row kept the height of
+  one line: the first line ended in “…”, and the look could only be read in the tool tip. Such a row is now
+  two lines tall.
+* **The last lines of a very long file name are no longer cut** when another title is chosen in a narrow
+  panel.
 
 ## 1.5.5 — 2026-12-23
 
@@ -1323,6 +1369,17 @@ It has **never run on a phone**: its new choices are held by the tests of its ed
 integration checks, through qemu, that the ffmpeg of its APK has the decoders (`dvdsub`, `dvbsub`), the
 filters (`format`, `premultiply`, `unpremultiply`, `scale`, `pad`, `settb`, `setpts`), the `png` encoder and
 the `image2` muxer that the conversion of DVD and DVB pictures needs.
+
+## 1.4.10 — 2026-12-23
+
+A fix of 2.1.2 for those who stay on 1.4: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). The project file and the
+`.bdtemplate` file do not change, and the discs are the same.
+
+### Fixed
+
+* **The last lines of a very long file name are no longer cut** when another title is chosen in a narrow
+  panel.
 
 ## 1.4.9 — 2026-12-23
 
