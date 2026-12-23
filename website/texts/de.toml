@@ -620,7 +620,6 @@ id = "linux-videos"
 until = "linux-ffmpeg"
 question = "Unter Linux liest BDStyler keines meiner Videos. Was soll ich tun?"
 answer = "Installieren Sie zuerst ffmpeg, falls es fehlt: `sudo apt install ffmpeg` oder das Paket Ihrer Distribution. Auf den meisten Systemen, die neuer sind als Ubuntu 22.04 und Debian 12, kann BDStyler {version} es auch dann nicht verwenden: Jeder Titel bleibt **? nicht analysiert**. Bis eine neue Version diesen Fehler behebt, genügen [ein Befehl und eine Einstellung](page:download#install-linux). Sind schon Videos in Ihrem Projekt, wählen Sie danach jeden Titel aus und klicken auf **Erneut analysieren**."
-more = "guide:02-installing#linux"
 
 [[faq.groups.list]]
 id = "internet"

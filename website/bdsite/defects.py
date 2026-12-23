@@ -13,11 +13,11 @@ from typing import Any
 
 #: The first version without each defect; empty as long as there is none.
 FIXED_IN = {
-    # On most recent Linux systems, the packages read no video: the application makes the ffmpeg of
-    # the system load its own libraries, which are older. The guide warns about it as well (its
-    # chapters 2 and 11), and so do the known limits (chapter 10 of the advanced guide) and the
-    # README of the repository.
-    "linux-ffmpeg": "",
+    # Before this version, the packages read no video on most recent Linux systems: the application
+    # made the ffmpeg of the system load its own libraries, which are older. The guide (chapters 2
+    # and 11), the known limits (chapter 10 of the advanced guide) and the README of the repository
+    # name this version, for those who still have an older one.
+    "linux-ffmpeg": "2.1.3",
 }
 
 

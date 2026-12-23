@@ -281,10 +281,8 @@ until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only c
 * **Linux**: `sudo apt install ./bdstyler_<version>_amd64.deb ffmpeg` installs ffmpeg and BDStyler, with
   its entry in the menu and the `bdstyler` and `bdstyler-cli` commands, and tells the file manager that
   BDStyler opens `.bdstyler` projects and `.bdtemplate` templates. Elsewhere, unpack the archive and start
-  `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your desktop. **On most
-  recent Linux systems, BDStyler reads no video** until you do
-  [one more step](docs/user-guide/en/02-installing.md#linux): its packages make the ffmpeg of the system
-  load the libraries of BDStyler, which are older.
+  `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your desktop. Before
+  2.1.3, BDStyler cannot use the ffmpeg of most recent Linux systems.
 * **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases since 0.7.0):
   a disc of the videos of the phone, and, from 0.17.0 on, an **editor of `.bdstyler` projects**. For a quick disc, choose up
   to 8 videos and a template, change the name of the disc and the texts of its menus: the phone compiles

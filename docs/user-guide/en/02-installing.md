@@ -69,22 +69,7 @@ and ffmpeg. Your file manager then opens `.bdstyler` and `.bdtemplate` files wit
 **Other distributions**: unpack the `.tar.gz` archive and start `BDStyler/BDStyler`. It uses the graphics
 libraries of your desktop (OpenGL, EGL, X11 or Wayland).
 
-> [!WARNING]
-> **On a recent Linux, one more step.** On most systems newer than Ubuntu 22.04 and Debian 12 (Ubuntu 24.04,
-> Linux Mint 22, Debian 13, Fedora, Arch…), BDStyler cannot use the ffmpeg of the system, because it makes
-> ffmpeg load the libraries of BDStyler, which are older. The videos show **? not analyzed**, and **Check**,
-> in the preferences, answers for example **✗ ffmpeg: failed (code 1)**. Until a new version corrects this
-> defect, copy this command, paste it into a terminal and press **Enter**:
->
-> ```bash
-> mkdir -p ~/bdstyler-ffmpeg; printf '#!/bin/sh\nunset LD_LIBRARY_PATH\nexec /usr/bin/${0##*/} "$@"\n' | tee ~/bdstyler-ffmpeg/ffmpeg > ~/bdstyler-ffmpeg/ffprobe; chmod +x ~/bdstyler-ffmpeg/*
-> ```
->
-> The command makes a folder named `bdstyler-ffmpeg` in your home folder, with two small files that start
-> the ffmpeg of the system without the libraries of BDStyler. Choose this folder in the preferences, as
-> [Telling BDStyler where ffmpeg is](#telling-bdstyler-where-ffmpeg-is) explains. If you have already added
-> videos, select each title and click **Analyze again** on the **Title** tab. On an Arm computer, Ubuntu
-> 24.04 to 26.04, Debian 13 and Fedora 45 do not need this step; where it is not needed, it changes nothing.
+Before 2.1.3, BDStyler cannot use the ffmpeg of most recent Linux systems.
 
 ## Installing ffmpeg
 
@@ -115,8 +100,7 @@ the path.
 ### On Linux
 
 The command given above, in the section [Linux](#linux), installs ffmpeg along with BDStyler. Otherwise:
-`sudo apt install ffmpeg`, or the package of your distribution. On a recent Linux, the extra step described
-in that section is needed as well. On Fedora, take the [full ffmpeg of RPM
+`sudo apt install ffmpeg`, or the package of your distribution. On Fedora, take the [full ffmpeg of RPM
 Fusion](https://rpmfusion.org/Howto/Multimedia): the package of Fedora, `ffmpeg-free`, does not have
 libx264.
 
