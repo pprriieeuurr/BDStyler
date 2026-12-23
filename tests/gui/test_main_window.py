@@ -491,6 +491,7 @@ class TestPlayback:
     ) -> None:
         scene = self.start(window)
         assert self.message(window).startswith("Simulation : flèches et Entrée dans les menus")
+        assert "Début pour le Top Menu" in self.message(window)  # the Home key, as named on it
         scene.keyPressEvent(key(Qt.Key.Key_Return))  # "Lire le film", the default button
         state = scene.playback()
         assert state is not None and state.screen is Screen.MOVIE
@@ -512,7 +513,7 @@ class TestPlayback:
         scene.keyPressEvent(key(Qt.Key.Key_End))
         state = scene.playback()
         assert state is not None and state.screen is Screen.STOPPED
-        assert scene.playback_texts() == ["Lecture arrêtée", "Origine : Top Menu"]
+        assert scene.playback_texts() == ["Lecture arrêtée", "Début : Top Menu"]
         scene.keyPressEvent(key(Qt.Key.Key_Home))
         assert scene.playback() is None and scene.simulation_focus() == "btn-play"
         assert self.message(window) == "Top Menu → menu « Menu principal »"

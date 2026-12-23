@@ -899,7 +899,7 @@ class ModernWindow(MainWindow):
     def _simulation_keys(self) -> str:
         # Shorter: the status bar of this interface holds the view buttons and the zoom too.
         return tr(
-            "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+            "F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : chapitres · "
             "Fin : fin du titre"
         )
 

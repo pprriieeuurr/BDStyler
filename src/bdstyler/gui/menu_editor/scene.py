@@ -919,8 +919,8 @@ def _end_rubber_band(view: QGraphicsView) -> None:
 def _playback_keys(state: Playback) -> str:
     """The keys that act on what the player shows instead of the menu (simulation)."""
     if state.screen is Screen.MOVIE:
-        return tr("Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu")
-    return tr("Origine : Top Menu")
+        return tr("Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Début : Top Menu")
+    return tr("Début : Top Menu")
 
 
 # ---------------------------------------------------------------------------
