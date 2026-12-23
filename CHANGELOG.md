@@ -23,8 +23,8 @@ in what is written on a disc.
   the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
   end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
   still copied as it is written. Both rows also show a name that looks like HTML (`<b>`, which Linux and
-  macOS accept in a name) as it is written. The lines that are still followed ([SECURITY](SECURITY.md))
-  have the same defect, and get the fix in their next release.
+  macOS accept in a name) as it is written. The 2.0, 1.6, 1.5 and 1.4 lines have the fix in 2.0.2, 1.6.4,
+  1.5.5 and 1.4.9.
 
 ## 2.1.0 — 2026-12-22
 
@@ -77,6 +77,32 @@ The project file stays at **schema 7** and the `.bdtemplate` file does not chang
 and the templates that 2.1.0 saves. It does not read the links of 2.1.0: in 2.0, a new project made from
 a template takes the copies that the template keeps. Installed over 2.0, 2.1.0 replaces it and keeps its
 preferences and templates.
+
+## 2.0.2 — 2026-12-23
+
+The fixes for those who stay on 2.0: the line receives the fixes of the later versions until
+2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). They are those of 2.1.0,
+**a security fix first**, for the music of the menus, and the one of 2.1.1, for long file names. The project
+file and the `.bdtemplate` file do not change, and the discs are the same, but a music in an unusual format
+is now refused.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written.
+* **Names and paths show as they are written**, even those that look like HTML, in the tool tips, in both of
+  these rows and in the **Burn the disc** window.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
 
 ## 2.0.1 — 2026-12-22
 
@@ -566,6 +592,32 @@ and 1.4).
   added two menus, "Grid" turned itself on and off): it runs once. 1.4.0 does it, and the earlier 1.x
   versions have the same code.
 
+## 1.6.4 — 2026-12-23
+
+The fixes for those who stay on 1.6: the line receives the fixes of the later versions until
+2026-12-29, one week after the publication of 2.0.0 ([SECURITY](SECURITY.md)). They are those of 2.1.0,
+**a security fix first**, for the music of the menus, and the one of 2.1.1, for long file names. The project
+file and the `.bdtemplate` file do not change, and the discs are the same, but a music in an unusual format
+is now refused.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written.
+* **Names and paths show as they are written**, even those that look like HTML, in the tool tips, in both of
+  these rows and in the **Burn the disc** window.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
+
 ## 1.6.3 — 2026-12-22
 
 The fixes for those who stay on 1.6: the line receives the fixes of the later versions until
@@ -857,6 +909,32 @@ written differently in two cases only: a copied video made with open GOPs has it
 pictures that open them, where they were on IDR pictures (or the copy was refused), and a forced copy of
 a video that starts on an I picture that is not an IDR picture starts on an IDR picture, which stopped
 the compilation before.
+
+## 1.5.5 — 2026-12-23
+
+The fixes for those who stay on 1.5: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). They are those of 2.1.0,
+**a security fix first**, for the music of the menus, and the one of 2.1.1, for long file names. The project
+file and the `.bdtemplate` file do not change, and the discs are the same, but a music in an unusual format
+is now refused.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written.
+* **Names and paths show as they are written**, even those that look like HTML, in the tool tips, in both of
+  these rows and in the **Burn the disc** window.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
 
 ## 1.5.4 — 2026-12-22
 
@@ -1210,6 +1288,32 @@ It has **never run on a phone**: its new choices are held by the tests of its ed
 integration checks, through qemu, that the ffmpeg of its APK has the decoders (`dvdsub`, `dvbsub`), the
 filters (`format`, `premultiply`, `unpremultiply`, `scale`, `pad`, `settb`, `setpts`), the `png` encoder and
 the `image2` muxer that the conversion of DVD and DVB pictures needs.
+
+## 1.4.9 — 2026-12-23
+
+The fixes for those who stay on 1.4: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). They are those of 2.1.0,
+**a security fix first**, for the music of the menus, and the one of 2.1.1, for long file names. The project
+file and the `.bdtemplate` file do not change, and the discs are the same, but a music in an unusual format
+is now refused.
+
+### Fixed
+
+* **The music of a menu is read only as a sound.** A file named and begun like a sound can be a list that
+  sends ffmpeg to other files of the computer, which a template received from someone else could carry. The
+  music of a menu is now read first with ffmpeg restricted to formats that hold their sound, and refused if
+  that fails, before anything else reads it. Video files used as a music (MP4, MKV, AVI, MPEG, FLV) are
+  still read; a music in an unusual format is refused with a message, to be converted to FLAC or MP3.
+* **A long file name no longer widens the panel that shows it.** Files are often named in one long word
+  (`Holiday.2026.Episode.03.The.Lighthouse.1080p.BluRay.x265.mkv`). The **File** row of a title, and that of
+  the music of a menu, asked for room for the whole of it: the panel then scrolled sideways, and the right
+  end of its fields was out of view. Such a name now takes several lines, and the name of a title's file is
+  still copied as it is written.
+* **Names and paths show as they are written**, even those that look like HTML, in the tool tips, in both of
+  these rows and in the **Burn the disc** window.
+* **`bdstyler-cli validate` no longer crashes** on a project with an SVG picture that holds text.
+* **Templates**: one that uses an identifier twice, or holds text that no file can store, is refused when it
+  is read; the pictures of your templates are found again when `BDSTYLER_CONFIG_DIR` is a relative path.
 
 ## 1.4.8 — 2026-12-22
 
