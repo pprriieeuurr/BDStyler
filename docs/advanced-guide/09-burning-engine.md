@@ -63,7 +63,7 @@ The careful speed comes from the trials on the BU40N (December 2026):
 * at its top speed, the drive answered "done" to the closing of the session after two minutes, and had
   recorded nothing; then it did not answer at all when asked to go on. Hence the careful speed, the
   question after the closing, and a closing asked again at the slowest speed when the answer is no;
-* asked for 4×, it refused the first sector of three BD-R ("write error", sense `3 0C 00`) while still
+* asked for 4×, it refused the first sector of three BD-Rs ("write error", sense `3 0C 00`) while still
   calling them blank. Written again at once at 2×, one took 40 minutes to close and differed from the image
   at sector 16, another could not be read at sector 0, and the closing of the third was stopped after 23
   minutes, the drive no longer answering. So a BD-R whose first write fails is **not written again**: you
@@ -160,7 +160,7 @@ box of the dialog (**Eject the disc at the end**). What the dialog adds is the r
 (`BurnDialog.verify_obstacle`): an ISO image (a folder's image is gone), a drive that was found, and a
 disc that has been looked at and holds something (`NOT_BLANK`, a closed BD-R, or `OVERWRITABLE`, a BD-RE
 that is not empty); a `BLANK`, `NO_DISC`, `NOT_READY` or unsupported disc, and the `UNKNOWN` of macOS, each
-give their own text in the tooltip of the grey button. While a check runs the dialog is **busy** like for a
+give their own text in the tooltip of the gray button. While a check runs the dialog is **busy** like for a
 burn: `is_running()` is true, so the window does not quit under it, and no look at the drive starts. A stop, or closing the dialog, stops the check at once and without a question: unlike a
 burn, nothing is lost. It saves none of the remembered choices (burner, speed, ejection) that a burn saves.
 
@@ -209,14 +209,14 @@ one image.
    starts, the burner, the speed and the ejection are remembered, and for the first copy only. The
    ejection forced between two copies (`eject=True` unless the copy is the last) is not what is saved.
 2. **After a copy that was closed**, the dialog is *waiting*: the series has a fresh `MediaChange` for the
-   media id of the disc burned (`BurnReport.media_id`), the drive box is grey (the copies are burned on one
+   media id of the disc burned (`BurnReport.media_id`), the drive box is gray (the copies are burned on one
    burner), and the looks at the drive go on, every 2 seconds, **on that drive only**.
 3. **Every look is told to the series** (`Series.seen`), whatever it shows: the proof is in a look at the open
    tray, which would be lost if only the looks that show a blank disc were counted. The disc is the next
    one when `next_disc_ok` says so (the proof above, and a disc that can be burned) and `obstacle()` is
    empty: the disc is large enough, and the series has seen the change. While the proof is missing,
    `obstacle()` says `why_not_next` (*The disc in the burner was not changed…*), which is also the tooltip
-   of the grey **Burn copy 2 of 3** button, and the burn does not start, by a click either.
+   of the gray **Burn copy 2 of 3** button, and the burn does not start, by a click either.
 4. **A BD-RE that holds data** goes through the same question as for a single burn
    (`confirm_overwrite`), and the dialog never answers it. If the user says no, nothing is written and the
    series calls `await_another`: a new `MediaChange`, so that the same disc is not asked about every two
@@ -228,7 +228,7 @@ one image.
 6. **The image of a disc folder** is written by the first copy (`TemporaryImage.build`), burned again by
    the next ones with the whole progress bar (it is there already), and erased when the series ends,
    whatever the end.
-7. **macOS**: the look is `UNKNOWN`, which `MediaChange` never takes for a change: **Copies** is grey and the
+7. **macOS**: the look is `UNKNOWN`, which `MediaChange` never takes for a change: **Copies** is gray and the
    series has one copy.
 
 The tests play the hand that changes the disc by putting a new `SimulatedDrive` in the machine

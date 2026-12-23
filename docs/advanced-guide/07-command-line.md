@@ -341,7 +341,7 @@ not a check of the project: it is made when the cues are read, so `compile` prin
 ### The sound has no option
 
 The **AC-3 bit rate** of the disc, the **loudness** of the disc (**Normalize the volume**, since 1.3.0, see
-[Loudness normalisation](02-video-and-audio.md#loudness-normalisation)) and the **original sound** of a track
+[Loudness normalization](02-video-and-audio.md#loudness-normalization)) and the **original sound** of a track
 (experimental, see
 [Keeping the original sound](02-video-and-audio.md#keeping-the-original-sound-experimental)) are settings
 of the project file, `disc.ac3_bit_rate`, `disc.normalize_loudness` and the `audio_mode` of each audio track

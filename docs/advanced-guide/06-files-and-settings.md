@@ -37,7 +37,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   deinterlacing of each title (`auto`, what a title without the choice does), schema 5 to 6 adds the look of
   the subtitles (a project that had none gets the look that every disc had), and schema 6 to 7 adds the
   effects of the elements (none of them is on) and changes what the rotation of a shape means: a shape now
-  turns about the centre of its box, so a shape that was turned by a quarter gets the box that draws the
+  turns about the center of its box, so a shape that was turned by a quarter gets the box that draws the
   same picture, and a rectangle or an ellipse, which ignored its rotation, loses it
   ([the project file](../reference/project-file.md#a-turned-shape)); the menus of an older project are drawn
   as they were, to the pixel. A project from a later version of BDStyler is refused, with a message that
@@ -49,7 +49,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
     the subtitles (below) when 2.0.0b3 had already given it to the effects of the elements, which went to
     schema 7 when the two lines met. A shape of a schema 6 file that carries `gradient` or `shadow` was
-    written by 2.0.0b3: the migration to schema 7 leaves it as it is, since it turns about the centre of its
+    written by 2.0.0b3: the migration to schema 7 leaves it as it is, since it turns about the center of its
     box already. **Releases 1.5 and 1.6 open a file of 2.0.0b3** (it says schema 6, which they know)
     **and know none of its effects: they drop them when they save it again**, without a word, so such a file
     is to be opened by 2.0.0rc1 or later, which saves it as schema 7.

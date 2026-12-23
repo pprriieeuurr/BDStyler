@@ -436,7 +436,7 @@ Warnungen in ihrem Protokoll, nicht in den Prüfungen davor; ein Ton, der sich n
 bekommt keine Verstärkung, und eine AC-3-Spur, die das Kästchen erneut kodiert, bleibt erneut kodiert.
 
 Der Pegel wurde per Softwaremessung geprüft, auf etwa 1 LU genau, und wurde **noch nicht auf einem Player
-ausprobiert**. [Einzelheiten](../../advanced-guide/02-video-and-audio.md#loudness-normalisation) (auf
+ausprobiert**. [Einzelheiten](../../advanced-guide/02-video-and-audio.md#loudness-normalization) (auf
 Englisch).
 
 ### Untertitel

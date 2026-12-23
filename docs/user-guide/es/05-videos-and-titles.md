@@ -426,7 +426,7 @@ advertencias de su registro, no en las comprobaciones previas; un sonido que no 
 ganancia, y una pista AC-3 que la casilla codifica de nuevo sigue codificada de nuevo.
 
 El nivel se verificó con una medición por software, a unos 1 LU, y **todavía no se ha probado en un
-reproductor**. [Detalles](../../advanced-guide/02-video-and-audio.md#loudness-normalisation) (en inglés).
+reproductor**. [Detalles](../../advanced-guide/02-video-and-audio.md#loudness-normalization) (en inglés).
 
 ### Subtítulos
 

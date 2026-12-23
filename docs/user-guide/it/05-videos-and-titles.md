@@ -427,7 +427,7 @@ può misurare non riceve nessun guadagno, e una traccia AC-3 che la casella codi
 codificata di nuovo.
 
 Il livello è stato verificato con una misura software, entro circa 1 LU, e **non è ancora stato provato su
-un lettore**. [Dettagli](../../advanced-guide/02-video-and-audio.md#loudness-normalisation).
+un lettore**. [Dettagli](../../advanced-guide/02-video-and-audio.md#loudness-normalization).
 
 ### Sottotitoli
 

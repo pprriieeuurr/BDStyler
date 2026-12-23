@@ -43,7 +43,7 @@ again would drop what the release does not know.
 | 5 | 1.3 and 1.4; 2.0.0b1 and 2.0.0b2 | the deinterlacing of a title and the field order of its video, and with them the video format of the disc, the AC-3 bit rate, the normalization of the loudness, the original sound of a track and the average frame rate of a video |
 | 6 | 1.5 and 1.6 | the look of the subtitles: `subtitle_outline`, `subtitle_margin`, `subtitle_box` and `subtitle_font` for the disc, `color`, `size`, `offset_ms`, `forced` and `keep_styles` for each subtitle track |
 | 6 | 2.0.0b3 only | **another content under the same number**: the effects of the elements and the shapes turned by any angle, without the look of the subtitles ([below](#the-files-of-200b3)) |
-| 7 | 2.0.0rc1 and the releases after it | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the centre of their box, and the look of the subtitles of schema 6 |
+| 7 | 2.0.0rc1 and the releases after it | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the center of their box, and the look of the subtitles of schema 6 |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
@@ -65,7 +65,7 @@ subtitles. A file that it saved says schema 6, holds the effects, and has none o
 
 * **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7. The migration
   leaves as they are the shapes that carry `gradient` or `shadow` (2.0.0b3 wrote those fields in every
-  shape, and turned its shapes about their centre as schema 7 does); the look of the subtitles is read with
+  shape, and turned its shapes about their center as schema 7 does); the look of the subtitles is read with
   its defaults.
 * **1.5 and 1.6** open it too, since it says schema 6, but they know none of the effects: what they save has
   none of them. Nor do they read the rotation as 2.0.0b3 does: a shape turned by `90` or `270` fills its
@@ -158,7 +158,7 @@ Either a stream of the video (`stream_index`) or a subtitle file (`path`), never
 | `size` | `"small"`, `"normal"`, `"large"`, `null` | `null` | the height of the letters of this track, in place of `subtitle_size` of the disc; `null` is the disc's. The outline, the box padding and the margins are those of the size chosen. Same rules and same version as `color`. Not tried on a player |
 | `offset_ms` | integer | `0` | a time shift of the whole track, in milliseconds: a positive number delays it, a negative one advances it, at most `3600000` either way. It applies to every kind of track on the disc: a subtitle file, a text stream of the video, a DVD or DVB picture track that the disc converts, and a PGS track that it copies. What the shift pushes before the start of the video or after its end is not burned, and the compilation says how many screens that is. `0` shows the track as the file or the video says. Since 1.5.0, schema 6, optional: a file without it is `0`; a value that is not a whole number is refused with its path (`titles[0].subtitle_tracks[1].offset_ms`), and so is a number above an hour either way (the path is then that of the track, `titles[0].subtitle_tracks[1]`, and the message names `offset_ms`). Not tried on a player |
 | `forced` | true / false | `false` | marks every subtitle of the track as a *forced* subtitle: the object of every picture that BDStyler writes for the track carries the forced flag of the Blu-ray subtitle format. It is set when a video is imported from a text or a picture (DVD, DVB) stream that the file says is forced, and when a subtitle file is added whose name has a `forced` word after its title (`film.forced.fr.srt`, `film.fr.forced.srt`, `film.forced.pt-BR.srt`; `The.Forced.Hand.fr.srt` is not). A PGS track that is copied from the video keeps the flags of its own pictures, so the field changes nothing for it and the plan says so (`title.subtitle_forced_ignored`). **Experimental**: whether a player shows a forced track while the subtitles are off depends on the subtitle stream it keeps selected, which BDStyler does not control. Since 1.5.0, schema 6, optional: a file without it is `false`; a value that is not true or false is refused with its path (`titles[0].subtitle_tracks[1].forced`). Never tried on a player |
-| `keep_styles` | true / false | `false` | an ASS or SSA track (a `.ass` or `.ssa` file, or a stream of the video whose codec is `ass` or `ssa`) is drawn with the **colors and the places that its file says** instead of the look of the disc: the color of its styles and of its colour tags, its alignments, its margins and its `\pos` points, all scaled from the picture of the script (`PlayResX` × `PlayResY`) to the picture of the disc, 1920×1080 or 1280×720, and never nearer to an edge than the margins of the disc. The letters are opaque, the outline stays black, and the color chosen for the disc or for the track is not used. Not kept: transparency, outline and shadow colors, fonts and sizes, moves, fades, karaoke, drawings, rotation and scaling. A track of another kind (an SRT or WebVTT file, a text stream that is not ASS, a PGS or a DVD or DVB picture track) has no styles to keep: the choice changes nothing and the plan says so (`title.subtitle_keep_styles_ignored`). **Experimental**: the track is written with a palette of up to 254 colors for each screen, which no player was tried with. Since 1.5.0, schema 6, optional: a file without it is `false`; a value that is not true or false is refused with its path (`titles[0].subtitle_tracks[1].keep_styles`). Never tried on a player |
+| `keep_styles` | true / false | `false` | an ASS or SSA track (a `.ass` or `.ssa` file, or a stream of the video whose codec is `ass` or `ssa`) is drawn with the **colors and the places that its file says** instead of the look of the disc: the color of its styles and of its color tags, its alignments, its margins and its `\pos` points, all scaled from the picture of the script (`PlayResX` × `PlayResY`) to the picture of the disc, 1920×1080 or 1280×720, and never nearer to an edge than the margins of the disc. The letters are opaque, the outline stays black, and the color chosen for the disc or for the track is not used. Not kept: transparency, outline and shadow colors, fonts and sizes, moves, fades, karaoke, drawings, rotation and scaling. A track of another kind (an SRT or WebVTT file, a text stream that is not ASS, a PGS or a DVD or DVB picture track) has no styles to keep: the choice changes nothing and the plan says so (`title.subtitle_keep_styles_ignored`). **Experimental**: the track is written with a palette of up to 254 colors for each screen, which no player was tried with. Since 1.5.0, schema 6, optional: a file without it is `false`; a value that is not true or false is refused with its path (`titles[0].subtitle_tracks[1].keep_styles`). Never tried on a player |
 
 ### media
 
@@ -257,7 +257,7 @@ opaque shows its outline through.
 | `stroke_color` | color | `"#00000000"` | the color of its outline |
 | `stroke_width` | integer | `0` | the thickness of its outline; `0`: none |
 | `corner_radius` | integer | `0` | rounded corners, for `"rectangle"` and `"speech_bubble"` |
-| `rotation` | integer | `0` | how far the shape is turned about the centre of its `rect`, in degrees, clockwise, from 0 to 359 (schema 7; before: `0`, `90`, `180` or `270`). See [below](#a-turned-shape) |
+| `rotation` | integer | `0` | how far the shape is turned about the center of its `rect`, in degrees, clockwise, from 0 to 359 (schema 7; before: `0`, `90`, `180` or `270`). See [below](#a-turned-shape) |
 | `gradient` | true / false | `false` | `true`: the inside of the shape goes from `fill` to `gradient_color` (schema 7) |
 | `gradient_color` | color | `"#1E3A8ACC"` | the color at the end of the gradient (schema 7) |
 | `gradient_angle` | integer | `90` | the direction of the gradient, in degrees, clockwise, from 0 to 359: `0` from left to right, `90` from top to bottom (schema 7). It is counted from the shape: the gradient turns with it |
@@ -270,13 +270,13 @@ their opacity: a gradient to a transparent color fades out.
 
 #### a turned shape
 
-A shape is made in its `rect`, as if it were not turned, then turned as a whole about the centre of that
+A shape is made in its `rect`, as if it were not turned, then turned as a whole about the center of that
 `rect`. The `rect` itself does not turn: a turned shape may go beyond it, and what goes beyond the menu is
 not drawn.
 
 A shape turned by `90` or `270` covers the box that its `rect` becomes when it is turned with it: `width`
 and `height` exchanged, its corner at `x + (width - height) // 2` and `y + (height - width) // 2` (`//`
-rounds down: the box stays on whole pixels, and its centre moves by half a pixel when the two sides differ
+rounds down: the box stays on whole pixels, and its center moves by half a pixel when the two sides differ
 by an odd number). **That box is the one by which the shape is placed**: the editor keeps it inside the
 menu, snaps it, aligns it and shows its frame. At any other angle, and for every other element, the box
 that places an element is its `rect`. A shadow, the outline of a text and the points of a shape turned by
@@ -296,7 +296,7 @@ rectangle or an ellipse ignored its `rotation`. When such a file opens (the migr
 each shape turned by a quarter gets the `rect` that draws the same picture (the box above, worked out the
 other way), and a rectangle or an ellipse a `rotation` of `0`. A shape that carries `gradient` or `shadow`
 is left as it is: only 2.0.0b3 wrote those fields in a schema 6 file, and it turned its shapes about
-their centre already ([the schemas](#the-schemas)).
+their center already ([the schemas](#the-schemas)).
 
 #### shadow
 

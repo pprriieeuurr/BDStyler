@@ -424,7 +424,7 @@ avertissements de son journal, et non dans les vérifications qui la précèdent
 être mesuré ne reçoit aucun gain, et une piste AC-3 que la case encode à nouveau reste encodée à nouveau.
 
 Le niveau a été vérifié par une mesure logicielle, à environ 1 LU près, et **n'a pas encore été essayé
-sur un lecteur**. [Détails](../../advanced-guide/02-video-and-audio.md#loudness-normalisation) (en
+sur un lecteur**. [Détails](../../advanced-guide/02-video-and-audio.md#loudness-normalization) (en
 anglais).
 
 ### Sous-titres

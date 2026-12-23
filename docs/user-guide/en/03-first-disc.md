@@ -1,7 +1,7 @@
 # 3. Your first disc, step by step
 
 This chapter makes a complete disc in one sitting: a film with a main menu and a menu of six chapters,
-from the **Movie** template. Count a few minutes of work, then the time that BDStyler needs to convert
+from the **Movie** template. Allow a few minutes of work, then the time that BDStyler needs to convert
 the video (about as long as the video, often more) and to burn the disc (a few minutes for a small
 disc, up to an hour or more for a full one). The following chapters explain each step in depth.
 

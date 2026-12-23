@@ -63,7 +63,7 @@ How they are drawn:
   two colors are mixed with their opacity. It is cut into bands of one color each, one level of red,
   green, blue or opacity apart, or a pixel wide where the shape is too short for that: no finer gradient
   fits in the picture.
-* **A turned shape** is made in its box and turned as a whole about the centre of the box, border and
+* **A turned shape** is made in its box and turned as a whole about the center of the box, border and
   rounded corners with it. A quarter turn is drawn exactly, on whole pixels, as before the effects.
 * **What goes beyond the menu is cut** on the disc; the editor on the computer shows it around the menu.
   Nothing checks a shadow, an outline or the points of a turned shape: the

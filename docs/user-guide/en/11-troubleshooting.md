@@ -76,7 +76,7 @@ played as they were filmed. See [Making the disc](09-making-the-disc.md#encoding
 
 ## Making the disc
 
-### The Compile button stays grey
+### The Compile button stays gray
 
 A line marked ✗ in the **Checks** blocks the disc: read it and fix what it says. The most frequent ones
 are listed in [Making the disc](09-making-the-disc.md#the-checks).

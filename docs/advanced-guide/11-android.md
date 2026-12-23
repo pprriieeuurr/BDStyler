@@ -110,7 +110,7 @@ alone, one operation each, and undone by going back to a copy made before.
   text of an AC-3 track that would be copied says that it is **encoded again to set the volume** once the
   setting is on, as the plan does. The plan and the writer are those of the computer, so a phone that
   compiles a project with the setting measures each sound with `ebur128`, the filter of its own ffmpeg, then
-  applies a constant gain, as a computer does ([Loudness normalisation](02-video-and-audio.md#loudness-normalisation)).
+  applies a constant gain, as a computer does ([Loudness normalization](02-video-and-audio.md#loudness-normalization)).
   **No phone has measured or compiled a sound this way**: the CI of the application lists neither the
   `ebur128` filter nor the `volume` one of the ffmpeg it builds, as it does the filters above.
 * **The look of the subtitles (#10, since 1.5.0)**: the **Disc** tab has a **Subtitle outline** and a

@@ -64,9 +64,9 @@ precision), **not tried on a player**. What a player does with that sound (its o
 No player has played a **disc with a look of its own for its subtitles** (since 1.5.0): a **box behind the
 text** (**experimental**: the picture of each subtitle is bigger, and its black is a partial opacity of the
 stream's palette, two things that no player was tried with), the thick outline, a margin of 60 or 120 pixels
-instead of 72, a colour and a size for one track. The pictures of the written streams were **read back by
+instead of 72, a color and a size for one track. The pictures of the written streams were **read back by
 software** (ffmpeg takes each track out of the clip, `bdmvkit.pgs.decode` reads it): the box, the outline,
-the margin, the colours and the sizes are where the project put them, and the plan says that the box is
+the margin, the colors and the sizes are where the project put them, and the plan says that the box is
 experimental; what a player or a television does with them is not known. A **low** margin (60 pixels, 5.6 %
 of the height) may be cut off by a television that overscans (the title safe area, 54 pixels, is what the
 numbers stay inside with the fonts that BDStyler draws with by default; a font of your own may need more
@@ -154,7 +154,7 @@ windows were not changed.
   was tried above 23.976 played its discs only in part, without the checklist; a **change of speed** (a 25 fps video slowed to 23.976, about 4 % longer, its sound with it),
   which would have to move every chapter, subtitle and duration of the title with it; and the interpolation
   of pictures (`minterpolate`), which took 12 times the length of the video to compute in a measurement and
-  leaves visible artefacts. A disc at 25 and a disc at 29.97 frames per second (1080i with whole pictures) were
+  leaves visible artifacts. A disc at 25 and a disc at 29.97 frames per second (1080i with whole pictures) were
   **played in part on one player** (a Panasonic DP-UB150, 2026-12-11: each disc started and its movie played
   with its subtitles, with no delay; the checklist has not been run). The dropping of a picture in two and the
   real fields built from a video at twice the rate were **not tried on a player**: the qualification disc has a
@@ -219,7 +219,7 @@ windows were not changed.
   floating point samples, or 7.1 at 24 bits. Those tracks are converted to AC-3 and the track says why.
   See [Sound](02-video-and-audio.md#what-becomes-of-each-track).
 * **Normalizing the loudness** (since 1.3.0, off by default,
-  [how it works](02-video-and-audio.md#loudness-normalisation)) brings the sound that BDStyler **encodes** to
+  [how it works](02-video-and-audio.md#loudness-normalization)) brings the sound that BDStyler **encodes** to
   -23 LUFS within about 1 LU, and no more than that. It was **verified by software measurement** (`ebur128`,
   about 1 LU of precision, on the clips of discs written for the tests) and **not tried on a player**. Its limits:
   * **One gain for the whole track.** The gain is constant: the loud and the quiet scenes of a film keep their
@@ -263,7 +263,7 @@ windows were not changed.
   of the PGS format on every picture. **Not tried on a player.** What the flag does is **not known**: a player
   may show a forced track while the subtitles are off, or not, and which subtitle track it keeps selected then
   is not something BDStyler chooses (the navigation is unchanged: only the track **At start** is shown for
-  sure). Measured: ffmpeg's PGS decoder honours the flag (`-forced_subs_only`). Found in a binary, not run:
+  sure). Measured: ffmpeg's PGS decoder honors the flag (`-forced_subs_only`). Found in a binary, not run:
   libbluray 1.3.4 prints *forced_on_flag not implemented*. Not run at all: VLC, ffmpeg's `bluray:` protocol and
   any player. A PGS track copied from a video keeps the flags it has
   ([Subtitles](03-subtitles.md#forced-subtitles), [BLURAY_MENUS.md](../BLURAY_MENUS.md)).
