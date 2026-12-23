@@ -386,7 +386,7 @@ def test_a_translation_is_compared_with_the_english_texts() -> None:
         ("en", "Click **File › Save as template**, then **Ctrl+Z**, **F5** or **Page Down**."),
         ("fr", "Cliquez sur **Fichier › Enregistrer comme modèle**, ou **Ctrl+Z**, **Pg Suiv**."),
         ("de", "**Datei**, **Strg+Z**, **Bild ab**"),
-        ("es", "**Archivo**, **Ctrl+Z**, **Av Pág**"),
+        ("es", "**Archivo**, **Ctrl+Z**, **AvPág**"),
         ("it", "**File**, **Ctrl+Z**, **Pag giù**"),
     ],
 )
