@@ -80,6 +80,7 @@ LANGUAGES = ("fr", "en", "de", "es", "it")
 PANELS = {
     # the right click of a menu of the panel on the left
     "act_rename_menu",
+    "act_duplicate_menu",
     "act_delete_menu",
     "act_set_main",
     # the right click of a title of the panel on the left (and the buttons of its settings)
@@ -329,7 +330,13 @@ class TestFileView:
         window._header.file_button.click()
         assert window._backstage_open() and backstage.current_page == HOME
         assert not window.statusBar().isVisible() and not window._toolbar.isVisible()
-        stopped = (window.act_add_text, window.act_undo, window.act_new_menu, window.act_simulation)
+        stopped = (
+            window.act_add_text,
+            window.act_undo,
+            window.act_new_menu,
+            window.act_duplicate_menu,
+            window.act_simulation,
+        )
         for action in stopped:
             assert not action.isEnabled(), action.text()
         assert window.act_save.isEnabled()
@@ -865,6 +872,67 @@ class TestPanels:
         assert chapters.name == "Scènes"
         right_click(window, listing, 1)["Supprimer"].trigger()
         assert [menu.id for menu in project.menus] == [main.id]
+
+    def test_a_menu_is_duplicated_by_the_right_click_and_by_the_command(
+        self, window: MainWindow
+    ) -> None:
+        project = window.document.project
+        main, chapters = project.menus
+        listing = window._navigation.menu_list
+        right_click(window, listing, 1)["Dupliquer"].trigger()
+        copied = project.menus[2]
+        assert [menu.name for menu in project.menus] == [main.name, "Chapitres", "Chapitres (2)"]
+        # the copy is open, its card chosen; the card of a new menu stays after the menus
+        scene = window.current_scene()
+        assert scene is not None and scene.menu_id == listing.current_id() == copied.id
+        assert window._menu_label.text() == "Menu 3 sur 3"
+        assert [listing.item(row).text() for row in range(listing.count())] == [
+            *(menu.name for menu in project.menus),
+            "Nouveau menu",
+        ]
+        window.act_duplicate_menu.trigger()  # the command: the menu shown
+        assert [menu.name for menu in project.menus][3:] == ["Chapitres (3)"]
+        window.act_undo.trigger()
+        window.act_undo.trigger()
+        assert project.menus == [main, chapters]
+        scene = window.current_scene()
+        assert scene is not None and scene.menu_id == main.id
+
+    def test_ctrl_d_in_the_list_of_menus_duplicates_the_menu_and_no_element(
+        self, window: MainWindow
+    ) -> None:
+        """Ctrl+D duplicates the selected elements everywhere else, as on the menu."""
+        window.activateWindow()
+        project = window.document.project
+        main, chapters = project.menus
+        elements = len(main.elements)
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids(["btn-play"])
+        listing = window._navigation.menu_list
+        listing.setFocus()
+        QTest.keyClick(listing, Qt.Key.Key_D, Qt.KeyboardModifier.ControlModifier)
+        assert [menu.name for menu in project.menus] == [
+            main.name,
+            f"{main.name} (2)",
+            chapters.name,
+        ]
+        assert len(main.elements) == elements
+        copied = project.menus[1]
+        assert listing.current_id() == copied.id and listing.hasFocus()
+        # on the card of a new menu there is none to duplicate, and no element either
+        scene = window.current_scene()
+        assert scene is not None and scene.menu_id == copied.id
+        scene.select_ids([copied.elements[-1].id])
+        listing.setCurrentRow(listing.count() - 1)
+        QTest.keyClick(listing, Qt.Key.Key_D, Qt.KeyboardModifier.ControlModifier)
+        assert len(project.menus) == 3 and len(copied.elements) == elements
+        # on the menu, the same keys duplicate the selected element
+        view = window.current_view()
+        assert view is not None
+        view.setFocus()
+        QTest.keyClick(view, Qt.Key.Key_D, Qt.KeyboardModifier.ControlModifier)
+        assert len(copied.elements) == elements + 1 and len(project.menus) == 3
 
     def test_the_right_click_of_a_title(
         self, qapp: QApplication, sample_project: Project, monkeypatch: pytest.MonkeyPatch

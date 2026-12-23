@@ -13,6 +13,16 @@ warning of the [README](README.md)).
 
 ## Unreleased
 
+### Added
+
+* **Duplicate a menu** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)): **Duplicate** in the
+  right-click menu of a menu in the left pane, **Duplicate menu** in the command search (and in the **Menu**
+  menu on a Mac), or **Ctrl+D** just after a click on the menu in the list. The copy comes right after its menu,
+  with a number after its name, and has all that it holds: background, music, guides, items and their groups,
+  navigation and default button. A button that leads to its own menu leads to the copy, the main menu stays
+  the same, and one **Undo** takes the copy away. In a project made from a template, the copy follows the
+  color schemes as its menu does.
+
 ### Fixed
 
 * **A drag right after a click** (to the system, a double click) moved the elements on the screen and saved
@@ -29,6 +39,10 @@ warning of the [README](README.md)).
   remove a guide lying on the edge of the menu. A guide now stays where it is until the mouse moves.
 * **F5 pressed during a drag** left the drag to be saved when the button was let go, while the menu was being
   simulated, at a place that was not shown. The simulation now gives the drag up, as **Esc** does.
+* **A menu duplicated on Android** (it could already be): a button that led to its own menu now leads to the
+  copy, the copy no longer becomes the main menu when the project named none, it follows the color schemes of
+  the template as its menu does, and a second copy gets the next number (**Menu (3)**) rather than the same
+  name twice.
 
 ## 2.2.0 — 2026-12-23
 

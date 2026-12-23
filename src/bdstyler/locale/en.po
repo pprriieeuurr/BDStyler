@@ -6896,6 +6896,10 @@ msgid "&Renommer le menu…"
 msgstr "&Rename menu…"
 
 #: bdstyler/gui/actions.py
+msgid "&Dupliquer le menu"
+msgstr "Dupl&icate menu"
+
+#: bdstyler/gui/actions.py
 msgid "&Supprimer le menu"
 msgstr "&Delete menu"
 
@@ -9209,7 +9213,7 @@ msgstr "Speech bubble"
 msgid "Bouton {number}"
 msgstr "Button {number}"
 
-#: bdstyler/gui/operations.py
+#: bdstyler/gui/operations.py bdstyler/gui/shell/project_menu.py
 msgid "Dupliquer"
 msgstr "Duplicate"
 
@@ -9290,6 +9294,10 @@ msgstr "Convert to the disc format"
 #, python-brace-format
 msgid "Menu {number}"
 msgstr "Menu {number}"
+
+#: bdstyler/gui/operations.py
+msgid "Dupliquer le menu"
+msgstr "Duplicate menu"
 
 #: bdstyler/gui/operations.py
 msgid "Analyser le titre"

@@ -10,6 +10,14 @@ hanno [un capitolo a sé](07-buttons.md).
   nell'elenco dei menu, a sinistra), aggiunge un menu vuoto.
 * Fai clic destro su un menu nel riquadro di sinistra: **Apri**, **Rinomina…** ed **Elimina** agiscono su
   di esso (**F2** e **Canc** rinominano ed eliminano il menu selezionato).
+* **Duplica**, nello stesso menu del clic destro (oppure **Ctrl+D** appena fatto clic sul menu nel riquadro
+  di sinistra), crea una copia del menu subito dopo di esso, con un numero dopo il nome (**Capitoli (2)**).
+  La copia ha tutto ciò che ha il menu: sfondo, musica, guide, elementi e gruppi, pulsanti, la loro
+  navigazione e il pulsante predefinito. Un pulsante che porta al proprio menu porta alla copia; gli altri
+  collegamenti non cambiano, e nulla porta alla copia finché non la scegli per un pulsante o per la
+  [fine di un titolo](05-videos-and-titles.md#riproduzione). Il menu principale resta lo stesso, e
+  **Ctrl+Z** toglie la copia. La [ricerca dei comandi](04-the-window.md#la-barra-del-titolo) propone il
+  comando come **Duplica il menu**.
 * **Imposta come menu principale**, nello stesso menu del clic destro, lo rende il **menu principale**:
   quello che il disco mostra all'avvio (a meno che un titolo non avvii il disco:
   [Video e titoli](05-videos-and-titles.md#riproduzione)), quello che il tasto **Top Menu** del

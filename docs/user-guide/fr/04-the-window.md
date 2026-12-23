@@ -58,8 +58,8 @@ elles pour donner plus de place à l'une.
 
 * **Menus** : chaque menu en petite image numérotée, le menu principal avec un ★ dans le coin de son image. Cliquez
   sur l'un d'eux pour l'ouvrir dans l'éditeur ; le bouton **+**, ou la carte **Nouveau menu**, en ajoute
-  un. Un clic droit sur un menu permet de l'ouvrir, de le renommer, de le supprimer ou d'en faire le menu
-  principal.
+  un. Un clic droit sur un menu permet de l'ouvrir, de le renommer, de le dupliquer, de le supprimer ou
+  d'en faire le menu principal.
 * **Titres & vidéos** : une ligne par titre, avec un point de couleur (expliqué dans
   [Vidéos et titres](05-videos-and-titles.md#lanalyse-dune-vidéo)), quelques mots quand sa vidéo est à
   convertir, en copie forcée ou inutilisable, sa durée et son nombre de chapitres ; le titre qui démarre

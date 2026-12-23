@@ -305,6 +305,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         tree.addMenuRequested.connect(self.new_menu)
         tree.addTitleRequested.connect(self.add_titles)
         tree.renameRequested.connect(self._rename_requested)
+        tree.duplicateRequested.connect(self.duplicate_menu)
         tree.deleteRequested.connect(self._delete_requested)
         tree.setMainMenuRequested.connect(self.set_main_menu)
         tree.analyzeRequested.connect(self.reanalyze_title)
@@ -1066,7 +1067,12 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         # the colors of all the menus, whichever one is shown
         has_menus = self._doc is not None and bool(self._doc.project.menus)
         self.act_palette.setEnabled(has_menus and not self._view_settings.simulation)
-        for action in (self.act_rename_menu, self.act_delete_menu, self.act_set_main):
+        for action in (
+            self.act_rename_menu,
+            self.act_duplicate_menu,
+            self.act_delete_menu,
+            self.act_set_main,
+        ):
             action.setEnabled(scene is not None)
         for action in (self.act_zoom_in, self.act_zoom_out, self.act_zoom_fit, self.act_zoom_100):
             action.setEnabled(scene is not None)
@@ -1106,6 +1112,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             *self.distribute_actions.values(),
             self.act_new_menu,
             self.act_rename_menu,
+            self.act_duplicate_menu,
             self.act_delete_menu,
             self.act_set_main,
             self.act_simulation,
@@ -1820,6 +1827,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
                     self.document, menu.id, "name", name.strip(), tr("Renommer le menu")
                 )
             )
+
+    def duplicate_menu(self, menu_id: str | None = None) -> None:
+        target = self._menu_id_or_current(menu_id)
+        if target is not None and self.document.project.get_menu(target) is not None:
+            ops.duplicate_menu(self.document, target)  # the menuAdded signal opens the copy
 
     def delete_menu(self, menu_id: str | None = None) -> None:
         target = self._menu_id_or_current(menu_id)

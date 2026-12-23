@@ -58,8 +58,8 @@ spazio a una.
 
 * **Menu**: ogni menu in una piccola immagine numerata, il menu principale con una ★ nell'angolo della sua immagine. Fai
   clic su uno per aprirlo nell'editor; il pulsante **+**, o la miniatura tratteggiata **Nuovo menu**, ne
-  aggiunge uno. Fai clic destro su un menu per aprirlo, rinominarlo o eliminarlo, o per impostarlo come
-  menu principale.
+  aggiunge uno. Fai clic destro su un menu per aprirlo, rinominarlo, duplicarlo o eliminarlo, o per
+  impostarlo come menu principale.
 * **Titoli & video**: una riga per titolo, con un pallino colorato (spiegato in
   [Video e titoli](05-videos-and-titles.md#lanalisi-di-un-video)), qualche parola quando il suo video è da
   convertire, in copia forzata o inutilizzabile, la sua durata e il suo numero di capitoli; il titolo che

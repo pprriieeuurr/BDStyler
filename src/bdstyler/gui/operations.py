@@ -25,10 +25,12 @@ from bdstyler.core.disc_choices import frame_rate_name, setting
 from bdstyler.core.disc_start import main_menu_start, starts_disc, title_start
 from bdstyler.core.groups import ReorderMode, fresh_group_ids, group_of, reordered, with_followers
 from bdstyler.core.media_import import Analysis, chapters_for, new_title, refreshed_fields
+from bdstyler.core.menu_copies import coloring_with_copy, copy_menu, copy_name
 from bdstyler.core.menu_scaling import MenuChange, scaling_changes
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import Change
 from bdstyler.core.slots import SlotRemoval, empty_slots, plan_slot_removal, video_fields
+from bdstyler.core.templates import infer_coloring
 from bdstyler.core.tracks import (
     moved,
     moved_at,
@@ -602,6 +604,41 @@ def add_menu(doc: ProjectDocument, name: str | None = None) -> str:
     menu = Menu(name=label, resolution=resolution)
     doc.undo_stack.push(AddMenuCommand(doc, menu))
     return menu.id
+
+
+def duplicate_menu(doc: ProjectDocument, menu_id: str) -> str:
+    """Puts a copy of the menu right after it (:mod:`bdstyler.core.menu_copies`), in one undo
+    step; returns its identifier. The main menu stays the one it was.
+    """
+    project = doc.project
+    source = doc.require_menu(menu_id)
+    names = [menu.name for menu in project.menus]
+    clone, ids = copy_menu(source, copy_name(source.name, names))
+    coloring = project.coloring or infer_coloring(project)  # found while the menus are as before
+    if coloring is not None:
+        coloring = coloring_with_copy(coloring, ids)
+    text = tr("Dupliquer le menu")
+    with doc.macro(text):
+        _before_the_menus_change(doc, coloring, text)
+        doc.undo_stack.push(AddMenuCommand(doc, clone, project.menus.index(source) + 1))
+    return clone.id
+
+
+def _before_the_menus_change(doc: ProjectDocument, coloring: Coloring | None, text: str) -> None:
+    """Pushes, in the undo step of a change of the list of menus, what keeps the disc and its
+    colors as they are. The main menu is named: while none is (or the one named is gone), it is
+    the first of the list, and a copy or another order would make another menu the main one.
+    ``coloring``, what the project records after the change, is recorded now (``None``: nothing
+    to record): a coloring that was only found again
+    (:func:`~bdstyler.core.templates.infer_coloring`) cannot be found once the menus have changed.
+    """
+    main = doc.project.main_menu()
+    if main is not None and doc.project.top_menu_id != main.id:
+        doc.undo_stack.push(SetFieldCommand.for_project(doc, "top_menu_id", main.id, text))
+    if coloring is not None:
+        command = SetFieldCommand.for_project(doc, "coloring", coloring, text)
+        if not command.changes_nothing:
+            doc.undo_stack.push(command)
 
 
 def delete_menu(doc: ProjectDocument, menu_id: str) -> None:

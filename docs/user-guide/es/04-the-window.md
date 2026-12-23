@@ -56,7 +56,8 @@ para dar más sitio a una.
 
 * **Menús**: cada menú en una pequeña imagen numerada; el menú principal lleva una ★ en la esquina de su imagen.
   Haz clic en uno para abrirlo en el editor; el botón **+**, o la tarjeta **Nuevo menú**, añaden otro. Haz
-  clic derecho en un menú para abrirlo, renombrarlo o eliminarlo, o para establecerlo como menú principal.
+  clic derecho en un menú para abrirlo, renombrarlo, duplicarlo o eliminarlo, o para establecerlo como menú
+  principal.
 * **Títulos y vídeos**: una línea por título, con un punto de color (explicado en
   [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)), unas palabras cuando su vídeo
   se va a convertir, se copia a la fuerza o no se puede usar, su duración y su número de capítulos; el

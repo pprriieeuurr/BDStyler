@@ -61,8 +61,8 @@ mehr Platz zu geben.
 
 * **Menüs**: jedes Menü als kleines nummeriertes Bild; in der Ecke des Bildes des Hauptmenüs steht ein ★. Klicken
   Sie auf eines, um es im Editor zu öffnen; die Schaltfläche **+** oder die Karte **Neues Menü** legt
-  eines an. Mit einem Rechtsklick auf ein Menü öffnen, umbenennen oder löschen Sie es oder legen es als
-  Hauptmenü fest.
+  eines an. Mit einem Rechtsklick auf ein Menü öffnen, umbenennen, duplizieren oder löschen Sie es oder
+  legen es als Hauptmenü fest.
 * **Titel & Videos**: eine Zeile je Titel, mit einem farbigen Punkt (erklärt in [Videos und
   Titel](05-videos-and-titles.md#die-analyse-eines-videos)), ein paar Worten (wenn sein Video zu
   konvertieren, erzwungen kopiert oder unbrauchbar ist), seiner Länge und der Zahl seiner Kapitel; der

@@ -73,6 +73,7 @@ _ICONS = {
     "act_appearance": "appearance_system",
     "act_new_menu": "menu_new",
     "act_rename_menu": "menu_rename",
+    "act_duplicate_menu": "duplicate",
     "act_delete_menu": "menu_delete",
     "act_set_main": "star",
     "act_add_text": "text",
@@ -263,6 +264,9 @@ class WindowActions(QMainWindow):
         # Menus
         self.act_new_menu = a(tr("&Nouveau menu"), window.new_menu)
         self.act_rename_menu = a(tr("&Renommer le menu…"), window.rename_menu)
+        # No key of its own: Ctrl+D duplicates the selected elements, and the menu in the list
+        # of the menus only (:class:`~bdstyler.gui.shell.sidebar.Sidebar`).
+        self.act_duplicate_menu = a(tr("&Dupliquer le menu"), window.duplicate_menu)
         self.act_delete_menu = a(tr("&Supprimer le menu"), window.delete_menu)
         self.act_set_main = a(tr("Définir comme menu &principal"), window.set_main_menu)
         self.act_add_text = a(
@@ -623,7 +627,13 @@ class WindowActions(QMainWindow):
 
         menu_menu = bar.addMenu(tr("&Menu"))
         menu_menu.addActions(
-            [self.act_new_menu, self.act_rename_menu, self.act_delete_menu, self.act_set_main]
+            [
+                self.act_new_menu,
+                self.act_rename_menu,
+                self.act_duplicate_menu,
+                self.act_delete_menu,
+                self.act_set_main,
+            ]
         )
         menu_menu.addSeparator()
         add_menu = menu_menu.addMenu(tr("&Ajouter"))

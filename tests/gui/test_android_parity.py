@@ -30,6 +30,7 @@ from bdstyler.core.disc_choices import (
 )
 from bdstyler.core.disc_start import title_start
 from bdstyler.core.subtitle_look import font_note
+from bdstyler.core.templates import build_template
 from bdstyler.gui import operations as ops
 from bdstyler.gui.chapter_menu_entry import chapter_menu_entry
 from bdstyler.gui.chapter_menu_ops import generate_chapter_menu, update_chapter_menu
@@ -724,6 +725,53 @@ def test_the_groups_of_a_duplicated_menu_are_those_of_a_duplicated_selection(
     ]
     assert shape[0] == shape[1]
     assert sorted(group for group in set(shape[0]) if group) == ["group 0", "group 1"]
+
+
+def without_random_ids(project: Project) -> Any:
+    """``project`` as written, each identifier of a menu, an element or a group replaced by what
+    it names first, the coloring included ("identifier:field").
+    """
+    ranks: dict[str, str] = {}
+    for number, menu in enumerate(project.menus):
+        ranks[menu.id] = f"menu {number}"
+        for rank, element in enumerate(menu.elements):
+            ranks.setdefault(element.id, f"element {number}.{rank}")
+            if element.group_id is not None:
+                ranks.setdefault(element.group_id, f"group {number}.{rank}")
+
+    def ranked(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {key: ranked(each) for key, each in value.items()}
+        if isinstance(value, list):
+            return [ranked(each) for each in value]
+        if not isinstance(value, str):
+            return value
+        owner, colon, field = value.partition(":")
+        if colon and owner in ranks:
+            return f"{ranks[owner]}:{field}"
+        return ranks.get(value, value)
+
+    return ranked(to_jsonable(project))
+
+
+@pytest.mark.parametrize("made", ["sample", "template"])
+def test_a_menu_duplicated_on_the_phone_and_on_the_computer_is_the_same(
+    qapp: QApplication, editor: ModuleType, grouped: Project, made: str
+) -> None:
+    if made == "sample":  # groups, a button that jumps to its menu, no main menu named
+        project = grouped
+        back = Action(kind=ActionKind.JUMP_MENU, menu_id=project.menus[0].id)
+        project.menus[0].elements[-1].actions.append(back)
+        project.top_menu_id = None
+    else:  # the colors of a template, which a version before 2.0 did not record
+        project = build_template("movie")
+        project.coloring = None
+    phone = editor.Editor(copy.deepcopy(project))
+    computer = ProjectDocument(project)
+    source = project.menus[0].id
+    ops.duplicate_menu(computer, source)
+    phone.apply("duplicate_menu", {"menu_id": source})
+    assert without_random_ids(phone.project) == without_random_ids(computer.project)
 
 
 # --------------------------------------------------------------------------- #

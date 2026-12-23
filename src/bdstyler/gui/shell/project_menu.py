@@ -27,6 +27,7 @@ def fill_context_menu(
     if kind == "menu":
         menu.addAction(tr("Ouvrir"), lambda: view.menuActivated.emit(identifier))
         menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("menu", identifier))
+        menu.addAction(tr("Dupliquer"), lambda: view.duplicateRequested.emit(identifier))
         menu.addAction(
             tr("Définir comme menu principal"),
             lambda: view.setMainMenuRequested.emit(identifier),

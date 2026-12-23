@@ -10,6 +10,13 @@ have [their own chapter](07-buttons.md).
   pane), adds an empty menu.
 * Right-click a menu in the left pane to **Open**, **Rename…** or **Delete** it (**F2** and **Del** rename
   and delete the selected one).
+* **Duplicate**, in the same right-click menu (or **Ctrl+D** just after a click on the menu in the left
+  pane), makes a copy of the menu right after it, with a number after its name (**Chapters (2)**). The copy
+  has all that the menu has: background, music, guides, items and groups, buttons, their navigation and the
+  default button. A button that leads to its own menu leads to the copy; the other links stay as they are,
+  so nothing leads to the copy until you choose it for a button, or for the
+  [end of a title](05-videos-and-titles.md#playback). The main menu stays the same, and **Ctrl+Z** takes the
+  copy away. The [command search](04-the-window.md#the-title-bar) lists the command as **Duplicate menu**.
 * **Set as main menu**, in the same right-click menu, makes it the **main menu**: the one the disc shows
   when it starts (unless a title starts the disc: [Videos and titles](05-videos-and-titles.md#playback)), the
   one the **Top Menu** key of the remote brings back, and the one "back to main menu" leads to. The main

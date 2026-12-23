@@ -10,6 +10,14 @@ tienen [su propio capítulo](07-buttons.md).
   en el panel izquierdo), añade un menú vacío.
 * Haz clic derecho en un menú del panel izquierdo para **Abrir**, **Renombrar…** o **Eliminar** ese menú
   (**F2** y **Supr** renombran y eliminan el menú seleccionado).
+* **Duplicar**, en ese mismo menú del clic derecho (o **Ctrl+D** nada más hacer clic en el menú en el panel
+  izquierdo), hace una copia del menú justo después de él, con un número detrás de su nombre (**Capítulos
+  (2)**). La copia tiene todo lo que tiene el menú: fondo, música, guías, elementos y grupos, botones, su
+  navegación y el botón predeterminado. Un botón que lleva a su propio menú lleva a la copia; los demás
+  enlaces no cambian, y nada lleva a la copia hasta que la elijas para un botón o para el
+  [final de un título](05-videos-and-titles.md#reproducción). El menú principal sigue siendo el mismo, y
+  **Ctrl+Z** quita la copia. La [búsqueda de comandos](04-the-window.md#la-barra-de-título) ofrece el
+  comando como **Duplicar el menú**.
 * **Establecer como menú principal**, en ese mismo menú del clic derecho, lo convierte en el **menú
   principal**: el que el disco muestra al iniciarse (salvo que un título inicie el disco:
   [Vídeos y títulos](05-videos-and-titles.md#reproducción)), el que vuelve a mostrar la tecla **Top

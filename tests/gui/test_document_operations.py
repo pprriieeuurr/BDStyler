@@ -9,9 +9,12 @@ from pathlib import Path
 
 import pytest
 
+from bdstyler.bdmv.plan import Destination, compile_project
 from bdstyler.core.alignment import AlignMode, Axis, enclosing
 from bdstyler.core.chapters import ChapterError, chapters_from_marks
 from bdstyler.core.disc_start import main_menu_start, title_start
+from bdstyler.core.palette import color_uses, use_variant
+from bdstyler.core.templates import build_template
 from bdstyler.gui import operations as ops
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument, get_by_path, set_by_path
@@ -29,6 +32,7 @@ from bdstyler.models import (
     ShapeKind,
     TextElement,
     Title,
+    to_jsonable,
     validate_project,
 )
 
@@ -903,6 +907,141 @@ class TestMenusAndTitles:
         assert len(doc.project.titles) == count
         doc.undo_stack.undo()
         assert doc.project.get_title(title_id) is not None
+
+
+class TestDuplicateMenu:
+    """``duplicate_menu``: a copy right after its menu, in one undo step, which changes neither
+    the main menu nor what the disc does.
+    """
+
+    def test_the_copy_comes_right_after_its_menu_with_the_next_free_number(
+        self, doc: ProjectDocument
+    ) -> None:
+        main, chapters = doc.project.menus
+        added: list[str] = []
+        doc.menuAdded.connect(added.append)
+        copy_id = ops.duplicate_menu(doc, main.id)
+        assert added == [copy_id]
+        assert [m.id for m in doc.project.menus] == [main.id, copy_id, chapters.id]
+        assert doc.require_menu(copy_id).name == f"{main.name} (2)"
+        # a copy of the copy, then another of the menu itself: the numbers go on
+        again = ops.duplicate_menu(doc, copy_id)
+        third = ops.duplicate_menu(doc, main.id)
+        assert [m.name for m in doc.project.menus] == [
+            main.name,
+            f"{main.name} (4)",
+            f"{main.name} (2)",
+            f"{main.name} (3)",
+            chapters.name,
+        ]
+        assert [m.id for m in doc.project.menus] == [
+            main.id,
+            third,
+            copy_id,
+            again,
+            chapters.id,
+        ]
+
+    def test_one_undo_step_which_undoes_all_of_it(self, doc: ProjectDocument) -> None:
+        before = to_jsonable(doc.project)
+        steps = doc.undo_stack.count()
+        copy_id = ops.duplicate_menu(doc, main_menu_id(doc))
+        assert doc.undo_stack.count() == steps + 1
+        assert doc.undo_stack.undoText() == "Dupliquer le menu"
+        after = to_jsonable(doc.project)
+        doc.undo_stack.undo()
+        assert to_jsonable(doc.project) == before and doc.project.get_menu(copy_id) is None
+        doc.undo_stack.redo()
+        assert to_jsonable(doc.project) == after
+        doc.undo_stack.undo()
+        assert to_jsonable(doc.project) == before
+
+    def test_the_copy_has_identifiers_and_groups_of_its_own(self, doc: ProjectDocument) -> None:
+        main = doc.project.menus[0]
+        for element in main.elements:
+            if element.id in ("btn-play", "btn-scenes"):
+                element.group_id = "buttons"
+        clone = doc.require_menu(ops.duplicate_menu(doc, main.id))
+        ids = {e.id for menu in (main, clone) for e in menu.elements}
+        assert len(ids) == len(main.elements) + len(clone.elements)
+        groups = {e.group_id for e in clone.elements if e.group_id is not None}
+        assert len(groups) == 1 and groups != {"buttons"}
+        assert [e.rect for e in clone.elements] == [e.rect for e in main.elements]
+        play, scenes, extras = clone.buttons()
+        assert play.navigation == Navigation(down=scenes.id)
+        assert scenes.navigation == Navigation(up=play.id, down=extras.id)
+        assert clone.default_button_id == play.id
+
+    def test_a_button_that_jumps_to_its_menu_jumps_to_the_copy(
+        self, doc: ProjectDocument, sample_media: Path
+    ) -> None:
+        main, chapters = doc.project.menus
+        back = Button(
+            id="btn-top",
+            label="Retour",
+            rect=Rect(800, 700, 300, 80),
+            actions=[Action(kind=ActionKind.JUMP_MENU)],  # the main menu
+        )
+        again = Button(
+            id="btn-again",
+            label="Encore",
+            rect=Rect(800, 800, 300, 80),
+            actions=[Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id)],
+        )
+        chapters.elements += [back, again]
+        doc.project.first_play = Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id)
+        clone = doc.require_menu(ops.duplicate_menu(doc, chapters.id))
+        jumps = [b.actions[0].menu_id for b in clone.buttons()[-2:]]
+        assert jumps == [None, clone.id]
+        assert again.actions[0].menu_id == chapters.id
+        assert doc.project.first_play.menu_id == chapters.id  # the disc starts as before
+        # the disc still compiles: the main menu first, then the chapters and their copy
+        plan = compile_project(doc.project)
+        assert [menu.source_id for menu in plan.menus] == [main.id, chapters.id, clone.id]
+        assert plan.menus[2].buttons[-1].jump == Destination.to_menu(3)
+        assert plan.menus[2].buttons[-2].jump == Destination.to_menu(1)
+        assert plan.first_play == Destination.to_menu(2)
+
+    @pytest.mark.parametrize("unnamed", [None, "gone"])
+    @pytest.mark.parametrize("copied", [0, 1])
+    def test_the_main_menu_stays_the_one_it_was(
+        self, doc: ProjectDocument, unnamed: str | None, copied: int
+    ) -> None:
+        """While no menu is named (or the one named is gone), the main menu is the first one, and
+        adding a menu would make it the main one.
+        """
+        main = doc.project.menus[0]
+        doc.project.top_menu_id = unnamed
+        ops.duplicate_menu(doc, doc.project.menus[copied].id)
+        assert doc.project.main_menu() is main and doc.project.top_menu_id == main.id
+        doc.undo_stack.undo()
+        assert doc.project.top_menu_id == unnamed
+
+    def test_the_colors_of_an_older_project_of_a_template_are_recorded(self, qapp: object) -> None:
+        """A project made from a template by a version that recorded no colors: they are found
+        by comparing the menus with the template, which a copy would make impossible. In this
+        template, a copy whose colors were not recorded would take other ones in one variant.
+        """
+        project = build_template("sport")
+        project.coloring = None
+        doc = ProjectDocument(project)
+        before = to_jsonable(project)
+        source = project.menus[0]
+        copy_id = ops.duplicate_menu(doc, source.id)
+
+        def painted(menu_id: str) -> list[tuple[str, str]]:
+            return [(u.field, u.color) for u in color_uses(project) if u.menu_id == menu_id]
+
+        coloring = project.coloring
+        assert coloring is not None
+        for variant in coloring.variants:
+            assert project.coloring is not None
+            changes, after = use_variant(project, project.coloring, variant)
+            ops.recolor(doc, changes, after)
+            assert painted(copy_id) == painted(source.id)
+        while doc.undo_stack.canUndo():
+            doc.undo_stack.undo()
+        assert to_jsonable(project) == before
 
 
 class TestTheStartOfTheDisc:

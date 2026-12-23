@@ -2,11 +2,12 @@
 titles and their videos, then the layers of the menu shown, its background last.
 
 A click shows a menu in the editor or a title in the inspector; a right click offers the
-commands of the item, and the panel emits the same requests. Del removes the chosen item and F2
-renames it. The title that starts the disc says so, and so does a menu other than the main one
-when the disc starts on it. The thumbnails are drawn again shortly after their menu changes. The
-layers are the one part of the panel that changes the project itself, through the undo stack; a
-filter shows only those whose kind or name contain a text.
+commands of the item, and the panel emits the same requests. Del removes the chosen item, F2
+renames it and, in the list of the menus, Ctrl+D duplicates the menu. The title that starts the
+disc says so, and so does a menu other than the main one when the disc starts on it. The
+thumbnails are drawn again shortly after their menu changes. The layers are the one part of the
+panel that changes the project itself, through the undo stack; a filter shows only those whose
+kind or name contain a text.
 """
 
 from __future__ import annotations
@@ -191,6 +192,38 @@ class _ProjectList(QListWidget):
             self.itemClicked.emit(self.currentItem())
         else:
             super().keyPressEvent(event)
+
+
+class _MenuList(_ProjectList):
+    """The list of the menus: Ctrl+D also duplicates its current one."""
+
+    duplicateRequested = Signal(str)
+
+    @staticmethod
+    def _duplicates(event: QKeyEvent) -> bool:
+        """Whether ``event`` is Ctrl+D (⌘D on a Mac), the key of "Dupliquer"."""
+        return (
+            event.key() == Qt.Key.Key_D and event.modifiers() == Qt.KeyboardModifier.ControlModifier
+        )
+
+    def event(self, event: QEvent) -> bool:
+        # Ctrl+D is also the shortcut that duplicates the selected elements: in this list, it
+        # means the menu of the list, and nothing on the card of a new menu or when no menu is
+        # current. It must not duplicate elements of the menu instead.
+        if (
+            event.type() == QEvent.Type.ShortcutOverride
+            and isinstance(event, QKeyEvent)
+            and self._duplicates(event)
+        ):
+            event.accept()
+            return True
+        return super().event(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if not self._duplicates(event):
+            super().keyPressEvent(event)
+        elif identifier := self.current_id():
+            self.duplicateRequested.emit(identifier)
 
 
 class _MenuDelegate(QStyledItemDelegate):
@@ -534,6 +567,7 @@ class Sidebar(QWidget):
     addMenuRequested = Signal()
     addTitleRequested = Signal()
     renameRequested = Signal(str, str)  # "menu" | "title", identifier
+    duplicateRequested = Signal(str)  # menu identifier
     deleteRequested = Signal(str, str)
     setMainMenuRequested = Signal(str)
     analyzeRequested = Signal(str)
@@ -572,7 +606,7 @@ class Sidebar(QWidget):
         self._timer.timeout.connect(self.refresh_thumbnails)
 
         # -- the menus ---------------------------------------------------------
-        self.menu_list = _ProjectList()
+        self.menu_list = _MenuList()
         self.menu_list.setObjectName("menuList")
         self.menu_list.setViewMode(QListView.ViewMode.IconMode)
         self.menu_list.setFlow(QListView.Flow.LeftToRight)
@@ -680,6 +714,7 @@ class Sidebar(QWidget):
         self.menu_list.currentItemChanged.connect(self._on_menu_current)
         self.menu_list.deleteRequested.connect(self._delete_menu)
         self.menu_list.renameRequested.connect(self._rename_menu)
+        self.menu_list.duplicateRequested.connect(self.duplicateRequested)
         self.menu_list.customContextMenuRequested.connect(self._show_menu_context)
         self.video_list.currentItemChanged.connect(self._on_title_current)
         self.video_list.itemClicked.connect(self._on_title_clicked)

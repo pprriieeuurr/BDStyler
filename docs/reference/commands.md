@@ -96,6 +96,7 @@ panel. Each of its changes to the items is one step of **Undo**.
 | **New menu** | **New menu** in the toolbar; the **+** of the **MENUS** heading; the **New menu** card under the menus; right-click there (**Add menu**) | |
 | Open a menu | a click on its picture in the side panel; right-click › **Open** | |
 | **Rename menu…** | right-click on the picture (**Rename…**); the **Name** field of the **Properties** tab | F2 on the picture |
+| **Duplicate menu**: a copy right after it, with all that it holds (background, music, guides, items, groups, navigation and default button); a button that leads to its own menu leads to the copy, and the main menu stays the same | right-click on the picture (**Duplicate**); the search | Ctrl+D on the picture |
 | **Delete menu** | right-click on the picture (**Delete**) | Delete or Backspace on the picture |
 | **Set as main menu**: the menu the disc starts on (unless a title starts it), and **Top Menu** (a ★ marks it) | right-click on the picture | |
 | Add a **Text** | **Text** in the toolbar | T |

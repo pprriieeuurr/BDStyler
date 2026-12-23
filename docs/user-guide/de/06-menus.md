@@ -10,6 +10,14 @@ außer den Schaltflächen, die [ein eigenes Kapitel](07-buttons.md) haben.
   Menüs, im linken Bereich) fügt ein leeres Menü hinzu.
 * Mit einem Rechtsklick auf ein Menü im linken Bereich können Sie es **Öffnen**, **Umbenennen…** oder
   **Löschen** (**F2** und **Entf** benennen das ausgewählte um oder löschen es).
+* **Duplizieren**, im selben Rechtsklickmenü (oder **Strg+D** direkt nach einem Klick auf das Menü im linken
+  Bereich), legt gleich dahinter eine Kopie des Menüs an, mit einer Nummer hinter dem Namen (**Kapitel
+  (2)**). Die Kopie hat alles, was das Menü hat: Hintergrund, Musik, Hilfslinien, Elemente und Gruppen,
+  Schaltflächen, ihre Navigation und die Standardschaltfläche. Eine Schaltfläche, die zum eigenen Menü
+  führt, führt zur Kopie; die anderen Verknüpfungen bleiben, und nichts führt zur Kopie, solange Sie sie
+  nicht für eine Schaltfläche oder für das [Ende eines Titels](05-videos-and-titles.md#wiedergabe) wählen.
+  Das Hauptmenü bleibt dasselbe, und **Strg+Z** nimmt die Kopie wieder weg. Die
+  [Befehlssuche](04-the-window.md#die-titelleiste) findet den Befehl als **Menü duplizieren**.
 * **Als Hauptmenü festlegen**, im selben Rechtsklickmenü, macht es zum **Hauptmenü**: dem Menü, das die
   Disc beim Start zeigt (außer ein Titel startet die Disc: [Videos und
   Titel](05-videos-and-titles.md#wiedergabe)), das die Taste **Top Menu** der Fernbedienung zurückholt und
