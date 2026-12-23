@@ -14,7 +14,8 @@ without the build failing.
   and designates in the Preferences; how BDStyler burns on this system and the optical drives
   that it finds (they are named, nothing is asked of their disc); the burning tool of the
   system that "Tool of the system" would open, and the search paths of a packaged application
-  that such a program is spared.
+  that such a program is spared (``LD_LIBRARY_PATH`` apart: the application takes its folders
+  off it as it starts).
 
 The report is a JSON (``"format": "bdstyler-self-test"``) written to the given file,
 otherwise to the standard output. The windowed application has none: give it a file
@@ -275,7 +276,8 @@ def burning_information(
 ) -> list[str]:
     """How BDStyler burns here and the optical drives it finds (none is required), the burning
     tool of the system that would be opened instead, then the search paths that this
-    application changed for itself and that a program of the system is spared.
+    application still holds changed and that a program of the system is spared (its own
+    folders are already off ``LD_LIBRARY_PATH``).
 
     ``backend`` gives what burns on this system and ``engine`` names it (by default, those of
     :mod:`bdstyler.burn`).

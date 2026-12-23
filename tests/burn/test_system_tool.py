@@ -24,6 +24,7 @@ from bdstyler.burn.system_tool import (
     burn_command,
     find_burn_tool,
     missing_tool_hint,
+    restore_library_path,
     start_burn,
     system_environment,
     terminal_script,
@@ -208,6 +209,64 @@ class TestEnvironment:
     ) -> None:
         monkeypatch.setenv("BDSTYLER_ESSAI", "oui")
         assert system_environment()["BDSTYLER_ESSAI"] == "oui"
+
+
+class TestLibraryPath:
+    """``LD_LIBRARY_PATH`` is taken off the process itself: what it starts has the system's."""
+
+    BUNDLE = os.path.join(os.sep, "opt", "bdstyler", "_internal")
+
+    def test_only_the_library_path_loses_the_folders_of_bdstyler(self) -> None:
+        own = os.path.join(os.sep, "usr", "local", "lib")
+        other = os.path.join(os.sep, "opt", "cuda", "lib")
+        plugins = os.path.join(self.BUNDLE, "PySide6", "Qt", "plugins")
+        environ = {
+            "LD_LIBRARY_PATH": os.pathsep.join([own, self.BUNDLE, other]),
+            "QT_PLUGIN_PATH": plugins,  # BDStyler itself reads it after its start
+            "PATH": self.BUNDLE,
+        }
+        restore_library_path(environ, bundle=self.BUNDLE)
+        assert environ == {
+            "LD_LIBRARY_PATH": os.pathsep.join([own, other]),
+            "QT_PLUGIN_PATH": plugins,
+            "PATH": self.BUNDLE,
+            "PYINSTALLER_RESET_ENVIRONMENT": "1",
+        }
+
+    def test_a_variable_that_only_named_them_is_removed(self) -> None:
+        environ = {"LD_LIBRARY_PATH": self.BUNDLE, "LANG": "C"}
+        restore_library_path(environ, bundle=self.BUNDLE)
+        assert environ == {"LANG": "C", "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+
+    @pytest.mark.parametrize("before", [{}, {"LD_LIBRARY_PATH": os.path.join(os.sep, "usr")}])
+    def test_a_path_without_them_is_left_alone(self, before: dict[str, str]) -> None:
+        environ = dict(before)
+        restore_library_path(environ, bundle=self.BUNDLE)
+        assert environ == before
+
+    def test_from_the_sources_nothing_changes(self) -> None:
+        environ = {"LD_LIBRARY_PATH": self.BUNDLE}
+        restore_library_path(environ, bundle="")
+        assert environ == {"LD_LIBRARY_PATH": self.BUNDLE}
+
+    def test_what_a_packaged_bdstyler_starts_has_the_path_of_the_system(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        before = os.environ.get("LD_LIBRARY_PATH")
+        # what the start of a PyInstaller application leaves: its folder ahead of the rest
+        monkeypatch.setattr(sys, "_MEIPASS", self.BUNDLE, raising=False)
+        monkeypatch.setenv("LD_LIBRARY_PATH", os.pathsep.join(filter(None, [self.BUNDLE, before])))
+        monkeypatch.setenv("PYINSTALLER_RESET_ENVIRONMENT", "0")  # set below: put back after
+        restore_library_path()
+        code = (
+            "import os; print(os.environ.get('LD_LIBRARY_PATH'));"
+            " print(os.environ.get('PYINSTALLER_RESET_ENVIRONMENT'))"
+        )
+        seen = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, check=True
+        )
+        # the second one: a BDStyler among these programs sets its libraries up again
+        assert seen.stdout.splitlines() == [str(before or None), "1"]
 
 
 class TestStart:

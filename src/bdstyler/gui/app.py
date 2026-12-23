@@ -24,6 +24,7 @@ from PySide6.QtGui import QFileOpenEvent
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, i18n
+from bdstyler.burn.system_tool import restore_library_path
 from bdstyler.core import logs, recovery
 from bdstyler.core.settings import LEGACY_INTERFACE, SettingsStore, config_dir
 from bdstyler.core.user_templates import TemplateStore, is_template_file
@@ -187,6 +188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     for recovery; then, without a project to open, the start dialog offers the templates and
     the recent projects.
     """
+    restore_library_path()  # before ffmpeg or any other program is started
     args = list(sys.argv if argv is None else argv)
     wanted, report = self_test_target(args)
     if wanted:
