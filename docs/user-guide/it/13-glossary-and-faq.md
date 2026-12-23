@@ -222,8 +222,8 @@ Non ancora: un menu ha uno sfondo fisso (un colore o un'immagine), e può riprod
 * Rileggi le verifiche della finestra **Compila il disco**: dicono quando il menu non ha nessun pulsante
   visibile, e quando un video viene copiato in una dimensione diversa da quella del menu (un lettore può
   allora non mostrare il menu).
-* **I menu a comparsa sono sperimentali**: dei programmi li rileggono sui dischi di BDStyler, e **non sono
-  ancora stati provati su un lettore**. Se il tuo non mostra niente, o mostra male il menu, per favore
+* **I menu a comparsa sono sperimentali**: dei programmi li rileggono sui dischi di BDStyler, e **sono
+  stati provati su pochissimi lettori**. Se il tuo non mostra niente, o mostra male il menu, per favore
   segnalalo con la marca e il modello del lettore (**Segnala un problema…**, in **File › Aiuto**). Segnalalo
   anche se funziona.
 

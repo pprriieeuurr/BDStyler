@@ -1817,11 +1817,9 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 msgid ""
-"Menus pop-up : fonction expérimentale, relue par des logiciels et pas encore "
-"essayée sur platine."
+"Menus pop-up : fonction expérimentale, essayée sur très peu de platines."
 msgstr ""
-"Menús emergentes: función experimental, releída por programas y aún no "
-"probada en un reproductor."
+"Menús emergentes: función experimental, probada en muy pocos reproductores."
 
 #: bdstyler/bdmv/plan.py
 msgid ""
@@ -11150,11 +11148,11 @@ msgstr ""
 
 #: bdstyler/gui/title_panel.py
 msgid ""
-"Expérimental : jamais essayé sur une platine. Le film continue pendant que "
+"Expérimental : essayé sur très peu de platines. Le film continue pendant que "
 "le menu est affiché, et chaque bouton referme le menu."
 msgstr ""
-"Experimental: nunca probado en un reproductor. La película continúa mientras "
-"se muestra el menú, y cada botón cierra el menú."
+"Experimental: probado en muy pocos reproductores. La película continúa "
+"mientras se muestra el menú, y cada botón cierra el menú."
 
 #: bdstyler/gui/title_panel.py
 msgid "Pistes audio"

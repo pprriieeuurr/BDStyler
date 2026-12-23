@@ -306,7 +306,7 @@ class TitlePanel(QScrollArea):
         form.addRow(
             _hint(
                 tr(
-                    "Expérimental : jamais essayé sur une platine. Le film continue pendant que "
+                    "Expérimental : essayé sur très peu de platines. Le film continue pendant que "
                     "le menu est affiché, et chaque bouton referme le menu."
                 )
             )

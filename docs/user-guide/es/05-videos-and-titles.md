@@ -204,7 +204,7 @@ del menú todo ese tiempo. Ahorra un rodeo por el menú principal. Cada título 
 que no lo tiene, la tecla no hace nada.
 
 > [!WARNING]
-> **Los menús emergentes son experimentales: todavía no se han probado en un reproductor.** Unos programas
+> **Los menús emergentes son experimentales: se han probado en muy pocos reproductores.** Unos programas
 > vuelven a leer los discos y encuentran en ellos el menú que BDStyler ha querido, lo que no dice qué hace
 > con él un reproductor de salón. Prueba un disco así en el tuyo, si puedes en un
 > [disco regrabable](10-burning.md#qué-disco-comprar), antes de grabar varios.

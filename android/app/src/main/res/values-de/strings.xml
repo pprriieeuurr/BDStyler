@@ -215,7 +215,7 @@
     <string name="subtitles_off">Aus</string>
     <string name="subtitles_add_file">Untertiteldatei hinzufügen</string>
     <string name="title_popup">Pop-up-Menü</string>
-    <string name="title_popup_hint">Die Pop-up-Taste der Fernbedienung zeigt es über dem Film, der weiterläuft: einige Schaltflächen für den Ton, die Untertitel und die Kapitel. Experimentell, noch nicht auf einem Player ausprobiert.</string>
+    <string name="title_popup_hint">Die Pop-up-Taste der Fernbedienung zeigt es über dem Film, der weiterläuft: einige Schaltflächen für den Ton, die Untertitel und die Kapitel. Experimentell, bisher auf sehr wenigen Playern ausprobiert.</string>
     <string name="title_popup_create">Pop-up-Menü erstellen</string>
     <string name="title_popup_edit">Pop-up-Menü bearbeiten</string>
     <string name="title_popup_again">Pop-up-Menü neu erstellen</string>

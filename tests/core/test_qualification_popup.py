@@ -6,8 +6,8 @@ the application makes it: what is checked here is that the disc has that one and
 movie and not on the bonus, at the size of the disc, with a button for each thing that checklist S
 goes through, and what the option does not go with. The option, the checklist and the judges are in
 ``test_qualification_popup_sheet.py``; the disc is really made in
-``tests/integration/test_qualification_popup.py``. What a player makes of the menu is only said as a
-sentence ("not tried on a player yet"): nothing of it was tried.
+``tests/integration/test_qualification_popup.py``. What a player makes of the menu is told in
+``docs/QUALIFICATION.md``, §5.
 """
 
 from __future__ import annotations
@@ -129,7 +129,8 @@ class TestTheMenu:
         plan = compile_project(project)
         (note,) = [issue for issue in plan.warnings if issue.code.startswith("popup.")]
         assert (note.code, note.title_id) == ("popup.experimental", project.titles[0].id)
-        assert "expérimentale" in note.message and "pas encore essayée sur platine" in note.message
+        assert "expérimentale" in note.message
+        assert "essayée sur très peu de platines" in note.message
 
 
 class TestAt720:

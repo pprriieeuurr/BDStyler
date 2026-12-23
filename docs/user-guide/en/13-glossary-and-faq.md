@@ -200,9 +200,9 @@ Not yet: a menu has a still background (a color or a picture), and can play musi
   **TOP MENU / POP-UP MENU**, which opens the pop-up menu while the title plays.
 * Read the checks of the **Compile disc** dialog again: they say when the menu has no visible button, and
   when a video is copied in another size than the menu (a player may then not show the menu).
-* **Pop-up menus are experimental**: software reads them back on BDStyler's discs, and they have **not been
-  tried on a player yet**. If yours shows nothing, or shows the menu badly, please report it with the make and
-  model of the player (**Report a problem…**, in **File › Help**). If it works, say so too.
+* **Pop-up menus are experimental**: software reads them back on BDStyler's discs, and they have been
+  **tried on very few players**. If yours shows nothing, or shows the menu badly, please report it with the
+  make and model of the player (**Report a problem…**, in **File › Help**). If it works, say so too.
 
 ### Can I watch the disc on a computer?
 

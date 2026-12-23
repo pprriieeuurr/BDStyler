@@ -16,10 +16,11 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > [!WARNING]
 > **Version 2.2.0rc1.** The first release candidate of 2.2, to try the **pop-up menu of a title**
 > ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)): the menu that the Pop-up key of the
-> remote shows over the movie. It is **experimental**: read back by software and played in VLC, **it has
-> been tried on no player**. The latest stable version is 2.1.0, which made templates able to keep pictures
-> and musics as links to their files ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)) and
-> the command line able to make a project from a template and videos
+> remote shows over the movie. It is **experimental**: **one player has been tried**, where all of it works
+> but the buttons of the chapters, corrected since. The latest stable version is 2.1.0, which made templates
+> able to keep pictures and musics as links to their files
+> ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)) and the command line able to make a
+> project from a template and videos
 > ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)): this version has them too. The discs of
 > both are the same but for the pop-up menus: they are those of 1.6.0, but for the menus that use a graphic
 > effect (an outline, a shadow, a gradient, a turned shape, a translucent image:
@@ -121,7 +122,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   music of a menu again. An **experimental** option: the one player tried plays such a menu, its buttons
   and the tracks that they choose; that the button chosen stays chosen when the music starts again is
   fixed in 1.0.0 and has not been tried there yet.
-* **A pop-up menu for a title** (new in 2.2.0, **experimental, not tried on a player yet**): the Pop-up key
+* **A pop-up menu for a title** (new in 2.2.0, **experimental, tried on one player**): the Pop-up key
   of the remote shows it over the movie, which goes on behind it. BDStyler makes it in one click from the
   title — a button for each sound track, subtitle track and chapter where there is a choice, one for the
   main menu and one that closes it —, and you change it like any other menu. A track chosen there changes at

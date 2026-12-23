@@ -324,9 +324,9 @@ class TestTheSection:
         )
         assert "Modifier le menu pop-up" in buttons_shown(panel)  # it is still there to change
 
-    def test_it_says_that_no_player_has_tried_it(self, panel: TitlePanel) -> None:
+    def test_it_says_that_few_players_have_tried_it(self, panel: TitlePanel) -> None:
         hint = section_of(panel).findChildren(QLabel)[-1]
-        assert hint.text().startswith("Expérimental : jamais essayé sur une platine.")
+        assert hint.text().startswith("Expérimental : essayé sur très peu de platines.")
 
     def test_it_is_the_menu_of_the_title_shown(
         self, panel: TitlePanel, doc: ProjectDocument, film: Title

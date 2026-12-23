@@ -171,7 +171,7 @@ the track that a button asks for.
 
 | Message | What it means |
 |---|---|
-| Pop-up menus: an experimental feature, read back by software and not tried on a player yet. | Told once, for any disc that has one. Try the disc on your player before you burn several ([Pop-up menus](../advanced-guide/04-menus-in-depth.md#pop-up-menus)). |
+| Pop-up menus: an experimental feature, tried on very few players. | Told once, for any disc that has one. Try the disc on your player before you burn several ([Pop-up menus](../advanced-guide/04-menus-in-depth.md#pop-up-menus)). |
 | Pop-up menu of “*title*”: it has no visible button, it will not be on the disc. | The title is then as if it had none, and the key of the remote does nothing during it. Show or add a button, or make the menu again. |
 | Pop-up menu of “*title*”: its background and its music are ignored, the movie is what is behind it. | Only in a project file edited by hand: the menu holds a music, or a background that is not a plain color. |
 | Pop-up menu of “*title*”: next to “*label*”, a strip less than 8 pixels wide stays empty on the disc, and the movie shows through what is drawn there. Move these buttons further from their neighbors and from the edge of the picture, align them, or put them against each other. | All that a pop-up menu shows is cut into pictures, and none is less than 8 pixels wide or high. Between two buttons that nearly touch, between two rows that are close and not aligned, or between a button and the edge of the picture, there is then no room for one, and the bar has a slit there, which neither the editor nor the simulator shows. Given once for a menu, when something is drawn at such a place. Converting a project from 1080 to 720 brings the buttons closer: 12 pixels become 8. |

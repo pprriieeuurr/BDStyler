@@ -202,7 +202,7 @@ quel tempo. Risparmia un passaggio dal menu principale. Ogni titolo ha il suo; d
 l'ha, il tasto non fa niente.
 
 > [!WARNING]
-> **I menu a comparsa sono sperimentali: non sono ancora stati provati su un lettore.** Dei programmi
+> **I menu a comparsa sono sperimentali: sono stati provati su pochissimi lettori.** Dei programmi
 > rileggono i dischi e vi trovano il menu che BDStyler ha voluto, il che non dice che cosa ne faccia un
 > lettore da salotto. Prova un disco così sul tuo, se puoi su un
 > [disco riscrivibile](10-burning.md#quale-disco-comprare), prima di masterizzarne diversi.

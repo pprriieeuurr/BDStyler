@@ -225,7 +225,7 @@ Noch nicht: Ein Menü hat einen festen Hintergrund (eine Farbe oder ein Bild) un
   sichtbare Schaltfläche hat und wenn ein Video in einer anderen Größe als der des Menüs kopiert wird (ein
   Player zeigt das Menü dann womöglich nicht).
 * **Pop-up-Menüs sind experimentell**: Software liest sie auf den Discs von BDStyler zurück, und sie wurden
-  **noch nicht auf einem Player ausprobiert**. Zeigt Ihrer nichts oder zeigt er das Menü schlecht, melden Sie
+  **bisher auf sehr wenigen Playern ausprobiert**. Zeigt Ihrer nichts oder zeigt er das Menü schlecht, melden Sie
   es bitte mit Marke und Modell des Players (**Problem melden…**, unter **Datei › Hilfe**). Sagen Sie es auch,
   wenn es funktioniert.
 

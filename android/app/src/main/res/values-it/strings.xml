@@ -217,7 +217,7 @@
     <string name="subtitles_off">Disattivati</string>
     <string name="subtitles_add_file">Aggiungi un file di sottotitoli</string>
     <string name="title_popup">Menu a comparsa</string>
-    <string name="title_popup_hint">Il tasto Pop-up del telecomando lo mostra sul film, che continua: alcuni pulsanti per l’audio, i sottotitoli e i capitoli. Sperimentale, non ancora provato su un lettore.</string>
+    <string name="title_popup_hint">Il tasto Pop-up del telecomando lo mostra sul film, che continua: alcuni pulsanti per l’audio, i sottotitoli e i capitoli. Sperimentale, provato su pochissimi lettori.</string>
     <string name="title_popup_create">Crea il menu a comparsa</string>
     <string name="title_popup_edit">Modifica il menu a comparsa</string>
     <string name="title_popup_again">Rifai il menu a comparsa</string>

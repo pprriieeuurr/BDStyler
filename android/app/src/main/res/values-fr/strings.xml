@@ -217,7 +217,7 @@
     <string name="subtitles_off">Désactivés</string>
     <string name="subtitles_add_file">Ajouter un fichier de sous-titres</string>
     <string name="title_popup">Menu pop-up</string>
-    <string name="title_popup_hint">La touche Pop-up de la télécommande l’affiche sur le film, qui continue : quelques boutons pour le son, les sous-titres et les chapitres. Expérimental, pas encore essayé sur une platine.</string>
+    <string name="title_popup_hint">La touche Pop-up de la télécommande l’affiche sur le film, qui continue : quelques boutons pour le son, les sous-titres et les chapitres. Expérimental, essayé sur très peu de platines.</string>
     <string name="title_popup_create">Créer le menu pop-up</string>
     <string name="title_popup_edit">Modifier le menu pop-up</string>
     <string name="title_popup_again">Refaire le menu pop-up</string>

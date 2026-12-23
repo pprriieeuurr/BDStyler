@@ -225,7 +225,7 @@ Pas encore : un menu a un fond fixe (une couleur ou une image), et peut jouer un
   visible, et quand une vidéo est copiée dans une autre taille que celle du menu (un lecteur peut alors ne
   pas montrer le menu).
 * **Les menus pop-up sont expérimentaux** : des logiciels les relisent sur les disques de BDStyler, et ils
-  n'ont **pas encore été essayés sur un lecteur**. Si le vôtre ne montre rien, ou montre mal le menu, merci de
+  ont été **essayés sur très peu de lecteurs**. Si le vôtre ne montre rien, ou montre mal le menu, merci de
   le signaler avec la marque et le modèle du lecteur (**Signaler un problème…**, dans **Fichier › Aide**). Si
   cela marche, dites-le aussi.
 

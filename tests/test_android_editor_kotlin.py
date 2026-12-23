@@ -3161,7 +3161,7 @@ def test_the_pop_up_menu_has_the_same_words_everywhere(folder: str) -> None:
 
 
 @pytest.mark.parametrize("folder", ["values", *LANGUAGES])
-def test_the_texts_of_the_pop_up_menu_say_the_key_and_that_no_player_was_tried(
+def test_the_texts_of_the_pop_up_menu_say_the_key_and_how_little_was_tried(
     folder: str,
 ) -> None:
     found = texts(folder)
@@ -3169,29 +3169,29 @@ def test_the_texts_of_the_pop_up_menu_say_the_key_and_that_no_player_was_tried(
     [again] = found["title_popup_again_hint"]
     [closing_line] = found["popup_buttons_hint"]
     key, said, tried, undo = {
-        "values": ("Pop-up key", "Experimental", "not tried on a player yet", "“Undo”"),
+        "values": ("Pop-up key", "Experimental", "tried on very few players", "“Undo”"),
         "values-fr": (
             "touche Pop-up",
             "Expérimental",
-            "pas encore essayé sur une platine",
+            "essayé sur très peu de platines",
             "« Annuler »",
         ),
         "values-de": (
             "Pop-up-Taste",
             "Experimentell",
-            "noch nicht auf einem Player ausprobiert",
+            "bisher auf sehr wenigen Playern ausprobiert",
             "„Rückgängig“",
         ),
         "values-es": (
             "tecla Pop-up",
             "Experimental",
-            "aún no probado en un reproductor",
+            "probado en muy pocos reproductores",
             "«Deshacer»",
         ),
         "values-it": (
             "tasto Pop-up",
             "Sperimentale",
-            "non ancora provato su un lettore",
+            "provato su pochissimi lettori",
             "«Annulla»",
         ),
     }[folder]

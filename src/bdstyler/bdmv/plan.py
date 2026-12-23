@@ -1757,10 +1757,7 @@ def _popup_notes(titles: Sequence[TitlePlan]) -> list[Issue]:
         Issue(
             Severity.WARNING,
             "popup.experimental",
-            tr(
-                "Menus pop-up : fonction expérimentale, relue par des logiciels et pas encore "
-                "essayée sur platine."
-            ),
+            tr("Menus pop-up : fonction expérimentale, essayée sur très peu de platines."),
             menu_id=first.popup.source_id if first.popup is not None else None,
             title_id=first.source_id,
         )

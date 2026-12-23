@@ -203,7 +203,7 @@ le menu pendant tout ce temps. Cela évite un détour par le menu principal. Cha
 un titre qui n'en a pas, la touche ne fait rien.
 
 > [!WARNING]
-> **Les menus pop-up sont expérimentaux : ils n'ont pas encore été essayés sur un lecteur.** Des logiciels
+> **Les menus pop-up sont expérimentaux : ils ont été essayés sur très peu de lecteurs.** Des logiciels
 > relisent les disques et y trouvent le menu que BDStyler a voulu, ce qui ne dit pas ce qu'en fait un lecteur
 > de salon. Essayez un tel disque sur le vôtre, si possible sur un
 > [disque réinscriptible](10-burning.md#quel-disque-acheter), avant d'en graver plusieurs.

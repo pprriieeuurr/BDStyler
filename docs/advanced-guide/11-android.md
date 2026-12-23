@@ -160,8 +160,7 @@ alone, one operation each, and undone by going back to a copy made before.
   * **The file**: every project that this version saves says schema 8, with a pop-up menu or without one, and
     the application up to 2.1 refuses it, as BDStyler does on a computer
     ([Files and settings](06-files-and-settings.md#the-project-file)).
-  * **Nothing of it has been run on a phone or a tablet** (it is compiled and checked by lint), **and no
-    player has been tried with a pop-up menu.**
+  * **Nothing of it has been run on a phone or a tablet** (it is compiled and checked by lint).
 
 What the editor does not do, compared with the computer: select several items at once, copy and paste
 between menus, the simulation, templates of your own, burning (the tablet window has the same limits: the

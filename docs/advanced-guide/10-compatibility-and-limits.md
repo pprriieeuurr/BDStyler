@@ -7,8 +7,9 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**. No disc made by BDStyler 2.0, 2.1 or 2.2, their
-pre-releases included, has been played on a player yet, and no compatibility is promised.
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. Of the discs made by BDStyler 2.0, 2.1 and 2.2,
+their pre-releases included, one has been played on a player, the Panasonic (its pop-up menu, below), and no
+compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
 BDStyler 1.6.0, 2.0, 2.1 and 2.2 write them in the same way, but for the menus with music (last line) and the PGS tracks
@@ -81,15 +82,16 @@ angle, a translucent image) came after these trials: **no player has shown a men
 part of the background picture of the menu, which both players showed, but no disc played there held such
 an element. The qualification disc now carries two, with a line of its checklist for them (A4).
 
-The **pop-up menu of a title** (since 2.2.0) came after these trials as well: **no player has been tried with
-one**. In software, a disc with two of them was read back by BDStyler's judges without a fault, and played in
-VLC 3.0.24 (libbluray 1.4.1): the key showed the menu over the movie, and its buttons changed the sound,
-changed and hid the subtitles, reached a chapter, opened the main menu and closed the menu. A set-top player
-may do otherwise. The **LG BD350** in particular took the first track that a PlayList lists, whatever number
-a command asked for before the movie started; whether it obeys the same command during the movie, which is
-what a button of a pop-up menu runs, is not known: its buttons for the sound and the subtitles may have no
-effect there. The qualification disc made with `--popup` ([QUALIFICATION.md](../QUALIFICATION.md), checklist
-S) is there to try it.
+The **pop-up menu of a title** (since 2.2.0) was played on the **Panasonic DP-UB150** on 2026-12-23: the key
+shows it over the movie, over a paused picture too; its buttons change the sound, change and hide the
+subtitles, open the main menu and close the menu; the tracks chosen are kept. **The buttons of the chapters
+did not work**: they closed the menu, and the movie stayed where it was. A set-top player leaves the commands
+of a button when the menu closes, which VLC does not do; the buttons have been corrected since, and **no player
+has played the corrected ones**. The **LG BD350** has not been tried with a pop-up menu. It took the first
+track that a PlayList lists, whatever number a command asked for before the movie started; whether it obeys
+the same command during the movie, which is what a button of a pop-up menu runs, is not known: its buttons
+for the sound and the subtitles may have no effect there. The qualification disc made with `--popup`
+([QUALIFICATION.md](../QUALIFICATION.md), checklist S) is there to try it.
 
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
@@ -323,8 +325,8 @@ windows were not changed.
 * No real thumbnail on a button yet: a play sign holds its place.
 * No sound on the buttons, no animated buttons.
 * Music is experimental.
-* **Pop-up menus are experimental** ([Menus in depth](04-menus-in-depth.md#pop-up-menus)): no player has
-  shown one yet. A title has one at most, on one page, without a background, a music or a time-out. It does
+* **Pop-up menus are experimental** ([Menus in depth](04-menus-in-depth.md#pop-up-menus)): one player has
+  shown one. A title has one at most, on one page, without a background, a music or a time-out. It does
   not show which track is playing, and it does not follow its title when the tracks or the chapters change.
   Its buttons may not overlap, and they share 254 colors with all that is drawn around them.
 * On a remote that has one key for both menus (**TOP MENU / POP-UP MENU**), that key opens the pop-up menu
@@ -403,8 +405,9 @@ problems are theirs too. The widths and heights in pixels and points below were 
 
 ## Known limits of 2.2.0
 
-* **Pop-up menus were tried on no player** ([above](#on-a-set-top-player)), and only in one software player,
-  VLC. A disc made without any is the disc that 2.1.0 makes.
+* **Pop-up menus were tried on one player** ([above](#on-a-set-top-player)), and in one software player,
+  VLC. In 2.2.0rc1, their buttons for the chapters only close the menu on that player. A disc made without any
+  is the disc that 2.1.0 makes.
 * **Their controls** in the window were checked by automated tests and by pictures taken without a screen; on
   **an Android phone or tablet they have never run** ([Android in depth](11-android.md)).
 * **A project saved by 2.2.0 no longer opens in 2.1 or any earlier version**: the project file is at schema 8

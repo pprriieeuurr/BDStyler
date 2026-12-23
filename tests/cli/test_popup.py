@@ -1,6 +1,6 @@
 """``validate`` and ``compile`` of a project whose film has a pop-up menu (EXPERIMENTAL): they say
-that nobody has tried it on a player, once, before anything is encoded; the rest of what they say,
-and the keys of the JSON, are those of any project.
+that very few players have been tried with one, once, before anything is encoded; the rest of what
+they say, and the keys of the JSON, are those of any project.
 """
 
 from __future__ import annotations
@@ -32,10 +32,7 @@ from bdstyler.models import (
 from .disc_support import Writer, digest, media
 
 #: What a disc with such a menu is told, however many there are.
-EXPERIMENTAL = (
-    "Menus pop-up : fonction expérimentale, relue par des logiciels et pas encore essayée sur "
-    "platine."
-)
+EXPERIMENTAL = "Menus pop-up : fonction expérimentale, essayée sur très peu de platines."
 #: The keys of ``validate --json``: programs read them.
 KEYS = {
     "project",

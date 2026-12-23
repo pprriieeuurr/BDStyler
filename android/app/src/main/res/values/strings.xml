@@ -226,7 +226,7 @@
     <string name="subtitles_off">Off</string>
     <string name="subtitles_add_file">Add a subtitle file</string>
     <string name="title_popup">Pop-up menu</string>
-    <string name="title_popup_hint">The Pop-up key of the remote shows it over the movie, which plays on: a few buttons for the sound, the subtitles and the chapters. Experimental, not tried on a player yet.</string>
+    <string name="title_popup_hint">The Pop-up key of the remote shows it over the movie, which plays on: a few buttons for the sound, the subtitles and the chapters. Experimental, tried on very few players.</string>
     <string name="title_popup_create">Create the pop-up menu</string>
     <string name="title_popup_edit">Edit the pop-up menu</string>
     <string name="title_popup_again">Make the pop-up menu again</string>

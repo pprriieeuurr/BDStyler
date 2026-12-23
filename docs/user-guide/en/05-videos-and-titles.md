@@ -190,7 +190,7 @@ changes the language, the subtitles or the chapter, and the film goes on behind 
 saves a trip back to the main menu. Each title has its own; during a title without one, the key does nothing.
 
 > [!WARNING]
-> **Pop-up menus are experimental: they have not been tried on a player yet.** Software reads the discs back
+> **Pop-up menus are experimental: they have been tried on very few players.** Software reads the discs back
 > and finds in them the menu that BDStyler means, which does not tell what a set-top player makes of it. Try
 > such a disc on yours, on a [rewritable disc](10-burning.md#which-disc-to-buy) if you can, before you burn
 > several.

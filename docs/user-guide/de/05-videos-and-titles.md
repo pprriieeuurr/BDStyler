@@ -206,9 +206,9 @@ dem Menü weiter. Das erspart den Umweg über das Hauptmenü. Jeder Titel hat se
 ohne Pop-up-Menü tut die Taste nichts.
 
 > [!WARNING]
-> **Pop-up-Menüs sind experimentell: Sie wurden noch nicht auf einem Player ausprobiert.** Software liest die
-> Discs zurück und findet darin das Menü, das BDStyler gemeint hat; was ein Player im Wohnzimmer daraus macht,
-> sagt das nicht. Probieren Sie eine solche Disc auf Ihrem aus, möglichst zuerst eine
+> **Pop-up-Menüs sind experimentell: Sie wurden bisher auf sehr wenigen Playern ausprobiert.** Software liest
+> die Discs zurück und findet darin das Menü, das BDStyler gemeint hat; was ein Player im Wohnzimmer daraus
+> macht, sagt das nicht. Probieren Sie eine solche Disc auf Ihrem aus, möglichst zuerst eine
 > [wiederbeschreibbare Disc](10-burning.md#welche-disc-kaufen), bevor Sie mehrere brennen.
 
 * **Pop-up-Menü erstellen** macht ein fertiges Menü und öffnet es im Editor. Es ist eine dunkle Leiste am

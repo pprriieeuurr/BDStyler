@@ -217,7 +217,7 @@
     <string name="subtitles_off">Desactivados</string>
     <string name="subtitles_add_file">Añadir un archivo de subtítulos</string>
     <string name="title_popup">Menú emergente</string>
-    <string name="title_popup_hint">La tecla Pop-up del mando lo muestra sobre la película, que continúa: unos botones para el sonido, los subtítulos y los capítulos. Experimental, aún no probado en un reproductor.</string>
+    <string name="title_popup_hint">La tecla Pop-up del mando lo muestra sobre la película, que continúa: unos botones para el sonido, los subtítulos y los capítulos. Experimental, probado en muy pocos reproductores.</string>
     <string name="title_popup_create">Crear el menú emergente</string>
     <string name="title_popup_edit">Editar el menú emergente</string>
     <string name="title_popup_again">Volver a crear el menú emergente</string>

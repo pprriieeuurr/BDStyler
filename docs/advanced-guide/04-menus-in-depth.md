@@ -227,9 +227,9 @@ clip of five minutes and the kept selection answer both; they wait to be played 
 ## Pop-up menus
 
 > [!WARNING]
-> Pop-up menus are **experimental**: read back by software (BDStyler's judges, VLC), and **not tried on a
-> player yet**. Try such a disc on your player, on a rewritable disc if you can, before you burn several
-> discs.
+> Pop-up menus are **experimental**: read back by software (BDStyler's judges, VLC), and **tried on one
+> player** ([Compatibility](10-compatibility-and-limits.md#on-a-set-top-player)). Try such a disc on yours, on
+> a rewritable disc if you can, before you burn several discs.
 
 The **pop-up menu** of a title (since 2.2.0) is shown over the movie when the **Pop-up** key of the remote is
 pressed, and the movie goes on behind it. The user guide tells how to

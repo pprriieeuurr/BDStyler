@@ -219,7 +219,7 @@ Todavía no: un menú tiene un fondo fijo (un color o una imagen), y puede repro
   botón visible, y cuándo un vídeo se copia con un tamaño distinto del menú (un reproductor puede entonces
   no mostrar el menú).
 * **Los menús emergentes son experimentales**: unos programas los vuelven a leer en los discos de BDStyler, y
-  **todavía no se han probado en un reproductor**. Si el tuyo no muestra nada, o muestra mal el menú, por
+  **se han probado en muy pocos reproductores**. Si el tuyo no muestra nada, o muestra mal el menú, por
   favor, comunícalo con la marca y el modelo del reproductor (**Informar de un problema…**, en **Archivo ›
   Ayuda**). Si funciona, dilo también.
 
