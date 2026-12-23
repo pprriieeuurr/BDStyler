@@ -9,6 +9,11 @@ A pop-up menu has no picture behind it but the movie. What is drawn around its b
 caption) is carried by buttons too, that no key reaches and that do nothing: the *parts*. The
 buttons of the menu are the others.
 
+A set-top player runs nothing of a button after the command that goes to a chapter, nor after the
+one that closes the menu. A button that does both therefore has a *relay*: a second button in its
+group, which it enables before it jumps, and which runs by itself once the jump is made. The relay
+puts its button back, then closes the menu.
+
 Written from the format, not from the writer (:mod:`bdstyler.bdmv.popup_clip`,
 :mod:`bdstyler.bdmv.popup_stream`), so that a mistake of the writer is not repeated here. What the
 buttons do is judged with the rest of the disc (:mod:`.semantics`).
@@ -20,6 +25,8 @@ from collections.abc import Iterator, Mapping, Sequence
 from itertools import combinations
 from typing import Any
 
+from bdstyler.diagnostics.bdparse import Command, immediate_operands
+
 __all__ = [
     "MENU_CLIP",
     "check_carried",
@@ -27,6 +34,7 @@ __all__ = [
     "forbids_the_key",
     "menu_buttons",
     "menu_clip_of",
+    "relays_of",
 ]
 
 #: Application type of a clip that a sub-path plays for a menu: such a clip has no video.
@@ -150,23 +158,40 @@ def _alone(item: Mapping[str, Any]) -> bool:
 
 
 def menu_buttons(page: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """The buttons of a page that a key reaches: all but the parts of what is drawn around."""
-    return [button for button in _buttons(page) if button["numeric"] != _NO_NUMBER]
+    """The buttons of a page that a key reaches: all but the parts of what is drawn around, and the
+    relays.
+    """
+    buttons = [button for group in page["bogs"] for button in group["buttons"]]
+    return [button for button in buttons if button["numeric"] != _NO_NUMBER]
 
 
-def _buttons(page: Mapping[str, Any]) -> list[dict[str, Any]]:
-    return [button for group in page["bogs"] for button in group["buttons"]]
+def relays_of(page: Mapping[str, Any], number: int) -> dict[int, list[Command]]:
+    """What the relays of the button ``number`` run, by their own numbers: the buttons of its group
+    that run by themselves. One of another group would not be selected as it is enabled.
+    """
+    for group in page["bogs"]:
+        others = [button for button in group["buttons"] if button["id"] != number]
+        if len(others) < len(group["buttons"]):
+            return {other["id"]: other["commands"] for other in others if other["auto_action"]}
+    return {}
 
 
 def check_page(
     clip: str, stream: Mapping[str, Any], size: tuple[int, int]
 ) -> Iterator[tuple[bool, str]]:
     """Whether everything of the page of a pop-up menu can be on the screen at the same time, in a
-    picture of ``size``, and its parts are only there to be seen.
+    picture of ``size``, no button can be taken for another, its arrows lead where the format lets
+    them, its parts are only there to be seen, and its relays to close it.
     """
     page, objects = stream["ig"]["ics"]["pages"][0], stream["ig"]["objects"]
-    buttons = _buttons(page)
-    alone = all(len(group["buttons"]) == 1 for group in page["bogs"])
+    # a player shows one button of each group: the first, the others being its relays
+    buttons = [group["buttons"][0] for group in page["bogs"] if group["buttons"]]
+    behind = [
+        (group["buttons"][0], other) for group in page["bogs"] for other in group["buttons"][1:]
+    ]
+    relays = [(button, other) for button, other in behind if other["auto_action"]]
+    shown = [group["default_valid_button"] for group in page["bogs"]]
+    alone = [button["id"] for button in buttons] == shown and len(relays) == len(behind)
     rects = [_rect(button, objects) for button in buttons]
     placed = [rect for rect in rects if rect is not None]
     inside = all(right <= size[0] and bottom <= size[1] for _, _, right, bottom in placed)
@@ -175,18 +200,57 @@ def check_page(
         alone and len(placed) == len(buttons) and inside and apart,
         f"clip {clip}: {len(buttons)} pictures on the screen, one button each, none on another",
     )
+    # a command names a button by its number, over the whole page: the relays and the parts count
+    numbers = [button["id"] for group in page["bogs"] for button in group["buttons"]]
+    keys = [button["numeric"] for button in menu_buttons(page)]
+    yield (
+        len(set(numbers)) == len(numbers) and len(set(keys)) == len(keys),
+        f"clip {clip}: {len(numbers)} buttons, no number and no number key given twice",
+    )
+    homes = {
+        button["id"]: place
+        for place, group in enumerate(page["bogs"])
+        for button in group["buttons"]
+    }
+    yield (
+        all(
+            to == button["id"] or homes.get(to, place) != place
+            for place, group in enumerate(page["bogs"])
+            for button in group["buttons"]
+            for to in _targets(button)
+        ),
+        f"clip {clip}: each arrow leads to a button of another group, or nowhere",
+    )
     reached = {button["id"] for button in menu_buttons(page)}
     parts = [button for button in buttons if button["id"] not in reached]
     led = {to for button in buttons if button["id"] in reached for to in _targets(button)}
+    hidden = {relay["id"] for _, relay in relays}
     idle = all(
         not part["commands"]
         and not part["auto_action"]
         and len({part[state]["start"] for state in _STATES}) == 1
         for part in parts
     )
+    seen_only = {part["id"] for part in parts}
     yield (
-        idle and led <= reached and page["default_selected"] in reached,
+        idle and not led & seen_only and page["default_selected"] in reached,
         f"clip {clip}: {len(parts)} parts around the buttons, that no key reaches",
+    )
+    unseen = all(
+        relay["numeric"] == _NO_NUMBER
+        and button["id"] in reached
+        and all(relay[look] == button[look] for look in ("x", "y", *_STATES))
+        for button, relay in relays
+    )
+    close = all(
+        [immediate_operands(command)[:2] for command in relay["commands"]]
+        == [("ENABLE_BUTTON", button["id"]), ("POPUP_OFF", None)]
+        for button, relay in relays
+    )
+    alone = len({button["id"] for button, _ in relays}) == len(relays)  # one for each at most
+    yield (
+        unseen and close and alone and not led & hidden,
+        f"clip {clip}: {len(relays)} relays, each behind its button, that no key reaches",
     )
 
 

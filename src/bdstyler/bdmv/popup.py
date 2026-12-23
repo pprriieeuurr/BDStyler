@@ -1,6 +1,7 @@
 """The pop-up menus of a disc: their pictures, what their buttons run and their files.
 
-EXPERIMENTAL: read again by software players, not tried on a set-top player yet (issue #13).
+EXPERIMENTAL: read again by software players, tried on one set-top player (issue #13,
+docs/QUALIFICATION.md §5).
 
 A movie with a pop-up menu (:attr:`~bdstyler.bdmv.plan.TitlePlan.popup`) keeps the clip and the
 PlayLists that it would have without one. The menu comes beside them, in four steps of the writing:
@@ -21,12 +22,18 @@ What a button runs, in this order:
   A command that only asks for a sound track also says whether the subtitles are shown, and hides
   them when it says nothing (so libbluray understands it): on a movie that has subtitles, the
   button looks at what the player shows (its register 2) and asks for the same;
-* **the end of the menu** (POPUP_OFF), when the movie goes on: the menu closes whatever the button
-  does, even nothing;
 * its **jump**. Within the movie, it is a "link to the mark" of the chapter: the movie goes on from
-  there, its tracks and its menu as they are. Anywhere else, it is the jump of a menu; the movie
-  ends there, and its menu with it. Another movie that it starts shows its own subtitles, or those
-  kept, even when the button asked for a sound alone.
+  there, its tracks as they are. Anywhere else, it is the jump of a menu; the movie ends there, and
+  its menu with it. Another movie that it starts shows its own subtitles, or those kept, even when
+  the button asked for a sound alone;
+* **the end of the menu** (POPUP_OFF), when the movie goes on: the menu closes whatever the button
+  does, even nothing.
+
+A set-top player leaves the commands of a button at the link as at the end of the menu: it runs only
+the first of the two. Written after the end of the menu, the link was not run by a Panasonic
+DP-UB150 (2026-12-23: the menu closed, and the movie stayed in its chapter), though it is by
+libbluray, hence by VLC. The button of a chapter therefore has the link first, and leaves the end of
+the menu to its relay (:class:`~bdstyler.bdmv.popup_stream.Program`).
 """
 
 from __future__ import annotations
@@ -47,6 +54,7 @@ from bdstyler.bdmv.popup_stream import (
     PopupError,
     PopupPage,
     PopupPictures,
+    Program,
     Segment,
     page_of,
     parts_around,
@@ -194,14 +202,14 @@ def _elsewhere(
     return action(jump)
 
 
-def _commands(
+def _program_of(
     navigation: Any,
     title: TitlePlan,
     button: ButtonPlan,
     declared: Any,
     sound: Sequence[int],
     subtitle: Sequence[int],
-) -> list[bytes]:
+) -> Program:
     """What ``button`` runs over a PlayList of ``title`` that lists its tracks in the orders
     ``sound`` and ``subtitle`` (empty: in their own); ``declared``: the button of the program.
     """
@@ -219,12 +227,13 @@ def _commands(
             # not "the button chose the tracks": a movie would then leave its own subtitles hidden
             chose = hdmv.move(importlib.import_module("bdmvkit.nav").STREAMS_REG, 1)
             commands = [command for command in commands if command != chose]
-        return commands
-    commands.append(hdmv.popup_off())
+        return Program(tuple(commands))
+    closing: bytes = hdmv.popup_off()
     chapter = _own_chapter(title, button.jump)
-    if chapter is not None:
-        commands.append(struct.pack(">III", _LINK_MARK, chapter - 1, 0))
-    return commands
+    if chapter is None:
+        return Program((*commands, closing))
+    link = struct.pack(">III", _LINK_MARK, chapter - 1, 0)
+    return Program((*commands, link), after=(closing,))
 
 
 def _place(track: int, order: Sequence[int]) -> int:
@@ -274,17 +283,17 @@ def popup_files(
         for number, (source, sound, subtitle) in sorted(relisted.items()):
             if source == title.number:
                 lists[number] = (sound, subtitle)
-        alike: dict[tuple[tuple[bytes, ...], ...], list[int]] = {}
+        alike: dict[tuple[Program, ...], list[int]] = {}
         for number, orders in lists.items():
             runs = tuple(
-                tuple(_commands(navigation, title, button, of_program, *orders))
+                _program_of(navigation, title, button, of_program, *orders)
                 for button, of_program in zip(popup.buttons, declared, strict=True)
             )
             alike.setdefault(runs, []).append(number)
         for runs, numbers in alike.items():
-            commands = {button.id: run for button, run in zip(popup.buttons, runs, strict=True)}
+            programs = {button.id: run for button, run in zip(popup.buttons, runs, strict=True)}
             try:
-                stream = tuple(segments(page, commands, frame_rate))
+                stream = tuple(segments(page, programs, frame_rate))
             except PopupError as exc:
                 raise BackendError(
                     tr("{popup} : {error}.").format(popup=popup.name, error=exc)

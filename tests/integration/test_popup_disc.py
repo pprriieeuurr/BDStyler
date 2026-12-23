@@ -3,7 +3,9 @@
 run the buttons on a simulated player and look, by their PIDs, at the tracks that it then plays.
 
 Nothing here says what a player does with such a disc: ``test_popup_libbluray.py`` plays them with
-libbluray, and no set-top player has been tried (docs/QUALIFICATION.md, checklist S).
+libbluray, and one set-top player has been tried (docs/QUALIFICATION.md, checklist S and §5). It
+leaves the commands of a button sooner than libbluray does: the simulated player here does as it,
+then as libbluray, and both have to come to the same.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from bdstyler.diagnostics.expectations import expectations_from_plan
 from bdstyler.gui.menu_raster import render_menu_assets
 from bdstyler.models import FPS_50, VideoFormat
 
-from ..bdmv.popup_support import Player, read_composition, shown
+from ..bdmv.popup_support import Player, ReadGroup, read_composition, shown
 from .copy_support import framemd5, has_libx264
 from .popup_disc_support import (
     GRAPHICS_PID,
@@ -48,16 +50,13 @@ def judged(disc: PopupDisc) -> list[str]:
     return [check.text for check in checks]
 
 
-def runs_of(disc: PopupDisc, playlist: int, title: int) -> dict[str, tuple[bytes, ...]]:
-    """What each button of the pop-up menu of ``title`` runs in ``playlist``, by its identifier in
-    the project."""
+def groups_of(disc: PopupDisc, playlist: int, title: int) -> dict[str, ReadGroup]:
+    """The buttons of the pop-up menu of ``title`` in ``playlist``, by their identifiers in the
+    project, each with its relay."""
     (page,) = read_composition(disc.menu_stream(playlist)[0].payload).pages
-    found = [button for group in page.groups for button in group.buttons]
     # the buttons of the menu come first, then the parts of what is around them
-    return {
-        button.id: read.commands
-        for button, read in zip(disc.popup(title).buttons, found, strict=False)
-    }
+    buttons = disc.popup(title).buttons
+    return {button.id: group for button, group in zip(buttons, page.groups, strict=False)}
 
 
 def pixels_of(path: Path) -> tuple[int, int, bytes]:
@@ -164,9 +163,9 @@ class TestThreeMovies:
             assert sorted(sounds) == [SOUND_PID, SOUND_PID + 1, SOUND_PID + 2]
             assert sorted(texts) == [TEXT_PID, TEXT_PID + 1]
             orders.add((sounds[0], texts[0]))
-            runs = runs_of(popup_disc, number, 1)
+            groups = groups_of(popup_disc, number, 1)
             for button in buttons:
-                player = Player(sound=9, subtitle=1, subtitles_shown=True).run(runs[button.id])
+                player = Player(sound=9, subtitle=1, subtitles_shown=True).press(groups[button.id])
                 assert player.closed or player.went is not None
                 if button.audio is not None:
                     assert sounds[player.sound - 1] == SOUND_PID + button.audio - 1
@@ -181,17 +180,17 @@ class TestThreeMovies:
     def test_where_the_buttons_lead(self, popup_disc: PopupDisc) -> None:
         """The chapters of the movie are marks of the PlayList that plays. Elsewhere, the movie
         ends: the title of the main menu comes after those of the three movies."""
-        runs = runs_of(popup_disc, 1, 1)
+        groups = groups_of(popup_disc, 1, 1)
         went = [
-            Player().run(runs[button.id]).went
+            Player().press(groups[button.id]).went
             for button in popup_disc.popup(1).buttons
             if button.audio is None and button.subtitle is None
         ]
         assert went == [("mark", 0), ("mark", 1), ("mark", 2), ("title", 4), None]
         buttons = popup_disc.popup(2).buttons
         assert "Caché" not in [button.label for button in buttons]
-        runs = runs_of(popup_disc, 2, 2)
-        scene, film, menu, nothing = (Player().run(runs[button.id]) for button in buttons)
+        groups = groups_of(popup_disc, 2, 2)
+        scene, film, menu, nothing = (Player().press(groups[button.id]) for button in buttons)
         assert (scene.closed, scene.went, scene.sound) == (True, ("mark", 1), 2)
         assert film.went is not None and film.went[0] == "object"  # a chapter of another movie
         assert (menu.went, menu.sound) == (("title", 4), 2)
@@ -243,7 +242,7 @@ def test_a_movie_that_is_copied_and_starts_the_disc(
     assert framemd5(disc.streams / "00001.m2ts") == framemd5(disc.plan.titles[0].source)
     assert {number: disc.menu_clip(number) for number in disc.playlists} == {1: "00002"}
     assert sorted(path.stem for path in disc.streams.iterdir()) == ["00001", "00002"]
-    scene, close = (Player().run(commands) for commands in runs_of(disc, 1, 1).values())
+    scene, close = (Player().press(group) for group in groups_of(disc, 1, 1).values())
     assert (scene.closed, scene.went) == (True, ("mark", 1))
     assert (close.closed, close.went) == (True, None)
     assert_shows_what_was_drawn(disc, 1, tmp_path)

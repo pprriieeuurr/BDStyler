@@ -425,7 +425,8 @@
   clip of its own, which the player reads before the movie starts and which every PlayList of the movie
   names (`bdmv/popup.py`, `bdmv/popup_stream.py`, `bdmv/popup_clip.py`; [BLURAY_MENUS.md](BLURAY_MENUS.md)
   §10.4). The judges look for it there and run its buttons (`diagnostics/popup.py`,
-  `diagnostics/semantics.py`), and VLC played it; **no set-top player has been tried**.
+  `diagnostics/semantics.py`), VLC played it, and **one set-top player**, on which the buttons of the chapters
+  did not work: they have been corrected since, and not tried again (QUALIFICATION §5).
 
 * **"Title" panel** (the "Title" tab of the inspector; opened by selecting a title in the side panel):
   name, file and analysis; end of playback (main menu, a menu, another title, stop) and video processing; **chapter editor**
@@ -588,7 +589,7 @@ BDStyler/
 │                                    the disc written (ASS, WebVTT, SRT, SRT), ffmpeg takes each subtitle track of the movie out of the
 │                                    written clip, `bdmvkit.pgs.decode` reads its pictures, `core/qualification_formats.py` judges them and the
 │                                    flag byte of their objects, the announcement by the plan, the banner of the sheet
-├─ tools/qualification_popup.py      its `--popup` variant (since 2.2.0, experimental, not tried on a player yet): the standard pop-up menu
+├─ tools/qualification_popup.py      its `--popup` variant (since 2.2.0, experimental, tried on one player): the standard pop-up menu
 │                                    of the movie and none for the bonus, the announcement by the plan, the line of the sheet that gathers
 │                                    what the judges of `diagnostics/` say of that menu, the banner of the sheet; goes with `--video-format 720`
 ├─ tools/qualification_support.py    what the tool and its variants share: the constants, `Check`, ffmpeg and ffprobe calls
@@ -794,8 +795,8 @@ BDStyler/
 │  │  ├─ popup.py                    ✅ the pop-up menu of a movie (since 2.2.0, experimental): its pictures read before anything is
 │  │  │                                 encoded, its buttons declared to the program of bdmvkit, their commands for each PlayList of the
 │  │  │                                 movie, its files added once the disc is written, the room that it takes
-│  │  ├─ popup_stream.py             ✅ its IG stream: what lies around the buttons cut into parts, the palette, the objects, the
-│  │  │                                 composition and the times of the decoder model; pure, from bytes
+│  │  ├─ popup_stream.py             ✅ its IG stream: what lies around the buttons cut into parts, the second button behind that of a
+│  │  │                                 chapter, the palette, the objects, the composition and the times of the decoder model; pure, from bytes
 │  │  ├─ popup_clip.py               ✅ its clip (transport stream), the information of that clip, and its place in a PlayList (sub-path,
 │  │  │                                 stream table); pure, from bytes
 │  │  ├─ ats.py                      ✅ ATS rewritten from the PCRs (streamed, idempotent)
@@ -832,7 +833,7 @@ BDStyler/
 │  │  ├─ bdparse.py                  ✅ second reader: index, MovieObject (HDMV), MPLS, CLPI, M2TS, IG
 │  │  ├─ semantics.py                ✅ does the disc do what is expected: titles, menus, buttons, EP tables
 │  │  ├─ popup.py                    ✅ the pop-up menu of a movie, for `semantics.py`: where a player looks for it, whole, alone in its clip,
-│  │  │                                 its buttons apart from one another
+│  │  │                                 its buttons apart from one another, the second buttons hidden behind those of the chapters
 │  │  ├─ expectations.py             ✅ what a DiscPlan expects, derived without the writer's code
 │  │  ├─ video_format.py             ✅ the video format and frame rate codes that a 720 disc declares in its index, clips,
 │  │  │                                 PlayLists and menus (its own table, compared with the writer's by a test)
@@ -1167,6 +1168,7 @@ bdmv.idr_start ─▶ bdmv.h264, bdmv.h264_headers, bdmv.video_copy (the PID onl
 | **A pop-up menu is preloaded, from a clip of its own, and not multiplexed with its movie** (`bdmv/popup_clip.py`, `bdmv/popup.py`) | It is what a pop-up menu must be, by the documents that could be read ([BLURAY_MENUS.md](BLURAY_MENUS.md) §10.4), and it costs nothing to the movie. A menu mixed with the movie is only met where the clip carries it: once at the start, as `bdmvkit` 0.8.0 does it, hence not by a movie played from a chapter; or again and again along the clip, which means to write the whole movie once more, gigabytes that a copied video would otherwise keep as they are. A clip of its own is read whole before the movie starts: the menu is there from the first picture and after any jump, and the clip of the movie, its entry points and its arrival times are those of a movie without a menu. `bdmvkit` writes no such clip and no sub-path, so BDStyler makes these files itself, from bytes, and adds them once the library has written the others; `Disc.add_popup` is not used. The 720 disc gets the same files. |
 | **One clip of a pop-up menu for each set of PlayLists whose buttons run the same** (`bdmv/popup.py: popup_files`) | A button names a track by its place in the stream table of the PlayList that plays, and the copies that list a chosen track first (the row above) have their tracks in other places: a button that asked for "track 2" in all of them would give another language after a choice. So its command is made for each PlayList of the movie, while the registers keep the number of the track on the disc, and the PlayLists whose buttons run the same share a clip. The judges run the buttons in each PlayList and compare what comes out. Whether the LG BD350, for which these copies exist, follows a track number asked for during the movie is not known. |
 | **What a pop-up menu shows around its buttons is cut into buttons that do nothing** (`bdmv/popup_stream.py: parts_around`) | A player draws nothing of an IG stream but buttons, and two buttons shown together may not overlap: the panel and the captions cannot be one picture under the others. They are cut into rectangles that go around the buttons, each one a button with the same picture in its three states, without a command or a number, that no arrow leads to; what is behind a button is drawn into its own pictures. The cut goes from one side to the other wherever it can, so that rows of buttons give few pieces (21 for the 12 buttons of the standard menu of a movie with two sound tracks, three subtitle tracks and four chapters). A page has 255 groups of buttons at most, and BDStyler allows 16 MiB of decoded pictures, the memory that players are said to have: a menu that needs more is refused before anything is encoded. All of them share the 254 colors of the page. |
+| **Two buttons, one behind the other, for a chapter of the movie that plays** (`bdmv/popup_stream.py: Program`, `bdmv/popup.py`) | Such a button jumps to a mark and closes the menu, and a set-top player leaves the commands of a button at either of the two: with the end of the menu first, as in 2.2.0rc1, a Panasonic DP-UB150 closed the menu and never jumped (2026-12-23, QUALIFICATION §5). VLC and libbluray run both, so that neither they nor the judge, which followed them, had said a word. The way out is the one of the studios' authoring guide: the button enables a second one of its group, then jumps; that one, with the same pictures and out of reach of the keys, runs by itself, puts the first back and closes the menu. In VLC it may never run, when a key or the mouse selects another button before the disc is read again: the first has the same two commands after its jump, where VLC goes on and a set-top player never comes. A jump to a movie object that starts the movie again at the chapter would have needed one button only, but the movie would start again, and its tracks would be those kept by the disc and not those of the keys of the remote. The judge now stops where a set-top player does, then goes on as VLC does, and wants the same end of both. |
 | **The standard pop-up menu is made once from its title, and is then the user's** (`core/standard_popup.py`) | A menu that followed its title would undo what the user moved, renamed or took away, or need a rule for each of these cases. "Make the pop-up menu again" starts from the title once more, in one undo step. It has a button for each track that the disc will hold, by the numbers that the plan gives (`audio_plan_for`, `subtitle_source_for`), and as many lines as the picture and the format have room for. The color of its selected button is that of the main menu, or blue where that one would be lost on the dark bar (`core/palette.py: popup_accent`), and follows the color schemes. |
 | **Navigation traps reported, not hidden** | The disc keeps the *number* of a subtitle track, not its language, and a "Choose audio track" without subtitles turns them off in libbluray: the plan says so button by button (`action.subtitle_track_missing`, `action.subtitle_track_differs`, `action.audio_clears_subtitles`) rather than promising what the disc will not do. |
 | **A simulator in `core/`, on the plan** (`core/playback.py`) | The simulation plays the `DiscPlan` that the writer receives, following the commands that `bdmvkit` writes (`bdmvkit.nav`): a button sets its tracks then makes its jump; a movie starts with its own subtitles, then with those chosen in the menus if it has that track; the audio track stays from one movie to the next; at its end, its end action, or the stop; "Top Menu" goes to the main menu (to the first movie on a disc without a menu). Without Qt, it is tested on its own; the scene only draws what it says, and the main window gives it the keys. It shows what the disc **asks**, not what a given player makes of it: on the player of the qualification, the tracks chosen by a button just before a jump were not those shown (case D1 of `docs/QUALIFICATION.md`), until the disc listed them first (0.16.1, 0.17.1). A title of a template still without its video plays as a movie of one chapter (`compile_project(..., slots=True)`, for the simulation only); a disc that cannot be made for another reason is simulated as before, its menus only, and the status bar says why. The player is made again after any change of the project. It starts from the menu that is open: it never plays the First Playback of the project. From the pop-up menu of a title (since 2.2.0), it starts with that movie, its menu open; the Pop-up key shows and closes the menu of the movie that plays, whose buttons change its tracks at once and reach its chapters without starting it again. |
@@ -1710,7 +1712,9 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
   the stream (`test_popup_stream.py`: what surrounds the buttons cut into parts, on menus made at random
   too, the pictures as a player composes them, the times, what is refused), the clip packet by packet
   (`test_popup_clip.py`) and the files of the disc (`test_popup.py`, where a button is judged by what it
-  does to a small model of a player, in each PlayList of the movie): what the modules write is read back by
+  does to a small model of a player, in each PlayList of the movie; the model leaves a button at a jump and
+  at the end of the menu, as the player tried does, then goes on, as libbluray does, and both have to come to
+  the same): what the modules write is read back by
   readers made from the format (`popup_support.py`), not by the modules themselves. The writer
   (`test_writer_popup.py`): what it refuses before anything is encoded, the menus added once the disc is
   there, the room that they are given. `tests/integration/test_popup_disc.py` writes real discs, at 1080, at
@@ -2200,8 +2204,10 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    [BLURAY_MENUS.md](BLURAY_MENUS.md) §10.4), since a player meets the pop-up menu that `bdmvkit` 0.8.0 writes
    only at the start of the movie. The judges read it back and run its buttons in each PlayList of the movie
    (`diagnostics/popup.py`), and VLC 3.0.24 showed it and obeyed its buttons. The project file went to
-   schema 8 (2.1 refuses a file of 2.2.0), the one bump of the release. **Left**: no player was tried
-   (checklist S of [QUALIFICATION](QUALIFICATION.md), the disc of `--popup`): whether one shows it, whether one
-   that ignores the track numbers before a movie starts follows them during the movie, and what a copied video
-   of another size than the menu gives (1440×1080) are not known; the Android screens run on a device; the new
+   schema 8 (2.1 refuses a file of 2.2.0), the one bump of the release. One player was tried with the disc of
+   `--popup` (a Panasonic DP-UB150, 2026-12-23; [QUALIFICATION](QUALIFICATION.md) §5): it shows the menu and
+   obeys its buttons, but those of the chapters did nothing, and have been corrected since. **Left**: no
+   player has played the corrected ones; whether one that ignores the track numbers before a movie starts (the
+   LG BD350) follows them during the movie, and what a copied video of another size than the menu gives
+   (1440×1080) are not known; the Android screens run on a device; the new
    texts reviewed by native speakers; one page, no time-out, no mark on the track that plays.

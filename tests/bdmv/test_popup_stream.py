@@ -11,6 +11,7 @@ import random
 from collections.abc import Iterator, Sequence
 from dataclasses import replace
 from itertools import combinations, pairwise
+from typing import ClassVar
 
 import pytest
 
@@ -20,6 +21,7 @@ from bdstyler.bdmv.popup_stream import (
     PopupError,
     PopupPage,
     PopupPictures,
+    Program,
     Segment,
     page_of,
     parts_around,
@@ -37,6 +39,7 @@ from .popup_support import (
     ODS,
     PDS,
     Color,
+    ReadGroup,
     ReadPage,
     flat,
     painted,
@@ -334,10 +337,12 @@ def menu_of(
 
 
 def stream_of(
-    page: PopupPage | PopupPictures, commands: dict[str, list[bytes]] | None = None
+    page: PopupPage | PopupPictures, programs: dict[str, Program] | None = None
 ) -> list[Segment]:
+    """The stream of a menu, the buttons that ``programs`` does not name running nothing."""
     page = page if isinstance(page, PopupPage) else page_of(page)
-    return segments(page, commands or {button.id: [] for button in page.pictures.buttons}, RATE)
+    idle = {button.id: Program() for button in page.pictures.buttons}
+    return segments(page, idle | (programs or {}), RATE)
 
 
 ROW = (Rect(40, 100, 60, 24), Rect(110, 100, 60, 24), Rect(180, 100, 100, 24))
@@ -491,11 +496,13 @@ class TestTheComposition:
     ) -> None:
         """On set-top players, a menu of another size than the movie is absent or out of place."""
         page = page_of(menu_of(*ROW, size=size))
-        composition = read_composition(segments(page, {"a": [], "b": [], "c": []}, rate)[0].payload)
+        idle = {name: Program() for name in "abc"}
+        composition = read_composition(segments(page, idle, rate)[0].payload)
         assert (composition.size, composition.rate) == (size, rate)
 
     def test_each_button_is_alone_in_its_group(self) -> None:
-        """Some players need it; and the areas of two groups may not overlap."""
+        """A player shows one button of a group at a time; and the areas of two groups may not
+        overlap."""
         stream = stream_of(menu_of(*ROW, around=AROUND))
         page, objects = page_read(stream), read_objects(stream)
         assert [len(group.buttons) for group in page.groups] == [1] * len(page.groups)
@@ -552,7 +559,7 @@ class TestTheComposition:
         assert [group.buttons[0].digit for group in page.groups[:3]] == [1, 2, 3]
 
     def test_each_button_carries_its_own_commands(self) -> None:
-        run = {"a": [COMMAND], "b": [], "c": [COMMAND, COMMAND[::-1]]}
+        run = {"a": Program((COMMAND,)), "c": Program((COMMAND, COMMAND[::-1]))}
         page = page_read(stream_of(menu_of(*ROW), run))
         assert [group.buttons[0].commands for group in page.groups] == [
             (COMMAND,),
@@ -562,6 +569,95 @@ class TestTheComposition:
 
     def test_no_key_of_the_remote_is_refused(self) -> None:
         assert page_read(stream_of(menu_of(*ROW))).masked == bytes(8)
+
+
+#: "Enable button": the command that shows and selects a button of the page.
+ENABLE = bytes.fromhex("31800004")
+JUMP, END_OF_MENU = b"jump".ljust(12, b"\0"), b"close".ljust(12, b"\0")
+
+
+class TestTheRelays:
+    """A button that a set-top player leaves at its jump has the rest done by another one: a second
+    button in its group. It does it itself too, for libbluray, which goes on after the jump."""
+
+    RUN: ClassVar[dict[str, Program]] = {
+        "a": Program((COMMAND, JUMP), after=(END_OF_MENU,)),
+        "c": Program((JUMP,), after=(COMMAND, END_OF_MENU)),
+    }
+
+    @pytest.fixture
+    def groups(self) -> list[ReadGroup]:
+        """Those of three buttons in a bar, the first and the last one having a relay."""
+        return list(page_read(stream_of(menu_of(*ROW, around=AROUND), self.RUN)).groups)
+
+    def test_only_the_buttons_that_need_one_have_a_relay(self, groups: list[ReadGroup]) -> None:
+        assert [len(group.buttons) for group in groups] == [2, 1, 2, *[1] * 6]
+        assert [group.default for group in groups] == list(range(9))  # shown as the menu opens
+        assert [group.buttons[0].id for group in groups] == list(range(9))
+        # numbered after everything else, the six parts of the bar included
+        assert [groups[place].buttons[1].id for place in (0, 2)] == [9, 10]
+
+    def test_a_button_enables_its_relay_just_before_it_jumps(self, groups: list[ReadGroup]) -> None:
+        first, _, last = (group.buttons[0] for group in groups[:3])
+        assert first.commands[:3] == (COMMAND, ENABLE + b"\0\0\0\x09" + bytes(4), JUMP)
+        assert last.commands[:2] == (ENABLE + b"\0\0\0\x0a" + bytes(4), JUMP)
+
+    def test_what_it_runs_after_the_jump_is_what_its_relay_runs(
+        self, groups: list[ReadGroup]
+    ) -> None:
+        for place, jump in ((0, 2), (2, 1)):
+            button, relay = groups[place].buttons
+            assert button.commands[jump + 1 :] == relay.commands
+
+    def test_the_relay_puts_its_button_back_then_does_the_rest(
+        self, groups: list[ReadGroup]
+    ) -> None:
+        assert groups[0].buttons[1].commands == (ENABLE + bytes(4) + bytes(4), END_OF_MENU)
+        assert groups[2].buttons[1].commands == (
+            ENABLE + b"\0\0\0\x02" + bytes(4),
+            COMMAND,
+            END_OF_MENU,
+        )
+
+    def test_it_runs_by_itself_and_no_key_leads_to_it(self, groups: list[ReadGroup]) -> None:
+        for place in (0, 2):
+            button, relay = groups[place].buttons
+            assert (button.auto, relay.auto) == (0, 0x80)
+            assert (button.digit, relay.digit) == (place + 1, 0xFFFF)
+        relays = {9, 10}
+        for group in groups:
+            for each in group.buttons:
+                assert not (relays - {each.id}) & set(each.neighbors)
+
+    def test_the_arrows_lead_from_it_where_they_lead_from_its_button(self) -> None:
+        """One that leads nowhere, or back to the button, names the button that it leaves: the
+        format lets it name no other button of the same group."""
+        a = popup_button("a", ROW[0], ("a", "c", None, "b"))
+        b = popup_button("b", ROW[1], ("c", None, "a", "c"))
+        c = popup_button("c", ROW[2], ("a", "b", "b", None))
+        groups = page_read(stream_of(PopupPictures(FRAME, "a", (a, b, c)), self.RUN)).groups
+        # up, down, left, right
+        assert [each.neighbors for each in groups[0].buttons] == [(0, 2, 0, 1), (3, 2, 3, 1)]
+        assert [each.neighbors for each in groups[2].buttons] == [(0, 1, 1, 2), (0, 1, 1, 4)]
+
+    def test_nothing_moves_on_the_screen_when_it_takes_the_place(self) -> None:
+        """Its pictures are those of its button, not copies: nothing more to decode."""
+        page = page_of(menu_of(*ROW, around=AROUND))
+        without, stream = stream_of(page), stream_of(page, self.RUN)
+        assert stream[1:] == without[1:]
+        for group in page_read(stream).groups[:3]:
+            seen = {
+                (each.place, each.normal, each.selected, each.activated, each.repeated, each.sounds)
+                for each in group.buttons
+            }
+            assert len(seen) == 1
+
+    def test_the_groups_are_counted_and_the_relays_are_not(self) -> None:
+        """As many groups as a page can have, a relay in each."""
+        full = page_of(menu_of(*crowd(MAX_GROUPS), size=(1920, 1080)))
+        run = {each.id: Program((JUMP,), after=(END_OF_MENU,)) for each in full.pictures.buttons}
+        groups = page_read(stream_of(full, run)).groups
+        assert [group.buttons[1].id for group in groups] == list(range(255, 510))
 
 
 def ticks(pixels: int, bytes_a_second: int) -> float:
@@ -629,8 +725,7 @@ class TestRefusals:
         size = (1920, 1080)
         full = page_of(menu_of(*crowd(MAX_GROUPS), size=size))
         assert MAX_GROUPS == 255
-        stream = segments(full, {button.id: [] for button in full.pictures.buttons}, RATE)
-        assert len(page_read(stream).groups) == 255
+        assert len(page_read(stream_of(full)).groups) == 255
         with pytest.raises(PopupError, match="256 morceaux à afficher, 255 au plus"):
             page_of(menu_of(*crowd(256), size=size))
 
@@ -655,9 +750,13 @@ class TestRefusals:
 
     def test_commands_that_do_not_fit_in_a_segment(self) -> None:
         page = page_of(menu_of(Rect(0, 0, 40, 20)))
-        segments(page, {"a": [COMMAND] * 5000}, RATE)
+        stream_of(page, {"a": Program((COMMAND,) * 5000)})
         with pytest.raises(PopupError, match="trop de boutons"):
-            segments(page, {"a": [COMMAND] * 5500}, RATE)
+            stream_of(page, {"a": Program((COMMAND,) * 5500)})
+        # what comes after a jump is there twice: in the button and in its relay
+        stream_of(page, {"a": Program((JUMP,), after=(COMMAND,) * 2500)})
+        with pytest.raises(PopupError, match="trop de boutons"):
+            stream_of(page, {"a": Program((JUMP,), after=(COMMAND,) * 2750)})
 
     @pytest.mark.parametrize("rect", [Rect(300, 20, 40, 20), Rect(-1, 20, 40, 20)])
     def test_a_button_out_of_the_frame(self, rect: Rect) -> None:
@@ -671,5 +770,8 @@ class TestRefusals:
             page_of(PopupPictures(FRAME, "a", (short,)))
 
     def test_a_command_that_is_not_one(self) -> None:
+        page = menu_of(Rect(0, 0, 40, 20))
         with pytest.raises(ValueError, match="12 bytes"):
-            stream_of(menu_of(Rect(0, 0, 40, 20)), {"a": [b"\0" * 11]})
+            stream_of(page, {"a": Program((b"\0" * 11,))})
+        with pytest.raises(ValueError, match="12 bytes"):  # nor among those that come after a jump
+            stream_of(page, {"a": Program((JUMP,), after=(b"\0" * 11,))})

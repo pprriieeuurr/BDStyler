@@ -6,7 +6,7 @@ The project and the plan are in ``test_qualification_popup.py``; the disc is rea
 by the judges, in ``tests/integration/test_qualification_popup.py``. The checklist tells which keys
 of the remote to press: they are followed here in the menu of the plan, arrow by arrow, so that
 nobody is sent to the wrong button in front of a player. What a player does is only said as a
-sentence ("Not tried on a player yet"): nothing of it was tried.
+sentence: one player went through it, and the chapters are to be tried again.
 """
 
 from __future__ import annotations
@@ -24,9 +24,11 @@ import pytest
 
 from bdstyler.bdmv.plan import ButtonPlan, DestinationKind, DiscPlan, MenuPlan, compile_project
 from bdstyler.core import qualification as q
+from bdstyler.diagnostics.popup import check_carried, check_page
 from bdstyler.diagnostics.semantics import Check as Judged
 from bdstyler.models import FPS_23_976, TextElement
 
+from ..diagnostics.popup_support import menu_clip, play_popup
 from ..integration.qualification_tools_support import loaded_tool
 from .qualification_support import load_tool, make_sources, media
 
@@ -112,7 +114,7 @@ class TestOptions:
             args.copy = args.music = args.interlaced = args.fields = False
             assert hd720.refusal(args) is None
 
-    def test_the_help_says_what_it_is_and_that_nothing_was_tried(
+    def test_the_help_says_what_it_is_and_how_little_was_tried(
         self, tool: ModuleType, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("COLUMNS", "500")  # argparse would break "--video-format" at a hyphen
@@ -124,7 +126,7 @@ class TestOptions:
             "pop-up menu",
             "Pop-up key",
             "experimental",
-            "not tried on a player",
+            "tried on one player",
             "the bonus has none",
             "--video-format 720",
         ):
@@ -206,6 +208,9 @@ JUDGED = [
     Judged(
         True, "title 1: clip 00006: 33 pictures on the screen, one button each, none on another"
     ),
+    Judged(True, "title 1: clip 00006: 37 buttons, no number and no number key given twice"),
+    Judged(True, "title 1: clip 00006: each arrow leads to a button of another group, or nowhere"),
+    Judged(True, "title 1: clip 00006: 4 relays, each behind its button, that no key reaches"),
     Judged(True, "title 1: the menu of clip 00007 looks like that of clip 00006"),
     Judged(True, "title 2: no pop-up menu"),
     Judged(True, "clip 00006: a menu alone, read whole (no EP table)"),
@@ -220,7 +225,7 @@ class TestJudged:
         check = tool.check_judged(JUDGED, READ)
         assert check.ok
         assert check.detail == (
-            "5 checks out of 5; PlayLists 00001, 00006, their menus in clips 00006 to 00007"
+            "8 checks out of 8; PlayLists 00001, 00006, their menus in clips 00006 to 00007"
         )
 
     def test_a_check_of_the_menu_that_fails_fails_the_line_and_is_quoted(
@@ -229,7 +234,7 @@ class TestJudged:
         wrong = [*JUDGED, Judged(False, "pop-up menu of title 1 / 'English': plays sound track 2")]
         check = tool.check_judged(wrong, READ)
         assert not check.ok
-        assert check.detail.startswith("5 checks out of 6; ")
+        assert check.detail.startswith("8 checks out of 9; ")
         assert check.detail.endswith("; pop-up menu of title 1 / 'English': plays sound track 2")
 
     def test_a_check_of_something_else_that_fails_is_not_of_this_line(
@@ -251,6 +256,21 @@ class TestJudged:
             (JUDGES / name).read_text(encoding="utf-8") for name in ("semantics.py", "popup.py")
         )
         assert [words for words in tool.JUDGED if words not in text] == []
+
+    def test_whatever_the_judge_says_of_the_menu_and_its_clip_is_of_the_line(
+        self, tool: ModuleType
+    ) -> None:
+        """A check that none of the words finds would fail without the line saying it."""
+        info, stream = menu_clip([[], []], {1: []})
+        read = play_popup({"items": [{"streams": []}]}, "00006")
+        disc = {"clips": {"00006": info}, "streams": {"00006": stream}}
+        said = [
+            *check_carried("00001", read, disc),
+            *check_page("00006", stream, (1920, 1080)),
+        ]
+        assert len(said) == 12
+        lost = [text for _, text in said if not any(words in text for words in tool.JUDGED)]
+        assert lost == []
 
     @pytest.mark.parametrize(
         ("numbers", "said"),
@@ -275,7 +295,7 @@ class TestConstants:
     def test_the_banner_of_the_sheet(self, tool: ModuleType) -> None:
         banner = tool.banner()
         text = " ".join(banner)
-        for wanted in ("`--popup`", "since 2.2.0", "experimental", "not tried on a player yet",
+        for wanted in ("`--popup`", "since 2.2.0", "experimental", "tried on one player",
                        "Pop-up key", "The bonus has none", "checklist S"):  # fmt: skip
             assert wanted in text, wanted
         assert banner[-1] == ""  # a blank line before what follows
@@ -433,7 +453,7 @@ class TestTheKeys:
         popup = popup_of(plan)
         kinds = {
             "S5": ["sound"], "S6": ["sound"], "S7": ["subtitles"] * 2,
-            "S8": ["sound", "no subtitles"], "S9": ["subtitles", "chapter", "chapter"],
+            "S8": ["sound", "no subtitles"], "S9": ["subtitles", *["chapter"] * 3],
             "S12": ["main menu", "sound", "sound", *["subtitles"] * 3, "chapter"],
         }  # fmt: skip
         for number, wanted in kinds.items():
@@ -482,14 +502,27 @@ class TestGrid:
         assert text.index("### R. ") < start < end < text.index("## 4. After the trials")
         assert "### S. " in text[start:end]
 
-    def test_every_row_says_that_nothing_is_tried_on_a_player_yet(self) -> None:
+    def test_every_row_says_what_was_tried_on_a_player(self) -> None:
+        """One player did it all but the chapters, whose buttons have changed since."""
+        others = {
+            "S9": "corrected since, not tried again yet",
+            "S12": "Tried on one player, but for the chapter (§5)",
+            "S15": "Tried on one player, but for the chapter (§5)",
+        }
         lines = [line for line in block().splitlines() if re.match(r"\| S\d+ \|", line)]
         assert list(rows()) == [f"S{k}" for k in range(1, ROWS + 1)] and len(lines) == ROWS
-        for line, cells in zip(lines, rows().values(), strict=True):
+        for line, (number, cells) in zip(lines, rows().items(), strict=True):
             assert line.count("|") == 7, line  # six cells, like the other tables
-            assert cells[3].endswith("Not tried on a player yet"), line
+            assert cells[3].endswith(others.get(number, "Tried on one player (§5)")), line
             assert cells[4:] == ["", ""], line
-        assert "**not tried on a player yet**" in block() and "**experimental**" in block()
+        # the rows that press a chapter are those that say so
+        pressed = [
+            number
+            for number, (_, do, *_) in rows().items()
+            if re.search(r'chapter "\d" \([→←↓↑ ]+OK\)', do)
+        ]
+        assert pressed == list(others)
+        assert "**tried on one player**" in block() and "**experimental**" in block()
 
     def test_the_rows_go_through_what_the_menu_must_do(self) -> None:
         for number, words in {
@@ -501,7 +534,14 @@ class TestGrid:
             "S6": ("440 Hz again", "If S5 failed", "**Audio** key"),
             "S7": ("EN #k", "DE Nr. k", "FR n° k", "No subtitle at all"),
             "S8": ("the subtitles still there", "no subtitles any more"),
-            "S9": ("CHAPITRE 3 / 4", "0:02:00", "The tracks stay", "if S5 to S8 failed"),
+            "S9": (
+                "CHAPITRE 3 / 4",
+                "0:02:00",
+                "The bar closes each time",
+                "The tracks stay",
+                "if S5 to S8 failed",
+                "the bar that stays",
+            ),
             "S10": ("The main menu",),
             "S11": ("Lire le film", "880 Hz", "DE Nr. k", "even if S5 to S9 gave", "registers"),
             "S12": ("Film en VO sous-titrée", "440 Hz", "whatever the button", "copy"),
@@ -557,7 +597,7 @@ class TestTheOtherPartsOfTheDocument:
     ) -> None:
         text = " ".join(GRID.read_text(encoding="utf-8").split("<!-- grille -->")[0].split())
         paragraph = text.split("`--popup` makes")[1].split("## 2. Burning")[0]
-        for wanted in ("not tried on a player yet", "experimental", "The bonus has none",
+        for wanted in ("tried on one player", "experimental", "The bonus has none",
                        "popup.experimental", "checklist S", "without `--draft`",
                        "out\\qualification-popup", "`--popup` goes with `--video-format 720`",
                        "both checklists, L and S", "not what a player shows"):  # fmt: skip
@@ -588,7 +628,7 @@ class TestTheOtherPartsOfTheDocument:
                      "bdmv/stream_memory.py", "core/standard_popup.py",
                      "diagnostics/popup.py", "diagnostics/semantics.py"):  # fmt: skip
             assert f"`{file}`" in paragraph and (ROOT / "src" / "bdstyler" / file).is_file(), file
-        for name in ("parts_around", "_streams", "_LINK_MARK", "_place"):
+        for name in ("parts_around", "_streams", "_LINK_MARK", "Program", "_place"):
             assert f"`{name}`" in paragraph, name
 
     def test_the_names_of_the_code_that_it_points_at_are_there(self) -> None:
@@ -596,7 +636,9 @@ class TestTheOtherPartsOfTheDocument:
         popup = (folder / "popup.py").read_text(encoding="utf-8")
         for name in ("def _streams(", "_LINK_MARK = ", "def _place("):
             assert name in popup, name
-        assert "def parts_around(" in (folder / "popup_stream.py").read_text(encoding="utf-8")
+        stream = (folder / "popup_stream.py").read_text(encoding="utf-8")
+        for name in ("def parts_around(", "class Program:"):
+            assert name in stream, name
 
     def test_the_guide_sends_whoever_has_a_player_to_this_checklist(self) -> None:
         path = ROOT / "docs" / "advanced-guide" / "10-compatibility-and-limits.md"
@@ -608,8 +650,16 @@ class TestTheOtherPartsOfTheDocument:
         assert "tools/qualification_popup.py its `--popup` variant" in text
         assert "qualification_popup.py ✅ the pop-up menu of the `--popup` disc" in text
 
-    def test_the_results_wait_for_the_two_players(self) -> None:
+    def test_the_results_say_what_one_player_did_and_wait_for_the_other(self) -> None:
         results = GRID.read_text(encoding="utf-8").split("### Discs with a pop-up menu")[1]
-        for player in ("LG BD350", "Panasonic DP-UB150"):
-            assert f"| {player} | not tried yet |" in results, player
-        assert "No player has played one yet" in results
+        (tried,) = re.findall(r"^\| Panasonic DP-UB150 \|.*$", results, flags=re.MULTILINE)
+        assert "2026-12-23" in tried and "**KO**: the bar closes, the chapter does not" in tried
+        assert "| LG BD350 | not tried yet |" in results
+        # why the chapters failed, and that nobody has played the disc that has the fix
+        for wanted in (
+            "`POPUP_OFF`, then `LINK_MK`",
+            "**Fix**",
+            "**Judge**",
+            "**Not played since.**",
+        ):
+            assert wanted in results, wanted

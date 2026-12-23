@@ -130,19 +130,30 @@ is compared with its project, the judges look for the menu where a player does, 
   sub-path of type 3, whose clip holds nothing else, and nothing may forbid the pop-up key. That clip must
   hold one whole menu, which says of itself that it is read before the movie starts, waits for the key, and
   has no time-out. The menu must start at a time of the movie, let the arrows, OK and the pop-up key do their
-  work, and have no button that acts by itself;
+  work, and none of the buttons that a key reaches may act by itself;
 * **is it the menu of the project?** Its buttons are counted, and compared with those of the plan: their
-  positions, their pictures, their neighbors, the one selected first. No two may overlap, and what is drawn
-  around them must do nothing and be out of reach of the arrows;
+  positions, their pictures, their neighbors, the one selected first. No two may overlap, nor have the same
+  number or the same number key; an arrow must lead to a button of another group, or nowhere; what is drawn
+  around them must do nothing and be out of reach of the arrows. The second button, hidden behind that of a
+  chapter ([How a disc is built](01-how-a-disc-is-built.md#pop-up-menus-experimental)), must have its place and
+  its pictures, be out of reach of the keys, put it back and close the menu;
 * **what does each button do?** Its commands are run in each of these PlayLists, where a track does not
   always have the same place: the tracks chosen, the subtitles shown or hidden, the chapter, reached without
-  the movie being started again, and the menu, which must close. The choice must then be the one that the
-  next movies start with.
+  the movie being started again, and the menu, which must close. They are run twice: as far as a set-top
+  player runs them, nothing after the jump to a chapter nor after the end of the menu, the hidden button then
+  doing its part; and to their end, as VLC runs them, without the hidden button, which another key can keep
+  from running there. Both must come to the same. A command that a button has no reason to run there is a
+  fault too: another page or another button selected, a button of another group shown or hidden, a value read
+  from a register that the button has not set. The choice must then be the one that the next movies start
+  with.
 
 ```text
 title 1: PlayList 00001: its pop-up menu is the IG stream of a sub-path (clip 00006)
 title 1: PlayList 00001: lets the pop-up key work
 title 1: clip 00006: one whole pop-up menu, read before the movie starts (out_of_mux, popup, epoch_start)
+title 1: clip 00006: 37 buttons, no number and no number key given twice
+title 1: clip 00006: each arrow leads to a button of another group, or nowhere
+title 1: clip 00006: 4 relays, each behind its button, that no key reaches
 pop-up menu of title 1: 12 buttons (expected 12)
 pop-up menu of title 1 / 'English': plays sound track 2, leaves the subtitles as they are
 pop-up menu of title 1 / 'English': the menu closes

@@ -17,11 +17,17 @@ from bdstyler.diagnostics.popup import (
     forbids_the_key,
     menu_buttons,
     menu_clip_of,
+    relays_of,
 )
 
 from .popup_support import HEIGHT, LEFT, STEP, TOP, WIDTH, forbidding, menu_clip, play_popup
 
 JUMP = (0x21810000, 1, 0)
+CLOSE = (0x11000007, 0, 0)
+
+
+def enable(number: int) -> tuple[int, int, int]:
+    return (0x31800004, number, 0)
 
 
 def movie() -> dict[str, Any]:
@@ -33,11 +39,12 @@ def movie() -> dict[str, Any]:
 
 
 class Carried:
-    """A PlayList that plays a movie with the menu of the clip 00012, of three buttons."""
+    """A PlayList that plays a movie with the menu of the clip 00012, of three buttons; ``relays``:
+    what the relays of some of them run, by the number of the button."""
 
-    def __init__(self) -> None:
+    def __init__(self, relays: dict[int, list[tuple[int, int, int]]] | None = None) -> None:
         self.playlist = play_popup(movie(), "00012")
-        self.information, self.stream = menu_clip([[], [], []])
+        self.information, self.stream = menu_clip([[], [], []], relays)
         self.disc = {"clips": {"00012": self.information}, "streams": {"00012": self.stream}}
 
     @property
@@ -86,6 +93,13 @@ WHOLE = (
 STAYS = "clip 00012: the menu stays on the screen until a key closes it"
 SPAN = "PlayList 00001: plays clip 00012 from 27000 to 72000, where its menu is"
 DURING = "PlayList 00001: the menu of clip 00012 is there at a time of the movie"
+
+
+#: Of the page of these three buttons, and of the two parts of their panel.
+NUMBERS = "clip 00012: 5 buttons, no number and no number key given twice"
+ARROWS = "clip 00012: each arrow leads to a button of another group, or nowhere"
+#: Of a menu whose buttons all do what they do at once.
+NO_RELAY = "clip 00012: 0 relays, each behind its button, that no key reaches"
 
 
 def test_a_menu_that_a_player_finds_passes_every_check() -> None:
@@ -377,7 +391,8 @@ class TestItsPage:
     def test_three_buttons_and_two_parts(self) -> None:
         carried = Carried()
         checks = list(check_page("00012", carried.stream, (1920, 1080)))
-        assert checks == [(True, self.PICTURES), (True, self.PARTS)]
+        texts = (self.PICTURES, NUMBERS, ARROWS, self.PARTS, NO_RELAY)
+        assert checks == [(True, text) for text in texts]
         assert [button["id"] for button in menu_buttons(carried.page)] == [0, 1, 2]
 
     def test_pictures_that_touch_are_not_one_on_another(self) -> None:
@@ -426,14 +441,48 @@ class TestItsPage:
         size = (LEFT + 3 * STEP, TOP + HEIGHT + 40)  # to the last column and the last row
         assert self.failed(Carried(), size) == []
 
+    def test_a_number_given_twice(self) -> None:
+        """The commands and the arrows name a button by its number."""
+        carried = Carried()
+        group = carried.page["bogs"][4]
+        group["buttons"][0]["id"] = group["default_valid_button"] = 3  # the part before it
+        assert self.failed(carried) == [NUMBERS]
+
+    def test_a_number_key_given_twice(self) -> None:
+        carried = Carried()
+        carried.button(2)["numeric"] = carried.button(0)["numeric"]
+        assert self.failed(carried) == [NUMBERS]
+
     def test_buttons_in_one_group(self) -> None:
         """A player draws one button of a group at a time: only the menu of a whole group for each
-        button shows them all.
+        button shows them all. The arrows from one to the other do not name them any more either.
         """
         carried = Carried()
         second = carried.page["bogs"].pop(1)
         carried.page["bogs"][0]["buttons"] += second["buttons"]
-        assert self.failed(carried) == [self.PICTURES]
+        pictures = self.PICTURES.replace("5 pictures", "4 pictures")
+        assert self.failed(carried) == [pictures, ARROWS]
+
+    @pytest.mark.parametrize("number", [0, 3], ids=["of a button", "of a part"])
+    def test_an_arrow_that_leads_to_no_button(self, number: int) -> None:
+        carried = Carried()
+        carried.button(number)["neighbors"].update(up=9)
+        assert self.failed(carried) == [ARROWS]
+
+    @pytest.mark.parametrize(
+        "spoil",
+        [
+            pytest.param(lambda group: group.update(default_valid_button=0xFFFF), id="none"),
+            pytest.param(lambda group: group.update(default_valid_button=2), id="another's"),
+            pytest.param(lambda group: group["buttons"].clear(), id="no button"),
+        ],
+    )
+    def test_a_group_that_shows_nothing(self, spoil: Any) -> None:
+        """The button that a group shows as the menu opens is the one that it names."""
+        carried = Carried()
+        spoil(carried.page["bogs"][4])
+        (picture,) = self.failed(carried)
+        assert picture.endswith("pictures on the screen, one button each, none on another")
 
     @pytest.mark.parametrize(
         "spoil",
@@ -444,7 +493,6 @@ class TestItsPage:
                 lambda it: it.button(3)["selected"].update(start=10), id="a part that changes"
             ),
             pytest.param(lambda it: it.button(2)["neighbors"].update(down=4), id="a key leads to"),
-            pytest.param(lambda it: it.button(0)["neighbors"].update(up=9), id="to no button"),
             pytest.param(lambda it: it.page.update(default_selected=3), id="selected first"),
             pytest.param(lambda it: it.page.update(default_selected=0xFFFF), id="none selected"),
         ],
@@ -459,5 +507,105 @@ class TestItsPage:
         del carried.page["bogs"][3:]
         assert list(check_page("00012", carried.stream, (1920, 1080))) == [
             (True, "clip 00012: 3 pictures on the screen, one button each, none on another"),
+            (True, NUMBERS.replace("5 buttons", "3 buttons")),
+            (True, ARROWS),
             (True, "clip 00012: 0 parts around the buttons, that no key reaches"),
+            (True, NO_RELAY),
         ]
+
+
+class TestTheRelays:
+    """A second button in the group of one that has more to do once it has jumped."""
+
+    PICTURES, PARTS = TestItsPage.PICTURES, TestItsPage.PARTS
+    NUMBERS = NUMBERS.replace("5 buttons", "7 buttons")
+    RELAYS = "clip 00012: 2 relays, each behind its button, that no key reaches"
+
+    @staticmethod
+    def carried() -> Carried:
+        """The first button and the last one have a relay each, numbered 5 and 6."""
+        return Carried({0: [enable(0), CLOSE], 2: [enable(2), CLOSE]})
+
+    def test_two_buttons_that_have_one(self) -> None:
+        carried = self.carried()
+        checks = [*check_carried("00001", carried.playlist, carried.disc)]
+        checks += check_page("00012", carried.stream, (1920, 1080))
+        assert all(ok for ok, _ in checks)
+        texts = [self.PICTURES, self.NUMBERS, ARROWS, self.PARTS, self.RELAYS]
+        assert [text for _, text in checks[-5:]] == texts
+        assert [button["id"] for button in menu_buttons(carried.page)] == [0, 1, 2]
+
+    def test_what_they_run_is_found_by_their_button(self) -> None:
+        page = self.carried().page
+        assert relays_of(page, 0) == {5: [enable(0), CLOSE]}
+        assert relays_of(page, 1) == {}
+        assert relays_of(page, 2) == {6: [enable(2), CLOSE]}
+        assert relays_of(page, 9) == {}
+        page["bogs"][2]["buttons"][1].update(auto_action=False)  # it would wait for a key
+        assert relays_of(page, 2) == {}
+
+    @pytest.mark.parametrize(
+        "spoil",
+        [
+            pytest.param(lambda it, relay: relay.update(numeric=7), id="a digit selects it"),
+            pytest.param(
+                lambda it, relay: it.button(1)["neighbors"].update(right=6), id="an arrow does"
+            ),
+            pytest.param(lambda it, relay: relay.update(x=relay["x"] + 8), id="elsewhere"),
+            pytest.param(lambda it, relay: relay.update(y=relay["y"] + 8), id="lower"),
+            pytest.param(
+                lambda it, relay: relay["activated"].update(start=0xFFFF, end=0xFFFF),
+                id="a button that disappears",
+            ),
+            pytest.param(
+                lambda it, relay: relay["normal"].update(start=1, end=1), id="another picture"
+            ),
+            pytest.param(
+                lambda it, relay: relay["selected"].update(start=6, end=6),
+                id="another picture once selected",
+            ),
+            pytest.param(lambda it, relay: relay["commands"].pop(0), id="its button not put back"),
+            pytest.param(lambda it, relay: relay["commands"].pop(), id="a menu that stays"),
+            pytest.param(lambda it, relay: relay["commands"].reverse(), id="closed first"),
+            pytest.param(lambda it, relay: relay["commands"].insert(1, JUMP), id="more to do"),
+        ],
+    )
+    def test_a_relay_that_is_more_than_that(self, spoil: Any) -> None:
+        carried = self.carried()
+        spoil(carried, carried.page["bogs"][2]["buttons"][1])
+        assert TestItsPage.failed(carried) == [self.RELAYS]
+
+    def test_two_for_the_same_button(self) -> None:
+        carried = self.carried()
+        group = carried.page["bogs"][2]["buttons"]
+        group.append({**group[1], "id": 7, "neighbors": {"up": 1}})
+        assert TestItsPage.failed(carried) == [self.RELAYS.replace("2 relays", "3 relays")]
+
+    @pytest.mark.parametrize(
+        "number",
+        [
+            pytest.param(4, id="that of a part"),
+            pytest.param(5, id="that of the relay of another button"),
+        ],
+    )
+    def test_one_that_has_the_number_of_another(self, number: int) -> None:
+        """What enables it, by that number, may enable the other: nothing says which it is."""
+        carried = self.carried()
+        carried.page["bogs"][2]["buttons"][1].update(id=number)
+        assert self.NUMBERS in TestItsPage.failed(carried)
+
+    def test_an_arrow_that_names_its_button(self) -> None:
+        """The format lets an arrow name a button of another group, or the one that it leaves."""
+        carried = self.carried()
+        carried.page["bogs"][2]["buttons"][1]["neighbors"].update(up=2)
+        assert TestItsPage.failed(carried) == [ARROWS]
+
+    def test_a_part_has_none(self) -> None:
+        """It has nothing to do: no key selects it."""
+        carried = Carried({3: [enable(3), CLOSE]})
+        assert TestItsPage.failed(carried) == [self.RELAYS.replace("2 relays", "1 relays")]
+
+    def test_a_button_that_does_not_run_by_itself_is_not_one(self) -> None:
+        carried = self.carried()
+        carried.page["bogs"][0]["buttons"][1].update(auto_action=False)
+        assert TestItsPage.failed(carried) == [self.PICTURES]

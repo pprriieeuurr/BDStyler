@@ -27,8 +27,12 @@
 >
 > **Update of 2026-12-22** (release 2.2.0, issue 13): a title can have a **pop-up menu**, whose stream, clip
 > and place in the PlayLists BDStyler writes itself: the end of §10.4 says what was read about it, what its
-> bytes are and what judged them. It was read back and played by software only: **no player has been tried
-> with one**.
+> bytes are and what judged them.
+>
+> **Update of 2026-12-23**: the Panasonic DP-UB150 played a disc whose movie has a pop-up menu. All of it works
+> there but the buttons of the chapters, which closed the menu and went nowhere: a set-top player leaves the commands
+> of a button at the end of the menu, as at a link to a mark, which libbluray does not. Corrected with a second button
+> behind the first (§10.4, "The relays"), and not played again since ([QUALIFICATION.md](QUALIFICATION.md) §5).
 
 ## 0. Short answer
 
@@ -500,6 +504,7 @@ Encodings found (bytes 0-3, then `dst`, `src`):
 | `GOTO pc` | `20 81 00 00` | pc | 0 |
 | `MOVE reg, value` | `50 40 00 01` | reg | value |
 | `SET_BUTTON_PAGE` (button b) | `51 C0 00 03` | `0x80000000 \| b` | 0 |
+| `ENABLE_BUTTON` (button b) | `31 80 00 04` | b | 0 |
 | `POPUP_OFF` | `11 00 00 07` | 0 | 0 |
 | `LINK_MK mark` (0-based mark of the PlayList that plays) | `22 85 00 00` | mark | 0 |
 | `GE PSR n, value` (`LT`: `48 40 07 00`) | `48 40 04 00` | `0x80000000 \| n` | value |
@@ -703,6 +708,12 @@ was read first (on 2026-12-22, by web browsing agents; the code of `bdmvkit` dir
   application type: a disc that plays there proves nothing of these two;
 * **`LINK_MK`, `LINK_PI` and `POPUP_OFF` only run in a button**, and `PLAY_PL` and its variants are refused
   there (`hdmv_vm.c`, **A**): a chapter of the movie that plays needs no movie object;
+* **a button is left at any of the three, and at a `SET_BUTTON_PAGE`** (read on 2026-12-23, after the trial on a
+  player): what follows in its commands is not run. This is said by the guide of Scenarist BD, the authoring program
+  of the studios (Sonic Solutions, 2009, appendix C, **B**) and by a patent application of Sony (US 2008/0134097 A1,
+  **B**). libbluray goes on (`hdmv_vm.c`, **A**): it only notes the event, and runs both a `POPUP_OFF` and the
+  `LINK_MK` that comes after it. Enabling another button of the same BOG does not end the commands: that button is
+  selected in place of the first, which goes on;
 * **the size and the rate of the composition are those of the video**, and two buttons of different BOGs
   **may not overlap** (IG Editor, p. 36, 49 and 50, **B**). Users of another program tell of set-top players
   that showed no menu, or a distorted one, over a video of another size (VideoHelp, **B**).
@@ -715,8 +726,9 @@ was read first (on 2026-12-22, by web browsing agents; the code of `bdmvkit` dir
 | byte of the two models | `0x00`: multiplexed, always on | `0xC0`: preloaded, pop-up |
 | `composition_timeout_pts`, `selection_timeout_pts` | 10 bytes at 0 | absent |
 | `user_timeout_duration` | 0 | 0: the menu stays until a button or the key closes it |
-| BOGs | one per button | one per button, then one per *part*; 255 at most, their count being one byte |
-| `button_numeric_select_value` | 1, 2, 3… | 1, 2, 3… for the buttons, `0xFFFF` for the parts |
+| BOGs | one per button | one per button, which holds its *relay* too if it goes to a chapter, then one per *part*; 255 at most, their count being one byte |
+| `button_numeric_select_value` | 1, 2, 3… | 1, 2, 3… for the buttons, `0xFFFF` for the parts and the relays |
+| `auto_action_flag` | 0 | 1 for the relays, 0 for all the others |
 | PTS and DTS | see §5 | those of the decoder model, below |
 
 *The parts.* A player draws nothing of an IG stream but its buttons, and a pop-up menu has no other
@@ -728,13 +740,32 @@ and a part ends where more than 16 rows hold nothing. The pictures of a button h
 behind it. Everything shares palette 0: 254 colors, and the entry 0, transparent (the entry 255 stays unused,
 §5).
 
+*The relays.* The button of a chapter has two things to do, go to the mark and close the menu, and a set-top player
+leaves its commands at the first of them, whichever it is. A second button in its BOG does the other one (`Program`):
+it has the same place and the same objects, no number, and its `auto_action_flag`, so that it runs as soon as it is
+selected; its number comes after those of the parts. Its arrows lead where those of the button do, or to itself: a
+neighbor is a button of another BOG, or the one that the arrow leaves (IG Editor, p. 49 and 50, **B**). The button
+enables it, which selects it, then goes to the mark; the relay enables the button again, for the BOG to be as it was
+when the menu opens next, then closes the menu. The guide of Scenarist closes a menu after a link to a chapter in this
+way (appendix E, "How to link to a chapter and then close the menu"; it advises the same pictures, so that the button
+does not seem to go away), and the patent application of Sony has the same chain, the first button enabled again
+included (figures 28 to 31).
+
+libbluray comes to the relay too, but not always. It runs the commands of a button when it next reads the disc, and
+takes the keys and the mouse until then: if another button has been selected meanwhile — an arrow after OK while the
+movie is paused, the pointer that goes on over the panel —, enabling the relay does not select it, it never runs, and
+the menu stays over the chapter, without that button (**D**, VLC 3.0.24). But libbluray does not stop at the link
+either. The button of a chapter therefore has, after its link, the two commands of its relay: they close the menu
+there, and a set-top player never comes to them.
+
 *The times*, in 90 kHz: the composition and the palette are decoded first, then the objects one after the
 other at 8,000,000 pixels a second, then the plane is cleared and drawn at 16,000,000 (the rates that
 DiscCraft takes too, **A**).
 
-**Found on a test disc (D)**, made by release 2.2.0 in progress from a movie with two sound tracks, three
-subtitle tracks and four chapters: 12 buttons and 21 parts, whose movie has 6 PlayLists (its own, 00001, and
-the five copies that list a chosen track first, §10.3) and 6 clips, 00006 to 00011.
+**Found on a test disc (D)**, made by release 2.2.0 in progress (its composition by the version of 2026-12-23, with
+the relays) from a movie with two sound tracks, three subtitle tracks and four chapters: 12 buttons, 4 relays and 21
+parts, 6 PlayLists (its own, 00001, and the five copies that list a chosen track first, §10.3) and 6 clips, 00006 to
+00011.
 
 *The clip*, `00006.m2ts`: 92,160 bytes, 480 packets, a whole number of aligned units of 32 packets. One
 packet arrives every 1000 ticks of the 27 MHz clock (40.6 Mbit/s).
@@ -743,7 +774,7 @@ packet arrives every 1000 ticks of the 27 MHz clock (40.6 Mbit/s).
 | --- | --- | --- |
 | the first four | `0x0000`, `0x0100`, `0x001F`, `0x1001` | PAT (program 0: the SIT, program 1: the PMT); PMT (descriptors `05` "HDMV" and `88`, PCR on `0x1001`, one stream of type `0x91`); SIT; PCR |
 | the next ones | `0x1400` | the IG stream: 60 PES packets, `stream_id` `0xBD`, each with its PTS, and its DTS when it is another; between two segments, a PCR once 100 packets have gone without one, the tables again after 2000 |
-| the last ones | the tables, `0x1001`, `0x1FFF` | the tables and the PCR again, then 14 null packets, which fill the last unit |
+| the last ones | the tables, `0x1001`, `0x1FFF` | the tables and the PCR again, then 12 null packets, which fill the last unit |
 
 The `ICS` comes first: PTS 133,508 (twice 66,754, the time at which the movie starts, `IN_time` of its
 PlayItem in 45 kHz), DTS 108,193. The first object (201 × 60) has 108,193 and 108,329, the `END` 117,299. The
@@ -752,13 +783,17 @@ two models, `C0`: those who edit the menus of discs change it to turn an ordinar
 (Doom9, **B**).
 
 ```
-ICS : 07 80 04 38 10 | 00 00 80 | c0 00 06 98     1920 × 1080, 23.976; composition 0, epoch start; 1688 bytes
+ICS : 07 80 04 38 10 | 00 00 80 | c0 00 07 e4     1920 × 1080, 23.976; composition 0, epoch start; 2020 bytes
       c0 | 00 00 00 | 01                          preloaded, pop-up; no user time-out; 1 page
       00 00 | 00 (8 times) | 00 00 | 00 00        page 0, version 0; no mask; no effect in or out
       00 | 00 00 | ff ff | 00 | 21                no animation; default button 0; palette 0; 33 BOGs
       00 00 01 | 00 00 | 00 01 | 00               BOG of button 0, alone in it; number 1; no auto action
       01 76 02 cc | 00 0a 00 02 00 00 00 01       at (374, 716); up 10, down 2, left 0 (itself), right 1
       00 00 00 00 00 | ff 00 01 00 01 00 | ff 00 02 00 02      objects 0, 1 and 2; no sound
+      …
+      00 08 02                                    BOG of button 8, the chapter 3, and of its relay
+      00 08 | 00 09 | 00 | 02 26 03 60 …          button 8: number 9; no auto action; at (550, 864)
+      00 23 | ff ff | 80 | 02 26 03 60 …          button 35: no number; auto action; at the same place
 ```
 
 *Its clip information*, `00006.clpi`, 296 bytes (the same in `BACKUP`): `Clip_stream_type` 1,
@@ -784,7 +819,8 @@ SubPath:
 | Button | Commands |
 | --- | --- |
 | "Close" | `POPUP_OFF` |
-| chapter 3 of the movie | `POPUP_OFF`; `LINK_MK 2` |
+| chapter 3 of the movie (button 8) | `ENABLE_BUTTON 35`; `LINK_MK 2`, where a set-top player stops; `ENABLE_BUTTON 8`; `POPUP_OFF` |
+| its relay (button 35) | `ENABLE_BUTTON 8`; `POPUP_OFF` |
 | subtitle track 2 | `SET_STREAM 0x0000C002`; `MOVE GPR[100], 2`; `POPUP_OFF` |
 | no subtitles | `SET_STREAM 0`; `MOVE GPR[100], 0x1000`; `POPUP_OFF` |
 | sound track 2, the movie having subtitles | `GE PSR2, 0x80000000`; `SET_STREAM 0x80024000`; `LT PSR2, 0x80000000`; `SET_STREAM 0x80020000`; `MOVE GPR[102], 2`; `POPUP_OFF` |
@@ -799,12 +835,15 @@ subtitles, does not run the `MOVE GPR[5], 1` of `bdmvkit` (“the link chose the
 own subtitles, which it would else leave hidden.
 
 *What judged it*: the judges of `diagnostics/` (`popup.py`, `semantics.py`), which share no code with the
-writer — 547 checks of that disc without a fault on 2026-12-22 —, and VLC 3.0.24 (libbluray 1.4.1), on a disc
-of the same project: `_preload_m2ts(): loaded 92160 bytes from 00006.m2ts`, the key shows the menu over the
-movie, and its buttons change the sound, change and hide the subtitles, reach a chapter, go to the main menu
-and close the menu. **Not known**: everything that a set-top player makes of it, the two types above
-included, and whether the LG BD350, which followed no track number before a movie starts (§10.3), follows one
-during the movie.
+writer — 469 checks of that disc without a fault on 2026-12-23 —, and VLC 3.0.24 (libbluray 1.4.1): `_preload_m2ts():
+loaded 92160 bytes from 00006.m2ts`, the key shows the menu over the movie, and its buttons change the sound,
+change and hide the subtitles, reach a chapter, go to the main menu and close the menu. **Then a player**, the
+Panasonic DP-UB150, on 2026-12-23: all of this but the chapters, whose buttons ran `POPUP_OFF; LINK_MK 2` on the
+disc that it played, and which both judges had let through ([QUALIFICATION.md](QUALIFICATION.md) §5). In VLC, the
+button of a chapter now goes there and closes the menu, which opens again whole, the movie being paused or not and
+another button being selected meanwhile or not; since libbluray does not leave a button where a set-top player does,
+this says nothing of the relays. **Not known**: what a set-top player makes of them, and whether the LG BD350, which
+followed no track number before a movie starts (§10.3), follows one during the movie.
 
 ## 11. Risks and open points
 
@@ -830,10 +869,11 @@ during the movie.
    To be called defects only after re-reading the standard (level **C**).
 7. **PTS/DTS compliance of the video and menus with the decoder model** — 🟡 not demonstrated (menus: 1.001 s
    clip in infinite pause; animated loops not tried).
-8. **Pop-up menu never shown by a player** — 🟠 (release 2.2.0) the types of the sub-path and of its clip, the
-   absence of an EP map and the times of the segments follow documents and other programs (§10.4), and only a
-   software player was tried. A movie copied in another picture size than the one of the menu (1440 × 1080)
-   was not tried at all.
+8. **Pop-up menu shown by one player only** — 🟠 (release 2.2.0) the types of the sub-path and of its clip, the
+   absence of an EP map and the times of the segments follow documents and other programs (§10.4); the Panasonic
+   DP-UB150 takes them, no other player was tried. The relays, which close the menu once a chapter is reached, have not
+   been tried on any. A movie copied in another picture size than the one of the menu (1440 × 1080) was not tried
+   at all.
 
 **Software and environment risks**
 
@@ -875,7 +915,11 @@ during the movie.
   <https://patents.google.com/patent/US7978955B2/en> — DiscCraft: <https://github.com/mOqOm/DiscCraft>
   (`crates/bdmv/src/mpls.rs`, `crates/bdmv/src/clpi.rs`, `crates/pgs/src/ig.rs`) — the byte 810:
   <http://forum.doom9.org/archive/index.php/t-181438.html> — a menu and a video of two sizes:
-  <https://forum.videohelp.com/threads/376371-MultiAVCHD-pop-up-menu-not-appearing-on-720p-videos>
+  <https://forum.videohelp.com/threads/376371-MultiAVCHD-pop-up-menu-not-appearing-on-720p-videos> — where
+  a player leaves the commands of a button, and the relay: *Scenarist BD User Guide* (Sonic Solutions, May
+  2009, part number 800212 rev. N; appendices C and E), read in a copy that is not the publisher's, hence
+  without a link; patent application US 2008/0134097 A1 of Sony (figures 28 to 31):
+  <https://patents.google.com/patent/US20080134097A1/en>
 * UDF: <https://en.wikipedia.org/wiki/Universal_Disk_Format>
 * libbluray: <https://code.videolan.org/videolan/libbluray> (Anubis anti-bot challenge: **not bypassed**);
   sources read on the Debian mirror, version 1:1.5.0-3:

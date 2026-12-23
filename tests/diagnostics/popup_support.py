@@ -8,6 +8,7 @@ two parts of that panel above and below them.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -66,10 +67,14 @@ def _entry(number: int, numeric: int, x: int, y: int, pictures: Sequence[int]) -
     }
 
 
-def menu_clip(commands: Sequence[list[Command]]) -> tuple[dict[str, Any], dict[str, Any]]:
+def menu_clip(
+    commands: Sequence[list[Command]], relays: Mapping[int, list[Command]] | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """The information and the stream of the clip of a menu whose buttons run ``commands``: each
     has three pictures and the next digit of the remote, and the left and right keys go from one
-    to the next.
+    to the next. ``relays``: what the relay of a button runs, by the number of the button; the
+    relays are numbered after everything else, the two parts of the panel included, and a key that
+    does nothing leads each of them to itself.
     """
     count = len(commands)
     buttons = []
@@ -86,7 +91,14 @@ def menu_clip(commands: Sequence[list[Command]]) -> tuple[dict[str, Any], dict[s
         part = _entry(len(buttons), 0xFFFF, LEFT, y, (picture,) * 3)
         part["neighbors"] = dict.fromkeys(part["neighbors"], 0)
         buttons.append(part)
-    return _information(), _stream(buttons, sizes)
+    groups = [[button] for button in buttons]
+    for number, (place, run) in enumerate((relays or {}).items(), len(buttons)):
+        relay = copy.deepcopy(buttons[place])
+        relay.update(id=number, numeric=0xFFFF, auto_action=True, commands=run)
+        ways = relay["neighbors"].items()
+        relay["neighbors"] = {way: number if to == place else to for way, to in ways}
+        groups[place].append(relay)
+    return _information(), _stream(groups, sizes)
 
 
 def _information() -> dict[str, Any]:
@@ -100,7 +112,9 @@ def _information() -> dict[str, Any]:
     }
 
 
-def _stream(buttons: list[dict[str, Any]], sizes: Mapping[int, tuple[int, int]]) -> dict[str, Any]:
+def _stream(
+    groups: Sequence[list[dict[str, Any]]], sizes: Mapping[int, tuple[int, int]]
+) -> dict[str, Any]:
     times = [
         ("ICS", 2 * MENU[0]),
         ("PDS", 50_000),
@@ -110,7 +124,7 @@ def _stream(buttons: list[dict[str, Any]], sizes: Mapping[int, tuple[int, int]])
     page = {
         "uo_mask": ALLOWED,
         "default_selected": 0,
-        "bogs": [{"buttons": [button]} for button in buttons],
+        "bogs": [{"default_valid_button": group[0]["id"], "buttons": group} for group in groups],
     }
     return {
         "source_packets": 320,

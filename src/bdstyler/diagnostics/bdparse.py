@@ -213,9 +213,8 @@ class StreamSetting:
 
 def stream_setting(command: Command) -> StreamSetting | None:
     """The settings of a ``SET_STREAM`` with an immediate operand; ``None`` for anything else."""
-    word, dst, _src = command
-    instruction = Instruction.decode(word)
-    if instruction.name != "SET_STREAM" or not instruction.immediate_dst:
+    name, dst, _src = immediate_operands(command)
+    if name != "SET_STREAM" or dst is None:
         return None
     return StreamSetting(
         audio=(dst >> 16) & 0xFFF if dst & 0x80000000 else None,
@@ -225,13 +224,15 @@ def stream_setting(command: Command) -> StreamSetting | None:
 
 
 def immediate_operands(command: Command) -> tuple[str, int | None, int | None]:
-    """Name of the command and its immediate operands (``None`` for a register)."""
+    """Name of the command and its immediate operands (``None`` for a register, and for one that the
+    command does not say it has: a player does not look at it).
+    """
     word, dst, src = command
     instruction = Instruction.decode(word)
     return (
         instruction.name,
-        dst if instruction.immediate_dst else None,
-        src if instruction.immediate_src else None,
+        dst if instruction.immediate_dst and instruction.operand_count > 0 else None,
+        src if instruction.immediate_src and instruction.operand_count > 1 else None,
     )
 
 

@@ -17,9 +17,10 @@ warning of the [README](README.md)).
 that the **Pop-up** key of the remote shows over the movie, which goes on behind it, to change the sound or
 the subtitles, to reach a chapter or to go back to the main menu. It is **experimental**. A project saved by
 this version **no longer opens in 2.1 or in any earlier version**, whether it has a pop-up menu or not (see
-Compatibility). **Not tried yet**: **no player has shown such a menu** — it was read back by BDStyler's own
-judges and played in VLC —, what is new in the Android application has not been run on a device, and the new
-texts in English, German, Spanish and Italian have not been reviewed by a native speaker.
+Compatibility). **Not tried when it was released**: **no player had shown such a menu** — it had been read back by
+BDStyler's own judges and played in VLC; one player has shown it since (see Known limits) —, what is new in the
+Android application has not been run on a device, and the new texts in English, German, Spanish and Italian have
+not been reviewed by a native speaker.
 
 ### Added
 
@@ -61,6 +62,9 @@ texts in English, German, Spanish and Italian have not been reviewed by a native
 
 ### Known limits
 
+* **The buttons of the chapters of a pop-up menu only close the menu on a set-top player**: found on
+  2026-12-23 on a Panasonic DP-UB150, where the rest of the menu works, and corrected after this release
+  candidate; no player has played the corrected ones yet (VLC goes to the chapter in both cases).
 * A pop-up menu has one page and no time-out, does not show which track is playing, and does not follow its
   title when the tracks or the chapters change. All that it shows shares 254 colors: a photograph in it loses
   some of its shades.

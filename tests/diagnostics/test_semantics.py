@@ -74,6 +74,14 @@ def set_button(number: int) -> Command:
     return (0x51C00003, 0x80000000 | number, 0)
 
 
+def enable_button(number: int) -> Command:
+    return (0x31800004, number, 0)
+
+
+def disable_button(number: int) -> Command:
+    return (0x31800005, number, 0)
+
+
 def if_equal(register: int, value: int) -> Command:
     return (0x48400200, register, value)
 
@@ -84,6 +92,11 @@ def if_at_least(register: int, value: int) -> Command:
 
 #: Closes the pop-up menu.
 POPUP_OFF: Command = (0x11000007, 0, 0)
+#: Ends the commands that it is one of.
+BREAK: Command = (0x00020000, 0, 0)
+#: Go to the first play item of the PlayList that plays, and to the title 2, to come back after it.
+LINK_ITEM: Command = (0x22840000, 0, 0)
+CALL_TITLE: Command = (0x21830000, 2, 0)
 #: Whether the player shows the subtitles: the highest bit of its register 2.
 IF_SHOWN: Command = (0x48400400, 0x80000002, 0x80000000)
 IF_HIDDEN: Command = (0x48400700, 0x80000002, 0x80000000)
@@ -650,6 +663,23 @@ class TestMemory:
         ]
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param(BREAK, id="the end of the commands"),
+        pytest.param(link_mark(0), id="a chapter"),
+        pytest.param(LINK_ITEM, id="the start of the movie"),
+        pytest.param(set_button(0), id="another button"),
+        pytest.param(POPUP_OFF, id="the end of a pop-up menu"),
+    ],
+)
+def test_a_jump_that_comes_where_the_button_is_left(command: Command) -> None:
+    """A player never comes to it."""
+    disc = coherent_disc()
+    menu_button(disc, 0)["commands"].insert(-1, command)
+    assert judged(disc) == ["menu Main / 'Play': -> title None (expected 1)"]
+
+
 def test_a_playlist_that_lists_no_subtitle_track() -> None:
     disc = coherent_disc()
     disc["playlists"]["00001"]["items"][0]["streams"].pop()
@@ -1057,6 +1087,10 @@ class TestPopup:
         "Menu": {"jump": "menu:m1"},
         "Bonus": {"jump": "title:2", "audio": 2},
     }
+    #: A set-top player leaves those that go to a chapter there, and their relays close the menu;
+    #: libbluray goes on, and they close it themselves. The numbers of the relays come after those
+    #: of the nine buttons and of the two parts of the panel.
+    RELAYS = {"Start": 11, "Scene 3": 12}
 
     @classmethod
     def expected(cls) -> ExpectedDisc:
@@ -1114,9 +1148,10 @@ class TestPopup:
                 IF_HIDDEN, set_stream(audio=place), move(cls.SOUND, track),
             ]  # fmt: skip
 
+        start, scene = cls.RELAYS.values()
         return [
-            [POPUP_OFF, link_mark(0)],
-            [POPUP_OFF, link_mark(2)],
+            [enable_button(start), link_mark(0), enable_button(0), POPUP_OFF],
+            [enable_button(scene), link_mark(2), enable_button(1), POPUP_OFF],
             [*sound(1), POPUP_OFF],
             [*sound(2), POPUP_OFF],
             [set_stream(subtitle=subtitles.index(2) + 1), move(KEPT, 2), POPUP_OFF],
@@ -1147,7 +1182,8 @@ class TestPopup:
             found["items"][0]["streams"] = [video, *(tracks[place] for place in order)]
             name = cls.CLIPS[number]
             disc["playlists"][f"{number:05d}"] = play_popup(found, name)
-            disc["clips"][name], disc["streams"][name] = menu_clip(cls.commands(number))
+            relays = {place: [enable_button(place), POPUP_OFF] for place in range(2)}
+            disc["clips"][name], disc["streams"][name] = menu_clip(cls.commands(number), relays)
         disc["playlists"]["00006"] = playlist("00006", ["video", "audio"], marks=1)
         disc["clips"]["00006"] = clip_info(FILM_KEYS, 2_000)
         disc["streams"]["00006"] = clip(FILM_KEYS, 2_000)
@@ -1186,6 +1222,11 @@ class TestPopup:
             "title 1: PlayList 00003, 00004, 00005 as 00001 but for the order of the tracks",
             "title 1: PlayList 00004: its pop-up menu is the IG stream of a sub-path (clip 00014)",
             "title 1: PlayList 00004: the menu of clip 00014 is there at a time of the movie",
+            "title 1: clip 00014: 11 pictures on the screen, one button each, none on another",
+            "title 1: clip 00014: 13 buttons, no number and no number key given twice",
+            "title 1: clip 00014: each arrow leads to a button of another group, or nowhere",
+            "title 1: clip 00014: 2 parts around the buttons, that no key reaches",
+            "title 1: clip 00014: 2 relays, each behind its button, that no key reaches",
             "title 1: the menu of clip 00014 looks like that of clip 00011",
             "title 2: no pop-up menu",
             "clip 00014: a menu alone, read whole (no EP table)",
@@ -1268,12 +1309,17 @@ class TestPopup:
                 id="a choice that leaves the menu there",
             ),
             pytest.param(
-                (1, 3, 4, 5), "Close", [POPUP_OFF, link_mark(1)],
+                (1, 3, 4, 5), "Close", [link_mark(1), POPUP_OFF],
                 "the menu closes (wrong in PlayList 00001, 00003, 00004, 00005)",
                 id="a movie that jumps",
             ),
+            pytest.param(  # in libbluray only
+                (1, 3, 4, 5), "Close", [POPUP_OFF, link_mark(1)],
+                "the menu closes (wrong in PlayList 00001, 00003, 00004, 00005)",
+                id="a movie that jumps once the menu is closed",
+            ),
             pytest.param(
-                (1,), "Close", [POPUP_OFF, jump_object(5)],
+                (1,), "Close", [jump_object(5)],
                 "the menu closes (wrong in PlayList 00001)",
                 id="another movie, by its object",
             ),
@@ -1283,18 +1329,92 @@ class TestPopup:
                 id="a chapter under the menu",
             ),
             pytest.param(
-                (3,), "Scene 3", [POPUP_OFF, link_mark(3)],
+                (3,), "Scene 3",
+                [enable_button(12), link_mark(3), enable_button(1), POPUP_OFF],
                 "goes to chapter 3, the movie not started again (wrong in PlayList 00003)",
                 id="another chapter",
             ),
+            pytest.param(  # a key can select another button before libbluray comes to the relay
+                (3,), "Scene 3", [enable_button(12), link_mark(2)],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00003)",
+                id="a chapter that only its relay follows",
+            ),
             pytest.param(
-                (1, 3, 4, 5), "Scene 3", [POPUP_OFF, play_pl_mark(1, 2)],
+                (3,), "Scene 3", [enable_button(12), link_mark(2), POPUP_OFF],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00003)",
+                id="a relay that libbluray leaves in the place of its button",
+            ),
+            pytest.param(
+                (3,), "Scene 3",
+                [enable_button(12), link_mark(2), enable_button(1), POPUP_OFF, link_mark(0)],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00003)",
+                id="another chapter after it, in libbluray",
+            ),
+            pytest.param(
+                (3,), "Scene 3",
+                [enable_button(12), link_mark(2), set_stream(audio=2, shown=True),
+                 enable_button(1), POPUP_OFF],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00003)",
+                id="a sound after it, in libbluray",
+            ),
+            pytest.param(
+                (3,), "Scene 3",
+                [enable_button(12), link_mark(2), move(SOUND, 2), enable_button(1), POPUP_OFF],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00003)",
+                id="a sound kept after it, in libbluray",
+            ),
+            pytest.param(
+                (3,), "Scene 3",
+                [enable_button(12), link_mark(2), enable_button(1), POPUP_OFF, jump_title(2)],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00003)",
+                id="another movie after it, in libbluray",
+            ),
+            pytest.param(
+                (3,), "Scene 3", [enable_button(12), link_mark(2), enable_button(1)],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00003)",
+                id="a menu that stays, in libbluray",
+            ),
+            pytest.param(  # libbluray goes to the chapter, a Panasonic DP-UB150 does not
+                (3,), "Scene 3", [POPUP_OFF, link_mark(2)],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00003)",
+                id="a chapter once the menu is closed",
+            ),
+            pytest.param(  # libbluray closes the menu
+                (1,), "Scene 3", [link_mark(2), POPUP_OFF],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00001)",
+                id="the end of the menu where the button is left already",
+            ),
+            pytest.param(
+                (1,), "Scene 3",
+                [link_mark(2), enable_button(12), enable_button(1), POPUP_OFF],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00001)",
+                id="a relay enabled too late",
+            ),
+            pytest.param(
+                (1,), "Scene 3",
+                [enable_button(11), link_mark(2), enable_button(1), POPUP_OFF],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00001)",
+                id="the relay of another button",
+            ),
+            pytest.param(
+                (1,), "Scene 3", [enable_button(12), enable_button(1), POPUP_OFF],
+                "goes to chapter 3, the movie not started again (wrong in PlayList 00001)",
+                id="the end of the menu alone",
+            ),
+            pytest.param(
+                (1, 3, 4, 5), "Scene 3", [enable_button(12), jump_title(1)],
+                "goes to chapter 3, the movie not started again "
+                "(wrong in PlayList 00001, 00003, 00004, 00005)",
+                id="a relay that a movie started again never runs",
+            ),
+            pytest.param(
+                (1, 3, 4, 5), "Scene 3", [play_pl_mark(1, 2), POPUP_OFF],
                 "goes to chapter 3, the movie not started again "
                 "(wrong in PlayList 00001, 00003, 00004, 00005)",
                 id="a movie started again at a chapter",
             ),
             pytest.param(
-                (1, 3, 4, 5), "Start", [POPUP_OFF, jump_title(1)],
+                (1, 3, 4, 5), "Start", [jump_title(1)],
                 "goes to chapter 1, the movie not started again "
                 "(wrong in PlayList 00001, 00003, 00004, 00005)",
                 id="a movie started again",
@@ -1305,9 +1425,29 @@ class TestPopup:
                 id="another destination",
             ),
             pytest.param(
+                (1, 3, 4, 5), "Menu", [POPUP_OFF, jump_title(3)],
+                "-> title None (expected 3)",
+                id="a destination once the menu is closed",
+            ),
+            pytest.param(
+                (1, 3, 4, 5), "Menu", [link_mark(0), jump_title(3)],
+                "-> title None (expected 3)",
+                id="a destination once the button is left at a chapter",
+            ),
+            pytest.param(
                 (4,), "Menu", [jump_title(2)],
                 "the same in the 4 PlayLists of the movie",
                 id="another destination in one PlayList",
+            ),
+            pytest.param(
+                (1, 3, 4, 5), "Menu", [goto(2), jump_title(3)],
+                "-> title None (expected 3)",
+                id="a destination that is jumped over",
+            ),
+            pytest.param(
+                (1, 3, 4, 5), "Menu", [(0x21010000, 7, 0)],
+                "-> title 0 (expected 3)",
+                id="a destination that a register holds",
             ),
         ],
     )  # fmt: skip
@@ -1318,6 +1458,92 @@ class TestPopup:
         for number in played:
             self.button(disc, number, label)["commands"] = commands
         assert judged(disc, self.expected()) == [f"pop-up menu of title 1 / '{label}': {failure}"]
+
+    SCENE = "goes to chapter 3, the movie not started again"
+    #: Commands that a button of a pop-up menu has no reason to run: a player leaves it there, or
+    #: what they do is not what the button is asked for.
+    NO_REASON = (
+        pytest.param([set_button(0)], id="another button selected, on the same page"),
+        pytest.param([LINK_ITEM], id="the start of the movie"),
+        pytest.param([BREAK], id="the end of the commands"),
+        pytest.param([CALL_TITLE], id="another movie, to come back from it"),
+        pytest.param([play_pl(6)], id="another PlayList"),
+        pytest.param([enable_button(9)], id="a part of the panel put there"),
+        pytest.param([disable_button(9)], id="a part of the panel taken away"),
+        pytest.param([disable_button(6)], id="a button of the menu taken away"),
+        pytest.param([if_equal(5, 0), enable_button(6)], id="what depends on an unknown register"),
+        pytest.param([(0x31000004, 7, 0)], id="a button whose number a register holds"),
+    )
+
+    @pytest.mark.parametrize("before", NO_REASON)
+    @pytest.mark.parametrize(
+        ("label", "place", "failure"),
+        [
+            pytest.param("Scene 3", 1, SCENE, id="before the chapter"),
+            pytest.param("Scene 3", 3, SCENE, id="after it, where only libbluray comes"),
+            pytest.param("Subtitles 2", 2, "the menu closes", id="after subtitles"),
+            pytest.param("Close", 0, "the menu closes", id="before the end of the menu"),
+            pytest.param("Menu", 0, "-> title None (expected 3)", id="before the main menu"),
+        ],
+    )
+    def test_a_command_too_many_before_what_the_button_does(
+        self, before: list[Command], label: str, place: int, failure: str
+    ) -> None:
+        """It is a fault wherever a player goes on after it too."""
+        disc = self.disc()
+        for number in self.ORDERS:
+            self.button(disc, number, label)["commands"][place:place] = before
+        if not failure.startswith("->"):
+            failure += " (wrong in PlayList 00001, 00003, 00004, 00005)"
+        assert judged(disc, self.expected()) == [f"pop-up menu of title 1 / '{label}': {failure}"]
+
+    @pytest.mark.parametrize(
+        "commands",
+        [
+            pytest.param([enable_button(12), (0x02850000, 2, 0)], id="the chapter"),
+            pytest.param([(0x11800004, 12, 0), link_mark(2)], id="the relay"),
+        ],
+    )
+    def test_a_number_that_the_command_does_not_say_it_has(self, commands: list[Command]) -> None:
+        """A player does not read it, and takes 0 for it."""
+        disc = self.disc()
+        for number in self.ORDERS:
+            self.button(disc, number, "Scene 3")["commands"][:2] = commands
+        assert judged(disc, self.expected()) == [
+            f"pop-up menu of title 1 / 'Scene 3': {self.SCENE} "
+            "(wrong in PlayList 00001, 00003, 00004, 00005)"
+        ]
+
+    def test_a_register_that_the_button_has_just_set(self) -> None:
+        """Its chapter is known: another way to write the same button."""
+        disc = self.disc()
+        for number in self.ORDERS:
+            commands = [move(7, 2), enable_button(12), (0x22050000, 7, 0)]
+            self.button(disc, number, "Scene 3")["commands"][:2] = commands
+        assert judged(disc, self.expected()) == []
+
+    def test_a_choice_that_is_moved_into_a_number(self) -> None:
+        """A command that moves a value into another one stores nothing: no movie keeps it."""
+        disc = self.disc()
+        for number in self.ORDERS:
+            commands = self.button(disc, number, "Subtitles 2")["commands"]
+            commands[1] = (0x50C00001, KEPT, 2)
+        assert judged(disc, self.expected()) == [
+            "pop-up menu of title 1 / 'Subtitles 2': subtitle track 2 kept by the movies "
+            "(wrong in title 1)"
+        ]
+
+    def test_relays_that_have_the_same_number(self) -> None:
+        """Each is in the group of its own button, and a command names it by its number alone."""
+        disc = self.disc()
+        for number in self.ORDERS:
+            relay = self.composition(disc, number)["pages"][0]["bogs"][1]["buttons"][1]
+            relay["id"] = relay["neighbors"]["up"] = relay["neighbors"]["down"] = 11
+            self.button(disc, number, "Scene 3")["commands"][0] = enable_button(11)
+        assert judged(disc, self.expected()) == [
+            f"title 1: clip {name}: 13 buttons, no number and no number key given twice"
+            for name in self.CLIPS.values()
+        ]
 
     def test_another_number_kept_in_one_playlist(self) -> None:
         """The track is the right one, and the next movie shows another: every PlayList counts."""
@@ -1582,10 +1808,86 @@ class TestPopup:
         disc = self.disc()
         for number in self.ORDERS:
             groups = self.composition(disc, number)["pages"][0]["bogs"]
-            groups[0]["buttons"] += groups.pop(1)["buttons"]
+            groups[2]["buttons"] += groups.pop(3)["buttons"]
+        faults = (
+            "10 pictures on the screen, one button each, none on another",
+            "each arrow leads to a button of another group, or nowhere",
+        )
         assert judged(disc, self.expected()) == [
-            f"title 1: clip {name}: 11 pictures on the screen, one button each, none on another"
-            for name in self.CLIPS.values()
+            f"title 1: clip {name}: {fault}" for name in self.CLIPS.values() for fault in faults
+        ]
+
+    @pytest.mark.parametrize(
+        "commands",
+        [
+            pytest.param([POPUP_OFF], id="the button is not put back"),
+            pytest.param([enable_button(1)], id="the menu stays"),
+            pytest.param([POPUP_OFF, enable_button(1)], id="put back once the menu is closed"),
+            pytest.param([enable_button(0), POPUP_OFF], id="another button put back"),
+            pytest.param([], id="nothing"),
+        ],
+    )
+    def test_a_relay_that_does_not_do_its_part(self, commands: list[Command]) -> None:
+        """The chapter is the right one: what is wrong is the menu, now or as it opens next."""
+        disc = self.disc()
+        groups = self.composition(disc, 4)["pages"][0]["bogs"]
+        groups[1]["buttons"][1]["commands"] = commands
+        assert judged(disc, self.expected()) == [
+            "title 1: clip 00014: 2 relays, each behind its button, that no key reaches",
+            "pop-up menu of title 1 / 'Scene 3': goes to chapter 3, the movie not started again "
+            "(wrong in PlayList 00004)",
+        ]
+
+    @pytest.mark.parametrize(
+        ("commands", "right"),
+        [
+            pytest.param([POPUP_OFF], True, id="never run"),
+            pytest.param(
+                [enable_button(13), link_mark(1), enable_button(6), POPUP_OFF], False,
+                id="the movie jumps",
+            ),
+            pytest.param(
+                [enable_button(13), link_mark(0), enable_button(6), POPUP_OFF], False,
+                id="it starts again",
+            ),
+            pytest.param([enable_button(13), POPUP_OFF], False, id="left in the place of it"),
+            pytest.param(
+                [enable_button(13), POPUP_OFF, enable_button(6)], False,
+                id="its button put back where only libbluray comes",
+            ),
+            pytest.param([enable_button(13)], False, id="a key can keep it from running"),
+        ],
+    )  # fmt: skip
+    def test_a_relay_of_a_button_that_only_closes_the_menu(
+        self, commands: list[Command], right: bool
+    ) -> None:
+        """The menu closes each time, and this one does its part. What is wrong is that the movie
+        has jumped, that the button is not there as the menu opens next, or that all depends on the
+        relay in libbluray too.
+        """
+        disc = self.disc()
+        for number in self.ORDERS:
+            group = self.composition(disc, number)["pages"][0]["bogs"][6]["buttons"]
+            (close,) = group
+            ways = {**close["neighbors"], "up": 13, "down": 13}
+            relay = {**close, "id": 13, "numeric": 0xFFFF, "auto_action": True, "neighbors": ways}
+            group.append({**relay, "commands": [enable_button(6), POPUP_OFF]})
+            close["commands"] = commands
+        wrong = "the menu closes (wrong in PlayList 00001, 00003, 00004, 00005)"
+        assert judged(disc, self.expected()) == (
+            [] if right else [f"pop-up menu of title 1 / 'Close': {wrong}"]
+        )
+
+    def test_a_relay_that_waits_for_a_key(self) -> None:
+        """Enabled, it is not run by itself: it is one more button of the group."""
+        disc = self.disc()
+        groups = self.composition(disc, 4)["pages"][0]["bogs"]
+        groups[1]["buttons"][1].update(auto_action=False)
+        assert judged(disc, self.expected()) == [
+            "title 1: clip 00014: 11 pictures on the screen, one button each, none on another",
+            "title 1: the menu of clip 00014 looks like that of clip 00011",
+            "pop-up menu of title 1 / 'Scene 3': goes to chapter 3, the movie not started again "
+            "(wrong in PlayList 00004)",
         ]
 
     def test_a_button_that_is_missing(self) -> None:

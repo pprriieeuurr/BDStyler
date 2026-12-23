@@ -79,6 +79,16 @@ class TestCommands:
         assert bdparse.immediate_operands((register, 3, 0)) == ("JUMP_TITLE", None, None)
 
     @pytest.mark.parametrize(
+        ("count", "operands"), [(0, (None, None)), (1, (1, None)), (2, (1, 2)), (7, (1, 2))]
+    )
+    def test_an_operand_that_the_command_does_not_count_is_not_one(
+        self, count: int, operands: tuple[int | None, int | None]
+    ) -> None:
+        """The three highest bits of a command say how many it has, and libbluray reads no more."""
+        word = PLAY_PL_PM & 0x1FFFFFFF | count << 29
+        assert bdparse.immediate_operands((word, 1, 2)) == ("PLAY_PL_PM", *operands)
+
+    @pytest.mark.parametrize(
         ("dst", "setting"),
         [
             (0x80000000 | 2 << 16 | 0xC000 | 3, StreamSetting(2, 3, True)),
@@ -96,6 +106,7 @@ class TestCommands:
     def test_only_an_immediate_set_stream_is_a_stream_setting(self) -> None:
         assert bdparse.stream_setting((JUMP_TITLE, 0x80020000, 0)) is None
         assert bdparse.stream_setting((SET_STREAM & ~0x00800000, 5, 0)) is None  # a register
+        assert bdparse.stream_setting((SET_STREAM & 0x1FFFFFFF, 0x80020000, 0)) is None  # none
 
 
 class TestChecksums:

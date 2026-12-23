@@ -22,7 +22,7 @@ from bdstyler.bdmv.popup_clip import (
     movie_start,
     with_popup,
 )
-from bdstyler.bdmv.popup_stream import PopupPictures, Segment, page_of, segments
+from bdstyler.bdmv.popup_stream import PopupPictures, Program, Segment, page_of, segments
 from bdstyler.diagnostics import bdparse
 from bdstyler.models import Rect
 
@@ -46,7 +46,7 @@ def small_menu() -> list[Segment]:
         for place, name in enumerate(names)
     ]
     page = page_of(PopupPictures((1280, 720), "a", tuple(buttons)))
-    return segments(page, {name: [bytes(12)] * 3 for name in names}, 6)
+    return segments(page, {name: Program((bytes(12),) * 3) for name in names}, 6)
 
 
 def large_menu() -> list[Segment]:

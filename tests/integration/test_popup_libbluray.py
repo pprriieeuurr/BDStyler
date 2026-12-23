@@ -4,7 +4,8 @@ libbluray of the machine: the library that reads the discs in VLC, Kodi and mpv.
 What is judged is what it does: the events that it gives (the PlayList and the tracks that play, the
 seeks, whether a menu shows), and every pixel that it draws of the menus. The tracks are recognized
 by their PIDs, not by their numbers, which depend on the PlayList. A set-top player may still
-do otherwise: none has been tried (docs/QUALIFICATION.md, checklist S).
+do otherwise: the one that was tried leaves the commands of a button where libbluray goes on, which
+nothing here can tell (docs/QUALIFICATION.md §5; ``test_popup_disc.py`` judges that).
 
 Needs libbluray itself (``libbluray.so.2`` comes with the ffmpeg of the Linux distributions), called
 in a process apart (``libbluray_player.py``).
@@ -165,13 +166,16 @@ class Viewer:
                     ways.append((there, [*way, (arrow, there)]))
         raise AssertionError(f"no arrows lead from {start} to {wanted}")
 
-    def choose(self, button: ButtonPlan, *, until: tuple[str, int] | None = None) -> Answer:
-        """Shows the menu, goes to ``button`` with the arrows and presses OK."""
+    def choose(
+        self, button: ButtonPlan, *, reads: int = 8, until: tuple[str, int] | None = None
+    ) -> Answer:
+        """Shows the menu, goes to ``button`` with the arrows and presses OK, then reads the disc
+        ``reads`` times, or until an event comes."""
         self.show_menu()
         for arrow, _ in self.way_to({button.id}, self.menu.default_button):
             assert self.player.press(arrow, reads=0).taken
         self.assert_selected(button.id)
-        answer = self.player.press("enter", reads=40 if until else 8, until=until)
+        answer = self.player.press("enter", reads=40 if until else reads, until=until)
         assert answer.taken
         return answer
 
@@ -326,6 +330,16 @@ class TestFilm:
         assert_seeks(answer, [0, 3, 6][chapter - 1])
         assert film.player.state["CHAPTER"] == chapter
         assert (film.sound, film.subtitles) == tracks
+        film.assert_movie_goes_on()
+
+    def test_a_key_pressed_before_the_movie_has_jumped(self, film: Viewer) -> None:
+        """The library only runs the commands of a button as it reads the disc, and takes the keys
+        meanwhile: easy to do while the movie is paused. Another button is then the selected one,
+        and the relay of the first never runs."""
+        film.choose(button_of(film.menu, "chapter", 3), reads=0)
+        film.player.press("left", reads=0)
+        assert_seeks(film.player.read(8), 6)
+        assert film.player.state["CHAPTER"] == 3
         film.assert_movie_goes_on()
 
     def test_the_main_menu(self, film: Viewer) -> None:

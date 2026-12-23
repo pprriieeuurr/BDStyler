@@ -54,6 +54,7 @@ from bdstyler.tasks import BackendError
 
 from .popup_support import (
     Player,
+    ReadGroup,
     flat,
     packets_of,
     pes_of,
@@ -68,6 +69,7 @@ kit_playlist = pytest.importorskip("bdmvkit.playlist")
 
 #: What the commands do, byte for byte as the format numbers them.
 POPUP_OFF = bytes.fromhex("11000007 00000000 00000000")
+ENABLE_BUTTON = bytes.fromhex("31800004")
 LANGUAGES = ("fra", "eng", "deu", "spa")
 #: The rate of the discs of these tests, 23.976 pictures a second, in a PlayList and in a menu.
 RATE = 1
@@ -229,21 +231,29 @@ class Made:
         """The PlayLists of a movie: its own, then its copies."""
         return [title, *(n for n, (source, _, _) in self.relisted.items() if source == title)]
 
-    def commands(self, playlist: int, name: str) -> tuple[bytes, ...]:
-        """What the button ``name`` of the menu of ``playlist`` runs, as its stream says."""
+    def group(self, playlist: int, name: str) -> ReadGroup:
+        """The button ``name`` of the menu of ``playlist``, and its relay, as its stream says."""
         (popup,) = [each for each in self.popups if playlist in each.playlists]
         title = self.plan.titles[self.source(playlist) - 1]
         assert title.popup is not None
         names = [each.id for each in title.popup.buttons]
         (page,) = read_composition(popup.segments[0].payload).pages
-        ((found),) = page.groups[names.index(name)].buttons
+        return page.groups[names.index(name)]
+
+    def commands(self, playlist: int, name: str) -> tuple[bytes, ...]:
+        """What the button ``name`` runs, all there is in its group."""
+        (found,) = self.group(playlist, name).buttons
         return found.commands
 
     def source(self, playlist: int) -> int:
         return self.relisted[playlist][0] if playlist in self.relisted else playlist
 
     def press(self, playlist: int, name: str, **state: Any) -> Player:
-        return Player(**state).run(self.commands(playlist, name))
+        """What the button ``name`` does to a player, the page of the menu being then as it was."""
+        group = self.group(playlist, name)
+        player = Player(**state).press(group)
+        assert player.enabled == group.default
+        return player
 
     def sound(self, playlist: int, place: int) -> int:
         """The sound track of the movie that the PlayList lists at ``place``."""
@@ -435,13 +445,40 @@ class TestWhereItLeads:
     def test_a_chapter_of_the_movie_is_a_mark_of_the_playlist_that_plays(
         self, complete: Made
     ) -> None:
-        """The movie goes on from there: no PlayList starts, its tracks and its menu stay. The marks
-        count from 0, and nothing after the link would be run."""
+        """The movie goes on from there: no PlayList starts, and its tracks stay. The marks count
+        from 0."""
         for playlist in complete.playlists_of(1):
-            assert complete.commands(playlist, "chapter 3") == (
-                POPUP_OFF,
+            player = complete.press(playlist, "chapter 3", sound=3, subtitle=2)
+            assert (player.closed, player.went) == (True, ("mark", 2))
+            assert (player.sound, player.subtitle, player.registers) == (3, 2, {})
+
+    def test_the_end_of_the_menu_after_a_chapter(self, complete: Made) -> None:
+        """A set-top player runs nothing after the link, nor after the end of the menu: when the end
+        came first, a Panasonic DP-UB150 closed the menu and stayed in the chapter
+        (docs/QUALIFICATION.md §5). The relay is there for it. The button does as much after the
+        link, for libbluray, which may never come to the relay."""
+        for playlist in complete.playlists_of(1):
+            button, relay = complete.group(playlist, "chapter 3").buttons
+            back = ENABLE_BUTTON + button.id.to_bytes(4, "big") + bytes(4)
+            assert button.commands == (
+                ENABLE_BUTTON + relay.id.to_bytes(4, "big") + bytes(4),
                 bytes.fromhex("22850000 00000002 00000000"),  # LINK_MK 2
+                back,
+                POPUP_OFF,
             )
+            assert relay.commands == (back, POPUP_OFF)
+            assert (button.auto, relay.auto) == (0, 0x80)
+
+    def test_the_others_need_none(self, complete: Made) -> None:
+        popup = complete.plan.titles[0].popup
+        assert popup is not None
+        for playlist in complete.playlists_of(1):
+            relayed = [
+                each.id
+                for each in popup.buttons
+                if len(complete.group(playlist, each.id).buttons) > 1
+            ]
+            assert relayed == ["chapter 3"]
 
     def test_the_movie_itself_starts_again_from_its_first_mark(self, tmp_path: Path) -> None:
         again = [
@@ -449,9 +486,12 @@ class TestWhereItLeads:
             button("chapter 1", Destination.to_chapter(1, 1)),
         ]
         disc = made(disc_of(movie(1, *again)), tmp_path)
+        relays = set()
         for name in ("again", "chapter 1"):
             player = disc.press(1, name)
             assert (player.closed, player.went) == (True, ("mark", 0))
+            relays.add(disc.group(1, name).buttons[1].id)
+        assert len(relays) == 2  # each has its own
 
     def test_tracks_then_a_chapter(self, tmp_path: Path) -> None:
         scene = button("scene", Destination.to_chapter(1, 2), audio=2, subtitle=2)
@@ -463,6 +503,9 @@ class TestWhereItLeads:
             assert disc.text(playlist, player.subtitle) == 2 and player.subtitles_shown
             assert player.registers == {AUDIO_REGISTER: 2, SUBTITLE_REGISTER: 2}
             assert (player.closed, player.went) == (True, ("mark", 1))
+            # chosen before the jump, by the button itself: its relay only closes the menu
+            _, relay = disc.group(playlist, "scene").buttons
+            assert relay.commands[1:] == (POPUP_OFF,)
 
     def test_elsewhere_is_the_jump_of_a_menu(self, tmp_path: Path) -> None:
         """Another movie, a chapter of another movie, the main menu: the movie ends there, and its
@@ -479,6 +522,8 @@ class TestWhereItLeads:
         assert disc.press(1, "its first chapter").went == ("title", 2)
         assert disc.press(1, "its last chapter").went == ("object", disc.numbers["chapter:2:3"])
         assert disc.press(1, "menu").went == ("title", 3)  # the menus come after the movies
+        # nothing is left to do once the movie has ended: none has a relay
+        assert [len(disc.group(1, each.id).buttons) for each in away] == [1] * 4
         # the object of that chapter plays the PlayList 2 from its third mark
         last = disc.objects[disc.numbers["chapter:2:3"]]
         assert bytes.fromhex("42C20000 00000002 00000002") in last

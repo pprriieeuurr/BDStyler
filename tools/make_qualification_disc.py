@@ -67,7 +67,7 @@ places, a WebVTT file, an SRT file that is delayed by 1500 ms and a forced SRT f
 the colors, the places and the forced flag experimental, not tried on a player yet;
 ``qualification_formats.py``, checklist Q), alone too. ``--popup``: the movie has the pop-up menu
 that BDStyler makes of a title, which the Pop-up key of the remote shows over the picture while
-it plays on (since 2.2.0, experimental, not tried on a player yet; ``qualification_popup.py``,
+it plays on (since 2.2.0, experimental, tried on one player; ``qualification_popup.py``,
 checklist S), alone too but for ``--video-format 720``, which goes with it.
 Return code: 0 if all the checks pass.
 """

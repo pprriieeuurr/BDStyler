@@ -9,7 +9,7 @@ wrong is not read back as right.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from bdstyler.bdmv.popup_stream import Part, PopupButton, Segment
 from bdstyler.models import Rect
@@ -272,8 +272,9 @@ def _uncoded(data: bytes, width: int, height: int) -> bytes:
 def shown(
     stream: Sequence[Segment], selected: int | None = None
 ) -> list[tuple[int, int, int, int]]:
-    """What a player shows of the page: the pixels of the frame, in Y, Cr, Cb and opacity, line
-    after line, the button ``selected`` in this state and all the others in the normal one.
+    """What a player shows of the page as it opens: the pixels of the frame, in Y, Cr, Cb and
+    opacity, line after line, one button of each group, ``selected`` in this state and all the
+    others in the normal one.
     """
     palette = read_palette(stream[1].payload)
     return [palette[entry] for entry in _frame(stream, selected)]
@@ -298,13 +299,13 @@ def _frame(stream: Sequence[Segment], selected: int | None) -> bytes:
     width, height = composition.size
     frame = bytearray(width * height)
     for group in composition.pages[0].groups:
-        for each in group.buttons:
-            first, _ = each.selected if each.id == selected else each.normal
-            drawn = objects[first]
-            for row in range(drawn.height):
-                at = (each.place[1] + row) * width + each.place[0]
-                line = drawn.pixels[row * drawn.width : (row + 1) * drawn.width]
-                frame[at : at + drawn.width] = line
+        (each,) = (button for button in group.buttons if button.id == group.default)
+        first, _ = each.selected if each.id == selected else each.normal
+        drawn = objects[first]
+        for row in range(drawn.height):
+            at = (each.place[1] + row) * width + each.place[0]
+            line = drawn.pixels[row * drawn.width : (row + 1) * drawn.width]
+            frame[at : at + drawn.width] = line
     return bytes(frame)
 
 
@@ -410,18 +411,43 @@ class Player:
 
     A SET_STREAM is understood as libbluray does: it always says whether the subtitles are shown,
     even when it only asks for a sound track.
+
+    A set-top player leaves the commands of a button at a jump, even in the movie, and at the end of
+    the menu: it runs nothing of what follows (docs/QUALIFICATION.md §5). libbluray ``goes_on``.
     """
 
+    goes_on: bool = False
     sound: int = 1
     subtitle: int = 1
     subtitles_shown: bool = False
     registers: dict[int, int] = field(default_factory=dict)
     closed: bool = False
-    #: Where the last command led: ("mark", n), ("title", n), ("object", n), or ``None``.
+    #: Where the movie was sent: ("mark", n), ("title", n), ("object", n), or ``None``.
     went: tuple[str, int] | None = None
+    #: The button that its group shows, once a command has chosen it.
+    enabled: int | None = None
+
+    def press(self, group: ReadGroup) -> Player:
+        """Presses the button that ``group`` shows as the menu opens. The button that it enables in
+        the group is selected in its place, and runs by itself once the first one is left.
+
+        In libbluray, a key or the mouse can select another button before the first one is left: the
+        second one never runs. The first one alone has to come to the same there."""
+        buttons = {button.id: button for button in group.buttons}
+        self.enabled = pressed = group.default
+        assert buttons[pressed].auto == 0
+        alone = replace(self, goes_on=True, registers=dict(self.registers))
+        alone.run(buttons[pressed].commands)
+        self.run(buttons[pressed].commands)
+        while self.enabled != pressed and not self.closed:
+            pressed = self.enabled
+            assert buttons[pressed].auto == 0x80, "the menu waits for a key"
+            self.run(buttons[pressed].commands)
+        assert replace(alone, goes_on=False) == self, "libbluray does otherwise"
+        return self
 
     def run(self, commands: Sequence[bytes]) -> Player:
-        """Runs the commands of a button, up to the one that leaves them."""
+        """Runs the commands of a button, up to the one where the player leaves them."""
         position = 0
         while position < len(commands):
             command = commands[position]
@@ -443,16 +469,22 @@ class Player:
             elif code == b"\x50\x40\x00\x01":  # MOVE a number into a general register
                 assert first < 4096
                 self.registers[first] = second
+            elif code == b"\x31\x80\x00\x04":  # ENABLE_BUTTON: the commands go on
+                self.enabled = first
             elif code == b"\x11\x00\x00\x07":  # POPUP_OFF
+                assert position == len(commands), "commands after the end of the menu are lost"
                 self.closed = True
+            elif code == b"\x22\x85\x00\x00":  # LINK_MK: the movie goes on from there
+                self.went = ("mark", first)
+                if not self.goes_on:
+                    break
             else:
                 kinds = {
-                    b"\x22\x85\x00\x00": "mark",  # LINK_MK
                     b"\x21\x81\x00\x00": "title",  # JUMP_TITLE
                     b"\x21\x80\x00\x00": "object",  # JUMP_OBJECT
                 }
                 assert code in kinds, f"{command.hex(' ', 4)} is not for a button of a pop-up menu"
-                assert position == len(commands), "commands after a jump are never run"
+                assert position == len(commands), "the movie has ended: nothing more is run"
                 self.went = (kinds[code], first)
         return self
 

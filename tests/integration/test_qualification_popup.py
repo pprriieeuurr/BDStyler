@@ -7,8 +7,9 @@ gathers what the independent judge says of the menu, shown to fail on the same d
 PlayLists do not name the menu any more, once the menu is on the bonus, and once the disc is not
 meant to have one (a judge that cannot fail proves nothing).
 
-Nothing here says what a player does with this disc: none was tried (``docs/QUALIFICATION.md``,
-checklist S).
+Nothing here says what a player does with this disc: what the one that was tried did is in
+``docs/QUALIFICATION.md``, §5 (the buttons of its chapters did nothing, which the judge had let
+through: it runs their commands as that player does since).
 """
 
 from __future__ import annotations
@@ -84,7 +85,7 @@ def assert_passed(made: Made) -> None:
     assert made.done.returncode == 0, made.done.stdout[-3000:] + made.done.stderr[-2000:]
     assert "RESULT: all passed" in made.done.stdout
     assert "✗" not in made.sheet.split("## Player")[0]  # no software check failed
-    # the plan says what it is, in the tool's own output: nothing was tried on a player
+    # the plan says what it is, in the tool's own output
     assert "expérimentale" in made.done.stdout
 
 
@@ -117,10 +118,10 @@ class TestTheDisc:
         assert_passed(made)
         assert_has_the_menu(made)
         # the checklist of these discs, and no other optional one
-        assert "### S. " in made.sheet and "Not tried on a player yet" in made.sheet
+        assert "### S. " in made.sheet and "corrected since, not tried again yet" in made.sheet
         for other in "GHIJKLMNOPQR":
             assert f"### {other}. " not in made.sheet, other
-        assert "(`--popup`, since 2.2.0, experimental, not tried on a player yet)" in made.sheet
+        assert "(`--popup`, since 2.2.0, experimental, tried on one player)" in made.sheet
         assert not (made.out / "BDSTYLER_ESSAI.iso").exists()
 
     def test_the_project_next_to_it_has_the_menu_on_the_movie_only(self, made: Made) -> None:

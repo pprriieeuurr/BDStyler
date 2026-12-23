@@ -1,7 +1,7 @@
 """The pop-up menu of the qualification disc made with ``--popup`` (since 2.2.0).
 
 The movie of that disc has a pop-up menu: the one that the Pop-up key of the remote shows over the
-picture while the movie plays on (``Title.popup``, experimental, not tried on a player yet). It is
+picture while the movie plays on (``Title.popup``, experimental, tried on one player). It is
 **the standard one** (:mod:`bdstyler.core.standard_popup`), made from the movie as the application
 makes it for any title, and not a menu drawn for the test: a player is shown exactly what BDStyler
 gives to whoever asks for a pop-up menu. The movie has all that such a menu offers a button for, two

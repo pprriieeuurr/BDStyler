@@ -353,7 +353,7 @@ def build_project(
     ``--bitmap-subtitles``, ``--subtitle-formats``; since 1.5.0, not tried on a player yet): a look
     of the subtitles, two picture tracks, four subtitle files (``sources.formats``); each alone,
     each in its module (``qualification_subtitles``, ``_bitmap``, ``_formats``).
-    ``popup`` (``--popup``, since 2.2.0, experimental, not tried on a player yet): the movie has
+    ``popup`` (``--popup``, since 2.2.0, experimental, tried on one player): the movie has
     the standard pop-up menu, the bonus none (``qualification_popup``). Alone too, but for 720p.
     """
     alone = any((music, sources.interlaced, cadence_rate, native_fields, keep_audio, loudness))

@@ -17,7 +17,10 @@ track number ``N`` of a title is its ``N``-th one as BDStyler multiplexes them, 
 :data:`AUDIO_PID` on for the sound and :data:`PG_PID` on for the subtitles.
 
 The pop-up menu of a movie (:mod:`.popup`) is judged in every PlayList that plays the movie: its
-buttons choose a track by its place in the PlayList that plays, which is not the same in all.
+buttons choose a track by its place in the PlayList that plays, which is not the same in all. A
+button is left at the command that goes to a chapter, as at the one that closes the menu: what it
+has after that does not count, though libbluray runs it, for a set-top player did not
+(docs/QUALIFICATION.md §5).
 
 Without expectations (a disc whose project is unknown), :func:`check_files` makes the checks that
 need nothing but the disc: do its files agree with one another?
@@ -38,6 +41,7 @@ from bdstyler.diagnostics.popup import (
     check_page,
     menu_buttons,
     menu_clip_of,
+    relays_of,
 )
 from bdstyler.diagnostics.video_format import Video, check_video_format
 
@@ -166,6 +170,12 @@ _COMPARISONS: dict[int, Callable[[int, int], bool]] = {
     7: operator.lt,
 }
 _STEPS = 1000  # more than any object of a disc: a loop without end stops here
+#: Where commands lead: the number of a title, and the (PlayList, chapter from 1) of an object.
+_Jump = tuple[int | None, tuple[int, int] | None]
+#: Where a set-top player leaves the commands of a button: it runs nothing of what follows.
+_LEAVES = ("BREAK", "LINK_MK", "LINK_PI", "SET_BUTTON_PAGE", "POPUP_OFF")
+#: What a button of a pop-up menu may run while its movie goes on.
+_OVER_A_MOVIE = ("NOP", "MOVE", "SET_STREAM", "ENABLE_BUTTON", "LINK_MK", "POPUP_OFF")
 
 
 @dataclass
@@ -180,24 +190,52 @@ class _Machine:
     subtitle: int | None = None  # number set by the last command that gave one
     shown: bool | None = None  # None until a command sets it
     audio: int | None = None  # sound track number set by the last command that gave one
-    closed: bool = False  # a command closed the pop-up menu
+    # Of the button of a pop-up menu, ``None`` for any other commands: what the buttons of its group
+    # run by themselves, by number (nothing for itself, which waits for a key).
+    group: Mapping[int, Sequence[Command]] | None = None
+    goes_on: bool = False  # as libbluray, where a set-top player leaves the button
+    button: int = -1  # the one that its group shows: itself, then the last one enabled
+    mark: int | None = None  # of the PlayList that plays: the last one the movie was sent to
+    closed: bool = False  # a command closed the menu
 
     def copy(self) -> _Machine:
         return replace(self, registers=dict(self.registers))
 
+    def as_libbluray(self) -> _Machine:
+        """The same before a button of a pop-up menu, going on where a set-top player leaves it.
+        Its relay may never run there: a key or the mouse can select another button in between.
+        """
+        return replace(self.copy(), goes_on=True, group=dict.fromkeys(self.group or {}, ()))
+
+    def left(self) -> tuple[Any, ...]:
+        """All that a button of a pop-up menu has changed."""
+        tracks = (self.registers, self.audio, self.subtitle, self.shown)
+        return (*tracks, self.mark, self.button, self.closed)
+
     def run(self, commands: Sequence[Command]) -> tuple[str, int, int] | None:
         """Runs ``commands`` (and the objects they jump to) until they play a PlayList, jump to a
-        title, to a mark of the PlayList that plays or to an object that the machine does not have:
-        the name of that command and its operands; ``None`` if they end without.
+        title or to an object that the machine does not have, or break off: the name of that command
+        and its operands; ``None`` if they end without. Those of a button of a pop-up menu end where
+        it closes the menu, or sends the movie to a mark: its relay then runs if it was enabled.
+        libbluray goes on past both (:attr:`goes_on`).
+
+        A button of a pop-up menu stops as well at what it has no reason to run, and at what this
+        machine does not follow, rather than being said to do what comes after: a command that has
+        a player leave it, that changes the button of another group, that reads a register of which
+        the disc does not say what it holds.
         """
         position = 0
         for _ in range(_STEPS):
             if not 0 <= position < len(commands):
-                return None
-            word, dst, src = commands[position]
-            instruction = Instruction.decode(word)
-            first = dst if instruction.immediate_dst else self.registers.get(dst, 0)
-            second = src if instruction.immediate_src else self.registers.get(src, 0)
+                relay = (self.group or {}).get(self.button)
+                if not relay:
+                    return None
+                commands, position = relay, 0
+                continue
+            instruction = Instruction.decode(commands[position][0])
+            first, second, known = self.operands(commands[position])
+            if self.group is not None and not known:
+                return instruction.name, first, second
             if instruction.group == 1:  # a comparison: false, it skips the next command
                 compare = _COMPARISONS.get(instruction.compare_option)
                 if compare is None:
@@ -205,7 +243,7 @@ class _Machine:
                 position += 1 if compare(first, second) else 2
                 continue
             name = instruction.name
-            if name in ("PLAY_PL", "PLAY_PL_PM", "JUMP_TITLE", "LINK_MK"):
+            if name in ("PLAY_PL", "PLAY_PL_PM", "JUMP_TITLE", "BREAK"):
                 return name, first, second
             if name == "JUMP_OBJECT":
                 if not 0 <= first < len(self.objects):
@@ -215,10 +253,23 @@ class _Machine:
             if name == "GOTO":
                 position = first
                 continue
-            if name == "MOVE":
-                self.registers[dst] = second
+            if self.group is not None and name not in _OVER_A_MOVIE:
+                return name, first, second
+            if name == "MOVE" and not instruction.immediate_dst:
+                self.registers[commands[position][1]] = second
+            if name == "ENABLE_BUTTON":
+                if self.group is not None and first not in self.group:
+                    return name, first, second
+                self.button = first
+            if name == "LINK_MK":
+                self.mark = first
+                if not self.goes_on:
+                    position = len(commands)
+                    continue
             if name == "POPUP_OFF":
                 self.closed = True
+                if not self.goes_on:
+                    return None
             setting = stream_setting(commands[position])
             if setting is not None:
                 self.audio = setting.audio if setting.audio is not None else self.audio
@@ -230,6 +281,21 @@ class _Machine:
                     self.registers[_PSR_SUBTITLES] = number | (_SHOWN if self.shown else 0)
             position += 1
         return None
+
+    def operands(self, command: Command) -> tuple[int, int, bool]:
+        """What the two operands of ``command`` are worth (0 for one that it does not say it has, as
+        libbluray takes it), and whether the disc says so: a register that it reads was set before.
+        """
+        instruction = Instruction.decode(command[0])
+        values, known = [0, 0], True
+        immediate = (instruction.immediate_dst, instruction.immediate_src)
+        for place in range(min(instruction.operand_count, 2)):
+            values[place] = operand = command[1 + place]
+            if not immediate[place]:
+                values[place] = self.registers.get(operand, 0)
+                written = place == 0 and instruction.name == "MOVE"
+                known = known and (written or operand in self.registers)
+        return values[0], values[1], known
 
 
 def _played(outcome: tuple[str, int, int] | None) -> int | None:
@@ -408,20 +474,35 @@ class _Judge(_Files):
                 return dst, src
         return None, None
 
-    def jumps(self, commands: Sequence[Command]) -> tuple[int | None, tuple[int, int] | None]:
-        """Where ``commands`` lead: the title of their ``JUMP_TITLE``, and the (PlayList,
-        chapter from 1) that the object of their ``JUMP_OBJECT`` plays with ``PLAY_PL_PM``."""
+    def jumps(self, commands: Sequence[Command]) -> _Jump:
+        """Where ``commands`` lead: the title of their ``JUMP_TITLE``, and what the object of their
+        ``JUMP_OBJECT`` plays (:meth:`chapter_of`). A jump that comes where a button is left already
+        leads nowhere.
+        """
         title: int | None = None
         chapter: tuple[int, int] | None = None
         for command in commands:
             name, dst, _ = immediate_operands(command)
+            if name in _LEAVES:
+                break
             if name == "JUMP_TITLE" and title is None:
                 title = dst
             elif name == "JUMP_OBJECT" and dst is not None and chapter is None:
-                playlist, mark = self.first(self.commands_of(dst), "PLAY_PL_PM")
-                if playlist is not None and mark is not None:
-                    chapter = (playlist, mark + 1)
+                chapter = self.chapter_of(dst)
         return title, chapter
+
+    def chapter_of(self, number: int) -> tuple[int, int] | None:
+        """The (PlayList, chapter from 1) that the object ``number`` plays with ``PLAY_PL_PM``."""
+        playlist, mark = self.first(self.commands_of(number), "PLAY_PL_PM")
+        return None if playlist is None or mark is None else (playlist, mark + 1)
+
+    def ended(self, outcome: tuple[str, int, int] | None) -> _Jump:
+        """Where commands lead, as :meth:`jumps` says it, from what :meth:`_Machine.run` returned:
+        it followed them, and knows of a jump that they never come to.
+        """
+        name, number, _ = outcome or ("", 0, 0)
+        title = number if name == "JUMP_TITLE" else None
+        return title, self.chapter_of(number) if name == "JUMP_OBJECT" else None
 
     def bd_title(self, destination: str | None) -> int | None:
         """BD title that a destination starts with a JUMP_TITLE; ``None`` for anything else."""
@@ -433,7 +514,10 @@ class _Judge(_Files):
         return None
 
     def check_destination(self, tag: str, wanted: str | None, commands: list[Command]) -> None:
-        title, chapter = self.jumps(commands)
+        self.check_jump(tag, wanted, self.jumps(commands))
+
+    def check_jump(self, tag: str, wanted: str | None, jump: _Jump) -> None:
+        title, chapter = jump
         kind, _, rest = (wanted or "").partition(":")
         if kind == "chapter":
             number, mark = (int(part) for part in rest.split(":"))
@@ -699,8 +783,8 @@ class _Judge(_Files):
         if any(len(found) != len(menu.buttons) for found in buttons.values()):
             return  # said by the check of the page
         for place, wanted in enumerate(menu.buttons):
-            commands = {played: found[place]["commands"] for played, found in buttons.items()}
-            self.check_popup_button(number, title, wanted, commands)
+            pressed = {played: found[place] for played, found in buttons.items()}
+            self.check_popup_button(number, title, wanted, pressed, pages)
 
     def check_popup_page(
         self, number: int, menu: ExpectedMenu, clip: str, page: Mapping[str, Any]
@@ -737,10 +821,12 @@ class _Judge(_Files):
         number: int,
         title: ExpectedTitle,
         wanted: ExpectedButton,
-        commands: Mapping[int, list[Command]],
+        pressed: Mapping[int, Mapping[str, Any]],
+        pages: Mapping[int, Mapping[str, Any]],
     ) -> None:
-        """What a button of a pop-up menu does in each PlayList (``commands``) of its movie, the
-        subtitles being shown or not when it is pressed.
+        """What a button of a pop-up menu does in each PlayList of its movie (``pressed``: the
+        button there, on its page of ``pages``), the subtitles being shown or not at that time. One
+        that stays in the movie has to end alike in a set-top player and in libbluray.
         """
         tag = f"pop-up menu of title {number} / '{wanted.label}'"
         kind, _, rest = (wanted.jump or "").partition(":")
@@ -750,22 +836,29 @@ class _Judge(_Files):
         tracks: set[int] = set()  # the PlayLists where it does not choose the tracks asked for
         ends: set[int] = set()  # those where it does not close the menu, or go where it should
         kept: list[dict[int, int]] = []  # what the registers of the disc hold after it
-        for played, wanted_commands in commands.items():
+        jumps: list[_Jump] = []  # where it leads
+        commands = {played: button["commands"] for played, button in pressed.items()}
+        for played, button in pressed.items():
+            itself = button["id"]
+            group = {itself: (), **relays_of(pages[played], itself)}
             for shown in (True, False) if title.subtitles else (False,):
                 # its own commands only: a movie that it starts chooses its tracks itself
-                machine = _Machine((), {_PSR_SUBTITLES: _SHOWN | 1 if shown else 1})
-                outcome = machine.run(wanted_commands)
+                state = {_PSR_SUBTITLES: _SHOWN | 1 if shown else 1}
+                machine = _Machine((), state, group=group, button=itself)
+                libbluray = machine.as_libbluray()
+                outcome = machine.run(button["commands"])
                 if not self.chooses(machine, played, wanted, shown=shown):
                     tracks.add(played)
-                if own:
-                    good = machine.closed and outcome is not None
-                    good = good and outcome is not None and outcome[:2] == ("LINK_MK", mark)
-                else:
-                    good = wanted.jump is not None or (machine.closed and outcome is None)
-                if not good:
-                    ends.add(played)
+                if own or wanted.jump is None:  # the movie goes on, from there or as it was
+                    good = machine.closed and outcome is None
+                    good = good and machine.button == itself  # as the menu is to open next
+                    good = good and machine.mark == (mark if own else None)
+                    good = good and libbluray.run(button["commands"]) is None
+                    if not good or libbluray.left() != machine.left():
+                        ends.add(played)
                 del machine.registers[_PSR_SUBTITLES]
                 kept.append(machine.registers)
+                jumps.append(self.ended(outcome))
         self.check(not tracks, f"{tag}: {_choice(wanted)}{_in_playlists(tracks)}")
         main = next(iter(commands.values()))
         if own or wanted.jump is None:
@@ -776,12 +869,12 @@ class _Judge(_Files):
             )
             self.check(not ends, f"{tag}: {what}{_in_playlists(ends)}")
         else:
-            self.check_destination(tag, wanted.jump, main)
+            self.check_jump(tag, wanted.jump, jumps[0])
             if wanted.audio is not None and wanted.subtitle is None:
                 self.check_own_subtitles(tag, main)
         if len(commands) > 1:
             same = all(registers == kept[0] for registers in kept)
-            same = same and len({repr(self.jumps(each)) for each in commands.values()}) == 1
+            same = same and all(jump == jumps[0] for jump in jumps)
             self.check(same, f"{tag}: the same in the {len(commands)} PlayLists of the movie")
         # what the movies to come play may not depend on the number that the track had here
         if wanted.subtitle is not None:

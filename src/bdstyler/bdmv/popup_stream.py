@@ -9,7 +9,23 @@ its IG stream — and a player only draws buttons:
 * **what lies around the buttons** — the panel, the captions — is cut into **parts**
   (:func:`parts_around`): buttons that show one picture, run nothing and that no arrow leads to.
   The pictures of two buttons may not overlap (each is a "button overlap group" of its own), hence
-  the cut: a part never goes under a button.
+  the cut: a part never goes under a button;
+* a button that has more to do once it has sent the movie elsewhere has a **relay**. A set-top
+  player leaves the commands of a button at the one that goes to a chapter, as at the one that
+  closes the menu: what follows either is not run (:class:`Program`). The relay is a second button
+  of the same group, in the same place and with the same pictures, that runs by itself as soon as it
+  is selected. The first one enables it, which selects it and leaves the commands going on, then
+  jumps; the relay does the rest once the movie is there. It enables the first one again before, for
+  the group to be as it was when the menu opens next.
+
+  This is how the guide of an authoring program for studios closes a menu after a jump (Scenarist BD
+  User Guide, 2009, appendices C and E); a patent application of Sony gives the same, first button
+  enabled again included (US 2008/0134097, figures 28 to 31).
+
+  libbluray, hence VLC, goes on after the jump. It would come to the relay too, unless a key or the
+  mouse had selected another button in between, which is easy while the movie is paused: the menu
+  then stayed on the screen, without its button. So the first button also does the rest, after its
+  jump, where a set-top player never comes.
 
 The stream is **preloaded**: the player reads it whole, from a clip of its own, before the movie
 starts (:mod:`bdstyler.bdmv.popup_clip`), so that the menu is there wherever the movie is played
@@ -51,6 +67,7 @@ __all__ = [
     "PopupError",
     "PopupPage",
     "PopupPictures",
+    "Program",
     "Segment",
     "page_of",
     "parts_around",
@@ -81,6 +98,10 @@ _DRAWING_RATE = 16_000_000
 _CLOCK = 90_000
 _NO_NUMBER = 0xFFFF
 _NO_SOUND = 0xFF
+#: In the byte that follows the number key of a button: it runs by itself once it is selected.
+_BY_ITSELF = 0x80
+#: "Enable button": 1 operand, a command of the player (0x31), immediate (0x80), option 4.
+_ENABLE_BUTTON = 0x31800004
 
 
 class PopupError(ValueError):
@@ -118,6 +139,19 @@ class PopupPictures:
     default: str  # identifier of the button selected as the menu opens
     buttons: tuple[PopupButton, ...]
     parts: tuple[Part, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Program:
+    """What a button runs, as navigation commands of 12 bytes: ``commands`` when it is pressed, then
+    ``after``, once the last one of them has sent the movie elsewhere in its PlayList.
+
+    They are apart because a set-top player leaves the commands of a button at such a jump: what is
+    written after it in the same button is not run. It is given to its relay as well.
+    """
+
+    commands: tuple[bytes, ...] = ()
+    after: tuple[bytes, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -364,13 +398,11 @@ def _indexed(pictures: Sequence[bytes]) -> tuple[bytes, list[bytes]]:
 # --------------------------------------------------------------------------- #
 # The segments
 # --------------------------------------------------------------------------- #
-def segments(
-    page: PopupPage, commands: Mapping[str, Sequence[bytes]], frame_rate: int
-) -> list[Segment]:
-    """The stream of the menu, its buttons running ``commands`` (12 bytes each, by the identifier
-    of the button); ``frame_rate``: the code of the rate of the movie that it is shown over.
+def segments(page: PopupPage, programs: Mapping[str, Program], frame_rate: int) -> list[Segment]:
+    """The stream of the menu, its buttons running ``programs`` (by the identifier of the button);
+    ``frame_rate``: the code of the rate of the movie that it is shown over.
     """
-    composition = _composition(page, commands, frame_rate)
+    composition = _composition(page, programs, frame_rate)
     if len(composition) > _MAX_SEGMENT:
         raise PopupError(tr("trop de boutons pour un menu pop-up"))
     clock = 0
@@ -397,29 +429,41 @@ def segments(
     ]
 
 
-def _composition(
-    page: PopupPage, commands: Mapping[str, Sequence[bytes]], frame_rate: int
-) -> bytes:
-    """The payload of the interactive composition segment: one page, a group for each button and
-    each part, preloaded, waiting for the pop-up key, without any time-out.
+def _composition(page: PopupPage, programs: Mapping[str, Program], frame_rate: int) -> bytes:
+    """The payload of the interactive composition segment: one page, a group for each button (with
+    its relay, if it needs one) and each part, preloaded, waiting for the pop-up key, without any
+    time-out.
     """
     pictures = page.pictures
     numbers = {button.id: number for number, button in enumerate(pictures.buttons)}
     default = numbers[pictures.default]
     groups = b""
+    relay = len(pictures.buttons) + len(pictures.parts)  # they are numbered after all the others
     for number, button in enumerate(pictures.buttons):
         moves = [numbers[to] if to is not None else number for to in button.neighbors]
         states = (3 * number, 3 * number + 1, 3 * number + 2)
-        run = list(commands[button.id])
+        program = programs[button.id]
+        run, others = list(program.commands), []
+        if program.after:
+            rest = [_enable(number), *program.after]
+            # a set-top player leaves the button at its jump, libbluray goes on with the rest
+            run[-1:] = [_enable(relay), run[-1], *rest]
+            # an arrow that leads nowhere names the button that it leaves, never one of its group
+            own = [relay if to == number else to for to in moves]
+            others = [_button(relay, _NO_NUMBER, button.rect, own, states, rest, by_itself=True)]
+            relay += 1
         # the number keys of the remote choose the buttons, in their order, from 1
-        groups += _group(number, number + 1, button.rect, moves, states, run)
+        groups += _group(
+            number, _button(number, number + 1, button.rect, moves, states, run), *others
+        )
     first_part = 3 * len(pictures.buttons)
     for position, part in enumerate(pictures.parts):
         # No key leads to a part. A software player may still select it with the mouse: every
         # arrow then goes back to the default button.
         states = (first_part + position,) * 3
         number = len(pictures.buttons) + position
-        groups += _group(number, _NO_NUMBER, part.rect, [default] * 4, states, [])
+        alone = _button(number, _NO_NUMBER, part.rect, [default] * 4, states, [])
+        groups += _group(number, alone)
     body = struct.pack(">BB8s2s2sB", 0, 0, b"", b"", b"", 0)  # page 0, no mask, no effect
     body += struct.pack(">HH", default, _NO_NUMBER)  # selected first; none activated
     body += struct.pack(">BB", 0, len(pictures.buttons) + len(pictures.parts)) + groups
@@ -431,21 +475,35 @@ def _composition(
     return head + b"\xc0" + len(interactive).to_bytes(3, "big") + interactive
 
 
-def _group(
+def _group(number: int, *buttons: bytes) -> bytes:
+    """A button overlap group: a player shows one of its buttons at a time, first ``number``."""
+    return struct.pack(">HB", number, len(buttons)) + b"".join(buttons)
+
+
+def _button(
     number: int,
     digit: int,
     rect: Rect,
     moves: Sequence[int],
     states: Sequence[int],
     commands: Sequence[bytes],
+    *,
+    by_itself: bool = False,
 ) -> bytes:
-    """A button overlap group of one button."""
+    """A button of a group; ``by_itself``: it runs its commands as soon as it is selected."""
     if any(len(command) != 12 for command in commands):
         raise ValueError("a navigation command is 12 bytes")
     normal, selected, activated = states
-    button = struct.pack(">HHBHH4H", number, digit, 0, rect.x, rect.y, *moves)
+    flags = _BY_ITSELF if by_itself else 0
+    button = struct.pack(">HHBHH4H", number, digit, flags, rect.x, rect.y, *moves)
     button += struct.pack(">HHB", normal, normal, 0)
     button += struct.pack(">BHHB", _NO_SOUND, selected, selected, 0)
     button += struct.pack(">BHH", _NO_SOUND, activated, activated)
-    button += struct.pack(">H", len(commands)) + b"".join(commands)
-    return struct.pack(">HB", number, 1) + button
+    return button + struct.pack(">H", len(commands)) + b"".join(commands)
+
+
+def _enable(number: int) -> bytes:
+    """The command that shows and selects the button ``number`` of a group in place of the one that
+    runs it: this one goes on with its commands, unlike what a jump or the end of the menu does.
+    """
+    return struct.pack(">III", _ENABLE_BUTTON, number, 0)
