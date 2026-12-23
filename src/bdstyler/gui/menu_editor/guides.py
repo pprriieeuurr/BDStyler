@@ -10,8 +10,9 @@ drawn by the scene) and changes the project once, when the mouse is released, th
 * Dragged out of a ruler and let go inside the menu, a guide is made; let go back over a ruler, or
   with the mouse off the view or the guide off the menu, nothing is made.
 * A guide that the mouse goes down on, within ``GRAB_PX`` pixels of the screen, is moved; let go
-  where nothing is made, it is removed. The resize handle of an element keeps the mouse over a
-  guide that crosses it.
+  where nothing is made, it is removed. It stays where it is until the mouse moves: a click leaves
+  it, though the pixel of the screen under it may be another pixel of the menu. The resize handle
+  of an element keeps the mouse over a guide that crosses it.
 """
 
 from __future__ import annotations
@@ -79,6 +80,8 @@ class GuideEditor:
     def __init__(self, view: MenuView) -> None:
         self._view = view
         self._gesture: _Gesture | None = None
+        #: Where the mouse went down on the guide in hand, as long as it has not left that place.
+        self._still_at: QPointF | None = None
         self._cursor_set = False
 
     @property
@@ -153,16 +156,27 @@ class GuideEditor:
             return False
         guide = menu.guides[index]
         self._gesture = _Gesture(guide.orientation, index, guide)
+        self._still_at = QPointF(viewport_pos)
         self.move(viewport_pos)
         return True
 
     def move(self, viewport_pos: QPointF) -> None:
-        """The mouse is at ``viewport_pos``: the guide is shown there."""
+        """The mouse is at ``viewport_pos``: the guide is shown there, or where it is if the mouse
+        has not moved since it took it.
+        """
         gesture = self._gesture
-        if gesture is not None:
-            self._show_cursor(_cursor_for(gesture.orientation))
-            preview = GuidePreview(gesture.orientation, self._target(viewport_pos), gesture.index)
-            self._view.menu_scene.set_guide_preview(preview)
+        if gesture is None:
+            return
+        if viewport_pos != self._still_at:
+            self._still_at = None  # it has moved: the guide follows it from now on
+        position = (
+            gesture.guide.position
+            if gesture.guide is not None and self._still_at is not None
+            else self._target(viewport_pos)
+        )
+        self._show_cursor(_cursor_for(gesture.orientation))
+        preview = GuidePreview(gesture.orientation, position, gesture.index)
+        self._view.menu_scene.set_guide_preview(preview)
 
     def finish(self, viewport_pos: QPointF) -> bool:
         """The mouse is let go at ``viewport_pos``: the guide is made, moved or removed. Returns
@@ -170,6 +184,9 @@ class GuideEditor:
         """
         gesture = self._gesture
         if gesture is None:
+            return False
+        if viewport_pos == self._still_at:  # a click: the guide was not moved
+            self.cancel()
             return False
         target = self._target(viewport_pos)
         self.cancel()
@@ -191,7 +208,7 @@ class GuideEditor:
     def cancel(self) -> None:
         """Ends the gesture without changing the project (Escape, the rulers going away)."""
         if self._gesture is not None:
-            self._gesture = None
+            self._gesture = self._still_at = None
             self._view.menu_scene.set_guide_preview(None)
             self._show_cursor(None)
 
