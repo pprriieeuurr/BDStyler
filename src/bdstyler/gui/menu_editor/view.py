@@ -247,9 +247,16 @@ class MenuView(QGraphicsView):
         super().mousePressEvent(event)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
-        # Qt sends the second press of a double click as this event alone: as any press, it
-        # takes a guide, and gives up what lost its release
-        if event.button() == Qt.MouseButton.LeftButton:
+        # Qt sends the second press of a double click as this event alone: it is a press all the
+        # same. With the middle button, and over no element with the left one, it is nothing but a
+        # press: the canvas is panned, or a selection is drawn (Qt draws none from a double click)
+        button, left = event.button(), Qt.MouseButton.LeftButton
+        if button == Qt.MouseButton.MiddleButton or (
+            button == left and self.itemAt(event.position().toPoint()) is None
+        ):
+            self.mousePressEvent(event)
+            return
+        if button == left:  # on an element: a guide lying over it is taken first
             self._left_pressed(event.buttons())
             if self._guides.begin_move(event.position()):
                 event.accept()
