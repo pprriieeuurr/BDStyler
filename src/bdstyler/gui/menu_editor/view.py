@@ -396,6 +396,16 @@ class MenuView(QGraphicsView):
             return
         super().mousePressEvent(event)
 
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+        # Qt sends the second press of a double click as this event alone: as any press, it
+        # takes a guide, and gives up what lost its release
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._left_pressed(event.buttons())
+            if self._guides.begin_move(event.position()):
+                event.accept()
+                return
+        super().mouseDoubleClickEvent(event)
+
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         self._drop_lost(event.buttons())  # the scene gives up its own when the move reaches it
         if self._panning:
