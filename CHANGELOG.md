@@ -11,6 +11,201 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.2.0 — 2026-12-23
+
+**Before you install: 2.2.0 has no pop-up menu.** The release candidate
+[2.2.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.2.0rc1) had one; this release does not,
+and the pop-up menu comes back in a later release. **Keep 2.2.0rc1 for the projects that have a pop-up menu,
+and do not install 2.2.0 over it**: the installers and the packages replace it, while a portable version
+replaces nothing (unzip it in a folder of its own; on a Mac, rename the application of the candidate before
+you drag the new one to Applications). 2.2.0 opens a project of the candidate as long as no title has a
+pop-up menu, and refuses one that has it, naming the title, rather than drop the menu the next time you save
+it. A project saved by 2.2.0 does not open in 2.2.0rc1 (“created by a newer version”). The candidate was
+made from 2.1.0, so it has none of the fixes of 2.1.1 to 2.1.3, and it receives no fix
+([SECURITY](SECURITY.md#supported-versions)).
+
+Three things: a button can **show a picture** ([issue
+18](https://github.com/pprriieeuurr/BDStyler/issues/18)); a button that shows a title can **show a real
+picture of it** ([issue 1](https://github.com/pprriieeuurr/BDStyler/issues/1)); and the **chapter menu of a
+title can be made for it, in pages** ([issue 16](https://github.com/pprriieeuurr/BDStyler/issues/16)). A
+project saved by 2.2.0 is a **schema 9** file, which no earlier version opens, whether it uses the new
+things or not. This release is made on top of 2.1.3, so it includes the fixes of 2.1.1, 2.1.2 and 2.1.3,
+which the release candidate 2.2.0rc1 did not have; what follows is what changes since 2.1.3.
+
+**Nothing of this release has been tried on a player or a burner, nor by hand on a Mac, a phone or a
+tablet.** What was measured or run, on a Linux development machine, is told in the items below and in the
+notes of the release: among it, a disc with a picture on a button, a button that shows a video and two pages
+of a chapter menu was compiled and read back by the independent checks of `bdstyler-cli inspect`, which
+found no problem. The **video thumbnails are experimental**, and so is the box of the chapter menu dialog
+that puts such a picture on the buttons of the pages: the picture is burned into the background of the menu
+and the area of the button is made transparent, which no player has shown. The pictures on buttons and the
+pages of the chapter menus are not labeled experimental, but they are as untried: make a rewritable disc or
+a folder first and try it on your player ([QUALIFICATION](docs/QUALIFICATION.md) has a sheet for each of the
+three). The new texts in English, German, Spanish and Italian have not been reviewed by a native speaker.
+
+### Added
+
+* **A button can show a picture** ([issue 18](https://github.com/pprriieeuurr/BDStyler/issues/18)). In the
+  **Appearance (3 states)** section of the **Style** tab, **Image for the three states** gives a button one
+  picture (**…** chooses the file, **×** takes it off, and the field also takes a path typed or pasted), and
+  **Scaling** says how it fills the button: **Fill (crop)**, the default, **Fit inside** or **Stretch**. The
+  tab of each state (**Normal**, **Selected**, **Activated**) has an **Image** of its own, which that state
+  shows instead of the shared one. A button is drawn, from back to front, with the background color of the
+  state (the plate behind the picture), the picture (it fills the whole button, the border included, and is
+  cut to the rounded corners), the border and the label. Each choice, change or removal is one step for
+  **Ctrl+Z**. A picture that is missing when the disc is made, or that cannot be read, leaves the plain box
+  in that state (background, border and label), and a state whose own picture fails does not borrow the
+  shared one: the **Compile disc** dialog says so, naming the menu, the button and the file, before anything
+  is encoded, and the disc is still made. The buttons of a menu share 254 colors, with no dithering: flat
+  colors are kept, and a photograph is reduced to the colors left, so it can show bands where it fades.
+  Above 16,384 different colors in the pictures of a menu, BDStyler first gathers the colors in groups, so
+  that the choice no longer grows with their number: for twelve photographic buttons of 620 × 110 pixels,
+  about forty seconds became about 2.5, with a mean difference of 4.0 levels out of 255 against 4.4 for the
+  full choice (and 52 levels for the worst pixel against 33). A menu of 16,384 colors or fewer is written as
+  it always was. The pictures weigh in the stream of the menu: 1.1 MB for those twelve buttons, with a
+  different photograph for each state, against 0.14 MB for plain boxes.
+* **A button that shows a title shows a real picture of it (experimental)** ([issue
+  1](https://github.com/pprriieeuurr/BDStyler/issues/1)). A button with a **Source title** and a **Time** in
+  the **Video thumbnail** section of the **Properties** tab (**Choose on the picture…** picks the instant on
+  the video) showed a play sign; it now shows the picture of the video at that time, in the editor, in the
+  pictures of the menus in the panel on the left, and on the disc. The picture takes the top 62 % of what is
+  inside the button, fills that area (what overflows is cut), follows the rounded corners, and leaves the
+  label under it. The time is snapped to a picture of the video: 20 s in a video of 23.976 pictures a second
+  is the picture at 20.020 s. On the disc, the picture is part of the **background** of the menu, and the
+  area of the button is made transparent, in whole pixels, in the three pictures of the button (normal,
+  selected, activated), so that the background shows through; the border is drawn over it, and the highlight
+  is the border. So the page of buttons stays small: about 0.15 MB of interactive data for a page of twelve
+  buttons of 620 × 110 pixels with a label on each (measured; 66 KB without the labels), against 2.3 to 2.5
+  MB if the frames sat inside the objects of the buttons. The picture is compressed with the menu and its
+  colors are slightly off, more with an HD video that carries no color tags, which ffmpeg reads as BT.601
+  (19 levels off on flat bars, more for saturated colors); an HDR video is not tone-mapped. When a picture
+  cannot be had (the video is missing, not analyzed yet or without a picture, ffmpeg is missing or fails,
+  the button is too small, or a file does not answer in 30 seconds, after which the other thumbnails of that
+  file are not tried), the button keeps its play sign, the checks and the log say why, and the compilation
+  goes on. A time at or after the end of the title gives the last picture, with a warning. The compilation
+  starts with a step, **Extracting the thumbnails…**, that **Cancel** stops before anything is written, and
+  its log says, for instance, “Video thumbnails: 3 extracted, 1 kept with the play sign.”.
+  `bdstyler-cli compile` takes the pictures before it draws the menus and tells its progress on the error
+  output (a line for each 5 percent), **Ctrl+C** stops it (exit code 130, nothing written), and
+  `bdstyler-cli validate` says what would keep a play sign without running ffmpeg; there is no new option. A
+  compilation that is refused afterwards has already paid for the extraction.
+* **The chapter menu of a title, made in pages** ([issue
+  16](https://github.com/pprriieeuurr/BDStyler/issues/16)). **Generate the chapter menu…** (under the
+  chapters in the **Title** tab, in the right-click menu of a title in the panel on the left, in the command
+  search and, on a Mac, in the **Titles** menu of the menu bar) makes the menus that a title with many
+  chapters needs. The dialog asks the number of **Columns** (1 to 5, 3 to start from) and **Rows** (1 to 4,
+  2), the menu that **Back** leads to (the main menu to start from) and, as an experiment, whether each
+  button shows a picture of the video (a box, unchecked), tells how many pages and buttons result and warns
+  above 12 buttons on a page (“the largest number tried on a player is 12; beyond that nothing is
+  guaranteed”). A page is a menu of its own, named “Page 1 — *Title*”, “Page 2 — *Title*”…, with a button
+  for each chapter (its name, cut with “…” if it is long, or “Chapter *n*”) and, under them, **Previous**
+  (from page 2), **Back** and **Next** (up to the last page); when the first chapter starts after 0 s, the
+  first page also has a **From the start** button, since the disc adds a chapter at 0 s. The command needs a
+  video with at least two chapters and a project that has a menu. The pages are added after your last menu,
+  in one undo step, with the background, the button style (pictures included) and the font of the main menu,
+  copied; **the music is not copied**, since each page is a clip of its own. Only the first page opens in a
+  tab; the others are in the panel on the left. **Nothing leads to the first page yet**: place a **Go to a
+  menu** button toward it (the status bar names the page).
+* **Update the chapter menu.** When the chapters change, the same command reads **Update the chapter menu**
+  (no dialog, one undo step): it brings up to date the buttons that BDStyler made (a button on one of its
+  pages whose only action plays a chapter of the title, or goes to the page before or after, counts as made
+  by it even if you made it), adds or removes pages at the end, and leaves the rest alone: **Back**,
+  decorations, texts, backgrounds, music, guides, your own buttons and the names of the pages that stay. A
+  label that is the name of its chapter is up to date; one that you wrote is written again. A second update
+  changes nothing. The number of columns and rows cannot change when you update: delete the pages and
+  generate them again. A page that you deleted is not put back in its place: an update shares its chapters
+  among the pages that stay and a page made at the end. A new warning of the checks, “the chapters of
+  “*title*” have changed since the chapter menu was made”, appears in `validate` and in the compilation when
+  the pages are out of date; it never stops a compilation. A template made from a project keeps its pages
+  (its titles become slots: update them once a video is in each slot).
+* **What the chapter menu does not do.** It adds no button toward the first page; it has no choice of style
+  (the pages take the look of the main menu); the buttons of yours that led to a page that an update removes
+  lead nowhere (the checks say so); deleting a title leaves its pages with buttons that lead nowhere, and
+  removing chapters leaves buttons for chapters that are gone until you update, which needs two chapters at
+  least (these are errors of the checks); and it does not fill a template whose chapter menu has room for
+  fewer chapters than the video has (the **Chapters** menu of the Movie template has six chapter buttons,
+  that of Movie and extras four and the songs menu of Concert ten: the others get none until you run the
+  command, which adds pages and leaves that menu alone). The command line has no command for it, and
+  BDStyler sets no limit on the number of pages.
+* **On Android.** The editor of a button has **Picture of the three states**, **Scaling** and **Picture of
+  this state**, the pictures are in the list of the missing files and are found again with the others, and
+  **Give this look to the buttons** carries them; the preview draws the picture when it can and the plain
+  box otherwise. The editor keeps the play sign on a thumbnail, and the compilation takes the pictures with
+  the ffmpeg of the application. The **Titles** tab has **Generate the chapter menu** and **Update the
+  chapter menu**, with a grid of 3 columns by 2 rows, **Back** to the main menu, the look of the main menu,
+  no picture of the video and no screen of options. None of it has run on a phone or a tablet: the Kotlin
+  code was type-checked, not built or run, on the development machine; the APK is built by the continuous
+  integration.
+* **Pictures of buttons in templates.** A template made with **Save as template** keeps the pictures of the
+  buttons, in its `assets` (once, when several buttons use the same file), and the window lists them with
+  the pictures of the menus, with a box to keep each as a link to its file, as for the others. The links
+  stay beside the templates, never in the `.bdtemplate`.
+* **Three sheets for the qualification disc** ([QUALIFICATION](docs/QUALIFICATION.md)):
+  `tools/make_qualification_disc.py --image-buttons` (sheet S, pictures on buttons), `--thumbnails` (sheet
+  T, frames of a video on buttons) and `--chapter-menus` (sheet U, the menu of chapters made by the
+  generator, two pages). The software checks of each fail on a disc made without its option, and every row
+  says **not tried on a player yet**.
+
+### Changed
+
+* **A button that shows a title shows its picture.** A project of 2.1.3 with a **Source title** on a button
+  had a play sign there; in 2.2.0 the button shows the picture of the video, and the disc, compiled again,
+  has it: the menu of that disc is not the one that 2.1.3 made. A video that cannot be read keeps the play
+  sign, as before. One exception to what stays the same: a button with a source title and a border of more
+  than 4 pixels in one of its states has its play sign, its label and its picture a little further in, in
+  all its states (the default borders, 2, 4 and 4, do not move).
+* **The panel of menus on the left draws less.** It keeps the picture of each menu and draws it again only
+  when that menu, the width of the panel or the video pictures it shows change; each rebuild of the list
+  drew them all again. With the change that opens only the first page of a chapter menu in a tab, making 19
+  or 20 pages together took 0.6 s instead of 5.7 s on the development machine (20 drawings and 2 tabs
+  instead of 378 drawings and 19 tabs).
+* **The window keeps the pictures it has read in a cache bounded in bytes**: at most 64 pictures and 256
+  MiB, the least recently used going first. 2.1.3 emptied the whole cache when it reached 64 pictures.
+* **The guides tell the three things.** The chapters of the user guide on videos and titles, menus, buttons,
+  making the disc and Android are written for them in English, French, German, Spanish and Italian (each
+  language checked against the English pages by an independent reader), and so are, in English, the advanced
+  guide (menus in depth, templates, files and settings, the command line, compatibility and limits,
+  Android), the references of the checks, of the commands and of the project file, and the qualification
+  document.
+
+### Fixed
+
+* **A picture whose path holds a null character no longer stops the drawing of a menu.** Only a project file
+  edited by hand can hold such a path. In 2.1.3 and before, drawing a menu with an image of that path
+  stopped with an error (`ValueError: stat: embedded null character in path`); the picture is now treated as
+  a file that is missing.
+
+### Compatibility
+
+The project file is at **schema 9**, whatever the project uses, and so is the `.bdtemplate` file. The new
+fields (the picture of a button and its scaling, the mark of the pages of a chapter menu) are optional, and
+a project or a template of 2.1.3 or of an earlier version opens as before. A project saved by 2.2.0 opens in
+no earlier version: 2.1.3 and the versions before it refuse it, each naming the schema that it understands
+(2.1.3: “This project was created by a newer version of BDStyler (schema 9; this version understands up to
+schema 7).”), and so does 2.2.0rc1, which says “up to schema 8”; a template of 2.2.0 is refused in the same
+way (“This template was created by a newer version of BDStyler.”). Keep a copy of the projects that you
+still want to open there. A project of the release candidate 2.2.0rc1 opens in 2.2.0 as long as no title has
+a pop-up menu, and is then saved at schema 9; when a title has one, 2.2.0 refuses the project and says which
+title: “This project was saved by version 2.2.0rc1 of BDStyler: its title “*title*” has a pop-up menu, which
+this version does not have and would lose if it saved the project again. Open it with 2.2.0rc1.” The
+templates of the candidate open, and a template edited by hand to hold a pop-up menu is refused in the same
+way.
+
+A project that uses none of the new things writes the same disc as 2.1.3. Each of the three changes was
+compared with the code just before it, by a check that shows a change of one pixel: for the pictures, both
+renderers (the one of the window and the one of the phone), every built-in template and custom menus (radii,
+borders, labels, three states, 1080 and 720), 90 projects and 4,604 files gave the same bytes; for the
+thumbnails, a project without any, and one whose pictures are all unavailable, write the same menus, the
+same plan and the same disc files (the same check, also on the phone renderer); for the chapter menus, the
+grid code that moved out of the templates left every built-in template identical (160 projects and 6,844
+files, 1080 and 720, both renderers). And, on the development machine, six projects made from built-in
+templates and one to three copies of a video of two seconds, compiled by 2.1.3 and by this release, gave the
+same files, byte for byte (draft encoding for four of them, the full encoding for two). The differences are
+the ones told above: a button that shows a title shows its picture, and a border of more than 4 pixels moves
+what is on that button. Installed over 2.1.3 or an earlier version, 2.2.0 replaces it and keeps its
+preferences, its journal, its recovery copies and its templates. The version code of the APK, 20200, is that
+of 2.2.0rc1 and is above that of 2.1.3 (20103).
+
 ## 2.1.3 — 2026-12-23
 
 Three fixes: the Linux packages read videos on recent Linux systems, videos added together are put in the

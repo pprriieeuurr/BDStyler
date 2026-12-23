@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version with later fixes (2.1.3)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version (2.2.0)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -1345,7 +1345,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **25166 tests** without a display, **55 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **28014 tests** without a display, **65 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion
@@ -2004,7 +2004,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.1.0, 2.1.1, 2.1.2 and 2.1.3,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.2.0rc1 and 2.2.0,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -2248,3 +2248,19 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    newer than the build's load the libraries of that system (`burn/system_tool.py: restore_library_path`);
    videos added together are ordered by their names whatever the accents (`core/slots.py: natural_order`);
    and key names and words are corrected.
+22. ✅ **Pictures on buttons, pictures of the video, and the chapter menu in pages** (2026-12-23, release 2.2.0,
+   issues 18, 1 and 16): a button can show a picture, one for its three states or one for each, filled, fitted
+   or stretched, drawn in the same order by both renderers, that of the window and that of the disc and the
+   phone (`gui/painting.py: paint_button`, `raster/menus.py`, `core/button_pictures.py`); a button that shows
+   a title shows the picture of the video at its time (**experimental**: the frame is burned into the
+   background of the menu and the area of the button is made transparent, `core/thumbnail_area.py`,
+   `raster/thumbnails.py`); and **Generate the chapter menu** makes the pages of a title with many chapters,
+   **Update the chapter menu** keeping them up to date (`core/chapter_menus.py`,
+   `core/chapter_menu_update.py`, `models/chapter_pages.py`). Above 16,384 colors, the palette of a menu is
+   chosen among groups of colors (`bdmv/menu_palette.py`). The project file is at schema 9: number 8 stays
+   that of the release candidate 2.2.0rc1, which had a pop-up menu, so that 2.2.0 opens its projects when no
+   title has one and refuses the others, naming the title (`core/project_io.py: _release_candidate`, the row
+   **Schema 8 stays the release candidate's**, section 3). This release is made on top of 2.1.3 and has no
+   pop-up menu; it comes in a later release. **Left**: every new thing on a player (sheets S, T and U of the
+   qualification disc), the new screens on a phone or a tablet, a page of a chapter menu with more than 12
+   buttons, and the new texts reviewed by native speakers.

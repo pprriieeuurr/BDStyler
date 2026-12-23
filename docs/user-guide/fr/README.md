@@ -6,7 +6,7 @@ que vous avez dessiné. Inutile de savoir comment un Blu-ray fonctionne de l'int
 explique chaque mot la première fois qu'il apparaît, et le [glossaire](13-glossary-and-faq.md#glossaire)
 les rassemble tous.
 
-Le guide suit **BDStyler 2.1**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
+Le guide suit **BDStyler 2.2**, dont la fenêtre, nouvelle dans la 2.0, est la même sous Windows, Linux et
 macOS ([la fenêtre](04-the-window.md) en montre les parties). La version 2.1 fait les mêmes disques que
 la version 1.6, aux effets des menus près (contours, ombres, dégradés, formes tournées, images translucides)
 ([comment l'obtenir](02-installing.md#télécharger-bdstyler)).
