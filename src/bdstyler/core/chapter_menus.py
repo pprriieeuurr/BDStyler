@@ -36,7 +36,7 @@ from dataclasses import dataclass
 
 from bdstyler.core.menu_scaling import scaled_menu
 from bdstyler.core.page_layout import finish, grid
-from bdstyler.core.thumbnail_area import thumbnail_layout
+from bdstyler.core.thumbnail_area import fitting_size, thumbnail_layout
 from bdstyler.i18n import tr
 from bdstyler.models import (
     ELLIPSIS,
@@ -107,8 +107,6 @@ _PREVIOUS_X, _BACK_X, _NEXT_X = 160, 810, 1460
 _LABEL_SIZE = 40
 _SMALL_LABEL_SIZE = 32
 _LOW_CELL = 100
-#: How many times its size the line of a font is high: what a label needs under a thumbnail.
-_LINE = 1.2
 #: What the elision keeps free beside the padding of a button, and beside a heading (pixels).
 _MARGIN = 4
 _HEADING_MARGIN = 8
@@ -288,7 +286,7 @@ def _label_size(cell: Rect, style: ButtonStyle, thumbnails: bool) -> int:
     size = _LABEL_SIZE if cell.height >= _LOW_CELL else _SMALL_LABEL_SIZE
     if thumbnails:
         room = thumbnail_layout(cell.width, cell.height, style).label.height
-        size = min(size, int(room / _LINE))
+        size = min(size, fitting_size(room))
     return max(1, size)
 
 

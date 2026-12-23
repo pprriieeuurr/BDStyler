@@ -772,8 +772,10 @@ BDStyler/
 │  │  │                                 (what the renderers are given), `thumbnail_warnings` (said before anything is extracted)
 │  │  ├─ thumbnail_area.py           ✅ where the picture of a video goes in a button (experimental, since 2.2.0): the one
 │  │  │                                 geometry of both renderers and the editor, whole pixels, the same in the three states;
-│  │  │                                 `frame_box` (the box a picture fits, or nothing: no picture, no hole, the play sign)
-│  │  │                                 and `frames_of` (the pictures of a menu, by (menu, button), those that are burned)
+│  │  │                                 `frame_box` (the box a picture fits, or nothing: no picture, no hole, the play sign),
+│  │  │                                 `frames_of` (the pictures of a menu, by (menu, button), those that are burned) and
+│  │  │                                 `label_font` (the letters of a label under a picture: those of the button, or the
+│  │  │                                 largest whose line fits the room that is left; both renderers and the generator)
 │  │  ├─ settings.py                 ✅ preferences (JSON): ffmpeg folder, language, interface, appearance,
 │  │  │                                 main color, recent projects, the burner, speed and ejection of the last burn, the grid step
 │  │  ├─ logs.py                     ✅ journal of the application (logging): rotating file, crash file, what runs
@@ -1345,7 +1347,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **28014 tests** without a display, **65 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **28164 tests** without a display, **65 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion

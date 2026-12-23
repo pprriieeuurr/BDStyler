@@ -16,6 +16,10 @@ rounding. It draws nothing and imports no Qt.
   where it goes in a button (the same test for pasting a picture and for punching its hole, so
   that they cannot disagree);
 * :func:`frames_of`: the pictures that a menu is given, from those of a project;
+* :func:`label_font`, :func:`fitting_size`: the font that the label is drawn with, which is smaller
+  than the font of the button when one line of it is higher than the room under the picture (a new
+  button is 90 pixels high and its letters 40: a label that was drawn at that size would have its
+  bottom cut);
 * :func:`half_up`: the rounding of Qt, which Python's ``round`` is not (it takes ties to the even
   number).
 
@@ -33,12 +37,14 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from typing import Final, NamedTuple, Protocol
 
 from bdstyler.encoders.ffmpeg import Frame
-from bdstyler.models import Button, ButtonState, ButtonStyle
+from bdstyler.models import Button, ButtonState, ButtonStyle, FontStyle
 
 __all__ = [
+    "LINE_HEIGHT",
     "MIN_HEIGHT",
     "MIN_WIDTH",
     "Area",
@@ -46,10 +52,12 @@ __all__ = [
     "MenuFrames",
     "ProjectFrames",
     "ThumbnailLayout",
+    "fitting_size",
     "frame_box",
     "frame_fits",
     "frames_of",
     "half_up",
+    "label_font",
     "layout_of",
     "thumbnail_layout",
     "widest_border",
@@ -70,6 +78,10 @@ _BORDER_ROOM: Final = 4.0
 #: The share of the content that the picture takes, and the gap between it and the label.
 _SHARE: Final = 0.62
 _GAP: Final = 4.0
+
+#: How many times its size the line of a font is high: what one line of a label needs. An estimate,
+#: a little more than the usual sans-serif fonts have (1.12 to 1.16): nothing here measures a font.
+LINE_HEIGHT: Final = 1.2
 
 #: The smallest picture that is extracted: ``frame_command`` refuses a width under 2 pixels, and
 #: a picture needs a row. A smaller area keeps the play sign and has no hole.
@@ -183,6 +195,29 @@ def layout_of(button: Button) -> ThumbnailLayout | None:
     if button.thumbnail_title_id is None:
         return None
     return thumbnail_layout(button.rect.width, button.rect.height, button.style)
+
+
+def fitting_size(room: float) -> int:
+    """The largest size of letters, in pixels, whose line is no higher than ``room``: at least 1."""
+    return max(1, int(room / LINE_HEIGHT))
+
+
+def label_font(button: Button) -> FontStyle:
+    """The font that the label of ``button`` is drawn with, by both renderers.
+
+    That of the button, as it is. Except under a picture: the label of a button that shows a video
+    has only what is left under the picture, and when one line of its letters is higher than that
+    (the letters of a new button are 40 pixels in a button that is 90 high, which leaves 27), they
+    are drawn as large as that room takes, so that the bottom of the label is not cut. The font of
+    the button itself is not changed: it comes back when the button shows no video, or when it is
+    made higher. Only the height is looked at: a label that is too wide wraps, as it does in any
+    button, and the chapter menus elide it.
+    """
+    layout = layout_of(button)
+    if layout is None:
+        return button.font
+    size = min(button.font.size, fitting_size(layout.label.height))
+    return button.font if size == button.font.size else replace(button.font, size=size)
 
 
 def frame_box(button: Button, frame: Frame | None) -> Box | None:

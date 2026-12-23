@@ -70,7 +70,10 @@ three). The new texts in English, German, Spanish and Italian have not been revi
   the video) showed a play sign; it now shows the picture of the video at that time, in the editor, in the
   pictures of the menus in the panel on the left, and on the disc. The picture takes the top 62 % of what is
   inside the button, fills that area (what overflows is cut), follows the rounded corners, and leaves the
-  label under it. The time is snapped to a picture of the video: 20 s in a video of 23.976 pictures a second
+  label under it, in letters that fit the room that is left: when one line of the letters of the button is
+  higher than that (a new button is 90 pixels high, which leaves 27 pixels for letters of 40), they are
+  drawn smaller, 22 pixels there, so that a label of one line is not cut; the size of the button's font is
+  not changed. The time is snapped to a picture of the video: 20 s in a video of 23.976 pictures a second
   is the picture at 20.020 s. On the disc, the picture is part of the **background** of the menu, and the
   area of the button is made transparent, in whole pixels, in the three pictures of the button (normal,
   selected, activated), so that the background shows through; the border is drawn over it, and the highlight

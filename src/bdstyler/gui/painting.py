@@ -38,7 +38,7 @@ from PySide6.QtGui import (
 )
 
 from bdstyler.core import effects
-from bdstyler.core.thumbnail_area import frame_box, layout_of
+from bdstyler.core.thumbnail_area import frame_box, label_font, layout_of
 from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -585,6 +585,6 @@ def paint_button(
         area = layout.label
         label_area = QRectF(area.left, area.top, area.width, area.height)
     painter.setPen(to_qcolor(style.text_color))
-    painter.setFont(make_font(button.font))
+    painter.setFont(make_font(label_font(button)))
     painter.drawText(label_area, button.label, _wrapped(Qt.AlignmentFlag.AlignCenter))
     painter.restore()

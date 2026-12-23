@@ -26,6 +26,7 @@ from bdstyler.core.thumbnail_area import (
     ProjectFrames,
     frame_box,
     frames_of,
+    label_font,
     layout_of,
     widest_border,
 )
@@ -271,7 +272,7 @@ def _button(
         if not shown:
             painter.sign(_Area(*layout.sign))
         content = _Area(*layout.label)
-    painter.text(content, button.label, button.font, style.text_color, 0.5, 0.5)
+    painter.text(content, button.label, label_font(button), style.text_color, 0.5, 0.5)
     return painter
 
 

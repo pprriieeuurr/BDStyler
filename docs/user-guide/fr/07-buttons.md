@@ -156,6 +156,11 @@ montre aucune vidéo est dessiné comme avant.
 * **Où elle va.** L'image prend les 62 % du haut de l'intérieur du bouton, et le libellé reste dessous.
   Elle **remplit** sa zone et ce qui dépasse est coupé : un bouton large et bas montre donc une bande de la
   vidéo, et il faut le rendre plus haut pour en voir plus. Elle suit les coins arrondis du bouton.
+* **Le libellé** a ce qu'il reste sous l'image. Quand une ligne de ses lettres est plus haute que cela, elles
+  sont dessinées plus petites, aussi grandes que cette place le permet, pour qu'un libellé d'une ligne ne soit
+  pas coupé : les lettres de 40 pixels d'un nouveau bouton, qui fait 90 pixels de haut, sont dessinées à 22.
+  La **Taille** du bouton reste celle que vous avez choisie, et les lettres sont de nouveau dessinées à cette
+  taille quand le bouton est plus haut ou ne montre pas de vidéo.
 * **L'instant** est celui d'une **image de la vidéo**, comme pour un chapitre : 20 secondes dans une vidéo de
   23,976 images par seconde, c'est l'image qui se montre à 20,020 s. Après la fin de la vidéo, la dernière
   image est prise (les vérifications le disent).

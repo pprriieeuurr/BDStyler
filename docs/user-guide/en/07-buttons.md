@@ -148,6 +148,10 @@ drawn as before.
 * **Where it goes.** The picture takes the top 62 % of what is inside the button, and the label stays under it.
   It **fills** its area and what overflows is cut, so a wide and low button shows a band of the video: make
   the button taller to see more of it. It follows the rounded corners of the button.
+* **The label** has what is left under the picture. When one line of its letters is higher than that, they are
+  drawn smaller, as large as that room takes, so that a label of one line is not cut: the 40-pixel letters of a
+  new button, which is 90 pixels high, are drawn at 22. The **Size** of the button stays as you set it, and the
+  letters are drawn at it again when the button is taller or shows no video.
 * **The time** is that of a **picture of the video**, as for a chapter: 20 seconds in a video of 23.976 pictures a
   second is the picture that shows at 20.020 s. After the end of the video, the last picture is taken (the
   checks say so).

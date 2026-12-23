@@ -16,17 +16,29 @@ import pytest
 import bdstyler
 from bdstyler.core.templates import build_template, templates
 from bdstyler.core.thumbnail_area import (
+    LINE_HEIGHT,
     MIN_HEIGHT,
     MIN_WIDTH,
     Area,
     ThumbnailLayout,
+    fitting_size,
     frame_fits,
     half_up,
+    label_font,
+    layout_of,
     thumbnail_layout,
     widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
-from bdstyler.models import Button, ButtonState, ButtonStyle, StateStyle, VideoFormat
+from bdstyler.models import (
+    Button,
+    ButtonState,
+    ButtonStyle,
+    FontStyle,
+    Rect,
+    StateStyle,
+    VideoFormat,
+)
 
 
 def style_with(*borders: int) -> ButtonStyle:
@@ -275,14 +287,131 @@ class TestTheTuple:
         assert (area.width, area.height) == (604, 63.5)
 
 
+def video_button(width: int, height: int, *, size: int = 40, label: str = "Chapitre 1") -> Button:
+    """A button that shows a video, with letters of ``size`` pixels (40: those of a new one)."""
+    return Button(
+        label=label,
+        rect=Rect(0, 0, width, height),
+        font=FontStyle(family="Georgia", size=size, bold=True, italic=True),
+        thumbnail_title_id="film",
+    )
+
+
+class TestFittingSize:
+    @pytest.mark.parametrize(
+        ("room", "size"),
+        [
+            (27.2, 22),  # what a new button (90 pixels high) leaves under its picture
+            (34.76, 28),  # the buttons of the qualification discs (620 x 110): their 28 pixels
+            (48.0, 40),  # exactly one line of 40 pixels
+            (47.99, 39),
+            (120.0, 100),
+            (LINE_HEIGHT, 1),
+            (1.0, 1),  # no room: one pixel, the least that a font has
+            (0.0, 1),
+            (-5.0, 1),  # a button smaller than its padding has an upside-down area
+        ],
+    )
+    def test_the_largest_whole_size_whose_line_fits(self, room: float, size: int) -> None:
+        assert fitting_size(room) == size
+
+    @pytest.mark.parametrize("room", [LINE_HEIGHT * n + n / 7 for n in range(1, 160, 3)])
+    def test_one_line_of_it_fits_and_one_more_pixel_does_not(self, room: float) -> None:
+        size = fitting_size(room)
+        assert size * LINE_HEIGHT <= room < (size + 1) * LINE_HEIGHT
+
+    def test_a_line_is_a_little_more_than_the_usual_fonts_have(self) -> None:
+        # Arial and Liberation Sans: 1.12 (ascent and descent); DejaVu Sans: 1.16
+        assert 1.16 < LINE_HEIGHT <= 1.25
+
+
+class TestTheLabelFont:
+    """The label of a button that shows a video has what is left under the picture. A line of the
+    letters of a new button (40 pixels) is higher than the 27 pixels that a new button of 360 x 90
+    leaves: they are drawn as large as the room takes, by both renderers, which ask this module.
+    """
+
+    def test_a_new_button_that_shows_a_video_has_smaller_letters_under_the_picture(self) -> None:
+        button = Button(label="Chapitre 1", thumbnail_title_id="film")
+        assert (button.rect.width, button.rect.height, button.font.size) == (360, 90, 40)
+        layout = layout_of(button)
+        assert layout is not None and round(layout.label.height, 1) == 27.2
+        assert label_font(button).size == 22
+
+    def test_only_the_size_changes_and_the_font_of_the_button_is_left_alone(self) -> None:
+        button = video_button(360, 90)
+        drawn = label_font(button)
+        assert (drawn.family, drawn.bold, drawn.italic) == ("Georgia", True, True)
+        assert drawn.size == 22
+        assert button.font == FontStyle(family="Georgia", size=40, bold=True, italic=True)
+        assert label_font(button).size == 22  # asking again changes nothing
+
+    def test_a_button_that_shows_no_video_keeps_its_font_whatever_its_size(self) -> None:
+        for height in (10, 90, 500):
+            button = Button(label="Lire", rect=Rect(0, 0, 360, height))
+            assert label_font(button) is button.font
+
+    def test_letters_that_fit_are_not_touched(self) -> None:
+        button = video_button(360, 200)
+        assert label_font(button) is button.font
+        fitting = video_button(360, 90, size=22)
+        assert label_font(fitting) is fitting.font
+
+    def test_the_font_does_not_depend_on_the_label(self) -> None:
+        labels = ("", "W" * 80, "A\nB")
+        assert {label_font(video_button(360, 90, label=label)).size for label in labels} == {22}
+
+    @pytest.mark.parametrize("size", [8, 22, 40, 72, 150])
+    def test_the_size_follows_the_height_of_the_button_up_to_that_of_the_font(
+        self, size: int
+    ) -> None:
+        drawn = []
+        for height in range(20, 700, 7):
+            button = video_button(360, height, size=size)
+            layout = layout_of(button)
+            assert layout is not None
+            shown = label_font(button).size
+            drawn.append(shown)
+            assert shown == min(size, fitting_size(layout.label.height))
+            if shown > 1:  # (one pixel is the least, even where nothing fits)
+                assert shown * LINE_HEIGHT <= layout.label.height
+        assert drawn == sorted(drawn)  # a higher button never has smaller letters
+        assert drawn[0] < size  # the lowest ones have smaller letters than the font
+        assert drawn[-1] == size  # and the highest ones have the letters of the font
+
+    @pytest.mark.parametrize("height", [1, 8, 12, 20])
+    def test_a_very_low_button_still_has_letters_of_a_pixel_at_least(self, height: int) -> None:
+        button = video_button(360, height)
+        assert layout_of(button) is not None
+        assert label_font(button).size >= 1  # a font of less than one pixel is refused
+
+    def test_the_border_that_narrows_the_room_narrows_the_letters(self) -> None:
+        plain = video_button(360, 120)
+        thick = video_button(360, 120)
+        thick.style = style_with(4, 4, 24)  # the widest border of the three states: 24 pixels
+        assert label_font(thick).size < label_font(plain).size
+        layout = layout_of(thick)
+        assert layout is not None
+        assert label_font(thick).size == fitting_size(layout.label.height)
+
+    def test_the_widest_of_the_three_borders_decides_not_the_state_that_has_it(self) -> None:
+        sizes = set()
+        for borders in itertools.permutations((0, 8, 24)):
+            button = video_button(360, 120)
+            button.style = style_with(*borders)
+            sizes.add(label_font(button).size)
+        assert len(sizes) == 1
+
+
 def test_the_module_needs_no_qt() -> None:
     source = Path(bdstyler.__file__).resolve().parent.parent
     code = (
         "import sys\n"
         "sys.modules['PySide6'] = None\n"  # an import of Qt would fail
-        "from bdstyler.core.thumbnail_area import thumbnail_layout\n"
-        "from bdstyler.models import ButtonStyle\n"
+        "from bdstyler.core.thumbnail_area import label_font, thumbnail_layout\n"
+        "from bdstyler.models import Button, ButtonStyle\n"
         "print(thumbnail_layout(620, 110, ButtonStyle()).box)\n"
+        "print(label_font(Button(thumbnail_title_id='film')).size)\n"
     )
     done = subprocess.run(
         [sys.executable, "-c", code],
@@ -293,4 +422,4 @@ def test_the_module_needs_no_qt() -> None:
         check=False,
     )
     assert done.returncode == 0, done.stderr
-    assert done.stdout.strip() == "(8, 4, 612, 67)"
+    assert done.stdout.split() == ["(8,", "4,", "612,", "67)", "22"]

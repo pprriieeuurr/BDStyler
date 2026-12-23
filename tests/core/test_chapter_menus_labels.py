@@ -15,6 +15,7 @@ from bdstyler.core.chapter_menus import (
     elide_label,
     estimated_width,
 )
+from bdstyler.core.thumbnail_area import label_font
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.models import (
     MAX_COLUMNS,
@@ -289,3 +290,60 @@ class TestWithARealFont:
             for button in chapter_buttons(page):
                 assert button.rect.width == 320 and button.font.size == 27
                 assert measure(button.label, button.font) <= room_of(button)
+
+
+GRIDS = [(3, 2), (1, 1), (2, 4), (5, 4), (4, 3), (MAX_COLUMNS, 1), (2, 2), (3, 3), (1, MAX_ROWS)]
+
+
+class TestTheLettersUnderAPicture:
+    """What the generator gives a button under a picture, and what both renderers draw there.
+
+    The renderers draw a label under a picture in the letters that fit its room (``label_font``).
+    The generator chooses its sizes by the same rule, so that at 1080 they are already those
+    letters and nothing is reduced; at 720 it chooses at 1080 and the scaling rounds the size and
+    the room each by itself, which leaves the size up to two pixels above what the room takes: the
+    renderers draw those a little smaller than the font of the button says, never larger.
+    """
+
+    @staticmethod
+    def pages(video_format: VideoFormat, columns: int, rows: int, thumbnails: bool) -> list[Button]:
+        title = film(columns * rows * 2, first_ms=1000)
+        project = project_of(title)
+        apply_video_format(project, video_format)
+        options = ChapterMenuOptions(columns=columns, rows=rows, thumbnails=thumbnails)
+        return [
+            button
+            for page in chapter_pages(project, title.id, options)
+            for button in chapter_buttons(page)
+        ]
+
+    @pytest.mark.parametrize(("columns", "rows"), GRIDS)
+    @pytest.mark.parametrize("thumbnails", [False, True])
+    def test_at_1080_nothing_is_reduced(self, columns: int, rows: int, thumbnails: bool) -> None:
+        buttons = self.pages(VideoFormat.HD_1080, columns, rows, thumbnails)
+        assert buttons
+        for button in buttons:
+            assert (button.thumbnail_title_id is not None) is thumbnails
+            assert label_font(button) is button.font
+
+    @pytest.mark.parametrize(("columns", "rows"), GRIDS)
+    def test_at_720_without_a_picture_nothing_is_reduced_either(
+        self, columns: int, rows: int
+    ) -> None:
+        for button in self.pages(VideoFormat.HD_720, columns, rows, False):
+            assert label_font(button) is button.font
+
+    @pytest.mark.parametrize(("columns", "rows"), GRIDS)
+    def test_at_720_under_a_picture_the_rounding_costs_two_pixels_at_most(
+        self, columns: int, rows: int
+    ) -> None:
+        buttons = self.pages(VideoFormat.HD_720, columns, rows, True)
+        assert buttons
+        for button in buttons:
+            assert 0 <= button.font.size - label_font(button).size <= 2, button.rect
+
+    def test_the_letters_of_a_page_are_the_same_in_every_button_of_its_grid(self) -> None:
+        for video_format in VideoFormat:
+            for columns, rows in GRIDS:
+                sizes = {b.font.size for b in self.pages(video_format, columns, rows, True)}
+                assert len(sizes) == 1, (video_format, columns, rows, sizes)
