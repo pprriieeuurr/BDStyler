@@ -13,8 +13,9 @@ warning of the [README](README.md)).
 
 ## Unreleased
 
-Fixes of 2.1.3 and 2.2.0 for those who stay on 2.0. The project file and the `.bdtemplate` file do not
-change.
+Fixes of 2.1.3 and 2.2.0 for those who stay on 2.0: the line receives the fixes of the later versions until
+2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). The project file and the
+`.bdtemplate` file do not change.
 
 ### Fixed
 
