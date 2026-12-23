@@ -74,6 +74,19 @@ def test_every_page_exists_in_every_language(built: tuple[Path, Any, list[str]])
     assert '<html lang="en"' in (out / "index.html").read_text(encoding="utf-8")
 
 
+def test_the_application_opens_pages_that_the_site_has(built: tuple[Path, Any, list[str]]) -> None:
+    """**Online documentation** (F1) opens the documentation in the language of the interface, or
+    in English if the site does not have it. A version of the application keeps these addresses
+    once it is published: the pages must not move."""
+    from bdstyler.gui import links
+    from bdstyler.i18n import available_languages
+
+    _, site, _ = built
+    for language in sorted({*LANGUAGES, *available_languages(), "pt"}):
+        page = site.find("docs", language)
+        assert links.documentation_url(language) == ADDRESS + page.folder, language
+
+
 def test_the_map_of_the_site_names_every_page(built: tuple[Path, Any, list[str]]) -> None:
     out, site, _ = built
     names = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}

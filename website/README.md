@@ -32,6 +32,11 @@ the fonts of Google Fonts.
 
 The documentation is not here: the site shows [`docs/`](../docs/README.md) as it is.
 
+The application opens it, in the language of the interface (**File › Help › Online documentation**, F1): at
+`docs/`, `fr/docs/`, `de/docs/`, `es/docs/` or `it/docs/`. These addresses must not move: a version of the
+application keeps them once it is published. A language added to the site is added to
+`src/bdstyler/gui/links.py` too.
+
 ## Changing a text
 
 Edit `texts/en.toml`, then the four other languages: a key that is missing, a link that differs or a list of

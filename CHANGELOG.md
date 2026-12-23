@@ -11,6 +11,15 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Changed
+
+* **Online documentation** (**File › Help**; F1, or ⌘? on a Mac) opens the documentation on the
+  [web site](https://pprriieeuurr.github.io/BDStyler/docs/), which has a search, in the language of the
+  interface. It opened the page of the project on GitHub. BDStyler itself still never goes on the network:
+  it hands the address to your browser.
+
 ## 2.1.1 — 2026-12-23
 
 One fix, in the panel on the right of the window. Nothing changes in the project file, in the templates or

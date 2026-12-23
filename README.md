@@ -417,10 +417,11 @@ where the same commands use `.venv/bin/python`.
 
 ## Getting help
 
-**File → Help** shows the version of BDStyler that you have, and leads to this page (**Online
-documentation**, F1 on Windows and Linux), to the newest release (**Latest version online**: compare its
-version with yours; BDStyler itself never goes on the network), and to the page where a problem is
-reported (**Report a problem…**).
+**File → Help** shows the version of BDStyler that you have, and leads to the documentation on the
+[web site](https://pprriieeuurr.github.io/BDStyler/docs/), in the language of the interface (**Online
+documentation**: F1, or ⌘? on a Mac; up to version 2.1.1, it opens this page), to the newest release
+(**Latest version online**: compare its version with yours; BDStyler itself never goes on the network), and
+to the page where a problem is reported (**Report a problem…**).
 
 * **A project that was not saved**: if BDStyler or the computer stopped while a project had unsaved
   changes, start BDStyler again: it offers the copy it had put aside. **Recover** reopens the project as

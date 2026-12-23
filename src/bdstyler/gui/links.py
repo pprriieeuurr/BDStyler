@@ -13,21 +13,33 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 
 __all__ = [
-    "DOCUMENTATION_URL",
     "ISSUES_URL",
     "PROJECT_URL",
     "RELEASES_URL",
+    "WEBSITE_LANGUAGES",
+    "WEBSITE_URL",
+    "documentation_url",
     "open_folder",
     "open_url",
 ]
 
 PROJECT_URL = "https://github.com/pprriieeuurr/BDStyler"
-#: The README of the project: installation, usage, command line.
-DOCUMENTATION_URL = f"{PROJECT_URL}#readme"
+#: The web site of the project (``website/``): in English at this address.
+WEBSITE_URL = "https://pprriieeuurr.github.io/BDStyler/"
+#: The other languages of the site, each one in the folder of its code.
+WEBSITE_LANGUAGES = ("de", "es", "fr", "it")
 #: Where a problem is reported (the page offers the forms of the project).
 ISSUES_URL = f"{PROJECT_URL}/issues/new/choose"
 #: The newest release, with its notes and its downloads.
 RELEASES_URL = f"{PROJECT_URL}/releases/latest"
+
+
+def documentation_url(language: str) -> str:
+    """The documentation on the web site, in ``language`` (the code of a language of the
+    interface), or in English if the site does not have it: no page would be there.
+    """
+    folder = f"{language}/" if language in WEBSITE_LANGUAGES else ""
+    return f"{WEBSITE_URL}{folder}docs/"
 
 
 def open_url(url: str) -> bool:

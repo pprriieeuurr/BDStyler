@@ -192,8 +192,10 @@ journal.
 
 **Fichier › Aide** affiche la version de BDStyler et rassemble :
 
-* **Documentation en ligne** (**F1**) : la page de BDStyler sur GitHub, dont la section **Documentation**
-  mène à ce guide.
+* **Documentation en ligne** (**F1**, ou **Cmd+?** sur un Mac) : ce guide sur le
+  [site web de BDStyler](https://pprriieeuurr.github.io/BDStyler/fr/docs/), avec une recherche, dans la langue
+  de l'interface. Jusqu'à la version 2.1.1, c'est la page de BDStyler sur GitHub qui s'ouvre ; elle mène
+  aussi à ce guide.
 * **Dernière version en ligne** : la page de la version la plus récente. Comparez-la avec votre version :
   votre problème est peut-être déjà corrigé.
 * **Signaler un problème…** : la page où l'on signale les problèmes, avec un formulaire à remplir. Il faut

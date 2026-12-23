@@ -182,8 +182,9 @@ the journal.
 
 **File › Help** shows the version of BDStyler and gathers:
 
-* **Online documentation** (**F1**): the page of BDStyler on GitHub, whose **Documentation** section leads
-  to this guide.
+* **Online documentation** (**F1**, or **Cmd+?** on a Mac): this guide on the
+  [web site of BDStyler](https://pprriieeuurr.github.io/BDStyler/docs/), with a search box, in the language of
+  the interface. Up to version 2.1.1, it opens the page of BDStyler on GitHub, which leads to this guide too.
 * **Latest version online**: the page of the newest release. Compare it with your version: your problem may
   already be fixed.
 * **Report a problem…**: the page where problems are reported, with a form to fill in. It needs a free

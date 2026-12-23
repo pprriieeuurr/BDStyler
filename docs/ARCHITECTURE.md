@@ -115,10 +115,11 @@
   then a dialog tells it from the event loop, once per distinct error, with the details to copy into a
   report. **Nothing is ever sent**; a journal that cannot be written never blocks the application; the
   command line keeps none.
-* **Help** (`gui/links.py`; Help page of the File view, Help menu on macOS): the documentation, the
-  newest release and the page where a problem is reported open in the browser of the system, the folder
-  of the journal in its file manager. BDStyler itself never reads the network: "Latest version online" is
-  a link, not a check.
+* **Help** (`gui/links.py`; Help page of the File view, Help menu on macOS): the documentation of the web
+  site, in the language of the interface (in English if the site does not have that language), the newest
+  release and the page where a problem is reported open in the browser of the system, the folder of the
+  journal in its file manager. BDStyler itself never reads the network: "Latest version online" is a link,
+  not a check.
 * **Files handed by the system**: a `.bdstyler` file dropped on the window is opened, once the unsaved
   changes are saved or given up, and a `.bdtemplate` file is added to the templates of the user (at
   startup, before the File view, which then offers it); the Windows installer, the macOS bundle
@@ -1422,7 +1423,8 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
   at startup (recover, later, delete, a copy that cannot be read); the reporter of unexpected errors (an
   exception raised in a slot and one raised in a thread reach the dialog on the interface thread, the
   same error once, Ctrl+C left alone); the Help commands — **no test opens a browser**, a fixture records
-  what would have been opened —; a project dropped on the window or handed by the system
+  what would have been opened —, and that the documentation they open is a page of the web site in each
+  language of the interface (`tests/website/`); a project dropped on the window or handed by the system
   (`QFileOpenEvent`); the forms of the page that "Report a problem…" opens, the links of the
   Markdown documents, file and heading, and the version, which the package, the README, this document
   and the changelog name alike; and the entry point itself: `main()` with and without a project, then **in a
