@@ -1577,7 +1577,7 @@ class MainWindow(TemplateFiles, ArrangeActions, GuideActions):
     def _simulation_keys(self) -> str:
         """The keys of the remote, which the status bar says when the simulation starts."""
         return tr(
-            "Simulation : flèches et Entrée dans les menus, Origine pour le Top Menu, Pg préc. "
+            "Simulation : flèches et Entrée dans les menus, Début pour le Top Menu, Pg préc. "
             "et Pg suiv. pour les chapitres, Fin pour la fin du titre, F5 pour quitter"
         )
 

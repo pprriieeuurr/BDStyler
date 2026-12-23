@@ -282,7 +282,7 @@ class WindowActions(QMainWindow):
             shortcut="F5",
             checkable=True,
             tip=tr(
-                "Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+                "Flèches : naviguer · Entrée : valider · Début : Top Menu · Pg préc. / Pg "
                 "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
             ),
         )
