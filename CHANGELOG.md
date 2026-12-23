@@ -30,6 +30,15 @@ warning of the [README](README.md)).
   then the others in their new order. In a project made from a template, the color schemes keep working. The
   pages of a chapter menu can be moved too: an update of the chapter menu then shares the chapters out among
   them in their new order, and their **Previous** and **Next** buttons follow.
+* **A shape for each button** ([issue 40](https://github.com/pprriieeuurr/BDStyler/issues/40)). **Shape**, at
+  the top of the look of a button (**Style** tab), makes it one of the fifteen shapes of the decorations
+  (ellipse, star, heart, arrow, speech bubble…), the same in its three states. Its fill, its border, its
+  picture and its video thumbnail follow the outline, in the editor, in the simulation and on the disc. The
+  label keeps the width that it has in a rectangle, so no shape cuts it, and may run past the outline of a
+  narrow shape onto the menu; a video thumbnail in such a shape is smaller. A button is a rectangle by
+  default, and a rectangle is drawn exactly as before. A video button of another shape has the letters of a
+  rectangle of its size. The Android application draws a shape chosen on the computer and keeps it, but cannot
+  choose one. **Not tried on a player yet.**
 
 ### Changed
 
@@ -60,6 +69,14 @@ warning of the [README](README.md)).
   copy, the copy no longer becomes the main menu when the project named none, it follows the color schemes of
   the template as its menu does, and a second copy gets the next number (**Menu (3)**) rather than the same
   name twice.
+
+### Compatibility
+
+The project file is at **schema 10**, whatever the project uses, and so is the `.bdtemplate` file. The shape
+of a button is optional, and a project or a template of 2.2.0 or of an earlier version opens as before: its
+buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.0 and the releases
+before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
+you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
 
 ## 2.2.0 — 2026-12-23
 
@@ -283,6 +300,12 @@ in the project file or in the templates.
   French (**Début**, not “Origine”) and in Italian (**Home**, not “Inizio”). In Spanish, the Page keys have one
   name everywhere, **RePág** and **AvPág**. Fifteen Spanish texts, seven of them on Android, and three Italian
   ones now address the user as all the others do. Two words were wrong in Spanish, and one in German.
+
+### Compatibility
+
+* **The project file is at schema 9**, for the shapes of the buttons: a project or a template saved by this
+  version is refused by the releases before it, which would drop the shapes when they saved it again. A file
+  of an earlier schema opens as it was, its buttons rectangles.
 
 ## 2.1.2 — 2026-12-23
 

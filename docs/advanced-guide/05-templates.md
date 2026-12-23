@@ -120,18 +120,19 @@ several places, by several buttons for instance, is stored once.
   "app_version": "2.2.0",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
-  "schema_version": 9,
+  "schema_version": 10,
   "project": { … the project, as in a project file … }
 }
 ```
 
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
-later than the one this BDStyler writes. A template has the schema of the project file: one saved by
-2.2.0 is schema 9 (the pictures of the buttons are in it, whether or not it has any), and BDStyler
-2.1.3 and the releases before it, and the release candidate 2.2.0rc1, refuse it. One of 2.2.0rc1 is
-schema 8, which 2.2.0 opens (it has no pop-up menu: a template keeps none) and 2.1.3 and the releases
-before it refuse. One saved by 2.0.0 to 2.1.3 is schema 7 (the
+later than the one this BDStyler writes. A template has the schema of the project file: one saved by a
+release that gives the buttons shapes is schema 10, and the releases before it, 2.2.0 included, refuse
+it. One saved by 2.2.0 is schema 9 (the pictures of the buttons are in it, whether or not it has any),
+and BDStyler 2.1.3 and the releases before it, and the release candidate 2.2.0rc1, refuse it. One of
+2.2.0rc1 is schema 8, which 2.2.0 opens (it has no pop-up menu: a template keeps none) and 2.1.3 and the
+releases before it refuse. One saved by 2.0.0 to 2.1.3 is schema 7 (the
 [effects of the elements](04-menus-in-depth.md#the-effects-of-the-elements) are in it), and BDStyler 1.6
 and the releases before it, 2.0.0b3 and the earlier betas of 2.0 refuse it. One
 of release 1.5 or 1.6 is schema 6, which 1.4 and the releases before it refuse; one of 2.0.0b3 is schema 6

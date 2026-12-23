@@ -26,18 +26,43 @@ The **Appearance (3 states)** section of the **Style** tab has a tab for each st
 * **Border** and **Thickness**: the frame around it;
 * **Text**: the color of the label.
 
-**Corner radius** rounds the corners, for all three states. To see every button of the menu in a state,
-use **View**, at the bottom of the window: **Normal state**, **Selected state** or **Activated state**.
+**Corner radius** rounds the corners of a rectangle or a speech bubble, for all three states (see
+[The shape of a button](#the-shape-of-a-button)). To see every button of the menu in a state, use **View**, at
+the bottom of the window: **Normal state**, **Selected state** or **Activated state**.
 
 > [!TIP]
 > Make the **Selected** state stand out clearly: a different background color, or a thick border. On a
 > television seen from a sofa, a subtle change goes unnoticed.
 
+## The shape of a button
+
+**Shape**, at the top of the **Appearance (3 states)** section of the **Style** tab, gives a button one of the
+fifteen [shapes of the decorations](06-menus.md#shapes): rectangle (the default, as before), ellipse,
+triangle, diamond, star, heart, arrow, speech bubble and the others. A button has **one shape for its three
+states**: what changes from state to state is its colors, its border and its picture. Each choice is one step
+for **Ctrl+Z**.
+
+* The **background**, the **border** and a [picture](#pictures-on-a-button) follow the outline, and the
+  picture is cut to it. A [video thumbnail](#video-thumbnails) is placed inside the shape, where it can be
+  much smaller than in a rectangle, above all in a narrow shape such as a triangle or a cross: make the
+  button bigger to see it.
+* The **label** keeps the width it has in a rectangle and is placed where the shape leaves the most room. In
+  a shape that narrows, such as a triangle, a diamond or a star, a long label runs past the outline onto the
+  menu: make the button taller, or the letters smaller.
+* **Corner radius** rounds the corners of a **rectangle** and of a **speech bubble** only; it is dimmed for
+  the other shapes.
+* For the disc a button stays its whole **box**, the rectangle that holds it: keep the boxes of two buttons
+  apart, even when their shapes do not touch.
+* The **Android** application shows a shape chosen on the computer, and keeps it, but cannot choose one.
+
+Shapes on the buttons are **not tried on a player yet**.
+
 ## Pictures on a button
 
-Instead of the rounded box, a button can show a picture: an illustration, a photograph, an icon. It is
+Instead of a plain color, a button can show a picture: an illustration, a photograph, an icon. It is
 chosen in the **Appearance (3 states)** section of the **Style** tab, with the same file types as a still
-image of the menu (PNG, JPEG, BMP, GIF, WebP or TIFF). A button with no picture is a box, as before.
+image of the menu (PNG, JPEG, BMP, GIF, WebP or TIFF). A button with no picture shows its plain color, as
+before.
 
 * **Image for the three states** (above the tabs of the states): one picture for the button, in its three
   states. **…** chooses the file, **×** takes it off, and the field also accepts a path typed or pasted.
@@ -54,7 +79,8 @@ in the state chosen with **View** at the bottom of the window.
 How it is drawn, from back to front: the **Background** color of the state, the picture, the **Border**,
 then the **label**. So:
 
-* the picture fills the whole button, the border included, and is cut to its rounded corners;
+* the picture fills the whole button, the border included, and is cut to the outline of the button (its
+  rounded corners, for a rectangle);
 * the **Background** is the plate behind the picture: it shows where the picture is transparent, and
   through it where it is translucent. For a picture that should stand alone, make the background fully
   transparent;
@@ -147,11 +173,14 @@ drawn as before.
 
 * **Where it goes.** The picture takes the top 62 % of what is inside the button, and the label stays under it.
   It **fills** its area and what overflows is cut, so a wide and low button shows a band of the video: make
-  the button taller to see more of it. It follows the rounded corners of the button.
+  the button taller to see more of it. It follows the outline of the button (its rounded
+  corners, for a rectangle).
 * **The label** has what is left under the picture. When one line of its letters is higher than that, they are
   drawn smaller, as large as that room takes, so that a label of one line is not cut: the 40-pixel letters of a
   new button, which is 90 pixels high, are drawn at 22. The **Size** of the button stays as you set it, and the
   letters are drawn at it again when the button is taller or shows no video.
+  A button of another [shape](#the-shape-of-a-button) has the letters of a rectangle of its size, and
+  its picture makes room for them.
 * **The time** is that of a **picture of the video**, as for a chapter: 20 seconds in a video of 23.976 pictures a
   second is the picture that shows at 20.020 s. After the end of the video, the last picture is taken (the
   checks say so).

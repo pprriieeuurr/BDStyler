@@ -9,7 +9,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 9,
+  "schema_version": 10,
   "app_version": "2.2.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
@@ -30,7 +30,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 9 is the current one, from 2.2.0. An older project is brought up to date
+* **Versions**: `schema_version` 10 is the current one, that of the releases that give the buttons shapes
+  (2.2.0 writes 9). An older project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
@@ -39,18 +40,18 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   effects of the elements (none of them is on) and changes what the rotation of a shape means: a shape now
   turns about the center of its box, so a shape that was turned by a quarter gets the box that draws the
   same picture, and a rectangle or an ellipse, which ignored its rotation, loses it
-  ([the project file](../reference/project-file.md#a-turned-shape)), and schema 7 to 9 adds the pictures of
+  ([the project file](../reference/project-file.md#a-turned-shape)), schema 7 to 9 adds the pictures of
   the buttons (none: a project that had none has none, and its buttons stay boxes; schema 8 is the number of
-  the release candidate 2.2.0rc1, below); the menus of an older
-  project are drawn as they were, to the pixel. A project from a later version of BDStyler is refused, with a
-  message that says so: BDStyler 1.0, which writes schema 3, refuses a schema 4 file the same way, BDStyler
-  1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and the first two betas of 2.0, which
-  write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write schema 6, a schema 7 one, and
-  BDStyler 2.0 and 2.1 (2.0.0rc1 to 2.1.3), which write schema 7, a schema 8 or 9 one, and the release candidate
-  2.2.0rc1, which writes schema 8, a schema 9 one, rather than open it and drop its guides and
-  groups, the deinterlacing of its titles, the look of its subtitles, the effects of its elements, the
-  pictures of its buttons or the pop-up menus of its titles when it saves it again, or draw its turned
-  shapes another way.
+  the release candidate 2.2.0rc1, below), and schema 9 to 10 adds the shape of the buttons (all of them
+  rectangles); the menus of an older project are drawn as they were, to the pixel. A project from a later
+  version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes schema 3, refuses a
+  schema 4 file the same way, BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and
+  the first two betas of 2.0, which write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write
+  schema 6, a schema 7 one, BDStyler 2.0 and 2.1 (2.0.0rc1 to 2.1.3), which write schema 7, a schema 8, 9 or 10
+  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 or 10 one, and BDStyler 2.2.0, which
+  writes schema 9, a schema 10 one, rather than open it and drop its guides and groups, the deinterlacing of
+  its titles, the look of its subtitles, the effects of its elements, the pictures or the shapes of its buttons
+  or the pop-up menus of its titles when it saves it again, or draw its turned shapes another way.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
     the subtitles (below) when 2.0.0b3 had already given it to the effects of the elements, which went to
     schema 7 when the two lines met. A shape of a schema 6 file that carries `gradient` or `shadow` was
@@ -106,6 +107,11 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     whatever the project uses, so that every earlier version refuses it rather than open it and drop the
     pictures. It is the one bump of release 2.2.0: the other fields that release adds are optional with a
     default, and share it. The [reference](../reference/project-file.md#button-style) lists them.
+  * **Schema 10** holds the shape of the buttons, an optional field too: `style.shape`, `"rectangle"` (the
+    default) or another of the shapes of the decorations, the same in the three states. A button of a
+    project that has none is a rectangle, as before. Every file saved by a release with the shapes says
+    schema 10, whatever the project uses, so that every earlier version, 2.2.0 included, refuses it rather
+    than open it and drop the shapes.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 

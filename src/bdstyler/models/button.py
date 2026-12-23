@@ -12,7 +12,7 @@ from .action import Action
 from .base import COORDINATE_LIMIT, STROKE_LIMIT, check_range
 from .color import WHITE, normalize_color
 from .elements import ElementBase, FontStyle
-from .enums import ButtonState, Direction, ElementKind, FitMode
+from .enums import ButtonState, Direction, ElementKind, FitMode, ShapeKind
 from .geometry import Rect
 
 
@@ -49,6 +49,9 @@ class ButtonStyle:
     (:attr:`image_path`), or one of its own for a state (:attr:`StateStyle.image_path`), which
     wins for that state. The fill of a state stays behind its picture, so that a picture with
     transparent parts shows it, and the border is drawn over the picture.
+
+    A button has one :attr:`shape` for its three states, which the fill, the picture, the border
+    and the picture of a video follow (:func:`bdstyler.models.shapes.button_figure`).
     """
 
     normal: StateStyle = field(
@@ -73,6 +76,10 @@ class ButtonStyle:
     #: How a picture fills the whole button (a picture of the size of the button is not changed,
     #: whatever the mode).
     image_fit: FitMode = FitMode.COVER
+    #: The outline of the button in its three states: one of the shapes of the shape elements,
+    #: a rectangle by default, which every button was before shapes. ``corner_radius`` counts for
+    #: a rectangle and a speech bubble only.
+    shape: ShapeKind = ShapeKind.RECTANGLE
 
     def __post_init__(self) -> None:
         if self.corner_radius < 0:

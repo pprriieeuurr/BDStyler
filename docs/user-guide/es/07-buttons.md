@@ -27,20 +27,44 @@ La sección **Apariencia (3 estados)** de la pestaña **Estilo** tiene una pesta
 * **Borde** y **Grosor**: el marco que lo rodea;
 * **Texto**: el color de la etiqueta.
 
-**Radio de las esquinas** redondea las esquinas, para los tres estados. Para ver todos los botones del
-menú en un estado, usa **Ver**, abajo en la ventana: **Estado normal**, **Estado seleccionado** o **Estado
-activado**.
+**Radio de las esquinas** redondea las esquinas de un rectángulo o de un bocadillo, para los tres estados
+(consulta [La forma de un botón](#la-forma-de-un-botón)). Para ver todos los botones del menú en un estado,
+usa **Ver**, abajo en la ventana: **Estado normal**, **Estado seleccionado** o **Estado activado**.
 
 > [!TIP]
 > Haz que el estado **Seleccionado** destaque claramente: otro color de fondo, o un borde grueso. En un
 > televisor visto desde el sofá, un cambio sutil pasa desapercibido.
 
+## La forma de un botón
+
+**Forma**, arriba de la sección **Apariencia (3 estados)** de la pestaña **Estilo**, da a un botón una de
+las quince [formas de las decoraciones](06-menus.md#las-formas): rectángulo (por defecto, como antes),
+elipse, triángulo, rombo, estrella, corazón, flecha, bocadillo y las demás. Un botón tiene **una sola forma
+para sus tres estados**: de un estado a otro cambian los colores, el borde y la imagen. Cada elección es un
+paso para **Ctrl+Z**.
+
+* El **fondo**, el **borde** y una [imagen](#imágenes-en-un-botón) siguen el contorno, y la imagen se
+  recorta según él. Una [miniatura de vídeo](#las-miniaturas-de-vídeo) se coloca dentro de la forma, donde
+  puede ser mucho más pequeña que en un rectángulo, sobre todo en una forma estrecha como un triángulo o una
+  cruz: agranda el botón para verla.
+* La **etiqueta** conserva el ancho que tiene en un rectángulo y se coloca donde la forma deja más sitio.
+  En una forma que se estrecha, como un triángulo, un rombo o una estrella, una etiqueta larga sobresale del
+  contorno, sobre el menú: haz el botón más alto o las letras más pequeñas.
+* **Radio de las esquinas** solo redondea las esquinas de un **rectángulo** y de un **bocadillo**; está
+  atenuado para las demás formas.
+* Para el disco, un botón sigue siendo su **caja** entera, el rectángulo que lo contiene: mantén separadas
+  las cajas de dos botones, aunque sus formas no se toquen.
+* La aplicación **Android** muestra una forma elegida en el ordenador y la conserva, pero no permite elegir
+  ninguna.
+
+Las formas en los botones **todavía no se han probado en un reproductor**.
+
 ## Imágenes en un botón
 
-En lugar de la caja redondeada, un botón puede mostrar una imagen: una ilustración, una fotografía, un
+En lugar de un color liso, un botón puede mostrar una imagen: una ilustración, una fotografía, un
 icono. Se elige en la sección **Apariencia (3 estados)** de la pestaña **Estilo**, con los mismos tipos de
-archivo que una imagen fija del menú (PNG, JPEG, BMP, GIF, WebP o TIFF). Un botón sin imagen es una caja,
-como antes.
+archivo que una imagen fija del menú (PNG, JPEG, BMP, GIF, WebP o TIFF). Un botón sin imagen muestra su
+color liso, como antes.
 
 * **Imagen de los tres estados** (encima de las pestañas de los estados): una imagen para el botón, en sus
   tres estados. **…** elige el archivo, **×** lo quita, y el campo también acepta una ruta escrita o
@@ -57,7 +81,8 @@ en el estado elegido con **Ver** abajo en la ventana.
 Cómo se dibuja, de atrás hacia delante: el color de **Fondo** del estado, la imagen, el **Borde**, y por
 último la **etiqueta**. Por tanto:
 
-* la imagen llena todo el botón, borde incluido, y se recorta según sus esquinas redondeadas;
+* la imagen llena todo el botón, borde incluido, y se recorta según el contorno del botón (sus esquinas
+  redondeadas, si es un rectángulo);
 * el **Fondo** es la placa que hay detrás de la imagen: se ve donde la imagen es transparente, y a través
   de ella donde es translúcida. Para una imagen que deba mostrarse sola, haz el fondo totalmente
   transparente;
@@ -153,12 +178,15 @@ panel lateral. Un botón que no muestra ningún vídeo se dibuja como antes.
 
 * **Dónde va.** La imagen ocupa el 62 % superior del interior del botón, y la etiqueta queda debajo. **Llena**
   su zona y lo que sobra se recorta, así que un botón ancho y bajo muestra una franja del vídeo: haz el
-  botón más alto para ver más. Sigue las esquinas redondeadas del botón.
+  botón más alto para ver más. Sigue el contorno del botón (sus esquinas
+  redondeadas, si es un rectángulo).
 * **La etiqueta** tiene lo que queda debajo de la imagen. Cuando una línea de sus letras es más alta que eso,
   se dibujan más pequeñas, tan grandes como ese espacio permite, para que una etiqueta de una línea no se
   corte: las letras de 40 píxeles de un botón nuevo, que mide 90 píxeles de alto, se dibujan a 22. El
   **Tamaño** del botón se queda como lo pusiste, y las letras se dibujan de nuevo a ese tamaño cuando el botón
   es más alto o no muestra vídeo.
+  Un botón de otra [forma](#la-forma-de-un-botón) tiene las letras de un rectángulo de su tamaño, y su
+  imagen les hace sitio.
 * **El momento** es el de una **imagen del vídeo**, como en un capítulo: 20 segundos en un vídeo de 23,976
   imágenes por segundo es la imagen que se muestra a los 20,020 s. Después del final del vídeo se toma la
   última imagen (las comprobaciones lo dicen).

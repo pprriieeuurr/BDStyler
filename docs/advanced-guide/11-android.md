@@ -242,6 +242,8 @@ the box without any picture and the editor says nothing is wrong: the editor nev
 **compilation** is stricter: with a picture that is there and no ffmpeg, it stops and says so, as for the
 other pictures of a menu. A project made on a computer with pictures on its buttons opens on the phone (schema 9), and a
 version of the application before 2.2.0 refuses it ([the project file](../reference/project-file.md#the-schemas)).
+The same goes for the shapes of the buttons (schema 10): the application draws a shape chosen on the computer
+(the name of the drawing holds it), and keeps it, but has no control to choose one.
 None of it has been tried on a phone, and the buttons with a picture are **not tried on a player yet**.
 
 A button that shows a **video thumbnail** (experimental) keeps its play sign in the editor of the phone, which

@@ -145,6 +145,7 @@ class TestTheRows:
         self, panel: PropertiesPanel
     ) -> None:
         assert names(look(panel).form) == [
+            tr("Forme"),
             tr(SHARED),
             tr("Ajustement"),
             tr("Rayon des coins"),
@@ -157,11 +158,11 @@ class TestTheRows:
             and item.widget() is state_tabs(panel)
         )
         shared, fit = (
-            form.itemAt(row, QFormLayout.ItemRole.FieldRole).widget() for row in range(2)
-        )
+            form.itemAt(row, QFormLayout.ItemRole.FieldRole).widget() for row in (1, 2)
+        )  # under the shape of the button
         assert shared_edit(panel) in shared.findChildren(QLineEdit)
         assert fit is fit_combo(panel)
-        assert tabs_row == 2  # under both of them
+        assert tabs_row == 3  # under both of them
 
     @pytest.mark.parametrize("state", STATES)
     def test_each_state_ends_with_its_own_picture_row(

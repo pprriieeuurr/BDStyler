@@ -22,6 +22,7 @@ from bdstyler.models import (
     MAX_ROWS,
     Button,
     FontStyle,
+    ShapeKind,
     TextElement,
     VideoFormat,
 )
@@ -341,6 +342,27 @@ class TestTheLettersUnderAPicture:
         assert buttons
         for button in buttons:
             assert 0 <= button.font.size - label_font(button).size <= 2, button.rect
+
+    def test_a_shape_of_the_main_menu_does_not_shrink_the_letters(self) -> None:
+        """The pages copy the style of the buttons of the main menu, its shape included: their
+        letters are those of a rectangle of their size, as the renderers draw them.
+        """
+        title = film(12, first_ms=1000)
+        options = ChapterMenuOptions(columns=3, rows=2, thumbnails=True)
+        rectangles, stars = project_of(title), project_of(title)
+        for button in stars.menus[0].buttons():
+            button.style.shape = ShapeKind.STAR
+        plain, shaped = (
+            [
+                button
+                for page in chapter_pages(project, title.id, options)
+                for button in chapter_buttons(page)
+            ]
+            for project in (rectangles, stars)
+        )
+        assert shaped and {button.style.shape for button in shaped} == {ShapeKind.STAR}
+        assert [button.font.size for button in shaped] == [button.font.size for button in plain]
+        assert all(label_font(button) is button.font for button in shaped)
 
     def test_the_letters_of_a_page_are_the_same_in_every_button_of_its_grid(self) -> None:
         for video_format in VideoFormat:

@@ -87,9 +87,9 @@ def rewritten(path: Path, folder: Path, **replaced: Any) -> Path:
 
 
 class TestTheNumbers:
-    def test_the_release_is_schema_9_and_the_candidate_took_8(self) -> None:
-        assert Project.SCHEMA_VERSION == 9
-        assert set(project_io._MIGRATIONS) == set(range(1, 9))
+    def test_the_release_took_9_and_the_candidate_8(self) -> None:
+        assert Project.SCHEMA_VERSION >= 9
+        assert set(project_io._MIGRATIONS) == set(range(1, Project.SCHEMA_VERSION))
         assert project_io._MIGRATIONS[8] is project_io._release_candidate
 
     def test_the_migration_from_7_changes_nothing(self, sample_project: Project) -> None:
@@ -114,11 +114,13 @@ class TestTheNumbers:
         """
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
-        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == 9
+        version = Project.SCHEMA_VERSION
+        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == version
         monkeypatch.setattr(Project, "SCHEMA_VERSION", 8)
         with pytest.raises(ProjectFormatError, match="plus récente") as refused:
             load_project(path)
-        assert "schéma 9" in str(refused.value) and "jusqu'au schéma 8" in str(refused.value)
+        assert f"schéma {version}" in str(refused.value)
+        assert "jusqu'au schéma 8" in str(refused.value)
 
 
 class TestARealProjectOfTheCandidate:
@@ -132,12 +134,12 @@ class TestARealProjectOfTheCandidate:
         data = envelope("without_popup.bdstyler")
         assert project_from_dict(data) == project_from_dict(as_schema_7(data))
 
-    def test_it_is_saved_again_as_schema_9_without_the_key(self, tmp_path: Path) -> None:
+    def test_it_is_saved_again_without_the_key(self, tmp_path: Path) -> None:
         path = tmp_path / "again.bdstyler"
         save_project(load_project(DATA / "without_popup.bdstyler"), path)
         text = path.read_text(encoding="utf-8")
         data = json.loads(text)
-        assert data["schema_version"] == 9
+        assert data["schema_version"] == Project.SCHEMA_VERSION
         assert data["app_version"] == __version__
         assert "popup" not in text
 
@@ -222,15 +224,17 @@ class TestWhatDecidesIsTheMenu:
         with pytest.raises(ProjectFormatError, match="menu pop-up"):
             project_from_dict(data)
 
-    def test_a_file_that_says_9_is_not_looked_at_for_a_pop_up_menu(
-        self, sample_project: Project
+    @pytest.mark.parametrize("version", [9, Project.SCHEMA_VERSION])
+    def test_a_file_that_says_9_or_more_is_not_looked_at_for_a_pop_up_menu(
+        self, sample_project: Project, version: int
     ) -> None:
-        """The edge, on purpose: schema 9 is this release, which has no pop-up menu and does not
+        """The edge, on purpose: schema 9 is release 2.2.0, which has no pop-up menu and does not
         read the key (no version writes it there; only a hand can), as it does not read any
-        field it does not know. The menu is not carried over: the project is saved without it.
+        field it does not know, and so is every schema after it. The menu is not carried over:
+        the project is saved without it.
         """
         data = project_to_dict(sample_project)
-        assert data["schema_version"] == 9
+        data["schema_version"] = version
         data["project"]["titles"][0]["popup"] = SOME_MENU
         opened = project_from_dict(data)
         assert opened == sample_project

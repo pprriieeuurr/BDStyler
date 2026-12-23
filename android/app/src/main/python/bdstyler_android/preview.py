@@ -20,7 +20,15 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from bdstyler.core.thumbnail_area import layout_of
-from bdstyler.models import Button, ButtonState, Menu, MenuElement, ShapeElement, TextElement
+from bdstyler.models import (
+    Button,
+    ButtonState,
+    Menu,
+    MenuElement,
+    ShapeElement,
+    ShapeKind,
+    TextElement,
+)
 from bdstyler.raster import RasterError
 from bdstyler.raster.canvas import Canvas
 from bdstyler.raster.menus import draw_button, draw_element
@@ -56,7 +64,7 @@ def picture_key(element: MenuElement, state: ButtonState) -> str | None:
             "button", element.label, element.font.size, element.font.bold, element.font.italic,
             style.fill, style.border_color, style.border_width, style.text_color,
             element.style.corner_radius, element.thumbnail_title_id is not None,
-            *_video_room(element), *drawing_name(element, state),
+            *_video_room(element), *drawing_name(element, state), *_shape_name(element),
         )  # fmt: skip
     else:
         return None
@@ -72,6 +80,14 @@ def _video_room(button: Button) -> tuple[Any, ...]:
     """
     layout = layout_of(button)
     return () if layout is None else (layout.sign, layout.label)
+
+
+def _shape_name(button: Button) -> tuple[str, ...]:
+    """The shape of a button, which is part of how it is drawn. A rectangle, which every button was,
+    adds nothing to the name of the drawing.
+    """
+    shape = button.style.shape
+    return () if shape is ShapeKind.RECTANGLE else (shape.value,)
 
 
 def _shadow(element: TextElement | ShapeElement) -> tuple[Any, ...]:

@@ -348,6 +348,10 @@ windows were not changed.
     borders and labels included, with thumbnails or with plain boxes (measured), against 2.3 to 2.5 MB when
     photographs are put inside the objects of the buttons.
 * No sound on the buttons, no animated buttons.
+* **The shape of a button** ([Menus in depth](04-menus-in-depth.md#the-shape-of-a-button)) is **not tried on a
+  player yet**. A button that is not a rectangle still has the box of a rectangle, which is what the remote
+  control moves between, so two boxes that overlap are still two buttons that overlap, and a long label in a
+  narrow shape runs past its outline onto the menu.
 * **A picture on a button** (since 2.2.0), **not tried on a player yet**: a button shows one picture for its
   three states or one for each, drawn the same way by the editor, by the disc on a computer and by the Android
   application. On the disc all the buttons of a page share **one palette of 254 colors** and there is **no
@@ -409,7 +413,7 @@ windows were not changed.
   with what the sheet says and not with what the project asks. Every row of it says **not tried on a player yet**.
 * Music is experimental.
 * The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
-  and shapes: a button has none. A gradient is linear, between two colors; a shadow is one color, blurred;
+  and shape elements: a button has none of them, whatever its shape. A gradient is linear, between two colors; a shadow is one color, blurred;
   an image does not turn, and neither does a text
   ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)).
 
@@ -527,6 +531,8 @@ as it should be:
   Linux included, and it receives no fix at all ([SECURITY](../../SECURITY.md#supported-versions)). A
   project saved by 2.2.0 does not open in it.
   The pop-up menu comes back in a later release.
+* **A project saved with the shapes of the buttons (schema 10) no longer opens in the releases without
+  them**, 2.2.0 included: they would drop the shapes when they saved it again.
 * **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 9,
   and 2.0 and 2.1 (2.0.0rc1 to 2.1.3), which write schema 7, and the release candidate 2.2.0rc1, which writes
   schema 8, refuse it ([the project file](../reference/project-file.md),

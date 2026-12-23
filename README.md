@@ -117,8 +117,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   more or less opaque — drawn into the picture of the menu, in full color (no player has shown a menu
   with them yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
   guides and the grid), rulers with guides you drag out of them, alignment and even spacing, grouping, a layers
-  list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), which can show
-  **a picture** instead of the rounded box (one for the three states or one for each, since 2.2.0; no player
+  list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo.
+  Each button takes one of these shapes, a rectangle by default (the label keeps the width of a rectangle;
+  no player has shown one yet), and has its three states (normal, selected, activated), which can show
+  **a picture** instead of its plain color (one for the three states or one for each, since 2.2.0; no player
   has shown one yet, and the qualification disc has a variant for it, `--image-buttons`:
   [QUALIFICATION](docs/QUALIFICATION.md)), or **a frame of one of your videos** (a title and an instant,
   taken by ffmpeg and burned in the background of the menu behind a transparent area of the button, since

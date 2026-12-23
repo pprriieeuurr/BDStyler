@@ -27,6 +27,7 @@ from bdstyler.core.thumbnail_area import (
     frame_box,
     frames_of,
     label_font,
+    label_for,
     layout_of,
     widest_border,
 )
@@ -54,13 +55,15 @@ from bdstyler.models.shapes import (
     box_drawing,
     box_outline,
     box_stroke_fits,
+    button_figure,
     drawing,
+    label_box,
     quarter_box,
 )
 
 from . import RasterError
 from .canvas import Box, Canvas, Cover, Polygon, clipped, png
-from .fonts import read_face
+from .fonts import Face, read_face
 from .picture_decode import Decoded, decode
 from .thumbnails import lay_frame
 
@@ -69,6 +72,24 @@ __all__ = ["draw_button", "draw_element", "render_menu_assets"]
 #: Where Qt cuts a line: after spaces, after a hyphen (or one of a few signs) inside a word, around
 #: a dash.
 _CUTS = re.compile(r"(?<=[ \t])(?=[^ \t])|(?<=\w[-/!?…|])(?=[^\W\d])|(?<=[–—])(?=[^ \t])|(?=—)")
+
+
+def _lines(face: Face, text: str, size: float, width: float) -> list[str]:
+    """The lines of ``text``, cut where Qt cuts them, no wider than ``width`` but for a word that
+    is wider alone.
+    """
+    lines: list[str] = []
+    for paragraph in text.split("\n"):
+        lines.append("")
+        for piece in _CUTS.split(paragraph):
+            longer = lines[-1] + piece
+            if lines[-1] and face.place(longer.rstrip(), size)[1] > width:
+                lines.append(piece)
+            else:
+                lines[-1] = longer
+    return lines
+
+
 #: The share of the free room that stays at the left of a line.
 _ALIGNMENTS = {TextAlign.LEFT: 0.0, TextAlign.CENTER: 0.5, TextAlign.RIGHT: 1.0}
 
@@ -154,9 +175,7 @@ def _background(
         if isinstance(element, Button):
             frame = frames.get(element.id) if frames else None
             if frame is not None and (box := frame_box(element, frame)) is not None:
-                whole = _Area(0, 0, element.rect.width, element.rect.height)
-                radius, border = element.style.corner_radius, widest_border(element.style)
-                outline, _ = painter.box_shape(whole, radius, border)
+                outline, _ = _button_outlines(element, widest_border(element.style))
                 lay_frame(painter, frame, box, outline, element.rect.x, element.rect.y)
             continue
         area = _Area(element.rect.x, element.rect.y, element.rect.right, element.rect.bottom)
@@ -247,8 +266,7 @@ def _button(
     style = button.style.for_state(state)
     painter = _Painter(button.rect.width, button.rect.height, fonts, read)
     area = _Area(0, 0, painter.width, painter.height)
-    radius = button.style.corner_radius
-    inside, ring = painter.box_shape(area, radius, style.border_width)
+    inside, ring = _button_outlines(button, style.border_width)
     painter.fill(inside, RGBA.from_hex(style.fill))
     picture = button.style.image_for(state)
     if picture is not None:
@@ -257,7 +275,7 @@ def _button(
     shown = False  # the picture of the video, or its hole, is where the sign would be
     if layout is not None and layout.box is not None:
         if frame is not None and (box := frame_box(button, frame)) is not None:
-            outline, _ = painter.box_shape(area, radius, widest_border(button.style))
+            outline, _ = _button_outlines(button, widest_border(button.style))
             lay_frame(painter, frame, box, outline)
             shown = True
         elif hole:
@@ -265,15 +283,35 @@ def _button(
             shown = True
     if ring:
         painter.fill(ring, RGBA.from_hex(style.border_color))
+    font = label_font(button)
     if layout is None:
         padding = max(8.0, style.border_width + 4.0)
-        content = area.inset(padding, padding / 2)
+        taken = painter.text_height(button.label, font, area.width - 2 * padding)
+        widest = painter.text_width(button.label, font, area.width - 2 * padding)
+        placed = label_box(button.style.shape, area.width, area.height, padding, taken, widest)
+        content = _Area(*placed)
     else:
         if not shown:
             painter.sign(_Area(*layout.sign))
-        content = _Area(*layout.label)
-    painter.text(content, button.label, label_font(button), style.text_color, 0.5, 0.5)
+        # taller than counted if the font takes more, so that a shape does not cut the label
+        taken = painter.text_height(button.label, font, layout.label.width)
+        widest = painter.text_width(button.label, font, layout.label.width)
+        content = _Area(*label_for(button, layout, taken, widest))
+    painter.text(content, button.label, font, style.text_color, 0.5, 0.5)
     return painter
+
+
+def _button_outlines(button: Button, stroke: int) -> tuple[list[Polygon], list[Polygon]]:
+    """What :meth:`_Painter.box_shape` gives, for a button of any shape, from its corner: the
+    outlines of its fill, which goes to the middle of a border ``stroke`` wide, and those of that
+    border.
+    """
+    style, rect = button.style, button.rect
+    if style.shape is ShapeKind.RECTANGLE:
+        area = _Area(0, 0, rect.width, rect.height)
+        return _Painter.box_shape(area, style.corner_radius, stroke)
+    made = button_figure(style.shape, rect.width, rect.height, style.corner_radius, stroke)
+    return [list(made.area)], [list(part) for part in made.ring]
 
 
 class _Area(NamedTuple):
@@ -426,6 +464,22 @@ class _Painter(Canvas):
         letters, box = self.letters(area, text, font, across, down)
         self.fill(letters, RGBA.from_hex(color), box)
 
+    def text_height(self, text: str, font: FontStyle, width: float) -> float:
+        """What the lines of ``text`` take once wrapped to ``width``, as :meth:`letters` lays them
+        out.
+        """
+        face = read_face(self._fonts, font.bold, font.italic)
+        height = face.ascent(font.size) + face.descent(font.size)
+        return height + math.ceil(height) * (len(_lines(face, text, font.size, width)) - 1)
+
+    def text_width(self, text: str, font: FontStyle, width: float) -> float:
+        """How wide the widest line of ``text`` is once wrapped to ``width``, as :meth:`letters`
+        lays them out.
+        """
+        face = read_face(self._fonts, font.bold, font.italic)
+        lines = _lines(face, text, font.size, width)
+        return max(face.place(line.rstrip(), font.size)[1] for line in lines)
+
     def letters(
         self, area: _Area, text: str, font: FontStyle, across: float, down: float
     ) -> tuple[list[Polygon], Box | None]:
@@ -433,15 +487,7 @@ class _Painter(Canvas):
         box that cuts them when they do not fit in it.
         """
         face = read_face(self._fonts, font.bold, font.italic)
-        lines: list[str] = []
-        for paragraph in text.split("\n"):
-            lines.append("")
-            for piece in _CUTS.split(paragraph):
-                longer = lines[-1] + piece
-                if lines[-1] and face.place(longer.rstrip(), font.size)[1] > area.width:
-                    lines.append(piece)
-                else:
-                    lines[-1] = longer
+        lines = _lines(face, text, font.size, area.width)
         ascent = face.ascent(font.size)
         height = ascent + face.descent(font.size)
         pitch = math.ceil(height)

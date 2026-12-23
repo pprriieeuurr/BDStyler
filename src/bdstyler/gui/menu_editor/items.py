@@ -640,7 +640,7 @@ def badge_place(button: Button, size: QSizeF, zoom: float) -> tuple[QPointF, flo
     """
     width, height = size.width() * zoom, size.height() * zoom  # on screen
     if button.thumbnail_title_id is None and width >= 2 * height:
-        room = _label_start(button, size.width()) * zoom - 2  # left of the label
+        room = _label_start(button, size) * zoom - 2  # left of the label
         least, most = _BADGE_BESIDE
         radius = min(max(height * 0.32, 8.0), most, (room - 3) / 2, (height - 2) / 2)
         if radius >= least:
@@ -652,15 +652,19 @@ def badge_place(button: Button, size: QSizeF, zoom: float) -> tuple[QPointF, flo
     return QPointF(inset, inset), radius
 
 
-def _label_start(button: Button, width: float) -> float:
-    """Where the label of ``button`` begins, from its left edge: centered in the room that
-    ``painting.paint_button`` gives it.
+def _label_start(button: Button, size: QSizeF) -> float:
+    """Where the label of ``button`` (of ``size``) begins, from its left edge: centered in the
+    room that ``painting.paint_button`` gives it.
     """
     padding = max(8.0, button.style.normal.border_width + 4.0)
     metrics = QFontMetricsF(make_font(button.font))
     lines = button.label.split("\n")
     widest = max(metrics.horizontalAdvance(line) for line in lines)
-    return padding + max(width - 2 * padding - widest, 0.0) / 2
+    # only its left and right edges, which the height of the label does not change
+    left, _, right, _ = shapes.label_box(
+        button.style.shape, size.width(), size.height(), padding, 0.0, widest
+    )
+    return left + max(right - left - widest, 0.0) / 2
 
 
 def create_item(element: MenuElement) -> ElementItem:

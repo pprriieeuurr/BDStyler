@@ -1,7 +1,11 @@
 """Where the picture of a video goes in a button: one geometry for every way of drawing it.
 
 A button that shows a video (``Button.thumbnail_title_id``) keeps the top 62 % of its content for
-the picture and what is left, under it, for its label. The editor draws the real picture there,
+the picture and what is left, under it, for its label. In a button of another shape than a
+rectangle, the content is the room that the shape leaves inside
+(:func:`bdstyler.models.shapes.content_box`), and the label may go below it or take room from the
+picture, so that the shape does not cut it (where the shape puts the picture off the middle of the
+button, the renderers write the label under it). The editor draws the real picture there,
 the Qt and the Qt-free renderers draw the play sign where there is none, and the disc carries the
 picture in the *background* of the menu while the same area of the three pictures of the button
 is made transparent (a hole): the picture of the background and the hole must be the same
@@ -12,14 +16,15 @@ rounding. It draws nothing and imports no Qt.
 * :func:`thumbnail_layout`: the area of the picture and of the label as the painters have always
   drawn them (fractions of a pixel, so that a button without a picture is drawn byte for byte as
   before), and the rectangle of whole pixels that the picture and the hole take;
+* :func:`label_for`: where a renderer writes the label once it has measured it with the font;
 * :func:`frame_fits`, :func:`frame_box`: whether a picture is the one for that rectangle, and
   where it goes in a button (the same test for pasting a picture and for punching its hole, so
   that they cannot disagree);
 * :func:`frames_of`: the pictures that a menu is given, from those of a project;
-* :func:`label_font`, :func:`fitting_size`: the font that the label is drawn with, which is smaller
-  than the font of the button when one line of it is higher than the room under the picture (a new
-  button is 90 pixels high and its letters 40: a label that was drawn at that size would have its
-  bottom cut);
+* :func:`label_font`, :func:`fitting_size`, :func:`label_room`: the font that the label is drawn
+  with, which is smaller than the font of the button when one line of it is higher than what a
+  rectangle of its size leaves under the picture (a new button is 90 pixels high and its letters
+  40: a label that was drawn at that size would have its bottom cut), whatever its shape;
 * :func:`half_up`: the rounding of Qt, which Python's ``round`` is not (it takes ties to the even
   number).
 
@@ -36,12 +41,15 @@ start a little further in, in all of them.
 from __future__ import annotations
 
 import math
+import re
+import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Final, NamedTuple, Protocol
 
 from bdstyler.encoders.ffmpeg import Frame
-from bdstyler.models import Button, ButtonState, ButtonStyle, FontStyle
+from bdstyler.models import Button, ButtonState, ButtonStyle, FontStyle, ShapeKind
+from bdstyler.models.shapes import content_box, inside_middle, shifted_toward
 
 __all__ = [
     "LINE_HEIGHT",
@@ -58,6 +66,8 @@ __all__ = [
     "frames_of",
     "half_up",
     "label_font",
+    "label_for",
+    "label_room",
     "layout_of",
     "thumbnail_layout",
     "widest_border",
@@ -78,9 +88,22 @@ _BORDER_ROOM: Final = 4.0
 #: The share of the content that the picture takes, and the gap between it and the label.
 _SHARE: Final = 0.62
 _GAP: Final = 4.0
+#: Where a label may be wrapped, as the renderers wrap it (Qt, and ``_CUTS`` in ``raster.menus``):
+#: after spaces, after a sign that joins two words such as a hyphen or a slash, around a dash, and
+#: after each letter of an East Asian script.
+_CUTS: Final = re.compile(
+    r"(?<=[ \t])(?=[^ \t])|(?<=\w[-/!?\u2026|])(?=[^\W\d])|(?<=[\u2013\u2014])(?=[^ \t])|(?=\u2014)"
+    r"|(?<=[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60])"
+)
+
+#: The shapes whose room ends on a flat edge of the outline, which runs through the letters of a
+#: label that goes further down.
+_FLAT_FOOT: Final = (ShapeKind.ARROW, ShapeKind.CROSS, ShapeKind.SPEECH_BUBBLE)
 
 #: How many times its size the line of a font is high: what one line of a label needs. An estimate,
-#: a little more than the usual sans-serif fonts have (1.12 to 1.16): nothing here measures a font.
+#: a little more than the usual sans-serif fonts have (1.12 to 1.16): nothing here measures a font,
+#: since a layout is the same for both renderers and for the picture that is taken from the video.
+#: The renderers make up for a font that takes more in a shape (:func:`label_for`).
 LINE_HEIGHT: Final = 1.2
 
 #: The smallest picture that is extracted: ``frame_command`` refuses a width under 2 pixels, and
@@ -122,7 +145,8 @@ class ThumbnailLayout(NamedTuple):
     #: Where the play sign is drawn when there is no picture: the top 62 % of the content, in
     #: fractions of a pixel, as the painters have always taken it.
     sign: Area
-    #: What the label has under it: from 4 pixels under the sign to the bottom of the content.
+    #: What the label has under it: from 4 pixels under the sign to the bottom of the content (in
+    #: another shape than a rectangle, the width of a rectangle, and lower if the label needs it).
     label: Area
     #: The picture and its hole, in whole pixels: the sign area rounded half up, or ``None`` when
     #: it is smaller than :data:`MIN_WIDTH` x :data:`MIN_HEIGHT` (nothing is extracted, nothing
@@ -163,14 +187,129 @@ def widest_border(style: ButtonStyle) -> int:
 def thumbnail_layout(width: int, height: int, style: ButtonStyle) -> ThumbnailLayout:
     """The layout of a button of ``width`` x ``height`` pixels with the look ``style``.
 
-    The padding is the same in the three states: that of the widest of their borders.
+    The padding is the same in the three states: that of the widest of their borders. It is taken
+    inside the content box of the shape of the button (the whole of a rectangle). The label of
+    another shape than a rectangle has the width that a rectangle gives it (see also
+    :func:`layout_of`, which knows the label).
     """
-    padding = max(_LEAST_PADDING, widest_border(style) + _BORDER_ROOM)
-    left, top = padding, padding / 2
-    right, bottom = width - padding, height - padding / 2
+    padding = _padding(style)
+    inner_left, inner_top, inner_right, inner_bottom = content_box(style.shape, width, height)
+    left, top = inner_left + padding, inner_top + padding / 2
+    right, bottom = inner_right - padding, inner_bottom - padding / 2
     sign = Area(left, top, right, top + (bottom - top) * _SHARE)
     label = Area(left, sign.bottom + _GAP, right, bottom)
+    if style.shape is not ShapeKind.RECTANGLE:
+        label = Area(padding, label.top, width - padding, label.bottom)
     return ThumbnailLayout(sign, label, _whole_pixels(sign))
+
+
+def _padding(style: ButtonStyle) -> float:
+    return max(_LEAST_PADDING, widest_border(style) + _BORDER_ROOM)
+
+
+def _letter_width(letter: str) -> float:
+    """About how wide ``letter`` is, in sizes of its font, and rather more than less: Arial and
+    Liberation Sans, bold or not, are narrower for most letters. A label that takes more lines than
+    counted covers the foot of its picture.
+    """
+    if letter in " !'()*,-./:;I[]ijl|":
+        return 0.36
+    if letter in "MWm@%\u2026\u2014\u0152\u00c6\u0153\u00e6":  # with the ellipsis, the long dash
+        return 1.0
+    # the wide letters of Cyrillic
+    if letter in "\u0416\u0424\u0428\u0429\u042b\u042e\u0436\u0444\u0448\u0449\u044b\u044e":
+        return 1.0
+    if unicodedata.east_asian_width(letter) in ("W", "F"):
+        return 1.0
+    return 0.8 if letter.isupper() or letter in "w&" else 0.65
+
+
+def _lines_of(text: str, size: float, width: float) -> int:
+    """How many lines ``text`` takes once wrapped to ``width``, as the renderers wrap it, by the
+    widths of :func:`_letter_width`.
+    """
+    count = 0
+    for paragraph in text.split("\n"):
+        count += 1
+        line = ""  # what the current line holds
+        for piece in _CUTS.split(paragraph):
+            longer = line + piece
+            if line and sum(map(_letter_width, longer.rstrip())) * size > width:
+                count += 1
+                longer = piece
+            line = longer
+    return count
+
+
+def _made_taller(label: Area, padding: float, height: int, wanted: float) -> Area:
+    """``label``, made ``wanted`` pixels tall in a button ``height`` pixels high if it is lower: it
+    then goes further down, as far as the padding of the button allows, and if that is not enough
+    further up. Lines that a rectangle of the size of the button cannot hold either get the room
+    that the rectangle gives them, so that they are cut as they are there.
+    """
+    lowest = height - padding / 2
+    of_a_rectangle = (height - padding) * (1 - _SHARE) - _GAP
+    if wanted > max(lowest - label.top, of_a_rectangle):
+        wanted = of_a_rectangle
+    if wanted <= label.height:
+        return label
+    top = min(label.top, lowest - wanted)
+    return label._replace(top=top, bottom=top + wanted)
+
+
+def _with_room_for_the_label(layout: ThumbnailLayout, button: Button) -> ThumbnailLayout:
+    """The layout of a button of another shape than a rectangle, whose content box may leave the
+    label less room than its lines take. The label then goes further down, as far as the padding
+    of the button allows, and if that is not enough the picture is made lower
+    (:func:`_made_taller`): a shape never cuts a label that a rectangle shows. Where that would
+    take the label across a flat edge of the shape (:data:`_FLAT_FOOT`), the picture is made lower
+    first.
+    """
+    if not button.label.strip():
+        return layout
+    padding, height = _padding(button.style), button.rect.height
+    width = max(button.rect.width - 2 * padding, 1.0)
+    size = label_font(button).size  # what the renderers draw it with
+    wanted = _lines_of(button.label, size, width) * LINE_HEIGHT * size
+    label = _made_taller(layout.label, padding, height, wanted)
+    if label == layout.label:
+        return layout
+    if button.style.shape in _FLAT_FOOT:
+        # inside the shape, unless the picture would lose more than half of its height
+        top = layout.label.bottom - label.height
+        if top - _GAP - layout.sign.top >= layout.sign.height / 2:
+            label = layout.label._replace(top=top)
+    sign = layout.sign
+    # the sign ends above the label; there is none rather than one upside down
+    sign = sign._replace(bottom=max(min(sign.bottom, label.top - _GAP), sign.top))
+    return ThumbnailLayout(sign, label, _whole_pixels(sign))
+
+
+def label_for(button: Button, layout: ThumbnailLayout, taken: float, widest: float) -> Area:
+    """Where a renderer writes the label of ``button``, ``layout`` being its layout, ``taken``
+    what its lines take with the font and ``widest`` how wide the widest of them is. The layout
+    counts them without the fonts, which depend on the computer: in another shape than a
+    rectangle, where the font takes more than counted, the label box is made as tall as the lines,
+    up to what a rectangle gives them. The picture keeps its box, which was taken for it: such a
+    label covers its foot rather than being cut.
+
+    Where the shape puts the picture off the middle of the button (an arrow, a narrow chevron),
+    the box is also moved sideways under it; further if the widest line would cross the outline
+    there and can be inside it (:func:`bdstyler.models.shapes.inside_middle`), as far as that line
+    keeps the padding.
+    """
+    if button.style.shape is ShapeKind.RECTANGLE:
+        return layout.label
+    padding, rect = _padding(button.style), button.rect
+    label = _made_taller(layout.label, padding, rect.height, taken)
+    centre, half = (label.top + label.bottom) / 2, min(taken, label.height) / 2
+    under = (layout.sign.left + layout.sign.right) / 2
+    rows = (centre - half, centre + half)
+    middle = inside_middle(
+        button.style.shape, rect.width, rect.height, under, rows, widest, padding
+    )
+    left, right = shifted_toward(label.left, label.right, middle, widest)
+    return label._replace(left=left, right=right)
 
 
 def _whole_pixels(area: Area) -> Box | None:
@@ -191,15 +330,30 @@ def frame_fits(frame: _Sized, layout: ThumbnailLayout) -> bool:
 
 
 def layout_of(button: Button) -> ThumbnailLayout | None:
-    """The layout of ``button`` if it shows a video, ``None`` for a button that does not."""
+    """The layout of ``button`` if it shows a video, ``None`` for a button that does not: that
+    of :func:`thumbnail_layout`, which in another shape than a rectangle leaves the label the
+    room it needs.
+    """
     if button.thumbnail_title_id is None:
         return None
-    return thumbnail_layout(button.rect.width, button.rect.height, button.style)
+    layout = thumbnail_layout(button.rect.width, button.rect.height, button.style)
+    if button.style.shape is ShapeKind.RECTANGLE:
+        return layout
+    return _with_room_for_the_label(layout, button)
 
 
 def fitting_size(room: float) -> int:
     """The largest size of letters, in pixels, whose line is no higher than ``room``: at least 1."""
     return max(1, int(room / LINE_HEIGHT))
+
+
+def label_room(width: int, height: int, style: ButtonStyle) -> float:
+    """What a rectangle of ``width`` x ``height`` pixels with the look ``style`` leaves its label
+    under the picture: what the letters of a video button are fitted to (:func:`label_font`),
+    whatever its shape.
+    """
+    rectangle = replace(style, shape=ShapeKind.RECTANGLE)
+    return thumbnail_layout(width, height, rectangle).label.height
 
 
 def label_font(button: Button) -> FontStyle:
@@ -208,15 +362,17 @@ def label_font(button: Button) -> FontStyle:
     That of the button, as it is. Except under a picture: the label of a button that shows a video
     has only what is left under the picture, and when one line of its letters is higher than that
     (the letters of a new button are 40 pixels in a button that is 90 high, which leaves 27), they
-    are drawn as large as that room takes, so that the bottom of the label is not cut. The font of
-    the button itself is not changed: it comes back when the button shows no video, or when it is
-    made higher. Only the height is looked at: a label that is too wide wraps, as it does in any
-    button, and the chapter menus elide it.
+    are drawn as large as that room takes, so that the bottom of the label is not cut. A button of
+    another shape than a rectangle has the letters of a rectangle of its size, and its layout makes
+    the room for them (:func:`layout_of`): it shows what that rectangle shows. The font of the
+    button itself is not changed: it comes back when the button shows no video, or when it is made
+    higher. Only the height is looked at: a label that is too wide wraps, as it does in any button,
+    and the chapter menus elide it.
     """
-    layout = layout_of(button)
-    if layout is None:
+    if button.thumbnail_title_id is None:
         return button.font
-    size = min(button.font.size, fitting_size(layout.label.height))
+    room = label_room(button.rect.width, button.rect.height, button.style)
+    size = min(button.font.size, fitting_size(room))
     return button.font if size == button.font.size else replace(button.font, size=size)
 
 

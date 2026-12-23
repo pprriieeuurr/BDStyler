@@ -1211,6 +1211,24 @@ def test_the_look_of_a_button_given_to_the_others(
     assert element_of(session, other, "btn-ch1")["style"]["normal"]["fill"] == "#123456FF"
 
 
+def test_the_shape_of_a_button_goes_with_its_look(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    """The shape is chosen on the computer (issue #40): the phone keeps it, and gives it with the
+    rest of the look of the button.
+    """
+    play = sample_project.menus[0].get_button("btn-play")
+    assert play is not None
+    play.style.shape = ShapeKind.STAR
+    session = editor.Editor(sample_project)
+    menu_id = sample_project.menus[0].id
+    session.apply("copy_style", {"menu_id": menu_id, "element_id": "btn-play"})
+    saved = project_to_dict(session.project)["project"]["menus"]  # what the phone writes
+    looks = {e["id"]: e["style"] for menu in saved for e in menu["elements"] if "style" in e}
+    assert looks["btn-extras"]["shape"] == "star"
+    assert looks["btn-ch1"]["shape"] == "rectangle"  # a button of the other menu
+
+
 def test_the_menus(editor: ModuleType, sample_project: Project) -> None:
     session = editor.Editor(sample_project)
     main, chapters = (menu.id for menu in sample_project.menus)

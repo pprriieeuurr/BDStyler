@@ -28,20 +28,44 @@ La section **Apparence (3 états)** de l'onglet **Style** a un onglet par état,
 * **Bordure** et **Épaisseur** : le cadre autour ;
 * **Texte** : la couleur du libellé.
 
-**Rayon des coins** arrondit les coins, pour les trois états. Pour voir tous les boutons du menu dans un
-état, utilisez **Affichage**, en bas de la fenêtre : **État normal**, **État sélectionné** ou **État
-activé**.
+**Rayon des coins** arrondit les coins d'un rectangle ou d'une bulle de dialogue, pour les trois états
+(voir [La forme d'un bouton](#la-forme-dun-bouton)). Pour voir tous les boutons du menu dans un état,
+utilisez **Affichage**, en bas de la fenêtre : **État normal**, **État sélectionné** ou **État activé**.
 
 > [!TIP]
 > Faites ressortir nettement l'état **Sélectionné** : une autre couleur de fond, ou une bordure épaisse.
 > Sur un téléviseur vu depuis le canapé, un changement discret passe inaperçu.
 
+## La forme d'un bouton
+
+**Forme**, en haut de la section **Apparence (3 états)** de l'onglet **Style**, donne à un bouton l'une des
+quinze [formes des décorations](06-menus.md#les-formes) : rectangle (par défaut, comme avant), ellipse,
+triangle, losange, étoile, cœur, flèche, bulle de dialogue et les autres. Un bouton a **une seule forme pour
+ses trois états** : d'un état à l'autre changent les couleurs, la bordure et l'image. Chaque choix est une
+étape pour **Ctrl+Z**.
+
+* Le **fond**, la **bordure** et une [image](#les-images-sur-un-bouton) suivent le contour, et l'image est
+  coupée à ce contour. Une [vignette vidéo](#les-vignettes-vidéo) se place à l'intérieur de la forme, où
+  elle peut être bien plus petite que dans un rectangle, surtout dans une forme étroite comme un triangle ou
+  une croix : agrandissez le bouton pour la voir.
+* Le **libellé** garde la largeur qu'il a dans un rectangle et se place là où la forme laisse le plus de
+  place. Dans une forme qui se resserre, comme un triangle, un losange ou une étoile, un libellé long
+  dépasse du contour, sur le menu : faites le bouton plus haut, ou les lettres plus petites.
+* **Rayon des coins** n'arrondit que les coins d'un **rectangle** et d'une **bulle de dialogue** ; il est
+  grisé pour les autres formes.
+* Pour le disque, un bouton reste sa **boîte** entière, le rectangle qui le contient : gardez les boîtes de
+  deux boutons séparées, même quand leurs formes ne se touchent pas.
+* L'application **Android** montre une forme choisie sur l'ordinateur et la conserve, mais ne permet pas
+  d'en choisir une.
+
+Les formes des boutons ne sont **pas encore essayées sur un lecteur**.
+
 ## Les images sur un bouton
 
-Au lieu de la boîte aux coins arrondis, un bouton peut montrer une image : une illustration, une photo,
+Au lieu d'une couleur unie, un bouton peut montrer une image : une illustration, une photo,
 une icône. Elle se choisit dans la section **Apparence (3 états)** de l'onglet **Style**, avec les mêmes
-types de fichier qu'une image fixe du menu (PNG, JPEG, BMP, GIF, WebP ou TIFF). Un bouton sans image est
-une boîte, comme avant.
+types de fichier qu'une image fixe du menu (PNG, JPEG, BMP, GIF, WebP ou TIFF). Un bouton sans image montre
+sa couleur unie, comme avant.
 
 * **Image des trois états** (au-dessus des onglets des états) : une image pour le bouton, dans ses trois
   états. **…** choisit le fichier, **×** l'enlève, et le champ accepte aussi un chemin tapé ou collé.
@@ -58,7 +82,8 @@ l'éditeur, dans l'état choisi avec **Affichage**, en bas de la fenêtre.
 Voici comment elle est dessinée, de l'arrière vers l'avant : la couleur de **Fond** de l'état, l'image, la
 **Bordure**, puis le **libellé**. Donc :
 
-* l'image remplit tout le bouton, bordure comprise, et elle est coupée aux coins arrondis ;
+* l'image remplit tout le bouton, bordure comprise, et elle est coupée au contour du bouton (ses coins
+  arrondis, pour un rectangle) ;
 * le **Fond** est la plaque derrière l'image : il se voit là où l'image est transparente, et au travers
   là où elle est translucide. Pour une image qui doit se suffire, rendez le fond entièrement transparent ;
 * le **libellé** reste par-dessus l'image. Laissez-le vide pour une illustration qui porte son propre
@@ -155,12 +180,15 @@ montre aucune vidéo est dessiné comme avant.
 
 * **Où elle va.** L'image prend les 62 % du haut de l'intérieur du bouton, et le libellé reste dessous.
   Elle **remplit** sa zone et ce qui dépasse est coupé : un bouton large et bas montre donc une bande de la
-  vidéo, et il faut le rendre plus haut pour en voir plus. Elle suit les coins arrondis du bouton.
+  vidéo, et il faut le rendre plus haut pour en voir plus. Elle suit le contour du bouton (ses coins
+  arrondis, pour un rectangle).
 * **Le libellé** a ce qu'il reste sous l'image. Quand une ligne de ses lettres est plus haute que cela, elles
   sont dessinées plus petites, aussi grandes que cette place le permet, pour qu'un libellé d'une ligne ne soit
   pas coupé : les lettres de 40 pixels d'un nouveau bouton, qui fait 90 pixels de haut, sont dessinées à 22.
   La **Taille** du bouton reste celle que vous avez choisie, et les lettres sont de nouveau dessinées à cette
   taille quand le bouton est plus haut ou ne montre pas de vidéo.
+  Un bouton d'une autre [forme](#la-forme-dun-bouton) a les lettres d'un rectangle de sa taille, et son
+  image leur fait de la place.
 * **L'instant** est celui d'une **image de la vidéo**, comme pour un chapitre : 20 secondes dans une vidéo de
   23,976 images par seconde, c'est l'image qui se montre à 20,020 s. Après la fin de la vidéo, la dernière
   image est prise (les vérifications le disent).

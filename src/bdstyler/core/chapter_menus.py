@@ -36,7 +36,7 @@ from dataclasses import dataclass
 
 from bdstyler.core.menu_scaling import scaled_menu
 from bdstyler.core.page_layout import finish, grid
-from bdstyler.core.thumbnail_area import fitting_size, thumbnail_layout
+from bdstyler.core.thumbnail_area import fitting_size, label_room, thumbnail_layout
 from bdstyler.i18n import tr
 from bdstyler.models import (
     ELLIPSIS,
@@ -285,8 +285,7 @@ def _label_size(cell: Rect, style: ButtonStyle, thumbnails: bool) -> int:
     """
     size = _LABEL_SIZE if cell.height >= _LOW_CELL else _SMALL_LABEL_SIZE
     if thumbnails:
-        room = thumbnail_layout(cell.width, cell.height, style).label.height
-        size = min(size, fitting_size(room))
+        size = min(size, fitting_size(label_room(cell.width, cell.height, style)))
     return max(1, size)
 
 
