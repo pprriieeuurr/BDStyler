@@ -23,7 +23,7 @@ from PySide6.QtGui import QFileOpenEvent
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import __version__, i18n
-from bdstyler.burn.system_tool import restore_library_path
+from bdstyler.burn.system_tool import restore_library_path, restore_qt_paths
 from bdstyler.core import logs, recovery
 from bdstyler.core.settings import SettingsStore, config_dir
 from bdstyler.core.user_templates import TemplateStore, is_template_file
@@ -167,10 +167,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     restore_library_path()  # before ffmpeg or any other program is started
     args = list(sys.argv if argv is None else argv)
     wanted, report = self_test_target(args)
-    if wanted:
-        return run_self_test(create_application(args[:1]), report)
     already = QApplication.instance() is not None
-    app = create_application(args)
+    app = create_application(args[:1] if wanted else args)
+    restore_qt_paths()  # not before: Qt reads them as its application is made
+    if wanted:
+        return run_self_test(app, report)
     # Qt takes its own options out of the arguments ("-platform xcb", "-style fusion"): the
     # value of one of them is not a project to open. An application made before this call
     # (the tests) took nothing of ``args``.

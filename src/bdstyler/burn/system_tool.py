@@ -21,8 +21,10 @@ reach it — an interrupted burn loses the disc.
 A packaged BDStyler runs with its own libraries ahead of those of the system (PyInstaller:
 ``LD_LIBRARY_PATH``, ``QT_PLUGIN_PATH``…). A program of the system that inherited them — K3b is
 a Qt program too — would load libraries that are not its own: :func:`system_environment` gives
-it the environment without them. The path of the libraries is also taken off the process itself
-as it starts (:func:`restore_library_path`), for every other program: ffmpeg first.
+it the environment without them. They are also taken off the process itself, for every other
+program: the path of the libraries as it starts (:func:`restore_library_path`, ffmpeg first),
+those of Qt once the window has its application (:func:`restore_qt_paths`, the file manager and
+the browser).
 
 The commands are built in a pure way, and the tests replace the search of the programs and
 their start: nothing here needs a drive. No Qt import.
@@ -55,6 +57,7 @@ __all__ = [
     "handed_over",
     "missing_tool_hint",
     "restore_library_path",
+    "restore_qt_paths",
     "start_burn",
     "system_environment",
     "terminal_script",
@@ -267,15 +270,39 @@ def restore_library_path(
     starts as a first one does.
     """
     env = os.environ if environ is None else environ
-    before = env.get("LD_LIBRARY_PATH")
-    kept = system_environment(env, bundle=bundle).get("LD_LIBRARY_PATH")
-    if kept == before:
-        return
-    if kept is None:
-        del env["LD_LIBRARY_PATH"]
+    if _give_back(env, "LD_LIBRARY_PATH", bundle=bundle):
+        env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+
+
+def restore_qt_paths(
+    environ: MutableMapping[str, str] | None = None, *, bundle: str | None = None
+) -> None:
+    """Takes the folders of a packaged BDStyler off ``QT_PLUGIN_PATH`` and ``QML2_IMPORT_PATH``,
+    for the whole process.
+
+    PyInstaller points them inside the application as it starts, and every program started
+    afterwards would inherit them. A Qt program of the system (a file manager, a browser) would
+    then look for its plugins among BDStyler's first, made for another build of Qt, and might
+    not start. Call it only once the ``QApplication`` exists: Qt has read the folders by then
+    and keeps them. ``environ`` and ``bundle`` as for :func:`restore_library_path`.
+    """
+    env = os.environ if environ is None else environ
+    for name in ("QT_PLUGIN_PATH", "QML2_IMPORT_PATH"):
+        _give_back(env, name, bundle=bundle)
+
+
+def _give_back(env: MutableMapping[str, str], name: str, *, bundle: str | None) -> bool:
+    """Gives ``name`` in ``env`` the value that a program of the system gets
+    (:func:`system_environment`); ``True`` if that changed it.
+    """
+    value = system_environment(env, bundle=bundle).get(name)
+    if value == env.get(name):
+        return False
+    if value is None:
+        del env[name]
     else:
-        env["LD_LIBRARY_PATH"] = kept
-    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        env[name] = value
+    return True
 
 
 def _inside(entry: str, root: str) -> bool:

@@ -25,6 +25,7 @@ from bdstyler.burn.system_tool import (
     find_burn_tool,
     missing_tool_hint,
     restore_library_path,
+    restore_qt_paths,
     start_burn,
     system_environment,
     terminal_script,
@@ -267,6 +268,29 @@ class TestLibraryPath:
         )
         # the second one: a BDStyler among these programs sets its libraries up again
         assert seen.stdout.splitlines() == [str(before or None), "1"]
+
+
+class TestQtPaths:
+    """``QT_PLUGIN_PATH`` and ``QML2_IMPORT_PATH``, taken off the process once Qt has read them."""
+
+    BUNDLE = os.path.join(os.sep, "opt", "bdstyler", "_internal")
+
+    def test_only_the_paths_of_qt_lose_the_folders_of_bdstyler(self) -> None:
+        system = os.path.join(os.sep, "usr", "lib", "qt6", "plugins")
+        plugins = os.path.join(self.BUNDLE, "PySide6", "Qt", "plugins")
+        environ = {
+            "QT_PLUGIN_PATH": os.pathsep.join([plugins, system]),
+            "QML2_IMPORT_PATH": os.path.join(self.BUNDLE, "PySide6", "Qt", "qml"),
+            "PATH": self.BUNDLE,
+        }
+        restore_qt_paths(environ, bundle=self.BUNDLE)
+        # and nothing for PyInstaller: a BDStyler points these inside itself at each start
+        assert environ == {"QT_PLUGIN_PATH": system, "PATH": self.BUNDLE}
+
+    def test_from_the_sources_nothing_changes(self) -> None:
+        environ = {"QT_PLUGIN_PATH": self.BUNDLE}
+        restore_qt_paths(environ, bundle="")
+        assert environ == {"QT_PLUGIN_PATH": self.BUNDLE}
 
 
 class TestStart:

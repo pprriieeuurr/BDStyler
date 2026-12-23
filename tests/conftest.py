@@ -363,11 +363,14 @@ def language() -> Iterator[None]:
 def packaged(monkeypatch: pytest.MonkeyPatch) -> str:
     """The environment that the start of a packaged BDStyler leaves; returns its folder.
 
-    PyInstaller puts the folder of its libraries in ``LD_LIBRARY_PATH``.
+    PyInstaller puts the folder of its libraries in ``LD_LIBRARY_PATH``, and its hook for
+    PySide6 points ``QT_PLUGIN_PATH`` and ``QML2_IMPORT_PATH`` inside it.
     """
     bundle = os.path.join(os.sep, "opt", "bdstyler", "_internal")
     monkeypatch.setattr(sys, "_MEIPASS", bundle, raising=False)
     monkeypatch.setenv("LD_LIBRARY_PATH", bundle)
+    monkeypatch.setenv("QT_PLUGIN_PATH", os.path.join(bundle, "PySide6", "Qt", "plugins"))
+    monkeypatch.setenv("QML2_IMPORT_PATH", os.path.join(bundle, "PySide6", "Qt", "qml"))
     # The application sets it as it starts: setting it here makes it go away with the test.
     monkeypatch.setenv("PYINSTALLER_RESET_ENVIRONMENT", "0")
     return bundle

@@ -11,7 +11,7 @@ import os
 import subprocess
 import sys
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -21,6 +21,7 @@ import shiboken6
 from PySide6.QtCore import (
     QCoreApplication,
     QMessageLogContext,
+    QProcess,
     QtMsgType,
     QTranslator,
     QUrl,
@@ -265,6 +266,20 @@ def run(
     i18n.install(language)
 
 
+#: The search paths of Qt that PyInstaller points inside a packaged BDStyler.
+QT_PATHS = ("QT_PLUGIN_PATH", "QML2_IMPORT_PATH")
+
+
+def given_by_qt(*names: str) -> str:
+    """What a program that Qt starts, as it does the file manager and the browser, finds in
+    the variables ``names``.
+    """
+    process = QProcess()
+    process.start(sys.executable, ["-c", f"import os; print(*map(os.environ.get, {names!r}))"])
+    assert process.waitForFinished(60_000) and process.exitCode() == 0
+    return bytes(process.readAllStandardOutput().data()).decode("utf-8").strip()
+
+
 def saved_project(path: Path) -> Path:
     """A project file whose opening asks nothing (no video to look for)."""
     project = Project.new()
@@ -398,6 +413,44 @@ class TestMain:
         monkeypatch.setattr(app_module, "run_self_test", self_test)
         assert main(["bdstyler", "--self-test"]) == 0
         assert seen == [None]  # before it asks ffmpeg for its version
+
+    def test_a_packaged_application_keeps_its_qt_folders_from_what_it_opens(
+        self,
+        run: Callable[..., tuple[int, Run]],
+        packaged: str,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        create, loop = app_module.create_application, app_module.run_event_loop  # the run's
+        read_by_qt: list[str | None] = []
+        opened: list[str] = []
+
+        def creating(argv: Sequence[str] | None = None) -> QApplication:
+            read_by_qt.extend(os.environ.get(name) for name in QT_PATHS)
+            return create(argv)
+
+        def opening(app: QApplication) -> int:
+            opened.append(given_by_qt(*QT_PATHS))  # as from the running window
+            return loop(app)
+
+        monkeypatch.setattr(app_module, "create_application", creating)
+        monkeypatch.setattr(app_module, "run_event_loop", opening)
+        code, _ = run()
+        assert code == 7
+        assert None not in read_by_qt  # Qt reads them as its application is made
+        assert opened == ["None None"]
+
+    def test_the_self_test_of_a_packaged_application_runs_without_them_too(
+        self, qapp: QApplication, packaged: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        seen: list[str] = []
+
+        def self_test(app: QApplication, report: Path | None) -> int:
+            seen.append(given_by_qt(*QT_PATHS))
+            return 0
+
+        monkeypatch.setattr(app_module, "run_self_test", self_test)
+        assert main(["bdstyler", "--self-test"]) == 0
+        assert seen == ["None None"]  # it loads the plugins of BDStyler as the window does
 
 
 def test_the_value_of_an_option_of_qt_is_not_a_project(tmp_path: Path) -> None:

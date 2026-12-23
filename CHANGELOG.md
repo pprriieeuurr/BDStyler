@@ -28,6 +28,10 @@ warning of the [README](README.md)).
   (``version `GLIBCXX_3.4.32' not found``, for instance): no video could be read, in the window or by
   `bdstyler-cli`. The folder that the release notes had you make to get around it is no longer needed:
   you can empty the **ffmpeg and ffprobe folder** of **File → Preferences**.
+* **The Linux packages no longer send the programs they open to BDStyler's Qt plugins.** The browser and
+  the file manager opened from the window received `QT_PLUGIN_PATH` and `QML2_IMPORT_PATH` pointing
+  inside BDStyler: one made with a recent Qt could load BDStyler's plugins in place of its own and not
+  start.
 
 ## 2.1.1 — 2026-12-23
 
