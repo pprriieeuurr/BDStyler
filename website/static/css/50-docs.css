@@ -186,7 +186,7 @@ kbd { padding: 7px 13px 5px; border: 3px solid currentColor; border-bottom-width
 .prose li::marker { color: var(--blue); font-weight: 700; }
 .prose li > p { margin-bottom: 8px; }
 .prose li > ul, .prose li > ol { margin: 6px 0; }
-.prose code { padding: 2px 6px; border-radius: 4px; background: var(--sky); font: 500 .92em/1.5 ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace; overflow-wrap: anywhere; }
+.prose code { padding: 2px 6px; border-radius: 4px; background: var(--sky); font: 500 .92em/1.5 var(--typed); overflow-wrap: anywhere; }
 .prose a code { color: inherit; }
 .prose pre { padding: 16px 18px; border-radius: 6px; background: var(--ink); color: #fff; overflow: auto; }
 .prose pre code { padding: 0; background: none; font-size: 15px; line-height: 1.6; overflow-wrap: normal; white-space: pre; }
@@ -212,6 +212,8 @@ kbd { padding: 7px 13px 5px; border: 3px solid currentColor; border-bottom-width
 .alert { padding: 15px 20px; background: var(--sky); font-size: 17px; line-height: 1.5; }
 .alert p, .alert ul, .prose .alert > * { margin: 0 0 8px; }
 .prose .alert > :last-child { margin-bottom: 0; }
+/* A command to copy whole: nothing of it is out of sight, a click selects it. */
+.alert pre code { overflow-wrap: anywhere; white-space: pre-wrap; -webkit-user-select: all; user-select: all; }
 .alert-title { font-weight: 800; }
 .alert-tip { background: var(--yellow); }
 .alert-tip a, .alert-tip a:hover { color: var(--ink); }

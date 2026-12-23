@@ -2496,7 +2496,7 @@ msgid ""
 msgstr ""
 "{failure} Non è stato scritto nient'altro e il masterizzatore indica il "
 "disco ancora vergine, ma nelle prove un BD-R masterizzato di nuovo dopo un "
-"errore simile non si è riletto: usate piuttosto un disco nuovo."
+"errore simile non si è riletto: usa piuttosto un disco nuovo."
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
@@ -4739,10 +4739,10 @@ msgstr ""
 "allo stesso livello, {target:g} LUFS (EBU R128), con picchi sotto {peak:g} "
 "dBTP: l'audio viene prima misurato per intero, poi scritto con un guadagno "
 "costante, senza toccarne la dinamica. Una traccia AC-3 che sarebbe copiata "
-"viene codificata di nuovo, con una piccola perdita; un audio di cui "
-"conservate l'originale (DTS, LPCM, AC-3 mantenuto) non viene mai toccato, e "
-"il disco non è allora uniforme per quell'audio. La compilazione richiede più "
-"tempo. Livello verificato con una misura software (ebur128, circa 1 LU), mai "
+"viene codificata di nuovo, con una piccola perdita; un audio di cui conservi "
+"l'originale (DTS, LPCM, AC-3 mantenuto) non viene mai toccato, e il disco "
+"non è allora uniforme per quell'audio. La compilazione richiede più tempo. "
+"Livello verificato con una misura software (ebur128, circa 1 LU), mai "
 "provato su un lettore: ciò che si sente dipende dal downmix stereo, dal "
 "controllo di dinamica e dal volume del lettore."
 
@@ -5171,8 +5171,8 @@ msgid ""
 "Le son d'origine gardé de « {name} » en prend {rate} : repassez ces pistes "
 "en AC-3 dans le panneau du titre pour laisser plus de place à l'image."
 msgstr ""
-"L'audio originale mantenuto di «{name}» occupa {rate}: riportate queste "
-"tracce in AC-3 nel pannello del titolo per lasciare più spazio all'immagine."
+"L'audio originale mantenuto di «{name}» occupa {rate}: riporta queste tracce "
+"in AC-3 nel pannello del titolo per lasciare più spazio all'immagine."
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
@@ -6981,10 +6981,10 @@ msgstr "Modalità &simulazione (telecomando)"
 
 #: bdstyler/gui/actions.py
 msgid ""
-"Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+"Flèches : naviguer · Entrée : valider · Début : Top Menu · Pg préc. / Pg "
 "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
 msgstr ""
-"Frecce: navigare · Invio: confermare · Inizio: Top Menu · Pag↑ / Pag↓: "
+"Frecce: navigare · Invio: confermare · Home: Top Menu · Pag↑ / Pag↓: "
 "capitoli · Fine: fine del titolo · F5: tornare alla modifica"
 
 #: bdstyler/gui/actions.py
@@ -8778,10 +8778,10 @@ msgstr "Nome del titolo:"
 
 #: bdstyler/gui/main_window.py
 msgid ""
-"F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : "
+"F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : "
 "chapitres · Fin : fin du titre"
 msgstr ""
-"F5: modifica · frecce, Invio · Inizio: Top Menu · Pag↑/↓: capitoli · Fine: "
+"F5: modifica · frecce, Invio · Home: Top Menu · Pag↑/↓: capitoli · Fine: "
 "fine del titolo"
 
 #: bdstyler/gui/main_window.py
@@ -8870,13 +8870,12 @@ msgstr ""
 "{name}"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid ""
-"Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
-msgstr "Pag↑ / Pag↓: capitoli · Fine: fine del titolo · Inizio: Top Menu"
+msgid "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Début : Top Menu"
+msgstr "Pag↑ / Pag↓: capitoli · Fine: fine del titolo · Home: Top Menu"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid "Origine : Top Menu"
-msgstr "Inizio: Top Menu"
+msgid "Début : Top Menu"
+msgstr "Home: Top Menu"
 
 #: bdstyler/gui/menu_raster.py
 msgid "La rasterisation nécessite une QGuiApplication (polices, dessin)."

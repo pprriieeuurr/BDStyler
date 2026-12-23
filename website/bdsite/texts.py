@@ -13,6 +13,8 @@ _LINK = re.compile(r"\]\(([^)\s]+)\)")
 _CODE = re.compile(r"`([^`]+)`")
 #: Texts that are the same in every language, and are not compared.
 FREE = ("common.months", "tutorials.count_words")
+#: Keys whose text is not translated: a command to copy, the name of a defect.
+SAME = ("command", "until")
 
 
 def differences(english: Any, other: Any, key: str = "") -> Iterator[str]:
@@ -39,6 +41,9 @@ def differences(english: Any, other: Any, key: str = "") -> Iterator[str]:
             return
         for index, (one, two) in enumerate(zip(english, other, strict=True)):
             yield from differences(one, two, f"{key}[{index}]")
+    elif key.rpartition(".")[2] in SAME:
+        if english != other:
+            yield f"{key}: not the same as in English"
     elif isinstance(english, str):
         for name, pattern in (("values", _VALUE), ("links", _LINK), ("code", _CODE)):
             if sorted(pattern.findall(english)) != sorted(pattern.findall(other)):

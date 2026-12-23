@@ -16,7 +16,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.1.1.** New since 2.0: templates can keep pictures and musics as links to their files
+> **Version 2.1.2.** New since 2.0: templates can keep pictures and musics as links to their files
 > ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)), and the command line makes a project from a template and videos
 > ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)).
 > Since 2.0: a new interface (one window in place of the two of 1.x), dark or light as you
@@ -278,11 +278,13 @@ until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only c
   unzip anywhere: start `BDStyler.exe`.
 * **macOS**: open the disk image and drag BDStyler to Applications; `.bdstyler` projects and `.bdtemplate`
   templates then open with it.
-* **Linux**: `sudo apt install ./bdstyler_<version>_amd64.deb` adds BDStyler to the menu and the
-  `bdstyler` and `bdstyler-cli` commands, with ffmpeg (recommended by the package), and tells the file
-  manager that BDStyler opens `.bdstyler` projects and `.bdtemplate` templates. Elsewhere, unpack the
-  archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
-  desktop.
+* **Linux**: `sudo apt install ./bdstyler_<version>_amd64.deb ffmpeg` installs ffmpeg and BDStyler, with
+  its entry in the menu and the `bdstyler` and `bdstyler-cli` commands, and tells the file manager that
+  BDStyler opens `.bdstyler` projects and `.bdtemplate` templates. Elsewhere, unpack the archive and start
+  `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your desktop. **On most
+  recent Linux systems, BDStyler reads no video** until you do
+  [one more step](docs/user-guide/en/02-installing.md#linux): its packages make the ffmpeg of the system
+  load the libraries of BDStyler, which are older.
 * **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases since 0.7.0):
   a disc of the videos of the phone, and, from 0.17.0 on, an **editor of `.bdstyler` projects**. For a quick disc, choose up
   to 8 videos and a template, change the name of the disc and the texts of its menus: the phone compiles

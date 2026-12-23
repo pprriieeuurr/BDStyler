@@ -27,7 +27,7 @@ the fonts of Google Fonts.
 | `static/css`, `static/js` | The styles, put together in one file, and the scripts. The pages can be read, and everything downloaded, without a script. |
 | `static/img/<language>/` | The pictures whose words matter; `static/img/all/` has the others. |
 | `data/` | The icons, the packages of the fonts, and a release for the previews (what `release.slim(release.fetch())` gives, in `bdsite/release.py`). |
-| `bdsite/` | The program: `site.py` (pages, addresses, texts), `markdown.py` (the converter), `layout.py` (what the pages share), `pages/` (each kind of page), `check.py` (the checks). |
+| `bdsite/` | The program: `site.py` (pages, addresses, texts), `markdown.py` (the converter), `layout.py` (what the pages share), `pages/` (each kind of page), `defects.py` (the defects that the site warns about), `check.py` (the checks). |
 | `tools/` | The two programs that make the pictures, run by hand. |
 
 The documentation is not here: the site shows [`docs/`](../docs/README.md) as it is.
@@ -45,6 +45,21 @@ names the current version. **Nothing on the site may promise more than
 [what was tried](../docs/advanced-guide/10-compatibility-and-limits.md).**
 
 The register is the one of the guides: French « vous », German “Sie”, Spanish “tú”, Italian “tu”.
+
+## Warning about a defect
+
+A text that is there because of a defect of BDStyler has `until = "<name of the defect>"`: a step of the
+installation, a question, or a table that its page can do without and reads with `.get`, as
+`[download.defect_linux]`. `bdsite/defects.py` gives, for each defect, the first version that does not have
+it, empty as long as there is none. The site leaves these texts out by itself once it offers that version or
+a later one; `tests/website` builds the pages with them and without them.
+
+The commit that corrects a defect writes this version there, and replaces what the documentation says about
+the defect (the guide, the known limits, the README of the repository) by one sentence for those who still
+have an older version: "Before X.Y.Z, BDStyler cannot use the ffmpeg of most recent Linux systems". The
+documentation goes online with that commit, before the release is out: name the version, not "the latest one".
+`tests/website` checks that one does not go without the other, and fails when the application no longer has a
+defect that the site still warns about.
 
 ## Writing a tutorial
 

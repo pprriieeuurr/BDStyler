@@ -18,7 +18,7 @@ Une série, une formation, les matchs d'une saison : quand des vidéos du même 
 `Episode 1`, `Episode 2`, et ainsi de suite. Inutile de mettre un zéro devant : BDStyler range bien `Episode 2` avant `Episode 10`. La vidéo en plus s'appelle `Making of`, pour qu'elle vienne en dernier.
 
 > [!TIP]
-> Écrivez bien `Episode` sans accent dans le nom des fichiers. BDStyler range les lettres accentuées après toutes les autres : avec `Épisode`, le making of passerait devant.
+> Écrivez bien `Episode` sans accent dans le nom des fichiers. Jusqu'à la version 2.1.2 incluse, BDStyler range les lettres accentuées après toutes les autres : avec `Épisode`, le making of passerait devant.
 
 ## 2. Créez le projet et ajoutez tout
 

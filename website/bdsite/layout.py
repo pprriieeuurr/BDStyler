@@ -307,8 +307,7 @@ def after_download(view: View) -> str:
     parts = []
     for system in ("windows", "macos", "linux", "android"):
         steps = "".join(
-            f"<li><h3>{view.md(step['title'])}</h3><p>{view.md(step['text'])}</p>"
-            f"{command(view, step['command']) if step.get('command') else ''}</li>"
+            f"<li><h3>{view.md(step['title'])}</h3>{step_body(view, step)}</li>"
             for step in view.each(f"install.{system}.steps")
         )
         parts.append(f'<ol class="steps" data-system="{system}" hidden>{steps}</ol>')
@@ -320,6 +319,16 @@ def after_download(view: View) -> str:
 {"".join(parts)}
 <p class="after-more"><a href="{more}">{view.t("get.after_more")}</a></p>
 </dialog>"""
+
+
+def step_body(view: View, step: dict[str, str]) -> str:
+    """What a step of the installation tells: its text, a command to copy, what comes after it."""
+    parts = [f"<p>{view.md(step['text'])}</p>"]
+    if "command" in step:
+        parts.append(command(view, step["command"]))
+    if "then" in step:
+        parts.append(f"<p>{view.md(step['then'])}</p>")
+    return "".join(parts)
 
 
 def command(view: View, text: str) -> str:

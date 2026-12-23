@@ -169,3 +169,5 @@ def test_what_is_read_together_stays_on_one_line() -> None:
     assert polish("en")("5 GB, ✓ ↻ ⚠ ✗, an LG BD350 › x") == (
         "5\u00a0GB, ✓\u00a0↻\u00a0⚠\u00a0✗, an LG\u00a0BD350\u00a0› x"
     )
+    html = converter(typography=polish("en")).convert("Is **? not analyzed** or ✓ and so on.").html
+    assert html == "<p>Is <strong>?\u00a0not analyzed</strong> or ✓ and so on.</p>"
