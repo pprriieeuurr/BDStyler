@@ -66,7 +66,7 @@
     <string name="licences_back">Volver</string>
     <string name="licences_none">Esta versión de la aplicación no tiene archivos de licencias.</string>
     <string name="projects_title">Proyectos</string>
-    <string name="projects_explanation">Cree o modifique un proyecto .bdstyler, el mismo archivo que en un ordenador: cambie sus menús, títulos y ajustes, guárdelo y compílelo.</string>
+    <string name="projects_explanation">Crea o modifica un proyecto .bdstyler, el mismo archivo que en un ordenador: cambia sus menús, títulos y ajustes, guárdalo y compílalo.</string>
     <string name="projects_open">Abrir un proyecto…</string>
     <string name="projects_new">Nuevo proyecto…</string>
     <string name="projects_new_title">Nuevo proyecto</string>
@@ -99,10 +99,10 @@
     <string name="editor_deselect">Volver al menú</string>
     <string name="editor_move_up">Subir</string>
     <string name="editor_move_down">Bajar</string>
-    <string name="editor_canvas_hint">Toque un elemento para seleccionarlo; luego arrástrelo para moverlo, o su esquina para cambiar su tamaño.</string>
+    <string name="editor_canvas_hint">Toca un elemento para seleccionarlo; luego arrástralo para moverlo, o su esquina para cambiar su tamaño.</string>
     <string name="editor_no_menu">Este proyecto no tiene ningún menú.</string>
     <string name="editor_missing_title">Archivos no encontrados</string>
-    <string name="editor_missing_hint">Cópielos en el teléfono y búsquelos: vale un archivo del mismo nombre, y el proyecto conserva la ruta que lee el ordenador.</string>
+    <string name="editor_missing_hint">Cópialos en el teléfono y búscalos: vale un archivo del mismo nombre, y el proyecto conserva la ruta que lee el ordenador.</string>
     <string name="editor_find_files">Buscarlos en este teléfono</string>
     <string name="editor_used_by">Usado por %1$s</string>
     <string name="menu_title">Menú</string>
@@ -169,7 +169,7 @@
     <string name="button_no_thumbnail">(ninguna: solo texto)</string>
     <string name="button_thumbnail_time">Momento de la imagen</string>
     <string name="titles_add_videos">Añadir vídeos</string>
-    <string name="titles_none">Todavía no hay títulos: añada vídeos.</string>
+    <string name="titles_none">Todavía no hay títulos: añade vídeos.</string>
     <string name="title_choose_video">Elegir el vídeo…</string>
     <string name="title_encoding">Codificación</string>
     <string name="title_deinterlace">Desentrelazado</string>
@@ -226,7 +226,7 @@
     <string name="disc_normalize_loudness_hint">Lleva todo sonido codificado al mismo nivel, -23 LUFS (EBU R128). Un sonido conservado tal cual nunca se toca, y una pista AC-3 que se copiaría se codifica de nuevo. Verificado con una medición por software (alrededor de 1 LU), aún no probado en un reproductor. La compilación tarda más.</string>
     <string name="disc_first_play">Al iniciar el disco</string>
     <string name="disc_colors">Colores</string>
-    <string name="disc_colors_hint">Toque un color para sustituirlo en todos los menús.</string>
+    <string name="disc_colors_hint">Toca un color para sustituirlo en todos los menús.</string>
     <string name="disc_problems">Problemas</string>
     <string name="disc_no_problem">No se ha encontrado ningún problema.</string>
     <string name="disc_check">Comprobar</string>
