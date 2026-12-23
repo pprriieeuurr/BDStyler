@@ -10,6 +10,17 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.4.10 — 2026-12-23
+
+A fix of 2.1.2 for those who stay on 1.4: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). The project file and the
+`.bdtemplate` file do not change, and the discs are the same.
+
+### Fixed
+
+* **The last lines of a very long file name are no longer cut** when another title is chosen in a narrow
+  panel.
+
 ## 1.4.9 — 2026-12-23
 
 The fixes for those who stay on 1.4: the line receives the fixes of the later versions until
@@ -806,7 +817,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-149)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1410)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1125,7 +1136,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-149)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1410)).
 
 ## 1.1.3 — 2026-12-11
 
