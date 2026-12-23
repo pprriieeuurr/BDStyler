@@ -2060,7 +2060,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
     def _simulation_keys(self) -> str:
         """The keys of the remote, which the status bar says when the simulation starts."""
         return tr(
-            "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+            "F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : chapitres · "
             "Fin : fin du titre"
         )
 

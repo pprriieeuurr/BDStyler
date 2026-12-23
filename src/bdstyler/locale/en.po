@@ -6366,7 +6366,7 @@ msgstr "Si&mulation mode (remote control)"
 
 #: bdstyler/gui/actions.py
 msgid ""
-"Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+"Flèches : naviguer · Entrée : valider · Début : Top Menu · Pg préc. / Pg "
 "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
 msgstr ""
 "Arrows: navigate · Enter: activate · Home: Top Menu · PgUp / PgDn: chapters "
@@ -8141,7 +8141,7 @@ msgstr "Title name:"
 
 #: bdstyler/gui/main_window.py
 msgid ""
-"F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : "
+"F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : "
 "chapitres · Fin : fin du titre"
 msgstr ""
 "F5: editing · arrows, Enter · Home: Top Menu · PgUp/PgDn: chapters · End: "
@@ -8230,12 +8230,11 @@ msgstr ""
 "{name}"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid ""
-"Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
+msgid "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Début : Top Menu"
 msgstr "PgUp / PgDn: chapters · End: end of the title · Home: Top Menu"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid "Origine : Top Menu"
+msgid "Début : Top Menu"
 msgstr "Home: Top Menu"
 
 #: bdstyler/gui/menu_raster.py
