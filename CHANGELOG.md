@@ -13,9 +13,9 @@ warning of the [README](README.md)).
 
 ## Unreleased
 
-Fixes of 2.1.3 and 2.2.0 for those who stay on 2.0: the line receives the fixes of the later versions until
-2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). The project file and the
-`.bdtemplate` file do not change.
+The fixes of 2.1.3, and one more, for those who stay on 2.0: the line receives the fixes of the later
+versions until 2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). The project
+file and the `.bdtemplate` file do not change.
 
 ### Fixed
 
@@ -35,7 +35,7 @@ Fixes of 2.1.3 and 2.2.0 for those who stay on 2.0: the line receives the fixes 
   Page keys have one name everywhere, **RePág** and **AvPág**. Fifteen Spanish texts, seven of them on
   Android, and three Italian ones now address the user as all the others do. Two words were wrong in Spanish,
   and one in German.
-* **A picture whose path holds a null character no longer stops the drawing of a menu** (a fix of 2.2.0).
+* **A picture whose path holds a null character no longer stops the drawing of a menu.**
   Only a project file edited by hand can hold such a path. Drawing a menu with a picture of that path
   stopped with an error (`ValueError: stat: embedded null character in path`); the picture is now treated as
   a file that is missing.
