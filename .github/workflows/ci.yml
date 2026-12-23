@@ -17,8 +17,9 @@
 # * "app": on each system and architecture, builds the standalone application with
 #   tools/build_app.py (PyInstaller), which checks it by starting it (--self-test) and its
 #   command line (bdstyler-cli), makes its packages with tools/package_app.py, then installs them
-#   and starts the installed application and command line (on Linux, also on a clean Debian, in
-#   a container). The packages are kept 14 days as artifacts of the run. The macOS applications
+#   and starts the installed application and command line (on Linux, also in clean containers,
+#   Debian and for x64 Ubuntu, where a disc is compiled with the ffmpeg of the system). The
+#   packages are kept 14 days as artifacts of the run. The macOS applications
 #   are built with Python 3.14 and an older Qt for Python (constraints-macos.txt), the last whose
 #   macOS wheels accept macOS 13; no runner has a macOS that old, so the build checks instead
 #   that neither Qt, nor Python, nor another library of the bundle asks for a newer one.
@@ -193,7 +194,9 @@ jobs:
           - { target: macos-x64, os: macos-15-intel, python: "3.14", constraints: constraints-macos.txt }
           # Linux: the application needs a C library at least as recent as the build machine's
           # (Qt for Python's wheels ask for 2.34 on x64, 2.39 on arm64).
-          - { target: linux-x64, os: ubuntu-22.04, python: "3.15", constraints: constraints.txt, clean: "debian:12 ubuntu:26.04" }
+          # The Ubuntu images have libraries newer than the build machine's: a library path of
+          # BDStyler that reaches ffmpeg shows there, not in debian:12.
+          - { target: linux-x64, os: ubuntu-22.04, python: "3.15", constraints: constraints.txt, clean: "debian:12 ubuntu:24.04 ubuntu:26.04" }
           - { target: linux-arm64, os: ubuntu-24.04-arm, python: "3.15", constraints: constraints.txt, clean: "debian:13" }
     steps:
       - uses: actions/checkout@v7
@@ -290,16 +293,37 @@ jobs:
           # 2026-12-16 ("unauthorized: incorrect username or password"): with them, even the
           # pull of a public image fails; without them, it works.
           docker logout || true
+          # The project that each container compiles, made here: they have no Python, and this
+          # line has no "bdstyler-cli new". The movie template on a film of 6 s, which each
+          # container makes next to its copy of the project, with the chapters of its six buttons.
+          python -c '
+          from pathlib import Path
+          from bdstyler.core.project_io import save_project
+          from bdstyler.core.slots import even_chapters
+          from bdstyler.core.templates import build_template
+          project = build_template("movie")
+          project.titles[0].source_path = Path("film.mkv").resolve()
+          project.titles[0].chapters = even_chapters(6000, 6)
+          save_project(project, "disc.bdstyler")
+          '
           for image in $IMAGES; do
             echo "== $image"
             rm -f self-test-clean.json
             docker run --rm -v "$PWD:/w" -w /w -e XVFB_SCREEN "$image" bash -eo pipefail -c '
               apt-get update -qq
-              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./packages/bdstyler_*.deb xvfb xauth > /dev/null
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ./packages/bdstyler_*.deb ffmpeg xvfb xauth > /dev/null
               xvfb-run -a -s "$XVFB_SCREEN" bdstyler --self-test /w/self-test-clean.json || true
               bdstyler-cli --version
+              # a disc from a video with the ffmpeg of the system, which must load its own libraries
+              cp /w/disc.bdstyler /tmp/
+              cd /tmp
+              ffmpeg -v error -f lavfi -i testsrc2=size=640x360:rate=24:duration=6 -f lavfi -i sine=duration=6 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest film.mkv
+              bdstyler-cli compile disc.bdstyler --out disc --draft
             '
             python tools/build_app.py --judge self-test-clean.json
+            # the window too has a working ffmpeg: the judge only says what it found
+            grep -qF "✓ ffmpeg " self-test-clean.json
+            grep -qF "✓ ffprobe " self-test-clean.json
           done
 
       - name: Keep the logs of a failed build
