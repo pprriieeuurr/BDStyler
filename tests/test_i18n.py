@@ -366,8 +366,8 @@ FORMAL_REGISTER = {
     "it": (
         r"\b(voi|avete|inserite|estraete|estraetelo|rimettete|rimettetelo|ripetete|aprite"
         r"|cancellate|cancellatela|compilate|avviate|spuntate|verificatelo|riavviate|scegliete"
-        r"|chiudete|attendete|aspettate|premete|controllate|riprovate)\b",
-        r"(?:Masterizzate|Salvate|Usate)\b",
+        r"|chiudete|attendete|aspettate|premete|controllate|riprovate|di cui conservate)\b",
+        r"(?:Masterizzate|Salvate|[Uu]sate|[Rr]iportate)\b",
     ),
 }
 

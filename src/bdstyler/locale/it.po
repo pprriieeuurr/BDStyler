@@ -1915,7 +1915,7 @@ msgid ""
 msgstr ""
 "{failure} Non è stato scritto nient'altro e il masterizzatore indica il "
 "disco ancora vergine, ma nelle prove un BD-R masterizzato di nuovo dopo un "
-"errore simile non si è riletto: usate piuttosto un disco nuovo."
+"errore simile non si è riletto: usa piuttosto un disco nuovo."
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
@@ -3557,10 +3557,10 @@ msgstr ""
 "allo stesso livello, {target:g} LUFS (EBU R128), con picchi sotto {peak:g} "
 "dBTP: l'audio viene prima misurato per intero, poi scritto con un guadagno "
 "costante, senza toccarne la dinamica. Una traccia AC-3 che sarebbe copiata "
-"viene codificata di nuovo, con una piccola perdita; un audio di cui "
-"conservate l'originale (DTS, LPCM, AC-3 mantenuto) non viene mai toccato, e "
-"il disco non è allora uniforme per quell'audio. La compilazione richiede più "
-"tempo. Livello verificato con una misura software (ebur128, circa 1 LU), mai "
+"viene codificata di nuovo, con una piccola perdita; un audio di cui conservi "
+"l'originale (DTS, LPCM, AC-3 mantenuto) non viene mai toccato, e il disco "
+"non è allora uniforme per quell'audio. La compilazione richiede più tempo. "
+"Livello verificato con una misura software (ebur128, circa 1 LU), mai "
 "provato su un lettore: ciò che si sente dipende dal downmix stereo, dal "
 "controllo di dinamica e dal volume del lettore."
 
@@ -3942,8 +3942,8 @@ msgid ""
 "Le son d'origine gardé de « {name} » en prend {rate} : repassez ces pistes "
 "en AC-3 dans le panneau du titre pour laisser plus de place à l'image."
 msgstr ""
-"L'audio originale mantenuto di «{name}» occupa {rate}: riportate queste "
-"tracce in AC-3 nel pannello del titolo per lasciare più spazio all'immagine."
+"L'audio originale mantenuto di «{name}» occupa {rate}: riporta queste tracce "
+"in AC-3 nel pannello del titolo per lasciare più spazio all'immagine."
 
 #: bdstyler/core/pipeline.py
 #, python-brace-format
