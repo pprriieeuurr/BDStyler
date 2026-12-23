@@ -38,7 +38,7 @@ Le menu principal s'ouvre au milieu de la fenêtre. À gauche se trouvent les me
 
 ![La liste des vidéos : le film et deux bonus à leur place, le troisième encore à choisir](first-disc-titles)
 
-BDStyler examine aussitôt chaque vidéo. **à convertir** est ce que vous verrez le plus souvent, et c'est une bonne nouvelle : BDStyler s'en chargera tout seul.
+BDStyler examine aussitôt chaque vidéo. Le plus souvent, vous lirez **à convertir**, et c'est une bonne nouvelle : BDStyler s'en chargera tout seul.
 
 > [!TIP]
 > N'ajoutez pas ici tous les fichiers d'un coup. Ils rempliraient les emplacements dans l'ordre de leurs noms, et « Bonus… » passe avant « Film des vacances ».
@@ -55,12 +55,12 @@ Appuyez sur **Ctrl+S** et enregistrez le projet à côté de vos vidéos. Recomm
 
 ![Le titre du menu est sélectionné, et son texte se tape à droite](first-disc-text)
 
-Une erreur ? **Ctrl+Z** l'annule, aussi loin que vous voulez.
+Une erreur ? **Ctrl+Z** l'annule. Appuyez encore pour remonter aussi loin que vous voulez.
 
 ## 6. Mettez votre photo derrière le menu
 
 1. Revenez au menu principal, et cliquez sur **Fond**, la dernière ligne des calques à gauche.
-2. Dans **Type**, choisissez **Image fixe**, puis votre photo avec le bouton **…**.
+2. Dans **Type**, choisissez **Image fixe**, puis cliquez sur le bouton **…** et ouvrez votre photo.
 3. Si un texte se lit mal sur la photo, cliquez dessus, ouvrez l'onglet **Style** et changez sa **Couleur**.
 
 ![La photo remplit le menu, et les textes restent lisibles](first-disc-photo)
@@ -75,11 +75,11 @@ Ce modèle a un menu de quatre chapitres. Quand un film n'en contient pas, BDSty
 4. Faites de même pour les suivants. Laissez le premier chapitre tout au début.
 5. Ouvrez le menu **Chapitres**, et donnez à ses boutons le nom des scènes.
 
-![Le troisième chapitre sur son image, avec les boutons qui avancent d'une seconde ou d'une image](first-disc-chapters)
+![Le troisième chapitre sur son image, avec les boutons qui avancent ou reculent d'une seconde ou d'une image](first-disc-chapters)
 
-## 8. Essayez-le à l'écran
+## 8. Essayez tout à l'écran
 
-Revenez au menu principal, et appuyez sur **F5**, ou cliquez sur **Simulation** en haut de la fenêtre. Votre écran est maintenant le téléviseur, et votre clavier la télécommande : les flèches déplacent la sélection, **Entrée** valide, **Début** ramène au menu principal.
+Revenez au menu principal, et appuyez sur **F5**, ou cliquez sur **Simulation** en haut de la fenêtre. Votre écran est maintenant le téléviseur, et votre clavier la télécommande : les flèches déplacent la sélection, **Entrée** valide, et **Début** (la touche ↖, que BDStyler appelle « Origine ») ramène au menu principal.
 
 ![La simulation : le menu comme sur un téléviseur, le bouton « Lecture » en surbrillance](step-simulation)
 
@@ -94,7 +94,7 @@ Passez par tous les boutons de tous les menus. Les vidéos ne sont pas montrées
 
 ![Le disque en cours de fabrication : la vidéo que BDStyler convertit, le temps restant et ce qui est déjà fait](step-compile)
 
-Quand vous lisez **Terminé.**, cliquez sur **Diagnostiquer le disque**. BDStyler relit le disque avec d'autres vérifications, qui ne savent rien de la façon dont il a été écrit. Fermez cette fenêtre une fois le résultat lu.
+Attendez de lire **Terminé.** Cliquez alors sur **Diagnostiquer le disque** : BDStyler relit le disque avec d'autres vérifications, comme s'il ne le connaissait pas. Une fois le résultat lu, fermez la fenêtre du diagnostic.
 
 ## 10. Gravez-le
 
@@ -114,7 +114,7 @@ BDStyler écrit le disque, le relit en entier pour le comparer à l'image, puis 
 Le menu principal apparaît tout seul. Essayez chaque bouton, les chapitres, et la touche de la télécommande qui ramène le menu pendant un film.
 
 > [!IMPORTANT]
-> Deux lecteurs seulement ont lu des disques faits avec BDStyler jusqu'ici, et ces disques venaient de la version 1. Si le vôtre se comporte autrement que la simulation, [dites-le-nous](guide:11-troubleshooting#getting-help) : c'est ainsi que la version suivante s'améliore.
+> Deux lecteurs seulement ont lu des disques faits avec BDStyler jusqu'ici, et ces disques venaient de la version 1. Si le vôtre se comporte autrement que la simulation, [dites-le-nous](guide:11-troubleshooting#getting-help) : c'est ainsi que BDStyler s'améliore d'une version à l'autre.
 
 ## Et ensuite
 

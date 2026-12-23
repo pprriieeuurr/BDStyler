@@ -297,7 +297,7 @@ not = [
 ]
 players_title = "Zwei Player haben Discs von BDStyler abgespielt"
 players = ["LG BD350", "Panasonic DP-UB150"]
-players_text = "Diese Discs stammten aus Version 1; aus Version 2 wurde noch keine auf einem Player ausprobiert. Versprochen ist also nichts, für keinen Player: Brennen Sie Ihre Disc zum Ausprobieren zuerst auf eine BD-RE, die sich löschen und neu brennen lässt. [Was ausprobiert wurde, und womit](advanced:10-compatibility-and-limits#what-was-tried-on-what)"
+players_text = "Diese Discs stammten aus Version 1; aus Version 2 wurde noch keine auf einem Player ausprobiert. Versprochen ist also nichts, für keinen Player: Brennen Sie Ihre Disc zum Ausprobieren zuerst auf eine BD-RE, die sich löschen und neu brennen lässt. [Was ausprobiert wurde, und womit](advanced:10-compatibility-and-limits#what-was-tried-on-what) (auf Englisch)"
 
 [home.end]
 title = "Alles\nim Kasten!"

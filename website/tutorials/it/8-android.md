@@ -16,7 +16,7 @@ cover_alt = "Il menu del disco di esempio: otto video di un anno"
 I video più belli della famiglia restano spesso sul telefono. L'app Android di BDStyler ne fa un vero disco Blu-ray, menu compreso. Il telefono fa tutto tranne masterizzare: nessun telefono ha un masterizzatore Blu-ray.
 
 > [!NOTE]
-> Questo è stato fatto con un solo modello di telefono, un Galaxy S26 Ultra, e con una delle prime versioni dell'app. Se il tuo si comporta in un altro modo, faccelo sapere.
+> Finora tutto questo è stato fatto con un solo modello di telefono, un Galaxy S26 Ultra, e con una delle prime versioni dell'app. Se il tuo si comporta in un altro modo, faccelo sapere.
 
 ## 1. Installa BDStyler sul telefono
 
@@ -40,7 +40,7 @@ Il telefono esamina i video e ti dice quanto spazio occuperà il disco, al massi
 
 ## 4. Scrivi i testi dei menu
 
-1. Dai un **Nome del disco**: «Il nostro anno», per esempio.
+1. In **Nome del disco** scrivi, per esempio, «Il nostro anno».
 2. Guarda l'elenco dei video, subito sopra. Il telefono li ha messi nell'ordine dei nomi dei file, e mostra qual è «Video 1», «Video 2»…
 3. In **Testi dei menu**, scrivi il titolo, poi il nome di ogni pulsante, nello stesso ordine: «La neve», «Il carnevale», «Il giardino»…
 
@@ -59,13 +59,13 @@ Il risultato è un solo file, un'immagine ISO, nella cartella `Download/BDStyler
 ## 7. Masterizzala
 
 > [!NOTE]
-> Finora BDStyler ha masterizzato dischi solo su Windows. Su macOS e Linux potresti preferire **Strumento del sistema**, nella finestra che masterizza il disco: affida l'immagine al programma di masterizzazione del tuo sistema.
+> Finora BDStyler ha masterizzato dischi solo su Windows. Su macOS e Linux, nella finestra che masterizza il disco, potresti preferire **Strumento del sistema**, che affida l'immagine al programma di masterizzazione del tuo sistema.
 
 1. Sul computer, apri BDStyler e fai clic su **Masterizza un'immagine ISO**, nell'elenco a sinistra. Se c'è un progetto aperto, fai prima clic su **File**.
 2. Scegli l'immagine che viene dal telefono.
 3. Metti un disco vergine nel masterizzatore e fai clic sul pulsante blu **Masterizza**.
 
-![L'immagine venuta dal telefono, pronta per essere masterizzata sul computer](android-burn)
+![L'immagine arrivata dal telefono, pronta da masterizzare sul computer](android-burn)
 
 Alla fine BDStyler rilegge il disco e lo confronta con l'immagine.
 
@@ -74,7 +74,7 @@ Alla fine BDStyler rilegge il disco e lo confronta con l'immagine.
 La parte **Progetti** dell'app apre progetti interi, con i loro menu, i loro titoli e le impostazioni del disco. Su un tablet grande, tenuto in orizzontale, trovi perfino una finestra come quella del computer.
 
 > [!WARNING]
-> Questo editor non è ancora stato usato su un vero telefono, e su un tablet lo si è solo visto funzionare. Conserva una copia di un progetto prima di modificarlo lì.
+> Questo editor non è ancora stato usato su un vero telefono, e su un tablet lo si è solo visto aprirsi. Conserva una copia di un progetto prima di modificarlo lì.
 
 ## E adesso?
 

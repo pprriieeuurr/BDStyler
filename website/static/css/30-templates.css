@@ -64,7 +64,7 @@
   .trio .template-pictures { grid-template: "big a" 1fr "big b" 1fr / 424fr 200fr; gap: 12px; }
   .trio .template-text { display: grid; grid-template-columns: minmax(0, 254fr) minmax(0, 358fr); gap: 0 24px; margin-top: 20px; }
   .trio .template-text h3 { font-size: calc(50 * var(--u)); }
-  .trio .template-text h3:lang(es) { font-size: calc(47 * var(--u)); }
+  .trio .template-text h3:is(:lang(es), :lang(fr), :lang(it)) { font-size: calc(46 * var(--u)); }
   .trio .template-text p { margin-top: 0; }
 }
 

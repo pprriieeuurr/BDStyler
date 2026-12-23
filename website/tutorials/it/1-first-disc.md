@@ -18,7 +18,7 @@ In questo tutorial crei il disco di una vacanza: «Estate in Bretagna». Usa i t
 
 Crea una cartella per il disco e mettici dentro tutto: il film, gli extra e la foto. Anche il progetto verrà salvato lì, così potrai spostare o copiare tutta la cartella in una volta sola.
 
-Dai agli extra dei nomi che li mettano nell'ordine che vuoi: BDStyler segue l'ordine dei nomi.
+Scegli i nomi degli extra in modo che siano già nell'ordine che vuoi: BDStyler segue l'ordine dei nomi.
 
 ## 2. Parti da un modello
 
@@ -75,7 +75,7 @@ Questo modello ha un menu di quattro capitoli. Se un film non ne ha di suoi, BDS
 4. Fai lo stesso con i successivi. Lascia il primo capitolo proprio all'inizio.
 5. Apri il menu **Capitoli** e dai ai suoi pulsanti i nomi delle scene.
 
-![Il terzo capitolo sulla sua immagine, con i pulsanti che spostano di un secondo o di una sola immagine](first-disc-chapters)
+![Il terzo capitolo sulla sua immagine, con i pulsanti per spostarsi di un secondo o di una sola immagine](first-disc-chapters)
 
 ## 8. Provalo sullo schermo
 
@@ -94,12 +94,12 @@ Prova tutti i pulsanti di tutti i menu. I video non vengono mostrati: la finestr
 
 ![Il disco in lavorazione: il video che BDStyler sta convertendo, il tempo rimanente e ciò che è già stato fatto](step-compile)
 
-Alla fine compare **Completato.** Fai clic su **Diagnostica il disco**: BDStyler lo rilegge con una seconda serie di verifiche, che non sanno niente del modo in cui è stato scritto. Leggi il risultato, poi chiudi quella finestra.
+Alla fine compare **Completato.** Fai clic su **Diagnostica il disco**: BDStyler lo rilegge con una seconda serie di verifiche, indipendenti dal modo in cui è stato scritto. Leggi il risultato, poi chiudi quella finestra.
 
 ## 10. Masterizzalo
 
 > [!NOTE]
-> Finora con BDStyler si è masterizzato solo su Windows, con un unico modello di masterizzatore. Su macOS e Linux non è ancora stata provata nessuna masterizzazione: lì, nella finestra che masterizza il disco, potresti preferire **Strumento del sistema**, che affida l'immagine al programma di masterizzazione del tuo sistema.
+> Finora BDStyler ha masterizzato dischi solo su Windows, e con un unico modello di masterizzatore. Su macOS e Linux non è ancora stata provata nessuna masterizzazione: lì, nella finestra che masterizza il disco, potresti preferire **Strumento del sistema**, che affida l'immagine al programma di masterizzazione del tuo sistema.
 
 1. Metti un disco vergine nel masterizzatore. Per una prima prova, meglio un BD-RE: si può cancellare e usare di nuovo.
 2. Fai clic su **Masterizza** in alto nella finestra, poi su **Masterizza un'immagine ISO**, e scegli l'immagine che hai appena creato: `BDSTYLER.iso`, accanto al tuo progetto.

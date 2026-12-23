@@ -104,17 +104,17 @@ apple_chip_note = "M1 et suivantes, {size}"
 intel_chip = "Mac Intel"
 intel_chip_note = "Processeur Intel, {size}"
 which_mac = "Le menu Pomme › **À propos de ce Mac** dit lequel vous avez."
-ios = "BDStyler n'existe pas pour iPhone ni iPad. Il fonctionne sous Windows, macOS, Linux et Android."
+ios = "BDStyler n'existe ni pour iPhone ni pour iPad. Il fonctionne sous Windows, macOS, Linux et Android."
 chromeos = "BDStyler n'existe pas pour ChromeOS. Il fonctionne sous Windows, macOS, Linux et Android."
 old = "Votre système semble trop ancien pour BDStyler, qui demande un système en 64 bits : Windows 10 (1809 ou plus récent) ou 11, macOS 13 ou plus récent, un Linux récent, ou Android 8 ou plus récent."
 after_title = "Votre téléchargement a commencé"
-after_text = "Pendant qu'il arrive, voici la suite."
+after_text = "Pendant ce temps, voici la suite."
 after_more = "Toutes les étapes sur une page"
 
 [install.windows]
 name = "Windows"
 aside_title = "Pourquoi ce message ?"
-aside = "BDStyler n'est pas signé par un certificat d'éditeur, qui coûte de l'argent chaque année. Si le Contrôle intelligent des applications est activé, Windows refuse les programmes non signés sans exception : voyez [ce que vous pouvez faire alors](guide:02-installing#windows)."
+aside = "BDStyler n'est pas signé avec un certificat d'éditeur, qui coûte de l'argent chaque année. Si le Contrôle intelligent des applications est activé, Windows refuse tous les programmes non signés, sans exception : voyez [ce que vous pouvez faire alors](guide:02-installing#windows)."
 
 [[install.windows.steps]]
 title = "Ouvrez le fichier"
@@ -122,7 +122,7 @@ text = "Si le navigateur retient le fichier, choisissez de le conserver. Windows
 
 [[install.windows.steps]]
 title = "Installez ffmpeg"
-text = "C'est le logiciel libre qui lit et convertit les vidéos. Ouvrez PowerShell ou le Terminal depuis le menu Démarrer et tapez cette commande ; BDStyler trouve ensuite ffmpeg tout seul. S'il est déjà ouvert, fermez-le et relancez-le."
+text = "C'est le logiciel libre qui lit et convertit les vidéos. Ouvrez PowerShell ou le Terminal depuis le menu Démarrer et tapez cette commande ; BDStyler trouve ensuite ffmpeg tout seul. Si BDStyler est déjà ouvert, fermez-le et relancez-le."
 command = "winget install Gyan.FFmpeg"
 
 [[install.windows.steps]]
@@ -132,11 +132,11 @@ text = "Il est dans le menu Démarrer. Choisissez un modèle, ajoutez vos vidéo
 [install.macos]
 name = "macOS"
 aside_title = "Pourquoi ce message ?"
-aside = "BDStyler n'est pas signé par un certificat de développeur, qui coûte de l'argent chaque année. macOS vous demande donc de confirmer, une seule fois."
+aside = "BDStyler n'est pas signé avec un certificat de développeur, qui coûte de l'argent chaque année. macOS vous demande donc de confirmer, une seule fois."
 
 [[install.macos.steps]]
 title = "Glissez BDStyler dans Applications"
-text = "Ouvrez le fichier `.dmg`, puis faites glisser l'icône. La première fois, macOS refuse de le lancer : ouvrez **Réglages Système › Confidentialité et sécurité**, descendez jusqu'au message qui concerne BDStyler et cliquez sur **Ouvrir quand même**."
+text = "Ouvrez le fichier `.dmg`, puis faites glisser l'icône. La première fois, macOS refuse de lancer BDStyler : ouvrez **Réglages Système › Confidentialité et sécurité**, descendez jusqu'au message à son sujet et cliquez sur **Ouvrir quand même**."
 
 [[install.macos.steps]]
 title = "Installez ffmpeg"
@@ -145,7 +145,7 @@ command = "brew install ffmpeg"
 
 [[install.macos.steps]]
 title = "Dites à BDStyler où est ffmpeg"
-text = "Dans BDStyler, ouvrez **Fichier › Préférences**. Sous **Dossier de ffmpeg et ffprobe**, écrivez `/opt/homebrew/bin` (puce Apple) ou `/usr/local/bin` (Intel), cliquez sur **Vérifier**, puis sur **OK**."
+text = "Dans BDStyler, ouvrez **Fichier › Préférences**. Sous **Dossier de ffmpeg et ffprobe**, tapez `/opt/homebrew/bin` (puce Apple) ou `/usr/local/bin` (Intel), cliquez sur **Vérifier**, puis sur **OK**."
 
 [install.linux]
 name = "Linux"
@@ -176,11 +176,11 @@ text = "Android demande, une fois, d'autoriser votre navigateur à installer des
 
 [[install.android.steps]]
 title = "Faites un disque sur le téléphone"
-text = "Choisissez jusqu'à huit vidéos, un modèle et vos textes. ffmpeg est compris dans l'application."
+text = "Choisissez jusqu'à huit vidéos et un modèle, puis écrivez les textes des menus. ffmpeg est compris dans l'application."
 
 [[install.android.steps]]
 title = "Gravez-le sur un ordinateur"
-text = "Copiez l'image ISO du dossier `Download/BDStyler` sur un ordinateur, puis gravez-la là. [Le tutoriel](tutorial:android) montre tout le chemin."
+text = "L'image ISO est dans le dossier `Download/BDStyler` : copiez-la sur un ordinateur, puis gravez-la. [Le tutoriel](tutorial:android) montre tout le chemin."
 
 # ------------------------------------------------------------------ the first page
 [home]
@@ -196,14 +196,14 @@ disc_alt = "Son disque imprimé"
 
 [home.back]
 title = "De vrais menus, dessinés par vous."
-lead = "Les vidéos d'un mariage, des vacances, un concert, une série. Il ne leur manque qu'un disque à glisser dans le lecteur, et un menu à parcourir avec la télécommande."
+lead = "Les vidéos d'un mariage, des vacances, d'un concert, d'une série. Il ne leur manque qu'un disque à glisser dans le lecteur, et un menu à parcourir avec la télécommande."
 text = "BDStyler fait ce disque. Vous ajoutez les vidéos, vous dessinez les menus à la souris, vous reliez les boutons. Il convertit les vidéos, fabrique le Blu-ray, le grave et le relit pour le vérifier. Tout se passe sur votre ordinateur, et le logiciel est gratuit."
-window = "La fenêtre : vos menus à gauche, celui qui est ouvert au milieu, les réglages du bouton à droite."
-window_alt = "La fenêtre de BDStyler, avec le menu Été en Bretagne en cours de dessin"
+window = "La fenêtre : à gauche vos menus, au milieu celui que vous dessinez, à droite les réglages du bouton."
+window_alt = "La fenêtre de BDStyler, avec le menu « Été en Bretagne » en cours de dessin"
 templates = "Onze modèles, pour ne jamais partir de zéro."
 templates_alt = "La page de BDStyler où l'on choisit un modèle"
 simulation = "La simulation, avant de graver."
-simulation_alt = "Le menu tel que le lecteur le montrera, un bouton sélectionné"
+simulation_alt = "Le menu tel que le lecteur le montrera, avec un bouton sélectionné"
 
 [home.facts]
 picture = ["Image", "Une vidéo 4K y est ramenée. BDStyler fait la conversion."]
@@ -211,7 +211,7 @@ picture_marks = ["Full HD"]
 sound = ["Son", "Plusieurs pistes", "Plusieurs langues par film : le spectateur choisit."]
 subtitles = ["Sous-titres", "Plusieurs pistes par film, au choix du spectateur."]
 menus = ["Menus", "Trois états par bouton", "Fonds, textes, images, quinze formes, musique, et une palette pour tout le disque."]
-chapters = ["Chapitres", "À la main ou trouvés", "Aux images noires, aux silences et aux changements de scène."]
+chapters = ["Chapitres", "À la main ou détectés", "Aux images noires, aux silences et aux changements de scène."]
 discs = ["Disques", "Relus en entier après la gravure, et comparés à l'image."]
 interface = ["Interface", "Cinq langues, en sombre ou en clair."]
 systems = ["Systèmes", "Windows 10, macOS 13, Android 8 ou plus récents, et Linux."]
@@ -234,7 +234,7 @@ title = "Reliez les boutons"
 text = "Lire un film, aller à un chapitre, ouvrir un autre menu, choisir une langue ou des sous-titres."
 
 [[home.steps.list]]
-title = "Essayez-le à l'écran"
+title = "Essayez tout à l'écran"
 text = "La simulation joue les menus avant la gravure : votre clavier devient la télécommande. Les vidéos elles-mêmes ne sont pas montrées."
 
 [[home.steps.list]]
@@ -247,13 +247,13 @@ text = "Sur un BD-R ou un BD-RE. Le disque est relu en entier et comparé à l'i
 
 [home.shelf]
 title = "Sur l'étagère"
-text = "Onze modèles, trois coloris chacun. Menus, boutons et navigation sont prêts : ajoutez vos vidéos, elles remplissent les places prévues."
+text = "Onze modèles, trois coloris chacun. Menus, boutons et navigation sont prêts : ajoutez vos vidéos, elles remplissent les emplacements prévus."
 button = "Voir les modèles"
 
 [home.viewer]
 title = "Ce que voit\nle spectateur"
 states = ["Trois états par bouton", "Normal, sélectionné, activé : vous dessinez ce que voit le spectateur quand il passe d'un bouton à l'autre, puis quand il appuie sur OK."]
-navigation = ["La télécommande, réglée en un clic", "BDStyler relie les boutons entre eux pour les quatre flèches. Vous corrigez à la main ce que vous voulez."]
+navigation = ["La télécommande, réglée en un clic", "BDStyler relie les boutons entre eux pour les quatre flèches. Vous pouvez ensuite tout changer à la main."]
 normal = "Normal"
 selected = "Sélectionné"
 activated = "Activé"
@@ -261,7 +261,7 @@ play = "Lecture"
 
 [home.tutorials]
 title = "Les tutoriels,\nen coffret"
-text = "Écrits pas à pas, avec une image de la fenêtre chaque fois qu'elle aide. Si vous n'en suivez qu'un : « Votre premier disque »."
+text = "Étape par étape, avec une image de la fenêtre chaque fois qu'elle aide. Si vous n'en suivez qu'un, que ce soit « Votre premier disque »."
 button = "Tous les tutoriels"
 
 [home.private]
@@ -269,7 +269,7 @@ title = "Rien ne quitte\nvotre ordinateur"
 texts = [
     "BDStyler n'envoie jamais rien sur le réseau et n'affiche aucune publicité. Vos vidéos et vos projets restent chez vous.",
     "Une copie de vos modifications est mise de côté chaque minute, même si vous oubliez d'enregistrer.",
-    "C'est un logiciel libre, sous licence GPL : vous pouvez l'utiliser, le partager et le modifier.",
+    "BDStyler est un logiciel libre, sous licence GPL : vous pouvez l'utiliser, le partager et le modifier.",
 ]
 button = "Lire le code sur GitHub"
 disc_alt = "La face gravée d'un disque"
@@ -281,9 +281,9 @@ sticker = "Nouveau"
 day_alt = "La fenêtre de BDStyler, claire d'un côté et sombre de l'autre"
 points = [
     ["Une seule fenêtre", "Elle remplace les deux interfaces de la version 1."],
-    ["Sombre ou claire", "Selon votre système ou selon vous, dans la couleur principale de votre choix."],
-    ["Des effets dans les menus", "Contours, ombres, dégradés, formes tournées, images translucides."],
-    ["Une fenêtre pour les tablettes Android", "L'éditeur, redessiné pour le doigt, sans la simulation ni la gravure. Encore peu essayé."],
+    ["Sombre ou claire", "Comme votre système ou comme vous préférez, avec la couleur principale de votre choix."],
+    ["Des effets dans les menus", "Contours, ombres, dégradés, formes inclinées, images translucides."],
+    ["Une fenêtre pour les tablettes Android", "L'éditeur, redessiné pour l'écran tactile, sans la simulation ni la gravure. Encore très peu essayé."],
 ]
 
 [home.before]
@@ -297,7 +297,7 @@ not = [
 ]
 players_title = "Deux lecteurs ont lu ses disques"
 players = ["LG BD350", "Panasonic DP-UB150"]
-players_text = "C'étaient des disques de la version 1 ; aucun disque de la version 2 n'a encore été essayé sur un lecteur. Rien n'est donc promis, pour aucun lecteur : essayez d'abord votre disque sur un BD-RE, qui s'efface et se regrave. [Ce qui a été essayé, et sur quoi](advanced:10-compatibility-and-limits#what-was-tried-on-what)"
+players_text = "C'étaient des disques de la version 1 ; aucun disque de la version 2 n'a encore été essayé sur un lecteur. Rien n'est donc promis, pour aucun lecteur : essayez d'abord votre disque sur un BD-RE, qui s'efface et se regrave. [Ce qui a été essayé, et sur quoi](advanced:10-compatibility-and-limits#what-was-tried-on-what) (en anglais)"
 
 [home.end]
 title = "C'est dans\nla boîte !"
@@ -385,32 +385,32 @@ check = ["Vérifier un fichier", "Chaque version est accompagnée d'un fichier [
 [download.needs]
 title = "Pour graver,\nil faut"
 list = [
-    ["Un graveur Blu-ray", "Interne ou USB. Un graveur de DVD n'en est pas capable. La gravure par BDStyler n'a été essayée que sous Windows."],
+    ["Un graveur Blu-ray", "Interne ou USB. Un graveur de DVD ne suffit pas. La gravure par BDStyler n'a été essayée que sous Windows."],
     ["Des disques vierges", "Des BD-R (gravés une fois) ou des BD-RE (réinscriptibles, parfaits pour les essais). [Quel disque acheter](guide:10-burning#which-disc-to-buy)"],
     ["ffmpeg", "Le logiciel libre qui lit et convertit les vidéos. Sous Windows et macOS, il s'installe à part, en quelques minutes ; le paquet Debian l'installe pour vous, et l'application Android le contient."],
     ["De la place", "Pour un disque de 25 Go : jusqu'à 25 Go pour son dossier, autant pour son image ISO, et un peu plus pendant que BDStyler travaille."],
 ]
-without = "Pas de graveur ? Vous pouvez dessiner le disque et fabriquer son image ISO, puis la graver plus tard ou ailleurs."
+without = "Pas de graveur ? Vous pouvez préparer le disque et fabriquer son image ISO, puis la graver plus tard ou ailleurs."
 disc_alt = "Un disque imprimé, Nos souvenirs"
 
 [download.more]
 old = ["Vous avez la version 1 ?", "La version 2 s'installe par-dessus et garde vos préférences. Un projet enregistré avec la version 2 ne s'ouvre plus dans la version 1 : gardez une copie des anciens."]
-ios = ["Un iPhone, un iPad ?", "BDStyler n'existe pas pour iPhone ni iPad."]
+ios = ["Un iPhone, un iPad ?", "BDStyler n'existe ni pour iPhone ni pour iPad."]
 previous = ["Les versions précédentes", "Elles restent sur la page des versions de GitHub, avec leurs notes.", "Versions précédentes"]
 
 # ------------------------------------------------------------------ the templates page
 [templates]
 title = "Les modèles de BDStyler : onze menus Blu-ray, trois coloris chacun"
-description = "Film, série, mariage, voyage, concert, sport… Onze Blu-ray tout prêts, dont les menus, les boutons et la navigation sont reliés : ajoutez vos vidéos, changez les textes et les couleurs, gravez."
+description = "Film, série, mariage, voyage, concert, sport… Onze Blu-ray tout prêts, dont les menus et les boutons sont déjà reliés : ajoutez vos vidéos, changez les textes et les couleurs, gravez."
 heading = "Onze\nmodèles,\ntrois coloris\nchacun."
-text = "Menus, boutons et navigation sont prêts : ajoutez vos vidéos, elles remplissent les places prévues. Textes, formes et couleurs se changent à tout moment, et vous pouvez ajouter des images."
+text = "Menus, boutons et navigation sont prêts : ajoutez vos vidéos, elles remplissent les emplacements prévus. Textes, formes et couleurs se changent à tout moment, et vous pouvez ajouter des images."
 choose = "Choisissez un coloris pour le voir en grand."
 picture_alt = "Le menu principal du modèle {template}, coloris {scheme}"
 films = ["Films", "Un film avec ses chapitres et ses bonus, ou une saison entière."]
 family = ["Famille", "Les fêtes, les vacances, le mariage, et ce que l'on a filmé entre deux."]
 stage = ["Scène et sport", "Un concert, une pièce, un match : ce qu'un club ou une troupe veut garder."]
 empty_box = "Projet vide"
-empty = ["Ou partez\nde zéro", "Le projet vide : un menu principal, et rien dessus. Le fond, les textes et les boutons sont à vous."]
+empty = ["Ou partez\nde zéro", "Le projet vide : un menu principal, et rien dessus. Le fond, les textes, les boutons : à vous de jouer."]
 share = ["Et partagez\nles vôtres", "Enregistrez un projet comme modèle, puis partagez son fichier. Un modèle que l'on vous a envoyé s'ajoute aux vôtres : déposez-le sur la fenêtre. [Le tutoriel](tutorial:share-a-template)"]
 end = "Le vôtre sera\nle douzième."
 
@@ -446,7 +446,7 @@ schemes = ["Confettis", "Bleu", "Nuit festive"]
 
 [templates.list.travel]
 name = "Voyage"
-text = "Un voyage en quatre étapes sur un itinéraire, qui s'enchaînent."
+text = "Un voyage en quatre étapes qui s'enchaînent, le long d'un itinéraire."
 schemes = ["Sable", "Océan", "Forêt"]
 
 [templates.list.memories]
@@ -456,7 +456,7 @@ schemes = ["Corail", "Océan", "Nuit d'été"]
 
 [templates.list.concert]
 name = "Concert"
-text = "Un concert découpé en dix morceaux, aux lignes lumineuses."
+text = "Un concert découpé en dix morceaux, avec des lignes lumineuses."
 schemes = ["Néon", "Électrique", "Braise"]
 
 [templates.list.show]
@@ -477,7 +477,7 @@ heading = "Le coffret"
 count_words = ["Aucun", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix", "Onze", "Douze"]
 lead = "{count} tutoriels pour apprendre BDStyler"
 text = "De la première vidéo au disque gravé. Suivez-les dans l'ordre, ou prenez celui qu'il vous faut."
-start = "Si vous n'en suivez qu'un : « Votre premier disque »."
+start = "Si vous n'en suivez qu'un, que ce soit « Votre premier disque »."
 side = ["{count} tutoriels", "{hours} en tout", "L'épaisseur d'une tranche, c'est le temps que prend le tutoriel, sans la conversion ni la gravure."]
 minutes = "{minutes} min"
 hours = "{hours} h {minutes}"
@@ -486,7 +486,7 @@ cover_alt = "Le menu que vous aurez à la fin"
 open = "Suivre ce tutoriel"
 others = "Les autres"
 guide_title = "Vous cherchez un détail ?"
-guide_text = "Le guide de l'utilisateur décrit chaque bouton, et la recherche le parcourt."
+guide_text = "Le guide de l'utilisateur décrit chaque bouton, et vous pouvez y faire une recherche."
 guide_button = "Ouvrir le guide"
 # On the page of a tutorial.
 back = "Le coffret"
@@ -497,7 +497,7 @@ inside = "Dans ce tutoriel"
 next = "Suivant"
 previous = "Précédent"
 video = "Le regarder en vidéo"
-follows = "Ce tutoriel suit la version 2 de BDStyler."
+follows = "Ce tutoriel est écrit pour la version 2 de BDStyler."
 
 # ------------------------------------------------------------------ the documentation
 [docs]
@@ -509,14 +509,14 @@ search = "Chercher dans la documentation"
 search_example = "Sous-titres, BD-RE, ffmpeg…"
 search_results = "{count} résultats"
 search_result = "1 résultat"
-search_none = "Rien trouvé. Essayez un autre mot, ou moins de mots."
+search_none = "Rien trouvé. Essayez d'autres mots, ou moins de mots."
 search_error = "La recherche n'a pas pu être chargée. Le sommaire est en dessous."
 search_hint = "Dans les guides, les tutoriels et les questions."
 contents = "Sommaire"
 groups = ["Commencer", "Composer le disque", "Fabriquer et graver", "Aller plus loin"]
 books_title = "Trois livres"
 books = [
-    ["Guide de l'utilisateur", "Pour tout le monde, sans rien supposer. 13 chapitres.", "En français, anglais, allemand, espagnol et italien"],
+    ["Guide de l'utilisateur", "Pour tout le monde, en partant de zéro. 13 chapitres.", "En français, anglais, allemand, espagnol et italien"],
     ["Guide avancé", "Ce qui va exactement sur le disque, et la ligne de commande. 11 chapitres.", "En anglais"],
     ["Référence", "Chaque commande, chaque vérification, chaque champ du fichier de projet.", "En anglais"],
 ]
@@ -524,7 +524,7 @@ start_title = "Par où commencer ?"
 start = [
     ["Vous découvrez BDStyler", "[Votre premier disque](tutorial:first-disc) va de vos vidéos à un disque gravé, pas à pas."],
     ["Quelque chose ne va pas", "[Les problèmes courants et leurs solutions](guide:11-troubleshooting), de l'installation au lecteur."],
-    ["Un mot vous échappe", "[Le glossaire](guide:13-glossary-and-faq#glossary) explique chacun simplement."],
+    ["Un mot vous échappe", "[Le glossaire](guide:13-glossary-and-faq#glossary) l'explique simplement."],
     ["Votre lecteur", "[Ce qui a été essayé, et sur quoi](advanced:10-compatibility-and-limits#what-was-tried-on-what) : les lecteurs, le graveur, les systèmes (en anglais)."],
 ]
 sought_title = "Souvent cherché"
@@ -564,7 +564,7 @@ picture = "Ouvrir l'image en grand"
 # ------------------------------------------------------------------ the questions
 [faq]
 title = "Questions sur BDStyler, le logiciel libre pour faire des Blu-ray"
-description = "BDStyler est-il gratuit ? Fait-il des DVD ? Quels lecteurs lisent ses disques ? Combien de vidéo tient sur un Blu-ray ? Les réponses, par sujet."
+description = "BDStyler est-il gratuit ? Fait-il des DVD ? Quels lecteurs lisent ses disques ? Combien d'heures de vidéo tiennent sur un Blu-ray ? Les réponses, par sujet."
 heading = "Questions fréquentes"
 short = [["Gratuit ?", "Oui."], ["Sans graveur ?", "Oui."], ["En DVD ?", "Non."]]
 text = "Les réponses longues sont en dessous, par sujet."
@@ -587,19 +587,19 @@ answer = "Oui. C'est un logiciel libre, sous licence GPL : vous pouvez l'utilise
 id = "windows-warning"
 open = true
 question = "Windows dit « Windows a protégé votre ordinateur ». Que faire ?"
-answer = "Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. BDStyler n'est pas signé par un certificat d'éditeur, qui coûte de l'argent chaque année ; Windows vous prévient donc la première fois."
+answer = "Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. BDStyler n'est pas signé avec un certificat d'éditeur, qui coûte de l'argent chaque année ; Windows vous prévient donc la première fois."
 more = "guide:11-troubleshooting#windows-refuses-to-start-bdstyler"
 
 [[faq.groups.list]]
 id = "macos-warning"
-question = "macOS dit « Apple n'a pas pu vérifier… ». Que faire ?"
+question = "macOS dit qu'Apple n'a pas pu vérifier BDStyler. Que faire ?"
 answer = "Ouvrez **Réglages Système › Confidentialité et sécurité**, puis cliquez sur **Ouvrir quand même** à côté du message qui concerne BDStyler. Vous ne le faites qu'une fois."
 more = "guide:02-installing#macos"
 
 [[faq.groups.list]]
 id = "ffmpeg"
 question = "Pourquoi faut-il installer ffmpeg ?"
-answer = "C'est le logiciel libre dont BDStyler se sert pour lire et convertir les vidéos. Sous Windows, une commande suffit. Sur un Mac, vous dites ensuite aussi à BDStyler où est ffmpeg. Le paquet Debian de BDStyler l'installe pour vous, et l'application Android le contient."
+answer = "C'est le logiciel libre dont BDStyler se sert pour lire et convertir les vidéos. Sous Windows, une commande suffit. Sur un Mac, il faut aussi dire à BDStyler où est ffmpeg. Le paquet Debian de BDStyler l'installe pour vous, et l'application Android le contient."
 more = "guide:02-installing#installing-ffmpeg"
 
 [[faq.groups.list]]
@@ -614,14 +614,14 @@ title = "Vidéos et disques"
 [[faq.groups.list]]
 id = "how-much"
 open = true
-question = "Combien de vidéo tient sur un disque ?"
-answer = "Cela dépend des vidéos. La jauge de taille montre l'estimation pendant que vous travaillez. Avec le réglage **Ajustée au disque**, la qualité s'adapte pour que tout tienne."
+question = "Combien d'heures de vidéo tiennent sur un disque ?"
+answer = "Cela dépend des vidéos. La jauge de taille montre une estimation pendant que vous travaillez. Avec le réglage **Ajustée au disque**, la qualité s'adapte pour que tout tienne."
 more = "guide:04-the-window#the-size-gauge"
 
 [[faq.groups.list]]
 id = "4k"
 question = "Mes vidéos sont en 4K ou à 60 images par seconde : puis-je les utiliser ?"
-answer = "Oui : elles sont converties en Full HD, à la cadence du disque. L'image reste nette ; les mouvements rapides peuvent paraître un peu moins fluides que dans l'original. Une limite : le HDR, que les téléphones récents filment par défaut, n'est pas converti ; ses couleurs deviennent pâles ou ternes."
+answer = "Oui : elles sont converties en Full HD, à la cadence du disque. L'image reste nette ; les mouvements rapides peuvent paraître un peu moins fluides que dans l'original. Une limite : le HDR, que beaucoup de téléphones récents utilisent par défaut, n'est pas converti ; les couleurs deviennent pâles ou ternes."
 more = "guide:13-glossary-and-faq#my-videos-are-in-4k-or-at-60-frames-per-second-can-i-use-them"
 
 [[faq.groups.list]]
@@ -671,20 +671,20 @@ title = "Graver et regarder"
 id = "players"
 open = true
 question = "Mon disque sera-t-il lu par tous les lecteurs Blu-ray ?"
-answer = "C'est le but, mais on ne peut pas encore le promettre : deux lecteurs seulement, un LG BD350 et un Panasonic DP-UB150, ont lu les disques de BDStyler jusqu'ici, et c'étaient des disques de la version 1. Essayez d'abord le vôtre avec un BD-RE, qui s'efface et se regrave."
+answer = "C'est le but, mais on ne peut pas encore le promettre : deux lecteurs seulement, un LG BD350 et un Panasonic DP-UB150, ont lu les disques de BDStyler jusqu'ici, et c'étaient des disques de la version 1. Essayez d'abord le vôtre sur un BD-RE, qui s'efface et se regrave."
 more = "advanced:10-compatibility-and-limits#what-was-tried-on-what"
 
 [[faq.groups.list]]
 id = "no-burner"
 open = true
-question = "Je n'ai pas de graveur Blu-ray. Puis-je quand même m'en servir ?"
-answer = "Oui : dessinez le disque et fabriquez son image ISO, un seul fichier qui contient tout. Vous la graverez plus tard, sur un autre ordinateur ou avec un autre logiciel."
+question = "Je n'ai pas de graveur Blu-ray. Puis-je quand même utiliser BDStyler ?"
+answer = "Oui : préparez le disque et fabriquez son image ISO, un seul fichier qui contient tout. Vous la graverez plus tard, sur un autre ordinateur ou avec un autre logiciel."
 more = "guide:10-burning#with-another-program"
 
 [[faq.groups.list]]
 id = "copies"
 question = "Puis-je graver plusieurs copies ?"
-answer = "Oui : réglez **Copies** dans la boîte **Graver le disque**. BDStyler grave un disque, l'éjecte, attend le suivant et continue tout seul. Jusqu'ici, cela n'a été essayé que sur un graveur simulé. Sous macOS, les disques se gravent un par un, avec **Graver un autre disque**."
+answer = "Oui : indiquez leur nombre dans **Copies**, dans la fenêtre **Graver le disque**. BDStyler grave un disque, l'éjecte, attend le suivant et continue tout seul. Jusqu'ici, cela n'a été essayé que sur un graveur simulé. Sous macOS, les disques se gravent un par un, avec **Graver un autre disque**."
 more = "guide:10-burning#burning-several-copies"
 
 [[faq.groups.list]]
@@ -706,11 +706,11 @@ answer = "Oui : copiez le dossier du projet avec ses vidéos. Si un fichier est 
 id = "version-1"
 open = true
 question = "Je viens de la version 1. Que deviennent mes projets ?"
-answer = "La version 2 les ouvre. En revanche, un projet enregistré avec elle ne s'ouvre plus dans la version 1 : gardez une copie de ceux dont vous avez encore besoin là-bas."
+answer = "La version 2 les ouvre. En revanche, un projet enregistré avec elle ne s'ouvre plus dans la version 1 : gardez une copie de ceux que vous voulez encore y ouvrir."
 
 [[faq.groups.list]]
 id = "crash"
-question = "Et si BDStyler ou l'ordinateur s'arrête avant que j'enregistre ?"
+question = "Et si BDStyler ou l'ordinateur s'arrête avant que j'aie enregistré ?"
 answer = "Une copie de vos modifications est mise de côté chaque minute. Au lancement suivant, BDStyler vous propose de reprendre votre travail."
 more = "guide:11-troubleshooting#bdstyler-closed-unexpectedly-or-the-computer-stopped"
 

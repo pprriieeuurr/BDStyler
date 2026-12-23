@@ -36,11 +36,11 @@ Qui i quattro avvisi dicono la stessa cosa: i video sono a 25 fotogrammi al seco
 2. Lascia **Modalità bozza** senza spunta. È veloce, ma il risultato va bene solo per dare un'occhiata sul computer, mai per un disco.
 3. Fai clic sul pulsante blu **Compila**.
 
-## 3. Fai la diagnosi
+## 3. Passa alla diagnostica
 
-Alla fine compare **Completato.** Fai clic su **Diagnostica il disco**: la diagnosi parte da sola.
+Alla fine compare **Completato.** Fai clic su **Diagnostica il disco**: la diagnostica parte da sola.
 
-![La diagnosi: che cosa contiene il disco, e il risultato di tutte le verifiche](test-disc-diagnosis)
+![La diagnostica: che cosa contiene il disco, e il risultato di tutte le verifiche](test-disc-diagnosis)
 
 BDStyler apre il disco come se non lo avesse mai visto: conta i video, i menu e le lingue, segue i pulsanti e confronta tutto con il tuo progetto. Se il tuo ffmpeg include libbluray, la libreria usata da VLC, BDStyler apre il disco anche con quella.
 
@@ -48,12 +48,12 @@ Quando hai letto il risultato, chiudi questa finestra.
 
 ## 4. Guardalo sul computer
 
-VLC apre la cartella del disco o l'immagine ISO. È un buon modo per controllare i video, l'audio e i sottotitoli. Non giudicare lì i menu: VLC non mostra tutti i tipi di menu Blu-ray. Per quelli usa la simulazione, con **F5**.
+VLC apre la cartella del disco o l'immagine ISO. È un buon modo per controllare i video, l'audio e i sottotitoli. Non giudicare i menu da lì: VLC non mostra tutti i tipi di menu Blu-ray. Per quelli usa la simulazione, con **F5**.
 
 ## 5. Masterizza il BD-RE
 
 > [!NOTE]
-> Finora con BDStyler si è masterizzato solo su Windows, con un unico modello di masterizzatore. Su macOS e Linux non è ancora stata provata nessuna masterizzazione: lì, nella finestra che masterizza il disco, potresti preferire **Strumento del sistema**, che affida l'immagine al programma di masterizzazione del tuo sistema.
+> Finora BDStyler ha masterizzato dischi solo su Windows, e con un unico modello di masterizzatore. Su macOS e Linux non è ancora stata provata nessuna masterizzazione: lì, nella finestra che masterizza il disco, potresti preferire **Strumento del sistema**, che affida l'immagine al programma di masterizzazione del tuo sistema.
 
 1. Metti il BD-RE nel masterizzatore. Fai clic su **Masterizza** in alto nella finestra, poi su **Masterizza un'immagine ISO**.
 2. Scegli l'immagine che hai appena creato. È accanto al tuo progetto e si chiama `BDSTYLER.iso`.
@@ -100,7 +100,7 @@ Sul televisore è tutto a posto? Metti un BD-R nel masterizzatore e masterizza l
 
 ## 9. Parlaci del tuo lettore
 
-Finora solo due lettori hanno riprodotto dischi creati con BDStyler, e quei dischi venivano dalla versione 1. Buono o cattivo, il tuo risultato vale molto per la prossima persona che ha lo stesso lettore. [Dicci](guide:11-troubleshooting#getting-help) la marca, il modello e che cosa ha funzionato.
+Finora solo due lettori hanno letto dischi creati con BDStyler, ed erano dischi della versione 1. Buono o cattivo, il tuo risultato vale molto per la prossima persona che ha lo stesso lettore. [Dicci](guide:11-troubleshooting#getting-help) la marca, il modello e che cosa ha funzionato.
 
 ## E adesso?
 

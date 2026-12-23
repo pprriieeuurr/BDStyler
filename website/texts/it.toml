@@ -6,7 +6,7 @@ locale = "it_IT"
 months = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
 date = "{day} {month} {year}"
 megabytes = "{size} MB"
-hint = "Questa pagina esiste anche in italiano."
+hint = "Questa pagina è disponibile anche in italiano."
 hint_link = "Leggila in italiano"
 close = "Chiudi"
 copy = "Copia il comando"
@@ -79,13 +79,13 @@ seen = "Sei su un **Mac** con processore **Intel**."
 [builds.linux-x64]
 button = "Scarica per Linux"
 note = "Versione {version}, pacchetto Debian di {size}"
-for = "Ubuntu 22.04, Debian 12 o successivi, processore x64."
+for = "Ubuntu 22.04 o Debian 12, o successivi; processore x64."
 seen = "Sei su **Linux**, con un processore **x64**."
 
 [builds.linux-arm64]
 button = "Scarica per Linux"
 note = "Versione {version} per Arm, pacchetto Debian di {size}"
-for = "Ubuntu 24.04, Debian 13 o successivi, processore Arm64."
+for = "Ubuntu 24.04 o Debian 13, o successivi; processore Arm64."
 seen = "Sei su **Linux**, con un processore **Arm**."
 
 [builds.android]
@@ -104,8 +104,8 @@ apple_chip_note = "M1 e successivi, {size}"
 intel_chip = "Mac Intel"
 intel_chip_note = "Processore Intel, {size}"
 which_mac = "Il menu Apple › **Informazioni su questo Mac** ti dice quale hai."
-ios = "BDStyler non esiste per iPhone né per iPad. Funziona su Windows, macOS, Linux e Android."
-chromeos = "BDStyler non esiste per ChromeOS. Funziona su Windows, macOS, Linux e Android."
+ios = "BDStyler non è disponibile per iPhone né per iPad. Funziona su Windows, macOS, Linux e Android."
+chromeos = "BDStyler non è disponibile per ChromeOS. Funziona su Windows, macOS, Linux e Android."
 old = "Il tuo sistema sembra troppo vecchio per BDStyler, che richiede un sistema a 64 bit: Windows 10 (1809 o successivo) o 11, macOS 13 o successivo, un Linux recente, oppure Android 8 o successivo."
 after_title = "Il download è iniziato"
 after_text = "Mentre aspetti, ecco che cosa fare dopo."
@@ -118,7 +118,7 @@ aside = "BDStyler non è firmato con un certificato di editore, che si paga ogni
 
 [[install.windows.steps]]
 title = "Apri il file"
-text = "Se il browser trattiene il file, scegli di tenerlo. Windows mostra poi «Windows ha protetto il PC»: fai clic su **Ulteriori informazioni**, poi su **Esegui comunque**."
+text = "Se il browser blocca il file, scegli di tenerlo. Windows mostra poi «Windows ha protetto il PC»: fai clic su **Ulteriori informazioni**, poi su **Esegui comunque**."
 
 [[install.windows.steps]]
 title = "Installa ffmpeg"
@@ -180,7 +180,7 @@ text = "Scegli fino a otto video e un modello, poi scrivi i testi dei menu. ffmp
 
 [[install.android.steps]]
 title = "Masterizzalo con un computer"
-text = "Copia l'immagine ISO dalla cartella `Download/BDStyler` a un computer, poi masterizzala da lì. [Il tutorial](tutorial:android) mostra tutto il percorso."
+text = "Copia l'immagine ISO dalla cartella `Download/BDStyler` su un computer, poi masterizzala da lì. [Il tutorial](tutorial:android) mostra tutto il percorso."
 
 # ------------------------------------------------------------------ the first page
 [home]
@@ -253,7 +253,7 @@ button = "Guarda i modelli"
 [home.viewer]
 title = "Visto\ndal divano"
 states = ["Tre stati per pulsante", "Normale, selezionato, attivato: disegni tu ciò che lo spettatore vede quando passa da un pulsante all'altro, e poi quando preme OK."]
-navigation = ["Il telecomando, pronto in un clic", "BDStyler collega i pulsanti tra loro per le quattro frecce. Puoi cambiare tutto a mano."]
+navigation = ["Il telecomando, pronto in un clic", "BDStyler collega i pulsanti tra loro, per tutte e quattro le frecce. Puoi cambiare tutto a mano."]
 normal = "Normale"
 selected = "Selezionato"
 activated = "Attivato"
@@ -297,7 +297,7 @@ not = [
 ]
 players_title = "Due lettori hanno letto i suoi dischi"
 players = ["LG BD350", "Panasonic DP-UB150"]
-players_text = "Erano dischi creati con la versione 1; nessun disco creato con la versione 2 è stato ancora provato su un lettore. Quindi non si promette niente, per nessun lettore: prova prima il tuo disco su un BD-RE, che si può cancellare e masterizzare di nuovo. [Che cosa è stato provato, e su che cosa](advanced:10-compatibility-and-limits#what-was-tried-on-what)"
+players_text = "Erano dischi creati con la versione 1; nessun disco creato con la versione 2 è stato ancora provato su un lettore. Quindi non si promette niente, per nessun lettore: prova prima il tuo disco su un BD-RE, che si può cancellare e masterizzare di nuovo. [Che cosa è stato provato, e su che cosa](advanced:10-compatibility-and-limits#what-was-tried-on-what) (in inglese)"
 
 [home.end]
 title = "Ciak,\nsi gira!"
@@ -363,13 +363,13 @@ needs = "macOS 13 o successivo"
 system = "Linux"
 processor = "x64"
 which = "La maggior parte dei PC"
-needs = "Ubuntu 22.04, Debian 12 o successivi"
+needs = "Ubuntu 22.04 o Debian 12, o successivi"
 
 [[download.table.rows]]
 system = "Linux"
 processor = "Arm64"
 which = "Computer Arm"
-needs = "Ubuntu 24.04, Debian 13 o successivi"
+needs = "Ubuntu 24.04 o Debian 13, o successivi"
 
 [[download.table.rows]]
 system = "Android"
@@ -379,23 +379,23 @@ needs = "Android 8 o successivo"
 
 [download.help]
 mac = ["Che Mac ho?", "Menu Apple › **Informazioni su questo Mac**: chip «Apple M…» o processore Intel."]
-windows = ["Che Windows ho?", "**Impostazioni › Sistema › Informazioni**: «Tipo sistema» indica x64 o ARM."]
+windows = ["Che Windows ho?", "**Impostazioni › Sistema › Informazioni su**: «Tipo sistema» indica x64 o ARM."]
 check = ["Verificare un file", "Con ogni versione c'è un file [SHA256SUMS.txt]({sums}): le sue impronte dimostrano che il tuo file è proprio quello pubblicato."]
 
 [download.needs]
 title = "Per il disco\nti servono"
 list = [
     ["Un masterizzatore Blu-ray", "Interno o USB. Un masterizzatore DVD non basta. La masterizzazione con BDStyler è stata provata solo su Windows."],
-    ["Dischi vergini", "BD-R (si masterizza una volta) o BD-RE (riscrivibile, ideale per le prove). [Quale disco comprare](guide:10-burning#which-disc-to-buy)"],
+    ["Dischi vergini", "BD-R (si masterizza una volta sola) o BD-RE (riscrivibile, ideale per le prove). [Quale disco comprare](guide:10-burning#which-disc-to-buy)"],
     ["ffmpeg", "Il programma libero che legge e converte i video. Su Windows e macOS si installa a parte, in pochi minuti; il pacchetto Debian lo installa per te, e l'app per Android lo contiene già."],
-    ["Spazio libero", "Per un disco da 25 GB: fino a 25 GB per la sua cartella, altrettanti per la sua immagine ISO, e un po' di più mentre BDStyler lavora."],
+    ["Spazio libero", "Per un disco da 25 GB: fino a 25 GB per la sua cartella, altrettanti per la sua immagine ISO, e qualcosa in più mentre BDStyler lavora."],
 ]
-without = "Non hai un masterizzatore? Puoi disegnare il disco e creare la sua immagine ISO, poi masterizzarla più tardi o altrove."
+without = "Non hai un masterizzatore? Puoi progettare il disco e creare la sua immagine ISO, poi masterizzarla più tardi o altrove."
 disc_alt = "Un disco stampato, intitolato I nostri ricordi"
 
 [download.more]
 old = ["Hai la versione 1?", "La versione 2 si installa sopra la vecchia e conserva le tue preferenze. Un progetto salvato con la versione 2 non si apre più nella versione 1: tieni una copia di quelli vecchi."]
-ios = ["Un iPhone, un iPad?", "BDStyler non esiste per iPhone né per iPad."]
+ios = ["Un iPhone, un iPad?", "BDStyler non è disponibile per iPhone né per iPad."]
 previous = ["Le versioni precedenti", "Restano nella pagina delle versioni su GitHub, con le loro note.", "Versioni precedenti"]
 
 # ------------------------------------------------------------------ the templates page
@@ -410,7 +410,7 @@ films = ["Film", "Un film con i suoi capitoli e i suoi extra, o un'intera stagio
 family = ["Famiglia", "Le feste, le vacanze, il matrimonio, e tutto quello che hai filmato tra una cosa e l'altra."]
 stage = ["Palco e sport", "Un concerto, uno spettacolo, una partita: quello che una società sportiva o una compagnia teatrale vuole conservare."]
 empty_box = "Progetto vuoto"
-empty = ["O parti\nda zero", "Il progetto vuoto: un menu principale, e niente sopra. Lo sfondo, i testi e i pulsanti li metti tu."]
+empty = ["O parti\nda zero", "Il progetto vuoto: un menu principale senza niente dentro. Lo sfondo, i testi e i pulsanti li metti tu."]
 share = ["Condividi\ni tuoi", "Salva un progetto come modello, poi condividi il suo file. Per aggiungere un modello che ti hanno mandato, trascinalo nella finestra. [Il tutorial](tutorial:share-a-template)"]
 end = "Il dodicesimo\nsarà il tuo."
 
@@ -492,7 +492,7 @@ guide_button = "Apri la guida"
 back = "Il cofanetto"
 number = "Tutorial {number} di {count}"
 time = "Durata"
-needs = "Ti serve"
+needs = "Che cosa ti serve"
 inside = "In questo tutorial"
 next = "Successivo"
 previous = "Precedente"
@@ -513,7 +513,7 @@ search_none = "Nessun risultato. Prova con altre parole, o usane di meno."
 search_error = "Non è stato possibile caricare la ricerca. L'indice è qui sotto."
 search_hint = "Nelle guide, nei tutorial e nelle domande."
 contents = "Indice"
-groups = ["Per iniziare", "Disegnare il disco", "Creare e masterizzare", "Per approfondire"]
+groups = ["Per iniziare", "Progettare il disco", "Creare e masterizzare", "Per approfondire"]
 books_title = "Tre libri"
 books = [
     ["Guida dell'utente", "Per tutti, senza dare nulla per scontato. 13 capitoli.", "In italiano, inglese, francese, tedesco e spagnolo"],
@@ -530,7 +530,7 @@ start = [
 sought_title = "I più cercati"
 sought = [
     ["Installare ffmpeg", "guide:02-installing#installing-ffmpeg"],
-    ["I segni di un video: ✓ ↻ ⚠ ✗", "guide:05-videos-and-titles#the-analysis-of-a-video"],
+    ["I simboli dei video: ✓ ↻ ⚠ ✗", "guide:05-videos-and-titles#the-analysis-of-a-video"],
     ["Creare i capitoli", "guide:05-videos-and-titles#chapters"],
     ["Aggiungere i sottotitoli", "guide:05-videos-and-titles#subtitles"],
     ["Mettere la musica in un menu", "guide:06-menus#music"],
@@ -569,7 +569,7 @@ heading = "Domande frequenti"
 short = [["Gratis?", "Sì."], ["Masterizzatore?", "Dopo."], ["E i DVD?", "No."]]
 text = "Le risposte complete sono qui sotto, divise per argomento."
 help_title = "Altri dubbi?"
-help_text = "Descrivi il tuo problema su GitHub (lì il progetto è in inglese), con il registro di BDStyler se ce l'hai. Serve un account GitHub, che è gratuito."
+help_text = "Descrivi il tuo problema su GitHub (lì la lingua di lavoro è l'inglese), con il registro di BDStyler se ce l'hai. Serve un account GitHub, che è gratuito."
 help_button = "Segnala un problema"
 more = "Per saperne di più"
 
@@ -592,7 +592,7 @@ more = "guide:11-troubleshooting#windows-refuses-to-start-bdstyler"
 
 [[faq.groups.list]]
 id = "macos-warning"
-question = "macOS dice «Apple non è riuscita a verificare…». Che cosa faccio?"
+question = "macOS dice «Apple non è in grado di verificare…». Che cosa faccio?"
 answer = "Apri **Impostazioni di Sistema › Privacy e sicurezza**, poi fai clic su **Apri comunque** accanto al messaggio che riguarda BDStyler. Va fatto una volta sola."
 more = "guide:02-installing#macos"
 
@@ -605,7 +605,7 @@ more = "guide:02-installing#installing-ffmpeg"
 [[faq.groups.list]]
 id = "internet"
 question = "BDStyler ha bisogno di una connessione a internet?"
-answer = "No. Alcuni comandi della sua pagina **Aiuto** aprono una pagina nel tuo browser, e questo è tutto. Non cerca da solo nemmeno le nuove versioni: vengono annunciate nella [pagina delle versioni](repo:releases)."
+answer = "No. Alcuni comandi della sua pagina **Aiuto** aprono una pagina nel tuo browser, e nient'altro. Non cerca da solo nemmeno le nuove versioni: vengono annunciate nella [pagina delle versioni](repo:releases)."
 
 [[faq.groups]]
 id = "videos"
@@ -678,7 +678,7 @@ more = "advanced:10-compatibility-and-limits#what-was-tried-on-what"
 id = "no-burner"
 open = true
 question = "Non ho un masterizzatore Blu-ray. Posso usare BDStyler lo stesso?"
-answer = "Sì: disegna il disco e crea la sua immagine ISO, un unico file che contiene tutto. La masterizzerai più tardi, con un altro computer o con un altro programma."
+answer = "Sì: progetta il disco e crea la sua immagine ISO, un unico file che contiene tutto. La masterizzerai più tardi, con un altro computer o con un altro programma."
 more = "guide:10-burning#with-another-program"
 
 [[faq.groups.list]]

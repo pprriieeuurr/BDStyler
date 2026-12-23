@@ -34,7 +34,7 @@
   .shorts p { font-size: calc(182 * var(--u)); line-height: .88; white-space: nowrap; }
   .shorts.long p { font-size: calc(154 * var(--u)); }
   .shorts p + p { margin: 0; }
-  .group { display: grid; grid-template-columns: max(84px, (100vw - 1440px) / 2 + 132 * var(--u)) minmax(0, 1fr); }
+  .group { display: grid; grid-template-columns: calc(max(0px, (100vw - 1440px) / 2) + max(84px, 132 * var(--u))) minmax(0, 1fr); }
   .group > h2 { display: flex; justify-content: flex-end; padding: 52px max(17px, 25 * var(--u)) 40px 0; }
   .group > h2 span { font-size: max(54px, 82 * var(--u)); line-height: 1; white-space: nowrap; writing-mode: vertical-rl; }
   .group > div { max-width: calc(1308px); padding: 40px var(--m) 44px max(30px, 60 * var(--u)); }

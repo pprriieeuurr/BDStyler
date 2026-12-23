@@ -19,7 +19,7 @@ scarica il file adatto al tuo computer:
 | Android 8 o successivo (arm64) | `BDStyler-<version>-android-arm64.apk` | vedi [BDStyler su Android](12-android.md) |
 
 `<version>` è il numero della versione, come `1.0.0` o `2.0.0b1` (che il nome del pacchetto Debian scrive
-`2.0.0.b1`). Non sai quale Windows hai? Apri **Impostazioni › Sistema › Informazioni**: «Tipo sistema»
+`2.0.0.b1`). Non sai quale Windows hai? Apri **Impostazioni › Sistema › Informazioni su**: «Tipo sistema»
 indica «processore basato su x64» o «processore basato su ARM».
 
 > [!NOTE]
@@ -54,7 +54,7 @@ che richiede Python.
 ## macOS
 
 Apri il file `.dmg` e trascina **BDStyler** in **Applicazioni**. Alla prima apertura macOS rifiuta
-(«Apple non è riuscita a verificare…»): apri **Impostazioni di Sistema › Privacy e sicurezza**, scorri
+(«Apple non è in grado di verificare…»): apri **Impostazioni di Sistema › Privacy e sicurezza**, scorri
 fino al messaggio che riguarda BDStyler e fai clic su **Apri comunque**. Va fatto una sola volta.
 
 ## Linux

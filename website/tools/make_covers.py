@@ -254,7 +254,7 @@ WORKS = {
             at(
                 "left:78px;bottom:250px;color:#fff;font:900 505px/.78 'Sofia Sans Extra Condensed';"
                 "letter-spacing:-8px",
-                f"{t['concert1']}<br>{t['concert2']}<br>{t['concert3']}",
+                f"{t['concert1']}<br>{t['concert2']}",
                 1130,
             )
             + at(
@@ -265,7 +265,7 @@ WORKS = {
         ),
         disc=lambda t: at(
             f"{CENTRE}top:140px;color:#fff;font:900 190px/.82 'Sofia Sans Extra Condensed'",
-            f"{t['concert1']}<br>{t['concert2']}{t['concert3']}",
+            f"{t['concert1']}<br>{t['concert2'].replace('<br>', '')}",
             640,
         ),
         spine=("#190b2e", "#ff4fd8", "900 48px 'Sofia Sans Extra Condensed'"),
@@ -417,8 +417,7 @@ WORDS: dict[str, dict[str, str]] = {
         "birthday_text": "The party, the cake, the presents",
         "birthday_spine": "Ten today!",
         "concert1": "IN",
-        "concert2": "CON",
-        "concert3": "CERT",
+        "concert2": "CON<br>CERT",
         "concert_text": "TEN SONGS, ONE EVENING",
         "concert_spine": "IN CONCERT",
         "sport1": "THE",
@@ -458,8 +457,7 @@ WORDS: dict[str, dict[str, str]] = {
         "birthday_text": "La fête, le gâteau, les cadeaux",
         "birthday_spine": "Dix ans !",
         "concert1": "EN",
-        "concert2": "CON",
-        "concert3": "CERT",
+        "concert2": "CONCERT",  # in one piece: cut, it says something else in French
         "concert_text": "DIX MORCEAUX, UNE SEULE SOIRÉE",
         "concert_spine": "EN CONCERT",
         "sport1": "LE",
@@ -499,8 +497,7 @@ WORDS: dict[str, dict[str, str]] = {
         "birthday_text": "Die Feier, die Torte, die Geschenke",
         "birthday_spine": "Zehn Jahre!",
         "concert1": "IM",
-        "concert2": "KON",
-        "concert3": "ZERT",
+        "concert2": "KON<br>ZERT",
         "concert_text": "ZEHN STÜCKE, EIN ABEND",
         "concert_spine": "IM KONZERT",
         "sport1": "DAS",
@@ -540,8 +537,7 @@ WORDS: dict[str, dict[str, str]] = {
         "birthday_text": "La fiesta, la tarta, los regalos",
         "birthday_spine": "¡Diez años!",
         "concert1": "EN",
-        "concert2": "CON",
-        "concert3": "CIERTO",
+        "concert2": "CON<br>CIERTO",
         "concert_text": "DIEZ TEMAS, UNA SOLA NOCHE",
         "concert_spine": "EN CONCIERTO",
         "sport1": "EL",
@@ -581,8 +577,7 @@ WORDS: dict[str, dict[str, str]] = {
         "birthday_text": "La festa, la torta, i regali",
         "birthday_spine": "Dieci anni!",
         "concert1": "IN",
-        "concert2": "CON",
-        "concert3": "CERTO",
+        "concert2": "CON<br>CERTO",
         "concert_text": "DIECI BRANI, UNA SOLA SERA",
         "concert_spine": "IN CONCERTO",
         "sport1": "LA",

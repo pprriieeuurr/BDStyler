@@ -12,7 +12,7 @@ needs = [
 cover = "languages"
 +++
 
-Con un Blu-ray, lo spettatore può cambiare l'audio e i sottotitoli con il telecomando, ma solo andando a tentoni. Un menu che dice «Italiano», «Inglese» e «Inglese con sottotitoli» è molto più gentile. Ecco come farne uno.
+Con un Blu-ray, lo spettatore può cambiare l'audio e i sottotitoli con il telecomando, ma solo andando a tentoni. Un menu che dice «Italiano», «Inglese» e «Inglese con sottotitoli» è molto più comodo. Ecco come farne uno.
 
 > [!NOTE]
 > BDStyler usa le tracce audio che si trovano dentro il file video. Se la seconda lingua è in un file a parte, prima riunisci tutto in un solo file video, con un programma come MKVToolNix.

@@ -44,7 +44,7 @@ La foto potrebbe fare da sfondo al menu, ma nasconderebbe i colori del modello. 
 2. Nella scheda **Proprietà**, scrivi la posizione e le dimensioni: **X** 0, **Y** 0, larghezza 1920, altezza 1080.
 3. In **Adattamento** scegli **Riempi (ritaglia)**: la foto copre tutto il menu, senza deformarsi.
 4. Nella scheda **Stile**, abbassa l'**Opacità** a circa il 30%.
-5. Fai clic su **Secondo piano** nella barra degli strumenti: la foto va dietro a tutto il resto.
+5. Fai clic su **Secondo piano** nella barra degli strumenti: la foto va dietro a tutto il resto. Se la barra mostra icone senza nome, ferma il puntatore su una di esse per leggere che cosa fa.
 6. Spunta **Bloccato**, nella scheda **Proprietà**. Ora puoi fare clic sui testi senza spostare la foto.
 
 ![La foto dietro ai nomi, con l'opacità al 30%](wedding-photo)
@@ -82,7 +82,7 @@ Fai clic sull'indicatore e scegli **Adattato al disco**. BDStyler calcola allora
 
 ![Cinque copie richieste, nella finestra che masterizza il disco](wedding-copies)
 
-Dopo ogni disco, BDStyler lo verifica, lo espelle e chiede il successivo. Inserisci un disco vergine e chiudi il cassetto: la masterizzazione successiva parte da sola.
+BDStyler verifica ogni disco, lo espelle e chiede il successivo. Inserisci un disco vergine e chiudi il cassetto: la masterizzazione successiva parte da sola.
 
 > [!NOTE]
 > Le serie di copie sono state provate solo con un masterizzatore simulato: resta nei paraggi per i primi due dischi. Su macOS e Linux non è ancora stata provata nessuna masterizzazione; su macOS, masterizza le copie una alla volta.

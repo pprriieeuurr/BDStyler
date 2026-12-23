@@ -12,7 +12,7 @@ needs = [
 cover = "wedding"
 +++
 
-Emma et Louis se sont mariés le 13 juin. Leurs quatre vidéos durent 2 heures et 40 minutes : assez pour qu'il faille surveiller un peu la taille, et ce tutoriel montre comment. Si vous n'avez jamais fait de disque, commencez par [Votre premier disque](tutorial:first-disc).
+Emma et Louis se sont mariés le 13 juin 2026. Leurs quatre vidéos durent 2 heures et 40 minutes : assez pour qu'il faille surveiller un peu la taille, et ce tutoriel montre comment. Si vous n'avez jamais fait de disque, commencez par [Votre premier disque](tutorial:first-disc).
 
 ## 1. Nommez les vidéos dans l'ordre de la journée
 
@@ -44,7 +44,7 @@ La photo pourrait être le fond du menu, mais elle cacherait les couleurs du mod
 2. Dans l'onglet **Propriétés**, tapez sa position et sa taille : **X** 0, **Y** 0, largeur 1920, hauteur 1080.
 3. Dans **Ajustement**, choisissez **Remplir (rogner)** : la photo couvre tout le menu, sans être déformée.
 4. Dans l'onglet **Style**, baissez l'**Opacité** à environ 30 %.
-5. Cliquez sur **Arrière-plan** dans la barre d'outils : la photo passe derrière tout le reste.
+5. Cliquez sur **Arrière-plan** dans la barre d'outils : la photo passe derrière tout le reste. Si la barre d'outils montre des icônes sans nom, arrêtez le pointeur sur l'une d'elles pour lire ce qu'elle fait.
 6. Cochez **Verrouillé**, dans l'onglet **Propriétés**. Vous pouvez maintenant cliquer sur les textes sans déplacer la photo.
 
 ![La photo derrière les prénoms, à 30 % d'opacité](wedding-photo)
@@ -61,12 +61,12 @@ Essayez : appuyez sur **F5**, puis sur **Entrée** quand **Tout lire** est séle
 
 Regardez la jauge en haut de la fenêtre. Pour 2 heures et 40 minutes, elle est rouge : elle compte le maximum de place que les vidéos pourraient prendre.
 
-Cliquez dessus, et choisissez **Ajustée au disque**. BDStyler calcule alors la qualité qui remplit le disque sans le dépasser. Sur un disque de 25 Go, 2 heures et 40 minutes gardent une très bonne image.
+Cliquez dessus, et choisissez **Ajustée au disque**. BDStyler calcule alors la qualité qui remplit le disque sans déborder. Sur un disque de 25 Go, 2 heures et 40 minutes gardent une très bonne image.
 
 > [!NOTE]
 > La jauge passe alors à l'orange : le disque sera presque plein. Aucun disque aussi rempli n'a encore été gravé avec BDStyler, raison de plus pour n'en graver d'abord qu'un seul.
 
-## 8. Fabriquez le disque, et gravez-en un
+## 8. Fabriquez le disque, et gravez-en un seul
 
 1. Cliquez sur **Compiler**, lisez les **Vérifications**, puis cliquez sur le bouton bleu **Compiler**. Comptez à peu près le temps que durent les vidéos, et souvent plus.
 2. Quand c'est fini, cliquez sur **Diagnostiquer le disque**. Lisez le résultat, puis fermez cette fenêtre.
@@ -82,7 +82,7 @@ Tout est comme vous le voulez ? Cliquez sur **Graver**, puis sur **Graver une im
 
 ![Cinq copies demandées, dans la fenêtre qui grave le disque](wedding-copies)
 
-Après chaque disque, BDStyler le vérifie, l'éjecte et demande le suivant. Mettez un disque vierge et fermez le tiroir : la gravure suivante démarre toute seule.
+BDStyler vérifie chaque disque, l'éjecte et demande le suivant. Mettez un disque vierge et fermez le tiroir : la gravure suivante démarre toute seule.
 
 > [!NOTE]
 > Les copies en série n'ont été essayées que sur un graveur simulé : restez à côté pour les deux premiers disques. Sous macOS et Linux, aucune gravure n'a encore été essayée ; sous macOS, gravez les copies une par une.
@@ -92,4 +92,4 @@ Après chaque disque, BDStyler le vérifie, l'éjecte et demande le suivant. Met
 ## Et ensuite
 
 - [Des menus à votre goût](tutorial:look) : contours, ombres, formes et musique.
-- [Partager un modèle](tutorial:share-a-template), pour reprendre le même menu pour un autre mariage.
+- [Partager un modèle](tutorial:share-a-template), pour réutiliser ce menu lors d'un autre mariage.

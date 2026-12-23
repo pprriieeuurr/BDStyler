@@ -54,7 +54,7 @@ source](../../../README.md#installation-from-source) (en anglais), ce qui demand
 ## macOS
 
 Ouvrez le fichier `.dmg` et faites glisser **BDStyler** dans **Applications**. À la première ouverture,
-macOS refuse (« Apple n'a pas pu vérifier… ») : ouvrez **Réglages Système › Confidentialité et
+macOS refuse (« Apple n'a pas pu confirmer… ») : ouvrez **Réglages Système › Confidentialité et
 sécurité**, descendez jusqu'au message qui concerne BDStyler et cliquez sur **Ouvrir quand même**. Vous
 ne le faites qu'une fois.
 

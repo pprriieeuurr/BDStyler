@@ -12,7 +12,7 @@ Cerca il tuo problema qui sotto. Se non c'è, o se la soluzione non aiuta, vedi
 * Il Controllo intelligente delle app rifiuta i programmi non firmati senza eccezioni: allora BDStyler può
   funzionare solo dal suo codice sorgente.
 
-### macOS dice «Apple non è riuscita a verificare…»
+### macOS dice «Apple non è in grado di verificare…»
 
 Apri **Impostazioni di Sistema › Privacy e sicurezza** e fai clic su **Apri comunque** accanto al
 messaggio che riguarda BDStyler, una volta.

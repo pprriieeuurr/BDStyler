@@ -44,7 +44,7 @@ The photo could be the background of the menu, but it would hide the colors of t
 2. On the **Properties** tab, type its position and its size: **X** 0, **Y** 0, width 1920, height 1080.
 3. In **Scaling**, choose **Fill (crop)**: the photo covers the whole menu, without being distorted.
 4. On the **Style** tab, bring **Opacity** down to about 30%.
-5. Click **Back** in the toolbar: the photo goes behind everything else.
+5. Click **Back** in the toolbar: the photo goes behind everything else. If the toolbar shows icons without names, rest the pointer on one to read what it does.
 6. Tick **Locked**, on the **Properties** tab. You can now click the texts without moving the photo.
 
 ![The photo behind the names, at 30% opacity](wedding-photo)

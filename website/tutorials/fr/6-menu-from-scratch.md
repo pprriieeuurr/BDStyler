@@ -11,7 +11,7 @@ needs = [
 cover = "menu-from-scratch"
 +++
 
-Les modèles font gagner du temps, mais une page vide en apprend plus. À la fin de ce tutoriel, un menu n'aura plus de secret pour vous.
+Les modèles font gagner du temps, mais on apprend davantage en partant d'une page vide. À la fin de ce tutoriel, les menus n'auront plus de secrets pour vous.
 
 ## 1. Ouvrez un projet vide
 
@@ -27,21 +27,21 @@ Certains téléviseurs coupent les bords de l'image. Cliquez sur **Affichage** e
 
 ## 3. Choisissez le fond
 
-Cliquez sur **Fond**, la dernière ligne des calques à gauche. Dans **Type**, choisissez **Image fixe**, puis votre image avec le bouton **…**.
+Cliquez sur **Fond**, la dernière ligne des calques à gauche. Dans **Type**, choisissez **Image fixe**, puis cliquez sur le bouton **…** et ouvrez votre image.
 
-Si elle n'a pas la forme d'un écran de télévision, **Ajustement** décide : **Remplir (rogner)** remplit l'écran et coupe ce qui dépasse.
+Si elle n'a pas la forme d'un écran de télévision, c'est **Ajustement** qui décide : **Remplir (rogner)** remplit l'écran et coupe ce qui dépasse.
 
 ## 4. Écrivez le titre
 
-1. Appuyez sur **T** : un texte apparaît au milieu du menu, sélectionné.
-2. Tapez le titre dans **Contenu**, puis donnez sa place : **X** 160, **Y** 300, largeur 1600, hauteur 160.
+1. Appuyez sur **T** : un texte apparaît au milieu du menu, déjà sélectionné.
+2. Tapez le titre dans **Contenu**, puis sa position : **X** 160, **Y** 300, largeur 1600, hauteur 160.
 3. Dans l'onglet **Style**, choisissez une **Taille** de 120, **Centré** comme **Alignement**, et cochez **Ombre**.
 
 ![Le titre sur l'image, avec sa taille, son alignement et son ombre](menu-from-scratch-title)
 
 Le menu mesure 1920 × 1080 pixels, et **X** et **Y** se comptent depuis son coin en haut à gauche. Ici, il reste 160 pixels de chaque côté : le titre est au milieu.
 
-## 5. Posez une bande sombre sous les boutons
+## 5. Posez une bande sombre derrière les boutons
 
 Des boutons se lisent mieux sur un fond uni.
 
@@ -53,7 +53,7 @@ Des boutons se lisent mieux sur un fond uni.
 ## 6. Faites le premier bouton
 
 1. Appuyez sur **B** : un bouton apparaît.
-2. Tapez « Printemps » dans **Libellé**, puis sa place : **X** 140, **Y** 810, largeur 370, hauteur 100.
+2. Tapez « Printemps » dans **Libellé**, puis sa position : **X** 140, **Y** 810, largeur 370, hauteur 100.
 3. Dans l'onglet **Style**, **Apparence (3 états)** contient les trois allures du bouton. **Normal** est le bouton au repos, **Sélectionné** est celui où se trouve le spectateur, et **Activé** est le bouton au moment où l'on appuie dessus.
 
 ![Le premier bouton sur sa bande, avec les couleurs de ses trois états](menu-from-scratch-button)
@@ -76,7 +76,7 @@ Le premier et le dernier bouton ne bougent pas sur les côtés : ce sont eux qui
 
 Cliquez sur « Printemps ». Dans l'onglet **Propriétés**, sous **Actions à la validation**, cliquez sur **+** et choisissez **Lire un titre**, puis « 1 - Printemps ». Faites de même avec les trois autres.
 
-À la fin de chaque film, le disque revient à ce menu. C'est **À la fin**, dans l'onglet **Titre** de chaque vidéo.
+À la fin de chaque film, le disque revient à ce menu. Cela se règle avec **À la fin**, dans l'onglet **Titre** de chaque vidéo.
 
 ## 9. Tracez le chemin des flèches
 
@@ -86,14 +86,14 @@ Cliquez sur « Printemps ». Dans l'onglet **Propriétés**, sous **Actions à l
 
 ![Les liens entre les quatre boutons](menu-from-scratch-arrows)
 
-**(aucun)** signifie qu'une flèche ne mène nulle part. C'est normal ici : « Printemps » n'a rien au-dessus, rien au-dessous, et rien à sa gauche.
+**(aucun)** signifie qu'une flèche ne mène nulle part. C'est normal ici : « Printemps » n'a de bouton ni au-dessus, ni en dessous, ni à sa gauche.
 
 ## 10. Essayez votre menu
 
-Appuyez sur **F5**. « Printemps » est en surbrillance, les flèches vont d'une saison à la suivante, **Entrée** lance un film, et **Fin** vous ramène. Votre menu fonctionne.
+Appuyez sur **F5**. « Printemps » est en surbrillance, les flèches vont d'une saison à la suivante, **Entrée** lance un film, et **Fin** vous ramène au menu. Tout fonctionne.
 
 ## Et ensuite
 
 - [Plusieurs langues](tutorial:languages) ajoute un menu, et un bouton qui y mène.
-- [Graver sans gâcher](tutorial:test-disc), pour voir votre menu à la télévision.
+- [Graver sans gâcher](tutorial:test-disc), pour voir votre menu sur votre téléviseur.
 - [Les menus](guide:06-menus) dans le guide de l'utilisateur : grille, repères, groupes, calques.

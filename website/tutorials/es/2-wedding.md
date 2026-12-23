@@ -44,7 +44,7 @@ La foto podría ser el fondo del menú, pero taparía los colores de la plantill
 2. En la pestaña **Propiedades**, escribe su posición y su tamaño: **X** 0, **Y** 0, ancho 1920, alto 1080.
 3. En **Ajuste**, elige **Rellenar (recortar)**: la foto cubre todo el menú sin deformarse.
 4. En la pestaña **Estilo**, baja la **Opacidad** hasta un 30 % más o menos.
-5. Haz clic en **Al fondo**, en la barra de herramientas: la foto pasa detrás de todo lo demás.
+5. Haz clic en **Al fondo**, en la barra de herramientas: la foto pasa detrás de todo lo demás. Si la barra de herramientas muestra iconos sin nombre, deja el puntero un momento sobre uno para leer qué hace.
 6. Marca **Bloqueado**, en la pestaña **Propiedades**. Ahora puedes hacer clic en los textos sin mover la foto.
 
 ![La foto detrás de los nombres, con una opacidad del 30 %](wedding-photo)

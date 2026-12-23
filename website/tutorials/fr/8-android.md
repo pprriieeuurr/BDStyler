@@ -38,16 +38,16 @@ Sous **Modèle**, touchez celui que vous voulez. **Souvenirs** est fait pour des
 
 Le téléphone examine les vidéos, et vous dit combien de place le disque prendra au plus. Le travail en demande deux fois plus, pour le disque puis pour son image. Si le téléphone n'a pas cette place, il le dit maintenant, pas au bout d'une heure.
 
-## 4. Écrivez vos textes
+## 4. Écrivez les textes des menus
 
-1. Donnez un **Nom du disque** : « Notre année », par exemple.
+1. Remplissez **Nom du disque** : « Notre année », par exemple.
 2. Regardez la liste des vidéos, juste au-dessus. Le téléphone les a mises dans l'ordre des noms de leurs fichiers, et montre laquelle est « Vidéo 1 », « Vidéo 2 »…
 3. Sous **Textes des menus**, écrivez le titre, puis le nom de chaque bouton, dans cet ordre : « La neige », « Le carnaval », « Le jardin »…
 
 ## 5. Fabriquez le disque
 
 1. Branchez le téléphone : ce travail demande beaucoup à la batterie.
-2. Laissez **Mode brouillon** désactivé. Il est rapide, mais ses disques ne servent qu'à un essai, pas à être gravés.
+2. Laissez **Mode brouillon** désactivé. Il est rapide, mais ses disques ne servent qu'aux essais, jamais à la gravure.
 3. Touchez **Compiler le disque**.
 
 Il faut au téléphone à peu près le temps que durent les vidéos, et souvent plus. Vous pouvez éteindre l'écran ou vous servir d'autres applications : une notification montre la progression. À la fin, le téléphone vérifie le disque tout seul.
@@ -71,7 +71,7 @@ BDStyler relit le disque à la fin, et le compare à l'image.
 
 ## Aller plus loin sur le téléphone
 
-La partie **Projets** de l'application ouvre des projets entiers, avec leurs menus, leurs titres et les réglages du disque. Sur une grande tablette tenue en largeur, vous avez même la fenêtre de l'ordinateur.
+La partie **Projets** de l'application ouvre des projets entiers, avec leurs menus, leurs titres et les réglages du disque. Sur une grande tablette tenue en largeur, vous avez même une fenêtre semblable à celle de l'ordinateur.
 
 > [!WARNING]
 > Cet éditeur n'a encore jamais servi sur un vrai téléphone, et on l'a seulement vu fonctionner sur une tablette. Gardez une copie d'un projet avant de l'y modifier.

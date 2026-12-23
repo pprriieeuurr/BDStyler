@@ -44,7 +44,7 @@ Das Foto könnte der Hintergrund des Menüs sein, aber dann wären die Farben de
 2. Geben Sie auf der Registerkarte **Eigenschaften** seine Position und seine Größe ein: **X** 0, **Y** 0, Breite 1920, Höhe 1080.
 3. Wählen Sie unter **Skalierung** den Eintrag **Füllen (beschneiden)**: Das Foto bedeckt das ganze Menü, ohne verzerrt zu werden.
 4. Senken Sie auf der Registerkarte **Stil** die **Deckkraft** auf etwa 30 %.
-5. Klicken Sie in der Werkzeugleiste auf **Hintergrund**: Das Foto rückt hinter alles andere.
+5. Klicken Sie in der Werkzeugleiste auf **Hintergrund**: Das Foto rückt hinter alles andere. Zeigt die Werkzeugleiste nur Symbole ohne Namen, lassen Sie den Mauszeiger kurz auf einem Symbol ruhen: Dann erscheint, was es tut.
 6. Setzen Sie auf der Registerkarte **Eigenschaften** das Häkchen bei **Gesperrt**. Jetzt können Sie die Texte anklicken, ohne das Foto zu verschieben.
 
 ![Das Foto hinter den Namen, mit 30 % Deckkraft](wedding-photo)

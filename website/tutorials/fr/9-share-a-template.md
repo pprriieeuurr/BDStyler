@@ -56,7 +56,7 @@ Un modèle qui vient de quelqu'un d'autre n'est pas un programme : rien n'y est 
 
 ## 5. Rangez vos modèles
 
-Sur la page **Nouveau**, choisissez l'un de vos modèles : **Renommer** change son nom et sa description, et **Supprimer** le retire. Les disques que vous avez faits avec lui n'en sont pas affectés.
+Sur la page **Nouveau**, choisissez l'un de vos modèles : **Renommer** change son nom et sa description, et **Supprimer** le retire. Les disques que vous avez faits avec lui ne changent pas.
 
 Pour remplacer un modèle par un meilleur, enregistrez le nouveau sous le même nom.
 

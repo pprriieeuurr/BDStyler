@@ -86,7 +86,7 @@ Alla fine di ogni film, il disco torna a questo menu. Si imposta in **Alla fine*
 
 ![I collegamenti tra i quattro pulsanti](menu-from-scratch-arrows)
 
-**(nessuno)** significa che una freccia non porta da nessuna parte. Qui è giusto così: «Primavera» non ha niente sopra, sotto o alla sua sinistra.
+**(nessuno)** significa che una freccia non porta da nessuna parte. Qui è giusto così: «Primavera» non ha altri pulsanti né sopra, né sotto, né a sinistra.
 
 ## 10. Prova il tuo menu
 

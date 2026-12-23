@@ -6,7 +6,7 @@ minutes = 20
 needs = [
     "BDStyler, [installé](page:download) avec ffmpeg",
     "Vos épisodes, et une vidéo de plus",
-    "D'avoir suivi [Votre premier disque](tutorial:first-disc), ou de connaître un peu la fenêtre",
+    "Avoir suivi [Votre premier disque](tutorial:first-disc), ou connaître un peu la fenêtre",
 ]
 cover = "series"
 +++
@@ -15,7 +15,7 @@ Une série, une formation, les matchs d'une saison : quand des vidéos du même 
 
 ## 1. Nommez les épisodes
 
-`Episode 1`, `Episode 2`, et ainsi de suite. Inutile de mettre un zéro devant : BDStyler sait que `Episode 2` vient avant `Episode 10`. La vidéo en plus s'appelle `Making of`, pour qu'elle vienne en dernier.
+`Episode 1`, `Episode 2`, et ainsi de suite. Inutile de mettre un zéro devant : BDStyler range bien `Episode 2` avant `Episode 10`. La vidéo en plus s'appelle `Making of`, pour qu'elle vienne en dernier.
 
 > [!TIP]
 > Écrivez bien `Episode` sans accent dans le nom des fichiers. BDStyler range les lettres accentuées après toutes les autres : avec `Épisode`, le making of passerait devant.
@@ -62,16 +62,16 @@ Six épisodes de 25 minutes et un making of font 2 heures et 45 minutes de vidé
 
 ![La jauge est rouge, et sa liste propose un autre disque ou une autre qualité](series-size)
 
-Cliquez sur la jauge et choisissez **Ajustée au disque** : BDStyler calculera la qualité qui remplit le disque, sans plus. Si vous avez des disques de 50 Go, choisissez aussi **BD-50 (50 Go, deux couches)** : les vidéos ont alors deux fois plus de place.
+Cliquez sur la jauge et choisissez **Ajustée au disque** : BDStyler calculera la qualité qui remplit le disque sans déborder. Si vous avez des disques de 50 Go, choisissez aussi **BD-50 (50 Go, deux couches)** : les vidéos ont alors deux fois plus de place.
 
 > [!NOTE]
 > Sur un disque de 25 Go, la jauge passe alors à l'orange : le disque sera presque plein. Aucun disque aussi rempli, ni aucun disque de 50 Go, n'a encore été gravé avec BDStyler.
 
 ## 7. Essayez la saison
 
-Appuyez sur **F5**, allez sur **Tout lire** et appuyez sur **Entrée**. Le premier épisode démarre. Appuyez sur **Fin** pour sauter à sa fin : le deuxième suit, puis le troisième, jusqu'au sixième, qui revient au menu.
+Appuyez sur **F5**, allez sur **Tout lire** et appuyez sur **Entrée**. Le premier épisode démarre. Appuyez sur **Fin** pour sauter à sa fin : le deuxième suit, puis le troisième, jusqu'au sixième, qui ramène au menu.
 
-Essayez ensuite un épisode du milieu. Il démarre aussitôt, et les suivants s'enchaînent : ce modèle fonctionne ainsi. Si vous préférez revenir au menu après chaque épisode, cliquez dessus dans la liste de gauche et changez **À la fin** dans l'onglet **Titre**. « Tout lire » ne lirait alors plus qu'un épisode.
+Essayez ensuite un épisode du milieu. Il démarre aussitôt, et les suivants s'enchaînent : ce modèle fonctionne ainsi. Si vous préférez revenir au menu après chaque épisode, cliquez sur chacun d'eux dans la liste de gauche et changez **À la fin** dans l'onglet **Titre**. « Tout lire » ne lirait alors plus qu'un épisode.
 
 Enfin, allez jusqu'au bouton « Making of » avec les flèches, et appuyez sur **Entrée**.
 

@@ -297,7 +297,7 @@ not = [
 ]
 players_title = "Dos reproductores han leído sus discos"
 players = ["LG BD350", "Panasonic DP-UB150"]
-players_text = "Eran discos hechos con la versión 1; ninguno hecho con la versión 2 se ha probado todavía en un reproductor. Por eso no se promete nada, sea cual sea tu reproductor: prueba primero tu disco en un BD-RE, que se puede borrar y volver a grabar. [Qué se ha probado, y en qué](advanced:10-compatibility-and-limits#what-was-tried-on-what)"
+players_text = "Eran discos hechos con la versión 1; ninguno hecho con la versión 2 se ha probado todavía en un reproductor. Por eso no se promete nada, sea cual sea tu reproductor: prueba primero tu disco en un BD-RE, que se puede borrar y volver a grabar. [Qué se ha probado, y en qué](advanced:10-compatibility-and-limits#what-was-tried-on-what) (en inglés)"
 
 [home.end]
 title = "¡Fin de\nrodaje!"

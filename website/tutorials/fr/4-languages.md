@@ -7,7 +7,7 @@ needs = [
     "BDStyler, [installé](page:download) avec ffmpeg",
     "Un fichier vidéo qui contient deux bandes-son",
     "Deux fichiers de sous-titres, `.srt` par exemple",
-    "De savoir ajouter une vidéo : voyez [Votre premier disque](tutorial:first-disc)",
+    "Savoir ajouter une vidéo : voyez [Votre premier disque](tutorial:first-disc)",
 ]
 cover = "languages"
 +++
@@ -36,11 +36,11 @@ La première piste est celle que l'on entend quand rien n'est choisi. Les flèch
 
 ## 3. Ajoutez les sous-titres
 
-Sous **Sous-titres**, cliquez sur **Ajouter** et choisissez vos deux fichiers. BDStyler lit la langue dans leur nom : `La traversée.fr.srt` est en français, `La traversée.en.srt` en anglais.
+Juste en dessous, dans **Sous-titres**, cliquez sur **Ajouter** et choisissez vos deux fichiers. BDStyler lit la langue dans leur nom : `La traversée.fr.srt` est en français, `La traversée.en.srt` en anglais.
 
 ![Deux bandes-son et deux pistes de sous-titres, chacune avec sa langue et son numéro sur le disque](languages-tracks)
 
-Laissez **Au lancement** comme il est : le film démarre sans sous-titres, sauf si un bouton les demande.
+Laissez **Au lancement** tel quel : le film démarre sans sous-titres, sauf si un bouton les demande.
 
 ## 4. Faites un menu à partir d'un autre
 
@@ -57,7 +57,7 @@ Faites un clic droit sur le nouveau menu à gauche, choisissez **Renommer**, et 
 
 ## 5. Dites ce que fait chaque bouton
 
-Ces boutons ouvrent encore un chapitre. Cliquez sur le premier. Dans l'onglet **Propriétés**, sous **Actions à la validation**, changez son action et ajoutez-en deux avec le bouton **+** :
+Ces boutons lancent encore un chapitre. Cliquez sur le premier. Dans l'onglet **Propriétés**, sous **Actions à la validation**, changez son action et ajoutez-en deux avec le bouton **+** :
 
 1. **Choisir la piste audio**, avec le numéro 1.
 2. **Choisir les sous-titres**, sur **Désactivés**.
@@ -74,9 +74,9 @@ Les deux autres boutons ont les trois mêmes actions, avec d'autres numéros :
 ![Le troisième bouton choisit la deuxième bande-son et les premiers sous-titres, puis revient au menu principal](languages-button)
 
 > [!TIP]
-> Un bouton ne fait qu'un saut. Placez-le en dernier : d'abord les choix, ensuite le menu ou le film.
+> Un bouton ne fait qu'un saut, et ce saut vient en dernier : d'abord les choix, ensuite le menu ou le film.
 
-## 6. Menez à ce menu
+## 6. Ajoutez un bouton vers ce menu
 
 1. Revenez au menu principal. Cliquez sur le bouton **Chapitres** et appuyez sur **Ctrl+D** pour le copier.
 2. Faites glisser la copie sous les deux autres, et tapez « Langues » dans **Libellé**.
@@ -87,7 +87,7 @@ Les deux autres boutons ont les trois mêmes actions, avec d'autres numéros :
 
 ## 7. Essayez les choix
 
-Ouvrez le menu « Langues » et appuyez sur **F5**. Choisissez « Anglais sous-titré » avec les flèches, et appuyez sur **Entrée** : vous voilà revenu au menu principal. Appuyez sur **Entrée** quand **Lecture** est sélectionné.
+Ouvrez le menu « Langues » et appuyez sur **F5**. Choisissez « Anglais sous-titré » avec les flèches, et appuyez sur **Entrée** : vous voilà de retour au menu principal. Appuyez sur **Entrée** quand **Lecture** est sélectionné.
 
 ![La simulation dit avec quelle bande-son et quels sous-titres le film est lu](languages-simulation)
 

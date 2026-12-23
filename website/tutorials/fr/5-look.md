@@ -24,7 +24,7 @@ En haut se trouvent les trois coloris du modèle. Ce tutoriel prend **Braise**. 
 
 ## 2. Mettez une photo derrière le menu
 
-Cliquez sur **Fond**, la dernière ligne des calques à gauche. Dans **Type**, choisissez **Image fixe**, puis votre photo avec le bouton **…**. Une photo sombre et un peu floue est idéale : elle donne une ambiance et laisse parler les textes.
+Cliquez sur **Fond**, la dernière ligne des calques à gauche. Dans **Type**, choisissez **Image fixe**, puis cliquez sur le bouton **…** et ouvrez votre photo. Une photo sombre et un peu floue est idéale : elle donne une ambiance et laisse parler les textes.
 
 Une image de 1920 × 1080 pixels, ou plus grande et de la même forme, donne le meilleur résultat.
 
@@ -32,7 +32,7 @@ Une image de 1920 × 1080 pixels, ou plus grande et de la même forme, donne le 
 
 Double-cliquez sur le titre du menu et, à droite, remplacez le texte de **Contenu** par le nom du concert. Faites de même avec le nom de l'artiste. Cliquez ensuite de nouveau sur le titre, et ouvrez l'onglet **Style** :
 
-- **Contour** et **Épaisseur du contour** tracent une ligne autour des lettres. Une ligne sombre de 6 à 10 pixels garde un titre blanc lisible sur n'importe quelle photo.
+- **Contour** et **Épaisseur du contour** tracent une ligne autour des lettres. Avec une ligne sombre de 6 à 10 pixels, un titre blanc reste lisible sur n'importe quelle photo.
 - **Ombre** détache le texte de l'image. Augmentez le **Flou** pour l'adoucir.
 
 ![Le titre avec un contour sombre et une ombre douce](look-text)
@@ -44,15 +44,15 @@ Double-cliquez sur le titre du menu et, à droite, remplacez le texte de **Conte
 3. Changez sa taille avec les petits carrés qui l'entourent, puis faites-la glisser dans un coin du menu.
 4. Dans l'onglet **Style**, choisissez son **Remplissage**, puis cochez **Dégradé** et choisissez sa **Couleur de fin**. Cochez aussi **Ombre**.
 5. Cliquez sur **Texte** dans la barre d'outils, puis double-cliquez sur le nouveau texte et, dans **Contenu**, remplacez « Texte » par « RAPPEL ! ». Dans l'onglet **Style**, choisissez une **Couleur** foncée, et **Centré** comme **Alignement**. Avec les petits carrés, rendez son cadre aussi étroit que l'étoile, puis faites-le glisser sur l'étoile.
-6. Gardez **Ctrl** enfoncé, cliquez aussi sur une pointe de l'étoile, puis appuyez sur **Ctrl+G** : désormais, ils se déplacent ensemble.
+6. Gardez **Ctrl** enfoncé, cliquez aussi sur une pointe de l'étoile, puis appuyez sur **Ctrl+G** : désormais, les deux se déplacent ensemble.
 
 ![L'étoile, avec son dégradé et son ombre](look-shape)
 
-Il y a quinze formes. Une bulle, un bandeau ou une flèche se font de la même façon.
+Il y a quinze formes. Une bulle de dialogue, une banderole ou une flèche se font de la même façon.
 
 ## 5. Montrez quel bouton est sélectionné
 
-À la télévision, il n'y a pas de souris. Le spectateur voit seulement qu'un bouton est différent des autres : cette différence doit se voir depuis le canapé.
+Sur un téléviseur, il n'y a pas de souris. Le spectateur voit seulement qu'un bouton est différent des autres : cette différence doit se voir depuis le canapé.
 
 1. Cliquez sur un bouton et ouvrez l'onglet **Style**.
 2. Sous **Apparence (3 états)**, ouvrez **Sélectionné**.
@@ -79,5 +79,5 @@ Contours, ombres, dégradés et rotations font partie de l'image du menu : le le
 ## Et ensuite
 
 - [Un menu à partir de rien](tutorial:menu-from-scratch), pour tout placer vous-même.
-- [Partager un modèle](tutorial:share-a-template), pour garder cette allure pour d'autres disques.
+- [Partager un modèle](tutorial:share-a-template), pour réutiliser cette allure sur d'autres disques.
 - [Les modèles](page:templates), avec tous leurs coloris.
