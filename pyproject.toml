@@ -104,6 +104,10 @@ ignore = [
 "spikes/**" = ["E501", "RUF059"]
 # The drawings of the icons, one per line.
 "src/bdstyler/gui/design/icons.py" = ["E501"]
+# The pages of the web site and the drawings of its covers: pieces of HTML and SVG.
+"website/bdsite/layout.py" = ["E501"]
+"website/bdsite/pages/*.py" = ["E501"]
+"website/tools/make_covers.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.11"

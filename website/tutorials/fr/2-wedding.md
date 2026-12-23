@@ -1,0 +1,95 @@
++++
+title = "Un disque de mariage"
+summary = "Quatre vidéos qui s'enchaînent, votre photo derrière le menu, vos prénoms dessus."
+goal = "Toute la journée en quatre parties qui s'enchaînent, un menu avec vos prénoms et votre photo, et des copies pour la famille."
+minutes = 20
+needs = [
+    "BDStyler, [installé](page:download) avec ffmpeg",
+    "Les vidéos de la journée",
+    "Une photo de la journée",
+    "Des disques vierges et un graveur Blu-ray, pour les deux dernières étapes seulement",
+]
+cover = "wedding"
++++
+
+Emma et Louis se sont mariés le 13 juin. Leurs quatre vidéos durent 2 heures et 40 minutes : assez pour qu'il faille surveiller un peu la taille, et ce tutoriel montre comment. Si vous n'avez jamais fait de disque, commencez par [Votre premier disque](tutorial:first-disc).
+
+## 1. Nommez les vidéos dans l'ordre de la journée
+
+Mettez un numéro devant chaque nom : `1 - Cérémonie`, `2 - Vin d'honneur`, `3 - Repas`, `4 - Soirée`. BDStyler ajoute les vidéos dans l'ordre de leurs noms : chacune ira ainsi toute seule à sa place.
+
+## 2. Choisissez le modèle Mariage
+
+Cliquez sur **Tous les modèles** (si un projet est ouvert, cliquez d'abord sur **Fichier**), choisissez **Mariage**, puis l'un de ses trois coloris. Ce tutoriel prend **Rose poudré**. Cliquez sur **Créer le projet**.
+
+## 3. Ajoutez les quatre vidéos d'un coup
+
+Cliquez sur **Ajouter vidéos** dans la barre d'outils, sélectionnez les quatre fichiers, et ouvrez-les.
+
+![Les quatre vidéos ont rempli les quatre emplacements du modèle](wedding-titles)
+
+Chacune a rempli son emplacement, et les boutons du menu y mènent déjà. Vous avez moins de quatre vidéos ? Cliquez sur **Retirer les emplacements vides**, le petit bouton marqué d'un signe moins au-dessus de la liste. Vous en avez plus ? Les autres s'ajoutent à la fin, et il leur faudra un bouton : [Une saison entière](tutorial:series) montre comment faire.
+
+Enregistrez le projet avec **Ctrl+S**, à côté des vidéos.
+
+## 4. Écrivez les prénoms et la date
+
+Double-cliquez sur les prénoms du menu et, à droite, remplacez le texte de **Contenu** par les vôtres. Faites de même avec la date. Les boutons se renomment de la même façon : leur texte est leur **Libellé**.
+
+## 5. Posez la photo derrière les textes
+
+La photo pourrait être le fond du menu, mais elle cacherait les couleurs du modèle. Posez-la plutôt sur tout le menu, presque transparente : les couleurs se voient à travers, et les prénoms restent faciles à lire.
+
+1. Cliquez sur **Image** dans la barre d'outils et choisissez la photo.
+2. Dans l'onglet **Propriétés**, tapez sa position et sa taille : **X** 0, **Y** 0, largeur 1920, hauteur 1080.
+3. Dans **Ajustement**, choisissez **Remplir (rogner)** : la photo couvre tout le menu, sans être déformée.
+4. Dans l'onglet **Style**, baissez l'**Opacité** à environ 30 %.
+5. Cliquez sur **Arrière-plan** dans la barre d'outils : la photo passe derrière tout le reste.
+6. Cochez **Verrouillé**, dans l'onglet **Propriétés**. Vous pouvez maintenant cliquer sur les textes sans déplacer la photo.
+
+![La photo derrière les prénoms, à 30 % d'opacité](wedding-photo)
+
+## 6. Voyez comment les parties s'enchaînent
+
+Cliquez sur la première vidéo dans la liste de gauche. Dans l'onglet **Titre**, **À la fin** dit ce qui est lu ensuite : le vin d'honneur. Le vin d'honneur mène au repas, le repas à la soirée, et la soirée ramène au menu. Le modèle l'a fait pour vous, et vous pouvez le changer ici.
+
+![L'onglet Titre de la cérémonie : à sa fin, le vin d'honneur est lu](wedding-end)
+
+Essayez : appuyez sur **F5**, puis sur **Entrée** quand **Tout lire** est sélectionné. Appuyez sur **Fin** pour sauter à la fin de chaque partie, et regardez ce qui vient après. **F5** arrête la simulation.
+
+## 7. Faites tenir le tout sur un disque
+
+Regardez la jauge en haut de la fenêtre. Pour 2 heures et 40 minutes, elle est rouge : elle compte le maximum de place que les vidéos pourraient prendre.
+
+Cliquez dessus, et choisissez **Ajustée au disque**. BDStyler calcule alors la qualité qui remplit le disque sans le dépasser. Sur un disque de 25 Go, 2 heures et 40 minutes gardent une très bonne image.
+
+> [!NOTE]
+> La jauge passe alors à l'orange : le disque sera presque plein. Aucun disque aussi rempli n'a encore été gravé avec BDStyler, raison de plus pour n'en graver d'abord qu'un seul.
+
+## 8. Fabriquez le disque, et gravez-en un
+
+1. Cliquez sur **Compiler**, lisez les **Vérifications**, puis cliquez sur le bouton bleu **Compiler**. Comptez à peu près le temps que durent les vidéos, et souvent plus.
+2. Quand c'est fini, cliquez sur **Diagnostiquer le disque**. Lisez le résultat, puis fermez cette fenêtre.
+3. Cliquez sur **Graver** en haut de la fenêtre, puis sur **Graver une image ISO**, et choisissez l'image que BDStyler vient de faire, à côté de votre projet.
+4. Gravez un seul disque, et essayez-le sur le lecteur du salon : chaque bouton, et le passage d'une partie à la suivante.
+
+> [!TIP]
+> Faites ce premier disque sur un BD-RE, qui s'efface. [Graver sans gâcher](tutorial:test-disc) montre comment.
+
+## 9. Gravez les copies
+
+Tout est comme vous le voulez ? Cliquez sur **Graver**, puis sur **Graver une image ISO**, et choisissez de nouveau la même image. Mettez dans **Copies** le nombre de disques, et cliquez sur le bouton bleu **Graver**.
+
+![Cinq copies demandées, dans la fenêtre qui grave le disque](wedding-copies)
+
+Après chaque disque, BDStyler le vérifie, l'éjecte et demande le suivant. Mettez un disque vierge et fermez le tiroir : la gravure suivante démarre toute seule.
+
+> [!NOTE]
+> Les copies en série n'ont été essayées que sur un graveur simulé : restez à côté pour les deux premiers disques. Sous macOS et Linux, aucune gravure n'a encore été essayée ; sous macOS, gravez les copies une par une.
+
+Écrivez sur les disques avec un feutre fait pour cela, et n'y collez jamais d'étiquette en papier : elle peut déséquilibrer le disque dans le lecteur.
+
+## Et ensuite
+
+- [Des menus à votre goût](tutorial:look) : contours, ombres, formes et musique.
+- [Partager un modèle](tutorial:share-a-template), pour reprendre le même menu pour un autre mariage.
