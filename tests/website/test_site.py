@@ -30,7 +30,17 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "website"))
 
 from bdsite import check, defects, fonts, labels, release, texts
-from bdsite.config import ADDRESS, BOOKS, DEFAULT, LANGUAGES, PAGES, REPOSITORY, ROOT, WEBSITE
+from bdsite.config import (
+    ADDRESS,
+    BOOKS,
+    CHANNEL,
+    DEFAULT,
+    LANGUAGES,
+    PAGES,
+    REPOSITORY,
+    ROOT,
+    WEBSITE,
+)
 from bdsite.pages import docs
 from bdsite.site import Page, Site, View, load_texts
 
@@ -120,6 +130,14 @@ def test_the_search_leads_to_sections_that_exist(built: tuple[Path, Any, list[st
 def page_of(out: Path, language: str, name: str) -> str:
     folder = out / name if language == DEFAULT else out / language / name
     return (folder / "index.html").read_text(encoding="utf-8")
+
+
+def test_the_channel_of_the_videos_is_linked(built: tuple[Path, Any, list[str]]) -> None:
+    link = f'href="{CHANNEL}" rel="noopener"'
+    for language in LANGUAGES:
+        # At the bottom of every page, and at the top of the tutorials as well.
+        assert page_of(built[0], language, "faq").count(link) == 1, language
+        assert page_of(built[0], language, "tutorials").count(link) == 2, language
 
 
 def test_a_system_without_bdstyler_is_told_so(built: tuple[Path, Any, list[str]]) -> None:

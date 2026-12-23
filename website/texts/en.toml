@@ -58,7 +58,7 @@ links = [["Download", "page:download"], ["Templates", "page:templates"], ["What'
 
 [[footer.columns]]
 title = "Learn"
-links = [["Tutorials", "page:tutorials"], ["Documentation", "page:docs"], ["Questions and answers", "page:faq"], ["Glossary", "guide:13-glossary-and-faq#glossary"]]
+links = [["Tutorials", "page:tutorials"], ["Videos on YouTube", "youtube:"], ["Documentation", "page:docs"], ["Questions and answers", "page:faq"], ["Glossary", "guide:13-glossary-and-faq#glossary"]]
 
 [[footer.columns]]
 title = "The project"
@@ -522,6 +522,7 @@ inside = "In this tutorial"
 next = "Next"
 previous = "Previous"
 video = "Watch it as a video"
+channel = "Videos on YouTube"
 follows = "This tutorial is for version 2 of BDStyler."
 
 # ------------------------------------------------------------------ the documentation

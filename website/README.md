@@ -86,7 +86,8 @@ Click **New**, then…
 * **Bold is for what one reads on the screen, and for keys.** The build looks for each word in bold in the
   catalogs of the interface, in the language of the page.
 * Links: `page:download`, `tutorial:look`, `guide:07-buttons`, `advanced:05-templates`, `reference:commands`,
-  `repo:issues`, `latest:`; an anchor is always the one of the **English** chapter or step.
+  `repo:issues`, `latest:`, `youtube:` (the channel of the video tutorials, `CHANNEL` in
+  `bdsite/config.py`); an anchor is always the one of the **English** chapter or step.
 * Every language has the same steps and the same number of minutes.
 * `video = "https://…"` adds a button that leads to the tutorial as a video.
 
