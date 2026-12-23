@@ -21,7 +21,8 @@ reach it — an interrupted burn loses the disc.
 A packaged BDStyler runs with its own libraries ahead of those of the system (PyInstaller:
 ``LD_LIBRARY_PATH``, ``QT_PLUGIN_PATH``…). A program of the system that inherited them — K3b is
 a Qt program too — would load libraries that are not its own: :func:`system_environment` gives
-it the environment without them.
+it the environment without them. The path of the libraries is also taken off the process itself
+as it starts (:func:`restore_library_path`), for every other program: ffmpeg first.
 
 The commands are built in a pure way, and the tests replace the search of the programs and
 their start: nothing here needs a drive. No Qt import.
@@ -36,7 +37,7 @@ import subprocess
 import sys
 import tempfile
 import threading
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -53,6 +54,7 @@ __all__ = [
     "find_burn_tool",
     "handed_over",
     "missing_tool_hint",
+    "restore_library_path",
     "start_burn",
     "system_environment",
     "terminal_script",
@@ -242,6 +244,38 @@ def system_environment(
         else:
             del env[name]
     return env
+
+
+def restore_library_path(
+    environ: MutableMapping[str, str] | None = None, *, bundle: str | None = None
+) -> None:
+    """Takes the folders of a packaged BDStyler off ``LD_LIBRARY_PATH``, for the whole process.
+
+    PyInstaller puts its folder there before the application starts. The loader of this process
+    has read the variable already and goes on finding the libraries of BDStyler; every program
+    started afterwards would inherit it and load them too. The ffmpeg of a system newer than the
+    one BDStyler was built on may then not start at all (``version `GLIBCXX_3.4.32' not found``
+    on Ubuntu 24.04). Called first by the application and by ``bdstyler-cli``, so that every
+    program they start gets the path of the system: ffmpeg and ffprobe, those that bdmvkit starts
+    with no environment of their own included, and what Qt opens. ``bundle`` as for
+    :func:`system_environment`.
+
+    A BDStyler started from one of these programs (a project opened from the file manager that
+    the window opened) needs the folders again, and PyInstaller would not put them back: it
+    takes a process of its own executable for a subprocess of this one, which has them. So
+    ``PYINSTALLER_RESET_ENVIRONMENT`` is set when folders are taken off: that BDStyler then
+    starts as a first one does.
+    """
+    env = os.environ if environ is None else environ
+    before = env.get("LD_LIBRARY_PATH")
+    kept = system_environment(env, bundle=bundle).get("LD_LIBRARY_PATH")
+    if kept == before:
+        return
+    if kept is None:
+        del env["LD_LIBRARY_PATH"]
+    else:
+        env["LD_LIBRARY_PATH"] = kept
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
 
 
 def _inside(entry: str, root: str) -> bool:
