@@ -773,6 +773,8 @@ class TestStatusAndHeader:
         assert window.act_edit_view.isChecked()
         window._zoom_controls.simulation_button.click()
         assert window.act_simulation.isChecked() and not window.act_edit_view.isChecked()
+        # the keys of the remote, the Home key as it is named on it
+        assert "Début : Top Menu" in window.statusBar().currentMessage()
         window._zoom_controls.edit_button.click()
         assert not window.act_simulation.isChecked() and window.act_edit_view.isChecked()
         window._zoom_controls.edit_button.click()  # stays: one mode or the other
