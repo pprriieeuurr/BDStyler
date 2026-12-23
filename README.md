@@ -16,7 +16,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.1.2.** New since 2.0: templates can keep pictures and musics as links to their files
+> **Version 2.1.3.** New since 2.0: templates can keep pictures and musics as links to their files
 > ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)), and the command line makes a project from a template and videos
 > ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)).
 > Since 2.0: a new interface (one window in place of the two of 1.x), dark or light as you
