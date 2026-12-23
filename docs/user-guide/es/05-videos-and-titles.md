@@ -180,8 +180,8 @@ Encima de la lista, el panel muestra **la imagen del vídeo** en un instante, pa
 capítulo donde empieza una escena en lugar de adivinar su instante.
 
 * Arrastra el control deslizante que hay bajo la imagen, o haz clic en él y usa las teclas: **←** y **→**
-  avanzan o retroceden una imagen, **Mayús + ←** y **Mayús + →** un segundo, **Re Pág** y **Av Pág** diez
-  segundos, **Ctrl + Re Pág** y **Ctrl + Av Pág** un minuto, **Inicio** y **Fin** van a la primera y a la
+  avanzan o retroceden una imagen, **Mayús + ←** y **Mayús + →** un segundo, **RePág** y **AvPág** diez
+  segundos, **Ctrl + RePág** y **Ctrl + AvPág** un minuto, **Inicio** y **Fin** van a la primera y a la
   última imagen. Los botones **−10 s** y **+10 s** a cada lado del control deslizante hacen lo mismo para
   diez segundos, y **−1 s**, **‹**, **›** y **+1 s** debajo de él para un segundo y una imagen.
 * El instante entre los botones es el de la imagen mostrada, con la misma forma que la lista. Siempre es
