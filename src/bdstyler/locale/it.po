@@ -6981,10 +6981,10 @@ msgstr "Modalità &simulazione (telecomando)"
 
 #: bdstyler/gui/actions.py
 msgid ""
-"Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+"Flèches : naviguer · Entrée : valider · Début : Top Menu · Pg préc. / Pg "
 "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
 msgstr ""
-"Frecce: navigare · Invio: confermare · Inizio: Top Menu · Pag↑ / Pag↓: "
+"Frecce: navigare · Invio: confermare · Home: Top Menu · Pag↑ / Pag↓: "
 "capitoli · Fine: fine del titolo · F5: tornare alla modifica"
 
 #: bdstyler/gui/actions.py
@@ -8778,10 +8778,10 @@ msgstr "Nome del titolo:"
 
 #: bdstyler/gui/main_window.py
 msgid ""
-"F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : "
+"F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : "
 "chapitres · Fin : fin du titre"
 msgstr ""
-"F5: modifica · frecce, Invio · Inizio: Top Menu · Pag↑/↓: capitoli · Fine: "
+"F5: modifica · frecce, Invio · Home: Top Menu · Pag↑/↓: capitoli · Fine: "
 "fine del titolo"
 
 #: bdstyler/gui/main_window.py
@@ -8870,13 +8870,12 @@ msgstr ""
 "{name}"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid ""
-"Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
-msgstr "Pag↑ / Pag↓: capitoli · Fine: fine del titolo · Inizio: Top Menu"
+msgid "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Début : Top Menu"
+msgstr "Pag↑ / Pag↓: capitoli · Fine: fine del titolo · Home: Top Menu"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid "Origine : Top Menu"
-msgstr "Inizio: Top Menu"
+msgid "Début : Top Menu"
+msgstr "Home: Top Menu"
 
 #: bdstyler/gui/menu_raster.py
 msgid "La rasterisation nécessite une QGuiApplication (polices, dessin)."

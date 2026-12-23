@@ -369,7 +369,7 @@ class TestSimulation:
             "Film",
             "Chapitre 1 sur 2 · 0:00",
             "Audio : piste 1 (und) · Sous-titres : aucun",
-            "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu",
+            "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Début : Top Menu",
         ]
         for k in (Qt.Key.Key_Down, Qt.Key.Key_Return):  # taken, but the menu is not there
             event = key_event(k)
@@ -385,7 +385,7 @@ class TestSimulation:
     def test_the_stop_and_its_key(self, scene: MenuScene) -> None:
         scene.set_simulation(True)
         scene.set_playback(Playback(Screen.STOPPED, notes=("Note",)))
-        assert scene.playback_texts() == ["Lecture arrêtée", "⚠ Note", "Origine : Top Menu"]
+        assert scene.playback_texts() == ["Lecture arrêtée", "⚠ Note", "Début : Top Menu"]
 
     def test_a_menu_entered_again_starts_from_its_default_button(self, scene: MenuScene) -> None:
         scene.set_simulation(True)
