@@ -11,6 +11,19 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Fixed
+
+* **Videos added together are put in the order of their names whatever the accents.** A letter with an accent
+  was sorted after all the others: `Été.mkv` came after `Zoo.mkv`, and `Épisode 2.mkv` after `Making of.mkv`.
+  This order decides which slot of a template each video fills, in the window, on Android and with
+  `bdstyler-cli new`. The accents are now left aside; the Spanish `ñ` is still a letter of its own, after `n`.
+* **Key names and words corrected.** A simulation calls the Home key by the name that is on the keyboard, in
+  French (**Début**, not “Origine”) and in Italian (**Home**, not “Inizio”). In Spanish, the Page keys have one
+  name everywhere, **RePág** and **AvPág**. Fifteen Spanish texts, seven of them on Android, and three Italian
+  ones now address the user as all the others do. Two words were wrong in Spanish, and one in German.
+
 ## 2.1.2 — 2026-12-23
 
 Two fixes, in the panel on the right of the window, and one change: **Online documentation** opens the
