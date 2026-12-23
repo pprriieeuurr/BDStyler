@@ -10,6 +10,21 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.5.6 — 2026-12-23
+
+The fixes of 2.1.2 for those who stay on 1.5: the line receives the fixes of the later versions until
+2026-12-25, one week after the publication of 1.6.0 ([SECURITY](SECURITY.md)). The project file and the
+`.bdtemplate` file do not change, and the discs are the same.
+
+### Fixed
+
+* **The look of a subtitle track shows in full in the table of the tracks.** A track with a color or a size
+  of its own (since 1.5.0) says it on a second line of its **On disc** cell, but the row kept the height of
+  one line: the first line ended in “…”, and the look could only be read in the tool tip. Such a row is now
+  two lines tall.
+* **The last lines of a very long file name are no longer cut** when another title is chosen in a narrow
+  panel.
+
 ## 1.5.5 — 2026-12-23
 
 The fixes for those who stay on 1.5: the line receives the fixes of the later versions until
@@ -1072,7 +1087,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-155)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-156)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1391,7 +1406,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-155)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-156)).
 
 ## 1.1.3 — 2026-12-11
 
