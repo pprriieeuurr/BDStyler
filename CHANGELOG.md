@@ -27,6 +27,8 @@ warning of the [README](README.md)).
 * **A click on a guide** could move it, by a pixel or a few or onto the grid, and added a step to undo: the
   pixel of the screen under the mouse is often not the pixel of the menu where the guide is. It could even
   remove a guide lying on the edge of the menu. A guide now stays where it is until the mouse moves.
+* **F5 pressed during a drag** left the drag to be saved when the button was let go, while the menu was being
+  simulated, at a place that was not shown. The simulation now gives the drag up, as **Esc** does.
 
 ## 2.2.0 — 2026-12-23
 
