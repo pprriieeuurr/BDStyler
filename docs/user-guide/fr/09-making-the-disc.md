@@ -8,7 +8,7 @@ Ouvrez la boîte **Compiler le disque** avec **Compiler** dans la barre d'outils
 disque** ou **Ctrl+Maj+B**. Enregistrez d'abord votre projet : BDStyler garde une copie de vos
 modifications avant de compiler, mais un projet enregistré est plus sûr.
 
-![La boîte Compiler le disque une fois le disque écrit : les vérifications, le journal, et les boutons qui ouvrent le dossier, diagnostiquent ou gravent le disque](../../images/compile-dialog.png)
+![La boîte Compiler le disque une fois le disque écrit : les vérifications, le journal, et les boutons qui ouvrent le dossier, diagnostiquent ou gravent le disque](../../images/fr/compile-dialog.webp)
 
 ## Sortie
 
@@ -207,7 +207,7 @@ votre ffprobe l'inclut). Faites-le avant de graver : une minute maintenant peut 
   disque avec **Dossier…** ou **Image ISO…** ; cochez **Comparer au projet ouvert** pour le vérifier par
   rapport au projet ouvert. Cliquez ensuite sur **Diagnostiquer**.
 
-![Le diagnostic d'un disque : ce qu'il contient, les vérifications des juges indépendants, et ce qu'en fait libbluray](../../images/diagnosis.png)
+![Le diagnostic d'un disque : ce qu'il contient, les vérifications des juges indépendants, et ce qu'en fait libbluray](../../images/fr/diagnosis.webp)
 
 Le rapport dit ce que contient le disque (titres, menus, pistes), chaque vérification faite et son
 résultat, ce qu'a trouvé libbluray, et ce qu'aucune de ces vérifications ne peut prouver : seul un

@@ -420,7 +420,7 @@ tienen efectos así ([Menus in depth](../../advanced-guide/04-menus-in-depth.md)
 vacía del menú), enumera cada color que usan los menús, cada uno con lo que pinta, y una vista previa de un
 menú. Escribir «paleta» en la [búsqueda de comandos](04-the-window.md#la-barra-de-título) también la abre.
 
-![La paleta de colores de una serie: las tres combinaciones de colores de su plantilla, cada color de los menús con lo que pinta, y el menú principal con esos colores](../../images/color-palette.png)
+![La paleta de colores de una serie: las tres combinaciones de colores de su plantilla, cada color de los menús con lo que pinta, y el menú principal con esos colores](../../images/es/color-palette.webp)
 
 * Haz clic en un color para cambiarlo: cambia **en todas partes** donde se usa, en cada menú, y cada
   elemento conserva su opacidad.

@@ -8,7 +8,7 @@ Abre la ventana **Compilar el disco** con **Compilar** en la barra de herramient
 disco** o **Ctrl+Mayús+B**. Guarda antes tu proyecto: BDStyler guarda una copia de tus cambios antes de
 compilar, pero un proyecto guardado es más seguro.
 
-![La ventana Compilar el disco una vez escrito el disco: las comprobaciones, el registro y los botones que abren la carpeta, diagnostican o graban el disco](../../images/compile-dialog.png)
+![La ventana Compilar el disco una vez escrito el disco: las comprobaciones, el registro y los botones que abren la carpeta, diagnostican o graban el disco](../../images/es/compile-dialog.webp)
 
 ## Salida
 
@@ -206,7 +206,7 @@ que lo escribió, y después lo abre con **libbluray**, la biblioteca que usan m
   **Carpeta…** o **Imagen ISO…**; marca **Comparar con el proyecto abierto** para comprobarlo con el
   proyecto que tienes abierto. Después haz clic en **Diagnosticar**.
 
-![El diagnóstico de un disco: lo que contiene, las comprobaciones de los jueces independientes y lo que hace libbluray con él](../../images/diagnosis.png)
+![El diagnóstico de un disco: lo que contiene, las comprobaciones de los jueces independientes y lo que hace libbluray con él](../../images/es/diagnosis.webp)
 
 El informe dice lo que contiene el disco (títulos, menús, pistas), cada comprobación hecha y su resultado,
 lo que ha encontrado libbluray, y lo que ninguna de estas comprobaciones puede demostrar: solo un

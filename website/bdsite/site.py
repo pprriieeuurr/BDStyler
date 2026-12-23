@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from . import pictures
-from .config import ADDRESS, DEFAULT, LANGUAGES, REPOSITORY, STATIC, TEXTS
+from .config import ADDRESS, DEFAULT, DOCS, LANGUAGES, REPOSITORY, STATIC, TEXTS
 from .icons import icon
 from .markdown import Converter, plain
 from .release import Release
@@ -302,8 +302,9 @@ class View:
         return f'<a href="{address}" title="{self.tw("docs.picture")}">{self.img(name, alt)}</a>'
 
     def docs_picture(self, path: Path) -> tuple[str, int, int]:
-        """The address and the size of a picture of ``docs/images/``."""
-        address = f"assets/img/docs/{path.name}"
+        """The address and the size of a picture of ``docs/images/``, or of its folder of a
+        language."""
+        address = f"assets/img/docs/{path.relative_to(DOCS / 'images').as_posix()}"
         self.site.pictures.add(address)
         return self.relative(address), *pictures.size(path)
 

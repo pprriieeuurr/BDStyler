@@ -166,7 +166,7 @@ class Linker:
     def picture(self, alt: str, target: str) -> str:
         folder = posixpath.dirname(self.chapter.source)
         file = posixpath.normpath(posixpath.join(folder, target))
-        if posixpath.dirname(file) != "docs/images" or not (ROOT / file).is_file():
+        if not file.startswith("docs/images/") or not (ROOT / file).is_file():
             raise self.fail(target)
         address, width, height = self.view.docs_picture(ROOT / file)
         label = self.view.tw("docs.picture")

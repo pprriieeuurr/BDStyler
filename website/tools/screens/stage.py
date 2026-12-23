@@ -49,7 +49,6 @@ class Stage:
         from bdstyler.gui.app import create_application, install_language
 
         self.tools = make_screenshots
-        make_screenshots.BURNER_SPEED = 2.3  # the progress says about 2×, like the log under it
         self.app = create_application(["make_screens"])
         screen_fit.available_geometry = lambda _widget: QRect(0, 0, 1920, 1040)
         fonts = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"

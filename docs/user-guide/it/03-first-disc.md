@@ -18,7 +18,7 @@ descrivono ogni passaggio in dettaglio.
 Avvia BDStyler. La sua [vista File](04-the-window.md#la-vista-file) si apre sulla pagina **Home**, che
 mostra i primi modelli e i tuoi progetti recenti.
 
-![La pagina Nuovo della vista File: il progetto vuoto e gli undici modelli, uno dei quali selezionato con le sue tre combinazioni di colori](../../images/start-page.png)
+![La pagina Nuovo della vista File: il progetto vuoto e gli undici modelli, uno dei quali selezionato con le sue tre combinazioni di colori](../../images/it/start-page.webp)
 
 * Fai clic su **Film** nella pagina **Home**: il progetto viene creato subito, con i colori abituali del
   modello.
@@ -88,7 +88,7 @@ PNG) con il pulsante **…**. Riempie il menu; [I menu](06-menus.md#lo-sfondo) s
 
 Fai clic sul titolo **Film** nel riquadro di sinistra: il riquadro di destra mostra la scheda **Titolo**.
 
-![La scheda Titolo di un video: che cosa viene dopo, i suoi capitoli e le sue tracce audio e di sottotitoli con ciò che ciascuna diventerà sul disco](../../images/title-panel.png)
+![La scheda Titolo di un video: che cosa viene dopo, i suoi capitoli e le sue tracce audio e di sottotitoli con ciò che ciascuna diventerà sul disco](../../images/it/title-panel.webp)
 
 In **Capitoli**, ogni riga è un capitolo con il suo istante di inizio (ore, minuti, secondi e
 millisecondi, come `00:12:30.000`). Fai clic su un istante per modificarlo. I sei pulsanti del menu
@@ -122,7 +122,7 @@ disco](08-trying-the-disc.md) racconta di più.
 Fai clic su **Compila** nella barra degli strumenti (o premi **Ctrl+Maiusc+B**). Si apre la finestra
 **Compila il disco**:
 
-![La finestra Compila il disco una volta scritto il disco: le verifiche, il registro e i pulsanti che aprono la cartella, diagnosticano o masterizzano il disco](../../images/compile-dialog.png)
+![La finestra Compila il disco una volta scritto il disco: le verifiche, il registro e i pulsanti che aprono la cartella, diagnosticano o masterizzano il disco](../../images/it/compile-dialog.webp)
 
 * **Cartella del disco** e **Immagine ISO**: BDStyler le propone accanto al progetto. Lascia selezionata
   **Crea anche un'immagine ISO (UDF 2.50, riletta e verificata)**: è l'immagine che si masterizza.
@@ -155,7 +155,7 @@ Quando la finestra indica **Completato.**, il disco esiste sul tuo disco fisso e
    **Espelli il disco alla fine**.
 4. Fai clic su **Masterizza**.
 
-![La finestra Masterizza il disco durante la scrittura: il masterizzatore e il suo BD-R vergine, la velocità, la verifica e l'espulsione, l'avanzamento e il registro](../../images/burn-dialog.png)
+![La finestra Masterizza il disco durante la scrittura: il masterizzatore e il suo BD-R vergine, la velocità, la verifica e l'espulsione, l'avanzamento e il registro](../../images/it/burn-dialog.webp)
 
 Il primo megabyte può richiedere mezzo minuto, mentre il masterizzatore regola il suo laser. Poi
 BDStyler scrive il disco, lo chiude, lo rilegge per intero per confrontarlo con l'immagine e lo espelle.

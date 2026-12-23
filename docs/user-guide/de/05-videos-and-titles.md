@@ -73,7 +73,7 @@ Wählen Sie im linken Bereich einen Titel aus: Die Registerkarte **Titel** des B
 zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede Änderung lässt sich mit
 **Strg+Z** rückgängig machen.
 
-![Die Registerkarte Titel: Name, Datei und ihre Analyse, ob der Titel die Disc startet und was an seinem Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/title-panel.png)
+![Die Registerkarte Titel: Name, Datei und ihre Analyse, ob der Titel die Disc startet und was an seinem Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/de/title-panel.webp)
 
 ### Name, Datei und Analyse
 

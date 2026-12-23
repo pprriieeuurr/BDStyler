@@ -40,7 +40,7 @@ no puede grabar Blu-ray.
 (**Grabar una imagen ISO…**) o **Archivo › Grabar una imagen ISO** para grabar una imagen hecha antes. Para
 grabar una carpeta del disco en lugar de una imagen, consulta [Grabar una carpeta](#grabar-una-carpeta).
 
-![La ventana Grabar el disco durante la escritura: la grabadora y su BD-R virgen, la velocidad, la comprobación y la expulsión, el avance y el registro](../../images/burn-dialog.png)
+![La ventana Grabar el disco durante la escritura: la grabadora y su BD-R virgen, la velocidad, la comprobación y la expulsión, el avance y el registro](../../images/es/burn-dialog.webp)
 
 * **Imagen**: la imagen ISO que se va a grabar, y su tamaño.
 * **Grabadora**: las grabadoras del ordenador. **Actualizar** vuelve a buscarlas, por ejemplo después de

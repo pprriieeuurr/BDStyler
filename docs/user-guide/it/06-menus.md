@@ -422,7 +422,7 @@ parte vuota del menu), elenca ogni colore usato dai menu, ciascuno con ciò che 
 un menu. La apre anche la [ricerca dei comandi](04-the-window.md#la-barra-del-titolo), digitando
 «tavolozza».
 
-![La tavolozza dei colori di una serie: le tre combinazioni di colori del suo modello, ogni colore dei menu con ciò che dipinge, e il menu principale con quei colori](../../images/color-palette.png)
+![La tavolozza dei colori di una serie: le tre combinazioni di colori del suo modello, ogni colore dei menu con ciò che dipinge, e il menu principale con quei colori](../../images/it/color-palette.webp)
 
 * Fai clic su un colore per cambiarlo: cambia **ovunque** venga usato, in ogni menu, e ogni elemento
   mantiene la sua opacità.

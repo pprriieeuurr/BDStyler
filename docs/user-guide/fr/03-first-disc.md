@@ -18,7 +18,7 @@ détaillent chaque étape.
 Lancez BDStyler. Sa [vue Fichier](04-the-window.md#la-vue-fichier) s'ouvre sur la page **Accueil**, qui
 montre les premiers modèles et vos projets récents.
 
-![La page Nouveau de la vue Fichier : le projet vide et les onze modèles, dont l'un est sélectionné avec ses trois coloris](../../images/start-page.png)
+![La page Nouveau de la vue Fichier : le projet vide et les onze modèles, dont l'un est sélectionné avec ses trois coloris](../../images/fr/start-page.webp)
 
 * Cliquez sur **Film** dans la page **Accueil** : le projet est créé tout de suite, dans les couleurs
   habituelles du modèle.
@@ -91,7 +91,7 @@ autres choix.
 
 Cliquez sur le titre **Film** dans le volet de gauche : le volet de droite montre l'onglet **Titre**.
 
-![L'onglet Titre d'une vidéo : ce qui la suit, ses chapitres, et ses pistes audio et de sous-titres avec ce que chacune devient sur le disque](../../images/title-panel.png)
+![L'onglet Titre d'une vidéo : ce qui la suit, ses chapitres, et ses pistes audio et de sous-titres avec ce que chacune devient sur le disque](../../images/fr/title-panel.webp)
 
 Sous **Chapitres**, chaque ligne est un chapitre avec son instant de début (heures, minutes, secondes et
 millisecondes, comme `00:12:30.000`). Cliquez sur un instant pour le changer. Les six boutons du menu
@@ -125,7 +125,7 @@ disque](08-trying-the-disc.md) en dit plus.
 Cliquez sur **Compiler** dans la barre d'outils (ou appuyez sur **Ctrl+Maj+B**). La boîte **Compiler le
 disque** s'ouvre :
 
-![La boîte Compiler le disque une fois le disque écrit : les vérifications, le journal, et les boutons qui ouvrent le dossier, diagnostiquent ou gravent le disque](../../images/compile-dialog.png)
+![La boîte Compiler le disque une fois le disque écrit : les vérifications, le journal, et les boutons qui ouvrent le dossier, diagnostiquent ou gravent le disque](../../images/fr/compile-dialog.webp)
 
 * **Dossier du disque** et **Image ISO** : BDStyler les propose à côté du projet. Laissez **Créer aussi une
   image ISO (UDF 2.50, relue et vérifiée)** coché : c'est l'image qui se grave.
@@ -157,7 +157,7 @@ Quand la boîte indique **Terminé.**, le disque existe sur votre disque dur, et
    **Éjecter le disque à la fin**.
 4. Cliquez sur **Graver**.
 
-![La boîte Graver le disque pendant l'écriture : le graveur et son BD-R vierge, la vitesse, la vérification et l'éjection, l'avancement et le journal](../../images/burn-dialog.png)
+![La boîte Graver le disque pendant l'écriture : le graveur et son BD-R vierge, la vitesse, la vérification et l'éjection, l'avancement et le journal](../../images/fr/burn-dialog.webp)
 
 Le premier mégaoctet peut prendre une demi-minute, le temps que le graveur règle son laser. BDStyler
 écrit ensuite le disque, le ferme, le relit en entier pour le comparer à l'image, et l'éjecte. **Ne

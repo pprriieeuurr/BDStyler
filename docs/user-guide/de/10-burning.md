@@ -42,7 +42,7 @@ brennen, mit **Brennen** in der Werkzeugleiste (**ISO-Abbild brennen…**) oder 
 brennen**. Wie Sie einen Disc-Ordner statt eines Abbilds brennen, steht unter [Einen Ordner
 brennen](#einen-ordner-brennen).
 
-![Das Fenster Disc brennen beim Schreiben: der Brenner und seine leere BD-R, die Geschwindigkeit, die Überprüfung und das Auswerfen, der Fortschritt und das Protokoll](../../images/burn-dialog.png)
+![Das Fenster Disc brennen beim Schreiben: der Brenner und seine leere BD-R, die Geschwindigkeit, die Überprüfung und das Auswerfen, der Fortschritt und das Protokoll](../../images/de/burn-dialog.webp)
 
 * **Abbild**: das zu brennende ISO-Abbild und seine Größe.
 * **Brenner**: die Brenner des Computers. **Aktualisieren** sucht sie erneut, etwa nachdem Sie einen

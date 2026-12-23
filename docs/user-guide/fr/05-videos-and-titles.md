@@ -74,7 +74,7 @@ remplacé ou que vous avez réparé ffmpeg.
 Sélectionnez un titre dans le volet de gauche : l'onglet **Titre** du volet Propriétés, à droite, montre
 tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement s'annule avec **Ctrl+Z**.
 
-![L'onglet Titre : le nom, le fichier et son analyse, si le titre démarre le disque et ce qui se passe à sa fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
+![L'onglet Titre : le nom, le fichier et son analyse, si le titre démarre le disque et ce qui se passe à sa fin, les chapitres, et les pistes audio et de sous-titres](../../images/fr/title-panel.webp)
 
 ### Nom, fichier et analyse
 

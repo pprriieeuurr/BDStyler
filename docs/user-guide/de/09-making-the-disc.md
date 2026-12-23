@@ -8,7 +8,7 @@ dann in ein ISO-Abbild gepackt, das zum Brennen bereit ist. Noch wird nichts geb
 Disc kompilieren** oder **Strg+Umschalt+B**. Speichern Sie zuerst Ihr Projekt: BDStyler sichert Ihre
 Änderungen vor dem Kompilieren, aber ein gespeichertes Projekt ist sicherer.
 
-![Das Fenster Disc kompilieren, nachdem die Disc geschrieben wurde: die Prüfungen, das Protokoll und die Schaltflächen, die den Ordner öffnen, die Disc diagnostizieren oder brennen](../../images/compile-dialog.png)
+![Das Fenster Disc kompilieren, nachdem die Disc geschrieben wurde: die Prüfungen, das Protokoll und die Schaltflächen, die den Ordner öffnen, die Disc diagnostizieren oder brennen](../../images/de/compile-dialog.webp)
 
 ## Ausgabe
 
@@ -216,7 +216,7 @@ retten.
   **Ordner…** oder **ISO-Abbild…**; haken Sie **Mit dem geöffneten Projekt vergleichen** an, um sie mit dem
   geöffneten Projekt abzugleichen. Klicken Sie dann auf **Diagnostizieren**.
 
-![Die Diagnose einer Disc: was sie enthält, die Prüfungen der unabhängigen Prüfer und was libbluray daraus macht](../../images/diagnosis.png)
+![Die Diagnose einer Disc: was sie enthält, die Prüfungen der unabhängigen Prüfer und was libbluray daraus macht](../../images/de/diagnosis.webp)
 
 Der Bericht sagt, was die Disc enthält (Titel, Menüs, Spuren), jede durchgeführte Prüfung und ihr
 Ergebnis, was libbluray gefunden hat und was keine dieser Prüfungen beweisen kann: Nur ein Player kann

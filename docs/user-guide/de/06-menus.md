@@ -445,7 +445,7 @@ Teil des Menüs), listet jede Farbe, die die Menüs verwenden, jeweils mit dem, 
 Vorschau eines Menüs. Wenn Sie „Palette“ in die [Befehlssuche](04-the-window.md#die-titelleiste) eingeben,
 öffnet sie sich ebenfalls.
 
-![Die Farbpalette einer Serie: die drei Farbvarianten ihrer Vorlage, jede Farbe der Menüs mit dem, was sie färbt, und das Hauptmenü in diesen Farben](../../images/color-palette.png)
+![Die Farbpalette einer Serie: die drei Farbvarianten ihrer Vorlage, jede Farbe der Menüs mit dem, was sie färbt, und das Hauptmenü in diesen Farben](../../images/de/color-palette.webp)
 
 * Klicken Sie auf eine Farbe, um sie zu ändern: Sie ändert sich **überall**, wo sie verwendet wird, in
   jedem Menü, und jedes Element behält seine Deckkraft.

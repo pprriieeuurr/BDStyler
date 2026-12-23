@@ -1,6 +1,6 @@
 # 4. La fenêtre
 
-![La fenêtre de BDStyler : la barre de titre et la barre d'outils en haut, les menus, les titres et les calques à gauche, un menu en cours d'édition au milieu, et les propriétés du bouton sélectionné à droite](../../images/main-window.png)
+![La fenêtre de BDStyler : la barre de titre et la barre d'outils en haut, les menus, les titres et les calques à gauche, un menu en cours d'édition au milieu, et les propriétés du bouton sélectionné à droite](../../images/fr/main-window.webp)
 
 BDStyler a une seule fenêtre, la même sous Windows, Linux et macOS (nouveauté de la version 2.0, qui
 remplace les deux interfaces de la version 1). De haut en bas et de gauche à droite, elle contient :

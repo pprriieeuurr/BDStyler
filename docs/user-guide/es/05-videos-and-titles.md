@@ -73,7 +73,7 @@ después de sustituirlo o de reparar ffmpeg.
 Selecciona un título en el panel izquierdo: la pestaña **Título** del panel Propiedades, a la derecha,
 muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se deshace con **Ctrl+Z**.
 
-![La pestaña Título: el nombre, el archivo y su análisis, si el título inicia el disco y lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
+![La pestaña Título: el nombre, el archivo y su análisis, si el título inicia el disco y lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/es/title-panel.webp)
 
 ### Nombre, archivo y análisis
 

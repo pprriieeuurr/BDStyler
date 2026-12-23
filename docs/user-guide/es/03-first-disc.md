@@ -18,7 +18,7 @@ siguientes detallan cada paso.
 Inicia BDStyler. Su [vista Archivo](04-the-window.md#la-vista-archivo) se abre en la página **Inicio**, que
 muestra las primeras plantillas y tus proyectos recientes.
 
-![La página Nuevo de la vista Archivo: el proyecto vacío y las once plantillas, una de ellas seleccionada con sus tres combinaciones de colores](../../images/start-page.png)
+![La página Nuevo de la vista Archivo: el proyecto vacío y las once plantillas, una de ellas seleccionada con sus tres combinaciones de colores](../../images/es/start-page.webp)
 
 * Haz clic en **Película** en la página **Inicio**: el proyecto se crea al momento, con los colores
   habituales de la plantilla.
@@ -89,7 +89,7 @@ botón **…**. Llena el menú; [Los menús](06-menus.md#el-fondo) explican las 
 
 Haz clic en el título **Película** del panel izquierdo: el panel derecho muestra la pestaña **Título**.
 
-![La pestaña Título de un vídeo: lo que viene después, sus capítulos y sus pistas de audio y de subtítulos con lo que será cada una en el disco](../../images/title-panel.png)
+![La pestaña Título de un vídeo: lo que viene después, sus capítulos y sus pistas de audio y de subtítulos con lo que será cada una en el disco](../../images/es/title-panel.webp)
 
 En **Capítulos**, cada fila es un capítulo con su instante de inicio (horas, minutos, segundos y
 milisegundos, como `00:12:30.000`). Haz clic en un instante para cambiarlo. Los seis botones del menú
@@ -123,7 +123,7 @@ disco](08-trying-the-disc.md) cuenta más.
 Haz clic en **Compilar** en la barra de herramientas (o pulsa **Ctrl+Mayús+B**). Se abre la ventana
 **Compilar el disco**:
 
-![La ventana Compilar el disco una vez escrito el disco: las comprobaciones, el registro y los botones que abren la carpeta, diagnostican o graban el disco](../../images/compile-dialog.png)
+![La ventana Compilar el disco una vez escrito el disco: las comprobaciones, el registro y los botones que abren la carpeta, diagnostican o graban el disco](../../images/es/compile-dialog.webp)
 
 * **Carpeta del disco** e **Imagen ISO**: BDStyler las propone junto al proyecto. Deja marcada **Crear
   también una imagen ISO (UDF 2.50, releída y verificada)**: es la imagen que se graba.
@@ -155,7 +155,7 @@ Cuando la ventana indica **Terminado.**, el disco existe en tu disco duro y apar
    **Expulsar el disco al final**.
 4. Haz clic en **Grabar**.
 
-![La ventana Grabar el disco durante la escritura: la grabadora y su BD-R virgen, la velocidad, la comprobación y la expulsión, el avance y el registro](../../images/burn-dialog.png)
+![La ventana Grabar el disco durante la escritura: la grabadora y su BD-R virgen, la velocidad, la comprobación y la expulsión, el avance y el registro](../../images/es/burn-dialog.webp)
 
 El primer megabyte puede tardar medio minuto, mientras la grabadora ajusta su láser. Después, BDStyler
 escribe el disco, lo cierra, lo vuelve a leer entero para compararlo con la imagen y lo expulsa. **No

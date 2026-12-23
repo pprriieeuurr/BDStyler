@@ -23,7 +23,7 @@ o haz clic en **Edición**, para volver a la edición.
 | **Re Pág** | Anterior | capítulo anterior del título en reproducción |
 | **Fin** | | salta al final del título en reproducción, para ver qué viene después |
 
-![La simulación: el primer título, iniciado desde el menú y detenido en su segundo capítulo, con sus capítulos, las pistas elegidas y las teclas del mando a distancia](../../images/simulation.png)
+![La simulación: el primer título, iniciado desde el menú y detenido en su segundo capítulo, con sus capítulos, las pistas elegidas y las teclas del mando a distancia](../../images/es/simulation.webp)
 
 ## Lo que ves
 

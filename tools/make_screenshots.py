@@ -1,20 +1,26 @@
-"""Redoes the screenshots of the README (``docs/images/``) from the sources of the application.
+"""Redoes the screenshots of the README and of the user guide (``docs/images/``) from the sources of
+the application.
 
     .venv\\Scripts\\python tools\\make_screenshots.py --work "C:\\Movies\\Summer Holiday"
-        [--out docs\\images] [--scale 1.5] [--fonts FOLDER] [--only NAME[,NAME…]]
+        [--language en] [--out docs\\images] [--scale 1.5] [--fonts FOLDER] [--only NAME[,NAME…]]
 
 The application runs on Qt's "offscreen" platform and is photographed with ``QWidget.grab``: no
 window appears, the real desktop and the system clipboard are never touched, and no optical drive
 is asked anything: the burn that is photographed runs on a drive that exists in memory only.
-The interface is in English, with the Windows fonts (Segoe UI…) loaded from
-``--fonts``, since the offscreen platform has none (on another system, the fonts of the system).
+The Windows fonts (Segoe UI…) are loaded from ``--fonts``, since the offscreen platform has none
+(on another system, the fonts of the system).
+
+The README and the English guide show the pictures of ``docs/images/``. ``--language`` makes those
+of the guide in another language, in ``docs/images/<language>/``: the interface and the sample
+disc are in that language (:data:`SAMPLES`), and the pictures are WebP files without loss, half as
+heavy.
 
 Steps:
 
 1. **sample media** (ffmpeg) in ``WORK/media``: six three-minute 1080p videos of plain colour with
    silent AC-3 tracks, ``Day 1`` also with four chapters, a second audio track and two subtitle
    tracks (it is the one that is Blu-ray compliant, the others have to be converted);
-2. **sample project** ``WORK/Summer Holiday.bdstyler``, made from the "Series" template: its
+2. **sample project** ``WORK/<its name>.bdstyler``, made from the "Series" template: its
    videos are added the way the window adds them (ffprobe analysis);
 3. **screenshots** of the project reopened in the application: ``main-window.png``,
    ``title-panel.png`` (with the picture of the title, once ffmpeg has extracted it),
@@ -24,7 +30,7 @@ Steps:
    application, photographed when it ends (``compile-dialog.png``); then the burn of that image
    in the dialog of the application, photographed while it writes (``burn-dialog.png``) — on a
    simulated drive (:mod:`bdstyler.burn.simulator`) that bears the name of the drive of
-   BDStyler's own trials and goes at the pace of a real one at 4×; then the diagnosis of the disc
+   BDStyler's own trials and goes at the pace of a real one at 2×; then the diagnosis of the disc
    that was written (``diagnosis.png``).
 
 ``--work`` is required: **its path is visible** in the compile, burn and diagnosis dialogs, so
@@ -47,6 +53,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QEventLoop, QLocale, QRect, Qt
@@ -70,40 +77,95 @@ from bdstyler.gui.frame_loader import stop_all_jobs
 from bdstyler.gui.frame_preview import PreviewState
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.shell.inspector import PROPERTIES
+from bdstyler.i18n import tr
 from bdstyler.models import Button, Project, TextElement
 
 ROOT = Path(__file__).resolve().parent.parent
-NAME = "Summer Holiday"
-VOLUME = NAME.upper().replace(" ", "_")  # the volume label of the disc: its folder and its image
+
+
+@dataclass(frozen=True)
+class Sample:
+    """What is written on the sample disc, in a language (the interface has its own catalog)."""
+
+    locale: str  # the one that writes the numbers of the interface
+    name: str  # of the project, and the title of its main menu, which has room for 14 letters
+    volume: str  # the volume label of the disc: its folder and its image
+    subtitle: str  # the line under the title
+    day: str  # the names of the six videos
+    chapters: tuple[str, str, str, str]  # of the first one
+    tracks: tuple[str, str]  # the languages of its sounds and of its subtitles
+
+    @property
+    def days(self) -> tuple[str, ...]:
+        return tuple(self.day.format(number=number) for number in range(1, len(LENGTHS) + 1))
+
+    @property
+    def own_files(self) -> tuple[str, ...]:
+        """What the tool makes in the work folder, and what ``--clean`` removes (nothing else)."""
+        image = f"{self.volume}.iso"
+        companions = (f"{image}{suffix}" for suffix in IMAGE_COMPANIONS)
+        return ("media", f"{self.name}{FILE_EXTENSION}", self.volume, image, *companions)
+
+
+SAMPLES = {
+    "en": Sample(
+        "en_US", "Summer Holiday", "SUMMER_HOLIDAY", "Six days by the sea", "Day {number}",
+        ("Arrival", "The beach", "The hike", "Sunset"), ("eng", "fra"),
+    ),
+    "fr": Sample(
+        "fr_FR", "Vacances d'été", "VACANCES_D_ETE", "Six jours au bord de la mer", "Jour {number}",
+        ("L'arrivée", "La plage", "La randonnée", "Le coucher de soleil"), ("fra", "eng"),
+    ),
+    "de": Sample(
+        "de_DE", "Sommerurlaub", "SOMMERURLAUB", "Sechs Tage am Meer", "Tag {number}",
+        ("Ankunft", "Am Strand", "Die Wanderung", "Sonnenuntergang"), ("deu", "eng"),
+    ),
+    "es": Sample(
+        "es_ES", "Nuestro verano", "NUESTRO_VERANO", "Seis días junto al mar", "Día {number}",
+        ("La llegada", "La playa", "La excursión", "La puesta de sol"), ("spa", "eng"),
+    ),
+    "it": Sample(
+        "it_IT", "Vacanze estive", "VACANZE_ESTIVE", "Sei giorni al mare", "Giorno {number}",
+        ("L'arrivo", "La spiaggia", "L'escursione", "Il tramonto"), ("ita", "eng"),
+    ),
+}  # fmt: skip
 #: What the application writes beside an ISO image: its checksum and its manifest (``udfkit``).
 IMAGE_COMPANIONS = (".sha256", ".manifest.json")
-#: What the tool makes in the work folder, and what ``--clean`` removes (nothing else).
-OWN_FILES = (
-    "media", f"{NAME}{FILE_EXTENSION}", VOLUME, f"{VOLUME}.iso",
-    *(f"{VOLUME}.iso{suffix}" for suffix in IMAGE_COMPANIONS),
-)  # fmt: skip
-#: The six videos of the series: title, length (s). ``Day 1`` is the rich one.
-DAYS = (
-    ("Day 1", 190),
-    ("Day 2", 186),
-    ("Day 3", 183),
-    ("Day 4", 188),
-    ("Day 5", 181),
-    ("Day 6", 184),
-)
-CHAPTERS = ((0, "Arrival"), (47, "The beach"), (95, "The hike"), (142, "Sunset"))
+#: The lengths of the six videos of the series, in seconds. The first one is the rich one.
+LENGTHS = (190, 186, 183, 188, 181, 184)
+CHAPTER_STARTS = (0, 47, 95, 142)
+#: Its subtitles: when each is shown, and what it says.
+CUES = ((4.0, 7.5), (52.0, 56.0), (100.0, 104.5), (148.0, 152.0))
 SUBTITLES = {
     "eng": (
-        (4.0, 7.5, "We finally made it."),
-        (52.0, 56.0, "Look at the colour of that water!"),
-        (100.0, 104.5, "<i>Are we sure this is the right path?</i>"),
-        (148.0, 152.0, "Best holiday ever."),
+        "We finally made it.",
+        "Look at the colour of that water!",
+        "<i>Are we sure this is the right path?</i>",
+        "Best holiday ever.",
     ),
     "fra": (
-        (4.0, 7.5, "On y est enfin arrivés."),
-        (52.0, 56.0, "Regardez la couleur de l'eau !"),
-        (100.0, 104.5, "<i>Êtes-vous sûrs que c'est le bon chemin ?</i>"),
-        (148.0, 152.0, "Les meilleures vacances."),
+        "On y est enfin arrivés.",
+        "Regardez la couleur de l'eau !",
+        "<i>Êtes-vous sûrs que c'est le bon chemin ?</i>",
+        "Les meilleures vacances.",
+    ),
+    "deu": (
+        "Endlich sind wir da.",
+        "Schaut euch die Farbe des Wassers an!",
+        "<i>Sind wir sicher, dass das der richtige Weg ist?</i>",
+        "Der schönste Urlaub aller Zeiten.",
+    ),
+    "spa": (
+        "Por fin hemos llegado.",
+        "¡Mirad qué color tiene el agua!",
+        "<i>¿Seguro que es por aquí?</i>",
+        "Las mejores vacaciones.",
+    ),
+    "ita": (
+        "Finalmente siamo arrivati.",
+        "Guardate che colore ha l'acqua!",
+        "<i>Siamo sicuri che sia la strada giusta?</i>",
+        "Le vacanze più belle di sempre.",
     ),
 }
 COLORS = ("0x16202e", "0x2a1f3d", "0x1f3d2a", "0x3d2a1f", "0x1f2a3d", "0x3d1f2a")
@@ -116,7 +178,6 @@ FONT_FILES = (
 WINDOW = (1440, 940)
 SIMULATION_HEIGHT = 780
 # The report of the diagnosis ends on its first lines of "Details of the checks" (see fit_report).
-DETAILS_HEADING = "Details of the checks"
 DETAILS_LINES = 3
 FRAME = QColor("#a6a6a6")
 #: The usable part of the screen that the pictures are taken on: a Full HD one, a taskbar of 40 px
@@ -125,11 +186,12 @@ FRAME = QColor("#a6a6a6")
 #: they are on a small one.
 SCREEN = QRect(0, 0, 1920, 1040)
 # The drive of the burn dialog: it exists in memory only, under the name and the letter of the drive
-# on which BDStyler was tried, with a disc named as those that it burned. It writes at 4x, and the
+# on which BDStyler was tried, with a disc named as those that it burned. The dialog chooses 2x by
+# itself, and the progress, which counts the time of the beginning, says about 2x at this pace. The
 # picture is taken at this share of the bar.
 BURNER = ("HL-DT-ST", "BD-RE BU40N", "D:")
 BURNER_DISC = ("CMCMAG", "BA5", 0)
-BURNER_SPEED = 4
+BURNER_SPEED = 2.3
 BURN_SHOWN = 0.3
 IMAGES = (
     "main-window", "title-panel", "color-palette", "start-page", "simulation",
@@ -144,10 +206,10 @@ class ScreenshotError(RuntimeError):
 # --------------------------------------------------------------------------- #
 # Sample media
 # --------------------------------------------------------------------------- #
-def remove_own_files(work: Path) -> None:
+def remove_own_files(work: Path, sample: Sample) -> None:
     """What a previous run left in ``work``: its media, project, disc folder and ISO image (with
     the checksum and the manifest that the application writes beside it)."""
-    for name in OWN_FILES:
+    for name in sample.own_files:
         path = work / name
         if path.is_dir():
             shutil.rmtree(path)
@@ -163,60 +225,62 @@ def run(command: list[str]) -> None:
         raise ScreenshotError(f"{Path(command[0]).name} failed: {done.stderr.strip()[-600:]}")
 
 
-def srt(cues: tuple[tuple[float, float, str], ...]) -> str:
+def srt(texts: tuple[str, ...]) -> str:
     def stamp(seconds: float) -> str:
         whole, millis = divmod(round(seconds * 1000), 1000)
         return f"{whole // 3600:02d}:{whole // 60 % 60:02d}:{whole % 60:02d},{millis:03d}"
 
     return "\n".join(
         f"{number}\n{stamp(start)} --> {stamp(end)}\n{text}\n"
-        for number, (start, end, text) in enumerate(cues, 1)
+        for number, ((start, end), text) in enumerate(zip(CUES, texts, strict=True), 1)
     )
 
 
-def make_media(folder: Path) -> list[Path]:
+def make_media(folder: Path, sample: Sample) -> list[Path]:
     """The six videos of the series in ``folder``; ``Day 1`` has two audio tracks, two subtitle
     tracks and four chapters, and is the only one that the analysis (ffprobe) finds compliant
     with the Blu-ray format (x264 "veryfast" gives a High profile, "ultrafast" a Constrained
     Baseline one, which has to be converted).
     """
+    first, second = sample.tracks
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None or shutil.which("ffprobe") is None:
         raise ScreenshotError("ffmpeg and ffprobe cannot be found in the PATH.")
     folder.mkdir(parents=True, exist_ok=True)
     metadata = folder / "chapters.ffmeta"
-    ends = [start for start, _ in CHAPTERS[1:]] + [DAYS[0][1]]
+    ends = (*CHAPTER_STARTS[1:], LENGTHS[0])
     metadata.write_text(
         ";FFMETADATA1\n"
         + "".join(
             f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={start * 1000}\nEND={end * 1000}\ntitle={name}\n"
-            for (start, name), end in zip(CHAPTERS, ends, strict=True)
+            for start, end, name in zip(CHAPTER_STARTS, ends, sample.chapters, strict=True)
         ),
         encoding="utf-8",
     )
-    for language, cues in SUBTITLES.items():
-        (folder / f"{language}.srt").write_text(srt(cues), encoding="utf-8")
+    for language in sample.tracks:
+        (folder / f"{language}.srt").write_text(srt(SUBTITLES[language]), encoding="utf-8")
 
     def source(kind: str, seconds: int) -> list[str]:
         return ["-f", "lavfi", "-i", f"{kind}:d={seconds}"]
 
     paths: list[Path] = []
-    for (name, seconds), color in zip(DAYS, COLORS, strict=True):
+    for name, seconds, color in zip(sample.days, LENGTHS, COLORS, strict=True):
         path = folder / f"{name}.mkv"
         video = ["-c:v", "libx264", "-profile:v", "high", "-level:v", "4.1", "-pix_fmt", "yuv420p"]
         picture = source(f"color=c={color}:s=1920x1080:r=24000/1001", seconds)
-        if name == DAYS[0][0]:
+        if not paths:
             command = [
                 ffmpeg, "-y", "-v", "error", *picture,
                 *source("anullsrc=r=48000:cl=5.1", seconds),
                 *source("anullsrc=r=48000:cl=stereo", seconds),
-                "-i", str(folder / "eng.srt"), "-i", str(folder / "fra.srt"), "-i", str(metadata),
+                "-i", str(folder / f"{first}.srt"), "-i", str(folder / f"{second}.srt"),
+                "-i", str(metadata),
                 "-map", "0:v", "-map", "1:a", "-map", "2:a", "-map", "3", "-map", "4",
                 "-map_metadata", "5", "-map_chapters", "5",
                 *video, "-preset", "veryfast",
                 "-c:a:0", "ac3", "-b:a:0", "640k", "-c:a:1", "ac3", "-b:a:1", "192k", "-c:s", "srt",
-                "-metadata:s:a:0", "language=eng", "-metadata:s:a:1", "language=fra",
-                "-metadata:s:s:0", "language=eng", "-metadata:s:s:1", "language=fra",
+                "-metadata:s:a:0", f"language={first}", "-metadata:s:a:1", f"language={second}",
+                "-metadata:s:s:0", f"language={first}", "-metadata:s:s:1", f"language={second}",
                 str(path),
             ]  # fmt: skip
         else:
@@ -224,7 +288,7 @@ def make_media(folder: Path) -> list[Path]:
                 ffmpeg, "-y", "-v", "error", *picture,
                 *source("anullsrc=r=48000:cl=stereo", seconds),
                 "-map", "0:v", "-map", "1:a", *video, "-preset", "ultrafast",
-                "-c:a", "ac3", "-b:a", "192k", "-metadata:s:a:0", "language=eng", str(path),
+                "-c:a", "ac3", "-b:a", "192k", "-metadata:s:a:0", f"language={first}", str(path),
             ]  # fmt: skip
         run(command)
         paths.append(path)
@@ -234,13 +298,13 @@ def make_media(folder: Path) -> list[Path]:
 # --------------------------------------------------------------------------- #
 # Sample project
 # --------------------------------------------------------------------------- #
-def sample_project() -> Project:
+def sample_project(sample: Sample) -> Project:
     """The "Series" template, renamed: six days by the sea."""
     project = build_template("series")
-    project.name = NAME
-    project.disc.volume_label = VOLUME
+    project.name = sample.name
+    project.disc.volume_label = sample.volume
     renamed: dict[str, str] = {}  # the old name of a title -> its new one
-    for title, (name, _) in zip(project.titles, DAYS, strict=True):
+    for title, name in zip(project.titles, sample.days, strict=True):
         renamed[title.name] = name
         title.name = name
     main = project.main_menu()
@@ -251,18 +315,18 @@ def sample_project() -> Project:
         key=lambda element: element.font.size,
         reverse=True,
     )
-    for text, words in zip(texts, (NAME, "Six days by the sea"), strict=False):
+    for text, words in zip(texts, (sample.name, sample.subtitle), strict=False):
         text.text = text.name = words
     for button in main.buttons():
         button.label = renamed.get(button.label, button.label)
     return project
 
 
-def prepare_project(app: QApplication, work: Path, media: list[Path]) -> Path:
+def prepare_project(app: QApplication, work: Path, media: list[Path], sample: Sample) -> Path:
     """Adds the videos to the sample project the way the window does, and saves it."""
-    path = work / f"{NAME}{FILE_EXTENSION}"
+    path = work / f"{sample.name}{FILE_EXTENSION}"
     window = MainWindow(
-        ProjectDocument(sample_project()), restore_state=False, settings=SettingsStore()
+        ProjectDocument(sample_project(sample)), restore_state=False, settings=SettingsStore()
     )
     window.resize(*WINDOW)
     window.show()
@@ -270,8 +334,9 @@ def prepare_project(app: QApplication, work: Path, media: list[Path]) -> Path:
     window.add_title_paths(media)
     if any(title.media is None for title in window.document.project.titles):
         raise ScreenshotError("the sample videos were not analyzed (is ffprobe working?)")
-    for track in window.document.project.titles[0].subtitle_tracks:
-        track.default = track.language == "eng"  # shown from the start of the first day
+    # the first subtitles are shown from the start of the first day
+    for number, track in enumerate(window.document.project.titles[0].subtitle_tracks):
+        track.default = number == 0
     if not window.save_to(path):
         raise ScreenshotError(f"{path} cannot be written")
     window.close()
@@ -302,10 +367,11 @@ def key(code: Qt.Key) -> QKeyEvent:
 
 
 class Shooter:
-    """Takes the pictures: ``grab`` of a widget, a thin frame around it, a PNG in ``out``."""
+    """Takes the pictures: ``grab`` of a widget, a thin frame around it, a file in ``out`` (a PNG,
+    or a WebP without loss)."""
 
-    def __init__(self, app: QApplication, out: Path, scale: float) -> None:
-        self.app, self.out = app, out
+    def __init__(self, app: QApplication, out: Path, scale: float, webp: bool = False) -> None:
+        self.app, self.out, self.webp = app, out, webp
         self.frame = max(1, round(scale))  # a line of about one pixel for the page
         self.made: list[Path] = []
 
@@ -324,9 +390,11 @@ class Shooter:
         painter = QPainter(framed)
         painter.drawImage(self.frame, self.frame, picture)
         painter.end()
-        path = self.out / f"{name}.png"
+        path = self.out / (f"{name}.webp" if self.webp else f"{name}.png")
         self.out.mkdir(parents=True, exist_ok=True)
-        if not framed.save(str(path), "PNG", 0):  # 0: the most compressed
+        # 100: a WebP without loss; 0: the most compressed PNG
+        kind, quality = ("WEBP", 100) if self.webp else ("PNG", 0)
+        if not framed.save(str(path), kind, quality):
             raise ScreenshotError(f"{path} cannot be written")
         print(
             f"  {path.name}: {framed.width()}x{framed.height()}, {path.stat().st_size // 1024} KiB"
@@ -377,7 +445,7 @@ def select_button(window: MainWindow, label: str) -> Button:
 
 def shoot_window(shooter: Shooter, window: MainWindow, wanted: set[str]) -> None:
     if "main-window" in wanted:
-        select_button(window, "Play all")
+        select_button(window, tr("Tout lire"))
         window.statusBar().clearMessage()
         shooter.shoot(window, "main-window")
     if "title-panel" in wanted:
@@ -518,17 +586,20 @@ def compile_and_diagnose(shooter: Shooter, window: MainWindow, wanted: set[str])
         assert diagnosis is not None
         if diagnosis.found is not None and diagnosis.found.problems:
             raise ScreenshotError("the disc has problems: " + "; ".join(diagnosis.found.problems))
-        fit_report(diagnosis.report_view, DETAILS_HEADING, DETAILS_LINES)
+        fit_report(diagnosis.report_view, tr("Détail des contrôles"), DETAILS_LINES)
         shooter.shoot(diagnosis, "diagnosis")
 
 
 # --------------------------------------------------------------------------- #
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="make_screenshots", description="Redoes the screenshots of the README."
+        prog="make_screenshots", description="Redoes the screenshots of the README and the guide."
     )
     parser.add_argument("--work", type=Path, required=True, help="empty or missing work folder")
-    parser.add_argument("--out", type=Path, default=ROOT / "docs" / "images")
+    parser.add_argument("--language", choices=list(SAMPLES), default="en")
+    parser.add_argument(
+        "--out", type=Path, help="docs/images by default, or its folder of the language"
+    )
     parser.add_argument("--scale", type=float, default=1.5, help="pixels per interface pixel")
     parser.add_argument(
         "--fonts",
@@ -546,8 +617,11 @@ def main(argv: list[str] | None = None) -> int:
     if unknown:
         parser.error(f"unknown image(s): {', '.join(sorted(unknown))}; known: {', '.join(IMAGES)}")
     work: Path = args.work.resolve()
+    sample, english = SAMPLES[args.language], args.language == "en"
+    images = ROOT / "docs" / "images"
+    out: Path = args.out or (images if english else images / args.language)
     if args.clean:
-        remove_own_files(work)
+        remove_own_files(work, sample)
     if work.exists() and any(work.iterdir()):
         left = ", ".join(sorted(path.name for path in work.iterdir())[:6])
         parser.error(
@@ -558,7 +632,7 @@ def main(argv: list[str] | None = None) -> int:
     os.environ["QT_SCALE_FACTOR"] = str(args.scale)
     try:
         print("Sample media...")
-        media = make_media(work / "media")
+        media = make_media(work / "media", sample)
         app = create_application(["make_screenshots"])
         screen_fit.available_geometry = lambda widget: SCREEN
         if not load_fonts(args.fonts):
@@ -567,11 +641,11 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
         app.setFont(QFont("Segoe UI", 9))
-        install_language(app, "en", ["en"])
-        QLocale.setDefault(QLocale("en_US"))  # "5.0 min", not the decimal comma of the system
+        install_language(app, args.language, [args.language])
+        QLocale.setDefault(QLocale(sample.locale))  # "5.0 min", not as the system writes it
         print("Sample project...")
-        project = prepare_project(app, work, media)
-        shooter = Shooter(app, args.out, args.scale)
+        project = prepare_project(app, work, media, sample)
+        shooter = Shooter(app, out, args.scale, webp=not english)
         window = open_window(project)
         print("Screenshots...")
         shoot_window(shooter, window, wanted)
@@ -587,7 +661,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     finally:
         stop_all_jobs()  # no extraction (thread, ffmpeg) outlives the run
-    print(f"{len(shooter.made)} image(s) in {args.out}")
+    print(f"{len(shooter.made)} image(s) in {out}")
     return 0
 
 

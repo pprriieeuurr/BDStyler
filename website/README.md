@@ -83,7 +83,8 @@ python website/tools/make_covers.py                                             
 `make_screens.py` follows the steps of the tutorials on small films that it makes with ffmpeg, and burns on
 a drive that exists in memory only. Run it when a window that the site shows has changed; when a step no
 longer exists, it stops, and the text has to follow. `make_covers.py` draws the cases of the templates and
-the printed discs, and needs Chrome.
+the printed discs, and needs Chrome. The pictures of the guide are those of `docs/images/`, which
+`tools/make_screenshots.py` makes.
 
 ## Testing
 

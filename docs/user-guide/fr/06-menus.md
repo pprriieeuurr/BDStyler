@@ -429,7 +429,7 @@ couleurs ; les boutons n'ont pas de tels effets
 du menu), liste chaque couleur qu'utilisent les menus, chacune avec ce qu'elle peint, et un aperçu d'un
 menu. Taper « palette » dans la [recherche de commande](04-the-window.md#la-barre-de-titre) l'ouvre aussi.
 
-![La palette de couleurs d'une série : les trois coloris de son modèle, chaque couleur des menus avec ce qu'elle peint, et le menu principal dans ces couleurs](../../images/color-palette.png)
+![La palette de couleurs d'une série : les trois coloris de son modèle, chaque couleur des menus avec ce qu'elle peint, et le menu principal dans ces couleurs](../../images/fr/color-palette.webp)
 
 * Cliquez sur une couleur pour la changer : elle change **partout** où elle sert, dans chaque menu,
   chaque élément gardant son opacité.

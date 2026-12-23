@@ -8,7 +8,7 @@ Apri la finestra **Compila il disco** con **Compila** nella barra degli strument
 disco** o **Ctrl+Maiusc+B**. Prima salva il progetto: BDStyler salva una copia delle tue modifiche prima
 di compilare, ma un progetto salvato è più sicuro.
 
-![La finestra Compila il disco una volta scritto il disco: le verifiche, il registro e i pulsanti che aprono la cartella, diagnosticano o masterizzano il disco](../../images/compile-dialog.png)
+![La finestra Compila il disco una volta scritto il disco: le verifiche, il registro e i pulsanti che aprono la cartella, diagnosticano o masterizzano il disco](../../images/it/compile-dialog.webp)
 
 ## Output
 
@@ -209,7 +209,7 @@ la include). Falla prima di masterizzare: un minuto ora può salvare un disco.
   **Cartella…** o **Immagine ISO…**; seleziona **Confronta con il progetto aperto** per verificarlo rispetto
   al progetto che hai aperto. Poi fai clic su **Diagnostica**.
 
-![La diagnostica di un disco: ciò che contiene, le verifiche dei giudici indipendenti e ciò che libbluray ne fa](../../images/diagnosis.png)
+![La diagnostica di un disco: ciò che contiene, le verifiche dei giudici indipendenti e ciò che libbluray ne fa](../../images/it/diagnosis.webp)
 
 Il rapporto dice ciò che il disco contiene (titoli, menu, tracce), ogni verifica fatta e il suo
 risultato, ciò che libbluray ha trovato, e ciò che nessuna di queste verifiche può dimostrare: solo un

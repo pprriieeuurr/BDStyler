@@ -518,7 +518,8 @@ BDStyler/
 │  ├─ BLURAY_MENUS.md                verification: IGS, index/MovieObject, tools, UDF
 │  ├─ QUALIFICATION.md               qualification disc: building, burning, test checklist on a player
 │  ├─ SPIKE_BDMVKIT.md               spike report: disc produced with bdmvkit + udfkit, read back, risks
-│  └─ images/                        screenshots of the README (made by tools/make_screenshots.py)
+│  └─ images/                        screenshots of the README and of the user guide (made by
+│                                    tools/make_screenshots.py), in English and in a folder by language
 ├─ website/                          the web site (GitHub Pages, .github/workflows/pages.yml): its texts and
 │                                    tutorials in five languages, its styles, scripts and pictures, and the
 │                                    program that builds it (standard library only); it shows docs/ as it is
@@ -573,8 +574,9 @@ BDStyler/
 │                                    written clip, `bdmvkit.pgs.decode` reads its pictures, `core/qualification_formats.py` judges them and the
 │                                    flag byte of their objects, the announcement by the plan, the banner of the sheet
 ├─ tools/qualification_support.py    what the tool and its variants share: the constants, `Check`, ffmpeg and ffprobe calls
-├─ tools/make_screenshots.py         the screenshots of the README: sample media and project, the window
-│                                    photographed offscreen, a real compilation and its diagnosis
+├─ tools/make_screenshots.py         the screenshots of the README and of the user guide: sample media and
+│                                    project, the window photographed offscreen, a real compilation and its
+│                                    diagnosis, in each language of the interface
 ├─ tools/build_app.py                standalone application (PyInstaller): icon, licenses, checks, self-test
 ├─ tools/android_licences.py         licenses of the APK and their inventory (run by its Gradle build)
 ├─ tools/android_glyphs.py           the icons of the tablet window (Glyphs.kt), drawn from gui/design/icons.py

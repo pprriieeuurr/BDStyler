@@ -582,7 +582,9 @@ below), on the qualification disc and in the test data.
 `tools/make_screenshots.py`: it makes sample videos and a sample project, photographs the application on
 Qt's “offscreen” platform (no window opens and the system clipboard is untouched), compiles the disc for
 real, burns its image on a drive that exists in memory only (no real drive is asked anything) and
-diagnoses it. The folder given to `--work` appears in three of the images: choose a neutral path.
+diagnoses it. The folder given to `--work` appears in three of the images: choose a neutral path. The user
+guide shows the same images in its own language: `--language fr` (`de`, `es`, `it`) makes those of
+`docs/images/fr/`, from a sample disc in that language.
 
 ```powershell
 .\.venv\Scripts\python tools\make_screenshots.py --work "C:\Movies\Summer Holiday" --clean

@@ -23,7 +23,7 @@ Appuyez de nouveau sur **F5**, ou cliquez sur **Édition**, pour revenir à l'é
 | **Pg Préc** | Précédent | chapitre précédent du titre en lecture |
 | **Fin** | | saute à la fin du titre en lecture, pour voir ce qui le suit |
 
-![La simulation : le premier titre lancé depuis le menu et arrêté à son deuxième chapitre, avec ses chapitres, les pistes choisies et les touches de la télécommande](../../images/simulation.png)
+![La simulation : le premier titre lancé depuis le menu et arrêté à son deuxième chapitre, avec ses chapitres, les pistes choisies et les touches de la télécommande](../../images/fr/simulation.webp)
 
 ## Ce que vous voyez
 
