@@ -508,8 +508,8 @@ menu during the movie: where sections C to E say "Top Menu" during the movie, pr
 principal").
 
 Under the buttons of the main menu, in its middle, two items show the graphic effects of the menu elements
-(discs made with BDStyler 2.0.0b3 or later; the earlier discs, those of §5 included, do not
-have them): a star tilted to the right (turned by 15 degrees), filled with a gradient that goes from gold
+(discs made with BDStyler 2.0.0b3 or later; the discs of §5 do not have them, but for the one with
+a pop-up menu): a star tilted to the right (turned by 15 degrees), filled with a gradient that goes from gold
 at its top to orange at its bottom, over a pale blue shadow with soft edges, shifted down and to the right;
 and under it the word "EFFETS" (effects), in white letters with an orange outline. They belong to the
 picture of the menu: no arrow reaches them, and they are the same whatever button is selected. An image
@@ -956,7 +956,8 @@ where S9 is to be tried again.
   that drew the disc. The same fault in the editor: the drawing of the effects (`core/effects.py`,
   `gui/painting.py`). A clean editor and a faulty player: the encoding of the picture as the video of the
   menu clip, which `bdmvkit` does (a clip of one second whose last picture is held), or the player's own
-  scaling of the picture. No player has shown these effects yet.
+  scaling of the picture. One player has shown them, the Panasonic DP-UB150 (the disc with a pop-up menu of
+  §5): nothing odd was reported, but A4 was not run there.
 * **C1** (stutters, freezes): ATS fix (`bdmv/ats.py`).
 * **B1 to B4, C13, C14, D1 to D5**: navigation commands (HDMV objects written by `bdmvkit`).
 * **E1 to E3**: the registers that keep the tracks chosen, and the commands that each title adds to apply
@@ -1651,7 +1652,8 @@ list), or nothing.
 
 **The disc**: made on 2026-12-22 with the pop-up menus of release candidate 2.2.0rc1 (its sheet says 2.1.0rc1, the number of that
 version on that day), 1080p at 23.976, burned by BDStyler on a BD-RE and read back identical to its image (mark "fabriqué le
-22/12/2026 à 18:57", image `bdb13e79…5701`), every software check passed.
+22/12/2026 à 18:57", image `bdb13e79…5701`), every software check passed. Its main menu holds the star and the outlined word
+of A4, which nobody was asked to look at.
 
 What these OKs establish, **for this player only**: a menu preloaded from a clip of its own, without a video or an EP map, that a
 sub-path of type 3 names, is shown at once by the key, over the movie, which goes on, from its first seconds and after a jump

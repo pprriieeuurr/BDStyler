@@ -78,9 +78,11 @@ is drawn with the usual font and the compilation says so, and the phone draws ev
 Sans. The disc made with the qualification tool does not judge the font.
 
 The **graphic effects of the menu elements** (an outline, a shadow, a gradient, a shape turned by any
-angle, a translucent image) came after these trials: **no player has shown a menu that has one**. They are
-part of the background picture of the menu, which both players showed, but no disc played there held such
-an element. The qualification disc now carries two, with a line of its checklist for them (A4).
+angle, a translucent image) are part of the background picture of the menu. **One player has shown some of
+them**, the **Panasonic DP-UB150**, on 2026-12-23: the main menu of the disc that it played (next paragraph)
+holds a turned star, with a gradient and a shadow, and an outlined word. Nothing odd was reported, but
+**nobody was asked to look at them closely** (line A4 of the checklist was not run), and no player has shown
+a translucent image.
 
 The **pop-up menu of a title** (since 2.2.0) was played on the **Panasonic DP-UB150** on 2026-12-23: the key
 shows it over the movie, over a paused picture too; its buttons change the sound, change and hide the
@@ -454,9 +456,10 @@ as it should be:
   tested, but its gestures were never seen, nor a whole project edited on one, nor this version
   ([The tablet window](11-android.md#the-tablet-window-20)).
 * **The graphic effects** (an outline, a shadow, a gradient, a turned shape, a translucent image) are
-  tested, and their pictures were looked at, but **no player has shown a menu that has one**, and their
-  controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
-  texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
+  tested, and their pictures were looked at, but **one player only has shown some of them**, not looked at
+  closely ([above](#on-a-set-top-player)), and their controls on **an Android phone or tablet have never
+  run** (they are compiled and checked by lint). The texts of the effects in English, German, Spanish and
+  Italian were not reviewed by a native speaker.
 * **A project saved by 2.0 (2.0.0rc1 and later) no longer opens in 1.x, nor in the betas of 2.0**: the
   project file is at schema 7 ([the project file](../reference/project-file.md),
   [Files and settings](06-files-and-settings.md#the-project-file)).

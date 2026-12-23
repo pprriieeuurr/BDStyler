@@ -1712,9 +1712,10 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
   the stream (`test_popup_stream.py`: what surrounds the buttons cut into parts, on menus made at random
   too, the pictures as a player composes them, the times, what is refused), the clip packet by packet
   (`test_popup_clip.py`) and the files of the disc (`test_popup.py`, where a button is judged by what it
-  does to a small model of a player, in each PlayList of the movie; the model leaves a button at a jump and
-  at the end of the menu, as the player tried does, then goes on, as libbluray does, and both have to come to
-  the same): what the modules write is read back by
+  does to a small model of a player, in each PlayList of the movie; the model leaves a button at its link to
+  a chapter and at the end of the menu, as the guide of Scenarist says (the player tried did so at the end of
+  the menu; nobody has seen it at a link), then goes on, as libbluray does, and both have to come to the
+  same): what the modules write is read back by
   readers made from the format (`popup_support.py`), not by the modules themselves. The writer
   (`test_writer_popup.py`): what it refuses before anything is encoded, the menus added once the disc is
   there, the room that they are given. `tests/integration/test_popup_disc.py` writes real discs, at 1080, at
@@ -2140,8 +2141,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    read and its effects kept, while releases 1.5 and 1.6 would open it and drop them when they saved it
    again, and every release before 2.0.0rc1 refuses a file of schema 7 (the row **Schema 7 for the
    effects**, section 3). The menus of earlier projects are drawn as they were, byte for byte; on a 720
-   disc (item 16) the lengths of the effects follow the menu (`core/menu_scaling.py`). **Left**: a player
-   that shows such a menu (test A4 of the qualification disc); the Android screens run on a phone or a
+   disc (item 16) the lengths of the effects follow the menu (`core/menu_scaling.py`). **Left**: a close
+   look at such a menu on a player (test A4 of the qualification disc: one player has shown it, on
+   2026-12-23, A4 not run); the Android screens run on a phone or a
    tablet, where a shape turned by another angle than a quarter turn keeps the frame of its box; the new
    texts reviewed by native speakers; no effect on a button, and no rotation of a text or of an image.
 19. ✅ **The subtitles of the disc** (2026-12-18, release 1.5.0, issues 8, 9 and 10): the look of the subtitles
