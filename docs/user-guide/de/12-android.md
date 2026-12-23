@@ -52,7 +52,15 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Sie seine Ecke, um die Größe zu ändern. Fügen Sie Texte, Bilder, Formen und Schaltflächen hinzu;
     legen Sie ihre Farben, die Aktionen der Schaltflächen und ihre Navigation fest; den Hintergrund und
     die Musik des Menüs; fügen Sie Menüs hinzu, duplizieren oder löschen Sie sie und wählen Sie das
-    Hauptmenü. Auch die Effekte eines Textes, eines Bildes und einer Form werden hier eingestellt, mit
+    Hauptmenü. Eine Schaltfläche kann ein Bild zeigen ([Schaltflächen](07-buttons.md#bilder-auf-einer-schaltfläche)):
+    in ihrem **Aussehen** **Bild der drei Zustände** mit seiner **Skalierung** und **Bild dieses
+    Zustands** für den darüber gewählten Zustand; **Auswählen…** nimmt ein Bild vom Telefon, und
+    **Entfernen** nimmt es weg. Ein fehlendes Bild wird unter seinem Namen gesagt, und **Dieses Aussehen
+    auf die Schaltflächen des Menüs übertragen** nimmt die Bilder mit den Farben mit. Ein Bild, das fehlt
+    oder nicht gelesen werden kann, lässt für diese Schaltfläche das einfache Rechteck übrig, im Editor und
+    auf der Disc, wie auf einem Computer; eine Disc, deren Bild da ist, das die Anwendung aber nicht
+    zeichnen kann, weil ffmpeg fehlt, wird nicht erstellt, wie bei jedem anderen Bild eines Menüs.
+    Auch die Effekte eines Textes, eines Bildes und einer Form werden hier eingestellt, mit
     denselben Feldern und denselben Grenzen wie auf einem Computer: **Kontur**, **Schatten**,
     **Deckkraft**, **Drehung** und **Farbverlauf** (siehe [Menüs](06-menus.md#texte)). Das Menü wird mit
     ihnen gezeichnet. Die Schaltflächen **−** und **+** eines Winkels laufen im Kreis: von 345 auf 0 und

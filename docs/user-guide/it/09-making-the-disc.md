@@ -175,6 +175,15 @@ inizia la compilazione, così l'avanzamento, il registro e i pulsanti restano in
 * Puoi continuare a fare altro. BDStyler si rifiuta di chiudersi mentre compila.
 * **Annulla la compilazione** si ferma subito e cancella ciò che è stato scritto. Chiudere la finestra
   chiede prima una conferma.
+* Quando un pulsante mostra una **miniatura video** (sperimentale, dalla 2.2.0), la prima cosa che viene fatta
+  è prendere le immagini dai video: una piccola finestra, **Estrazione delle miniature…**, con un pulsante
+  **Annulla**, mostra il lavoro e nel frattempo la finestra non si può chiudere. **Annulla** lì lo ferma
+  prima che venga fatto qualsiasi cosa, e la finestra resta com'era. Un'immagine che non si può prendere (il
+  video non c'è più, ffmpeg fallisce o non risponde) lascia il simbolo di riproduzione sul suo pulsante e
+  viene detto nel registro. Poi il registro dice quante ne sono state prese: *Miniature video: 3 estratte, 1
+  mantenuta con il simbolo di riproduzione.* Le immagini vengono prese prima delle ultime verifiche della
+  compilazione, quindi una compilazione che viene rifiutata dopo le ha già prese. **Niente di tutto ciò è
+  ancora stato provato su un lettore** ([Le miniature video](07-buttons.md#le-miniature-video)).
 * Il registro dice anche che cosa hanno perso i **sottotitoli**, quando qualcosa è andato perso (e niente
   quando no). Una traccia con uno **sfasamento** (dalla 1.5.0) che sposta i sottotitoli prima dell'inizio
   del video, o alla sua fine o oltre, non li masterizza, e dice quanti: *3 sottotitoli spostati fuori dal

@@ -181,6 +181,16 @@ das Protokoll und die Schaltflächen sichtbar bleiben.
   beenden.
 * **Kompilierung abbrechen** hält sofort an und löscht, was geschrieben wurde. Das Schließen des
   Fensters fragt vorher nach.
+* Zeigt eine Schaltfläche eine **Video-Miniatur** (experimentell, seit 2.2.0), werden als Erstes die Bilder
+  aus den Videos genommen: Ein kleines Fenster, **Miniaturen werden extrahiert …**, mit einer Schaltfläche
+  **Abbrechen** zeigt die Arbeit, und das Fenster lässt sich währenddessen nicht schließen. **Abbrechen**
+  stoppt dort, bevor etwas erstellt wird, und das Fenster ist wieder so, wie es war. Ein Bild, das nicht
+  genommen werden kann (das Video ist weg, ffmpeg schlägt fehl oder antwortet nicht), lässt das
+  Wiedergabesymbol auf seiner Schaltfläche und wird im Protokoll gesagt. Danach sagt das Protokoll, wie
+  viele genommen wurden: *Video-Miniaturen: 3 extrahiert, 1 mit dem Wiedergabesymbol beibehalten.* Die
+  Bilder werden vor den letzten Prüfungen der Kompilierung genommen, sodass eine Kompilierung, die danach
+  abgelehnt wird, sie schon genommen hat. **Nichts davon wurde bisher auf einem Player getestet**
+  ([Video-Miniaturen](07-buttons.md#video-miniaturen)).
 * Das Protokoll sagt auch, was die **Untertitel** verloren haben, wenn etwas verloren ging (und nichts,
   wenn nicht). Eine Spur mit einer **Verschiebung** (ab 1.5.0), die Untertitel vor den Anfang des Videos
   oder an sein Ende oder darüber hinaus schiebt, brennt sie nicht und sagt, wie viele: *3 Untertitel durch

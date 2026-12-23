@@ -50,7 +50,15 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
   * **Menu**: tocca un elemento per selezionarlo, trascinalo per spostarlo, trascina il suo angolo per
     ridimensionarlo. Aggiungi testi, immagini, forme e pulsanti; regola i loro colori, le azioni dei
     pulsanti e la loro navigazione; lo sfondo e la musica del menu; aggiungi, duplica o elimina menu, e
-    scegli il menu principale. Anche gli effetti di un testo, di un'immagine e di una forma si regolano
+    scegli il menu principale. Un pulsante può mostrare un'immagine
+    ([I pulsanti](07-buttons.md#le-immagini-su-un-pulsante)): nel suo **Aspetto**, **Immagine dei tre stati**
+    con il suo **Adattamento**, e **Immagine di questo stato** per lo stato scelto sopra di essa;
+    **Scegli…** prende un'immagine dal telefono e **Rimuovi** la toglie. Un'immagine che manca viene detta
+    sotto il suo nome, e **Applica questo aspetto ai pulsanti del menu** porta con sé le immagini insieme ai
+    colori. Un'immagine che manca o che non si può leggere lascia il semplice riquadro per quel pulsante,
+    nell'editor e sul disco, come su un computer; un disco la cui immagine c'è ma che l'applicazione non può
+    disegnare perché manca ffmpeg non viene creato, come per qualsiasi altra immagine di un menu. Anche gli
+    effetti di un testo, di un'immagine e di una forma si regolano
     qui, con gli stessi campi e gli stessi limiti che su un computer: **Contorno**, **Ombra**,
     **Opacità**, **Rotazione** e **Sfumatura** (vedi [I menu](06-menus.md#i-testi)). Il menu viene
     disegnato con essi. I pulsanti **−** e **+** di un angolo fanno il giro: da 345 a 0, e da 0 a 345. I

@@ -52,9 +52,17 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
   * **Menus** : touchez un élément pour le sélectionner, faites-le glisser pour le déplacer, faites
     glisser son coin pour le redimensionner. Ajoutez des textes, des images, des formes et des boutons ;
     réglez leurs couleurs, les actions des boutons et leur navigation ; le fond et la musique du menu ;
-    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal. Les effets d'un texte,
-    d'une image et d'une forme se règlent ici aussi, avec les mêmes champs et les mêmes limites que sur
-    un ordinateur : **Contour**, **Ombre**, **Opacité**, **Rotation** et **Dégradé** (voir
+    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal.
+    Un bouton peut montrer une image ([Les boutons](07-buttons.md#les-images-sur-un-bouton)) : dans son
+    **Apparence**, **Image des trois états** avec son **Ajustement**, et **Image de cet état** pour l'état
+    choisi au-dessus ; **Choisir…** prend une image du téléphone et **Retirer** l'enlève. Une image qui
+    manque est dite sous son nom, et **Donner cette apparence aux boutons du menu** emporte les images avec
+    les couleurs. Une image qui manque ou qui ne peut pas être lue laisse la simple boîte pour ce bouton,
+    dans l'éditeur et sur le disque, comme sur un ordinateur ; un disque dont l'image est là mais que
+    l'application ne peut pas dessiner parce que ffmpeg manque n'est pas fabriqué, comme pour toute autre
+    image d'un menu.
+    Les effets d'un texte, d'une image et d'une forme se règlent ici aussi, avec les mêmes champs et les
+    mêmes limites que sur un ordinateur : **Contour**, **Ombre**, **Opacité**, **Rotation** et **Dégradé** (voir
     [Les menus](06-menus.md#les-textes)). Le menu est dessiné avec eux. Les boutons **−** et **+** d'un
     angle font le tour : de 345 à 0, et de 0 à 345. Les deux décalages d'une ombre peuvent être
     négatifs : leurs champs ouvrent donc le clavier des lettres, où le signe moins se trouve parmi les

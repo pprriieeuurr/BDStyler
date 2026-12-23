@@ -174,6 +174,15 @@ la progression, le journal et les boutons restent visibles.
 * Vous pouvez continuer à faire autre chose. BDStyler refuse de se fermer pendant qu'il compile.
 * **Annuler la compilation** arrête tout de suite et supprime ce qui a été écrit. Fermer la boîte demande
   d'abord confirmation.
+* Quand un bouton montre une **vignette vidéo** (expérimental, depuis la 2.2.0), la première chose faite est
+  de prendre les images dans les vidéos : une petite fenêtre, **Extraction des vignettes…**, avec un
+  bouton **Annuler**, montre le travail, et la boîte ne peut pas être fermée pendant ce temps. **Annuler**
+  y arrête tout avant que rien ne soit fait, et la boîte est comme avant. Une image qui ne peut pas être prise
+  (la vidéo a disparu, ffmpeg échoue ou ne répond pas) laisse le signe de lecture sur son bouton et est dite
+  dans le journal. Ensuite, le journal dit combien ont été prises : *Vignettes vidéo : 3 extraites, 1 gardée
+  avec le signe de lecture.* Les images sont prises avant les dernières vérifications de la compilation :
+  une compilation refusée ensuite les a donc déjà prises. **Rien de tout cela n'a encore été essayé sur un
+  lecteur** ([Les vignettes vidéo](07-buttons.md#les-vignettes-vidéo)).
 * Le journal dit aussi ce que les **sous-titres** ont perdu, quand quelque chose a été perdu (et rien
   sinon). Une piste avec un **décalage** (depuis la 1.5.0) qui pousse des sous-titres avant le début de la
   vidéo, ou à sa fin ou après, ne les grave pas, et dit combien : *3 sous-titres repoussés hors de la vidéo

@@ -51,7 +51,14 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
   * **Menús**: toca un elemento para seleccionarlo, arrástralo para moverlo, arrastra su esquina para
     cambiar su tamaño. Añade textos, imágenes, formas y botones; ajusta sus colores, las acciones de los
     botones y su navegación; el fondo y la música del menú; añade, duplica o elimina menús, y elige el
-    menú principal. Los efectos de un texto, de una imagen y de una forma también se ajustan aquí, con
+    menú principal. Un botón puede mostrar una imagen ([Los botones](07-buttons.md#imágenes-en-un-botón)):
+    en su **Apariencia**, **Imagen de los tres estados** con su **Ajuste**, e **Imagen de este estado** para
+    el estado elegido encima; **Elegir…** toma una imagen del teléfono y **Quitar** la quita. Una imagen
+    que falta se dice bajo su nombre, y **Aplicar esta apariencia a los botones del menú** lleva las
+    imágenes junto con los colores. Una imagen que falta o que no se puede leer deja la caja simple en ese
+    botón, en el editor y en el disco, como en un ordenador; un disco cuya imagen está pero que la
+    aplicación no puede dibujar porque falta ffmpeg no se crea, como con cualquier otra imagen de un menú.
+    Los efectos de un texto, de una imagen y de una forma también se ajustan aquí, con
     los mismos campos y los mismos límites que en un ordenador: **Contorno**, **Sombra**, **Opacidad**,
     **Rotación** y **Degradado** (consulta [Los menús](06-menus.md#los-textos)). El menú se dibuja con
     ellos. Los botones **−** y **+** de un ángulo dan la vuelta: de 345 a 0, y de 0 a 345. Los dos

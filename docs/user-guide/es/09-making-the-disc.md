@@ -173,6 +173,15 @@ que el progreso, el registro y los botones sigan a la vista.
 * Puedes seguir haciendo otras cosas. BDStyler se niega a cerrarse mientras compila.
 * **Cancelar la compilación** se detiene enseguida y borra lo que se ha escrito. Cerrar la ventana pide
   confirmación antes.
+* Cuando un botón muestra una **miniatura de vídeo** (experimental, desde la 2.2.0), lo primero que se hace
+  es tomar las imágenes de los vídeos: una pequeña ventana, **Extrayendo las miniaturas…**, con un botón
+  **Cancelar**, muestra el trabajo y la ventana no se puede cerrar mientras tanto. **Cancelar** ahí lo
+  detiene antes de hacer nada, y la ventana queda como estaba. Una imagen que no se puede tomar (el vídeo ya
+  no está, ffmpeg falla o no responde) deja el símbolo de reproducción en su botón y se dice en el
+  registro. Después, el registro dice cuántas se tomaron: *Miniaturas de vídeo: 3 extraídas, 1 conservada
+  con el símbolo de reproducción.* Las imágenes se toman antes de las últimas comprobaciones de la
+  compilación, así que una compilación que se rechaza después ya las ha tomado. **Nada de esto se ha
+  probado todavía en un reproductor** ([Las miniaturas de vídeo](07-buttons.md#las-miniaturas-de-vídeo)).
 * El registro dice también lo que han perdido los **subtítulos**, cuando se ha perdido algo (y nada cuando no).
   Una pista con un **desfase** (desde la 1.5.0) que empuja subtítulos antes del inicio del vídeo, o hasta su
   final o más allá, no los graba, y dice cuántos: *3 subtítulos empujados fuera del vídeo por el desfase de

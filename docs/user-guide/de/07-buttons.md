@@ -40,6 +40,59 @@ oder **Aktivierter Zustand**.
 > Lassen Sie den Zustand **Ausgewählt** deutlich hervortreten: eine andere Hintergrundfarbe oder ein
 > dicker Rahmen. Auf einem Fernseher, vom Sofa aus gesehen, fällt eine dezente Änderung nicht auf.
 
+## Bilder auf einer Schaltfläche
+
+Statt des abgerundeten Rechtecks kann eine Schaltfläche ein Bild zeigen: eine Illustration, ein Foto, ein
+Symbol. Es wird im Abschnitt **Aussehen (3 Zustände)** der Registerkarte **Stil** gewählt, mit denselben
+Dateitypen wie ein Standbild des Menüs (PNG, JPEG, BMP, GIF, WebP oder TIFF). Eine Schaltfläche ohne Bild
+ist ein Rechteck, wie zuvor.
+
+* **Bild für alle drei Zustände** (über den Registerkarten der Zustände): ein Bild für die Schaltfläche, in
+  ihren drei Zuständen. **…** wählt die Datei, **×** entfernt sie, und das Feld nimmt auch einen
+  eingetippten oder eingefügten Pfad an. Darunter sagt **Skalierung**, wie das Bild die Schaltfläche
+  füllt: **Füllen (beschneiden)** (die Voreinstellung) bedeckt sie und schneidet ab, was überragt,
+  **Einpassen** zeigt das ganze Bild und lässt den Hintergrund um es herum sichtbar, und **Strecken**
+  gibt ihm die Form der Schaltfläche.
+* **Bild**, unten auf jeder Registerkarte der Zustände (**Normal**, **Ausgewählt**, **Aktiviert**): ein
+  Bild für diesen Zustand allein, das dieser Zustand **statt** des Bildes für alle drei Zustände zeigt.
+  Bleibt es leer, zeigt der Zustand das Bild für alle drei Zustände oder keines, wenn es keines gibt.
+
+Jede Wahl, Änderung oder Entfernung ist ein Schritt für **Strg+Z**. Das Bild erscheint sofort im Editor,
+in dem Zustand, den Sie mit **Ansicht** unten im Fenster gewählt haben.
+
+So wird gezeichnet, von hinten nach vorn: die Farbe **Hintergrund** des Zustands, das Bild, der **Rahmen**,
+dann die **Beschriftung**. Daraus folgt:
+
+* Das Bild füllt die ganze Schaltfläche, den Rahmen eingeschlossen, und wird an ihren runden Ecken
+  abgeschnitten;
+* der **Hintergrund** ist die Platte hinter dem Bild: Er scheint dort durch, wo das Bild transparent ist,
+  und durch das Bild hindurch, wo es durchscheinend ist. Soll ein Bild für sich allein stehen, machen Sie
+  den Hintergrund ganz transparent;
+* die **Beschriftung** bleibt über dem Bild. Lassen Sie sie leer für eine Illustration, die ihren eigenen
+  Text trägt, oder wählen Sie eine **Text**-Farbe, die auf dem Bild lesbar ist;
+* bei einem Bild für alle drei Zustände unterscheiden sich die Zustände durch das, was darüber gezeichnet
+  wird: ein durchscheinender **Hintergrund**, ein dicker **Rahmen** in einer klaren Farbe bei
+  **Ausgewählt**, die Farbe des Textes. Oder geben Sie dem Zustand **Ausgewählt** ein eigenes Bild.
+
+> [!WARNING]
+> Ein Bild, das beim Erstellen der Disc nicht mehr da ist (verschoben, gelöscht) oder das nicht gelesen
+> werden kann, lässt in diesem Zustand das einfache Rechteck übrig: den Hintergrund, den Rahmen und die
+> Beschriftung, ohne ein Zeichen darauf. Das Fenster **Disc kompilieren** warnt davor, mit Nennung des
+> Menüs, der Schaltfläche und der Datei, noch bevor etwas kodiert wird, und die Disc wird trotzdem
+> erstellt. Im Editor erscheint das einfache Rechteck sofort.
+
+> [!NOTE]
+> Die Schaltflächen eines Menüs teilen sich insgesamt **254 Farben**. Ein Bild aus wenigen einfarbigen
+> Flächen behält sie; ein Foto wird auf die übrigen Farben reduziert, kann also dort, wo es ausblendet,
+> **Streifen** zeigen, und viele Schaltflächen mit vielen Fotos machen die Reduzierung für alle gröber.
+> Ein Bild wird außerdem auf die Größe der Schaltfläche verkleinert, sodass ein sehr großes Foto auf der
+> Disc nicht mehr wiegt als ein kleines. Bilder auf Schaltflächen sind **noch nicht auf einem Player
+> getestet**: Erstellen Sie zuerst eine wiederbeschreibbare Disc oder einen Ordner
+> ([Die Disc erstellen](09-making-the-disc.md)) und probieren Sie sie auf Ihrem Player aus.
+
+[Wie das Bild gezeichnet und auf die Disc geschrieben wird](../../advanced-guide/04-menus-in-depth.md#the-picture-of-a-button)
+(auf Englisch).
+
 ## Was eine Schaltfläche tut: ihre Aktionen
 
 Der Abschnitt **Aktionen beim Bestätigen** der Registerkarte **Eigenschaften** listet, was geschieht, wenn
@@ -104,18 +157,44 @@ erreicht.
 
 ## Video-Miniaturen
 
-Der Abschnitt **Video-Miniatur** der Registerkarte **Eigenschaften** kann den oberen Teil einer
-Schaltfläche für ein Bild aus einem Titel reservieren (**Quelltitel**, **Zeitpunkt**). Heute zeigt dieser
-Bereich ein Wiedergabesymbol, im Editor und auf der Disc: Das Bild aus dem Video zu entnehmen ist für eine
-spätere Version geplant. Für ein echtes Bild schon jetzt machen Sie mit einem Videoplayer ein Standbild
-Ihres Videos, speichern es als PNG- oder JPEG-Datei und fügen es als **Bild** unter der Schaltfläche ein.
+*Experimentell, seit 2.2.0: Das Bild wird in das Menü gebrannt, und **noch kein Player hat es gezeigt**.*
 
-Den **Zeitpunkt** können Sie schon jetzt auf dem Bild wählen, statt ihn einzutippen: **Auf dem Bild
-wählen…** unter dem Zeitpunkt öffnet das Bild des Quelltitels. Bewegen Sie sich darin wie bei den
-[Kapiteln](05-videos-and-titles.md#kapitel-im-bild-setzen) (Schieberegler, Tasten, **‹** und **›**), oder
-geben Sie einen Zeitpunkt ein, und klicken Sie dann auf **Dieses Bild wählen**. Die Wahl ist ein Schritt
-für **Strg+Z**, und der Zeitpunkt ist der eines Bildes des Videos. Die Schaltfläche ist abgedunkelt, mit
-dem Grund in ihrem Tooltip, bis die Schaltfläche einen Quelltitel hat, dessen Video analysiert wurde.
+Der Abschnitt **Video-Miniatur** der Registerkarte **Eigenschaften** reserviert den oberen Teil einer
+Schaltfläche für ein Bild aus einem Video: Wählen Sie einen **Quelltitel** und einen **Zeitpunkt**. Die
+Schaltfläche zeigt dann dieses Bild dort, wo das Wiedergabesymbol war, sobald BDStyler es dem Video
+entnommen hat (einen Moment, im Hintergrund; solange zeigt sich das Symbol), im Menü, das Sie bearbeiten,
+und in den Bildern der Menüs im Seitenbereich. Eine Schaltfläche, die kein Video zeigt, wird wie zuvor
+gezeichnet.
+
+* **Wo es sitzt.** Das Bild nimmt die oberen 62 % dessen, was innerhalb der Schaltfläche liegt, und die
+  Beschriftung bleibt darunter. Es **füllt** seinen Bereich, und was überragt, wird abgeschnitten: Eine
+  breite, niedrige Schaltfläche zeigt also einen Streifen des Videos; machen Sie die Schaltfläche höher,
+  um mehr davon zu sehen. Es folgt den runden Ecken der Schaltfläche.
+* **Der Zeitpunkt** ist der eines **Bildes des Videos**, wie bei einem Kapitel: 20 Sekunden in einem Video
+  mit 23,976 Bildern pro Sekunde sind das Bild, das bei 20,020 s erscheint. Nach dem Ende des Videos wird
+  das letzte Bild genommen (die Prüfungen sagen es).
+* **Auf dem Bild wählen…** unter dem Zeitpunkt öffnet das Bild des Quelltitels. Bewegen Sie sich darin wie
+  bei den [Kapiteln](05-videos-and-titles.md#kapitel-im-bild-setzen) (Schieberegler, Tasten, **‹** und
+  **›**), oder geben Sie einen Zeitpunkt ein, und klicken Sie dann auf **Dieses Bild wählen**. Die Wahl
+  ist ein Schritt für **Strg+Z**. Die Schaltfläche ist abgedunkelt, mit dem Grund in ihrem Tooltip, bis
+  die Schaltfläche einen Quelltitel hat, dessen Video analysiert wurde.
+* **Wann es dem Video entnommen wird.** Für den Editor, sobald das Menü gezeigt wird oder sich die
+  Schaltfläche ändert (wenn Sie die Größe einer Schaltfläche ändern, wartet BDStyler einen Moment, nachdem
+  Sie losgelassen haben). Für die Disc, wenn Sie auf **Kompilieren** klicken
+  ([Die Disc erstellen](09-making-the-disc.md#kompilieren)), bevor die Menüs gezeichnet werden.
+* **Wenn es kein Bild gibt.** Ein Video, das fehlt, noch nicht analysiert wurde oder das ffmpeg nicht lesen
+  kann, oder eine Schaltfläche, die zu klein für ein Bild ist, behält das **Wiedergabesymbol**, im Editor
+  und auf der Disc, und die Prüfungen und das Protokoll sagen, warum. Ein Titel, der ein leerer
+  Platzhalter ist, hat ebenfalls kein Bild.
+* **Auf der Disc** ist das Bild Teil des **Hintergrunds** des Menüs, und der Bereich der Schaltfläche wird
+  aus den drei Bildern der Schaltfläche herausgeschnitten, damit der Hintergrund durchscheint: Das Bild
+  wird mit dem Menü **komprimiert**, und seine **Farben weichen leicht ab**, stärker bei einem Video ohne
+  Farbangaben. Die **Android**-Anwendung zeigt das Symbol in ihrem Editor und entnimmt die Bilder beim
+  Kompilieren dem Video.
+  [Die Grenzen](../../advanced-guide/10-compatibility-and-limits.md) stehen im Handbuch für Fortgeschrittene
+  (auf Englisch).
+
+Ein eigenes Standbild ist weiterhin möglich: Fügen Sie es als **Bild** unter der Schaltfläche ein.
 
 ## Ausgeblendete Schaltflächen
 
