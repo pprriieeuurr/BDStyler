@@ -11,7 +11,7 @@ past a guide to the element that the guide lies over.
 from __future__ import annotations
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -143,6 +143,37 @@ class TestADragThatFollowsAClick:
         assert rect_of(doc, PLAY) == play.moved(40, 0)
         assert doc.undo_stack.count() == steps + 1
         at_rest(scene)
+
+
+@pytest.mark.usefixtures("named_project")
+class TestASecondPressOnNoElement:
+    def test_from_an_empty_spot_it_draws_a_selection(
+        self, scene: MenuScene, mouse: Mouse, asked: list[str]
+    ) -> None:
+        mouse.click((1100.0, 900.0))  # nothing is there
+        second_press(mouse)
+        mouse.move(-250, -175)
+        mouse.move(-250, -175)  # over the three buttons
+        mouse.release()
+        assert set(BUTTONS) <= set(scene.selected_ids())
+        assert asked == []
+        at_rest(scene)
+
+    def test_with_the_middle_button_it_pans_even_over_an_element(
+        self, editor_view: MenuView, scene: MenuScene, mouse: Mouse, asked: list[str]
+    ) -> None:
+        editor_view.set_zoom(1.0)  # the menu is larger than the view
+        QApplication.processEvents()
+        bar, viewport = editor_view.horizontalScrollBar(), editor_view.viewport()
+        bar.setValue(bar.minimum())
+        middle, at = Qt.MouseButton.MiddleButton, mouse.at(PLAY)
+        start, there = bar.value(), at - QPoint(50, 0)
+        QTest.mouseClick(viewport, middle, NO_KEYS, at)
+        QTest.mouseDClick(viewport, middle, NO_KEYS, at)
+        QTest.mouseMove(viewport, there)
+        QTest.mouseRelease(viewport, middle, NO_KEYS, there)
+        assert bar.value() == start + 50
+        assert asked == []
 
 
 @pytest.mark.usefixtures("named_project")
