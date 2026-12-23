@@ -426,8 +426,9 @@ the remote control.
 
 **Thumbnails** (since 2.2.0, experimental, **not tried on a player yet**): a button cannot hold the picture of a
 video, whose thousands of colours do not fit the 254 of the buttons of a page, and photographs put inside the
-objects of the buttons took 2.3 to 2.5 MB of interactive data where a page without pictures takes about 23 KB
-(measured). BDStyler therefore burns the frame in the **background** of the menu, a full-colour picture that is
+objects of the buttons took 2.3 to 2.5 MB of interactive data where a page of twelve plain boxes, with their
+borders and labels, takes about 0.15 MB (measured). BDStyler therefore burns the frame in the **background** of
+the menu, a full-colour picture that is
 encoded as video, at the place of the button among the elements, and makes the area of the thumbnail
 **exactly transparent** in the three pictures of the button (alpha 0, so that the palette is not touched): the
 player shows the background through the hole, and the disc keeps the sizes of a page of plain boxes. A frame is

@@ -210,8 +210,8 @@ to them yet**: add a **Go to a menu** button toward the first page, in the menu 
 ([Buttons](07-buttons.md)). The button needs a video with at least two chapters, and a project that has a menu. When
 you change the chapters afterwards, the same button reads **Update the chapter menu**: it adds or takes away the
 buttons and the pages that the chapters need, and leaves alone what you changed in the pages. The checks before the
-compilation warn when the pages are out of date, and the same command is in the right-click menu of the title and in the
-**Titles** menu of the menu bar. These pages have not been tried on a player yet
+compilation warn when the pages are out of date, and the same command is in the right-click menu of the title, in the command
+search and, on a Mac, in the **Titles** menu of the menu bar. These pages have not been tried on a player yet
 ([Menus](06-menus.md#managing-the-menus) tells what they are, and what to do with them).
 
 #### Placing chapters on the picture

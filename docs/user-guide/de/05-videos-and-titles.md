@@ -230,8 +230,8 @@ Video mit mindestens zwei Kapiteln und ein Projekt, das ein Menü hat. Wenn Sie 
 heißt dieselbe Schaltfläche **Kapitelmenü aktualisieren**: Sie fügt die Schaltflächen und die Seiten hinzu
 oder nimmt sie weg, die die Kapitel brauchen, und lässt in Ruhe, was Sie an den Seiten geändert haben. Die
 Prüfungen vor der Kompilierung warnen, wenn die Seiten nicht mehr aktuell sind, und derselbe Befehl steht
-im Rechtsklickmenü des Titels und im Menü **Titel** der Menüleiste. Diese Seiten wurden noch auf keinem
-Player ausprobiert ([Menüs](06-menus.md#menüs-verwalten) sagt, was sie sind und was man mit ihnen tut).
+im Rechtsklickmenü des Titels, über **Befehl suchen** und auf einem Mac im Menü **Titel** der Menüleiste.
+Diese Seiten wurden noch auf keinem Player ausprobiert ([Menüs](06-menus.md#menüs-verwalten) sagt, was sie sind und was man mit ihnen tut).
 
 #### Kapitel im Bild setzen
 

@@ -226,7 +226,8 @@ ajoutez un bouton **Aller à un menu** vers la première page, dans le menu où 
 un menu. Quand vous changez ensuite les chapitres, le même bouton devient **Mettre à jour le menu de chapitres** :
 il ajoute ou retire les boutons et les pages dont les chapitres ont besoin, et laisse en paix ce que vous avez
 changé dans les pages. Les vérifications avant la compilation avertissent quand les pages ne sont plus à jour, et
-la même commande se trouve dans le menu du clic droit du titre et dans le menu **Titres** de la barre de menus.
+la même commande se trouve dans le menu du clic droit du titre, dans la recherche de commande et, sur un Mac,
+dans le menu **Titres** de la barre de menus.
 Ces pages n'ont pas encore été essayées sur un lecteur
 ([Les menus](06-menus.md#gérer-les-menus) dit ce qu'elles sont, et que faire d'elles).
 

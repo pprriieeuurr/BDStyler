@@ -344,8 +344,9 @@ windows were not changed.
   * A picture that cannot be taken (ffmpeg missing or failing, a file that is gone, a file that does not answer
     in 30 seconds) leaves the **play sign** and is said in the warnings, with the count of the pictures taken
     and kept ([the checks](../reference/checks.md#menus-and-buttons)); it never stops the compilation.
-  * The page of buttons itself stays small: about 23 KB of interactive data for a page of plain boxes
-    (measured), against 2.3 to 2.5 MB when photographs are put inside the objects of the buttons.
+  * The page of buttons itself stays small: about 0.15 MB of interactive data for a page of twelve buttons,
+    borders and labels included, with thumbnails or with plain boxes (measured), against 2.3 to 2.5 MB when
+    photographs are put inside the objects of the buttons.
 * No sound on the buttons, no animated buttons.
 * **A picture on a button** (since 2.2.0), **not tried on a player yet**: a button shows one picture for its
   three states or one for each, drawn the same way by the editor, by the disc on a computer and by the Android

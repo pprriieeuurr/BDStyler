@@ -66,7 +66,7 @@ not a button holds a picture, because the
 number is the one of the release and not of what the project uses. A template (`.bdtemplate`, see
 [Templates](../advanced-guide/05-templates.md)) holds a project and follows the same rules: 2.2.0 and the
 releases after it write them at schema 9. An earlier version that is given such a template to import refuses
-it (“created by a more recent version”); in the list of its templates, it shows none of those that 2.2.0
+it (“created by a newer version”); in the list of its templates, it shows none of those that 2.2.0
 wrote, and says nothing.
 
 Schema 9 is the only change of the format in release 2.2.0 (schema 8 is that of the release candidate, below):
@@ -88,8 +88,8 @@ a file of one is not taken for a file of the other, and a file of the candidate 
   again. **Open it with 2.2.0rc1**, which keeps it. A template that the candidate makes keeps no pop-up
   menu, so it opens; one edited by hand that has one is refused in the same way.
 
-A file saved by 2.2.0 does not open in the candidate (“more recent”), and 2.1.3 and the releases before it
-refuse every file of the candidate, with a pop-up menu or without one.
+A file saved by 2.2.0 does not open in the candidate (“created by a newer version”), and 2.1.3 and the releases
+before it refuse every file of the candidate, with a pop-up menu or without one.
 
 ### The files of 2.0.0b3
 

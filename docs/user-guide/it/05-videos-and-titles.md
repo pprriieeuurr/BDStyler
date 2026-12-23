@@ -224,8 +224,8 @@ esse**: aggiungi un pulsante **Vai a un menu** verso la prima pagina, nel menu i
 menu. Quando in seguito cambi i capitoli, lo stesso pulsante diventa **Aggiorna il menu dei capitoli**:
 aggiunge o toglie i pulsanti e le pagine che i capitoli richiedono e lascia stare ciò che hai modificato nelle
 pagine. I controlli prima della compilazione avvisano quando le pagine non sono aggiornate, e lo stesso
-comando si trova nel menu del clic destro del titolo e nel menu **Titoli** della barra dei menu. Queste pagine
-non sono ancora state provate su un lettore ([I menu](06-menus.md#gestire-i-menu) spiega che cosa sono e che
+comando si trova nel menu del clic destro del titolo, in **Cerca un comando** e, su un Mac, nel menu **Titoli**
+della barra dei menu. Queste pagine non sono ancora state provate su un lettore ([I menu](06-menus.md#gestire-i-menu) spiega che cosa sono e che
 cosa farne).
 
 #### Collocare i capitoli sull'immagine

@@ -225,8 +225,8 @@ hacia la primera página, en el menú donde la quieras ([Los botones](07-buttons
 con al menos dos capítulos, y un proyecto que tenga un menú. Cuando cambias los capítulos después, el mismo botón
 dice **Actualizar el menú de capítulos**: añade o quita los botones y las páginas que los capítulos necesitan, y
 no toca lo que hayas cambiado en las páginas. Las comprobaciones previas a la compilación avisan cuando las
-páginas están desfasadas, y el mismo comando está en el menú del clic derecho del título y en el menú **Títulos**
-de la barra de menús. Estas páginas todavía no se han probado en un reproductor
+páginas están desfasadas, y el mismo comando está en el menú del clic derecho del título, en la búsqueda de
+comandos y, en un Mac, en el menú **Títulos** de la barra de menús. Estas páginas todavía no se han probado en un reproductor
 ([Los menús](06-menus.md#gestionar-los-menús) explica qué son y qué hacer con ellas).
 
 #### Colocar los capítulos en la imagen
