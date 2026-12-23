@@ -11,6 +11,22 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.0.3 — 2026-12-23
+
+The fixes of 2.1.2 for those who stay on 2.0: the line receives the fixes of the later versions until
+2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)); the files of 2.0.2 said
+the 29th, a day short. The project file and the `.bdtemplate` file do not change, and the discs are the
+same.
+
+### Fixed
+
+* **The look of a subtitle track shows in full in the table of the tracks.** A track with a color or a size
+  of its own (since 1.5.0) says it on a second line of its **On disc** cell, but the row kept the height of
+  one line: the first line ended in “…”, and the look could only be read in the tool tip. Such a row is now
+  two lines tall.
+* **The last lines of a very long file name are no longer cut** when another title is chosen in a narrow
+  panel.
+
 ## 2.0.2 — 2026-12-23
 
 The fixes for those who stay on 2.0: the line receives the fixes of the later versions until

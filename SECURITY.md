@@ -3,7 +3,7 @@
 ## Supported versions
 
 This is the **2.0 line** (branch `2.0.x`): it receives the fixes of the later versions that apply to it,
-and nothing else, **until 2026-12-29**, one week after the publication of 2.1.0. The
+and nothing else, **until 2026-12-30**, one week after the publication of 2.1.0. The
 [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) is the one to prefer; the
 [policy](https://github.com/pprriieeuurr/BDStyler/blob/main/SECURITY.md#supported-versions) of the project
 says which lines are maintained and until when.
