@@ -11,7 +11,11 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.1.2 — 2026-12-23
+
+Two fixes, in the panel on the right of the window, and one change: **Online documentation** opens the
+documentation of the web site. Nothing changes in the project file, in the templates or in what is written
+on a disc.
 
 ### Changed
 
@@ -19,6 +23,15 @@ warning of the [README](README.md)).
   [web site](https://pprriieeuurr.github.io/BDStyler/docs/), which has a search, in the language of the
   interface. It opened the page of the project on GitHub. BDStyler itself still never goes on the network:
   it hands the address to your browser.
+
+### Fixed
+
+* **The look of a subtitle track shows in full in the table of the tracks.** A track with a color or a size
+  of its own (since 1.5.0) says it on a second line of its **On disc** cell, but the row kept the height of
+  one line: the first line ended in “…”, and the look could only be read in the tool tip. Such a row is now
+  two lines tall. The 2.0, 1.6 and 1.5 lines have the fix in 2.0.3, 1.6.5 and 1.5.6.
+* **The last lines of a very long file name are no longer cut** when another title is chosen in a narrow
+  panel. The 2.0, 1.6, 1.5 and 1.4 lines have the fix in 2.0.3, 1.6.5, 1.5.6 and 1.4.10.
 
 ## 2.1.1 — 2026-12-23
 
