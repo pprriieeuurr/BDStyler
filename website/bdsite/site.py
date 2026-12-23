@@ -296,6 +296,11 @@ class View:
             f'decoding="async">'
         )
 
+    def opened(self, name: str, alt: str) -> str:
+        """A picture that opens in its full size: a phone shows a window too small to be read."""
+        address = self.picture_url(name)
+        return f'<a href="{address}" title="{self.tw("docs.picture")}">{self.img(name, alt)}</a>'
+
     def docs_picture(self, path: Path) -> tuple[str, int, int]:
         """The address and the size of a picture of ``docs/images/``."""
         address = f"assets/img/docs/{path.name}"

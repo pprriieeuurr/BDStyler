@@ -18,8 +18,9 @@ from ..site import Content, SiteError, View
 from ..typography import polish
 
 _NUMBER = re.compile(r"(\d+)\. ")
+_VERSION = re.compile(r'^__version__ = "(\d+\.\d+)', re.MULTILINE)
 _CONTENTS = re.compile(
-    r"(?:\d+\.|\*) \[(?P<title>[^\]]+)\]\((?P<file>[\w-]+\.md)\)(?:: (?P<text>.*))?"
+    r"(?:\d+\.|\*) \[(?P<title>[^\]]+)\]\((?P<file>[\w-]+\.md)\)(?: ?: (?P<text>.+))?"
 )
 
 
@@ -170,7 +171,7 @@ class Linker:
         address, width, height = self.view.docs_picture(ROOT / file)
         label = self.view.tw("docs.picture")
         return (
-            f'<figure><a href="{address}" aria-label="{label}"><img src="{address}" width="{width}" '
+            f'<figure><a href="{address}" title="{label}"><img src="{address}" width="{width}" '
             f'height="{height}" alt="{html.escape(alt)}" loading="lazy" decoding="async"></a></figure>'
         )
 
@@ -192,6 +193,25 @@ def search_box(view: View, *, large: bool = False) -> str:
         f'data-none="{view.tw("docs.search_none")}" data-error="{view.tw("docs.search_error")}">'
         f'</label><div class="results" hidden></div></form>'
     )
+
+
+def described() -> str:
+    """The version that the books describe ("2.1"): the one of the sources beside them."""
+    found = _VERSION.search((ROOT / "src/bdstyler/__init__.py").read_text(encoding="utf-8"))
+    if not found:
+        raise SiteError("src/bdstyler/__init__.py: the version is not where it was")
+    return found[1]
+
+
+def ahead(view: View, version: str) -> str:
+    """The books are written before the release that they describe comes out: a line says so."""
+
+    def rank(minor: str) -> list[int]:
+        return [int(part) for part in minor.split(".")]
+
+    if rank(version) <= rank(view.release.minor):
+        return ""
+    return f'<p class="ahead">{view.t("docs.ahead", next=version)}</p>'
 
 
 def contents(
@@ -255,7 +275,7 @@ def render_home(view: View, library: Library) -> Content:
         )
     body = f"""<section class="docs-top"><div class="in">
 <h1>{view.t("docs.heading")}</h1>
-<div><p>{view.t("docs.lead")}</p>{search_box(view, large=True)}<p class="search-hint">{view.t("docs.search_hint")}</p></div>
+<div><p>{view.t("docs.lead")}</p>{search_box(view, large=True)}<p class="search-hint">{view.t("docs.search_hint")}</p>{ahead(view, described())}</div>
 </div></section>
 <section class="booklet"><div class="booklet-left"><h2 id="contents">{view.t("docs.contents")}</h2>
 {contents(view, guide, None, summaries=True)}</div>
@@ -328,6 +348,7 @@ def render_chapter(view: View, library: Library, chapter: Chapter) -> Content:
 {contents(view, chapters, chapter, summaries=False)}</details></nav>
 <article class="chapter">
 <header>{number}<h1>{chapter.title_html}</h1></header>
+{ahead(view, described())}
 {inside}
 <div class="prose">{document.html}</div>
 <nav class="turns" aria-label="{view.tw("docs.contents")}">{"".join(turns)}</nav>

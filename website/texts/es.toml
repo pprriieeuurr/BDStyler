@@ -189,7 +189,7 @@ description = "Convierte tus vídeos en un Blu-ray con menús interactivos: dise
 
 [home.cover]
 title = "Tus vídeos:\nun Blu-ray\nde película"
-text = "Añade tus vídeos, diseña los menús con el ratón y graba el disco. BDStyler es libre y gratuito, y todo se hace en tu ordenador."
+text = "Añade tus vídeos, diseña los menús con el ratón y graba el disco.\nBDStyler es libre y gratuito, y todo se hace en tu ordenador."
 sticker = "Gratis\ny libre"
 case_alt = "La caja del Blu-ray de una película llamada Verano en Bretaña"
 disc_alt = "Su disco impreso"
@@ -512,6 +512,7 @@ search_result = "1 resultado"
 search_none = "No hay resultados. Prueba con otras palabras, o con menos."
 search_error = "El buscador no se ha podido cargar. El índice está más abajo."
 search_hint = "En las guías, los tutoriales y las preguntas."
+ahead = "Estas páginas describen BDStyler {next}, que todavía no ha salido. La versión que puedes descargar es la {version}."
 contents = "Índice"
 groups = ["Empezar", "Diseñar el disco", "Crear y grabar", "Ir más allá"]
 books_title = "Tres libros"
@@ -646,16 +647,16 @@ id = "menus"
 title = "Menús"
 
 [[faq.groups.list]]
-id = "without-menu"
-question = "¿Puede empezar la película directamente, sin menú?"
-answer = "Sí: parte de la plantilla **Reproducción directa**, o marca **Reproducir al iniciar el disco** en tu película. La tecla **Top Menu** del mando a distancia muestra entonces el menú. Ningún disco que empiece así se ha probado todavía en un reproductor."
-more = "guide:05-videos-and-titles#playback"
-
-[[faq.groups.list]]
 id = "video-background"
 open = true
 question = "¿Puede un menú tener un vídeo de fondo?"
 answer = "Todavía no: un menú tiene un fondo fijo (un color o una imagen) y puede llevar música."
+
+[[faq.groups.list]]
+id = "without-menu"
+question = "¿Puede empezar la película directamente, sin menú?"
+answer = "Sí: parte de la plantilla **Reproducción directa**, o marca **Reproducir al iniciar el disco** en tu película. La tecla **Top Menu** del mando a distancia muestra entonces el menú. Ningún disco que empiece así se ha probado todavía en un reproductor."
+more = "guide:05-videos-and-titles#playback"
 
 [[faq.groups.list]]
 id = "change-template"

@@ -81,7 +81,7 @@ Questo modello ha un menu di quattro capitoli. Se un film non ne ha di suoi, BDS
 
 Torna al menu principale e premi **F5**, oppure fai clic su **Simulazione** in alto nella finestra. Ora lo schermo è il televisore e la tastiera è il telecomando: le frecce passano da un pulsante all'altro, **Invio** conferma, **Home** torna al menu principale.
 
-![La simulazione: il menu come su un televisore, con il pulsante «Riproduci» evidenziato](step-simulation)
+![La simulazione: il menu come su un televisore, con il pulsante «Riproduci» evidenziato](first-disc-simulation)
 
 Prova tutti i pulsanti di tutti i menu. I video non vengono mostrati: la finestra ti dice quale partirebbe, e da quale capitolo. Premi **Pag giù** per il capitolo successivo e **Fine** per la fine del video. **F5** ti riporta ai tuoi menu.
 

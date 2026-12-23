@@ -199,7 +199,7 @@ description = "Make Blu-ray discs with interactive menus from your own videos: d
 
 [home.cover]
 title = "Your film,\non a real\nBlu-ray."
-text = "Add your videos, draw the menus with the mouse, burn the disc. BDStyler is free and open source, and everything happens on your computer."
+text = "Add your videos, draw the menus with the mouse, burn the disc.\nBDStyler is free and open source, and it all happens on your computer."
 sticker = "Free\n& open\nsource"
 case_alt = "The Blu-ray case of a film called Summer in Brittany"
 disc_alt = "Its printed disc"
@@ -522,6 +522,8 @@ search_result = "1 result"
 search_none = "Nothing found. Try other words, or fewer of them."
 search_error = "The search could not be loaded. The contents are below."
 search_hint = "In the guides, the tutorials and the questions."
+# While the sources are ahead of the latest release.
+ahead = "These pages describe BDStyler {next}, which is not out yet. The version to download is {version}."
 contents = "Contents"
 groups = ["Start", "Design the disc", "Make and burn", "Go further"]
 books_title = "Three books"
@@ -656,16 +658,16 @@ id = "menus"
 title = "Menus"
 
 [[faq.groups.list]]
-id = "without-menu"
-question = "Can the film start at once, without a menu?"
-answer = "Yes: start from the **Direct play** template, or tick **Play when the disc starts** on your film. The **Top Menu** key of the remote control then shows the menu. No disc that starts this way has been tried on a player yet."
-more = "guide:05-videos-and-titles#playback"
-
-[[faq.groups.list]]
 id = "video-background"
 open = true
 question = "Can a menu show a video in the background?"
 answer = "Not yet: a menu has a still background (a color or a picture) and can play music."
+
+[[faq.groups.list]]
+id = "without-menu"
+question = "Can the film start at once, without a menu?"
+answer = "Yes: start from the **Direct play** template, or tick **Play when the disc starts** on your film. The **Top Menu** key of the remote control then shows the menu. No disc that starts this way has been tried on a player yet."
+more = "guide:05-videos-and-titles#playback"
 
 [[faq.groups.list]]
 id = "change-template"

@@ -1,7 +1,12 @@
 /* ---------------------------------------------------------------- the short answers */
 .faq-top { padding: 22px 0 34px; background: var(--blue); color: #fff; }
 .faq-top h1 { margin-bottom: 14px; font: 800 21px/1.25 var(--plain); letter-spacing: -.01em; text-transform: none; }
-.shorts p { font: 900 min(13.4vw, 78px)/.95 var(--wide); letter-spacing: -.005em; text-transform: uppercase; }
+/* --word: the widest letters that let each question and its answer hold on one line of a phone. */
+.shorts p { font: 900 min(var(--word, 13.4vw), 78px)/.95 var(--wide); letter-spacing: -.005em; text-transform: uppercase; }
+.shorts:lang(fr) { --word: 12.4vw; }
+.shorts:lang(de) { --word: 11.8vw; }
+.shorts:lang(es) { --word: 10.8vw; }
+.shorts:lang(it) { --word: 10.4vw; }
 .shorts p + p { margin-top: 10px; }
 .shorts b { font-weight: 900; color: var(--yellow); }
 .faq-text { margin-top: 20px; }
@@ -46,6 +51,7 @@
   .help .in { display: grid; grid-template-columns: minmax(0, 746fr) minmax(0, 526fr); align-items: center; gap: 24px; }
   .help h2 { font-size: calc(160 * var(--u)); }
   .help p { margin-top: 0; }
+  .help .btn { padding-inline: 18px; white-space: nowrap; }
 }
 
 @media (min-width: 1000px) {
@@ -59,6 +65,10 @@
 .empty h1 { font-size: min(17vw, 80px); }
 .empty p { max-width: 560px; margin: 18px 0 24px; }
 .empty .search { max-width: 560px; margin-top: 26px; }
+/* Its words are in the language of the address, its menus in English only: they would mix. */
+.translated .links, .translated .tools > .get, .translated .burger, .translated .credits, .translated .foot-columns > :not(.foot-mark), .translated .mention { display: none; }
+.translated .foot .in { padding-top: 0; padding-bottom: 36px; }
+.translated .foot-columns { margin-top: 0; padding-top: 40px; border-top: 0; }
 
 @media (min-width: 700px) {
   .empty { padding: calc(90 * var(--u)) 0 calc(110 * var(--u)); }

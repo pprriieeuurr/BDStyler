@@ -81,7 +81,7 @@ This template has a menu of four chapters. When a film has none of its own, BDSt
 
 Go back to the main menu, and press **F5**, or click **Simulation** at the top of the window. Your screen is now the television, and your keyboard is the remote control: the arrows move from button to button, **Enter** confirms, **Home** goes back to the main menu.
 
-![The simulation: the menu as on a television, with the “Play” button highlighted](step-simulation)
+![The simulation: the menu as on a television, with the “Play” button highlighted](first-disc-simulation)
 
 Go through every button of every menu. The videos are not shown: the window tells you which one would play, and from which chapter. Press **Page Down** for the next chapter and **End** for the end of the video. **F5** brings you back to your menus.
 

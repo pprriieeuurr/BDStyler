@@ -189,7 +189,7 @@ description = "Blu-rays mit interaktiven Menüs aus Ihren eigenen Videos: Menüs
 
 [home.cover]
 title = "Ihr Film\nauf echter\nBlu-ray."
-text = "Videos hinzufügen, Menüs mit der Maus gestalten, Disc brennen. BDStyler ist kostenlos und Open Source, und alles geschieht auf Ihrem Computer."
+text = "Videos hinzufügen, Menüs mit der Maus gestalten, Disc brennen.\nBDStyler ist kostenlos und Open Source, alles läuft auf Ihrem Computer."
 sticker = "Gratis\n& Open\nSource"
 case_alt = "Die Blu-ray-Hülle eines Films namens „Sommer in der Bretagne“"
 disc_alt = "Die bedruckte Disc dazu"
@@ -512,6 +512,7 @@ search_result = "1 Treffer"
 search_none = "Nichts gefunden. Versuchen Sie es mit anderen Wörtern oder mit weniger."
 search_error = "Die Suche konnte nicht geladen werden. Das Inhaltsverzeichnis steht weiter unten."
 search_hint = "In den Handbüchern, den Tutorials und den Fragen."
+ahead = "Diese Seiten beschreiben BDStyler {next}, das noch nicht erschienen ist. Zum Herunterladen gibt es zurzeit Version {version}."
 contents = "Inhalt"
 groups = ["Einstieg", "Die Disc gestalten", "Erstellen und brennen", "Mehr wissen"]
 books_title = "Drei Bücher"
@@ -646,16 +647,16 @@ id = "menus"
 title = "Menüs"
 
 [[faq.groups.list]]
-id = "without-menu"
-question = "Kann der Film sofort starten, ohne Menü?"
-answer = "Ja: Beginnen Sie mit der Vorlage **Direkte Wiedergabe**, oder setzen Sie bei Ihrem Film das Häkchen **Beim Start der Disc abspielen**. Das Menü erscheint dann, wenn man auf der Fernbedienung **Top Menu** drückt. Eine Disc, die so startet, wurde noch auf keinem Player ausprobiert."
-more = "guide:05-videos-and-titles#playback"
-
-[[faq.groups.list]]
 id = "video-background"
 open = true
 question = "Kann im Hintergrund eines Menüs ein Video laufen?"
 answer = "Noch nicht: Ein Menü hat einen festen Hintergrund (eine Farbe oder ein Bild) und kann Musik spielen."
+
+[[faq.groups.list]]
+id = "without-menu"
+question = "Kann der Film sofort starten, ohne Menü?"
+answer = "Ja: Beginnen Sie mit der Vorlage **Direkte Wiedergabe**, oder setzen Sie bei Ihrem Film das Häkchen **Beim Start der Disc abspielen**. Das Menü erscheint dann, wenn man auf der Fernbedienung **Top Menu** drückt. Eine Disc, die so startet, wurde noch auf keinem Player ausprobiert."
+more = "guide:05-videos-and-titles#playback"
 
 [[faq.groups.list]]
 id = "change-template"

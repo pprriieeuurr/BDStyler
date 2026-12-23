@@ -27,11 +27,14 @@
 
 /* ---------------------------------------------------------------- the booklet */
 .docs-top { padding: 26px 0 30px; background: var(--blue); color: #fff; }
-.docs-top h1 { font-size: min(20.5vw, 116px); }
+/* The widest one, "Das Booklet", just holds on the line of a phone. */
+.docs-top h1 { font-size: min((100vw - 2 * var(--m)) * .2245, 116px); }
 .docs-top .in > div > p:first-child { margin: 12px 0 14px; font-weight: 600; }
 .search-hint { margin-top: 10px; font-size: 16px; }
+.docs-top .ahead { margin-top: 18px; padding-left: 14px; border-left: 4px solid var(--yellow); font-size: 16px; line-height: 1.45; }
 .booklet { position: relative; background: #fff; }
 .booklet h2 { margin-bottom: 20px; font-size: min(20vw, 92px); }
+.booklet h2:lang(fr) { font-size: min(18.2vw, 84px); }
 .booklet-left, .booklet-right { padding: 34px var(--m) 30px; }
 .booklet-right { border-top: 3px solid var(--ink); }
 .staple { display: none; }
@@ -72,11 +75,11 @@ kbd { padding: 7px 13px 5px; border: 3px solid currentColor; border-bottom-width
 
 @media (min-width: 700px) {
   .docs-top { padding: calc(52 * var(--u)) 0 calc(300 * var(--u)); }
-  .docs-top h1 { font-size: calc(300 * var(--u)); white-space: nowrap; }
+  .docs-top h1 { font-size: calc(292 * var(--u)); white-space: nowrap; }
   .search.large label { min-height: 84px; gap: 16px; padding: 0 26px; font-size: 20px; }
   .booklet { width: calc(100% - 2 * var(--m)); max-width: 1296px; margin: calc(-264 * var(--u)) auto 0; box-shadow: 0 34px 70px rgb(6 27 68 / .24); }
   .booklet-left, .booklet-right { padding: 52px max(28px, 50 * var(--u)) 48px; }
-  .booklet h2 { margin-bottom: 26px; font-size: calc(112 * var(--u)); min-height: .84em; }
+  .booklet h2, .booklet h2:lang(fr) { margin-bottom: 26px; font-size: calc(112 * var(--u)); min-height: .84em; }
   .sought ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
   .sought a { height: 100%; }
   .sought a:hover { box-shadow: none; }
@@ -125,13 +128,14 @@ kbd { padding: 7px 13px 5px; border: 3px solid currentColor; border-bottom-width
 .chapter > header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
 .chapter > header .num { padding-top: 6px; font-size: 104px; }
 .chapter h1 { font-size: min(12.4vw, 60px); line-height: .94; }
+.chapter > .ahead { margin: 0 0 24px; padding-left: 14px; border-left: 4px solid var(--yellow); font-size: 16px; line-height: 1.45; }
 .inside { margin-bottom: 24px; background: var(--sky); }
 .inside summary { padding: 8px 18px; }
 .inside ol { padding: 0 18px 14px; }
 .inside a { display: block; padding: 7px 0 7px 14px; border-left: 3px solid #a9bde0; font-size: 16px; line-height: 1.35; color: var(--text); text-decoration: none; }
 .inside a:hover, .inside .is-here { border-color: var(--blue); color: var(--ink); }
 .inside .is-here { font-weight: 700; }
-.chapter .turns { margin-top: 44px; padding: 0; }
+.chapter .turns { width: 100%; margin-top: 44px; padding: 0; }
 .folio { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; margin-top: 26px; font-size: 16px; color: var(--text); }
 .folio a { color: var(--ink); font-weight: 700; }
 
@@ -199,7 +203,6 @@ kbd { padding: 7px 13px 5px; border: 3px solid currentColor; border-bottom-width
 .prose table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.45; }
 .prose th { padding: 10px 14px; background: var(--ink); color: #fff; font-weight: 700; text-align: left; vertical-align: bottom; }
 .prose td { min-width: 92px; padding: 10px 14px; border-top: 1px solid #b9c9e4; vertical-align: top; }
-.prose td:last-child { min-width: 210px; }
 .prose td + td, .prose th + th { border-left: 1px solid #b9c9e4; }
 .prose th + th { border-color: var(--line); }
 .prose td code { overflow-wrap: normal; }

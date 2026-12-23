@@ -4,7 +4,7 @@
 .download-top h1 { font-size: min(var(--word, 22.6vw), 132px); }
 .download-top h1:lang(fr) { --word: 18.4vw; }
 .download-top h1:lang(es) { --word: 21.6vw; }
-.top-head p { margin-top: 12px; line-height: 1.45; }
+.top-head p { margin-top: 12px; line-height: 1.45; text-wrap: balance; }
 .cases { display: grid; gap: 6px; margin-top: 26px; color: var(--ink); }
 .case { border: solid var(--edge); border-width: 0 8px 0 14px; background: #fff; }
 .case > summary { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 8px 14px; }
@@ -54,13 +54,13 @@
 
 @media (min-width: 700px) {
   .download-top h1 { font-size: calc(176 * var(--u)); white-space: nowrap; }
-  .top-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
-  .top-head p { margin: 0; font-size: max(17px, 20 * var(--u)); }
+  .top-head p { font-size: max(17px, 20 * var(--u)); }
 }
 @media (min-width: 1000px) {
+  .top-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
   /* The cases stand across the bottom of the blue. */
   .download-top { padding: calc(62 * var(--u)) 0 0; background: linear-gradient(var(--blue) calc(100% - 82px), #fff 0); }
-  .top-head p { padding-bottom: calc(22 * var(--u)); }
+  .top-head p { margin: 0; padding-bottom: calc(22 * var(--u)); }
   .cases { display: flex; gap: 0; margin-top: calc(56 * var(--u)); }
   .case {
     position: relative;
@@ -74,7 +74,7 @@
   }
   .case[open] { flex: 1; width: auto; min-height: 592px; margin-top: 0; box-shadow: none; }
   .case + .case[open] { box-shadow: inset 3px 0 0 var(--deep); }
-  .case > summary { position: absolute; inset: 46px 0 40px 3px; flex-direction: column; gap: 22px; padding: 26px 0 16px; }
+  .case > summary { position: absolute; inset: 46px 0 40px 3px; flex-direction: column; gap: 10px; padding: 22px 0 12px; }
   .case[open] > summary { right: auto; width: calc(134 * var(--u)); }
   .case > summary svg:first-child { width: calc(48 * var(--u)); height: calc(48 * var(--u)); }
   .case-name { font-size: calc(100 * var(--u)); writing-mode: vertical-rl; }
@@ -183,7 +183,7 @@
 /* ---------------------------------------------------------------- what one needs to burn */
 .needs-band { padding: 56px 0; background: var(--ink); color: #fff; overflow: hidden; }
 .needs-disc { display: none; }
-.needs-band h2 { margin-bottom: 26px; font-size: min(20vw, 92px); }
+.needs-band h2 { margin-bottom: 26px; font-size: min(17.8vw, 82px); }
 .needs-band dl > div { padding: 14px 0; border-top: 2px solid var(--line); }
 .needs-band dt { font-size: 19px; font-weight: 800; }
 .needs-band dd { margin-top: 3px; font-size: 17px; line-height: 1.5; color: var(--pale); }

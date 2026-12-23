@@ -356,6 +356,15 @@ def bench(window: Any) -> Area:
     return left, top, window.width() - left, bottom - top
 
 
+def file_page(window: Any, top: float, height: float, width: float = 0) -> Area:
+    """The area of the window that holds a page of the File view, without the list on its left,
+    whose width depends on the language; ``width``: how much of it, from its left edge."""
+    from PySide6.QtCore import QPoint
+
+    left = window._backstage.stack.mapTo(window, QPoint(0, 0)).x()
+    return left, top, min(width or window.width(), window.width() - left), height
+
+
 def shelf(window: Any, width: float, height: float, down: float = 0) -> Area:
     """The area of the window that holds the panel on the left and the beginning of the menu;
     ``down``: how far below its top."""

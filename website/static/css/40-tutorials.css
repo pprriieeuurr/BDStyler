@@ -1,11 +1,11 @@
 /* ---------------------------------------------------------------- the box set */
 .tutorials-top { padding: 26px 0 36px; background: var(--blue); color: #fff; }
-.tutorials-head h1 { font-size: min(20vw, 112px); }
+.tutorials-head h1 { font-size: min(19vw, 108px); }
 .tutorials-head .lead { margin-top: 14px; font-size: 21px; font-weight: 800; line-height: 1.25; }
 .tutorials-head .lead + p { margin-top: 6px; }
 .boxed { margin-top: 44px; background: var(--ink); }
 .box-side { position: relative; padding: 22px 18px 34px; overflow: hidden; }
-.box-side b { display: block; font: 900 40px/.98 var(--wide); text-transform: uppercase; }
+.box-side b { display: block; font: 900 40px/.98 var(--wide); text-transform: uppercase; text-wrap: balance; }
 .box-side p { margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--pale); }
 .box-side img { display: none; }
 
@@ -59,16 +59,15 @@
 .duration { display: flex; align-items: center; gap: 9px; margin: 14px 0 22px; font-weight: 700; }
 .episodes { padding: 56px 0; background: var(--sky); }
 .episodes h2 { margin-bottom: 26px; font-size: min(22vw, 104px); }
-.episode { display: grid; grid-template-columns: minmax(0, 112px) minmax(0, 1fr) auto; gap: 0 14px; align-items: start; padding: 16px 0; border-top: 3px solid var(--ink); text-decoration: none; }
+.episode { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 0 14px; align-items: start; padding: 16px 0; border-top: 3px solid var(--ink); text-decoration: none; }
 .episode img { width: 100%; }
 .episode strong { display: block; font-size: 19px; line-height: 1.25; }
 .episode strong b { margin-right: 9px; color: var(--blue); }
 .episode-text > span { display: block; margin-top: 5px; font-size: 16px; line-height: 1.45; color: var(--text); }
-.episode > i { font-size: 17px; font-weight: 700; white-space: nowrap; }
+.episode > i { grid-column: 2; margin-top: 6px; font-size: 17px; font-weight: 700; white-space: nowrap; }
 .episode:hover strong { text-decoration: underline; text-decoration-thickness: 2px; }
 @media (max-width: 379px) {
   .episode { grid-template-columns: 96px minmax(0, 1fr); }
-  .episode > i { grid-column: 2; margin-top: 6px; }
 }
 .to-guide { padding: 52px 0; }
 .to-guide h2 { font-size: min(16vw, 72px); }
@@ -82,13 +81,15 @@
   .episodes { padding: max(64px, 88 * var(--u)) 0 max(56px, 76 * var(--u)); }
   .episodes h2 { margin-bottom: 44px; font-size: calc(140 * var(--u)); }
   .episode { grid-template-columns: 224px minmax(0, 1fr) auto; gap: 0 22px; padding: 20px 0; }
+  .episode > i { grid-column: auto; margin: 0; }
   .to-guide { padding: calc(76 * var(--u)) 0; }
 }
 @media (min-width: 1000px) {
   .episodes ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
   .episode { grid-template-columns: calc(224 * var(--u)) minmax(0, 1fr) auto; height: 100%; }
-  .to-guide .in { display: grid; grid-template-columns: auto minmax(200px, 1fr) auto; align-items: center; gap: 0 40px; }
-  .to-guide h2 { font-size: calc(84 * var(--u)); white-space: nowrap; }
+  .to-guide .in { display: grid; grid-template-columns: minmax(0, auto) minmax(200px, 1fr) auto; align-items: center; gap: 0 40px; }
+  .to-guide h2 { font-size: calc(84 * var(--u)); }
+  .to-guide .btn { white-space: nowrap; }
   .to-guide p { margin: 0; }
 }
 
@@ -111,7 +112,7 @@
 .tutorial-contents h2 { margin-bottom: 8px; font: 800 18px/1.3 var(--plain); letter-spacing: 0; text-transform: none; }
 .tutorial-contents ol { counter-reset: part; }
 .tutorial-contents a { display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid #a9bde0; font-size: 17px; line-height: 1.35; text-decoration: none; }
-.tutorial-contents a::before { counter-increment: part; content: counter(part); min-width: 16px; font: 900 25px/.9 var(--wide); color: var(--blue); text-align: right; }
+.tutorial-contents a::before { counter-increment: part; content: counter(part); min-width: 23px; font: 900 25px/.9 var(--wide); color: var(--blue); text-align: right; }
 .tutorial-contents a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
 .tutorial-text { padding: 24px 0 20px; }
 .tutorial-text > .part { padding: 30px 0 14px; border-top: 3px solid var(--ink); }

@@ -66,7 +66,7 @@ def cover(view: View) -> str:
 <div class="in">
 <div class="cover-words">
 <h1>{view.tt("home.cover.title")}</h1>
-<p class="cover-text">{view.t("home.cover.text")}</p>
+<p class="cover-text">{view.tt("home.cover.text")}</p>
 {download_block(view, place="cover")}
 </div>
 <div class="cover-things">
@@ -88,9 +88,9 @@ def back(view: View) -> str:
 <h2>{view.t("home.back.title")}</h2>
 <div class="synopsis"><p class="lead">{view.t("home.back.lead")}</p><p>{view.t("home.back.text")}</p></div>
 <div class="photos">
-<figure class="photo-window">{view.img("window-dark", view.tw("home.back.window_alt"))}<figcaption>{view.t("home.back.window")}</figcaption></figure>
-<figure>{view.img("crop-templates", view.tw("home.back.templates_alt"))}<figcaption>{view.t("home.back.templates")}</figcaption></figure>
-<figure>{view.img("crop-simulation-wide", view.tw("home.back.simulation_alt"))}<figcaption>{view.t("home.back.simulation")}</figcaption></figure>
+<figure class="photo-window">{view.opened("window-dark", view.tw("home.back.window_alt"))}<figcaption>{view.t("home.back.window")}</figcaption></figure>
+<figure>{view.opened("crop-templates", view.tw("home.back.templates_alt"))}<figcaption>{view.t("home.back.templates")}</figcaption></figure>
+<figure>{view.opened("crop-simulation-wide", view.tw("home.back.simulation_alt"))}<figcaption>{view.t("home.back.simulation")}</figcaption></figure>
 </div>
 {facts(view)}
 </div></section>"""

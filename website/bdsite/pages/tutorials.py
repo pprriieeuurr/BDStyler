@@ -85,12 +85,7 @@ def anchors(tutorial: Tutorial) -> list[str]:
 
 def convert(view: View, tutorial: Tutorial) -> Document:
     def picture(alt: str, target: str) -> str:
-        address = view.picture_url(target)
-        label = html.escape(plain(view.get("docs.picture")))
-        return (
-            f'<figure><a href="{address}" aria-label="{label}">'
-            f"{view.img(target, html.escape(alt))}</a></figure>"
-        )
+        return f"<figure>{view.opened(target, html.escape(alt))}</figure>"
 
     converter = Converter(
         tutorial.source,
@@ -210,6 +205,11 @@ def render_one(view: View, tutorial: Tutorial, tutorials: list[Tutorial]) -> Con
                 f'<a class="turn turn-{name}" rel="{name[:4]}" href="{address}">{view.icon(icon, 26)}'
                 f"<span><i>{view.t(f'tutorials.{name}')}</i><b>{view.md(target.title)}</b></span></a>"
             )
+    if tutorial.number == len(tutorials):
+        turns.append(
+            f'<a class="turn turn-next" href="{everything}">{view.icon("arrow_right", 26)}'
+            f"<span><i>{view.t('tutorials.back')}</i><b>{view.t('home.tutorials.button')}</b></span></a>"
+        )
     video = ""
     if tutorial.video:
         video = (

@@ -63,7 +63,21 @@
     const names = words.map((part) => part.dataset.wrong);
     const shown = lost(scope.location.pathname, wanted, current, names.filter((name) => name !== current));
     for (const part of words) part.hidden = part.dataset.wrong !== shown;
+    if (words.length && shown !== current) translate(shown);
   });
+
+  /** The rest of that page: the menus go, which are in one language, and the two choosers of the
+      language say the one that is read. */
+  function translate(shown) {
+    page.documentElement.classList.add("translated");
+    page.querySelector(".languages summary > span").textContent = shown.toUpperCase();
+    for (const link of page.querySelectorAll("a[data-language]")) {
+      link.removeAttribute("aria-current");
+      if (link.dataset.language !== shown) continue;
+      link.setAttribute("aria-current", "true");
+      for (const logo of page.querySelectorAll("a.logo")) logo.href = link.href;
+    }
+  }
 
   const hint = page.querySelector(".hint");
   if (!hint) return;

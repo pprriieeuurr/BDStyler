@@ -556,7 +556,7 @@ WORDS: dict[str, dict[str, str]] = {
         "memories1": "Nuestros",
         "memories2": "recuerdos",
         "memories_spine": "Nuestros recuerdos",
-        "card": "Tu película<br>en un Blu-ray<br>de verdad.",
+        "card": "Tus vídeos:<br>un Blu-ray<br>de película",
         "card_text": "Menús interactivos de verdad. Gratis y de código abierto.",
     },
     "it": {
@@ -596,7 +596,7 @@ WORDS: dict[str, dict[str, str]] = {
         "memories1": "I nostri",
         "memories2": "ricordi",
         "memories_spine": "I nostri ricordi",
-        "card": "Il tuo film,<br>su un vero<br>Blu-ray.",
+        "card": "Il tuo film<br>su un vero<br>Blu-ray.",
         "card_text": "Veri menu interattivi. Gratuito e open source.",
     },
 }

@@ -2,7 +2,8 @@
 .templates-top h1 { font-size: min(15.6vw, 92px); line-height: .92; }
 .templates-intro { margin-top: 18px; }
 .templates-intro p + p { margin-top: 12px; }
-.spines { display: flex; justify-content: center; height: 290px; margin-top: 30px; }
+.spines { display: flex; justify-content: center; height: 345px; margin-top: 30px; }
+.spines:lang(de) { height: 415px; }
 .spines li { width: 36px; transition: transform .25s; }
 .spines li:nth-child(4) { transform: translateY(-14px); }
 .spines img { width: 100%; }
@@ -12,7 +13,7 @@
   .templates-top .in { min-height: calc(694 * var(--u)); padding-bottom: 40px; }
   .templates-top h1 { font-size: calc(160 * var(--u)); line-height: .92; white-space: nowrap; }
   .templates-intro { width: min(560px, 54vw); margin-top: calc(40 * var(--u)); font-size: max(17px, 20 * var(--u)); line-height: 1.5; }
-  .spines { position: absolute; right: var(--m); bottom: calc(-80 * var(--u)); align-items: flex-end; height: auto; margin: 0; }
+  .spines, .spines:lang(de) { position: absolute; right: var(--m); bottom: calc(-80 * var(--u)); align-items: flex-end; height: auto; margin: 0; }
   .spines li { width: calc(50 * var(--u)); }
   .spines li:nth-child(4) { transform: translateY(calc(-54 * var(--u))); }
 }
@@ -21,7 +22,7 @@
 .bin { padding: 56px 0; }
 .bin-family { background: var(--sky); }
 .bin-head { margin-bottom: 26px; padding-bottom: 20px; border-bottom: 3px solid var(--ink); }
-.bin-head h2 { font-size: min(24vw, 112px); }
+.bin-head h2 { font-size: min(22.8vw, 108px); }
 .bin-head p { margin-top: 12px; }
 .pairs { display: grid; gap: 44px; }
 .pairs + .template, .template + .pairs { margin-top: 44px; }
@@ -42,8 +43,11 @@
 .template-text p { margin-top: 8px; font-size: 17px; line-height: 1.45; color: var(--text); }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 9px; font-size: 16px; font-weight: 600; }
 .swatches li, .swatches label { display: flex; align-items: center; gap: 7px; }
-.swatches label { cursor: pointer; }
-.swatches label:hover, .template:has(.s1:checked) li:nth-child(1) label, .template:has(.s2:checked) li:nth-child(2) label, .template:has(.s3:checked) li:nth-child(3) label { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* The scheme that is shown has a frame; the two others are underlined, like links. */
+.swatches label { cursor: pointer; text-decoration: underline; text-decoration-color: #7f97c4; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.swatches label:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+.template:has(.s1:checked) li:nth-child(1) label, .template:has(.s2:checked) li:nth-child(2) label, .template:has(.s3:checked) li:nth-child(3) label { cursor: default; text-decoration: none; }
+.template:has(.s1:checked) li:nth-child(1) svg, .template:has(.s2:checked) li:nth-child(2) svg, .template:has(.s3:checked) li:nth-child(3) svg { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 @media (min-width: 700px) {
   .bin { padding: max(64px, 88 * var(--u)) 0 max(60px, 80 * var(--u)); }
@@ -99,6 +103,7 @@
 }
 @media (min-width: 1000px) {
   .blank .in { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .blank h2:is(:lang(de), :lang(fr)) { font-size: calc(95 * var(--u)); }
   .blank .in p { padding-right: 24px; }
   .blank-case { grid-column: auto; width: calc(340 * var(--u)); min-width: 250px; margin: -6px 0 0; }
   .templates-end .in { display: flex; align-items: center; justify-content: space-between; gap: 40px; }

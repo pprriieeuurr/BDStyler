@@ -33,6 +33,12 @@ _BARE_URL = re.compile(r"https?://")
 _RAW_HTML = re.compile(r"<[/!a-zA-Z]")
 _AUTOLINK = re.compile(r"<(https?://[^>\s]+)>")
 _ENTITY = re.compile(r"&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]\w*);")
+# Where the code may be cut at the end of a line: a long word (a path, a key) after the signs that
+# join its parts; an option after the hyphens inside it, never from the ones that begin it.
+_LONG_WORD = re.compile(r"\S{23,}")
+_JOINT = re.compile(r"(?<=[/_.:|=])(?=\w)")
+_OPTION = re.compile(r"(?<![\w;-])--?\w+")
+_WHOLE = r'<span class="whole">\g<0></span>'
 _ESCAPABLE = set("\\`*_{}[]()#+-.!|<>~&\"'")
 
 
@@ -442,7 +448,9 @@ class Converter:
                     self.fail("a ` that is never closed")
                 flush()
                 code = text[index + 1 : end].replace("\n", " ").replace("\\|", "|")
-                out.append(f"<code>{html.escape(code, quote=False)}</code>")
+                body = html.escape(code, quote=False)
+                body = _LONG_WORD.sub(lambda word: _JOINT.sub("<wbr>", word[0]), body)
+                out.append(f"<code>{_OPTION.sub(_WHOLE, body)}</code>")
                 index = end + 1
             elif char == "!" and text.startswith("![", index):
                 self.fail("a picture inside a line: put it alone on its line")

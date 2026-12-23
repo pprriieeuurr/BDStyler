@@ -40,6 +40,17 @@ def converter(**settings: object) -> Converter:
         ("***x***", "<p><strong><em>x</em></strong></p>"),
         ("2 * 3 and 4 * 5", "<p>2 * 3 and 4 * 5</p>"),
         ("a `b < c` & d", "<p>a <code>b &lt; c</code> &amp; d</p>"),
+        # An option may be cut after a hyphen inside it, never from the ones that begin it.
+        (
+            "`a-b --set-size N -y`",
+            '<p><code>a-b <span class="whole">--set</span>-size N '
+            '<span class="whole">-y</span></code></p>',
+        ),
+        ("`a/b_c.d`", "<p><code>a/b_c.d</code></p>"),
+        (
+            "`one/long_path/of:many.parts`",
+            "<p><code>one/<wbr>long_<wbr>path/<wbr>of:<wbr>many.<wbr>parts</code></p>",
+        ),
         (r"\*not bold\* \[x\]", "<p>*not bold* [x]</p>"),
         ("[a **b**](c.md#d)", '<p><a href="c.md#d">a <strong>b</strong></a></p>'),
         ("[x](https://e.org/)", '<p><a href="https://e.org/" rel="noopener">x</a></p>'),

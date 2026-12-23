@@ -81,7 +81,7 @@ Diese Vorlage hat ein Menü mit vier Kapiteln. Bringt ein Film keine eigenen mit
 
 Gehen Sie zurück zum Hauptmenü und drücken Sie **F5**, oder klicken Sie oben im Fenster auf **Simulation**. Ihr Bildschirm ist jetzt der Fernseher und Ihre Tastatur die Fernbedienung: Mit den Pfeiltasten gehen Sie von Schaltfläche zu Schaltfläche, die **Eingabetaste** bestätigt, und **Pos1** führt zurück zum Hauptmenü.
 
-![Die Simulation: das Menü wie auf dem Fernseher, die Schaltfläche „Abspielen“ ist hervorgehoben](step-simulation)
+![Die Simulation: das Menü wie auf dem Fernseher, die Schaltfläche „Abspielen“ ist hervorgehoben](first-disc-simulation)
 
 Gehen Sie in jedem Menü alle Schaltflächen durch. Die Videos selbst werden nicht gezeigt: Das Fenster sagt Ihnen, welches laufen würde und ab welchem Kapitel. Mit **Bild ab** springen Sie zum nächsten Kapitel, mit **Ende** ans Ende des Videos. **F5** bringt Sie zurück zu Ihren Menüs.
 

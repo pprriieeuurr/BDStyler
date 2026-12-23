@@ -81,7 +81,7 @@ Ce modèle a un menu de quatre chapitres. Quand un film n'en contient pas, BDSty
 
 Revenez au menu principal, et appuyez sur **F5**, ou cliquez sur **Simulation** en haut de la fenêtre. Votre écran est maintenant le téléviseur, et votre clavier la télécommande : les flèches déplacent la sélection, **Entrée** valide, et **Début** (la touche ↖, que BDStyler appelle « Origine ») ramène au menu principal.
 
-![La simulation : le menu comme sur un téléviseur, le bouton « Lecture » en surbrillance](step-simulation)
+![La simulation : le menu comme sur un téléviseur, le bouton « Lecture » en surbrillance](first-disc-simulation)
 
 Passez par tous les boutons de tous les menus. Les vidéos ne sont pas montrées : la fenêtre vous dit laquelle serait lue, et à partir de quel chapitre. Appuyez sur **Pg Suiv** pour le chapitre suivant, et sur **Fin** pour la fin de la vidéo. **F5** vous ramène à vos menus.
 

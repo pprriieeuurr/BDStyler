@@ -4,8 +4,8 @@
 # * "build": the pages, with the downloads of the latest release (asked to GitHub) and the fonts
 #   (from npm, their fingerprints checked). The build fails for a link, a picture or a label that
 #   does not exist; the tests of the scripts follow. It runs on every branch and pull request that
-#   changes the site or what the site shows: the documentation, and the labels of the application,
-#   which the tutorials quote.
+#   changes the site or what the site shows: the documentation, the labels of the application,
+#   which the tutorials quote, and its version, which the documentation describes.
 # * "deploy": publishes what was built, from main only.
 # * "refresh": a release has no right to publish the site (its run is on the tag, and only main may
 #   deploy): it starts this workflow again on main, which finds the new downloads.
@@ -24,6 +24,7 @@ on:
     paths: &paths
       - "website/**"
       - "docs/**"
+      - "src/bdstyler/__init__.py"
       - "src/bdstyler/i18n.py"
       - "src/bdstyler/locale/*.po"
       - "android/app/src/main/res/values*/strings.xml"

@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "website"))
 
 from bdsite import check, fonts, labels, release, texts
 from bdsite.config import ADDRESS, BOOKS, DEFAULT, LANGUAGES, PAGES, REPOSITORY, ROOT, WEBSITE
+from bdsite.pages import docs
 from bdsite.site import Page, Site, View
 
 
@@ -219,6 +220,20 @@ def test_a_release_gives_its_version_its_date_and_its_files() -> None:
     assert found.day.isoformat() == ANSWER["published_at"][:10]
     assert set(found.files) == set(release.FILES)
     assert all(re.fullmatch(r"[0-9a-f]{64}", asset.sha256) for asset in found.files.values())
+
+
+def test_the_books_say_when_they_are_ahead_of_the_release(
+    built: tuple[Path, Any, list[str]],
+) -> None:
+    from bdstyler import __version__
+
+    _, site, _ = built
+    view = View(site, site.find("docs", DEFAULT))
+    major, minor = (int(part) for part in site.release.minor.split("."))
+    assert docs.ahead(view, site.release.minor) == docs.ahead(view, f"{major - 1}.99") == ""
+    line = docs.ahead(view, f"{major}.{minor + 10}")
+    assert f"{major}.{minor + 10}" in line and site.release.version in line
+    assert __version__.startswith(f"{docs.described()}.")
 
 
 @pytest.mark.parametrize(

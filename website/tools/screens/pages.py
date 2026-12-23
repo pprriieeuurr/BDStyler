@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .stage import Stage, select, widen
+from .stage import STEP, Stage, file_page, select, widen
 
 
 def home(stage: Stage) -> None:
@@ -21,8 +21,8 @@ def home(stage: Stage) -> None:
             window.resize(1440, 860)
             window.new_project()
             gallery = window._backstage.gallery
-            gallery.setCurrentRow(gallery.values().index("wedding"))
-            stage.shoot(window, "crop-templates", (241, 42, 911, 539), 784)
+            gallery.setCurrentRow(gallery.values().index("concert"))
+            stage.shoot(window, "crop-templates", file_page(window, 42, 539, 911), 784)
             window.close_backstage()
             select(window, 0)
             window.act_simulation.setChecked(True)
@@ -30,6 +30,7 @@ def home(stage: Stage) -> None:
                 pane.setChecked(False)
             window.zoom_fit()
             stage.shoot(window, "crop-simulation-wide", (0, 0, 1440, 852), 784)
+            stage.shoot(window, "first-disc-simulation", (0, 0, 1440, 852), STEP)
             stage.shoot(window, "step-simulation", (322, 387, 741, 412), 864)
         window.close()
 

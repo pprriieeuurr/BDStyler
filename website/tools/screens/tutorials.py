@@ -19,6 +19,7 @@ from .stage import (
     bench,
     canvas,
     choose,
+    file_page,
     scroll_to,
     shelf,
     widen,
@@ -136,7 +137,7 @@ def first_disc(stage: Stage) -> None:
     film, *extras = stage.holiday_films()
     window = stage.open_window(size=(1180, 700))
     _new_page(window, "movie-bonuses", "navy")
-    stage.shoot(window, "first-disc-template", (232, 48, 948, 652), STEP)
+    stage.shoot(window, "first-disc-template", file_page(window, 48, 652), STEP)
     window.close()
 
     window = stage.bench()
@@ -630,7 +631,7 @@ def share(stage: Stage) -> None:
     window = stage.open_window(size=(1180, 700))
     kept = window.template_store.templates()[0]
     _new_page(window, kept.key)
-    stage.shoot(window, "share-a-template-new", (232, 48, 948, 652), STEP)
+    stage.shoot(window, "share-a-template-new", file_page(window, 48, 652), STEP)
     window.template_store.delete(kept)  # the other tutorials do not have it
     window.close()
 

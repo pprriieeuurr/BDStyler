@@ -123,6 +123,8 @@ def _pages(site: Site, library: docs.Library, lessons: dict[str, list[tutorials.
             levels = [heading.level for heading in chapter.document.headings]
             if levels != [heading.level for heading in model.document.headings]:
                 raise SiteError(f"{chapter.source}: not the same headings as {model.source}")
+            if bool(chapter.summary) != bool(model.summary):
+                raise SiteError(f"{chapter.source}: a line says what it holds in one language only")
             render = functools.partial(docs.render_chapter, library=library, chapter=chapter)
             site.add(
                 Page(chapter.key, language, f"{prefix}{chapter.folder}", render, anchors=anchors)

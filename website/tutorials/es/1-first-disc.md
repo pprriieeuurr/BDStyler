@@ -81,7 +81,7 @@ Esta plantilla tiene un menú de cuatro capítulos. Si la película no trae los 
 
 Vuelve al menú principal y pulsa **F5**, o haz clic en **Simulación**, arriba en la ventana. Ahora tu pantalla es el televisor, y tu teclado, el mando a distancia: las flechas pasan de un botón a otro, **Intro** valida e **Inicio** vuelve al menú principal.
 
-![La simulación: el menú como en un televisor, con el botón «Reproducir» resaltado](step-simulation)
+![La simulación: el menú como en un televisor, con el botón «Reproducir» resaltado](first-disc-simulation)
 
 Pasa por todos los botones de todos los menús. Los vídeos no se muestran: la ventana te dice cuál se reproduciría, y desde qué capítulo. Pulsa **Av Pág** para pasar al capítulo siguiente y **Fin** para saltar al final del vídeo. Con **F5** vuelves a tus menús.
 
