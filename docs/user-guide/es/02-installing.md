@@ -62,15 +62,33 @@ el mensaje sobre BDStyler y haz clic en **Abrir igualmente**. Solo hay que hacer
 **Debian, Ubuntu y sus derivadas**: en un terminal, en la carpeta del archivo descargado:
 
 ```bash
-sudo apt install ./bdstyler_1.0.0_amd64.deb
+sudo apt install ./bdstyler_1.0.0_amd64.deb ffmpeg
 ```
 
-Esto añade BDStyler al menú de aplicaciones, los comandos `bdstyler` y `bdstyler-cli`, y ffmpeg (que el
-paquete recomienda). Después, tu gestor de archivos abre los archivos `.bdstyler` y `.bdtemplate` con
-BDStyler.
+Esto instala BDStyler, con su entrada en el menú de aplicaciones, los comandos `bdstyler` y `bdstyler-cli`,
+y ffmpeg. Después, tu gestor de archivos abre los archivos `.bdstyler` y `.bdtemplate` con BDStyler.
 
-**Otras distribuciones**: descomprime el archivo `.tar.gz` y ejecuta `BDStyler/BDStyler`. Usa las
-bibliotecas gráficas de tu escritorio (OpenGL, EGL, X11 o Wayland).
+**Otras distribuciones**: descomprime el archivo `.tar.gz` y ejecuta `BDStyler/BDStyler`. El programa usa
+las bibliotecas gráficas de tu escritorio (OpenGL, EGL, X11 o Wayland).
+
+> [!WARNING]
+> **En un Linux reciente, un paso más.** En la mayoría de los sistemas más recientes que Ubuntu 22.04 y
+> Debian 12 (Ubuntu 24.04, Linux Mint 22, Debian 13, Fedora, Arch…), BDStyler no puede usar el ffmpeg del
+> sistema, porque le pasa sus propias bibliotecas, que son más antiguas. Los vídeos se quedan en **? sin
+> analizar**, y el botón **Comprobar** de las preferencias responde, por ejemplo, **✗ ffmpeg: ha fallado
+> (código 1)**. Mientras llega una versión que corrija este defecto, copia este comando, pégalo en un
+> terminal y pulsa **Intro**:
+>
+> ```bash
+> mkdir -p ~/bdstyler-ffmpeg; printf '#!/bin/sh\nunset LD_LIBRARY_PATH\nexec /usr/bin/${0##*/} "$@"\n' | tee ~/bdstyler-ffmpeg/ffmpeg > ~/bdstyler-ffmpeg/ffprobe; chmod +x ~/bdstyler-ffmpeg/*
+> ```
+>
+> El comando crea en tu carpeta personal una carpeta llamada `bdstyler-ffmpeg`, con dos pequeños archivos
+> que inician el ffmpeg del sistema sin las bibliotecas de BDStyler. Después, elige esa carpeta en las
+> preferencias, como explica [Indicar a BDStyler dónde está ffmpeg](#indicar-a-bdstyler-dónde-está-ffmpeg).
+> Si ya has añadido vídeos, selecciona cada título y haz clic en **Volver a analizar** en la pestaña
+> **Título**. En un ordenador Arm, Ubuntu 24.04 a 26.04, Debian 13 y Fedora 45 no necesitan este paso; donde
+> no hace falta, no cambia nada.
 
 ## Instalar ffmpeg
 
@@ -100,13 +118,15 @@ en un Mac con chip de Apple, `/usr/local/bin` en un Mac Intel. En la ventana par
 
 ### En Linux
 
-El paquete Debian de BDStyler lo instala. Si no: `sudo apt install ffmpeg`, o el paquete de tu
-distribución.
+El comando indicado más arriba, en el apartado [Linux](#linux), instala ffmpeg junto con BDStyler. Si no:
+`sudo apt install ffmpeg`, o el paquete de tu distribución. En un Linux reciente también hace falta el paso
+adicional que se describe allí. En Fedora, usa el [ffmpeg completo de RPM
+Fusion](https://rpmfusion.org/Howto/Multimedia): el paquete de Fedora, `ffmpeg-free`, no tiene libx264.
 
 ### Indicar a BDStyler dónde está ffmpeg
 
 Si ffmpeg está «en el PATH» (la lista de carpetas donde el sistema busca los programas, de lo que se
-encargan winget, apt y el paquete Debian), BDStyler lo encuentra solo. Si no, o para asegurarte:
+encargan winget y apt), BDStyler lo encuentra solo. Si no, o para asegurarte:
 
 1. Inicia BDStyler y abre **Archivo › Preferencias**.
 2. En **Carpeta de ffmpeg y ffprobe**, haz clic en **Examinar…** y elige la carpeta que contiene `ffmpeg`

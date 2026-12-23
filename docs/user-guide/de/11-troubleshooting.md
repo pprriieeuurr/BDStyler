@@ -21,9 +21,14 @@ BDStyler auf **Dennoch öffnen**, einmal.
 
 Die Videos zeigen **? nicht analysiert** (ein grauer Punkt im linken Bereich), und das Fenster **Disc
 kompilieren** sagt, dass ffmpeg nicht gefunden wird. Installieren Sie ffmpeg, legen Sie dann seinen Ordner
-unter **Datei › Einstellungen** fest und klicken Sie auf **Prüfen**: Beide Zeilen müssen mit ✓ beginnen
-und **mit libx264** sagen. Siehe [ffmpeg installieren](02-installing.md#ffmpeg-installieren). Wählen Sie
-danach jeden Titel aus und klicken Sie auf der Registerkarte **Titel** auf **Erneut analysieren**.
+unter **Datei › Einstellungen** fest und klicken Sie auf **Prüfen**: Beide Zeilen müssen mit ✓ beginnen, und
+in der Zeile von ffmpeg muss **mit libx264** stehen. Siehe [ffmpeg
+installieren](02-installing.md#ffmpeg-installieren). Wählen Sie danach jeden Titel aus und klicken Sie auf
+der Registerkarte **Titel** auf **Erneut analysieren**.
+
+**Auf einem neueren Linux** kann ffmpeg installiert sein und trotzdem scheitern (**✗ ffmpeg:
+fehlgeschlagen**, mit Code 1 oder 127): Das ist ein Fehler von BDStyler. Den Schritt, der ihn umgeht, finden
+Sie in Kapitel 2 im Abschnitt [Linux](02-installing.md#linux).
 
 ### Die Oberfläche ist in der falschen Sprache
 
@@ -38,12 +43,13 @@ Klicken Sie unten im Fenster auf **Ansicht** und haken Sie **Bereich für Menüs
 
 ### Ein Video ist nicht analysiert
 
-Der Titel zeigt **? nicht analysiert** (ein grauer Punkt): ffprobe konnte die Datei nicht lesen, oder
-ffmpeg wurde nicht gefunden (siehe [oben](#ffmpeg-wird-nicht-gefunden-oder-hat-kein-libx264)). Die
-Statusleiste hat beim Hinzufügen des Videos gesagt, warum. Prüfen Sie, ob sich die Datei in einem
-Videoplayer wie VLC öffnen lässt. Wenn ja, speichern Sie sie mit einem Videokonverter neu (MP4 mit
-H.264-Video ist am sichersten) und wählen Sie dann die umgewandelte Datei mit **Video ersetzen…** (auf der
-Registerkarte **Titel** oder per Rechtsklick auf den Titel). Wenn nein, ist die Datei beschädigt.
+Der Titel zeigt **? nicht analysiert** (ein grauer Punkt): ffprobe konnte die Datei nicht lesen, oder ffmpeg
+wurde nicht gefunden oder startet nicht. Die Statusleiste hat beim Hinzufügen des Videos gesagt, warum. Ist
+keines Ihrer Videos analysiert, liegt es meist an ffmpeg: siehe
+[oben](#ffmpeg-wird-nicht-gefunden-oder-hat-kein-libx264). Sind die anderen analysiert, prüfen Sie, ob sich
+die Datei in einem Videoplayer wie VLC öffnen lässt. Wenn ja, speichern Sie sie mit einem Videokonverter neu
+(MP4 mit H.264-Video ist am sichersten) und wählen Sie dann die umgewandelte Datei mit **Video ersetzen…**
+(auf der Registerkarte **Titel** oder per Rechtsklick auf den Titel). Wenn nein, ist die Datei beschädigt.
 
 ### Ein Video hat keine Videospur
 

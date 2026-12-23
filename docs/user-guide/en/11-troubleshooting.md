@@ -21,9 +21,13 @@ BDStyler, once.
 
 The videos show **? not analyzed** (a gray dot in the left pane) and the **Compile disc** dialog says that
 ffmpeg cannot be found. Install ffmpeg, then set its folder in **File › Preferences** and click **Check**:
-both lines must start with ✓ and say **with libx264**. See
-[Installing ffmpeg](02-installing.md#installing-ffmpeg). After that, select each title and click **Analyze
-again** on the **Title** tab.
+both lines must start with ✓, and the one of ffmpeg must say **with libx264**. See [Installing
+ffmpeg](02-installing.md#installing-ffmpeg). After that, select each title and click **Analyze again** on
+the **Title** tab.
+
+**On a recent Linux**, ffmpeg can be installed and still fail (**✗ ffmpeg: failed**, with code 1 or 127): it
+is a defect of BDStyler. The section [Linux](02-installing.md#linux) of chapter 2 gives the step that gets
+around it.
 
 ### The interface is in the wrong language
 
@@ -38,11 +42,12 @@ Click **View**, at the bottom of the window, and tick **Menus and titles pane**,
 
 ### A video is not analyzed
 
-The title shows **? not analyzed** (a gray dot): ffprobe could not read the file, or ffmpeg was not found
-(see [above](#ffmpeg-cannot-be-found-or-has-no-libx264)). The status bar said why when the video was added.
-Check that the file opens in a video player such as VLC. If it does, re-save it with a video converter
-(MP4 with H.264 video is the safest), then choose the converted file with **Replace the video…** (on the
-**Title** tab, or right-click the title). If it does not, the file is damaged.
+The title shows **? not analyzed** (a gray dot): ffprobe could not read the file, or ffmpeg was not found or
+does not start. The status bar said why when the video was added. If none of your videos is analyzed, the
+cause is most often ffmpeg: see [above](#ffmpeg-cannot-be-found-or-has-no-libx264). If the other videos are
+analyzed, check that this file opens in a video player such as VLC. If it does, re-save it with a video
+converter (MP4 with H.264 video is the safest), then choose the converted file with **Replace the video…**
+(on the **Title** tab, or right-click the title). If it does not, the file is damaged.
 
 ### A video has no video track
 

@@ -27,6 +27,8 @@
 .other-file i { margin-left: auto; font-weight: 700; white-space: nowrap; }
 .case-note { display: flex; gap: 14px; padding-top: 14px; border-top: 2px solid var(--ink); font-size: 16px; line-height: 1.45; color: var(--text); }
 .case-note + .case-note { margin-top: 14px; }
+/* A defect of the version that is offered: the same look as the warnings of the documentation. */
+.case-note.of-warning { margin-bottom: 14px; padding: 14px 16px 14px 20px; border: 0; background: #ffe9e4; box-shadow: inset 6px 0 0 var(--red); color: var(--ink); }
 .case-disc { display: none; }
 
 /* The panel of the processor that was recognised, else the one of most computers. */

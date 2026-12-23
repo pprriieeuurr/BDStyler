@@ -21,9 +21,13 @@ message qui concerne BDStyler, une fois.
 
 Les vidéos affichent **? non analysé** (un point gris dans le volet de gauche) et la boîte **Compiler le
 disque** dit que ffmpeg est introuvable. Installez ffmpeg, puis indiquez son dossier dans **Fichier ›
-Préférences** et cliquez sur **Vérifier** : les deux lignes doivent commencer par ✓ et dire **avec
-libx264**. Voir [Installer ffmpeg](02-installing.md#installer-ffmpeg). Ensuite, sélectionnez chaque titre
-et cliquez sur **Analyser à nouveau** dans l'onglet **Titre**.
+Préférences** et cliquez sur **Vérifier** : les deux lignes doivent commencer par ✓, et celle de ffmpeg doit
+dire **avec libx264**. Voir [Installer ffmpeg](02-installing.md#installer-ffmpeg). Ensuite, sélectionnez
+chaque titre et cliquez sur **Analyser à nouveau** dans l'onglet **Titre**.
+
+**Sur un Linux récent**, ffmpeg peut être installé et échouer quand même (**✗ ffmpeg : a échoué**, avec le
+code 1 ou 127) : c'est un défaut de BDStyler. La section [Linux](02-installing.md#linux) du chapitre 2 donne
+l'étape qui le contourne.
 
 ### L'interface n'est pas dans la bonne langue
 
@@ -38,12 +42,13 @@ calques** ou **Volet des propriétés**.
 
 ### Une vidéo n'est pas analysée
 
-Le titre affiche **? non analysé** (un point gris) : ffprobe n'a pas pu lire le fichier, ou ffmpeg est
-introuvable (voir [plus haut](#ffmpeg-est-introuvable-ou-na-pas-libx264)). La barre d'état a dit pourquoi
-quand la vidéo a été ajoutée. Vérifiez que le fichier s'ouvre dans un lecteur vidéo comme VLC. Si oui,
-réenregistrez-le avec un convertisseur vidéo (du MP4 avec une vidéo H.264 est le plus sûr), puis choisissez
-le fichier converti avec **Remplacer la vidéo…** (dans l'onglet **Titre**, ou d'un clic droit sur le
-titre). Si non, le fichier est abîmé.
+Le titre affiche **? non analysé** (un point gris) : ffprobe n'a pas pu lire le fichier, ou bien ffmpeg est
+introuvable ou ne démarre pas. La barre d'état a dit pourquoi quand la vidéo a été ajoutée. Si aucune de vos
+vidéos n'est analysée, la cause est le plus souvent ffmpeg : voir [plus
+haut](#ffmpeg-est-introuvable-ou-na-pas-libx264). Si les autres vidéos sont bien analysées, vérifiez que ce
+fichier s'ouvre dans un lecteur vidéo comme VLC. Si oui, réenregistrez-le avec un convertisseur vidéo (du
+MP4 avec une vidéo H.264 est le plus sûr), puis choisissez le fichier converti avec **Remplacer la vidéo…**
+(dans l'onglet **Titre**, ou d'un clic droit sur le titre). Si non, le fichier est abîmé.
 
 ### Une vidéo n'a pas de piste vidéo
 

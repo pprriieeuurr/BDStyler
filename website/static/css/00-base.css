@@ -23,6 +23,7 @@
   --q: calc(var(--p) / 390);
   --wide: "Sofia Sans Extra Condensed", "Wide fallback", "Arial Narrow", sans-serif-condensed, sans-serif;
   --plain: "Sofia Sans", "Plain fallback", system-ui, sans-serif;
+  --typed: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
   /* the plastic of the case, lit from above */
   --cap: linear-gradient(180deg, #8fc0ff 0, #5aa1fb 8px, var(--edge) 20px);
   color-scheme: light;
@@ -188,7 +189,7 @@ figcaption { margin-top: 12px; font-size: 16px; line-height: 1.4; color: var(--t
   background: var(--ink);
   color: #fff;
 }
-.cmd code { padding: 14px 0; font: 600 17px/1.4 var(--plain); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.cmd code { padding: 14px 0; font: 600 16px/1.5 var(--typed); overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
 .copy {
   display: grid;
   flex: none;
@@ -331,6 +332,7 @@ figcaption { margin-top: 12px; font-size: 16px; line-height: 1.4; color: var(--t
 .steps li::before { content: counter(step); position: absolute; left: 0; top: 24px; font: 900 72px/.7 var(--wide); color: var(--blue); }
 .steps h3 { font-size: 20px; }
 .steps p { margin-top: 4px; color: var(--text); }
+.steps .cmd + p, .how-steps .cmd + p { margin-top: 14px; }
 .after-more { margin-top: 4px; font-weight: 700; }
 
 @media (max-width: 699px) {

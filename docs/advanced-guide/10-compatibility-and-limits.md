@@ -448,6 +448,13 @@ the five languages of the interface, from a window of 1280 × 750 pixels up to o
 **nobody has reported using it for a whole project on a real screen yet**. What was not checked, or is not
 as it should be:
 
+* **On most recent Linux systems, BDStyler reads no video** until the extra step of
+  [Installing BDStyler](../user-guide/en/02-installing.md#linux) is done: its packages make the ffmpeg of the
+  system load the libraries of BDStyler, which are older. The packages of 2.1.1 were tried on 2026-12-23, in
+  containers. On x64, Ubuntu 24.04, 25.10, 26.04 and 26.10, Debian 13, Linux Mint 22 and 23, Fedora 43, 44
+  and 45 and Arch Linux have the defect; Ubuntu 22.04 and Debian 12 do not. On Arm64, Ubuntu 26.10 and
+  Fedora 43 and 44 have it; Ubuntu 24.04, 25.10 and 26.04, Debian 13 and Fedora 45 do not. Where they have
+  it, a project was made and its disc compiled once that step was done.
 * **What 2.1.0 adds** — the links of templates, `bdstyler-cli templates` and `new`, `burn --saved-settings` —
   is checked by automated tests, and `new` by one run on Linux with ffmpeg; the boxes of **Save as template**
   have not been seen on a real screen, and no player has played a disc made from a project of `new`.
@@ -463,8 +470,9 @@ as it should be:
 * **The title bar that BDStyler draws on Windows** was not used with the mouse (moving, resizing by the
   edges, the Snap Layouts of Windows 11).
 * **The Windows and Linux applications** were only started by the continuous integration (the
-  window was run from its sources on Windows). BDStyler was reported to work on macOS 13
-  ([Systems](#systems)), without a word on the menu bar at the top of the screen, which was not looked at.
+  window was run from its sources on Windows); those of Linux were also tried in containers, as said above.
+  BDStyler was reported to work on macOS 13 ([Systems](#systems)), without a word on the menu bar at the top
+  of the screen, which was not looked at.
 * **In a narrow pane**, the description of a track is cut in the tables of the **Title** tab (point at it
   to read it whole, or widen the pane), and the resolution of a menu, in the **Properties** tab, wraps
   onto two lines.
