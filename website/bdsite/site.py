@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from . import pictures
-from .config import ADDRESS, DEFAULT, DOCS, LANGUAGES, REPOSITORY, STATIC, TEXTS
+from .config import ADDRESS, CHANNEL, DEFAULT, DOCS, LANGUAGES, REPOSITORY, STATIC, TEXTS
 from .icons import icon
 from .markdown import Converter, plain
 from .release import Release
@@ -223,7 +223,8 @@ class View:
     def url(self, target: str) -> str:
         """The address that a text of the site means: ``page:download``, ``tutorial:wedding``,
         ``guide:02-installing#installing-ffmpeg`` (always with the anchor of the English
-        chapter), ``repo:issues``, or a complete address."""
+        chapter), ``repo:issues``, ``youtube:`` (the channel of the videos), or a complete
+        address."""
         if target.startswith("#"):
             return target
         kind, _, rest = target.partition(":")
@@ -233,6 +234,8 @@ class View:
             return f"{REPOSITORY}/{rest}".rstrip("/")
         if kind == "latest":
             return self.release.url
+        if kind == "youtube":
+            return CHANNEL
         name, _, anchor = rest.partition("#")
         key = name if kind == "page" else f"{kind}:{name}"
         page = self.site.find(key, self.language)

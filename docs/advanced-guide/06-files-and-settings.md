@@ -10,7 +10,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 {
   "format": "bdstyler-project",
   "schema_version": 8,
-  "app_version": "2.1.2",
+  "app_version": "2.1.3",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",

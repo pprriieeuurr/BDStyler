@@ -360,6 +360,20 @@ def language() -> Iterator[None]:
 
 
 @pytest.fixture
+def packaged(monkeypatch: pytest.MonkeyPatch) -> str:
+    """The environment that the start of a packaged BDStyler leaves; returns its folder.
+
+    PyInstaller puts the folder of its libraries in ``LD_LIBRARY_PATH``.
+    """
+    bundle = os.path.join(os.sep, "opt", "bdstyler", "_internal")
+    monkeypatch.setattr(sys, "_MEIPASS", bundle, raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", bundle)
+    # The application sets it as it starts: setting it here makes it go away with the test.
+    monkeypatch.setenv("PYINSTALLER_RESET_ENVIRONMENT", "0")
+    return bundle
+
+
+@pytest.fixture
 def sample_media(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Files cited by ``sample_project`` (relative paths), in the current folder.
 

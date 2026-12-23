@@ -13,6 +13,8 @@ TEXTS = WEBSITE / "texts"
 TUTORIALS = WEBSITE / "tutorials"
 
 REPOSITORY = "https://github.com/pprriieeuurr/BDStyler"
+#: The YouTube channel of the video tutorials, which are in English.
+CHANNEL = "https://www.youtube.com/@BDStylerEnglish"
 #: Where GitHub Pages serves the site. The pages link to each other with relative addresses: only
 #: the head of the pages, the map of the site and the page of a wrong address use this one.
 ADDRESS = "https://pprriieeuurr.github.io/BDStyler/"

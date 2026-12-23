@@ -144,6 +144,7 @@ from bdstyler.burn.system_tool import (
     find_burn_tool,
     handed_over,
     missing_tool_hint,
+    restore_library_path,
     start_burn,
 )
 from bdstyler.core import diagnosis, quick_disc
@@ -263,6 +264,7 @@ def main(argv: Sequence[str] | None = None, *, settings: SettingsStore | None = 
 
     ``settings``: the Preferences to use (by default, those of the user).
     """
+    restore_library_path()  # before ffmpeg or any other program is started
     store = SettingsStore.default() if settings is None else settings
     store.apply()  # ffmpeg folder
     i18n.install(i18n.choose_language(store.settings.language, _system_languages()))

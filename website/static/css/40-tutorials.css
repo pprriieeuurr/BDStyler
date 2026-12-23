@@ -3,6 +3,7 @@
 .tutorials-head h1 { font-size: min(19vw, 108px); }
 .tutorials-head .lead { margin-top: 14px; font-size: 21px; font-weight: 800; line-height: 1.25; }
 .tutorials-head .lead + p { margin-top: 6px; }
+.tutorials-head .channel { margin-top: 18px; }
 .boxed { margin-top: 44px; background: var(--ink); }
 .box-side { position: relative; padding: 22px 18px 34px; overflow: hidden; }
 .box-side b { display: block; font: 900 40px/.98 var(--wide); text-transform: uppercase; text-wrap: balance; }

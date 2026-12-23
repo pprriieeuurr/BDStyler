@@ -45,7 +45,7 @@ links = [["Download", "page:download"], ["Vorlagen", "page:templates"], ["Neu in
 
 [[footer.columns]]
 title = "Lernen"
-links = [["Tutorials", "page:tutorials"], ["Dokumentation", "page:docs"], ["Fragen und Antworten", "page:faq"], ["Glossar", "guide:13-glossary-and-faq#glossary"]]
+links = [["Tutorials", "page:tutorials"], ["Englische Videos auf YouTube", "youtube:"], ["Dokumentation", "page:docs"], ["Fragen und Antworten", "page:faq"], ["Glossar", "guide:13-glossary-and-faq#glossary"]]
 
 [[footer.columns]]
 title = "Das Projekt"
@@ -509,6 +509,7 @@ inside = "Die Schritte"
 next = "Nächstes"
 previous = "Voriges"
 video = "Als Video ansehen"
+channel = "Englische Videos auf YouTube"
 follows = "Dieses Tutorial gilt für Version 2 von BDStyler."
 
 # ------------------------------------------------------------------ the documentation
@@ -620,7 +621,6 @@ id = "linux-videos"
 until = "linux-ffmpeg"
 question = "Unter Linux liest BDStyler keines meiner Videos. Was soll ich tun?"
 answer = "Installieren Sie zuerst ffmpeg, falls es fehlt: `sudo apt install ffmpeg` oder das Paket Ihrer Distribution. Auf den meisten Systemen, die neuer sind als Ubuntu 22.04 und Debian 12, kann BDStyler {version} es auch dann nicht verwenden: Jeder Titel bleibt **? nicht analysiert**. Bis eine neue Version diesen Fehler behebt, genügen [ein Befehl und eine Einstellung](page:download#install-linux). Sind schon Videos in Ihrem Projekt, wählen Sie danach jeden Titel aus und klicken auf **Erneut analysieren**."
-more = "guide:02-installing#linux"
 
 [[faq.groups.list]]
 id = "internet"

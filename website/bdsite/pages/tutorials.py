@@ -9,7 +9,7 @@ import re
 import tomllib
 from dataclasses import dataclass
 
-from ..config import ADDRESS, TUTORIALS
+from ..config import ADDRESS, CHANNEL, TUTORIALS
 from ..layout import structured
 from ..markdown import Converter, Document, MarkdownError, plain
 from ..site import Content, SiteError, View
@@ -143,9 +143,13 @@ def render_all(view: View, tutorials: list[Tutorial]) -> Content:
             f"<i>{duration(view, tutorial.minutes)}</i></a></li>"
         )
     guide = view.to(view.site.find("docs", view.language))
+    channel = (
+        f'<p class="channel"><a class="btn white" href="{CHANNEL}" rel="noopener">'
+        f"{view.icon('youtube', 24)}<span>{view.t('tutorials.channel')}</span></a></p>"
+    )
     body = f"""<section class="tutorials-top"><div class="in">
 <div class="tutorials-head"><h1>{view.t("tutorials.heading")}</h1>
-<div><p class="lead">{view.t("tutorials.lead", count=count)}</p><p>{view.t("tutorials.text")}</p></div></div>
+<div><p class="lead">{view.t("tutorials.lead", count=count)}</p><p>{view.t("tutorials.text")}</p>{channel}</div></div>
 <div class="boxed"><div class="box-side"><b>{view.t_text(side[0], count=count)}</b><b>{view.t_text(side[1], hours=total)}</b><p>{view.md(side[2])}</p>{view.img("disc-data", "")}</div>
 {spines(view, tutorials)}</div>
 </div></section>

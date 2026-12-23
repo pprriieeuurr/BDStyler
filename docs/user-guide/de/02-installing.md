@@ -71,25 +71,7 @@ ffmpeg. Ihr Dateimanager öffnet `.bdstyler`- und `.bdtemplate`-Dateien danach m
 **Andere Distributionen**: Entpacken Sie das `.tar.gz`-Archiv und starten Sie `BDStyler/BDStyler`. Es
 verwendet die Grafikbibliotheken Ihres Desktops (OpenGL, EGL, X11 oder Wayland).
 
-> [!WARNING]
-> **Auf einem neueren Linux: ein Schritt mehr.** Auf den meisten Systemen, die neuer sind als Ubuntu 22.04
-> und Debian 12 (Ubuntu 24.04, Linux Mint 22, Debian 13, Fedora, Arch …), kann BDStyler das ffmpeg des
-> Systems nicht verwenden, weil BDStyler ihm seine eigenen, älteren Bibliotheken mitgibt. Die Videos bleiben
-> **? nicht analysiert**, und **Prüfen** in den Einstellungen meldet zum Beispiel **✗ ffmpeg: fehlgeschlagen
-> (Code 1)**. Bis eine neue Version diesen Fehler behebt, helfen ein Befehl und eine Einstellung. Kopieren
-> Sie diesen Befehl, fügen Sie ihn in ein Terminal ein und drücken Sie die **Eingabetaste**:
->
-> ```bash
-> mkdir -p ~/bdstyler-ffmpeg; printf '#!/bin/sh\nunset LD_LIBRARY_PATH\nexec /usr/bin/${0##*/} "$@"\n' | tee ~/bdstyler-ffmpeg/ffmpeg > ~/bdstyler-ffmpeg/ffprobe; chmod +x ~/bdstyler-ffmpeg/*
-> ```
->
-> Der Befehl legt in Ihrem persönlichen Ordner einen Unterordner namens `bdstyler-ffmpeg` an, mit zwei
-> kleinen Dateien, die das ffmpeg des Systems ohne die Bibliotheken von BDStyler starten. Wählen Sie diesen
-> Unterordner in den Einstellungen aus, wie unter [BDStyler sagen, wo ffmpeg
-> ist](#bdstyler-sagen-wo-ffmpeg-ist) beschrieben. Haben Sie schon Videos hinzugefügt, wählen Sie jeden
-> Titel aus und klicken Sie auf der Registerkarte **Titel** auf **Erneut analysieren**. Auf einem Computer
-> mit Arm-Prozessor brauchen Ubuntu 24.04 bis 26.04, Debian 13 und Fedora 45 diesen Schritt nicht; wo er
-> nicht nötig ist, ändert er nichts.
+Vor Version 2.1.3 kann BDStyler das ffmpeg der meisten neueren Linux-Systeme nicht verwenden.
 
 ## ffmpeg installieren
 
@@ -120,8 +102,8 @@ Ordnerauswahl können Sie mit **Cmd+Umschalt+G** den Pfad eintippen.
 ### Unter Linux
 
 Der Befehl weiter oben, im Abschnitt [Linux](#linux), installiert ffmpeg zusammen mit BDStyler. Andernfalls:
-`sudo apt install ffmpeg` oder das Paket Ihrer Distribution. Auf einem neueren Linux ist außerdem der dort
-beschriebene zusätzliche Schritt nötig. Nehmen Sie unter Fedora das [vollständige ffmpeg von RPM
+`sudo apt install ffmpeg` oder das Paket Ihrer Distribution. Nehmen Sie unter Fedora das
+[vollständige ffmpeg von RPM
 Fusion](https://rpmfusion.org/Howto/Multimedia): Das Paket von Fedora, `ffmpeg-free`, hat kein libx264.
 
 ### BDStyler sagen, wo ffmpeg ist
