@@ -17,7 +17,14 @@ from bdstyler.gui.menu_raster import (
     render_button,
     render_menu_assets,
 )
-from bdstyler.models import ButtonState, Project, Rect
+from bdstyler.models import (
+    Background,
+    BackgroundKind,
+    ButtonState,
+    ImageElement,
+    Project,
+    Rect,
+)
 
 # Default background color of a menu: #0B1220FF
 MENU_BACKGROUND = (0x0B, 0x12, 0x20)
@@ -68,6 +75,19 @@ class TestBackground:
         menu.background.color = "#FFFFFF80"
         red, green, blue = rgb(render_background(menu), 1000, 900)
         assert red == green == blue and 120 <= red <= 136  # 50 % white on black
+
+    def test_a_picture_name_that_cannot_be_one_does_not_stop_the_drawing(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        """A project file edited by hand can hold a null character in a path: it names no file."""
+        menu = sample_project.menus[0]
+        bad = Path("ab\0sente.png")
+        menu.background = Background(kind=BackgroundKind.IMAGE, image_path=bad)
+        menu.elements.append(ImageElement(rect=Rect(900, 800, 200, 200), path=bad))
+        image = render_background(menu)
+        assert rgb(image, 100, 700) == MENU_BACKGROUND  # the background stays of its color
+        marker = {rgb(image, x, 900) for x in range(900, 1100)}  # across the missing picture
+        assert marker != {MENU_BACKGROUND}
 
 
 class TestButtons:
