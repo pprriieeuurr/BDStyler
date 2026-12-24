@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QApplication, QPlainTextEdit, QWidget
 from bdstyler import i18n
 from bdstyler.bdmv import DiscPlan, WriteOptions, WriteResult
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.burn import BurnError
 from bdstyler.gui import screen_fit
 from bdstyler.gui.burn_dialog import BurnDialog
 from bdstyler.gui.compile_dialog import CompileDialog
@@ -433,6 +434,29 @@ class TestTheBurnDialog:
             return dialog
 
         return build
+
+    def test_a_message_of_a_thousand_words_does_not_make_it_taller_than_the_screen(
+        self,
+        make_burn_dialog: Callable[..., BurnDialog],
+        burning: SimpleNamespace,
+        on_screen: Callable[[QRect], None],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """What a tool that fails says is as long as it is: the dialog stays inside the screen,
+        and its buttons in reach, whatever the length."""
+
+        def fail(*args: object, **kwargs: object) -> None:
+            raise BurnError("Échec : " + "un message très long de l'outil de gravure, " * 60)
+
+        on_screen(SMALL)
+        dialog = make_burn_dialog(burning.blank())
+        monkeypatch.setattr(dialog._backend, "burn", fail)
+        dialog.burn_button.click()
+        assert dialog.wait()
+        settled()
+        assert "un message très long" in dialog.result_label.text()
+        holds(dialog, SMALL)
+        assert in_view(dialog.close_button, dialog)
 
     @pytest.mark.parametrize(
         "state", ["idle", "burning", "stopped", "burned", "checking", "checked"]
