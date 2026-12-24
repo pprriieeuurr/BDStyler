@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QAbstractAnimation, QDeadlineTimer, QPoint, QSettings, Qt
+from PySide6.QtCore import QAbstractAnimation, QDeadlineTimer, QPoint, QRect, QSettings, Qt
 from PySide6.QtGui import QAction, QColor, QGuiApplication, QIcon, QPalette, QStatusTipEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton, QToolButton, QWidget
@@ -584,6 +584,35 @@ class TestPanes:
         window.document.apply_project_field("name", "Autre")  # makes both lists again
         QApplication.processEvents()
         assert (videos.value(), menus.value()) == scrolled
+
+    def test_the_current_menu_stays_in_view_when_the_list_moves_under_it(
+        self, qapp: QApplication, sample_project: Project, store: SettingsStore
+    ) -> None:
+        for number in range(12):
+            sample_project.add_menu(Menu(name=f"Page {number}"))
+        window = make_window(sample_project, store)
+        view = window._navigation.menu_list
+        bar = view.verticalScrollBar()
+        ids = [menu.id for menu in window.document.project.menus]
+
+        def current_area() -> QRect:
+            item = view.currentItem()
+            assert item is not None
+            return view.visualItemRect(item)
+
+        window.open_menu(ids[6])
+        QApplication.processEvents()
+        bar.setValue(bar.value() + current_area().top())  # at the top of the list
+        window.delete_menu(ids[2])  # it goes up
+        QApplication.processEvents()
+        assert view.viewport().rect().contains(current_area())
+        height = view.viewport().height()
+        bar.setValue(bar.value() + current_area().bottom() + 1 - height)  # at the bottom
+        assert view.viewport().rect().contains(current_area())
+        view.setFixedHeight(view.height() - current_area().height() // 2)  # made lower
+        QTest.qWait(300)
+        assert view.viewport().height() < height, "the list was not made lower"
+        assert view.viewport().rect().contains(current_area())
 
     def test_the_list_of_menus_shows_the_one_that_comes_to_the_editor(
         self, qapp: QApplication, sample_project: Project, store: SettingsStore
