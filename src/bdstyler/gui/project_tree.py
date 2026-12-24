@@ -69,11 +69,16 @@ class ProjectTree(QTreeWidget):
         blocker = QSignalBlocker(self)
         try:
             current = self._kind_and_id(self.currentItem())
+            scrolled = self.verticalScrollBar().value()
             self._fill()
             if current != ("", ""):
                 self._select(current)
         finally:
             blocker.unblock()
+        # The tree shows what it showed, not its current item, which was scrolled to just above.
+        # The scroll bar knows its range once the items are laid out.
+        self.doItemsLayout()
+        self.verticalScrollBar().setValue(scrolled)
 
     def _select(self, wanted: tuple[str, str]) -> None:
         for top in range(self.topLevelItemCount()):

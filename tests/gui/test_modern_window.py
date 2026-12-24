@@ -50,6 +50,7 @@ from bdstyler.models import (
     DiscType,
     EncodingMode,
     MediaInfo,
+    Menu,
     Project,
     SubtitleStreamInfo,
     SubtitleTrack,
@@ -557,6 +558,52 @@ class TestPanes:
         assert len(window.document.project.titles) == 1
         menu = scene.menu()
         assert menu is not None and menu.get_element("btn-extras") is not None
+
+    def test_the_lists_keep_their_scroll_when_they_are_made_again(
+        self, qapp: QApplication, sample_project: Project, store: SettingsStore
+    ) -> None:
+        """A change of the project makes the lists again: they scrolled to their current item,
+        and the menus to the one shown, away from what was looked at.
+        """
+        for number in range(30):
+            sample_project.add_title(Title(name=f"Épisode {number}"))
+        for number in range(8):
+            sample_project.add_menu(Menu(name=f"Page {number}"))
+        window = make_window(sample_project, store)
+        pane = window._navigation
+        titles = window.document.project.titles
+        videos = pane.video_list.verticalScrollBar()
+        menus = pane.menu_list.verticalScrollBar()
+        pane.video_list.setCurrentRow(0)  # a title shown, its list then scrolled past it
+        videos.setValue(videos.maximum())
+        menus.setValue(menus.maximum())  # the main menu, shown, is out of sight
+        scrolled = (videos.value(), menus.value())
+        assert min(scrolled) > 0
+        window.document.apply_title_field(titles[-1].id, "name", "Fin")
+        QApplication.processEvents()
+        assert (videos.value(), menus.value()) == scrolled
+        window.document.apply_project_field("name", "Autre")  # makes both lists again
+        QApplication.processEvents()
+        assert (videos.value(), menus.value()) == scrolled
+
+    def test_the_list_of_menus_shows_the_one_that_comes_to_the_editor(
+        self, qapp: QApplication, sample_project: Project, store: SettingsStore
+    ) -> None:
+        for number in range(8):
+            sample_project.add_menu(Menu(name=f"Page {number}"))
+        window = make_window(sample_project, store)
+        view = window._navigation.menu_list
+
+        def in_sight() -> bool:
+            item = view.currentItem()
+            return item is not None and view.viewport().rect().contains(view.visualItemRect(item))
+
+        window.open_menu(window.document.project.menus[-1].id)
+        assert in_sight()
+        view.verticalScrollBar().setValue(0)
+        window.new_menu()
+        QApplication.processEvents()
+        assert view.current_id() == window.document.project.menus[-1].id and in_sight()
 
     def test_the_sound_of_a_track_is_chosen_in_the_panel_of_the_window_with_one_undo_step(
         self,
