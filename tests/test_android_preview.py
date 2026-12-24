@@ -20,6 +20,7 @@ from bdstyler.models import (
     RGBA,
     Button,
     ButtonState,
+    ButtonStyle,
     FontStyle,
     ImageElement,
     Menu,
@@ -28,6 +29,7 @@ from bdstyler.models import (
     Rect,
     ShapeElement,
     ShapeKind,
+    StateStyle,
     TextElement,
 )
 from bdstyler.models.shapes import drawing
@@ -492,19 +494,25 @@ def test_a_video_button_has_a_new_name_when_the_letters_under_its_picture_change
 def test_a_video_button_has_a_new_name_when_its_label_takes_one_line(
     preview: ModuleType,
 ) -> None:
-    """Letters made smaller under a picture take one line, the same letters chosen for the button
-    wrap onto a second one: two pictures, two names.
+    """A wide border of the selected state takes room from the label of all the states: it is
+    drawn on one line where it wrapped onto two, which its name must tell apart.
     """
     long = "Le grand départ pour les vacances à la mer"
-    made_smaller = Button(label=long, thumbnail_title_id="film")  # 40 pixels drawn at 22
-    chosen = Button(label=long, thumbnail_title_id="film", font=FontStyle(size=22, bold=True))
+    wraps = Button(
+        label=long,
+        rect=Rect(0, 0, 360, 200),
+        font=FontStyle(size=32, bold=True),
+        thumbnail_title_id="film",
+    )
+    style = ButtonStyle(selected=StateStyle(border_width=24))
+    one_line = dataclasses.replace(wraps, style=style)
 
     def drawn(element: Button) -> bytes:
         return draw_button(element, ButtonState.NORMAL, preview.FONTS).premultiplied()
 
-    assert drawn(made_smaller) != drawn(chosen)
-    assert preview.picture_key(made_smaller, ButtonState.NORMAL) != preview.picture_key(
-        chosen, ButtonState.NORMAL
+    assert drawn(wraps) != drawn(one_line)
+    assert preview.picture_key(wraps, ButtonState.NORMAL) != preview.picture_key(
+        one_line, ButtonState.NORMAL
     )
 
 
