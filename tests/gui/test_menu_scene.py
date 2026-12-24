@@ -282,6 +282,42 @@ class TestViewBackground:
         assert len(row(view.viewport().grab().toImage())) > 1  # the lines, lighter than the menu
         view.close()
 
+    @pytest.mark.parametrize(
+        ("color", "darker"),
+        [
+            ("#FFFFFF", True),  # black lines on a light menu, where white ones do not show
+            ("#E8DCC0", True),
+            ("#336699", False),
+            ("#FFFFFF20", False),  # a white that barely covers the dark gray of the view
+        ],
+    )
+    def test_the_grid_stands_out_on_light_and_on_dark_menus(
+        self,
+        qapp: QApplication,
+        doc: ProjectDocument,
+        scene: MenuScene,
+        color: str,
+        darker: bool,
+    ) -> None:
+        doc.require_menu(scene.menu_id).background = Background(color=color)
+        view = self.shown(qapp, scene)
+        view.set_zoom(1.0)
+        start = view.mapFromScene(QPointF(1000, 800))  # no element of the sample menu there
+
+        def row() -> list[int]:
+            qapp.processEvents()
+            image = view.viewport().grab().toImage()
+            return [image.pixelColor(start.x() + dx, start.y()).lightness() for dx in range(30)]
+
+        plain = row()
+        assert len(set(plain)) == 1
+        scene.set_show_grid(True)
+        differences = [value - plain[0] for value in row() if value != plain[0]]
+        # seen, not guessed at: an antialiased line is spread over two pixels of the screen
+        assert any(abs(difference) >= 5 for difference in differences)
+        assert all((difference < 0) is darker for difference in differences)
+        view.close()
+
 
 class TestKeyboard:
     def test_arrows_nudge_and_shift_moves_by_ten(
