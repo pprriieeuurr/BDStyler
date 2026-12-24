@@ -10,7 +10,7 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 Two players: an **LG BD350** and a **Panasonic DP-UB150**.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.4.12 writes them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.4.13 writes them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -257,7 +257,7 @@ were not changed.
 * On Android: no simulation, no burning, no templates of your own, no selection of several items, no
   copy and paste between menus.
 
-## Known problems of 1.4.12
+## Known problems of 1.4.13
 
 * **Menu music**: the fix of 1.0.0 for the moment of black and the lost selection was played without
   fault on the Panasonic DP-UB150, and waits to be played on the LG BD350, the player that showed it.
@@ -285,7 +285,8 @@ were not changed.
 * **A project saved before this fix, with a start that names what was deleted, is not repaired when it is
   opened**: its check still reports “Disc startup: the target title does not exist.” (or the menu). BDStyler
   1.6.0 and later repair it: tick the box **Play when the disc starts** of any title, then untick it, and the
-  disc starts on its main menu again.
+  disc starts on its main menu again. A project that those versions save no longer opens in 1.4 (they
+  write a newer schema): repair a copy, and only if you are moving to one of them.
 
 The [CHANGELOG](../../CHANGELOG.md) lists what each release changed, and the
 [issues](https://github.com/pprriieeuurr/BDStyler/issues) of the project what is known since.
