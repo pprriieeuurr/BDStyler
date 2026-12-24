@@ -6504,7 +6504,8 @@ msgid ""
 "<b>BDStyler {version}</b><br>Authoring Blu-ray libre inspiré de "
 "DVDStyler.<br><br>Menus interactifs, chapitres, pistes audio et sous-titres, "
 "compilation du dossier BDMV et de l'image ISO, gravure du disque. Disques "
-"lus par une seule platine à ce jour : aucune compatibilité n'est promise."
+"lus par deux platines seulement à ce jour : aucune compatibilité n'est "
+"promise."
 msgstr ""
 
 #: bdstyler/gui/main_window.py
