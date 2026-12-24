@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPlainTextEdit,
+    QPushButton,
     QScrollBar,
     QVBoxLayout,
     QWidget,
@@ -263,6 +264,52 @@ class TestTheParts:
         assert needed > content.minimumSizeHint().height()  # the text wraps in more lines
         assert area.minimumSizeHint().height() == needed
         assert area.sizeHint().height() == content.heightForWidth(area.width())
+
+    def test_the_area_asks_for_the_height_that_it_gives_its_contents(
+        self, qapp: QApplication
+    ) -> None:
+        """The scroll area gives contents with wrapped texts the height that they prefer at their
+        width, which is more than the least of their layout where a widget may be lower than it
+        hints (a button that the style sheet allows 30 px, in a font that makes it 32): an area
+        that asked for the least would cut the end of its contents off, with no bar to reach it."""
+        button = QPushButton("Bouton")
+        button.setStyleSheet("min-height: 2px")  # far lower than its text makes it
+        text = QLabel(WRAPPED)
+        text.setWordWrap(True)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.addWidget(button)
+        layout.addWidget(text)
+        area = FitScrollArea(content)
+        area.resize(400, 800)
+        area.show()
+        QApplication.processEvents()
+        assert layout.totalHeightForWidth(400) > layout.totalMinimumHeightForWidth(400)
+        area.resize(400, area.natural_minimum())
+        QApplication.processEvents()
+        assert area.verticalScrollBar().maximum() == 0
+        shiboken6.delete(area)
+
+    def test_the_area_counts_the_bar_that_scrolls_it_sideways(self, qapp: QApplication) -> None:
+        """Contents wider than the area (a message with a long path) make it scroll sideways: that
+        bar takes room under them, which an area that did not count it would cut off."""
+        wide = QWidget()
+        wide.setFixedSize(500, 20)
+        text = QLabel(WRAPPED)
+        text.setWordWrap(True)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.addWidget(wide)
+        layout.addWidget(text)
+        area = FitScrollArea(content)
+        area.resize(400, 800)
+        area.show()
+        QApplication.processEvents()
+        assert area.horizontalScrollBar().isVisible()
+        area.resize(400, area.natural_minimum())
+        QApplication.processEvents()
+        assert area.verticalScrollBar().maximum() == 0
+        shiboken6.delete(area)
 
     def test_the_dialog_follows_the_contents_of_the_area_when_they_ask_for_more(
         self, toy: Callable[..., Toy], on_screen: Callable[[QRect], None]
