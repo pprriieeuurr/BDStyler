@@ -1347,7 +1347,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **28164 tests** without a display, **65 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **28192 tests** without a display, **65 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion
@@ -2250,7 +2250,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    newer than the build's load the libraries of that system (`burn/system_tool.py: restore_library_path`);
    videos added together are ordered by their names whatever the accents (`core/slots.py: natural_order`);
    and key names and words are corrected.
-22. ✅ **Pictures on buttons, pictures of the video, and the chapter menu in pages** (2026-12-23, release 2.2.0,
+22. ✅ **Pictures on buttons, pictures of the video, and the chapter menu in pages** (2026-12-24, release 2.2.0,
    issues 18, 1 and 16): a button can show a picture, one for its three states or one for each, filled, fitted
    or stretched, drawn in the same order by both renderers, that of the window and that of the disc and the
    phone (`gui/painting.py: paint_button`, `raster/menus.py`, `core/button_pictures.py`); a button that shows
@@ -2263,6 +2263,9 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    that of the release candidate 2.2.0rc1, which had a pop-up menu, so that 2.2.0 opens its projects when no
    title has one and refuses the others, naming the title (`core/project_io.py: _release_candidate`, the row
    **Schema 8 stays the release candidate's**, section 3). This release is made on top of 2.1.3 and has no
-   pop-up menu; it comes in a later release. **Left**: every new thing on a player (sheets S, T and U of the
+   pop-up menu; it comes in a later release. It also corrects four defects of the menu editor that 2.1.3 has:
+   a drag right after a click was not saved, a selection drawn or a pan made right after a click did nothing,
+   a click on a guide could move it, and F5 pressed during a drag left the drag to be saved while the menu
+   was simulated (`gui/menu_editor/scene.py`, `items.py`, `guides.py`, `view.py`). **Left**: every new thing on a player (sheets S, T and U of the
    qualification disc), the new screens on a phone or a tablet, a page of a chapter menu with more than 12
    buttons, and the new texts reviewed by native speakers.
