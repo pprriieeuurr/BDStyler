@@ -26,6 +26,7 @@ from PySide6.QtGui import (
     QTextOption,
 )
 
+from bdstyler.core.thumbnail_area import label_font
 from bdstyler.i18n import tr
 from bdstyler.models import (
     Button,
@@ -281,6 +282,6 @@ def paint_button(
             content.bottom() - thumb.bottom() - 4,
         )
     painter.setPen(to_qcolor(style.text_color))
-    painter.setFont(make_font(button.font))
+    painter.setFont(make_font(label_font(button)))
     painter.drawText(label_area, button.label, _wrapped(Qt.AlignmentFlag.AlignCenter))
     painter.restore()
