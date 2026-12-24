@@ -433,3 +433,22 @@ def test_every_text_asked_exists() -> None:
     reads = re.compile(r"R\.(?:string|plurals)\.(\w+)")
     asked = {name for _, text in sources() for name in reads.findall(text)}
     assert asked <= names, asked - names
+
+
+def test_the_language_of_a_subtitle_track_has_the_whole_width_under_its_row() -> None:
+    """Beside the checkbox and the buttons of the track its language list had a column of 98 dp for
+    a subtitle file on a phone of 360 dp: less than the name of a language asks. It stands under the
+    row of the track (its checkbox, its name, its buttons), in a column of the whole width.
+    """
+    body = dict(sources())["TitlesTab.kt"]
+    body = body[body.index("private fun Subtitles(") :]
+    track = body[body.index("title.subtitles.forEachIndexed") :]
+    whole = track.index("Column(Modifier.fillMaxWidth()) {")
+    row = track.index("Row(verticalAlignment = Alignment.CenterVertically) {", whole)
+    settings = track.index("Column(Modifier.padding(start = 16.dp)) {", row)
+    # the name takes the room that the buttons leave, the buttons follow it in the row
+    name = track.index("Modifier.weight(1f),", row)
+    assert name < track.index('SymbolButton("↑"', row) < settings
+    # and the language is under it, not beside the buttons
+    assert track.index("LanguageField(", row) > settings
+    assert track.count("Modifier.weight(1f)") == 1  # nothing else is left to share the width
