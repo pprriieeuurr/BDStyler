@@ -18,6 +18,7 @@ from bdstyler.gui.menu_editor.items import ButtonItem
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.gui.painting import paint_button
+from bdstyler.gui.qt_utils import to_qcolor
 from bdstyler.models import (
     Background,
     Button,
@@ -461,6 +462,32 @@ class TestRendering:
         }
         assert columns == {int(line.position) for line in lines if line.axis == "x"}
         assert rows == {int(line.position) for line in lines if line.axis == "y"}
+
+    @pytest.mark.parametrize("shown", ["set_show_grid", "set_show_safe_area", None])
+    def test_the_simulation_draws_no_line_of_the_editor(
+        self, qapp: QApplication, shown: str | None
+    ) -> None:
+        """The screen of a player: neither the grid, the safe areas nor the edge of the menu."""
+        document = ProjectDocument(Project.new())
+        scene = MenuScene(document, document.project.menus[0].id)
+        if shown is not None:
+            getattr(scene, shown)(True)
+
+        def render() -> QImage:  # at 100 %, where the grid is drawn
+            image = QImage(1920, 1080, QImage.Format.Format_ARGB32_Premultiplied)
+            image.fill(0)
+            painter = QPainter(image)
+            scene.render(painter, QRectF(0, 0, 1920, 1080), scene.sceneRect())
+            painter.end()
+            return image
+
+        bare = QImage(1920, 1080, QImage.Format.Format_ARGB32_Premultiplied)
+        bare.fill(to_qcolor(document.project.menus[0].background.color))  # no element
+        assert render() != bare  # editing: the lines are there
+        scene.set_simulation(True)
+        assert render() == bare
+        scene.set_simulation(False)
+        assert render() != bare
 
     def test_button_states_render_differently(self, qapp: QApplication) -> None:
         button = Button(rect=Rect(0, 0, 200, 80), label="OK")

@@ -774,7 +774,7 @@ class MenuScene(QGraphicsScene):
             name = background.video_path.name if background.video_path else tr("aucune vidéo")
             paint_missing(painter, canvas, tr("Vidéo de fond en boucle\n{name}").format(name=name))
         painter.restore()
-        if self.show_grid:
+        if self.show_grid and not self.simulation:
             self._paint_grid(painter, canvas)
 
     def _paint_grid(self, painter: QPainter, canvas: QRectF) -> None:
@@ -796,6 +796,10 @@ class MenuScene(QGraphicsScene):
         painter.drawLines(lines)
 
     def drawForeground(self, painter: QPainter, rect: QRectF | QRect) -> None:
+        if self.simulation:  # the screen of a player: none of the editor's lines
+            if self._playback is not None:
+                self._paint_playback(painter, self._playback)
+            return
         painter.save()
         pen = QPen(QColor(255, 255, 255, 90), 1.0)
         pen.setCosmetic(True)
@@ -805,14 +809,12 @@ class MenuScene(QGraphicsScene):
         if self.show_safe_area:
             self._paint_safe_areas(painter)
         menu = self.menu()
-        if self.show_guides and not self.simulation and menu is not None:
+        if self.show_guides and menu is not None:
             paint_guides(painter, menu.guides, self.sceneRect(), self._guide_preview, QRectF(rect))
-        if self.show_navigation and not self.simulation:
+        if self.show_navigation:
             self._paint_navigation(painter)
         paint_hit_lines(painter, self._hit_lines, self.sceneRect())
         painter.restore()
-        if self.simulation and self._playback is not None:
-            self._paint_playback(painter, self._playback)
 
     def _paint_playback(self, painter: QPainter, state: Playback) -> None:
         """The movie playing, or the stop, over the menu: what the player shows instead of it.
