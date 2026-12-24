@@ -15,11 +15,12 @@ every system.
 from __future__ import annotations
 
 import math
+from bisect import bisect_left
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QImage, QTransform
 
 from bdstyler.core.thumbnail_area import label_font, layout_of
 from bdstyler.gui.menu_raster import render_button
@@ -38,12 +39,16 @@ def as_image(canvas: Canvas) -> QImage:
     return QImage(canvas.rgba(), width, height, 4 * width, QImage.Format.Format_RGBA8888).copy()
 
 
+def draw_one(button: Button, name: str, fonts: Path) -> QImage:
+    """The button as the renderer ``name`` draws it, in its normal state."""
+    if name == "Qt":
+        return render_button(button, ButtonState.NORMAL)
+    return as_image(menus.draw_button(button, ButtonState.NORMAL, fonts))
+
+
 def draw(button: Button, fonts: Path) -> dict[str, QImage]:
     """The button as each renderer draws it, in its normal state."""
-    return {
-        "Qt": render_button(button, ButtonState.NORMAL),
-        "without Qt": as_image(menus.draw_button(button, ButtonState.NORMAL, fonts)),
-    }
+    return {name: draw_one(button, name, fonts) for name in RENDERERS}
 
 
 def rows_of_ink(with_label: QImage, without: QImage) -> tuple[int, int]:
@@ -104,6 +109,33 @@ def reference(button: Button, fonts: Path) -> dict[str, tuple[int, int]]:
 
 def height_of(rows: tuple[int, int]) -> int:
     return rows[1] - rows[0] + 1
+
+
+def first_line_columns(button: Button, name: str, fonts: Path) -> tuple[int, int]:
+    """The first and the last column of the first line of the label, as ``name`` draws it."""
+    drawn = draw_one(button, name, fonts)
+    bare = draw_one(replace(button, label=""), name, fonts)
+    top = ink_rows(drawn, bare)[0]
+    turn = QTransform().rotate(90)  # the rows of a picture turned by a quarter are its columns
+    line, empty = (
+        image.copy(0, top, image.width(), button.font.size).transformed(turn)
+        for image in (drawn, bare)
+    )
+    columns = ink_rows(line, empty)
+    return columns[0], columns[-1]
+
+
+def narrowest(label: str, name: str, fonts: Path) -> int:
+    """The narrowest button in which ``name`` writes ``label``, in letters of 22 pixels, on one
+    line where there is room for two.
+    """
+
+    def on_one_line(width: int) -> bool:
+        button = video(width, 200, label, size=22)
+        bare = draw_one(replace(button, label=""), name, fonts)
+        return height_of(rows_of_ink(draw_one(button, name, fonts), bare)) < 1.5 * 22
+
+    return 100 + bisect_left(range(100, 600), True, key=on_one_line)
 
 
 SIZES = [(360, 90), (360, 120), (480, 100), (620, 110), (200, 80), (360, 400)]
@@ -246,10 +278,30 @@ class TestTheLabelIsWhole:
         label = "Mariage en an verano A Le nozze Bretagne Marie"
         for width in range(180, 361):
             button = video(width, 90, label)
-            found = draw(button, fonts)["Qt"]
-            bare = draw(replace(button, label=""), fonts)["Qt"]
+            found = draw_one(button, "Qt", fonts)
+            bare = draw_one(replace(button, label=""), "Qt", fonts)
             rows = ink_rows(found, bare)
             assert rows == list(range(rows[0], rows[-1] + 1)), (width, rows)
+
+    def test_the_one_line_is_the_first_line_of_the_wrapped_label(self, fonts: Path) -> None:
+        # Each renderer against itself: what it puts on the first line where there is room for two
+        # is what it shows in a low button, at the same columns. Looked at 4 pixels under and over
+        # the width that four words take, and for a short label with spaces after it.
+        long = "Le grand départ pour les vacances à la mer"
+        film = "\U0001f3ac\U0001f3ac "  # Qt counts each of these two characters twice
+        for name, start in (("Qt", ""), ("Qt", film), ("without Qt", "")):
+            four = narrowest(start + "Le grand départ pour", name, fonts)
+            cases = [(start + long, four - 4), (start + long, four + 4), ("Chapitre 1  ", 360)]
+            for label, width in cases:
+                low = first_line_columns(video(width, 90, label, size=22), name, fonts)
+                roomy = first_line_columns(video(width, 200, label, size=22), name, fonts)
+                assert max(abs(a - b) for a, b in zip(low, roomy, strict=True)) <= 2, (
+                    name,
+                    label,
+                    width,
+                    low,
+                    roomy,
+                )
 
     @pytest.mark.parametrize(("width", "height"), SIZES)
     def test_both_renderers_put_it_on_the_same_rows(
