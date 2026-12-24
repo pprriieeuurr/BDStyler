@@ -2,41 +2,11 @@
 
 ## Supported versions
 
-BDStyler is maintained by **lines**: a line is a minor version and its patch releases (1.2.0, 1.2.1… are
-the 1.2 line). Since 1.0.0:
-
-* the **latest line** (that of the latest stable version) receives the fixes and everything new;
-* a **beta** or a **release candidate** (2.0.0rc1) is not a line: the next one, or the first release of
-  its version (2.0.0), replaces it, and it receives no patch release;
-* **each earlier line keeps receiving fixes for one week after the publication of the version that
-  follows it**, a minor one included (the 1.4 line: one week after 1.5.0 is published). A fix made for a
-  newer version, a security fix first, is applied to every line still maintained, in a patch release of
-  that line (1.1.2, 1.0.1), **where it applies**: the defect exists in that line, and its fix does not
-  need what the line lacks (a feature, a newer project file, another Qt);
-* a patch release of an earlier line brings fixes and nothing else: no feature, no change of the project
-  file, of the systems supported, or of what is written on a disc beyond what a fix asks.
-
-| Line | Latest release | Fixes until |
-|---|---|---|
-| 2.1 | 2.1.3 | one week after the publication of 2.2.0 (a beta or a release candidate does not count) |
-| 2.0 | 2.0.3 | 2026-12-30 (2.1.0 was published on 2026-12-23) |
-| 1.6 | 1.6.5 | 2026-12-29 (2.0.0 was published on 2026-12-22) |
-| 1.5 | 1.5.6 | 2026-12-25 (1.6.0 was published on 2026-12-18) |
-| 1.4 | 1.4.10 | 2026-12-25 (1.5.0 was published on 2026-12-18) |
-| 1.3 | 1.3.4 | 2026-12-18 (1.4.0 was published on 2026-12-13) |
-| 1.2 | 1.2.6 | 2026-12-18 (1.3.0 was published on 2026-12-12) |
-| 1.1 | 1.1.8 | 2026-12-18 (1.2.0 was published on 2026-12-11) |
-| 1.0 | 1.0.7 | 2026-12-17 (1.1.0 was published on 2026-12-10) |
-| 0.x | | not maintained |
-
-One week is seven days. After its date a line receives nothing more: move to
-the [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest), which opens the projects
-of every earlier one. A fix reaches the earlier lines after the latest one, not on the same day.
-[CONTRIBUTING](CONTRIBUTING.md#fixes-for-the-earlier-lines) says how it is done.
-
-**Until 2026-12-18 the promise was one month.** The maintainer made it one week that day, and **the lines
-1.0, 1.1, 1.2 and 1.3 stopped then: they receive nothing more** (the date of each is the end of its week,
-or 2026-12-18 when that week was not over). Their tags, their releases and their branches stay as they are.
+This is the **2.1 line** (branch `2.1.x`): it receives the fixes of the later versions that apply to it,
+and nothing else, **until 2026-12-31**, one week after the publication of 2.2.0. The
+[latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) is the one to prefer; the
+[policy](https://github.com/pprriieeuurr/BDStyler/blob/main/SECURITY.md#supported-versions) of the project
+says which lines are maintained and until when.
 
 ## Reporting a security problem
 
