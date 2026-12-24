@@ -40,6 +40,7 @@ from PySide6.QtGui import (
     QDropEvent,
     QFont,
     QKeyEvent,
+    QMouseEvent,
     QPainter,
     QPainterPath,
     QPaintEvent,
@@ -51,6 +52,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
+    QApplication,
     QHBoxLayout,
     QLineEdit,
     QListView,
@@ -227,6 +229,8 @@ class _MenuList(_ProjectList):
         self._bar: tuple[int, bool] | None = None
         #: The menu dropped and its new index, until the drag is over.
         self._dropped: tuple[str, int] | None = None
+        #: Where the left button went down on the screen, None without it.
+        self._pressed: QPointF | None = None
 
     @staticmethod
     def _duplicates(event: QKeyEvent) -> bool:
@@ -274,6 +278,24 @@ class _MenuList(_ProjectList):
     # ------------------------------------------------------------------- drag and drop
     # Static cards: Qt moves none itself. The default dragEnterEvent refuses files, so that a
     # video dropped on the list still reaches the window.
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        left = event.button() == Qt.MouseButton.LeftButton
+        self._pressed = event.globalPosition() if left else None
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        # A press on a card seen in part scrolls the list to it, and Qt counts that scroll as a
+        # move of the pointer: a click moved by a pixel started to drag the card. Only the pointer
+        # moved far enough on the screen is passed on while the button is held.
+        if (
+            self._pressed is not None
+            and event.buttons() & Qt.MouseButton.LeftButton
+            and (event.globalPosition() - self._pressed).manhattanLength()
+            < QApplication.startDragDistance()
+        ):
+            return
+        super().mouseMoveEvent(event)
+
     def mimeTypes(self) -> list[str]:
         # The format of the list alone: with that of the rows of Qt's item views too, a card
         # dragged onto the list of layers of another BDStyler would reorder its selected layers

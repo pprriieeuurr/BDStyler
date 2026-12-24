@@ -12,7 +12,7 @@ import warnings
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QMimeData, QPoint, QPointF, Qt, QUrl
+from PySide6.QtCore import QEvent, QMimeData, QPoint, QPointF, Qt, QUrl
 from PySide6.QtGui import (
     QAction,
     QColor,
@@ -20,9 +20,10 @@ from PySide6.QtGui import (
     QDragLeaveEvent,
     QDragMoveEvent,
     QDropEvent,
+    QMouseEvent,
 )
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QListWidget
+from PySide6.QtWidgets import QApplication, QListWidget, QWidget
 
 from bdstyler.core.settings import SettingsStore
 from bdstyler.gui import operations as ops
@@ -72,6 +73,10 @@ def shown(window: MainWindow) -> str:
     assert scene is not None
     assert listing_of(window).current_id() == scene.menu_id
     return window.document.project.get_menu(scene.menu_id).name
+
+
+def _id_of(listing: QListWidget, row: int) -> str:
+    return str(listing.item(row).data(Qt.ItemDataRole.UserRole))
 
 
 def right_click(window: MainWindow, row: int) -> dict[str, QAction]:
@@ -262,7 +267,55 @@ class Drag:
         QApplication.processEvents()  # the menu moves once the drag is over
 
 
+def pointer_moved(viewport: QWidget, position: QPoint) -> None:
+    """The pointer at ``position`` of ``viewport``, its left button held."""
+    local = QPointF(position)
+    event = QMouseEvent(
+        QEvent.Type.MouseMove,
+        local,
+        viewport.mapToGlobal(local),
+        Qt.MouseButton.NoButton,
+        Qt.MouseButton.LeftButton,
+        NO_KEYS,
+    )
+    QApplication.sendEvent(viewport, event)
+
+
 class TestDrag:
+    def test_a_click_on_a_card_seen_in_part_drags_nothing(
+        self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The press scrolls the list to the card, which Qt counts as a move of the pointer: a
+        # click moved by a pixel started to drag the card.
+        for number in range(12):
+            window.document.apply_insert_menu(Menu(name=f"Page {number}"))
+        QApplication.processEvents()
+        listing = listing_of(window)
+        started: list[object] = []
+        monkeypatch.setattr(listing, "startDrag", started.append)
+        viewport, bar = listing.viewport(), listing.verticalScrollBar()
+        bar.setValue(0)
+        row, rect = next(
+            (row, rect)
+            for row in range(listing.count() - 1)
+            for rect in [listing.visualItemRect(listing.item(row))]
+            if rect.bottom() > viewport.height()
+        )
+        bar.setValue(rect.top() - viewport.height() + 10)  # 10 pixels of that card show
+        rect = listing.visualItemRect(listing.item(row))
+        pressed = QPoint(rect.center().x(), viewport.height() - 3)
+        scrolled = bar.value()
+        QTest.mousePress(viewport, Qt.MouseButton.LeftButton, NO_KEYS, pressed)
+        assert listing.current_id() == _id_of(listing, row)
+        assert bar.value() > scrolled  # the press moved the list
+        pointer_moved(viewport, pressed + QPoint(1, 0))
+        pointer_moved(viewport, pressed + QPoint(1, 1))
+        assert not started
+        far = QApplication.startDragDistance() + 2
+        pointer_moved(viewport, pressed + QPoint(far, 0))
+        assert len(started) == 1  # a real drag still starts
+        QTest.mouseRelease(viewport, Qt.MouseButton.LeftButton, NO_KEYS, pressed)
+
     def test_the_cards_of_menus_can_be_dragged_and_no_other(self, window: MainWindow) -> None:
         listing = listing_of(window)
         assert listing.dragEnabled() and listing.viewport().acceptDrops()
