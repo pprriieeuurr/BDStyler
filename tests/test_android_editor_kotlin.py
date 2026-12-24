@@ -733,3 +733,28 @@ def test_every_text_asked_exists() -> None:
     reads = re.compile(r"R\.(?:string|plurals)\.(\w+)")
     asked = {name for _, text in sources() for name in reads.findall(text)}
     assert asked <= names, asked - names
+
+
+def test_the_settings_of_a_subtitle_track_have_the_whole_width_under_its_row() -> None:
+    """Beside the checkbox and the buttons of the track the settings had a column of 62 to 176 dp
+    on a phone: too little for a list or for a number with its two buttons. They stand under the
+    row of the track (its checkbox, its name, its buttons), in a column of the whole width.
+    """
+    body = dict(sources())["TitlesTab.kt"]
+    body = body[body.index("private fun Subtitles(") :]
+    track = body[body.index("title.subtitles.forEachIndexed") :]
+    whole = track.index("Column(Modifier.fillMaxWidth()) {")
+    row = track.index("Row(verticalAlignment = Alignment.CenterVertically) {", whole)
+    settings = track.index("Column(Modifier.padding(start = 16.dp)) {", row)
+    # the name takes the room that the buttons leave, the buttons follow it in the row
+    name = track.index("Modifier.weight(1f),", row)
+    assert name < track.index('SymbolButton("↑"', row) < settings
+    # and each setting is under it, none beside the buttons
+    for setting in (
+        "LanguageField(",
+        "subtitle_track_color",
+        "subtitle_track_offset)",
+        "keep_styles",
+    ):
+        assert track.index(setting, row) > settings, setting
+    assert track.count("Modifier.weight(1f)") == 1  # nothing else is left to share the width
