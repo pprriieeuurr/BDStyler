@@ -8,10 +8,10 @@ the 1.2 line). Since 1.0.0:
 * the **latest line** (that of the latest stable version) receives the fixes and everything new;
 * a **beta** or a **release candidate** (2.0.0rc1) is not a line: the next one, or the first release of
   its version (2.0.0), replaces it, and it receives no patch release. **One exception: 2.2.0rc1.**
-  Release 2.2.0 has no pop-up menu and refuses a project that has one, so it does not replace the
-  candidate for such a project: 2.2.0rc1 stays the version that opens it, until the first release that
-  has the pop-up menu replaces it. It was made from 2.1.0, so it has none of the fixes of 2.1.1 to
-  2.1.3, and it still receives no patch release;
+  Releases 2.2.0 and 2.2.1 have no pop-up menu and refuse a project that has one, so they do not
+  replace the candidate for such a project: 2.2.0rc1 stays the version that opens it, until the first
+  release that has the pop-up menu replaces it. It was made from 2.1.0, so it has none of the fixes of
+  2.1.1 to 2.1.3, and it still receives no patch release;
 * **each earlier line keeps receiving fixes for one week after the publication of the version that
   follows it**, a minor one included (the 1.4 line: one week after 1.5.0 is published). A fix made for a
   newer version, a security fix first, is applied to every line still maintained, in a patch release of

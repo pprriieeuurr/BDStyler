@@ -176,12 +176,13 @@ pixels with the default style has a box of 464 × 51 pixels, and a button too sm
 the play sign. The picture is **fitted to the box as cover** (it fills the box and what overflows is cut), so a
 wide, low box shows a band of the video: make the button taller to see more of it.
 
-**The label.** What is left under the picture is the room of the label: 27.2 pixels in a button of 360 × 90, the
-size of a new one. When one line of the letters of the button is higher than that room, **both renderers draw
+**The label.** What is left under the picture is the room of the label: 27.2 pixels in a button 90 pixels high, as
+a new one is. When one line of the letters of the button is higher than that room, **both renderers draw
 them smaller**, at the largest size whose line fits. A line is taken to be 1.2 times the size, a little more
-than the 1.12 to 1.16 of the usual fonts, because nothing measures a font there: the 40 pixels of the letters of
-a new button become 22. The font of the button is not changed (its letters are drawn again when the button is
-taller or shows no video), both renderers and the three states get the same size, and only the height is looked
+than the 1.11 to 1.16 of Arial, Georgia, Times New Roman and Trebuchet MS (Verdana, Segoe UI and Comic Sans MS
+take more), because nothing measures a font there: the 40 pixels of the letters of a new button become 22. The
+font of the button is not changed (its letters are drawn at their own size again when the button is tall enough
+or shows no video), both renderers and the three states get the same size, and only the height is looked
 at: a label that is too wide wraps, as in any button, except where the room is less than 1.6 times as high as
 the letters are large, as it always is for letters drawn smaller. Two lines would each show only a part of their
 letters there, and both renderers draw the first line of the label that says something, its tabs as spaces

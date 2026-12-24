@@ -773,10 +773,10 @@ BDStyler/
 │  │  ├─ thumbnail_area.py           ✅ where the picture of a video goes in a button (experimental, since 2.2.0): the one
 │  │  │                                 geometry of both renderers and the editor, whole pixels, the same in the three states;
 │  │  │                                 `frame_box` (the box a picture fits, or nothing: no picture, no hole, the play sign),
-│  │  │                                 `frames_of` (the pictures of a menu, by (menu, button), those that are burned) and
+│  │  │                                 `frames_of` (the pictures of a menu, by (menu, button), those that are burned),
 │  │  │                                 `label_font` (the letters of a label under a picture: those of the button, or the
 │  │  │                                 largest whose line fits the room that is left; both renderers and the generator)
-│  │  │                                 and `one_line_label`, `one_line_text` (where the room holds no two lines, one only)
+│  │  │                                 and `one_line_label` with `one_line_text` (where the room holds no two lines, one only)
 │  │  ├─ settings.py                 ✅ preferences (JSON): ffmpeg folder, language, interface, appearance,
 │  │  │                                 main color, recent projects, the burner, speed and ejection of the last burn, the grid step
 │  │  ├─ logs.py                     ✅ journal of the application (logging): rotating file, crash file, what runs

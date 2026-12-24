@@ -329,7 +329,7 @@ class TestFittingSize:
 
 class TestTheLabelFont:
     """The label of a button that shows a video has what is left under the picture. A line of the
-    letters of a new button (40 pixels) is higher than the 27 pixels that a new button of 360 x 90
+    letters of a new button (40 pixels) is higher than the 27 pixels that a button 90 pixels high
     leaves: they are drawn as large as the room takes, by both renderers, which ask this module.
     """
 

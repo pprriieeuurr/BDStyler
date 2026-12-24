@@ -160,9 +160,9 @@ montre aucune vidéo est dessiné comme avant.
   sont dessinées plus petites, aussi grandes que cette place le permet, pour qu'un libellé d'une ligne ne soit
   pas coupé : les lettres de 40 pixels d'un nouveau bouton, qui fait 90 pixels de haut, sont dessinées à 22. La
   **Taille** du bouton reste celle que vous avez choisie, et les lettres sont de nouveau dessinées à cette
-  taille quand le bouton est plus haut ou ne montre pas de vidéo. Quand la place sous l'image ne tient qu'une
-  ligne des lettres, comme dans un nouveau bouton, un libellé trop long pour cette ligne ne montre que la
-  première : raccourcissez-le, ou élargissez le bouton.
+  taille quand le bouton est assez haut ou ne montre pas de vidéo. Quand la place sous l'image est inférieure à
+  environ une ligne et demie de ces lettres, comme dans un nouveau bouton, un libellé trop long pour une ligne
+  ne montre que la première : raccourcissez-le, ou élargissez le bouton.
 * **L'instant** est celui d'une **image de la vidéo**, comme pour un chapitre : 20 secondes dans une vidéo de
   23,976 images par seconde, c'est l'image qui se montre à 20,020 s. Après la fin de la vidéo, la dernière
   image est prise (les vérifications le disent).

@@ -156,10 +156,12 @@ three). The new texts in English, German, Spanish and Italian have not been revi
 
 * **A button that shows a title shows its picture.** A project of 2.1.3 with a **Source title** on a button
   had a play sign there; in 2.2.0 the button shows the picture of the video, and the disc, compiled again,
-  has it: the menu of that disc is not the one that 2.1.3 made. A video that cannot be read keeps the play
-  sign, as before. One exception to what stays the same: a button with a source title and a border of more
-  than 4 pixels in one of its states has its play sign, its label and its picture a little further in, in
-  all its states (the default borders, 2, 4 and 4, do not move).
+  has it: the menu of that disc is not the one that 2.1.3 made. The label of the button is drawn smaller where
+  one line of its letters does not fit under the picture (22 pixels instead of 40 on a button 90 pixels high).
+  A video that cannot be read keeps the play sign, as before, with the label drawn smaller in the same way
+  under it. Also, a button with a source title and a border of more than 4 pixels in one of its states now
+  places its picture, play sign and label for the widest of its borders in all its states: a state with a
+  thinner border has them a little further in (the default borders, 2, 4 and 4, do not move).
 * **The panel of menus on the left draws less.** It keeps the picture of each menu and draws it again only
   when that menu, the width of the panel or the video pictures it shows change; each rebuild of the list
   drew them all again. With the change that opens only the first page of a chapter menu in a tab, making 19
@@ -218,16 +220,17 @@ A project that uses none of the new things writes the same disc as 2.1.3. Each o
 compared with the code just before it, by a check that shows a change of one pixel: for the pictures, both
 renderers (the one of the window and the one of the phone), every built-in template and custom menus (radii,
 borders, labels, three states, 1080 and 720), 90 projects and 4,604 files gave the same bytes; for the
-thumbnails, a project without any, and one whose pictures are all unavailable, write the same menus, the
-same plan and the same disc files (the same check, also on the phone renderer); for the chapter menus, the
+thumbnails, a project without any writes the same menus, the same plan and the same disc files (the same
+check, also on the phone renderer), and where the pictures are all unavailable, only the labels drawn smaller
+and the borders of more than 4 pixels change the menus; for the chapter menus, the
 grid code that moved out of the templates left every built-in template identical (160 projects and 6,844
 files, 1080 and 720, both renderers). And, on the development machine, six projects made from built-in
 templates and one to three copies of a video of two seconds, compiled by 2.1.3 and by this release, gave the
 same files, byte for byte (draft encoding for four of them, the full encoding for two). The differences are
-the ones told above: a button that shows a title shows its picture, and a border of more than 4 pixels moves
-what is on that button. Installed over 2.1.3 or an earlier version, 2.2.0 replaces it and keeps its
-preferences, its journal, its recovery copies and its templates. The version code of the APK, 20200, is that
-of 2.2.0rc1 and is above that of 2.1.3 (20103).
+the ones told above: a button that shows a title shows its picture, its label smaller where it did not fit,
+and a border of more than 4 pixels can move what is on that button. Installed over 2.1.3 or an earlier
+version, 2.2.0 replaces it and keeps its preferences, its journal, its recovery copies and its templates. The
+version code of the APK, 20200, is that of 2.2.0rc1 and is above that of 2.1.3 (20103).
 
 ## 2.1.3 — 2026-12-23
 

@@ -21,10 +21,10 @@ none: they are plain boxes, to tell them from the others. A button that shows a 
 frame keeps the play sign, which a disc of this tool cannot show: the compilation refuses a button
 whose video cannot be read, a frame that ffmpeg cannot cut cannot be provoked on purpose on files
 that it reads, and a button too small to hold a frame (under 18 × 9 pixels in the default look)
-has no room for a sign that a person could judge. Such a button is drawn as it was before 2.2.0
-(opaque pictures, the play sign, no hole), and the unit tests have that case
-(``core.thumbnails``, ``core.thumbnail_area``, and the disc whose frames all failed, byte for byte
-the disc of before).
+has no room for a sign that a person could judge. Such a button has, as before 2.2.0, opaque
+pictures, the play sign and no hole (its label may be drawn smaller), and the unit tests have that
+case (``core.thumbnails``, ``core.thumbnail_area``, and the disc whose frames all failed, byte for
+byte the disc compiled without pictures).
 
 The judge reads **the first picture of the clip of each of the two menus** and **the pictures that
 the stream of the page holds** (``bdstyler.diagnostics``: code of its own, sharing nothing with
