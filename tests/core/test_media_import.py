@@ -43,6 +43,7 @@ from bdstyler.models import (
     SubtitleTrack,
     Title,
     TrackSelection,
+    VideoFormat,
     VideoStreamInfo,
 )
 from bdstyler.tasks import BackendUnavailableError, OperationCancelled, TaskContext
@@ -260,8 +261,48 @@ class TestPresentation:
         assert "Vidéo : H.264 High@4.1 · 1920×1080 · 23.976p — conforme — ré-encodée" in text
         assert "Audio #1 : AC-3 5.1 · 448 kb/s · 48 kHz · fre — copiée telle quelle" in text
         assert "Audio #2 : TrueHD 7.1 · 48 kHz · eng — encodée en AC-3 6 canaux (TrueHD" in text
-        assert "Sous-titres #3 : PGS · fre — pas encore gravés" in text
+        assert "Sous-titres #3 : PGS · fre — repris tels quels" in text
         assert "Chapitres dans le fichier : 4" in text
+
+    def test_report_says_what_the_disc_does_with_each_subtitle_track(self) -> None:
+        """Every track was said "not burned yet": a text is drawn again as PGS images and a PGS
+        of the size of the disc is copied; the pictures of a DVD are not burned, checked or not.
+        """
+        info = media(
+            subtitles=[
+                SubtitleStreamInfo(index=3, codec="hdmv_pgs_subtitle", language="fre"),
+                SubtitleStreamInfo(index=4, codec="subrip", language="eng"),
+                SubtitleStreamInfo(index=5, codec="ass", language="ger", forced=True),
+                SubtitleStreamInfo(index=6, codec="dvd_subtitle", language="spa"),
+                SubtitleStreamInfo(index=7, codec="mov_text", language="ita"),
+            ]
+        )
+        title = new_title(FILM, Analysis(FILM, info=info))
+        title.subtitle_tracks[4].enabled = False
+        drawn = "sous-titres texte : rendus en images PGS à la compilation"
+        dvd = "sous-titres image (DVD, DVB) : pas encore convertis en PGS, non gravés"
+        expected = [
+            "Sous-titres #3 : PGS · fre — repris tels quels",
+            f"Sous-titres #4 : SRT · eng — {drawn}",
+            f"Sous-titres #5 : ASS · ger · forcés — {drawn}",
+            f"Sous-titres #6 : VobSub · spa — {dvd}",  # not checked on import
+            "Sous-titres #7 : texte MP4 · ita — non retenus",
+        ]
+
+        def report() -> list[str]:
+            return [line for line in describe_title(title) if line.startswith("Sous-titres")]
+
+        assert report() == expected
+        title.subtitle_tracks[3].enabled = True  # checked or not, the disc cannot take them
+        assert report() == expected
+
+    def test_report_of_a_pgs_track_made_for_another_picture_size(self) -> None:
+        title = new_title(FILM, Analysis(FILM, info=media()))
+        lines = describe_title(title, video_format=VideoFormat.HD_720)
+        assert (
+            "Sous-titres #3 : PGS · fre — non gravés : faits pour une image de 1920×1080, "
+            "le disque est en 1280×720" in lines
+        )
 
     def test_report_marks_unselected_tracks_and_forced_transcoding(self) -> None:
         title = new_title(FILM, Analysis(FILM, info=media()))

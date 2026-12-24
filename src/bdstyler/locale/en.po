@@ -3749,6 +3749,23 @@ msgid "le son d'origine ne peut pas être gardé : {reason}"
 msgstr "the original sound cannot be kept: {reason}"
 
 #: bdstyler/core/media_import.py
+#, python-brace-format
+msgid ""
+"non gravés : faits pour une image de {width}×{height}, le disque est en "
+"{disc_width}×{disc_height}"
+msgstr ""
+"not burned: made for a picture of {width}×{height}, the disc is "
+"{disc_width}×{disc_height}"
+
+#: bdstyler/core/media_import.py
+msgid "non retenus"
+msgstr "not selected"
+
+#: bdstyler/core/media_import.py
+msgid "repris tels quels"
+msgstr "copied as they are"
+
+#: bdstyler/core/media_import.py
 msgid ""
 "Emplacement libre : choisissez sa vidéo (clic droit sur le titre). Les "
 "boutons qui mènent à ce titre la liront."
@@ -3799,8 +3816,8 @@ msgstr "Audio #{index}: {description} — {action}{reasons}"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format
-msgid "Sous-titres #{index} : {description} — pas encore gravés"
-msgstr "Subtitles #{index}: {description} — not burned yet"
+msgid "Sous-titres #{index} : {description} — {fate}"
+msgstr "Subtitles #{index}: {description} — {fate}"
 
 #: bdstyler/core/media_import.py
 #, python-brace-format

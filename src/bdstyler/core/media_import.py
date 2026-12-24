@@ -27,6 +27,7 @@ from typing import Any
 from bdstyler.bdmv.audio_chain import sound_name
 from bdstyler.bdmv.compliance import (
     ComplianceReport,
+    StreamCheck,
     SubtitleFormat,
     Verdict,
     check_copy,
@@ -42,7 +43,13 @@ from bdstyler.bdmv.field_coding import (
     fields_built,
     first_field_name,
 )
-from bdstyler.bdmv.plan import audio_decision, copy_refusals, deinterlace_for
+from bdstyler.bdmv.plan import (
+    SubtitleSource,
+    audio_decision,
+    copy_refusals,
+    deinterlace_for,
+    subtitle_source_for,
+)
 from bdstyler.bdmv.rate_conversion import conversion_of, effective_rate, report_line
 from bdstyler.core.video_format import cadence, disc_rate
 from bdstyler.encoders.ffprobe import ProbeError, probe_media, probe_sound
@@ -58,6 +65,7 @@ from bdstyler.models import (
     MediaInfo,
     MenuMusic,
     ScanType,
+    SubtitleStreamInfo,
     SubtitleTrack,
     Title,
     TrackSelection,
@@ -489,6 +497,39 @@ def _audio_fate(
     return action, reasons
 
 
+def _subtitle_fate(
+    title: Title,
+    info: MediaInfo,
+    stream: SubtitleStreamInfo,
+    check: StreamCheck,
+    frame: tuple[int, int],
+) -> str:
+    """What becomes of the subtitle stream ``stream`` (``check``: the analysis of it), on a disc
+    whose pictures are ``frame`` in size, as the plan decides it
+    (:func:`~bdstyler.bdmv.plan.subtitle_source_for`): copied or drawn again, left out when its
+    track is not checked, or why it cannot be burned, whether it is checked or not.
+    """
+    source = subtitle_source_for(SubtitleTrack(stream_index=stream.index), info, frame)
+    if source is None:
+        if subtitle_format(stream.codec) is SubtitleFormat.PGS and info.video is not None:
+            return tr(
+                "non gravés : faits pour une image de {width}×{height}, le disque est en "
+                "{disc_width}×{disc_height}"
+            ).format(
+                width=info.video.width,
+                height=info.video.height,
+                disc_width=frame[0],
+                disc_height=frame[1],
+            )
+        return join_list(check.reasons)
+    if not any(
+        track.enabled and track.path is None and track.stream_index == stream.index
+        for track in title.subtitle_tracks
+    ):
+        return tr("non retenus")
+    return tr("repris tels quels") if source is SubtitleSource.PGS else join_list(check.reasons)
+
+
 def describe_title(
     title: Title,
     disc_rate: FrameRate | None = None,
@@ -565,10 +606,12 @@ def describe_title(
             )
         )
     lines.extend(
-        tr("Sous-titres #{index} : {description} — pas encore gravés").format(
-            index=check.index, description=check.description
+        tr("Sous-titres #{index} : {description} — {fate}").format(
+            index=check.index,
+            description=check.description,
+            fate=_subtitle_fate(title, info, stream, check, video_format.size),
         )
-        for check in report.subtitles
+        for stream, check in zip(info.subtitles, report.subtitles, strict=True)
     )
     if info.chapters:
         lines.append(tr("Chapitres dans le fichier : {count}").format(count=len(info.chapters)))
