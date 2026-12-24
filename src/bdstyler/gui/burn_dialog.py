@@ -551,8 +551,13 @@ class BurnDialog(FittedDialog):
         width = self.width()
         # -1 for the second where no wrapped text is left outside the settings (the scroll area
         # that holds them asks for no lines): the first is then the minimum
+        # (never more than the screen holds: a message of a tool that fails is as long as it is,
+        # and the buttons stay in reach)
         self.setMinimumHeight(
-            max(layout.totalMinimumSize().height(), layout.totalMinimumHeightForWidth(width))
+            bounded_height(
+                self,
+                max(layout.totalMinimumSize().height(), layout.totalMinimumHeightForWidth(width)),
+            )
         )
         if roomy:
             asked = layout.totalHeightForWidth(width)
