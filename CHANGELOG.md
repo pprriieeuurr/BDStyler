@@ -11,6 +11,17 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+One fix of 2.3.0. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A menu duplicated on Android is a copy of its own** (a fix of 2.3.0). A button that led to its
+  own menu now leads to the copy, not to the original; the copy no longer becomes the main menu when
+  the project named none; it follows the color variants of the template as its menu does; and a
+  second copy gets the next number (**Menu (3)**) rather than the same name twice.
+
 ## 2.0.5 — 2026-12-24
 
 2.0.4 was tagged but never published: a test of its own run failed, on Windows with Python 3.11 only. This

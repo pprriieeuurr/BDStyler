@@ -64,6 +64,7 @@ from bdstyler.core.disc_choices import (
 from bdstyler.core.disc_start import start_after_menu_removal, start_after_title_removal
 from bdstyler.core.groups import fresh_group_ids
 from bdstyler.core.locations import from_stored, map_paths, project_paths, relink, to_stored
+from bdstyler.core.menu_copies import coloring_with_copy, copy_menu, copy_name
 from bdstyler.core.menu_scaling import apply_menu_changes, scaling_changes
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import (
@@ -720,17 +721,20 @@ class Editor:
         return {"menu_id": menu.id}
 
     def op_duplicate_menu(self, menu_id: str) -> dict[str, str]:
+        """A copy of the menu right after it, as the desktop makes it
+        (:mod:`bdstyler.core.menu_copies`). The main menu stays the one it was, and the colors of
+        the template of the project follow into the copy.
+        """
         source = self._menu(menu_id)
-        menu = copy.deepcopy(source)
-        menu.id = new_id()
-        menu.name = f"{source.name} (2)"
-        menu.elements = _copies(source.elements, (0, 0), source.bounds)
-        copied = {}
-        for element, clone in zip(source.elements, menu.elements, strict=True):
-            clone.rect = element.rect
-            copied[element.id] = clone.id
-        menu.default_button_id = copied.get(source.default_button_id or "")
+        names = [menu.name for menu in self.project.menus]
+        menu, ids = copy_menu(source, copy_name(source.name, names))
+        coloring = self._coloring()
+        main = self.project.main_menu()
+        if main is not None:  # named: a copy does not become the main menu
+            self.project.top_menu_id = main.id
         self.project.add_menu(menu, self.project.menus.index(source) + 1)
+        if coloring is not None:
+            self.project.coloring = coloring_with_copy(coloring, ids)
         return {"menu_id": menu.id}
 
     def op_delete_menu(self, menu_id: str) -> None:
