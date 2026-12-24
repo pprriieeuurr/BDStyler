@@ -142,6 +142,34 @@ def test_the_widest_border_of_the_three_states_decides_the_letters_of_all(fonts:
             )
 
 
+@pytest.mark.parametrize(
+    "label",
+    [
+        "Le grand départ pour les vacances à la mer",
+        # Qt counts each of these two characters twice
+        "\U0001f3ac\U0001f3ac Le grand départ pour les vacances à la mer",
+        "Les vacances\nà la mer",
+    ],
+)
+def test_a_label_too_long_for_one_line_shows_its_first_line_whole(label: str, fonts: Path) -> None:
+    """The room under the picture holds one line of the smaller letters: two lines would each
+    show half of theirs. The picture is that of the first line alone, with both renderers.
+    """
+    drawn = draw(video(360, 90, label), ButtonState.NORMAL, fonts)
+    words = label.split("\n")[0].split(" ")
+    # The beginnings of the label, short of the label itself, in letters of 22 pixels chosen for
+    # the button, which are drawn as they are: one of them is its first line.
+    beginnings = [" ".join(words[:count]) for count in range(1, len(words) + 1)]
+    chosen = FontStyle(size=22, bold=True)
+    pictures = [
+        draw(replace(video(360, 90, beginning), font=chosen), ButtonState.NORMAL, fonts)
+        for beginning in beginnings
+        if beginning != label
+    ]
+    for name in RENDERERS:
+        assert any(picture[name] == drawn[name] for picture in pictures), name
+
+
 def test_a_button_that_shows_no_video_keeps_its_letters(fonts: Path) -> None:
     # The same button without a video, 360 x 90, draws its 40 pixels: the rule is for a label that
     # has only what a picture leaves it.

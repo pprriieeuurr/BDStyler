@@ -489,6 +489,25 @@ def test_a_video_button_has_a_new_name_when_the_letters_under_its_picture_change
     )
 
 
+def test_a_video_button_has_a_new_name_when_its_label_takes_one_line(
+    preview: ModuleType,
+) -> None:
+    """Letters made smaller under a picture take one line, the same letters chosen for the button
+    wrap onto a second one: two pictures, two names.
+    """
+    long = "Le grand départ pour les vacances à la mer"
+    made_smaller = Button(label=long, thumbnail_title_id="film")  # 40 pixels drawn at 22
+    chosen = Button(label=long, thumbnail_title_id="film", font=FontStyle(size=22, bold=True))
+
+    def drawn(element: Button) -> bytes:
+        return draw_button(element, ButtonState.NORMAL, preview.FONTS).premultiplied()
+
+    assert drawn(made_smaller) != drawn(chosen)
+    assert preview.picture_key(made_smaller, ButtonState.NORMAL) != preview.picture_key(
+        chosen, ButtonState.NORMAL
+    )
+
+
 def test_hidden_elements_and_pictures_of_files_are_not_drawn(preview: ModuleType) -> None:
     menu = Menu(
         name="Menu",
