@@ -104,15 +104,23 @@ _CUTS: Final = re.compile(
 _FLAT_FOOT: Final = (ShapeKind.ARROW, ShapeKind.CROSS, ShapeKind.SPEECH_BUBBLE)
 
 #: How many times its size the line of a font is high: what one line of a label needs. An estimate,
-#: a little more than the usual sans-serif fonts have (1.12 to 1.16): nothing here measures a font,
-#: since a layout is the same for both renderers and for the picture that is taken from the video.
-#: The renderers make up for a font that takes more in a shape (:func:`label_for`).
+#: a little more than Arial, Georgia and Times New Roman have (1.11 to 1.16), less than Verdana or
+#: Segoe UI: nothing here measures a font, since a layout is the same for both renderers and for the
+#: picture that is taken from the video. The renderers make up for a font that takes more in a shape
+#: (:func:`label_for`).
 LINE_HEIGHT: Final = 1.2
 
 #: The smallest picture that is extracted: ``frame_command`` refuses a width under 2 pixels, and
 #: a picture needs a row. A smaller area keeps the play sign and has no hole.
 MIN_WIDTH: Final = 2
 MIN_HEIGHT: Final = 1
+
+#: Where a label drawn on one line ends: a line break, or a line or paragraph separator of Unicode.
+_BREAKS: Final = re.compile("[\n\u2028\u2029]")
+#: How many times the size of its letters the room under a picture has to be for two lines of a
+#: label to be drawn: in a lower room they would be cut into their letters, and the label takes
+#: one line. A little higher, two lines still lose some of their accents, tails and capitals.
+_TWO_LINES: Final = 1.6
 
 
 class Area(NamedTuple):
@@ -370,9 +378,9 @@ def label_font(button: Button) -> FontStyle:
     another shape than a rectangle has the letters of a rectangle of its size, and its layout makes
     the room for them (:func:`layout_of`): it shows what that rectangle shows. The font of the
     button itself is not changed: it comes back when the button shows no video, or when it is made
-    higher. Only the height is looked at: a label that is too wide wraps, as it does in any button,
-    except in these smaller letters, where it stops after its first line (:func:`one_line_label`);
-    the chapter menus elide theirs.
+    higher. Only the height is looked at for the size: a label that is too wide wraps, as it does
+    in any button, except where the room is too low for two lines of its letters, where it stops
+    after its first line (:func:`one_line_label`); the chapter menus elide theirs.
     """
     if button.thumbnail_title_id is None:
         return button.font
@@ -382,12 +390,44 @@ def label_font(button: Button) -> FontStyle:
 
 
 def one_line_label(button: Button) -> bool:
-    """Whether the label of ``button`` is drawn on one line only, the first of its wrapped text:
-    when :func:`label_font` makes its letters smaller to fit under the picture. That room then
-    holds one line of them, and the two lines of a label that wraps would each show only half of
-    their letters. A label drawn with the font of the button wraps as it does in any button.
+    """Whether the label of ``button`` is drawn on one line only, the first of its wrapped text
+    (:func:`one_line_text`): when it shows a video and the room that a rectangle of its size leaves
+    its label under the picture (:func:`label_room`, whatever its shape) is less than 1.6 times as
+    high as its letters are large, as it always is for the letters that :func:`label_font` made
+    smaller. The two lines of a label that wraps would be cut there. Any other label wraps as it
+    does in any button.
     """
-    return label_font(button).size < button.font.size
+    if button.thumbnail_title_id is None:
+        return False
+    room = label_room(button.rect.width, button.rect.height, button.style)
+    return room < _TWO_LINES * label_font(button).size
+
+
+def one_line_text(label: str) -> str:
+    """What a label drawn on one line (:func:`one_line_label`) is made of: the first of its lines
+    that shows something (not only spaces and invisible characters, such as the byte order mark),
+    from its first character that does (a space or an invisible character before it, such as a
+    zero-width space, could take a line of its own when wrapped, and the line drawn would be
+    blank), its tabs and carriage returns read as spaces and without its soft hyphens, so that both
+    renderers, and Qt when it measures and when it draws, read it alike.
+    """
+    text = label.replace("\r\n", "\n").replace("\r", " ").replace("\t", " ").replace("\xad", "")
+    lines = (line[_first_shown(line) :] for line in _BREAKS.split(text))
+    return next((line for line in lines if line), "")
+
+
+def _first_shown(line: str) -> int:
+    """The place of the first character of ``line`` that draws something (not a space, nor an
+    invisible format character), the length of the line without one.
+    """
+    return next(
+        (
+            place
+            for place, character in enumerate(line)
+            if not character.isspace() and unicodedata.category(character) != "Cf"
+        ),
+        len(line),
+    )
 
 
 def frame_box(button: Button, frame: Frame | None) -> Box | None:

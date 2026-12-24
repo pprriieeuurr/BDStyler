@@ -16,7 +16,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.2.0.** New since 2.1: a button can show a **picture** instead of its rounded box, one for its
+> **Version 2.2.1.** New since 2.1: a button can show a **picture** instead of its rounded box, one for its
 > three states or one for each ([issue 18](https://github.com/pprriieeuurr/BDStyler/issues/18)); a button
 > that shows a title can show a **frame of its video** (**experimental**,
 > [issue 1](https://github.com/pprriieeuurr/BDStyler/issues/1)); and the **pages of the chapter menu** of a
@@ -59,9 +59,9 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > which the macOS applications are built since 1.2.0; the Macs of the CI run macOS 15, and no macOS 14 has
 > started them yet. The project editor of the Android application has
 > not run on a phone yet, and its tablet window has only been seen once, with the third beta. Please report
-> what goes wrong. **2.2.0 has no pop-up menu**: keep
+> what goes wrong. **2.2.0 and 2.2.1 have no pop-up menu**: keep
 > [2.2.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.2.0rc1) for the projects that have one,
-> and do not install 2.2.0 over it ([CHANGELOG](CHANGELOG.md)).
+> and do not install either over it ([CHANGELOG](CHANGELOG.md)).
 
 **New to BDStyler?** The [tutorials](https://pprriieeuurr.github.io/BDStyler/tutorials/) make a whole disc
 with you, picture by picture. The [user guide](docs/user-guide/README.md) takes you from installing it to watching

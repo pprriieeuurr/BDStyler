@@ -900,6 +900,19 @@ class MenuScene(QGraphicsScene):
         if self.show_grid and not self.simulation:
             self._paint_grid(painter, canvas, menu)
 
+    @staticmethod
+    def _shown(color: QColor) -> QColor:
+        """A plain background as the editor shows it: what it lets through is the canvas
+        around the menu, dark or light with the theme.
+        """
+        behind = QColor(current().canvas)
+        share = color.alphaF()
+        return QColor.fromRgbF(
+            share * color.redF() + (1 - share) * behind.redF(),
+            share * color.greenF() + (1 - share) * behind.greenF(),
+            share * color.blueF() + (1 - share) * behind.blueF(),
+        )
+
     def _paint_grid(self, painter: QPainter, canvas: QRectF, menu: Menu) -> None:
         step = self.grid_size
         if step <= 0 or step * painter.worldTransform().m11() < 6:  # too dense: unreadable
@@ -907,7 +920,7 @@ class MenuScene(QGraphicsScene):
         background = menu.background
         light = (
             background.kind is BackgroundKind.COLOR
-            and to_qcolor(background.color).lightnessF() > 0.6
+            and self._shown(to_qcolor(background.color)).lightnessF() > 0.6
         )
         pen = QPen(_GRID_ON_LIGHT if light else _GRID_ON_DARK)
         pen.setCosmetic(True)

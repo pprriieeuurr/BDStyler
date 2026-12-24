@@ -30,6 +30,7 @@ from bdstyler.core.thumbnail_area import (
     label_for,
     layout_of,
     one_line_label,
+    one_line_text,
     widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
@@ -286,6 +287,7 @@ def _button(
         painter.fill(ring, RGBA.from_hex(style.border_color))
     font = label_font(button)
     one_line = one_line_label(button)
+    label = one_line_text(button.label) if one_line else button.label
     if layout is None:
         padding = max(8.0, style.border_width + 4.0)
         taken = painter.text_height(button.label, font, area.width - 2 * padding)
@@ -296,10 +298,10 @@ def _button(
         if not shown:
             painter.sign(_Area(*layout.sign))
         # taller than counted if the font takes more, so that a shape does not cut the label
-        taken = painter.text_height(button.label, font, layout.label.width, one_line)
-        widest = painter.text_width(button.label, font, layout.label.width, one_line)
+        taken = painter.text_height(label, font, layout.label.width, one_line)
+        widest = painter.text_width(label, font, layout.label.width, one_line)
         content = _Area(*label_for(button, layout, taken, widest))
-    painter.text(content, button.label, font, style.text_color, 0.5, 0.5, one_line=one_line)
+    painter.text(content, label, font, style.text_color, 0.5, 0.5, one_line=one_line)
     return painter
 
 

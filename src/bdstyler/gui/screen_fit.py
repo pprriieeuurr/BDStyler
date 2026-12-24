@@ -307,9 +307,17 @@ class FitScrollArea(Shrinkable, QScrollArea):
         height = self._content.minimumSizeHint().height()
         layout = self._content.layout()
         if layout is not None and layout.hasHeightForWidth() and self.isVisible():
-            # the wrapped texts need the lines that the width of the area leaves them
+            # the wrapped texts need the lines that the width of the area leaves them, and the
+            # area gives the contents the height that they prefer at that width, which is more
+            # than the least of their layout where a widget may be lower than it hints (a button
+            # that the style sheet allows 30 px and that a taller font makes 32): the difference
+            # would be cut off, with no bar to reach it
             width = max(self.width(), self._content.minimumSizeHint().width())
-            height = max(height, layout.totalMinimumHeightForWidth(width))
+            height = max(height, self._content.heightForWidth(width))
+        if self.isVisible() and self._content.minimumSizeHint().width() > self.width():
+            # contents wider than the area (a long path in a message, a wide font) scroll
+            # sideways: that bar takes its room under them
+            height += self.horizontalScrollBar().sizeHint().height()
         return height
 
     def shrunk_minimum(self) -> int:

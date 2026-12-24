@@ -15,11 +15,12 @@ every system.
 from __future__ import annotations
 
 import math
+from bisect import bisect_left
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QImage, QTransform
 
 from bdstyler.core.thumbnail_area import label_font, layout_of
 from bdstyler.gui.menu_raster import render_button
@@ -38,18 +39,28 @@ def as_image(canvas: Canvas) -> QImage:
     return QImage(canvas.rgba(), width, height, 4 * width, QImage.Format.Format_RGBA8888).copy()
 
 
+def draw_one(button: Button, name: str, fonts: Path) -> QImage:
+    """The button as the renderer ``name`` draws it, in its normal state."""
+    if name == "Qt":
+        return render_button(button, ButtonState.NORMAL)
+    return as_image(menus.draw_button(button, ButtonState.NORMAL, fonts))
+
+
 def draw(button: Button, fonts: Path) -> dict[str, QImage]:
     """The button as each renderer draws it, in its normal state."""
-    return {
-        "Qt": render_button(button, ButtonState.NORMAL),
-        "without Qt": as_image(menus.draw_button(button, ButtonState.NORMAL, fonts)),
-    }
+    return {name: draw_one(button, name, fonts) for name in RENDERERS}
 
 
 def rows_of_ink(with_label: QImage, without: QImage) -> tuple[int, int]:
     """The first and the last row where a button with its label differs from the same one with no
     label, by more than :data:`INK` levels in a channel.
     """
+    rows = ink_rows(with_label, without)
+    return rows[0], rows[-1]
+
+
+def ink_rows(with_label: QImage, without: QImage) -> list[int]:
+    """The rows where the two differ by more than :data:`INK` levels in a channel."""
     a = with_label.convertToFormat(QImage.Format.Format_RGBA8888)
     b = without.convertToFormat(QImage.Format.Format_RGBA8888)
     assert a.size() == b.size()
@@ -64,7 +75,7 @@ def rows_of_ink(with_label: QImage, without: QImage) -> tuple[int, int]:
         if one != two and max(abs(x - y) for x, y in zip(one, two, strict=True)) > INK:
             rows.append(row)
     assert rows, "no label was drawn"
-    return rows[0], rows[-1]
+    return rows
 
 
 def label_rows(button: Button, fonts: Path) -> dict[str, tuple[int, int]]:
@@ -98,6 +109,33 @@ def reference(button: Button, fonts: Path) -> dict[str, tuple[int, int]]:
 
 def height_of(rows: tuple[int, int]) -> int:
     return rows[1] - rows[0] + 1
+
+
+def first_line_columns(button: Button, name: str, fonts: Path) -> tuple[int, int]:
+    """The first and the last column of the first line of the label, as ``name`` draws it."""
+    drawn = draw_one(button, name, fonts)
+    bare = draw_one(replace(button, label=""), name, fonts)
+    top = ink_rows(drawn, bare)[0]
+    turn = QTransform().rotate(90)  # the rows of a picture turned by a quarter are its columns
+    line, empty = (
+        image.copy(0, top, image.width(), button.font.size).transformed(turn)
+        for image in (drawn, bare)
+    )
+    columns = ink_rows(line, empty)
+    return columns[0], columns[-1]
+
+
+def narrowest(label: str, name: str, fonts: Path) -> int:
+    """The narrowest button in which ``name`` writes ``label``, in letters of 22 pixels, on one
+    line where there is room for two.
+    """
+
+    def on_one_line(width: int) -> bool:
+        button = video(width, 200, label, size=22)
+        bare = draw_one(replace(button, label=""), name, fonts)
+        return height_of(rows_of_ink(draw_one(button, name, fonts), bare)) < 1.5 * 22
+
+    return 100 + bisect_left(range(100, 600), True, key=on_one_line)
 
 
 SIZES = [(360, 90), (360, 120), (480, 100), (620, 110), (200, 80), (360, 400)]
@@ -172,6 +210,102 @@ class TestTheLabelIsWhole:
         ]
         for name in RENDERERS:
             assert any(picture[name] == drawn[name] for picture in pictures), name
+
+    @pytest.mark.parametrize(
+        ("label", "shown"),
+        [
+            ("\nRemerciements", "Remerciements"),  # a line break pasted at the start
+            ("\r\nVacances", "Vacances"),
+            (" Supercalifragilisticexpialidocious", "Supercalifragilisticexpialidocious"),
+            ("Chapitre 1\tLa grande baignade", "Chapitre 1 La grande baignade"),
+            ("Le\rgrand départ pour les vacances", "Le grand départ pour les vacances"),
+            ("Le grand départ\xad pour les vacances", "Le grand départ pour les vacances"),
+            ("Vacances\u2028à la mer", "Vacances"),
+            # a break after an invisible character left the one line blank
+            ("\u200bSupercalifragilisticexpialidocious", "Supercalifragilisticexpialidocious"),
+            ("\u200e Extraordinairement", "Extraordinairement"),
+        ],
+    )
+    def test_a_break_or_a_tab_loses_no_word_of_the_line(
+        self, label: str, shown: str, fonts: Path
+    ) -> None:
+        for width in (103, 183, 185, 360):
+            found = draw(video(width, 90, label), fonts)
+            wanted = draw(video(width, 90, shown), fonts)
+            for name in RENDERERS:
+                assert found[name] == wanted[name], (name, width)
+
+    def test_spaces_after_a_label_past_the_room_do_not_move_it(self, fonts: Path) -> None:
+        # drawn without wrapping, spaces past the room moved the line to the left, its first
+        # letters cut or the whole label out of the button
+        for width in (140, 200, 360):
+            found = draw(video(width, 90, "Chapitre 1" + " " * 40), fonts)
+            wanted = draw(video(width, 90, "Chapitre 1"), fonts)
+            for name in RENDERERS:
+                assert found[name] == wanted[name], (name, width)
+
+    @pytest.mark.parametrize("size", [20, 22])
+    def test_letters_that_leave_no_room_for_two_lines_take_one(
+        self, size: int, fonts: Path
+    ) -> None:
+        # 27 pixels of room in a new button: letters of 22 chosen for it are drawn as they are,
+        # and the two lines of a label that wraps would each show half of theirs.
+        label = "Le grand départ pour les vacances à la mer"
+        chosen = FontStyle(size=size, bold=True)
+        drawn = draw(replace(video(360, 90, label), font=chosen), fonts)
+        words = label.split(" ")
+        pictures = [
+            draw(replace(video(360, 90, " ".join(words[:count])), font=chosen), fonts)
+            for count in range(1, len(words))
+        ]
+        for name in RENDERERS:
+            assert any(picture[name] == drawn[name] for picture in pictures), name
+
+    def test_a_label_still_wraps_where_the_room_holds_two_lines(self, fonts: Path) -> None:
+        # 360 x 200 leaves 69 pixels: two lines of letters of 22
+        label = "Le grand départ pour les vacances à la mer"
+        rows = label_rows(video(360, 200, label, size=22), fonts)
+        for name in RENDERERS:
+            assert height_of(rows[name]) > 1.5 * 22, (name, rows[name])
+
+    @pytest.mark.parametrize("height", [200, 220])
+    def test_two_lines_that_can_be_read_are_both_drawn(self, height: int, fonts: Path) -> None:
+        # 360 x 200 leaves 69 pixels for letters of 40, 220 leaves 77: two lines of them are
+        # drawn, as in 2.2.0, cut at their edges or whole
+        rows = label_rows(video(360, height, "Chapitre 1\nLa mer"), fonts)
+        for name in RENDERERS:
+            assert height_of(rows[name]) > 1.5 * 40, (name, rows[name])
+
+    def test_the_line_that_qt_measured_is_not_wrapped_again(self, fonts: Path) -> None:
+        # where drawText rounds a width otherwise than the measure does, the line was wrapped
+        # once more and two half lines came back, with blank rows between them
+        label = "Mariage en an verano A Le nozze Bretagne Marie"
+        for width in range(180, 361):
+            button = video(width, 90, label)
+            found = draw_one(button, "Qt", fonts)
+            bare = draw_one(replace(button, label=""), "Qt", fonts)
+            rows = ink_rows(found, bare)
+            assert rows == list(range(rows[0], rows[-1] + 1)), (width, rows)
+
+    def test_the_one_line_is_the_first_line_of_the_wrapped_label(self, fonts: Path) -> None:
+        # Each renderer against itself: what it puts on the first line where there is room for two
+        # is what it shows in a low button, at the same columns. Looked at 4 pixels under and over
+        # the width that four words take, and for a short label with spaces after it.
+        long = "Le grand départ pour les vacances à la mer"
+        film = "\U0001f3ac\U0001f3ac "  # Qt counts each of these two characters twice
+        for name, start in (("Qt", ""), ("Qt", film), ("without Qt", "")):
+            four = narrowest(start + "Le grand départ pour", name, fonts)
+            cases = [(start + long, four - 4), (start + long, four + 4), ("Chapitre 1  ", 360)]
+            for label, width in cases:
+                low = first_line_columns(video(width, 90, label, size=22), name, fonts)
+                roomy = first_line_columns(video(width, 200, label, size=22), name, fonts)
+                assert max(abs(a - b) for a, b in zip(low, roomy, strict=True)) <= 2, (
+                    name,
+                    label,
+                    width,
+                    low,
+                    roomy,
+                )
 
     @pytest.mark.parametrize(("width", "height"), SIZES)
     def test_both_renderers_put_it_on_the_same_rows(

@@ -365,8 +365,9 @@ with the play sign) and announced **once** that the thumbnails are experimental.
 as a test shows. The sheet adds checklist T (§3). **A button that shows a video and has no frame keeps the play sign: this disc has none**:
 a button whose video cannot be read stops the compilation (no disc is written), a frame that ffmpeg cannot cut cannot be
 provoked on purpose on a disc made of files that it reads, and a button too small to hold a frame (under 18 × 9 pixels in the
-default look) leaves no room for a sign that a person could judge. Such a button is drawn as every button that shows a video was
-before 2.2.0 (opaque pictures, the play sign, no hole), and a disc whose frames all failed is byte for byte the disc of before
+default look) leaves no room for a sign that a person could judge. Such a button has, as before 2.2.0, opaque
+pictures, the play sign and no hole (its label may be drawn smaller), and a disc whose frames all failed is byte for byte the
+disc compiled without pictures
 (`tests/integration/test_thumbnail_disc.py`), so that case is the unit tests' and no row of T asks for it. `--thumbnails` does not go with `--copy`, `--music`, `--interlaced`, `--fields`, `--cadence`, `--keep-audio`,
 `--loudness`, `--subtitle-look`, `--bitmap-subtitles`, `--subtitle-formats`, `--image-buttons` nor `--video-format 720` (one
 experiment at a time): the tool refuses them. Make it a disc of its own (`--out out\qualification-thumbnails`), and run it

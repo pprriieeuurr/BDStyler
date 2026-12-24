@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QPoint, QSettings, Qt
+from PySide6.QtCore import QPoint, QRect, QSettings, Qt
 from PySide6.QtGui import QAction, QActionGroup, QColor, QImage, QKeySequence, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -66,6 +66,7 @@ from bdstyler.models import (
     AudioStreamInfo,
     ElementKind,
     MediaInfo,
+    Menu,
     Navigation,
     Project,
     SubtitleStreamInfo,
@@ -127,6 +128,19 @@ def make_window(project: Project, store: SettingsStore | None = None) -> MainWin
     window.show()
     QApplication.processEvents()
     return window
+
+
+def card_area(menus: QListWidget, menu_id: str) -> QRect:
+    """Where the card of the menu is, in the list of menus of the window."""
+    for row in range(menus.count()):
+        if menus.item(row).data(Qt.ItemDataRole.UserRole) == menu_id:
+            return menus.visualItemRect(menus.item(row))
+    raise AssertionError(f"no card for {menu_id}")
+
+
+def in_view(menus: QListWidget, menu_id: str) -> bool:
+    area = card_area(menus, menu_id)
+    return area.top() >= 0 and area.bottom() <= menus.viewport().height()
 
 
 def analysed(project: Project) -> Project:
@@ -1087,6 +1101,100 @@ class TestPanels:
         last = window.document.project.titles[-1]
         window.document.apply_title_field(last.id, "name", "Fin")
         assert bar.value() == scrolled
+
+    def test_the_list_of_menus_scrolls_only_to_another_menu(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        for number in range(20):
+            sample_project.add_menu(Menu(name=f"Bonus {number}"))
+        window = make_window(sample_project)
+        menus = window._navigation.menu_list
+        bar = menus.verticalScrollBar()
+        ids = [menu.id for menu in window.document.project.menus]
+        bar.setValue(bar.maximum())
+        scrolled = bar.value()
+        assert scrolled > 0 and not in_view(menus, ids[0])
+        # Changes of the project, the menu of the editor staying the same.
+        window._set_disc_field("normalize_loudness", True)
+        assert bar.value() == scrolled
+        window.document.undo_stack.undo()
+        assert bar.value() == scrolled
+        window.set_main_menu(ids[-2])
+        assert bar.value() == scrolled
+        window.delete_menu(ids[-1])
+        assert bar.value() == min(scrolled, bar.maximum())
+        # Another menu comes to the editor: the list shows it.
+        window.open_menu(ids[1])
+        assert in_view(menus, ids[1])
+
+    def test_a_menu_deleted_above_leaves_the_current_one_in_view(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        for number in range(20):
+            sample_project.add_menu(Menu(name=f"Bonus {number}"))
+        window = make_window(sample_project)
+        menus = window._navigation.menu_list
+        bar = menus.verticalScrollBar()
+        ids = [menu.id for menu in window.document.project.menus]
+        # A card of the left column at the very top of the list: with one menu less before it,
+        # it goes to the right column of the row above.
+        current = next(
+            i for i in ids[8:] if card_area(menus, i).left() == card_area(menus, ids[0]).left()
+        )
+        window.open_menu(current)
+        bar.setValue(bar.value() + card_area(menus, current).top())
+        assert card_area(menus, current).top() == 0
+        window.delete_menu(ids[2])
+        assert in_view(menus, current)
+
+    def test_a_current_card_seen_in_part_is_still_seen_after_a_deletion_above(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        for number in range(20):
+            sample_project.add_menu(Menu(name=f"Bonus {number}"))
+        window = make_window(sample_project)
+        menus = window._navigation.menu_list
+        bar = menus.verticalScrollBar()
+        ids = [menu.id for menu in window.document.project.menus]
+        current = next(
+            i for i in ids[8:] if card_area(menus, i).left() == card_area(menus, ids[0]).left()
+        )
+        window.open_menu(current)
+        area = card_area(menus, current)
+        bar.setValue(bar.value() + area.top() + area.height() * 2 // 3)  # its bottom third
+        window.delete_menu(ids[2])
+        area = card_area(menus, current)
+        assert area.bottom() > 0 and area.top() < menus.viewport().height()
+
+    def test_the_current_card_stays_in_view_when_the_panel_changes_size(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        for number in range(22):
+            sample_project.add_menu(Menu(name=f"Bonus {number}"))
+        window = make_window(sample_project)
+        menus = window._navigation.menu_list
+        bar = menus.verticalScrollBar()
+        current = window.document.project.menus[8].id
+        window.open_menu(current)
+        bar.setValue(bar.value() + card_area(menus, current).top())
+        assert card_area(menus, current).top() == 0
+        width = menus.viewport().width()
+        sizes = window._splitter.sizes()
+        window._splitter.setSizes([sizes[0] + 150, sizes[1] - 150, sizes[2]])
+        QTest.qWait(300)  # the cards are laid out again a moment after the panel
+        assert menus.viewport().width() > width + 100, "the panel was not widened"
+        assert in_view(menus, current)
+        # the section of the menus made lower
+        bar.setValue(
+            bar.value() + card_area(menus, current).bottom() + 1 - menus.viewport().height()
+        )
+        assert in_view(menus, current)
+        height = menus.viewport().height()
+        whole = window._navigation.splitter.sizes()
+        window._navigation.splitter.setSizes([80, sum(whole) - 80 - whole[2], whole[2]])
+        QTest.qWait(300)
+        assert menus.viewport().height() < height, "the menus were not made lower"
+        assert in_view(menus, current) or card_area(menus, current).top() == 0
 
     def test_the_navigation_tab_computes_the_navigation(self, window: MainWindow) -> None:
         menu = window.document.project.menus[0]

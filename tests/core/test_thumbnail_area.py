@@ -27,6 +27,7 @@ from bdstyler.core.thumbnail_area import (
     label_font,
     layout_of,
     one_line_label,
+    one_line_text,
     thumbnail_layout,
     widest_border,
 )
@@ -328,7 +329,7 @@ class TestFittingSize:
 
 class TestTheLabelFont:
     """The label of a button that shows a video has what is left under the picture. A line of the
-    letters of a new button (40 pixels) is higher than the 27 pixels that a new button of 360 x 90
+    letters of a new button (40 pixels) is higher than the 27 pixels that a button 90 pixels high
     leaves: they are drawn as large as the room takes, by both renderers, which ask this module.
     """
 
@@ -409,10 +410,12 @@ def test_the_module_needs_no_qt() -> None:
     code = (
         "import sys\n"
         "sys.modules['PySide6'] = None\n"  # an import of Qt would fail
-        "from bdstyler.core.thumbnail_area import label_font, thumbnail_layout\n"
+        "from bdstyler.core.thumbnail_area import label_font, one_line_label, one_line_text\n"
+        "from bdstyler.core.thumbnail_area import thumbnail_layout\n"
         "from bdstyler.models import Button, ButtonStyle\n"
         "print(thumbnail_layout(620, 110, ButtonStyle()).box)\n"
-        "print(label_font(Button(thumbnail_title_id='film')).size)\n"
+        "video = Button(label='Film 1', thumbnail_title_id='film')\n"
+        "print(label_font(video).size, one_line_label(video), one_line_text(video.label))\n"
     )
     done = subprocess.run(
         [sys.executable, "-c", code],
@@ -423,11 +426,36 @@ def test_the_module_needs_no_qt() -> None:
         check=False,
     )
     assert done.returncode == 0, done.stderr
-    assert done.stdout.split() == ["(8,", "4,", "612,", "67)", "22"]
+    assert done.stdout.split() == ["(8,", "4,", "612,", "67)", "22", "True", "Film", "1"]
 
 
-def test_only_a_label_made_smaller_takes_one_line() -> None:
-    assert one_line_label(video_button(360, 90))  # 40 pixels drawn at 22
-    assert not one_line_label(video_button(360, 90, size=22))  # the letters of the button
-    assert not one_line_label(video_button(360, 200))
+def test_a_label_takes_one_line_where_the_room_holds_no_two() -> None:
+    assert one_line_label(video_button(360, 90))  # 40 pixels drawn at 22 in 27 pixels
+    assert one_line_label(video_button(360, 90, size=22))  # they fit, one line of them only
+    assert one_line_label(video_button(360, 150))  # 50 pixels for letters of 40: two half lines
+    assert one_line_label(video_button(360, 185))  # 63: two lines would be cut into their letters
+    assert not one_line_label(video_button(360, 190))  # 65: two lines, cut at their edges
+    assert not one_line_label(video_button(360, 220))  # 77: two lines, whole but for their tails
+    assert not one_line_label(video_button(360, 200, size=30))  # two lines of 30 fit in 69
+    assert not one_line_label(video_button(360, 208, size=45))  # 72 pixels: 1.6 times, not less
+    assert not one_line_label(video_button(360, 400))
     assert not one_line_label(Button(rect=Rect(0, 0, 360, 90)))  # no video
+
+
+@pytest.mark.parametrize(
+    ("label", "text"),
+    [
+        ("Chapitre 1", "Chapitre 1"),
+        ("Les vacances\nà la mer", "Les vacances"),
+        ("\n \n\u3000Merci  ", "Merci  "),  # the first line that says something, no space before
+        ("a\tb\rc\r\nd", "a b c"),
+        ("Va\xadcances\u2029été", "Vacances"),
+        (" \n\t", ""),
+        ("\ufeff\nBonus", "Bonus"),  # a line that shows nothing is passed over
+        ("\u200b \u200e\r\nBonus", "Bonus"),
+        ("\u200bAnniversaire de Paul", "Anniversaire de Paul"),
+        ("\u200e \ufeffPaul", "Paul"),
+    ],
+)
+def test_the_text_of_a_label_on_one_line(label: str, text: str) -> None:
+    assert one_line_text(label) == text

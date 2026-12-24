@@ -12,6 +12,7 @@ from bdstyler.bdmv.plan import compile_project
 from bdstyler.core.playback import Playback, Player, Screen
 from bdstyler.core.snapping import safe_area_lines
 from bdstyler.gui import operations as ops
+from bdstyler.gui.design import tokens
 from bdstyler.gui.design.tokens import current
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.menu_editor.geometry import HandleAnchor, resized_rect
@@ -281,6 +282,44 @@ class TestViewBackground:
         scene.set_show_grid(True)
         qapp.processEvents()
         assert len(row(view.viewport().grab().toImage())) > 1  # the lines, lighter than the menu
+        view.close()
+
+    @pytest.mark.parametrize(
+        ("theme", "color", "darker"),
+        [
+            (tokens.DARK, "#00000000", False),  # the dark canvas shows: white lines
+            (tokens.DARK, "#FFFFFF20", False),
+            (tokens.LIGHT, "#00000000", True),  # the light one: black lines
+            (tokens.LIGHT, "#FFFFFF20", True),
+        ],
+    )
+    def test_the_grid_stands_out_through_a_clear_background(
+        self,
+        qapp: QApplication,
+        doc: ProjectDocument,
+        scene: MenuScene,
+        monkeypatch: pytest.MonkeyPatch,
+        theme: tokens.Theme,
+        color: str,
+        darker: bool,
+    ) -> None:
+        monkeypatch.setattr(tokens, "_current", theme)
+        doc.require_menu(scene.menu_id).background = Background(color=color)
+        view = self.shown(qapp, scene)
+        view.set_zoom(1.0)  # at a smaller zoom the grid is too dense to be drawn
+        start = view.mapFromScene(QPointF(1000, 800))  # no element of the sample menu there
+
+        def row(image: QImage) -> list[int]:
+            return [image.pixelColor(start.x() + dx, start.y()).lightness() for dx in range(30)]
+
+        plain = row(view.viewport().grab().toImage())
+        scene.set_show_grid(True)
+        qapp.processEvents()
+        lines = row(view.viewport().grab().toImage())
+        if darker:
+            assert min(lines) < min(plain)
+        else:
+            assert max(lines) > max(plain)
         view.close()
 
 

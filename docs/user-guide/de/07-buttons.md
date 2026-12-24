@@ -200,10 +200,11 @@ gezeichnet.
   werden sie kleiner gezeichnet, so groß, wie dieser Platz es zulässt, damit eine einzeilige Beschriftung nicht
   abgeschnitten wird: Die 40-Pixel-Buchstaben einer neuen Schaltfläche, die 90 Pixel hoch ist, werden mit 22
   gezeichnet. Die **Größe** der Schaltfläche bleibt, wie Sie sie eingestellt haben; die Buchstaben werden wieder
-  in dieser Größe gezeichnet, wenn die Schaltfläche höher ist oder kein Video zeigt. Von einer Beschriftung, die
-  für eine Zeile dieser kleineren Buchstaben zu lang ist, wird nur die erste Zeile gezeigt: Kürzen Sie sie, oder
-  machen Sie die Schaltfläche breiter. Eine Schaltfläche in einer anderen [Form](#die-form-einer-schaltfläche)
-  hat die Buchstaben eines Rechtecks ihrer Größe, und ihr Bild macht ihnen Platz.
+  in dieser Größe gezeichnet, wenn die Schaltfläche hoch genug ist oder kein Video zeigt. Ist unter dem Bild für
+  weniger als etwa anderthalb Zeilen der Buchstaben Platz, wie in einer neuen Schaltfläche, so wird von einer
+  Beschriftung, die für eine Zeile zu lang ist, nur die erste Zeile gezeigt: Kürzen Sie sie, oder machen Sie die
+  Schaltfläche breiter. Eine Schaltfläche in einer anderen [Form](#die-form-einer-schaltfläche) hat die
+  Buchstaben eines Rechtecks ihrer Größe, und ihr Bild macht ihnen Platz.
 * **Der Zeitpunkt** ist der eines **Bildes des Videos**, wie bei einem Kapitel: 20 Sekunden in einem Video
   mit 23,976 Bildern pro Sekunde sind das Bild, das bei 20,020 s erscheint. Nach dem Ende des Videos wird
   das letzte Bild genommen (die Prüfungen sagen es).

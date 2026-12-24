@@ -181,6 +181,40 @@ class _ProjectList(QListWidget):
                 return row
         return -1
 
+    def seen(self, height: int | None = None) -> int:
+        """How much of the current item is in view: 2 all of it, 1 a part, 0 none, or no current
+        item. ``height``: that of the view, before it was resized.
+        """
+        item: QListWidgetItem | None = self.currentItem()
+        if item is None:
+            return 0
+        area = self.visualItemRect(item)
+        bottom = self.viewport().height() if height is None else height
+        if area.top() >= 0 and area.bottom() < bottom:
+            return 2
+        return 1 if area.bottom() >= 0 and area.top() < bottom else 0
+
+    def keep_seen(self, seen: int) -> None:
+        """Scrolls to the current item when a change of the list took it out of view: one that was
+        seen whole is seen whole again, and one that was seen in part is seen again.
+        """
+        item: QListWidgetItem | None = self.currentItem()
+        if item is not None and seen > self.seen():
+            self.scrollToItem(item)
+
+    def doItemsLayout(self) -> None:
+        # The items move when the list is laid out again, as when the panel is widened and more
+        # cards fit in a row: the current one stays in view if it was.
+        seen = self.seen()
+        super().doItemsLayout()
+        self.keep_seen(seen)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        # a view made lower would leave the current item under its bottom edge
+        seen = self.seen(event.oldSize().height()) if event.oldSize().isValid() else 0
+        super().resizeEvent(event)
+        self.keep_seen(seen)
+
     def event(self, event: QEvent) -> bool:
         # Del is also the shortcut that removes the selected elements: in this list, it means
         # the item of the list, and nothing when there is none (after a deletion no item is
@@ -772,6 +806,7 @@ class Sidebar(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._doc: ProjectDocument | None = None
         self._changed: set[str] = set()  # menus whose thumbnail is out of date
+        self._editor_menu = ""  # the menu of the editor that the list last scrolled to
         #: The picture of each menu in its card, with what it was drawn from: a list made again
         #: draws only the menus that are not as they were (``_picture``).
         self._pictures: dict[str, tuple[tuple[object, ...], QPixmap]] = {}
@@ -1042,6 +1077,7 @@ class Sidebar(QWidget):
     def set_document(self, doc: ProjectDocument | None) -> None:
         self._doc = doc
         self._changed.clear()
+        self._editor_menu = ""
         self._pictures.clear()
         if doc is not None:
             # Bound methods of this widget: Qt cuts the connections when it is destroyed.
@@ -1128,6 +1164,7 @@ class Sidebar(QWidget):
     def _rebuild_menus(self, *_args: object) -> None:
         current_id = self.menu_list.current_id()
         scrolled = self.menu_list.verticalScrollBar().value()
+        seen = self.menu_list.seen()
         blocker = QSignalBlocker(self.menu_list)
         try:
             self.menu_list.clear()
@@ -1154,6 +1191,8 @@ class Sidebar(QWidget):
         self._keep_scroll(self.menu_list, scrolled)
         self._fit_menus()
         self._changed.clear()
+        # A menu removed above the current one moves its card: one that was in view stays so.
+        self.menu_list.keep_seen(seen)
 
     def _on_menu_changed(self, menu_id: str) -> None:
         menu = self._doc.project.get_menu(menu_id) if self._doc is not None else None
@@ -1179,15 +1218,25 @@ class Sidebar(QWidget):
                 self._describe_menu(item, menu)
 
     def set_current_menu(self, menu_id: str | None) -> None:
-        """Marks the menu shown in the editor, without asking to open it again."""
+        """Marks the menu shown in the editor, without asking to open it again. The list scrolls
+        to it when another menu comes to the editor; after a change of the project, it stays
+        where the user left it.
+        """
+        bar = self.menu_list.verticalScrollBar()
         blocker = QSignalBlocker(self.menu_list)
         try:
             row = self.menu_list.row_of(menu_id) if menu_id else -1
-            self.menu_list.setCurrentRow(row)
-            if row >= 0:
-                self.menu_list.scrollToItem(self.menu_list.item(row))
-            else:
+            scrolled = bar.value()
+            self.menu_list.setCurrentRow(row)  # Qt scrolls to it when the current item changes
+            if not menu_id:
+                self._editor_menu = ""
+            if row < 0:
                 self.menu_list.clearSelection()
+            elif menu_id == self._editor_menu:
+                bar.setValue(scrolled)
+            else:
+                self.menu_list.scrollToItem(self.menu_list.item(row))
+                self._editor_menu = menu_id or ""
         finally:
             blocker.unblock()
 

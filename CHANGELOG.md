@@ -61,9 +61,38 @@ warning of the [README](README.md)).
 
 The project file is at **schema 10**, whatever the project uses, and so is the `.bdtemplate` file. The shape
 of a button is optional, and a project or a template of 2.2.0 or of an earlier version opens as before: its
-buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.0 and the releases
+buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
+## 2.2.1 — 2026-12-24
+
+Fixes of the editor, of the window and of the labels under videos. The project file and the `.bdtemplate`
+file do not change.
+
+### Fixed
+
+* **A label under a video keeps its words** (a fix of 2.2.0). Where 2.2.0 draws one line of a label, it could
+  lose words: a label that starts with a line break was not drawn (nor, by the Android application, one that
+  starts with a space before a word too long for the line), a tab hid its end in the editor and on the disc, and
+  a carriage return, a soft hyphen or the rounding of a width brought back two cut lines. It now shows its first
+  line, and a byte order mark before a label no longer costs it its last letter. Letters chosen small enough to
+  fit under the picture still wrapped onto two cut lines, as in 2.1: where the room under the picture is less
+  than 1.6 times as high as the letters, the label now takes one line too. Above that, two lines are drawn as
+  before: they can still be cut at the top and the bottom, losing accents or the tails of their letters, more
+  with a tall font such as Segoe UI. Compile again a disc that has such buttons.
+* **The grid shows through a clear background**. A plain background that lets the editor show through was
+  weighed by its own color: a clear black one got white lines on the light canvas of the light theme, and a
+  clear white one black lines on the dark canvas, which could not be seen. The color is now weighed as the
+  editor shows it.
+* **The list of menus stays where you scrolled it**. After a change of a setting of the disc or of the main
+  menu, after its undo, or after another menu was deleted from the list, the list jumped back to the menu shown
+  in the editor. It now scrolls only when another menu comes to the editor, or to keep the card of that menu in
+  view when the cards move under it (the panel resized, a menu deleted above it).
+* **The foot of the settings of "Compile disc" shows**. While a message about the disc folder or the image was
+  among the settings, their last pixels could be hidden with no bar to reach them (with the fonts of Windows,
+  the bottom of the "Draft mode" box): in a window as low as it goes, and at any height where a long path made
+  the settings scroll sideways.
 
 ## 2.2.0 — 2026-12-24
 
@@ -128,9 +157,10 @@ three). The new texts in English, German, Spanish and Italian have not been revi
   inside the button, fills that area (what overflows is cut), follows the rounded corners, and leaves the
   label under it, in letters that fit the room that is left: when one line of the letters of the button is
   higher than that (a new button is 90 pixels high, which leaves 27 pixels for letters of 40), they are
-  drawn smaller, 22 pixels there, so that a label of one line is not cut; the size of the button's font is
-  not changed. The time is snapped to a picture of the video: 20 s in a video of 23.976 pictures a second
-  is the picture at 20.020 s. On the disc, the picture is part of the **background** of the menu, and the
+  drawn smaller, 22 pixels there, so that a label of one line is not cut (a label too long for one line of
+  these letters shows its first line only); the size of the button's font is not changed. The time is snapped
+  to a picture of the video: 20 s in a video of 23.976 pictures a second is the picture at 20.020 s. On the
+  disc, the picture is part of the **background** of the menu, and the
   area of the button is made transparent, in whole pixels, in the three pictures of the button (normal,
   selected, activated), so that the background shows through; the border is drawn over it, and the highlight
   is the border. So the page of buttons stays small: about 0.15 MB of interactive data for a page of twelve
@@ -209,10 +239,12 @@ three). The new texts in English, German, Spanish and Italian have not been revi
 
 * **A button that shows a title shows its picture.** A project of 2.1.3 with a **Source title** on a button
   had a play sign there; in 2.2.0 the button shows the picture of the video, and the disc, compiled again,
-  has it: the menu of that disc is not the one that 2.1.3 made. A video that cannot be read keeps the play
-  sign, as before. One exception to what stays the same: a button with a source title and a border of more
-  than 4 pixels in one of its states has its play sign, its label and its picture a little further in, in
-  all its states (the default borders, 2, 4 and 4, do not move).
+  has it: the menu of that disc is not the one that 2.1.3 made. The label of the button is drawn smaller where
+  one line of its letters does not fit under the picture (22 pixels instead of 40 on a button 90 pixels high).
+  A video that cannot be read keeps the play sign, as before, with the label drawn smaller in the same way
+  under it. Also, a button with a source title and a border of more than 4 pixels in one of its states now
+  places its picture, play sign and label for the widest of its borders in all its states: a state with a
+  thinner border has them a little further in (the default borders, 2, 4 and 4, do not move).
 * **The panel of menus on the left draws less.** It keeps the picture of each menu and draws it again only
   when that menu, the width of the panel or the video pictures it shows change; each rebuild of the list
   drew them all again. With the change that opens only the first page of a chapter menu in a tab, making 19
@@ -271,16 +303,17 @@ A project that uses none of the new things writes the same disc as 2.1.3. Each o
 compared with the code just before it, by a check that shows a change of one pixel: for the pictures, both
 renderers (the one of the window and the one of the phone), every built-in template and custom menus (radii,
 borders, labels, three states, 1080 and 720), 90 projects and 4,604 files gave the same bytes; for the
-thumbnails, a project without any, and one whose pictures are all unavailable, write the same menus, the
-same plan and the same disc files (the same check, also on the phone renderer); for the chapter menus, the
+thumbnails, a project without any writes the same menus, the same plan and the same disc files (the same
+check, also on the phone renderer), and where the pictures are all unavailable, only the labels drawn smaller
+and the borders of more than 4 pixels change the menus; for the chapter menus, the
 grid code that moved out of the templates left every built-in template identical (160 projects and 6,844
 files, 1080 and 720, both renderers). And, on the development machine, six projects made from built-in
 templates and one to three copies of a video of two seconds, compiled by 2.1.3 and by this release, gave the
 same files, byte for byte (draft encoding for four of them, the full encoding for two). The differences are
-the ones told above: a button that shows a title shows its picture, and a border of more than 4 pixels moves
-what is on that button. Installed over 2.1.3 or an earlier version, 2.2.0 replaces it and keeps its
-preferences, its journal, its recovery copies and its templates. The version code of the APK, 20200, is that
-of 2.2.0rc1 and is above that of 2.1.3 (20103).
+the ones told above: a button that shows a title shows its picture, its label smaller where it did not fit,
+and a border of more than 4 pixels can move what is on that button. Installed over 2.1.3 or an earlier
+version, 2.2.0 replaces it and keeps its preferences, its journal, its recovery copies and its templates. The
+version code of the APK, 20200, is that of 2.2.0rc1 and is above that of 2.1.3 (20103).
 
 ## 2.1.3 — 2026-12-23
 
