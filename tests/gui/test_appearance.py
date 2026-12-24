@@ -5,10 +5,12 @@ appearance (dark, light or the system's) and what a change of it draws again.
 from __future__ import annotations
 
 import dataclasses
+import gc
 import re
 from collections.abc import Iterator
 from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, QSize, Qt
@@ -20,6 +22,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMenu,
+    QWidget,
 )
 
 from bdstyler.core.settings import (
@@ -652,3 +655,20 @@ class TestPreferences:
         dialog.accept()
         assert tokens.current() == LIGHT
         assert checked(window) == ["light"]
+
+
+def test_the_widgets_are_listed_with_the_collector_off(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # before Python 3.12 it could start while the list is made and destroy a widget still to be
+    # listed, which corrupted the memory of the application
+    asked: list[bool] = []
+
+    def every_widget() -> list[QWidget]:
+        asked.append(gc.isenabled())
+        return []
+
+    monkeypatch.setattr(design_theme, "QApplication", SimpleNamespace(allWidgets=every_widget))
+    design_theme.restyle_all()
+    assert asked == [False]
+    assert gc.isenabled()
