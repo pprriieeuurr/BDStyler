@@ -99,8 +99,8 @@ screen scaled to 150 %); the compile and burn windows were tried in the five lan
 points and in German at 11.25 points. The Windows platform of Qt was also tried on one real screen of 1280 ×
 800 points (150 %), 752 of them usable, where the four windows stay inside the screen (to within a pixel).
 **No real small screen was used**: everything else was seen on simulated screens. On the simulated screen of
-911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended holds, but
-the bottom edge of its log is cut (see the known problems below). The two main windows also open no larger
+911 × 512 points, the window of a burn or of a check that has ended holds, but the last lines of its log can
+be hidden (see the known problems below). The two main windows also open no larger
 than their screen when the size that they kept was made on a screen of another size. They cannot be made
 smaller than 616 points in height (modern interface, 702 to 747 points wide according to the language, 724 in
 French) and 529 × 275 points (legacy interface), measured with Segoe UI at 9 points: on a screen of
@@ -278,11 +278,9 @@ were not changed.
 * **The modern main window cannot be made lower than 616 points** (702 to 747 wide according to the language,
   724 in French; the legacy window, 275 high and 529 wide; Segoe UI at 9 points): on a screen that leaves it
   less than 616 points of height, its bottom is below the screen ([Screens](#screens)).
-* **On the smallest screens, with large text, the bottom edge of the log can be cut in the window of a burn
-  or of a check that has ended**: the window is no higher than the screen, so that its buttons are in reach,
-  and the box of the progress is then given less than it needs. On a simulated screen of 911 × 512 points with
-  the text at 11.25 points, the log is cut by 1 px after a burn and by 18 px after a check. At 9 points, and on
-  every other screen that was tried, nothing is cut ([Screens](#screens)).
+* **On the smallest screens, the last lines of the log can be hidden in the window of a burn or of a check
+  that has ended**: the window is no higher than the screen, so that its buttons are in reach, and the box of
+  the progress is then given less than it needs, all the more with large text ([Screens](#screens)).
 * **A project saved before this fix, with a start that names what was deleted, is not repaired when it is
   opened**: its check still reports “Disc startup: the target title does not exist.” (or the menu). BDStyler
   1.6.0 and later repair it: tick the box **Play when the disc starts** of any title, then untick it, and the
