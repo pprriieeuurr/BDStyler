@@ -27,6 +27,7 @@ from PySide6.QtGui import (
     QFont,
     QFontDatabase,
     QFontInfo,
+    QFontMetricsF,
     QIcon,
     QImage,
     QPaintDevice,
@@ -82,7 +83,8 @@ def _wrapped(alignment: Qt.AlignmentFlag) -> QTextOption:
 
 def _first_line(text: str, font: QFont, width: float, device: QPaintDevice) -> str:
     """The first line of ``text``, which holds no line break, as ``drawText`` wraps it in
-    ``width`` pixels: ``text`` itself if it takes one line.
+    ``width`` pixels: ``text`` itself if it fits, its last spaces counted, else its first line
+    without the spaces that end it.
     """
     layout = QTextLayout(text, font, device)
     layout.setTextOption(_wrapped(Qt.AlignmentFlag.AlignCenter))
@@ -96,9 +98,10 @@ def _first_line(text: str, font: QFont, width: float, device: QPaintDevice) -> s
     # Qt counts in UTF-16 units: a character beyond the basic plane (an emoji) takes two.
     units = text.encode("utf-16-le", "surrogatepass")
     end = 2 * (line.textStart() + line.textLength())
-    if end >= len(units):
+    if end >= len(units) and QFontMetricsF(font, device).horizontalAdvance(text) <= width:
         return text  # as it is: drawText centres a text of one line with its last spaces
-    # The spaces at the end of a line that wraps do not count.
+    # The spaces at the end of a line that wraps, or that go past the room, do not count: drawn
+    # without wrapping, they would move the line to the left and cut its first letters.
     return units[:end].decode("utf-16-le", "surrogatepass").rstrip(" ")
 
 
