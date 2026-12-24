@@ -18,7 +18,7 @@ from typing import NamedTuple
 from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.core import effects
-from bdstyler.core.thumbnail_area import label_font
+from bdstyler.core.thumbnail_area import label_font, one_line_label
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -190,7 +190,10 @@ def _button(button: Button, state: ButtonState, fonts: Path) -> _Painter:
         triangle = [(left, y - size / 2), (left, y + size / 2), (left + size, y)]
         painter.fill([triangle], RGBA(255, 255, 255, 210))
         content = content._replace(top=video.bottom + 4)
-    painter.text(content, button.label, label_font(button), style.text_color, 0.5, 0.5)
+    painter.text(
+        content, button.label, label_font(button), style.text_color, 0.5, 0.5,
+        one_line=one_line_label(button),
+    )  # fmt: skip
     return painter
 
 
@@ -314,16 +317,30 @@ class _Painter(Canvas):
             self.paste(layer.pixels, layer.width, left + layer.x, top + layer.y)
 
     def text(
-        self, area: _Area, text: str, font: FontStyle, color: str, across: float, down: float
+        self,
+        area: _Area,
+        text: str,
+        font: FontStyle,
+        color: str,
+        across: float,
+        down: float,
+        one_line: bool = False,
     ) -> None:
         """Lines of text as wide as the area; ``across`` and ``down``: the share of the free room
-        that stays at the left of each line, and above the first one.
+        that stays at the left of each line, and above the first one. ``one_line``: only the first
+        line.
         """
-        letters, box = self.letters(area, text, font, across, down)
+        letters, box = self.letters(area, text, font, across, down, one_line)
         self.fill(letters, RGBA.from_hex(color), box)
 
     def letters(
-        self, area: _Area, text: str, font: FontStyle, across: float, down: float
+        self,
+        area: _Area,
+        text: str,
+        font: FontStyle,
+        across: float,
+        down: float,
+        one_line: bool = False,
     ) -> tuple[list[Polygon], Box | None]:
         """The outlines of the letters of a text laid out in the area (see :meth:`text`), and the
         box that cuts them when they do not fit in it.
@@ -338,6 +355,8 @@ class _Painter(Canvas):
                     lines.append(piece)
                 else:
                     lines[-1] = longer
+        if one_line:
+            del lines[1:]
         ascent = face.ascent(font.size)
         height = ascent + face.descent(font.size)
         pitch = math.ceil(height)
