@@ -11,11 +11,10 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.0.4 — 2026-12-24
 
-The fixes of 2.1.3, and five more, for those who stay on 2.0: the line receives the fixes of the later
-versions until 2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). Four of the
-five are in the menu editor, where an element dragged right after a click was not saved. The project file
+The fixes of 2.1.3, 2.2.0 and 2.2.1, for those who stay on 2.0: the line receives the fixes of the later
+versions until 2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). The project file
 and the `.bdtemplate` file do not change.
 
 ### Fixed
@@ -27,33 +26,55 @@ and the `.bdtemplate` file do not change.
   Arm64 (Ubuntu 26.10, Fedora 43 and 44). If you made the `bdstyler-ffmpeg` folder to get around it, it is no
   longer needed: clear the field under **ffmpeg and ffprobe folder** in **File › Preferences**, then delete
   `bdstyler-ffmpeg` from your home folder.
-* **Videos added together are put in the order of their names whatever the accents** (a fix of 2.1.3). A
-  letter with an accent was sorted after all the others: `Été.mkv` came after `Zoo.mkv`, and `Épisode 2.mkv`
-  after `Making of.mkv`. This order decides which slot of a template each video fills, in the window and on
-  Android. The accents are now left aside; the Spanish `ñ` is still a letter of its own, after `n`.
-* **Key names and words corrected** (a fix of 2.1.3). A simulation calls the Home key by the name that is on
-  the keyboard, in French (**Début**, not “Origine”) and in Italian (**Home**, not “Inizio”). In Spanish, the
-  Page keys have one name everywhere, **RePág** and **AvPág**. Fifteen Spanish texts, seven of them on
-  Android, and three Italian ones now address the user as all the others do. Two words were wrong in Spanish,
-  and one in German.
-* **A drag right after a click** (to the system, a double click) moved the elements on the screen and saved
-  nothing: they were back where they had been at the next change, and the disc was made with them there. It
-  now moves them as any drag does, takes a guide lying over an element rather than the element, and no longer
-  opens a hidden pane on the right under the mouse: a double click now opens the properties when the button is
-  let go. Two quick **Ctrl**+clicks on an element are two clicks, one that adds it to the selection and one
-  that takes it out, instead of leaving nothing selected.
+* **Videos added together are put in the order of their names whatever the accents** (a fix of 2.1.3). A letter
+  with an accent was sorted after all the others: `Été.mkv` came after `Zoo.mkv`, and `Épisode 2.mkv` after
+  `Making of.mkv`. This order decides which slot of a template each video fills, in the window and on Android.
+  The accents are now left aside; the Spanish `ñ` is still a letter of its own, after `n`. A name with a
+  superscript digit between two numbers, such as `Film 2²3.mkv`, no longer stops the sort with an error (a fix
+  of 2.1.0).
+* **Key names and words corrected** (a fix of 2.1.3). A simulation calls the Home key by the name that is on the
+  keyboard, in French (**Début**, not “Origine”) and in Italian (**Home**, not “Inizio”). In Spanish, the Page
+  keys have one name everywhere, **RePág** and **AvPág**. Fifteen Spanish texts, seven of them on Android, and
+  three Italian ones now address the user as all the others do. Two words were wrong in Spanish, and one in
+  German.
+* **A drag right after a click** (to the system, a double click; a fix of 2.2.0) moved the elements on the
+  screen and saved nothing: they were back where they had been at the next change, and the disc was made with
+  them there. It now moves them as any drag does, takes a guide lying over an element rather than the element,
+  and no longer opens a hidden pane on the right under the mouse: a double click now opens the properties when
+  the button is let go. Two quick **Ctrl**+clicks on an element are two clicks, one that adds it to the
+  selection and one that takes it out, instead of leaving nothing selected.
 * **A selection drawn right after a click** on an empty spot selected nothing, and a drag with the middle button
-  right after a middle click did not pan the canvas. Both now do what they do after a pause; a quick second
-  middle click on an element no longer opens its properties.
-* **A click on a guide** could move it, by a pixel or a few or onto the grid, and added a step to undo: the
-  pixel of the screen under the mouse is often not the pixel of the menu where the guide is. It could even
-  remove a guide lying on the edge of the menu. A guide now stays where it is until the mouse moves.
-* **F5 pressed during a drag** left the drag to be saved when the button was let go, while the menu was being
-  simulated, at a place that was not shown. The simulation now gives the drag up, as **Esc** does.
-* **A picture whose path holds a null character no longer stops the drawing of a menu.**
-  Only a project file edited by hand can hold such a path. Drawing a menu with a picture of that path
-  stopped with an error (`ValueError: stat: embedded null character in path`); the picture is now treated as
-  a file that is missing.
+  right after a middle click did not pan the canvas (a fix of 2.2.0). Both now do what they do after a pause; a
+  quick second middle click on an element no longer opens its properties.
+* **A click on a guide** could move it (a fix of 2.2.0), by a pixel or a few or onto the grid, and added a step
+  to undo: the pixel of the screen under the mouse is often not the pixel of the menu where the guide is. It
+  could even remove a guide lying on the edge of the menu. A guide now stays where it is until the mouse moves.
+* **F5 pressed during a drag** left the drag to be saved when the button was let go (a fix of 2.2.0), while the
+  menu was being simulated, at a place that was not shown. The simulation now gives the drag up, as **Esc**
+  does.
+* **The label of a button that shows a video is no longer cut at the bottom** (a fix of 2.2.0, finished in
+  2.2.1). Under the box that stands for the video, a new button leaves 27 pixels for a line of 48, so the label
+  lost its bottom, in the editor and on the disc. Its letters are now as large as that room takes, the same in
+  the three states of the button; the font size kept in the project does not change, and other buttons are drawn
+  as before. Where that room is less than 1.6 times as high as the letters, a label too long for one line shows
+  its first line instead of two cut lines. A font with unusually tall lines, such as Comic Sans MS, can still
+  lose a few pixels. Compile again a disc that has such buttons.
+* **The grid shows through a clear background** (a fix of 2.2.1). A plain background that lets the editor show
+  through was weighed by its own color: a clear black one got white lines on the light canvas of the light
+  theme, and a clear white one black lines on the dark canvas, which could not be seen. The color is now weighed
+  as the editor shows it.
+* **The list of menus stays where you scrolled it** (a fix of 2.2.1). After a change of a setting of the disc or
+  of the main menu, after its undo, or after another menu was deleted from the list, the list jumped back to the
+  menu shown in the editor. It now scrolls only when another menu comes to the editor, or to keep the card of
+  that menu in view when the cards move under it (the panel resized, a menu deleted above it).
+* **A picture whose path holds a null character no longer stops the drawing of a menu** (a fix of 2.2.0). Only a
+  project file edited by hand can hold such a path. Drawing a menu with a picture of that path stopped with an
+  error (`ValueError: stat: embedded null character in path`); the picture is now treated as a file that is
+  missing.
+* **The foot of the settings of "Compile disc" shows** (a fix of 2.2.1). While a message about the disc folder
+  or the image was among the settings, their last pixels could be hidden with no bar to reach them (with the
+  fonts of Windows, the bottom of the "Draft mode" box): in a window as low as it goes, and at any height where
+  a long path made the settings scroll sideways.
 
 ## 2.0.3 — 2026-12-23
 
