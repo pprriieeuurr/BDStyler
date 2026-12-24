@@ -23,7 +23,7 @@ from bdstyler.models import (
     ShapeKind,
     TextElement,
 )
-from bdstyler.raster.menus import _background, draw_element
+from bdstyler.raster.menus import _background, draw_button, draw_element
 
 ANDROID_PYTHON = Path(__file__).resolve().parents[1] / "android" / "app" / "src" / "main" / "python"
 
@@ -109,6 +109,25 @@ def test_a_picture_has_a_new_name_when_what_it_shows_changes(preview: ModuleType
             setattr(other, field, value)
         assert preview.picture_key(other, ButtonState.NORMAL) != first
     assert preview.picture_key(ImageElement(), ButtonState.NORMAL) is None
+
+
+def test_a_video_button_has_a_new_name_when_the_letters_under_its_picture_change(
+    preview: ModuleType,
+) -> None:
+    """The letters under a picture are those that the widest border of the three states leaves:
+    the picture of the normal state changes with the border of the selected one, so its name too.
+    """
+    button = Button(label="Lire", rect=Rect(0, 0, 360, 120), thumbnail_title_id="film")
+    thick = copy.deepcopy(button)
+    thick.style.selected.border_width = 24
+
+    def drawn(element: Button) -> bytes:
+        return draw_button(element, ButtonState.NORMAL, preview.FONTS).premultiplied()
+
+    assert drawn(thick) != drawn(button)
+    assert preview.picture_key(thick, ButtonState.NORMAL) != preview.picture_key(
+        button, ButtonState.NORMAL
+    )
 
 
 def test_hidden_elements_and_pictures_of_files_are_not_drawn(preview: ModuleType) -> None:

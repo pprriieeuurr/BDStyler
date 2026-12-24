@@ -1,0 +1,150 @@
+"""The label of a button that shows a video, whole in the room that its picture leaves it.
+
+A button keeps the top 62 % of its content for the picture, and its label has what is left under
+it: 27 pixels in a new button, which is 90 pixels high, for letters of 40, whose line is 48. Both
+renderers, with and without Qt, draw the label in letters as large as that room takes, so that its
+bottom is not cut. What is compared is the rows that the label takes, not the pixels (Qt and the
+drawing without it do not write a text alike to the last level on every system): with those of the
+same label in a roomy button that shows no video, and from one renderer to the other.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from PySide6.QtGui import QImage
+
+from bdstyler.gui.menu_raster import render_button
+from bdstyler.models import Button, ButtonState, ButtonStyle, FontStyle, Rect, StateStyle
+from bdstyler.raster import menus
+from bdstyler.raster.canvas import Canvas
+
+#: A channel that differs from the button with no label by more than this is ink: the edge of a
+#: letter, which is half a tone, is not.
+INK = 60
+RENDERERS = ("Qt", "without Qt")
+#: A button that shows a video (width, height) and the size of the letters that its label is drawn
+#: in when its font says 40: the room is 38 % of the height less 8 pixels, less 4, and a line of
+#: letters is 1.2 times their size.
+SIZES = [
+    (360, 90, 22),  # a new button: 27 pixels of room
+    (360, 120, 32),
+    (480, 100, 25),
+    (620, 110, 28),
+    (200, 80, 19),
+    (360, 400, 40),  # high enough: the letters of the button
+]
+
+
+def as_image(canvas: Canvas) -> QImage:
+    width, height = canvas.width, canvas.height
+    return QImage(canvas.rgba(), width, height, 4 * width, QImage.Format.Format_RGBA8888).copy()
+
+
+def draw(button: Button, state: ButtonState, fonts: Path) -> dict[str, QImage]:
+    return {
+        "Qt": render_button(button, state),
+        "without Qt": as_image(menus.draw_button(button, state, fonts)),
+    }
+
+
+def rows_of_ink(with_label: QImage, without: QImage) -> tuple[int, int]:
+    """The first and the last row where a button differs from the same one with no label."""
+    a, b = (image.convertToFormat(QImage.Format.Format_RGBA8888) for image in (with_label, without))
+    assert a.size() == b.size()
+    stride = 4 * a.width()
+    one, two = bytes(a.constBits()), bytes(b.constBits())
+    rows = []
+    for row in range(a.height()):
+        start, end = row * stride, (row + 1) * stride
+        if max(abs(x - y) for x, y in zip(one[start:end], two[start:end], strict=True)) > INK:
+            rows.append(row)
+    assert rows, "no label was drawn"
+    return rows[0], rows[-1]
+
+
+def label_rows(
+    button: Button, fonts: Path, state: ButtonState = ButtonState.NORMAL
+) -> dict[str, tuple[int, int]]:
+    """The rows that the label takes, for each renderer."""
+    bare = replace(button, label="")
+    labelled, empty = draw(button, state, fonts), draw(bare, state, fonts)
+    return {name: rows_of_ink(labelled[name], empty[name]) for name in RENDERERS}
+
+
+def height_of(rows: tuple[int, int]) -> int:
+    return rows[1] - rows[0] + 1
+
+
+def video(width: int, height: int, label: str = "Chapitre 1") -> Button:
+    """A button that shows a video, with the letters of a new button (40 pixels)."""
+    return Button(
+        label=label,
+        rect=Rect(0, 0, width, height),
+        font=FontStyle(size=40, bold=True),
+        thumbnail_title_id="film",
+    )
+
+
+def roomy(button: Button, size: int) -> Button:
+    """The same button with no video, in letters of ``size`` pixels, high enough to cut nothing."""
+    return replace(
+        button,
+        rect=Rect(0, 0, button.rect.width, 4 * size + 64),
+        font=replace(button.font, size=size),
+        thumbnail_title_id=None,
+    )
+
+
+@pytest.mark.parametrize("label", ["Chapitre 1", "Lire", "Épilogue"])
+@pytest.mark.parametrize(("width", "height", "size"), SIZES)
+def test_the_label_under_a_picture_is_whole(
+    width: int, height: int, size: int, label: str, fonts: Path
+) -> None:
+    button = video(width, height, label)
+    found, wanted = label_rows(button, fonts), label_rows(roomy(button, size), fonts)
+    for name in RENDERERS:
+        assert abs(height_of(found[name]) - height_of(wanted[name])) <= 1, (
+            name,
+            found[name],
+            wanted[name],
+        )
+    assert button.font.size == 40  # the font of the button is left as it is
+
+
+@pytest.mark.parametrize(("width", "height"), [(width, height) for width, height, _ in SIZES])
+def test_both_renderers_put_the_label_on_the_same_rows(
+    width: int, height: int, fonts: Path
+) -> None:
+    rows = label_rows(video(width, height), fonts)
+    (qt_first, qt_last), (other_first, other_last) = rows["Qt"], rows["without Qt"]
+    assert abs(qt_first - other_first) <= 2 and abs(qt_last - other_last) <= 2, rows
+
+
+def test_the_widest_border_of_the_three_states_decides_the_letters_of_all(fonts: Path) -> None:
+    # The selected state has a border of 24 pixels: its label has 31 pixels, which take letters of
+    # 25, and the two other states, that have more room, are drawn in the same letters.
+    button = video(360, 120)
+    button.style = ButtonStyle(
+        selected=StateStyle(fill="#2563EBE6", border_color="#FBBF24FF", border_width=24)
+    )
+    for state in ButtonState:
+        found = label_rows(button, fonts, state)
+        wanted = label_rows(roomy(button, 25), fonts, state)
+        for name in RENDERERS:
+            assert abs(height_of(found[name]) - height_of(wanted[name])) <= 1, (
+                state,
+                name,
+                found[name],
+                wanted[name],
+            )
+
+
+def test_a_button_that_shows_no_video_keeps_its_letters(fonts: Path) -> None:
+    # The same button without a video, 360 x 90, draws its 40 pixels: the rule is for a label that
+    # has only what a picture leaves it.
+    plain = Button(label="Chapitre 1", font=FontStyle(size=40, bold=True))
+    for name, rows in label_rows(plain, fonts).items():
+        assert height_of(rows) > height_of(label_rows(video(360, 90), fonts)[name]) + 10, name
