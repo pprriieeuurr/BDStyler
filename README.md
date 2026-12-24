@@ -16,7 +16,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.3.0.** New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
+> **Version 2.4.0rc1.** A release candidate of 2.4, made for a Polish speaker to check the new
+> **Polish translation** of the interface: it was drafted with an AI assistant and **no native speaker has
+> checked it yet**. Apart from Polish, three fixes for the letter ł and Polish subtitle files, it is 2.3.0,
+> the latest stable version. This pre-release is not what the link above leads to: its page is
+> [2.4.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.4.0rc1).
+> New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
 > **reordered** ([issue 38](https://github.com/pprriieeuurr/BDStyler/issues/38)), **selecting** several items
 > works as one would expect ([issue 39](https://github.com/pprriieeuurr/BDStyler/issues/39)), and a button takes
 > one of fifteen **shapes** ([issue 40](https://github.com/pprriieeuurr/BDStyler/issues/40)).

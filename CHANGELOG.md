@@ -11,6 +11,31 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.4.0rc1 — 2026-12-24
+
+**Polish**, for a Polish speaker to check the translation before the stable version. The interface of the
+computer and of the Android application, the Windows installer and the file types of Windows and Linux speak
+Polish. Apart from that and the fixes below, this is 2.3.0: the project file and the `.bdtemplate` file are
+the same.
+
+### Added
+
+* **Polish interface** (Polski): chosen by itself on a system set to Polish, or in the Preferences
+  (**File → Preferences**, then restart BDStyler). The Android application follows the language of the
+  phone. The Windows installer, the file types and the application menu of Linux are in Polish too.
+* The translation was drafted with an AI assistant and checked by the tests and by a second reading, **not
+  yet by a Polish speaker**: corrections are welcome. The user guide and the website are not translated
+  into Polish.
+
+### Fixed
+
+* Text with the Polish letter **ł**: the search of the commands now finds it when **l** is typed, the
+  volume name of a disc keeps it as **L** instead of dropping it, and videos put into the slots of a
+  template are ordered with **Ł** right after **L**, as in Polish.
+* **Polish subtitle files** that are not in UTF-8 (Windows-1250 or ISO 8859-2, common for older files) are
+  read correctly for a track set to Polish, instead of showing wrong letters on the disc. A file whose name
+  says `polski` is now set to Polish by itself, as `pl` and `polish` already were.
+
 ## 2.3.0 — 2026-12-24
 
 **2.3.0 has no pop-up menu either.** The release candidate
