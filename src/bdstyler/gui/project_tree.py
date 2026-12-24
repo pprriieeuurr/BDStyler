@@ -70,15 +70,25 @@ class ProjectTree(QTreeWidget):
         try:
             current = self._kind_and_id(self.currentItem())
             scrolled = self.verticalScrollBar().value()
+            closed = [self._kind_and_id(root) for root in self._roots() if not root.isExpanded()]
             self._fill()
             if current != ("", ""):
                 self._select(current)
+            # A heading that had been closed stays closed: the place kept below counts its rows out.
+            for root in self._roots():
+                if self._kind_and_id(root) in closed:
+                    root.setExpanded(False)
         finally:
             blocker.unblock()
         # The tree shows what it showed, not its current item, which was scrolled to just above.
         # The scroll bar knows its range once the items are laid out.
         self.doItemsLayout()
         self.verticalScrollBar().setValue(scrolled)
+
+    def _roots(self) -> list[QTreeWidgetItem]:
+        """The headings of the tree, Titles and Menus."""
+        roots = (self.topLevelItem(row) for row in range(self.topLevelItemCount()))
+        return [root for root in roots if root is not None]
 
     def _select(self, wanted: tuple[str, str]) -> None:
         for top in range(self.topLevelItemCount()):

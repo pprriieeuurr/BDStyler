@@ -367,6 +367,32 @@ class TestMenusAndTabs:
         QApplication.processEvents()
         assert bar.value() == scrolled
 
+    def test_a_closed_heading_of_the_tree_stays_closed(self, window: MainWindow) -> None:
+        """Making the tree again opened a heading that had been closed, and the place kept with it
+        closed then showed another part of the tree: the menu chosen was lost from view.
+        """
+        for number in range(30):
+            window.document.apply_insert_title(Title(name=f"Épisode {number}"))
+        for number in range(40):
+            window.document.apply_insert_menu(Menu(name=f"Page {number}"))
+        tree = window._tree
+        QApplication.processEvents()
+        titles = tree.topLevelItem(0)
+        titles.setExpanded(False)
+        menus = tree.topLevelItem(1)
+        chosen = menus.child(menus.childCount() - 1)
+        tree.setCurrentItem(chosen)
+        QApplication.processEvents()
+        bar = tree.verticalScrollBar()
+        scrolled = bar.value()
+        assert scrolled > 0 and tree.viewport().rect().contains(tree.visualItemRect(chosen))
+        window.document.apply_menu_field(window.document.project.menus[-1].id, "name", "Fin")
+        QApplication.processEvents()
+        assert not tree.topLevelItem(0).isExpanded() and tree.topLevelItem(1).isExpanded()
+        assert bar.value() == scrolled
+        current = tree.currentItem()
+        assert current is not None and tree.viewport().rect().contains(tree.visualItemRect(current))
+
     def test_tree_double_click_opens_menu(self, window: MainWindow) -> None:
         second = window.document.project.menus[1]
         window._tree.menuActivated.emit(second.id)
