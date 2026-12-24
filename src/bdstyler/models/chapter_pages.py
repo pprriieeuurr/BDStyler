@@ -3,10 +3,11 @@
 A menu generated from the chapters of a title (:mod:`bdstyler.core.chapter_menus`) carries a
 :class:`ChapterPages` on :attr:`Menu.chapter_pages <bdstyler.models.menu.Menu.chapter_pages>`: the
 title whose chapters it lists and the grid it was laid out in. The *pages of a title* are the
-menus that carry the mark of that title, in the order of the project; an update walks them to
-bring them up to date, and the check of the project (``menu.chapters_stale``) says when they are
-not. Both are in :mod:`bdstyler.models`, which the core imports and which imports no core, so the
-mark, the role of a button and the text of a label are here and not with the generator.
+menus that carry the mark of that title; an update walks them in the order of the chapters that
+they play (:func:`reading_order`), wherever the list of menus puts them, to bring them up to
+date, and the check of the project (``menu.chapters_stale``) says when they are not. Both are in
+:mod:`bdstyler.models`, which the core imports and which imports no core, so the mark, the role
+of a button and the text of a label are here and not with the generator.
 
 The generated buttons carry no flag: a button is recognised by what it does (its *role*). The only
 action of a button of such a page is the playing of a chapter of the title (:attr:`Role.CHAPTER`),
@@ -55,6 +56,7 @@ __all__ = [
     "label_matches",
     "needs_from_start",
     "pages_of",
+    "reading_order",
     "staleness",
 ]
 
@@ -111,7 +113,7 @@ def button_role(project: Project, menu: Menu, button: Button) -> tuple[Role, int
     that is none of the generated ones (more than one action, or another kind of action).
 
     A jump to a menu is :attr:`Role.PREVIOUS` or :attr:`Role.NEXT` when it aims at another page
-    of the same set, before or after this one (:func:`_comes_before`); at anything else that
+    of the same set, before or after this one in :func:`reading_order`; at anything else that
     exists (a jump without a target, which is the main menu, a menu of the user's, this very
     page) it is :attr:`Role.BACK`.
     A jump to a menu that is not in the project any more (a page deleted by hand) is told by where
@@ -131,7 +133,7 @@ def button_role(project: Project, menu: Menu, button: Button) -> tuple[Role, int
         pages = pages_of(project, marker.title_id)
         order = [page.id for page in pages]
         if menu.id in order and action.menu_id in order and action.menu_id != menu.id:
-            earlier = _comes_before(pages[order.index(action.menu_id)], menu, order)
+            earlier = _comes_before(pages[order.index(action.menu_id)], menu, pages)
             return (Role.PREVIOUS if earlier else Role.NEXT), None
         if action.menu_id is not None and project.get_menu(action.menu_id) is None:
             return _gone_link(menu, button), None
@@ -139,16 +141,32 @@ def button_role(project: Project, menu: Menu, button: Button) -> tuple[Role, int
     return None
 
 
-def _comes_before(page: Menu, other: Menu, order: list[str]) -> bool:
-    """Whether ``page`` comes before ``other``, two pages of one set, as far as a link between
-    them says: whether it plays earlier chapters, which is what the link was made for, even when
-    the menus of the project were put in another order since (the update then aims it where its
-    button says); else, ``order`` (the pages of the set in the order of the project).
+def _comes_before(page: Menu, other: Menu, pages: list[Menu]) -> bool:
+    """Whether ``page`` comes before ``other`` in :func:`reading_order` (``pages``: the pages of
+    their set, in the order of the project), without putting them all in order when the chapters
+    of the two tell it (which is what every check of the project asks, page after page).
     """
     first, second = _middle_chapter(page), _middle_chapter(other)
     if first is not None and second is not None and first != second:
         return first < second
+    order = [p.id for p in reading_order(pages)]
     return order.index(page.id) < order.index(other.id)
+
+
+def reading_order(pages: list[Menu]) -> list[Menu]:
+    """``pages``, the pages of one set in the order of the project, in the order of the chapters
+    that they play: the order in which they were made and in which the links "Précédent" and
+    "Suivant" lead from one to the next, however the menus were moved in the list since. A page
+    without a chapter button stays after the page that is before it in the project; pages that
+    play the same chapters keep the order of the project.
+    """
+    keys: list[int] = []
+    last = -1
+    for page in pages:
+        middle = _middle_chapter(page)
+        last = last if middle is None else middle
+        keys.append(last)
+    return [page for _, page in sorted(zip(keys, pages, strict=True), key=lambda pair: pair[0])]
 
 
 def _middle_chapter(page: Menu) -> int | None:

@@ -389,7 +389,9 @@ generator would lay them out now, kept to the generated buttons:
 
 * the *n*-th generated button of a page is the *n*-th cell of the grid that page was made in (the grid is in the
   mark): it gets that cell's action, place and, when the name of its chapter changed, label;
-* pages are added after the last one, or taken away from the end, and the links between them are made again;
+* pages are added after the last one, or taken away from the end, and the links between them are made again; the
+  pages are taken in the order of the chapters they play, so that moving them in the list of menus changes neither
+  what each one lists nor where its links lead;
 * **what stays as it is**: the decorations, the texts and the heading, the background, the music, the guides, the
   name of every page, the buttons you made, the button that goes back (its target is the choice of whoever generated
   the pages, so an update never rewrites it) and the look of every button that stays;

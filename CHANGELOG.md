@@ -28,8 +28,8 @@ warning of the [README](README.md)).
   **Ctrl** with an arrow just after a click on the menu in the list. The main menu stays the same and each
   button leads where it did, and one **Undo** puts the menus back. On the disc, the main menu comes first,
   then the others in their new order. In a project made from a template, the color schemes keep working. The
-  pages of a chapter menu can be moved too: an update of the chapter menu then shares the chapters out among
-  them in their new order, and their **Previous** and **Next** buttons follow.
+  pages of a chapter menu can be moved too: each keeps its chapters, and an update of the chapter menu takes
+  them in the order of their chapters, not of the list, so that **Previous** and **Next** lead where they did.
 * **A shape for each button** ([issue 40](https://github.com/pprriieeuurr/BDStyler/issues/40)). **Shape**, at
   the top of the look of a button (**Style** tab), makes it one of the fifteen shapes of the decorations
   (ellipse, star, heart, arrow, speech bubble…), the same in its three states. Its fill, its border, its
