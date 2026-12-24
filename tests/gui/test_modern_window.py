@@ -508,6 +508,54 @@ class TestPanes:
         assert film not in window.document.project.titles
         assert not window.act_title_delete.isEnabled()
 
+    @pytest.mark.parametrize("name", ["menu_list", "video_list"])
+    def test_delete_in_a_list_without_a_current_item_leaves_the_menu_alone(
+        self, window: ModernWindow, name: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Del is also the command that removes the selected elements of the menu: typed in a
+        list of the pane it stays with the list, which does nothing without a current item.
+        """
+        monkeypatch.setattr(
+            main_window_module.QMessageBox, "question", lambda *args: pytest.fail("asked")
+        )
+        view = getattr(window._navigation, name)
+        scene = window.current_scene()
+        assert scene is not None
+        window.activateWindow()
+        view.setFocus()
+        QApplication.processEvents()
+        view.setCurrentRow(-1)  # after the focus, which would make the first item current
+        scene.select_ids(["btn-extras"])
+        assert QApplication.focusWidget() is view and not view.current_id()
+        QTest.keyClick(view, Qt.Key.Key_Delete)
+        QApplication.processEvents()
+        menu = scene.menu()
+        assert menu is not None and menu.get_element("btn-extras") is not None
+
+    def test_a_second_delete_in_the_list_of_titles_leaves_the_menu_alone(
+        self, window: ModernWindow
+    ) -> None:
+        """After a deletion no title is current, and the next Del deleted what was selected in
+        the menu.
+        """
+        videos = window._navigation.video_list
+        scene = window.current_scene()
+        assert scene is not None
+        window.activateWindow()
+        videos.setCurrentRow(0)
+        videos.setFocus()
+        QApplication.processEvents()
+        scene.select_ids(["btn-extras"])
+        assert QApplication.focusWidget() is videos and videos.current_id()
+        QTest.keyClick(videos, Qt.Key.Key_Delete)  # the title
+        QApplication.processEvents()
+        assert len(window.document.project.titles) == 1 and not videos.current_id()
+        QTest.keyClick(videos, Qt.Key.Key_Delete)
+        QApplication.processEvents()
+        assert len(window.document.project.titles) == 1
+        menu = scene.menu()
+        assert menu is not None and menu.get_element("btn-extras") is not None
+
     def test_the_sound_of_a_track_is_chosen_in_the_panel_of_the_window_with_one_undo_step(
         self,
         window: ModernWindow,
