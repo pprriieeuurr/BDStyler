@@ -11,7 +11,7 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.2.2 — 2026-12-24
 
 One fix of 2.3.0. The project file and the `.bdtemplate` file do not change.
 
