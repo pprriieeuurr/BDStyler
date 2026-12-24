@@ -745,16 +745,17 @@ def _came_as(name: str, received: str) -> bool:
 
 
 def _fingerprint(path: Path) -> tuple[object, ...]:
-    """What makes two template files hold the same template, whatever its name: their JSON but
-    the name and the version that wrote it, and the size and checksum of each file.
+    """What makes two template files hold the same template, whatever its name and the version
+    that wrote it: the project that they hold, and the size and checksum of each file.
+
+    The project is the one that this version reads: the file of an earlier version, which says
+    less (or another schema), is the same template as the copy that this version made of it.
     """
     with _opened(path) as archive:
-        data = json.loads(archive.read(JSON_NAME).decode("utf-8-sig"))
-        data.pop("app_version", None)
-        data.pop("name", None)
+        project = _content(archive).project
         files = sorted(
             (info.filename, info.file_size, info.CRC)
             for info in archive.infolist()
             if info.filename != JSON_NAME
         )
-    return (json.dumps(data, sort_keys=True), tuple(files))
+    return (json.dumps(to_jsonable(project), sort_keys=True), tuple(files))
