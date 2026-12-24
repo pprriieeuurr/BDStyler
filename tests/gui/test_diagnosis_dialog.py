@@ -94,6 +94,22 @@ class TestTheDisc:
         dialog.start()  # nothing to read
         assert dialog.found is None and not dialog.verdict_label.isVisible()
 
+    def test_the_words_before_the_first_diagnosis_are_wrapped(
+        self, make_dialog: Callable[..., DiagnosisDialog]
+    ) -> None:
+        """They are longer than a line of the report, which cut them after the first one."""
+        view = make_dialog().report_view
+        metrics = view.fontMetrics()
+        assert metrics.horizontalAdvance(view.placeholderText()) > view.viewport().width()
+        image = view.viewport().grab().toImage()
+        paper = image.pixelColor(image.width() - 1, image.height() - 1)
+        second_line = int(view.document().documentMargin()) + metrics.lineSpacing()
+        assert any(
+            image.pixelColor(x, y) != paper
+            for y in range(second_line + 1, second_line + metrics.lineSpacing())
+            for x in range(image.width())
+        ), "nothing is drawn on a second line"
+
     def test_the_browse_buttons_fill_the_field(
         self, make_dialog: Callable[..., DiagnosisDialog], tmp_path: Path
     ) -> None:
