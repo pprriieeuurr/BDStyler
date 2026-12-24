@@ -16,7 +16,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.2.0.** New since 2.1: a button can show a **picture** instead of its rounded box, one for its
+> **Version 2.2.1.** New since 2.1: a button can show a **picture** instead of its rounded box, one for its
 > three states or one for each ([issue 18](https://github.com/pprriieeuurr/BDStyler/issues/18)); a button
 > that shows a title can show a **frame of its video** (**experimental**,
 > [issue 1](https://github.com/pprriieeuurr/BDStyler/issues/1)); and the **pages of the chapter menu** of a

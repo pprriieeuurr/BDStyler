@@ -117,7 +117,7 @@ several places, by several buttons for instance, is stored once.
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "2.2.0",
+  "app_version": "2.2.1",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
   "schema_version": 9,

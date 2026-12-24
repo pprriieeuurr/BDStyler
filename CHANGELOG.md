@@ -11,6 +11,35 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.2.1 — 2026-12-24
+
+Fixes of the editor, of the window and of the labels under videos. The project file and the `.bdtemplate`
+file do not change.
+
+### Fixed
+
+* **A label under a video keeps its words** (a fix of 2.2.0). Where 2.2.0 draws one line of a label, it could
+  lose words: a label that starts with a line break was not drawn (nor, by the Android application, one that
+  starts with a space before a word too long for the line), a tab hid its end in the editor and on the disc, and
+  a carriage return, a soft hyphen or the rounding of a width brought back two cut lines. It now shows its first
+  line, and a byte order mark before a label no longer costs it its last letter. Letters chosen small enough to
+  fit under the picture still wrapped onto two cut lines, as in 2.1: where the room under the picture is less
+  than 1.6 times as high as the letters, the label now takes one line too. Above that, two lines are drawn as
+  before: they can still be cut at the top and the bottom, losing accents or the tails of their letters, more
+  with a tall font such as Segoe UI. Compile again a disc that has such buttons.
+* **The grid shows through a clear background**. A plain background that lets the editor show through was
+  weighed by its own color: a clear black one got white lines on the light canvas of the light theme, and a
+  clear white one black lines on the dark canvas, which could not be seen. The color is now weighed as the
+  editor shows it.
+* **The list of menus stays where you scrolled it**. After a change of a setting of the disc or of the main
+  menu, after its undo, or after another menu was deleted from the list, the list jumped back to the menu shown
+  in the editor. It now scrolls only when another menu comes to the editor, or to keep the card of that menu in
+  view when the cards move under it (the panel resized, a menu deleted above it).
+* **The foot of the settings of "Compile disc" shows**. While a message about the disc folder or the image was
+  among the settings, their last pixels could be hidden with no bar to reach them (with the fonts of Windows,
+  the bottom of the "Draft mode" box): in a window as low as it goes, and at any height where a long path made
+  the settings scroll sideways.
+
 ## 2.2.0 — 2026-12-24
 
 **Before you install: 2.2.0 has no pop-up menu.** The release candidate
