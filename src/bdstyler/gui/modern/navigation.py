@@ -125,12 +125,12 @@ class _ProjectList(QListWidget):
 
     def event(self, event: QEvent) -> bool:
         # Del is also the shortcut that removes the selected elements: in this list, it means
-        # the item of the list.
+        # the item of the list, and nothing when there is none (after a deletion no item is
+        # current): a second press must not remove what is selected in the menu instead.
         if (
             event.type() == QEvent.Type.ShortcutOverride
             and isinstance(event, QKeyEvent)
             and event.key() in (Qt.Key.Key_Delete, Qt.Key.Key_Backspace)
-            and self.current_id()
         ):
             event.accept()
             return True
