@@ -52,6 +52,12 @@ def draw(button: Button, state: ButtonState, fonts: Path) -> dict[str, QImage]:
 
 def rows_of_ink(with_label: QImage, without: QImage) -> tuple[int, int]:
     """The first and the last row where a button differs from the same one with no label."""
+    rows = ink_rows(with_label, without)
+    return rows[0], rows[-1]
+
+
+def ink_rows(with_label: QImage, without: QImage) -> list[int]:
+    """The rows where the two differ."""
     a, b = (image.convertToFormat(QImage.Format.Format_RGBA8888) for image in (with_label, without))
     assert a.size() == b.size()
     stride = 4 * a.width()
@@ -62,7 +68,7 @@ def rows_of_ink(with_label: QImage, without: QImage) -> tuple[int, int]:
         if max(abs(x - y) for x, y in zip(one[start:end], two[start:end], strict=True)) > INK:
             rows.append(row)
     assert rows, "no label was drawn"
-    return rows[0], rows[-1]
+    return rows
 
 
 def label_rows(
@@ -168,6 +174,64 @@ def test_a_label_too_long_for_one_line_shows_its_first_line_whole(label: str, fo
     ]
     for name in RENDERERS:
         assert any(picture[name] == drawn[name] for picture in pictures), name
+
+
+@pytest.mark.parametrize(
+    ("label", "shown"),
+    [
+        ("\nRemerciements", "Remerciements"),  # a line break pasted at the start
+        ("\r\nVacances", "Vacances"),
+        (" Supercalifragilisticexpialidocious", "Supercalifragilisticexpialidocious"),
+        ("Chapitre 1\tLa grande baignade", "Chapitre 1 La grande baignade"),
+        ("Le\rgrand départ pour les vacances", "Le grand départ pour les vacances"),
+        ("Le grand départ\xad pour les vacances", "Le grand départ pour les vacances"),
+        ("Vacances\u2028à la mer", "Vacances"),
+    ],
+)
+def test_a_break_or_a_tab_loses_no_word_of_the_line(label: str, shown: str, fonts: Path) -> None:
+    for width in (103, 183, 185, 360):
+        found = draw(video(width, 90, label), ButtonState.NORMAL, fonts)
+        wanted = draw(video(width, 90, shown), ButtonState.NORMAL, fonts)
+        for name in RENDERERS:
+            assert found[name] == wanted[name], (name, width)
+
+
+@pytest.mark.parametrize("size", [20, 22])
+def test_letters_that_leave_no_room_for_two_lines_take_one(size: int, fonts: Path) -> None:
+    # 27 pixels of room in a new button: letters of 22 chosen for it are drawn as they are, and
+    # the two lines of a label that wraps would each show half of theirs.
+    label = "Le grand départ pour les vacances à la mer"
+    chosen = FontStyle(size=size, bold=True)
+    drawn = draw(replace(video(360, 90, label), font=chosen), ButtonState.NORMAL, fonts)
+    words = label.split(" ")
+    pictures = [
+        draw(
+            replace(video(360, 90, " ".join(words[:count])), font=chosen), ButtonState.NORMAL, fonts
+        )
+        for count in range(1, len(words))
+    ]
+    for name in RENDERERS:
+        assert any(picture[name] == drawn[name] for picture in pictures), name
+
+
+def test_a_label_still_wraps_where_the_room_holds_two_lines(fonts: Path) -> None:
+    # 360 x 200 leaves 69 pixels: two lines of letters of 22
+    label = "Le grand départ pour les vacances à la mer"
+    button = replace(video(360, 200, label), font=FontStyle(size=22, bold=True))
+    for name, rows in label_rows(button, fonts).items():
+        assert height_of(rows) > 1.5 * 22, (name, rows)
+
+
+def test_the_line_that_qt_measured_is_not_wrapped_again(fonts: Path) -> None:
+    # where drawText rounds a width otherwise than the measure does, the line was wrapped once
+    # more and two half lines came back, with blank rows between them
+    label = "Mariage en an verano A Le nozze Bretagne Marie"
+    for width in range(180, 361):
+        button = video(width, 90, label)
+        found = draw(button, ButtonState.NORMAL, fonts)["Qt"]
+        bare = draw(replace(button, label=""), ButtonState.NORMAL, fonts)["Qt"]
+        rows = ink_rows(found, bare)
+        assert rows == list(range(rows[0], rows[-1] + 1)), (width, rows)
 
 
 def test_a_button_that_shows_no_video_keeps_its_letters(fonts: Path) -> None:
