@@ -22,7 +22,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPixmap, QResizeEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QFrame,
@@ -123,6 +123,40 @@ class _ProjectList(QListWidget):
         """
         self.doItemsLayout()
         self.verticalScrollBar().setValue(value)
+
+    def seen(self, height: int | None = None) -> int:
+        """How much of the current item is in view: 2 all of it, 1 a part, 0 none, or no current
+        item. ``height``: that of the view, before it was resized.
+        """
+        item: QListWidgetItem | None = self.currentItem()
+        if item is None:
+            return 0
+        area = self.visualItemRect(item)
+        bottom = self.viewport().height() if height is None else height
+        if area.top() >= 0 and area.bottom() < bottom:
+            return 2
+        return 1 if area.bottom() >= 0 and area.top() < bottom else 0
+
+    def keep_seen(self, seen: int) -> None:
+        """Scrolls to the current item when a change of the list took it out of view: one that was
+        seen whole is seen whole again, and one that was seen in part is seen again.
+        """
+        item: QListWidgetItem | None = self.currentItem()
+        if item is not None and seen > self.seen():
+            self.scrollToItem(item)
+
+    def doItemsLayout(self) -> None:
+        # The items move when the list is laid out again, as when the panel is widened and more
+        # cards fit in a row: the current one stays in view if it was.
+        seen = self.seen()
+        super().doItemsLayout()
+        self.keep_seen(seen)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        # a view made lower would leave the current item under its bottom edge
+        seen = self.seen(event.oldSize().height()) if event.oldSize().isValid() else 0
+        super().resizeEvent(event)
+        self.keep_seen(seen)
 
     def event(self, event: QEvent) -> bool:
         # Del is also the shortcut that removes the selected elements: in this list, it means
@@ -453,6 +487,7 @@ class NavigationPane(QFrame):
     def _rebuild_menus(self, *_args: object) -> None:
         current = self.menu_list.current_id()
         scrolled = self.menu_list.verticalScrollBar().value()
+        seen = self.menu_list.seen()
         blocker = QSignalBlocker(self.menu_list)
         try:
             self.menu_list.clear()
@@ -470,6 +505,8 @@ class NavigationPane(QFrame):
         finally:
             blocker.unblock()
         self.menu_list.scroll_back(scrolled)
+        # A menu removed above the current one moves it: one that was in view stays so.
+        self.menu_list.keep_seen(seen)
         self._changed.clear()
 
     def _on_menu_changed(self, menu_id: str) -> None:
