@@ -182,11 +182,12 @@ them smaller**, at the largest size whose line fits. A line is taken to be 1.2 t
 than the 1.12 to 1.16 of the usual fonts, because nothing measures a font there: the 40 pixels of the letters of
 a new button become 22. The font of the button is not changed (its letters are drawn again when the button is
 taller or shows no video), both renderers and the three states get the same size, and only the height is looked
-at: a label that is too wide wraps, as in any button, except where the room is less than 1.85 times as high as
+at: a label that is too wide wraps, as in any button, except where the room is less than 1.6 times as high as
 the letters are large, as it always is for letters drawn smaller. Two lines would each show only a part of their
 letters there, and both renderers draw the first line of the label that says something, its tabs as spaces
-(`one_line_label`, `one_line_text`; the generated chapter menus elide theirs). `label_font` in
-`core/thumbnail_area.py` is the one place that says the size. The chapter menus that BDStyler
+(`one_line_label`, `one_line_text`; the generated chapter menus elide theirs). Above that, two lines are drawn,
+cut at the top and the bottom until the room is about 2.25 times the letters with Arial and 2.7 with Segoe UI.
+`label_font` in `core/thumbnail_area.py` is the one place that says the size. The chapter menus that BDStyler
 generates choose their sizes by the same rule, so at 1080 nothing is reduced; at 720 the scaling rounds the size
 and the room each by itself, which can leave the size up to two pixels above what the room takes, and the
 renderers draw those that much smaller.

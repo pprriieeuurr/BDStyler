@@ -220,9 +220,11 @@ class TestTheLabelIsWhole:
         for name in RENDERERS:
             assert height_of(rows[name]) > 1.5 * 22, (name, rows[name])
 
-    def test_two_lines_that_show_whole_are_both_drawn(self, fonts: Path) -> None:
-        # 360 x 220 leaves 77 pixels for letters of 40: two lines of them show, as in 2.2.0
-        rows = label_rows(video(360, 220, "Chapitre 1\nLa mer"), fonts)
+    @pytest.mark.parametrize("height", [200, 220])
+    def test_two_lines_that_can_be_read_are_both_drawn(self, height: int, fonts: Path) -> None:
+        # 360 x 200 leaves 69 pixels for letters of 40, 220 leaves 77: two lines of them are
+        # drawn, as in 2.2.0, cut at their edges or whole
+        rows = label_rows(video(360, height, "Chapitre 1\nLa mer"), fonts)
         for name in RENDERERS:
             assert height_of(rows[name]) > 1.5 * 40, (name, rows[name])
 
