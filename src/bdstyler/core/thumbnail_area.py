@@ -276,7 +276,7 @@ def _with_room_for_the_label(layout: ThumbnailLayout, button: Button) -> Thumbna
     take the label across a flat edge of the shape (:data:`_FLAT_FOOT`), the picture is made lower
     first.
     """
-    if not button.label.strip():
+    if not one_line_text(button.label):  # nothing that shows: no room to take
         return layout
     padding, height = _padding(button.style), button.rect.height
     width = max(button.rect.width - 2 * padding, 1.0)

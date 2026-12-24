@@ -98,6 +98,15 @@ def test_a_shape_never_leaves_the_label_less_room_than_a_rectangle(
 
 
 @pytest.mark.parametrize("shape", OTHER_SHAPES)
+@pytest.mark.parametrize("label", ["\u200b", "\ufeff\n \xad", "\u2060"])
+def test_a_label_that_shows_nothing_takes_no_room_in_a_shape(shape: ShapeKind, label: str) -> None:
+    for size in [(360, 90), (360, 240), *SIZES]:
+        for border in BORDERS:
+            button = shaped(shape, size, border, label)
+            assert layout_of(button) == layout_of(shaped(shape, size, border, ""))
+
+
+@pytest.mark.parametrize("shape", OTHER_SHAPES)
 def test_a_long_label_in_smaller_letters_takes_no_more_room_than_a_short_one(
     shape: ShapeKind,
 ) -> None:
