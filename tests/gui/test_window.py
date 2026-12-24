@@ -1075,6 +1075,55 @@ class TestPanels:
         window.delete_menu(ids[2])
         assert in_view(menus, current)
 
+    def test_a_current_card_seen_in_part_is_still_seen_after_a_deletion_above(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        for number in range(20):
+            sample_project.add_menu(Menu(name=f"Bonus {number}"))
+        window = make_window(sample_project)
+        menus = window._navigation.menu_list
+        bar = menus.verticalScrollBar()
+        ids = [menu.id for menu in window.document.project.menus]
+        current = next(
+            i for i in ids[8:] if card_area(menus, i).left() == card_area(menus, ids[0]).left()
+        )
+        window.open_menu(current)
+        area = card_area(menus, current)
+        bar.setValue(bar.value() + area.top() + area.height() * 2 // 3)  # its bottom third
+        window.delete_menu(ids[2])
+        area = card_area(menus, current)
+        assert area.bottom() > 0 and area.top() < menus.viewport().height()
+
+    def test_the_current_card_stays_in_view_when_the_panel_changes_size(
+        self, qapp: QApplication, sample_project: Project
+    ) -> None:
+        for number in range(22):
+            sample_project.add_menu(Menu(name=f"Bonus {number}"))
+        window = make_window(sample_project)
+        menus = window._navigation.menu_list
+        bar = menus.verticalScrollBar()
+        current = window.document.project.menus[8].id
+        window.open_menu(current)
+        bar.setValue(bar.value() + card_area(menus, current).top())
+        assert card_area(menus, current).top() == 0
+        width = menus.viewport().width()
+        sizes = window._splitter.sizes()
+        window._splitter.setSizes([sizes[0] + 150, sizes[1] - 150, sizes[2]])
+        QTest.qWait(300)  # the cards are laid out again a moment after the panel
+        assert menus.viewport().width() > width + 100, "the panel was not widened"
+        assert in_view(menus, current)
+        # the section of the menus made lower
+        bar.setValue(
+            bar.value() + card_area(menus, current).bottom() + 1 - menus.viewport().height()
+        )
+        assert in_view(menus, current)
+        height = menus.viewport().height()
+        whole = window._navigation.splitter.sizes()
+        window._navigation.splitter.setSizes([80, sum(whole) - 80 - whole[2], whole[2]])
+        QTest.qWait(300)
+        assert menus.viewport().height() < height, "the menus were not made lower"
+        assert in_view(menus, current) or card_area(menus, current).top() == 0
+
     def test_the_navigation_tab_computes_the_navigation(self, window: MainWindow) -> None:
         menu = window.document.project.menus[0]
         play = menu.get_button("btn-play")
