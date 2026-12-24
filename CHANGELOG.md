@@ -11,7 +11,10 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## 2.0.4 — 2026-12-24
+## 2.0.5 — 2026-12-24
+
+2.0.4 was tagged but never published: a test of its own run failed, on Windows with Python 3.11 only. This
+release takes its place, with the same application and that test put right.
 
 The fixes of 2.1.3, 2.2.0 and 2.2.1, for those who stay on 2.0: the line receives the fixes of the later
 versions until 2026-12-30, one week after the publication of 2.1.0 ([SECURITY](SECURITY.md)). The project file
