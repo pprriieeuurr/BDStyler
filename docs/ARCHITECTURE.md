@@ -776,7 +776,7 @@ BDStyler/
 │  │  │                                 `frames_of` (the pictures of a menu, by (menu, button), those that are burned) and
 │  │  │                                 `label_font` (the letters of a label under a picture: those of the button, or the
 │  │  │                                 largest whose line fits the room that is left; both renderers and the generator)
-│  │  │                                 and `one_line_label` (in those smaller letters, only the first line is drawn)
+│  │  │                                 and `one_line_label`, `one_line_text` (where the room holds no two lines, one only)
 │  │  ├─ settings.py                 ✅ preferences (JSON): ffmpeg folder, language, interface, appearance,
 │  │  │                                 main color, recent projects, the burner, speed and ejection of the last burn, the grid step
 │  │  ├─ logs.py                     ✅ journal of the application (logging): rotating file, crash file, what runs

@@ -29,6 +29,7 @@ from bdstyler.core.thumbnail_area import (
     label_font,
     layout_of,
     one_line_label,
+    one_line_text,
     widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
@@ -273,9 +274,10 @@ def _button(
         if not shown:
             painter.sign(_Area(*layout.sign))
         content = _Area(*layout.label)
+    one_line = one_line_label(button)
+    label = one_line_text(button.label) if one_line else button.label
     painter.text(
-        content, button.label, label_font(button), style.text_color, 0.5, 0.5,
-        one_line=one_line_label(button),
+        content, label, label_font(button), style.text_color, 0.5, 0.5, one_line=one_line
     )  # fmt: skip
     return painter
 

@@ -50,6 +50,12 @@ def rows_of_ink(with_label: QImage, without: QImage) -> tuple[int, int]:
     """The first and the last row where a button with its label differs from the same one with no
     label, by more than :data:`INK` levels in a channel.
     """
+    rows = ink_rows(with_label, without)
+    return rows[0], rows[-1]
+
+
+def ink_rows(with_label: QImage, without: QImage) -> list[int]:
+    """The rows where the two differ by more than :data:`INK` levels in a channel."""
     a = with_label.convertToFormat(QImage.Format.Format_RGBA8888)
     b = without.convertToFormat(QImage.Format.Format_RGBA8888)
     assert a.size() == b.size()
@@ -64,7 +70,7 @@ def rows_of_ink(with_label: QImage, without: QImage) -> tuple[int, int]:
         if one != two and max(abs(x - y) for x, y in zip(one, two, strict=True)) > INK:
             rows.append(row)
     assert rows, "no label was drawn"
-    return rows[0], rows[-1]
+    return rows
 
 
 def label_rows(button: Button, fonts: Path) -> dict[str, tuple[int, int]]:
@@ -168,6 +174,62 @@ class TestTheLabelIsWhole:
         ]
         for name in RENDERERS:
             assert any(picture[name] == drawn[name] for picture in pictures), name
+
+    @pytest.mark.parametrize(
+        ("label", "shown"),
+        [
+            ("\nRemerciements", "Remerciements"),  # a line break pasted at the start
+            ("\r\nVacances", "Vacances"),
+            (" Supercalifragilisticexpialidocious", "Supercalifragilisticexpialidocious"),
+            ("Chapitre 1\tLa grande baignade", "Chapitre 1 La grande baignade"),
+            ("Le\rgrand départ pour les vacances", "Le grand départ pour les vacances"),
+            ("Le grand départ\xad pour les vacances", "Le grand départ pour les vacances"),
+            ("Vacances\u2028à la mer", "Vacances"),
+        ],
+    )
+    def test_a_break_or_a_tab_loses_no_word_of_the_line(
+        self, label: str, shown: str, fonts: Path
+    ) -> None:
+        for width in (103, 183, 185, 360):
+            found = draw(video(width, 90, label), fonts)
+            wanted = draw(video(width, 90, shown), fonts)
+            for name in RENDERERS:
+                assert found[name] == wanted[name], (name, width)
+
+    @pytest.mark.parametrize("size", [20, 22])
+    def test_letters_that_leave_no_room_for_two_lines_take_one(
+        self, size: int, fonts: Path
+    ) -> None:
+        # 27 pixels of room in a new button: letters of 22 chosen for it are drawn as they are,
+        # and the two lines of a label that wraps would each show half of theirs.
+        label = "Le grand départ pour les vacances à la mer"
+        chosen = FontStyle(size=size, bold=True)
+        drawn = draw(replace(video(360, 90, label), font=chosen), fonts)
+        words = label.split(" ")
+        pictures = [
+            draw(replace(video(360, 90, " ".join(words[:count])), font=chosen), fonts)
+            for count in range(1, len(words))
+        ]
+        for name in RENDERERS:
+            assert any(picture[name] == drawn[name] for picture in pictures), name
+
+    def test_a_label_still_wraps_where_the_room_holds_two_lines(self, fonts: Path) -> None:
+        # 360 x 200 leaves 69 pixels: two lines of letters of 22
+        label = "Le grand départ pour les vacances à la mer"
+        rows = label_rows(video(360, 200, label, size=22), fonts)
+        for name in RENDERERS:
+            assert height_of(rows[name]) > 1.5 * 22, (name, rows[name])
+
+    def test_the_line_that_qt_measured_is_not_wrapped_again(self, fonts: Path) -> None:
+        # where drawText rounds a width otherwise than the measure does, the line was wrapped
+        # once more and two half lines came back, with blank rows between them
+        label = "Mariage en an verano A Le nozze Bretagne Marie"
+        for width in range(180, 361):
+            button = video(width, 90, label)
+            found = draw(button, fonts)["Qt"]
+            bare = draw(replace(button, label=""), fonts)["Qt"]
+            rows = ink_rows(found, bare)
+            assert rows == list(range(rows[0], rows[-1] + 1)), (width, rows)
 
     @pytest.mark.parametrize(("width", "height"), SIZES)
     def test_both_renderers_put_it_on_the_same_rows(

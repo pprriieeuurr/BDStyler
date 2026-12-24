@@ -158,8 +158,8 @@ panel lateral. Un botón que no muestra ningún vídeo se dibuja como antes.
   dibujan más pequeñas, tan grandes como ese espacio permite, para que una etiqueta de una línea no se corte:
   las letras de 40 píxeles de un botón nuevo, que mide 90 píxeles de alto, se dibujan a 22. El **Tamaño** del
   botón se queda como lo pusiste, y las letras se dibujan de nuevo a ese tamaño cuando el botón es más alto o no
-  muestra vídeo. De una etiqueta demasiado larga para una línea de estas letras más pequeñas solo se ve la
-  primera línea: acórtala o ensancha el botón.
+  muestra vídeo. Cuando debajo de la imagen solo cabe una línea de las letras, como en un botón nuevo, de una
+  etiqueta demasiado larga para esa línea solo se ve la primera: acórtala o ensancha el botón.
 * **El momento** es el de una **imagen del vídeo**, como en un capítulo: 20 segundos en un vídeo de 23,976
   imágenes por segundo es la imagen que se muestra a los 20,020 s. Después del final del vídeo se toma la
   última imagen (las comprobaciones lo dicen).
