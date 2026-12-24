@@ -119,6 +119,7 @@ def test_a_shaped_video_button_has_the_letters_of_a_rectangle(shape: ShapeKind) 
             plain = shaped(ShapeKind.RECTANGLE, size, border)
             drawn = label_font(button)
             assert drawn == label_font(plain), (size, border)
+            assert one_line_label(button) == one_line_label(plain), (size, border)
             found = layout_of(button)
             assert found is not None
             room = thumbnail_layout(*size, plain.style).label.height
