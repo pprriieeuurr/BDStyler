@@ -14,7 +14,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.0.5, of the 2.0 line**, which only receives the fixes of the later versions, until
+> **Version 2.0.6, of the 2.0 line**, which only receives the fixes of the later versions, until
 > 2026-12-30 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
 > 2.0 brought a new interface (one window in place of the two of 1.x), dark or light as you
