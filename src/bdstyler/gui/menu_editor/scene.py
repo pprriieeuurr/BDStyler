@@ -27,7 +27,7 @@ from bdstyler.core.groups import expand_groups, selection_with_groups, with_foll
 from bdstyler.core.playback import Playback, RemoteKey, Screen, chapter_spans, screen_lines
 from bdstyler.core.snapping import SAFE_AREA_MARGINS, Box, Line
 from bdstyler.i18n import tr
-from bdstyler.models import BackgroundKind, ButtonState, Direction, Menu
+from bdstyler.models import Background, BackgroundKind, ButtonState, Direction, Menu
 
 from .. import operations as ops
 from ..document import ProjectDocument
@@ -75,6 +75,9 @@ _NUDGE_KEYS = {
     Qt.Key.Key_Left: (-1, 0),
     Qt.Key.Key_Right: (1, 0),
 }
+#: The lines of the grid: white, or black on a light plain background.
+_GRID_ON_DARK = QColor(255, 255, 255, 30)
+_GRID_ON_LIGHT = QColor(0, 0, 0, 30)
 
 
 class MenuScene(QGraphicsScene):
@@ -775,13 +778,17 @@ class MenuScene(QGraphicsScene):
             paint_missing(painter, canvas, tr("Vidéo de fond en boucle\n{name}").format(name=name))
         painter.restore()
         if self.show_grid and not self.simulation:
-            self._paint_grid(painter, canvas)
+            self._paint_grid(painter, canvas, background)
 
-    def _paint_grid(self, painter: QPainter, canvas: QRectF) -> None:
+    def _paint_grid(self, painter: QPainter, canvas: QRectF, background: Background) -> None:
         step = self.grid_size
         if step <= 0 or step * painter.worldTransform().m11() < 6:  # too dense: unreadable
             return
-        pen = QPen(QColor(255, 255, 255, 30))
+        color = to_qcolor(background.color)
+        # a color that lets the dark gray of the view through is only as light as it covers it
+        plain = background.kind is BackgroundKind.COLOR
+        light = plain and color.lightnessF() * color.alphaF() > 0.6
+        pen = QPen(_GRID_ON_LIGHT if light else _GRID_ON_DARK)
         pen.setCosmetic(True)
         painter.setPen(pen)
         lines: list[QLineF] = []
