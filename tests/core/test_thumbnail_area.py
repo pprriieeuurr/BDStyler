@@ -16,7 +16,13 @@ from pathlib import Path
 import pytest
 
 import bdstyler
-from bdstyler.core.thumbnail_area import LINE_HEIGHT, fitting_size, label_font, one_line_label
+from bdstyler.core.thumbnail_area import (
+    LINE_HEIGHT,
+    fitting_size,
+    label_font,
+    one_line_label,
+    one_line_text,
+)
 from bdstyler.models import Button, ButtonState, ButtonStyle, FontStyle, Rect, StateStyle
 
 
@@ -96,11 +102,28 @@ def test_the_font_does_not_depend_on_the_label() -> None:
     assert {label_font(video_button(360, 90, label=label)).size for label in labels} == {22}
 
 
-def test_only_a_label_made_smaller_takes_one_line() -> None:
-    assert one_line_label(video_button(360, 90))  # 40 pixels drawn at 22
-    assert not one_line_label(video_button(360, 90, size=22))  # the letters of the button
-    assert not one_line_label(video_button(360, 200))
+def test_a_label_takes_one_line_where_the_room_holds_no_two() -> None:
+    assert one_line_label(video_button(360, 90))  # 40 pixels drawn at 22 in 27 pixels
+    assert one_line_label(video_button(360, 90, size=22))  # they fit, one line of them only
+    assert one_line_label(video_button(360, 200))  # 69 pixels for letters of 40
+    assert not one_line_label(video_button(360, 200, size=30))  # two lines of 30 fit in 69
+    assert not one_line_label(video_button(360, 400))
     assert not one_line_label(Button(rect=Rect(0, 0, 360, 90)))  # no video
+
+
+@pytest.mark.parametrize(
+    ("label", "text"),
+    [
+        ("Chapitre 1", "Chapitre 1"),
+        ("Les vacances\nà la mer", "Les vacances"),
+        ("\n \nMerci  ", "Merci  "),  # the first line that says something, not the spaces before
+        ("a\tb\rc\r\nd", "a b c"),
+        ("Va\xadcances\u2029été", "Vacances"),
+        (" \n\t", ""),
+    ],
+)
+def test_the_text_of_a_label_on_one_line(label: str, text: str) -> None:
+    assert one_line_text(label) == text
 
 
 @pytest.mark.parametrize("size", [8, 22, 40, 72, 150])

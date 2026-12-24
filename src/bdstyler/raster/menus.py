@@ -18,7 +18,7 @@ from typing import NamedTuple
 from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan
 from bdstyler.core import effects
-from bdstyler.core.thumbnail_area import label_font, one_line_label
+from bdstyler.core.thumbnail_area import label_font, one_line_label, one_line_text
 from bdstyler.encoders.tools import TOOL_HINT
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -190,9 +190,10 @@ def _button(button: Button, state: ButtonState, fonts: Path) -> _Painter:
         triangle = [(left, y - size / 2), (left, y + size / 2), (left + size, y)]
         painter.fill([triangle], RGBA(255, 255, 255, 210))
         content = content._replace(top=video.bottom + 4)
+    one_line = one_line_label(button)
+    label = one_line_text(button.label) if one_line else button.label
     painter.text(
-        content, button.label, label_font(button), style.text_color, 0.5, 0.5,
-        one_line=one_line_label(button),
+        content, label, label_font(button), style.text_color, 0.5, 0.5, one_line=one_line
     )  # fmt: skip
     return painter
 
