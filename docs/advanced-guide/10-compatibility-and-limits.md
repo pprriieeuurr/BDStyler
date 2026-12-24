@@ -540,7 +540,7 @@ as it should be:
   it.
   The pop-up menu comes back in a later release.
 * **A project saved with the shapes of the buttons (schema 10) no longer opens in the releases without
-  them**, 2.2.0 included: they would drop the shapes when they saved it again.
+  them**, 2.2.1 included: they would drop the shapes when they saved it again.
 * **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 9,
   and 2.0 and 2.1 (2.0.0rc1 to 2.1.3), which write schema 7, and the release candidate 2.2.0rc1, which writes
   schema 8, refuse it ([the project file](../reference/project-file.md),

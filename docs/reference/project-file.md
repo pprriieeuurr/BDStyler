@@ -74,7 +74,7 @@ Schema 9 is the only change of the format in release 2.2.0 (schema 8 is that of 
 whatever else that release adds to the file has a default, reads back as it was in a file of schema 7, and is
 written at schema 9 too.
 
-A release that reads no further than schema 9, release 2.2.0 included, refuses a schema 10 file: it would lose
+A release that reads no further than schema 9, release 2.2.1 included, refuses a schema 10 file: it would lose
 the shapes of the buttons when it saved it again, and the buttons would be drawn as rectangles. A project saved
 by a release that gives the buttons shapes says schema 10 whether or not a button has one, and so does a
 template.

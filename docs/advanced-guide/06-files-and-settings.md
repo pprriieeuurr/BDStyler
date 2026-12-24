@@ -110,7 +110,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   * **Schema 10** holds the shape of the buttons, an optional field too: `style.shape`, `"rectangle"` (the
     default) or another of the shapes of the decorations, the same in the three states. A button of a
     project that has none is a rectangle, as before. Every file saved by a release with the shapes says
-    schema 10, whatever the project uses, so that every earlier version, 2.2.0 included, refuses it rather
+    schema 10, whatever the project uses, so that every earlier version, 2.2.1 included, refuses it rather
     than open it and drop the shapes.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.

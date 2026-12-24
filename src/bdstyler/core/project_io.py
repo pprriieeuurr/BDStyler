@@ -123,7 +123,7 @@ Schema 10 adds the shape of the buttons (``menus[].elements[].style.shape``, one
 the decorations, such as ``"ellipse"`` or ``"star"``, ``"rectangle"`` without it), the same in the
 three states. A project of schema 9 or before has none, so its buttons are the rectangles that they
 were, and the migration changes nothing. Every version that reads no further than schema 9, release
-2.2.0 included, refuses a schema 10 file, as it would drop the shapes when it saved it again. A
+2.2.1 included, refuses a schema 10 file, as it would drop the shapes when it saved it again. A
 value that is not in the list is refused with its place.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a

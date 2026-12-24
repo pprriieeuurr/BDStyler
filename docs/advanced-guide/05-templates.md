@@ -128,7 +128,7 @@ several places, by several buttons for instance, is stored once.
 The project inside refers to its pictures and musics as `assets/imageN.ext` and `assets/musicN.ext`. A
 template of a later `format_version` is refused, with a message, and so is one whose `schema_version` is
 later than the one this BDStyler writes. A template has the schema of the project file: one saved by a
-release that gives the buttons shapes is schema 10, and the releases before it, 2.2.0 included, refuse
+release that gives the buttons shapes is schema 10, and the releases before it, 2.2.1 included, refuse
 it. One saved by 2.2.0 is schema 9 (the pictures of the buttons are in it, whether or not it has any),
 and BDStyler 2.1.3 and the releases before it, and the release candidate 2.2.0rc1, refuse it. One of
 2.2.0rc1 is schema 8, which 2.2.0 opens (it has no pop-up menu: a template keeps none) and 2.1.3 and the
