@@ -28,6 +28,7 @@ from bdstyler.core.thumbnail_area import (
     frames_of,
     label_font,
     layout_of,
+    one_line_label,
     widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
@@ -272,7 +273,10 @@ def _button(
         if not shown:
             painter.sign(_Area(*layout.sign))
         content = _Area(*layout.label)
-    painter.text(content, button.label, label_font(button), style.text_color, 0.5, 0.5)
+    painter.text(
+        content, button.label, label_font(button), style.text_color, 0.5, 0.5,
+        one_line=one_line_label(button),
+    )  # fmt: skip
     return painter
 
 
@@ -418,16 +422,30 @@ class _Painter(Canvas):
             self.paste(layer.pixels, layer.width, left + layer.x, top + layer.y)
 
     def text(
-        self, area: _Area, text: str, font: FontStyle, color: str, across: float, down: float
+        self,
+        area: _Area,
+        text: str,
+        font: FontStyle,
+        color: str,
+        across: float,
+        down: float,
+        one_line: bool = False,
     ) -> None:
         """Lines of text as wide as the area; ``across`` and ``down``: the share of the free room
-        that stays at the left of each line, and above the first one.
+        that stays at the left of each line, and above the first one. ``one_line``: only the first
+        line.
         """
-        letters, box = self.letters(area, text, font, across, down)
+        letters, box = self.letters(area, text, font, across, down, one_line)
         self.fill(letters, RGBA.from_hex(color), box)
 
     def letters(
-        self, area: _Area, text: str, font: FontStyle, across: float, down: float
+        self,
+        area: _Area,
+        text: str,
+        font: FontStyle,
+        across: float,
+        down: float,
+        one_line: bool = False,
     ) -> tuple[list[Polygon], Box | None]:
         """The outlines of the letters of a text laid out in the area (see :meth:`text`), and the
         box that cuts them when they do not fit in it.
@@ -442,6 +460,8 @@ class _Painter(Canvas):
                     lines.append(piece)
                 else:
                     lines[-1] = longer
+        if one_line:
+            del lines[1:]
         ascent = face.ascent(font.size)
         height = ascent + face.descent(font.size)
         pitch = math.ceil(height)

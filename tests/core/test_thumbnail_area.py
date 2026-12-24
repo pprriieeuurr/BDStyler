@@ -26,6 +26,7 @@ from bdstyler.core.thumbnail_area import (
     half_up,
     label_font,
     layout_of,
+    one_line_label,
     thumbnail_layout,
     widest_border,
 )
@@ -423,3 +424,10 @@ def test_the_module_needs_no_qt() -> None:
     )
     assert done.returncode == 0, done.stderr
     assert done.stdout.split() == ["(8,", "4,", "612,", "67)", "22"]
+
+
+def test_only_a_label_made_smaller_takes_one_line() -> None:
+    assert one_line_label(video_button(360, 90))  # 40 pixels drawn at 22
+    assert not one_line_label(video_button(360, 90, size=22))  # the letters of the button
+    assert not one_line_label(video_button(360, 200))
+    assert not one_line_label(Button(rect=Rect(0, 0, 360, 90)))  # no video

@@ -171,10 +171,12 @@ gezeichnet.
   breite, niedrige Schaltfläche zeigt also einen Streifen des Videos; machen Sie die Schaltfläche höher,
   um mehr davon zu sehen. Es folgt den runden Ecken der Schaltfläche.
 * **Die Beschriftung** hat, was unter dem Bild übrig bleibt. Ist eine Zeile ihrer Buchstaben höher als das,
-  werden sie kleiner gezeichnet, so groß, wie dieser Platz es zulässt, damit eine einzeilige Beschriftung
-  nicht abgeschnitten wird: Die 40-Pixel-Buchstaben einer neuen Schaltfläche, die 90 Pixel hoch ist, werden
-  mit 22 gezeichnet. Die **Größe** der Schaltfläche bleibt, wie Sie sie eingestellt haben; die Buchstaben
-  werden wieder in dieser Größe gezeichnet, wenn die Schaltfläche höher ist oder kein Video zeigt.
+  werden sie kleiner gezeichnet, so groß, wie dieser Platz es zulässt, damit eine einzeilige Beschriftung nicht
+  abgeschnitten wird: Die 40-Pixel-Buchstaben einer neuen Schaltfläche, die 90 Pixel hoch ist, werden mit 22
+  gezeichnet. Die **Größe** der Schaltfläche bleibt, wie Sie sie eingestellt haben; die Buchstaben werden wieder
+  in dieser Größe gezeichnet, wenn die Schaltfläche höher ist oder kein Video zeigt. Von einer Beschriftung, die
+  für eine Zeile dieser kleineren Buchstaben zu lang ist, wird nur die erste Zeile gezeigt: Kürzen Sie sie, oder
+  machen Sie die Schaltfläche breiter.
 * **Der Zeitpunkt** ist der eines **Bildes des Videos**, wie bei einem Kapitel: 20 Sekunden in einem Video
   mit 23,976 Bildern pro Sekunde sind das Bild, das bei 20,020 s erscheint. Nach dem Ende des Videos wird
   das letzte Bild genommen (die Prüfungen sagen es).

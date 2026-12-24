@@ -20,6 +20,8 @@ rounding. It draws nothing and imports no Qt.
   than the font of the button when one line of it is higher than the room under the picture (a new
   button is 90 pixels high and its letters 40: a label that was drawn at that size would have its
   bottom cut);
+* :func:`one_line_label`: whether that label is drawn on its first line only, which it is in those
+  smaller letters;
 * :func:`half_up`: the rounding of Qt, which Python's ``round`` is not (it takes ties to the even
   number).
 
@@ -59,6 +61,7 @@ __all__ = [
     "half_up",
     "label_font",
     "layout_of",
+    "one_line_label",
     "thumbnail_layout",
     "widest_border",
 ]
@@ -211,13 +214,23 @@ def label_font(button: Button) -> FontStyle:
     are drawn as large as that room takes, so that the bottom of the label is not cut. The font of
     the button itself is not changed: it comes back when the button shows no video, or when it is
     made higher. Only the height is looked at: a label that is too wide wraps, as it does in any
-    button, and the chapter menus elide it.
+    button, except in these smaller letters, where it stops after its first line
+    (:func:`one_line_label`); the chapter menus elide theirs.
     """
     layout = layout_of(button)
     if layout is None:
         return button.font
     size = min(button.font.size, fitting_size(layout.label.height))
     return button.font if size == button.font.size else replace(button.font, size=size)
+
+
+def one_line_label(button: Button) -> bool:
+    """Whether the label of ``button`` is drawn on one line only, the first of its wrapped text:
+    when :func:`label_font` makes its letters smaller to fit under the picture. That room then
+    holds one line of them, and the two lines of a label that wraps would each show only half of
+    their letters. A label drawn with the font of the button wraps as it does in any button.
+    """
+    return label_font(button).size < button.font.size
 
 
 def frame_box(button: Button, frame: Frame | None) -> Box | None:
