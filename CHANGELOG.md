@@ -10,46 +10,92 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
-## Unreleased
+## 1.4.11 — 2026-12-24
 
-The fixes of 2.1.3, and others, for those who stay on 1.4: the line receives the fixes of the later
-versions until 2026-12-25, one week after the publication of 1.5.0 ([SECURITY](SECURITY.md)). The project
-file and the `.bdtemplate` file do not change.
+The fixes of 2.1.3, 2.2.0 and 2.2.1, and fixes of 1.5.0 and 2.0.0 that the line had not received, for those who
+stay on 1.4: the line receives the fixes of the later versions until 2026-12-25, one week after the publication
+of 1.5.0 ([SECURITY](SECURITY.md)). The project file and the `.bdtemplate` file do not change.
 
 ### Fixed
 
-* **The Linux packages read videos on recent Linux systems.** BDStyler made the ffmpeg and ffprobe of the
-  system load its own libraries, which are older there: the two programs did not start
+* **The Linux packages read videos on recent Linux systems** (a fix of 2.1.3). BDStyler made the ffmpeg and
+  ffprobe of the system load its own libraries, which are older there: the two programs did not start
   (``version `GLIBCXX_3.4.32' not found``, for instance), and no video could be read, in the window or by
-  `bdstyler-cli`. This was so on most systems newer than Ubuntu 22.04 and Debian 12 on x64, and on a few
-  on Arm64 (Ubuntu 26.10, Fedora 43 and 44). If you made the `bdstyler-ffmpeg` folder to get around it,
-  it is no longer needed: clear the field under **ffmpeg and ffprobe folder** in **File › Preferences**
+  `bdstyler-cli`. This was so on most systems newer than Ubuntu 22.04 and Debian 12 on x64, and on a few on
+  Arm64 (Ubuntu 26.10, Fedora 43 and 44). If you made the `bdstyler-ffmpeg` folder to get around it, it is no
+  longer needed: clear the field under **ffmpeg and ffprobe folder** in **File › Preferences**
   (**Edit › Preferences** in the classic interface), then delete `bdstyler-ffmpeg` from your home folder.
-* **Videos added together are put in the order of their names whatever the accents.** A letter with an accent
-  was sorted after all the others: `Été.mkv` came after `Zoo.mkv`, and `Épisode 2.mkv` after `Making of.mkv`.
-  This order decides which slot of a template each video fills, in the window and on Android. The accents
-  are now left aside; the Spanish `ñ` is still a letter of its own, after `n`.
-* **Key names and words corrected.** A simulation calls the Home key by the name that is on the keyboard, in
-  French (**Début**, not “Origine”) and in Italian (**Home**, not “Inizio”). In Spanish, the Page keys have one
-  name everywhere, **RePág** and **AvPág**. Thirteen Spanish texts, five of them on Android, and three Italian
-  ones now address the user as all the others do. Two words were wrong in Spanish.
-* **A picture whose path holds a null character no longer stops the drawing of a menu.** Only a project file
-  edited by hand can hold such a path. Drawing a menu with an image of that path stopped with an error
-  (`ValueError: stat: embedded null character in path`); the picture is now treated as a file that is missing.
-* **A drag right after a click** (to the system, a double click) moved the elements on the screen and saved
-  nothing: they were back where they had been at the next change, and the disc was made with them there. It
-  now moves them as any drag does, takes a guide lying over an element rather than the element, and no longer
-  opens, under the mouse, the hidden pane on the right of the modern interface: a double click now brings up
-  the properties when the button is let go. Two quick **Ctrl**+clicks on an element are two clicks, one that
-  adds it to the selection and one that takes it out, instead of leaving nothing selected.
+* **Videos added together are put in the order of their names whatever the accents** (a fix of 2.1.3). A letter
+  with an accent was sorted after all the others: `Été.mkv` came after `Zoo.mkv`, and `Épisode 2.mkv` after
+  `Making of.mkv`. This order decides which slot of a template each video fills, in the window and on Android.
+  The accents are now left aside; the Spanish `ñ` is still a letter of its own, after `n`. A name with a
+  superscript digit between two numbers, such as `Film 2²3.mkv`, no longer stops the sort with an error (a fix
+  of 2.1.0).
+* **Key names and words corrected** (a fix of 2.1.3). A simulation calls the Home key by the name that is on the
+  keyboard, in French (**Début**, not “Origine”) and in Italian (**Home**, not “Inizio”). In Spanish, the Page
+  keys have one name everywhere, **RePág** and **AvPág**. Thirteen Spanish texts, five of them on Android, and
+  three Italian ones now address the user as all the others do. Two words were wrong in Spanish.
+* **A drag right after a click** (to the system, a double click; a fix of 2.2.0) moved the elements on the
+  screen and saved nothing: they were back where they had been at the next change, and the disc was made with
+  them there. It now moves them as any drag does, takes a guide lying over an element rather than the element,
+  and no longer opens, under the mouse, the hidden pane on the right of the modern interface: a double click now
+  brings up the properties when the button is let go. Two quick **Ctrl**+clicks on an element are two clicks,
+  one that adds it to the selection and one that takes it out, instead of leaving nothing selected.
 * **A selection drawn right after a click** on an empty spot selected nothing, and a drag with the middle button
-  right after a middle click did not pan the canvas. Both now do what they do after a pause; a quick second
-  middle click on an element no longer opens its properties.
-* **A click on a guide** could move it, by a pixel or a few or onto the grid, and added a step to undo: the
-  pixel of the screen under the mouse is often not the pixel of the menu where the guide is. It could even
-  remove a guide lying on the edge of the menu. A guide now stays where it is until the mouse moves.
-* **F5 pressed during a drag** left the drag to be saved when the button was let go, while the menu was being
-  simulated, at a place that was not shown. The simulation now gives the drag up, as **Esc** does.
+  right after a middle click did not pan the canvas (a fix of 2.2.0). Both now do what they do after a pause; a
+  quick second middle click on an element no longer opens its properties.
+* **A click on a guide** could move it (a fix of 2.2.0), by a pixel or a few or onto the grid, and added a step
+  to undo: the pixel of the screen under the mouse is often not the pixel of the menu where the guide is. It
+  could even remove a guide lying on the edge of the menu. A guide now stays where it is until the mouse moves.
+* **F5 pressed during a drag** left the drag to be saved when the button was let go (a fix of 2.2.0), while the
+  menu was being simulated, at a place that was not shown. The simulation now gives the drag up, as **Esc**
+  does.
+* **The label of a button that shows a video is no longer cut at the bottom** (a fix of 2.2.0, finished in
+  2.2.1). Under the box that stands for the video, a new button leaves 27 pixels for a line of 48, so the label
+  lost its bottom, in the editor and on the disc. Its letters are now as large as that room takes, the same in
+  the three states of the button; the font size kept in the project does not change, and other buttons are drawn
+  as before. Where that room is less than 1.6 times as high as the letters, a label too long for one line shows
+  its first line instead of two cut lines. A font with unusually tall lines, such as Comic Sans MS, can still
+  lose a few pixels. Compile again a disc that has such buttons.
+* **A picture whose path holds a null character no longer stops the drawing of a menu** (a fix of 2.2.0). Only a
+  project file edited by hand can hold such a path. Drawing a menu with a picture of that path stopped with an
+  error (`ValueError: stat: embedded null character in path`); the picture is now treated as a file that is
+  missing.
+* **A second press of Delete in the Titles list no longer deletes what is selected in the menu**
+  (a fix of 2.0.0, modern interface). After a title was deleted, no title of the list was current, and the next
+  press of **Delete** deleted what was selected in the open menu.
+* **The simulation shows the menu without the lines of the editor** (a fix of 2.0.0). The grid, the safe areas
+  and the outline of the menu stayed drawn over it when they were shown in the editor.
+* **The grid can be seen on a light background** (fixes of 2.0.0 and 2.2.1). Its lines were white on every menu:
+  they could not be seen on a white or very light plain color, nor through a clear background on the light theme
+  of the modern interface. They are now black there, and stay white elsewhere.
+* **The menu fills the editor again after the disc changes between 1080p and 720p** (a fix of 2.0.0), unless you
+  set the zoom yourself. It kept the old zoom until the window was resized or **Fit to window** was chosen.
+* **The lists of titles and menus stay where you scrolled them** (fixes of 2.0.0 and 2.2.1). A change of the
+  project no longer scrolls them back to the current item, nor the project tree of the classic interface. A
+  card that was in view stays so when the cards move under it (the panel resized, a menu deleted above it).
+* **The analysis report of a title says what the disc does with each subtitle track** (a fix of 1.5.0). Every
+  track was said to be “not burned yet”, although text and PGS tracks are burned. Each line now says that the
+  track is copied as it is, drawn as images, not selected, or why it cannot be burned.
+* **A SubRip file with damaged or mixed encoding no longer stops the compilation** (a fix of 1.5.0). A `.srt`
+  file with a UTF-8 byte order mark but Windows-1252 text (an old file saved again by an editor), or a UTF-16
+  file that is cut short, stopped it with a decoding error. Both are read now.
+* **The warning under the sound settings follows the light or dark mode of the system** (a fix of 2.0.0). After
+  a switch, the sentence that says why a sound cannot be kept stayed in the color of the other mode, hard to
+  read.
+* **A long message of a burning tool no longer makes the Burn window taller than the screen** (a fix of 2.0.0).
+  Its buttons went out of reach; the whole message is still in the log. On the smallest screens with large text,
+  the window of an ended burn or check now holds as well, though the last lines of its log can be hidden there.
+* **A template saved by an earlier version is imported once** (a fix of 2.0.0). Importing the same file a second
+  time added a copy, “Name (2)”; the template that is already there is now found. As in 2.0, a file that differs
+  only by the description of the template counts as the same one.
+* **The text of the empty Diagnose a disc window is no longer cut** (a fix of 2.0.0).
+* **The field for the time of a new chapter shows its format whole** (a fix of 2.0.0); a tooltip says that an
+  empty field places the chapter after the last one.
+* **About BDStyler counts two players, not one** (a fix of 2.0.0): two set-top players have read the discs.
+* **Android: the language of a subtitle track has the whole width** (a fix of 2.0.0). In the Titles tab it stood
+  in a narrow column beside the buttons, where the name of the language could be cut in two. It now stands on
+  its own line, under the number and name of the track.
 
 ## 1.4.10 — 2026-12-23
 
@@ -858,7 +904,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1410)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1411)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1177,7 +1223,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1410)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-1411)).
 
 ## 1.1.3 — 2026-12-11
 

@@ -1,6 +1,6 @@
 # BDStyler architecture
 
-> Status: **stable version with later fixes (1.4.10)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
+> Status: **stable version with later fixes (1.4.11)**. Legend: ✅ implemented and tested · 🔜 planned (not written).
 > This document describes the intended architecture and the exact state of the code. For the Blu-ray part
 > (IGS menus, `index.bdmv`, UDF) see [BLURAY_MENUS.md](BLURAY_MENUS.md); the `bdmvkit` + `udfkit` spike (disc
 > produced and read back) is reported in [SPIKE_BDMVKIT.md](SPIKE_BDMVKIT.md).
@@ -1074,7 +1074,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **13106 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **13296 tests** without a display, **47 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape at every rotation: filling its box, clockwise,
   the stroke inside), serialization (pinpointed errors, tuples, numbers out of all proportion
   refused), project I/O, automatic navigation, undo commands, scene, **real mouse
@@ -1681,7 +1681,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
-   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9 and 1.4.10,
+   ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10 and 1.4.11,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
    with mypy, applications and packages for six targets, and the Android application), ✅ **repository in English** (2026-12-03): README and `docs/`, then
@@ -1785,7 +1785,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    `opened_image`), numbers that a project file cannot hold (`core/chapters.py`: `MAX_TIMECODE_MS`,
    `encoders/ffprobe.py`: `_QUANTITY_LIMIT`), a template read back before it replaces another
    (`core/user_templates.py`), and the smaller ones that the [CHANGELOG](../CHANGELOG.md) lists. **Left**: what
-   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-1410) names
+   [Compatibility and limits](advanced-guide/10-compatibility-and-limits.md#known-problems-of-1411) names
    (a video whose sound starts before its picture, the size by which a PGS track is judged). The 1.1 and 1.0 lines have the
    same fixes in 1.1.3 and 1.0.2. Release 1.2.2 (2026-12-12) fixes two faults of the pictures made
    without Qt, met while the next version was being written: a border too wide for its box
@@ -1861,3 +1861,22 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    Release 1.4.10 (2026-12-23) has the second fix of 2.1.2: a very long name keeps its last lines when another
    title is chosen (`gui/qt_utils.py: BreakableLabel`). The 2.0, 1.6 and 1.5 lines have it in 2.0.3, 1.6.5 and
    1.5.6.
+   Release 1.4.11 (2026-12-24) has the three fixes of 2.1.3 (the packaged application and `bdstyler-cli` take
+   the folder of their libraries off `LD_LIBRARY_PATH` as they start, `burn/system_tool.py:
+   restore_library_path`; videos added together are ordered by their names whatever the accents, `core/slots.py:
+   natural_order`; key names and words are corrected), the fixes of 2.2.0, that of the label as 2.2.1 finishes
+   it (in the menu editor (`gui/menu_editor/`), a drag right after a click is saved, a selection drawn then
+   selects, a click no longer moves a guide, F5 pressed during a drag gives the drag up; the label of a button
+   that shows a video is drawn in letters that fit the room under its picture, on one line where that room is
+   under 1.6 times the letters (`core/thumbnail_area.py`, both renderers); a picture path that holds a null
+   character no longer stops the drawing of a menu), and fixes of 2.0.0 that the line had not received: in the
+   modern interface a second Delete in the list of titles leaves the menu alone, the lists of titles and menus
+   keep their scroll (`gui/modern/navigation.py`, which keeps the current card in view, and
+   `gui/project_tree.py`), the simulation draws none of the lines of the editor, the grid shows on a light
+   background (and through a clear one, as in 2.2.1), the canvas fits the menu again when its size changes, the
+   warning of a sound follows the light or dark mode, the Burn dialog never passes the screen, a template of an
+   earlier version is received once (`core/user_templates.py`), the About box counts two players, and the disc
+   diagnosis and the chapter field show their whole text; the language of a subtitle track has the whole width
+   on Android. It has two fixes of 1.5.0 too: the analysis report says what the disc does with each subtitle
+   track (`core/media_import.py`), and a SubRip file with a mark over old bytes no longer stops the disc
+   (`subtitles.py: decode_text`). The 2.1, 2.0, 1.6 and 1.5 lines are released as 2.1.4, 2.0.4, 1.6.6 and 1.5.7.
