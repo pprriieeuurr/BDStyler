@@ -10,6 +10,17 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.5.8 — 2026-12-24
+
+One fix of 2.2.1 that the last release of this line did not have. The project file and the `.bdtemplate`
+file do not change.
+
+### Fixed
+
+* **The foot of the settings of "Compile disc" shows** (a fix of 2.2.1). Where a long path in a message
+  about the disc folder or the image made the settings scroll sideways, their last pixels, at the bottom
+  of the "Draft mode" box, were hidden with no bar to reach them.
+
 ## 1.5.7 — 2026-12-24
 
 The fixes of 2.1.3, 2.2.0 and 2.2.1, and fixes of 2.0.0 that the line had not received, for those who stay on
@@ -1169,7 +1180,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-157)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-158)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1488,7 +1499,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-157)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-158)).
 
 ## 1.1.3 — 2026-12-11
 
