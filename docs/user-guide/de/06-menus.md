@@ -10,11 +10,27 @@ außer den Schaltflächen, die [ein eigenes Kapitel](07-buttons.md) haben.
   Menüs, im linken Bereich) fügt ein leeres Menü hinzu.
 * Mit einem Rechtsklick auf ein Menü im linken Bereich können Sie es **Öffnen**, **Umbenennen…** oder
   **Löschen** (**F2** und **Entf** benennen das ausgewählte um oder löschen es).
+* **Duplizieren** (seit 2.3.0), im selben Rechtsklickmenü (oder **Strg+D** direkt nach einem Klick auf das Menü
+  im linken Bereich), legt gleich dahinter eine Kopie des Menüs an, mit einer Nummer hinter dem Namen (**Kapitel
+  (2)**). Die Kopie hat alles, was das Menü hat: Hintergrund, Musik, Hilfslinien, Elemente und Gruppen,
+  Schaltflächen, ihre Navigation und die Standardschaltfläche. Eine Schaltfläche, die zum eigenen Menü führt,
+  führt zur Kopie; die anderen Verknüpfungen bleiben, und nichts führt zur Kopie, solange Sie sie nicht für eine
+  Schaltfläche oder für das [Ende eines Titels](05-videos-and-titles.md#wiedergabe) wählen. Das Hauptmenü bleibt
+  dasselbe, und **Strg+Z** nimmt die Kopie wieder weg. Die [Befehlssuche](04-the-window.md#die-titelleiste)
+  findet den Befehl als **Menü duplizieren**. Die Kopie einer Seite eines Kapitelmenüs ist ein gewöhnliches
+  Menü: **Kapitelmenü aktualisieren** lässt sie unverändert.
 * **Als Hauptmenü festlegen**, im selben Rechtsklickmenü, macht es zum **Hauptmenü**: dem Menü, das die
   Disc beim Start zeigt (außer ein Titel startet die Disc: [Videos und
   Titel](05-videos-and-titles.md#wiedergabe)), das die Taste **Top Menu** der Fernbedienung zurückholt und
   zu dem „Zurück zum Hauptmenü“ führt. Das Hauptmenü hat im linken Bereich einen ★. Eine Disc hat immer
   eines: das erste Menü, außer Sie wählen ein anderes.
+* **Die Reihenfolge der Menüs ändern** (seit 2.3.0): Ziehen Sie das Bild eines Menüs im linken Bereich an eine
+  andere Stelle, oder wählen Sie in seinem Rechtsklickmenü **Nach oben** und **Nach unten** (in der
+  [Befehlssuche](04-the-window.md#die-titelleiste): **Menü nach oben** und **Menü nach unten**). Direkt nach
+  einem Klick auf ein Menü im linken Bereich rücken Sie es mit **Strg+↑** oder **Strg+←** um eine Stelle zum
+  Anfang, mit **Strg+↓** oder **Strg+→** um eine Stelle zum Ende. Sonst ändert sich nichts: Das Hauptmenü bleibt
+  dasselbe, jede Schaltfläche führt wie bisher zum selben Ziel, und **Strg+Z** stellt die alte Reihenfolge
+  wieder her. Auf der Disc kommt das Hauptmenü zuerst, dann die anderen in dieser Reihenfolge.
 
 Eine Disc kann beliebig viele Menüs haben: eines für die Kapitel, eines für die Sprachen, eines für die
 Extras … Schaltflächen führen von einem zum anderen.
@@ -124,9 +140,16 @@ des Menüs.
 
 ## Auswählen, verschieben, Größe ändern
 
-* **Klicken** Sie auf ein Element, um es auszuwählen. **Strg**+Klick fügt ein Element der Auswahl hinzu
-  oder entfernt es. Ziehen Sie über einen leeren Teil des Menüs, um alle Elemente in einem Rechteck
-  auszuwählen. **Strg+A** wählt alles aus; **Esc** hebt die Auswahl auf.
+* **Klicken** Sie auf ein Element, um es auszuwählen. **Strg**+Klick oder **Umschalt**+Klick fügt ein
+  Element der Auswahl hinzu oder entfernt es. **Strg+A** wählt alles aus, auch gesperrte Elemente; **Esc**
+  hebt die Auswahl auf.
+* **Ziehen Sie ein Rechteck** von einer leeren Stelle des Menüs aus auf, um alle Elemente auszuwählen, die
+  es berührt; mit gedrückter **Strg**- oder **Umschalt**taste kommen sie zur Auswahl hinzu. Das Rechteck
+  kann auch auf einem [gesperrten](#sichtbar-und-gesperrt) Element beginnen, etwa einem Hintergrundbild
+  oder dem Rahmen mancher Vorlagen, und es erfasst keine gesperrten Elemente: **Entf** löscht sie danach also
+  nicht. Die einzige Ausnahme ist ein gesperrtes Element einer [Gruppe](#gruppieren), die auch nicht
+  gesperrte Elemente hat: Es kommt mit seiner Gruppe, wenn das Rechteck eines von diesen berührt, und auf
+  ihm beginnt kein Rechteck.
 * **Ziehen** Sie ein ausgewähltes Element, um es zu verschieben. Die **Pfeiltasten** verschieben es um
   einen Pixel, **Umschalt**+Pfeiltasten um zehn.
 * **Ziehen Sie einen Griff** (die kleinen Quadrate um die Auswahl), um die Größe zu ändern.
@@ -190,8 +213,9 @@ Wählen Sie zwei oder mehr Elemente aus und drücken Sie **Strg+G** (die Schaltf
 Werkzeugleiste oder per Rechtsklick), um sie zu einer **Gruppe** zu machen. Die Elemente einer Gruppe
 werden wie eines behandelt:
 
-* Ein Klick auf eines von ihnen oder ein Rahmen, den Sie über eines ziehen, wählt die ganze Gruppe aus;
-  **Strg**+Klick auf eines von ihnen fügt die ganze Gruppe der Auswahl hinzu oder nimmt sie heraus;
+* Ein Klick auf eines von ihnen oder ein Auswahlrechteck, das ein nicht gesperrtes berührt, wählt die
+  ganze Gruppe aus, gesperrte Elemente eingeschlossen; **Strg**+Klick (oder **Umschalt**+Klick) auf eines
+  von ihnen fügt die ganze Gruppe der Auswahl hinzu oder nimmt sie heraus;
 * Ziehen oder die Pfeiltasten verschieben die Gruppe als Block;
 * die Befehle der Stapelreihenfolge (**In den Vordergrund** …) verschieben die ganze Gruppe und halten
   ihre Elemente beieinander: In eine Gruppe schiebt sich nie ein anderes Element dazwischen;

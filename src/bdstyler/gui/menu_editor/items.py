@@ -442,6 +442,20 @@ class ElementItem(QGraphicsItem):
     def boundingRect(self) -> QRectF:
         return QRectF(self._bounds)
 
+    def collidesWithPath(
+        self,
+        path: QPainterPath,
+        mode: Qt.ItemSelectionMode = Qt.ItemSelectionMode.IntersectsItemShape,
+    ) -> bool:
+        # While a rubber band is drawn, a locked element collides with nothing, so that the band,
+        # whose selection Qt works out here, does not take it: the frames that the templates put
+        # around the screen would come with every band, and be deleted with the rest, or be what
+        # an alignment aligns on. A click, Ctrl+A and the layers still select it.
+        scene = self.menu_scene()
+        if self._element.locked and scene is not None and scene.banding():
+            return False
+        return super().collidesWithPath(path, mode)
+
     def shape(self) -> QPainterPath:
         path = QPainterPath()
         if self._rotation % 90:
@@ -517,8 +531,8 @@ class ElementItem(QGraphicsItem):
 
     def mouseDoubleClickEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         scene = self.menu_scene()
-        # With Ctrl the second of two quick clicks is a click, not a double click: each adds the
-        # element to the selection or takes it out.
+        # With Ctrl (or Shift, see the view) the second of two quick clicks is a click, not a
+        # double click: each adds the element to the selection or takes it out.
         toggling = event.modifiers() & Qt.KeyboardModifier.ControlModifier
         if scene is not None and not scene.simulation and not toggling:
             if event.button() != Qt.MouseButton.LeftButton:
@@ -626,7 +640,7 @@ def badge_place(button: Button, size: QSizeF, zoom: float) -> tuple[QPointF, flo
     """
     width, height = size.width() * zoom, size.height() * zoom  # on screen
     if button.thumbnail_title_id is None and width >= 2 * height:
-        room = _label_start(button, size.width()) * zoom - 2  # left of the label
+        room = _label_start(button, size) * zoom - 2  # left of the label
         least, most = _BADGE_BESIDE
         radius = min(max(height * 0.32, 8.0), most, (room - 3) / 2, (height - 2) / 2)
         if radius >= least:
@@ -638,15 +652,19 @@ def badge_place(button: Button, size: QSizeF, zoom: float) -> tuple[QPointF, flo
     return QPointF(inset, inset), radius
 
 
-def _label_start(button: Button, width: float) -> float:
-    """Where the label of ``button`` begins, from its left edge: centered in the room that
-    ``painting.paint_button`` gives it.
+def _label_start(button: Button, size: QSizeF) -> float:
+    """Where the label of ``button`` (of ``size``) begins, from its left edge: centered in the
+    room that ``painting.paint_button`` gives it.
     """
     padding = max(8.0, button.style.normal.border_width + 4.0)
     metrics = QFontMetricsF(make_font(button.font))
     lines = button.label.split("\n")
     widest = max(metrics.horizontalAdvance(line) for line in lines)
-    return padding + max(width - 2 * padding - widest, 0.0) / 2
+    # only its left and right edges, which the height of the label does not change
+    left, _, right, _ = shapes.label_box(
+        button.style.shape, size.width(), size.height(), padding, 0.0, widest
+    )
+    return left + max(right - left - widest, 0.0) / 2
 
 
 def create_item(element: MenuElement) -> ElementItem:

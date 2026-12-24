@@ -28,20 +28,44 @@ La sezione **Aspetto (3 stati)** della scheda **Stile** ha una scheda per ogni s
 * **Bordo** e **Spessore**: la cornice che lo circonda;
 * **Testo**: il colore dell'etichetta.
 
-**Raggio degli angoli** arrotonda gli angoli, per i tre stati. Per vedere tutti i pulsanti del menu in
-uno stato, usa **Visualizza**, in basso nella finestra: **Stato normale**, **Stato selezionato** o **Stato
-attivato**.
+**Raggio degli angoli** arrotonda gli angoli di un rettangolo o di un fumetto, per i tre stati (vedi
+[La forma di un pulsante](#la-forma-di-un-pulsante)). Per vedere tutti i pulsanti del menu in uno stato, usa
+**Visualizza**, in basso nella finestra: **Stato normale**, **Stato selezionato** o **Stato attivato**.
 
 > [!TIP]
 > Fai in modo che lo stato **Selezionato** si distingua chiaramente: un altro colore di sfondo, o un bordo
 > spesso. Su un televisore visto dal divano, un cambiamento sottile passa inosservato.
 
+## La forma di un pulsante
+
+**Forma** (dalla 2.3.0), in alto nella sezione **Aspetto (3 stati)** della scheda **Stile**, dà a un pulsante
+una delle quindici [forme delle decorazioni](06-menus.md#le-forme): rettangolo (predefinito, come prima),
+ellisse, triangolo, rombo, stella, cuore, freccia, fumetto e le altre. Un pulsante ha **una sola forma per i
+suoi tre stati**: da uno stato all'altro cambiano i colori, il bordo e l'immagine. Ogni scelta è un passo per
+**Ctrl+Z**.
+
+* Lo **sfondo**, il **bordo** e un'[immagine](#le-immagini-su-un-pulsante) seguono il contorno, e l'immagine
+  è tagliata su di esso. Una [miniatura video](#le-miniature-video) sta all'interno della forma, dove può
+  essere molto più piccola che in un rettangolo, soprattutto in una forma stretta come un triangolo o una
+  croce: ingrandisci il pulsante per vederla.
+* L'**etichetta** conserva la larghezza che ha in un rettangolo e si mette dove la forma lascia più spazio.
+  In una forma che si restringe, come un triangolo, un rombo o una stella, un'etichetta lunga sporge dal
+  contorno, sul menu: ingrandisci il pulsante o rimpicciolisci le lettere.
+* **Raggio degli angoli** arrotonda solo gli angoli di un **rettangolo** e di un **fumetto**; è disattivato
+  per le altre forme.
+* Per il disco, un pulsante resta tutto il suo **riquadro**, il rettangolo che lo contiene: tieni separati i
+  riquadri di due pulsanti, anche quando le loro forme non si toccano.
+* L'applicazione **Android** mostra una forma scelta al computer e la conserva, ma non permette di
+  sceglierne una.
+
+Le forme sui pulsanti **non sono ancora state provate su un lettore**.
+
 ## Le immagini su un pulsante
 
-Al posto del riquadro arrotondato, un pulsante può mostrare un'immagine: un'illustrazione, una fotografia,
+Al posto di un colore uniforme, un pulsante può mostrare un'immagine: un'illustrazione, una fotografia,
 un'icona. Si sceglie nella sezione **Aspetto (3 stati)** della scheda **Stile**, con gli stessi tipi di file
-di un'immagine fissa del menu (PNG, JPEG, BMP, GIF, WebP o TIFF). Un pulsante senza immagine è un riquadro,
-come prima.
+di un'immagine fissa del menu (PNG, JPEG, BMP, GIF, WebP o TIFF). Un pulsante senza immagine mostra il suo
+colore uniforme, come prima.
 
 * **Immagine dei tre stati** (sopra le schede degli stati): un'immagine per il pulsante, nei suoi tre stati.
   **…** sceglie il file, **×** lo toglie, e il campo accetta anche un percorso digitato o incollato. Sotto,
@@ -58,7 +82,8 @@ nello stato scelto con **Visualizza** in basso nella finestra.
 Come viene disegnato, da dietro a davanti: il colore di **Sfondo** dello stato, l'immagine, il **Bordo**, poi
 l'**etichetta**. Quindi:
 
-* l'immagine riempie tutto il pulsante, bordo compreso, ed è tagliata sugli angoli arrotondati;
+* l'immagine riempie tutto il pulsante, bordo compreso, ed è tagliata sul contorno del pulsante (i suoi
+  angoli arrotondati, per un rettangolo);
 * lo **Sfondo** è la piastra dietro l'immagine: si vede dove l'immagine è trasparente, e attraverso di essa
   dove è traslucida. Per un'immagine che deve stare da sola, rendi lo sfondo completamente trasparente;
 * l'**etichetta** resta sopra l'immagine. Lasciala vuota per un'illustrazione che porta il proprio testo,
@@ -152,15 +177,17 @@ riquadro laterale. Un pulsante che non mostra nessun video viene disegnato come 
 
 * **Dove va.** L'immagine occupa il 62 % superiore di ciò che sta dentro il pulsante, e l'etichetta resta
   sotto. **Riempie** la sua zona e ciò che sborda viene tagliato, quindi un pulsante largo e basso mostra una
-  fascia del video: rendi il pulsante più alto per vederne di più. Segue gli angoli arrotondati del
-  pulsante.
+  fascia del video: rendi il pulsante più alto per vederne di più. Segue il contorno del
+  pulsante (i suoi angoli arrotondati, per un rettangolo).
 * **L'etichetta** ha ciò che resta sotto l'immagine. Quando una riga delle sue lettere è più alta di così, le
   lettere sono disegnate più piccole, grandi quanto quello spazio permette, perché un'etichetta di una riga non
   venga tagliata: le lettere da 40 pixel di un pulsante nuovo, alto 90 pixel, sono disegnate a 22. La
   **Dimensione** del pulsante resta quella che hai impostato, e le lettere tornano a essere disegnate a quella
   dimensione quando il pulsante è abbastanza alto o non mostra un video. Quando sotto l'immagine c'è posto per
   meno di circa una riga e mezza delle lettere, come in un pulsante nuovo, di un'etichetta troppo lunga per una
-  riga si vede solo la prima: accorciala o allarga il pulsante.
+  riga si vede solo la prima: accorciala o allarga il pulsante. Un pulsante di un'altra
+  [forma](#la-forma-di-un-pulsante) ha le lettere di un rettangolo della sua dimensione, e la sua immagine fa
+  loro posto.
 * **L'istante** è quello di un'**immagine del video**, come per un capitolo: 20 secondi in un video di
   23,976 immagini al secondo sono l'immagine che compare a 20,020 s. Dopo la fine del video, viene presa
   l'ultima immagine (lo dicono le verifiche).

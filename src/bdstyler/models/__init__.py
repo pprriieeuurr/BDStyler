@@ -19,6 +19,7 @@ from .chapter_pages import (
     label_matches,
     needs_from_start,
     pages_of,
+    reading_order,
     staleness,
 )
 from .color import (
@@ -176,6 +177,7 @@ __all__ = [
     "new_id",
     "normalize_color",
     "pages_of",
+    "reading_order",
     "staleness",
     "to_jsonable",
     "valid_subtitle_offset",

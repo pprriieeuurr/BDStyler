@@ -10,10 +10,24 @@ have [their own chapter](07-buttons.md).
   pane), adds an empty menu.
 * Right-click a menu in the left pane to **Open**, **Rename…** or **Delete** it (**F2** and **Del** rename
   and delete the selected one).
+* **Duplicate** (since 2.3.0), in the same right-click menu (or **Ctrl+D** just after a click on the menu in the
+  left pane), makes a copy of the menu right after it, with a number after its name (**Chapters (2)**). The copy
+  has all that the menu has: background, music, guides, items and groups, buttons, their navigation and the
+  default button. A button that leads to its own menu leads to the copy; the other links stay as they are, so
+  nothing leads to the copy until you choose it for a button, or for the [end of a
+  title](05-videos-and-titles.md#playback). The main menu stays the same, and **Ctrl+Z** takes the copy away.
+  The [command search](04-the-window.md#the-title-bar) lists the command as **Duplicate menu**. A copy of a page
+  of a chapter menu is an ordinary menu: **Update the chapter menu** leaves it alone.
 * **Set as main menu**, in the same right-click menu, makes it the **main menu**: the one the disc shows
   when it starts (unless a title starts the disc: [Videos and titles](05-videos-and-titles.md#playback)), the
   one the **Top Menu** key of the remote brings back, and the one "back to main menu" leads to. The main
   menu has a ★ in the left pane. A disc always has one: the first menu, unless you choose another.
+* **Change the order of the menus** (since 2.3.0) by dragging the picture of a menu to another place in the left
+  pane, or with **Move up** and **Move down** in its right-click menu (**Move menu up** and **Move menu down**
+  in the [command search](04-the-window.md#the-title-bar)). Just after a click on a menu in the left pane,
+  **Ctrl+↑** or **Ctrl+←** moves it one place earlier, **Ctrl+↓** or **Ctrl+→** one place later. Nothing else
+  changes: the main menu stays the same, each button leads where it did, and **Ctrl+Z** puts the menus back. On
+  the disc, the main menu comes first, then the others in this order.
 
 A disc can have as many menus as you like: one for the chapters, one for the languages, one for the
 extras… Buttons lead from one to the other.
@@ -110,9 +124,14 @@ the right. You can also drag a picture from your file manager and drop it on the
 
 ## Selecting, moving, resizing
 
-* **Click** an item to select it. **Ctrl**+click adds an item to the selection, or removes it. Drag on an
-  empty part of the menu to select every item in a rectangle. **Ctrl+A** selects everything; **Esc**
-  selects nothing.
+* **Click** an item to select it. **Ctrl**+click, or **Shift**+click, adds an item to the selection, or
+  removes it. **Ctrl+A** selects everything, locked items included; **Esc** selects nothing.
+* **Drag a rectangle** from an empty part of the menu to select every item it touches; with **Ctrl** or
+  **Shift** held, the rectangle adds to the selection. It can also start on a [locked](#visible-and-locked)
+  item, such as a background picture or the frame of some templates, and it does not pick up locked items,
+  so **Delete** does not remove them afterwards. The one exception is a locked item of a
+  [group](#grouping) that also has items that are not locked: it comes with its group when the rectangle
+  touches one of those, and no rectangle starts on it.
 * **Drag** a selected item to move it. The **arrow keys** move it by one pixel, **Shift**+arrows by ten.
 * **Drag a handle** (the small squares around the selection) to resize it.
 * **Delete** removes the selection.
@@ -169,8 +188,9 @@ You can also drag a row of the [layers list](#layers) to the place you want it i
 Select two items or more and press **Ctrl+G** (the **Group** button of the toolbar, or right-click) to
 make them a **group**. The items of a group are handled as one:
 
-* a click on one of them, or a frame drawn across one of them, selects the whole group; **Ctrl**+click on
-  one of them adds the whole group to the selection, or takes it out of it;
+* a click on one of them, or a selection rectangle drawn across one that is not locked, selects the whole
+  group, locked items included; **Ctrl**+click (or **Shift**+click) on one of them adds the whole group to
+  the selection, or takes it out of it;
 * a drag or the arrow keys move the group as a block;
 * the stacking commands (**Bring to front**…) move the whole group and keep its items next to each other:
   a group never gets another item slipped in between;

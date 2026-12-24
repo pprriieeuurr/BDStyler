@@ -16,7 +16,11 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.2.1.** New since 2.1: a button can show a **picture** instead of its rounded box, one for its
+> **Version 2.3.0.** New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
+> **reordered** ([issue 38](https://github.com/pprriieeuurr/BDStyler/issues/38)), **selecting** several items
+> works as one would expect ([issue 39](https://github.com/pprriieeuurr/BDStyler/issues/39)), and a button takes
+> one of fifteen **shapes** ([issue 40](https://github.com/pprriieeuurr/BDStyler/issues/40)).
+> New since 2.1: a button can show a **picture** instead of its rounded box, one for its
 > three states or one for each ([issue 18](https://github.com/pprriieeuurr/BDStyler/issues/18)); a button
 > that shows a title can show a **frame of its video** (**experimental**,
 > [issue 1](https://github.com/pprriieeuurr/BDStyler/issues/1)); and the **pages of the chapter menu** of a
@@ -27,9 +31,9 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > Since 2.0: a new interface (one window in place of the two of 1.x), dark or light as you
 > choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
 > turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
-> the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button or a
-> frame of a video, and what follows is about them. **A project saved by this version no longer opens in
-> 2.1, in 2.0 or in 1.x** (the project file is at schema 9). The whole pipeline works and its output is read back by independent software
+> the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button, a
+> frame of a video or a button of another shape, and what follows is about them. **A project saved by this version no longer opens in
+> 2.2, in 2.1, in 2.0 or in 1.x** (the project file is at schema 10). The whole pipeline works and its output is read back by independent software
 > (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
@@ -50,7 +54,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > already has, and were not tried on a player. No disc that uses a forced copy (1.4.0), a chapter on an I
 > picture that is not an IDR picture, a first picture made an IDR picture or a title that starts the disc
 > (1.6.0) has been played either. What 2.2.0 adds to the menus has not been played either: the pictures on
-> buttons, the frames of a video on buttons (**experimental**) and the generated chapter menus.
+> buttons, the frames of a video on buttons (**experimental**) and the generated chapter menus. Nor have the
+> shaped buttons of 2.3.0.
 > **No compatibility is promised** with other players: do not
 > burn anything counting on it. Burning has been tried on Windows only, with one drive —
 > and what 1.1.0 adds to it (copies, a disc folder, checking a disc) on the simulated burner of the tests
@@ -59,9 +64,9 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > which the macOS applications are built since 1.2.0; the Macs of the CI run macOS 15, and no macOS 14 has
 > started them yet. The project editor of the Android application has
 > not run on a phone yet, and its tablet window has only been seen once, with the third beta. Please report
-> what goes wrong. **2.2.0 and 2.2.1 have no pop-up menu**: keep
+> what goes wrong. **2.2.0 and later have no pop-up menu**: keep
 > [2.2.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.2.0rc1) for the projects that have one,
-> and do not install either over it ([CHANGELOG](CHANGELOG.md)).
+> and do not install a later version over it ([CHANGELOG](CHANGELOG.md)).
 
 **New to BDStyler?** The [tutorials](https://pprriieeuurr.github.io/BDStyler/tutorials/) make a whole disc
 with you, picture by picture. The [user guide](docs/user-guide/README.md) takes you from installing it to watching
@@ -117,8 +122,10 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   more or less opaque — drawn into the picture of the menu, in full color (no player has shown a menu
   with them yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
   guides and the grid), rulers with guides you drag out of them, alignment and even spacing, grouping, a layers
-  list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), which can show
-  **a picture** instead of the rounded box (one for the three states or one for each, since 2.2.0; no player
+  list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo.
+  Each button takes one of these shapes, a rectangle by default (since 2.3.0; the label keeps the width of
+  a rectangle; no player has shown one yet), and has its three states (normal, selected, activated), which can show
+  **a picture** instead of its plain color (one for the three states or one for each, since 2.2.0; no player
   has shown one yet, and the qualification disc has a variant for it, `--image-buttons`:
   [QUALIFICATION](docs/QUALIFICATION.md)), or **a frame of one of your videos** (a title and an instant,
   taken by ffmpeg and burned in the background of the menu behind a transparent area of the button, since

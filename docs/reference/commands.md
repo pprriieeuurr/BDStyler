@@ -68,11 +68,15 @@ another menu, another project or another window of BDStyler.
 | Move the selection by 1 pixel, by 10 pixels | the keyboard | the arrows; Shift+the arrows |
 | Clear the selection | the keyboard | Esc |
 
-With the mouse: a click selects an item (the whole group, if it is in one), a frame drawn around items
-selects them, **Ctrl**+click adds an item to the selection or takes it out of it; a drag moves the selection,
-the handles resize it; a double-click on an item puts the cursor in its main field of the **Properties** tab
-(the text of a text or a button) and, on an item of a group, picks it out of the group until the selection
-changes. **Ctrl**+the wheel zooms around the mouse; the middle button moves the view.
+With the mouse: a click selects an item (the whole group, if it is in one), a rectangle drawn over items
+selects them, **Ctrl**+click or **Shift**+click adds an item to the selection or takes it out of it, and a
+rectangle drawn with either key held adds to the selection. A rectangle can also start on a locked item,
+unless its group has items that are not locked, and does not pick up locked items, but for those of a group,
+which come with their group when the rectangle touches an item of it that is not locked. A drag moves the
+selection, the handles resize it; a double-click
+on an item puts the cursor in its main field of the **Properties** tab (the text of a text or a button) and,
+on an item of a group, picks it out of the group until the selection changes. **Ctrl**+the wheel zooms around
+the mouse; the middle button moves the view.
 
 ## Layers
 
@@ -96,6 +100,8 @@ panel. Each of its changes to the items is one step of **Undo**.
 | **New menu** | **New menu** in the toolbar; the **+** of the **MENUS** heading; the **New menu** card under the menus; right-click there (**Add menu**) | |
 | Open a menu | a click on its picture in the side panel; right-click › **Open** | |
 | **Rename menu…** | right-click on the picture (**Rename…**); the **Name** field of the **Properties** tab | F2 on the picture |
+| **Duplicate menu**: a copy right after it, with all that it holds (background, music, guides, items, groups, navigation and default button); a button that leads to its own menu leads to the copy, and the main menu stays the same | right-click on the picture (**Duplicate**); the search | Ctrl+D on the picture |
+| **Move menu up**, **Move menu down**: the menu one place earlier or later in the list; the main menu stays the same, and no button leads anywhere else (on the disc, the main menu is numbered first, then the others in the order of the list) | drag its picture to another place; right-click on the picture (**Move up**, **Move down**); the search | Ctrl+↑ or Ctrl+←, Ctrl+↓ or Ctrl+→ on the picture |
 | **Delete menu** | right-click on the picture (**Delete**) | Delete or Backspace on the picture |
 | **Set as main menu**: the menu the disc starts on (unless a title starts it), and **Top Menu** (a ★ marks it) | right-click on the picture | |
 | Add a **Text** | **Text** in the toolbar | T |

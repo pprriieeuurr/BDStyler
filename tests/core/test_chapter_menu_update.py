@@ -563,17 +563,73 @@ class TestTheStartOfTheDisc:
 
 
 class TestRolesOfPagesTheUserMoved:
-    def test_the_set_is_in_the_order_of_the_project(self) -> None:
+    """The menus can be moved in the list (issue 38), the pages of a chapter menu too: a page keeps
+    its chapters and its place between the others, which are told by what its buttons play.
+    """
+
+    def test_a_page_keeps_its_chapters_when_the_menus_are_moved(self) -> None:
         project, title = made(8)
         first, second = pages_of(project, title.id)
         project.menus.remove(second)
         project.menus.insert(project.menus.index(first), second)
         title.chapters += after(title)
         updated(project, title)
-        before, later = pages_of(project, title.id)
-        assert before is second and later is first
-        assert numbers(project, title) == [[1, 2, 3, 4, 5, 6], [7, 8, 9]]
+        assert pages_of(project, title.id) == [second, first]  # the list keeps the order given
+        assert numbers(project, title) == [[7, 8, 9], [1, 2, 3, 4, 5, 6]]
+        assert named(first, "Suivant").actions[0].menu_id == second.id
+        assert named(second, "Précédent").actions[0].menu_id == first.id
         assert issues(project) == []
+
+    def test_pages_moved_in_the_list_need_no_update(self) -> None:
+        project, title = made(14)
+        first, second, third = pages_of(project, title.id)
+        project.menus.remove(third)
+        project.menus.insert(project.menus.index(first), third)
+        assert button_role(project, second, named(second, "Précédent")) == (Role.PREVIOUS, None)
+        assert button_role(project, first, named(first, "Suivant")) == (Role.NEXT, None)
+        assert plan_update(project, title.id, measure=narrow).is_empty
+
+    def test_the_page_that_goes_is_the_one_of_the_last_chapters(self) -> None:
+        project, title = made(14)
+        first, second, _ = pages_of(project, title.id)
+        to_the_chapters = Button(
+            label="Chapitres",
+            rect=Rect(1400, 900, 300, 60),
+            actions=[Action(kind=ActionKind.JUMP_MENU, menu_id=first.id)],
+        )
+        project.menus[0].elements.append(to_the_chapters)
+        project.menus.remove(first)  # moved to the end of the list
+        project.menus.append(first)
+        del title.chapters[-2:]
+        updated(project, title)
+        assert pages_of(project, title.id) == [second, first]
+        assert numbers(project, title) == [[7, 8, 9, 10, 11, 12], [1, 2, 3, 4, 5, 6]]
+        assert to_the_chapters.actions[0].menu_id == first.id
+        assert "action.target_missing" not in issues(project)
+
+    def test_a_page_without_chapter_buttons_stays_in_its_place(self) -> None:
+        project, title = made(14)
+        first, second, third = pages_of(project, title.id)
+        second.elements = [e for e in second.elements if e not in chapter_buttons(second)]
+        second.default_button_id = None  # as the command that deletes the default button does
+        updated(project, title)
+        assert pages_of(project, title.id) == [first, second, third]
+        assert numbers(project, title) == [[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12], [13, 14]]
+        assert whole(project, title) == []
+
+    def test_a_button_aimed_at_another_chapter_does_not_turn_the_links_around(self) -> None:
+        # the side of a link is told by the chapters that the two pages play: the first button of
+        # the last page, aimed at the first chapter, does not put that page before the others
+        project, title = made(14)
+        first, second, third = pages_of(project, title.id)
+        again = chapter_buttons(third)[0]
+        again.actions[0].chapter_number = 1
+        assert button_role(project, second, named(second, "Suivant")) == (Role.NEXT, None)
+        updated(project, title)
+        assert again.actions[0].chapter_number == 13
+        assert named(second, "Précédent").actions[0].menu_id == first.id
+        assert named(second, "Suivant").actions[0].menu_id == third.id
+        assert whole(project, title) == []
 
     def test_a_link_that_skips_a_page_is_aimed_again_at_the_next_one(self) -> None:
         project, title = made(13)

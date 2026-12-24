@@ -470,6 +470,20 @@ def test_a_picture_has_a_new_name_when_what_it_shows_changes(preview: ModuleType
     assert preview.picture_key(ImageElement(opacity=40), ButtonState.NORMAL) is None
 
 
+def test_the_shape_of_a_button_is_part_of_the_name_of_its_pictures(preview: ModuleType) -> None:
+    """A shape chosen on the computer (issue #40) redraws the pictures that the phone kept. A
+    rectangle, the shape of every button until now, adds nothing to the name.
+    """
+    button = Button(label="Lire", rect=Rect(0, 0, 400, 90))
+    names = set()
+    for shape in ShapeKind:
+        shaped = copy.deepcopy(button)
+        shaped.style.shape = shape
+        names.add(preview.picture_key(shaped, ButtonState.NORMAL))
+    assert len(names) == len(ShapeKind)
+    assert preview.picture_key(button, ButtonState.NORMAL) in names  # the rectangle's
+
+
 def test_a_button_that_shows_a_video_is_drawn_with_the_play_sign_whatever_the_video(
     preview: ModuleType,
 ) -> None:

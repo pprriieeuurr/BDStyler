@@ -10,11 +10,27 @@ les boutons, qui ont [leur propre chapitre](07-buttons.md).
   le volet de gauche), ajoute un menu vide.
 * Un clic droit sur un menu dans le volet de gauche permet de l'**Ouvrir**, de le **Renommer…** ou de le
   **Supprimer** (**F2** et **Suppr** renomment et suppriment le menu sélectionné).
+* **Dupliquer** (depuis la 2.3.0), dans le même menu du clic droit (ou **Ctrl+D** aussitôt après un clic sur le
+  menu dans le volet de gauche), en fait une copie juste après lui, avec un numéro après son nom (**Chapitres
+  (2)**). La copie a tout ce qu'a le menu : fond, musique, repères, éléments et groupes, boutons, leur
+  navigation et le bouton par défaut. Un bouton qui mène à son propre menu mène à la copie ; les autres liens ne
+  changent pas : rien ne mène à la copie tant que vous ne la choisissez pas pour un bouton, ou pour la [fin d'un
+  titre](05-videos-and-titles.md#lecture). Le menu principal reste le même, et **Ctrl+Z** retire la copie. La
+  [recherche de commande](04-the-window.md#la-barre-de-titre) propose la commande sous le nom **Dupliquer le
+  menu**. La copie d'une page d'un menu de chapitres est un menu ordinaire : **Mettre à jour le menu de
+  chapitres** n'y touche pas.
 * **Définir comme menu principal**, dans le même menu du clic droit, en fait le **menu principal** : celui
   que le disque montre à son démarrage (sauf si un titre démarre le disque :
   [Vidéos et titres](05-videos-and-titles.md#lecture)), celui que ramène la touche **Top Menu** de la
   télécommande, et celui où mène « retour au menu principal ». Le menu principal a un ★ dans le volet de
   gauche. Un disque en a toujours un : le premier menu, sauf si vous en choisissez un autre.
+* **Changer l'ordre des menus** (depuis la 2.3.0) : faites glisser l'image d'un menu à une autre place dans le
+  volet de gauche, ou choisissez **Monter** et **Descendre** dans son menu du clic droit (**Monter le menu** et
+  **Descendre le menu** dans la [recherche de commande](04-the-window.md#la-barre-de-titre)). Aussitôt après un
+  clic sur un menu dans le volet de gauche, **Ctrl+↑** ou **Ctrl+←** le rapproche d'une place du début,
+  **Ctrl+↓** ou **Ctrl+→** d'une place de la fin. Rien d'autre ne change : le menu principal reste le même,
+  chaque bouton mène au même endroit, et **Ctrl+Z** remet les menus à leur place. Sur le disque, le menu
+  principal vient en premier, puis les autres dans cet ordre.
 
 Un disque peut avoir autant de menus que vous voulez : un pour les chapitres, un pour les langues, un pour
 les bonus… Des boutons mènent de l'un à l'autre.
@@ -116,9 +132,15 @@ sur le menu : elle devient une image.
 
 ## Sélectionner, déplacer, redimensionner
 
-* **Cliquez** sur un élément pour le sélectionner. **Ctrl**+clic ajoute un élément à la sélection, ou l'en
-  retire. Faites glisser sur une partie vide du menu pour sélectionner tous les éléments d'un rectangle.
-  **Ctrl+A** sélectionne tout ; **Échap** ne sélectionne plus rien.
+* **Cliquez** sur un élément pour le sélectionner. **Ctrl**+clic, ou **Maj**+clic, ajoute un élément à la
+  sélection, ou l'en retire. **Ctrl+A** sélectionne tout, éléments verrouillés compris ; **Échap** ne
+  sélectionne plus rien.
+* **Tracez un rectangle** à partir d'une partie vide du menu pour sélectionner tous les éléments qu'il
+  touche ; avec **Ctrl** ou **Maj** enfoncée, ils s'ajoutent à la sélection. Le rectangle peut aussi partir
+  d'un élément [verrouillé](#visible-et-verrouillé), comme une image de fond ou le cadre de certains
+  modèles, et il ne prend pas les éléments verrouillés : **Suppr** les laisse donc en place. Seule
+  exception : l'élément verrouillé d'un [groupe](#grouper) qui a aussi des éléments non verrouillés. Il
+  vient avec son groupe quand le rectangle touche l'un de ceux-là, et aucun rectangle ne part de lui.
 * **Faites glisser** un élément sélectionné pour le déplacer. Les **flèches du clavier** le déplacent d'un
   pixel, **Maj**+flèches de dix.
 * **Faites glisser une poignée** (les petits carrés autour de la sélection) pour la redimensionner.
@@ -181,8 +203,9 @@ pile.
 Sélectionnez deux éléments ou plus et appuyez sur **Ctrl+G** (le bouton **Grouper** de la barre d'outils,
 ou clic droit) pour en faire un **groupe**. Les éléments d'un groupe sont traités comme un seul :
 
-* un clic sur l'un d'eux, ou un cadre tracé en travers de l'un d'eux, sélectionne tout le groupe ;
-  **Ctrl**+clic sur l'un d'eux ajoute tout le groupe à la sélection, ou l'en retire ;
+* un clic sur l'un d'eux, ou un rectangle de sélection tracé en travers d'un élément non verrouillé,
+  sélectionne tout le groupe, éléments verrouillés compris ; **Ctrl**+clic (ou **Maj**+clic) sur l'un d'eux
+  ajoute tout le groupe à la sélection, ou l'en retire ;
 * un glissement ou les flèches du clavier déplacent le groupe d'un bloc ;
 * les commandes d'empilement (**Premier plan**…) déplacent tout le groupe et gardent ses éléments les uns
   contre les autres : un autre élément ne se glisse jamais au milieu d'un groupe ;

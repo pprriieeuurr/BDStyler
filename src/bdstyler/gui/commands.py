@@ -278,6 +278,22 @@ class ReorderElementsCommand(QUndoCommand):
         self._doc.apply_set_order(self._menu_id, self._old)
 
 
+class ReorderMenusCommand(QUndoCommand):
+    """Changes the order of the menus, which changes what none of them holds or leads to."""
+
+    def __init__(self, doc: ProjectDocument, new_order: list[str], text: str) -> None:
+        super().__init__(text)
+        self._doc = doc
+        self._new = list(new_order)
+        self._old = [menu.id for menu in doc.project.menus]
+
+    def redo(self) -> None:
+        self._doc.apply_menu_order(self._new)
+
+    def undo(self) -> None:
+        self._doc.apply_menu_order(self._old)
+
+
 class SetGuidesCommand(QUndoCommand):
     """Replaces the guides of a menu, as a whole: one gesture on the guides is one undo step.
 

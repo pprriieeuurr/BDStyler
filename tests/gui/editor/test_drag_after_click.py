@@ -2,10 +2,10 @@
 
 Qt sends the second press of a double click as a double click, not as a press. The menu editor
 took a drag from a press only: a drag that followed a click at once (click an element, or add it
-with Ctrl, then drag) moved the elements on the screen and wrote nothing, and they were back where
-they had been at the next change of the project. The second press also asked for the properties,
-whose pane, when hidden, opened and changed the size of the canvas under the drag; and it went
-past a guide to the element that the guide lies over.
+with Ctrl or Shift, then drag) moved the elements on the screen and wrote nothing, and they were
+back where they had been at the next change of the project. The second press also asked for the
+properties, whose pane, when hidden, opened and changed the size of the canvas under the drag; and
+it went past a guide to the element that the guide lies over.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from .editor_support import lock, rect_of
 from .test_lost_release import at_rest
 
 CTRL = Qt.KeyboardModifier.ControlModifier
+SHIFT = Qt.KeyboardModifier.ShiftModifier
 PLAY, SCENES, _EXTRAS = BUTTONS
 TITLE, LOGO = "titre", "logo"
 
@@ -74,12 +75,13 @@ class TestADragThatFollowsAClick:
         assert asked == []
         at_rest(scene)
 
-    def test_with_ctrl_it_moves_the_selection(
-        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse
+    @pytest.mark.parametrize("keys", [CTRL, SHIFT], ids=["Ctrl", "Shift"])
+    def test_with_ctrl_or_shift_it_moves_the_selection(
+        self, doc: ProjectDocument, scene: MenuScene, mouse: Mouse, keys: Qt.KeyboardModifier
     ) -> None:
         title, logo, steps = rect_of(doc, TITLE), rect_of(doc, LOGO), doc.undo_stack.count()
         mouse.click(TITLE)
-        drag_after_click(mouse, LOGO, 20, 10, CTRL)  # added, then dragged with the title
+        drag_after_click(mouse, LOGO, 20, 10, keys)  # added, then dragged with the title
         assert scene.selected_ids() == [TITLE, LOGO]
         assert rect_of(doc, TITLE) == title.moved(40, 20)
         assert rect_of(doc, LOGO) == logo.moved(40, 20)

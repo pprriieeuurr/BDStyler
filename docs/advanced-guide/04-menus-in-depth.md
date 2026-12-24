@@ -126,9 +126,30 @@ The undo is the exact way back, since it restores the saved values. The elements
 so the navigation of the buttons and the default button of the menu are those of the menu before. The
 checks of a converted menu are the same as for any menu, in the pixels of its new size.
 
+## The shape of a button
+
+A button is a rectangle with rounded corners, or one of the fifteen shapes of the decorations
+(`style.shape`, [the project file](../reference/project-file.md#button-style)), the same in its three
+states. The editor, the disc written on the computer and the Android application draw it from the same
+outline, computed on the box of the button: the **fill** and the **border** of each state follow it (the
+border is a band inside it, as wide as it is thick; in a shape other than a rectangle and an ellipse, a very
+thick one is made thinner, so that its two sides never cross), and a picture and the picture of a video are
+cut to it. **Corner radius** is used by a rectangle and a speech bubble only. A rectangle is drawn exactly
+as it was before shapes existed.
+
+**The label** keeps the width that it has in a rectangle and is placed over the middle of the part of the
+shape that has room, so it is never cut by the outline: in a shape that narrows, a long label runs past
+the outline onto the menu. **A video thumbnail** takes its place inside the shape, in that same part; in a
+narrow shape it is smaller than in a rectangle, and smaller still where the label needs the room. The
+letters of the label under it are those of a rectangle of the same size.
+
+On the disc a button is still a rectangle of pixels: what is outside its shape is transparent, and the
+boxes of two buttons should not overlap, even when their shapes do not touch. Shapes on the buttons are
+**not tried on a player yet**.
+
 ## The picture of a button
 
-Since 2.2.0 a button can show a picture instead of the rounded box. The fields are in
+Since 2.2.0 a button can show a picture instead of its plain color. The fields are in
 [the project file](../reference/project-file.md#button-style): one picture for the three states of the
 button, or one for each state (which wins for that state), and how the picture fills the button. The editor,
 the disc written on the computer and the Android application draw it the same way, in this order:
@@ -137,8 +158,8 @@ the disc written on the computer and the Android application draw it the same wa
    the picture is transparent, and through it where it is translucent; nothing tints the picture and
    nothing changes the fill by itself, so a picture with no plate is a button with a clear fill;
 2. **the picture**, fitted into the **whole** button, the border included (not into the space left for the
-   text), and cut to the rounded outline of the fill, so that the corners stay round whatever the picture
-   is. The fit is the one of the button: **cover** fills the button and cuts what overflows, **contain**
+   text), and cut to the outline of the fill (rounded corners, or the
+   [shape of the button](#the-shape-of-a-button)), whatever the picture is. The fit is the one of the button: **cover** fills the button and cuts what overflows, **contain**
    shows all of the picture and lets the plate show around it, **stretch** gives it the shape of the
    button. A picture of exactly the size of the button is not scaled, whatever the fit;
 3. **the border** of the state, over the picture: a translucent border lets the picture show under it;
@@ -363,7 +384,8 @@ reference lists what is refused and says why ([Commands](../reference/commands.m
 [the project file](../reference/project-file.md#chapter-pages)). The buttons carry none: a button is generated when it
 does what a generated button does, that is when its only action plays a chapter of the title, plays the title, or
 goes to a menu. A button that you make yourself with one of these actions on such a page counts as generated, and one
-with another action (or with two) is yours.
+with another action (or with two) is yours. A copy of a page (**Duplicate menu**) does not carry the mark: an update
+leaves it alone.
 
 **When the chapters change**, the same command reads **Update the chapter menu** and the check
 `menu.chapters_stale` says that the pages are out of date ([the checks](../reference/checks.md#menus-and-buttons);
@@ -373,7 +395,9 @@ generator would lay them out now, kept to the generated buttons:
 
 * the *n*-th generated button of a page is the *n*-th cell of the grid that page was made in (the grid is in the
   mark): it gets that cell's action, place and, when the name of its chapter changed, label;
-* pages are added after the last one, or taken away from the end, and the links between them are made again;
+* pages are added after the last one, or taken away from the end, and the links between them are made again; the
+  pages are taken in the order of the chapters they play, so that moving them in the list of menus changes neither
+  what each one lists nor where its links lead;
 * **what stays as it is**: the decorations, the texts and the heading, the background, the music, the guides, the
   name of every page, the buttons you made, the button that goes back (its target is the choice of whoever generated
   the pages, so an update never rewrites it) and the look of every button that stays;

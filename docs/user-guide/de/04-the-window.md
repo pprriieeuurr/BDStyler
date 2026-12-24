@@ -61,8 +61,9 @@ mehr Platz zu geben.
 
 * **Menüs**: jedes Menü als kleines nummeriertes Bild; in der Ecke des Bildes des Hauptmenüs steht ein ★. Klicken
   Sie auf eines, um es im Editor zu öffnen; die Schaltfläche **+** oder die Karte **Neues Menü** legt
-  eines an. Mit einem Rechtsklick auf ein Menü öffnen, umbenennen oder löschen Sie es oder legen es als
-  Hauptmenü fest.
+  eines an. Ziehen Sie eines an eine andere Stelle, um die
+  [Reihenfolge der Menüs zu ändern](06-menus.md#menüs-verwalten). Mit einem Rechtsklick auf ein Menü
+  öffnen, umbenennen, duplizieren, verschieben oder löschen Sie es oder legen es als Hauptmenü fest.
 * **Titel & Videos**: eine Zeile je Titel, mit einem farbigen Punkt (erklärt in [Videos und
   Titel](05-videos-and-titles.md#die-analyse-eines-videos)), ein paar Worten (wenn sein Video zu
   konvertieren, erzwungen kopiert oder unbrauchbar ist), seiner Länge und der Zahl seiner Kapitel; der
@@ -85,11 +86,11 @@ oder nur die Ebenen (**Ebenenbereich**) ein oder aus.
 Das Menü wird in der Größe eines Blu-ray-Menüs gezeigt, 1920 × 1080 Pixel (1280 × 720 bei einer
 720p-Disc, einem experimentellen Format), verkleinert oder vergrößert, damit es ins Fenster
 passt: Der Zoom ändert die Ansicht, nie das Menü. Klicken Sie auf ein Element, um es auszuwählen;
-**Strg**+Klick wählt mehrere aus; ziehen Sie über einen leeren Teil des Menüs, um alles in einem
-Rechteck auszuwählen. Ein Rechtsklick öffnet die Befehle, die für das Element unter der Maus
-gelten. [Menüs](06-menus.md) erklärt alles, was Sie hier tun können. Sie können auch Dateien aus Ihrem
-Dateimanager auf das Fenster ziehen: Videos werden zu Titeln, und ein auf dem Menü abgelegtes Bild wird zu
-einem Bild des Menüs.
+**Strg**+Klick oder **Umschalt**+Klick wählt mehrere aus; ziehen Sie von einer leeren Stelle des Menüs oder
+von einem gesperrten Element aus, um die Elemente in einem Rechteck auszuwählen. Ein Rechtsklick öffnet die
+Befehle, die für das Element unter der Maus gelten. [Menüs](06-menus.md) erklärt alles, was Sie hier tun
+können. Sie können auch Dateien aus Ihrem Dateimanager auf das Fenster ziehen: Videos werden zu Titeln, und
+ein auf dem Menü abgelegtes Bild wird zu einem Bild des Menüs.
 
 ## Der Bereich Eigenschaften
 

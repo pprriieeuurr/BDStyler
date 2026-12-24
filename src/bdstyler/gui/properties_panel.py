@@ -1816,9 +1816,22 @@ class PropertiesPanel(QScrollArea):
             add_state_row(self, sub, state)
             states.addTab(page, tr(_STATE_LABELS[state]))
         look = self._section(tr("Apparence (3 états)"), "appearance", "style")
+        kind = self._add_combo(
+            look,
+            tr("Forme"),
+            "style.shape",
+            [(shape, tr(label)) for shape, label in ops.SHAPE_LABELS.items()],
+        )
         add_shared_rows(self, look)
         look.addRow(states)
-        self._add_spin(look, tr("Rayon des coins"), "style.corner_radius", 0, 200)
+        radius = self._add_spin(look, tr("Rayon des coins"), "style.corner_radius", 0, 200)
+
+        def follow_shape() -> None:  # only a rectangle and a speech bubble have corners to round
+            radius.setEnabled(self._read("style.shape") in ROUNDED)
+
+        kind.activated.connect(lambda _index: follow_shape())
+        self._refreshers.append(follow_shape)
+        follow_shape()
 
     def _build_button_navigation(self, button: Button, menu: Menu) -> None:
         """The neighbors of the button, for the arrows of the remote control."""

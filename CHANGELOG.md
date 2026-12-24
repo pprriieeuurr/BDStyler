@@ -11,6 +11,78 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.3.0 — 2026-12-24
+
+**2.3.0 has no pop-up menu either.** The release candidate
+[2.2.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.2.0rc1) had one: keep it for the projects
+that have a pop-up menu, and do not install 2.3.0 over it (see 2.2.0 below).
+
+Four things that users asked for: a menu can be **duplicated** ([issue
+37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus **reordered** ([issue
+38](https://github.com/pprriieeuurr/BDStyler/issues/38)), **selecting** several items works as one
+would expect ([issue 39](https://github.com/pprriieeuurr/BDStyler/issues/39)), and each button takes a
+**shape** ([issue 40](https://github.com/pprriieeuurr/BDStyler/issues/40)). A project saved by 2.3.0 is
+a **schema 10** file, which no earlier version opens, whether it uses the new things or not (see
+**Compatibility** below). This release is made on top of 2.2.1, so it includes its fixes.
+
+**Nothing of this release has been tried on a player or a burner.** The new features were run by the automated
+tests and drawn off screen: they were not tried by hand with a real mouse, nor on a Mac, a phone or a tablet. The
+shapes change what is written on a disc: make a rewritable disc or a folder first and try it on your player
+([QUALIFICATION](docs/QUALIFICATION.md) has a sheet for them, V). The new texts in English, German, Spanish and
+Italian have not been reviewed by a native speaker.
+
+### Added
+
+* **Duplicate a menu** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)): **Duplicate** in the
+  right-click menu of a menu in the left pane, **Duplicate menu** in the command search (and in the **Menu**
+  menu on a Mac), or **Ctrl+D** just after a click on the menu in the list. The copy comes right after its menu,
+  with a number after its name, and has all that it holds: background, music, guides, items and their groups,
+  navigation and default button. A button that leads to its own menu leads to the copy, the main menu stays
+  the same, and one **Undo** takes the copy away. In a project made from a template, the copy follows the
+  color schemes as its menu does. A copy of a page of a chapter menu is an ordinary menu, which an update of
+  the chapter menu leaves alone.
+* **Reorder the menus** ([issue 38](https://github.com/pprriieeuurr/BDStyler/issues/38)): drag the picture of
+  a menu to another place in the left pane, or use **Move up** and **Move down** in its right-click menu,
+  **Move menu up** and **Move menu down** in the command search (and in the **Menu** menu on a Mac), or
+  **Ctrl** with an arrow just after a click on the menu in the list. The main menu stays the same and each
+  button leads where it did, and one **Undo** puts the menus back. On the disc, the main menu comes first,
+  then the others in their new order. In a project made from a template, the color schemes keep working. The
+  pages of a chapter menu can be moved too: each keeps its chapters, and an update of the chapter menu takes
+  them in the order of their chapters, not of the list, so that **Previous** and **Next** lead where they did.
+* **A shape for each button** ([issue 40](https://github.com/pprriieeuurr/BDStyler/issues/40)). **Shape**, at
+  the top of the look of a button (**Style** tab), makes it one of the fifteen shapes of the decorations
+  (ellipse, star, heart, arrow, speech bubble…), the same in its three states. Its fill, its border, its
+  picture and its video thumbnail follow the outline, in the editor, in the simulation and on the disc. The
+  label keeps the width that it has in a rectangle, so no shape cuts it, and may run past the outline of a
+  narrow shape onto the menu; a video thumbnail in such a shape is smaller. A button is a rectangle by
+  default, and a rectangle is drawn exactly as before. A video button of another shape has the letters of a
+  rectangle of its size. The Android application draws a shape chosen on the computer and keeps it, but cannot
+  choose one. **Not tried on a player yet.**
+
+### Changed
+
+* **Selecting several items** ([issue 39](https://github.com/pprriieeuurr/BDStyler/issues/39)):
+  **Shift**+click and **Shift**+drag add to the selection, as **Ctrl** does. A selection rectangle can now
+  start on a locked item, such as the frame of the **Movie and extras** and **Wedding** templates, and it no
+  longer picks up locked items (a click, **Ctrl+A** and the layers list still select them, and a locked item
+  of a group still comes with its group), so **Delete** after a rectangle no longer removes the frames. Two
+  quick **Shift**+clicks on an item are two clicks, as two quick **Ctrl**+clicks are.
+
+### Fixed
+
+* **A menu duplicated on Android** (it could already be): a button that led to its own menu now leads to the
+  copy, the copy no longer becomes the main menu when the project named none, it follows the color schemes of
+  the template as its menu does, and a second copy gets the next number (**Menu (3)**) rather than the same
+  name twice.
+
+### Compatibility
+
+The project file is at **schema 10**, whatever the project uses, and so is the `.bdtemplate` file. The shape
+of a button is optional, and a project or a template of 2.2.0 or of an earlier version opens as before: its
+buttons are rectangles. A project saved with this release opens in no earlier one: 2.2.1 and the releases
+before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
+you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
+
 ## 2.2.1 — 2026-12-24
 
 Fixes of the editor, of the window and of the labels under videos. The project file and the `.bdtemplate`

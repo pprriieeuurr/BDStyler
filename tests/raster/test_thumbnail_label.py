@@ -24,7 +24,7 @@ from PySide6.QtGui import QImage, QTransform
 
 from bdstyler.core.thumbnail_area import label_font, layout_of
 from bdstyler.gui.menu_raster import render_button
-from bdstyler.models import Button, ButtonState, FontStyle, Rect
+from bdstyler.models import Button, ButtonState, FontStyle, Rect, ShapeKind
 from bdstyler.raster import menus
 from bdstyler.raster.canvas import Canvas
 
@@ -188,19 +188,23 @@ class TestTheLabelIsWhole:
             "Les vacances\nà la mer",
         ],
     )
+    @pytest.mark.parametrize("shape", [ShapeKind.RECTANGLE, ShapeKind.ELLIPSE])
     def test_a_label_too_long_for_one_line_shows_its_first_line_whole(
-        self, label: str, fonts: Path
+        self, label: str, shape: ShapeKind, fonts: Path
     ) -> None:
         # The room under the picture holds one line of the smaller letters: two lines would each
         # show half of theirs. The picture is that of the first line alone, with both renderers.
-        drawn = draw(video(360, 90, label), fonts)
+        def shaped(button: Button) -> Button:
+            return replace(button, style=replace(button.style, shape=shape))
+
+        drawn = draw(shaped(video(360, 90, label)), fonts)
         words = label.split("\n")[0].split(" ")
         # The beginnings of the label, short of the label itself, in letters of 22 pixels chosen
         # for the button, which are drawn as they are: one of them is its first line.
         beginnings = [" ".join(words[:count]) for count in range(1, len(words) + 1)]
         chosen = FontStyle(size=22, bold=True)
         pictures = [
-            draw(replace(video(360, 90, beginning), font=chosen), fonts)
+            draw(shaped(replace(video(360, 90, beginning), font=chosen)), fonts)
             for beginning in beginnings
             if beginning != label
         ]

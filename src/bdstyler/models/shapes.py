@@ -8,6 +8,9 @@ is as wide as asked, comes out of it once it is wider than a side (:func:`box_dr
 A shape is made in its box and turned about the centre of that box, by any angle: it may go beyond
 the box. A quarter turn keeps to whole pixels: the shape is made in the box turned with it
 (:func:`quarter_box`), by the arithmetic of a shape that is not turned, and is as sharp.
+
+A button may have any of these shapes, upright: :func:`button_figure` draws it, :func:`content_box`
+is the room that the shape leaves inside, where :func:`label_box` puts the label.
 """
 
 from __future__ import annotations
@@ -29,13 +32,18 @@ __all__ = [
     "box_drawing",
     "box_outline",
     "box_stroke_fits",
+    "button_figure",
+    "content_box",
     "corners",
     "drawing",
     "extent",
     "figure",
     "inset",
+    "inside_middle",
+    "label_box",
     "outline",
     "quarter_box",
+    "shifted_toward",
     "turned",
     "unturned",
 ]
@@ -47,6 +55,25 @@ _Size = TypeVar("_Size", int, float)
 ROUNDED = (ShapeKind.RECTANGLE, ShapeKind.SPEECH_BUBBLE)
 #: The shapes drawn as a box: their stroke is that of a pen, as wide as asked.
 _BOXES = (ShapeKind.RECTANGLE, ShapeKind.ELLIPSE)
+#: How high the body of a speech bubble is, the rest being its tail, as a share of its box.
+_BUBBLE_BODY = 0.78
+#: What an ellipse and an octagon leave out of their box on each side to hold a rectangle: half of
+#: what a square inscribed in a circle leaves of its diameter.
+_ROUND_INSET = (1 - math.sqrt(0.5)) / 2
+#: The room that a button leaves inside its shape (:func:`content_box`), as shares of its box:
+#: left, top, right, bottom. The other shapes have a room that depends on their proportions.
+_CONTENT: dict[ShapeKind, tuple[float, float, float, float]] = {
+    ShapeKind.RECTANGLE: (0, 0, 1, 1),
+    ShapeKind.ELLIPSE: (_ROUND_INSET, _ROUND_INSET, 1 - _ROUND_INSET, 1 - _ROUND_INSET),
+    ShapeKind.TRIANGLE: (0.25, 0.5, 0.75, 1),
+    ShapeKind.DIAMOND: (0.25, 0.25, 0.75, 0.75),
+    ShapeKind.PENTAGON: (0.2, 0.23, 0.8, 1),
+    ShapeKind.HEXAGON: (0.175, 0.15, 0.825, 0.85),
+    ShapeKind.OCTAGON: (_ROUND_INSET, _ROUND_INSET, 1 - _ROUND_INSET, 1 - _ROUND_INSET),
+    ShapeKind.STAR: (0.3, 0.38, 0.7, 0.73),
+    ShapeKind.HEART: (0.2, 0.17, 0.8, 0.64),
+    ShapeKind.SPEECH_BUBBLE: (0, 0, 1, _BUBBLE_BODY),
+}
 #: The most that the moved edge of a round corner may cut off the true one, in pixels, before it
 #: is given more points: what the smooth edges of the two renderers differ by anyway.
 _MOST_CUT = 0.25
@@ -437,6 +464,121 @@ def _placed(made: Figure, place: Callable[[tuple[Point, ...]], list[Point]]) -> 
     return Figure(area, ring, ring[0] if ring else area)
 
 
+def button_figure(shape: ShapeKind, width: int, height: int, radius: int, stroke: int) -> Figure:
+    """What draws a button of another shape than a rectangle, under a border ``stroke`` wide:
+    the figure of its shape, upright, whose corners take ``radius`` for the shapes that have one.
+    """
+    return figure(shape, width, height, radius if shape in ROUNDED else 0, 0, stroke)
+
+
+def content_box(shape: ShapeKind, width: float, height: float) -> tuple[float, float, float, float]:
+    """The rectangle of a ``width`` × ``height`` shape in which what a button holds goes, the
+    label and the picture of a video: ``(left, top, right, bottom)``, inside the outline of the
+    shape (round corners aside); the whole box for a rectangle.
+    """
+    if shape is ShapeKind.ARROW:  # the shaft, and half of the head
+        head = min(width / 2, height * 0.6)
+        return 0, height * 0.28, width - head / 2, height * 0.72
+    if shape is ShapeKind.CHEVRON:  # from the notch, to the point, a narrow one a little lower
+        depth = min(width / 2, height / 2)
+        narrow = max(0.0, (3 * depth - width) / (4 * depth))
+        right = width - depth + 2 * depth * narrow
+        return depth, narrow * height, right, (1 - narrow) * height
+    if shape is ShapeKind.PARALLELOGRAM:
+        skew = min(width * 0.3, height * 0.4)
+        return skew, 0, width - skew, height
+    if shape is ShapeKind.BANNER:
+        notch = min(width * 0.15, height * 0.4)
+        return notch, 0, width - notch, height
+    if shape is ShapeKind.CROSS:  # the arm that goes across
+        arm = min(width, height) / 3
+        return 0, (height - arm) / 2, width, (height + arm) / 2
+    left, top, right, bottom = _CONTENT[shape]
+    return left * width, top * height, right * width, bottom * height
+
+
+def inside_middle(
+    shape: ShapeKind,
+    width: float,
+    height: float,
+    middle: float,
+    rows: tuple[float, float],
+    widest: float,
+    gap: float,
+) -> float:
+    """``middle``, the column on which the lines of a label are centred, moved sideways as far as
+    it takes for the widest of them, ``widest`` pixels, to be inside the outline of a ``width`` ×
+    ``height`` button of ``shape`` over the ``rows`` that they take (the first and the last),
+    ``gap`` pixels from it if there is room. As it was where the line does not fit inside.
+    """
+    points = outline(shape, width, height)
+    first, last = rows
+    levels = [first, last, *(y for _, y in points if first < y < last)]
+    spans = [span for y in levels if (span := _across(points, y, middle)) is not None]
+    if len(spans) < len(levels):
+        return middle
+    near, far = max(left for left, _ in spans), min(right for _, right in spans)
+    if widest > far - near:
+        return middle
+    kept = widest / 2 + min(gap, (far - near - widest) / 2)
+    return min(max(middle, near + kept), far - kept)
+
+
+def _across(points: Sequence[Point], y: float, middle: float) -> tuple[float, float] | None:
+    """The stretch of the row ``y`` that is inside the outline ``points`` and holds the column
+    ``middle``; ``None`` if that column is outside.
+    """
+    crossings = sorted(
+        px + (y - py) * (qx - px) / (qy - py)
+        for (px, py), (qx, qy) in pairwise([*points, points[0]])
+        if (py <= y) != (qy <= y)
+    )
+    for left, right in zip(crossings[::2], crossings[1::2], strict=True):
+        if left <= middle <= right:
+            return left, right
+    return None
+
+
+def shifted_toward(left: float, right: float, middle: float, widest: float) -> tuple[float, float]:
+    """``(left, right)`` of the box of a label moved sideways toward ``middle``, as far as the
+    widest of its lines, ``widest`` pixels wide and centred in the box, stays where the box was.
+    """
+    off = middle - (left + right) / 2
+    shift = math.copysign(min(abs(off), max((right - left - widest) / 2, 0.0)), off)
+    return left + shift, right + shift
+
+
+def label_box(
+    shape: ShapeKind, width: float, height: float, padding: float, text_height: float, widest: float
+) -> tuple[float, float, float, float]:
+    """Where the label of a button that shows no video goes: ``(left, top, right, bottom)``.
+
+    A rectangle keeps its padding all round. Another shape gives the label the width of a
+    rectangle, so that no shape cuts a word that a rectangle shows and the label wraps where it
+    does there, and moves it up or down to the middle of its content box (:func:`content_box`), as
+    high as the padding of the button allows around that middle. It is at least as high as the
+    lines of the label take once wrapped to that width (``text_height``), with a little room around
+    them, moved away from the middle if it must: a shape cuts no line that a rectangle shows. Where
+    the content box is off the middle of the button (an arrow, a narrow chevron), the box is moved
+    sideways toward it, further if the widest line (``widest``) would cross the outline there and
+    can be inside it (:func:`inside_middle`), as far as that line keeps the padding. A label may
+    run over the edge of a narrow shape onto the menu.
+    """
+    first, last = padding / 2, height - padding / 2
+    if shape is ShapeKind.RECTANGLE:
+        return padding, first, width - padding, last
+    left, top, right, bottom = content_box(shape, width, height)
+    middle = (top + bottom) / 2
+    taken = min(text_height + padding / 2, last - first)
+    high = max(taken, 2 * min(middle - first, last - middle))
+    start = min(max(middle - high / 2, first), last - high)
+    centre, half = start + high / 2, min(text_height, high) / 2  # the lines are centred
+    rows = (centre - half, centre + half)
+    across = inside_middle(shape, width, height, (left + right) / 2, rows, widest, padding)
+    near, far = shifted_toward(padding, width - padding, across, widest)
+    return near, start, far, start + high
+
+
 def _meet(first: tuple[Point, Point], second: tuple[Point, Point]) -> Point:
     """Where the lines of two moved edges meet."""
     (p, u), (q, v) = first, second
@@ -636,7 +778,7 @@ def _banner(width: float, height: float, _radius: float) -> list[Point]:
 
 
 def _speech_bubble(width: float, height: float, radius: float) -> list[Point]:
-    body = height * 0.78
+    body = height * _BUBBLE_BODY
     r = max(0.0, min(radius, width * 0.3, body / 2))
     base = max(width * 0.22, r)
     tail = [(base + width * 0.16, body), (base - width * 0.06, height), (base, body)]

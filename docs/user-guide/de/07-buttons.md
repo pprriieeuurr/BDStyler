@@ -32,7 +32,8 @@ mit:
 * **Rahmen** und **Stärke**: die Umrandung;
 * **Text**: die Farbe der Beschriftung.
 
-**Eckenradius** rundet die Ecken ab, für alle drei Zustände. Um alle Schaltflächen des Menüs in einem
+**Eckenradius** rundet die Ecken eines Rechtecks oder einer Sprechblase ab, für alle drei Zustände (siehe
+[Die Form einer Schaltfläche](#die-form-einer-schaltfläche)). Um alle Schaltflächen des Menüs in einem
 Zustand zu sehen, verwenden Sie **Ansicht** unten im Fenster: **Normalzustand**, **Ausgewählter Zustand**
 oder **Aktivierter Zustand**.
 
@@ -40,12 +41,36 @@ oder **Aktivierter Zustand**.
 > Lassen Sie den Zustand **Ausgewählt** deutlich hervortreten: eine andere Hintergrundfarbe oder ein
 > dicker Rahmen. Auf einem Fernseher, vom Sofa aus gesehen, fällt eine dezente Änderung nicht auf.
 
+## Die Form einer Schaltfläche
+
+Mit **Form** (seit 2.3.0), oben im Abschnitt **Aussehen (3 Zustände)** der Registerkarte **Stil**, bekommt eine
+Schaltfläche eine der fünfzehn [Formen der Dekorationen](06-menus.md#formen): Rechteck (voreingestellt, wie
+bisher), Ellipse, Dreieck, Raute, Stern, Herz, Pfeil, Sprechblase und die anderen. Eine Schaltfläche hat **eine
+einzige Form für ihre drei Zustände**: Von Zustand zu Zustand ändern sich die Farben, der Rahmen und das Bild.
+Jede Wahl ist ein Schritt für **Strg+Z**.
+
+* **Hintergrund**, **Rahmen** und ein [Bild](#bilder-auf-einer-schaltfläche) folgen dem Umriss, und das Bild
+  wird an ihm beschnitten. Eine [Video-Miniatur](#video-miniaturen) sitzt innerhalb der Form, wo sie viel
+  kleiner sein kann als in einem Rechteck, vor allem in einer schmalen Form wie einem Dreieck oder einem
+  Kreuz: Machen Sie die Schaltfläche größer, um sie zu sehen.
+* Die **Beschriftung** behält die Breite, die sie in einem Rechteck hat, und steht dort, wo die Form am
+  meisten Platz lässt. In einer Form, die sich verjüngt, wie Dreieck, Raute oder Stern, ragt eine lange
+  Beschriftung über den Umriss hinaus auf das Menü: Machen Sie die Schaltfläche größer oder die Schrift
+  kleiner.
+* Der **Eckenradius** rundet nur die Ecken eines **Rechtecks** und einer **Sprechblase** ab; bei den anderen
+  Formen ist er ausgegraut.
+* Für die Disc bleibt eine Schaltfläche ihr ganzer **Kasten**, das Rechteck, das sie umschließt: Halten Sie
+  die Kästen zweier Schaltflächen auseinander, auch wenn sich ihre Formen nicht berühren.
+* Die **Android**-Anwendung zeigt eine am Computer gewählte Form und behält sie, kann aber keine wählen.
+
+Formen auf Schaltflächen sind **noch auf keinem Player erprobt**.
+
 ## Bilder auf einer Schaltfläche
 
-Statt des abgerundeten Rechtecks kann eine Schaltfläche ein Bild zeigen: eine Illustration, ein Foto, ein
+Statt einer einfarbigen Fläche kann eine Schaltfläche ein Bild zeigen: eine Illustration, ein Foto, ein
 Symbol. Es wird im Abschnitt **Aussehen (3 Zustände)** der Registerkarte **Stil** gewählt, mit denselben
 Dateitypen wie ein Standbild des Menüs (PNG, JPEG, BMP, GIF, WebP oder TIFF). Eine Schaltfläche ohne Bild
-ist ein Rechteck, wie zuvor.
+zeigt ihre einfarbige Fläche, wie zuvor.
 
 * **Bild für alle drei Zustände** (über den Registerkarten der Zustände): ein Bild für die Schaltfläche, in
   ihren drei Zuständen. **…** wählt die Datei, **×** entfernt sie, und das Feld nimmt auch einen
@@ -63,8 +88,8 @@ in dem Zustand, den Sie mit **Ansicht** unten im Fenster gewählt haben.
 So wird gezeichnet, von hinten nach vorn: die Farbe **Hintergrund** des Zustands, das Bild, der **Rahmen**,
 dann die **Beschriftung**. Daraus folgt:
 
-* Das Bild füllt die ganze Schaltfläche, den Rahmen eingeschlossen, und wird an ihren runden Ecken
-  abgeschnitten;
+* Das Bild füllt die ganze Schaltfläche, den Rahmen eingeschlossen, und wird am Umriss der Schaltfläche
+  abgeschnitten (an ihren runden Ecken, bei einem Rechteck);
 * der **Hintergrund** ist die Platte hinter dem Bild: Er scheint dort durch, wo das Bild transparent ist,
   und durch das Bild hindurch, wo es durchscheinend ist. Soll ein Bild für sich allein stehen, machen Sie
   den Hintergrund ganz transparent;
@@ -169,7 +194,8 @@ gezeichnet.
 * **Wo es sitzt.** Das Bild nimmt die oberen 62 % dessen, was innerhalb der Schaltfläche liegt, und die
   Beschriftung bleibt darunter. Es **füllt** seinen Bereich, und was überragt, wird abgeschnitten: Eine
   breite, niedrige Schaltfläche zeigt also einen Streifen des Videos; machen Sie die Schaltfläche höher,
-  um mehr davon zu sehen. Es folgt den runden Ecken der Schaltfläche.
+  um mehr davon zu sehen. Es folgt dem Umriss der Schaltfläche (ihren runden
+  Ecken, bei einem Rechteck).
 * **Die Beschriftung** hat, was unter dem Bild übrig bleibt. Ist eine Zeile ihrer Buchstaben höher als das,
   werden sie kleiner gezeichnet, so groß, wie dieser Platz es zulässt, damit eine einzeilige Beschriftung nicht
   abgeschnitten wird: Die 40-Pixel-Buchstaben einer neuen Schaltfläche, die 90 Pixel hoch ist, werden mit 22
@@ -177,7 +203,8 @@ gezeichnet.
   in dieser Größe gezeichnet, wenn die Schaltfläche hoch genug ist oder kein Video zeigt. Ist unter dem Bild für
   weniger als etwa anderthalb Zeilen der Buchstaben Platz, wie in einer neuen Schaltfläche, so wird von einer
   Beschriftung, die für eine Zeile zu lang ist, nur die erste Zeile gezeigt: Kürzen Sie sie, oder machen Sie die
-  Schaltfläche breiter.
+  Schaltfläche breiter. Eine Schaltfläche in einer anderen [Form](#die-form-einer-schaltfläche) hat die
+  Buchstaben eines Rechtecks ihrer Größe, und ihr Bild macht ihnen Platz.
 * **Der Zeitpunkt** ist der eines **Bildes des Videos**, wie bei einem Kapitel: 20 Sekunden in einem Video
   mit 23,976 Bildern pro Sekunde sind das Bild, das bei 20,020 s erscheint. Nach dem Ende des Videos wird
   das letzte Bild genommen (die Prüfungen sagen es).

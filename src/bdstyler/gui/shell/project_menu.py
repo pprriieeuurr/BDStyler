@@ -27,10 +27,18 @@ def fill_context_menu(
     if kind == "menu":
         menu.addAction(tr("Ouvrir"), lambda: view.menuActivated.emit(identifier))
         menu.addAction(tr("Renommer…"), lambda: view.renameRequested.emit("menu", identifier))
+        menu.addAction(tr("Dupliquer"), lambda: view.duplicateRequested.emit(identifier))
         menu.addAction(
             tr("Définir comme menu principal"),
             lambda: view.setMainMenuRequested.emit(identifier),
         )
+        menu.addSeparator()
+        ids = [other.id for other in doc.project.menus] if doc is not None else []
+        place = ids.index(identifier) if identifier in ids else -1
+        up = menu.addAction(tr("Monter"), lambda: view.moveRequested.emit(identifier, -1))
+        up.setEnabled(place > 0)
+        down = menu.addAction(tr("Descendre"), lambda: view.moveRequested.emit(identifier, 1))
+        down.setEnabled(0 <= place < len(ids) - 1)
         menu.addSeparator()
         menu.addAction(tr("Supprimer"), lambda: view.deleteRequested.emit("menu", identifier))
     elif kind == "title":

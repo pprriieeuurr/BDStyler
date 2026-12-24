@@ -12,9 +12,11 @@ that the generator made:
   :func:`~bdstyler.models.chapter_pages.button_role`; a button made by hand with such an action,
   on such a page, counts as generated). The *n*-th of them on a page is the *n*-th cell of the
   grid of that page: it gets the action, the place and, when the name of the chapter changed, the
-  label of that cell. Pages are added after the last one, or taken away from the end, as the
-  chapters need; the links between the pages are made again, and the arrows of a page whose
-  buttons changed (those of its generated buttons) are computed again.
+  label of that cell. The pages are taken in the order of the chapters they play, wherever the
+  list of menus puts them (:func:`~bdstyler.models.chapter_pages.reading_order`): pages are
+  added after the last one, or taken away from the end, as the chapters need; the links between
+  the pages are made again, and the arrows of a page whose buttons changed (those of its
+  generated buttons) are computed again.
 * **What stays**: the decorations, the texts and the heading, the background, the music, the
   guides, the name of every page, the buttons made by hand and the button that goes back (its
   target is the choice of whoever generated the pages, an update has none to offer), and the look
@@ -70,6 +72,7 @@ from bdstyler.models import (
     label_matches,
     new_id,
     pages_of,
+    reading_order,
 )
 
 __all__ = [
@@ -187,7 +190,9 @@ class _Planner:
 
     def __init__(self, project: Project, title: Title, measure: TextMeasure) -> None:
         self.project, self.title, self.measure = project, title, measure
-        self.pages = pages_of(project, title.id)
+        #: The pages, in the order of their chapters (not of the list of menus, which the user
+        #: may have put in another order): the n-th page gets the n-th share of the chapters.
+        self.pages = reading_order(pages_of(project, title.id))
         marker = self.pages[0].chapter_pages
         assert marker is not None
         self.role: dict[tuple[str, str], tuple[Role, int | None]] = {}

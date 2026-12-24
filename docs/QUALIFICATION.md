@@ -513,8 +513,8 @@ whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not
 disc whose movie has four subtitle files, an ASS, a WebVTT, a delayed and a forced one (`--subtitle-formats`, not tried on a
 player yet), **S** the one of a disc whose main menu shows pictures on its buttons (`--image-buttons`, not tried on a player
 yet), **T** the one of a disc whose buttons show a frame of a video (`--thumbnails`, not tried on a player yet), and **U** the one of a disc whose
-chapter menu is made by the generator, two pages (`--chapter-menus`, not tried on a player yet). **R**, the one of a disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes
-out of BDStyler from a project, and **no player has tried it yet**.
+chapter menu is made by the generator, two pages (`--chapter-menus`, not tried on a player yet). **R**, the one of a disc whose start is a title, and **V**, the one of shaped buttons, are in no sheet: no option of the tool builds those discs, which come
+out of BDStyler from a project, and **no player has tried them yet**.
 
 <!-- grille -->
 ## Test checklist
@@ -1023,6 +1023,25 @@ Verified by software on the plan and on the written disc (§1); **not tried on a
 | U6 | From the main menu go to "Chapitres" and, on page 1, OK on "Chapitre 2 · 1:00" | The movie starts at about **1:00**: "TITRE 1", "CHAPITRE 2 / 4", the time at about 00:01:00 | a chapter button of the **first** page, which is not the first chapter of the title. Not tried on a player yet | | |
 | U7 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a page that does not come up, a button that leads somewhere else than its label says, a label that is cut or cannot be read, a delay between two pages | free text | whether a player follows a menu of several pages made this way, and how long it takes to change page. Not tried on a player yet | | |
 <!-- /chapter-menus -->
+
+### V. Shaped buttons (made in BDStyler; NOT YET TRIED on any player)
+
+**Not yet tried: no disc with a button that is not a rectangle has been burned or played.** A button takes one of the
+shapes of the decorations (**Shape**, in the **Style** tab; `style.shape` in the project, schema 10), the same in its
+three states. On the disc each state of a button is still a picture as large as its rectangle, transparent outside the
+shape, and the arrows move between the rectangles as before. The unit tests draw a button of each shape with both
+renderers (`tests/raster/test_button_shapes.py`); nothing reads the outlines back from a written disc. The disc comes
+out of BDStyler like the others: make the project of section T (`--thumbnails`, §1), open its `essai.bdstyler`,
+change the buttons as the cases say, compile and burn as usual. This section is in no sheet, since the tool does not
+build such a disc; but for the buttons changed here, that disc is the one of section T.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| V1 | In the main menu, give each of the six buttons its shape (**Style** tab, **Shape**): "Lire le film" an ellipse, "Film en VO sous-titrée" a speech bubble, "Chapitres" a heart, "Bonus" a diamond, "Bonus sans sous-titres" an arrow, "Langues (essais)" a star. Insert the disc, wait, look at the menu for 10 s | Six outlines, "Lire le film" in its selected look: **no rectangle** round any of them (the background of the menu shows up to each outline), edges smooth, without a dark or light fringe; the labels readable (one that is longer than the room in its shape crosses the outline, as in the editor); "Bonus" shows its frame inside the diamond; nothing blank, stable picture | the pixels outside a shape are transparent and its edge is smoothed, through the palette of the page (`raster/menus.py`, `bdmv/menu_palette.py`). NOT YET TRIED | | |
+| V2 | Go round the six buttons with the arrows, slowly then fast (↓ ↓ → ↑ ↑ ← and again), then OK on each in turn (come back with the Top Menu key) | The selection follows each key at once; in the selected and pressed looks the outline is the same, its border all round it without a gap: only colors and border change. Each button does what its label says | the three pictures of a button have one outline, and the shape changes neither the navigation nor the actions (sections B to E). NOT YET TRIED | | |
+| V3 | In the "Chapitres" menu give the four chapter buttons an ellipse; look at them for 10 s, move onto each, then OK on each | Each frame stays inside its ellipse, with the band of its chapter's color and the label under it, in the three looks; **nothing black or blank**, no flicker; OK starts that chapter | a frame seen through a transparent area inside a shape (`raster/thumbnails.py`). NOT YET TRIED | | |
+| V4 | Give "Film en VO sous-titrée", the speech bubble, a photo of your own (**Image for the three states**) | The photo is cut to the bubble, its tail included, with nothing outside the outline, the same in the three looks | a picture cut to an outline that is not a rectangle. NOT YET TRIED | | |
+| V5 | Say which player, which television and which firmware you used, and note anything odd: a color of another button that changed, a fringe round a shape, a delay | free text | whether a player or a television changes the edges or the colors of a page of shaped buttons. NOT YET TRIED | | |
 
 ## 4. After the trials
 

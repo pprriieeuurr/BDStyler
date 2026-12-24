@@ -4,8 +4,8 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 9,
-      "app_version": "2.2.1",
+      "schema_version": 10,
+      "app_version": "2.3.0",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
     }
@@ -118,6 +118,13 @@ as an ordinary menu. A number out of its limits, a value that is not a number or
 refused with its place.
 It is the one bump of release 2.2.0: the other fields that release adds have a default too and
 reuse it.
+
+Schema 10 adds the shape of the buttons (``menus[].elements[].style.shape``, one of the shapes of
+the decorations, such as ``"ellipse"`` or ``"star"``, ``"rectangle"`` without it), the same in the
+three states. A project of schema 9 or before has none, so its buttons are the rectangles that they
+were, and the migration changes nothing. Every version that reads no further than schema 9, release
+2.2.1 included, refuses a schema 10 file, as it would drop the shapes when it saved it again. A
+value that is not in the list is refused with its place.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -267,9 +274,9 @@ def _release_candidate(payload: dict[str, Any]) -> dict[str, Any]:
     would be dropped when the project was saved again.
 
     What decides is the menu itself, not the number of the schema: no other version wrote it.
-    It looks at every file of schema 1 to 8. A file that says 9 is one of this release or of a
-    later one: it is not looked at, and a ``popup`` that someone added to it by hand is ignored,
-    like any field that the reader does not know.
+    It looks at every file of schema 1 to 8. A file that says 9 or more is one of release 2.2.0
+    or of a later one: it is not looked at, and a ``popup`` that someone added to it by hand is
+    ignored, like any field that the reader does not know.
     """
     titles = payload.get("titles")
     if not isinstance(titles, list):  # absent: nothing to lose; invalid: reported later
@@ -307,6 +314,8 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     # 8 → 9: no picture on the buttons, read with their defaults; a file of that release candidate
     # is read as a file of schema 7 is, unless a title has a pop-up menu, which is refused.
     8: _release_candidate,
+    # 9 → 10: no shape on the buttons; the field is read with its default.
+    9: _unchanged,
 }
 
 

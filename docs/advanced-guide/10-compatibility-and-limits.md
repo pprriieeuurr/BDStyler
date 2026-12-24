@@ -356,6 +356,10 @@ start and when the size that it kept was made on a screen of another size; it wa
     borders and labels included, with thumbnails or with plain boxes (measured), against 2.3 to 2.5 MB when
     photographs are put inside the objects of the buttons.
 * No sound on the buttons, no animated buttons.
+* **The shape of a button** ([Menus in depth](04-menus-in-depth.md#the-shape-of-a-button)) is **not tried on a
+  player yet**. A button that is not a rectangle still has the box of a rectangle, which is what the remote
+  control moves between, so two boxes that overlap are still two buttons that overlap, and a long label in a
+  narrow shape runs past its outline onto the menu.
 * **A picture on a button** (since 2.2.0), **not tried on a player yet**: a button shows one picture for its
   three states or one for each, drawn the same way by the editor, by the disc on a computer and by the Android
   application. On the disc all the buttons of a page share **one palette of 254 colors** and there is **no
@@ -417,7 +421,7 @@ start and when the size that it kept was made on a screen of another size; it wa
   with what the sheet says and not with what the project asks. Every row of it says **not tried on a player yet**.
 * Music is experimental.
 * The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
-  and shapes: a button has none. A gradient is linear, between two colors; a shadow is one color, blurred;
+  and shape elements: a button has none of them, whatever its shape. A gradient is linear, between two colors; a shadow is one color, blurred;
   an image does not turn, and neither does a text
   ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)).
 
@@ -526,15 +530,17 @@ as it should be:
   tested, and their pictures were looked at, but **no player has shown a menu that has one**, and their
   controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
   texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
-* **2.2.0 and 2.2.1 have no pop-up menu, which the release candidate 2.2.0rc1 had.** A project of the
+* **2.2.0 and later have no pop-up menu, which the release candidate 2.2.0rc1 had.** A project of the
   candidate opens in them as long as no title has a pop-up menu, and is refused when one has (the menu
   would be dropped the next time the project was saved): **keep 2.2.0rc1 to open those**, and do not
-  install 2.2.0 or 2.2.1 over it, since the installers replace it (a portable version replaces nothing:
+  install a later version over it, since the installers replace it (a portable version replaces nothing:
   unzip it in a folder of its own). The candidate was made from 2.1.0: it has none of the fixes of 2.1.1
   to 2.1.3, the one for Linux included, and it receives no fix at all
-  ([SECURITY](../../SECURITY.md#supported-versions)). A project saved by 2.2.0 or 2.2.1 does not open in
+  ([SECURITY](../../SECURITY.md#supported-versions)). A project saved by 2.2.0 or later does not open in
   it.
   The pop-up menu comes back in a later release.
+* **A project saved with the shapes of the buttons (schema 10) no longer opens in the releases without
+  them**, 2.2.1 included: they would drop the shapes when they saved it again.
 * **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 9,
   and 2.0 and 2.1 (2.0.0rc1 to 2.1.3), which write schema 7, and the release candidate 2.2.0rc1, which writes
   schema 8, refuse it ([the project file](../reference/project-file.md),

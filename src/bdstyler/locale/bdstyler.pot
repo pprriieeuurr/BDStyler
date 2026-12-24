@@ -6232,11 +6232,23 @@ msgid "&Renommer le menu…"
 msgstr ""
 
 #: bdstyler/gui/actions.py
+msgid "&Dupliquer le menu"
+msgstr ""
+
+#: bdstyler/gui/actions.py
 msgid "&Supprimer le menu"
 msgstr ""
 
 #: bdstyler/gui/actions.py
 msgid "Définir comme menu &principal"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid "&Monter le menu"
+msgstr ""
+
+#: bdstyler/gui/actions.py
+msgid "Descendre le men&u"
 msgstr ""
 
 #: bdstyler/gui/actions.py
@@ -7734,6 +7746,10 @@ msgid "Titre introuvable : {title_id}"
 msgstr ""
 
 #: bdstyler/gui/document.py
+msgid "L'ordre demandé ne correspond pas aux menus du projet"
+msgstr ""
+
+#: bdstyler/gui/document.py
 msgid "L'ordre demandé ne correspond pas aux éléments du menu"
 msgstr ""
 
@@ -8402,7 +8418,7 @@ msgstr ""
 msgid "Bouton {number}"
 msgstr ""
 
-#: bdstyler/gui/operations.py
+#: bdstyler/gui/operations.py bdstyler/gui/shell/project_menu.py
 msgid "Dupliquer"
 msgstr ""
 
@@ -8482,6 +8498,14 @@ msgstr ""
 #: bdstyler/gui/operations.py
 #, python-brace-format
 msgid "Menu {number}"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Dupliquer le menu"
+msgstr ""
+
+#: bdstyler/gui/operations.py
+msgid "Déplacer le menu"
 msgstr ""
 
 #: bdstyler/gui/operations.py
@@ -8939,11 +8963,11 @@ msgstr ""
 msgid "Supprimer l'action"
 msgstr ""
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
 msgid "Monter"
 msgstr ""
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
 msgid "Descendre"
 msgstr ""
 

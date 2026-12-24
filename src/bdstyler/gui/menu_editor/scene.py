@@ -13,7 +13,7 @@ import math
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from PySide6.QtCore import QLineF, QObject, QPointF, QRect, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QLineF, QObject, QPoint, QPointF, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QKeyEvent, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import (
     QApplication,
@@ -111,6 +111,10 @@ class MenuScene(QGraphicsScene):
         #: The element that the second press of a double click is on (``double_clicked``), until
         #: the release acts on it or a drag makes it a press like another.
         self._double_clicked: str | None = None
+        #: A press on a locked element from which the view draws a rubber band
+        #: (``background_element``): the element and the selection before the press. ``None``:
+        #: there is no such press, or it has drawn a band, and is no click on the element any more.
+        self._background_press: tuple[str, set[str]] | None = None
         #: The drag of the selection that is going on, and the lines it lies on (pink).
         self._drag: DragSession | None = None
         self._hit_lines: tuple[Line, ...] = ()
@@ -521,6 +525,10 @@ class MenuScene(QGraphicsScene):
         return self.preview_state
 
     # ------------------------------------------------------------- mouse / keyboard
+    def banding(self) -> bool:
+        """Whether a view is drawing a rubber band."""
+        return any(not view.rubberBandRect().isNull() for view in self.views())
+
     def cancel_gesture(self) -> None:
         """Ends the gesture of the mouse going on, if any, without changing the project: the
         elements of a drag go back where the model has them, a resize drops its preview, a rubber
@@ -529,7 +537,7 @@ class MenuScene(QGraphicsScene):
         given up (Escape, the simulation beginning).
         """
         held, self._press_positions, self._drag = self._press_positions, {}, None
-        self._double_clicked = None
+        self._background_press = self._double_clicked = None
         grabber = self.mouseGrabberItem()
         while grabber is not None:  # a handle that lets go of the mouse drops its preview
             grabber.ungrabMouse()
@@ -556,10 +564,65 @@ class MenuScene(QGraphicsScene):
         if self._press_positions or self._drag is not None or not others:
             self.cancel_gesture()
 
+    def _background_at(self, event: QGraphicsSceneMouseEvent) -> str | None:
+        """:meth:`background_element` under the mouse of ``event``; ``None`` for an event that no
+        view sends.
+        """
+        viewport = event.widget()
+        view = viewport.parentWidget() if viewport is not None else None
+        if viewport is None or not isinstance(view, QGraphicsView):
+            return None
+        return self.background_element(view, viewport.mapFromGlobal(event.screenPos()))
+
+    def background_element(self, view: QGraphicsView, pos: QPoint) -> str | None:
+        """The locked element at ``pos`` of the viewport of ``view`` from which a rubber band can
+        be drawn, as if it were not there; ``None``: there is none. Qt gives a press to any
+        element that can be selected, locked ones too, and the templates lock their decorations,
+        whose frames cover most of the menu: without this, no band could be drawn inside them.
+
+        The locked member of a group that has a visible member free to move is not one: grabbing
+        it moves nothing. None either while an item has the mouse (another button is down) or in
+        simulation.
+        """
+        menu = self.menu()
+        if menu is None or self.simulation or self.mouseGrabberItem() is not None:
+            return None
+        # the element that Qt would give the press to: the topmost one at the pixel of the mouse
+        item = view.itemAt(pos)
+        if not isinstance(item, ElementItem) or not item.element.locked:
+            return None
+        members = expand_groups(menu.elements, [item.element_id])
+        if any(e.id in members and e.visible and not e.locked for e in menu.elements):
+            return None
+        return item.element_id
+
+    def _click_locked(
+        self, element_id: str, previous: set[str], modifiers: Qt.KeyboardModifier
+    ) -> None:
+        """A press on the locked element ``element_id`` that drew no rubber band was a click on
+        it, with ``modifiers`` down: it changes the selection, ``previous`` before the press, as
+        a click on an item does. With Ctrl (or Shift, see the view), the element is added to it
+        or taken out of it; without, it is selected alone. Its group goes with it.
+        """
+        menu = self.menu()
+        if menu is None or element_id not in self._items:  # gone while the button was held
+            return
+        toggling = bool(modifiers & Qt.KeyboardModifier.ControlModifier)
+        current = previous ^ {element_id} if toggling else {element_id}
+        wanted = selection_with_groups(menu.elements, previous, current, toggling=toggling)
+        self.select_ids(wanted, whole_groups=False)
+
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self.give_up_lost_gesture(event.buttons())
-            self._double_clicked = None
+            self._background_press = self._double_clicked = None
+            locked = self._background_at(event)
+            if locked is not None:
+                # The press is ignored and reaches no item: the view draws a rubber band from
+                # here, and clears the selection first unless Ctrl is down (as on an empty part).
+                self._background_press = (locked, set(self.selected_ids()))
+                event.ignore()
+                return
         super().mousePressEvent(event)
         if event.button() == Qt.MouseButton.LeftButton and not self.simulation:
             self._hold_for_drag(event)
@@ -626,12 +689,15 @@ class MenuScene(QGraphicsScene):
         if not event.buttons() and (
             self._press_positions
             or self._drag is not None
-            or any(not view.rubberBandRect().isNull() for view in self.views())
+            or self._background_press is not None
+            or self.banding()
         ):
             # No button down: the release of the gesture went elsewhere (a menu, another
             # window). Qt lets go of the mouse at this move; the gesture is given up with it,
             # before the user aims at what is drawn.
             self.cancel_gesture()
+        if self.banding():  # a rubber band, even one that comes back to its start
+            self._background_press = self._double_clicked = None  # no click, no double click
         if self._double_clicked is not None and event.buttons() & Qt.MouseButton.LeftButton:
             # The second press of a double click is held: nothing moves until the mouse has gone
             # as far as a drag goes, or the release would put back what was shown moving
@@ -648,6 +714,9 @@ class MenuScene(QGraphicsScene):
         double_clicked = None
         if left:
             double_clicked, self._double_clicked = self._double_clicked, None
+        if left and self._background_press is not None:
+            (element_id, previous), self._background_press = self._background_press, None
+            self._click_locked(element_id, previous, event.modifiers())
         # Qt toggles an item at the release of a Ctrl+click: a group leaves the selection whole.
         self._toggling = left and bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
         try:

@@ -91,8 +91,8 @@ class Project:
     #: which only the release candidate 2.2.0rc1 wrote (no release has it, and its number stays
     #: taken, so that a file of that candidate is not taken for one of release 2.2.0); 9: the
     #: pictures of the buttons (the one bump of release 2.2.0: the other fields that release adds,
-    #: all with a default, reuse it).
-    SCHEMA_VERSION: ClassVar[int] = 9
+    #: all with a default, reuse it); 10: the shape of the buttons.
+    SCHEMA_VERSION: ClassVar[int] = 10
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)

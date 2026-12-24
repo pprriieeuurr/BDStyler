@@ -1,6 +1,6 @@
 # BDStyler reference
 
-Lists to look things up in, for BDStyler 2.2. To learn how to use BDStyler, read the
+Lists to look things up in, for BDStyler 2.3. To learn how to use BDStyler, read the
 [user guide](../user-guide/README.md); to know how it works, the [advanced guide](../advanced-guide/README.md).
 
 * [Commands](commands.md): every command of the computer application, where it is in the window, and its
