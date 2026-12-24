@@ -10,27 +10,27 @@ les boutons, qui ont [leur propre chapitre](07-buttons.md).
   le volet de gauche), ajoute un menu vide.
 * Un clic droit sur un menu dans le volet de gauche permet de l'**Ouvrir**, de le **Renommer…** ou de le
   **Supprimer** (**F2** et **Suppr** renomment et suppriment le menu sélectionné).
-* **Dupliquer**, dans le même menu du clic droit (ou **Ctrl+D** aussitôt après un clic sur le menu dans le
-  volet de gauche), en fait une copie juste après lui, avec un numéro après son nom (**Chapitres (2)**). La
-  copie a tout ce qu'a le menu : fond, musique, repères, éléments et groupes, boutons, leur navigation et le
-  bouton par défaut. Un bouton qui mène à son propre menu mène à la copie ; les autres liens ne changent
-  pas : rien ne mène à la copie tant que vous ne la choisissez pas pour un bouton, ou pour la
-  [fin d'un titre](05-videos-and-titles.md#lecture). Le menu principal reste le même, et **Ctrl+Z** retire
-  la copie. La [recherche de commande](04-the-window.md#la-barre-de-titre) propose la commande sous le nom
-  **Dupliquer le menu**. La copie d'une page d'un menu de chapitres est un menu ordinaire : **Mettre à jour le
-  menu de chapitres** n'y touche pas.
+* **Dupliquer** (depuis la 2.3.0), dans le même menu du clic droit (ou **Ctrl+D** aussitôt après un clic sur le
+  menu dans le volet de gauche), en fait une copie juste après lui, avec un numéro après son nom (**Chapitres
+  (2)**). La copie a tout ce qu'a le menu : fond, musique, repères, éléments et groupes, boutons, leur
+  navigation et le bouton par défaut. Un bouton qui mène à son propre menu mène à la copie ; les autres liens ne
+  changent pas : rien ne mène à la copie tant que vous ne la choisissez pas pour un bouton, ou pour la [fin d'un
+  titre](05-videos-and-titles.md#lecture). Le menu principal reste le même, et **Ctrl+Z** retire la copie. La
+  [recherche de commande](04-the-window.md#la-barre-de-titre) propose la commande sous le nom **Dupliquer le
+  menu**. La copie d'une page d'un menu de chapitres est un menu ordinaire : **Mettre à jour le menu de
+  chapitres** n'y touche pas.
 * **Définir comme menu principal**, dans le même menu du clic droit, en fait le **menu principal** : celui
   que le disque montre à son démarrage (sauf si un titre démarre le disque :
   [Vidéos et titres](05-videos-and-titles.md#lecture)), celui que ramène la touche **Top Menu** de la
   télécommande, et celui où mène « retour au menu principal ». Le menu principal a un ★ dans le volet de
   gauche. Un disque en a toujours un : le premier menu, sauf si vous en choisissez un autre.
-* **Changer l'ordre des menus** : faites glisser l'image d'un menu à une autre place dans le volet de gauche,
-  ou choisissez **Monter** et **Descendre** dans son menu du clic droit (**Monter le menu** et **Descendre le
-  menu** dans la [recherche de commande](04-the-window.md#la-barre-de-titre)). Aussitôt après un clic sur un
-  menu dans le volet de gauche, **Ctrl+↑** ou **Ctrl+←** le rapproche d'une place du début, **Ctrl+↓** ou
-  **Ctrl+→** d'une place de la fin. Rien d'autre ne change : le menu principal reste le même, chaque bouton
-  mène au même endroit, et **Ctrl+Z** remet les menus à leur place. Sur le disque, le menu principal vient
-  en premier, puis les autres dans cet ordre.
+* **Changer l'ordre des menus** (depuis la 2.3.0) : faites glisser l'image d'un menu à une autre place dans le
+  volet de gauche, ou choisissez **Monter** et **Descendre** dans son menu du clic droit (**Monter le menu** et
+  **Descendre le menu** dans la [recherche de commande](04-the-window.md#la-barre-de-titre)). Aussitôt après un
+  clic sur un menu dans le volet de gauche, **Ctrl+↑** ou **Ctrl+←** le rapproche d'une place du début,
+  **Ctrl+↓** ou **Ctrl+→** d'une place de la fin. Rien d'autre ne change : le menu principal reste le même,
+  chaque bouton mène au même endroit, et **Ctrl+Z** remet les menus à leur place. Sur le disque, le menu
+  principal vient en premier, puis les autres dans cet ordre.
 
 Un disque peut avoir autant de menus que vous voulez : un pour les chapitres, un pour les langues, un pour
 les bonus… Des boutons mènent de l'un à l'autre.

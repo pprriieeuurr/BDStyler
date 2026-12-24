@@ -38,10 +38,10 @@ utilisez **Affichage**, en bas de la fenêtre : **État normal**, **État sélec
 
 ## La forme d'un bouton
 
-**Forme**, en haut de la section **Apparence (3 états)** de l'onglet **Style**, donne à un bouton l'une des
-quinze [formes des décorations](06-menus.md#les-formes) : rectangle (par défaut, comme avant), ellipse,
-triangle, losange, étoile, cœur, flèche, bulle de dialogue et les autres. Un bouton a **une seule forme pour
-ses trois états** : d'un état à l'autre changent les couleurs, la bordure et l'image. Chaque choix est une
+**Forme** (depuis la 2.3.0), en haut de la section **Apparence (3 états)** de l'onglet **Style**, donne à un
+bouton l'une des quinze [formes des décorations](06-menus.md#les-formes) : rectangle (par défaut, comme avant),
+ellipse, triangle, losange, étoile, cœur, flèche, bulle de dialogue et les autres. Un bouton a **une seule forme
+pour ses trois états** : d'un état à l'autre changent les couleurs, la bordure et l'image. Chaque choix est une
 étape pour **Ctrl+Z**.
 
 * Le **fond**, la **bordure** et une [image](#les-images-sur-un-bouton) suivent le contour, et l'image est

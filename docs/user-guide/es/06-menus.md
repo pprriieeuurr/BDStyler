@@ -10,27 +10,26 @@ tienen [su propio capítulo](07-buttons.md).
   en el panel izquierdo), añade un menú vacío.
 * Haz clic derecho en un menú del panel izquierdo para **Abrir**, **Renombrar…** o **Eliminar** ese menú
   (**F2** y **Supr** renombran y eliminan el menú seleccionado).
-* **Duplicar**, en ese mismo menú del clic derecho (o **Ctrl+D** nada más hacer clic en el menú en el panel
-  izquierdo), hace una copia del menú justo después de él, con un número detrás de su nombre (**Capítulos
-  (2)**). La copia tiene todo lo que tiene el menú: fondo, música, guías, elementos y grupos, botones, su
-  navegación y el botón predeterminado. Un botón que lleva a su propio menú lleva a la copia; los demás
-  enlaces no cambian, y nada lleva a la copia hasta que la elijas para un botón o para el
-  [final de un título](05-videos-and-titles.md#reproducción). El menú principal sigue siendo el mismo, y
-  **Ctrl+Z** quita la copia. La [búsqueda de comandos](04-the-window.md#la-barra-de-título) ofrece el
-  comando como **Duplicar el menú**. La copia de una página de un menú de capítulos es un menú corriente:
-  **Actualizar el menú de capítulos** no la toca.
+* **Duplicar** (desde la 2.3.0), en ese mismo menú del clic derecho (o **Ctrl+D** nada más hacer clic en el menú
+  en el panel izquierdo), hace una copia del menú justo después de él, con un número detrás de su nombre
+  (**Capítulos (2)**). La copia tiene todo lo que tiene el menú: fondo, música, guías, elementos y grupos,
+  botones, su navegación y el botón predeterminado. Un botón que lleva a su propio menú lleva a la copia; los
+  demás enlaces no cambian, y nada lleva a la copia hasta que la elijas para un botón o para el [final de un
+  título](05-videos-and-titles.md#reproducción). El menú principal sigue siendo el mismo, y **Ctrl+Z** quita la
+  copia. La [búsqueda de comandos](04-the-window.md#la-barra-de-título) ofrece el comando como **Duplicar el
+  menú**. La copia de una página de un menú de capítulos es un menú corriente: **Actualizar el menú de
+  capítulos** no la toca.
 * **Establecer como menú principal**, en ese mismo menú del clic derecho, lo convierte en el **menú
   principal**: el que el disco muestra al iniciarse (salvo que un título inicie el disco:
   [Vídeos y títulos](05-videos-and-titles.md#reproducción)), el que vuelve a mostrar la tecla **Top
   Menu** del mando y al que lleva «volver al menú principal». El menú principal lleva una ★ en el panel
   izquierdo. Un disco siempre tiene uno: el primer menú, salvo que elijas otro.
-* **Cambiar el orden de los menús**: arrastra la imagen de un menú a otro sitio en el panel izquierdo, o
-  elige **Subir** y **Bajar** en su menú del clic derecho (**Subir el menú** y **Bajar el menú** en la
-  [búsqueda de comandos](04-the-window.md#la-barra-de-título)). Nada más hacer clic en un menú del panel
-  izquierdo, **Ctrl+↑** o **Ctrl+←** lo acerca un puesto al principio, y **Ctrl+↓** o **Ctrl+→** un puesto
-  al final. Nada más cambia: el menú principal sigue siendo el mismo, cada botón lleva adonde llevaba y
-  **Ctrl+Z** devuelve los menús a su sitio. En el disco, el menú principal va primero y luego los demás en
-  este orden.
+* **Cambiar el orden de los menús** (desde la 2.3.0): arrastra la imagen de un menú a otro sitio en el panel
+  izquierdo, o elige **Subir** y **Bajar** en su menú del clic derecho (**Subir el menú** y **Bajar el menú** en
+  la [búsqueda de comandos](04-the-window.md#la-barra-de-título)). Nada más hacer clic en un menú del panel
+  izquierdo, **Ctrl+↑** o **Ctrl+←** lo acerca un puesto al principio, y **Ctrl+↓** o **Ctrl+→** un puesto al
+  final. Nada más cambia: el menú principal sigue siendo el mismo, cada botón lleva adonde llevaba y **Ctrl+Z**
+  devuelve los menús a su sitio. En el disco, el menú principal va primero y luego los demás en este orden.
 
 Un disco puede tener todos los menús que quieras: uno para los capítulos, otro para los idiomas, otro para
 los extras… Los botones llevan de uno a otro.

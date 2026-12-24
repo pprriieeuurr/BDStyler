@@ -37,11 +37,11 @@ usa **Ver**, abajo en la ventana: **Estado normal**, **Estado seleccionado** o *
 
 ## La forma de un botón
 
-**Forma**, arriba de la sección **Apariencia (3 estados)** de la pestaña **Estilo**, da a un botón una de
-las quince [formas de las decoraciones](06-menus.md#las-formas): rectángulo (por defecto, como antes),
-elipse, triángulo, rombo, estrella, corazón, flecha, bocadillo y las demás. Un botón tiene **una sola forma
-para sus tres estados**: de un estado a otro cambian los colores, el borde y la imagen. Cada elección es un
-paso para **Ctrl+Z**.
+**Forma** (desde la 2.3.0), arriba de la sección **Apariencia (3 estados)** de la pestaña **Estilo**, da a un
+botón una de las quince [formas de las decoraciones](06-menus.md#las-formas): rectángulo (por defecto, como
+antes), elipse, triángulo, rombo, estrella, corazón, flecha, bocadillo y las demás. Un botón tiene **una sola
+forma para sus tres estados**: de un estado a otro cambian los colores, el borde y la imagen. Cada elección es
+un paso para **Ctrl+Z**.
 
 * El **fondo**, el **borde** y una [imagen](#imágenes-en-un-botón) siguen el contorno, y la imagen se
   recorta según él. Una [miniatura de vídeo](#las-miniaturas-de-vídeo) se coloca dentro de la forma, donde

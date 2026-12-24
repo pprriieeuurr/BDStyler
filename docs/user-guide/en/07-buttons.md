@@ -36,11 +36,11 @@ the bottom of the window: **Normal state**, **Selected state** or **Activated st
 
 ## The shape of a button
 
-**Shape**, at the top of the **Appearance (3 states)** section of the **Style** tab, gives a button one of the
-fifteen [shapes of the decorations](06-menus.md#shapes): rectangle (the default, as before), ellipse,
-triangle, diamond, star, heart, arrow, speech bubble and the others. A button has **one shape for its three
-states**: what changes from state to state is its colors, its border and its picture. Each choice is one step
-for **Ctrl+Z**.
+**Shape** (since 2.3.0), at the top of the **Appearance (3 states)** section of the **Style** tab, gives a
+button one of the fifteen [shapes of the decorations](06-menus.md#shapes): rectangle (the default, as before),
+ellipse, triangle, diamond, star, heart, arrow, speech bubble and the others. A button has **one shape for its
+three states**: what changes from state to state is its colors, its border and its picture. Each choice is one
+step for **Ctrl+Z**.
 
 * The **background**, the **border** and a [picture](#pictures-on-a-button) follow the outline, and the
   picture is cut to it. A [video thumbnail](#video-thumbnails) is placed inside the shape, where it can be

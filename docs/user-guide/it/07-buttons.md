@@ -38,10 +38,10 @@ La sezione **Aspetto (3 stati)** della scheda **Stile** ha una scheda per ogni s
 
 ## La forma di un pulsante
 
-**Forma**, in alto nella sezione **Aspetto (3 stati)** della scheda **Stile**, dà a un pulsante una delle
-quindici [forme delle decorazioni](06-menus.md#le-forme): rettangolo (predefinito, come prima), ellisse,
-triangolo, rombo, stella, cuore, freccia, fumetto e le altre. Un pulsante ha **una sola forma per i suoi tre
-stati**: da uno stato all'altro cambiano i colori, il bordo e l'immagine. Ogni scelta è un passo per
+**Forma** (dalla 2.3.0), in alto nella sezione **Aspetto (3 stati)** della scheda **Stile**, dà a un pulsante
+una delle quindici [forme delle decorazioni](06-menus.md#le-forme): rettangolo (predefinito, come prima),
+ellisse, triangolo, rombo, stella, cuore, freccia, fumetto e le altre. Un pulsante ha **una sola forma per i
+suoi tre stati**: da uno stato all'altro cambiano i colori, il bordo e l'immagine. Ogni scelta è un passo per
 **Ctrl+Z**.
 
 * Lo **sfondo**, il **bordo** e un'[immagine](#le-immagini-su-un-pulsante) seguono il contorno, e l'immagine

@@ -10,27 +10,27 @@ hanno [un capitolo a sé](07-buttons.md).
   nell'elenco dei menu, a sinistra), aggiunge un menu vuoto.
 * Fai clic destro su un menu nel riquadro di sinistra: **Apri**, **Rinomina…** ed **Elimina** agiscono su
   di esso (**F2** e **Canc** rinominano ed eliminano il menu selezionato).
-* **Duplica**, nello stesso menu del clic destro (oppure **Ctrl+D** appena fatto clic sul menu nel riquadro
-  di sinistra), crea una copia del menu subito dopo di esso, con un numero dopo il nome (**Capitoli (2)**).
-  La copia ha tutto ciò che ha il menu: sfondo, musica, guide, elementi e gruppi, pulsanti, la loro
+* **Duplica** (dalla 2.3.0), nello stesso menu del clic destro (oppure **Ctrl+D** appena fatto clic sul menu nel
+  riquadro di sinistra), crea una copia del menu subito dopo di esso, con un numero dopo il nome (**Capitoli
+  (2)**). La copia ha tutto ciò che ha il menu: sfondo, musica, guide, elementi e gruppi, pulsanti, la loro
   navigazione e il pulsante predefinito. Un pulsante che porta al proprio menu porta alla copia; gli altri
-  collegamenti non cambiano, e nulla porta alla copia finché non la scegli per un pulsante o per la
-  [fine di un titolo](05-videos-and-titles.md#riproduzione). Il menu principale resta lo stesso, e
-  **Ctrl+Z** toglie la copia. La [ricerca dei comandi](04-the-window.md#la-barra-del-titolo) propone il
-  comando come **Duplica il menu**. La copia di una pagina di un menu dei capitoli è un menu normale:
-  **Aggiorna il menu dei capitoli** non la tocca.
+  collegamenti non cambiano, e nulla porta alla copia finché non la scegli per un pulsante o per la [fine di un
+  titolo](05-videos-and-titles.md#riproduzione). Il menu principale resta lo stesso, e **Ctrl+Z** toglie la
+  copia. La [ricerca dei comandi](04-the-window.md#la-barra-del-titolo) propone il comando come **Duplica il
+  menu**. La copia di una pagina di un menu dei capitoli è un menu normale: **Aggiorna il menu dei capitoli**
+  non la tocca.
 * **Imposta come menu principale**, nello stesso menu del clic destro, lo rende il **menu principale**:
   quello che il disco mostra all'avvio (a meno che un titolo non avvii il disco:
   [Video e titoli](05-videos-and-titles.md#riproduzione)), quello che il tasto **Top Menu** del
   telecomando mostra di nuovo e a cui porta «torna al menu principale». Il menu principale ha una ★ nel
   riquadro di sinistra. Un disco ne ha sempre uno: il primo menu, a meno che tu non ne scelga un altro.
-* **Cambiare l'ordine dei menu**: trascina l'immagine di un menu in un altro punto del riquadro di sinistra,
-  oppure scegli **Sposta su** e **Sposta giù** nel suo menu del clic destro (**Sposta il menu in su** e
-  **Sposta il menu in giù** nella [ricerca dei comandi](04-the-window.md#la-barra-del-titolo)). Appena
-  fatto clic su un menu nel riquadro di sinistra, **Ctrl+↑** o **Ctrl+←** lo avvicina di un posto
-  all'inizio, **Ctrl+↓** o **Ctrl+→** di un posto alla fine. Non cambia nient'altro: il menu principale resta
-  lo stesso, ogni pulsante porta dove portava e **Ctrl+Z** rimette i menu al loro posto. Sul disco viene
-  prima il menu principale, poi gli altri in questo ordine.
+* **Cambiare l'ordine dei menu** (dalla 2.3.0): trascina l'immagine di un menu in un altro punto del riquadro di
+  sinistra, oppure scegli **Sposta su** e **Sposta giù** nel suo menu del clic destro (**Sposta il menu in su**
+  e **Sposta il menu in giù** nella [ricerca dei comandi](04-the-window.md#la-barra-del-titolo)). Appena fatto
+  clic su un menu nel riquadro di sinistra, **Ctrl+↑** o **Ctrl+←** lo avvicina di un posto all'inizio,
+  **Ctrl+↓** o **Ctrl+→** di un posto alla fine. Non cambia nient'altro: il menu principale resta lo stesso,
+  ogni pulsante porta dove portava e **Ctrl+Z** rimette i menu al loro posto. Sul disco viene prima il menu
+  principale, poi gli altri in questo ordine.
 
 Un disco può avere tutti i menu che vuoi: uno per i capitoli, uno per le lingue, uno per gli extra… I
 pulsanti portano dall'uno all'altro.

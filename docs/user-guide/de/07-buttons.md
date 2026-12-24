@@ -43,11 +43,11 @@ oder **Aktivierter Zustand**.
 
 ## Die Form einer Schaltfläche
 
-Mit **Form**, oben im Abschnitt **Aussehen (3 Zustände)** der Registerkarte **Stil**, bekommt eine
+Mit **Form** (seit 2.3.0), oben im Abschnitt **Aussehen (3 Zustände)** der Registerkarte **Stil**, bekommt eine
 Schaltfläche eine der fünfzehn [Formen der Dekorationen](06-menus.md#formen): Rechteck (voreingestellt, wie
-bisher), Ellipse, Dreieck, Raute, Stern, Herz, Pfeil, Sprechblase und die anderen. Eine Schaltfläche hat
-**eine einzige Form für ihre drei Zustände**: Von Zustand zu Zustand ändern sich die Farben, der Rahmen und
-das Bild. Jede Wahl ist ein Schritt für **Strg+Z**.
+bisher), Ellipse, Dreieck, Raute, Stern, Herz, Pfeil, Sprechblase und die anderen. Eine Schaltfläche hat **eine
+einzige Form für ihre drei Zustände**: Von Zustand zu Zustand ändern sich die Farben, der Rahmen und das Bild.
+Jede Wahl ist ein Schritt für **Strg+Z**.
 
 * **Hintergrund**, **Rahmen** und ein [Bild](#bilder-auf-einer-schaltfläche) folgen dem Umriss, und das Bild
   wird an ihm beschnitten. Eine [Video-Miniatur](#video-miniaturen) sitzt innerhalb der Form, wo sie viel
