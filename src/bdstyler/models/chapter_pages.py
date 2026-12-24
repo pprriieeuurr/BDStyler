@@ -145,27 +145,31 @@ def _comes_before(page: Menu, other: Menu, order: list[str]) -> bool:
     the menus of the project were put in another order since (the update then aims it where its
     button says); else, ``order`` (the pages of the set in the order of the project).
     """
-    first, second = _first_chapter(page), _first_chapter(other)
+    first, second = _middle_chapter(page), _middle_chapter(other)
     if first is not None and second is not None and first != second:
         return first < second
     return order.index(page.id) < order.index(other.id)
 
 
-def _first_chapter(page: Menu) -> int | None:
-    """The number of the chapter that the first chapter button of the generated page ``page``
-    plays, 0 for the button that plays its title from the start; ``None``: it has none.
+def _middle_chapter(page: Menu) -> int | None:
+    """The middle one, in the order of their numbers, of the chapters that the buttons of the
+    generated page ``page`` play (the later of the two in the middle for an even count), 0
+    standing for the button that plays its title from the start; ``None``: it has none. A button
+    that the user aimed at another chapter (to play again from the first one, say) does not move
+    a page of three chapters or more before or after the others.
     """
     marker = page.chapter_pages
+    numbers: list[int] = []
     for button in page.buttons():
         if marker is None or len(button.actions) != 1:
             continue
         action = button.actions[0]
         if action.title_id == marker.title_id:
             if action.kind is ActionKind.PLAY_CHAPTER:
-                return action.chapter_number
-            if action.kind is ActionKind.JUMP_TITLE:
-                return 0
-    return None
+                numbers.append(action.chapter_number)
+            elif action.kind is ActionKind.JUMP_TITLE:
+                numbers.append(0)
+    return sorted(numbers)[len(numbers) // 2] if numbers else None
 
 
 def _gone_link(menu: Menu, button: Button) -> Role:

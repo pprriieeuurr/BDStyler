@@ -599,6 +599,20 @@ class TestRolesOfPagesTheUserMoved:
             assert links == wanted
         assert whole(project, title) == []
 
+    def test_a_button_aimed_at_another_chapter_does_not_turn_the_links_around(self) -> None:
+        # the side of a link is told by the chapters that the two pages play: the first button of
+        # the last page, aimed at the first chapter, does not put that page before the others
+        project, title = made(14)
+        first, second, third = pages_of(project, title.id)
+        again = chapter_buttons(third)[0]
+        again.actions[0].chapter_number = 1
+        assert button_role(project, second, named(second, "Suivant")) == (Role.NEXT, None)
+        updated(project, title)
+        assert again.actions[0].chapter_number == 13
+        assert named(second, "Précédent").actions[0].menu_id == first.id
+        assert named(second, "Suivant").actions[0].menu_id == third.id
+        assert whole(project, title) == []
+
     def test_a_link_that_skips_a_page_is_aimed_again_at_the_next_one(self) -> None:
         project, title = made(13)
         first, second, third = pages_of(project, title.id)
