@@ -1667,7 +1667,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
   every binary of the bundle accept it (`MACOS_MINIMUM`). The bindings of Qt for Python are the
   exception it tolerates: their headers say 15.0 in a wheel tagged 13.0, macOS does not refuse a library
   for that (the macOS 15 of the CI loads those of 6.12.1, which say 26.0), and they import nothing from
-  the system that macOS 13 lacks. **Not started on a real macOS 13 yet**;
+  the system that macOS 13 lacks. **Reported to work on a real macOS 13** on 2026-12-22;
   every Monday, `.github/workflows/latest.yml` runs the tests and mypy with the newest Qt, to tell when the
   pin can move.
 * No hardware compatibility is claimed: the spike's disc was only read by software (libbluray, Windows,
@@ -1873,7 +1873,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    [issue 29](https://github.com/pprriieeuurr/BDStyler/issues/29)): the macOS applications embed Qt
    6.11.3 and Python 3.14 (`constraints-macos.txt`), the last Qt for Python whose macOS wheels accept
    macOS 13; their build checks that nothing in them asks for a newer macOS (`tools/build_app.py`,
-   "oldest macOS"). **Left**: the applications started on a real macOS 13, on Apple silicon and Intel.
+   "oldest macOS"). BDStyler was reported to work on a real macOS 13 on 2026-12-22.
+   **Left**: whether that was on Apple silicon or Intel, and the other of the two applications there.
 13. ✅ **Lines that keep receiving fixes** (2026-12-11, releases 1.0.1 and 1.1.2): since 1.0, each minor
    version has a branch (`1.0.x`, `1.1.x`) that receives the fixes of the later versions for one month
    after the publication of the version that follows it, **for one week since 2026-12-18, when the lines

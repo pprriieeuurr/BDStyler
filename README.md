@@ -41,9 +41,10 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > burn anything counting on it. Burning has been tried on Windows only, with one drive —
 > and what 1.1.0 adds to it (copies, a disc folder, checking a disc) on the simulated burner of the tests
 > only. The applications for Windows, macOS and Linux have only been started by the CI (BDStyler was
-> tried from its sources, on Windows): its Macs run macOS 15, and **no macOS 13 or 14 has started the
-> macOS applications**, built for macOS 13 since 1.2.0. The project editor of the Android application has
-> not run on a phone yet. Please report what goes wrong.
+> tried from its sources, on Windows), whose Macs run macOS 15. BDStyler **was reported to work on
+> macOS 13** (2026-12-22), for which the macOS applications are built since 1.2.0; no macOS 14 has
+> started them yet. The project editor of the Android application has not run on a phone yet. Please
+> report what goes wrong.
 
 **New to BDStyler?** The [user guide](docs/user-guide/README.md) takes you from installing it to watching
 your disc, step by step, in [English](docs/user-guide/en/README.md), [français](docs/user-guide/fr/README.md),
