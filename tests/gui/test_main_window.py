@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QToolButton,
 )
 
+from bdstyler import i18n
 from bdstyler.core.locations import map_paths
 from bdstyler.core.playback import Screen
 from bdstyler.core.project_io import FILE_EXTENSION, load_project, save_project
@@ -31,7 +32,7 @@ from bdstyler.gui import operations as ops
 from bdstyler.gui import project_files
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.document import ProjectDocument
-from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.main_window import MainWindow, about_text
 from bdstyler.gui.menu_editor.scene import MenuScene
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.properties_panel import ActionsEditor, PropertiesPanel
@@ -1215,3 +1216,21 @@ class TestPreferences:
         dialog = window.edit_preferences()
         assert isinstance(dialog, PreferencesDialog) and dialog.isVisible()
         dialog.reject()
+
+
+@pytest.mark.parametrize(
+    ("speaks", "players"),
+    [
+        ("fr", "lus par deux platines seulement"),
+        ("en", "on only two players"),
+        ("de", "nur auf zwei Playern"),
+        ("es", "en dos reproductores"),
+        ("it", "su due soli lettori"),
+    ],
+)
+def test_the_about_box_counts_the_players_that_read_the_discs(
+    language: None, speaks: str, players: str
+) -> None:
+    """Two set-top players have read discs of BDStyler: the box said one."""
+    assert i18n.install(speaks) == speaks
+    assert players in about_text()
