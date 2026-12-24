@@ -177,6 +177,37 @@ class TestDecode:
     def test_old_windows_files(self) -> None:
         assert decode_text("Élève à l'école\n".encode("cp1252")) == "Élève à l'école\n"
 
+    def test_a_utf8_mark_over_windows_1252_bytes_is_read_as_windows_1252(self) -> None:
+        # a file edited by hand: the mark of the editor, the bytes of an old file
+        data = codecs.BOM_UTF8 + "Élève à l'école\n".encode("cp1252")
+        assert decode_text(data) == "Élève à l'école\n"
+
+    @pytest.mark.parametrize(
+        ("mark", "encoding"),
+        [(codecs.BOM_UTF16_LE, "utf-16-le"), (codecs.BOM_UTF16_BE, "utf-16-be")],
+    )
+    def test_a_truncated_utf16_file_is_read_up_to_its_end(self, mark: bytes, encoding: str) -> None:
+        data = mark + self.TEXT.encode(encoding) + b"\x41"  # a byte that is half a character
+        assert decode_text(data).startswith(self.TEXT)
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            codecs.BOM_UTF8 + b"\xc9\xff\x81 broken",
+            codecs.BOM_UTF16_LE + b"\x00\xd8 lone surrogate",
+            codecs.BOM_UTF16_BE + b"\xd8\x00\x41",
+            b"\xff\xfe",
+            b"\xfe\xff\x00",
+        ],
+    )
+    def test_no_byte_string_raises(self, data: bytes) -> None:
+        assert isinstance(decode_text(data), str)
+
+    def test_a_srt_file_with_a_mark_and_windows_1252_bytes_is_read(self, tmp_path: Path) -> None:
+        path = tmp_path / "film.fr.srt"
+        path.write_bytes(codecs.BOM_UTF8 + SRT.replace("Bonjour", "Élève").encode("cp1252"))
+        assert read_srt(path).cues[0].text == "Élève."
+
     def test_reading_a_file(self, tmp_path: Path) -> None:
         path = tmp_path / "film.fr.srt"
         path.write_bytes(codecs.BOM_UTF8 + SRT.encode("utf-8"))

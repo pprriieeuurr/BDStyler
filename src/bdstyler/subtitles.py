@@ -166,15 +166,14 @@ class Picture:
 # --------------------------------------------------------------------------- #
 def decode_text(data: bytes) -> str:
     """Bytes of a text file → text: UTF-8/UTF-16 byte order mark, otherwise UTF-8, otherwise
-    Windows-1252 (old French files).
+    Windows-1252 (old French files). It never fails: a file that starts with a UTF-8 mark but
+    holds Windows-1252 bytes (a hand-edited file) is read as Windows-1252, and what a UTF-16
+    file has of truncated or unpaired bytes becomes the replacement character.
     """
-    for bom, encoding in (
-        (codecs.BOM_UTF8, "utf-8-sig"),
-        (codecs.BOM_UTF16_LE, "utf-16"),
-        (codecs.BOM_UTF16_BE, "utf-16"),
-    ):
-        if data.startswith(bom):
-            return data.decode(encoding)
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return data.decode("utf-16", errors="replace")
+    if data.startswith(codecs.BOM_UTF8):
+        data = data[len(codecs.BOM_UTF8) :]
     try:
         return data.decode("utf-8")
     except UnicodeDecodeError:
