@@ -21,15 +21,16 @@ from bdstyler.models import Button, ButtonState, FontStyle
 __all__ = ["LINE_HEIGHT", "fitting_size", "label_font", "one_line_label", "one_line_text"]
 
 #: How many times its size the line of a font is high: what one line of a label needs. An estimate,
-#: a little more than the usual sans-serif fonts have (1.12 to 1.16): nothing here measures a font.
+#: a little more than Arial, Georgia and Times New Roman have (1.11 to 1.16), less than Verdana or
+#: Segoe UI: nothing here measures a font.
 LINE_HEIGHT: Final = 1.2
 
 #: Where a label drawn on one line ends: a line break, or a line or paragraph separator of Unicode.
 _BREAKS: Final = re.compile("[\n\u2028\u2029]")
 #: How many times the size of its letters the room under a picture has to be for two lines of a
-#: label to show whole, but for a little of their descenders and accents. In a lower room, a label
-#: takes one line.
-_TWO_LINES: Final = 1.85
+#: label to be drawn: in a lower room they would be cut into their letters, and the label takes
+#: one line. A little higher, two lines still lose some of their accents, tails and capitals.
+_TWO_LINES: Final = 1.6
 
 
 def fitting_size(room: float) -> int:
@@ -68,7 +69,7 @@ def label_font(button: Button) -> FontStyle:
 def one_line_label(button: Button) -> bool:
     """Whether the label of ``button`` is drawn on one line only, the first of its wrapped text
     (:func:`one_line_text`): when it shows a video and the room under its picture is less than
-    1.85 times as high as its letters are large, as it always is for the letters that
+    1.6 times as high as its letters are large, as it always is for the letters that
     :func:`label_font` made smaller. The two lines of a label that wraps would be cut there. Any
     other label wraps as it does in any button.
     """

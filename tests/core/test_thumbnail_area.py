@@ -105,9 +105,10 @@ def test_the_font_does_not_depend_on_the_label() -> None:
 def test_a_label_takes_one_line_where_the_room_holds_no_two() -> None:
     assert one_line_label(video_button(360, 90))  # 40 pixels drawn at 22 in 27 pixels
     assert one_line_label(video_button(360, 90, size=22))  # they fit, one line of them only
-    assert one_line_label(video_button(360, 200))  # 69 pixels for letters of 40
-    assert one_line_label(video_button(360, 210))  # 73: two lines would be cut
-    assert not one_line_label(video_button(360, 220))  # 77: two lines show, but for their tails
+    assert one_line_label(video_button(360, 150))  # 50 pixels for letters of 40: two half lines
+    assert one_line_label(video_button(360, 185))  # 63: two lines would be cut into their letters
+    assert not one_line_label(video_button(360, 190))  # 65: two lines, cut at their edges
+    assert not one_line_label(video_button(360, 220))  # 77: two lines, whole but for their tails
     assert not one_line_label(video_button(360, 200, size=30))  # two lines of 30 fit in 69
     assert not one_line_label(video_button(360, 400))
     assert not one_line_label(Button(rect=Rect(0, 0, 360, 90)))  # no video
