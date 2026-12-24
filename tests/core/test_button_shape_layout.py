@@ -15,6 +15,7 @@ from bdstyler.core.thumbnail_area import (
     label_font,
     label_for,
     layout_of,
+    one_line_label,
     thumbnail_layout,
     widest_border,
 )
@@ -83,8 +84,9 @@ def test_a_shape_never_leaves_the_label_less_room_than_a_rectangle(
             found = layout_of(button)
             plain = layout_of(shaped(ShapeKind.RECTANGLE, size, border, label))
             assert found is not None and plain is not None
-            # its lines, in the letters that they are drawn with
-            wanted = (label.count("\n") + 1) * LINE_HEIGHT * label_font(button).size
+            # its lines, in the letters that they are drawn with: one only when they are smaller
+            lines = 1 if one_line_label(button) else label.count("\n") + 1
+            wanted = lines * LINE_HEIGHT * label_font(button).size
             # as wide as the label of a rectangle, high enough, inside the padding
             assert (found.label.left, found.label.right) == (plain.label.left, plain.label.right)
             assert found.label.height >= min(wanted, plain.label.height) - 1e-6, (size, border)
@@ -93,6 +95,19 @@ def test_a_shape_never_leaves_the_label_less_room_than_a_rectangle(
             # and the picture stays above it, or there is none for want of room: never upside down
             assert found.sign.height >= 0
             assert found.sign.height == 0 or found.sign.bottom + 4 <= found.label.top + 1e-6
+
+
+@pytest.mark.parametrize("shape", OTHER_SHAPES)
+def test_a_long_label_in_smaller_letters_takes_no_more_room_than_a_short_one(
+    shape: ShapeKind,
+) -> None:
+    # Only its first line is drawn: the shape does not take room from the picture for the others.
+    long = "Chapitre 3 - La plage de Biarritz au soleil"
+    for size in [(360, 90), (240, 90)]:
+        for border in BORDERS:
+            button = shaped(shape, size, border, long)
+            assert one_line_label(button)
+            assert layout_of(button) == layout_of(shaped(shape, size, border, "Lire"))
 
 
 @pytest.mark.parametrize("shape", OTHER_SHAPES)

@@ -52,20 +52,6 @@ warning of the [README](README.md)).
 
 ### Fixed
 
-* **A drag right after a click** (to the system, a double click) moved the elements on the screen and saved
-  nothing: they were back where they had been at the next change, and the disc was made with them there. It
-  now moves them as any drag does, takes a guide lying over an element rather than the element, and no longer
-  opens a hidden pane on the right under the mouse: a double click now opens the properties when the button is
-  let go. Two quick **Ctrl**+clicks on an element are two clicks, one that adds it to the selection and one
-  that takes it out, instead of leaving nothing selected.
-* **A selection drawn right after a click** on an empty spot selected nothing, and a drag with the middle button
-  right after a middle click did not pan the canvas. Both now do what they do after a pause; a quick second
-  middle click on an element no longer opens its properties.
-* **A click on a guide** could move it, by a pixel or a few or onto the grid, and added a step to undo: the
-  pixel of the screen under the mouse is often not the pixel of the menu where the guide is. It could even
-  remove a guide lying on the edge of the menu. A guide now stays where it is until the mouse moves.
-* **F5 pressed during a drag** left the drag to be saved when the button was let go, while the menu was being
-  simulated, at a place that was not shown. The simulation now gives the drag up, as **Esc** does.
 * **A menu duplicated on Android** (it could already be): a button that led to its own menu now leads to the
   copy, the copy no longer becomes the main menu when the project named none, it follows the color schemes of
   the template as its menu does, and a second copy gets the next number (**Menu (3)**) rather than the same
@@ -79,7 +65,7 @@ buttons are rectangles. A project saved with this release opens in no earlier on
 before it refuse it, as they would drop the shapes when they saved it again. Keep a copy of the projects that
 you still want to open there. A project of the release candidate 2.2.0rc1 opens as it does in 2.2.0.
 
-## 2.2.0 — 2026-12-23
+## 2.2.0 — 2026-12-24
 
 **Before you install: 2.2.0 has no pop-up menu.** The release candidate
 [2.2.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.2.0rc1) had one; this release does not,
@@ -98,7 +84,9 @@ picture of it** ([issue 1](https://github.com/pprriieeuurr/BDStyler/issues/1)); 
 title can be made for it, in pages** ([issue 16](https://github.com/pprriieeuurr/BDStyler/issues/16)). A
 project saved by 2.2.0 is a **schema 9** file, which no earlier version opens, whether it uses the new
 things or not. This release is made on top of 2.1.3, so it includes the fixes of 2.1.1, 2.1.2 and 2.1.3,
-which the release candidate 2.2.0rc1 did not have; what follows is what changes since 2.1.3.
+which the release candidate 2.2.0rc1 did not have; what follows is what changes since 2.1.3. Four defects of
+the menu editor that 2.1.3 has are corrected too (see **Fixed**): an element dragged right after a click was
+not saved.
 
 **Nothing of this release has been tried on a player or a burner, nor by hand on a Mac, a phone or a
 tablet.** What was measured or run, on a Linux development machine, is told in the items below and in the
@@ -245,6 +233,23 @@ three). The new texts in English, German, Spanish and Italian have not been revi
   edited by hand can hold such a path. In 2.1.3 and before, drawing a menu with an image of that path
   stopped with an error (`ValueError: stat: embedded null character in path`); the picture is now treated as
   a file that is missing.
+* **A drag that follows a click moves the elements, and the move is saved.** In 2.1.3, elements dragged right
+  after a click (the second press of a double click, as the system sees it) moved on the screen and saved
+  nothing: they were back where they had been at the next change, and the disc was made with them there. The
+  drag now moves them as any drag does, takes a guide lying over an element rather than the element, and no
+  longer opens a hidden pane on the right under the mouse: a double click now opens the properties when the
+  button is let go. Two quick **Ctrl**+clicks on an element are two clicks, one that adds it to the selection
+  and one that takes it out, instead of leaving nothing selected.
+* **A selection can be drawn, and the canvas panned, right after a click.** In 2.1.3, a selection drawn right
+  after a click on an empty spot selected nothing, and a drag with the middle button right after a middle
+  click did not pan the canvas. Both now do what they do after a pause. A quick second middle click on an
+  element no longer opens its properties.
+* **A click on a guide leaves it where it is.** In 2.1.3, it could move the guide, by a pixel or a few or onto
+  the grid, and added a step to **Undo**: the pixel of the screen under the mouse is often not the pixel of
+  the menu where the guide is. It could even remove a guide lying on the edge of the menu. A guide now stays
+  where it is until the mouse moves.
+* **F5 pressed during a drag gives the drag up**, as **Esc** does. In 2.1.3, the drag was saved when the
+  button was let go, while the menu was being simulated, at a place that was not shown.
 
 ### Compatibility
 

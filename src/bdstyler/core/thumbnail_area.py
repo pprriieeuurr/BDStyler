@@ -25,6 +25,8 @@ rounding. It draws nothing and imports no Qt.
   with, which is smaller than the font of the button when one line of it is higher than what a
   rectangle of its size leaves under the picture (a new button is 90 pixels high and its letters
   40: a label that was drawn at that size would have its bottom cut), whatever its shape;
+* :func:`one_line_label`: whether that label is drawn on its first line only, which it is in those
+  smaller letters;
 * :func:`half_up`: the rounding of Qt, which Python's ``round`` is not (it takes ties to the even
   number).
 
@@ -69,6 +71,7 @@ __all__ = [
     "label_for",
     "label_room",
     "layout_of",
+    "one_line_label",
     "thumbnail_layout",
     "widest_border",
 ]
@@ -270,7 +273,8 @@ def _with_room_for_the_label(layout: ThumbnailLayout, button: Button) -> Thumbna
     padding, height = _padding(button.style), button.rect.height
     width = max(button.rect.width - 2 * padding, 1.0)
     size = label_font(button).size  # what the renderers draw it with
-    wanted = _lines_of(button.label, size, width) * LINE_HEIGHT * size
+    lines = 1 if one_line_label(button) else _lines_of(button.label, size, width)
+    wanted = lines * LINE_HEIGHT * size
     label = _made_taller(layout.label, padding, height, wanted)
     if label == layout.label:
         return layout
@@ -367,13 +371,23 @@ def label_font(button: Button) -> FontStyle:
     the room for them (:func:`layout_of`): it shows what that rectangle shows. The font of the
     button itself is not changed: it comes back when the button shows no video, or when it is made
     higher. Only the height is looked at: a label that is too wide wraps, as it does in any button,
-    and the chapter menus elide it.
+    except in these smaller letters, where it stops after its first line (:func:`one_line_label`);
+    the chapter menus elide theirs.
     """
     if button.thumbnail_title_id is None:
         return button.font
     room = label_room(button.rect.width, button.rect.height, button.style)
     size = min(button.font.size, fitting_size(room))
     return button.font if size == button.font.size else replace(button.font, size=size)
+
+
+def one_line_label(button: Button) -> bool:
+    """Whether the label of ``button`` is drawn on one line only, the first of its wrapped text:
+    when :func:`label_font` makes its letters smaller to fit under the picture. That room then
+    holds one line of them, and the two lines of a label that wraps would each show only half of
+    their letters. A label drawn with the font of the button wraps as it does in any button.
+    """
+    return label_font(button).size < button.font.size
 
 
 def frame_box(button: Button, frame: Frame | None) -> Box | None:

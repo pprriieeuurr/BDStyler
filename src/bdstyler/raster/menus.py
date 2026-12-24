@@ -29,6 +29,7 @@ from bdstyler.core.thumbnail_area import (
     label_font,
     label_for,
     layout_of,
+    one_line_label,
     widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
@@ -284,6 +285,7 @@ def _button(
     if ring:
         painter.fill(ring, RGBA.from_hex(style.border_color))
     font = label_font(button)
+    one_line = one_line_label(button)
     if layout is None:
         padding = max(8.0, style.border_width + 4.0)
         taken = painter.text_height(button.label, font, area.width - 2 * padding)
@@ -294,10 +296,10 @@ def _button(
         if not shown:
             painter.sign(_Area(*layout.sign))
         # taller than counted if the font takes more, so that a shape does not cut the label
-        taken = painter.text_height(button.label, font, layout.label.width)
-        widest = painter.text_width(button.label, font, layout.label.width)
+        taken = painter.text_height(button.label, font, layout.label.width, one_line)
+        widest = painter.text_width(button.label, font, layout.label.width, one_line)
         content = _Area(*label_for(button, layout, taken, widest))
-    painter.text(content, button.label, font, style.text_color, 0.5, 0.5)
+    painter.text(content, button.label, font, style.text_color, 0.5, 0.5, one_line=one_line)
     return painter
 
 
@@ -456,38 +458,57 @@ class _Painter(Canvas):
             self.paste(layer.pixels, layer.width, left + layer.x, top + layer.y)
 
     def text(
-        self, area: _Area, text: str, font: FontStyle, color: str, across: float, down: float
+        self,
+        area: _Area,
+        text: str,
+        font: FontStyle,
+        color: str,
+        across: float,
+        down: float,
+        one_line: bool = False,
     ) -> None:
         """Lines of text as wide as the area; ``across`` and ``down``: the share of the free room
-        that stays at the left of each line, and above the first one.
+        that stays at the left of each line, and above the first one. ``one_line``: only the first
+        line.
         """
-        letters, box = self.letters(area, text, font, across, down)
+        letters, box = self.letters(area, text, font, across, down, one_line)
         self.fill(letters, RGBA.from_hex(color), box)
 
-    def text_height(self, text: str, font: FontStyle, width: float) -> float:
+    def text_height(
+        self, text: str, font: FontStyle, width: float, one_line: bool = False
+    ) -> float:
         """What the lines of ``text`` take once wrapped to ``width``, as :meth:`letters` lays them
         out.
         """
         face = read_face(self._fonts, font.bold, font.italic)
         height = face.ascent(font.size) + face.descent(font.size)
-        return height + math.ceil(height) * (len(_lines(face, text, font.size, width)) - 1)
+        lines = _lines(face, text, font.size, width)[: 1 if one_line else None]
+        return height + math.ceil(height) * (len(lines) - 1)
 
-    def text_width(self, text: str, font: FontStyle, width: float) -> float:
+    def text_width(self, text: str, font: FontStyle, width: float, one_line: bool = False) -> float:
         """How wide the widest line of ``text`` is once wrapped to ``width``, as :meth:`letters`
         lays them out.
         """
         face = read_face(self._fonts, font.bold, font.italic)
-        lines = _lines(face, text, font.size, width)
+        lines = _lines(face, text, font.size, width)[: 1 if one_line else None]
         return max(face.place(line.rstrip(), font.size)[1] for line in lines)
 
     def letters(
-        self, area: _Area, text: str, font: FontStyle, across: float, down: float
+        self,
+        area: _Area,
+        text: str,
+        font: FontStyle,
+        across: float,
+        down: float,
+        one_line: bool = False,
     ) -> tuple[list[Polygon], Box | None]:
         """The outlines of the letters of a text laid out in the area (see :meth:`text`), and the
         box that cuts them when they do not fit in it.
         """
         face = read_face(self._fonts, font.bold, font.italic)
         lines = _lines(face, text, font.size, area.width)
+        if one_line:
+            del lines[1:]
         ascent = face.ascent(font.size)
         height = ascent + face.descent(font.size)
         pitch = math.ceil(height)

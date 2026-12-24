@@ -178,9 +178,10 @@ drawn as before.
 * **The label** has what is left under the picture. When one line of its letters is higher than that, they are
   drawn smaller, as large as that room takes, so that a label of one line is not cut: the 40-pixel letters of a
   new button, which is 90 pixels high, are drawn at 22. The **Size** of the button stays as you set it, and the
-  letters are drawn at it again when the button is taller or shows no video.
-  A button of another [shape](#the-shape-of-a-button) has the letters of a rectangle of its size, and
-  its picture makes room for them.
+  letters are drawn at it again when the button is taller or shows no video. A label too long for one line of
+  these smaller letters shows its first line only: shorten it, or widen the button. A button of another
+  [shape](#the-shape-of-a-button) has the letters of a rectangle of its size, and its picture makes room for
+  them.
 * **The time** is that of a **picture of the video**, as for a chapter: 20 seconds in a video of 23.976 pictures a
   second is the picture that shows at 20.020 s. After the end of the video, the last picture is taken (the
   checks say so).

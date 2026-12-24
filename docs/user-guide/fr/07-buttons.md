@@ -184,11 +184,12 @@ montre aucune vidéo est dessiné comme avant.
   arrondis, pour un rectangle).
 * **Le libellé** a ce qu'il reste sous l'image. Quand une ligne de ses lettres est plus haute que cela, elles
   sont dessinées plus petites, aussi grandes que cette place le permet, pour qu'un libellé d'une ligne ne soit
-  pas coupé : les lettres de 40 pixels d'un nouveau bouton, qui fait 90 pixels de haut, sont dessinées à 22.
-  La **Taille** du bouton reste celle que vous avez choisie, et les lettres sont de nouveau dessinées à cette
-  taille quand le bouton est plus haut ou ne montre pas de vidéo.
-  Un bouton d'une autre [forme](#la-forme-dun-bouton) a les lettres d'un rectangle de sa taille, et son
-  image leur fait de la place.
+  pas coupé : les lettres de 40 pixels d'un nouveau bouton, qui fait 90 pixels de haut, sont dessinées à 22. La
+  **Taille** du bouton reste celle que vous avez choisie, et les lettres sont de nouveau dessinées à cette
+  taille quand le bouton est plus haut ou ne montre pas de vidéo. Un libellé trop long pour tenir sur une ligne
+  de ces lettres plus petites ne montre que sa première ligne : raccourcissez-le, ou élargissez le bouton. Un
+  bouton d'une autre [forme](#la-forme-dun-bouton) a les lettres d'un rectangle de sa taille, et son image leur
+  fait de la place.
 * **L'instant** est celui d'une **image de la vidéo**, comme pour un chapitre : 20 secondes dans une vidéo de
   23,976 images par seconde, c'est l'image qui se montre à 20,020 s. Après la fin de la vidéo, la dernière
   image est prise (les vérifications le disent).

@@ -30,16 +30,24 @@ from PySide6.QtGui import (
     QFontMetricsF,
     QIcon,
     QImage,
+    QPaintDevice,
     QPainter,
     QPainterPath,
     QPen,
     QPixmap,
     QPolygonF,
+    QTextLayout,
     QTextOption,
 )
 
 from bdstyler.core import effects
-from bdstyler.core.thumbnail_area import frame_box, label_font, label_for, layout_of
+from bdstyler.core.thumbnail_area import (
+    frame_box,
+    label_font,
+    label_for,
+    layout_of,
+    one_line_label,
+)
 from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -86,6 +94,29 @@ def _wrapped(alignment: Qt.AlignmentFlag) -> QTextOption:
     option = QTextOption(alignment)
     option.setWrapMode(QTextOption.WrapMode.WordWrap)
     return option
+
+
+def _first_line(text: str, font: QFont, width: float, device: QPaintDevice) -> str:
+    """The first line of ``text`` as ``drawText`` wraps it in ``width`` pixels: ``text`` itself
+    if it takes one line.
+    """
+    paragraph = text.split("\n", 1)[0]
+    layout = QTextLayout(paragraph, font, device)
+    layout.setTextOption(_wrapped(Qt.AlignmentFlag.AlignCenter))
+    layout.beginLayout()
+    line = layout.createLine()
+    if line.isValid():
+        line.setLineWidth(width)
+    layout.endLayout()
+    if not line.isValid():
+        return paragraph
+    # Qt counts in UTF-16 units: a character beyond the basic plane (an emoji) takes two.
+    units = paragraph.encode("utf-16-le", "surrogatepass")
+    end = 2 * (line.textStart() + line.textLength())
+    if end >= len(units) and paragraph == text:
+        return text  # as it is: drawText centres a text of one line with its last spaces
+    # The spaces at the end of a line that wraps do not count.
+    return units[:end].decode("utf-16-le", "surrogatepass").rstrip(" \t\r\u2028")
 
 
 def paint_element(
@@ -598,6 +629,7 @@ def paint_button(
             painter.drawPath(shape_path(made.ring))
 
     font = label_font(button)
+    label = button.label
     if layout is None:
         padding = max(8.0, style.border_width + 4.0)
         size = _label_size(button.label, font, width - 2 * padding)
@@ -610,11 +642,13 @@ def paint_button(
             _paint_thumbnail_placeholder(
                 painter, QRectF(sign.left, sign.top, sign.width, sign.height)
             )
+        if one_line_label(button):  # smaller letters: the first line only
+            label = _first_line(label, make_font(font), layout.label.width, painter.device())
         # taller than counted if the font takes more, so that a shape does not cut the label
-        size = _label_size(button.label, font, layout.label.width)
+        size = _label_size(label, font, layout.label.width)
         area = label_for(button, layout, size.height(), size.width())
         label_area = QRectF(area.left, area.top, area.width, area.height)
     painter.setPen(to_qcolor(style.text_color))
     painter.setFont(make_font(font))
-    painter.drawText(label_area, button.label, _wrapped(Qt.AlignmentFlag.AlignCenter))
+    painter.drawText(label_area, label, _wrapped(Qt.AlignmentFlag.AlignCenter))
     painter.restore()

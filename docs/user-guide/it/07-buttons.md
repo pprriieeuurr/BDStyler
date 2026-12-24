@@ -180,12 +180,13 @@ riquadro laterale. Un pulsante che non mostra nessun video viene disegnato come 
   fascia del video: rendi il pulsante più alto per vederne di più. Segue il contorno del
   pulsante (i suoi angoli arrotondati, per un rettangolo).
 * **L'etichetta** ha ciò che resta sotto l'immagine. Quando una riga delle sue lettere è più alta di così, le
-  lettere sono disegnate più piccole, grandi quanto quello spazio permette, perché un'etichetta di una riga
-  non venga tagliata: le lettere da 40 pixel di un pulsante nuovo, alto 90 pixel, sono disegnate a 22. La
+  lettere sono disegnate più piccole, grandi quanto quello spazio permette, perché un'etichetta di una riga non
+  venga tagliata: le lettere da 40 pixel di un pulsante nuovo, alto 90 pixel, sono disegnate a 22. La
   **Dimensione** del pulsante resta quella che hai impostato, e le lettere tornano a essere disegnate a quella
-  dimensione quando il pulsante è più alto o non mostra un video.
-  Un pulsante di un'altra [forma](#la-forma-di-un-pulsante) ha le lettere di un rettangolo della sua
-  dimensione, e la sua immagine fa loro posto.
+  dimensione quando il pulsante è più alto o non mostra un video. Di un'etichetta troppo lunga per una riga di
+  queste lettere più piccole si vede solo la prima riga: accorciala o allarga il pulsante. Un pulsante di
+  un'altra [forma](#la-forma-di-un-pulsante) ha le lettere di un rettangolo della sua dimensione, e la sua
+  immagine fa loro posto.
 * **L'istante** è quello di un'**immagine del video**, come per un capitolo: 20 secondi in un video di
   23,976 immagini al secondo sono l'immagine che compare a 20,020 s. Dopo la fine del video, viene presa
   l'ultima immagine (lo dicono le verifiche).

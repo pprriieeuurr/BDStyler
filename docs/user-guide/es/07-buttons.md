@@ -180,13 +180,13 @@ panel lateral. Un botón que no muestra ningún vídeo se dibuja como antes.
   su zona y lo que sobra se recorta, así que un botón ancho y bajo muestra una franja del vídeo: haz el
   botón más alto para ver más. Sigue el contorno del botón (sus esquinas
   redondeadas, si es un rectángulo).
-* **La etiqueta** tiene lo que queda debajo de la imagen. Cuando una línea de sus letras es más alta que eso,
-  se dibujan más pequeñas, tan grandes como ese espacio permite, para que una etiqueta de una línea no se
-  corte: las letras de 40 píxeles de un botón nuevo, que mide 90 píxeles de alto, se dibujan a 22. El
-  **Tamaño** del botón se queda como lo pusiste, y las letras se dibujan de nuevo a ese tamaño cuando el botón
-  es más alto o no muestra vídeo.
-  Un botón de otra [forma](#la-forma-de-un-botón) tiene las letras de un rectángulo de su tamaño, y su
-  imagen les hace sitio.
+* **La etiqueta** tiene lo que queda debajo de la imagen. Cuando una línea de sus letras es más alta que eso, se
+  dibujan más pequeñas, tan grandes como ese espacio permite, para que una etiqueta de una línea no se corte:
+  las letras de 40 píxeles de un botón nuevo, que mide 90 píxeles de alto, se dibujan a 22. El **Tamaño** del
+  botón se queda como lo pusiste, y las letras se dibujan de nuevo a ese tamaño cuando el botón es más alto o no
+  muestra vídeo. De una etiqueta demasiado larga para una línea de estas letras más pequeñas solo se ve la
+  primera línea: acórtala o ensancha el botón. Un botón de otra [forma](#la-forma-de-un-botón) tiene las letras
+  de un rectángulo de su tamaño, y su imagen les hace sitio.
 * **El momento** es el de una **imagen del vídeo**, como en un capítulo: 20 segundos en un vídeo de 23,976
   imágenes por segundo es la imagen que se muestra a los 20,020 s. Después del final del vídeo se toma la
   última imagen (las comprobaciones lo dicen).
