@@ -67,6 +67,7 @@ from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_picker import FramePickerDialog
 from bdstyler.gui.frame_preview import FramePreview, PreviewState
 from bdstyler.gui.main_window import MainWindow
+from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.title_panel import TitlePanel
@@ -87,6 +88,9 @@ from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, Ta
 #: (``TrackTable`` at once). Without a parent, such a window would die on whatever thread runs
 #: the collector, maybe the worker of a later test, while Qt widgets must die on their own
 #: thread: the CI of v0.7.1 crashed so once.
+#: A ``MenuView`` holds itself by its guide editor: hundreds were left to the collector, which
+#: destroyed one while Qt listed the widgets, and corrupted the memory (the CI of the tags
+#: v2.0.4 and v2.1.4).
 #:
 #: The main windows (``MainWindow``, and ``ModernWindow`` with it) are on the list for a second
 #: reason: the collector does not free them (Qt holds them by the bound methods connected to
@@ -102,10 +106,26 @@ FREED_BY_THE_COLLECTOR = (
     FramePickerDialog,
     FramePreview,
     MainWindow,
+    MenuView,
     PreferencesDialog,
     RecoveryDialog,
     TitlePanel,
 )
+
+
+def top_level_widgets() -> list[QWidget]:
+    """``QApplication.topLevelWidgets()``, with the collector off while the list is made.
+
+    Before Python 3.12, the Python objects made for the list could start the collector halfway:
+    it destroyed a widget that was still to be listed (one that a test left without a parent) and
+    the memory of the process was corrupted. The CI on Python 3.11 crashed so more than once
+    (v0.12.0, and the runs of the tags v1.2.6, v2.0.4 and v2.1.4).
+    """
+    gc.disable()
+    try:
+        return QApplication.topLevelWidgets()
+    finally:
+        gc.enable()
 
 
 def delete_leftover_windows() -> None:
@@ -121,15 +141,7 @@ def delete_leftover_windows() -> None:
     """
     if QApplication.instance() is None:
         return
-    # The collector is kept off while the list is made: before Python 3.12, the Python objects
-    # made for it could start it halfway, destroy a window still to be listed and crash the
-    # interpreter (the CI of v0.12.0, on Python 3.11).
-    gc.disable()
-    try:
-        widgets = QApplication.topLevelWidgets()
-    finally:
-        gc.enable()
-    for widget in widgets:
+    for widget in top_level_widgets():
         if (
             isinstance(widget, FREED_BY_THE_COLLECTOR)
             and shiboken6.isValid(widget)  # not deleted with a window before it
