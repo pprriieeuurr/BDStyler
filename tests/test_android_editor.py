@@ -29,6 +29,7 @@ from bdstyler.core.disc_choices import (
     SUBTITLE_SIZE,
     VIDEO_QUALITY,
 )
+from bdstyler.core.palette import color_uses
 from bdstyler.core.pipeline import Outcome
 from bdstyler.core.project_io import (
     ProjectFormatError,
@@ -48,10 +49,12 @@ from bdstyler.models import (
     FPS_50,
     FPS_59_94,
     Ac3BitRate,
+    Action,
     ActionKind,
     AudioMode,
     AudioStreamInfo,
     BackgroundKind,
+    Button,
     ButtonState,
     Deinterlace,
     Direction,
@@ -567,6 +570,48 @@ def test_the_menus(editor: ModuleType, sample_project: Project) -> None:
     assert session.state()["top_menu_id"] == main
     with pytest.raises(KeyError):
         session.apply("set_menu", {"menu_id": copy, "field": "name", "value": "Gone"})
+
+
+def test_a_duplicated_menu_jumps_to_itself_and_does_not_become_the_main_menu(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    main, chapters = sample_project.menus
+    again = Button(id="btn-again", actions=[Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id)])
+    chapters.elements.append(again)
+    sample_project.top_menu_id = None  # the first menu is the main one
+    session = editor.Editor(sample_project)
+    copy = session.apply("duplicate_menu", {"menu_id": chapters.id})["menu_id"]
+    assert session.project.get_menu(copy).buttons()[-1].actions[0].menu_id == copy
+    assert session.project.top_menu_id == main.id
+    third = session.apply("duplicate_menu", {"menu_id": copy})["menu_id"]
+    assert session.project.get_menu(third).name == "Chapitres (3)"
+    session.undo()
+    session.undo()
+    assert session.project.top_menu_id is None
+    assert [menu.id for menu in session.project.menus] == [main.id, chapters.id]
+
+
+@pytest.mark.parametrize("recorded", [True, False])
+def test_a_duplicated_menu_follows_the_variants_of_its_template(
+    editor: ModuleType, recorded: bool
+) -> None:
+    # in this template, a copy whose colors are not recorded takes other ones in one variant
+    project = build_template("sport")
+    assert project.coloring is not None
+    variants = list(project.coloring.variants)
+    if not recorded:  # made by a version that recorded no colors: found again at opening
+        project.coloring = None
+    session = editor.Editor(project)
+    source = session.project.menus[0].id
+    copy = session.apply("duplicate_menu", {"menu_id": source})["menu_id"]
+
+    def painted(menu_id: str) -> list[tuple[str, str]]:
+        return [(u.field, u.color) for u in color_uses(session.project) if u.menu_id == menu_id]
+
+    first = painted(source)
+    for variant in variants[1:]:
+        session.apply("use_variant", {"variant": variant})
+        assert painted(copy) == painted(source) != first
 
 
 # --------------------------------------------------------------------------- #
