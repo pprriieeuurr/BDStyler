@@ -608,6 +608,8 @@ BDStyler/
 │  │  ├─ alignment.py                ✅ aligning and evenly spacing rectangles (pure geometry)
 │  │  ├─ groups.py                   ✅ the groups of elements (flat `group_id`): members, selection, fresh ids for copies,
 │  │  │                                 stacking of a group as one, hidden members that follow (pure, shared with Android)
+│  │  ├─ menu_copies.py              ✅ a copy of a menu: its identifiers, the links to itself, its name and the coloring
+│  │  │                                 that follows it (pure, shared with Android)
 │  │  ├─ snapping.py                 ✅ the lines that attract a dragged box (elements, frame, guides, safe areas), the
 │  │  │                                 nearest within a tolerance, the grid as fallback, the lines a box lies on (pure geometry)
 │  │  ├─ media_import.py             ✅ ffprobe analysis → title (tracks, chapters), status, analysis report;

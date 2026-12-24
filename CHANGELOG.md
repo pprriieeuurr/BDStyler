@@ -10,6 +10,17 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## Unreleased
+
+One fix of 2.3.0. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+* **A menu duplicated on Android is a copy of its own** (a fix of 2.3.0). A button that led to its
+  own menu now leads to the copy, not to the original; the copy no longer becomes the main menu when
+  the project named none; it follows the color variants of the template as its menu does; and a
+  second copy gets the next number (**Menu (3)**) rather than the same name twice.
+
 ## 1.6.7 — 2026-12-24
 
 One fix of 2.2.1 that the last release of this line did not have. The project file and the `.bdtemplate`
