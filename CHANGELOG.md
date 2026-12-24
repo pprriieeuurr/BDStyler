@@ -10,7 +10,7 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
-## Unreleased
+## 1.6.8 — 2026-12-24
 
 One fix of 2.3.0. The project file and the `.bdtemplate` file do not change.
 
@@ -1450,7 +1450,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-167)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-168)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1769,7 +1769,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-167)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-168)).
 
 ## 1.1.3 — 2026-12-11
 
