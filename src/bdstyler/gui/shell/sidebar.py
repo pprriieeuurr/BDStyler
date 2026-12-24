@@ -164,12 +164,39 @@ class _ProjectList(QListWidget):
                 return row
         return -1
 
-    def shows(self, row: int) -> bool:
-        """Whether the whole item of ``row`` is in view."""
-        if not 0 <= row < self.count():
-            return False
-        area = self.visualItemRect(self.item(row))
-        return area.top() >= 0 and area.bottom() <= self.viewport().height()
+    def seen(self, height: int | None = None) -> int:
+        """How much of the current item is in view: 2 all of it, 1 a part, 0 none, or no current
+        item. ``height``: that of the view, before it was resized.
+        """
+        item: QListWidgetItem | None = self.currentItem()
+        if item is None:
+            return 0
+        area = self.visualItemRect(item)
+        bottom = self.viewport().height() if height is None else height
+        if area.top() >= 0 and area.bottom() < bottom:
+            return 2
+        return 1 if area.bottom() >= 0 and area.top() < bottom else 0
+
+    def keep_seen(self, seen: int) -> None:
+        """Scrolls to the current item when a change of the list took it out of view: one that was
+        seen whole is seen whole again, and one that was seen in part is seen again.
+        """
+        item: QListWidgetItem | None = self.currentItem()
+        if item is not None and seen > self.seen():
+            self.scrollToItem(item)
+
+    def doItemsLayout(self) -> None:
+        # The items move when the list is laid out again, as when the panel is widened and more
+        # cards fit in a row: the current one stays in view if it was.
+        seen = self.seen()
+        super().doItemsLayout()
+        self.keep_seen(seen)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        # a view made lower would leave the current item under its bottom edge
+        seen = self.seen(event.oldSize().height()) if event.oldSize().isValid() else 0
+        super().resizeEvent(event)
+        self.keep_seen(seen)
 
     def event(self, event: QEvent) -> bool:
         # Del is also the shortcut that removes the selected elements: in this list, it means
@@ -911,7 +938,7 @@ class Sidebar(QWidget):
     def _rebuild_menus(self, *_args: object) -> None:
         current_id = self.menu_list.current_id()
         scrolled = self.menu_list.verticalScrollBar().value()
-        in_view = self.menu_list.shows(self.menu_list.row_of(current_id))
+        seen = self.menu_list.seen()
         blocker = QSignalBlocker(self.menu_list)
         try:
             self.menu_list.clear()
@@ -938,9 +965,7 @@ class Sidebar(QWidget):
         self._fit_menus()
         self._changed.clear()
         # A menu removed above the current one moves its card: one that was in view stays so.
-        row = self.menu_list.row_of(current_id)
-        if in_view and row >= 0 and not self.menu_list.shows(row):
-            self.menu_list.scrollToItem(self.menu_list.item(row))
+        self.menu_list.keep_seen(seen)
 
     def _on_menu_changed(self, menu_id: str) -> None:
         menu = self._doc.project.get_menu(menu_id) if self._doc is not None else None
