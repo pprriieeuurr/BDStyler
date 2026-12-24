@@ -780,14 +780,28 @@ class MenuScene(QGraphicsScene):
         if self.show_grid and not self.simulation:
             self._paint_grid(painter, canvas, background)
 
+    def _shown(self, color: QColor) -> QColor:
+        """A plain background as the view shows it: what it lets through is the color of the
+        view, a dark gray, or a light one in the light theme of the modern window.
+        """
+        views = self.views()
+        if not views:
+            return color
+        viewport = views[0].viewport()
+        behind = viewport.palette().color(viewport.backgroundRole())
+        share = color.alphaF()
+        return QColor.fromRgbF(
+            share * color.redF() + (1 - share) * behind.redF(),
+            share * color.greenF() + (1 - share) * behind.greenF(),
+            share * color.blueF() + (1 - share) * behind.blueF(),
+        )
+
     def _paint_grid(self, painter: QPainter, canvas: QRectF, background: Background) -> None:
         step = self.grid_size
         if step <= 0 or step * painter.worldTransform().m11() < 6:  # too dense: unreadable
             return
-        color = to_qcolor(background.color)
-        # a color that lets the dark gray of the view through is only as light as it covers it
         plain = background.kind is BackgroundKind.COLOR
-        light = plain and color.lightnessF() * color.alphaF() > 0.6
+        light = plain and self._shown(to_qcolor(background.color)).lightnessF() > 0.6
         pen = QPen(_GRID_ON_LIGHT if light else _GRID_ON_DARK)
         pen.setCosmetic(True)
         painter.setPen(pen)

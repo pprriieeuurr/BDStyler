@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt
-from PySide6.QtGui import QImage, QKeyEvent, QPainter
+from PySide6.QtGui import QColor, QImage, QKeyEvent, QPainter, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -283,12 +283,15 @@ class TestViewBackground:
         view.close()
 
     @pytest.mark.parametrize(
-        ("color", "darker"),
+        ("color", "around", "darker"),
         [
-            ("#FFFFFF", True),  # black lines on a light menu, where white ones do not show
-            ("#E8DCC0", True),
-            ("#336699", False),
-            ("#FFFFFF20", False),  # a white that barely covers the dark gray of the view
+            ("#FFFFFF", None, True),  # black lines on a light menu, where white ones do not show
+            ("#E8DCC0", None, True),
+            ("#336699", None, False),
+            ("#FFFFFF20", None, False),  # a white that barely covers the dark gray of the view
+            # the light theme of the modern window shows its light gray through a clear color
+            ("#FFFFFF20", "#e4e6ea", True),
+            ("#00000000", "#e4e6ea", True),
         ],
     )
     def test_the_grid_stands_out_on_light_and_on_dark_menus(
@@ -297,10 +300,16 @@ class TestViewBackground:
         doc: ProjectDocument,
         scene: MenuScene,
         color: str,
+        around: str | None,
         darker: bool,
     ) -> None:
         doc.require_menu(scene.menu_id).background = Background(color=color)
         view = self.shown(qapp, scene)
+        if around is not None:  # as ModernWindow._style_view colors the view and its viewport
+            for widget in (view, view.viewport()):
+                colors = widget.palette()
+                colors.setColor(QPalette.ColorRole.Base, QColor(around))
+                widget.setPalette(colors)
         view.set_zoom(1.0)
         start = view.mapFromScene(QPointF(1000, 800))  # no element of the sample menu there
 
