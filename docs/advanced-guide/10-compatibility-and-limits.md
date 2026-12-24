@@ -118,8 +118,8 @@ screen scaled to 150 %); the compile and burn windows were tried in the five lan
 points and in German at 11.25 points. The Windows platform of Qt was also tried on one real screen of 1280 ×
 800 points (150 %), 752 of them usable, where the four windows stay inside the screen (to within a pixel).
 **No real small screen was used**: everything else was seen on simulated screens. On the simulated screen of
-911 × 512 points with the text at 11.25 points, the result of a burn or of a check that has ended covers the
-end of the log (see the known problems below). The two main windows also open no larger than their screen
+911 × 512 points, the result of a burn or of a check that has ended can cover the end of the log
+(see the known problems below). The two main windows also open no larger than their screen
 when the size that they kept was made on a screen of another size. They cannot be made smaller than 616 points
 in height (modern interface, 702 to 747 points wide according to the language, 724 in French) and 529 × 275
 points (legacy interface), measured with Segoe UI at 9 points: on a screen of 1024 × 576 points the modern
@@ -347,10 +347,10 @@ window is taller than the 536 points that the screen leaves it. The other window
   was not measured). On a screen that leaves it less (a 1366 × 768 screen at 150 % leaves 879 points) the
   window is as wide as the screen and the settings scroll sideways, so that the part of the **Subtitles** group
   that is out of view is reached by scrolling ([Screens](#screens)).
-* **On the smallest screens, with large text, the result of a burn or of a check that has ended can cover the
-  end of the log**: on a simulated screen of 911 × 512 points with Segoe UI at 11.25 points, the window holds
-  the screen, with its buttons in view, but the last lines of the log are under the message of the result. At
-  9 points nothing is covered ([Screens](#screens)).
+* **On the smallest screens, the result of a burn or of a check that has ended can cover the end of the
+  log**: the window fits the screen, with its buttons in view, but on a screen of 911 × 512 points (a
+  1366 × 768 screen scaled to 150 %) the message of the result can hide the last lines of the log, more of
+  them with large text ([Screens](#screens)).
 * **A project saved before this fix, with a start that names what was deleted, is not repaired when it is
   opened**: its check still reports “Disc startup: the target title does not exist.” (or the menu). BDStyler
   1.6.0 and later repair it: tick the box **Play when the disc starts** of any title, then untick it, and the
