@@ -11,7 +11,25 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
-## Unreleased
+## 2.3.0 — 2026-12-24
+
+**2.3.0 has no pop-up menu either.** The release candidate
+[2.2.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.2.0rc1) had one: keep it for the projects
+that have a pop-up menu, and do not install 2.3.0 over it (see 2.2.0 below).
+
+Four things that users asked for: a menu can be **duplicated** ([issue
+37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus **reordered** ([issue
+38](https://github.com/pprriieeuurr/BDStyler/issues/38)), **selecting** several items works as one
+would expect ([issue 39](https://github.com/pprriieeuurr/BDStyler/issues/39)), and each button takes a
+**shape** ([issue 40](https://github.com/pprriieeuurr/BDStyler/issues/40)). A project saved by 2.3.0 is
+a **schema 10** file, which no earlier version opens, whether it uses the new things or not (see
+**Compatibility** below). This release is made on top of 2.2.1, so it includes its fixes.
+
+**Nothing of this release has been tried on a player or a burner.** The new features were run by the automated
+tests and drawn off screen: they were not tried by hand with a real mouse, nor on a Mac, a phone or a tablet. The
+shapes change what is written on a disc: make a rewritable disc or a folder first and try it on your player
+([QUALIFICATION](docs/QUALIFICATION.md) has a sheet for them, V). The new texts in English, German, Spanish and
+Italian have not been reviewed by a native speaker.
 
 ### Added
 
