@@ -25,6 +25,7 @@ from bdstyler.gui.menu_raster import (
 )
 from bdstyler.gui.qt_utils import RASTER_FORMAT
 from bdstyler.models import (
+    BackgroundKind,
     ButtonState,
     FitMode,
     FontStyle,
@@ -700,6 +701,19 @@ class TestMenuAssets:
                 middles.append((image.pixelColor(*point), original.pixelColor(*point)))
         assert color_count(written) <= MAX_COLORS < color_count(rendered)
         assert all(shared == drawn for shared, drawn in middles)
+
+    def test_a_picture_whose_path_cannot_be_one_is_a_missing_picture(
+        self, qapp: QApplication, sample_project: Project, tmp_path: Path
+    ) -> None:
+        """A project file edited by hand can hold a null character in the path of a picture: no
+        file has it, and the menus are drawn as when the file is gone.
+        """
+        path = tmp_path / "ab\0sente.png"
+        menu = sample_project.menus[0]
+        menu.background.kind, menu.background.image_path = BackgroundKind.IMAGE, path
+        menu.elements.append(ImageElement(rect=Rect(100, 700, 400, 200), path=path))
+        written = render_menu_assets(sample_project, compile_project(sample_project), tmp_path)
+        assert len(written) == 2 + 3 * 5
 
     def test_hidden_buttons_get_no_image(
         self, qapp: QApplication, sample_project: Project, tmp_path: Path
