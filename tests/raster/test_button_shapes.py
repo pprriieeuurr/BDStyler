@@ -208,8 +208,10 @@ def test_a_shape_cuts_no_label_that_a_rectangle_shows(
         moves = []
         for image, plain in zip(pairs[shape], pairs[ShapeKind.RECTANGLE], strict=True):
             assert opacity(plain) > 0
-            # a long label of a video button is cut as in the rectangle, a pixel more or less
-            least = 0.97 if video else 0.99
+            # a long label of a video button is cut as in the rectangle, through its letters: the
+            # shape moves it by a fraction of a pixel, which keeps a row of them more or less (4 %
+            # of what is seen of such a label on macOS, whose fonts have a gap between lines)
+            least = 0.94 if video else 0.99
             assert opacity(image) >= opacity(plain) * least, (shape, size, video)
             left, top, right, bottom = drawn_box(image)
             x0, y0, x1, y1 = drawn_box(plain)
