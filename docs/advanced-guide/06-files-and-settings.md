@@ -31,7 +31,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
 * **Versions**: `schema_version` 10 is the current one, that of the releases that give the buttons shapes
-  (2.2.0 and 2.2.1 write 9). An older project is brought up to date
+  (2.2 writes 9). An older project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the

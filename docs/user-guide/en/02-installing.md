@@ -69,7 +69,7 @@ and ffmpeg. Your file manager then opens `.bdstyler` and `.bdtemplate` files wit
 **Other distributions**: unpack the `.tar.gz` archive and start `BDStyler/BDStyler`. It uses the graphics
 libraries of your desktop (OpenGL, EGL, X11 or Wayland).
 
-Before 2.1.3, BDStyler cannot use the ffmpeg of most recent Linux systems.
+Before 2.1.3 (and, on the earlier lines, before 2.0.5, 1.6.6, 1.5.7 and 1.4.11), BDStyler cannot use the ffmpeg of most recent Linux systems.
 
 ## Installing ffmpeg
 

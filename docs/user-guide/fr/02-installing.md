@@ -73,7 +73,8 @@ Cela installe BDStyler, avec son entrée dans le menu des applications, les comm
 **Autres distributions** : décompressez l'archive `.tar.gz` et lancez `BDStyler/BDStyler`. Il utilise les
 bibliothèques graphiques de votre bureau (OpenGL, EGL, X11 ou Wayland).
 
-Avant la version 2.1.3, BDStyler ne peut pas se servir du ffmpeg de la plupart des systèmes Linux récents.
+Avant la version 2.1.3 (et, sur les lignes précédentes, avant les versions 2.0.5, 1.6.6, 1.5.7 et 1.4.11),
+BDStyler ne peut pas se servir du ffmpeg de la plupart des systèmes Linux récents.
 
 ## Installer ffmpeg
 

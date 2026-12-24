@@ -25,7 +25,7 @@ both lines must start with ✓, and the one of ffmpeg must say **with libx264**.
 ffmpeg](02-installing.md#installing-ffmpeg). After that, select each title and click **Analyze again** on
 the **Title** tab.
 
-Before 2.1.3, BDStyler cannot use the ffmpeg of most recent Linux systems, even when it is
+Before 2.1.3 (and, on the earlier lines, before 2.0.5, 1.6.6, 1.5.7 and 1.4.11), BDStyler cannot use the ffmpeg of most recent Linux systems, even when it is
 installed (**✗ ffmpeg: failed**, with code 1 or 127).
 
 ### The interface is in the wrong language

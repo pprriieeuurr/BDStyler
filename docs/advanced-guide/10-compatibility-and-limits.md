@@ -495,7 +495,8 @@ the five languages of the interface, from a window of 1280 × 750 pixels up to o
 **nobody has reported using it for a whole project on a real screen yet**. What was not checked, or is not
 as it should be:
 
-* **Before 2.1.3**, BDStyler cannot use the ffmpeg of most recent Linux systems.
+* **Before 2.1.3** (on the earlier lines, before 2.0.5, 1.6.6, 1.5.7 and 1.4.11), BDStyler cannot use the
+  ffmpeg of most recent Linux systems.
 * **What 2.1.0 adds** — the links of templates, `bdstyler-cli templates` and `new`, `burn --saved-settings` —
   is checked by automated tests, and `new` by one run on Linux with ffmpeg; the boxes of **Save as template**
   have not been seen on a real screen, and no player has played a disc made from a project of `new`.

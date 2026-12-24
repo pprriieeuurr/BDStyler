@@ -71,7 +71,7 @@ ffmpeg. Ihr Dateimanager öffnet `.bdstyler`- und `.bdtemplate`-Dateien danach m
 **Andere Distributionen**: Entpacken Sie das `.tar.gz`-Archiv und starten Sie `BDStyler/BDStyler`. Es
 verwendet die Grafikbibliotheken Ihres Desktops (OpenGL, EGL, X11 oder Wayland).
 
-Vor Version 2.1.3 kann BDStyler das ffmpeg der meisten neueren Linux-Systeme nicht verwenden.
+Vor Version 2.1.3 (und in den früheren Versionsreihen vor 2.0.5, 1.6.6, 1.5.7 und 1.4.11) kann BDStyler das ffmpeg der meisten neueren Linux-Systeme nicht verwenden.
 
 ## ffmpeg installieren
 

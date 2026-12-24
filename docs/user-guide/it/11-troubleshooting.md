@@ -25,7 +25,8 @@ Preferenze** e fai clic su **Verifica**: le due righe devono iniziare con ✓, e
 **con libx264**. Vedi [Installare ffmpeg](02-installing.md#installare-ffmpeg). Poi seleziona ogni titolo e
 fai clic su **Analizza di nuovo** nella scheda **Titolo**.
 
-Prima della versione 2.1.3, BDStyler non riesce a usare l'ffmpeg della maggior parte dei sistemi Linux
+Prima della versione 2.1.3 (e, nelle serie precedenti, prima delle versioni 2.0.5, 1.6.6, 1.5.7 e 1.4.11),
+BDStyler non riesce a usare l'ffmpeg della maggior parte dei sistemi Linux
 recenti, anche se è installato (**✗ ffmpeg: non riuscito**, con il codice 1 o 127).
 
 ### L'interfaccia è in un'altra lingua
