@@ -16,7 +16,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.1.4, of the 2.1 line**, which only receives the fixes of the later versions, until
+> **Version 2.1.5, of the 2.1 line**, which only receives the fixes of the later versions, until
 > 2026-12-31 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
 > New since 2.0: templates can keep pictures and musics as links to their files
