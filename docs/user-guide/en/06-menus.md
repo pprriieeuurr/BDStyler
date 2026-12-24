@@ -17,6 +17,7 @@ have [their own chapter](07-buttons.md).
   so nothing leads to the copy until you choose it for a button, or for the
   [end of a title](05-videos-and-titles.md#playback). The main menu stays the same, and **Ctrl+Z** takes the
   copy away. The [command search](04-the-window.md#the-title-bar) lists the command as **Duplicate menu**.
+  A copy of a page of a chapter menu is an ordinary menu: **Update the chapter menu** leaves it alone.
 * **Set as main menu**, in the same right-click menu, makes it the **main menu**: the one the disc shows
   when it starts (unless a title starts the disc: [Videos and titles](05-videos-and-titles.md#playback)), the
   one the **Top Menu** key of the remote brings back, and the one "back to main menu" leads to. The main

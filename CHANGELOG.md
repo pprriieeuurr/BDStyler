@@ -21,7 +21,8 @@ warning of the [README](README.md)).
   with a number after its name, and has all that it holds: background, music, guides, items and their groups,
   navigation and default button. A button that leads to its own menu leads to the copy, the main menu stays
   the same, and one **Undo** takes the copy away. In a project made from a template, the copy follows the
-  color schemes as its menu does.
+  color schemes as its menu does. A copy of a page of a chapter menu is an ordinary menu, which an update of
+  the chapter menu leaves alone.
 * **Reorder the menus** ([issue 38](https://github.com/pprriieeuurr/BDStyler/issues/38)): drag the picture of
   a menu to another place in the left pane, or use **Move up** and **Move down** in its right-click menu,
   **Move menu up** and **Move menu down** in the command search (and in the **Menu** menu on a Mac), or

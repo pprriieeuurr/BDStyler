@@ -17,7 +17,8 @@ tienen [su propio capítulo](07-buttons.md).
   enlaces no cambian, y nada lleva a la copia hasta que la elijas para un botón o para el
   [final de un título](05-videos-and-titles.md#reproducción). El menú principal sigue siendo el mismo, y
   **Ctrl+Z** quita la copia. La [búsqueda de comandos](04-the-window.md#la-barra-de-título) ofrece el
-  comando como **Duplicar el menú**.
+  comando como **Duplicar el menú**. La copia de una página de un menú de capítulos es un menú corriente:
+  **Actualizar el menú de capítulos** no la toca.
 * **Establecer como menú principal**, en ese mismo menú del clic derecho, lo convierte en el **menú
   principal**: el que el disco muestra al iniciarse (salvo que un título inicie el disco:
   [Vídeos y títulos](05-videos-and-titles.md#reproducción)), el que vuelve a mostrar la tecla **Top

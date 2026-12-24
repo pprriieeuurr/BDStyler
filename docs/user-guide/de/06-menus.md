@@ -17,7 +17,8 @@ außer den Schaltflächen, die [ein eigenes Kapitel](07-buttons.md) haben.
   führt, führt zur Kopie; die anderen Verknüpfungen bleiben, und nichts führt zur Kopie, solange Sie sie
   nicht für eine Schaltfläche oder für das [Ende eines Titels](05-videos-and-titles.md#wiedergabe) wählen.
   Das Hauptmenü bleibt dasselbe, und **Strg+Z** nimmt die Kopie wieder weg. Die
-  [Befehlssuche](04-the-window.md#die-titelleiste) findet den Befehl als **Menü duplizieren**.
+  [Befehlssuche](04-the-window.md#die-titelleiste) findet den Befehl als **Menü duplizieren**. Die Kopie einer
+  Seite eines Kapitelmenüs ist ein gewöhnliches Menü: **Kapitelmenü aktualisieren** lässt sie unverändert.
 * **Als Hauptmenü festlegen**, im selben Rechtsklickmenü, macht es zum **Hauptmenü**: dem Menü, das die
   Disc beim Start zeigt (außer ein Titel startet die Disc: [Videos und
   Titel](05-videos-and-titles.md#wiedergabe)), das die Taste **Top Menu** der Fernbedienung zurückholt und

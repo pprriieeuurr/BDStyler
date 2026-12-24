@@ -379,7 +379,8 @@ reference lists what is refused and says why ([Commands](../reference/commands.m
 [the project file](../reference/project-file.md#chapter-pages)). The buttons carry none: a button is generated when it
 does what a generated button does, that is when its only action plays a chapter of the title, plays the title, or
 goes to a menu. A button that you make yourself with one of these actions on such a page counts as generated, and one
-with another action (or with two) is yours.
+with another action (or with two) is yours. A copy of a page (**Duplicate menu**) does not carry the mark: an update
+leaves it alone.
 
 **When the chapters change**, the same command reads **Update the chapter menu** and the check
 `menu.chapters_stale` says that the pages are out of date ([the checks](../reference/checks.md#menus-and-buttons);

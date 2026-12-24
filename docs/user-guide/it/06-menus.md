@@ -17,7 +17,8 @@ hanno [un capitolo a sé](07-buttons.md).
   collegamenti non cambiano, e nulla porta alla copia finché non la scegli per un pulsante o per la
   [fine di un titolo](05-videos-and-titles.md#riproduzione). Il menu principale resta lo stesso, e
   **Ctrl+Z** toglie la copia. La [ricerca dei comandi](04-the-window.md#la-barra-del-titolo) propone il
-  comando come **Duplica il menu**.
+  comando come **Duplica il menu**. La copia di una pagina di un menu dei capitoli è un menu normale:
+  **Aggiorna il menu dei capitoli** non la tocca.
 * **Imposta come menu principale**, nello stesso menu del clic destro, lo rende il **menu principale**:
   quello che il disco mostra all'avvio (a meno che un titolo non avvii il disco:
   [Video e titoli](05-videos-and-titles.md#riproduzione)), quello che il tasto **Top Menu** del

@@ -17,7 +17,8 @@ les boutons, qui ont [leur propre chapitre](07-buttons.md).
   pas : rien ne mène à la copie tant que vous ne la choisissez pas pour un bouton, ou pour la
   [fin d'un titre](05-videos-and-titles.md#lecture). Le menu principal reste le même, et **Ctrl+Z** retire
   la copie. La [recherche de commande](04-the-window.md#la-barre-de-titre) propose la commande sous le nom
-  **Dupliquer le menu**.
+  **Dupliquer le menu**. La copie d'une page d'un menu de chapitres est un menu ordinaire : **Mettre à jour le
+  menu de chapitres** n'y touche pas.
 * **Définir comme menu principal**, dans le même menu du clic droit, en fait le **menu principal** : celui
   que le disque montre à son démarrage (sauf si un titre démarre le disque :
   [Vidéos et titres](05-videos-and-titles.md#lecture)), celui que ramène la touche **Top Menu** de la
