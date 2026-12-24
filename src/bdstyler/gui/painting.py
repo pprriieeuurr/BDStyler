@@ -18,15 +18,17 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QIcon,
+    QPaintDevice,
     QPainter,
     QPainterPath,
     QPen,
     QPixmap,
     QPolygonF,
+    QTextLayout,
     QTextOption,
 )
 
-from bdstyler.core.thumbnail_area import label_font
+from bdstyler.core.thumbnail_area import label_font, one_line_label
 from bdstyler.i18n import tr
 from bdstyler.models import (
     Button,
@@ -64,6 +66,29 @@ def _wrapped(alignment: Qt.AlignmentFlag) -> QTextOption:
     option = QTextOption(alignment)
     option.setWrapMode(QTextOption.WrapMode.WordWrap)
     return option
+
+
+def _first_line(text: str, font: QFont, width: float, device: QPaintDevice) -> str:
+    """The first line of ``text`` as ``drawText`` wraps it in ``width`` pixels: ``text`` itself
+    if it takes one line.
+    """
+    paragraph = text.split("\n", 1)[0]
+    layout = QTextLayout(paragraph, font, device)
+    layout.setTextOption(_wrapped(Qt.AlignmentFlag.AlignCenter))
+    layout.beginLayout()
+    line = layout.createLine()
+    if line.isValid():
+        line.setLineWidth(width)
+    layout.endLayout()
+    if not line.isValid():
+        return paragraph
+    # Qt counts in UTF-16 units: a character beyond the basic plane (an emoji) takes two.
+    units = paragraph.encode("utf-16-le", "surrogatepass")
+    end = 2 * (line.textStart() + line.textLength())
+    if end >= len(units) and paragraph == text:
+        return text  # as it is: drawText centres a text of one line with its last spaces
+    # The spaces at the end of a line that wraps do not count.
+    return units[:end].decode("utf-16-le", "surrogatepass").rstrip(" \t\r\u2028")
 
 
 def paint_element(
@@ -282,6 +307,10 @@ def paint_button(
             content.bottom() - thumb.bottom() - 4,
         )
     painter.setPen(to_qcolor(style.text_color))
-    painter.setFont(make_font(label_font(button)))
-    painter.drawText(label_area, button.label, _wrapped(Qt.AlignmentFlag.AlignCenter))
+    font = make_font(label_font(button))
+    painter.setFont(font)
+    label = button.label
+    if one_line_label(button):
+        label = _first_line(label, font, label_area.width(), painter.device())
+    painter.drawText(label_area, label, _wrapped(Qt.AlignmentFlag.AlignCenter))
     painter.restore()
