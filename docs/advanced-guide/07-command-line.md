@@ -25,7 +25,7 @@ In the examples below, `bdstyler-cli` stands for that full path.
   the system if none is chosen. To get them in another language without changing your own preferences,
   point `BDSTYLER_CONFIG_DIR` to a folder whose `settings.json` says so
   ([Files and settings](06-files-and-settings.md#the-configuration-folder)). `templates` and `new` also take
-  `--language` (`de`, `en`, `es`, `fr`, `it`), which sets the texts of BDStyler's templates too.
+  `--language` (`de`, `en`, `es`, `fr`, `it`, `pl`), which sets the texts of BDStyler's templates too.
 * **Results** go to the standard output; **progress** goes to the error output, so that a result can be
   redirected to a file while the progress stays on screen.
 * **Ctrl+C** stops a compilation, a reading or a burn cleanly.

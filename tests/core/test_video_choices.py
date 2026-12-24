@@ -139,7 +139,9 @@ def test_the_hint_of_the_fields_names_the_setting_of_the_rate_as_the_window_show
     setting = tr("Cadence :").rstrip(" :")
     assert setting != "Cadence" or name == "fr"
     tooltip = deinterlace_option(Deinterlace.FIELDS).tooltip
-    assert any(quote.format(setting) in tooltip for quote in ("«{}»", "« {} »", "“{}”", "„{}“", "„{}”"))
+    assert any(
+        quote.format(setting) in tooltip for quote in ("«{}»", "« {} »", "“{}”", "„{}“", "„{}”")
+    )
 
 
 def test_the_hint_of_the_fields_says_that_a_720p_disc_has_none() -> None:
@@ -160,7 +162,9 @@ def test_the_hint_of_the_fields_names_the_setting_of_the_format_as_the_disc_sett
     setting = tr(VIDEO_FORMAT.title)
     assert setting != VIDEO_FORMAT.title or name == "fr"
     tooltip = deinterlace_option(Deinterlace.FIELDS).tooltip
-    assert any(quote.format(setting) in tooltip for quote in ("«{}»", "« {} »", "“{}”", "„{}“", "„{}”"))
+    assert any(
+        quote.format(setting) in tooltip for quote in ("«{}»", "« {} »", "“{}”", "„{}“", "„{}”")
+    )
 
 
 def test_the_table_imports_without_qt() -> None:

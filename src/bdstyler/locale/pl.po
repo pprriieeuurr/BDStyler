@@ -11542,7 +11542,7 @@ msgid ""
 "Piste forcée (expérimental) : chaque sous-titre porte l'indicateur « forcé » "
 "(jamais essayé sur une platine)."
 msgstr ""
-"Ścieżka wymuszona (eksperymentalna): każdy napis ma flagę „wymuszony” (nigdy "
+"Napisy wymuszone (eksperymentalne): każdy napis ma flagę „wymuszony” (nigdy "
 "niewypróbowane na odtwarzaczu)."
 
 #: bdstyler/gui/title_panel.py

@@ -181,7 +181,7 @@ Uninstalling BDStyler leaves this folder in place; delete it by hand to remove e
 | Field | Meaning |
 |---|---|
 | `tools_dir` | the folder of ffmpeg and ffprobe; `null`: those found in the `PATH` |
-| `language` | `en`, `fr`, `de`, `es` or `it`; `null`: the language of the system. Taken into account at the next start |
+| `language` | `en`, `fr`, `de`, `es`, `it` or `pl`; `null`: the language of the system. Taken into account at the next start |
 | `recent_projects` | the last ten projects opened or saved, the most recent first |
 | `interface` | the interface chosen in BDStyler 1.x, `modern` or `legacy`, or `null`: BDStyler 2.0 has a single interface; it keeps the value as it found it, for a 1.x version that shares the preferences |
 | `appearance` | the look of the interface: `system` (dark or light as the system is, and again when it changes; dark where the system says nothing), `dark` or `light`; `null`: `system` (it was `dark` in the betas of 2.0) |

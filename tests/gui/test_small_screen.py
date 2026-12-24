@@ -320,7 +320,9 @@ class TestTheCompileDialog:
         holds(dialog, SMALL)
         self.shown_whole(dialog)
 
-    @pytest.mark.parametrize(("speaks", "points"), LOOKS[:5])
+    @pytest.mark.parametrize(
+        ("speaks", "points"), [look for look in LOOKS if look.values[1] == 9.0]
+    )
     def test_a_disc_that_is_compiled_with_its_image_is_given_its_lines_too(
         self,
         make: Callable[..., CompileDialog],

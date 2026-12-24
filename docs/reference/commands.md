@@ -163,7 +163,7 @@ its subtitle tracks, and the command line has no option for them: they are `offs
 
 | Command | Where | Shortcut |
 |---|---|---|
-| **Online documentation**: the documentation on the [web site](https://pprriieeuurr.github.io/BDStyler/docs/), in the language of the interface (up to 2.1.1, the page of the project) | File view › **Help** | F1 (⌘? on a Mac) |
+| **Online documentation**: the documentation on the [web site](https://pprriieeuurr.github.io/BDStyler/docs/), in the language of the interface, or in English if the site does not have it (up to 2.1.1, the page of the project) | File view › **Help** | F1 (⌘? on a Mac) |
 | **Latest version online**, to compare with yours | File view › **Help** | |
 | **Report a problem…**: the page of the project where to describe it; nothing is sent by itself | File view › **Help** | |
 | **Open the log folder**: the files to attach to a report | File view › **Help** | |
