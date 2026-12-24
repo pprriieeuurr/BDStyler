@@ -1856,8 +1856,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
             self.move_menu_to(target, ids.index(target) + delta)
 
     def move_menu_to(self, menu_id: str, index: int) -> None:
-        if self.document.project.get_menu(menu_id) is not None:
-            ops.move_menu(self.document, menu_id, index)
+        if self.document.project.get_menu(menu_id) is not None and ops.move_menu(
+            self.document, menu_id, index
+        ):
+            # the list keeps its scroll after a change, but the card moved where the user asked
+            self._navigation.show_menu_card(menu_id)
 
     def delete_menu(self, menu_id: str | None = None) -> None:
         target = self._menu_id_or_current(menu_id)

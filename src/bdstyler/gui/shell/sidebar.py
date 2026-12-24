@@ -1217,6 +1217,12 @@ class Sidebar(QWidget):
                 item.setData(_PICTURE, self._picture(menu, fresh=True))
                 self._describe_menu(item, menu)
 
+    def show_menu_card(self, menu_id: str) -> None:
+        """Scrolls the list of menus to the card of ``menu_id``, unless it is in view."""
+        row = self.menu_list.row_of(menu_id)
+        if row >= 0:
+            self.menu_list.scrollToItem(self.menu_list.item(row))
+
     def set_current_menu(self, menu_id: str | None) -> None:
         """Marks the menu shown in the editor, without asking to open it again. The list scrolls
         to it when another menu comes to the editor; after a change of the project, it stays

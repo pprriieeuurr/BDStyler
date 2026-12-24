@@ -282,6 +282,32 @@ def pointer_moved(viewport: QWidget, position: QPoint) -> None:
 
 
 class TestDrag:
+    def test_a_card_dropped_out_of_view_is_scrolled_to(self, window: MainWindow) -> None:
+        # The list scrolls during a long drag, so that the old place of the card is out of view,
+        # and the list keeps its scroll after a change of the project: it showed no move at all.
+        for number in range(27):
+            window.document.apply_insert_menu(Menu(name=f"Page {number}"))
+        QApplication.processEvents()
+        listing = listing_of(window)
+        bar, viewport = listing.verticalScrollBar(), listing.viewport()
+        listing.setCurrentRow(0)
+        listing.scrollToItem(listing.item(0))
+        bar.setValue(bar.maximum())  # as the drag scrolls at the edge
+        row = next(
+            row
+            for row in range(2, listing.count() - 1)
+            if listing.visualItemRect(listing.item(row)).top() >= 0
+            and listing.visualItemRect(listing.item(row)).bottom() < viewport.height()
+        )
+        drag = Drag(window, 0)
+        card = listing.visualItemRect(listing.item(row))
+        moved = names(window)[0]
+        drag.drop(QPoint(card.left() + 4, card.center().y()))
+        place = names(window).index(moved)
+        assert place == row - 1
+        area = listing.visualItemRect(listing.item(place))
+        assert area.top() >= 0 and area.bottom() < viewport.height()
+
     def test_a_click_on_a_card_seen_in_part_drags_nothing(
         self, window: MainWindow, monkeypatch: pytest.MonkeyPatch
     ) -> None:
