@@ -44,7 +44,8 @@ def tool_tip(action: QAction) -> str:
 
 def fold(text: str) -> str:
     """``text`` without case or accents, to compare what is typed with the names."""
-    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    # the Polish "ł" has no decomposition: without this, "plyta" would not find "płyta"
+    decomposed = unicodedata.normalize("NFKD", text.casefold().replace("ł", "l"))
     return "".join(character for character in decomposed if not unicodedata.combining(character))
 
 

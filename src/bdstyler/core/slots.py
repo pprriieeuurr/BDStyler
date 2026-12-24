@@ -72,6 +72,7 @@ def natural_order(paths: Sequence[Path]) -> list[Path]:
     def key(path: Path) -> tuple[list[tuple[int, int | str]], str]:
         apart = unicodedata.normalize("NFD", path.name.casefold()).translate(_LIGATURES)
         apart = apart.replace("n\u0303", "n~")  # "ñ" is a letter, between "n" and "o"
+        apart = apart.replace("ł", "l~")  # so is the Polish "ł", between "l" and "m"
         plain = unicodedata.normalize("NFC", _ACCENTS.sub("", apart))
         parts: list[tuple[int, int | str]] = [
             (0, int(part)) if part.isdecimal() else (1, part)

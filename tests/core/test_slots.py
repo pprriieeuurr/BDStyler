@@ -92,6 +92,7 @@ def test_natural_order_puts_episode_2_before_episode_10() -> None:
         ("Cinéma", "Cœur", "Concert", "Vœux", "Voyage"),
         ("Ägypten", "Alpen", "Straße", "Strom"),
         ("Anuncio", "Año", "Navidad", "Nube", "Ñandú", "Órgano", "Oso"),
+        ("Lato", "Lwów", "Łąka", "Łódź", "Morze"),
         # Marks that are no accents: they make another letter, or are a vowel.
         ("Игра", "История", "Йога", "Кино"),
         ("カメラ", "カード", "ガラス", "ガード"),

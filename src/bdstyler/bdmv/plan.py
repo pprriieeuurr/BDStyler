@@ -494,6 +494,8 @@ _LABEL_FALLBACK = "BDSTYLER"
 
 def normalize_volume_label(text: str, fallback: str = _LABEL_FALLBACK) -> str:
     """Safe volume name for UDF: A–Z, 0–9 and ``_`` only, 32 characters at most."""
+    # The Polish "ł" has no decomposition: it would be dropped with what is not ASCII.
+    text = text.replace("ł", "l").replace("Ł", "L")
     ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
     cleaned = re.sub(r"[^A-Z0-9_]+", "_", ascii_text.upper()).strip("_")[:32].rstrip("_")
     return cleaned or fallback

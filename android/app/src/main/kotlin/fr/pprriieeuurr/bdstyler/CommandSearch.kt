@@ -76,6 +76,8 @@ class Command(
 /** The text without accents or capitals, to compare what is typed with what the commands are named. */
 internal fun folded(text: String): String =
     Normalizer.normalize(text, Normalizer.Form.NFKD).replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
+        // the Polish ł has no decomposition: without this, "plyta" would not find "płyta"
+        .replace('ł', 'l')
 
 /**
  * The commands that `query` asks for, the best first: every word of the query is in the name or the

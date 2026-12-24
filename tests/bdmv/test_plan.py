@@ -462,6 +462,7 @@ class TestVolumeLabel:
             ("BDSTYLER_SPIKE", "BDSTYLER_SPIKE"),
             ("Mon Disque", "MON_DISQUE"),
             ("Évasion — vol.2!", "EVASION_VOL_2"),
+            ("Płyta ślubna, Łódź", "PLYTA_SLUBNA_LODZ"),
             ("", "BDSTYLER"),
             ("!!!", "BDSTYLER"),
             ("a" * 40, "A" * 32),
