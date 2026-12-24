@@ -776,6 +776,29 @@ def test_a_template_shared_is_the_same_one(
     assert len(other.templates()) == 1
 
 
+@pytest.mark.parametrize("schema", [4, 5])
+def test_a_template_of_an_earlier_version_is_received_once(
+    store: TemplateStore, files: dict[str, Path], tmp_path: Path, schema: int
+) -> None:
+    """The copy that this version keeps of it says the current schema, and the fields that the
+    earlier one did not write: it is the same template as the file that came, which is not
+    received a second time as another one.
+    """
+    path = tmp_path / "Ancien.bdtemplate"
+    write_template(path, holiday(files), "Ancien")
+    old = json.loads(contents(path)["template.json"])["project"]
+    for key in ("subtitle_outline", "subtitle_margin", "subtitle_box", "subtitle_font"):
+        del old["disc"][key]  # schema 5 did not write them
+    if schema == 4:
+        for title in old["titles"]:
+            del title["deinterlace"]
+    sent = rewritten(path, schema_version=schema, project=old, app_version="1.4.0")
+    received = store.import_file(sent)
+    assert received.name == "Ancien"
+    assert store.import_file(sent) == received
+    assert [template.name for template in store.templates()] == ["Ancien"]
+
+
 def test_another_template_of_the_same_name_gets_a_number(
     store: TemplateStore, tmp_path: Path
 ) -> None:
