@@ -185,6 +185,9 @@ class TestTheLabelIsWhole:
             ("Le\rgrand départ pour les vacances", "Le grand départ pour les vacances"),
             ("Le grand départ\xad pour les vacances", "Le grand départ pour les vacances"),
             ("Vacances\u2028à la mer", "Vacances"),
+            # a break after an invisible character left the one line blank
+            ("\u200bSupercalifragilisticexpialidocious", "Supercalifragilisticexpialidocious"),
+            ("\u200e Extraordinairement", "Extraordinairement"),
         ],
     )
     def test_a_break_or_a_tab_loses_no_word_of_the_line(
@@ -193,6 +196,15 @@ class TestTheLabelIsWhole:
         for width in (103, 183, 185, 360):
             found = draw(video(width, 90, label), fonts)
             wanted = draw(video(width, 90, shown), fonts)
+            for name in RENDERERS:
+                assert found[name] == wanted[name], (name, width)
+
+    def test_spaces_after_a_label_past_the_room_do_not_move_it(self, fonts: Path) -> None:
+        # drawn without wrapping, spaces past the room moved the line to the left, its first
+        # letters cut or the whole label out of the button
+        for width in (140, 200, 360):
+            found = draw(video(width, 90, "Chapitre 1" + " " * 40), fonts)
+            wanted = draw(video(width, 90, "Chapitre 1"), fonts)
             for name in RENDERERS:
                 assert found[name] == wanted[name], (name, width)
 

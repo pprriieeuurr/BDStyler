@@ -248,17 +248,28 @@ def one_line_label(button: Button) -> bool:
 def one_line_text(label: str) -> str:
     """What a label drawn on one line (:func:`one_line_label`) is made of: the first of its lines
     that shows something (not only spaces and invisible characters, such as the byte order mark),
-    without the spaces before it, its tabs and carriage returns read as spaces and without its soft
-    hyphens, so that both renderers, and Qt when it measures and when it draws, read it alike.
+    from its first character that does (a space or an invisible character before it, such as a
+    zero-width space, could take a line of its own when wrapped, and the line drawn would be
+    blank), its tabs and carriage returns read as spaces and without its soft hyphens, so that both
+    renderers, and Qt when it measures and when it draws, read it alike.
     """
     text = label.replace("\r\n", "\n").replace("\r", " ").replace("\t", " ").replace("\xad", "")
-    lines = (line.lstrip() for line in _BREAKS.split(text))
-    return next((line for line in lines if any(map(_shows, line))), "")
+    lines = (line[_first_shown(line) :] for line in _BREAKS.split(text))
+    return next((line for line in lines if line), "")
 
 
-def _shows(character: str) -> bool:
-    """Whether ``character`` draws something: not a space, nor an invisible format character."""
-    return not character.isspace() and unicodedata.category(character) != "Cf"
+def _first_shown(line: str) -> int:
+    """The place of the first character of ``line`` that draws something (not a space, nor an
+    invisible format character), the length of the line without one.
+    """
+    return next(
+        (
+            place
+            for place, character in enumerate(line)
+            if not character.isspace() and unicodedata.category(character) != "Cf"
+        ),
+        len(line),
+    )
 
 
 def frame_box(button: Button, frame: Frame | None) -> Box | None:

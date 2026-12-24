@@ -450,6 +450,8 @@ def test_a_label_takes_one_line_where_the_room_holds_no_two() -> None:
         (" \n\t", ""),
         ("\ufeff\nBonus", "Bonus"),  # a line that shows nothing is passed over
         ("\u200b \u200e\r\nBonus", "Bonus"),
+        ("\u200bAnniversaire de Paul", "Anniversaire de Paul"),
+        ("\u200e \ufeffPaul", "Paul"),
     ],
 )
 def test_the_text_of_a_label_on_one_line(label: str, text: str) -> None:
