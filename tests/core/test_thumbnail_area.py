@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 import bdstyler
-from bdstyler.core.thumbnail_area import LINE_HEIGHT, fitting_size, label_font
+from bdstyler.core.thumbnail_area import LINE_HEIGHT, fitting_size, label_font, one_line_label
 from bdstyler.models import Button, ButtonState, ButtonStyle, FontStyle, Rect, StateStyle
 
 
@@ -94,6 +94,13 @@ def test_letters_that_fit_are_not_touched() -> None:
 def test_the_font_does_not_depend_on_the_label() -> None:
     labels = ("", "W" * 80, "A\nB")
     assert {label_font(video_button(360, 90, label=label)).size for label in labels} == {22}
+
+
+def test_only_a_label_made_smaller_takes_one_line() -> None:
+    assert one_line_label(video_button(360, 90))  # 40 pixels drawn at 22
+    assert not one_line_label(video_button(360, 90, size=22))  # the letters of the button
+    assert not one_line_label(video_button(360, 200))
+    assert not one_line_label(Button(rect=Rect(0, 0, 360, 90)))  # no video
 
 
 @pytest.mark.parametrize("size", [8, 22, 40, 72, 150])
