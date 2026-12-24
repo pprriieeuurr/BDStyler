@@ -1787,7 +1787,7 @@ def about_text() -> str:
         "<b>BDStyler {version}</b><br>Authoring Blu-ray libre inspiré de "
         "DVDStyler.<br><br>Menus interactifs, chapitres, pistes audio et "
         "sous-titres, compilation du dossier BDMV et de l'image ISO, gravure du "
-        "disque. Disques lus par une seule platine à ce jour : aucune "
+        "disque. Disques lus par deux platines seulement à ce jour : aucune "
         "compatibilité n'est promise."
     ).format(version=__version__)
     licence = tr(
