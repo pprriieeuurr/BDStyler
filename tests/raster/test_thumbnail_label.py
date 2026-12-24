@@ -10,11 +10,12 @@ same label in a roomy button that shows no video, and from one renderer to the o
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QImage, QTransform
 
 from bdstyler.gui.menu_raster import render_button
 from bdstyler.models import Button, ButtonState, ButtonStyle, FontStyle, Rect, StateStyle
@@ -43,11 +44,15 @@ def as_image(canvas: Canvas) -> QImage:
     return QImage(canvas.rgba(), width, height, 4 * width, QImage.Format.Format_RGBA8888).copy()
 
 
+def draw_one(button: Button, state: ButtonState, name: str, fonts: Path) -> QImage:
+    """The button as the renderer ``name`` draws it."""
+    if name == "Qt":
+        return render_button(button, state)
+    return as_image(menus.draw_button(button, state, fonts))
+
+
 def draw(button: Button, state: ButtonState, fonts: Path) -> dict[str, QImage]:
-    return {
-        "Qt": render_button(button, state),
-        "without Qt": as_image(menus.draw_button(button, state, fonts)),
-    }
+    return {name: draw_one(button, state, name, fonts) for name in RENDERERS}
 
 
 def rows_of_ink(with_label: QImage, without: QImage) -> tuple[int, int]:
@@ -82,6 +87,39 @@ def label_rows(
 
 def height_of(rows: tuple[int, int]) -> int:
     return rows[1] - rows[0] + 1
+
+
+def lettered(width: int, height: int, label: str) -> Button:
+    """A button that shows a video, with letters of 22 pixels."""
+    return replace(video(width, height, label), font=FontStyle(size=22, bold=True))
+
+
+def first_line_columns(button: Button, name: str, fonts: Path) -> tuple[int, int]:
+    """The first and the last column of the first line of the label, as ``name`` draws it."""
+    drawn = draw_one(button, ButtonState.NORMAL, name, fonts)
+    bare = draw_one(replace(button, label=""), ButtonState.NORMAL, name, fonts)
+    top = ink_rows(drawn, bare)[0]
+    turn = QTransform().rotate(90)  # the rows of a picture turned by a quarter are its columns
+    line, empty = (
+        image.copy(0, top, image.width(), button.font.size).transformed(turn)
+        for image in (drawn, bare)
+    )
+    columns = ink_rows(line, empty)
+    return columns[0], columns[-1]
+
+
+def narrowest(label: str, name: str, fonts: Path) -> int:
+    """The narrowest button in which ``name`` writes ``label``, in letters of 22 pixels, on one
+    line where there is room for two.
+    """
+
+    def on_one_line(width: int) -> bool:
+        button = lettered(width, 200, label)
+        bare = draw_one(replace(button, label=""), ButtonState.NORMAL, name, fonts)
+        drawn = draw_one(button, ButtonState.NORMAL, name, fonts)
+        return height_of(rows_of_ink(drawn, bare)) < 1.5 * 22
+
+    return 100 + bisect_left(range(100, 600), True, key=on_one_line)
 
 
 def video(width: int, height: int, label: str = "Chapitre 1") -> Button:
@@ -250,10 +288,31 @@ def test_the_line_that_qt_measured_is_not_wrapped_again(fonts: Path) -> None:
     label = "Mariage en an verano A Le nozze Bretagne Marie"
     for width in range(180, 361):
         button = video(width, 90, label)
-        found = draw(button, ButtonState.NORMAL, fonts)["Qt"]
-        bare = draw(replace(button, label=""), ButtonState.NORMAL, fonts)["Qt"]
+        found = draw_one(button, ButtonState.NORMAL, "Qt", fonts)
+        bare = draw_one(replace(button, label=""), ButtonState.NORMAL, "Qt", fonts)
         rows = ink_rows(found, bare)
         assert rows == list(range(rows[0], rows[-1] + 1)), (width, rows)
+
+
+def test_the_one_line_is_the_first_line_of_the_wrapped_label(fonts: Path) -> None:
+    # Each renderer against itself: what it puts on the first line where there is room for two is
+    # what it shows in a low button, at the same columns. Looked at 4 pixels under and over the
+    # width that four words take, and for a short label with spaces after it.
+    long = "Le grand départ pour les vacances à la mer"
+    film = "\U0001f3ac\U0001f3ac "  # Qt counts each of these two characters twice
+    for name, start in (("Qt", ""), ("Qt", film), ("without Qt", "")):
+        four = narrowest(start + "Le grand départ pour", name, fonts)
+        cases = [(start + long, four - 4), (start + long, four + 4), ("Chapitre 1  ", 360)]
+        for label, width in cases:
+            low = first_line_columns(lettered(width, 90, label), name, fonts)
+            roomy = first_line_columns(lettered(width, 200, label), name, fonts)
+            assert max(abs(a - b) for a, b in zip(low, roomy, strict=True)) <= 2, (
+                name,
+                label,
+                width,
+                low,
+                roomy,
+            )
 
 
 def test_a_button_that_shows_no_video_keeps_its_letters(fonts: Path) -> None:
