@@ -65,11 +65,11 @@ _ENTITIES = {
 _NOT_CUES = ("NOTE", "STYLE", "REGION")
 
 
-def read_vtt(path: Path) -> ParsedSubtitles:
+def read_vtt(path: Path, *, language: str = "und") -> ParsedSubtitles:
     """Reads and parses a WebVTT file; raises :class:`~bdstyler.subtitles.SubtitleError` if it is
     unreadable or holds no subtitle.
     """
-    text = decode_text(read_file_bytes(path))
+    text = decode_text(read_file_bytes(path), language)
     parsed = parse_vtt(text)
     if not parsed.cues and text.strip():
         raise SubtitleError(

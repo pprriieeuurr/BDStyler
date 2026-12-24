@@ -65,7 +65,8 @@ the conversion of ffmpeg loses every cue of a WebVTT file that has a `STYLE` blo
 ### An SRT file
 
 The reading is tolerant: blocks without an empty line between them, missing numbers, one-digit hours, a
-dot instead of a comma, microseconds. The text may be in UTF-8, UTF-16 or Windows-1252. What cannot be
+dot instead of a comma, microseconds. The text may be in UTF-8, UTF-16 or Windows-1252, and, for a
+track set to Polish, in Windows-1250 or ISO 8859-2, the usual encodings of older Polish files. What cannot be
 used is counted and left out, without stopping the compilation: a timing that cannot be read or that ends
 before it starts, an empty text, or a text made only of characters that draw nothing.
 

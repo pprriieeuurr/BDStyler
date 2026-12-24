@@ -123,11 +123,12 @@ class _Event:
 # --------------------------------------------------------------------------- #
 # Reading
 # --------------------------------------------------------------------------- #
-def read_ass(path: Path, *, keep_styles: bool = False) -> ParsedSubtitles:
+def read_ass(path: Path, *, keep_styles: bool = False, language: str = "und") -> ParsedSubtitles:
     """Reads and parses an ASS or SSA file; raises :class:`~bdstyler.subtitles.SubtitleError` if
-    it is unreadable or holds no subtitle. ``keep_styles``: see :func:`parse_ass`.
+    it is unreadable or holds no subtitle. ``keep_styles``: see :func:`parse_ass`. ``language``:
+    that of the track, for a file that is not Unicode.
     """
-    text = decode_text(read_file_bytes(path))
+    text = decode_text(read_file_bytes(path), language)
     parsed = parse_ass(text, keep_styles=keep_styles)
     if not parsed.cues and text.strip():
         raise SubtitleError(

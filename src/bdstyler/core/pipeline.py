@@ -1105,6 +1105,7 @@ def _render_subtitles(
             duration=title.duration_s,
             label=name,
             keep_styles=sub.keep_styles,
+            language=sub.language,
         )
         notes += found.notes
         shots = screens(found.cues, duration=title.duration_s)

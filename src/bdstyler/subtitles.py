@@ -12,7 +12,7 @@ Three steps:
 * :func:`read_srt` / :func:`parse_srt`: SRT text → :class:`Cue` (start, end, styled lines,
   alignment). Reading is tolerant — files without an empty line between the blocks, missing
   numbers, one-digit hours, dot instead of comma, microseconds, UTF-8, UTF-16 or Windows-1252
-  encoding —
+  encoding (Windows-1250 or ISO 8859-2 for a Polish track) —
   and counts what it ignores (unreadable or reversed timing, empty text, or text made of
   characters that draw nothing) instead of failing;
 * recognized styles: ``<i>``, ``<b>``, ``<u>`` (and ``{\\i1}``, ``{\\b1}``, ``{\\u1}``),
@@ -273,11 +273,31 @@ class Picture:
 # --------------------------------------------------------------------------- #
 # Reading
 # --------------------------------------------------------------------------- #
-def decode_text(data: bytes) -> str:
+#: The bytes that ISO 8859-2 reads as Ą ą Ś ś Ź ź, where Windows-1250 has signs that a Polish
+#: text hardly holds.
+_ISO_8859_2_POLISH = frozenset(b"\xa1\xa6\xac\xb1\xb6\xbc")
+#: Where Windows-1250 has letters and quotes (Ś, Ź, „ ” …), ISO 8859-2 only has control codes.
+_CONTROL_CODES = frozenset(range(0x80, 0xA0))
+
+
+def _legacy_encoding(data: bytes, language: str) -> str:
+    """The encoding of a file that is neither UTF-8 nor UTF-16: Windows-1252, and for a track in
+    Polish Windows-1250, or ISO 8859-2 where the bytes say so.
+    """
+    if language != "pol":
+        return "cp1252"
+    present = frozenset(data)
+    if present & _ISO_8859_2_POLISH and not present & _CONTROL_CODES:
+        return "iso8859_2"
+    return "cp1250"
+
+
+def decode_text(data: bytes, language: str = "und") -> str:
     """Bytes of a text file → text: UTF-8/UTF-16 byte order mark, otherwise UTF-8, otherwise
-    Windows-1252 (old French files). It never fails: a file that starts with a UTF-8 mark but
-    holds Windows-1252 bytes (a hand-edited script) is read as Windows-1252, and what a UTF-16
-    file has of truncated or unpaired bytes becomes the replacement character.
+    Windows-1252 (old French files), or, for a track in ``language`` "pol", the Windows-1250 or
+    ISO 8859-2 of old Polish files. It never fails: a file that starts with a UTF-8 mark but holds
+    other bytes (a hand-edited script) is read in one of these, and what a UTF-16 file has of
+    truncated or unpaired bytes becomes the replacement character.
     """
     if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
         return data.decode("utf-16", errors="replace")
@@ -286,7 +306,7 @@ def decode_text(data: bytes) -> str:
     try:
         return data.decode("utf-8")
     except UnicodeDecodeError:
-        return data.decode("cp1252", errors="replace")
+        return data.decode(_legacy_encoding(data, language), errors="replace")
 
 
 def read_file_bytes(path: Path) -> bytes:
@@ -299,10 +319,12 @@ def read_file_bytes(path: Path) -> bytes:
         ) from exc
 
 
-def read_srt(path: Path) -> ParsedSubtitles:
-    """Reads and parses an SRT file; raises :class:`SubtitleError` if it is unreadable."""
+def read_srt(path: Path, *, language: str = "und") -> ParsedSubtitles:
+    """Reads and parses an SRT file; raises :class:`SubtitleError` if it is unreadable.
+    ``language``: that of the track, for a file that is not Unicode (:func:`decode_text`).
+    """
     data = read_file_bytes(path)
-    parsed = parse_srt(decode_text(data))
+    parsed = parse_srt(decode_text(data, language))
     if not parsed.cues and data.strip():
         raise SubtitleError(
             tr("« {name} » ne contient aucun sous-titre SRT lisible.").format(name=path.name)

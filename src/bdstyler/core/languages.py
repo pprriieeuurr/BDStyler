@@ -34,7 +34,8 @@ _NAMES = {
     "allemand": "ger", "spanish": "spa", "espanol": "spa", "español": "spa", "espagnol": "spa",
     "italian": "ita", "italiano": "ita", "italien": "ita", "portuguese": "por",
     "japanese": "jpn", "japonais": "jpn", "dutch": "dut", "russian": "rus", "chinese": "chi",
-    "korean": "kor", "arabic": "ara", "polish": "pol", "swedish": "swe", "danish": "dan",
+    "korean": "kor", "arabic": "ara", "polish": "pol", "polski": "pol", "polskie": "pol",
+    "swedish": "swe", "danish": "dan",
     "norwegian": "nor", "finnish": "fin", "greek": "gre", "turkish": "tur", "hebrew": "heb",
 }  # fmt: skip
 _KNOWN = {*_TWO_LETTERS.values(), *TERMINOLOGIC_LANGUAGES.values(), UNDETERMINED, "mul", "zxx"}

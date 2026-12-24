@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -111,6 +112,18 @@ class TestTheReading:
         path = write(tmp_path, name, VTT)
         assert read_subtitle_file(path) == read_vtt(path)
         assert read_subtitle_file(path).cues[0].text == "from the WebVTT reader"
+
+    @pytest.mark.parametrize(
+        ("name", "content"),
+        [("film.srt", SRT), ("film.ass", ASS), ("film.vtt", VTT)],
+    )
+    def test_each_reader_takes_the_language_of_a_file_that_is_not_unicode(
+        self, tmp_path: Path, name: str, content: str
+    ) -> None:
+        path = tmp_path / name
+        path.write_bytes(re.sub(r"from the \w+ reader", "Zażółć jaźń", content).encode("cp1250"))
+        assert read_subtitle_file(path, language="pol").cues[0].text == "Zażółć jaźń"
+        assert read_subtitle_file(path).cues[0].text != "Zażółć jaźń"  # read as Windows-1252
 
     def test_the_suffix_decides_not_the_content(self, tmp_path: Path) -> None:
         """An SRT text in a file named .ass is read as ASS: it has no cue then, and says so."""

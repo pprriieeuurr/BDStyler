@@ -536,3 +536,23 @@ class TestSubtitleLook:
         data = writer.streams["t01_s01.sup"]
         # the first composition of the stream (after the 13 bytes of a segment) has the size
         assert data[10] == 0x16 and struct.unpack_from(">HH", data, 13) == (width, height)
+
+
+def test_the_file_of_a_polish_track_is_read_in_its_old_encoding(
+    sample_project: Project, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "film.pl.srt"
+    path.write_bytes(SRT.replace("Un", "Łódź").encode("cp1250"))
+    read: list[str] = []
+    reading = pipeline.track_cues
+
+    def noting(*args: Any, **kwargs: Any) -> Any:
+        found = reading(*args, **kwargs)
+        read.extend(cue.text for cue in found.cues)
+        return found
+
+    monkeypatch.setattr(pipeline, "track_cues", noting)
+    sample_project.titles[0].subtitle_tracks = [SubtitleTrack(path=path, language="pol")]
+    report = compile_with(sample_project, tmp_path, Writer())
+    assert report.outcome is Outcome.SUCCEEDED, report.message
+    assert read[0] == "Łódź"

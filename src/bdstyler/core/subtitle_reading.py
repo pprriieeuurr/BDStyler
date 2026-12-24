@@ -38,14 +38,15 @@ def track_cues(
     duration: float | None,
     label: str,
     keep_styles: bool = False,
+    language: str = "und",
 ) -> TrackCues:
     """The cues of the file ``path``, shown ``offset_ms`` milliseconds later (earlier, if
     negative); ``duration``: the end of the video (``None`` if unknown); ``label``: how the
     report names the track; ``keep_styles``: the colors and places of an ASS or SSA file are kept
-    (EXPERIMENTAL). Raises :class:`~bdstyler.subtitles.SubtitleError` for a file that cannot be
-    read.
+    (EXPERIMENTAL); ``language``: that of the track, for a file that is not Unicode. Raises
+    :class:`~bdstyler.subtitles.SubtitleError` for a file that cannot be read.
     """
-    parsed = read_subtitle_file(path, keep_styles=keep_styles)
+    parsed = read_subtitle_file(path, keep_styles=keep_styles, language=language)
     result = shifted(parsed.cues, offset_ms / 1000, duration=duration)
     if not result.lost:
         return TrackCues(result.cues)

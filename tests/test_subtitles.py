@@ -185,6 +185,25 @@ class TestDecode:
     def test_old_windows_files(self) -> None:
         assert decode_text("Élève à l'école\n".encode("cp1252")) == "Élève à l'école\n"
 
+    @pytest.mark.parametrize("encoding", ["cp1250", "iso8859_2"])
+    def test_old_polish_files(self, encoding: str) -> None:
+        text = "Zażółć gęślą jaźń. ŁÓDŹ, ŚWIĘTO, ŻÓŁĆ, Ą, źródło.\n"
+        assert decode_text(text.encode(encoding), "pol") == text
+
+    def test_the_quotes_and_dashes_of_windows_1250(self) -> None:
+        text = "– „Są” … i są, ą to ą.\n"
+        assert decode_text(text.encode("cp1250"), "pol") == text
+
+    @pytest.mark.parametrize("language", ["und", "fre", "eng", "ger"])
+    def test_another_language_stays_windows_1252(self, language: str) -> None:
+        text = "Élève : ¿Qué tal ? 100 ± 5 m³\n"
+        assert decode_text(text.encode("cp1252"), language) == text
+
+    def test_a_unicode_file_is_unicode_whatever_the_language(self) -> None:
+        text = "Zażółć gęślą jaźń\n"
+        assert decode_text(text.encode("utf-8"), "pol") == text
+        assert decode_text(codecs.BOM_UTF16_LE + text.encode("utf-16-le"), "pol") == text
+
     def test_a_utf8_mark_over_windows_1252_bytes_is_read_as_windows_1252(self) -> None:
         # a script edited by hand: the mark of the editor, the bytes of an old file
         data = codecs.BOM_UTF8 + "Élève à l'école\n".encode("cp1252")

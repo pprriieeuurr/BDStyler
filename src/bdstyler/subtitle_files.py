@@ -47,20 +47,22 @@ def dialog_patterns() -> str:
     return " ".join(f"*{suffix}" for suffix in SUBTITLE_FILE_SUFFIXES)
 
 
-def read_subtitle_file(path: Path, *, keep_styles: bool = False) -> ParsedSubtitles:
+def read_subtitle_file(
+    path: Path, *, keep_styles: bool = False, language: str = "und"
+) -> ParsedSubtitles:
     """Reads the subtitle file ``path`` with the reader of its suffix; raises
     :class:`~bdstyler.subtitles.SubtitleError` if the suffix is none of a subtitle file, if the
     file cannot be read or if it holds no subtitle. ``keep_styles`` (EXPERIMENTAL) is for the files
     of SubStation Alpha only, which then keep the colors and the places they say; the other
-    formats have none.
+    formats have none. ``language`` is that of the track, for a file that is not Unicode.
     """
     suffix = path.suffix.lower()
     if suffix == ".srt":
-        return read_srt(path)
+        return read_srt(path, language=language)
     if suffix in STYLED_FILE_SUFFIXES:
-        return read_ass(path, keep_styles=keep_styles)
+        return read_ass(path, keep_styles=keep_styles, language=language)
     if suffix == ".vtt":
-        return read_vtt(path)
+        return read_vtt(path, language=language)
     raise SubtitleError(
         tr(
             "« {name} » n'est pas un fichier de sous-titres reconnu (SRT, ASS, SSA ou WebVTT)."

@@ -38,6 +38,9 @@ class TestLanguages:
             ("film.fra.srt", "fre"),  # terminology code mapped to the disc code
             ("Film.French.srt", "fre"),
             ("film_ENG.srt", "eng"),
+            ("film.polski.srt", "pol"),
+            ("film.polskie.srt", "pol"),
+            ("film.forced.polski.srt", "pol"),
             ("film.forced.de.srt", "ger"),
             ("Le film (2019) [VF].srt", "fre"),
             ("film.srt", "und"),
