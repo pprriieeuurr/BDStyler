@@ -1,7 +1,7 @@
 """The letters of the label of a button that shows a video: those that fit the room left.
 
-A line of the letters of a new button (40 pixels) is higher than the 27 pixels that a new button
-of 360 x 90 leaves under its picture: they are drawn as large as the room takes, by both
+A line of the letters of a new button (40 pixels) is higher than the 27 pixels that a button 90
+pixels high leaves under its picture: they are drawn as large as the room takes, by both
 renderers, which ask :func:`bdstyler.core.thumbnail_area.label_font`.
 """
 
@@ -110,6 +110,7 @@ def test_a_label_takes_one_line_where_the_room_holds_no_two() -> None:
     assert not one_line_label(video_button(360, 190))  # 65: two lines, cut at their edges
     assert not one_line_label(video_button(360, 220))  # 77: two lines, whole but for their tails
     assert not one_line_label(video_button(360, 200, size=30))  # two lines of 30 fit in 69
+    assert not one_line_label(video_button(360, 208, size=45))  # 72 pixels: 1.6 times, not less
     assert not one_line_label(video_button(360, 400))
     assert not one_line_label(Button(rect=Rect(0, 0, 360, 90)))  # no video
 
@@ -119,7 +120,7 @@ def test_a_label_takes_one_line_where_the_room_holds_no_two() -> None:
     [
         ("Chapitre 1", "Chapitre 1"),
         ("Les vacances\nà la mer", "Les vacances"),
-        ("\n \nMerci  ", "Merci  "),  # the first line that says something, not the spaces before
+        ("\n \n\u3000Merci  ", "Merci  "),  # the first line that says something, no space before
         ("a\tb\rc\r\nd", "a b c"),
         ("Va\xadcances\u2029été", "Vacances"),
         (" \n\t", ""),
@@ -166,9 +167,10 @@ def test_the_module_needs_no_qt() -> None:
     code = (
         "import sys\n"
         "sys.modules['PySide6'] = None\n"  # an import of Qt would fail
-        "from bdstyler.core.thumbnail_area import label_font\n"
+        "from bdstyler.core.thumbnail_area import label_font, one_line_label, one_line_text\n"
         "from bdstyler.models import Button\n"
-        "print(label_font(Button(thumbnail_title_id='film')).size)\n"
+        "video = Button(label='Film 1', thumbnail_title_id='film')\n"
+        "print(label_font(video).size, one_line_label(video), one_line_text(video.label))\n"
     )
     done = subprocess.run(
         [sys.executable, "-c", code],
@@ -179,4 +181,4 @@ def test_the_module_needs_no_qt() -> None:
         check=False,
     )
     assert done.returncode == 0, done.stderr
-    assert done.stdout.split() == ["22"]
+    assert done.stdout.split() == ["22", "True", "Film", "1"]
