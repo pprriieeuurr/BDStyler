@@ -431,6 +431,8 @@ def test_a_label_takes_one_line_where_the_room_holds_no_two() -> None:
     assert one_line_label(video_button(360, 90))  # 40 pixels drawn at 22 in 27 pixels
     assert one_line_label(video_button(360, 90, size=22))  # they fit, one line of them only
     assert one_line_label(video_button(360, 200))  # 69 pixels for letters of 40
+    assert one_line_label(video_button(360, 210))  # 73: two lines would be cut
+    assert not one_line_label(video_button(360, 220))  # 77: two lines show, but for their tails
     assert not one_line_label(video_button(360, 200, size=30))  # two lines of 30 fit in 69
     assert not one_line_label(video_button(360, 400))
     assert not one_line_label(Button(rect=Rect(0, 0, 360, 90)))  # no video
@@ -445,6 +447,8 @@ def test_a_label_takes_one_line_where_the_room_holds_no_two() -> None:
         ("a\tb\rc\r\nd", "a b c"),
         ("Va\xadcances\u2029été", "Vacances"),
         (" \n\t", ""),
+        ("\ufeff\nBonus", "Bonus"),  # a line that shows nothing is passed over
+        ("\u200b \u200e\r\nBonus", "Bonus"),
     ],
 )
 def test_the_text_of_a_label_on_one_line(label: str, text: str) -> None:

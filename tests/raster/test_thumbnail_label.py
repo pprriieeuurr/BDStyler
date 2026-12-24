@@ -220,6 +220,12 @@ class TestTheLabelIsWhole:
         for name in RENDERERS:
             assert height_of(rows[name]) > 1.5 * 22, (name, rows[name])
 
+    def test_two_lines_that_show_whole_are_both_drawn(self, fonts: Path) -> None:
+        # 360 x 220 leaves 77 pixels for letters of 40: two lines of them show, as in 2.2.0
+        rows = label_rows(video(360, 220, "Chapitre 1\nLa mer"), fonts)
+        for name in RENDERERS:
+            assert height_of(rows[name]) > 1.5 * 40, (name, rows[name])
+
     def test_the_line_that_qt_measured_is_not_wrapped_again(self, fonts: Path) -> None:
         # where drawText rounds a width otherwise than the measure does, the line was wrapped
         # once more and two half lines came back, with blank rows between them

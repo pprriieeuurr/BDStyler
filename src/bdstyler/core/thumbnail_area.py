@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Final, NamedTuple, Protocol
@@ -94,6 +95,10 @@ MIN_HEIGHT: Final = 1
 
 #: Where a label drawn on one line ends: a line break, or a line or paragraph separator of Unicode.
 _BREAKS: Final = re.compile("[\n\u2028\u2029]")
+#: How many times the size of its letters the room under a picture has to be for two lines of a
+#: label to show whole, but for a little of their descenders and accents. In a lower room, a label
+#: takes one line.
+_TWO_LINES: Final = 1.85
 
 
 class Area(NamedTuple):
@@ -218,8 +223,8 @@ def label_font(button: Button) -> FontStyle:
     are drawn as large as that room takes, so that the bottom of the label is not cut. The font of
     the button itself is not changed: it comes back when the button shows no video, or when it is
     made higher. Only the height is looked at for the size: a label that is too wide wraps, as it
-    does in any button, except where the room holds no two lines of its letters, where it stops
-    after its first line (:func:`one_line_label`); the chapter menus elide theirs.
+    does in any button, except where the room is too low for two lines of its letters, where it
+    stops after its first line (:func:`one_line_label`); the chapter menus elide theirs.
     """
     layout = layout_of(button)
     if layout is None:
@@ -231,23 +236,28 @@ def label_font(button: Button) -> FontStyle:
 def one_line_label(button: Button) -> bool:
     """Whether the label of ``button`` is drawn on one line only, the first of its wrapped text
     (:func:`one_line_text`): when it shows a video and the room under its picture is less than
-    twice as high as its letters are large, as it always is for the letters that :func:`label_font`
-    made smaller. The two lines of a label that wraps would each show only a part of their letters
-    there. Any other label wraps as it does in any button.
+    1.85 times as high as its letters are large, as it always is for the letters that
+    :func:`label_font` made smaller. The two lines of a label that wraps would be cut there. Any
+    other label wraps as it does in any button.
     """
     layout = layout_of(button)
-    return layout is not None and layout.label.height < 2 * label_font(button).size
+    return layout is not None and layout.label.height < _TWO_LINES * label_font(button).size
 
 
 def one_line_text(label: str) -> str:
     """What a label drawn on one line (:func:`one_line_label`) is made of: the first of its lines
-    that says something, without the spaces before it, its tabs and carriage returns read as spaces
-    and without its soft hyphens, so that both renderers, and Qt when it measures and when it draws,
-    read it alike.
+    that shows something (not only spaces and invisible characters, such as the byte order mark),
+    without the spaces before it, its tabs and carriage returns read as spaces and without its soft
+    hyphens, so that both renderers, and Qt when it measures and when it draws, read it alike.
     """
     text = label.replace("\r\n", "\n").replace("\r", " ").replace("\t", " ").replace("\xad", "")
     lines = (line.lstrip() for line in _BREAKS.split(text))
-    return next((line for line in lines if line), "")
+    return next((line for line in lines if any(map(_shows, line))), "")
+
+
+def _shows(character: str) -> bool:
+    """Whether ``character`` draws something: not a space, nor an invisible format character."""
+    return not character.isspace() and unicodedata.category(character) != "Cf"
 
 
 def frame_box(button: Button, frame: Frame | None) -> Box | None:
