@@ -16,7 +16,9 @@ import shiboken6
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QAbstractItemView, QApplication, QTableWidget, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QTableWidget, QWidget
+
+from .conftest import top_level_widgets
 
 pytestmark = pytest.mark.usefixtures("qapp")
 
@@ -78,10 +80,10 @@ def test_it_leaves_everything_alone_when_nothing_is_held(
     release_modifiers_now: Callable[[], None],
 ) -> None:
     release_modifiers_now()  # the state of this test, whatever the one before left
-    windows = QApplication.topLevelWidgets()
+    windows = top_level_widgets()
     release_modifiers_now()
     assert held() == NOTHING
-    assert QApplication.topLevelWidgets() == windows  # no probe is made when there is no need
+    assert top_level_widgets() == windows  # no probe is made when there is no need
 
 
 def test_a_row_is_selected_instead_of_added_once_the_state_is_back(
