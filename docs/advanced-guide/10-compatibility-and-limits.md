@@ -125,11 +125,10 @@ screen scaled to 150 %); the compile and burn windows were tried in the five lan
 points and in German at 11.25 points. The Windows platform of Qt was also tried on one real screen of 1280 ×
 800 points (150 %), 752 of them usable, where the four windows stay inside the screen (to within a pixel).
 **No real small screen was used**: everything else was seen on simulated screens. On the simulated screen of
-911 × 512 points, the result of a burn or of a check of a disc that has ended can cover the end of the log
-(see the known problems below). The main window also opens no larger than its screen, its
-frame included, at its first start and when the size that it kept was made on a screen of another size; it was
-checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-210)). The other
-windows were not changed.
+911 × 512 points, the result of a burn or of a check of a disc that has ended can cover most of the log (see the
+known problems below). The main window also opens no larger than its screen, its frame included, at its first
+start and when the size that it kept was made on a screen of another size; it was checked only from a window of
+1280 × 750 pixels up ([Known limits](#known-limits-of-210)). The other windows were not changed.
 
 ## What BDStyler does not do
 
@@ -365,10 +364,10 @@ measured on the windows of 1.6.0, not measured again on those of 2.0.
   was not measured). On a screen that leaves it less (a 1366 × 768 screen at 150 % leaves 879 points) the
   window is as wide as the screen and the settings scroll sideways, so that the part of the **Subtitles** group
   that is out of view is reached by scrolling ([Screens](#screens)).
-* **On the smallest screens, the result of a burn or of a check of a disc can cover the end of the log**:
-  the window fits the screen, with its buttons in view, but on a screen of 911 × 512 points (a 1366 × 768
-  screen scaled to 150 %) the message of its result can hide the last lines of the log, more of them with
-  large text ([Screens](#screens)).
+* **On the smallest screens, the result of a burn or of a check of a disc can hide most of the log**: the window
+  fits the screen, with its buttons in view, but on a screen of 911 × 512 points (a 1366 × 768 screen scaled to
+  150 %) with its taskbar, only about a line of the log, or less with large text, may stay in view under the
+  message of the result, and with large text the figures of the progress can be cut too ([Screens](#screens)).
 * **A forced copy that makes the first picture of a video an IDR picture was tried on no player.** The
   clip is read back by ffmpeg, by libbluray and by the judges of the diagnosis, and a set-top player is
   stricter than a decoder. Most videos coded in CAVLC, a video flagged as interlaced (coded as fields, in
