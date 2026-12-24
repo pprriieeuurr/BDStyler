@@ -143,8 +143,8 @@ def test_a_video_button_has_a_new_name_when_its_label_takes_one_line(
     long = "Le grand départ pour les vacances à la mer"
     wraps = Button(
         label=long,
-        rect=Rect(0, 0, 360, 200),
-        font=FontStyle(size=34, bold=True),
+        rect=Rect(0, 0, 360, 160),
+        font=FontStyle(size=32, bold=True),
         thumbnail_title_id="film",
     )
     style = ButtonStyle(selected=StateStyle(border_width=24))
