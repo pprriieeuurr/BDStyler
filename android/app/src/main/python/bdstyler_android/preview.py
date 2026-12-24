@@ -14,6 +14,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from bdstyler.core.thumbnail_area import label_font
 from bdstyler.models import Button, ButtonState, Menu, MenuElement, ShapeElement, TextElement
 from bdstyler.raster import RasterError
 from bdstyler.raster.menus import draw_button, draw_element
@@ -43,10 +44,12 @@ def picture_key(element: MenuElement, state: ButtonState) -> str | None:
         )  # fmt: skip
     elif isinstance(element, Button):
         style = element.style.for_state(state)
+        # The size of the letters as they are drawn: under a picture it depends on the borders of
+        # the three states, not only on this one's.
         shown = (
-            "button", element.label, element.font.size, element.font.bold, element.font.italic,
-            style.fill, style.border_color, style.border_width, style.text_color,
-            element.style.corner_radius, element.thumbnail_title_id is not None,
+            "button", element.label, label_font(element).size, element.font.bold,
+            element.font.italic, style.fill, style.border_color, style.border_width,
+            style.text_color, element.style.corner_radius, element.thumbnail_title_id is not None,
         )  # fmt: skip
     else:
         return None
