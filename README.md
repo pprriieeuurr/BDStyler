@@ -118,7 +118,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   with them yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
   guides and the grid), rulers with guides you drag out of them, alignment and even spacing, grouping, a layers
   list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo.
-  Each button takes one of these shapes, a rectangle by default (new after 2.2.0; the label keeps the width of
+  Each button takes one of these shapes, a rectangle by default (since 2.3.0; the label keeps the width of
   a rectangle; no player has shown one yet), and has its three states (normal, selected, activated), which can show
   **a picture** instead of its plain color (one for the three states or one for each, since 2.2.0; no player
   has shown one yet, and the qualification disc has a variant for it, `--image-buttons`:

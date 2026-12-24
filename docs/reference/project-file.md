@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `10`. An older file is brought up to date when it opens (a file of 2.2.0rc1 that has a pop-up menu is the one exception: [below](#the-files-of-220rc1)); a newer one is refused (BDStyler 2.2.0 and the releases before it, and the release candidate 2.2.0rc1, refuse a schema 10 file, as they would drop what it holds when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `10`. An older file is brought up to date when it opens (a file of 2.2.0rc1 that has a pop-up menu is the one exception: [below](#the-files-of-220rc1)); a newer one is refused (BDStyler 2.2.1 and the releases before it, and the release candidate 2.2.0rc1, refuse a schema 10 file, as they would drop what it holds when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
