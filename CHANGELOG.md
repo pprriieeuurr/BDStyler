@@ -340,12 +340,6 @@ in the project file or in the templates.
   name everywhere, **RePág** and **AvPág**. Fifteen Spanish texts, seven of them on Android, and three Italian
   ones now address the user as all the others do. Two words were wrong in Spanish, and one in German.
 
-### Compatibility
-
-* **The project file is at schema 9**, for the shapes of the buttons: a project or a template saved by this
-  version is refused by the releases before it, which would drop the shapes when they saved it again. A file
-  of an earlier schema opens as it was, its buttons rectangles.
-
 ## 2.1.2 — 2026-12-23
 
 Two fixes, in the panel on the right of the window, and one change: **Online documentation** opens the

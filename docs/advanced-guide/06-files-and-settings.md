@@ -31,7 +31,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
 * **Versions**: `schema_version` 10 is the current one, that of the releases that give the buttons shapes
-  (2.2.0 writes 9). An older project is brought up to date
+  (2.2.0 and 2.2.1 write 9). An older project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
@@ -48,10 +48,11 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
   schema 4 file the same way, BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and
   the first two betas of 2.0, which write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write
   schema 6, a schema 7 one, BDStyler 2.0 and 2.1 (2.0.0rc1 to 2.1.3), which write schema 7, a schema 8, 9 or 10
-  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 or 10 one, and BDStyler 2.2.0, which
-  writes schema 9, a schema 10 one, rather than open it and drop its guides and groups, the deinterlacing of
-  its titles, the look of its subtitles, the effects of its elements, the pictures or the shapes of its buttons
-  or the pop-up menus of its titles when it saves it again, or draw its turned shapes another way.
+  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 or 10 one, and BDStyler 2.2.0 and
+  2.2.1, which write schema 9, a schema 10 one, rather than open it and drop its guides and groups, the
+  deinterlacing of its titles, the look of its subtitles, the effects of its elements, the pictures or the
+  shapes of its buttons or the pop-up menus of its titles when it saves it again, or draw its turned shapes
+  another way.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
     the subtitles (below) when 2.0.0b3 had already given it to the effects of the elements, which went to
     schema 7 when the two lines met. A shape of a schema 6 file that carries `gradient` or `shadow` was
