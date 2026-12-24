@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 import shiboken6
 from PySide6.QtCore import QAbstractAnimation, QDeadlineTimer, QPoint, QSettings, Qt
-from PySide6.QtGui import QAction, QIcon, QPalette, QStatusTipEvent
+from PySide6.QtGui import QAction, QColor, QGuiApplication, QIcon, QPalette, QStatusTipEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton, QToolButton, QWidget
 
@@ -40,6 +40,7 @@ from bdstyler.gui.modern.theme import DARK, LIGHT, Theme, accented, contrast
 from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.gui.operations import ElementKind
 from bdstyler.gui.preferences_dialog import PreferencesDialog
+from bdstyler.gui.qt_utils import tone
 from bdstyler.models import (
     FPS_23_976,
     FPS_24,
@@ -1120,6 +1121,43 @@ class TestLayout:
                 (QPalette.ColorRole.Text, theme.text),
             ):
                 assert window.palette().color(role).name() == color
+
+    @pytest.mark.parametrize("kind", [ModernWindow, MainWindow])
+    def test_the_sentence_of_a_sound_follows_the_system(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        store: SettingsStore,
+        kind: type[MainWindow],
+    ) -> None:
+        """What the panel says of a sound that cannot be kept is in the tone of warnings of the
+        mode that the system shows: it stayed in the one of the mode of the time the window was
+        built.
+        """
+        saved = qapp.palette()
+        light, dark = QPalette(saved), QPalette(saved)
+        light.setColor(QPalette.ColorRole.Window, QColor("#f0f0f0"))
+        dark.setColor(QPalette.ColorRole.Window, QColor("#202124"))
+        try:
+            qapp.setPalette(light)
+            window = kind(ProjectDocument(sample_project), restore_state=False, settings=store)
+            window.show()
+            qapp.processEvents()
+            sentence = window._title_panel.audio_mode_box.reason
+            seen = []
+            for palette, scheme in (
+                (dark, Qt.ColorScheme.Dark),
+                (light, Qt.ColorScheme.Light),
+                (dark, Qt.ColorScheme.Dark),
+            ):
+                qapp.setPalette(palette)  # what the system does when it changes
+                QGuiApplication.styleHints().colorSchemeChanged.emit(scheme)
+                qapp.processEvents()
+                seen.append(tone("warning"))
+                assert sentence.styleSheet() == f"color: {tone('warning')};", scheme
+            assert seen[0] != seen[1]  # the two modes do not share it: the test proves something
+        finally:
+            qapp.setPalette(saved)
 
     def test_the_layout_is_kept_apart_from_the_legacy_one(
         self,
