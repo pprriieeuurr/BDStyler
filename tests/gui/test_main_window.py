@@ -350,6 +350,22 @@ class TestMenusAndTabs:
         assert tree.topLevelItem(0).text(0).startswith("Titres (2)")
         assert tree.topLevelItem(1).text(0).startswith("Menus (2)")
 
+    def test_the_tree_keeps_its_scroll_when_it_is_made_again(self, window: MainWindow) -> None:
+        """A change of the project makes the tree again, which scrolled back to its current item."""
+        for number in range(40):
+            window.document.apply_insert_title(Title(name=f"Épisode {number}"))
+        titles = window.document.project.titles
+        tree = window._tree
+        tree.select_title(titles[0].id)  # a title looked at, then scrolled past
+        QApplication.processEvents()
+        bar = tree.verticalScrollBar()
+        bar.setValue(bar.maximum())
+        scrolled = bar.value()
+        assert scrolled > 0
+        window.document.apply_title_field(titles[-1].id, "name", "Fin")
+        QApplication.processEvents()
+        assert bar.value() == scrolled
+
     def test_tree_double_click_opens_menu(self, window: MainWindow) -> None:
         second = window.document.project.menus[1]
         window._tree.menuActivated.emit(second.id)

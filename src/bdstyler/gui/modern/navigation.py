@@ -117,6 +117,13 @@ class _ProjectList(QListWidget):
                 return row
         return -1
 
+    def scroll_back(self, value: int) -> None:
+        """Shows again what was shown before the list was made anew, when it scrolled to its
+        current item. Its scroll bar knows its range once the items are laid out.
+        """
+        self.doItemsLayout()
+        self.verticalScrollBar().setValue(value)
+
     def event(self, event: QEvent) -> bool:
         # Del is also the shortcut that removes the selected elements: in this list, it means
         # the item of the list, and nothing when there is none (after a deletion no item is
@@ -445,6 +452,7 @@ class NavigationPane(QFrame):
 
     def _rebuild_menus(self, *_args: object) -> None:
         current = self.menu_list.current_id()
+        scrolled = self.menu_list.verticalScrollBar().value()
         blocker = QSignalBlocker(self.menu_list)
         try:
             self.menu_list.clear()
@@ -461,6 +469,7 @@ class NavigationPane(QFrame):
                 self.menu_list.setCurrentRow(row)
         finally:
             blocker.unblock()
+        self.menu_list.scroll_back(scrolled)
         self._changed.clear()
 
     def _on_menu_changed(self, menu_id: str) -> None:
@@ -487,20 +496,24 @@ class NavigationPane(QFrame):
                 self._describe_menu(item, menu)
 
     def set_current_menu(self, menu_id: str | None) -> None:
-        """Marks the menu shown in the editor, without asking to open it again."""
+        """Marks the menu shown in the editor, without asking to open it again, and scrolls to it
+        when it was not the one marked: a list made again keeps what it shows.
+        """
         blocker = QSignalBlocker(self.menu_list)
         try:
             row = self.menu_list.row_of(menu_id) if menu_id else -1
+            comes = menu_id != self.menu_list.current_id()
             self.menu_list.setCurrentRow(row)
-            if row >= 0:
-                self.menu_list.scrollToItem(self.menu_list.item(row))
-            else:
+            if row < 0:
                 self.menu_list.clearSelection()
+            elif comes:
+                self.menu_list.scrollToItem(self.menu_list.item(row))
         finally:
             blocker.unblock()
 
     def _rebuild_titles(self, *_args: object) -> None:
         current = self.video_list.current_id()
+        scrolled = self.video_list.verticalScrollBar().value()
         blocker = QSignalBlocker(self.video_list)
         try:
             self.video_list.clear()
@@ -534,6 +547,7 @@ class NavigationPane(QFrame):
                 self.video_list.setCurrentRow(row)
         finally:
             blocker.unblock()
+        self.video_list.scroll_back(scrolled)
 
     def select_title(self, title_id: str) -> None:
         """Makes the title current in the pane (and emits ``titleSelected``)."""
