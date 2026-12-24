@@ -125,8 +125,8 @@ screen scaled to 150 %); the compile and burn windows were tried in the five lan
 points and in German at 11.25 points. The Windows platform of Qt was also tried on one real screen of 1280 ×
 800 points (150 %), 752 of them usable, where the four windows stay inside the screen (to within a pixel).
 **No real small screen was used**: everything else was seen on simulated screens. On the simulated screen of
-911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended is still a
-few pixels too high (see the known problems below). The main window also opens no larger than its screen, its
+911 × 512 points with the text at 11.25 points, the result of a check of a disc that has ended covers the
+end of the log (see the known problems below). The main window also opens no larger than its screen, its
 frame included, at its first start and when the size that it kept was made on a screen of another size; it was
 checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-210)). The other
 windows were not changed.
@@ -365,11 +365,10 @@ measured on the windows of 1.6.0, not measured again on those of 2.0.
   was not measured). On a screen that leaves it less (a 1366 × 768 screen at 150 % leaves 879 points) the
   window is as wide as the screen and the settings scroll sideways, so that the part of the **Subtitles** group
   that is out of view is reached by scrolling ([Screens](#screens)).
-* **On the smallest screens, with large text, the window of a burn or of a check that has ended can still be a
-  few pixels too high**: on a simulated screen of 911 × 512 points with the text at 11.25 points it is 7 px
-  too high after a burn and 27 px after a check, the log being at the five lines that it keeps at the least
-  (the frame of a real window comes on top), so that its bottom buttons can be partly below the screen. At 9
-  points, and on every other screen that was tried, it holds ([Screens](#screens)).
+* **On the smallest screens, with large text, the result of a check of a disc can cover the end of the
+  log**: on a simulated screen of 911 × 512 points with Segoe UI at 11.25 points, the window holds the
+  screen, with its buttons in view, but once a check has ended the message of its result hides the last
+  line of the log. At 9 points nothing is covered ([Screens](#screens)).
 * **A forced copy that makes the first picture of a video an IDR picture was tried on no player.** The
   clip is read back by ffmpeg, by libbluray and by the judges of the diagnosis, and a set-top player is
   stricter than a decoder. Most videos coded in CAVLC, a video flagged as interlaced (coded as fields, in
