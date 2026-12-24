@@ -149,7 +149,7 @@ class TestWhatItSays:
         assert chosen[1][1] is SubtitleSize.NORMAL  # not the text of a StrEnum
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 def test_the_texts_follow_the_language_and_fit_the_lists(
     qapp: QApplication, name: str, language: None
 ) -> None:
@@ -352,7 +352,7 @@ class TestTheForcedFlag:
         box.forced_check.click()
         assert looks == [] and offsets == []
 
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_texts_follow_the_language(
         self, qapp: QApplication, name: str, language: None
     ) -> None:
@@ -443,7 +443,7 @@ class TestKeepingTheStyles:
         box.styles_check.click()
         assert kept == [True] and (looks, forced, offsets) == kept_before
 
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_texts_follow_the_language(
         self, qapp: QApplication, name: str, language: None
     ) -> None:

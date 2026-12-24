@@ -29,7 +29,14 @@ from bdstyler.core.user_templates import FILE_EXTENSION as TEMPLATE_EXTENSION
 
 ROOT = Path(__file__).resolve().parents[1]
 #: Name of each interface language in Inno Setup (its messages: ``Languages\<Name>.isl``).
-INNO_LANGUAGES = {"de": "german", "en": "english", "es": "spanish", "fr": "french", "it": "italian"}
+INNO_LANGUAGES = {
+    "de": "german",
+    "en": "english",
+    "es": "spanish",
+    "fr": "french",
+    "it": "italian",
+    "pl": "polish",
+}
 
 
 def load_tool() -> ModuleType:

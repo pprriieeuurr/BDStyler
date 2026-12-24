@@ -53,6 +53,7 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
+Name: "polish"; MessagesFile: "compiler:Languages\Polish.isl"
 
 [CustomMessages]
 english.AssociateProjects=Open BDStyler files (projects and templates) with BDStyler
@@ -60,16 +61,19 @@ french.AssociateProjects=Ouvrir les fichiers BDStyler (projets et modèles) avec
 german.AssociateProjects=BDStyler-Dateien (Projekte und Vorlagen) BDStyler zuordnen
 spanish.AssociateProjects=Abrir los archivos de BDStyler (proyectos y plantillas) con BDStyler
 italian.AssociateProjects=Apri i file di BDStyler (progetti e modelli) con BDStyler
+polish.AssociateProjects=Otwieraj pliki BDStyler (projekty i szablony) w programie BDStyler
 english.ProjectFile=BDStyler project
 french.ProjectFile=Projet BDStyler
 german.ProjectFile=BDStyler-Projekt
 spanish.ProjectFile=Proyecto de BDStyler
 italian.ProjectFile=Progetto BDStyler
+polish.ProjectFile=Projekt BDStyler
 english.TemplateFile=BDStyler template
 french.TemplateFile=Modèle BDStyler
 german.TemplateFile=BDStyler-Vorlage
 spanish.TemplateFile=Plantilla de BDStyler
 italian.TemplateFile=Modello BDStyler
+polish.TemplateFile=Szablon BDStyler
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked

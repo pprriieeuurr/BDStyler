@@ -555,7 +555,7 @@ class TestCommandLine:
         assert run("--version") == cli.SUCCESS
         assert capsys.readouterr().out.strip() == f"BDStyler {__version__}"
 
-    @pytest.mark.parametrize("language", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("language", ["en", "de", "es", "it", "pl"])
     @pytest.mark.parametrize(
         "command", [[], ["validate"], ["compile"], ["inspect"], ["burn"], ["templates"], ["new"]]
     )

@@ -364,7 +364,7 @@ class TestTheWarningAndTheReportLine:
         assert "imperceptible" in note[1]
 
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_texts_are_translated(self, name: str) -> None:
         rows = [
             ("25", "23.976"), ("24", "23.976"), ("30", "29.97"), ("50", "25"), ("59.94", "25"),
@@ -473,7 +473,7 @@ class TestTheFieldsThatAreBuilt:
         assert describe(each, fields_possible=True) == describe(each)
 
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_texts_are_translated(self, name: str) -> None:
         half = found("50", "25")
 
@@ -492,7 +492,7 @@ class TestTheFieldsThatAreBuilt:
             assert text != original and "{" not in text and "i/s" not in text
 
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_hint_names_the_choice_as_it_is_shown_in_the_language(self, name: str) -> None:
         # the sentence points to a choice: it must be the name the title window shows
         assert i18n.install(name) == name

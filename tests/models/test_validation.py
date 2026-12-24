@@ -761,7 +761,7 @@ class TestTheInstantOfAThumbnail:
         assert issue.message.index("Bonus") < issue.message.index("Making-of")
         assert issue.message.index("00:01:30.000") < issue.message.index("00:01:00.000")
 
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_message_is_translated_with_every_field_filled(
         self, sample_project: Project, language: None, name: str
     ) -> None:

@@ -250,6 +250,11 @@ class TestInWords:
                 "1920×1080 progressivo a 23.976 fps, 1440×1080 progressivo (pixel 4:3) a "
                 "23.976 fps, 1920×1080 interlacciato a 25 o 29.97 fps",
             ),
+            (
+                "pl",
+                "1920×1080 progresywny przy 23.976 fps, 1440×1080 progresywny (piksele 4:3) przy "
+                "23.976 fps, 1920×1080 z przeplotem przy 25 lub 29.97 fps",
+            ),
         ],
     )
     def test_in_the_language_of_the_interface(self, name: str, expected: str) -> None:

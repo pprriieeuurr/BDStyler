@@ -31,6 +31,7 @@ OLD_BUTTON = {
     "de": "SRT hinzufügen…",
     "es": "Añadir SRT…",
     "it": "Aggiungi SRT…",
+    "pl": "Dodaj SRT…",
 }
 BUTTON = {
     "fr": "Ajouter…",
@@ -38,6 +39,7 @@ BUTTON = {
     "de": "Hinzufügen…",
     "es": "Añadir…",
     "it": "Aggiungi…",
+    "pl": "Dodaj…",
 }
 
 

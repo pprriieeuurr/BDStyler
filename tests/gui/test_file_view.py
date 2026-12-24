@@ -338,7 +338,7 @@ class TestCommands:
         assert done == [True] and heard.take() == []
 
 
-@pytest.mark.parametrize("code", ["fr", "de", "es", "it"])
+@pytest.mark.parametrize("code", ["fr", "de", "es", "it", "pl"])
 def test_the_names_of_the_rail_are_whole(qapp: QApplication, language: None, code: str) -> None:
     i18n.install(code)
     longest = (i18n.tr("Graver un dossier de d&isque…"), i18n.tr("Enregistrer comme &modèle…"))

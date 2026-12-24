@@ -409,7 +409,7 @@ class TestTheTrackKeepsItsLook:
         ]
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 def test_the_box_does_not_make_the_panel_wider(
     qapp: QApplication, make_panel: Panel, name: str, language: None
 ) -> None:

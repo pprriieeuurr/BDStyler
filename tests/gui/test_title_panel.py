@@ -690,7 +690,7 @@ class TestWhenTheVolumeIsNormalized:
         assert self.cells(sounds)[0] == "1 · copiée"
         assert self.tips(sounds)[0].endswith("n'est pas touchée par la normalisation du volume")
 
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_tips_are_in_the_language_of_the_interface(
         self, doc: ProjectDocument, sounds: TitlePanel, language: None, name: str
     ) -> None:

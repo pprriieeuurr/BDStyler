@@ -392,7 +392,7 @@ class TestTheOffsetFollowsItsTrack:
         assert spin(panel).value() == 700
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 def test_the_panel_has_room_for_the_offset_at_its_narrowest(
     make_panel: Panel, film: Title, name: str, language: None
 ) -> None:

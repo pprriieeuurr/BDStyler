@@ -92,7 +92,7 @@ def test_the_user_choosing_a_sound_is_said_with_its_mode(box: AudioModeBox) -> N
     assert all(isinstance(mode, AudioMode) for mode in chosen)  # not the plain text of a StrEnum
 
 
-@pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
 def test_the_texts_follow_the_language_of_the_interface(
     qapp: QApplication, name: str, language: None
 ) -> None:

@@ -13,7 +13,7 @@ from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS, AudioModeOption, aud
 from bdstyler.i18n import tr
 from bdstyler.models import AudioMode
 
-LANGUAGES = ("en", "de", "es", "it")
+LANGUAGES = ("en", "de", "es", "it", "pl")
 #: What only French writes (the accents of the source, a space before ":" or "?"): a text that is
 #: neither the source nor translated shows through. German, Spanish and Italian have accents of
 #: their own, and Spanish and Italian quote with « » as French does.
@@ -27,6 +27,7 @@ EXPERIMENTAL = {
     "de": "xperimentell",
     "es": "xperimental",
     "it": "perimentale",
+    "pl": "ksperymentaln",
 }
 
 
@@ -132,6 +133,11 @@ class TestTexts:
                 "no toca un sonido conservado",
             ),
             ("it", "viene codificato di nuovo (con una piccola perdita)", "non tocca un audio man"),
+            (
+                "pl",
+                "jest kodowany ponownie (z niewielką stratą jakości)",
+                "nie zmienia zachowanego dźwięku",
+            ),
         ],
     )
     def test_every_translation_keeps_the_exception_of_the_normalization(

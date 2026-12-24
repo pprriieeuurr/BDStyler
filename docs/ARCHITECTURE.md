@@ -134,7 +134,7 @@
   title bar of the system (Windows only, from the next start) and the language; kept in the
   `settings.json` file of the user's configuration folder (`BDSTYLER_CONFIG_DIR` replaces it).
   Application **icon** drawn by Qt at each size (`gui/icon.py`).
-* **Interface in French, English, German, Spanish and Italian** (`i18n.py`, `locale/`): the code's strings
+* **Interface in French, English, German, Spanish, Italian and Polish** (`i18n.py`, `locale/`): the code's strings
   are in French, the source language, marked with `tr()` / `trn()` (plurals) / `trc()` (context); gettext
   `.po` catalogs read at startup, without compilation; language chosen in the Preferences, otherwise the
   first system language that has a catalog, otherwise English. Qt's standard buttons and dialogs in the
@@ -2007,6 +2007,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    ✅ **translations** (2026-12-03): French and English interface, language chosen in the Preferences
    (`i18n.py`, `locale/en.po`, `tools/i18n.py`), catalogs bundled in the application, then German,
    Spanish and Italian (2026-12-04, release 0.5.0: `de.po`, `es.po`, `it.po`, installers included),
+   then Polish (2026-12-24: `pl.po`, installers and Android application included, under review by a
+   native speaker),
    ✅ **publication** (2026-12-03): public repository on GitHub, releases 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.4.0, 0.5.0, 0.6.0, 0.6.1, 0.7.0, 0.7.1, 0.7.2, 0.8.0, 0.8.1, 0.9.0, 0.9.1, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0, 0.16.1, 0.17.0, 0.17.1, 1.0.0rc2, 1.0.0, 1.0.1, 1.0.2, 1.0.3, 1.0.4, 1.0.5, 1.0.6, 1.0.7, 1.1.0, 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5, 1.1.6, 1.1.7, 1.1.8, 1.2.0, 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.6, 1.3.0, 1.3.1, 1.3.2, 1.3.3, 1.3.4, 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.8, 1.4.9, 1.4.10, 1.5.0, 1.5.1, 1.5.2, 1.5.3, 1.5.4, 1.5.5, 1.5.6, 1.6.0, 1.6.1, 1.6.2, 1.6.3, 1.6.4, 1.6.5, 2.0.0b1, 2.0.0b2, 2.0.0b3, 2.0.0rc1, 2.0.0, 2.0.1, 2.0.2, 2.0.3, 2.1.0, 2.1.1, 2.1.2, 2.1.3, 2.2.0rc1, 2.2.0 and 2.2.1,
    continuous integration (tests on Windows under Python 3.11 and 3.15, on Linux under 3.15, on macOS under 3.14,
    real encodings on Linux with ffmpeg, slow tests included, and Qt pinned since 2026-12-04, strict typing
@@ -2064,7 +2066,7 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    its speed has not been measured; the burn has been tried with one drive, on Windows, and with images of
    19.9 GB at most: never on Linux nor on macOS, never on a full disc. The English translations (interface and documentation)
    have only been reviewed by their author: a review by a native English speaker is still to be done. The
-   German, Spanish and Italian catalogs were drafted with an AI assistant: a review by native speakers is
+   German, Spanish, Italian and Polish catalogs were drafted with an AI assistant: a review by native speakers is
    still to be done too.
 9. ✅ **A first stable version** (2026-12-09, release 1.0.0), after two release candidates tried on
    2026-12-08: the defects that the first player showed (C9, D1, D2, the buttons that it did not draw,

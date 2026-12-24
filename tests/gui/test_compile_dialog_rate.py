@@ -102,7 +102,7 @@ class TestTheList:
 
 
 class TestTheNameOfTheRow:
-    @pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
     def test_the_hint_of_the_fields_names_the_row_that_the_dialog_shows(
         self, make_dialog: Callable[..., CompileDialog], language: None, name: str
     ) -> None:
@@ -304,7 +304,7 @@ class TestARateThatADiscCannotHave:
 
 
 class TestWidths:
-    @pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
     @pytest.mark.usefixtures("roomy_screen")
     def test_the_dialog_keeps_its_minimum_width_with_the_longest_texts(
         self,
@@ -320,7 +320,7 @@ class TestWidths:
         assert reading.suggested(dialog) is not None
         assert dialog.minimumSizeHint().width() <= dialog.minimumWidth() == MIN_WIDTH
 
-    @pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
     def test_no_rate_is_wider_than_the_names_of_the_qualities(
         self,
         make_dialog: Callable[..., CompileDialog],

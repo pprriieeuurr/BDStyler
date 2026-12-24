@@ -150,7 +150,7 @@ class TestWhatTheReportSays:
         assert "écrite en LPCM" not in line
         assert "le son d'origine ne peut pas être gardé" in line
 
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_lines_are_in_the_language_of_the_interface(
         self, name: str, language: None
     ) -> None:
@@ -262,6 +262,7 @@ class TestWhenTheVolumeIsNormalized:
             ("de", "(erneut kodiert, um die Lautstärke einzustellen, mit geringem Verlust)"),
             ("es", "(codificada de nuevo para ajustar el volumen, con una pequeña pérdida)"),
             ("it", "(codificata di nuovo per regolare il volume, con una piccola perdita)"),
+            ("pl", "(kodowana ponownie, aby ustawić głośność, z niewielką stratą)"),
         ],
     )
     def test_the_line_is_in_the_language_of_the_interface(

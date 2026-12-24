@@ -1184,7 +1184,7 @@ class TestTheFloorWarningAndTheSoundThatIsKept:
         self.keeping(fitted, 0, mono, mode=AudioMode.KEEP)  # converted to AC-3 with a warning
         assert "Le son d'origine gardé" not in self.last_warning(fitted)
 
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_sentence_is_in_the_language_of_the_interface(
         self, fitted: Project, name: str, language: None
     ) -> None:
@@ -1609,7 +1609,7 @@ class TestDiscUsage:
         disc_usage(sample_project, writer=writer)
         assert writer.asked == ["size_bound", "video_rates", "video_rates"]  # + what fitting gives
 
-    @pytest.mark.parametrize("language", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("language", ["en", "de", "es", "it", "pl"])
     def test_every_sentence_is_translated(self, sample_project: Project, language: str) -> None:
         before = i18n.current_language()
         try:

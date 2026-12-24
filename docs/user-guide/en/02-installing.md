@@ -138,7 +138,7 @@ The **Preferences** (**File › Preferences**) also hold:
   takes any color. **View › Main color**, at the bottom of the window, changes it too.
 * **Use the system title bar** (Windows only): keeps the title bar of Windows instead of the one that
   BDStyler draws. It is used from the next start of BDStyler.
-* **Interface language**: **Automatic (system language)**, English, French, German, Spanish or Italian.
+* **Interface language**: **Automatic (system language)**, English, French, German, Spanish, Italian or Polish.
   The new language is used from the next start of BDStyler.
 
 ## Updating and uninstalling

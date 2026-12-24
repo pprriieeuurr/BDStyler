@@ -21,7 +21,7 @@ from bdstyler.core.disc_choices import (
 from bdstyler.i18n import tr
 from bdstyler.models import DiscSettings
 
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 #: What says "experimental" in each language (the label of the box and its tooltip).
 EXPERIMENTAL = {
     "fr": "expérimental",
@@ -29,6 +29,7 @@ EXPERIMENTAL = {
     "de": "experimentell",
     "es": "experimental",
     "it": "sperimentale",
+    "pl": "eksperymentaln",
 }
 #: What says that no player was tried with it.
 NOT_TRIED = {
@@ -37,6 +38,7 @@ NOT_TRIED = {
     "de": "noch nie auf einem Player ausprobiert",
     "es": "nunca probado en un reproductor",
     "it": "mai provato su un lettore",
+    "pl": "nigdy niewypróbowane na odtwarzaczu",
 }
 #: What only French writes: a text that is neither the source nor translated shows through.
 FRENCH_ONLY = re.compile(r"[çâêîôûëïÿœæ«»]| [:;?!](?=\s|$)")

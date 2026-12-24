@@ -73,7 +73,7 @@ from bdstyler.gui.palette_dialog import PaletteDialog
 from bdstyler.gui.preferences_dialog import PreferencesDialog
 from bdstyler.gui.recovery import RecoveryDialog
 from bdstyler.gui.shell import sidebar
-from bdstyler.gui.shell.commands import plain_text
+from bdstyler.gui.shell.commands import fold, plain_text
 from bdstyler.gui.shell.file_view import HELP, HOME, INFO, NEW, OPEN
 from bdstyler.gui.shell.inspector import NAVIGATION, PROPERTIES, STYLE
 from bdstyler.gui.shell.toolbar import DiscGauge
@@ -130,6 +130,7 @@ CONVENTIONS = {
     "es": ("4,37 GB", "812 MB", "17,8 Mbit/s", "a; b"),
     "fr": ("4,37 Go", "812 Mo", "17,8 Mbit/s", "a ; b"),
     "it": ("4,37 GB", "812 MB", "17,8 Mbit/s", "a; b"),
+    "pl": ("4,37 GB", "812 MB", "17,8 Mbit/s", "a; b"),
 }
 
 
@@ -1507,3 +1508,8 @@ def test_the_buttons_of_these_dialogs_have_their_own_access_key(
     assert repeated_keys([copied, error.report_button.text(), error.folder_button.text()]) == []
     for button in (recovery.open_button, recovery.later_button):
         assert button.text().replace("&", "") in note
+
+
+def test_the_search_of_the_commands_reads_the_polish_l_as_l() -> None:
+    # "ł" has no decomposition that takes its stroke away, as "é" has for its accent
+    assert fold("Płytę ŁÓDŹ") == "plyte lodz"

@@ -81,7 +81,7 @@ RATE_KEYS = ["24000/1001", "25/1", "30000/1001"]
 #: source nor translated shows through. German, Spanish and Italian have accents of their own.
 FRENCH = re.compile(r"[àâçéèêëîïôûùüÿœæ«»]| [:;?!%](?=\s|$)")
 FRENCH_ONLY = re.compile(r"[çâêîôûëïÿœæ«»]| [:;?!%](?=\s|$)")
-LANGUAGES = ("en", "de", "es", "it")
+LANGUAGES = ("en", "de", "es", "it", "pl")
 #: Texts that are the same in every language: sizes in pixels, rates in kb/s (German writes
 #: kbit/s: ``TestTheAc3BitRate`` holds it to it).
 NEUTRAL = {
@@ -487,6 +487,7 @@ class TestTheVideoFormat:
             "de": "xperimentell",
             "es": "xperimental",
             "it": "perimentale",
+            "pl": "ksperymentaln",
         }[name]
         assert said in VIDEO_FORMAT.option(VideoFormat.HD_720).name
         assert said in VIDEO_FORMAT.option(VideoFormat.HD_720).tooltip
@@ -569,6 +570,7 @@ class TestTheAc3BitRate:
             ("de", "AC-3-Bitrate", "Automatisch (192 / 448 kbit/s)", "384 kbit/s"),
             ("es", "Tasa de bits AC-3", "Automática (192 / 448 kb/s)", "384 kb/s"),
             ("it", "Bitrate AC-3", "Automatico (192 / 448 kb/s)", "384 kb/s"),
+            ("pl", "Przepływność AC-3", "Automatyczna (192 / 448 kb/s)", "384 kb/s"),
         ],
     )
     def test_it_is_named_in_the_language_of_the_interface(
@@ -702,6 +704,7 @@ class TestTheLoudnessToggle:
             ("de", "Lautstärkenormalisierung", "Ja", "Nein"),
             ("es", "Normalización del volumen", "Sí", "No"),
             ("it", "Normalizzazione del volume", "Sì", "No"),
+            ("pl", "Normalizacja głośności", "Tak", "Nie"),
         ],
     )
     def test_it_is_named_in_the_language_of_the_interface(
@@ -725,6 +728,7 @@ class TestTheLoudnessToggle:
             "de": "nie auf einem Player ausprobiert",
             "es": "nunca probado en un reproductor",
             "it": "mai provato su un lettore",
+            "pl": "nigdy na odtwarzaczu",
         }[name]
         assert said in NORMALIZE_LOUDNESS.tooltip
 

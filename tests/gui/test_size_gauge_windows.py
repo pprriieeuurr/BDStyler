@@ -68,7 +68,7 @@ STANDARD, HIGH, FIT = VideoQuality.STANDARD, VideoQuality.HIGH, VideoQuality.FIT
 CAUTION = "Aucun disque rempli presque à sa capacité n'a encore été gravé : gardez de la marge."
 LOCK = "Le disque et la vidéo ne se changent pas pendant que la fenêtre de compilation est ouverte."
 HINT = "Cliquez pour choisir le disque et la qualité de la vidéo."
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 #: Widths to give the window, from one that it cannot have to a wide screen.
 WIDTHS = (300, 700, 760, 800, 850, 900, 950, 1000, 1100, 1280, 1400, 1920)
 
@@ -1099,7 +1099,7 @@ class TestLock:
             dialog.reject()
             assert gauge_of(window).isEnabled()
 
-    @pytest.mark.parametrize("language_code", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("language_code", ["en", "de", "es", "it", "pl"])
     def test_the_reason_is_told_in_the_language_of_the_interface(
         self, window: MainWindow, language: None, language_code: str
     ) -> None:

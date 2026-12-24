@@ -502,7 +502,7 @@ class TestMacBundle:
         information = build_app.bundle_information("1.0")
         assert information["CFBundleDevelopmentRegion"] == "en"
         assert information["CFBundleLocalizations"] == list(i18n.available_languages())
-        assert set(information["CFBundleLocalizations"]) == {"de", "en", "es", "fr", "it"}
+        assert set(information["CFBundleLocalizations"]) == {"de", "en", "es", "fr", "it", "pl"}
 
     def test_the_bundle_declares_the_project_and_template_files_and_opens_them(self) -> None:
         information = build_app.bundle_information("1.0")

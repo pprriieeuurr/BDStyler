@@ -139,8 +139,8 @@ def test_the_footer_holds_only_the_buttons_that_end_the_dialog(
         assert dialog.footer.isAncestorOf(button)
 
 
-def test_the_five_languages_are_there() -> None:
-    assert {"fr", "en", "de", "es", "it"} <= set(i18n.available_languages())
+def test_the_six_languages_are_there() -> None:
+    assert {"fr", "en", "de", "es", "it", "pl"} <= set(i18n.available_languages())
 
 
 def test_the_check_finds_a_row_of_buttons_that_needs_more_room(

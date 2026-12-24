@@ -143,8 +143,8 @@ Die **Einstellungen** (**Datei › Einstellungen**) enthalten außerdem:
   **Andere…** nimmt jede Farbe an. **Ansicht › Akzentfarbe** unten im Fenster ändert sie ebenfalls.
 * **Titelleiste des Systems verwenden** (nur Windows): behält die Titelleiste von Windows statt der, die
   BDStyler zeichnet. Das gilt ab dem nächsten Start von BDStyler.
-* **Sprache der Oberfläche**: **Automatisch (Systemsprache)**, Englisch, Französisch, Deutsch, Spanisch
-  oder Italienisch. Die neue Sprache gilt ab dem nächsten Start von BDStyler.
+* **Sprache der Oberfläche**: **Automatisch (Systemsprache)**, Englisch, Französisch, Deutsch, Spanisch,
+  Italienisch oder Polnisch. Die neue Sprache gilt ab dem nächsten Start von BDStyler.
 
 ## Aktualisieren und deinstallieren
 

@@ -13,7 +13,7 @@ from bdstyler import i18n
 from bdstyler.core.disc_choices import NORMALIZE_LOUDNESS
 from bdstyler.gui.loudness_box import LoudnessBox
 
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 
 
 def shown(qapp: QApplication, box: LoudnessBox) -> LoudnessBox:

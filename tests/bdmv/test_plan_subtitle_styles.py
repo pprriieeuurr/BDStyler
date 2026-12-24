@@ -313,7 +313,7 @@ class TestTheNoteOfTracksThatKeepThem:
         self, sample_project: Project, files: dict[str, Path], language: None
     ) -> None:
         film(sample_project, files)
-        for code in ("en", "de", "es", "it"):
+        for code in ("en", "de", "es", "it", "pl"):
             i18n.install(code)
             (note,) = said(compile_project(sample_project), SUBTITLE_STYLES_EXPERIMENTAL)
             assert "garde les styles" not in note.message, code

@@ -154,7 +154,7 @@ class TestTheCheckBox:
             assert word in text, word
         assert "Seules les pistes ASS et SSA" in text
 
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_they_are_said_in_the_language_of_the_interface(
         self, make_panel: Panel, name: str, language: None
     ) -> None:
@@ -439,7 +439,7 @@ class TestTheChoiceFollowsItsTrack:
         assert check(panel).isChecked()
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 @pytest.mark.parametrize("row", [COPIED, ASS_FILE])
 def test_the_check_box_does_not_widen_the_panel_at_its_narrowest(
     make_panel: Panel, qapp: QApplication, name: str, row: int, language: None

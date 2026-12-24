@@ -422,6 +422,7 @@ FORCED_TRANSLATED = {
     "de": ("erzwungene Kopie", "erzwungene Kopie (auf eigenes Risiko)"),
     "es": ("copia forzada", "copia forzada (por tu cuenta y riesgo)"),
     "it": ("copia forzata", "copia forzata (a proprio rischio)"),
+    "pl": ("wymuszona kopia", "wymuszona kopia (na własne ryzyko)"),
 }
 #: ... and of a forced copy that the disc cannot take: the label, and the end of the line.
 FORCED_IMPOSSIBLE_TRANSLATED = {
@@ -429,12 +430,14 @@ FORCED_IMPOSSIBLE_TRANSLATED = {
     "de": ("erzwungene Kopie unmöglich", "erzwungene Kopie unmöglich: "),
     "es": ("copia forzada imposible", "copia forzada imposible: "),
     "it": ("copia forzata impossibile", "copia forzata impossibile: "),
+    "pl": ("wymuszona kopia niemożliwa", "wymuszona kopia niemożliwa: "),
 }
 STOPS_TRANSLATED = {
     "en": "(the compilation will stop)",
     "de": "(die Kompilierung bricht ab)",
     "es": "(la compilación se detendrá)",
     "it": "(la compilazione si fermerà)",
+    "pl": "(kompilacja zostanie przerwana)",
 }
 
 
@@ -494,6 +497,12 @@ TRANSLATED = {
         "permette (sperimentale)",
         "Deinterlacciamento: nessuno: i campi della sorgente interlacciata vengono copiati "
         "così come sono (sperimentale)",
+    ),
+    "pl": (
+        "kopiowane bez ponownego kodowania (1920×1080 z przeplotem przy 25 fps), jeśli "
+        "sprawdzenie na to pozwoli (eksperymentalnie)",
+        "Usuwanie przeplotu: brak: pola źródła z przeplotem są kopiowane bez zmian "
+        "(eksperymentalnie)",
     ),
 }
 

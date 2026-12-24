@@ -330,6 +330,12 @@ class TestConvertedTracks:
                 ("SPERIMENTALE", "mai provato su un lettore"),
                 "le tracce a immagine (DVD, DVB) vengono convertite in PGS (sperimentale)",
             ),
+            (
+                "pl",
+                "3 · przekonwertowana",
+                ("EKSPERYMENTALNE", "nigdy niewypróbowane na odtwarzaczu"),
+                "ścieżki graficzne (DVD, DVB) są konwertowane na PGS (eksperymentalne)",
+            ),
         ],
     )
     def test_it_is_said_in_the_language_of_the_interface(

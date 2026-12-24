@@ -161,7 +161,7 @@ class TestTheCheckBox:
         assert "sous-titres sont coupés" in text and "ne commande pas" in text
         assert "garde ses propres indicateurs" in text  # a copied track
 
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_they_are_said_in_the_language_of_the_interface(
         self, make_panel: Panel, name: str, language: None
     ) -> None:
@@ -380,7 +380,7 @@ class TestTheFlagFollowsItsTrack:
         assert check(panel).isChecked()
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 @pytest.mark.parametrize("row", [COPIED, TEXT])
 def test_the_check_box_does_not_widen_the_panel_at_its_narrowest(
     make_panel: Panel, qapp: QApplication, name: str, row: int, language: None

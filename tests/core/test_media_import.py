@@ -502,7 +502,7 @@ class TestTheRateOfTheVideo:
         assert cadence_line(lines) == FROM_25
 
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_line_is_translated(self, name: str) -> None:
         def line() -> str:
             # file, container, video, then the rate
@@ -670,7 +670,7 @@ class TestTheFieldsOfTheVideo:
             )
 
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_lines_are_translated(self, name: str) -> None:
         def three_lines() -> list[str]:
             reports = [
@@ -801,7 +801,7 @@ class TestTheFieldsKeptAsTheyAre:
         assert fields_line(describe_title(title, FPS_25)) is None
 
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_the_lines_are_translated(self, name: str) -> None:
         def lines() -> list[str]:
             kept = report_of(native_media(), FPS_25, deinterlace=Deinterlace.FIELDS)

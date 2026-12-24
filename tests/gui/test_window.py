@@ -75,7 +75,7 @@ from bdstyler.models import (
     VideoStreamInfo,
 )
 
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 #: The commands of a click on a title or a menu of the panel on the left, and the buttons of the
 #: panels: they have no control of the window that holds their action.
 PANELS = {
@@ -947,7 +947,7 @@ class TestPanels:
 
         assert badges(0) > 50 and badges(1) == 0
 
-    @pytest.mark.parametrize("language", ["fr", "en", "de", "es", "it"])
+    @pytest.mark.parametrize("language", ["fr", "en", "de", "es", "it", "pl"])
     def test_the_default_name_of_the_main_menu_fits_under_its_card_at_every_width(
         self, qapp: QApplication, sample_project: Project, language: str, wider_font: None
     ) -> None:
@@ -1944,7 +1944,7 @@ class TestLayout:
         screen = window.screen().availableGeometry()
         assert screen.contains(window.frameGeometry()), window.frameGeometry()
 
-    @pytest.mark.parametrize("language", ["fr", "de", "es", "it"])
+    @pytest.mark.parametrize("language", ["fr", "de", "es", "it", "pl"])
     def test_the_first_window_fits_the_screen_in_a_wider_font(
         self, wider_font: None, language: str
     ) -> None:

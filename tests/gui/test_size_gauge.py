@@ -644,7 +644,7 @@ class TestGeometry:
     def test_the_longest_text_fits_in_the_compact_gauge(
         self, levels: dict[UsageLevel, DiscUsage], language: None
     ) -> None:
-        for each_language in ("fr", "en", "de", "es", "it"):
+        for each_language in ("fr", "en", "de", "es", "it", "pl"):
             i18n.install(each_language)
             gauge = SizeGauge()
             row = self.hosted(gauge)
@@ -855,7 +855,7 @@ class TestPainting:
 
 
 class TestLanguages:
-    @pytest.mark.parametrize("language_", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("language_", ["en", "de", "es", "it", "pl"])
     def test_every_text_is_translated(
         self, levels: dict[UsageLevel, DiscUsage], language: None, language_: str
     ) -> None:
@@ -902,6 +902,7 @@ class TestLanguages:
             "de": "≤ 4,4 GB / BD-25",
             "es": "≤ 4,4 GB / BD-25",
             "it": "≤ 4,4 GB / BD-25",
+            "pl": "≤ 4,4 GB / BD-25",
         }.items():
             i18n.install(each_language)
             gauge = SizeGauge()

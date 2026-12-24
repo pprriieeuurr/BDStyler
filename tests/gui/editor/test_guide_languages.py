@@ -54,6 +54,11 @@ TEXTS = {
         ("Cancella g&uide", "Rimuovi tutte le guide del menu mostrato"),
         ("Aggiungi guida", "Sposta guida", "Elimina guida", "Cancella guide"),
     ),
+    "pl": (
+        ("&Linijki i prowadnice", "Pokaż linijki; wyciągnij prowadnicę z linijki"),
+        ("Wyczyść p&rowadnice", "Usuń wszystkie prowadnice z wyświetlanego menu"),
+        ("Dodaj prowadnicę", "Przesuń prowadnicę", "Usuń prowadnicę", "Wyczyść prowadnice"),
+    ),
 }
 #: The list of view options and the search say "Rulers and guides", without the access key.
 RULERS_NAME = {
@@ -62,6 +67,7 @@ RULERS_NAME = {
     "de": "Lineale und Hilfslinien",
     "es": "Reglas y guías",
     "it": "Righelli e guide",
+    "pl": "Linijki i prowadnice",
 }
 CLEAR_NAME = {
     "fr": "Effacer les repères",
@@ -69,6 +75,7 @@ CLEAR_NAME = {
     "de": "Hilfslinien löschen",
     "es": "Borrar guías",
     "it": "Cancella guide",
+    "pl": "Wyczyść prowadnice",
 }
 LANGUAGES = pytest.mark.parametrize("lang", list(TEXTS))
 

@@ -144,8 +144,8 @@ Le **Preferenze** (**File › Preferenze**) contengono anche:
   principale**, in basso nella finestra.
 * **Usa la barra del titolo del sistema** (solo su Windows): mantiene la barra del titolo di Windows al
   posto di quella che disegna BDStyler. Si applica dal successivo avvio di BDStyler.
-* **Lingua dell'interfaccia**: **Automatica (lingua del sistema)**, inglese, francese, tedesco, spagnolo o
-  italiano. La nuova lingua si applica al successivo avvio di BDStyler.
+* **Lingua dell'interfaccia**: **Automatica (lingua del sistema)**, inglese, francese, tedesco, spagnolo,
+  italiano o polacco. La nuova lingua si applica al successivo avvio di BDStyler.
 
 ## Aggiornare e disinstallare
 

@@ -291,7 +291,14 @@ def test_the_field_holds_its_timecode_at_the_narrowest_width_of_the_panel(
 # What the group says of itself
 # --------------------------------------------------------------------------- #
 #: What the note says of the picture, in each language, of the way a disc is tried: a player.
-PLAYER = {"fr": "platine", "en": "player", "de": "Player", "es": "reproductor", "it": "lettore"}
+PLAYER = {
+    "fr": "platine",
+    "en": "player",
+    "de": "Player",
+    "es": "reproductor",
+    "it": "lettore",
+    "pl": "odtwarzacz",
+}
 
 
 def notes_in(language: str, doc: ProjectDocument, button: Button) -> dict[str, object]:

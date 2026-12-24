@@ -471,7 +471,7 @@ class TestTheLanguageOfTheLabels:
     made the pages: the pages are the same in another language, and they are not out of date.
     """
 
-    LANGUAGES = ("fr", "en", "de", "es", "it")
+    LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 
     @pytest.mark.usefixtures("language")
     @pytest.mark.parametrize("made_in", LANGUAGES)

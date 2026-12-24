@@ -213,7 +213,7 @@ class TestTheNoteOfAForcedTrack:
 
     def test_it_is_translated(self, sample_project: Project, srt: Path, language: None) -> None:
         film(sample_project, srt, (True, False, False, False))
-        for code in ("en", "de", "es", "it"):
+        for code in ("en", "de", "es", "it", "pl"):
             i18n.install(code)
             (note,) = said(compile_project(sample_project), SUBTITLE_FORCED_EXPERIMENTAL)
             assert "expérimental" not in note.message, code

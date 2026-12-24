@@ -301,7 +301,7 @@ class TestWhatALabelMayShow:
         assert label_matches(self.title(" Le  duel\n final"), 1, "Le duel final")
 
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("language_name", ["fr", "en", "de", "es", "it"])
+    @pytest.mark.parametrize("language_name", ["fr", "en", "de", "es", "it", "pl"])
     def test_a_chapter_without_a_name_in_any_language(self, language_name: str) -> None:
         title = self.title("", "")
         assert i18n.install(language_name) == language_name

@@ -269,6 +269,7 @@ class TestLanguages:
         "de": "Raster&weite",
         "es": "&Paso de la cuadrícula",
         "it": "&Passo della griglia",
+        "pl": "&Krok siatki",
     }
     TIPS = {
         "fr": "Écart des lignes de la grille et pas du magnétisme, en pixels du menu",
@@ -278,6 +279,7 @@ class TestLanguages:
             "Separación de las líneas de la cuadrícula y paso del magnetismo, en píxeles del menú"
         ),
         "it": "Distanza delle linee della griglia e passo del magnetismo, in pixel del menu",
+        "pl": "Odstęp linii siatki i krok przyciągania, w pikselach menu",
     }
 
     @pytest.mark.parametrize("language", list(NAMES))

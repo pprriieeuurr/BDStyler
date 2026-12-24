@@ -324,6 +324,7 @@ class TestTheConvertedWarning:
             ("de", "experimentell", "noch nie auf einem Player ausprobiert"),
             ("es", "experimental", "nunca probado en un reproductor"),
             ("it", "sperimentale", "mai provato su un lettore"),
+            ("pl", "eksperymentaln", "nigdy niewypróbowana na odtwarzaczu"),
         ],
     )
     @pytest.mark.parametrize("numbers", [[2], [1, 2]])

@@ -262,7 +262,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
 * **Errors are told, and nothing is sent**: an unexpected error shows a dialog with the details to copy
   into a report instead of passing in silence, and BDStyler keeps a journal of what it did
   ([Getting help](#getting-help)).
-* **Interface in English, French, German, Spanish and Italian**: the system language by default (English
+* **Interface in English, French, German, Spanish, Italian and Polish**: the system language by default (English
   for any other language), changeable in the Preferences.
 * **Standalone application** for Windows, macOS and Linux, built with PyInstaller, that checks itself.
 
@@ -633,8 +633,8 @@ New language: copy `bdstyler.pot` to `<code>.po` (for example `pt.po`), fill in 
 `Plural-Forms`, translate, then give the language its name in `_AUTONYMS` (`src/bdstyler/i18n.py`) and its
 place in the installers (`packaging/`). The test suite fails while a catalog is incomplete or behind the
 code; tests also walk through the interface in each language looking for text left in French, and check
-that the access keys of each menu differ. The German, Spanish and Italian catalogs were drafted with an AI
-assistant and still await a review by native speakers: corrections are welcome.
+that the access keys of each menu differ. The German, Spanish, Italian and Polish catalogs were drafted with
+an AI assistant and still await a review by native speakers: corrections are welcome.
 
 ## Documentation
 

@@ -729,7 +729,7 @@ def test_the_groups_of_a_duplicated_menu_are_those_of_a_duplicated_selection(
 # --------------------------------------------------------------------------- #
 # The choices of a title: the list of the panel and the one of the phone are one table
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("language_name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("language_name", ["fr", "en", "de", "es", "it", "pl"])
 def test_the_deinterlacing_list_of_the_panel_is_the_one_of_the_phone(
     qapp: QApplication, editor: ModuleType, language_name: str, language: None
 ) -> None:
@@ -756,7 +756,7 @@ def test_the_choice_made_on_the_phone_is_the_one_the_panel_shows(
     )
 
 
-@pytest.mark.parametrize("language_name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("language_name", ["fr", "en", "de", "es", "it", "pl"])
 def test_the_lists_of_the_look_of_a_track_are_the_ones_of_the_phone(
     qapp: QApplication, editor: ModuleType, language_name: str, language: None
 ) -> None:
@@ -1144,7 +1144,7 @@ def test_every_switch_of_the_disc_is_offered_and_accepted_by_the_phone(
         assert getattr(session.project.disc, toggle.field) is toggle.value(each["key"])
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 def test_the_switch_of_the_phone_says_what_the_box_of_the_dialog_says(
     qapp: QApplication, editor: ModuleType, language: None, name: str
 ) -> None:
@@ -1161,7 +1161,7 @@ def test_the_switch_of_the_phone_says_what_the_box_of_the_dialog_says(
     )
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 def test_the_box_switch_of_the_phone_says_what_the_box_of_the_dialog_says(
     qapp: QApplication, editor: ModuleType, language: None, name: str
 ) -> None:
@@ -1193,7 +1193,7 @@ def test_every_field_of_the_disc_is_offered_by_the_phone_or_kept_by_it(editor: M
     assert fields <= set(editor.Editor.new("movie").state()["disc"])  # the screen reads each
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 def test_the_font_chosen_on_the_desktop_is_kept_by_the_phone_and_reported_as_missing_there(
     editor: ModuleType, sample_project: Project, language: None, name: str
 ) -> None:
@@ -1285,7 +1285,7 @@ def test_the_loudness_is_set_on_the_phone_as_on_the_desktop(
     assert session.project == doc.project
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 @pytest.mark.parametrize("video_format", list(VideoFormat), ids=lambda each: each.name)
 def test_the_rates_of_the_phone_are_the_list_of_the_dialog(
     qapp: QApplication, editor: ModuleType, language: None, name: str, video_format: VideoFormat

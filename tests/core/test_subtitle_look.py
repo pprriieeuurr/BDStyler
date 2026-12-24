@@ -118,7 +118,7 @@ class TestTheOutline:
         }
 
     def test_the_hints_say_the_share_of_the_height_of_the_letters(self, language: None) -> None:
-        for name in ("fr", "en", "de", "es", "it"):
+        for name in ("fr", "en", "de", "es", "it", "pl"):
             i18n.install(name)
             for option in SUBTITLE_OUTLINE.options:
                 (share,) = re.findall(r"1/(\d+)", option.tooltip)
@@ -213,7 +213,7 @@ class TestTheMargin:
     def test_the_hints_say_the_share_of_the_height_and_the_pixels_of_a_1080_picture(
         self, language: None
     ) -> None:
-        for name in ("fr", "en", "de", "es", "it"):
+        for name in ("fr", "en", "de", "es", "it", "pl"):
             i18n.install(name)
             for option in SUBTITLE_MARGIN.options:
                 pixels = subtitle_look.MARGINS[option.value]  # type: ignore[index]
@@ -235,6 +235,7 @@ class TestTheMargin:
             "de": "Standardschrift",
             "es": "fuente predeterminada",
             "it": "carattere predefinito",
+            "pl": "domyślnej czcionce",
         }
         for name, words in said.items():
             i18n.install(name)
@@ -407,7 +408,7 @@ class TestTheBox:
     def test_the_hint_says_the_opacity_and_the_padding_of_the_renderers(
         self, language: None
     ) -> None:
-        for name in ("fr", "en", "de", "es", "it"):
+        for name in ("fr", "en", "de", "es", "it", "pl"):
             i18n.install(name)
             hint = SUBTITLE_BOX.tooltip
             numbers = sorted(int(number) for number in re.findall(r"(\d+)[ \u00a0]?%", hint))

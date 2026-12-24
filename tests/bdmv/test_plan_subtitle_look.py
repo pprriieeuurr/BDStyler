@@ -150,6 +150,7 @@ class TestTheWarning:
             ("de", "experimentell", "noch nie auf einem Player ausprobiert"),
             ("es", "experimental", "nunca probado en un reproductor"),
             ("it", "sperimentale", "mai provato su un lettore"),
+            ("pl", "eksperymentaln", "nigdy niewypróbowane na odtwarzaczu"),
         ],
     )
     def test_the_sentence_says_experimental_and_that_no_player_was_tried(
@@ -385,6 +386,7 @@ class TestTheNoteOnItsOwn:
             ("de", "unverändert kopierte PGS-Spur"),
             ("es", "copiada tal cual"),
             ("it", "copiata così com'è"),
+            ("pl", "PGS przenoszona bez zmian"),
         ],
     )
     def test_it_is_translated(self, language: None, name: str, said: str) -> None:

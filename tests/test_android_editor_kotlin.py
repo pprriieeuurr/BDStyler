@@ -50,7 +50,7 @@ from bdstyler.models.base import BLUR_OFFERED, OUTLINE_OFFERED, SHADOW_OFFSET_OF
 ANDROID = Path(__file__).resolve().parents[1] / "android" / "app" / "src" / "main"
 KOTLIN = ANDROID / "kotlin" / "fr" / "pprriieeuurr" / "bdstyler"
 RESOURCES = ANDROID / "res"
-LANGUAGES = ("values-fr", "values-de", "values-es", "values-it")
+LANGUAGES = ("values-fr", "values-de", "values-es", "values-it", "values-pl")
 
 
 def code(text: str) -> str:
@@ -2577,6 +2577,7 @@ def test_the_loudness_texts_say_the_level_of_the_core_and_that_it_is_not_tried_o
         "values-de": "noch nicht auf einem Player ausprobiert",
         "values-es": "aún no probado en un reproductor",
         "values-it": "non ancora provato su un lettore",
+        "values-pl": "jeszcze nie na odtwarzaczu",
     }[folder]
     assert needle in hint
 
@@ -2618,6 +2619,7 @@ def test_the_box_texts_say_experimental_and_that_no_player_was_tried(folder: str
         "values-de": "experimentell",
         "values-es": "experimental",
         "values-it": "sperimentale",
+        "values-pl": "eksperymentaln",
     }[folder]
     tried = {
         "values": "never tried on a player",
@@ -2625,10 +2627,12 @@ def test_the_box_texts_say_experimental_and_that_no_player_was_tried(folder: str
         "values-de": "noch nie auf einem Player ausprobiert",
         "values-es": "nunca probado en un reproductor",
         "values-it": "mai provato su un lettore",
+        "values-pl": "nigdy niewypróbowane na odtwarzaczu",
     }[folder]
     assert said in label.lower() and said in hint.lower()
     assert tried in hint
-    assert "60 %" in hint  # the opacity of the renderers
+    # the opacity of the renderers, written without a space in Polish
+    assert ("60%" if folder == "values-pl" else "60 %") in hint
     assert "{" not in label + hint
     if folder != "values-fr":  # no French left in a language that is not French
         assert not re.search(r"[çâêîôûëïÿœæ]| :", label + hint)
@@ -2944,24 +2948,26 @@ def test_each_language_has_every_text_with_the_same_values(language: str) -> Non
             assert placeholders(value) == placeholders(english[name][-1]), f"{language}: {name}"
 
 
-#: The words of the effects, those of the desktop application and of the user guide: in
-#: English, French, German, Spanish and Italian.
+#: The words of the effects, those of the desktop application (and of the user guide, which
+#: is not in Polish): in English, French, German, Spanish, Italian and Polish.
 LABELS = {
-    "property_outline": ("Outline", "Contour", "Kontur", "Contorno", "Contorno"),
+    "property_outline": ("Outline", "Contour", "Kontur", "Contorno", "Contorno", "Kontur"),
     "property_outline_width": (
         "Outline thickness",
         "Épaisseur du contour",
         "Konturstärke",
         "Grosor del contorno",
         "Spessore del contorno",
+        "Grubość konturu",
     ),
-    "property_shadow": ("Shadow", "Ombre", "Schatten", "Sombra", "Ombra"),
+    "property_shadow": ("Shadow", "Ombre", "Schatten", "Sombra", "Ombra", "Cień"),
     "property_shadow_color": (
         "Shadow color",
         "Couleur de l’ombre",
         "Schattenfarbe",
         "Color de la sombra",
         "Colore dell’ombra",
+        "Kolor cienia",
     ),
     "property_shadow_dx": (
         "Horizontal offset",
@@ -2969,6 +2975,7 @@ LABELS = {
         "Horizontaler Versatz",
         "Desplazamiento X",
         "Scostamento X",
+        "Przesunięcie w poziomie",
     ),
     "property_shadow_dy": (
         "Vertical offset",
@@ -2976,17 +2983,26 @@ LABELS = {
         "Vertikaler Versatz",
         "Desplazamiento Y",
         "Scostamento Y",
+        "Przesunięcie w pionie",
     ),
-    "property_blur": ("Blur", "Flou", "Unschärfe", "Desenfoque", "Sfocatura"),
-    "property_opacity": ("Opacity", "Opacité", "Deckkraft", "Opacidad", "Opacità"),
-    "property_rotation": ("Rotation", "Rotation", "Drehung", "Rotación", "Rotazione"),
-    "property_gradient": ("Gradient", "Dégradé", "Farbverlauf", "Degradado", "Sfumatura"),
+    "property_blur": ("Blur", "Flou", "Unschärfe", "Desenfoque", "Sfocatura", "Rozmycie"),
+    "property_opacity": ("Opacity", "Opacité", "Deckkraft", "Opacidad", "Opacità", "Krycie"),
+    "property_rotation": ("Rotation", "Rotation", "Drehung", "Rotación", "Rotazione", "Obrót"),
+    "property_gradient": (
+        "Gradient",
+        "Dégradé",
+        "Farbverlauf",
+        "Degradado",
+        "Sfumatura",
+        "Gradient",
+    ),
     "property_gradient_color": (
         "End color",
         "Couleur de fin",
         "Endfarbe",
         "Color final",
         "Colore finale",
+        "Kolor końcowy",
     ),
     "property_gradient_angle": (
         "Gradient angle",
@@ -2994,6 +3010,7 @@ LABELS = {
         "Verlaufswinkel",
         "Ángulo del degradado",
         "Angolo della sfumatura",
+        "Kąt gradientu",
     ),
 }
 
@@ -3150,6 +3167,7 @@ def test_the_button_of_the_chapter_menu_is_in_the_chapters_of_the_phone_and_the_
         ("values-de", "Player"),
         ("values-es", "reproductor"),
         ("values-it", "lettore"),
+        ("values-pl", "odtwarzacz"),
     ],
 )
 def test_the_texts_of_the_chapter_menu_are_there_in_every_language(

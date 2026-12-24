@@ -39,8 +39,8 @@ SMALL = QRect(0, 0, 1024, 536)
 #: A 1920x1080 screen at 100 %.
 LARGE = QRect(0, 0, 1920, 1040)
 
-#: The language and the size of the text (in points) that each test is run with: the five
-#: languages at the usual size, and the one whose texts are the longest at a size larger by a
+#: The language and the size of the text (in points) that each test is run with: each language
+#: at the usual size, and the one whose texts are the longest at a size larger by a
 #: quarter.
 LOOKS = [
     pytest.param("fr", 9.0, id="fr"),
@@ -48,6 +48,7 @@ LOOKS = [
     pytest.param("de", 9.0, id="de"),
     pytest.param("es", 9.0, id="es"),
     pytest.param("it", 9.0, id="it"),
+    pytest.param("pl", 9.0, id="pl"),
     pytest.param("de", 11.25, id="de-large-text"),
 ]
 

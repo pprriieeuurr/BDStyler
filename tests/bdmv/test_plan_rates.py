@@ -310,6 +310,7 @@ class TestTheDiscDeclaredAs1080i:
             ("de", "nur teilweise auf einem einzigen Player ausprobiert"),
             ("es", "probado solo en parte en un único reproductor"),
             ("it", "provato solo in parte su un unico lettore"),
+            ("pl", "częściowo wypróbowana tylko na jednym odtwarzaczu"),
         ],
     )
     def test_it_is_said_in_the_language_of_the_interface(

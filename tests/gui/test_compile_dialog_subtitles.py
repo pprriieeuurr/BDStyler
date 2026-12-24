@@ -54,7 +54,7 @@ if TYPE_CHECKING:
 # The sample project cites videos: they must exist to be assessed.
 pytestmark = pytest.mark.usefixtures("sample_media")
 
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 #: The four lists of the group: the setting of the table, the combo of the group and the label.
 LISTS = [
     (SUBTITLE_SIZE, "size_combo", "Taille :"),
@@ -445,6 +445,7 @@ class TestTheBoxBehindTheText:
             "de": "experimentell",
             "es": "experimental",
             "it": "sperimentale",
+            "pl": "eksperymentaln",
         }[name]
         assert box.text() == SUBTITLE_BOX.name and said in box.text()
         assert said in box.toolTip().lower()

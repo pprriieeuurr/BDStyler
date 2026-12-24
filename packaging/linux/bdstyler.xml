@@ -9,6 +9,7 @@
     <comment xml:lang="es">Proyecto de BDStyler</comment>
     <comment xml:lang="fr">Projet BDStyler</comment>
     <comment xml:lang="it">Progetto BDStyler</comment>
+    <comment xml:lang="pl">Projekt BDStyler</comment>
     <sub-class-of type="application/json"/>
     <glob pattern="*.bdstyler"/>
     <icon name="bdstyler"/>
@@ -19,6 +20,7 @@
     <comment xml:lang="es">Plantilla de BDStyler</comment>
     <comment xml:lang="fr">Modèle BDStyler</comment>
     <comment xml:lang="it">Modello BDStyler</comment>
+    <comment xml:lang="pl">Szablon BDStyler</comment>
     <sub-class-of type="application/zip"/>
     <glob pattern="*.bdtemplate"/>
     <icon name="bdstyler"/>

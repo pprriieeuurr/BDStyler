@@ -16,7 +16,7 @@ from bdstyler.core.disc_choices import DISC_TOGGLES, NORMALIZE_LOUDNESS, SUBTITL
 from bdstyler.gui.loudness_box import LoudnessBox
 from bdstyler.gui.toggle_box import ToggleBox
 
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 TOGGLES = pytest.mark.parametrize("toggle", DISC_TOGGLES, ids=lambda each: each.field)
 
 

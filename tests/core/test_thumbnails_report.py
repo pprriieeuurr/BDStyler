@@ -128,7 +128,7 @@ class TestTheLogLine:
         assert batch.extracted == extracted
         assert batch.log_line() == line
 
-    @pytest.mark.parametrize("code", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("code", ["en", "de", "es", "it", "pl"])
     def test_it_is_translated(self, code: str, language: None) -> None:
         batch = ThumbnailBatch(frames={("m", "a"): Frame(2, 1, bytes(8))}, kept=2)
         french = batch.log_line()
@@ -142,6 +142,7 @@ class TestTheLogLine:
         [
             ("es", "1 extraída, 1 conservada", "2 extraídas, 2 conservadas"),
             ("it", "1 estratta, 1 mantenuta", "2 estratte, 2 mantenute"),
+            ("pl", "1 wyodrębniona, 1 pozostawiona", "2 wyodrębnione, 2 pozostawione"),
         ],
     )
     def test_the_words_agree_with_the_numbers(

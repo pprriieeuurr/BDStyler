@@ -140,8 +140,8 @@ Las **Preferencias** (**Archivo › Preferencias**) contienen además:
   **Otro…** acepta cualquier otro. **Ver › Color principal**, abajo en la ventana, también lo cambia.
 * **Usar la barra de título del sistema** (solo en Windows): conserva la barra de título de Windows en
   lugar de la que dibuja BDStyler. Se aplica la próxima vez que inicies BDStyler.
-* **Idioma de la interfaz**: **Automático (idioma del sistema)**, inglés, francés, alemán, español o
-  italiano. El nuevo idioma se aplica la próxima vez que inicies BDStyler.
+* **Idioma de la interfaz**: **Automático (idioma del sistema)**, inglés, francés, alemán, español,
+  italiano o polaco. El nuevo idioma se aplica la próxima vez que inicies BDStyler.
 
 ## Actualizar y desinstalar
 

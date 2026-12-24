@@ -280,7 +280,7 @@ class TestGenerating:
         assert "3 pages" in message and keys in message
 
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("code", ["fr", "en", "de", "es", "it"])
+    @pytest.mark.parametrize("code", ["fr", "en", "de", "es", "it", "pl"])
     def test_that_page_is_named_before_the_place_where_the_status_bar_cuts(
         self, make_window: Callable[..., Window], code: str
     ) -> None:

@@ -20,7 +20,7 @@ from bdstyler.gui.subtitle_look_box import SubtitleLookBox
 from bdstyler.i18n import tr
 from bdstyler.models import DiscSettings
 
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 MACHINE = ["Liberation Sans", "Arial", "DejaVu Sans", "Zapfino"]
 #: A family that is not on the machine of the tests.
 MISSING = "Garamond Premier Pro"
@@ -131,7 +131,7 @@ class TestAFamilyThatTheMachineLacks:
             text = choice.combo.itemText(0)
             assert text.startswith(MISSING) and "{" not in text
             texts.add(text)
-        assert len(texts) == 5
+        assert len(texts) == 6
 
     def test_spaces_around_the_family_are_not_part_of_it(self) -> None:
         choice = FontChoice(f"  {MISSING}  ", MACHINE)

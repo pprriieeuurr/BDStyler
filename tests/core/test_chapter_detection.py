@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 TitleFactory = Callable[..., Title]
 
 #: The languages that have a catalog, and the ones where the words of French must be gone.
-LANGUAGES = ["en", "de", "es", "it"]
+LANGUAGES = ["en", "de", "es", "it", "pl"]
 NO_AUDIO = "Ce fichier n'a pas de piste audio : la détection des silences est impossible."
 
 

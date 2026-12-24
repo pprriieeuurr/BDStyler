@@ -138,6 +138,7 @@ class TestTheLists:
             ("de", ["Wie die Disc", "Weiß", "Gelb"]),
             ("es", ["Como el disco", "Blancos", "Amarillos"]),
             ("it", ["Come il disco", "Bianchi", "Gialli"]),
+            ("pl", ["Jak dla płyty", "Biały", "Żółty"]),
         ],
     )
     def test_the_names_follow_the_language_of_the_interface(
@@ -173,6 +174,7 @@ class TestTheSummary:
             ("de", "gelb, groß"),
             ("es", "amarilla, grande"),
             ("it", "gialla, grande"),
+            ("pl", "żółte, duże"),
         ],
     )
     def test_it_is_translated(self, language: None, name: str, said: str) -> None:

@@ -71,6 +71,7 @@ _AUTONYMS = {
     "es": "Español",
     "fr": "Français",
     "it": "Italiano",
+    "pl": "Polski",
 }
 #: Marking functions and role of their literal arguments (read by ``tools/i18n.py``).
 MARKERS: dict[str, tuple[str, ...]] = {

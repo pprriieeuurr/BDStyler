@@ -115,12 +115,12 @@ class TestTheNote:
 
     def test_the_note_is_translated(self, language: None) -> None:
         notes = {}
-        for name in ("fr", "en", "de", "es", "it"):
+        for name in ("fr", "en", "de", "es", "it", "pl"):
             i18n.install(name)
             note = font_note(MISSING, True, Machine())
             assert note is not None and MISSING in note and "{" not in note
             notes[name] = note
-        assert len(set(notes.values())) == 5
+        assert len(set(notes.values())) == 6
         assert "not installed" in notes["en"]
 
     def test_the_family_is_judged_as_the_style_will_use_it(self) -> None:

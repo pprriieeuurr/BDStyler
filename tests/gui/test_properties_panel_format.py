@@ -22,7 +22,7 @@ from bdstyler.models import MenuResolution, Project, VideoFormat
 if TYPE_CHECKING:
     from conftest import MenuSizeRow
 
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 MATCHING = {
     VideoFormat.HD_1080: "1920 × 1080 (celle du disque)",
     VideoFormat.HD_720: "1280 × 720 (celle du disque)",

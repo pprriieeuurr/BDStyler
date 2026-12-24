@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 # The sample project cites videos: they must exist to be assessed.
 pytestmark = pytest.mark.usefixtures("sample_media")
 
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 #: The ninety minutes of a film, in ms.
 FILM = 5_400_000
 #: What the checks say of an AC-3 sound that would be copied and is encoded again.

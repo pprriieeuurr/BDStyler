@@ -183,7 +183,7 @@ class TestWhenTheyAreNot:
 
 
 @pytest.mark.usefixtures("language")
-@pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
 def test_the_lines_are_translated(name: str) -> None:
     def lines() -> list[str]:
         built = report(FPS_50, FPS_25)

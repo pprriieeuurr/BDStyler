@@ -113,7 +113,7 @@ class TestPages:
         ]
 
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("code", ["fr", "en", "de", "es", "it"])
+    @pytest.mark.parametrize("code", ["fr", "en", "de", "es", "it", "pl"])
     def test_the_number_comes_first_so_that_a_name_cut_at_its_end_still_tells_the_pages_apart(
         self, code: str
     ) -> None:

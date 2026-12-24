@@ -309,7 +309,7 @@ class TestInTheAssessment:
 
 class TestTranslated:
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("code", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("code", ["en", "de", "es", "it", "pl"])
     def test_every_sentence_is_translated_with_its_fields_filled(
         self, sample_project: Project, tmp_path: Path, code: str
     ) -> None:

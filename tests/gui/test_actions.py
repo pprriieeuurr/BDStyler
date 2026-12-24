@@ -282,6 +282,7 @@ class TestHelpMenu:
             ("es", "es/docs/"),
             ("fr", "fr/docs/"),
             ("it", "it/docs/"),
+            ("pl", "docs/"),  # the site is not in Polish: the English pages
         ],
     )
     def test_the_documentation_opens_in_the_language_of_the_interface(

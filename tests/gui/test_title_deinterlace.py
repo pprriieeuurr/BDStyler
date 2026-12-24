@@ -30,7 +30,7 @@ from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import tr
 from bdstyler.models import Deinterlace, Project, Title
 
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 MakePanel = Callable[..., TitlePanel]
 Choose = Callable[[TitlePanel, Deinterlace], None]
 

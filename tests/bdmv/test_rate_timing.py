@@ -412,7 +412,7 @@ class TestTheFieldsThatAreBuilt:
 
 class TestTranslated:
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_what_is_said_of_a_title_whose_average_is_not_known_is_said_in_every_language(
         self, name: str
     ) -> None:
@@ -433,7 +433,7 @@ class TestTranslated:
         assert note[1].endswith(translated) and line.endswith(translated)
 
     @pytest.mark.usefixtures("language")
-    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it", "pl"])
     def test_what_is_said_of_a_variable_rate_video_is_said_in_every_language(
         self, name: str, sample_project: Project
     ) -> None:

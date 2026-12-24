@@ -1751,7 +1751,7 @@ def test_the_sound_is_asked_with_the_language_and_the_check_of_a_track(
     assert track.enabled and film.audio_tracks[1].audio_mode is AudioMode.AUTO
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 def test_the_sounds_offered_are_the_words_of_the_desktop_panel(
     editor: ModuleType, sample_project: Project, name: str, language: None
 ) -> None:
@@ -1897,7 +1897,7 @@ def test_a_box_that_is_not_on_or_off_is_refused(editor: ModuleType, value: str) 
 def test_the_box_options_are_the_words_of_the_desktop_box_in_each_language(
     editor: ModuleType, language: None
 ) -> None:
-    for name in ("fr", "en", "de", "es", "it"):
+    for name in ("fr", "en", "de", "es", "it", "pl"):
         i18n.install(name)
         offered = editor.choices()["subtitle_box_options"]
         assert offered == [{"key": key, "name": text} for key, text in SUBTITLE_BOX.options()]
@@ -1946,7 +1946,7 @@ def test_the_loudness_options_are_the_words_of_the_desktop_box_in_each_language(
     editor: ModuleType, language: None
 ) -> None:
     session = editor.Editor.new("movie")
-    for name in ("fr", "en", "de", "es", "it"):
+    for name in ("fr", "en", "de", "es", "it", "pl"):
         i18n.install(name)
         offered = editor.choices()["normalize_loudness_options"]
         assert offered == [{"key": key, "name": text} for key, text in NORMALIZE_LOUDNESS.options()]
@@ -2458,7 +2458,7 @@ def test_the_choices_of_the_properties_are_those_of_the_model(editor: ModuleType
         session.apply("align_element", {**where, "mode": alignment["key"]})
 
 
-@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it"])
+@pytest.mark.parametrize("name", ["fr", "en", "de", "es", "it", "pl"])
 def test_the_deinterlacing_is_offered_in_the_order_and_the_words_of_the_desktop_table(
     editor: ModuleType, name: str, language: None
 ) -> None:

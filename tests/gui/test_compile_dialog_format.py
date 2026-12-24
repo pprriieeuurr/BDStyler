@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 # The sample project cites videos: they must exist to be assessed.
 pytestmark = pytest.mark.usefixtures("sample_media")
 
-LANGUAGES = ("fr", "en", "de", "es", "it")
+LANGUAGES = ("fr", "en", "de", "es", "it", "pl")
 RATES_1080 = ["23.976 i/s", "25 i/s", "29.97 i/s"]
 RATES_720 = ["23.976 i/s", "50 i/s", "59.94 i/s"]
 

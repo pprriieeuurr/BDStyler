@@ -231,6 +231,7 @@ class TestLanguage:
             (["es_MX", "en-US"], "es"),
             (["it-CH"], "it"),
             (["pt-BR", "it-IT"], "it"),  # first system language that has a catalog
+            (["pl-PL", "en-US"], "pl"),
             (["pt-BR"], "en"),  # none: English
         ],
     )
@@ -241,13 +242,14 @@ class TestLanguage:
 
     def test_every_language_has_a_name_of_its_own(self) -> None:
         languages = i18n.available_languages()
-        assert languages == ("de", "en", "es", "fr", "it")
+        assert languages == ("de", "en", "es", "fr", "it", "pl")
         assert [i18n.language_name(language) for language in languages] == [
             "Deutsch",
             "English",
             "Español",
             "Français",
             "Italiano",
+            "Polski",
         ]
 
 
@@ -408,7 +410,7 @@ def test_the_android_application_addresses_the_user_in_the_familiar_register(lan
 # The French sources write a frame rate "i/s" (images par seconde); every translation writes "fps".
 # A catalog that keeps "i/s" (Spanish) or reads it as "B/s" (German: bytes per second) is wrong and
 # passes every other check, since it is translated and its fields are the same.
-@pytest.mark.parametrize("language", ["en", "de", "es", "it"])
+@pytest.mark.parametrize("language", ["en", "de", "es", "it", "pl"])
 def test_a_frame_rate_unit_of_the_sources_is_fps_in_every_catalog(language: str) -> None:
     text = (tool.LOCALE / f"{language}.po").read_text(encoding="utf-8")
     sources = [
@@ -429,7 +431,8 @@ def test_a_frame_rate_unit_of_the_sources_is_fps_in_every_catalog(language: str)
 # The labels of the bar that name a movie of the disc ("… du film {number}/{count} : {name}") say
 # *title* in every translation; one that says "movie" ("Film", "película", "film") reads as another
 # thing in the same sequence of messages.
-TITLE_WORD = {"en": "title", "de": "Titel", "es": "título", "it": "titolo"}
+#: In Polish the word is declined (tytuł, tytułu, tytule…): its stem.
+TITLE_WORD = {"en": "title", "de": "Titel", "es": "título", "it": "titolo", "pl": "tytu"}
 
 
 @pytest.mark.parametrize("language", sorted(TITLE_WORD))

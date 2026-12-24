@@ -36,8 +36,8 @@ all when it fails.
 ## Translating
 
 The interface is written in French in the code and translated by gettext catalogs,
-`src/bdstyler/locale/<language>.po`, which [Poedit](https://poedit.net/) edits. The German, Spanish and
-Italian catalogs were drafted with an AI assistant, and the English one has only been reviewed by its
+`src/bdstyler/locale/<language>.po`, which [Poedit](https://poedit.net/) edits. The German, Spanish,
+Italian and Polish catalogs were drafted with an AI assistant, and the English one has only been reviewed by its
 author: a review by a native speaker is welcome, even a partial one. The [README](README.md#development) says how to
 update and check the catalogs, and how to add a language. Two rules that the tests enforce: every `{…}`
 field of a text is kept as it is, and the access keys (the letter after `&`) differ within each menu and
