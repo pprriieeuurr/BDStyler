@@ -6660,8 +6660,11 @@ msgid "Nom"
 msgstr "Name"
 
 #: bdstyler/gui/chapter_editor.py
-msgid "HH:MM:SS.mmm (vide : après le dernier)"
-msgstr "HH:MM:SS.mmm (leer: nach dem letzten)"
+msgid ""
+"L'instant du nouveau chapitre. Laissez vide pour le placer après le dernier."
+msgstr ""
+"Der Zeitpunkt des neuen Kapitels. Leer lassen, um es nach dem letzten zu "
+"setzen."
 
 #: bdstyler/gui/chapter_editor.py
 msgid "Ajouter"

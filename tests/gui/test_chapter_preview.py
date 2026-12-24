@@ -291,6 +291,21 @@ class TestPlacing:
         assert chapter_times(film) == [0, 4_170, SECOND_CHAPTER]
         assert doc.undo_stack.count() == steps
 
+    def test_the_field_of_the_instant_shows_its_format_whole_and_says_the_rest_in_its_tooltip(
+        self, make_panel: MakePanel, qapp: QApplication
+    ) -> None:
+        """The placeholder said the format and what an empty field does: more than the field
+        shows in the pane of a window, which cut it.
+        """
+        panel = make_panel()
+        panel.resize(380, 900)  # the pane of the modern interface; the classic one is 400 px
+        qapp.processEvents()
+        field = panel.chapters.time_input
+        text_area = field.width() - 2 * 8  # the margins of a field
+        assert field.fontMetrics().horizontalAdvance(field.placeholderText()) <= text_area
+        assert field.placeholderText() == "HH:MM:SS.mmm"
+        assert "vide" in field.toolTip()
+
     def test_add_here_leaves_what_was_typed_alone(self, make_panel: MakePanel, film: Title) -> None:
         editor = make_panel().chapters
         editor.time_input.setText("00:00:40.000")
