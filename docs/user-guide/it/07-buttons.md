@@ -50,7 +50,7 @@ stati**: da uno stato all'altro cambiano i colori, il bordo e l'immagine. Ogni s
   croce: ingrandisci il pulsante per vederla.
 * L'**etichetta** conserva la larghezza che ha in un rettangolo e si mette dove la forma lascia più spazio.
   In una forma che si restringe, come un triangolo, un rombo o una stella, un'etichetta lunga sporge dal
-  contorno, sul menu: fai il pulsante più alto o le lettere più piccole.
+  contorno, sul menu: ingrandisci il pulsante o rimpicciolisci le lettere.
 * **Raggio degli angoli** arrotonda solo gli angoli di un **rettangolo** e di un **fumetto**; è disattivato
   per le altre forme.
 * Per il disco, un pulsante resta tutto il suo **riquadro**, il rettangolo che lo contiene: tieni separati i

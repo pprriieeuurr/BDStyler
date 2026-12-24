@@ -147,8 +147,9 @@ des Menüs.
   es berührt; mit gedrückter **Strg**- oder **Umschalt**taste kommen sie zur Auswahl hinzu. Das Rechteck
   kann auch auf einem [gesperrten](#sichtbar-und-gesperrt) Element beginnen, etwa einem Hintergrundbild
   oder dem Rahmen mancher Vorlagen, und es erfasst keine gesperrten Elemente: **Entf** löscht sie danach also
-  nicht. Die einzige Ausnahme ist ein gesperrtes Element einer [Gruppe](#gruppieren): Es kommt mit seiner
-  Gruppe, wenn das Rechteck ein nicht gesperrtes Element der Gruppe berührt.
+  nicht. Die einzige Ausnahme ist ein gesperrtes Element einer [Gruppe](#gruppieren), die auch nicht
+  gesperrte Elemente hat: Es kommt mit seiner Gruppe, wenn das Rechteck eines von diesen berührt, und auf
+  ihm beginnt kein Rechteck.
 * **Ziehen** Sie ein ausgewähltes Element, um es zu verschieben. Die **Pfeiltasten** verschieben es um
   einen Pixel, **Umschalt**+Pfeiltasten um zehn.
 * **Ziehen Sie einen Griff** (die kleinen Quadrate um die Auswahl), um die Größe zu ändern.

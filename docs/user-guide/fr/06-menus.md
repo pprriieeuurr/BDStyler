@@ -139,8 +139,8 @@ sur le menu : elle devient une image.
   touche ; avec **Ctrl** ou **Maj** enfoncée, ils s'ajoutent à la sélection. Le rectangle peut aussi partir
   d'un élément [verrouillé](#visible-et-verrouillé), comme une image de fond ou le cadre de certains
   modèles, et il ne prend pas les éléments verrouillés : **Suppr** les laisse donc en place. Seule
-  exception : l'élément verrouillé d'un [groupe](#grouper), qui vient avec son groupe quand le rectangle
-  touche un élément non verrouillé de ce groupe.
+  exception : l'élément verrouillé d'un [groupe](#grouper) qui a aussi des éléments non verrouillés. Il
+  vient avec son groupe quand le rectangle touche l'un de ceux-là, et aucun rectangle ne part de lui.
 * **Faites glisser** un élément sélectionné pour le déplacer. Les **flèches du clavier** le déplacent d'un
   pixel, **Maj**+flèches de dix.
 * **Faites glisser une poignée** (les petits carrés autour de la sélection) pour la redimensionner.

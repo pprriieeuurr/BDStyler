@@ -141,8 +141,8 @@ un'immagine del menu.
   tocca; con **Ctrl** o **Maiusc** premuto, si aggiungono alla selezione. Il rettangolo può partire anche da
   un elemento [bloccato](#visibile-e-bloccato), come un'immagine di sfondo o la cornice di alcuni modelli,
   e non prende gli elementi bloccati: **Canc** poi non li elimina. L'unica eccezione è l'elemento bloccato
-  di un [gruppo](#raggruppare), che viene con il suo gruppo quando il rettangolo tocca un elemento non
-  bloccato del gruppo.
+  di un [gruppo](#raggruppare) che ha anche elementi non bloccati: viene con il suo gruppo quando il
+  rettangolo tocca uno di questi, e nessun rettangolo parte da lui.
 * **Trascina** un elemento selezionato per spostarlo. I **tasti freccia** lo spostano di un pixel,
   **Maiusc**+frecce di dieci.
 * **Trascina una maniglia** (i quadratini intorno alla selezione) per ridimensionarlo.

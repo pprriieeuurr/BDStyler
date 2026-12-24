@@ -49,7 +49,7 @@ paso para **Ctrl+Z**.
   cruz: agranda el botón para verla.
 * La **etiqueta** conserva el ancho que tiene en un rectángulo y se coloca donde la forma deja más sitio.
   En una forma que se estrecha, como un triángulo, un rombo o una estrella, una etiqueta larga sobresale del
-  contorno, sobre el menú: haz el botón más alto o las letras más pequeñas.
+  contorno, sobre el menú: agranda el botón o reduce las letras.
 * **Radio de las esquinas** solo redondea las esquinas de un **rectángulo** y de un **bocadillo**; está
   atenuado para las demás formas.
 * Para el disco, un botón sigue siendo su **caja** entera, el rectángulo que lo contiene: mantén separadas

@@ -50,7 +50,7 @@ ses trois états** : d'un état à l'autre changent les couleurs, la bordure et 
   une croix : agrandissez le bouton pour la voir.
 * Le **libellé** garde la largeur qu'il a dans un rectangle et se place là où la forme laisse le plus de
   place. Dans une forme qui se resserre, comme un triangle, un losange ou une étoile, un libellé long
-  dépasse du contour, sur le menu : faites le bouton plus haut, ou les lettres plus petites.
+  dépasse du contour, sur le menu : agrandissez le bouton, ou réduisez les lettres.
 * **Rayon des coins** n'arrondit que les coins d'un **rectangle** et d'une **bulle de dialogue** ; il est
   grisé pour les autres formes.
 * Pour le disque, un bouton reste sa **boîte** entière, le rectangle qui le contient : gardez les boîtes de

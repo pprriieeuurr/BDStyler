@@ -55,7 +55,7 @@ das Bild. Jede Wahl ist ein Schritt für **Strg+Z**.
   Kreuz: Machen Sie die Schaltfläche größer, um sie zu sehen.
 * Die **Beschriftung** behält die Breite, die sie in einem Rechteck hat, und steht dort, wo die Form am
   meisten Platz lässt. In einer Form, die sich verjüngt, wie Dreieck, Raute oder Stern, ragt eine lange
-  Beschriftung über den Umriss hinaus auf das Menü: Machen Sie die Schaltfläche höher oder die Schrift
+  Beschriftung über den Umriss hinaus auf das Menü: Machen Sie die Schaltfläche größer oder die Schrift
   kleiner.
 * Der **Eckenradius** rundet nur die Ecken eines **Rechtecks** und einer **Sprechblase** ab; bei den anderen
   Formen ist er ausgegraut.

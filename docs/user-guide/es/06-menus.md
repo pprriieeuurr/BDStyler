@@ -141,8 +141,8 @@ convierte en una imagen del menú.
   toque; con **Ctrl** o **Mayús** pulsada, se añaden a la selección. El rectángulo también puede empezar
   sobre un elemento [bloqueado](#visible-y-bloqueado), como una imagen de fondo o el marco de algunas
   plantillas, y no selecciona los elementos bloqueados: **Supr** no los elimina después. La única
-  excepción es un elemento bloqueado de un [grupo](#agrupar), que va con su grupo cuando el rectángulo toca
-  un elemento del grupo que no está bloqueado.
+  excepción es un elemento bloqueado de un [grupo](#agrupar) que tiene también elementos sin bloquear: va
+  con su grupo cuando el rectángulo toca uno de ellos, y ningún rectángulo empieza sobre él.
 * **Arrastra** un elemento seleccionado para moverlo. Las **flechas del teclado** lo mueven un píxel,
   **Mayús**+flechas diez.
 * **Arrastra un tirador** (los cuadritos alrededor de la selección) para cambiar su tamaño.

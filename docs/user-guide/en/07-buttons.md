@@ -48,7 +48,7 @@ for **Ctrl+Z**.
   button bigger to see it.
 * The **label** keeps the width it has in a rectangle and is placed where the shape leaves the most room. In
   a shape that narrows, such as a triangle, a diamond or a star, a long label runs past the outline onto the
-  menu: make the button taller, or the letters smaller.
+  menu: make the button bigger, or the letters smaller.
 * **Corner radius** rounds the corners of a **rectangle** and of a **speech bubble** only; it is dimmed for
   the other shapes.
 * For the disc a button stays its whole **box**, the rectangle that holds it: keep the boxes of two buttons

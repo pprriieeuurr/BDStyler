@@ -130,8 +130,8 @@ the right. You can also drag a picture from your file manager and drop it on the
   **Shift** held, the rectangle adds to the selection. It can also start on a [locked](#visible-and-locked)
   item, such as a background picture or the frame of some templates, and it does not pick up locked items,
   so **Delete** does not remove them afterwards. The one exception is a locked item of a
-  [group](#grouping), which comes with its group when the rectangle touches an item of the group that is
-  not locked.
+  [group](#grouping) that also has items that are not locked: it comes with its group when the rectangle
+  touches one of those, and no rectangle starts on it.
 * **Drag** a selected item to move it. The **arrow keys** move it by one pixel, **Shift**+arrows by ten.
 * **Drag a handle** (the small squares around the selection) to resize it.
 * **Delete** removes the selection.
