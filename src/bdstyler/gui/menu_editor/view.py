@@ -83,6 +83,7 @@ class MenuView(QGraphicsView):
         self.zoomChanged.connect(self._rulers.update)
         self.cursorMoved.connect(self._rulers.set_cursor)
         scene.sceneRectChanged.connect(self._rulers.update)
+        scene.sceneRectChanged.connect(self._follow_size)
         scene.simulationChanged.connect(self._apply_rulers)
 
     # ------------------------------------------------------------------- zoom
@@ -136,6 +137,11 @@ class MenuView(QGraphicsView):
             self.setVerticalScrollBarPolicy(vertical)
         self._auto_fit = True
         self.zoomChanged.emit(self.zoom)
+
+    def _follow_size(self, *_args: object) -> None:
+        """The menu changed size (its resolution): fitted again, unless zoomed by hand."""
+        if self._auto_fit:
+            self.fit_in_view()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
