@@ -19,6 +19,7 @@ from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPainter, QPaintEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -117,7 +118,7 @@ class DiagnosisDialog(FittedDialog):
         self.verdict_label.setVisible(False)
         layout.addWidget(self.verdict_label)
 
-        self.report_view = QTextBrowser()
+        self.report_view = _ReportView()
         self.report_view.setPlaceholderText(
             tr(
                 "Le disque est relu par les juges indépendants de BDStyler, puis ouvert par "
@@ -237,6 +238,21 @@ class DiagnosisDialog(FittedDialog):
 
 
 # --------------------------------------------------------------------------- #
+class _ReportView(QTextBrowser):
+    """The report; its placeholder is wrapped, which a ``QTextEdit`` does not do."""
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        if not self.document().isEmpty() or not self.placeholderText():
+            super().paintEvent(event)
+            return
+        painter = QPainter(self.viewport())
+        painter.setPen(self.palette().placeholderText().color())
+        margin = int(self.document().documentMargin())
+        area = self.viewport().rect().adjusted(margin, margin, -margin, -margin)
+        flags = Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap
+        painter.drawText(area, int(flags), self.placeholderText())
+
+
 def _html(sections: Sequence[diagnosis.Section]) -> str:
     """The report as rich text: each section under its title, each line after its mark."""
     parts: list[str] = []
