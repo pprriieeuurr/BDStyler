@@ -191,7 +191,7 @@ class TestDecode:
         assert decode_text(text.encode(encoding), "pol") == text
 
     def test_the_quotes_and_dashes_of_windows_1250(self) -> None:
-        text = "– „Są” … i są, ą to ą.\n"
+        text = "– „Są” … ±5, ą to ą.\n"
         assert decode_text(text.encode("cp1250"), "pol") == text
 
     @pytest.mark.parametrize("language", ["und", "fre", "eng", "ger"])
