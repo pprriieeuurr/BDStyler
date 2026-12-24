@@ -9,7 +9,7 @@ Like the other widgets of the panels, it shows what it is told and says what the
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from bdstyler.core.audio_choices import AUDIO_MODE_OPTIONS, audio_mode_option
@@ -44,12 +44,21 @@ class AudioModeBox(QWidget):
             self.combo.setItemData(index, option.tooltip, Qt.ItemDataRole.ToolTipRole)
         self.label.setBuddy(self.combo)
         self.reason = WrappedLabel()
-        self.reason.setStyleSheet(f"color: {tone('warning')};")
         layout.addWidget(self.label)
         layout.addWidget(self.combo)
         layout.addWidget(self.reason)
         self.combo.activated.connect(self._activated)
+        self.restyle()
         self.show_track(None)
+
+    def restyle(self) -> None:
+        """The sentence takes the tone of warnings of the mode that is on, light or dark."""
+        self.reason.setStyleSheet(f"color: {tone('warning')};")
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange:
+            self.restyle()  # the system went from light to dark, or back
 
     def show_track(self, mode: AudioMode | None, refusal: str = "") -> None:
         """Shows ``mode`` as the sound of the track selected; ``None``: no track can be chosen

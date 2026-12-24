@@ -20,7 +20,7 @@ so the list of colors is shown disabled, with a sentence that says where the col
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import QCheckBox, QFormLayout, QLabel, QSpinBox, QVBoxLayout, QWidget
 
 from bdstyler.core.subtitle_choices import (
@@ -72,7 +72,6 @@ class SubtitleTrackBox(QWidget):
         form.addRow(tr("Couleur"), self.color_combo)
         form.addRow(tr("Taille"), self.size_combo)
         self.reason = WrappedLabel()
-        self.reason.setStyleSheet(f"color: {tone('warning')};")
         # the offset has nothing to do with the look: it comes after what says why the look cannot
         # be chosen, not between the lists and that sentence
         timing = QFormLayout()
@@ -82,8 +81,8 @@ class SubtitleTrackBox(QWidget):
         timing.addRow(tr("Décalage"), self.offset_spin)
         self.forced_check = _forced_check()
         self.forced_reason = WrappedLabel()
-        self.forced_reason.setStyleSheet(f"color: {tone('warning')};")
         self.styles_check = _styles_check()
+        self.restyle()
         layout.addWidget(self.label)
         layout.addLayout(form)
         layout.addWidget(self.reason)
@@ -97,6 +96,16 @@ class SubtitleTrackBox(QWidget):
         self.forced_check.clicked.connect(self.forcedChosen)  # the user's click, not show_track
         self.styles_check.clicked.connect(self.stylesChosen)
         self.show_none()
+
+    def restyle(self) -> None:
+        """The sentences take the tone of warnings of the mode that is on, light or dark."""
+        for sentence in (self.reason, self.forced_reason):
+            sentence.setStyleSheet(f"color: {tone('warning')};")
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange:
+            self.restyle()  # the system went from light to dark, or back
 
     def show_track(
         self,
