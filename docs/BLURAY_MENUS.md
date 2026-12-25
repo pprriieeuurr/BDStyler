@@ -32,7 +32,8 @@
 > **Update of 2026-12-23**: the Panasonic DP-UB150 played a disc whose movie has a pop-up menu. All of it works
 > there but the buttons of the chapters, which closed the menu and went nowhere: a set-top player leaves the commands
 > of a button at the end of the menu, as at a link to a mark, which libbluray does not. Corrected with a second button
-> behind the first (§10.4, "The relays"), and not played again since ([QUALIFICATION.md](QUALIFICATION.md) §5).
+> behind the first (§10.4, "The relays"): the same player reached the chapters with it on 2026-12-25
+> ([QUALIFICATION.md](QUALIFICATION.md) §5).
 
 ## 0. Short answer
 
@@ -842,8 +843,9 @@ Panasonic DP-UB150, on 2026-12-23: all of this but the chapters, whose buttons r
 disc that it played, and which both judges had let through ([QUALIFICATION.md](QUALIFICATION.md) §5). In VLC, the
 button of a chapter now goes there and closes the menu, which opens again whole, the movie being paused or not and
 another button being selected meanwhile or not; since libbluray does not leave a button where a set-top player does,
-this says nothing of the relays. **Not known**: what a set-top player makes of them, and whether the LG BD350, which
-followed no track number before a movie starts (§10.3), follows one during the movie.
+this says nothing of the relays. **The same player, on 2026-12-25**, with the corrected buttons: each goes to its
+chapter and the menu closes (which of the two buttons closed it cannot be seen). **Not known**: whether the LG BD350,
+which followed no track number before a movie starts (§10.3), follows one during the movie.
 
 ## 11. Risks and open points
 
@@ -871,8 +873,8 @@ followed no track number before a movie starts (§10.3), follows one during the 
    clip in infinite pause; animated loops not tried).
 8. **Pop-up menu shown by one player only** — 🟠 (release 2.2.0) the types of the sub-path and of its clip, the
    absence of an EP map and the times of the segments follow documents and other programs (§10.4); the Panasonic
-   DP-UB150 takes them, no other player was tried. The relays, which close the menu once a chapter is reached, have not
-   been tried on any. A movie copied in another picture size than the one of the menu (1440 × 1080) was not tried
+   DP-UB150 takes them, the buttons of the chapters and their relays included (2026-12-25), no other player was tried.
+   A movie copied in another picture size than the one of the menu (1440 × 1080) was not tried
    at all.
 
 **Software and environment risks**

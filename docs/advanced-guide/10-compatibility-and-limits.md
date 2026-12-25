@@ -87,9 +87,9 @@ a translucent image.
 The **pop-up menu of a title** (since 2.2.0) was played on the **Panasonic DP-UB150** on 2026-12-23: the key
 shows it over the movie, over a paused picture too; its buttons change the sound, change and hide the
 subtitles, open the main menu and close the menu; the tracks chosen are kept. **The buttons of the chapters
-did not work**: they closed the menu, and the movie stayed where it was. A set-top player leaves the commands
-of a button when the menu closes, which VLC does not do; the buttons have been corrected since, and **no player
-has played the corrected ones**. The **LG BD350** has not been tried with a pop-up menu. It took the first
+did not work** at first: they closed the menu, and the movie stayed where it was. A set-top player leaves the
+commands of a button when the menu closes, which VLC does not do; the buttons have been corrected, and reach
+their chapter on that player (2026-12-25). The **LG BD350** has not been tried with a pop-up menu. It took the first
 track that a PlayList lists, whatever number a command asked for before the movie started; whether it obeys
 the same command during the movie, which is what a button of a pop-up menu runs, is not known: its buttons
 for the sound and the subtitles may have no effect there. The qualification disc made with `--popup`
@@ -408,7 +408,7 @@ problems are theirs too. The widths and heights in pixels and points below were 
 ## Known limits of 2.2.0
 
 * **Pop-up menus were tried on one player** ([above](#on-a-set-top-player)), and in one software player,
-  VLC. In 2.2.0rc1, their buttons for the chapters only close the menu on that player. A disc made without any
+  VLC. In 2.2.0rc1, their buttons for the chapters only close the menu on that player (corrected after it). A disc made without any
   is the disc that 2.1.0 makes.
 * **Their controls** in the window were checked by automated tests and by pictures taken without a screen; on
   **an Android phone or tablet they have never run** ([Android in depth](11-android.md)).

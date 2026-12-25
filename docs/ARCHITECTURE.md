@@ -426,7 +426,7 @@
   names (`bdmv/popup.py`, `bdmv/popup_stream.py`, `bdmv/popup_clip.py`; [BLURAY_MENUS.md](BLURAY_MENUS.md)
   §10.4). The judges look for it there and run its buttons (`diagnostics/popup.py`,
   `diagnostics/semantics.py`), VLC played it, and **one set-top player**, on which the buttons of the chapters
-  did not work: they have been corrected since, and not tried again (QUALIFICATION §5).
+  did not work at first: corrected, they reach their chapter there (QUALIFICATION §5).
 
 * **"Title" panel** (the "Title" tab of the inspector; opened by selecting a title in the side panel):
   name, file and analysis; end of playback (main menu, a menu, another title, stop) and video processing; **chapter editor**
@@ -2208,8 +2208,8 @@ are in `packaging/licenses/`. The CI shows the inventory and refuses one with a 
    (`diagnostics/popup.py`), and VLC 3.0.24 showed it and obeyed its buttons. The project file went to
    schema 8 (2.1 refuses a file of 2.2.0), the one bump of the release. One player was tried with the disc of
    `--popup` (a Panasonic DP-UB150, 2026-12-23; [QUALIFICATION](QUALIFICATION.md) §5): it shows the menu and
-   obeys its buttons, but those of the chapters did nothing, and have been corrected since. **Left**: no
-   player has played the corrected ones; whether one that ignores the track numbers before a movie starts (the
+   obeys its buttons, but those of the chapters did nothing; corrected, they reached their chapter there on
+   2026-12-25. **Left**: whether a player that ignores the track numbers before a movie starts (the
    LG BD350) follows them during the movie, and what a copied video of another size than the menu gives
    (1440×1080) are not known; the Android screens run on a device; the new
    texts reviewed by native speakers; one page, no time-out, no mark on the track that plays.

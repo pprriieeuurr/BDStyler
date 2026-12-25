@@ -653,13 +653,14 @@ class TestTheOtherPartsOfTheDocument:
     def test_the_results_say_what_one_player_did_and_wait_for_the_other(self) -> None:
         results = GRID.read_text(encoding="utf-8").split("### Discs with a pop-up menu")[1]
         (tried,) = re.findall(r"^\| Panasonic DP-UB150 \|.*$", results, flags=re.MULTILINE)
-        assert "2026-12-23" in tried and "**KO**: the bar closes, the chapter does not" in tried
+        assert "**KO** on 2026-12-23: the bar closes, the chapter does not" in tried
+        assert "**OK** on 2026-12-25, corrected buttons" in tried
         assert "| LG BD350 | not tried yet |" in results
-        # why the chapters failed, and that nobody has played the disc that has the fix
+        # why the chapters failed, and that the player has passed them since
         for wanted in (
             "`POPUP_OFF`, then `LINK_MK`",
             "**Fix**",
             "**Judge**",
-            "**Not played since.**",
+            "**Played since**",
         ):
             assert wanted in results, wanted

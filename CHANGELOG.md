@@ -64,7 +64,8 @@ not been reviewed by a native speaker.
 
 * **The buttons of the chapters of a pop-up menu only close the menu on a set-top player**: found on
   2026-12-23 on a Panasonic DP-UB150, where the rest of the menu works, and corrected after this release
-  candidate; no player has played the corrected ones yet (VLC goes to the chapter in both cases).
+  candidate. The same player reached the chapters with the corrected ones on 2026-12-25 (VLC goes to the
+  chapter in both cases).
 * A pop-up menu has one page and no time-out, does not show which track is playing, and does not follow its
   title when the tracks or the chapters change. All that it shows shares 254 colors: a photograph in it loses
   some of its shades.

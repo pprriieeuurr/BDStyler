@@ -16,8 +16,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > [!WARNING]
 > **Version 2.2.0rc1.** The first release candidate of 2.2, to try the **pop-up menu of a title**
 > ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)): the menu that the Pop-up key of the
-> remote shows over the movie. It is **experimental**: **one player has been tried**, where all of it works
-> but the buttons of the chapters, corrected since. The latest stable version is 2.1.0, which made templates
+> remote shows over the movie. It is **experimental**: **one player has been tried**, where all of it works,
+> the buttons of the chapters only with a correction made after this candidate. The latest stable version is 2.1.0, which made templates
 > able to keep pictures and musics as links to their files
 > ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)) and the command line able to make a
 > project from a template and videos

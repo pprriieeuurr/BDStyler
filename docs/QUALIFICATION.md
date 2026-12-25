@@ -12,7 +12,7 @@ noticed; **the checklists I, J, K and L were not run** (menus, chapters, audio s
 sheets stay unchecked), and all these features stay experimental. On 2026-12-12 it passed the whole checklist of a
 disc of 1.3.0 that keeps a **DTS and an LPCM** sound track (`--keep-audio`, its sound going to a television; §5).
 On 2026-12-23 it played a disc whose movie has a **pop-up menu** (`--popup`): checklist S passed but for the buttons of the
-chapters, which closed the menu and left the movie where it was — corrected since, and not played again (§5).
+chapters, which closed the menu and left the movie where it was. Corrected, they passed there on 2026-12-25 (§5).
 What follows is the story
 of the LG BD350, reported at first as "a fairly old Panasonic" (corrected on 2026-12-06). Discs 1 and 2 (trials reported on 2026-12-03): most tests pass,
 three fail — results, causes and fixes in §5. A third disc never reached that player (new BD-R discs were
@@ -1644,7 +1644,7 @@ The movie of these discs has the pop-up menu that BDStyler makes of a title
 
 | Player | Date, firmware | Key that shows the bar | The bar (S1 to S4, S13 to S16) | Sound (S5, S6, S8, S12) | Subtitles (S7, S8, S12) | Main menu, choices kept (S10, S11) | Chapters (S9, S12, S15) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Panasonic DP-UB150 | 2026-12-23, not noted | TOP MENU / POP-UP MENU, its only menu key | OK, over a paused picture too (S14) | the right track | the right track | OK | **KO**: the bar closes, the chapter does not change |
+| Panasonic DP-UB150 | 2026-12-23, not noted | TOP MENU / POP-UP MENU, its only menu key | OK, over a paused picture too (S14) | the right track | the right track | OK | **KO** on 2026-12-23: the bar closes, the chapter does not change. **OK** on 2026-12-25, corrected buttons |
 | LG BD350 | not tried yet | | | | | | |
 
 For the sound and for the subtitles, one of the three answers of checklist S: the right track, the wrong one (the first of the
@@ -1654,6 +1654,10 @@ list), or nothing.
 version on that day), 1080p at 23.976, burned by BDStyler on a BD-RE and read back identical to its image (mark "fabriqué le
 22/12/2026 à 18:57", image `bdb13e79…5701`), every software check passed. Its main menu holds the star and the outlined word
 of A4, which nobody was asked to look at.
+
+**A second disc** was made on 2026-12-23 with the corrected chapter buttons (below; mark "fabriqué le 23/12/2026 à
+20:13", image `f3c7b6b4…aa50`, 481 checks without a fault), burned and read back the same way. On 2026-12-25 the Panasonic
+passed S9, S12 (its chapter), S15 and S18 with it, without a remark.
 
 What these OKs establish, **for this player only**: a menu preloaded from a clip of its own, without a video or an EP map, that a
 sub-path of type 3 names, is shown at once by the key, over the movie, which goes on, from its first seconds and after a jump
@@ -1666,7 +1670,7 @@ that has no pop-up menu (S16).
 What is expected of the LG BD350 is **not known**: it follows no track number in the menus of the disc, nor just before a
 movie (trial discs ESSAI_ST and ESSAI_AU, above), and no trial has sent it one during a movie.
 
-#### S9 — cause found, corrected, not played since
+#### S9 — cause found and corrected
 
 On that disc, the button of a chapter ran `POPUP_OFF`, then `LINK_MK`. The player ran the first and left the button there: the bar
 closed, and the movie stayed in its chapter. That order was BDStyler's own guess, and nothing had contradicted it: libbluray, hence
@@ -1689,4 +1693,5 @@ follows is not run. The other order would not do either: the chapter would chang
   goes on as VLC does, without the relay, and wants the same end. `diagnostics/popup.py` checks that the relay is hidden behind its
   button and does its part. They now refuse the disc above, for the buttons of its four chapters in each of its six PlayLists, and
   for nothing else.
-* **Not played since.** VLC goes to the chapter and closes the bar on a disc made with the fix, as it did before: it cannot tell.
+* **Played since**, on 2026-12-25, by the same player (the second disc, above): each button of a chapter goes there and the bar
+  closes by itself. Which of the two buttons closed it cannot be seen. VLC, which did the same before the fix, cannot tell.
