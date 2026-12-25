@@ -13,7 +13,7 @@ from itertools import pairwise
 from bdstyler.core.effects import Gradient
 from bdstyler.models import RGBA
 
-__all__ = ["Box", "Canvas", "Cover", "Polygon", "Run", "png", "runs"]
+__all__ = ["Box", "Canvas", "Cover", "Polygon", "Run", "clipped", "png", "runs"]
 
 #: A closed outline, in pixels, y downwards.
 Polygon = list[tuple[float, float]]
@@ -46,6 +46,22 @@ def runs(polygons: Iterable[Polygon], box: Box) -> Iterator[Run]:
             share = min(255, round(abs(inside) * 255))
             if share and max(x, left) < min(following, right):
                 yield y, max(x, left), min(following, right), share
+
+
+def clipped(pixels: bytes, width: int, polygons: Iterable[Polygon], left: int, top: int) -> bytes:
+    """A picture whose corner is at (``left``, ``top``) (four bytes a pixel, the colors multiplied
+    by the opacity, ``width`` pixels a line) cut to the inside of the outlines: each pixel is
+    kept by as much as the outlines cover it, as :meth:`Canvas.fill` lays a color, and goes
+    where they do not.
+    """
+    box = left, top, left + width, top + len(pixels) // (4 * width)
+    cut = bytearray(len(pixels))
+    for y, start, end, share in runs(polygons, box):
+        first = 4 * ((y - top) * width + start - left)
+        last = 4 * ((y - top) * width + end - left)
+        part = pixels[first:last]
+        cut[first:last] = part if share == 255 else part.translate(_shares(share))
+    return bytes(cut)
 
 
 def _cross(line: defaultdict[int, float], x0: float, x1: float, height: float) -> None:
@@ -195,6 +211,23 @@ class Canvas:
                 more = round(value * share / 255)
                 plane[part] = plane[part].translate(under).translate(_SUMS[more : more + 256])
 
+    def erase(self, box: Box) -> None:
+        """Makes the pixels of ``box`` (left, top, right, bottom: the last two outside) transparent
+        again, whatever was drawn there: a hole in the picture.
+
+        Whole pixels, with no smooth edge: what a rectangle of the pixels of the picture is, as
+        Qt makes it with ``CompositionMode_Clear``. What is outside the picture is ignored.
+        """
+        left, top = max(0, box[0]), max(0, box[1])
+        right, bottom = min(self.width, box[2]), min(self.height, box[3])
+        if left >= right:
+            return
+        nothing = bytes(right - left)
+        for row in range(top, bottom):
+            start = row * self.width
+            for plane in self._planes:
+                plane[start + left : start + right] = nothing
+
     def shade(
         self,
         polygons: Iterable[Polygon],
@@ -242,12 +275,6 @@ class Canvas:
             for row in range(self.height):
                 start = (y + row) * source.width + x
                 own[row * self.width : (row + 1) * self.width] = other[start : start + self.width]
-
-    def clear(self, x: int, y: int, width: int, height: int) -> None:
-        """Makes a rectangle that is inside the picture transparent again."""
-        for plane in self._planes:
-            for row in range(y, y + height):
-                plane[row * self.width + x : row * self.width + x + width] = bytes(width)
 
     def paste(self, picture: bytes, width: int, x: int, y: int) -> None:
         """Draws a picture at (x, y): four bytes a pixel, the colors multiplied by the opacity."""

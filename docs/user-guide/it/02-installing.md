@@ -14,12 +14,12 @@ scarica il file adatto al tuo computer:
 | Windows 11 su Arm (PC Snapdragon…) | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
 | Mac con chip Apple (M1 e successivi), macOS 13 o successivo | `BDStyler-<version>-macos-arm64.dmg` | |
 | Mac con processore Intel, macOS 13 o successivo | `BDStyler-<version>-macos-x64.dmg` | |
-| Linux x64: Ubuntu 22.04, Debian 12 o successivi | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
-| Linux Arm64: Ubuntu 24.04, Debian 13 o successivi | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
+| Linux x64: Ubuntu 22.04 o Debian 12, o successivi | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
+| Linux Arm64: Ubuntu 24.04 o Debian 13, o successivi | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 | Android 8 o successivo (arm64) | `BDStyler-<version>-android-arm64.apk` | vedi [BDStyler su Android](12-android.md) |
 
 `<version>` è il numero della versione, come `1.0.0` o `2.0.0b1` (che il nome del pacchetto Debian scrive
-`2.0.0.b1`). Non sai quale Windows hai? Apri **Impostazioni › Sistema › Informazioni**: «Tipo sistema»
+`2.0.0.b1`). Non sai quale Windows hai? Apri **Impostazioni › Sistema › Informazioni su**: «Tipo sistema»
 indica «processore basato su x64» o «processore basato su ARM».
 
 > [!NOTE]
@@ -54,7 +54,7 @@ che richiede Python.
 ## macOS
 
 Apri il file `.dmg` e trascina **BDStyler** in **Applicazioni**. Alla prima apertura macOS rifiuta
-(«Apple non è riuscita a verificare…»): apri **Impostazioni di Sistema › Privacy e sicurezza**, scorri
+(«Apple non è in grado di verificare…»): apri **Impostazioni di Sistema › Privacy e sicurezza**, scorri
 fino al messaggio che riguarda BDStyler e fai clic su **Apri comunque**. Va fatto una sola volta.
 
 ## Linux
@@ -62,15 +62,18 @@ fino al messaggio che riguarda BDStyler e fai clic su **Apri comunque**. Va fatt
 **Debian, Ubuntu e derivate**: in un terminale, nella cartella del file scaricato:
 
 ```bash
-sudo apt install ./bdstyler_1.0.0_amd64.deb
+sudo apt install ./bdstyler_1.0.0_amd64.deb ffmpeg
 ```
 
-Questo aggiunge BDStyler al menu delle applicazioni, i comandi `bdstyler` e `bdstyler-cli`, e ffmpeg (che
-il pacchetto raccomanda). Il tuo gestore di file apre poi i file `.bdstyler` e `.bdtemplate` con
-BDStyler.
+Il comando installa anche ffmpeg, mette BDStyler nel menu delle applicazioni e aggiunge i comandi `bdstyler`
+e `bdstyler-cli`. Il tuo gestore di file apre poi i file `.bdstyler` e `.bdtemplate` con BDStyler.
 
-**Altre distribuzioni**: estrai l'archivio `.tar.gz` e avvia `BDStyler/BDStyler`. Usa le librerie
-grafiche del tuo desktop (OpenGL, EGL, X11 o Wayland).
+**Altre distribuzioni**: estrai l'archivio `.tar.gz` e avvia `BDStyler/BDStyler`. Il programma usa le
+librerie grafiche del tuo desktop (OpenGL, EGL, X11 o Wayland).
+
+Prima della versione 2.1.3 (e, nelle serie precedenti, prima delle versioni 2.0.5, 1.6.6, 1.5.7 e 1.4.11),
+BDStyler non riesce a usare l'ffmpeg della maggior parte dei sistemi Linux
+recenti.
 
 ## Installare ffmpeg
 
@@ -100,13 +103,15 @@ della cartella, **Cmd+Maiusc+G** permette di digitare il percorso.
 
 ### Su Linux
 
-Il pacchetto Debian di BDStyler lo installa. Altrimenti: `sudo apt install ffmpeg`, o il pacchetto della
-tua distribuzione.
+Il comando indicato più in alto, nella sezione [Linux](#linux), installa ffmpeg insieme a BDStyler.
+Altrimenti: `sudo apt install ffmpeg`, o il pacchetto della tua distribuzione. Su Fedora prendi il
+[pacchetto ffmpeg completo fornito da
+RPM Fusion](https://rpmfusion.org/Howto/Multimedia): il pacchetto di Fedora, `ffmpeg-free`, non ha libx264.
 
 ### Indicare a BDStyler dove si trova ffmpeg
 
 Se ffmpeg è «nel PATH» (l'elenco delle cartelle in cui il sistema cerca i programmi, di cui si occupano
-winget, apt e il pacchetto Debian), BDStyler lo trova da solo. Altrimenti, o per esserne sicuro:
+winget e apt), BDStyler lo trova da solo. Altrimenti, o per esserne sicuro:
 
 1. Avvia BDStyler e apri **File › Preferenze**.
 2. In **Cartella di ffmpeg e ffprobe**, fai clic su **Sfoglia…** e scegli la cartella che contiene
@@ -116,11 +121,11 @@ winget, apt e il pacchetto Debian), BDStyler lo trova da solo. Altrimenti, o per
    **✓ ffmpeg, con libx264 — C:\ffmpeg\bin\ffmpeg.exe**. Una riga che inizia con ✗ dice che cosa non va.
 4. Fai clic su **OK**.
 
-Lasciare il campo vuoto significa: usare il ffmpeg del PATH.
+Lasciare il campo vuoto significa: usare l'ffmpeg del PATH.
 
 > [!NOTE]
 > La **diagnostica** di un disco ([Creare il disco](09-making-the-disc.md#verificare-il-disco)) può anche
-> aprire il disco con **libbluray**, la libreria che usano molti lettori e VLC, se il ffprobe che hai
+> aprire il disco con **libbluray**, la libreria che usano molti lettori e VLC, se l'ffprobe che hai
 > installato la include (molte versioni complete la includono). Altrimenti la diagnostica lo segnala e fa
 > tutto il resto.
 

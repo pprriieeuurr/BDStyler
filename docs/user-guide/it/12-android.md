@@ -50,7 +50,15 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
   * **Menu**: tocca un elemento per selezionarlo, trascinalo per spostarlo, trascina il suo angolo per
     ridimensionarlo. Aggiungi testi, immagini, forme e pulsanti; regola i loro colori, le azioni dei
     pulsanti e la loro navigazione; lo sfondo e la musica del menu; aggiungi, duplica o elimina menu, e
-    scegli il menu principale. Anche gli effetti di un testo, di un'immagine e di una forma si regolano
+    scegli il menu principale. Un pulsante può mostrare un'immagine
+    ([I pulsanti](07-buttons.md#le-immagini-su-un-pulsante)): nel suo **Aspetto**, **Immagine dei tre stati**
+    con il suo **Adattamento**, e **Immagine di questo stato** per lo stato scelto sopra di essa;
+    **Scegli…** prende un'immagine dal telefono e **Rimuovi** la toglie. Un'immagine che manca viene detta
+    sotto il suo nome, e **Applica questo aspetto ai pulsanti del menu** porta con sé le immagini insieme ai
+    colori. Un'immagine che manca o che non si può leggere lascia il semplice riquadro per quel pulsante,
+    nell'editor e sul disco, come su un computer; un disco la cui immagine c'è ma che l'applicazione non può
+    disegnare perché manca ffmpeg non viene creato, come per qualsiasi altra immagine di un menu. Anche gli
+    effetti di un testo, di un'immagine e di una forma si regolano
     qui, con gli stessi campi e gli stessi limiti che su un computer: **Contorno**, **Ombra**,
     **Opacità**, **Rotazione** e **Sfumatura** (vedi [I menu](06-menus.md#i-testi)). Il menu viene
     disegnato con essi. I pulsanti **−** e **+** di un angolo fanno il giro: da 345 a 0, e da 0 a 345. I
@@ -67,9 +75,14 @@ La parte **Progetti** apre gli stessi progetti `.bdstyler` del computer, o ne cr
     termina pochi pixel prima, lo supera o è più lungo di esso, e dopo che l'elemento è stato modificato
     da qualcosa di diverso da quel campo, per esempio trascinandolo. Se tocchi il numero o annulli una
     modifica, quei limiti vengono ripresi da dove si trova allora l'elemento.
-  * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli
-    automatici, o quelli del file), le sue tracce audio e i suoi sottotitoli, e che cosa succede alla
-    fine. Il suo menu a comparsa è [più sotto](#il-menu-a-comparsa-di-un-titolo).
+  * **Titoli**: aggiungi video, scegli il video di un titolo, regola i suoi capitoli (anche capitoli automatici,
+    o quelli del file), le pagine del suo menu dei capitoli (**Genera il menu dei capitoli**, poi **Aggiorna il
+    menu dei capitoli** quando i capitoli cambiano: pagine di 3 colonne per 2 righe, **Indietro** verso il menu
+    principale, l'aspetto del menu principale, nessuna immagine del video; vedi [I
+    menu](06-menus.md#gestire-i-menu), le pagine non sono ancora state provate su un lettore, e niente porta
+    alla prima finché non aggiungi un pulsante **Vai a un menu** verso di essa), le sue tracce audio e i suoi
+    sottotitoli, e che cosa succede alla fine. Il suo menu a comparsa è
+    [più sotto](#il-menu-a-comparsa-di-un-titolo).
     Sotto ogni traccia di sottotitoli disegnata da un testo (un file di sottotitoli, una traccia di
     testo del video), **Colore delle lettere** e **Dimensione delle lettere** le danno un aspetto proprio
     invece di quello del disco (dalla 1.5.0); una traccia a immagini copiata mantiene le immagini che ha, e
@@ -120,7 +133,7 @@ del suo riquadro prima che ruoti.
 
 ### Il menu a comparsa di un titolo
 
-Un titolo può avere un **menu a comparsa** (dalla 2.2.0, sperimentale): il menu che il tasto **Pop-up** del
+Un titolo può avere un **menu a comparsa** (dalla 2.4.0, sperimentale): il menu che il tasto **Pop-up** del
 telecomando apre sopra il film mentre viene riprodotto
 ([Video e titoli](05-videos-and-titles.md#menu-a-comparsa)). Il telefono fa lo stesso menu del computer.
 
@@ -142,9 +155,10 @@ telecomando apre sopra il film mentre viene riprodotto
   progetto su un computer ([Provare il disco sullo schermo](08-trying-the-disc.md)).
 
 > [!WARNING]
-> Niente di tutto questo è ancora stato provato su un telefono, su un tablet o su un lettore. E un progetto
-> salvato da questa versione di BDStyler, con o senza menu a comparsa, non può più essere aperto dalla
-> versione 2.1 né dalle precedenti, né su un telefono né su un computer: aggiorna BDStyler su ognuno.
+> Niente di tutto questo è ancora stato provato su un telefono o su un tablet, e un solo lettore ha mostrato
+> un menu a comparsa, fatto su un computer. E un progetto salvato da questa versione di BDStyler, con o senza
+> menu a comparsa, non può più essere aperto dalla versione 2.3 né dalle precedenti, né su un telefono né su
+> un computer: aggiorna BDStyler su ognuno.
 
 ## Su un tablet
 
@@ -157,7 +171,7 @@ ridimensionata, con il progetto com'era. Su un tablet l'intera app (l'elenco dei
 video, le licenze) prende i colori della finestra.
 
 * **In alto**: il nome del progetto e se è salvato, il menu **File** (salva, salva con nome, compila,
-  chiudi), annulla, ripristina, salva e la **ricerca dei comandi** (con la tastiera: Alt+Q), che trova i
+  chiudi), annulla, ripeti, salva e la **ricerca dei comandi** (con la tastiera: Alt+Q), che trova i
   comandi principali della finestra dal loro nome (File, Modifica, Aggiungi, Organizza, Menu e
   Visualizza, che include lo zoom e le modalità). A destra della barra, due pulsanti mostrano o nascondono il
   pannello laterale e l'ispettore.

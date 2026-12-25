@@ -54,9 +54,10 @@ In the examples below, `bdstyler-cli` stands for that full path.
 bdstyler-cli templates [TEMPLATE] [--json] [--language CODE]
 ```
 
-Without `TEMPLATE`, names BDStyler's templates that have video slots ([Templates](05-templates.md)), then all
-of yours, each with its **key**, its name, the number of videos that it takes, its video format when it is not
-1080, its description, the colors of a template of BDStyler and the number of linked files of one of yours:
+Since 2.1.0. Without `TEMPLATE`, names BDStyler's templates that have video slots
+([Templates](05-templates.md)), then all of yours, each with its **key**, its name, the number of videos that
+it takes, its video format when it is not 1080, its description, the colors of a template of BDStyler and the
+number of linked files of one of yours:
 
 ```text
 > bdstyler-cli templates
@@ -102,11 +103,12 @@ With `--json`, the same as data: a list without `TEMPLATE`, each entry with `key
 bdstyler-cli new PROJECT VIDEO... --template TEMPLATE [options]
 ```
 
-Writes the project `PROJECT` (a `.bdstyler` file) made from a template: the videos fill its slots, in the
-order of their names (“Episode 2” before “Episode 10”; in the order given with `--keep-order`), the slots left
-empty are removed with the buttons that led to them, as **Remove the empty slots** does, and the linked files
-of the template are used. The rate of the disc is the one that suits the videos (in the window, the
-**Compile disc** dialog only suggests it). The videos are given one after the other, with no option between them.
+Since 2.1.0. Writes the project `PROJECT` (a `.bdstyler` file) made from a template: the videos fill its
+slots, in the order of their names (“Episode 2” before “Episode 10”; in the order given with `--keep-order`),
+the slots left empty are removed with the buttons that led to them, as **Remove the empty slots** does, and
+the linked files of the template are used. The rate of the disc is the one that suits the videos (in the
+window, the **Compile disc** dialog only suggests it). The videos are given one after the other, with no
+option between them.
 
 ```text
 > bdstyler-cli new season1.bdstyler "Episode 1.mkv" "Episode 2.mkv" --template "My series" --subtitles "Episode 1.mkv=ep1.srt"
@@ -243,6 +245,25 @@ Beside the image, BDStyler writes two small files:
 
 A compilation that fails or is stopped removes what it wrote ([How a disc is built](01-how-a-disc-is-built.md)).
 
+### Video thumbnails (experimental)
+
+When a button shows a picture of a video ([The video thumbnail of a
+button](04-menus-in-depth.md#the-video-thumbnail-of-a-button), since 2.2.0), `compile` takes the pictures
+**before** it draws the menus, one picture at a time, and prints the progress of that work on the error output
+like the rest (`Extracting the thumbnails…`, a line at each 5 %). On the output it then adds, with the other
+warnings, the experimental note (`Warning: Video thumbnails: experimental, never tried on a player…`), a warning
+for each picture that could not be taken (the play sign is burned in its place, the compilation goes on), and a
+line that counts them:
+
+```text
+Video thumbnails: 3 extracted, 1 kept with the play sign.
+```
+
+**Ctrl+C** during that work stops it at once (ffmpeg is stopped, nothing is written) and ends the command with
+**130** like any other stop. A project without a thumbnail does none of this. `validate` says before anything is
+extracted what would keep a picture (a video that is gone, a button too small, an instant after the end of the
+video) without running ffmpeg; a compilation that is **refused afterwards** has already taken its pictures.
+
 ### Another frame rate for one command
 
 `validate` and `compile` take `--frame-rate RATE`: the checks, or the disc, use that frame rate instead of
@@ -339,7 +360,7 @@ not a check of the project: it is made when the cues are read, so `compile` prin
 ### The sound has no option
 
 The **AC-3 bit rate** of the disc, the **loudness** of the disc (**Normalize the volume**, since 1.3.0, see
-[Loudness normalisation](02-video-and-audio.md#loudness-normalisation)) and the **original sound** of a track
+[Loudness normalization](02-video-and-audio.md#loudness-normalization)) and the **original sound** of a track
 (experimental, see
 [Keeping the original sound](02-video-and-audio.md#keeping-the-original-sound-experimental)) are settings
 of the project file, `disc.ac3_bit_rate`, `disc.normalize_loudness` and the `audio_mode` of each audio track
@@ -354,6 +375,21 @@ copy, that it is encoded again, and for each sound that is kept, that its volume
 in the `warnings` of `--json`, see [the checks](../reference/checks.md#the-volume-of-the-disc)); it does not
 run ffmpeg to measure, so it does not know whether a sound can be measured. An ffmpeg without the `ebur128`
 filter stops `compile` with a message, before anything is encoded.
+
+### The chapter menu has no command
+
+Since 2.2.0, **the pages of a chapter menu are made in BDStyler, not by the command line**: the desktop application
+and the Android application generate them and bring them up to date (**Generate the chapter menu…**, then **Update
+the chapter menu**: [Menus in depth](04-menus-in-depth.md#chapter-menus-made-from-the-chapters-of-a-title)). There
+is no sub-command and no option for it, neither on `new` nor on `compile`; `compile` takes the pages as the project
+holds them, as it takes any menu.
+
+What the command line does say is when the pages are out of date. `validate` and `compile` report, once for each
+title whose chapters changed after its pages were made, the warning “the chapters of *title* have changed since
+the chapter menu was made” ([the checks](../reference/checks.md#menus-and-buttons), `menu.chapters_stale`), in the
+text and in `warnings` of `--json`. It never makes `ready` false and never stops `compile`: the disc is made with the
+pages as they are. A project made from a template whose titles wait for their video is not judged until a video is
+in each slot.
 
 ## `inspect`: check a finished disc
 
@@ -416,7 +452,7 @@ then ejected. `IMAGE` may also be a disc folder, the one that holds `BDMV` ([bel
 | `--drive BURNER` | the burner to use, as `--list-drives` names it (`D:`, `/dev/sr0`); without it, the burner that holds a disc to burn (one that erases nothing, if there is one) |
 | `--speed SPEED` | a multiple (`2`, `4`, `6`…) or `max`; without it, the careful speed: 2× at most |
 | `--overwrite` | erases a BD-RE that holds data, and burns it; without it, such a disc is refused |
-| `--saved-settings` | the burner, the speed and the ejection of the last burn of the **Burn the disc** window, where the other options do not say; a speed that the disc does not offer is left to the automatic one; not with `--system-tool` |
+| `--saved-settings` | (since 2.1.0) the burner, the speed and the ejection of the last burn of the **Burn the disc** window, where the other options do not say; a speed that the disc does not offer is left to the automatic one; not with `--system-tool` |
 | `--no-verify` | does not read the disc back after the burn |
 | `--no-eject` | leaves the disc in the drive (with `--copies`, the last one: see below) |
 | `--copies NUMBER` | burns the image on that many discs in a row, from 1 to 99, changing the disc between two (below) |

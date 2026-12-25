@@ -395,6 +395,18 @@ class TestTheFile:
         shown = session.state()["titles"][0]["popup"]["elements"][-1]
         assert (shown["path"], shown["missing"]) == (found, False)
 
+    def test_a_missing_picture_of_one_of_its_buttons_is_to_be_found(
+        self, editor: ModuleType, tmp_path: Path, sample_project: Project
+    ) -> None:
+        folder = tmp_path / "disc"
+        menu = with_popup(sample_project, folder)
+        menu.buttons()[0].style.image_path = Path("img/face.png")  # never there
+        file = disc(folder, sample_project)
+        session = opened(editor, file, folder)
+        [entry] = session.state()["missing"]
+        assert (entry["name"], entry["kind"]) == ("face.png", "image")
+        assert entry["used_by"] == [f"Menu pop-up de « {sample_project.titles[0].name} »"]
+
     def test_unsaved_changes_come_back_with_it(
         self, bridge: ModuleType, tmp_path: Path, ffprobe: None
     ) -> None:

@@ -51,7 +51,14 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
   * **Menús**: toca un elemento para seleccionarlo, arrástralo para moverlo, arrastra su esquina para
     cambiar su tamaño. Añade textos, imágenes, formas y botones; ajusta sus colores, las acciones de los
     botones y su navegación; el fondo y la música del menú; añade, duplica o elimina menús, y elige el
-    menú principal. Los efectos de un texto, de una imagen y de una forma también se ajustan aquí, con
+    menú principal. Un botón puede mostrar una imagen ([Los botones](07-buttons.md#imágenes-en-un-botón)):
+    en su **Apariencia**, **Imagen de los tres estados** con su **Ajuste**, e **Imagen de este estado** para
+    el estado elegido encima; **Elegir…** toma una imagen del teléfono y **Quitar** la quita. Una imagen
+    que falta se dice bajo su nombre, y **Aplicar esta apariencia a los botones del menú** lleva las
+    imágenes junto con los colores. Una imagen que falta o que no se puede leer deja la caja simple en ese
+    botón, en el editor y en el disco, como en un ordenador; un disco cuya imagen está pero que la
+    aplicación no puede dibujar porque falta ffmpeg no se crea, como con cualquier otra imagen de un menú.
+    Los efectos de un texto, de una imagen y de una forma también se ajustan aquí, con
     los mismos campos y los mismos límites que en un ordenador: **Contorno**, **Sombra**, **Opacidad**,
     **Rotación** y **Degradado** (consulta [Los menús](06-menus.md#los-textos)). El menú se dibuja con
     ellos. Los botones **−** y **+** de un ángulo dan la vuelta: de 345 a 0, y de 0 a 345. Los dos
@@ -68,9 +75,14 @@ La parte **Proyectos** abre los mismos proyectos `.bdstyler` que el ordenador, o
     sobrepasa o es más largo que él, y cuando el elemento fue cambiado por algo distinto de ese campo, por
     ejemplo al arrastrarlo. Si tocas el número o deshaces un cambio, esos límites se toman de nuevo desde
     donde está el elemento entonces.
-  * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos
-    automáticos, o los del archivo), sus pistas de audio y sus subtítulos, y lo que ocurre al final. Su menú
-    emergente está [más abajo](#el-menú-emergente-de-un-título). Bajo cada
+  * **Títulos**: añade vídeos, elige el vídeo de un título, ajusta sus capítulos (también capítulos automáticos,
+    o los del archivo), las páginas de su menú de capítulos (**Generar el menú de capítulos**, y después
+    **Actualizar el menú de capítulos** cuando los capítulos cambian: páginas de 3 columnas por 2 filas,
+    **Volver** al menú principal, el aspecto del menú principal, sin imagen del vídeo; consulta [Los
+    menús](06-menus.md#gestionar-los-menús), las páginas todavía no se han probado en un reproductor, y nada
+    lleva a la primera hasta que añades un botón **Ir a un menú** hacia ella), sus pistas de audio y sus
+    subtítulos, y lo que ocurre al final. Su menú emergente está [más abajo](#el-menú-emergente-de-un-título).
+    Bajo cada
     pista de subtítulos dibujada a partir de un texto (un archivo de subtítulos, una pista de texto del vídeo),
     **Color de las letras** y **Tamaño de las letras** le dan un aspecto propio en lugar del del disco (desde
     la 1.5.0); una pista de imágenes copiada conserva las imágenes que tiene, y una nota lo dice. **Desfase
@@ -120,7 +132,7 @@ caja antes de girar.
 
 ### El menú emergente de un título
 
-Un título puede tener un **menú emergente** (desde la 2.2.0, experimental): el menú que la tecla **Pop-up**
+Un título puede tener un **menú emergente** (desde la 2.4.0, experimental): el menú que la tecla **Pop-up**
 del mando a distancia abre sobre la película mientras se reproduce
 ([Vídeos y títulos](05-videos-and-titles.md#menú-emergente)). El teléfono hace el mismo que el ordenador.
 
@@ -143,9 +155,10 @@ del mando a distancia abre sobre la película mientras se reproduce
   proyecto en un ordenador ([Probar el disco en la pantalla](08-trying-the-disc.md)).
 
 > [!WARNING]
-> Nada de esto se ha probado todavía en un teléfono, en una tableta ni en un reproductor. Y un proyecto
-> guardado por esta versión de BDStyler, con menú emergente o sin él, ya no se puede abrir con la versión 2.1
-> ni con las anteriores, ni en un teléfono ni en un ordenador: actualiza BDStyler en cada uno.
+> Nada de esto se ha probado todavía en un teléfono ni en una tableta, y solo un reproductor ha mostrado un
+> menú emergente, hecho en un ordenador. Y un proyecto guardado por esta versión de BDStyler, con menú
+> emergente o sin él, ya no se puede abrir con la versión 2.3 ni con las anteriores, ni en un teléfono ni en
+> un ordenador: actualiza BDStyler en cada uno.
 
 ## En una tableta
 

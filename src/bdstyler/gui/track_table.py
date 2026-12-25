@@ -9,7 +9,8 @@ arrows (the subtitles' "Add…" and "Remove") and its own rows below them ("At s
 The "Track" column takes the room that the others leave; the "On the disc" column asks for the
 width of its longest text, and no more than leaves the "Track" column its minimum: the table
 never scrolls sideways because of it (a text that is cut is whole in the tooltip of its cell). The
-title of the first column, which holds a box, gives way before the words of a track do.
+title of the first column, which holds a box, gives way before the words of a track do. A row is
+as tall as the lines of its "On the disc" cell (a track with a look of its own has two).
 """
 
 from __future__ import annotations
@@ -132,6 +133,7 @@ class TrackTable(QWidget):
                 for column, item in enumerate(self._items(row)):
                     self.table.setItem(number, column, item)
             self._fit_columns()
+            self._fit_rows()
             self._fit_height()
             if select is not None and rows:
                 self.table.selectRow(min(select, len(rows) - 1))
@@ -167,6 +169,17 @@ class TrackTable(QWidget):
         if header.sectionSize(DISC) > room:
             header.setMaximumSectionSize(max(room, least))
             self.table.resizeColumnToContents(DISC)
+
+    def _fit_rows(self) -> None:
+        """Gives each row the height of the lines of its "On the disc" cell: a table keeps the
+        height of one line whatever the text of its cells, and the second one (the look of its own
+        that a subtitle track says) was cut, the first ending in "…"."""
+        usual = self.table.verticalHeader().defaultSectionSize()
+        line = self.table.fontMetrics().lineSpacing()
+        for row in range(self.table.rowCount()):
+            item = self.table.item(row, DISC)
+            more = item.text().count("\n") if item is not None else 0
+            self.table.setRowHeight(row, usual + more * line)
 
     def _fit_height(self) -> None:
         """No taller than its rows: a short list keeps its minimum, without blank room."""

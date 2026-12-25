@@ -43,6 +43,9 @@ update and check the catalogs, and how to add a language. Two rules that the tes
 field of a text is kept as it is, and the access keys (the letter after `&`) differ within each menu and
 each dialog.
 
+The [web site](website/README.md) has its texts in `website/texts/<language>.toml` and its tutorials in
+`website/tutorials/<language>/`: the same help is welcome there.
+
 ## Changing the code
 
 ```powershell

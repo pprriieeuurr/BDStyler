@@ -10,16 +10,54 @@ have [their own chapter](07-buttons.md).
   pane), adds an empty menu.
 * Right-click a menu in the left pane to **Open**, **Rename…** or **Delete** it (**F2** and **Del** rename
   and delete the selected one).
+* **Duplicate** (since 2.3.0), in the same right-click menu (or **Ctrl+D** just after a click on the menu in the
+  left pane), makes a copy of the menu right after it, with a number after its name (**Chapters (2)**). The copy
+  has all that the menu has: background, music, guides, items and groups, buttons, their navigation and the
+  default button. A button that leads to its own menu leads to the copy; the other links stay as they are, so
+  nothing leads to the copy until you choose it for a button, or for the [end of a
+  title](05-videos-and-titles.md#playback). The main menu stays the same, and **Ctrl+Z** takes the copy away.
+  The [command search](04-the-window.md#the-title-bar) lists the command as **Duplicate menu**. A copy of a page
+  of a chapter menu is an ordinary menu: **Update the chapter menu** leaves it alone.
 * **Set as main menu**, in the same right-click menu, makes it the **main menu**: the one the disc shows
   when it starts (unless a title starts the disc: [Videos and titles](05-videos-and-titles.md#playback)), the
   one the **Top Menu** key of the remote brings back, and the one "back to main menu" leads to. The main
   menu has a ★ in the left pane. A disc always has one: the first menu, unless you choose another.
+* **Change the order of the menus** (since 2.3.0) by dragging the picture of a menu to another place in the left
+  pane, or with **Move up** and **Move down** in its right-click menu (**Move menu up** and **Move menu down**
+  in the [command search](04-the-window.md#the-title-bar)). Just after a click on a menu in the left pane,
+  **Ctrl+↑** or **Ctrl+←** moves it one place earlier, **Ctrl+↓** or **Ctrl+→** one place later. Nothing else
+  changes: the main menu stays the same, each button leads where it did, and **Ctrl+Z** puts the menus back. On
+  the disc, the main menu comes first, then the others in this order.
 
 A disc can have as many menus as you like: one for the chapters, one for the languages, one for the
 extras… Buttons lead from one to the other.
 
 The menu that the **Pop-up** key of the remote opens over a film is not one of these: it belongs to its title
 ([below](#the-pop-up-menu-of-a-title)).
+
+**The pages of a chapter menu.** When a title has many chapters, **Generate the chapter menu…** (under the chapters
+in the **Title** tab, [Videos and titles](05-videos-and-titles.md#chapters)) makes the pages for you, since 2.2.0: each
+one is a menu of its own, named “Page 1 — *Title*”, “Page 2 — *Title*”… (the number comes first, so that the panel on the left, which cuts a long name at its end, still tells the pages apart), with a button for each chapter and, under them,
+**Previous**, **Back** and **Next**. They are menus like the others, and you can open and change them as you
+like. What to know about them (not tried on a player yet):
+
+* They are added after your last menu, with the look of the main menu: its background, its buttons and its font,
+  copied. **The music of a menu is not copied**, because each page is a clip of its own.
+* **Nothing leads to the first page**: put a button with the action **Go to a menu** toward it in the menu where you
+  want it ([Buttons](07-buttons.md)).
+* When the chapters change, **Update the chapter menu** brings the buttons that BDStyler made up to date, adds or takes
+  away pages at the end, and leaves your changes: decorations, texts, backgrounds, the buttons you made and the menu that
+  **Back** leads to. A button that plays a chapter of the title, or goes to the page before or after, counts as made by BDStyler even if
+  you made it yourself, and one whose label you changed gets the name of its chapter again. The number of columns and
+  rows cannot change when you update: delete the pages and generate them again.
+* If you delete a page by hand, **Update the chapter menu** makes it again, and the buttons that led to it are aimed
+  at the pages that stay. A button of yours that led to a page that an update takes away points at nothing afterwards:
+  aim it at another page.
+* If you delete the title, its pages stay, with buttons that lead nowhere: delete them as any menu. A template that you
+  make from a project keeps its pages: once a video is in each slot, bring them up to date with **Update the
+  chapter menu**.
+* Pictures of the video on the buttons are an experiment (the **Generate** dialog has a box for them); a button of a page
+  is like any other for the **Color palette**, which changes its colors with those of the other menus.
 
 ## The properties of a menu
 
@@ -64,14 +102,14 @@ A menu can play music while it is shown. In the **Music** section of the menu's 
 picks a sound file (MP3, M4A, AAC, FLAC, OGG, Opus, WAV, WMA, AC-3, MKA); **Remove** takes it away; a
 menu without music is silent.
 
-The music plays in a loop for as long as the menu is shown. A short music is repeated end to end so
+The music plays in a loop for as long as the menu is shown. A short piece of music is repeated end to end so
 that it lasts at least five minutes.
 
 > [!WARNING]
-> **Menu music is experimental.** On the only player that has played it, each time the music started
+> **Menu music is experimental.** Two players have played it. On the first, each time the music started
 > again the screen went black for a few seconds and the highlight went back to the first button. Version
-> 1.0 changes how the disc handles this, but it has not been played on a player since. Try it on a
-> rewritable disc first.
+> 1.0 changed how the disc handles this: the second player, with a disc of version 1.0, showed neither;
+> the first has not been tried again. Try it on a rewritable disc first.
 
 ## Adding items
 
@@ -89,9 +127,14 @@ the right. You can also drag a picture from your file manager and drop it on the
 
 ## Selecting, moving, resizing
 
-* **Click** an item to select it. **Ctrl**+click adds an item to the selection, or removes it. Drag on an
-  empty part of the menu to select every item in a rectangle. **Ctrl+A** selects everything; **Esc**
-  selects nothing.
+* **Click** an item to select it. **Ctrl**+click, or **Shift**+click, adds an item to the selection, or
+  removes it. **Ctrl+A** selects everything, locked items included; **Esc** selects nothing.
+* **Drag a rectangle** from an empty part of the menu to select every item it touches; with **Ctrl** or
+  **Shift** held, the rectangle adds to the selection. It can also start on a [locked](#visible-and-locked)
+  item, such as a background picture or the frame of some templates, and it does not pick up locked items,
+  so **Delete** does not remove them afterwards. The one exception is a locked item of a
+  [group](#grouping) that also has items that are not locked: it comes with its group when the rectangle
+  touches one of those, and no rectangle starts on it.
 * **Drag** a selected item to move it. The **arrow keys** move it by one pixel, **Shift**+arrows by ten.
 * **Drag a handle** (the small squares around the selection) to resize it.
 * **Delete** removes the selection.
@@ -148,8 +191,9 @@ You can also drag a row of the [layers list](#layers) to the place you want it i
 Select two items or more and press **Ctrl+G** (the **Group** button of the toolbar, or right-click) to
 make them a **group**. The items of a group are handled as one:
 
-* a click on one of them, or a frame drawn across one of them, selects the whole group; **Ctrl**+click on
-  one of them adds the whole group to the selection, or takes it out of it;
+* a click on one of them, or a selection rectangle drawn across one that is not locked, selects the whole
+  group, locked items included; **Ctrl**+click (or **Shift**+click) on one of them adds the whole group to
+  the selection, or takes it out of it;
 * a drag or the arrow keys move the group as a block;
 * the stacking commands (**Bring to front**…) move the whole group and keep its items next to each other:
   a group never gets another item slipped in between;
@@ -192,9 +236,9 @@ jumps onto it, and a **pink line** across the menu shows what it lies on, until 
 Six pixels of the screen, not of the menu: the feel is the same at every zoom (at 50 % that is 12 pixels
 of the menu, at 200 % it is 3). The lines are:
 
-* the **left edge, the centre and the right edge** of the other items, and their top edge, centre and
+* the **left edge, the center and the right edge** of the other items, and their top edge, center and
   bottom edge (a left edge goes to a right edge as well as to another left edge);
-* the same lines of the **frame of the menu**: its edges and its two centre lines;
+* the same lines of the **frame of the menu**: its edges and its two center lines;
 * the **safe areas**, only while they are shown;
 * the **guides** of the menu, only while the [rulers](#rulers-and-guides) are shown.
 
@@ -351,7 +395,7 @@ player needs no font; but a project opened on another computer that lacks the fo
 
 ### Turning a shape
 
-A shape turns about the centre of its box, the rectangle that **X**, **Y**, **Width** and **Height**
+A shape turns about the center of its box, the rectangle that **X**, **Y**, **Width** and **Height**
 give. The box itself does not turn, so a turned shape may go beyond it; what goes beyond the menu is cut
 off on the disc, though the editor shows it around the menu. The frame and the handles of the selection
 turn with the shape: drag a handle to resize the shape along its own sides.

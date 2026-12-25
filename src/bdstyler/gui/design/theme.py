@@ -18,6 +18,7 @@ Fonts are those of the system; sizes are in pixels, so that they follow the scre
 from __future__ import annotations
 
 import atexit
+import gc
 import shutil
 import tempfile
 from dataclasses import asdict
@@ -25,7 +26,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QPalette
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from . import icons, style_dialogs, style_editor, style_file_view, style_inspector, style_output
 from .tokens import Theme, set_current
@@ -193,6 +194,20 @@ def ensure(app: QApplication, colors: Theme, *, follow_system: bool = False) -> 
         apply(app, colors, follow_system=follow_system)
 
 
+def _all_widgets() -> list[QWidget]:
+    """``QApplication.allWidgets()``, with the collector off while the list is made: before
+    Python 3.12, the Python objects made for it could start the collector halfway, which
+    destroyed a widget that was still to be listed and corrupted the memory of the application.
+    """
+    collecting = gc.isenabled()
+    gc.disable()
+    try:
+        return QApplication.allWidgets()
+    finally:
+        if collecting:
+            gc.enable()
+
+
 def restyle_all() -> None:
     """The colors changed: every widget that drew something in them (an icon, a style sheet of
     its own) draws it again, by its ``restyle`` method.
@@ -200,7 +215,7 @@ def restyle_all() -> None:
     One that fails does not keep the others from it: the first error is raised at the end.
     """
     failure: Exception | None = None
-    for widget in QApplication.allWidgets():
+    for widget in _all_widgets():
         restyle = getattr(widget, "restyle", None)
         if callable(restyle):
             try:

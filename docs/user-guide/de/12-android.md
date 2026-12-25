@@ -52,7 +52,15 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     Sie seine Ecke, um die Größe zu ändern. Fügen Sie Texte, Bilder, Formen und Schaltflächen hinzu;
     legen Sie ihre Farben, die Aktionen der Schaltflächen und ihre Navigation fest; den Hintergrund und
     die Musik des Menüs; fügen Sie Menüs hinzu, duplizieren oder löschen Sie sie und wählen Sie das
-    Hauptmenü. Auch die Effekte eines Textes, eines Bildes und einer Form werden hier eingestellt, mit
+    Hauptmenü. Eine Schaltfläche kann ein Bild zeigen ([Schaltflächen](07-buttons.md#bilder-auf-einer-schaltfläche)):
+    in ihrem **Aussehen** **Bild der drei Zustände** mit seiner **Skalierung** und **Bild dieses
+    Zustands** für den darüber gewählten Zustand; **Auswählen…** nimmt ein Bild vom Telefon, und
+    **Entfernen** nimmt es weg. Ein fehlendes Bild wird unter seinem Namen gesagt, und **Dieses Aussehen
+    auf die Schaltflächen des Menüs übertragen** nimmt die Bilder mit den Farben mit. Ein Bild, das fehlt
+    oder nicht gelesen werden kann, lässt für diese Schaltfläche das einfache Rechteck übrig, im Editor und
+    auf der Disc, wie auf einem Computer; eine Disc, deren Bild da ist, das die Anwendung aber nicht
+    zeichnen kann, weil ffmpeg fehlt, wird nicht erstellt, wie bei jedem anderen Bild eines Menüs.
+    Auch die Effekte eines Textes, eines Bildes und einer Form werden hier eingestellt, mit
     denselben Feldern und denselben Grenzen wie auf einem Computer: **Kontur**, **Schatten**,
     **Deckkraft**, **Drehung** und **Farbverlauf** (siehe [Menüs](06-menus.md#texte)). Das Menü wird mit
     ihnen gezeichnet. Die Schaltflächen **−** und **+** eines Winkels laufen im Kreis: von 345 auf 0 und
@@ -71,9 +79,14 @@ Der Teil **Projekte** öffnet dieselben `.bdstyler`-Projekte wie der Computer od
     als durch dieses Feld geändert wurde, etwa durch Ziehen. Wenn Sie die Zahl antippen oder eine Änderung
     rückgängig machen, werden diese Grenzen neu bestimmt: von der Stelle aus, an der das Element dann
     steht.
-  * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest
-    (auch automatische Kapitel oder die der Datei), seine Tonspuren und Untertitel und was an seinem Ende
-    geschieht. Sein Pop-up-Menü steht [weiter unten](#das-pop-up-menü-eines-titels).
+  * **Titel**: Fügen Sie Videos hinzu, wählen Sie das Video eines Titels, legen Sie seine Kapitel fest (auch
+    automatische Kapitel oder die der Datei), die Seiten seines Kapitelmenüs (**Kapitelmenü erzeugen**, danach
+    **Kapitelmenü aktualisieren**, wenn sich die Kapitel ändern: Seiten mit 3 Spalten und 2 Zeilen, **Zurück**
+    zum Hauptmenü, das Aussehen des Hauptmenüs, kein Bild des Videos; siehe
+    [Menüs](06-menus.md#menüs-verwalten), die Seiten wurden noch auf keinem Player ausprobiert, und nichts führt
+    zur ersten, bis Sie eine Schaltfläche **Zu einem Menü wechseln** dorthin hinzufügen), seine Tonspuren und
+    Untertitel und was an seinem Ende geschieht. Sein Pop-up-Menü steht
+    [weiter unten](#das-pop-up-menü-eines-titels).
     Unter jeder Untertitelspur, die aus einem Text gezeichnet wird (eine Untertiteldatei, eine
     Textspur des Videos), geben **Buchstabenfarbe** und **Buchstabengröße** ihr ein eigenes Aussehen statt
     dem der Disc (seit 1.5.0); eine kopierte Bildspur behält ihre Bilder, und ein Hinweis sagt das.
@@ -125,7 +138,7 @@ der Größe ändern, ist der ihres Kastens, bevor sie gedreht wird.
 
 ### Das Pop-up-Menü eines Titels
 
-Ein Titel kann ein **Pop-up-Menü** haben (seit 2.2.0, experimentell): das Menü, das die **Pop-up**-Taste der
+Ein Titel kann ein **Pop-up-Menü** haben (seit 2.4.0, experimentell): das Menü, das die **Pop-up**-Taste der
 Fernbedienung über dem laufenden Film öffnet ([Videos und Titel](05-videos-and-titles.md#pop-up-menü)). Das
 Telefon macht dasselbe wie der Computer.
 
@@ -148,10 +161,10 @@ Telefon macht dasselbe wie der Computer.
   auf einem Computer ([Die Disc am Bildschirm ausprobieren](08-trying-the-disc.md)).
 
 > [!WARNING]
-> Nichts davon wurde bisher auf einem Telefon, auf einem Tablet oder auf einem Player ausprobiert. Und ein
-> Projekt, das diese Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version
-> 2.1 oder älter nicht mehr öffnen, weder auf einem Telefon noch auf einem Computer: Aktualisieren Sie
-> BDStyler auf jedem davon.
+> Nichts davon wurde bisher auf einem Telefon oder einem Tablet ausprobiert; erst ein Player hat ein
+> Pop-up-Menü gezeigt, und zwar eines, das auf einem Computer erstellt wurde. Und ein Projekt, das diese
+> Version von BDStyler gespeichert hat, mit oder ohne Pop-up-Menü, lässt sich mit Version 2.3 oder älter nicht
+> mehr öffnen, weder auf einem Telefon noch auf einem Computer: Aktualisieren Sie BDStyler auf jedem davon.
 
 ## Auf einem Tablet
 
@@ -159,7 +172,7 @@ Auf einem großen Bildschirm zeigt der Editor **das Fenster von Version 2.0**, d
 dieselben Projekte, dieselben Änderungen, dieselben Discs. Entscheidend ist die Größe des Fensters,
 nicht das Gerät: mindestens **840 dp breit und 480 dp hoch**. Ein Tablet im Querformat hat das. Ein
 Telefon im Querformat ist meist niedriger als 480 dp, und ein Tablet im Hochformat oder im geteilten
-Bildschirm meist schmaler als 840 dp: Sie behalten die drei Reiter oben, und der Bildschirm wechselt,
+Bildschirm meist schmaler als 840 dp: Sie behalten die drei Registerkarten oben, und der Bildschirm wechselt,
 wenn die Fenstergröße sich ändert, mit dem Projekt, wie es war. Auf einem Tablet übernimmt die ganze
 Anwendung (die Liste der Projekte, die der Videos, die Lizenzen) die Farben des Fensters.
 

@@ -470,6 +470,98 @@ def test_a_picture_has_a_new_name_when_what_it_shows_changes(preview: ModuleType
     assert preview.picture_key(ImageElement(opacity=40), ButtonState.NORMAL) is None
 
 
+def test_the_shape_of_a_button_is_part_of_the_name_of_its_pictures(preview: ModuleType) -> None:
+    """A shape chosen on the computer (issue #40) redraws the pictures that the phone kept. A
+    rectangle, the shape of every button until now, adds nothing to the name.
+    """
+    button = Button(label="Lire", rect=Rect(0, 0, 400, 90))
+    names = set()
+    for shape in ShapeKind:
+        shaped = copy.deepcopy(button)
+        shaped.style.shape = shape
+        names.add(preview.picture_key(shaped, ButtonState.NORMAL))
+    assert len(names) == len(ShapeKind)
+    assert preview.picture_key(button, ButtonState.NORMAL) in names  # the rectangle's
+
+
+def test_a_button_that_shows_a_video_is_drawn_with_the_play_sign_whatever_the_video(
+    preview: ModuleType,
+) -> None:
+    """The phone draws the sign where a button will show a video (the picture is taken from the
+    video when the disc is compiled): which video, and where in it, is no part of the name of its
+    picture, that there is one is (the sign is drawn, the box is not).
+    """
+    plain = Button(label="Lire", rect=Rect(0, 0, 480, 90))
+    video = copy.deepcopy(plain)
+    video.thumbnail_title_id, video.thumbnail_time_ms = "film-1", 5_000
+    pictures = preview.Pictures()
+
+    def drawn(button: Button) -> tuple[str, bytes]:
+        found = pictures.of_menu(Menu(name="Menu", elements=[button]), ButtonState.NORMAL)
+        key = found[button.id]["key"]
+        return key, pictures.pixels(key)
+
+    key, pixels = drawn(video)
+    assert key != drawn(plain)[0]  # the sign is on one and not on the other
+    assert pixels != drawn(plain)[1]
+    for change in ({"thumbnail_title_id": "film-2"}, {"thumbnail_time_ms": 61_000}):
+        other = copy.deepcopy(video)
+        for field, value in change.items():
+            setattr(other, field, value)
+        assert preview.picture_key(other, ButtonState.NORMAL) == key
+        assert drawn(other) == (key, pixels)  # the same picture: nothing is drawn again for it
+
+
+def test_the_widest_border_of_a_button_that_shows_a_video_is_part_of_the_name_of_each_picture(
+    preview: ModuleType,
+) -> None:
+    """The sign and the label of a button that shows a video start inside the widest of the borders
+    of its three states, so the picture of one state changes when the border of another does, and a
+    stale one would stay on the phone. A button without a video is not drawn by it: the borders of
+    the other states change nothing of its picture, nor of its name.
+    """
+    plain = Button(label="Lire", rect=Rect(0, 0, 480, 90))
+    video = copy.deepcopy(plain)
+    video.thumbnail_title_id = "film-1"
+    for state, other in (
+        (ButtonState.NORMAL, ButtonState.SELECTED),
+        (ButtonState.NORMAL, ButtonState.ACTIVATED),
+        (ButtonState.SELECTED, ButtonState.ACTIVATED),
+    ):
+        for button, renamed in ((video, True), (plain, False)):
+            wider = copy.deepcopy(button)
+            wider.style.for_state(other).border_width = 9
+            first = preview.picture_key(button, state)
+            assert (preview.picture_key(wider, state) != first) is renamed, (state, other)
+    # a border that stays within the padding that every button has moves nothing: the same name
+    narrow = copy.deepcopy(video)
+    narrow.style.for_state(ButtonState.SELECTED).border_width = 3
+    assert preview.picture_key(narrow, ButtonState.NORMAL) == preview.picture_key(
+        video, ButtonState.NORMAL
+    )
+
+
+def test_a_picture_of_a_video_button_drawn_before_a_border_changed_is_not_served_again(
+    preview: ModuleType,
+) -> None:
+    """The same, in what the editor is given: the key of the picture of the normal state changes
+    when the border of the selected one grows, and the pixels do, so the old ones are not served.
+    """
+    video = Button(label="Lire", rect=Rect(0, 0, 480, 90), thumbnail_title_id="film-1")
+    wider = copy.deepcopy(video)
+    wider.style.for_state(ButtonState.SELECTED).border_width = 9
+    pictures = preview.Pictures()
+
+    def drawn(button: Button) -> tuple[str, bytes]:
+        found = pictures.of_menu(Menu(name="Menu", elements=[button]), ButtonState.NORMAL)
+        key = found[button.id]["key"]
+        return key, pictures.pixels(key)
+
+    (key, pixels), (new_key, new_pixels) = drawn(video), drawn(wider)
+    assert pixels != new_pixels
+    assert key != new_key
+
+
 def test_hidden_elements_and_pictures_of_files_are_not_drawn(preview: ModuleType) -> None:
     menu = Menu(
         name="Menu",

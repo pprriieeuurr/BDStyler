@@ -6,11 +6,11 @@ Wohnzimmer abspielt, mit einem Menü, das Sie selbst gestaltet haben. Sie müsse
 Blu-ray innen funktioniert: Das Handbuch erklärt jeden Begriff, wenn er zum ersten Mal vorkommt, und das
 [Glossar](13-glossary-and-faq.md#glossar) fasst alle zusammen.
 
-Das Handbuch beschreibt **BDStyler 2.1**, dessen Fenster, neu in 2.0, unter Windows, Linux und macOS gleich
+Das Handbuch beschreibt **BDStyler 2.4**, dessen Fenster, neu in 2.0, unter Windows, Linux und macOS gleich
 ist ([Das Fenster](04-the-window.md) zeigt seine Teile). Version 2.1 erstellt dieselben Discs wie
 Version 1.6, abgesehen von den Effekten der Menüs (Konturen, Schatten, Farbverläufe, gedrehte Formen,
 durchscheinende Bilder) ([wie Sie sie bekommen](02-installing.md#bdstyler-herunterladen)). Das
-[Pop-up-Menü eines Titels](05-videos-and-titles.md#pop-up-menü) ist neu in 2.2.0 (experimentell).
+[Pop-up-Menü eines Titels](05-videos-and-titles.md#pop-up-menü) ist neu in 2.4.0 (experimentell).
 
 Diese Übersetzung folgt der [englischen Fassung](../en/README.md), die maßgeblich ist. Die Bildschirmfotos
 zeigen die englische Oberfläche; die Namen der Schaltflächen und Menüs stehen hier so, wie BDStyler sie

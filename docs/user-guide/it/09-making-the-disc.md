@@ -8,7 +8,7 @@ Apri la finestra **Compila il disco** con **Compila** nella barra degli strument
 disco** o **Ctrl+Maiusc+B**. Prima salva il progetto: BDStyler salva una copia delle tue modifiche prima
 di compilare, ma un progetto salvato è più sicuro.
 
-![La finestra Compila il disco una volta scritto il disco: le verifiche, il registro e i pulsanti che aprono la cartella, diagnosticano o masterizzano il disco](../../images/compile-dialog.png)
+![La finestra Compila il disco una volta scritto il disco: le verifiche, il registro e i pulsanti che aprono la cartella, diagnosticano o masterizzano il disco](../../images/it/compile-dialog.webp)
 
 ## Output
 
@@ -176,6 +176,15 @@ inizia la compilazione, così l'avanzamento, il registro e i pulsanti restano in
 * Puoi continuare a fare altro. BDStyler si rifiuta di chiudersi mentre compila.
 * **Annulla la compilazione** si ferma subito e cancella ciò che è stato scritto. Chiudere la finestra
   chiede prima una conferma.
+* Quando un pulsante mostra una **miniatura video** (sperimentale, dalla 2.2.0), la prima cosa che viene fatta
+  è prendere le immagini dai video: una piccola finestra, **Estrazione delle miniature…**, con un pulsante
+  **Annulla**, mostra il lavoro e nel frattempo la finestra non si può chiudere. **Annulla** lì lo ferma
+  prima che venga fatto qualsiasi cosa, e la finestra resta com'era. Un'immagine che non si può prendere (il
+  video non c'è più, ffmpeg fallisce o non risponde) lascia il simbolo di riproduzione sul suo pulsante e
+  viene detto nel registro. Poi il registro dice quante ne sono state prese: *Miniature video: 3 estratte, 1
+  mantenuta con il simbolo di riproduzione.* Le immagini vengono prese prima delle ultime verifiche della
+  compilazione, quindi una compilazione che viene rifiutata dopo le ha già prese. **Niente di tutto ciò è
+  ancora stato provato su un lettore** ([Le miniature video](07-buttons.md#le-miniature-video)).
 * Il registro dice anche che cosa hanno perso i **sottotitoli**, quando qualcosa è andato perso (e niente
   quando no). Una traccia con uno **sfasamento** (dalla 1.5.0) che sposta i sottotitoli prima dell'inizio
   del video, o alla sua fine o oltre, non li masterizza, e dice quanti: *3 sottotitoli spostati fuori dal
@@ -189,7 +198,8 @@ scelto: se un disco è troppo grande per un BD-25, viene indicato, con il consig
 BD-50.
 
 * **Apri la cartella** mostra la cartella del disco.
-* **Diagnostica il disco** lo verifica (vedi sotto).
+* **Diagnostica il disco** chiude questa finestra e verifica il disco (vedi sotto). Per masterizzarlo dopo,
+  usa **File › Masterizza un'immagine ISO**.
 * **Masterizza il disco…** masterizza l'immagine ISO (vedi [Masterizzare](10-burning.md)), su tutti i dischi
   che chiedi ([Masterizzare più copie](10-burning.md#masterizzare-più-copie)). Senza un'immagine ISO,
   masterizza invece la cartella del disco, tramite un'immagine temporanea che BDStyler scrive prima e
@@ -209,7 +219,7 @@ la include). Falla prima di masterizzare: un minuto ora può salvare un disco.
   **Cartella…** o **Immagine ISO…**; seleziona **Confronta con il progetto aperto** per verificarlo rispetto
   al progetto che hai aperto. Poi fai clic su **Diagnostica**.
 
-![La diagnostica di un disco: ciò che contiene, le verifiche dei giudici indipendenti e ciò che libbluray ne fa](../../images/diagnosis.png)
+![La diagnostica di un disco: ciò che contiene, le verifiche dei giudici indipendenti e ciò che libbluray ne fa](../../images/it/diagnosis.webp)
 
 Il rapporto dice ciò che il disco contiene (titoli, menu, tracce), ogni verifica fatta e il suo
 risultato, ciò che libbluray ha trovato, e ciò che nessuna di queste verifiche può dimostrare: solo un

@@ -66,7 +66,7 @@
     <string name="licences_back">Volver</string>
     <string name="licences_none">Esta versión de la aplicación no tiene archivos de licencias.</string>
     <string name="projects_title">Proyectos</string>
-    <string name="projects_explanation">Cree o modifique un proyecto .bdstyler, el mismo archivo que en un ordenador: cambie sus menús, títulos y ajustes, guárdelo y compílelo.</string>
+    <string name="projects_explanation">Crea o modifica un proyecto .bdstyler, el mismo archivo que en un ordenador: cambia sus menús, títulos y ajustes, guárdalo y compílalo.</string>
     <string name="projects_open">Abrir un proyecto…</string>
     <string name="projects_new">Nuevo proyecto…</string>
     <string name="projects_new_title">Nuevo proyecto</string>
@@ -99,10 +99,10 @@
     <string name="editor_deselect">Volver al menú</string>
     <string name="editor_move_up">Subir</string>
     <string name="editor_move_down">Bajar</string>
-    <string name="editor_canvas_hint">Toque un elemento para seleccionarlo; luego arrástrelo para moverlo, o su esquina para cambiar su tamaño.</string>
+    <string name="editor_canvas_hint">Toca un elemento para seleccionarlo; luego arrástralo para moverlo, o su esquina para cambiar su tamaño.</string>
     <string name="editor_no_menu">Este proyecto no tiene ningún menú.</string>
     <string name="editor_missing_title">Archivos no encontrados</string>
-    <string name="editor_missing_hint">Cópielos en el teléfono y búsquelos: vale un archivo del mismo nombre, y el proyecto conserva la ruta que lee el ordenador.</string>
+    <string name="editor_missing_hint">Cópialos en el teléfono y búscalos: vale un archivo del mismo nombre, y el proyecto conserva la ruta que lee el ordenador.</string>
     <string name="editor_find_files">Buscarlos en este teléfono</string>
     <string name="editor_used_by">Usado por %1$s</string>
     <string name="menu_title">Menú</string>
@@ -170,6 +170,9 @@
     <string name="action_subtitle">Subtítulos (0: desactivados)</string>
     <string name="button_look">Apariencia</string>
     <string name="button_state">Estado</string>
+    <string name="button_picture">Imagen de los tres estados</string>
+    <string name="button_picture_state">Imagen de este estado</string>
+    <string name="button_picture_state_hint">Ninguna: este estado muestra la imagen de los tres estados.</string>
     <string name="button_copy_menu">Aplicar esta apariencia a los botones del menú</string>
     <string name="button_copy_project">Aplicarla a todos los botones del proyecto</string>
     <string name="button_navigation">Navegación con el mando</string>
@@ -179,7 +182,7 @@
     <string name="button_no_thumbnail">(ninguna: solo texto)</string>
     <string name="button_thumbnail_time">Momento de la imagen</string>
     <string name="titles_add_videos">Añadir vídeos</string>
-    <string name="titles_none">Todavía no hay títulos: añada vídeos.</string>
+    <string name="titles_none">Todavía no hay títulos: añade vídeos.</string>
     <string name="title_choose_video">Elegir el vídeo…</string>
     <string name="title_encoding">Codificación</string>
     <string name="title_deinterlace">Desentrelazado</string>
@@ -195,6 +198,10 @@
     <string name="chapter_import">Usar los capítulos del archivo (%1$d)</string>
     <string name="chapter_minutes">Intervalo (minutos)</string>
     <string name="chapter_auto">Capítulos automáticos</string>
+    <string name="chapter_menu_generate">Generar el menú de capítulos</string>
+    <string name="chapter_menu_update">Actualizar el menú de capítulos</string>
+    <string name="chapter_menu_generate_hint">Añade páginas después de tus menús: un botón por capítulo (3 columnas por 2 filas), «Anterior», «Siguiente» y «Volver» al menú principal. Todavía nada lleva a ellas: añade un botón «Ir a un menú» que apunte a la primera página. Aún no probado en un reproductor.</string>
+    <string name="chapter_menu_update_hint">Pone al día los botones de capítulos y los botones «Anterior» y «Siguiente» según los capítulos, y añade o quita páginas al final. El resto de las páginas se queda como está.</string>
     <string name="title_audio">Pistas de audio</string>
     <string name="title_no_audio">Ninguna pista de audio.</string>
     <string name="title_subtitles">Subtítulos</string>
@@ -207,7 +214,7 @@
     <string name="subtitle_track_size">Tamaño de las letras</string>
     <string name="subtitle_track_not_drawn">Solo una pista dibujada a partir de un texto puede tener un color y un tamaño propios.</string>
     <string name="subtitle_track_offset">Desfase (ms)</string>
-    <string name="subtitle_track_offset_hint">Un número positivo retrasa la pista y uno negativo la adelanta (escriba primero el signo menos). Los botones − y + lo cambian de 100 en 100 ms. Las pantallas que quedan antes del inicio o después del final del vídeo no se graban.</string>
+    <string name="subtitle_track_offset_hint">Un número positivo retrasa la pista y uno negativo la adelanta (escribe primero el signo menos). Los botones − y + lo cambian de 100 en 100 ms. Las pantallas que quedan antes del inicio o después del final del vídeo no se graban.</string>
     <string name="subtitle_track_forced">Subtítulos forzados (experimental)</string>
     <string name="subtitle_track_forced_hint">Marca cada subtítulo de esta pista como forzado. Nunca probado en un reproductor. Que un reproductor muestre una pista forzada con los subtítulos desactivados depende de la pista de subtítulos que mantenga seleccionada, algo que BDStyler no controla. Una pista PGS copiada tal cual conserva sus propios indicadores.</string>
     <string name="subtitle_track_keep_styles">Mantener los estilos del archivo (experimental)</string>
@@ -221,7 +228,7 @@
     <string name="title_popup_create">Crear el menú emergente</string>
     <string name="title_popup_edit">Editar el menú emergente</string>
     <string name="title_popup_again">Volver a crear el menú emergente</string>
-    <string name="title_popup_again_hint">Tiene las pistas y los capítulos que tenía el título cuando se creó. Si han cambiado desde entonces, vuelva a crearlo: lo que se haya cambiado en él a mano se pierde («Deshacer» lo recupera).</string>
+    <string name="title_popup_again_hint">Tiene las pistas y los capítulos que tenía el título cuando se creó. Si han cambiado desde entonces, vuelve a crearlo: lo que se haya cambiado en él a mano se pierde («Deshacer» lo recupera).</string>
     <string name="title_popup_remove">Quitar el menú emergente</string>
     <string name="menu_popup_of">Menú emergente de «%1$s»</string>
     <string name="popup_close">Cerrar el menú</string>
@@ -246,7 +253,7 @@
     <string name="disc_normalize_loudness_hint">Lleva todo sonido codificado al mismo nivel, -23 LUFS (EBU R128). Un sonido conservado tal cual nunca se toca, y una pista AC-3 que se copiaría se codifica de nuevo. Verificado con una medición por software (alrededor de 1 LU), aún no probado en un reproductor. La compilación tarda más.</string>
     <string name="disc_first_play">Al iniciar el disco</string>
     <string name="disc_colors">Colores</string>
-    <string name="disc_colors_hint">Toque un color para sustituirlo en todos los menús.</string>
+    <string name="disc_colors_hint">Toca un color para sustituirlo en todos los menús.</string>
     <string name="disc_problems">Problemas</string>
     <string name="disc_no_problem">No se ha encontrado ningún problema.</string>
     <string name="disc_check">Comprobar</string>
@@ -311,8 +318,8 @@
     <string name="inspector_compatible">Compatible</string>
     <string name="inspector_element">Elemento</string>
     <string name="inspector_font">Fuente</string>
-    <string name="inspector_title_hint">Elija un título en el panel lateral para ver sus detalles.</string>
-    <string name="inspector_navigation_hint">Seleccione un botón para elegir adónde llevan las flechas del mando.</string>
+    <string name="inspector_title_hint">Elige un título en el panel lateral para ver sus detalles.</string>
+    <string name="inspector_navigation_hint">Selecciona un botón para elegir adónde llevan las flechas del mando.</string>
     <string name="nav_default">El botón seleccionado al abrir el menú</string>
     <string name="status_menu">Menú %1$d de %2$d</string>
     <string name="status_view">Ver</string>

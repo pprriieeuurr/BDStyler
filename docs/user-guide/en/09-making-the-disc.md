@@ -88,9 +88,9 @@ These settings are saved with the project.
   keep the original sound of a track instead of converting it, see
   [the sound of a track](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)
   (experimental).
-* **Normalize the volume (EBU R128, -23 LUFS)** (since 1.3.0): when you ticked it, every sound that BDStyler
-  **encodes** is brought to the same level, so that going from one title to another, or from a menu to its
-  movie, does not take a hand to the volume. BDStyler measures each sound first, then raises or lowers it by
+* **Normalize the volume (EBU R128, -23 LUFS)** (since 1.3.0): when it is ticked, every sound that BDStyler
+  **encodes** is brought to the same level, so that you do not have to adjust the volume when you go from
+  one title to another, or from a menu to its movie. BDStyler measures each sound first, then raises or lowers it by
   one fixed amount, never more than what keeps its peaks from clipping (a track that cannot reach the level,
   or that cannot be measured, says so in the log of the compilation, among its warnings, once the sound is
   measured: the checks before it cannot know). It is **off by default**: a disc made without it is written exactly as it always
@@ -115,7 +115,7 @@ You do not have to open this dialog to see what the **Disc** and **Video** setti
 change them: the **size gauge** of the toolbar shows, as you edit, the most room the disc may take, and
 its menu chooses the disc and the video quality, in the same project settings. It counts every video at
 its highest rate, so it is an upper bound, never a promise, and it turns amber past 90 % of the disc
-([The size gauge](04-the-window.md#the-size-gauge)). It is greyed out while this dialog is open. The
+([The size gauge](04-the-window.md#the-size-gauge)). It is grayed out while this dialog is open. The
 gauge also counts the sound at the rate it will have on the disc: choose a higher **AC-3 bit rate**, or
 keep the original sound of a DTS track, and the number rises. The room of a DTS-HD Master Audio track is
 estimated from above (see [the sound of a track](05-videos-and-titles.md#the-sound-of-a-track-converted-or-the-original)),
@@ -157,10 +157,18 @@ an estimate of the time left. The log below records each step. On a small screen
 than the screen, and if the screen cannot hold the settings together with the progress, the settings are
 hidden once the compilation starts, so that the progress, the log and the buttons stay in view.
 
-* Converting the videos is the long part: count roughly as long as the videos last, more on a modest
+* Converting the videos is the long part: allow roughly as long as the videos last, more on a modest
   computer or in high quality.
 * You can keep working on other things. BDStyler refuses to quit while it compiles.
 * **Cancel compilation** stops at once and deletes what was written. Closing the dialog asks first.
+* When a button shows a **video thumbnail** (experimental, since 2.2.0), the first thing done is taking the
+  pictures from the videos: a small window, **Extracting the thumbnails…**, with a **Cancel** button, shows the
+  work and the dialog cannot be closed meanwhile. **Cancel** there stops it before anything is made, and the
+  dialog is as it was. A picture that cannot be taken (the video is gone, ffmpeg fails or does not answer)
+  leaves the play sign on its button and is said in the log. Then the log says how many were taken: *Video
+  thumbnails: 3 extracted, 1 kept with the play sign.* The pictures are taken before the last checks of the
+  compilation, so a compilation that is refused afterwards has already taken them. **Nothing of it has been tried on a player yet**
+  ([Video thumbnails](07-buttons.md#video-thumbnails)).
 * The log also says what the **subtitles** lost, when something was lost (and nothing when not). A track
   with an **offset** (from 1.5.0) that pushes subtitles before the start of the video, or to or past its end,
   does not burn them, and says how many: *3 subtitles pushed out of the video by the -1500 ms offset: not
@@ -172,7 +180,8 @@ At the end the dialog says **Done.**, and compares the real size of the disc wit
 too large for a BD-25 is reported, with the advice to burn it on a BD-50.
 
 * **Open folder** shows the disc folder.
-* **Diagnose the disc** checks it (below).
+* **Diagnose the disc** closes this dialog and checks the disc (below). To burn it afterwards, use **File ›
+  Burn an ISO image**.
 * **Burn the disc…** burns the ISO image (see [Burning](10-burning.md)), on as many discs as you ask
   ([Burning several copies](10-burning.md#burning-several-copies)). Without an ISO image, it burns the
   disc folder instead, through a temporary image that BDStyler writes first and erases afterwards

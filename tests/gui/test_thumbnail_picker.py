@@ -285,3 +285,51 @@ def test_the_field_holds_its_timecode_at_the_narrowest_width_of_the_panel(
             widget.hide()
             shiboken6.delete(widget)
         i18n.install(previous)
+
+
+# --------------------------------------------------------------------------- #
+# What the group says of itself
+# --------------------------------------------------------------------------- #
+#: What the note says of the picture, in each language, of the way a disc is tried: a player.
+PLAYER = {"fr": "platine", "en": "player", "de": "Player", "es": "reproductor", "it": "lettore"}
+
+
+def notes_in(language: str, doc: ProjectDocument, button: Button) -> dict[str, object]:
+    """The tooltips of the group of the thumbnail, in ``language``, by the widget that has them."""
+    previous = i18n.current_language()
+    widget = None
+    try:
+        assert i18n.install(language) == language
+        widget = PropertiesPanel()
+        widget.set_context(doc, doc.project.menus[0].id, [button.id])
+        widget.show()
+        QApplication.processEvents()
+        choose = next(
+            b for b in widget.findChildren(QPushButton) if b.text() == tr("Choisir sur l'image…")
+        )
+        return {
+            "moment": moment_field(widget).toolTip(),
+            "source": source_combo(widget).toolTip(),
+            "sections": [section.toolTip() for section in widget._sections],
+            "choose": choose.toolTip(),
+        }
+    finally:
+        if widget is not None:
+            widget.hide()
+            shiboken6.delete(widget)
+        i18n.install(previous)
+
+
+@pytest.mark.parametrize("language", i18n.available_languages())
+def test_the_group_says_when_the_picture_is_taken_and_that_it_is_not_tried_on_a_player(
+    language: str, doc: ProjectDocument, button: Button, qapp: QApplication
+) -> None:
+    notes = notes_in(language, doc, button)
+    note = notes["moment"]
+    assert isinstance(note, str) and note and "{" not in note  # a sentence, nothing to fill in
+    assert PLAYER[language] in note, (language, note)
+    assert notes["source"] == note
+    assert note in notes["sections"]  # type: ignore[operator]
+    assert notes["choose"] != note  # the button of the picture keeps its own
+    if language != "fr":
+        assert note != notes_in("fr", doc, button)["moment"]  # translated, not the source

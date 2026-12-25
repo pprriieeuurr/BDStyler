@@ -11,9 +11,10 @@ error output to explain a failure).
 ``bdmv/bdmvkit_writer.py``); this module only builds generic commands, such as
 :func:`extract_text_subtitles` (text subtitles of a video → SRT files, in one pass) and
 :func:`extract_frame` (one picture of a video at an instant, as raw RGBA bytes: the preview of
-the chapter editor, and the video thumbnails later; see :func:`frame_command` for the exact
-seek). The pass that finds black pictures, silences and cuts is in
-:mod:`bdstyler.encoders.detection`, which runs through :func:`run_ffmpeg`.
+the chapter editor and, since 2.2.0, the video thumbnails of the buttons, which cover the area of
+their button, :attr:`FrameFit.COVER`; see :func:`frame_command` for the exact seek). The pass that
+finds black pictures, silences and cuts is in :mod:`bdstyler.encoders.detection`, which runs
+through :func:`run_ffmpeg`.
 """
 
 from __future__ import annotations

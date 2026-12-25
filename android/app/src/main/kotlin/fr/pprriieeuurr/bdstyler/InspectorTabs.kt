@@ -374,8 +374,12 @@ private fun StyleTab(editor: EditorContext, menu: MenuState?, element: ElementSt
             FormSection(stringResource(R.string.button_look)) {
                 ButtonLookFields(editor, menu, element, content, sync, set)
             }
-            FormSection(stringResource(R.string.button_thumbnail)) {
-                ButtonThumbnailFields(editor, content, sync, set)
+            // as on the phone, a pop-up menu shows no picture of a video
+            val popup = editor.project.popupOwner(menu.id) != null
+            if (!popup || content.thumbnailTitleId != null) {
+                FormSection(stringResource(R.string.button_thumbnail)) {
+                    ButtonThumbnailFields(editor, content, sync, set, popup)
+                }
             }
         }
     }

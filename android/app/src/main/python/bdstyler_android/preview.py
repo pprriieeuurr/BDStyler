@@ -5,6 +5,11 @@ its element draws, and no larger: its box and, around it, a shadow or the outlin
 a shape that is turned, the box that it fills as it is turned. It says where its corner is from
 the corner of the box by which the editor handles its element. The editor places them over the
 background itself, and shows the pictures of the user's files from the files.
+
+A button that shows a picture of its own (:mod:`.button_pictures`) is drawn with it, and its key
+names the file as it is: when it was written, its size and how it is fitted. Where the phone cannot
+read the picture, the button is drawn as the box without it, as the disc shows a picture that is
+not there; the editor never fails for a picture.
 """
 
 from __future__ import annotations
@@ -14,9 +19,21 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from bdstyler.models import Button, ButtonState, Menu, MenuElement, ShapeElement, TextElement
+from bdstyler.core.thumbnail_area import layout_of
+from bdstyler.models import (
+    Button,
+    ButtonState,
+    Menu,
+    MenuElement,
+    ShapeElement,
+    ShapeKind,
+    TextElement,
+)
 from bdstyler.raster import RasterError
+from bdstyler.raster.canvas import Canvas
 from bdstyler.raster.menus import draw_button, draw_element
+from bdstyler.tasks import BackendUnavailableError
+from bdstyler_android.button_pictures import drawing_name, without_pictures
 
 #: Liberation Sans, the font of the menus drawn on the phone (see :mod:`.rendering`).
 FONTS = Path(__file__).parent / "fonts"
@@ -47,11 +64,30 @@ def picture_key(element: MenuElement, state: ButtonState) -> str | None:
             "button", element.label, element.font.size, element.font.bold, element.font.italic,
             style.fill, style.border_color, style.border_width, style.text_color,
             element.style.corner_radius, element.thumbnail_title_id is not None,
+            *_video_room(element), *drawing_name(element, state), *_shape_name(element),
         )  # fmt: skip
     else:
         return None
     text = repr((*shown, rect.width, rect.height))
     return hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()
+
+
+def _video_room(button: Button) -> tuple[Any, ...]:
+    """Where the sign and the label of a button that shows a video are, which is part of how it is
+    drawn: they start inside the widest of the borders of its *three* states, so the picture of one
+    state changes when the border of another does, and its name must change with it. A button that
+    shows no video has nothing of it, and keeps the name that it always had.
+    """
+    layout = layout_of(button)
+    return () if layout is None else (layout.sign, layout.label)
+
+
+def _shape_name(button: Button) -> tuple[str, ...]:
+    """The shape of a button, which is part of how it is drawn. A rectangle, which every button was,
+    adds nothing to the name of the drawing.
+    """
+    shape = button.style.shape
+    return () if shape is ShapeKind.RECTANGLE else (shape.value,)
 
 
 def _shadow(element: TextElement | ShapeElement) -> tuple[Any, ...]:
@@ -75,7 +111,7 @@ class _Picture(NamedTuple):
 
 def _drawn(element: MenuElement, state: ButtonState) -> _Picture:
     if isinstance(element, Button):
-        canvas = draw_button(element, state, FONTS)
+        canvas = _drawn_button(element, state)
     else:
         assert isinstance(element, TextElement | ShapeElement)
         canvas = draw_element(element, FONTS)
@@ -84,6 +120,17 @@ def _drawn(element: MenuElement, state: ButtonState) -> _Picture:
     rect, extent = element.rect, element.extent
     left, top = canvas.left - (extent.x - rect.x), canvas.top - (extent.y - rect.y)
     return _Picture(canvas.premultiplied(), canvas.width, canvas.height, left, top)
+
+
+def _drawn_button(button: Button, state: ButtonState) -> Canvas:
+    """The button as the disc shows it; without its picture where the phone cannot read it (no
+    ffmpeg in the application, a file that it cannot run on, a program that fails).
+    """
+    try:
+        return draw_button(button, state, FONTS)
+    except (BackendUnavailableError, RasterError, OSError):
+        # A button that shows no picture fails again here, with the same words.
+        return draw_button(without_pictures(button), state, FONTS)
 
 
 class Pictures:

@@ -11,7 +11,7 @@ source kept (`--fields`). Each disc started and its movie played with its subtit
 noticed; **the checklists I, J, K and L were not run** (menus, chapters, audio switching and every row of those
 sheets stay unchecked), and all these features stay experimental. On 2026-12-12 it passed the whole checklist of a
 disc of 1.3.0 that keeps a **DTS and an LPCM** sound track (`--keep-audio`, its sound going to a television; §5).
-On 2026-12-23 it played a disc whose movie has a **pop-up menu** (`--popup`): checklist S passed but for the buttons of the
+On 2026-12-23 it played a disc whose movie has a **pop-up menu** (`--popup`): checklist W passed but for the buttons of the
 chapters, which closed the menu and left the movie where it was. Corrected, they passed there on 2026-12-25 (§5).
 What follows is the story
 of the LG BD350, reported at first as "a fairly old Panasonic" (corrected on 2026-12-06). Discs 1 and 2 (trials reported on 2026-12-03): most tests pass,
@@ -314,7 +314,93 @@ a palette of several colours, with a picture that covers two places, with a dela
 player shows of a forced track while the subtitles are off is not known** (Q5): BDStyler writes no command that selects a forced
 track or shows it with the subtitles off (`docs/BLURAY_MENUS.md`, 10.3).
 
-`--popup` makes **the same disc, whose movie has a pop-up menu** (since 2.2.0, **experimental**, **tried on one player**,
+`--image-buttons` makes **the same disc, whose main menu shows pictures on its buttons** (since 2.2.0, **not tried on a
+player yet**; the pictures of the buttons are a feature of release 2.2.0 and no player has shown one). The six buttons keep
+their texts and their actions and get a look each, from pictures that the tool draws with formulas and writes as PNG files
+of 620 × 110 pixels (`images\` beside the media: no picture file is shipped): **button 1** ("Lire le film") has **a picture
+for each state** (a checkerboard of 20 px squares, blue and slate at rest, green and lime when selected, orange and red when
+pressed), **button 2** ("Film en VO sous-titrée") **one picture for its three states**, diagonal stripes whose **border alone
+changes** (light grey 3 px, yellow 8 px, rose 8 px), **button 3** ("Chapitres") **a picture with transparent parts on a plate**
+(pale yellow and pale blue bars 40 px wide and 40 px apart, in front of a slate, a teal and a brown plate), **button 4**
+("Bonus") **a smooth picture of about 64,000 colours** that no palette of 254 entries holds (bands are expected), **button 5**
+("Bonus sans sous-titres") **a picture that is not there** (its file is named and never written: the button is burned as a
+plain box and the compilation says so once) and **button 6** ("Langues (essais)") **no picture**, the plain box of every other
+disc, to tell it from the fifth. The software checks read the pictures of the six buttons in their three states back from the
+clip of the main menu (the objects of its stream and its palettes, with the reader of `bdstyler.diagnostics`, which shares no
+code with the writing) and judge them against the formulas, laid over black and over white, in two bands of each button that
+its text does not reach (rows 8 to 23 and 86 to 101, columns 24 to 595): the flat pictures **within 4 levels** of what each
+state must show (1 measured), the smooth picture **within 12 levels on average and 64 at most** (7 and 36 measured) with
+**more than 32 colours** kept (110 measured), the plain boxes within 4 levels (1), the **border** of each state **within 8
+levels** of its colour (5 measured) and of its width, the four corners of every picture clear (the picture is cut to the
+rounded outline), and palettes of at most 255 entries with the entry 255 left alone; the compilation must also announce the
+missing picture once, and no other. They fail on a disc made without the pictures, as a test shows. The sheet adds checklist S
+(§3). `--image-buttons` does not go with `--copy`, `--music`, `--interlaced`, `--fields`, `--cadence`, `--keep-audio`,
+`--loudness`, `--subtitle-look`, `--bitmap-subtitles`, `--subtitle-formats` nor `--video-format 720` (one experiment at a
+time): the tool refuses them. Make it a disc of its own (`--out out\qualification-buttons`), and run it without `--draft`.
+The checks measure the pictures that BDStyler writes, **not what a player shows**: no player was tried with pictures on its
+buttons, with a page of that many colours, with a picture cut to a rounded outline or with a border drawn over a picture.
+
+`--thumbnails` makes **the same disc, whose buttons show a picture of a video** (since 2.2.0, **not tried on a player yet**; a
+frame of a video burned in a menu and the large transparent area of its button are features of release 2.2.0 and no player has
+shown one). Five buttons keep their texts and their actions and show a frame instead of the play sign: the four buttons of the
+"Chapitres" menu show **the movie one second after the start of their chapter**, and "Bonus" of the main menu shows **the
+bonus five seconds in** (the colour bars). The frame is cut from the video when the disc is compiled, burned in the
+**background** of the menu, and the same area of the three pictures of the button is **transparent** (a hole), so that the
+frame shows through; the border of each state stays round it. "Retour au menu" and the five other buttons of the main menu show
+none: they are plain boxes, to tell them from the others. Their text is smaller (28 px) so that it stands under the frame. A
+button strip shows 604 × 63 pixels of a picture of 1920 × 1080, its middle, so **the movie of this disc has a band across its
+middle whose colour is that of its chapter** (red, green, blue, yellow): the plain test pattern of two instants of the movie
+looks alike in such a strip (1.4 to 3.9 levels measured between them). The tool cuts the frames **before** the project is
+compiled, as the application does for any project (`core/thumbnails.py: extract_thumbnails`, progress on stderr), and passes the
+renderer of the menus that carries them to the compilation. The software checks decode the first picture of the clips of the two
+menus with ffmpeg (which follows the colours the stream announces), read the pictures of the buttons of their pages back with
+the reader of `bdstyler.diagnostics` (which shares no code with the writing), and cut the frame that each box must show **straight
+from the video with ffmpeg**, not with the code of the application. They judge, on a grid of 16 × 3 cells of each box: the box of
+each button **within 25 levels** of its own frame (8.3 measured, 4.8 on average: the menu is encoded as video and converted with
+a matrix that its stream does not announce, which moves a saturated colour), **at least 20 levels nearer** to its own frame than
+to that of any other button (32.5 measured at least) and the five frames **at least 30 levels apart** (43.1 measured at least, 106.6
+at most); the three pictures of each of the five buttons **transparent over the whole box** (the four 8 px corners excepted,
+where the rounded border comes in) and **opaque all round it** (0 pixels measured of each); the **border** of each state within
+8 levels of its colour and of its width (1 measured); the buttons that show no video opaque over the place of the box; and
+palettes of at most 255 entries with the entry 255 left alone. The compilation must also have got the five frames (none kept
+with the play sign) and announced **once** that the thumbnails are experimental. They fail on a disc made without the option,
+as a test shows. The sheet adds checklist T (§3). **A button that shows a video and has no frame keeps the play sign: this disc has none**:
+a button whose video cannot be read stops the compilation (no disc is written), a frame that ffmpeg cannot cut cannot be
+provoked on purpose on a disc made of files that it reads, and a button too small to hold a frame (under 18 × 9 pixels in the
+default look) leaves no room for a sign that a person could judge. Such a button has, as before 2.2.0, opaque
+pictures, the play sign and no hole (its label may be drawn smaller), and a disc whose frames all failed is byte for byte the
+disc compiled without pictures
+(`tests/integration/test_thumbnail_disc.py`), so that case is the unit tests' and no row of T asks for it. `--thumbnails` does not go with `--copy`, `--music`, `--interlaced`, `--fields`, `--cadence`, `--keep-audio`,
+`--loudness`, `--subtitle-look`, `--bitmap-subtitles`, `--subtitle-formats`, `--image-buttons` nor `--video-format 720` (one
+experiment at a time): the tool refuses them. Make it a disc of its own (`--out out\qualification-thumbnails`), and run it
+without `--draft`. The checks measure the frames and the holes that BDStyler writes, **not what a player shows**: no player was
+tried with a frame in the background of a menu, with a transparent area that large in a button, or with the border of a state
+drawn round it.
+
+`--chapter-menus` makes **the same disc, whose "Chapitres" menu is made by the generator of chapter menus** (since 2.2.0, **not
+tried on a player yet**; a menu of several pages generated from the chapters of a title is a feature of release 2.2.0 and no
+player has shown one). The four chapters of the movie are named "Chapitre k · m:ss" (the label of the buttons of the menu
+made by hand), and the menu is **two pages of two chapter buttons side by side** ("Chapitre 1 · 0:00" and "Chapitre 2 · 1:00",
+then "Chapitre 3 · 2:00" and "Chapitre 4 · 3:00" on the full disc; 0:10, 0:20 and 0:30 with `--quick`): "Retour" leads to
+the main menu on both pages, "Suivant" is on the first page only and "Précédent" on the second only. A page is a menu like any
+other, a clip of its own with no music; the "Chapitres" button of the main menu and the end of the bonus lead to the **first
+page**, and nothing leads to the second but "Suivant". The labels are cut with an estimate of the width of a text and not with
+a font, so that the pages are the same on every machine (none of this disc is long enough to be cut). The software checks play
+the plan of the disc with the player of the application, as a viewer with a remote would (the main menu leads to the first
+page, "Suivant" to the second, each chapter button starts the movie at its time, "Précédent" and "Retour" go back, the Top
+Menu key goes to the main menu, the end of the bonus leads to the first page, the arrows reach every button, the pages have
+no music), then read the disc that was written back with the reader of `bdstyler.diagnostics` (which shares no code with the
+writing) and hold it to what the sheet says, with the jump of each button written out in `core/qualification_chapter_menus.py`
+and not derived from the plan: the index lists the two movies and four menus, and each page has its buttons, their places,
+their neighbors and the page that opens. They fail on a disc made without the option, as a test shows. The sheet adds
+checklist U (§3). `--chapter-menus` does not go with `--copy`, `--music`, `--interlaced`, `--fields`, `--cadence`,
+`--keep-audio`, `--loudness`, `--subtitle-look`, `--bitmap-subtitles`, `--subtitle-formats`, `--image-buttons`, `--thumbnails`
+nor `--video-format 720` (one experiment at a time): the tool refuses them. Make it a disc of its own (`--out
+out\qualification-chapters`), and run it without `--draft`. The checks measure what BDStyler writes, **not what a player
+shows**: no player was tried with a menu of several pages made this way, with a button that leads to the page before or the
+page after, or with a chapter button on a page that is not the first.
+
+`--popup` makes **the same disc, whose movie has a pop-up menu** (since 2.4.0, **experimental**, **tried on one player**,
 §5): while the movie plays, the Pop-up key of the remote shows a bar of buttons over the picture, and the movie goes on.
 It is the menu that BDStyler makes of any title, not one drawn for the test: two sounds, three subtitle tracks and
 "Aucun" (none), four chapters, "Menu principal" (main menu) and "Fermer" (close), twelve buttons in all. **The bonus has
@@ -327,12 +413,13 @@ out of it (`popup.experimental`); and one line gathers what the independent judg
 the written disc: in each PlayList of the movie, the entry and the clip that carry the menu, a stream that is read before
 the movie and waits for the key, its pictures, the button that each arrow leads to and what each button runs (the track, the
 chapter, the jump, the end of the menu), and none of it on the bonus. That line fails on a disc made without the option, as
-a test shows. The sheet adds checklist S (§3). `--popup` goes with `--video-format 720` (the menu is then 1280×720, like the
-picture; the sheet has both checklists, L and S), and with no other option: `--copy`, `--music`, `--interlaced`, `--fields`,
-`--cadence`, `--keep-audio`, `--loudness`, `--subtitle-look`, `--bitmap-subtitles` and `--subtitle-formats` are refused (one
-experiment at a time). Make it a disc of its own (`--out out\qualification-popup`), and run it without `--draft`. The checks
-read what BDStyler writes, **not what a player shows**: they passed on the disc whose chapter buttons did nothing on the
-one player tried, and so did VLC, which goes on with commands that this player leaves (§5).
+a test shows. The sheet adds checklist W (§3). `--popup` goes with `--video-format 720` (the menu is then 1280×720, like the
+picture; the sheet has both checklists, L and W), and with no other option: `--copy`, `--music`, `--interlaced`, `--fields`,
+`--cadence`, `--keep-audio`, `--loudness`, `--subtitle-look`, `--bitmap-subtitles`, `--subtitle-formats`,
+`--image-buttons`, `--thumbnails` and `--chapter-menus` are refused (one experiment at a time). Make it a disc of its own
+(`--out out\qualification-popup`), and run it without `--draft`. The checks read what BDStyler writes, **not what a player
+shows**: they passed on the disc whose chapter buttons did nothing on the one player tried, and so did VLC, which goes on
+with commands that this player leaves (§5).
 
 ## 2. Burning
 
@@ -441,16 +528,19 @@ from carrying on: move on to the next one.
 
 Then send the sheet back: through the "What it tests" column, each **KO** points to a specific part of the
 pipeline (and therefore to a fix). The sheet of a disc made with one of the options holds one more checklist
-after the grid, G to Q and S (a 720p disc with a pop-up menu holds two, L and S): **L** is the one of a 720p disc
-(`--video-format 720`, played in part on one player, the checklist not run), **M** the one of a disc whose movie keeps a
+after the grid, G to Q and S to U, and W (a 720p disc with a pop-up menu holds two, L and W): **L** is the one of a 720p
+disc (`--video-format 720`, played in part on one player, the checklist not run), **M** the one of a disc whose movie keeps a
 DTS and an LPCM sound track (`--keep-audio`, tried on one player, §5), **N** the one of a
 disc whose sounds were brought to one level (`--loudness`, not tried on a player yet), **O** the one of a disc whose
 subtitles have a box, the thick outline and a margin (`--subtitle-look`, not tried on a player yet), **P** the one of a disc
 whose movie has two converted picture subtitle tracks (`--bitmap-subtitles`, not tried on a player yet), **Q** the one of a
 disc whose movie has four subtitle files, an ASS, a WebVTT, a delayed and a forced one (`--subtitle-formats`, not tried on a
-player yet). **S** is the one of a disc whose movie has a pop-up menu (`--popup`, tried on one player, §5). **R**, the one of a
-disc whose start is a title, is in no sheet: no option of the tool builds that disc, which comes out of BDStyler from a project,
-and **no player has tried it yet**.
+player yet), **S** the one of a disc whose main menu shows pictures on its buttons (`--image-buttons`, not tried on a player
+yet), **T** the one of a disc whose buttons show a frame of a video (`--thumbnails`, not tried on a player yet), **U** the one
+of a disc whose chapter menu is made by the generator, two pages (`--chapter-menus`, not tried on a player yet), and **W** the
+one of a disc whose movie has a pop-up menu (`--popup`, tried on one player, §5). **R**, the one of a disc whose start is a
+title, and **V**, the one of shaped buttons, are in no sheet: no option of the tool builds those discs, which come out of
+BDStyler from a project, and **no player has tried them yet**.
 
 <!-- grille -->
 ## Test checklist
@@ -501,14 +591,21 @@ thick outline and a low or a high margin, and track 2 is yellow and larger (sect
 `--bitmap-subtitles`, everything above stands but the movie has two more subtitle tracks, 4 (a DVD one) and 5 (a DVB one),
 which are converted pictures of four colours: a subtitle player lists them after the German one (section P). On a disc made
 with `--subtitle-formats`, everything above stands but the movie has four more subtitle tracks, 4 to 7, which are files: an
-ASS file with colours and places, a WebVTT file, a delayed SRT file and a forced SRT file (section Q). On a disc made
+ASS file with colours and places, a WebVTT file, a delayed SRT file and a forced SRT file (section Q). On a disc made with
+`--image-buttons`, everything above stands but the buttons of the main menu show pictures instead of the plain box: four of
+them in a way of their own, the fifth with a picture that is not there and the sixth with none (section S). On a disc made
+with `--thumbnails`, everything above stands but the movie has a band across the middle of its picture whose colour is that of
+its chapter (red, green, blue, yellow), and five buttons show a frame of a video instead of the plain box: the four of the
+"Chapitres" menu and "Bonus" of the main menu (section T). On a disc made with `--chapter-menus`, everything above stands but
+the "Chapitres" menu is two pages of two chapter buttons side by side, "Retour" on both, "Suivant" on the first and "Précédent" on
+the second, and the "Chapitres" button of the main menu leads to the first page (section U). On a disc made
 with `--popup`, everything above stands and the movie also has a pop-up menu, which the Pop-up key of the remote shows over
-the picture (section S). **If the remote has one key for both menus** (TOP MENU / POP-UP MENU), that key shows the pop-up
+the picture (section W). **If the remote has one key for both menus** (TOP MENU / POP-UP MENU), that key shows the pop-up
 menu during the movie: where sections C to E say "Top Menu" during the movie, press it, then ↑ and OK ("Menu
 principal").
 
 Under the buttons of the main menu, in its middle, two items show the graphic effects of the menu elements
-(discs made with BDStyler 2.0.0b3 or later; the discs of §5 do not have them, but for the one with
+(discs made with BDStyler 2.0.0b3 or later; the discs of §5 do not have them, but for those with
 a pop-up menu): a star tilted to the right (turned by 15 degrees), filled with a gradient that goes from gold
 at its top to orange at its bottom, over a pale blue shadow with soft edges, shifted down and to the right;
 and under it the word "EFFETS" (effects), in white letters with an orange outline. They belong to the
@@ -876,10 +973,110 @@ itself (A2, F1).
 | R8 | During the intro (R5), press ⏭ (next chapter), then the Menu key. Note what the player does | free text: BDStyler locks no key of the remote, so the player may go to the next chapter, show the menu, or refuse the key; say which | whether a player lets the viewer skip a title that starts the disc. NOT YET TRIED | | |
 | R9 | Say which player and which firmware | free text | | | |
 
-<!-- popup -->
-### S. Pop-up menu over the movie (discs made with `--popup` only)
+<!-- image-buttons -->
+### S. Pictures on the buttons of the main menu (discs made with `--image-buttons` only)
 
-On these discs the movie "Film d'essai" has a **pop-up menu** (since 2.2.0, **experimental**, **tried on one player**, a
+On these discs the six buttons of the main menu keep their texts and their actions and show **pictures** (since 2.2.0, **not
+tried on a player yet**), each in a way of its own; the tool draws the pictures and the checks of §1 read them back from the
+clip. In the left column, from the top: **"Lire le film"** has **a picture for each state**, a checkerboard of 20 px squares,
+**blue and slate** at rest, **green and lime** when the button is selected, **orange and red** while it is pressed;
+**"Film en VO sous-titrée"** has **one picture for its three states**, diagonal stripes (purple, pink, blue and green), and
+only its **border** changes, **light grey and thin** at rest, **yellow and thick** when selected, **rose and thick** while
+pressed; **"Chapitres"** has **a picture with holes in it**, vertical bars (pale yellow, pale blue) with the **plate** behind
+them showing between them, **slate** at rest, **teal** when selected, **brown** while pressed. In the right column, from the
+top: **"Bonus"** has **a smooth picture of very many colours**, the same in its three states (the page has 254 colours for
+all its pictures, so **bands** are expected), **"Bonus sans sous-titres"** has **a picture that is not there**, so it is the
+**plain box**, and **"Langues (essais)"** has **no picture**: it is the plain box of every other disc, and the two look
+alike. The picture, the sound and the navigation are those of the other discs: sections A to F apply as they are. Verified by
+software on the written clip (the pictures of the six buttons in their three states read back and judged, §1); **not tried
+on a player yet**.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| S1 | Insert the disc, wait for the main menu, and look at the six buttons for 10 s without touching anything ("Lire le film" is selected) | All six buttons are drawn, **none blank and none missing**: "Lire le film" in its **selected** look (green and lime squares), the five others at rest (stripes with a light grey border, bars on a slate plate, the smooth picture, two plain dark boxes). The label of each stands in front of its picture, readable, and the **corners are rounded as on the other discs**: no picture sticks out of them. The picture is stable, no flicker | the page of the menu with its pictures through one palette of 254 colours (`bdmv/menu_palette.py`: one player drew none of the buttons of three earlier discs because of their palette, §5), each picture cut to the rounded outline of its button (`raster/menus.py`). Not tried on a player yet | | |
+| S2 | ↓ then ↑ (the selection leaves "Lire le film" and comes back), then OK on it and watch the button until the movie starts (that look may be too short to see: say so) | At rest the squares are **blue and slate**, selected **green and lime**, pressed **orange and red**: **each state has its own picture**, squares of 20 px with sharp edges, the label in front. Then the movie starts as in B4 | a picture for each of the three states of a button (`StateStyle.image_path`): the three objects of its states are three pictures, not one picture and two colours. Not tried on a player yet | | |
+| S3 | ↓ onto "Film en VO sous-titrée", look at it, then ↓ again (it is at rest) and ↑ (selected again) | The **stripes are the same** in the three looks and do not move: only the **border** changes, **thin and light grey** at rest, **thick and yellow** when selected (drawn over the stripes, which are cut by it, not pushed in), **thick and rose** while pressed (OK: it may be too short to see) | one picture shared by the three states and the border of each state drawn over it (`ButtonStyle.image_path`; draw order of the renderer: fill, picture, border, label). Not tried on a player yet | | |
+| S4 | ↓ ↓ from "Lire le film" onto "Chapitres" (selected), look at it, then ↑ (at rest) and look again | The **bars do not move**; the **plate shows between the bars and around them** and changes with the state: **slate** at rest, **teal** when selected, **brown** while pressed. Nothing of the page behind the button (the background picture) shows through the gaps | a picture with transparent parts over an opaque fill of each state, which a player must lay over its page as it lays any object. Not tried on a player yet | | |
+| S5 | → from "Lire le film" to "Bonus" and look closely at it at rest, then ↓ and ↑ | A **smooth** picture of many colours, **the same** in the three looks, with a **border** that changes (thin and grey, thick and yellow). **Steps of colour** (bands) are expected, because a palette holds 254 colours for the whole page: **say how visible they are**. No block of a wrong colour, no flicker | a picture of far more colours than the page's palette holds, reduced with bounded error (`bdmv/menu_palette.py`: above 16,384 distinct colours the choice is made among buckets of colours); how the player draws it and how the eye takes the bands. Not tried on a player yet | | |
+| S6 | Compare "Bonus sans sous-titres" and "Langues (essais)": → from "Film en VO sous-titrée" onto the first, then ↓ onto the second, and look at both selected and at rest | The **two look alike**: the dark box and its grey border at rest, the blue box and its thick yellow border when selected, each with its label. "Bonus sans sous-titres" shows no picture and no sign of one that is missing | a button whose picture is not found is burned as the plain box (`core/button_pictures.py`: the compilation announced it, once); the control of the sixth button. Not tried on a player yet | | |
+| S7 | Go round the six buttons with the arrows, slowly then fast (↓ ↓ → ↑ ↑ ← and again), then from a movie the Top Menu key, then OK on each of the six buttons in turn | The selection follows each key **at once**: no wait before the new look, nothing blank for an instant, no picture left on a button that was left. The page comes up with all its pictures. Each button does what its label says, as in B to E | the pictures make the objects of the page heavier than boxes of colour: whether a player loads and shows them without a delay (not measured), and the commands of the buttons, which the pictures do not change. Not tried on a player yet | | |
+| S8 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a colour that is wrong, a picture cut or shifted at an edge, a border under the picture, a label that cannot be read on its picture | free text | whether a player or a television changes the colours of a page of many pictures, the edge of a picture or the border drawn over it. Not tried on a player yet | | |
+<!-- /image-buttons -->
+
+<!-- thumbnails -->
+### T. A frame of a video in the buttons (discs made with `--thumbnails` only)
+
+On these discs five buttons show **a frame of a video** instead of the play sign (since 2.2.0, **not tried on a player yet**):
+the four of the **"Chapitres"** menu show **the movie one second after the start of their chapter** and **"Bonus"** of the main
+menu shows **the bonus, the colour bars**. The frame fills the **top part of the button** (about three fifths of its height),
+the label stands **under it**, smaller, and the border of the button runs round both. The movie of this disc has **a band
+across the middle of its picture whose colour is that of its chapter**: **red** for chapter 1 (0:00), **green** for chapter 2
+(0:10), **blue** for chapter 3 (0:20) and **yellow** for chapter 4 (0:30); the band carries the burned line "Début attendu :
+m:ss". "Retour au menu" and the other five buttons of the main menu show **no frame**: they are the plain boxes of every other
+disc. The picture of the frame is part of the **picture of the menu** (its background), seen through a transparent area of the
+button, so the colours of a frame may differ a little from those of the movie (a saturated colour up to about 25 levels:
+the menu is converted with another matrix than the movie): **say so if the difference is large**. The sound and the navigation
+are those of the other discs: sections A to F apply as they are. Verified by software on the written clips (the frames, the
+holes and the borders read back and judged, §1); **not tried on a player yet**.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| T1 | Insert the disc, wait for the main menu, and look at "Bonus" (top right) and at the five other buttons for 10 s without touching anything ("Lire le film" is selected) | "Bonus" shows **a frame of colour bars** (grey, yellow, cyan, green, magenta, red, blue, grey, with a burned line of text over them) in the top part of the button, its label **under** the frame and readable. The five others are the **plain boxes** (blue, label in the middle). **Nothing black or blank** where the frame is, and nothing of the page behind the button shows round it. The picture is stable, no flicker | a picture burned in the background of the menu, seen through a transparent area of the button (`raster/menus.py`, `raster/thumbnails.py`); whether a player draws a transparent area that large as transparent and not as black. Not tried on a player yet | | |
+| T2 | → from "Lire le film" onto "Bonus", then ↓ ↑ (selected, then at rest), and OK on it only if you want the bonus to start (the frame is the same before) | The **frame is the same** in the three looks: only the **border** changes (thin and grey at rest, thick and yellow when selected, thick and white while pressed), and its colours do not change with the state. The label stays under it | the same area of the three pictures of the button is clear: a frame visible, with the right colours, in the three states. Not tried on a player yet | | |
+| T3 | Go to "Chapitres" (↓ ↓ from "Lire le film") and OK. Look at the four buttons for 10 s | **Four frames of the movie**, each with a **band of its own colour** (red, green, blue, yellow) and the burned line "Début attendu : 0:00", "0:10", "0:20", "0:30"; under each, its label "Chapitre k · m:ss" (the same time); "Retour au menu" is a plain box. The colours are those of the bands, a little duller or brighter perhaps | one frame per button, the right one for its chapter, in the right colours (the strip of a frame is the middle of the picture, covered). Not tried on a player yet | | |
+| T4 | In the "Chapitres" menu, go round the five buttons with the arrows, slowly then fast (↓ ↓ → ↑ ↑ ← and again), and watch each frame as the selection leaves it and reaches it | The selection follows each key **at once**. **No flicker**: a frame does not blink, change colour, go black or move when the selection reaches it or leaves it; only the border changes. Nothing blank for an instant | the large transparent areas of the three pictures of five buttons make the page heavy and change at each key: whether a player loads and shows them without a delay (not measured). Not tried on a player yet | | |
+| T5 | Look closely at the **border** of each frame button, at rest and selected: where the frame meets the border, and at the four corners | The border is **continuous and the same width all round** the button (thin and grey at rest, thick and yellow when selected), **round at the corners as on the other discs**. **No gap and no strip of another colour** between the frame and the border, no dark line round the frame, nothing of the frame that sticks out of a rounded corner | the border drawn round a hole (the frame is pasted in the background, the border is the button's own picture, whose inner outline cuts the corners of the box: `raster/thumbnails.py`). Not tried on a player yet | | |
+| T6 | From "Chapitres", OK on each of the four chapter buttons in turn (come back with the Top Menu key), and compare the frame of the button with the movie that starts | The movie starts **at the chapter** of the button, **with the band of the colour of its frame** (red for chapter 1, green for 2, blue for 3, yellow for 4) and the burned time of that chapter. The frame was **the picture of that chapter** | the frame is that of the button's own chapter and the buttons still do what they did (PLAY_CHAPTER), section D. Not tried on a player yet | | |
+| T7 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a frame that is black, cut or shifted at an edge, a border under the frame, a colour that is clearly wrong, a label that cannot be read | free text | whether a player or a television changes the colours or the edge of a frame burned in a menu, or draws the transparent area as black. Not tried on a player yet | | |
+<!-- /thumbnails -->
+
+<!-- chapter-menus -->
+### U. Chapter menus of two pages (discs made with `--chapter-menus` only)
+
+On these discs the **"Chapitres" menu is made by the generator of chapter menus** and has **two pages** (since 2.2.0, **not
+tried on a player yet**). The four chapters of the movie are named "Chapitre 1 · 0:00", "Chapitre 2 · 1:00", "Chapitre 3 ·
+2:00" and "Chapitre 4 · 3:00" (0:10, 0:20 and 0:30 on a disc made with `--quick`). **Page 1** shows the first two side by side
+and, under them, **"Retour"** (to the main menu) and **"Suivant"**; there is **no "Précédent"** on it. **Page 2** shows the other
+two, and under them **"Précédent"** and **"Retour"**; there is **no "Suivant"** on it. The "Chapitres" button of the main menu
+(the third of the left column) leads to **page 1**, and so does the end of the bonus. The look of the pages is that of the other
+menus of the disc (blue box, yellow frame when selected, orange when activated), the pages have **no music** and no frame of a
+video. The sound and the navigation of the rest of the disc are those of the other discs: sections A to F apply as they are.
+Verified by software on the plan and on the written disc (§1); **not tried on a player yet**.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| U1 | Insert the disc, wait for the main menu, go to "Chapitres" (↓ ↓ from "Lire le film") and OK. Look at the page for 10 s without touching anything | **Page 1** of the chapter menu: two chapter buttons **side by side**, "Chapitre 1 · 0:00" and "Chapitre 2 · 1:00", and under them "Retour" and "Suivant". **No "Précédent"**. "Chapitre 1 · 0:00" is selected (blue box, yellow frame), the labels fit in their buttons and can be read, nothing is missing or blank, the picture is stable | the "Chapitres" button of the main menu leads to the **first generated page** and not to a page that is gone; the page is a menu of the disc like the others (a clip of its own, an IG stream). Not tried on a player yet | | |
+| U2 | On page 1, go round the four buttons with the arrows, slowly then fast (→ ↓ ← ↑ and again) | The selection reaches **all four buttons** ("Chapitre 1 · 0:00", "Chapitre 2 · 1:00", "Retour", "Suivant") and follows each key **at once**: no wait before the new look, nothing blank for an instant, no button that cannot be reached | the neighbors written for a page of a grid of two columns and one row, and the buttons under it. Not tried on a player yet | | |
+| U3 | OK on "Suivant" | **Page 2** comes up: "Chapitre 3 · 2:00" and "Chapitre 4 · 3:00" side by side, and under them "Précédent" and "Retour". **No "Suivant"**. "Chapitre 3 · 2:00" is selected. The change of page is clean: no black picture left for long, no button of page 1 left on the screen | a jump from one menu to another menu of the same title: the page after, with the first chapter of the page selected. Not tried on a player yet | | |
+| U4 | On page 2, OK on "Chapitre 4 · 3:00" | The movie starts at about **3:00**: "TITRE 1", "CHAPITRE 4 / 4", the time at about 00:03:00 | a chapter button of the **second** page: it starts the movie at the chapter that its label says (`PLAY_CHAPTER` of chapter 4), not at the first one. Not tried on a player yet | | |
+| U5 | While the movie plays press the Top Menu key, then OK on "Chapitres" (page 1), OK on "Suivant" (page 2), OK on "Précédent", and OK on "Suivant" again, then on "Retour" | The Top Menu key shows the **main menu**. "Chapitres" always shows **page 1**, never the page that was left. "Précédent" shows **page 1** and "Retour" shows the **main menu**, each at once | the Top Menu key of a disc with pages, and the buttons that go back: the page before (`JUMP_MENU` to page 1) and the main menu (`JUMP_MENU` to the first menu of the disc). Not tried on a player yet | | |
+| U6 | From the main menu go to "Chapitres" and, on page 1, OK on "Chapitre 2 · 1:00" | The movie starts at about **1:00**: "TITRE 1", "CHAPITRE 2 / 4", the time at about 00:01:00 | a chapter button of the **first** page, which is not the first chapter of the title. Not tried on a player yet | | |
+| U7 | Say which player, which television and which picture size / overscan setting you used, and note anything odd: a page that does not come up, a button that leads somewhere else than its label says, a label that is cut or cannot be read, a delay between two pages | free text | whether a player follows a menu of several pages made this way, and how long it takes to change page. Not tried on a player yet | | |
+<!-- /chapter-menus -->
+
+### V. Shaped buttons (made in BDStyler; NOT YET TRIED on any player)
+
+**Not yet tried: no disc with a button that is not a rectangle has been burned or played.** A button takes one of the
+shapes of the decorations (**Shape**, in the **Style** tab; `style.shape` in the project, schema 10), the same in its
+three states. On the disc each state of a button is still a picture as large as its rectangle, transparent outside the
+shape, and the arrows move between the rectangles as before. The unit tests draw a button of each shape with both
+renderers (`tests/raster/test_button_shapes.py`); nothing reads the outlines back from a written disc. The disc comes
+out of BDStyler like the others: make the project of section T (`--thumbnails`, §1), open its `essai.bdstyler`,
+change the buttons as the cases say, compile and burn as usual. This section is in no sheet, since the tool does not
+build such a disc; but for the buttons changed here, that disc is the one of section T.
+
+| No. | Do | Expected result | What it tests | OK / KO | Notes |
+| --- | --- | --- | --- | --- | --- |
+| V1 | In the main menu, give each of the six buttons its shape (**Style** tab, **Shape**): "Lire le film" an ellipse, "Film en VO sous-titrée" a speech bubble, "Chapitres" a heart, "Bonus" a diamond, "Bonus sans sous-titres" an arrow, "Langues (essais)" a star. Insert the disc, wait, look at the menu for 10 s | Six outlines, "Lire le film" in its selected look: **no rectangle** round any of them (the background of the menu shows up to each outline), edges smooth, without a dark or light fringe; the labels readable (one that is longer than the room in its shape crosses the outline, as in the editor); "Bonus" shows its frame inside the diamond; nothing blank, stable picture | the pixels outside a shape are transparent and its edge is smoothed, through the palette of the page (`raster/menus.py`, `bdmv/menu_palette.py`). NOT YET TRIED | | |
+| V2 | Go round the six buttons with the arrows, slowly then fast (↓ ↓ → ↑ ↑ ← and again), then OK on each in turn (come back with the Top Menu key) | The selection follows each key at once; in the selected and pressed looks the outline is the same, its border all round it without a gap: only colors and border change. Each button does what its label says | the three pictures of a button have one outline, and the shape changes neither the navigation nor the actions (sections B to E). NOT YET TRIED | | |
+| V3 | In the "Chapitres" menu give the four chapter buttons an ellipse; look at them for 10 s, move onto each, then OK on each | Each frame stays inside its ellipse, with the band of its chapter's color and the label under it, in the three looks; **nothing black or blank**, no flicker; OK starts that chapter | a frame seen through a transparent area inside a shape (`raster/thumbnails.py`). NOT YET TRIED | | |
+| V4 | Give "Film en VO sous-titrée", the speech bubble, a photo of your own (**Image for the three states**) | The photo is cut to the bubble, its tail included, with nothing outside the outline, the same in the three looks | a picture cut to an outline that is not a rectangle. NOT YET TRIED | | |
+| V5 | Say which player, which television and which firmware you used, and note anything odd: a color of another button that changed, a fringe round a shape, a delay | free text | whether a player or a television changes the edges or the colors of a page of shaped buttons. NOT YET TRIED | | |
+
+<!-- popup -->
+### W. Pop-up menu over the movie (discs made with `--popup` only)
+
+On these discs the movie "Film d'essai" has a **pop-up menu** (since 2.4.0, **experimental**, **tried on one player**, a
 Panasonic DP-UB150; §5): during the movie, the Pop-up key of the remote shows a dark, translucent bar at the bottom of the
 picture, and **the movie goes on behind it**. The bar has four lines: "Son" (sound), "Sous-titres" (subtitles), "Chapitres"
 (chapters) and a last one without a name. **OK on any button closes the bar.** It opens with "Français" of the line "Son" selected (blue, with a white frame);
@@ -905,39 +1102,39 @@ of subtitles, let the bar close and wait for the next one, 10 s at most, before 
 
 **Three answers to tell apart.** A button can give **the right track**, **the wrong one** (always the first of the list, whatever
 the button says) or **nothing** (no change at all). The LG BD350 does not follow the track number that a button of the main menu
-gives (§5), and what it does with one given during a movie is not known: S5 to S8 are made to tell the three answers apart, so
+gives (§5), and what it does with one given during a movie is not known: W5 to W8 are made to tell the three answers apart, so
 note which one you get, not only "KO".
 
-**The movie lasts 4 minutes: do S1 to S8 in one play of it.** Pause while you read the next row or write, press Play before the
+**The movie lasts 4 minutes: do W1 to W8 in one play of it.** Pause while you read the next row or write, press Play before the
 next key, and go back a chapter (⏮) when the time passes 3:00: the tracks stay as they are. When the movie ends, the main menu
-comes back, and "Lire le film" then starts with the tracks that the buttons asked for, whatever the player did: S5 to S8 would no
-longer tell the answers apart. If that happens before the end of S8, eject and reinsert the disc, play the movie again and start
-again at S5.
+comes back, and "Lire le film" then starts with the tracks that the buttons asked for, whatever the player did: W5 to W8 would no
+longer tell the answers apart. If that happens before the end of W8, eject and reinsert the disc, play the movie again and start
+again at W5.
 
 Do the rows in this order, after A to F; on a player that has already played another disc of this tool, this section can be done
-alone. If time is short, S1 to S11 say the most. Verified by software on the written disc (§1); **tried on one player** (§5),
-where S9 is to be tried again.
+alone. If time is short, W1 to W11 say the most. Verified by software on the written disc (§1); **tried on one player** (§5),
+with discs made before release 2.4.0: its chapter buttons pass there since they were corrected.
 
 | No. | Do | Expected result | What it tests | OK / KO | Notes |
 | --- | --- | --- | --- | --- | --- |
-| S1 | Eject and reinsert the disc (the tracks chosen before are then forgotten), then "Lire le film". When the time burned in the picture passes 0:10, press the Pop-up key and leave the bar on the screen for 30 s. That key is called POP-UP MENU, TOP MENU / POP-UP MENU or TITLE / POP-UP, depending on the remote; if none of them shows the bar, try every menu key | The bar shows at once, whole, its four lines and its twelve buttons readable, "Français" of "Son" selected. **The movie goes on**: the picture moves behind the bar, the time keeps counting, the 440 Hz tone does not stop. Nothing flickers, and the bar stays: it has no time-out | the menu read before the movie (a stream alone in its clip, which the PlayList names in a sub-path) and shown by the key. Tried on one player (§5) | | |
-| S2 | In the bar: → ←, then ↓ → → →, then ↓ ← ← ←, then ↓ →, then ↓, then ↑. Do not press OK | The selection goes to "English", "Français" (sound); "Aucun", "Français", "English", "Deutsch" (subtitles); "4", "3", "2", "1" (chapters); "Menu principal", "Fermer"; then from the last line to the first, "English" (sound), and back to "Fermer". Moving changes neither the sound nor the subtitles | the neighbors of the buttons on every line, from the last line to the first and back. Tried on one player (§5) | | |
-| S3 | The Pop-up key again; then once more | The bar goes at once and nothing of it stays on the picture; then it shows again, "Français" of "Son" selected. The movie never stops | the key closes the menu that it opened; the button selected first. Tried on one player (§5) | | |
-| S4 | "Fermer" (↑ → OK), then the Pop-up key | The bar goes ("Fermer" may turn white for a moment). **Nothing else changes**: the 440 Hz, no subtitles, the time going on. The key shows the bar again | a button that only closes the menu (`POPUP_OFF`). Tried on one player (§5) | | |
-| S5 | **Sound**: "English" (→ OK) | 880 Hz with beeps, **the movie going on from where it is** (the time does not start again from 0:00), still without subtitles. If you still hear 440 Hz, the answer is "nothing" or "the wrong track": S6 says which | a sound track chosen during the movie (`SET_STREAM` with a number, sent by a button of the pop-up menu). Tried on one player (§5) | | |
-| S6 | If S5 left the 440 Hz, first change to the 880 Hz with the **Audio** key of the remote. Then sound "Français" (OK) | 440 Hz again, the movie going on. **If S5 failed**: 440 Hz here means that the player obeys the button but takes the first track of the list; still 880 Hz, that it does not obey at all | the same, back to the first track; what S5 alone cannot say. Tried on one player (§5) | | |
-| S7 | **Subtitles**: "English" (↓ → → OK), wait for a subtitle; then "Deutsch" (↓ → → → OK), wait for one | "EN #k — due at m:ss", then "DE Nr. k — erwartet um m:ss", each at the time that it says; the sound does not change. **"FR n° k" both times**: the player shows the first track of the list, whatever the button. **No subtitle at all**: it does not obey | a subtitle track chosen during the movie. Tried on one player (§5) | | |
-| S8 | With the subtitles of S7 on (if S7 showed none, turn them on with the **Subtitle** key of the remote), sound "English" (→ OK) and wait for a subtitle; then "Aucun" (↓ OK) and wait 10 s | 880 Hz, **and the subtitles still there, in the same language**; then no subtitles any more, the 880 Hz going on | a choice of sound leaves the subtitles as they are (the button asks the player whether they are shown, then says the same); the subtitles turned off during the movie. Tried on one player (§5) | | |
-| S9 | **Chapters**: choose the subtitles "Deutsch" (↓ → → → OK), then the chapter "3" (↓ ↓ → → OK); then the chapter "1" (↓ ↓ OK), and the chapter "3" (↓ ↓ → → OK) once more | "CHAPITRE 3 / 4", time ≈ 0:02:00 (to within a second), then "CHAPITRE 1 / 4", ≈ 0:00:00, then the chapter 3 again, without any menu in between. **The bar closes each time**, and it opens again whole, its four chapters there. **The tracks stay**: 880 Hz and "DE Nr. k" (those that you had, if S5 to S8 failed). If it fails, note which: the chapter that does not change, or the bar that stays | a chapter reached within the movie, which is not started again ("link to mark"); then the end of the menu, left to a second button, hidden behind the first. The chapter did not change on the one player tried (§5): corrected since, not tried again yet | | |
-| S10 | "Menu principal" (↑ OK) | The main menu, whole, its buttons answering the arrows, and nothing of the bar on it | a jump out of the movie from its pop-up menu. Tried on one player (§5) | | |
-| S11 | **What was chosen is kept**: in the main menu, "Lire le film" | The movie from 0:00 with the tracks that S8 and S9 chose: 880 Hz with beeps, and "DE Nr. k" from 0:05, **even if S5 to S9 gave other ones**: the disc keeps what the buttons asked for | the registers in which a button of the pop-up menu keeps its choice, as those of the other menus do, and the copy of the PlayList that lists these two tracks first. Tried on one player (§5) | | |
-| S12 | **The same after a choice in the main menu**: "Menu principal" (↑ OK), then "Film en VO sous-titrée" (880 Hz, "EN #k"). Then in the bar: sound "Français" (OK), sound "English" (→ OK); subtitles "Deutsch" (↓ → → → OK), "Français" (↓ → OK), "English" (↓ → → OK), waiting for a subtitle each time; chapter "3" (↓ ↓ → → OK) | Each button still gives what it says: 440 Hz, then 880 Hz; "DE Nr. k", "FR n° k", then "EN #k"; then ≈ 0:02:00, the tracks kept. **880 Hz and "EN #k" whatever the button** would be the first tracks of the list (on this copy they are the English ones), or a player that does not obey: S5 to S8 say which | the disc then plays a copy of the PlayList that lists the English tracks first: its pop-up menu must name each track by its place in that copy. Tried on one player, but for the chapter (§5) | | |
-| S13 | **The first seconds**: "Menu principal" (↑ OK), then "Lire le film", and press the Pop-up key as soon as the picture of the movie shows. Close the bar with the key again, then ⏭, and the key at once | The bar shows at the first press, both times. The movie starts as fast as "Bonus" does, without a longer black screen: note the seconds if not | the menu is there before the first picture (it is read before the movie, not in it), and after a jump. Tried on one player (§5) | | |
-| S14 | **Paused**: close the bar that S13 left, then Pause, then the Pop-up key; try the arrows, "Fermer", then Play | **Note** what the player does: the bar over the still picture, or nothing until Play. Both can be; what matters is that Play goes on with the movie, and that the key works again afterwards | whether a player shows a pop-up menu over a still picture: the sources that were read disagree. Tried on one player (§5) | | |
-| S15 | **The end with the bar open**: chapter "4" (↓ ↓ → → → OK), fast forward to about 3:45, then the Pop-up key, and touch nothing until the end | At 4:00 the main menu shows by itself, as in C14, whole, its buttons answering the arrows, and nothing of the bar stays | the end of a movie whose pop-up menu is open. Tried on one player, but for the chapter (§5) | | |
-| S16 | **The bonus has no pop-up menu**: "Bonus", then the Pop-up key during the bonus | **No bar.** The bonus goes on with its 660 Hz (the player may say that the key does nothing here); a key that is also the Top Menu key brings the main menu instead, as on any disc | a movie without a pop-up menu on a disc that has one: nothing of the menu of the movie played before. Tried on one player (§5) | | |
-| S17 | **The keys**: write the name of the key that shows the bar during the movie. If the remote has another menu key (Disc Menu, Title, Top Menu…), press it during the movie, the bar closed, then the bar open | Free text. The other key should bring the main menu (C13), whether the bar is open or not | what each remote calls the Pop-up key: some have a key of its own, others one key for both menus. Tried on one player (§5) | | |
-| S18 | Say which player, which firmware and which television you used, and anything odd: a bar that comes late, in two steps or without its colours, a black screen, a sound that cuts, a key that does nothing | free text | what a player does with a pop-up menu that BDStyler makes. Tried on one player (§5) | | |
+| W1 | Eject and reinsert the disc (the tracks chosen before are then forgotten), then "Lire le film". When the time burned in the picture passes 0:10, press the Pop-up key and leave the bar on the screen for 30 s. That key is called POP-UP MENU, TOP MENU / POP-UP MENU or TITLE / POP-UP, depending on the remote; if none of them shows the bar, try every menu key | The bar shows at once, whole, its four lines and its twelve buttons readable, "Français" of "Son" selected. **The movie goes on**: the picture moves behind the bar, the time keeps counting, the 440 Hz tone does not stop. Nothing flickers, and the bar stays: it has no time-out | the menu read before the movie (a stream alone in its clip, which the PlayList names in a sub-path) and shown by the key. Tried on one player (§5) | | |
+| W2 | In the bar: → ←, then ↓ → → →, then ↓ ← ← ←, then ↓ →, then ↓, then ↑. Do not press OK | The selection goes to "English", "Français" (sound); "Aucun", "Français", "English", "Deutsch" (subtitles); "4", "3", "2", "1" (chapters); "Menu principal", "Fermer"; then from the last line to the first, "English" (sound), and back to "Fermer". Moving changes neither the sound nor the subtitles | the neighbors of the buttons on every line, from the last line to the first and back. Tried on one player (§5) | | |
+| W3 | The Pop-up key again; then once more | The bar goes at once and nothing of it stays on the picture; then it shows again, "Français" of "Son" selected. The movie never stops | the key closes the menu that it opened; the button selected first. Tried on one player (§5) | | |
+| W4 | "Fermer" (↑ → OK), then the Pop-up key | The bar goes ("Fermer" may turn white for a moment). **Nothing else changes**: the 440 Hz, no subtitles, the time going on. The key shows the bar again | a button that only closes the menu (`POPUP_OFF`). Tried on one player (§5) | | |
+| W5 | **Sound**: "English" (→ OK) | 880 Hz with beeps, **the movie going on from where it is** (the time does not start again from 0:00), still without subtitles. If you still hear 440 Hz, the answer is "nothing" or "the wrong track": W6 says which | a sound track chosen during the movie (`SET_STREAM` with a number, sent by a button of the pop-up menu). Tried on one player (§5) | | |
+| W6 | If W5 left the 440 Hz, first change to the 880 Hz with the **Audio** key of the remote. Then sound "Français" (OK) | 440 Hz again, the movie going on. **If W5 failed**: 440 Hz here means that the player obeys the button but takes the first track of the list; still 880 Hz, that it does not obey at all | the same, back to the first track; what W5 alone cannot say. Tried on one player (§5) | | |
+| W7 | **Subtitles**: "English" (↓ → → OK), wait for a subtitle; then "Deutsch" (↓ → → → OK), wait for one | "EN #k — due at m:ss", then "DE Nr. k — erwartet um m:ss", each at the time that it says; the sound does not change. **"FR n° k" both times**: the player shows the first track of the list, whatever the button. **No subtitle at all**: it does not obey | a subtitle track chosen during the movie. Tried on one player (§5) | | |
+| W8 | With the subtitles of W7 on (if W7 showed none, turn them on with the **Subtitle** key of the remote), sound "English" (→ OK) and wait for a subtitle; then "Aucun" (↓ OK) and wait 10 s | 880 Hz, **and the subtitles still there, in the same language**; then no subtitles any more, the 880 Hz going on | a choice of sound leaves the subtitles as they are (the button asks the player whether they are shown, then says the same); the subtitles turned off during the movie. Tried on one player (§5) | | |
+| W9 | **Chapters**: choose the subtitles "Deutsch" (↓ → → → OK), then the chapter "3" (↓ ↓ → → OK); then the chapter "1" (↓ ↓ OK), and the chapter "3" (↓ ↓ → → OK) once more | "CHAPITRE 3 / 4", time ≈ 0:02:00 (to within a second), then "CHAPITRE 1 / 4", ≈ 0:00:00, then the chapter 3 again, without any menu in between. **The bar closes each time**, and it opens again whole, its four chapters there. **The tracks stay**: 880 Hz and "DE Nr. k" (those that you had, if W5 to W8 failed). If it fails, note which: the chapter that does not change, or the bar that stays | a chapter reached within the movie, which is not started again ("link to mark"); then the end of the menu, left to a second button, hidden behind the first. Tried on one player (§5) | | |
+| W10 | "Menu principal" (↑ OK) | The main menu, whole, its buttons answering the arrows, and nothing of the bar on it | a jump out of the movie from its pop-up menu. Tried on one player (§5) | | |
+| W11 | **What was chosen is kept**: in the main menu, "Lire le film" | The movie from 0:00 with the tracks that W8 and W9 chose: 880 Hz with beeps, and "DE Nr. k" from 0:05, **even if W5 to W9 gave other ones**: the disc keeps what the buttons asked for | the registers in which a button of the pop-up menu keeps its choice, as those of the other menus do, and the copy of the PlayList that lists these two tracks first. Tried on one player (§5) | | |
+| W12 | **The same after a choice in the main menu**: "Menu principal" (↑ OK), then "Film en VO sous-titrée" (880 Hz, "EN #k"). Then in the bar: sound "Français" (OK), sound "English" (→ OK); subtitles "Deutsch" (↓ → → → OK), "Français" (↓ → OK), "English" (↓ → → OK), waiting for a subtitle each time; chapter "3" (↓ ↓ → → OK) | Each button still gives what it says: 440 Hz, then 880 Hz; "DE Nr. k", "FR n° k", then "EN #k"; then ≈ 0:02:00, the tracks kept. **880 Hz and "EN #k" whatever the button** would be the first tracks of the list (on this copy they are the English ones), or a player that does not obey: W5 to W8 say which | the disc then plays a copy of the PlayList that lists the English tracks first: its pop-up menu must name each track by its place in that copy. Tried on one player (§5) | | |
+| W13 | **The first seconds**: "Menu principal" (↑ OK), then "Lire le film", and press the Pop-up key as soon as the picture of the movie shows. Close the bar with the key again, then ⏭, and the key at once | The bar shows at the first press, both times. The movie starts as fast as "Bonus" does, without a longer black screen: note the seconds if not | the menu is there before the first picture (it is read before the movie, not in it), and after a jump. Tried on one player (§5) | | |
+| W14 | **Paused**: close the bar that W13 left, then Pause, then the Pop-up key; try the arrows, "Fermer", then Play | **Note** what the player does: the bar over the still picture, or nothing until Play. Both can be; what matters is that Play goes on with the movie, and that the key works again afterwards | whether a player shows a pop-up menu over a still picture: the sources that were read disagree. Tried on one player (§5) | | |
+| W15 | **The end with the bar open**: chapter "4" (↓ ↓ → → → OK), fast forward to about 3:45, then the Pop-up key, and touch nothing until the end | At 4:00 the main menu shows by itself, as in C14, whole, its buttons answering the arrows, and nothing of the bar stays | the end of a movie whose pop-up menu is open. Tried on one player (§5) | | |
+| W16 | **The bonus has no pop-up menu**: "Bonus", then the Pop-up key during the bonus | **No bar.** The bonus goes on with its 660 Hz (the player may say that the key does nothing here); a key that is also the Top Menu key brings the main menu instead, as on any disc | a movie without a pop-up menu on a disc that has one: nothing of the menu of the movie played before. Tried on one player (§5) | | |
+| W17 | **The keys**: write the name of the key that shows the bar during the movie. If the remote has another menu key (Disc Menu, Title, Top Menu…), press it during the movie, the bar closed, then the bar open | Free text. The other key should bring the main menu (C13), whether the bar is open or not | what each remote calls the Pop-up key: some have a key of its own, others one key for both menus. Tried on one player (§5) | | |
+| W18 | Say which player, which firmware and which television you used, and anything odd: a bar that comes late, in two steps or without its colours, a black screen, a sound that cuts, a key that does nothing | free text | what a player does with a pop-up menu that BDStyler makes. Tried on one player (§5) | | |
 <!-- /popup -->
 
 ## 4. After the trials
@@ -956,7 +1153,7 @@ where S9 is to be tried again.
   that drew the disc. The same fault in the editor: the drawing of the effects (`core/effects.py`,
   `gui/painting.py`). A clean editor and a faulty player: the encoding of the picture as the video of the
   menu clip, which `bdmvkit` does (a clip of one second whose last picture is held), or the player's own
-  scaling of the picture. One player has shown them, the Panasonic DP-UB150 (the disc with a pop-up menu of
+  scaling of the picture. One player has shown them, the Panasonic DP-UB150 (the discs with a pop-up menu of
   §5): nothing odd was reported, but A4 was not run there.
 * **C1** (stutters, freezes): ATS fix (`bdmv/ats.py`).
 * **B1 to B4, C13, C14, D1 to D5**: navigation commands (HDMV objects written by `bdmvkit`).
@@ -1092,39 +1289,82 @@ where S9 is to be tried again.
   the PG number is left at 0, the display flag cleared). **Q6**: a picture left on the screen is the clearing display set of
   the track that was playing. Until Q1 to Q7 pass on a player, the colours, the places and the forced flag stay experimental
   and every other part (the formats, the offset) stays "not tried on a player yet" in every text that describes them.
-* **S1 to S18** (`--popup` disc): the menu was read back in every PlayList of the movie before burning (what carries it, its
+* **S1 to S8** (`--image-buttons` disc): the pictures of the six buttons in their three states were read back from the clip
+  before burning (the count, the flat pictures, the smooth one, the plain boxes, the borders, the corners and the palettes:
+  `core/qualification_buttons.py`), so a failure is the player's before it is the drawing's. **S1** (a button blank or
+  missing, a wrong colour on the whole page, a flicker) points first at the **palette** shared by the pictures of the page
+  (`bdmv/menu_palette.py`: 254 colours, flat areas exact, and above 16,384 distinct colours a choice among buckets of colours),
+  as the discs of §5 that showed no button did; a picture that sticks out of a rounded corner points at the cut of the picture
+  to the outline (`raster/menus.py`, `raster/canvas.py: clipped`). **S2** (the same picture in the three looks, or the wrong
+  one) points at the object that each state of the button names; with **S3** fine, one picture shared by three states is not
+  the fault. **S3** (a border under the picture, a border of the wrong width or colour) points at the draw order of the
+  renderer (fill, picture, border, label: `raster/menus.py`, `gui/painting.py`). **S4** (the page showing through the gaps)
+  points at the fill of the state, which the checks measured opaque. **S5** is not a failure either way: it says how visible
+  the bands of a reduced palette are on that player, and whether a picture of that many colours has to be reduced more (the
+  bound is in `core/qualification_buttons.py`). **S6** (the sixth button differs from the fifth) means the missing picture was
+  not left out. **S7** (a delay, a blank) is the weight of the pictures against the player's graphics memory and speed: nothing
+  in the software checks measures it. Until S1 to S8 pass on a player, the pictures of the buttons stay "not tried on a player
+  yet" in every text that describes them.
+* **T1 to T7** (`--thumbnails` disc): the five frames and the holes of the five buttons were read back from the clips of
+  the two menus before burning (the frame of each box against the frame cut from the video, the three pictures of each
+  button clear over the box, the borders, the plain boxes and the palettes: `core/qualification_thumbnails.py`), so a failure is
+  the player's before it is the drawing's. **T1** (a black or blank box where the frame should be, the page behind the button
+  showing round it) points first at the **transparent area**: a player that draws a pixel of alpha 0 as black over a large
+  area, or that does not accept so large an object, shows nothing of the frame (the fallback is the plain box: leave
+  `Button.thumbnail_title_id` of the button empty). **T2** (a frame whose colours change
+  with the state, a frame seen in one state only) points at the hole of the three pictures, which the checks measured
+  clear in each; a colour that is only off by a little is the conversion of the menu (a saturated colour moves by up to 25
+  levels, 8 measured) and not a fault. **T3** with a frame of the wrong chapter points at the instant (`core/thumbnails.py:
+  wanted_thumbnails`, `Button.thumbnail_time_ms`) and not at the player. **T4** (a flicker, a delay) is the weight of the
+  pages against the player's graphics memory and speed: nothing in the software checks measures it. **T5** (a gap, a strip of
+  another colour between frame and border, a corner that sticks out) points at the box and the hole (`core/thumbnail_area.py:
+  frame_box`, `raster/thumbnails.py`: the hole is exactly the box and the border is the button's own). **T6** is the
+  buttons' own action, section D. Until T1 to T7 pass on a player, the frames in the buttons stay "not tried on a player yet"
+  and **experimental** in every text that describes them.
+* **U1 to U7** (`--chapter-menus` disc): the plan of the disc was played with the player of the application and the disc that
+  was written was read back and held to what the sheet says (the index, the buttons of each page, their places and
+  neighbors, the jump of each button: `core/qualification_chapter_menus.py`), so a failure is the player's before it is the
+  generator's. **U1** (a page that does not come up, or a menu that is not the first page) points first at the jump of the
+  "Chapitres" button of the main menu, which the tool aims at the first page; **U2** (a button that cannot be reached, a
+  selection that does not follow a key) at the neighbors of the buttons of the page, which the checks read back. **U3** and
+  **U5** (a jump to the wrong page, a page left on the screen) point at the jump of "Suivant", "Précédent" and "Retour",
+  which the checks measured; a page that stays black for a while is the player loading the stream of a menu, not the jump.
+  **U4** and **U6** (a chapter button that starts the movie at the wrong chapter) point at the chapter of the button, as
+  section D does. Until U1 to U7 pass on a player, the chapter menus of several pages stay "not tried on a player yet" in
+  every text that describes them.
+* **W1 to W18** (`--popup` disc): the menu was read back in every PlayList of the movie before burning (what carries it, its
   stream, its pictures, what each button runs: `diagnostics/popup.py`, `diagnostics/semantics.py`), so a failure says first
-  what the player does with it. **S1, no bar at all**: try every menu key of the remote first (S17). Then the size: of the
+  what the player does with it. **W1, no bar at all**: try every menu key of the remote first (W17). Then the size: of the
   failures reported for the discs of other tools, a menu that does not have the size of the movie's picture is the best known
   cause. Here both are 1920×1080, and 1280×720 with `--video-format 720`: a bar on one of these discs and none on the other
   points there. Then the way in: the sub-path of type 3 and the entry of the stream table that name the clip of the menu, and
   its clip information (`bdmv/popup_clip.py`); then the stream (`bdmv/popup_stream.py`: read before the movie, waiting for the
-  key, the times of the decoder model). `bdstyler-cli inspect` on the disc says if one of its files is damaged. **S1, a bar
+  key, the times of the decoder model). `bdstyler-cli inspect` on the disc says if one of its files is damaged. **W1, a bar
   without its buttons or buttons without the bar**: only a button can be drawn, so the bar and the names of its lines are cut
-  into pieces that are buttons without any key (`parts_around`); wrong colours are the palette, as for A2. **S2**: the arrows
-  are those of the menu (`core/standard_popup.py`), and only the player can lose them. **S3**: the player's own work, no command
-  of the disc. **S4**: `POPUP_OFF`, which every button that stays in the movie runs. **S5 to S8**, by the answer: *the right
+  into pieces that are buttons without any key (`parts_around`); wrong colours are the palette, as for A2. **W2**: the arrows
+  are those of the menu (`core/standard_popup.py`), and only the player can lose them. **W3**: the player's own work, no command
+  of the disc. **W4**: `POPUP_OFF`, which every button that stays in the movie runs. **W5 to W8**, by the answer: *the right
   track*: the player follows the number of a track during a movie, even if it does not when a movie starts (the LG BD350, §5),
   and nothing is to be changed. *The wrong track* (the first of the list: 440 Hz and "FR n° k" after "Lire le film", 880 Hz
   and "EN #k" after "Film en VO sous-titrée"): it obeys the command and ignores the number, as the LG BD350 does in the main
   menu; the way out is the one found there, a copy of the PlayList that lists the chosen track first
   (`bdmv/stream_memory.py`), but it starts the movie again, from a chapter at best.
   *Nothing*: it refuses the command from a pop-up menu; the sound and the subtitles are then left to the keys of the remote on
-  this player, or need that same copy. The sound and the subtitles may give different answers. In both cases **S11** should be
+  this player, or need that same copy. The sound and the subtitles may give different answers. In both cases **W11** should be
   right all the same: a button also keeps its choice in the registers, and the main menu then plays the copy that lists these
-  tracks first. **S8 alone**, subtitles that go with the choice of a sound: the button compares the register of the subtitles
+  tracks first. **W8 alone**, subtitles that go with the choice of a sound: the button compares the register of the subtitles
   (PSR 2) and runs one `SET_STREAM` out of two (`bdmv/popup.py`, `_streams`), which the player does not do as libbluray does.
-  **S9**: a movie that starts again or loses its tracks points at the "link to mark" (`_LINK_MARK`, same file). A set-top player
+  **W9**: a movie that starts again or loses its tracks points at the "link to mark" (`_LINK_MARK`, same file). A set-top player
   leaves the commands of a button at that link, as at the end of the menu (§5): a second button of its group, its *relay*, then
   closes the bar (`Program`, `bdmv/popup_stream.py`); the button has the same commands after the link, for VLC, which runs them.
   *The bar closes and the chapter does not change*, as on the disc of §5: the link is not run. *The chapter changes and the bar
   stays*: neither the relay nor the end of the button is run; the Pop-up key
   closes the bar all the same. *A chapter button that is gone, or does nothing, the second time*: the relay did not put it back.
-  **S11** wrong with S5 to S8 right: the registers and the copies of the PlayList (`bdmv/stream_memory.py`). **S12** wrong with S5 to S8
-  right: the place of a track in a copy (`_place`). **S13**: a long black screen before the movie is the player reading the
-  clip of the menu (90 KB); a bar that only comes after some seconds, a player that reads it late. **S14** is not a failure
-  either way. **S15, S16**: a bar that stays on the main menu or shows on the bonus is one that the player keeps from the
-  PlayList before. Until S1 to S18 pass on a player, the chapters included, the pop-up menu stays experimental in every text that
+  **W11** wrong with W5 to W8 right: the registers and the copies of the PlayList (`bdmv/stream_memory.py`). **W12** wrong with W5 to W8
+  right: the place of a track in a copy (`_place`). **W13**: a long black screen before the movie is the player reading the
+  clip of the menu (90 KB); a bar that only comes after some seconds, a player that reads it late. **W14** is not a failure
+  either way. **W15, W16**: a bar that stays on the main menu or shows on the bonus is one that the player keeps from the
+  PlayList before. Until W1 to W18 pass on a player, the chapters included, the pop-up menu stays experimental in every text that
   describes it.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so
@@ -1189,8 +1429,8 @@ for the audio too; 880 Hz: for the subtitles only) and the result of E3.
 No fix is possible in BDStyler alone: these commands are those of `bdmvkit` 0.8.0, the pinned version.
 Options, to be chosen once the hypothesis is confirmed: set the tracks in the title's object, just before
 playback, from a register set by the button (a change in `bdmvkit`); or offer these choices during the
-movie, in a pop-up menu. (Since 2.2.0 BDStyler makes such a menu itself, tried on another player and not on this one yet:
-`--popup`, section S.)
+movie, in a pop-up menu. (Since 2.4.0 BDStyler makes such a menu itself, tried on another player and not on this one yet:
+`--popup`, section W.)
 
 #### D2 — no cause found in the disc
 
@@ -1245,8 +1485,8 @@ playback — assumes that the player accepts, at that moment, a track that is no
 it to the test without changing anything in `bdmvkit`: the **bonus** now has two subtitle tracks and starts
 on track **2** (English), which the title's object chooses before playback (trial D3). English in D3: the
 approach is right for D1. French: the player refuses at that point too, and another approach will be needed
-(a pop-up menu during the movie, for example: BDStyler makes one since 2.2.0, for a use of its own, and whether
-this player follows a track number there is the question of S5 to S8).
+(a pop-up menu during the movie, for example: BDStyler makes one since 2.4.0, for a use of its own, and whether
+this player follows a track number there is the question of W5 to W8).
 
 **Answered on 2026-12-08**: no — the player did not follow a number set by the title's object either (see
 "A disc made with 0.16.0" below), and 0.16.1 lists the chosen track first instead
@@ -1640,14 +1880,15 @@ arrangements, rates or depths, or of another player. Keeping the original sound 
 ### Discs with a pop-up menu (`--popup`) — on the Panasonic DP-UB150, 2026-12-23
 
 The movie of these discs has the pop-up menu that BDStyler makes of a title
-([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)), checklist S. The two players of this document are to try it:
+([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)), checklist W. The two players of this document are to try it
+(the sheets of the discs below, printed before release 2.4.0, call it checklist S and its rows S1 to S18):
 
-| Player | Date, firmware | Key that shows the bar | The bar (S1 to S4, S13 to S16) | Sound (S5, S6, S8, S12) | Subtitles (S7, S8, S12) | Main menu, choices kept (S10, S11) | Chapters (S9, S12, S15) |
+| Player | Date, firmware | Key that shows the bar | The bar (W1 to W4, W13 to W16) | Sound (W5, W6, W8, W12) | Subtitles (W7, W8, W12) | Main menu, choices kept (W10, W11) | Chapters (W9, W12, W15) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Panasonic DP-UB150 | 2026-12-23, not noted | TOP MENU / POP-UP MENU, its only menu key | OK, over a paused picture too (S14) | the right track | the right track | OK | **KO** on 2026-12-23: the bar closes, the chapter does not change. **OK** on 2026-12-25, corrected buttons |
+| Panasonic DP-UB150 | 2026-12-23, not noted | TOP MENU / POP-UP MENU, its only menu key | OK, over a paused picture too (W14) | the right track | the right track | OK | **KO** on 2026-12-23: the bar closes, the chapter does not change. **OK** on 2026-12-25, corrected buttons |
 | LG BD350 | not tried yet | | | | | | |
 
-For the sound and for the subtitles, one of the three answers of checklist S: the right track, the wrong one (the first of the
+For the sound and for the subtitles, one of the three answers of checklist W: the right track, the wrong one (the first of the
 list), or nothing.
 
 **The disc**: made on 2026-12-22 with the pop-up menus of release candidate 2.2.0rc1 (its sheet says 2.1.0rc1, the number of that
@@ -1657,20 +1898,22 @@ of A4, which nobody was asked to look at.
 
 **A second disc** was made on 2026-12-23 with the corrected chapter buttons (below; mark "fabriqué le 23/12/2026 à
 20:13", image `f3c7b6b4…aa50`, 481 checks without a fault), burned and read back the same way. On 2026-12-25 the Panasonic
-passed S9, S12 (its chapter), S15 and S18 with it, without a remark.
+passed W9, W12 (its chapter), W15 and W18 with it, without a remark.
+Both discs were made before the pop-up menu was put together with release 2.3.0: no disc made from the code of release
+2.4.0 has been played yet.
 
 What these OKs establish, **for this player only**: a menu preloaded from a clip of its own, without a video or an EP map, that a
 sub-path of type 3 names, is shown at once by the key, over the movie, which goes on, from its first seconds and after a jump
-(S1, S13); it stays there without a time-out and closes with the key (S1, S3); the pictures around the buttons, and the arrows (S1,
-S2); a `SET_STREAM` is followed **during the movie**, by the place of the track in the PlayList that plays, a copy included (S5 to
-S8, S12); the commands after it are run, the end of the menu last; the choice is kept for the next time that the movie starts (S11);
-a jump out of the movie closes the menu, and so does the end of the movie (S10, S15); the key shows the main menu during a movie
-that has no pop-up menu (S16).
+(W1, W13); it stays there without a time-out and closes with the key (W1, W3); the pictures around the buttons, and the arrows (W1,
+W2); a `SET_STREAM` is followed **during the movie**, by the place of the track in the PlayList that plays, a copy included (W5 to
+W8, W12); the commands after it are run, the end of the menu last; the choice is kept for the next time that the movie starts (W11);
+a jump out of the movie closes the menu, and so does the end of the movie (W10, W15); the key shows the main menu during a movie
+that has no pop-up menu (W16).
 
 What is expected of the LG BD350 is **not known**: it follows no track number in the menus of the disc, nor just before a
 movie (trial discs ESSAI_ST and ESSAI_AU, above), and no trial has sent it one during a movie.
 
-#### S9 — cause found and corrected
+#### W9 — cause found and corrected
 
 On that disc, the button of a chapter ran `POPUP_OFF`, then `LINK_MK`. The player ran the first and left the button there: the bar
 closed, and the movie stayed in its chapter. That order was BDStyler's own guess, and nothing had contradicted it: libbluray, hence

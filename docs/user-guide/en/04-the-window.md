@@ -54,8 +54,9 @@ The pane on the left has three parts, one under the other; drag the line between
 more room.
 
 * **Menus**: each menu as a small numbered picture, the main menu with a ★ in the corner of its picture. Click one to
-  open it in the editor; the **+** button, or the **New menu** card, adds one. Right-click a menu to open,
-  rename or delete it, or to set it as the main menu.
+  open it in the editor; the **+** button, or the **New menu** card, adds one. Drag one to another place to
+  [change the order of the menus](06-menus.md#managing-the-menus). Right-click a menu to open, rename,
+  duplicate, move or delete it, or to set it as the main menu.
 * **Titles & videos**: one line per title, with a colored dot (explained in
   [Videos and titles](05-videos-and-titles.md#the-analysis-of-a-video)), a few words when its video is to
   be converted, copied by force or unusable, its length and its number of chapters; the title that starts
@@ -76,10 +77,11 @@ layers (**Layers pane**).
 
 The menu is shown at the size of a Blu-ray menu, 1920 × 1080 pixels (1280 × 720 on a 720p disc, an
 experimental format), reduced or enlarged to fit the window: the zoom changes the view, never the menu.
-Click an item to select it; **Ctrl**+click selects several; drag on an empty part of the menu to select
-everything in a rectangle. A right-click opens the commands that apply to what is under the mouse.
-[Menus](06-menus.md) explains everything you can do here. You can also drag files from your file manager
-onto the window: videos become titles, and a picture dropped on the menu becomes an image of the menu.
+Click an item to select it; **Ctrl**+click or **Shift**+click selects several; drag from an empty part of the
+menu, or from a locked item, to select the items in a rectangle. A right-click opens the commands that apply
+to what is under the mouse. [Menus](06-menus.md) explains everything you can do here. You can also drag files
+from your file manager onto the window: videos become titles, and a picture dropped on the menu becomes an
+image of the menu.
 
 ## The Properties pane
 
@@ -125,7 +127,7 @@ The **size gauge**, in the toolbar, tells you as you work how full the disc may 
 **Compile disc** dialog. It reads, for example, **Disc: BD-25 (1080p)** and, on the right, **≤ 18.4 GB /
 25.0 GB**, above a bar: on a BD-25, with video in 1080p (or another format of the disc), the disc may take
 *up to* 18.4 GB of its 25 GB. It follows what you do a moment after your last change: adding or deleting a
-title, analyzing a video, choosing a music for a menu, changing the disc or the video.
+title, analyzing a video, choosing music for a menu, changing the disc or the video.
 
 * **The size is an upper bound, never a promise.** Before the videos are converted, BDStyler cannot know
   how much room they will take. At **Standard quality** and **High quality** it counts every movie at the
@@ -151,7 +153,7 @@ title, analyzing a video, choosing a music for a menu, changing the disc or the 
 
 **Click the gauge** to choose the **Disc type** (**BD-25** or **BD-50**) and the **Video quality**
 (**Standard quality**, **High quality** or **Fitted to the disc**) without opening the dialog: the number
-changes at once. Each choice is one step that **Undo** takes back. The gauge is greyed out, with the
+changes at once. Each choice is one step that **Undo** takes back. The gauge is grayed out, with the
 reason in its tooltip, while the **Compile disc** dialog is open: close the dialog to change the disc.
 
 The gauge counts a disc as it will really be written, not a **Draft mode** one.

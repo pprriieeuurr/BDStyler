@@ -9,7 +9,7 @@ import pytest
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QToolButton
 
-from bdstyler import __version__
+from bdstyler import __version__, i18n
 from bdstyler.core.settings import ACCENT_COLORS
 from bdstyler.gui.actions import zoom_text
 from bdstyler.gui.document import ProjectDocument
@@ -257,7 +257,7 @@ class TestHelpMenu:
         for button, _action in file_view.help_buttons[:3]:
             button.click()
         assert opened_outside == [
-            "https://github.com/pprriieeuurr/BDStyler#readme",
+            "https://pprriieeuurr.github.io/BDStyler/fr/docs/",
             "https://github.com/pprriieeuurr/BDStyler/releases/latest",
             "https://github.com/pprriieeuurr/BDStyler/issues/new/choose",
         ]
@@ -269,10 +269,51 @@ class TestHelpMenu:
         window.act_releases.trigger()
         window.act_report_problem.trigger()
         assert opened_outside == [
-            "https://github.com/pprriieeuurr/BDStyler#readme",
+            "https://pprriieeuurr.github.io/BDStyler/fr/docs/",
             "https://github.com/pprriieeuurr/BDStyler/releases/latest",
             "https://github.com/pprriieeuurr/BDStyler/issues/new/choose",
         ]
+
+    @pytest.mark.parametrize(
+        ("spoken", "page"),
+        [
+            ("de", "de/docs/"),
+            ("en", "docs/"),  # English is at the root of the site
+            ("es", "es/docs/"),
+            ("fr", "fr/docs/"),
+            ("it", "it/docs/"),
+        ],
+    )
+    def test_the_documentation_opens_in_the_language_of_the_interface(
+        self,
+        qapp: QApplication,
+        sample_project: Project,
+        opened_outside: list[str | Path],
+        language: None,
+        spoken: str,
+        page: str,
+    ) -> None:
+        assert i18n.install(spoken) == spoken  # before the window is made, as at startup
+        win = MainWindow(ProjectDocument(sample_project), restore_state=False)
+        try:
+            win.act_documentation.trigger()
+            assert opened_outside == [f"https://pprriieeuurr.github.io/BDStyler/{page}"]
+        finally:
+            win.close()
+
+    def test_a_language_that_the_site_does_not_have_opens_the_documentation_in_english(
+        self,
+        window: MainWindow,
+        tmp_path: Path,
+        opened_outside: list[str | Path],
+        language: None,
+    ) -> None:
+        # A catalog added to the interface before the site is translated: /pt/docs/ is not a page.
+        catalog = 'msgid ""\nmsgstr "Content-Type: text/plain; charset=UTF-8\\n"\n'
+        (tmp_path / "pt.po").write_text(catalog, encoding="utf-8")
+        assert i18n.install("pt", tmp_path) == "pt"
+        window.act_documentation.trigger()
+        assert opened_outside == ["https://pprriieeuurr.github.io/BDStyler/docs/"]
 
     def test_the_folder_of_the_journal_is_made_then_shown(
         self,
@@ -319,3 +360,48 @@ class TestHelpMenu:
             assert opened_outside == []
         finally:
             win.close()
+
+
+class TestTheChapterMenuCommand:
+    """The command of the chapter menu of a title (issue 16, since 2.2.0): in the "Titles" menu of
+    the menu bar of macOS, found by the search, with an icon and no keys of its own; its text and
+    state are those of the right click and of the button (``test_chapter_menu_window.py``).
+    """
+
+    def test_it_is_in_the_titles_menu_before_the_start_of_the_disc(
+        self, mac_window: MainWindow
+    ) -> None:
+        [titles] = [e.menu() for e in mac_window.menuBar().actions() if e.text() == "&Titres"]
+        entries = [a for a in titles.actions() if not a.isSeparator()]
+        names = [a.text() for a in entries]
+        assert names.index(mac_window.act_title_chapter_menu.text()) == (
+            names.index(mac_window.act_title_start.text()) - 1
+        )
+
+    def test_the_search_offers_it_and_it_has_an_icon_but_no_keys(self, window: MainWindow) -> None:
+        command = window.act_title_chapter_menu
+        assert command in window._searchable_commands()
+        assert not command.icon().isNull()
+        assert command.shortcuts() == []
+        assert len(window._toolbar.buttons) == 13  # no tool of the toolbar for it
+
+    def test_it_says_what_the_title_shown_allows(self, window: MainWindow) -> None:
+        command = window.act_title_chapter_menu
+        film = window.document.project.titles[0]
+        window.show_title(film.id)
+        assert (command.text(), command.isEnabled()) == ("Générer le menu de chapitres…", True)
+        assert "un bouton par chapitre" in command.statusTip()
+        bonus = window.document.project.titles[1]  # no chapter
+        window.show_title(bonus.id)
+        assert (command.text(), command.isEnabled()) == ("Générer le menu de chapitres…", False)
+        assert "au moins deux chapitres" in command.statusTip()
+
+    @pytest.mark.parametrize("name", i18n.available_languages())
+    def test_its_text_has_no_access_key_in_any_language(
+        self, mac_window: MainWindow, language: None, name: str
+    ) -> None:
+        """The text comes from the title shown, as the button and the right click say it: no "&",
+        which the button and the entry of the right click do not have either."""
+        i18n.install(name)
+        mac_window.show_title(mac_window.document.project.titles[0].id)
+        assert "&" not in mac_window.act_title_chapter_menu.text()

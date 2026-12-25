@@ -12,10 +12,11 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from itertools import pairwise
 
-from bdstyler.i18n import tr
+from bdstyler.i18n import join_list, tr, trn
 
 from .action import Action, ActionKind
 from .button import Button
+from .chapter_pages import pages_of, staleness
 from .elements import ImageElement, TextElement
 from .menu import Menu, MenuElement
 from .project import Project
@@ -59,6 +60,7 @@ def validate_project(project: Project) -> list[Issue]:
     issues.extend(_check_action(project, project.first_play, where=tr("Lancement du disque")))
     for menu in project.menus:
         issues.extend(_check_menu(project, menu))
+    issues.extend(_check_chapter_pages(project))
     for title in project.titles:
         issues.extend(_check_title(project, title))
     return issues
@@ -180,7 +182,7 @@ def _check_menu(project: Project, menu: Menu, owner: Title | None = None) -> lis
             )
     button_ids = {button.id for button in buttons}
     for button in buttons:
-        issues.extend(_check_button(project, menu, button, button_ids))
+        issues.extend(_check_button(project, menu, button, button_ids, owner))
     if buttons:
         reachable = menu.reachable_buttons()
         for button in buttons:
@@ -266,9 +268,66 @@ def _check_small_buttons(menu: Menu, popup: str) -> list[Issue]:
     ]
 
 
+def _check_chapter_pages(project: Project) -> list[Issue]:
+    """The pages that BDStyler generated for a title no longer list exactly its chapters.
+
+    One warning for each title, on its first page. It is not said for a title that has no video
+    yet (a slot of a template: the chapters come with the video, and the update then brings the
+    pages right), nor for a title that is gone (``action.target_missing`` says it).
+    """
+    issues: list[Issue] = []
+    for title in project.titles:
+        pages = pages_of(project, title.id)
+        if not pages or title.source_path is None:
+            continue
+        stale = staleness(project, title)
+        if not stale:
+            continue
+        what = []
+        if stale.missing:
+            what.append(
+                trn(
+                    "{count} chapitre sans bouton",
+                    "{count} chapitres sans bouton",
+                    len(stale.missing),
+                ).format(count=len(stale.missing))
+            )
+        if stale.surplus:
+            what.append(
+                trn(
+                    "{count} bouton pour un chapitre qui n'existe plus",
+                    "{count} boutons pour des chapitres qui n'existent plus",
+                    stale.surplus,
+                ).format(count=stale.surplus)
+            )
+        if stale.from_start_missing:
+            what.append(tr("le bouton « Depuis le début » manque"))
+        if stale.from_start_surplus:
+            what.append(tr("un bouton « Depuis le début » est en trop"))
+        if stale.renamed:
+            what.append(
+                trn(
+                    "{count} bouton ne porte plus le nom de son chapitre",
+                    "{count} boutons ne portent plus le nom de leur chapitre",
+                    len(stale.renamed),
+                ).format(count=len(stale.renamed))
+            )
+        message = tr(
+            "Menu « {menu} » : les chapitres de « {title} » ont changé depuis la création du menu "
+            "de chapitres ({what}). Mettre à jour le menu de chapitres."
+        ).format(menu=pages[0].name, title=title.name, what=join_list(what))
+        issues.append(
+            Issue(Severity.WARNING, "menu.chapters_stale", message, pages[0].id, None, title.id)
+        )
+    return issues
+
+
 def _check_button(
-    project: Project, menu: Menu, button: Button, button_ids: set[str]
+    project: Project, menu: Menu, button: Button, button_ids: set[str], owner: Title | None
 ) -> list[Issue]:
+    """The checks of a button of a menu of the disc, or of the pop-up menu of the title
+    ``owner``.
+    """
     issues: list[Issue] = []
     for target in button.navigation.targets():
         if target not in button_ids:
@@ -293,21 +352,11 @@ def _check_button(
                     button.id,
                 )
             )
-    if (
-        button.thumbnail_title_id is not None
-        and project.get_title(button.thumbnail_title_id) is None
-    ):
-        issues.append(
-            Issue(
-                Severity.ERROR,
-                "button.thumbnail_title_missing",
-                tr("La vignette de « {label} » référence un titre supprimé.").format(
-                    label=button.label
-                ),
-                menu.id,
-                button.id,
-            )
-        )
+    if button.thumbnail_title_id is not None:
+        if owner is None:
+            issues.extend(_check_thumbnail(project, menu, button, button.thumbnail_title_id))
+        elif button.visible:  # a hidden one is not burned: there is nothing to tell
+            issues.append(_thumbnail_not_shown(menu, button))
     for action in button.actions:
         issues.extend(
             _check_action(
@@ -319,6 +368,72 @@ def _check_button(
             )
         )
     return issues
+
+
+def _check_thumbnail(project: Project, menu: Menu, button: Button, title_id: str) -> list[Issue]:
+    """The video thumbnail of a button: its title is still there, and the instant is in it.
+
+    An instant at or past the end of a title whose duration is known is a warning, not an error:
+    the disc shows the last picture of the video (``core.thumbnails``). The duration is unknown
+    until the video is analysed (``None``, or ``0`` when the analysis found none), and a slot
+    waiting for its video has none: neither is judged, as for the chapters. Nor is a hidden
+    button: its picture is neither extracted nor burned, so it has nothing to be told about.
+    """
+    title = project.get_title(title_id)
+    if title is None:
+        return [
+            Issue(
+                Severity.ERROR,
+                "button.thumbnail_title_missing",
+                tr("La vignette de « {label} » référence un titre supprimé.").format(
+                    label=button.label
+                ),
+                menu.id,
+                button.id,
+            )
+        ]
+    duration = title.duration_ms
+    if (
+        not button.visible
+        or title.source_path is None
+        or not duration
+        or button.thumbnail_time_ms < duration
+    ):
+        return []
+    return [
+        Issue(
+            Severity.WARNING,
+            "button.thumbnail_beyond_end",
+            tr(
+                "Le moment de la vignette de « {label} » est à la fin du titre « {title} » "
+                "ou après ({time} pour {duration}) : la dernière image sera gravée."
+            ).format(
+                label=button.label,
+                title=title.name,
+                time=_timecode(button.thumbnail_time_ms),
+                duration=_timecode(duration),
+            ),
+            menu.id,
+            button.id,
+        )
+    ]
+
+
+def _thumbnail_not_shown(menu: Menu, button: Button) -> Issue:
+    """A button of a pop-up menu that asks for the picture of a video: there is no background to
+    show it in, so the play sign is burned in its place, whatever the title and the instant
+    (``in_popup`` adds the name of the menu).
+    """
+    return Issue(
+        Severity.WARNING,
+        "popup.button_thumbnail",
+        tr(
+            "La vignette de « {label} » n'est pas montrée dans un menu pop-up : le signe de "
+            "lecture sera gravé à sa place."
+        ).format(label=button.label),
+        menu.id,
+        button.id,
+    )
 
 
 def _check_title(project: Project, title: Title) -> list[Issue]:

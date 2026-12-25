@@ -8,7 +8,7 @@ Abre la ventana **Compilar el disco** con **Compilar** en la barra de herramient
 disco** o **Ctrl+Mayús+B**. Guarda antes tu proyecto: BDStyler guarda una copia de tus cambios antes de
 compilar, pero un proyecto guardado es más seguro.
 
-![La ventana Compilar el disco una vez escrito el disco: las comprobaciones, el registro y los botones que abren la carpeta, diagnostican o graban el disco](../../images/compile-dialog.png)
+![La ventana Compilar el disco una vez escrito el disco: las comprobaciones, el registro y los botones que abren la carpeta, diagnostican o graban el disco](../../images/es/compile-dialog.webp)
 
 ## Salida
 
@@ -98,7 +98,7 @@ Estos ajustes se guardan con el proyecto.
   BDStyler **codifica** se lleva al mismo nivel, de modo que pasar de un título a otro, o de un menú a su
   película, no obligue a tocar el volumen. BDStyler mide primero cada sonido y luego lo sube o lo baja en
   una cantidad fija, nunca más de lo que evita que sus picos saturen (una pista que no puede llegar al
-  nivel, o que no se puede medir, lo dice en el registro de la compilación, entre sus avisos, una vez
+  nivel, o que no se puede medir, lo dice en el registro de la compilación, entre sus advertencias, una vez
   medido el sonido: las comprobaciones previas no pueden saberlo). Está **desactivada por defecto**: un
   disco hecho sin ella se escribe exactamente como siempre. Tres cosas que conviene saber:
   * **Un sonido que se conserva tal cual nunca se toca**: una pista DTS o LPCM conservada como original,
@@ -137,7 +137,7 @@ línea por línea:
 
 * **✗**, en rojo: un **error**. El disco no se puede crear hasta que lo corrijas. La línea dice qué y
   dónde.
-* **⚠**: un **aviso**. El disco se puede crear, pero algo no será como quizá esperas: un vídeo cuyos
+* **⚠**: una **advertencia**. El disco se puede crear, pero algo no será como quizá esperas: un vídeo cuyos
   fotogramas por segundo se convierten, una pista de sonido que pierde calidad, un botón oculto, un menú
   con música o un menú emergente (ambos experimentales), un tamaño por encima del 90 % del disco elegido
   (todavía no se ha grabado ningún disco lleno casi hasta su capacidad)…
@@ -174,19 +174,29 @@ que el progreso, el registro y los botones sigan a la vista.
 * Puedes seguir haciendo otras cosas. BDStyler se niega a cerrarse mientras compila.
 * **Cancelar la compilación** se detiene enseguida y borra lo que se ha escrito. Cerrar la ventana pide
   confirmación antes.
+* Cuando un botón muestra una **miniatura de vídeo** (experimental, desde la 2.2.0), lo primero que se hace
+  es tomar las imágenes de los vídeos: una pequeña ventana, **Extrayendo las miniaturas…**, con un botón
+  **Cancelar**, muestra el trabajo y la ventana no se puede cerrar mientras tanto. **Cancelar** ahí lo
+  detiene antes de hacer nada, y la ventana queda como estaba. Una imagen que no se puede tomar (el vídeo ya
+  no está, ffmpeg falla o no responde) deja el símbolo de reproducción en su botón y se dice en el
+  registro. Después, el registro dice cuántas se tomaron: *Miniaturas de vídeo: 3 extraídas, 1 conservada
+  con el símbolo de reproducción.* Las imágenes se toman antes de las últimas comprobaciones de la
+  compilación, así que una compilación que se rechaza después ya las ha tomado. **Nada de esto se ha
+  probado todavía en un reproductor** ([Las miniaturas de vídeo](07-buttons.md#las-miniaturas-de-vídeo)).
 * El registro dice también lo que han perdido los **subtítulos**, cuando se ha perdido algo (y nada cuando no).
   Una pista con un **desfase** (desde la 1.5.0) que empuja subtítulos antes del inicio del vídeo, o hasta su
   final o más allá, no los graba, y dice cuántos: *3 subtítulos empujados fuera del vídeo por el desfase de
   -1500 ms: no grabados* para una pista dibujada a partir de un texto, *3 pantallas…* para una pista PGS
   copiada del vídeo, *3 antes del inicio del vídeo* para una pista de DVD o de televisión convertida. Las
-  mismas frases están en los avisos que la ventana muestra al final. Los subtítulos que no se han empujado, y
+  mismas frases están en las advertencias que la ventana muestra al final. Los subtítulos que no se han empujado, y
   una pista sin desfase, no añaden nada.
 
 Al final, la ventana indica **Terminado.** y compara el tamaño real del disco con el disco elegido: si un
 disco es demasiado grande para un BD-25, se indica, con el consejo de grabarlo en un BD-50.
 
 * **Abrir la carpeta** muestra la carpeta del disco.
-* **Diagnosticar el disco** lo comprueba (ver más abajo).
+* **Diagnosticar el disco** cierra esta ventana y comprueba el disco (ver más abajo). Para grabarlo después,
+  usa **Archivo › Grabar una imagen ISO**.
 * **Grabar el disco…** graba la imagen ISO (consulta [Grabar](10-burning.md)), en tantos discos como
   pidas ([Grabar varias copias](10-burning.md#grabar-varias-copias)). Sin imagen ISO, graba en su lugar la
   carpeta del disco, mediante una imagen temporal que BDStyler escribe primero y borra después
@@ -206,7 +216,7 @@ que lo escribió, y después lo abre con **libbluray**, la biblioteca que usan m
   **Carpeta…** o **Imagen ISO…**; marca **Comparar con el proyecto abierto** para comprobarlo con el
   proyecto que tienes abierto. Después haz clic en **Diagnosticar**.
 
-![El diagnóstico de un disco: lo que contiene, las comprobaciones de los jueces independientes y lo que hace libbluray con él](../../images/diagnosis.png)
+![El diagnóstico de un disco: lo que contiene, las comprobaciones de los jueces independientes y lo que hace libbluray con él](../../images/es/diagnosis.webp)
 
 El informe dice lo que contiene el disco (títulos, menús, pistas), cada comprobación hecha y su resultado,
 lo que ha encontrado libbluray, y lo que ninguna de estas comprobaciones puede demostrar: solo un

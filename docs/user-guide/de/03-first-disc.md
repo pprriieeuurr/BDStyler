@@ -19,7 +19,7 @@ volle). Die folgenden Kapitel beschreiben jeden Schritt genauer.
 Starten Sie BDStyler. Seine [Ansicht Datei](04-the-window.md#die-ansicht-datei) öffnet sich auf der Seite
 **Start**, die die ersten Vorlagen und Ihre letzten Projekte zeigt.
 
-![Die Seite Neu der Ansicht Datei: das leere Projekt und die elf Vorlagen, von denen eine mit ihren drei Farbvarianten ausgewählt ist](../../images/start-page.png)
+![Die Seite Neu der Ansicht Datei: das leere Projekt und die elf Vorlagen, von denen eine mit ihren drei Farbvarianten ausgewählt ist](../../images/de/start-page.webp)
 
 * Klicken Sie auf der Seite **Start** auf **Film**: Das Projekt wird sofort angelegt, in den üblichen
   Farben der Vorlage.
@@ -92,7 +92,7 @@ wählen Sie mit der Schaltfläche **…** ein Bild (JPEG oder PNG). Es füllt da
 
 Klicken Sie im linken Bereich auf den Titel **Film**: Der rechte Bereich zeigt die Registerkarte **Titel**.
 
-![Die Registerkarte Titel eines Videos: was danach kommt, seine Kapitel sowie seine Ton- und Untertitelspuren mit dem, was jede auf der Disc wird](../../images/title-panel.png)
+![Die Registerkarte Titel eines Videos: was danach kommt, seine Kapitel sowie seine Ton- und Untertitelspuren mit dem, was jede auf der Disc wird](../../images/de/title-panel.webp)
 
 Unter **Kapitel** ist jede Zeile ein Kapitel mit seinem Startzeitpunkt (Stunden, Minuten, Sekunden und
 Millisekunden, etwa `00:12:30.000`). Klicken Sie auf einen Zeitpunkt, um ihn zu ändern. Die sechs
@@ -126,7 +126,7 @@ und ob **Zurück** zurückführt. Drücken Sie erneut **F5**, um zum Bearbeiten 
 Klicken Sie in der Werkzeugleiste auf **Kompilieren** (oder drücken Sie **Strg+Umschalt+B**). Das Fenster
 **Disc kompilieren** öffnet sich:
 
-![Das Fenster Disc kompilieren, nachdem die Disc geschrieben wurde: die Prüfungen, das Protokoll und die Schaltflächen, die den Ordner öffnen, die Disc diagnostizieren oder brennen](../../images/compile-dialog.png)
+![Das Fenster Disc kompilieren, nachdem die Disc geschrieben wurde: die Prüfungen, das Protokoll und die Schaltflächen, die den Ordner öffnen, die Disc diagnostizieren oder brennen](../../images/de/compile-dialog.webp)
 
 * **Disc-Ordner** und **ISO-Abbild**: BDStyler schlägt sie neben dem Projekt vor. Lassen Sie **Auch ein
   ISO-Abbild erstellen (UDF 2.50, erneut gelesen und geprüft)** angehakt: Dieses Abbild wird gebrannt.
@@ -144,7 +144,8 @@ Wenn das Fenster **Fertig.** anzeigt, liegt die Disc auf Ihrer Festplatte, und d
 erscheinen:
 
 * **Disc diagnostizieren** liest die Disc mit Prüfungen zurück, die unabhängig davon sind, wie sie
-  geschrieben wurde. Nutzen Sie sie: Das dauert eine Minute und findet Probleme vor dem Brennen.
+  geschrieben wurde. Nutzen Sie sie: Das dauert eine Minute und findet Probleme vor dem Brennen. Dieses
+  Fenster schließt sich dabei.
 * **Ordner öffnen** zeigt den Disc-Ordner.
 * **Disc brennen…** öffnet das Brennfenster mit dem ISO-Abbild.
 
@@ -152,13 +153,14 @@ erscheinen:
 
 1. Legen Sie eine leere **BD-R** oder eine **BD-RE** in den Brenner (siehe [welche Disc
    kaufen](10-burning.md#welche-disc-kaufen)).
-2. Klicken Sie auf **Disc brennen…**. Das Fenster findet Brenner und Disc von selbst; zeigt es nichts an,
-   warten Sie ein paar Sekunden oder klicken Sie auf **Aktualisieren**.
+2. Klicken Sie auf **Disc brennen…**. Nach einer Diagnose gehen Sie stattdessen über **Datei › ISO-Abbild
+   brennen** und wählen das ISO-Abbild, das Sie gerade erstellt haben. Das Fenster findet Brenner und Disc
+   von selbst; zeigt es nichts an, warten Sie ein paar Sekunden oder klicken Sie auf **Aktualisieren**.
 3. Behalten Sie **Geschwindigkeit: Automatisch**, **Kopien: 1**, **Disc nach dem Brennen überprüfen** und
    **Disc am Ende auswerfen**.
 4. Klicken Sie auf **Brennen**.
 
-![Das Fenster Disc brennen beim Schreiben: der Brenner und seine leere BD-R, die Geschwindigkeit, die Überprüfung und das Auswerfen, der Fortschritt und das Protokoll](../../images/burn-dialog.png)
+![Das Fenster Disc brennen beim Schreiben: der Brenner und seine leere BD-R, die Geschwindigkeit, die Überprüfung und das Auswerfen, der Fortschritt und das Protokoll](../../images/de/burn-dialog.webp)
 
 Das erste Megabyte kann eine halbe Minute dauern, während der Brenner seinen Laser einstellt. Danach
 schreibt BDStyler die Disc, schließt sie ab, liest sie vollständig zurück, um sie mit dem Abbild zu

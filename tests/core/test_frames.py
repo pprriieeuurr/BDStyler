@@ -22,6 +22,7 @@ from bdstyler.core import frames
 from bdstyler.core.frames import (
     DEFAULT_BUDGET,
     FrameCache,
+    FrameFit,
     FrameKey,
     FrameSource,
     Unavailable,
@@ -486,12 +487,49 @@ def test_the_key_of_a_picture(analysed_title: TitleFactory) -> None:
     assert hash(frame_key(found, 10_010, 640)) == hash(key)
 
 
+def test_a_key_of_the_first_six_fields_is_a_preview() -> None:
+    # the fields that came with the thumbnails (2.2.0) have a default: older callers still work
+    key = FrameKey(Path("film.mkv"), (1, 2), 0, 1000, 640, False)
+    assert (key.height, key.fit) == (None, FrameFit.WIDTH)
+    assert key == FrameKey(Path("film.mkv"), (1, 2), 0, 1000, 640, False, None, FrameFit.WIDTH)
+    assert key == frame_key(source_at(), 1000, 640)
+    assert (frame_key(source_at(), 1000, 640).height, frame_key(source_at(), 1000, 640).fit) == (
+        None,
+        FrameFit.WIDTH,
+    )
+
+
+def test_the_key_of_a_thumbnail_holds_its_height_and_its_fit() -> None:
+    key = frame_key(source_at(), 1000, 300, 150, FrameFit.COVER)
+    assert key == FrameKey(Path("film.mkv"), (1, 2), 0, 1000, 300, False, 150, FrameFit.COVER)
+    assert (key.width, key.height, key.fit) == (300, 150, FrameFit.COVER)
+    assert frame_key(source_at(), 1000, 300, 150, FrameFit.COVER) == key
+    assert hash(frame_key(source_at(), 1000, 300, 150, FrameFit.COVER)) == hash(key)
+
+
+def test_a_thumbnail_never_meets_a_preview_of_the_same_width_and_instant() -> None:
+    # one cache, one dictionary of failed keys: the size and the fit tell the pictures apart
+    source = source_at()
+    preview = frame_key(source, 1000, 300)
+    thumbnail = frame_key(source, 1000, 300, 150, FrameFit.COVER)
+    others = [
+        frame_key(source, 1000, 300, 151, FrameFit.COVER),  # another height
+        frame_key(source, 1000, 300, 150, FrameFit.WIDTH),  # another fit, same height
+        frame_key(source, 1000, 300, None, FrameFit.COVER),  # another fit, no height
+    ]
+    assert len({preview, thumbnail, *others}) == 2 + len(others)
+    cache = FrameCache()
+    cache.put(thumbnail, picture())
+    assert cache.get(preview) is None and cache.get(thumbnail) is not None
+
+
 def test_pictures_that_differ_have_keys_that_differ() -> None:
     source = source_at()
     key = frame_key(source, 1000, 640)
     others = [
         frame_key(source, 1001, 640),
         frame_key(source, 1000, 320),
+        frame_key(source, 1000, 640, 360, FrameFit.COVER),
         *(
             frame_key(replace(source, **change), 1000, 640)
             for change in (
@@ -535,8 +573,45 @@ def test_the_picture_of_a_key_is_extracted_with_what_the_key_says(
         (
             Path("film.mkv"),
             1.234,
-            {"stream": 2, "width": 640, "deinterlace": True, "cancel": never},
+            {
+                "stream": 2,
+                "width": 640,
+                "height": None,
+                "fit": FrameFit.WIDTH,
+                "deinterlace": True,
+                "cancel": never,
+            },
         )
+    ]
+
+
+def test_the_picture_of_a_thumbnail_key_is_asked_at_its_size_and_covers_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[dict[str, object]] = []
+
+    def extract(source: Path, time_s: float, **options: object) -> Frame:
+        asked.append({"source": source, "time_s": time_s, **options})
+        return Frame(1, 1, bytes(4))
+
+    monkeypatch.setattr(frames, "extract_frame", extract)
+    key = frame_key(source_at(), 2500, 300, 150, FrameFit.COVER)
+
+    def never() -> bool:
+        return False
+
+    extract_for_preview(key, never)
+    assert asked == [
+        {
+            "source": Path("film.mkv"),
+            "time_s": 2.5,
+            "stream": 0,
+            "width": 300,
+            "height": 150,
+            "fit": FrameFit.COVER,
+            "deinterlace": False,
+            "cancel": never,
+        }
     ]
 
 
@@ -561,6 +636,41 @@ def test_the_picture_of_a_key_on_a_real_clip(
     picture = extract_for_preview(key, lambda: False)
     assert (picture.width, picture.height) == (64, 36)
     assert picture.rgba == reference_frames(clip, 64)[50]  # 2.000 s at 25 a second
+
+
+def cropped(rgba: bytes, width: int, rows: range, columns: range) -> bytes:
+    """The part of a picture of ``width`` pixels that ``rows`` and ``columns`` hold."""
+    stride = width * 4
+    return b"".join(
+        rgba[row * stride + columns.start * 4 : row * stride + columns.stop * 4] for row in rows
+    )
+
+
+@pytest.mark.parametrize(
+    ("size", "columns", "rows"),
+    [
+        ((64, 36), range(64), range(36)),  # the size of the picture: nothing is cropped
+        ((40, 36), range(12, 52), range(36)),  # narrower: the sides are cropped, centred
+        ((64, 20), range(64), range(8, 28)),  # lower: the top and the bottom are cropped
+    ],
+)
+def test_the_picture_of_a_thumbnail_key_on_a_real_clip_is_the_size_of_the_box(
+    numbered_clip: Callable[..., Path],
+    reference_frames: Callable[[Path, int], list[bytes]],
+    size: tuple[int, int],
+    columns: range,
+    rows: range,
+) -> None:
+    clip = numbered_clip("mkv", fps=25)
+    status = clip.stat()
+    key = FrameKey(
+        clip, (status.st_mtime_ns, status.st_size), 0, 2000, size[0], False, size[1], FrameFit.COVER
+    )
+    picture = extract_for_preview(key, lambda: False)
+    assert (picture.width, picture.height) == size
+    # the 50th picture (2.000 s at 25 a second), the part that covers the box and no other
+    expected = cropped(reference_frames(clip, 64)[50], 64, rows, columns)
+    assert picture.rgba == expected
 
 
 # --------------------------------------------------------------------------- #

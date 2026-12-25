@@ -118,10 +118,10 @@ class TestTheDisc:
         assert_passed(made)
         assert_has_the_menu(made)
         # the checklist of these discs, and no other optional one
-        assert "### S. " in made.sheet and "corrected since, not tried again yet" in made.sheet
-        for other in "GHIJKLMNOPQR":
+        assert "### W. " in made.sheet
+        for other in "GHIJKLMNOPQRSTUV":
             assert f"### {other}. " not in made.sheet, other
-        assert "(`--popup`, since 2.2.0, experimental, tried on one player)" in made.sheet
+        assert "(`--popup`, since 2.4.0, experimental, tried on one player)" in made.sheet
         assert not (made.out / "BDSTYLER_ESSAI.iso").exists()
 
     def test_the_project_next_to_it_has_the_menu_on_the_movie_only(self, made: Made) -> None:
@@ -171,8 +171,8 @@ def test_the_same_disc_at_720_has_a_menu_of_its_size(tmp_path: Path) -> None:
     made = Made(out, make(out, "--popup", "--video-format", "720"))
     assert_passed(made)
     assert_has_the_menu(made)
-    assert "### L. " in made.sheet and "### S. " in made.sheet  # both checklists
-    for other in "GHIJKMNOPQR":
+    assert "### L. " in made.sheet and "### W. " in made.sheet  # both checklists
+    for other in "GHIJKMNOPQRSTUV":
         assert f"### {other}. " not in made.sheet, other
     for line in (
         "| menus: IG plane 1280×720 at 50 (ICS of each menu) | ✓ |",
@@ -191,7 +191,16 @@ def test_the_same_disc_at_720_has_a_menu_of_its_size(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "other",
-    [["--copy"], ["--music"], ["--cadence", "25"], ["--subtitle-look", "low"], ["--loudness"]],
+    [
+        ["--copy"],
+        ["--music"],
+        ["--cadence", "25"],
+        ["--subtitle-look", "low"],
+        ["--loudness"],
+        ["--image-buttons"],
+        ["--thumbnails"],
+        ["--chapter-menus"],
+    ],
     ids=lambda options: str(options[0]),
 )
 def test_the_menu_does_not_go_with_the_other_options(tmp_path: Path, other: list[str]) -> None:

@@ -20,24 +20,36 @@ from collections.abc import Callable, Hashable, Sequence
 from functools import partial
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
+from PySide6.QtCore import QPoint, QPointF, QRectF, QSizeF, Qt
 from PySide6.QtGui import (
     QBrush,
     QColor,
     QFont,
     QFontDatabase,
     QFontInfo,
+    QFontMetricsF,
     QIcon,
     QImage,
+    QPaintDevice,
     QPainter,
     QPainterPath,
     QPen,
     QPixmap,
     QPolygonF,
+    QTextLayout,
     QTextOption,
 )
 
 from bdstyler.core import effects
+from bdstyler.core.thumbnail_area import (
+    frame_box,
+    label_font,
+    label_for,
+    layout_of,
+    one_line_label,
+    one_line_text,
+)
+from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.i18n import tr
 from bdstyler.models import (
     Button,
@@ -51,9 +63,17 @@ from bdstyler.models import (
     TextAlign,
     TextElement,
 )
-from bdstyler.models.shapes import Point, drawing, outline, quarter_box
+from bdstyler.models.shapes import (
+    Point,
+    button_figure,
+    drawing,
+    label_box,
+    outline,
+    quarter_box,
+)
 
 from .qt_utils import RASTER_FORMAT, load_pixmap, to_qcolor
+from .thumbnail_painting import fill_outline, paint_frame, punch_hole
 
 #: What stands for the movie behind a pop-up menu: dark as a movie is, but lighter than the bar
 #: of the standard pop-up menu, which would not be seen on black.
@@ -79,6 +99,30 @@ def _wrapped(alignment: Qt.AlignmentFlag) -> QTextOption:
     option = QTextOption(alignment)
     option.setWrapMode(QTextOption.WrapMode.WordWrap)
     return option
+
+
+def _first_line(text: str, font: QFont, width: float, device: QPaintDevice) -> str:
+    """The first line of ``text``, which holds no line break, as ``drawText`` wraps it in
+    ``width`` pixels: ``text`` itself if it fits, its last spaces counted, else its first line
+    without the spaces that end it.
+    """
+    layout = QTextLayout(text, font, device)
+    layout.setTextOption(_wrapped(Qt.AlignmentFlag.AlignCenter))
+    layout.beginLayout()
+    line = layout.createLine()
+    if line.isValid():
+        line.setLineWidth(width)
+    layout.endLayout()
+    if not line.isValid():
+        return text
+    # Qt counts in UTF-16 units: a character beyond the basic plane (an emoji) takes two.
+    units = text.encode("utf-16-le", "surrogatepass")
+    end = 2 * (line.textStart() + line.textLength())
+    if end >= len(units) and QFontMetricsF(font, device).horizontalAdvance(text) <= width:
+        return text  # as it is: drawText centres a text of one line with its last spaces
+    # The spaces at the end of a line that wraps, or that go past the room, do not count: drawn
+    # without wrapping, they would move the line to the left and cut its first letters.
+    return units[:end].decode("utf-16-le", "surrogatepass").rstrip(" ")
 
 
 def paint_element(
@@ -506,7 +550,9 @@ def paint_image(painter: QPainter, element: ImageElement) -> None:
 
 
 def _paint_thumbnail_placeholder(painter: QPainter, area: QRectF) -> None:
-    """Video thumbnail: the real frame will be extracted by ffmpeg at compile time."""
+    """The play sign, where the picture of a video is not (yet, or at all): a dark rounded box
+    with a triangle in it.
+    """
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(0, 0, 0, 140))
     painter.drawRoundedRect(area, 6, 6)
@@ -523,38 +569,122 @@ def _paint_thumbnail_placeholder(painter: QPainter, area: QRectF) -> None:
     painter.drawPolygon(triangle)
 
 
-def paint_button(
-    painter: QPainter, button: Button, state: ButtonState = ButtonState.NORMAL
+def _label_size(label: str, font: FontStyle, width: float, one_line: bool = False) -> QSizeF:
+    """What the lines of ``label`` in ``font`` take once wrapped to ``width``, as ``drawText``
+    wraps them: the width of the widest and the height of all. ``one_line``: the label is one
+    line already, which is not wrapped.
+    """
+    flags = Qt.AlignmentFlag.AlignCenter.value
+    if not one_line:
+        flags |= Qt.TextFlag.TextWordWrap.value
+    room = QRectF(0, 0, max(width, 1.0), 100_000)
+    return QFontMetricsF(make_font(font)).boundingRect(room, flags, label).size()
+
+
+def _paint_button_picture(
+    painter: QPainter, button: Button, state: ButtonState, inside: QPainterPath
 ) -> None:
-    """Draws a button in one of its three states (normal, selected, activated)."""
+    """The picture that a button shows in ``state``, if it has one that can be read, fitted to
+    the whole button and cut to the outline of its fill (``inside``); nothing else, so that
+    the plain box stays where the file is missing or damaged.
+    """
+    pixmap = load_pixmap(button.style.image_for(state))
+    if pixmap is None:
+        return
+    painter.save()
+    # Within the clip that the painter already has: the editor and the sidebar draw in one.
+    painter.setClipPath(inside, Qt.ClipOperation.IntersectClip)
+    whole = QRectF(0, 0, button.rect.width, button.rect.height)
+    draw_pixmap_fitted(painter, pixmap, whole, button.style.image_fit)
+    painter.restore()
+
+
+def paint_button(
+    painter: QPainter,
+    button: Button,
+    state: ButtonState = ButtonState.NORMAL,
+    *,
+    frame: Frame | None = None,
+    hole: bool = False,
+) -> None:
+    """Draws a button in one of its three states (normal, selected, activated): its fill, the
+    picture that it has in that state, its border, then its label. The fill, the pictures and the
+    border follow the shape of the button.
+
+    A button that shows a video has a box for it in the top of its content (``thumbnail_area``).
+    There it shows the play sign; or, over the fill and the picture and under the border, the
+    picture of the video if ``frame`` is the one for that box (the editor, the previews); or,
+    with ``hole``, nothing: the pixels are made transparent, which is what the disc carries, the
+    picture of the video being in the background of its menu. Not both. A ``frame`` of another
+    size is not drawn, and the sign stays. Nothing here ever asks for a picture: the caller has it.
+    """
+    if frame is not None and hole:
+        raise ValueError("a button shows the picture of its video or a hole in its place, not both")
     style = button.style.for_state(state)
     width, height = button.rect.width, button.rect.height
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
 
+    # The fill, the picture over it, the border over both: the border of a pen is drawn apart.
     half = style.border_width / 2
     body = QRectF(0, 0, width, height).adjusted(half, half, -half, -half)
-    painter.setBrush(QBrush(to_qcolor(style.fill)))
-    if style.border_width > 0:
-        painter.setPen(QPen(to_qcolor(style.border_color), style.border_width))
-    else:
-        painter.setPen(Qt.PenStyle.NoPen)
     radius = button.style.corner_radius
-    painter.drawRoundedRect(body, radius, radius)
+    shape = button.style.shape
+    painter.setBrush(QBrush(to_qcolor(style.fill)))
+    painter.setPen(Qt.PenStyle.NoPen)
+    inside = fill_outline(button, style.border_width)
+    if shape is ShapeKind.RECTANGLE:
+        painter.drawRoundedRect(body, radius, radius)
+    else:  # polygons, as the other renderer fills them
+        painter.drawPath(inside)
+    _paint_button_picture(painter, button, state, inside)
+    layout = layout_of(button)
+    shown = False  # the picture of the video, or its hole, is where the sign would be
+    if layout is not None and layout.box is not None:
+        if frame is not None and (box := frame_box(button, frame)) is not None:
+            paint_frame(painter, button, frame, box)
+            shown = True
+        elif hole:
+            punch_hole(painter, layout.box)
+            shown = True
+    if style.border_width > 0:
+        if shape is ShapeKind.RECTANGLE:
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(to_qcolor(style.border_color), style.border_width))
+            painter.drawRoundedRect(body, radius, radius)
+        else:
+            made = button_figure(shape, width, height, radius, style.border_width)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(to_qcolor(style.border_color))
+            painter.drawPath(shape_path(made.ring))
 
-    padding = max(8.0, style.border_width + 4.0)
-    content = QRectF(0, 0, width, height).adjusted(padding, padding / 2, -padding, -padding / 2)
-    label_area = content
-    if button.thumbnail_title_id is not None:
-        thumb = QRectF(content.left(), content.top(), content.width(), content.height() * 0.62)
-        _paint_thumbnail_placeholder(painter, thumb)
-        label_area = QRectF(
-            content.left(),
-            thumb.bottom() + 4,
-            content.width(),
-            content.bottom() - thumb.bottom() - 4,
-        )
+    font = label_font(button)
+    label = button.label
+    option = _wrapped(Qt.AlignmentFlag.AlignCenter)
+    one_line = one_line_label(button)
+    if layout is None:
+        padding = max(8.0, style.border_width + 4.0)
+        size = _label_size(button.label, font, width - 2 * padding)
+        placed = label_box(shape, width, height, padding, size.height(), size.width())
+        left, top, right, bottom = placed
+        label_area = QRectF(left, top, right - left, bottom - top)
+    else:
+        if not shown:  # drawn over the border, as it always was
+            sign = layout.sign
+            _paint_thumbnail_placeholder(
+                painter, QRectF(sign.left, sign.top, sign.width, sign.height)
+            )
+        if one_line:  # the first line only
+            line = one_line_text(label)
+            label = _first_line(line, make_font(font), layout.label.width, painter.device())
+            # measured as one line: drawText, which rounds a width otherwise now and then, must
+            # not wrap it once more
+            option.setWrapMode(QTextOption.WrapMode.NoWrap)
+        # taller than counted if the font takes more, so that a shape does not cut the label
+        size = _label_size(label, font, layout.label.width, one_line)
+        area = label_for(button, layout, size.height(), size.width())
+        label_area = QRectF(area.left, area.top, area.width, area.height)
     painter.setPen(to_qcolor(style.text_color))
-    painter.setFont(make_font(button.font))
-    painter.drawText(label_area, button.label, _wrapped(Qt.AlignmentFlag.AlignCenter))
+    painter.setFont(make_font(font))
+    painter.drawText(label_area, label, option)
     painter.restore()

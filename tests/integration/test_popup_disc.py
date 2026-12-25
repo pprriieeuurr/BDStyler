@@ -3,7 +3,7 @@
 run the buttons on a simulated player and look, by their PIDs, at the tracks that it then plays.
 
 Nothing here says what a player does with such a disc: ``test_popup_libbluray.py`` plays them with
-libbluray, and one set-top player has been tried (docs/QUALIFICATION.md, checklist S and §5). It
+libbluray, and one set-top player has been tried (docs/QUALIFICATION.md, checklist W and §5). It
 leaves the commands of a button sooner than libbluray does: the simulated player here does as it,
 then as libbluray, and both have to come to the same.
 """

@@ -74,6 +74,7 @@ from bdstyler.gui.design.dialog import ShellDialog
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.frame_picker import FramePickerDialog
 from bdstyler.gui.frame_preview import FramePreview, PreviewState
+from bdstyler.gui.menu_editor.view import MenuView
 from bdstyler.gui.shell.file_view import FileView
 from bdstyler.gui.title_panel import TitlePanel
 from bdstyler.i18n import tr
@@ -92,14 +93,32 @@ from bdstyler.tasks import CancelCheck, OperationCancelled, ProgressCallback, Ta
 #: Windows held by reference cycles of their own: only the cyclic garbage collector frees them
 #: (in the tests, ``TrackTable`` is freed at once). Without a parent, such a window would die on
 #: whatever thread runs the collector, maybe the worker of a later test, while Qt widgets must
-#: die on their own thread: the CI of v0.7.1 crashed so once.
+#: die on their own thread: the CI of v0.7.1 crashed so once. A ``MenuView`` holds itself by its
+#: guide editor: hundreds were left to the collector, which destroyed one while Qt listed the
+#: widgets, and corrupted the memory (the CI of the tags v2.0.4 and v2.1.4).
 FREED_BY_THE_COLLECTOR = (
     AccentPicker,
     FileView,
     FramePreview,
+    MenuView,
     ShellDialog,  # every dialog of BDStyler: compile, burn, preferences, palette…
     TitlePanel,
 )
+
+
+def top_level_widgets() -> list[QWidget]:
+    """``QApplication.topLevelWidgets()``, with the collector off while the list is made.
+
+    Before Python 3.12, the Python objects made for the list could start the collector halfway:
+    it destroyed a widget that was still to be listed (one that a test left without a parent) and
+    the memory of the process was corrupted. The CI on Python 3.11 crashed so more than once
+    (v0.12.0, and the runs of the tags v1.2.6, v2.0.4 and v2.1.4).
+    """
+    gc.disable()
+    try:
+        return QApplication.topLevelWidgets()
+    finally:
+        gc.enable()
 
 
 def _working(window: QWidget) -> bool:
@@ -131,15 +150,7 @@ def delete_leftover_windows() -> None:
     """
     if QApplication.instance() is None:
         return
-    # The collector is kept off while the list is made: before Python 3.12, the Python objects
-    # made for it could start it halfway, destroy a window still to be listed and crash the
-    # interpreter (the CI of v0.12.0, on Python 3.11).
-    gc.disable()
-    try:
-        widgets = QApplication.topLevelWidgets()
-    finally:
-        gc.enable()
-    for widget in widgets:
+    for widget in top_level_widgets():
         if (
             isinstance(widget, (main_window.MainWindow, *FREED_BY_THE_COLLECTOR))
             and shiboken6.isValid(widget)  # not deleted with a window before it
@@ -317,7 +328,8 @@ def offscreen_clipboard(qapp: QApplication) -> Iterator[QClipboard]:
 
 class FakeFrames:
     """Stands for ffmpeg in ``bdstyler.gui.frame_loader``: no process, a 4x3 picture whose colour
-    is the instant (:meth:`frame` tells which), and a record of what was asked.
+    is the instant (:meth:`frame` tells which; the size of the box of a thumbnail, which is asked
+    at its size), and a record of what was asked.
 
     An extraction that has nothing to wait for (no gate, no ``delay``) ends at once, whatever the
     cancellation; one that waits polls ``cancel()`` like ``run_capture`` does and ends in
@@ -353,11 +365,15 @@ class FakeFrames:
         return QColor(time_ms & 255, time_ms >> 8 & 255, time_ms >> 16 & 255)
 
     @classmethod
-    def frame(cls, time_ms: int) -> Frame:
-        """The picture made for an instant: every pixel has its colour, opaque."""
+    def frame(cls, time_ms: int, size: tuple[int, int] | None = None) -> Frame:
+        """The picture made for an instant: every pixel has its colour, opaque; of ``SIZE``
+        (4x3) unless a ``size`` is given (what :meth:`__call__` does for a key that covers a
+        box). ``SIZE`` is read when the picture is made: a test may change it.
+        """
+        width, height = size or cls.SIZE
         colour = cls.colour(time_ms)
         pixel = bytes([colour.red(), colour.green(), colour.blue(), 255])
-        return Frame(cls.SIZE[0], cls.SIZE[1], pixel * (cls.SIZE[0] * cls.SIZE[1]))
+        return Frame(width, height, pixel * (width * height))
 
     def hold(self, key: FrameKey | None = None) -> None:
         """The extractions of ``key`` (of every key: ``None``) wait until :meth:`release`."""
@@ -392,7 +408,9 @@ class FakeFrames:
                 time.sleep(0.002)
             if self._failure is not None:
                 raise self._failure
-            return self.frame(key.time_ms)
+            if key.height is None:  # a preview: the picture of the fake
+                return self.frame(key.time_ms)
+            return self.frame(key.time_ms, (key.width, key.height))  # a thumbnail: its box
         finally:
             with self._lock:
                 self._running -= 1

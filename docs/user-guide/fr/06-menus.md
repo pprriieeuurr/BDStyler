@@ -10,17 +10,60 @@ les boutons, qui ont [leur propre chapitre](07-buttons.md).
   le volet de gauche), ajoute un menu vide.
 * Un clic droit sur un menu dans le volet de gauche permet de l'**Ouvrir**, de le **Renommer…** ou de le
   **Supprimer** (**F2** et **Suppr** renomment et suppriment le menu sélectionné).
+* **Dupliquer** (depuis la 2.3.0), dans le même menu du clic droit (ou **Ctrl+D** aussitôt après un clic sur le
+  menu dans le volet de gauche), en fait une copie juste après lui, avec un numéro après son nom (**Chapitres
+  (2)**). La copie a tout ce qu'a le menu : fond, musique, repères, éléments et groupes, boutons, leur
+  navigation et le bouton par défaut. Un bouton qui mène à son propre menu mène à la copie ; les autres liens ne
+  changent pas : rien ne mène à la copie tant que vous ne la choisissez pas pour un bouton, ou pour la [fin d'un
+  titre](05-videos-and-titles.md#lecture). Le menu principal reste le même, et **Ctrl+Z** retire la copie. La
+  [recherche de commande](04-the-window.md#la-barre-de-titre) propose la commande sous le nom **Dupliquer le
+  menu**. La copie d'une page d'un menu de chapitres est un menu ordinaire : **Mettre à jour le menu de
+  chapitres** n'y touche pas.
 * **Définir comme menu principal**, dans le même menu du clic droit, en fait le **menu principal** : celui
   que le disque montre à son démarrage (sauf si un titre démarre le disque :
   [Vidéos et titres](05-videos-and-titles.md#lecture)), celui que ramène la touche **Top Menu** de la
   télécommande, et celui où mène « retour au menu principal ». Le menu principal a un ★ dans le volet de
   gauche. Un disque en a toujours un : le premier menu, sauf si vous en choisissez un autre.
+* **Changer l'ordre des menus** (depuis la 2.3.0) : faites glisser l'image d'un menu à une autre place dans le
+  volet de gauche, ou choisissez **Monter** et **Descendre** dans son menu du clic droit (**Monter le menu** et
+  **Descendre le menu** dans la [recherche de commande](04-the-window.md#la-barre-de-titre)). Aussitôt après un
+  clic sur un menu dans le volet de gauche, **Ctrl+↑** ou **Ctrl+←** le rapproche d'une place du début,
+  **Ctrl+↓** ou **Ctrl+→** d'une place de la fin. Rien d'autre ne change : le menu principal reste le même,
+  chaque bouton mène au même endroit, et **Ctrl+Z** remet les menus à leur place. Sur le disque, le menu
+  principal vient en premier, puis les autres dans cet ordre.
 
 Un disque peut avoir autant de menus que vous voulez : un pour les chapitres, un pour les langues, un pour
 les bonus… Des boutons mènent de l'un à l'autre.
 
 Le menu que la touche **Pop-up** de la télécommande ouvre par-dessus un film n'est pas de ceux-là : il
 appartient à son titre ([plus bas](#le-menu-pop-up-dun-titre)).
+
+**Les pages d'un menu de chapitres.** Quand un titre a beaucoup de chapitres, **Générer le menu de chapitres…**
+(sous les chapitres, dans l'onglet **Titre**, [Vidéos et titres](05-videos-and-titles.md#chapitres)) fabrique les pages
+pour vous, depuis la 2.2.0 : chacune est un menu à part, nommé « Page 1 — *Titre* », « Page 2 — *Titre* »… (le numéro
+vient en premier, pour que le volet de gauche, qui coupe un long nom à sa fin, distingue encore les pages), avec un
+bouton par chapitre et, dessous, **Précédent**, **Retour** et **Suivant**. Ce sont des menus comme les autres, que vous
+pouvez ouvrir et changer à votre guise. Ce qu'il faut savoir d'eux (pas encore essayés sur un lecteur) :
+
+* Ils sont ajoutés après votre dernier menu, avec l'aspect du menu principal : son fond, ses boutons et sa police,
+  copiés. **La musique d'un menu n'est pas copiée**, car chaque page est un clip à part.
+* **Rien ne mène à la première page** : placez un bouton d'action **Aller à un menu** vers elle dans le menu où vous la
+  voulez ([Les boutons](07-buttons.md)).
+* Quand les chapitres changent, **Mettre à jour le menu de chapitres** remet à jour les boutons que BDStyler a faits,
+  ajoute ou retire des pages à la fin, et laisse vos changements : décorations, textes, fonds, boutons que vous avez
+  faits et menu vers lequel **Retour** ramène. Un bouton qui lit un chapitre du titre, ou va à la page d'avant ou d'après,
+  compte comme fait par BDStyler même si vous l'avez fait vous-même, et celui dont vous avez changé le texte reprend le
+  nom de son chapitre. Le nombre de colonnes et de lignes ne peut pas changer à la mise à jour : supprimez les pages
+  et générez-les de nouveau.
+* Si vous supprimez une page à la main, **Mettre à jour le menu de chapitres** la refait, et les boutons qui menaient
+  à elle sont dirigés vers les pages qui restent. Un bouton à vous qui menait à une page qu'une mise à jour retire ne
+  mène ensuite à rien : dirigez-le vers une autre page.
+* Si vous supprimez le titre, ses pages restent, avec des boutons qui ne mènent nulle part : supprimez-les comme
+  n'importe quel menu. Un modèle que vous faites à partir d'un projet garde ses pages : une fois une vidéo dans chaque
+  emplacement, remettez-les à jour avec **Mettre à jour le menu de chapitres**.
+* Les images de la vidéo sur les boutons sont une expérience (la boîte **Générer** a une case pour elles) ; un bouton
+  d'une page est un bouton comme un autre pour la **Palette de couleurs**, qui change ses couleurs avec celles des
+  autres menus.
 
 ## Les propriétés d'un menu
 
@@ -69,10 +112,11 @@ La musique joue en boucle tant que le menu est affiché. Une musique courte est 
 durer au moins cinq minutes.
 
 > [!WARNING]
-> **La musique des menus est expérimentale.** Sur le seul lecteur qui l'a jouée, chaque fois que la
-> musique repartait, l'écran devenait noir quelques secondes et la surbrillance revenait au premier
-> bouton. La version 1.0 change la façon dont le disque s'en occupe, mais aucun lecteur ne l'a jouée
-> depuis. Essayez-la d'abord sur un disque réinscriptible.
+> **La musique des menus est expérimentale.** Deux lecteurs l'ont jouée. Sur le premier, chaque fois que
+> la musique repartait, l'écran devenait noir quelques secondes et la surbrillance revenait au premier
+> bouton. La version 1.0 a changé la façon dont le disque s'en occupe : le second lecteur, avec un disque
+> de la version 1.0, n'a montré ni l'un ni l'autre ; le premier n'a pas été réessayé. Essayez-la d'abord
+> sur un disque réinscriptible.
 
 ## Ajouter des éléments
 
@@ -91,9 +135,15 @@ sur le menu : elle devient une image.
 
 ## Sélectionner, déplacer, redimensionner
 
-* **Cliquez** sur un élément pour le sélectionner. **Ctrl**+clic ajoute un élément à la sélection, ou l'en
-  retire. Faites glisser sur une partie vide du menu pour sélectionner tous les éléments d'un rectangle.
-  **Ctrl+A** sélectionne tout ; **Échap** ne sélectionne plus rien.
+* **Cliquez** sur un élément pour le sélectionner. **Ctrl**+clic, ou **Maj**+clic, ajoute un élément à la
+  sélection, ou l'en retire. **Ctrl+A** sélectionne tout, éléments verrouillés compris ; **Échap** ne
+  sélectionne plus rien.
+* **Tracez un rectangle** à partir d'une partie vide du menu pour sélectionner tous les éléments qu'il
+  touche ; avec **Ctrl** ou **Maj** enfoncée, ils s'ajoutent à la sélection. Le rectangle peut aussi partir
+  d'un élément [verrouillé](#visible-et-verrouillé), comme une image de fond ou le cadre de certains
+  modèles, et il ne prend pas les éléments verrouillés : **Suppr** les laisse donc en place. Seule
+  exception : l'élément verrouillé d'un [groupe](#grouper) qui a aussi des éléments non verrouillés. Il
+  vient avec son groupe quand le rectangle touche l'un de ceux-là, et aucun rectangle ne part de lui.
 * **Faites glisser** un élément sélectionné pour le déplacer. Les **flèches du clavier** le déplacent d'un
   pixel, **Maj**+flèches de dix.
 * **Faites glisser une poignée** (les petits carrés autour de la sélection) pour la redimensionner.
@@ -156,8 +206,9 @@ pile.
 Sélectionnez deux éléments ou plus et appuyez sur **Ctrl+G** (le bouton **Grouper** de la barre d'outils,
 ou clic droit) pour en faire un **groupe**. Les éléments d'un groupe sont traités comme un seul :
 
-* un clic sur l'un d'eux, ou un cadre tracé en travers de l'un d'eux, sélectionne tout le groupe ;
-  **Ctrl**+clic sur l'un d'eux ajoute tout le groupe à la sélection, ou l'en retire ;
+* un clic sur l'un d'eux, ou un rectangle de sélection tracé en travers d'un élément non verrouillé,
+  sélectionne tout le groupe, éléments verrouillés compris ; **Ctrl**+clic (ou **Maj**+clic) sur l'un d'eux
+  ajoute tout le groupe à la sélection, ou l'en retire ;
 * un glissement ou les flèches du clavier déplacent le groupe d'un bloc ;
 * les commandes d'empilement (**Premier plan**…) déplacent tout le groupe et gardent ses éléments les uns
   contre les autres : un autre élément ne se glisse jamais au milieu d'un groupe ;
@@ -430,7 +481,7 @@ couleurs ; les boutons n'ont pas de tels effets
 Un titre peut avoir un menu à lui, qui s'ouvre par-dessus le film : son **menu pop-up**, une fonction
 expérimentale.
 
-![Le menu pop-up du titre « Day 1 » dans l'éditeur : une barre sombre avec une ligne pour le son, une pour les sous-titres et une pour les chapitres, sur l'écran gris qui tient la place du film](../../images/popup-menu.png)
+![Le menu pop-up du titre « Jour 1 » dans l'éditeur : une barre sombre avec une ligne pour le son, une pour les sous-titres et une pour les chapitres, sur l'écran gris qui tient la place du film](../../images/fr/popup-menu.webp)
 
 Ses commandes sont sur le titre, pas dans la liste des menus :
 [Vidéos et titres](05-videos-and-titles.md#menu-pop-up) dit comment le créer, l'ouvrir et le retirer. Une fois
@@ -462,7 +513,7 @@ sont ceux de n'importe quel menu, et **Ctrl+Z** aussi. Voici ce qui est différe
 du menu), liste chaque couleur qu'utilisent les menus, chacune avec ce qu'elle peint, et un aperçu d'un
 menu. Taper « palette » dans la [recherche de commande](04-the-window.md#la-barre-de-titre) l'ouvre aussi.
 
-![La palette de couleurs d'une série : les trois coloris de son modèle, chaque couleur des menus avec ce qu'elle peint, et le menu principal dans ces couleurs](../../images/color-palette.png)
+![La palette de couleurs d'une série : les trois coloris de son modèle, chaque couleur des menus avec ce qu'elle peint, et le menu principal dans ces couleurs](../../images/fr/color-palette.webp)
 
 * Cliquez sur une couleur pour la changer : elle change **partout** où elle sert, dans chaque menu,
   chaque élément gardant son opacité.

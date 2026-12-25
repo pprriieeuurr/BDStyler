@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import copy
 import re
+import unicodedata
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,6 +48,11 @@ _TITLE_KINDS = (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER)
 #: Actions that lead somewhere; the others (a stop, a setting alone) cannot start a disc.
 _DESTINATION_KINDS = (*_TITLE_KINDS, ActionKind.JUMP_MENU)
 
+#: What the order of the names leaves aside: the accents of the Latin and Greek letters (in other
+#: scripts a mark makes another letter: "й" is not "и", nor "ガ" "カ"), and the ligatures.
+_ACCENTS = re.compile("(?<=[a-z\u0370-\u03ff])[\u0300-\u036f]+")
+_LIGATURES = str.maketrans({"œ": "oe", "æ": "ae"})
+
 
 def is_slot(title: Title) -> bool:
     """True if the title still waits for its video."""
@@ -59,11 +65,20 @@ def empty_slots(project: Project) -> list[Title]:
 
 
 def natural_order(paths: Sequence[Path]) -> list[Path]:
-    """Paths sorted by name, numbers by value: "Episode 2" before "Episode 10"."""
+    """Paths sorted by name, numbers by value and accents aside: "Episode 2" before "Episode 10",
+    "Été" before "Zoo".
+    """
 
-    def key(path: Path) -> list[tuple[int, int | str]]:
-        parts = re.split(r"(\d+)", path.name.casefold())
-        return [(0, int(part)) if part.isdecimal() else (1, part) for part in parts if part]
+    def key(path: Path) -> tuple[list[tuple[int, int | str]], str]:
+        apart = unicodedata.normalize("NFD", path.name.casefold()).translate(_LIGATURES)
+        apart = apart.replace("n\u0303", "n~")  # "ñ" is a letter, between "n" and "o"
+        plain = unicodedata.normalize("NFC", _ACCENTS.sub("", apart))
+        parts: list[tuple[int, int | str]] = [
+            (0, int(part)) if part.isdecimal() else (1, part)
+            for part in re.split(r"(\d+)", plain)
+            if part
+        ]
+        return parts, path.name  # "Ete" and "Été": the same order, whichever is given first
 
     return sorted(paths, key=key)
 

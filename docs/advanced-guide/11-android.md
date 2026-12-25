@@ -110,7 +110,7 @@ alone, one operation each, and undone by going back to a copy made before.
   text of an AC-3 track that would be copied says that it is **encoded again to set the volume** once the
   setting is on, as the plan does. The plan and the writer are those of the computer, so a phone that
   compiles a project with the setting measures each sound with `ebur128`, the filter of its own ffmpeg, then
-  applies a constant gain, as a computer does ([Loudness normalisation](02-video-and-audio.md#loudness-normalisation)).
+  applies a constant gain, as a computer does ([Loudness normalization](02-video-and-audio.md#loudness-normalization)).
   **No phone has measured or compiled a sound this way**: the CI of the application lists neither the
   `ebur128` filter nor the `volume` one of the ffmpeg it builds, as it does the filters above.
 * **The look of the subtitles (#10, since 1.5.0)**: the **Disc** tab has a **Subtitle outline** and a
@@ -132,7 +132,7 @@ alone, one operation each, and undone by going back to a copy made before.
   PC and a phone several times that, and a preview would need a call off the interface thread, a PNG and an
   image to show it, which this release does not do. None of it has been tried on a phone, and the look
   itself has not been tried on a player.
-* **The pop-up menu of a title (#13, since 2.2.0, experimental)**: the menu that the **Pop-up** key of the
+* **The pop-up menu of a title (#13, since 2.4.0, experimental)**: the menu that the **Pop-up** key of the
   remote shows over the movie ([Menus in depth](04-menus-in-depth.md#pop-up-menus)). `op_create_popup` gives a
   title the standard one of the computer (`bdstyler.core.standard_popup`, which needs no Qt), in place of the
   one that it may have, in one undo step, and answers its identifier; `op_remove_popup` takes it away. Made
@@ -152,13 +152,15 @@ alone, one operation each, and undone by going back to a copy made before.
     the phone has no picture of it. The name, the background and the music are not offered, nor the commands
     that duplicate a menu, delete it or make it the main one: **Remove the pop-up menu** takes their place. A
     button without an action reads **Close the menu**, and an action added is a chapter of the title. The
-    numbers of the tracks and of the chapters are typed, where the computer has lists.
+    numbers of the tracks and of the chapters are typed, where the computer has lists. A button of a pop-up
+    menu shows no video thumbnail (the play sign is burned in its place): the phone offers the thumbnail only
+    for a button that has one already, to take it away.
   * **There is no simulation on the phone**, so nothing there shows the menu opening over the movie: the
     computer does, with the same project. The plan, the writer and the judges are those of the computer, and
     the menu is drawn by the renderer without Qt; a test compiles such a disc on a computer, without Qt, and
     has it judged (`tests/integration/test_disc_without_qt.py`).
-  * **The file**: every project that this version saves says schema 8, with a pop-up menu or without one, and
-    the application up to 2.1 refuses it, as BDStyler does on a computer
+  * **The file**: every project that this version saves says schema 11, with a pop-up menu or without one, and
+    the applications up to 2.3 refuse it, as BDStyler does on a computer
     ([Files and settings](06-files-and-settings.md#the-project-file)).
   * **Nothing of it has been run on a phone or a tablet** (it is compiled and checked by lint).
 
@@ -251,6 +253,59 @@ phone and the menus of a disc made on it show them as the computer does, the fon
 * **a shape turned by another angle** is drawn turned, but its frame and its handle are those of its box
   before it turns. On the computer they turn with the shape.
 
+**The pictures of the buttons** ([the picture of a button](04-menus-in-depth.md#the-picture-of-a-button)) are
+set with `set_element`, on the fields `style.image_path` (one picture for the three states, `""` takes it
+off), `style.image_fit` (`contain`, `cover` or `stretch`) and `style.<state>.image_path` for one state; one
+undo step each, a fit that does not exist refused with nothing changed. They are in `_element_state` under
+`style` (`image_path`, `image_fit`, `image_missing`, and `image_path` and `image_missing` in each state), so
+that **Give this look to the buttons** (`copy_style`, which copies the whole style) carries them. Every
+picture a button names is a file of the project like any other: it is listed among the missing files
+(kind `image`, under the name of the menu), found by **Find them on this phone**, and replaced by a
+relink. The picker of the application chooses among the images of the phone, as for the image of an
+element, and copies the file where it can be opened if it has to be.
+
+The picture of a button in the editor is drawn by the same code as the disc (`draw_button`), so its
+file is read by ffmpeg, in the application as on the computer. The name of the drawing (`picture_key`)
+then holds the file, the date it was written, its size and the fit, so that a file replaced under the
+same name is drawn again, and a button without a picture keeps the name it always had. Where that fails
+(a picture the phone cannot read, ffmpeg that does not start, a program that fails), the button is drawn as
+the box without any picture and the editor says nothing is wrong: the editor never fails for a picture. The
+**compilation** is stricter: with a picture that is there and no ffmpeg, it stops and says so, as for the
+other pictures of a menu. A project made on a computer with pictures on its buttons opens on the phone (schema 9), and a
+version of the application before 2.2.0 refuses it ([the project file](../reference/project-file.md#the-schemas)).
+The same goes for the shapes of the buttons (schema 10, which the application of 2.2.1 and before refuses): the
+application draws a shape chosen on the computer (the name of the drawing holds it), and keeps it, but has no
+control to choose one.
+None of it has been tried on a phone, and the buttons with a picture are **not tried on a player yet**.
+
+A button that shows a **video thumbnail** (experimental) keeps its play sign in the editor of the phone, which
+takes no picture from a video. The **compilation** takes them, before it draws the menus: one picture for each
+button (the same picture of the same video only once), by the ffmpeg of the application, one run at a time,
+and burns it in the background of the menu, the area of the button being transparent in its three pictures,
+as on a computer. A stop asked of the compilation ends that work first, and nothing is written. A picture that cannot be had (ffmpeg
+that fails or does not answer, a file that is gone) leaves the play sign and is said in the warnings of the
+compilation, with a line that counts the pictures got and the signs kept; it never stops the compilation. The
+extraction asks of ffmpeg the filters `select`, `showinfo`, `split`, `scale` and `crop` and writes raw pictures
+(`rawvideo`), which the ffmpeg of the application has like every other filter and format of its own; the CI of
+the application lists the filters of its other features, not those of this one. **No phone has taken or burned
+such a picture**, and a disc with one is **not tried on a player yet**.
+
+**The chapter menu of a title** (since 2.2.0, **not tried on a player yet**) is made by the same code as on the
+computer ([Menus in depth](04-menus-in-depth.md#chapter-menus-made-from-the-chapters-of-a-title)):
+`bdstyler_android/chapter_menus.py` gives it what only the phone knows, how wide a text is in Liberation Sans (so
+that a name too long for its button is cut to the room it has in the font that the phone draws, and the text is the
+same in the editor and on the disc), and puts the result in the project. The **Titles** tab has **Generate the chapter
+menu** under the chapters of a title, which reads **Update the chapter menu** once the title has pages. Each is one
+operation of the editor (`generate_chapter_menu`, `update_chapter_menu`), one step of its history, and a refusal
+changes nothing and says why under the button (the same sentences as on the computer, in the language of the phone). The
+pages have the choices that the dialog of the computer starts from and the phone has no screen to change: a grid of
+3 columns by 2 rows, **Back** to the main menu, the look of the main menu, **no picture of the video** on the buttons.
+They go after the last menu of the project, and **nothing leads to the first one** until a **Go to a menu** button is
+added by hand in the **Menus** tab. A chapter menu made on a computer, with another grid or with pictures of the
+video, is updated on the phone in the grid it was made in (the mark of its pages holds it) and keeps its pictures of
+the video, as the update of the computer does. None of it has been tried on a phone, and the pages are **not tried on
+a player yet**.
+
 > [!WARNING]
 > The editor has not been used on a phone yet: keep a copy of a project before you save over it on the
 > phone.
@@ -314,8 +369,8 @@ switch), selecting several elements at once, copy and paste between menus, your 
 the safe areas, the rulers and guides, grouping and distributing elements, burning, and a main color other
 than blue; and, of the **View** menu, snapping that can be switched off, the navigation links and the button
 numbers drawn on the menu (the tablet snaps to 10 pixels, always), nor can a layer be dragged to move it in
-the stack. A video chosen for a menu or for a title opens the list of videos of the phone, full screen, as
-on the phone.
+the stack. The menus cannot be put in another order either. A video chosen for a menu or for a title opens
+the list of videos of the phone, full screen, as on the phone.
 
 As on the phone, a shape turned by another angle than a quarter turn is drawn turned, but its frame
 and its handle are those of its box before it turns: the canvas of the tablet is the one of the phone

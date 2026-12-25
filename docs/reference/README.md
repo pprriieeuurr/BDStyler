@@ -1,8 +1,7 @@
 # BDStyler reference
 
-Lists to look things up in, for BDStyler 2.1 and what 2.2.0 adds to it. To learn how to use BDStyler, read
-the [user guide](../user-guide/README.md); to know how it works, the
-[advanced guide](../advanced-guide/README.md).
+Lists to look things up in, for BDStyler 2.4. To learn how to use BDStyler, read the
+[user guide](../user-guide/README.md); to know how it works, the [advanced guide](../advanced-guide/README.md).
 
 * [Commands](commands.md): every command of the computer application, where it is in the window, and its
   keyboard shortcut; the keys of the menu editor and of the simulation.

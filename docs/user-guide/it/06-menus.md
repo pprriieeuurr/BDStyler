@@ -10,17 +10,61 @@ hanno [un capitolo a sé](07-buttons.md).
   nell'elenco dei menu, a sinistra), aggiunge un menu vuoto.
 * Fai clic destro su un menu nel riquadro di sinistra: **Apri**, **Rinomina…** ed **Elimina** agiscono su
   di esso (**F2** e **Canc** rinominano ed eliminano il menu selezionato).
+* **Duplica** (dalla 2.3.0), nello stesso menu del clic destro (oppure **Ctrl+D** appena fatto clic sul menu nel
+  riquadro di sinistra), crea una copia del menu subito dopo di esso, con un numero dopo il nome (**Capitoli
+  (2)**). La copia ha tutto ciò che ha il menu: sfondo, musica, guide, elementi e gruppi, pulsanti, la loro
+  navigazione e il pulsante predefinito. Un pulsante che porta al proprio menu porta alla copia; gli altri
+  collegamenti non cambiano, e nulla porta alla copia finché non la scegli per un pulsante o per la [fine di un
+  titolo](05-videos-and-titles.md#riproduzione). Il menu principale resta lo stesso, e **Ctrl+Z** toglie la
+  copia. La [ricerca dei comandi](04-the-window.md#la-barra-del-titolo) propone il comando come **Duplica il
+  menu**. La copia di una pagina di un menu dei capitoli è un menu normale: **Aggiorna il menu dei capitoli**
+  non la tocca.
 * **Imposta come menu principale**, nello stesso menu del clic destro, lo rende il **menu principale**:
   quello che il disco mostra all'avvio (a meno che un titolo non avvii il disco:
   [Video e titoli](05-videos-and-titles.md#riproduzione)), quello che il tasto **Top Menu** del
   telecomando mostra di nuovo e a cui porta «torna al menu principale». Il menu principale ha una ★ nel
   riquadro di sinistra. Un disco ne ha sempre uno: il primo menu, a meno che tu non ne scelga un altro.
+* **Cambiare l'ordine dei menu** (dalla 2.3.0): trascina l'immagine di un menu in un altro punto del riquadro di
+  sinistra, oppure scegli **Sposta su** e **Sposta giù** nel suo menu del clic destro (**Sposta il menu in su**
+  e **Sposta il menu in giù** nella [ricerca dei comandi](04-the-window.md#la-barra-del-titolo)). Appena fatto
+  clic su un menu nel riquadro di sinistra, **Ctrl+↑** o **Ctrl+←** lo avvicina di un posto all'inizio,
+  **Ctrl+↓** o **Ctrl+→** di un posto alla fine. Non cambia nient'altro: il menu principale resta lo stesso,
+  ogni pulsante porta dove portava e **Ctrl+Z** rimette i menu al loro posto. Sul disco viene prima il menu
+  principale, poi gli altri in questo ordine.
 
 Un disco può avere tutti i menu che vuoi: uno per i capitoli, uno per le lingue, uno per gli extra… I
 pulsanti portano dall'uno all'altro.
 
 Il menu che il tasto **Pop-up** del telecomando apre sopra un film non è uno di questi: appartiene al suo
 titolo ([più sotto](#il-menu-a-comparsa-di-un-titolo)).
+
+**Le pagine di un menu dei capitoli.** Quando un titolo ha molti capitoli, **Genera il menu dei capitoli…** (sotto
+i capitoli, nella scheda **Titolo**, [Video e titoli](05-videos-and-titles.md#capitoli)) crea le pagine al posto
+tuo, dalla 2.2.0: ognuna è un menu a sé, chiamato «Pagina 1 — *Titolo*», «Pagina 2 — *Titolo*»… (il numero viene
+per primo, perché il riquadro di sinistra, che taglia un nome lungo alla fine, permetta comunque di distinguere le
+pagine), con un pulsante per ogni capitolo e, sotto, **Precedente**, **Indietro** e **Successivo**. Sono menu
+come gli altri, e puoi aprirli e modificarli come vuoi. Che cosa sapere su di essi (non ancora provati su un
+lettore):
+
+* Vengono aggiunti dopo il tuo ultimo menu, con l'aspetto del menu principale: sfondo, pulsanti e carattere
+  vengono copiati. **La musica di un menu non viene copiata**, perché ogni pagina è un clip a sé.
+* **Niente porta alla prima pagina**: metti un pulsante con l'azione **Vai a un menu** verso di essa nel menu in
+  cui la vuoi ([Pulsanti](07-buttons.md)).
+* Quando i capitoli cambiano, **Aggiorna il menu dei capitoli** aggiorna i pulsanti creati da BDStyler, aggiunge o
+  toglie pagine in fondo e lascia le tue modifiche: decorazioni, testi, sfondi, i pulsanti che hai creato e il menu
+  a cui porta **Indietro**. Un pulsante che riproduce un capitolo del titolo, o che porta alla pagina precedente o
+  successiva, conta come creato da BDStyler anche se l'hai creato tu, e uno di cui hai cambiato l'etichetta
+  riprende il nome del suo capitolo. Il numero di colonne e di righe non può cambiare durante un aggiornamento:
+  elimina le pagine e generale di nuovo.
+* Se elimini una pagina a mano, **Aggiorna il menu dei capitoli** la ricrea, e i pulsanti che portavano ad essa
+  vengono diretti verso le pagine che restano. Un tuo pulsante che portava a una pagina che un aggiornamento
+  toglie, dopo non punta più a nulla: dirigilo verso un'altra pagina.
+* Se elimini il titolo, le sue pagine restano, con pulsanti che non portano da nessuna parte: eliminale come
+  qualsiasi menu. Un modello che crei da un progetto conserva le sue pagine: quando in ogni slot c'è un video,
+  aggiornale con **Aggiorna il menu dei capitoli**.
+* Le immagini del video sui pulsanti sono un esperimento (la finestra **Genera** ha una casella per esse); un
+  pulsante di una pagina è come gli altri per la **Tavolozza dei colori**, che ne cambia i colori insieme a
+  quelli degli altri menu.
 
 ## Le proprietà di un menu
 
@@ -70,10 +114,11 @@ La musica suona in loop finché il menu viene mostrato. Una musica breve viene r
 durare almeno cinque minuti.
 
 > [!WARNING]
-> **La musica dei menu è sperimentale.** Sull'unico lettore che l'ha riprodotta, ogni volta che la musica
-> ricominciava lo schermo diventava nero per qualche secondo e l'evidenziazione tornava al primo
-> pulsante. La versione 1.0 cambia il modo in cui il disco la gestisce, ma da allora nessun lettore l'ha
-> riprodotta. Provala prima su un disco riscrivibile.
+> **La musica dei menu è sperimentale.** L'hanno riprodotta due lettori. Sul primo, ogni volta che la
+> musica ricominciava, lo schermo diventava nero per qualche secondo e l'evidenziazione tornava al primo
+> pulsante. La versione 1.0 ha cambiato il modo in cui il disco la gestisce: sul secondo, con un disco
+> della versione 1.0, non è successa nessuna delle due cose; il primo non è stato riprovato. Provala prima
+> su un disco riscrivibile.
 
 ## Aggiungere elementi
 
@@ -92,9 +137,15 @@ un'immagine del menu.
 
 ## Selezionare, spostare, ridimensionare
 
-* **Fai clic** su un elemento per selezionarlo. **Ctrl**+clic aggiunge un elemento alla selezione, o lo
-  toglie. Trascina su una parte vuota del menu per selezionare tutti gli elementi di un rettangolo.
-  **Ctrl+A** seleziona tutto; **Esc** non seleziona niente.
+* **Fai clic** su un elemento per selezionarlo. **Ctrl**+clic, o **Maiusc**+clic, aggiunge un elemento alla
+  selezione, o lo toglie. **Ctrl+A** seleziona tutto, elementi bloccati compresi; **Esc** non seleziona
+  niente.
+* **Traccia un rettangolo** partendo da una parte vuota del menu per selezionare tutti gli elementi che
+  tocca; con **Ctrl** o **Maiusc** premuto, si aggiungono alla selezione. Il rettangolo può partire anche da
+  un elemento [bloccato](#visibile-e-bloccato), come un'immagine di sfondo o la cornice di alcuni modelli,
+  e non prende gli elementi bloccati: **Canc** poi non li elimina. L'unica eccezione è l'elemento bloccato
+  di un [gruppo](#raggruppare) che ha anche elementi non bloccati: viene con il suo gruppo quando il
+  rettangolo tocca uno di questi, e nessun rettangolo parte da lui.
 * **Trascina** un elemento selezionato per spostarlo. I **tasti freccia** lo spostano di un pixel,
   **Maiusc**+frecce di dieci.
 * **Trascina una maniglia** (i quadratini intorno alla selezione) per ridimensionarlo.
@@ -158,8 +209,9 @@ Puoi anche trascinare una riga dell'[elenco dei livelli](#livelli) nel punto del
 Seleziona due o più elementi e premi **Ctrl+G** (il pulsante **Raggruppa** della barra degli strumenti,
 oppure clic destro) per farne un **gruppo**. Gli elementi di un gruppo vengono trattati come uno solo:
 
-* un clic su uno di essi, o un rettangolo tracciato attraverso uno di essi, seleziona tutto il gruppo;
-  **Ctrl**+clic su uno di essi aggiunge tutto il gruppo alla selezione, o lo toglie;
+* un clic su uno di essi, o un rettangolo di selezione che ne tocca uno non bloccato, seleziona tutto il
+  gruppo, elementi bloccati compresi; **Ctrl**+clic (o **Maiusc**+clic) su uno di essi aggiunge tutto il
+  gruppo alla selezione, o lo toglie;
 * un trascinamento o i tasti freccia spostano il gruppo come un blocco;
 * i comandi di impilamento (**Porta in primo piano**…) spostano tutto il gruppo e tengono i suoi elementi
   vicini: in un gruppo non si infila mai un altro elemento in mezzo;
@@ -422,7 +474,7 @@ colori pieni; i pulsanti non hanno effetti simili
 Un titolo può avere un menu tutto suo che si apre sopra il film: il suo **menu a comparsa**, una funzione
 sperimentale.
 
-![Il menu a comparsa del titolo «Day 1» nell'editor: una barra scura con una riga per l'audio, una per i sottotitoli e una per i capitoli, sopra lo schermo grigio che sta al posto del film](../../images/popup-menu.png)
+![Il menu a comparsa del titolo «Giorno 1» nell'editor: una barra scura con una riga per l'audio, una per i sottotitoli e una per i capitoli, sopra lo schermo grigio che sta al posto del film](../../images/it/popup-menu.webp)
 
 I suoi comandi sono sul titolo, non nell'elenco dei menu:
 [Video e titoli](05-videos-and-titles.md#menu-a-comparsa) dice come crearlo, aprirlo e rimuoverlo. Una volta
@@ -455,7 +507,7 @@ parte vuota del menu), elenca ogni colore usato dai menu, ciascuno con ciò che 
 un menu. La apre anche la [ricerca dei comandi](04-the-window.md#la-barra-del-titolo), digitando
 «tavolozza».
 
-![La tavolozza dei colori di una serie: le tre combinazioni di colori del suo modello, ogni colore dei menu con ciò che dipinge, e il menu principale con quei colori](../../images/color-palette.png)
+![La tavolozza dei colori di una serie: le tre combinazioni di colori del suo modello, ogni colore dei menu con ciò che dipinge, e il menu principale con quei colori](../../images/it/color-palette.webp)
 
 * Fai clic su un colore per cambiarlo: cambia **ovunque** venga usato, in ogni menu, e ogni elemento
   mantiene la sua opacità.

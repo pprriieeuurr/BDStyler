@@ -410,12 +410,17 @@ class TestConstants:
         # the main script grew by a few lines for each variant: their parts are in their modules
         # (30 lines for the 720p disc, 40 for the sound that is kept, 30 for the loudness, 30 for
         # the picture subtitle tracks, which hold the five PG tracks of the movie to its checks,
-        # and 30 for the subtitle files, which hold its seven to them, and 30 for the pop-up menu
-        # of the movie: the option, its checks and its section of the sheet;
+        # 30 for the subtitle files, which hold its seven to them, and 30 for the pictures of the
+        # buttons, which hold the main menu to its checks and its judge (20 lines were needed),
+        # and 30 for the frames in the buttons, which hold two menus to theirs: the band of the
+        # movie, the frames cut before the compilation and the checks (25 lines were needed),
+        # and 30 for the chapter menus, which hold the pages to a judge of their own (16 lines
+        # were needed: the options, the call that makes the pages and the sheet), and 30 for the
+        # pop-up menu of the movie: the option, its checks and its section of the sheet;
         # the copy of the bonus in each format and its judges are in ``qualification_copy.py``,
         # and the check of the copied bonus that the script had left it: it did not grow)
         main = len((TOOLS / "make_qualification_disc.py").read_text(encoding="utf-8").splitlines())
-        assert main <= 1123 + 30 + 40 + 30 + 30 + 30 + 30
+        assert main <= 1123 + 30 + 40 + 30 + 30 + 30 + 30 + 30 + 30 + 30
 
 
 class TestOptions:

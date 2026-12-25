@@ -4,8 +4,8 @@ File format::
 
     {
       "format": "bdstyler-project",
-      "schema_version": 8,
-      "app_version": "2.2.0rc1",
+      "schema_version": 11,
+      "app_version": "2.4.0",
       "saved_in": "C:/Users/…/My discs",
       "project": { ... }
     }
@@ -90,10 +90,43 @@ look of the subtitles that such a file lacks is read with its defaults). Version
 a schema 6 file but know none of the effects: they open it without them and write it back without
 them, so a file of 2.0.0b3 is to be opened by 2.0.0rc1 or later, which saves it as schema 7.
 
-Schema 8 adds the pop-up menu of a title (``titles[].popup``, EXPERIMENTAL): a menu like those of
-``menus``, whose background and music are not used, or ``null``, which a project of schema 7 has
-for every title. Every version before 2.2.0 refuses a schema 8 file, as it would drop the pop-up
-menus when it saved it again.
+Schema 8 is the number of the release candidate 2.2.0rc1, which gave each title a pop-up menu
+(``titles[].popup``). Releases 2.2.0 to 2.3.0 have none, and refuse a project of that candidate
+that has one. This version reads a file of schema 8 as it reads one of schema 7, and keeps its
+pop-up menus. 2.1.3 and the releases before it refuse a schema 8 file, as they would drop the
+menu when they saved it again.
+
+Schema 9 adds the pictures of the buttons: the picture that the three states of a button share
+(``menus[].elements[].style.image_path``, a path, or ``null`` for none) with the way it fills the
+button (``style.image_fit``: ``"cover"``, ``"contain"`` or ``"stretch"``, ``"cover"`` without it),
+and the picture of each state (``style.normal.image_path``, ``style.selected.image_path`` and
+``style.activated.image_path``, which win for their state). A project of schema 7 or before has
+none of them, so its buttons are the boxes that they were, and the migration changes nothing. Every
+version before 2.2.0 refuses a schema 9 file, the release candidate 2.2.0rc1 included, as it
+would drop the pictures when it saved it again. A path is made relative to the project folder,
+found again and relinked like the others. A value that is not a path, or not in the list of
+``image_fit``, is refused with its place.
+Schema 9 also holds the mark of the pages that the chapter menu of a title is made of
+(``menus[].chapter_pages``: ``null`` for an ordinary menu, otherwise an object with the ``title_id``
+of the title, the ``columns`` of the grid, from 1 to 5, and its ``rows``, from 1 to 4). A file
+without it has only ordinary menus; a version that does not know it ignores it and keeps such a page
+as an ordinary menu. A number out of its limits, a value that is not a number or not an object, is
+refused with its place.
+It is the one bump of release 2.2.0: the other fields that release adds have a default too and
+reuse it.
+
+Schema 10 adds the shape of the buttons (``menus[].elements[].style.shape``, one of the shapes of
+the decorations, such as ``"ellipse"`` or ``"star"``, ``"rectangle"`` without it), the same in the
+three states. A project of schema 9 or before has none, so its buttons are the rectangles that they
+were, and the migration changes nothing. Every version that reads no further than schema 9, release
+2.2.1 included, refuses a schema 10 file, as it would drop the shapes when it saved it again. A
+value that is not in the list is refused with its place.
+
+Schema 11 brings the pop-up menu of a title (``titles[].popup``, EXPERIMENTAL) to a release: a menu
+like those of ``menus``, whose background and music are not used, or ``null`` for none. A project
+of schema 9 or 10 has no such key, and gets none: the migration changes nothing. Every version
+before 2.4.0 refuses a schema 11 file, 2.2.0rc1, 2.2.x and 2.3.0 included, as it would drop the
+pop-up menus when it saved it again.
 
 Format evolution: increment ``Project.SCHEMA_VERSION`` and register in ``_MIGRATIONS`` a
 function that transforms the JSON from version N to N+1.
@@ -248,8 +281,14 @@ _MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
     5: _unchanged,
     # 6 → 7: no effect, read with their defaults; the quarter turns of the shapes are rewritten.
     6: _quarter_turns,
-    # 7 → 8: no pop-up menu; the field is read with its default.
+    # 7 → 8: the pop-up menu of a title (release candidate 2.2.0rc1); schema 7 has none.
     7: _unchanged,
+    # 8 → 9: no picture on the buttons, read with their defaults; the pop-up menus stay.
+    8: _unchanged,
+    # 9 → 10: no shape on the buttons; the field is read with its default.
+    9: _unchanged,
+    # 10 → 11: releases 2.2.0 to 2.3.0 have no pop-up menu; the field is read with its default.
+    10: _unchanged,
 }
 
 

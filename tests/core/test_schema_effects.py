@@ -158,17 +158,20 @@ def new_values(element: Any) -> dict[str, Any]:
 
 class TestVersion:
     def test_the_schema_is_7_or_later(self) -> None:
+        """Schema 9 (the pictures of the buttons, ``test_project_schema_9``) keeps the effects."""
         assert Project.SCHEMA_VERSION >= 7
 
-    def test_a_saved_file_says_so(self, sample_project: Project, tmp_path: Path) -> None:
+    def test_a_saved_file_says_the_current_schema(
+        self, sample_project: Project, tmp_path: Path
+    ) -> None:
         path = tmp_path / "p.bdstyler"
         save_project(sample_project, path)
-        said = f'"schema_version": {Project.SCHEMA_VERSION}'
-        assert said in path.read_text(encoding="utf-8")
+        assert f'"schema_version": {Project.SCHEMA_VERSION}' in path.read_text(encoding="utf-8")
 
     def test_every_schema_before_it_has_a_migration(self) -> None:
         """A bump without its migration would make every older file unreadable."""
         assert set(project_io._MIGRATIONS) == set(range(1, Project.SCHEMA_VERSION))
+        assert {1, 2, 3, 4, 5, 6} <= set(project_io._MIGRATIONS)
 
     def test_the_migration_from_6_leaves_what_the_effects_were_written_with(
         self, decorated: Project
@@ -203,7 +206,7 @@ class TestOlderFiles:
         assert project_from_dict(older(sample_project)) == sample_project  # nothing else
 
     @pytest.mark.parametrize("version", OLDER)
-    def test_a_file_of_an_earlier_version_is_saved_again_as_the_schema_of_now(
+    def test_a_file_of_an_earlier_version_is_saved_again_as_the_current_schema(
         self, sample_project: Project, tmp_path: Path, version: str
     ) -> None:
         path = written(OLDER[version](sample_project), tmp_path / f"v{version}.bdstyler")
@@ -241,14 +244,14 @@ class TestOlderFiles:
 
 
 class TestNewerFiles:
-    def test_a_later_schema_is_refused(self, decorated: Project) -> None:
+    def test_the_next_schema_is_refused(self, decorated: Project) -> None:
+        newer = Project.SCHEMA_VERSION + 1
         data = project_to_dict(decorated)
-        known = Project.SCHEMA_VERSION
-        data["schema_version"] = known + 1
+        data["schema_version"] = newer
         with pytest.raises(ProjectFormatError, match="plus récente") as refused:
             project_from_dict(data)
-        said = str(refused.value)
-        assert f"schéma {known + 1}" in said and f"jusqu'au schéma {known}" in said
+        assert f"schéma {newer}" in str(refused.value)
+        assert f"jusqu'au schéma {Project.SCHEMA_VERSION}" in str(refused.value)
 
     @pytest.mark.parametrize("known", [5, 6])
     def test_the_releases_that_know_no_effect_refuse_a_file_that_has_them(
@@ -633,7 +636,7 @@ def movie() -> Project:
 
 
 class TestTemplates:
-    def test_a_saved_template_says_the_schema_of_now_and_keeps_the_effects(
+    def test_a_saved_template_says_the_current_schema_and_keeps_the_effects(
         self, movie: Project, tmp_path: Path
     ) -> None:
         path = tmp_path / "t.bdtemplate"
@@ -681,9 +684,9 @@ class TestTemplates:
     def test_a_template_of_an_earlier_version_is_received_once(
         self, tmp_path: Path, schema: int
     ) -> None:
-        """The copy that this version keeps of it says a later schema and the effects: it is the
-        same template as the file that came, which is not received a second time as another one.
-        """
+        """The copy that this version keeps of it says the current schema and the effects: it is
+        the same template as the file that came, which is not received a second time as another
+        one."""
         plain = get_template("movie").build("gold")
         path = tmp_path / "t.bdtemplate"
         write_template(path, plain, "Ancien")
@@ -700,7 +703,7 @@ class TestTemplates:
         assert store.import_file(sent) == received
         assert [template.name for template in store.templates()] == ["Ancien"]
 
-    def test_a_template_of_a_later_schema_is_refused(self, movie: Project, tmp_path: Path) -> None:
+    def test_a_template_of_the_next_schema_is_refused(self, movie: Project, tmp_path: Path) -> None:
         path = tmp_path / "t.bdtemplate"
         write_template(path, movie, "Futur")
         with pytest.raises(
@@ -738,7 +741,7 @@ class TestFilesOfTheBeta:
         loaded = read_shape(shape_of_schema_5("rectangle", self.ROTATED, 180, gradient=True), 6)
         assert (loaded.rotation, loaded.rect) == (180, self.ROTATED)
 
-    def test_a_file_of_the_beta_is_saved_again_with_everything(
+    def test_a_file_of_the_beta_is_saved_again_as_the_current_schema_with_everything(
         self, decorated: Project, tmp_path: Path
     ) -> None:
         data = project_to_dict(decorated)
@@ -747,6 +750,7 @@ class TestFilesOfTheBeta:
         loaded = load_project(path)
         assert loaded == map_paths(decorated, lambda p: tmp_path / p)
         save_project(loaded, path)
-        saved = json.loads(path.read_text(encoding="utf-8"))
-        assert saved["schema_version"] == Project.SCHEMA_VERSION
+        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == (
+            Project.SCHEMA_VERSION
+        )
         assert load_project(path) == loaded

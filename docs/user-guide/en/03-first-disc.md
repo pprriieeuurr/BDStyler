@@ -1,7 +1,7 @@
 # 3. Your first disc, step by step
 
 This chapter makes a complete disc in one sitting: a film with a main menu and a menu of six chapters,
-from the **Movie** template. Count a few minutes of work, then the time that BDStyler needs to convert
+from the **Movie** template. Allow a few minutes of work, then the time that BDStyler needs to convert
 the video (about as long as the video, often more) and to burn the disc (a few minutes for a small
 disc, up to an hour or more for a full one). The following chapters explain each step in depth.
 
@@ -132,15 +132,16 @@ written.
 When the dialog says **Done.**, the disc exists on your hard disk, and three buttons appear:
 
 * **Diagnose the disc** reads the disc back with checks that do not depend on how it was written. Use
-  it: it takes a minute and catches problems before you burn.
+  it: it takes a minute and catches problems before you burn. It closes this dialog.
 * **Open folder** shows the disc folder.
 * **Burn the disc…** opens the burning dialog with the ISO image.
 
 ## 8. Burn
 
 1. Put a blank **BD-R** or a **BD-RE** in the burner (see [which disc to buy](10-burning.md#which-disc-to-buy)).
-2. Click **Burn the disc…**. The dialog finds the burner and the disc by itself; if it shows nothing,
-   wait a few seconds or click **Refresh**.
+2. Click **Burn the disc…**. After a diagnosis, use **File › Burn an ISO image** instead, and choose the
+   ISO image that you have just made. The dialog finds the burner and the disc by itself; if it shows
+   nothing, wait a few seconds or click **Refresh**.
 3. Keep **Speed: Automatic**, **Copies: 1**, **Verify the disc after the burn** and **Eject the disc at
    the end**.
 4. Click **Burn**.

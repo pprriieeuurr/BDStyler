@@ -27,13 +27,86 @@ La sección **Apariencia (3 estados)** de la pestaña **Estilo** tiene una pesta
 * **Borde** y **Grosor**: el marco que lo rodea;
 * **Texto**: el color de la etiqueta.
 
-**Radio de las esquinas** redondea las esquinas, para los tres estados. Para ver todos los botones del
-menú en un estado, usa **Ver**, abajo en la ventana: **Estado normal**, **Estado seleccionado** o **Estado
-activado**.
+**Radio de las esquinas** redondea las esquinas de un rectángulo o de un bocadillo, para los tres estados
+(consulta [La forma de un botón](#la-forma-de-un-botón)). Para ver todos los botones del menú en un estado,
+usa **Ver**, abajo en la ventana: **Estado normal**, **Estado seleccionado** o **Estado activado**.
 
 > [!TIP]
 > Haz que el estado **Seleccionado** destaque claramente: otro color de fondo, o un borde grueso. En un
 > televisor visto desde el sofá, un cambio sutil pasa desapercibido.
+
+## La forma de un botón
+
+**Forma** (desde la 2.3.0), arriba de la sección **Apariencia (3 estados)** de la pestaña **Estilo**, da a un
+botón una de las quince [formas de las decoraciones](06-menus.md#las-formas): rectángulo (por defecto, como
+antes), elipse, triángulo, rombo, estrella, corazón, flecha, bocadillo y las demás. Un botón tiene **una sola
+forma para sus tres estados**: de un estado a otro cambian los colores, el borde y la imagen. Cada elección es
+un paso para **Ctrl+Z**.
+
+* El **fondo**, el **borde** y una [imagen](#imágenes-en-un-botón) siguen el contorno, y la imagen se
+  recorta según él. Una [miniatura de vídeo](#las-miniaturas-de-vídeo) se coloca dentro de la forma, donde
+  puede ser mucho más pequeña que en un rectángulo, sobre todo en una forma estrecha como un triángulo o una
+  cruz: agranda el botón para verla.
+* La **etiqueta** conserva el ancho que tiene en un rectángulo y se coloca donde la forma deja más sitio.
+  En una forma que se estrecha, como un triángulo, un rombo o una estrella, una etiqueta larga sobresale del
+  contorno, sobre el menú: agranda el botón o reduce las letras.
+* **Radio de las esquinas** solo redondea las esquinas de un **rectángulo** y de un **bocadillo**; está
+  atenuado para las demás formas.
+* Para el disco, un botón sigue siendo su **caja** entera, el rectángulo que lo contiene: mantén separadas
+  las cajas de dos botones, aunque sus formas no se toquen.
+* La aplicación **Android** muestra una forma elegida en el ordenador y la conserva, pero no permite elegir
+  ninguna.
+
+Las formas en los botones **todavía no se han probado en un reproductor**.
+
+## Imágenes en un botón
+
+En lugar de un color liso, un botón puede mostrar una imagen: una ilustración, una fotografía, un
+icono. Se elige en la sección **Apariencia (3 estados)** de la pestaña **Estilo**, con los mismos tipos de
+archivo que una imagen fija del menú (PNG, JPEG, BMP, GIF, WebP o TIFF). Un botón sin imagen muestra su
+color liso, como antes.
+
+* **Imagen de los tres estados** (encima de las pestañas de los estados): una imagen para el botón, en sus
+  tres estados. **…** elige el archivo, **×** lo quita, y el campo también acepta una ruta escrita o
+  pegada. Debajo, **Ajuste** dice cómo llena la imagen el botón: **Rellenar (recortar)** (el valor
+  predeterminado) lo cubre y recorta lo que sobra, **Ajustar dentro** muestra la imagen entera y deja el
+  fondo a su alrededor, y **Estirar** le da la forma del botón.
+* **Imagen**, abajo en cada pestaña de los estados (**Normal**, **Seleccionado**, **Activado**): una imagen
+  solo para ese estado, que ese estado muestra **en lugar de** la de los tres estados. Si se deja vacía,
+  el estado muestra la imagen de los tres estados, o ninguna si no hay.
+
+Cada elección, cambio o supresión es un paso de **Ctrl+Z**. La imagen se muestra enseguida en el editor,
+en el estado elegido con **Ver** abajo en la ventana.
+
+Cómo se dibuja, de atrás hacia delante: el color de **Fondo** del estado, la imagen, el **Borde**, y por
+último la **etiqueta**. Por tanto:
+
+* la imagen llena todo el botón, borde incluido, y se recorta según el contorno del botón (sus esquinas
+  redondeadas, si es un rectángulo);
+* el **Fondo** es la placa que hay detrás de la imagen: se ve donde la imagen es transparente, y a través
+  de ella donde es translúcida. Para una imagen que deba mostrarse sola, haz el fondo totalmente
+  transparente;
+* la **etiqueta** se queda sobre la imagen. Déjala vacía para una ilustración que ya lleva su propio texto,
+  o elige un color de **Texto** que se lea sobre la imagen;
+* con una sola imagen para los tres estados, lo que distingue los estados es lo que se dibuja encima: un
+  **Fondo** translúcido, un **Borde** grueso de un color claro en **Seleccionado**, el color del texto. O
+  da al estado **Seleccionado** una imagen propia.
+
+> [!WARNING]
+> Una imagen que no está cuando se crea el disco (movida, eliminada) o que no se puede leer deja la caja
+> simple en ese estado: el fondo, el borde y la etiqueta, sin ninguna imagen. La ventana **Compilar el
+> disco** lo avisa, con el nombre del menú, del botón y del archivo, antes de codificar nada, y el disco se
+> crea igualmente. En el editor, la caja simple se muestra enseguida.
+
+> [!NOTE]
+> Los botones de un menú comparten **254 colores** en total. Una imagen hecha de unos pocos colores planos
+> los conserva; una fotografía se reduce a los colores que quedan, así que puede mostrar **bandas** donde
+> se desvanece, y muchos botones con muchas fotografías hacen la reducción más gruesa para todos. Además,
+> una imagen se reduce al tamaño del botón, de modo que una fotografía muy grande no pesa más en el disco
+> que una pequeña. Las imágenes en los botones **todavía no se han probado en un reproductor**: haz antes
+> un disco regrabable o una carpeta ([Crear el disco](09-making-the-disc.md)) y pruébalo en tu reproductor.
+
+[Cómo se dibuja la imagen y se escribe en el disco](../../advanced-guide/04-menus-in-depth.md#the-picture-of-a-button) (en inglés).
 
 ## Lo que hace un botón: sus acciones
 
@@ -88,6 +161,12 @@ algunas diferencias:
   también están en una lista, con sus nombres y sus instantes.
 * **Ir a un menú**, y **Reproducir un título** o **Reproducir desde un capítulo** cuando se trata de otro
   título, salen de la película, como hacen los botones de cualquier menú.
+* **Sin imagen de un vídeo.** Una [miniatura de vídeo](#las-miniaturas-de-vídeo) se graba en el fondo de un
+  menú, y un menú emergente no tiene fondo: sus botones no tienen la sección **Miniatura de vídeo**. Un botón
+  que ya tiene una miniatura (copiado de otro menú, por ejemplo) muestra el símbolo de reproducción, también
+  en el disco, y las comprobaciones lo dicen; elige **(ninguna — solo texto)** en **Título de origen** para
+  quitarla. Una [imagen](#imágenes-en-un-botón) y una [forma](#la-forma-de-un-botón) funcionan como en
+  cualquier botón.
 
 ## Pasar de un botón a otro: la navegación
 
@@ -111,18 +190,49 @@ flecha.
 
 ## Las miniaturas de vídeo
 
-La sección **Miniatura de vídeo** de la pestaña **Propiedades** puede reservar la parte superior de un
-botón para una imagen de un título (**Título de origen**, **Momento**). Hoy esa zona muestra un símbolo de
-reproducción, en el editor y en el disco: tomar la imagen del vídeo está previsto para una versión
-posterior. Para tener una imagen real ahora, captura un fotograma de tu vídeo con un reproductor de vídeo,
-guárdalo como archivo PNG o JPEG y añádelo como **Imagen** bajo el botón.
+*Experimental, desde la 2.2.0: la imagen se graba en el menú y **ningún reproductor la ha mostrado todavía**.*
 
-Ya puedes elegir el **momento** sobre la imagen en lugar de escribirlo: **Elegir en la imagen…**, bajo el
-momento, abre la imagen del título de origen. Muévete por ella como en los
-[capítulos](05-videos-and-titles.md#colocar-los-capítulos-en-la-imagen) (control deslizante, teclas, **‹**
-y **›**), o escribe un instante, y luego haz clic en **Elegir esta imagen**. La elección es un paso de
-**Ctrl+Z**, y el momento es el de una imagen del vídeo. El botón está atenuado, con el motivo en su
-información emergente, hasta que el botón tiene un título de origen cuyo vídeo se ha analizado.
+La sección **Miniatura de vídeo** de la pestaña **Propiedades** reserva la parte superior de un botón para
+una imagen de un vídeo: elige un **Título de origen** y un **Momento**. El botón muestra entonces esa imagen
+donde estaba el símbolo de reproducción, en cuanto BDStyler la ha tomado del vídeo (un momento, en segundo
+plano; mientras tanto se muestra el símbolo), en el menú que editas y en las imágenes de los menús del
+panel lateral. Un botón que no muestra ningún vídeo se dibuja como antes.
+
+* **Dónde va.** La imagen ocupa el 62 % superior del interior del botón, y la etiqueta queda debajo. **Llena**
+  su zona y lo que sobra se recorta, así que un botón ancho y bajo muestra una franja del vídeo: haz el
+  botón más alto para ver más. Sigue el contorno del botón (sus esquinas
+  redondeadas, si es un rectángulo).
+* **La etiqueta** tiene lo que queda debajo de la imagen. Cuando una línea de sus letras es más alta que eso, se
+  dibujan más pequeñas, tan grandes como ese espacio permite, para que una etiqueta de una línea no se corte:
+  las letras de 40 píxeles de un botón nuevo, que mide 90 píxeles de alto, se dibujan a 22. El **Tamaño** del
+  botón se queda como lo pusiste, y las letras se dibujan de nuevo a ese tamaño cuando el botón es lo bastante
+  alto o no muestra vídeo. Cuando debajo de la imagen cabe menos de aproximadamente una línea y media de las
+  letras, como en un botón nuevo, de una etiqueta demasiado larga para una línea solo se ve la primera: acórtala
+  o ensancha el botón. Un botón de otra [forma](#la-forma-de-un-botón) tiene las letras de un rectángulo de su
+  tamaño, y su imagen les hace sitio.
+* **El momento** es el de una **imagen del vídeo**, como en un capítulo: 20 segundos en un vídeo de 23,976
+  imágenes por segundo es la imagen que se muestra a los 20,020 s. Después del final del vídeo se toma la
+  última imagen (las comprobaciones lo dicen).
+* **Elegir en la imagen…**, bajo el momento, abre la imagen del título de origen. Muévete por ella como en
+  los [capítulos](05-videos-and-titles.md#colocar-los-capítulos-en-la-imagen) (control deslizante, teclas,
+  **‹** y **›**), o escribe un instante, y luego haz clic en **Elegir esta imagen**. La elección es un paso
+  de **Ctrl+Z**. El botón está atenuado, con el motivo en su información emergente, hasta que el botón tiene
+  un título de origen cuyo vídeo se ha analizado.
+* **Cuándo se toma del vídeo.** Para el editor, en cuanto se muestra el menú o cambia el botón (cuando
+  cambias el tamaño de un botón, BDStyler espera un momento después de que lo sueltes). Para el disco,
+  cuando haces clic en **Compilar** ([Crear el disco](09-making-the-disc.md#compilar)), antes de dibujar los
+  menús.
+* **Cuando no hay imagen.** Un vídeo que falta, que todavía no se ha analizado o que ffmpeg no puede leer, o
+  un botón demasiado pequeño para contener una imagen, conserva el **símbolo de reproducción**, en el editor
+  y en el disco, y las comprobaciones y el registro dicen por qué. Un título que es un hueco vacío tampoco
+  tiene imagen.
+* **En el disco**, la imagen forma parte del **fondo** del menú, y la zona del botón se recorta de las tres
+  imágenes del botón para que el fondo se vea a través: la imagen se **comprime** con el menú y sus
+  **colores son ligeramente distintos**, más con un vídeo que no lleva etiquetas de color. La aplicación
+  **Android** muestra el símbolo en su editor y toma las imágenes al compilar.
+  [Los límites](../../advanced-guide/10-compatibility-and-limits.md) se enumeran en la guía avanzada (en inglés).
+
+Sigue siendo posible usar una imagen propia: añádela como **Imagen** bajo el botón.
 
 ## Los botones ocultos
 

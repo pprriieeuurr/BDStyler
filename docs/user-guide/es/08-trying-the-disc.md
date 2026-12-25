@@ -20,19 +20,19 @@ principio, con su menú abierto. Pulsa **F5** otra vez, o haz clic en **Edición
 | ↑ ↓ ← → | flechas | mueven el resaltado entre los botones, como indica la navegación |
 | **Intro**, **Espacio** | OK | valida el botón resaltado: su aspecto **Activado** parpadea y luego ocurren sus acciones |
 | **Inicio** | Top Menu | vuelve al menú principal, desde cualquier sitio |
-| **Av Pág** | Siguiente | capítulo siguiente del título en reproducción |
-| **Re Pág** | Anterior | capítulo anterior del título en reproducción |
+| **AvPág** | Siguiente | capítulo siguiente del título en reproducción |
+| **RePág** | Anterior | capítulo anterior del título en reproducción |
 | **Fin** | | salta al final del título en reproducción, para ver qué viene después |
 | **P** | Pop-up | abre el menú emergente del título en reproducción, sobre él, o lo cierra |
 
-![La simulación: el primer título, iniciado desde el menú y detenido en su segundo capítulo, con sus capítulos, las pistas elegidas y las teclas del mando a distancia](../../images/simulation.png)
+![La simulación: el primer título, iniciado desde el menú y detenido en su segundo capítulo, con sus capítulos, las pistas elegidas y las teclas del mando a distancia](../../images/es/simulation.webp)
 
 ## Lo que ves
 
 * **En un menú**: el menú tal como se grabará, con el botón resaltado en su aspecto **Seleccionado**.
 * **Cuando se reproduce un título**: su nombre, el capítulo en curso y las pistas de audio y de subtítulos
   que usaría el reproductor, sobre una barra de sus capítulos. El vídeo en sí no se muestra, y el tiempo
-  no pasa: usa **Av Pág**, **Re Pág** y **Fin** para moverte por el título.
+  no pasa: usa **AvPág**, **RePág** y **Fin** para moverte por el título.
 * **Cuando su menú emergente está abierto**: el menú, sobre esa misma pantalla. Las flechas, **Intro** y el
   ratón actúan sobre sus botones, y cada uno de ellos lo cierra. Durante un título que no tiene menú
   emergente, **P** no hace nada, y la barra de estado lo dice.

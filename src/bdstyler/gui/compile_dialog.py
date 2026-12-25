@@ -83,6 +83,7 @@ from bdstyler.core.disc_choices import (
     VIDEO_QUALITY,
     DiscValue,
 )
+from bdstyler.core.frames import extract_for_preview
 from bdstyler.core.media_import import suggest_disc_frame_rate
 from bdstyler.core.pipeline import (
     BdmvWriter,
@@ -110,6 +111,13 @@ from bdstyler.core.pipeline import (
     video_outlook,
 )
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.thumbnails import (
+    ExtractFrame,
+    ThumbnailBatch,
+    extract_thumbnails,
+    wanted_thumbnails,
+    with_frames,
+)
 from bdstyler.core.video_format import apply_video_format, picture_name
 from bdstyler.i18n import format_decimal, format_size, tr, tr_noop, trn
 from bdstyler.models import (
@@ -120,8 +128,10 @@ from bdstyler.models import (
     VideoFormat,
     VideoQuality,
 )
+from bdstyler.tasks import OperationCancelled
 
 from . import links
+from .background import run_task
 from .burn import Burner
 from .burn_dialog import BurnDialog
 from .design.dialog import ShellDialog
@@ -268,9 +278,11 @@ class CompileDialog(ShellDialog):
     directly); ``readable`` says whether Qt reads a picture of the menus (by default,
     :func:`~.qt_utils.picture_readable`); ``installed_fonts`` lists the font families of the
     machine, for the list of fonts and for the check of the font of the subtitles (by default,
-    :func:`~.qt_utils.installed_fonts`, read once, when the dialog opens); ``settings_store``: the
-    preferences that its burn dialog uses to remember the burner, the speed and the ejection
-    (none: it remembers nothing).
+    :func:`~.qt_utils.installed_fonts`, read once, when the dialog opens); ``extract_frame``: what
+    gets the picture of a video for a button that shows one, before the menus are drawn (by
+    default, :func:`~bdstyler.core.frames.extract_for_preview`: ffmpeg; the tests give another);
+    ``settings_store``: the preferences that its burn dialog uses to remember the burner, the
+    speed and the ejection (none: it remembers nothing).
     """
 
     #: Emitted at the end of the compilation, whatever the outcome (``CompileReport``).
@@ -290,6 +302,7 @@ class CompileDialog(ShellDialog):
         set_disc_field: SetDiscField | None = None,
         readable: ReadablePicture | None = None,
         installed_fonts: InstalledFonts | None = None,
+        extract_frame: ExtractFrame | None = None,
         settings_store: SettingsStore | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -299,6 +312,10 @@ class CompileDialog(ShellDialog):
         self._writer = writer
         self._iso_backend = iso_backend
         self._render_assets = render_assets or render_menu_assets
+        #: Gets the picture of a video: asked, one at a time, in a worker thread, before the menus
+        #: are drawn (the renderer of the menus never runs ffmpeg).
+        self._extract_frame: ExtractFrame = extract_frame or extract_for_preview
+        self._extracting = False  # the pictures of the buttons are being got: nothing else happens
         # subtitle rendering: called from the worker thread (QImage only)
         self._render_subtitles = render_subtitles or render_screen
         self._set_disc_field = set_disc_field or self._set_directly
@@ -828,12 +845,22 @@ class CompileDialog(ShellDialog):
         if self._phase is not Phase.SETUP or not self.compile_button.isEnabled():
             return False
         settings = self.settings()
+        batch: ThumbnailBatch | None = None  # a project without thumbnails: nothing changes
+        if wanted_thumbnails(self._project):
+            try:
+                batch = self._get_thumbnails()
+            except OperationCancelled:
+                return False  # stopped before anything was made: the dialog is as it was
         QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             job = prepare(
                 self._project,
                 settings,
-                render_assets=self._render_assets,
+                render_assets=(
+                    self._render_assets
+                    if batch is None
+                    else with_frames(self._render_assets, batch)
+                ),
                 writer=self._writer,
                 iso_backend=self._iso_backend if settings.iso_path is not None else None,
                 render_subtitles=self._render_subtitles,
@@ -876,6 +903,10 @@ class CompileDialog(ShellDialog):
             self._log(tr(_DRAFT_NOTE))
         else:
             self._log(video_outlook(job.plan, job.video_rates))
+        if batch is not None:
+            self._log(batch.log_line())
+            for warning in batch.warnings:
+                self._log(tr("Avertissement : {warning}").format(warning=warning))
         self._refresh()
         self.cancel_button.setEnabled(True)
         self.cancel_button.setFocus()
@@ -889,6 +920,25 @@ class CompileDialog(ShellDialog):
         self._clock.start()
         self._update_times()
         return True
+
+    def _get_thumbnails(self) -> ThumbnailBatch:
+        """The pictures of the buttons that show a video, got one at a time in a worker thread
+        behind a dialog that can stop them (``OperationCancelled``: the user did).
+
+        The menus are drawn after, in this thread, from these pictures: the renderer never runs
+        ffmpeg. The dialog stays in its setup state, and cannot be closed meanwhile.
+        """
+        self._extracting = True
+        try:
+            return run_task(
+                self,
+                tr("Extraction des vignettes…"),
+                lambda context: extract_thumbnails(
+                    self._project, extract=self._extract_frame, context=context
+                ),
+            )
+        finally:
+            self._extracting = False
 
     def request_cancel(self) -> None:
         """Requests a stop; the dialog stays open until the work stops."""
@@ -1157,7 +1207,10 @@ class CompileDialog(ShellDialog):
         return QSize(width, max(height, self.sizeHint().height()))
 
     def reject(self) -> None:
-        """Esc, close button, "Close": during the compilation, only stopping is offered."""
+        """Esc, close button, "Close": during the compilation, only stopping is offered (and, while
+        the pictures of the videos are got, only the dialog of that work, which stops it)."""
+        if self._extracting:
+            return
         if self._phase is Phase.RUNNING:
             asking = self._worker is not None and not self._worker.cancel_requested
             if asking and self.confirm_cancel():
@@ -1166,6 +1219,7 @@ class CompileDialog(ShellDialog):
         super().reject()
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        # While the pictures are got, ``QDialog`` asks ``reject``, which refuses: it stays open.
         if self._phase is Phase.RUNNING:
             event.ignore()
             self.reject()

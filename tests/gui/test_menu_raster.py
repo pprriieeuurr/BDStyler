@@ -12,12 +12,14 @@ from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPaintEvent, QPixmap, QTransform
 from PySide6.QtWidgets import QApplication, QWidget
 
-from bdstyler.bdmv.menu_palette import MAX_COLORS, color_count
-from bdstyler.bdmv.plan import compile_project
+from bdstyler.bdmv.menu_palette import COARSE_ABOVE, MAX_COLORS, color_count
+from bdstyler.bdmv.plan import compile_project, plan_to_json
 from bdstyler.core import effects
 from bdstyler.core.standard_popup import standard_popup
-from bdstyler.core.templates import build_template
-from bdstyler.gui import painting
+from bdstyler.core.templates import build_template, get_template, templates
+from bdstyler.core.thumbnail_area import layout_of
+from bdstyler.encoders.ffmpeg import Frame
+from bdstyler.gui import menu_raster, painting
 from bdstyler.gui.menu_raster import (
     RasterError,
     render_background,
@@ -29,6 +31,7 @@ from bdstyler.gui.menu_raster import (
 from bdstyler.gui.qt_utils import RASTER_FORMAT
 from bdstyler.models import (
     ButtonState,
+    Chapter,
     FitMode,
     FontStyle,
     ImageElement,
@@ -737,6 +740,19 @@ class TestPopupMenus:
         reduced = render_menu_preview(popup, 480, popup=True)
         assert (reduced.width(), reduced.height()) == (480, 270)
 
+    def test_its_preview_draws_no_picture_of_a_video(self, popup: Menu) -> None:
+        """The disc has none: a pop-up menu has no background to hold it."""
+        button = popup.buttons()[0]
+        button.thumbnail_title_id = "film"
+        layout = layout_of(button)
+        assert layout is not None and layout.size is not None
+        width, height = layout.size
+        frames = {button.id: Frame(width, height, bytes((0, 255, 0, 255)) * (width * height))}
+        sign = render_menu_preview(popup, popup=True)
+        assert render_menu_preview(popup, popup=True, frames=frames) == sign
+        # a menu of the disc would show it
+        assert render_menu_preview(popup, frames=frames) != render_menu_preview(popup)
+
 
 class TestMenuAssets:
     def test_every_file_named_by_the_plan_is_written_with_the_right_size(
@@ -757,6 +773,27 @@ class TestMenuAssets:
             for button in menu.buttons:
                 image = QImage(str(tmp_path / "assets" / button.images.selected))
                 assert (image.width(), image.height()) == (button.rect.width, button.rect.height)
+
+    def test_a_button_with_a_picture_is_written_in_its_three_states_at_its_size(
+        self, qapp: QApplication, sample_project: Project, tmp_path: Path
+    ) -> None:
+        picture = tmp_path / "picture.png"
+        art = QImage(40, 20, QImage.Format.Format_ARGB32)
+        art.fill(QColor("red"))
+        assert art.save(str(picture))
+        button = sample_project.menus[0].get_button("btn-play")
+        assert button is not None
+        before = compile_project(sample_project)
+        button.style.image_path = picture
+        plan = compile_project(sample_project)
+        assert plan_to_json(plan) == plan_to_json(before)  # the plan does not know of pictures
+        written = render_menu_assets(sample_project, plan, tmp_path / "assets")
+        assert len(written) == 2 + 3 * 5
+        (button_plan,) = (b for b in plan.menus[0].buttons if b.id == "btn-play")
+        for state in ButtonState:
+            image = QImage(str(tmp_path / "assets" / button_plan.images.for_state(state)))
+            assert (image.width(), image.height()) == (button.rect.width, button.rect.height)
+            assert image.pixelColor(image.width() // 2, 5).name() == "#ff0000"
 
     def test_the_buttons_of_a_menu_share_one_palette_their_flat_areas_exact(
         self, qapp: QApplication, tmp_path: Path
@@ -780,6 +817,30 @@ class TestMenuAssets:
                 middles.append((image.pixelColor(*point), original.pixelColor(*point)))
         assert color_count(written) <= MAX_COLORS < color_count(rendered)
         assert all(shared == drawn for shared, drawn in middles)
+
+    def test_the_menus_of_every_template_are_far_below_the_colors_that_are_gathered(
+        self, qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Their palette is chosen among all their colors (500 to 1,500 measured), as it always
+        was: only the colors of photographs are gathered into buckets (``COARSE_ABOVE``)."""
+        counted: list[int] = []
+        share = menu_raster.share_palette
+
+        def counting(pictures: list[bytes]) -> list[bytes]:
+            counted.append(color_count(pictures))
+            return share(pictures)
+
+        monkeypatch.setattr(menu_raster, "share_palette", counting)
+        for template in templates():
+            project = get_template(template.key).build()
+            if not project.titles:
+                continue  # the empty project: nothing to burn
+            for number, title in enumerate(project.titles, 1):
+                title.source_path = Path(f"video{number}.mkv")
+                title.chapters = [Chapter(time_ms=60_000 * n) for n in range(12)]
+            render_menu_assets(project, compile_project(project), tmp_path)
+        assert len(counted) >= 8 and max(counted) > MAX_COLORS  # many menus, some really chosen
+        assert max(counted) < COARSE_ABOVE // 4
 
     def test_hidden_buttons_get_no_image(
         self, qapp: QApplication, sample_project: Project, tmp_path: Path

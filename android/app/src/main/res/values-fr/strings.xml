@@ -170,6 +170,9 @@
     <string name="action_subtitle">Sous-titres (0 : désactivés)</string>
     <string name="button_look">Apparence</string>
     <string name="button_state">État</string>
+    <string name="button_picture">Image des trois états</string>
+    <string name="button_picture_state">Image de cet état</string>
+    <string name="button_picture_state_hint">Aucune : cet état montre l’image des trois états.</string>
     <string name="button_copy_menu">Donner cette apparence aux boutons du menu</string>
     <string name="button_copy_project">La donner à tous les boutons du projet</string>
     <string name="button_navigation">Navigation à la télécommande</string>
@@ -195,6 +198,10 @@
     <string name="chapter_import">Reprendre les chapitres du fichier (%1$d)</string>
     <string name="chapter_minutes">Intervalle (minutes)</string>
     <string name="chapter_auto">Chapitrage automatique</string>
+    <string name="chapter_menu_generate">Générer le menu de chapitres</string>
+    <string name="chapter_menu_update">Mettre à jour le menu de chapitres</string>
+    <string name="chapter_menu_generate_hint">Ajoute des pages après vos menus : un bouton par chapitre (3 colonnes sur 2 lignes), « Précédent », « Suivant » et « Retour » vers le menu principal. Rien n’y mène encore : ajoutez un bouton « Aller à un menu » vers la première page. Pas encore essayé sur une platine.</string>
+    <string name="chapter_menu_update_hint">Met à jour les boutons de chapitres et les boutons « Précédent » et « Suivant » d’après les chapitres, et ajoute ou retire des pages à la fin. Le reste des pages reste comme il est.</string>
     <string name="title_audio">Pistes audio</string>
     <string name="title_no_audio">Aucune piste audio.</string>
     <string name="title_subtitles">Sous-titres</string>

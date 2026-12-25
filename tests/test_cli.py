@@ -178,6 +178,17 @@ def output(capsys: pytest.CaptureFixture[str]) -> Any:
     return json.loads(capsys.readouterr().out)
 
 
+def test_a_packaged_command_line_gives_its_programs_the_library_path_of_the_system(
+    packaged: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str | None] = []
+    monkeypatch.setattr(
+        SettingsStore, "apply", lambda store: seen.append(os.environ.get("LD_LIBRARY_PATH"))
+    )
+    run("--version")
+    assert seen == [None]  # before anything is read or started
+
+
 class TestValidate:
     def test_a_compilable_project(
         self, tools: object, project_file: Path, capsys: pytest.CaptureFixture[str]
@@ -468,6 +479,37 @@ class TestValidate:
         assert logo.save(str(sample_media / "img" / "logo.png"), "PNG")
         assert run("validate", project_file, "--json") == cli.SUCCESS
         assert UNREADABLE_LOGO not in output(capsys)["warnings"]
+
+    def test_the_pictures_of_the_buttons_that_are_missing_or_cannot_be_read_are_announced(
+        self,
+        tools: object,
+        sample_project: Project,
+        sample_media: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        plain = sample_media / "plain.bdstyler"
+        save_project(sample_project, plain)
+        assert run("validate", plain, "--json") == cli.SUCCESS
+        keys = set(output(capsys))
+        play = sample_project.menus[0].get_button("btn-play")
+        scenes = sample_project.menus[0].get_button("btn-scenes")
+        assert play is not None and scenes is not None
+        play.style.image_path = Path("img/absent.png")
+        scenes.style.selected.image_path = Path("img/logo.png")  # the sample's logo is no picture
+        path = sample_media / "pictures.bdstyler"
+        save_project(sample_project, path)
+        assert run("validate", path, "--json") == cli.SUCCESS  # warnings, no refusal
+        result = output(capsys)
+        assert set(result) == keys  # nothing is added to the answer
+        assert result["warnings"][-2:] == [
+            "Menu « Menu principal » : l'image « absent.png » du bouton « Lire le film » est "
+            "introuvable ; le bouton sera gravé sans elle (couleur de fond, bordure et texte).",
+            "Menu « Menu principal » : l'image « logo.png » du bouton « Chapitres » ne peut pas "
+            "être lue (fichier abîmé ou format inconnu) ; le bouton sera gravé sans elle "
+            "(couleur de fond, bordure et texte).",
+        ]
+        assert run("validate", path) == cli.SUCCESS
+        assert result["warnings"][-1] in capsys.readouterr().out  # the text form says it too
 
     @pytest.mark.parametrize("content", [None, b"{ not json", b'{"format": "autre"}'])
     def test_an_unreadable_project(

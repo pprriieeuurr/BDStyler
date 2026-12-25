@@ -1,6 +1,6 @@
 # 4. La ventana
 
-![La ventana de BDStyler: la barra de título y la barra de herramientas arriba, los menús, los títulos y las capas a la izquierda, un menú en edición en el centro y las propiedades del botón seleccionado a la derecha](../../images/main-window.png)
+![La ventana de BDStyler: la barra de título y la barra de herramientas arriba, los menús, los títulos y las capas a la izquierda, un menú en edición en el centro y las propiedades del botón seleccionado a la derecha](../../images/es/main-window.webp)
 
 BDStyler tiene una sola ventana, la misma en Windows, Linux y macOS (novedad de la versión 2.0, que
 sustituye a las dos interfaces de la versión 1). De arriba abajo y de izquierda a derecha, contiene:
@@ -55,8 +55,10 @@ El panel de la izquierda tiene tres partes, una debajo de otra; arrastra la lín
 para dar más sitio a una.
 
 * **Menús**: cada menú en una pequeña imagen numerada; el menú principal lleva una ★ en la esquina de su imagen.
-  Haz clic en uno para abrirlo en el editor; el botón **+**, o la tarjeta **Nuevo menú**, añaden otro. Haz
-  clic derecho en un menú para abrirlo, renombrarlo o eliminarlo, o para establecerlo como menú principal.
+  Haz clic en uno para abrirlo en el editor; el botón **+**, o la tarjeta **Nuevo menú**, añaden otro.
+  Arrastra uno a otro sitio para [cambiar el orden de los menús](06-menus.md#gestionar-los-menús). Haz clic
+  derecho en un menú para abrirlo, renombrarlo, duplicarlo, moverlo o eliminarlo, o para establecerlo como
+  menú principal.
 * **Títulos y vídeos**: una línea por título, con un punto de color (explicado en
   [Vídeos y títulos](05-videos-and-titles.md#el-análisis-de-un-vídeo)), unas palabras cuando su vídeo
   se va a convertir, se copia a la fuerza o no se puede usar, su duración y su número de capítulos; el
@@ -78,11 +80,12 @@ solo las capas (**Panel de capas**).
 
 El menú se muestra al tamaño de un menú Blu-ray, 1920 × 1080 píxeles (1280 × 720 en un disco 720p, un
 formato experimental), reducido o ampliado para caber en la ventana: el zoom cambia la vista, nunca el menú.
-Haz clic en un elemento para seleccionarlo; **Ctrl**+clic selecciona varios; arrastra sobre una parte vacía
-del menú para seleccionar todo lo que quede dentro de un rectángulo. Un clic derecho abre los comandos que
-se aplican a lo que hay bajo el ratón. [Los menús](06-menus.md) explican todo lo que puedes hacer aquí.
-También puedes arrastrar archivos desde tu gestor de archivos a la ventana: los vídeos se convierten en
-títulos, y una imagen soltada sobre el menú pasa a ser una imagen del menú.
+Haz clic en un elemento para seleccionarlo; **Ctrl**+clic o **Mayús**+clic selecciona varios; arrastra desde
+una parte vacía del menú, o desde un elemento bloqueado, para seleccionar los elementos que queden en un
+rectángulo. Un clic derecho abre los comandos que se aplican a lo que hay bajo el ratón.
+[Los menús](06-menus.md) explican todo lo que puedes hacer aquí. También puedes arrastrar archivos desde tu
+gestor de archivos a la ventana: los vídeos se convierten en títulos, y una imagen soltada sobre el menú pasa
+a ser una imagen del menú.
 
 ## El panel Propiedades
 

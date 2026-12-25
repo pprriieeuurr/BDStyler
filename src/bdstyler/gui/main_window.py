@@ -53,6 +53,7 @@ from bdstyler.burn import Backend, BurnReport
 from bdstyler.burn.system_tool import handed_over
 from bdstyler.core import media_import, pipeline
 from bdstyler.core.alignment import AlignMode, Axis
+from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.core.disc_choices import DiscValue, field_heading
 from bdstyler.core.disc_start import starts_disc
 from bdstyler.core.groups import ReorderMode
@@ -63,7 +64,7 @@ from bdstyler.core.slots import chapters_needed, empty_slots, is_slot, natural_o
 from bdstyler.core.templates import infer_coloring
 from bdstyler.core.user_templates import TemplateStore, UserTemplate, is_template_file
 from bdstyler.core.video_format import picture_name
-from bdstyler.i18n import tr, trc, trn
+from bdstyler.i18n import current_language, tr, trc, trn
 from bdstyler.models import (
     ActionKind,
     BackgroundKind,
@@ -85,6 +86,7 @@ from .arrange_actions import ArrangeActions
 from .background import run_task
 from .burn import Burner
 from .burn_dialog import BurnDialog
+from .chapter_menu_actions import ChapterMenuActions
 from .commands import SetFieldCommand
 from .compile_dialog import CompileDialog, DiscChoice, default_output_base
 from .descriptions import describe_actions
@@ -122,6 +124,7 @@ from .size_gauge import SizeGauge, StatusRoom
 from .template_files import TemplateFiles
 from .template_form import TemplateForm
 from .template_gallery import StartChoice
+from .thumbnail_loader import ThumbnailLoader
 from .title_panel import TitlePanel
 
 ZOOM_STEP = 1.25
@@ -157,7 +160,7 @@ class ViewSettings:
     rulers: bool = False
 
 
-class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
+class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, ChapterMenuActions):
     """The window of BDStyler."""
 
     def __init__(
@@ -180,6 +183,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         #: Folder of the journal, which the Help menu opens; ``None``: no journal is kept.
         self.log_dir = log_dir
         self._doc: ProjectDocument | None = None
+        #: The pictures of the videos that buttons show (the editor and the thumbnails of the
+        #: menus draw them where the play sign was), got outside the interface thread.
+        self._thumbnails = ThumbnailLoader(self)
         self._scenes: dict[str, MenuScene] = {}
         self._views: dict[str, MenuView] = {}
         self._view_settings = ViewSettings(grid_step=self.settings_store.settings.grid_step)
@@ -212,6 +218,10 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self.choose_video: Callable[[str], Path | None] = self._choose_video_box
         #: Template made from the project: what names it, or ``None``.
         self.ask_new_template: Callable[[Project], TemplateForm | None] = self._ask_new_template_box
+        #: How the chapter menu of a title is made: the choices of the user, or ``None``.
+        self.ask_chapter_menu: Callable[[Project, Title], ChapterMenuOptions | None] = (
+            self._ask_chapter_menu_box
+        )
         #: A template of the user renamed: its new name and description, or ``None``.
         self.ask_template_name: Callable[[UserTemplate], tuple[str, str] | None] = (
             self._ask_template_name_box
@@ -284,6 +294,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         the right.
         """
         navigation = Sidebar(self._metrics)
+        navigation.set_thumbnails(self._thumbnails)
         self._connect_tree(navigation)
         #: The menus, titles and layers, on the left.
         self._navigation = self._tree = navigation
@@ -300,6 +311,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self._title_panel.popupRequested.connect(self.edit_title_popup)
         self._title_panel.popupAgainRequested.connect(self.make_title_popup)
         self._title_panel.popupRemovalRequested.connect(self.remove_title_popup)
+        self._title_panel.chapterMenuRequested.connect(self.request_chapter_menu)
         self._format_pane = Inspector(self._props, self._title_panel, self._metrics)
         navigation.menuActivated.connect(self._format_pane.show_selection)
 
@@ -309,6 +321,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         tree.addMenuRequested.connect(self.new_menu)
         tree.addTitleRequested.connect(self.add_titles)
         tree.renameRequested.connect(self._rename_requested)
+        tree.duplicateRequested.connect(self.duplicate_menu)
+        tree.moveRequested.connect(self.move_menu_by)
+        tree.movedTo.connect(self.move_menu_to)
         tree.deleteRequested.connect(self._delete_requested)
         tree.setMainMenuRequested.connect(self.set_main_menu)
         tree.analyzeRequested.connect(self.reanalyze_title)
@@ -318,6 +333,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         tree.startRequested.connect(self.set_disc_start)
         tree.popupRequested.connect(self.edit_title_popup)
         tree.popupRemovalRequested.connect(self.remove_title_popup)
+        tree.chapterMenuRequested.connect(self.request_chapter_menu)
         tree.removeSlotsRequested.connect(self.remove_empty_slots)
 
     def _build_window(self) -> None:
@@ -723,6 +739,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         self.recovery.bind(doc)  # the previous project was saved or given up: its copy goes
         self._bind(doc)
         self.update_size_gauge()
+        self._thumbnails.set_document(doc)
         self._tree.set_document(doc)
         self._layers.set_document(doc)
         self._title_panel.set_context(doc, None)
@@ -774,7 +791,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             # The elements too: one that leaves its menu or aims at nothing makes the project
             # impossible to compile, and the gauge then has no size to show.
             signal.connect(self._schedule_size_gauge)
-        doc.menuAdded.connect(self.open_menu)
+        doc.menuAdded.connect(self._on_menu_added)
         doc.menuRemoved.connect(self._discard_tab)
         doc.menuRemoved.connect(self._keep_a_menu_shown)  # after its view is gone
         doc.menuChanged.connect(self._on_menu_changed)
@@ -809,6 +826,9 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             doc.projectChanged,
         ):
             signal.connect(self._on_structure_changed)
+        # the pages of a chapter menu edited: "up to date" or not, for its button and its command
+        for signal in (doc.menuChanged, doc.elementAdded, doc.elementRemoved, doc.elementChanged):
+            signal.connect(self._on_menu_edited)
         doc.modifiedChanged.connect(self._on_modified_changed)
         doc.pathChanged.connect(self._update_window_title)
         # We use the *values carried* by the signals rather than reading the stack again: during
@@ -846,6 +866,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         if self._alive():
             self._props.on_project_changed()
             self._update_title_actions()
+            self._update_actions()  # the menu shown may have another place in the list
 
     # ------------------------------------------------------------------ tabs
     def current_view(self) -> MenuView | None:
@@ -874,6 +895,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         view = self._views.get(menu_id)
         if view is None:
             scene = MenuScene(doc, menu_id, self)
+            scene.set_thumbnails(self._thumbnails)
             self._apply_view_settings(scene)
             view = MenuView(scene)
             view.set_rulers_visible(self._view_settings.rulers)
@@ -891,6 +913,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             self._views[menu_id] = view
             self._tabs.addTab(view, _tab_text(self._menu_name(menu)))
         self._tabs.setCurrentWidget(view)
+        self._thumbnails.request_menu(menu)
         self._follow_current_menu()
         self._show_popup_owner()
         return view
@@ -1145,8 +1168,15 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         has_menus = self._doc is not None and bool(self._doc.project.every_menu())
         self.act_palette.setEnabled(has_menus and not self._view_settings.simulation)
         self.act_delete_menu.setEnabled(scene is not None)
-        for action in (self.act_rename_menu, self.act_set_main):
+        # a pop-up menu has the name of its title, which has one at most; it has no place among the
+        # menus of the disc and cannot be their main menu
+        for action in (self.act_rename_menu, self.act_duplicate_menu, self.act_set_main):
             action.setEnabled(scene is not None and not popup)
+        ids = [menu.id for menu in self._doc.project.menus] if self._doc is not None else []
+        # nowhere earlier for the first menu, nowhere later for the last one
+        place = ids.index(scene.menu_id) if scene is not None and scene.menu_id in ids else -1
+        self.act_menu_up.setEnabled(place > 0)
+        self.act_menu_down.setEnabled(0 <= place < len(ids) - 1)
         for action in (self.act_zoom_in, self.act_zoom_out, self.act_zoom_fit, self.act_zoom_100):
             action.setEnabled(scene is not None)
         if self._backstage_open():
@@ -1185,8 +1215,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             *self.distribute_actions.values(),
             self.act_new_menu,
             self.act_rename_menu,
+            self.act_duplicate_menu,
             self.act_delete_menu,
             self.act_set_main,
+            self.act_menu_up,
+            self.act_menu_down,
             self.act_simulation,
         ]
 
@@ -1203,6 +1236,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             action.setEnabled(title is not None)
         for action in (self.act_title_analyze, self.act_title_report):
             action.setEnabled(title is not None and not is_slot(title))
+        self._update_chapter_menu_action(title.id if title is not None else None)
         self.act_title_start.setEnabled(title is not None)
         self.act_title_start.setChecked(
             title is not None and starts_disc(self.document.project, title.id)
@@ -1251,8 +1285,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         return dialog
 
     def _follow_preferences(self) -> None:
-        """After the Preferences: the main color may have changed."""
+        """After the Preferences: the main color may have changed, and ffmpeg may be found now,
+        so the pictures of the videos that failed are asked for again.
+        """
         self._apply_theme()
+        self._thumbnails.forget_failures()
 
     def _show_error_box(self, title: str, text: str) -> None:
         self._show_box(QMessageBox.Icon.Critical, title, text)
@@ -1294,6 +1331,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
             return
         self.save_window_settings()
         self.recovery.close()  # closed normally: nothing to recover at the next start
+        self._thumbnails.dispose()
         super().closeEvent(event)
 
     def _layout_toggles(self) -> tuple[tuple[str, QAction], ...]:
@@ -1715,10 +1753,13 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         button is held gives up the gesture going on (a drag, a resize, a rubber band, a guide in
         hand, the panning) before the menu opens: the menu takes the release of that button. The
         element under the pointer is picked first, where it is drawn, so that a click on the
-        element being dragged keeps it selected.
+        element being dragged keeps it selected; but a rubber band is given up first, as it moves
+        nothing and, while it is drawn, no locked element is found under the pointer.
         """
         if self._view_settings.simulation:
             return None
+        if view.menu_scene.banding():
+            view.cancel_gesture()
         item = _element_item_at(view, pos)
         view.cancel_gesture()
         scene = view.menu_scene
@@ -1906,6 +1947,27 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
                     self.document, menu.id, "name", name.strip(), tr("Renommer le menu")
                 )
             )
+
+    def duplicate_menu(self, menu_id: str | None = None) -> None:
+        target = self._menu_id_or_current(menu_id)
+        if target is not None and self.document.project.get_menu(target) is not None:
+            ops.duplicate_menu(self.document, target)  # the menuAdded signal opens the copy
+
+    def move_menu_by(self, menu_id: str | None, delta: int) -> None:
+        """Takes the menu (the one shown by default) ``delta`` places later in the list of
+        menus, earlier if it is negative.
+        """
+        target = self._menu_id_or_current(menu_id)
+        ids = [menu.id for menu in self.document.project.menus]
+        if target is not None and target in ids:
+            self.move_menu_to(target, ids.index(target) + delta)
+
+    def move_menu_to(self, menu_id: str, index: int) -> None:
+        if self.document.project.get_menu(menu_id) is not None and ops.move_menu(
+            self.document, menu_id, index
+        ):
+            # the list keeps its scroll after a change, but the card moved where the user asked
+            self._navigation.show_menu_card(menu_id)
 
     def delete_menu(self, menu_id: str | None = None) -> None:
         """Removes a menu, or takes its pop-up menu away from a title, once confirmed."""
@@ -2210,7 +2272,7 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
     def _simulation_keys(self) -> str:
         """The keys of the remote, which the status bar says when the simulation starts."""
         keys = tr(
-            "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+            "F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : chapitres · "
             "Fin : fin du titre"
         )
         # those of the disc that is played: a menu without a button to show is not on it
@@ -2400,8 +2462,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions):
         QMessageBox.about(self, tr("À propos de BDStyler"), about_text())
 
     def show_documentation(self) -> None:
-        """Help → Documentation: the README of the project, in the browser."""
-        self.open_url(links.DOCUMENTATION_URL)
+        """Help → Documentation: the guides on the web site, in the language of the interface."""
+        self.open_url(links.documentation_url(current_language()))
 
     def report_problem(self) -> None:
         """Help → Report a problem: the page of the project where one is described."""

@@ -26,12 +26,85 @@ The **Appearance (3 states)** section of the **Style** tab has a tab for each st
 * **Border** and **Thickness**: the frame around it;
 * **Text**: the color of the label.
 
-**Corner radius** rounds the corners, for all three states. To see every button of the menu in a state,
-use **View**, at the bottom of the window: **Normal state**, **Selected state** or **Activated state**.
+**Corner radius** rounds the corners of a rectangle or a speech bubble, for all three states (see
+[The shape of a button](#the-shape-of-a-button)). To see every button of the menu in a state, use **View**, at
+the bottom of the window: **Normal state**, **Selected state** or **Activated state**.
 
 > [!TIP]
 > Make the **Selected** state stand out clearly: a different background color, or a thick border. On a
 > television seen from a sofa, a subtle change goes unnoticed.
+
+## The shape of a button
+
+**Shape** (since 2.3.0), at the top of the **Appearance (3 states)** section of the **Style** tab, gives a
+button one of the fifteen [shapes of the decorations](06-menus.md#shapes): rectangle (the default, as before),
+ellipse, triangle, diamond, star, heart, arrow, speech bubble and the others. A button has **one shape for its
+three states**: what changes from state to state is its colors, its border and its picture. Each choice is one
+step for **Ctrl+Z**.
+
+* The **background**, the **border** and a [picture](#pictures-on-a-button) follow the outline, and the
+  picture is cut to it. A [video thumbnail](#video-thumbnails) is placed inside the shape, where it can be
+  much smaller than in a rectangle, above all in a narrow shape such as a triangle or a cross: make the
+  button bigger to see it.
+* The **label** keeps the width it has in a rectangle and is placed where the shape leaves the most room. In
+  a shape that narrows, such as a triangle, a diamond or a star, a long label runs past the outline onto the
+  menu: make the button bigger, or the letters smaller.
+* **Corner radius** rounds the corners of a **rectangle** and of a **speech bubble** only; it is dimmed for
+  the other shapes.
+* For the disc a button stays its whole **box**, the rectangle that holds it: keep the boxes of two buttons
+  apart, even when their shapes do not touch.
+* The **Android** application shows a shape chosen on the computer, and keeps it, but cannot choose one.
+
+Shapes on the buttons are **not tried on a player yet**.
+
+## Pictures on a button
+
+Instead of a plain color, a button can show a picture: an illustration, a photograph, an icon. It is
+chosen in the **Appearance (3 states)** section of the **Style** tab, with the same file types as a still
+image of the menu (PNG, JPEG, BMP, GIF, WebP or TIFF). A button with no picture shows its plain color, as
+before.
+
+* **Image for the three states** (above the tabs of the states): one picture for the button, in its three
+  states. **…** chooses the file, **×** takes it off, and the field also accepts a path typed or pasted.
+  Below it, **Scaling** says how the picture fills the button: **Fill (crop)** (the default) covers it and
+  cuts what overflows, **Fit inside** shows the whole picture and leaves the background around it, and
+  **Stretch** gives it the shape of the button.
+* **Image**, at the bottom of each tab of the states (**Normal**, **Selected**, **Activated**): a picture for
+  that state alone, which that state shows **instead of** the one for the three states. Left empty, the
+  state shows the picture of the three states, or none if there is none.
+
+Each choice, change or removal is one step for **Ctrl+Z**. The picture is shown in the editor at once,
+in the state chosen with **View** at the bottom of the window.
+
+How it is drawn, from back to front: the **Background** color of the state, the picture, the **Border**,
+then the **label**. So:
+
+* the picture fills the whole button, the border included, and is cut to the outline of the button (its
+  rounded corners, for a rectangle);
+* the **Background** is the plate behind the picture: it shows where the picture is transparent, and
+  through it where it is translucent. For a picture that should stand alone, make the background fully
+  transparent;
+* the **label** stays over the picture. Leave it empty for an illustration that carries its own text, or
+  pick a **Text** color that reads on the picture;
+* with one picture for the three states, what tells the states apart is what is drawn over it: a
+  translucent **Background**, a thick **Border** in a clear color on **Selected**, the color of the text.
+  Or give the **Selected** state a picture of its own.
+
+> [!WARNING]
+> A picture that is not there when the disc is made (moved, deleted) or that cannot be read leaves the
+> plain box in that state: the background, the border and the label, with no mark on it. The **Compile
+> disc** dialog warns about it, naming the menu, the button and the file, before anything is encoded, and
+> the disc is still made. In the editor the plain box shows at once.
+
+> [!NOTE]
+> The buttons of a menu share **254 colors** in all. A picture made of a few flat colors keeps them; a
+> photograph is reduced to the colors left, so it can show **bands** where it fades, and many buttons with
+> many photographs make the reduction coarser for all of them. A picture is also reduced to the size of the
+> button, so a very large photograph weighs no more on the disc than a small one. Pictures on the buttons
+> are **not tried on a player yet**: make a rewritable disc or a folder first
+> ([Making the disc](09-making-the-disc.md)), and try it on your player.
+
+[How the picture is drawn and written to the disc](../../advanced-guide/04-menus-in-depth.md#the-picture-of-a-button).
 
 ## What a button does: its actions
 
@@ -84,6 +157,11 @@ differences:
   list too, with their names and their times.
 * **Go to a menu**, and **Play a title** or **Play from a chapter** when it is another title, leave the film,
   as the buttons of any menu do.
+* **No picture of a video.** A [video thumbnail](#video-thumbnails) is burned into the background of a menu,
+  and a pop-up menu has no background: its buttons have no **Video thumbnail** section. A button that already
+  has a thumbnail (copied from another menu, for instance) shows the play sign, on the disc too, and the
+  checks say so; choose **(none — text only)** under **Source title** to take it off. A
+  [picture](#pictures-on-a-button) and a [shape](#the-shape-of-a-button) work as on any button.
 
 ## Moving between buttons: navigation
 
@@ -98,25 +176,54 @@ BDStyler records the button it leads to.
 * **Selected when the menu opens** makes this button the one highlighted when the menu appears (the
   **Default button** of the menu).
 
-**View › Navigation links** draws arrows between the buttons, and **View › Button numbers** numbers
-them, so that you can check the paths at a glance. The best check is the
+**View › Navigation links** draws arrows between the buttons, and **View › Button numbers** shows
+their numbers, so that you can check the paths at a glance. The best check is the
 [simulation](08-trying-the-disc.md): go everywhere with the arrows.
 
 The checks of the **Compile disc** dialog warn you about a button that no arrow can reach.
 
 ## Video thumbnails
 
-The **Video thumbnail** section of the **Properties** tab can reserve the top of a button for a picture of
-a title (**Source title**, **Time**). Today that area shows a play sign, in the editor and on the disc:
-taking the picture from the video is planned for a later version. For a real picture now, take a still of
-your video with a video player, save it as a PNG or JPEG file, and add it as an **Image** under the button.
+*Experimental, since 2.2.0: the picture is burned in the menu, and **no player has shown it yet**.*
 
-You can already choose the **time** on the picture instead of typing it: **Choose on the picture…**, under
-the time, opens the picture of the source title. Move through it as in the
-[chapters](05-videos-and-titles.md#placing-chapters-on-the-picture) (slider, keys, **‹** and **›**), or
-type a time, then click **Choose this picture**. The choice is one step for **Ctrl+Z**, and the time is
-that of a picture of the video. The button is dimmed, with the reason in its tooltip, until the button has
-a source title whose video has been analyzed.
+The **Video thumbnail** section of the **Properties** tab reserves the top of a button for a picture of a
+video: choose a **Source title** and a **Time**. The button then shows that picture where the play sign was,
+as soon as BDStyler has taken it from the video (a moment, in the background; the sign shows meanwhile), in
+the menu you edit and in the pictures of the menus in the side panel. A button that shows no video is
+drawn as before.
+
+* **Where it goes.** The picture takes the top 62 % of what is inside the button, and the label stays under it.
+  It **fills** its area and what overflows is cut, so a wide and low button shows a band of the video: make
+  the button taller to see more of it. It follows the outline of the button (its rounded
+  corners, for a rectangle).
+* **The label** has what is left under the picture. When one line of its letters is higher than that, they are
+  drawn smaller, as large as that room takes, so that a label of one line is not cut: the 40-pixel letters of a
+  new button, which is 90 pixels high, are drawn at 22. The **Size** of the button stays as you set it, and the
+  letters are drawn at it again when the button is tall enough or shows no video. Where the room under the
+  picture holds less than about a line and a half of the letters, as in a new button, a label too long for one
+  line shows its first line: shorten it, or widen the button. A button of another
+  [shape](#the-shape-of-a-button) has the letters of a rectangle of its size, and its picture makes room for
+  them.
+* **The time** is that of a **picture of the video**, as for a chapter: 20 seconds in a video of 23.976 pictures a
+  second is the picture that shows at 20.020 s. After the end of the video, the last picture is taken (the
+  checks say so).
+* **Choose on the picture…**, under the time, opens the picture of the source title. Move through it as in
+  the [chapters](05-videos-and-titles.md#placing-chapters-on-the-picture) (slider, keys, **‹** and **›**),
+  or type a time, then click **Choose this picture**. The choice is one step for **Ctrl+Z**. The button is
+  dimmed, with the reason in its tooltip, until the button has a source title whose video has been analyzed.
+* **When it is taken from the video.** For the editor, as soon as the menu is shown or the button changes (when
+  you resize a button, BDStyler waits a moment after you let go). For the disc, when you click **Compile**
+  ([Making the disc](09-making-the-disc.md#compiling)), before the menus are drawn.
+* **When there is no picture.** A video that is missing, not analyzed yet, or that ffmpeg cannot read, or a
+  button too small to hold a picture, keeps the **play sign**, in the editor and on the disc, and the checks
+  and the log say why. A title that is an empty slot has no picture either.
+* **On the disc** the picture is part of the **background** of the menu, and the area of the button is cut out
+  of the button's three pictures so that the background shows through: the picture is **compressed** with the
+  menu and its **colors are slightly off**, more with a video that carries no color tags. The **Android**
+  application shows the sign in its editor and takes the pictures when it compiles.
+  [The limits](../../advanced-guide/10-compatibility-and-limits.md) are listed in the advanced guide.
+
+A still of your own is still possible: add it as an **Image** under the button.
 
 ## Hidden buttons
 

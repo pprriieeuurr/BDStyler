@@ -1,4 +1,4 @@
-"""The pop-up menu of the qualification disc made with ``--popup`` (since 2.2.0).
+"""The pop-up menu of the qualification disc made with ``--popup`` (since 2.4.0).
 
 The movie of that disc has a pop-up menu: the one that the Pop-up key of the remote shows over the
 picture while the movie plays on (``Title.popup``, experimental, tried on one player). It is
@@ -29,7 +29,8 @@ __all__ = ["REFUSED", "configure"]
 #: It may be a 720p one, whose menu then has that size: that is part of what it tries.
 REFUSED = (
     "a disc with a pop-up menu does not go with music, an interlaced source, a copy, a cadence, a"
-    " kept sound, a loudness setting, a look of the subtitles or more subtitle tracks"
+    " kept sound, a loudness setting, a look of the subtitles, more subtitle tracks or pictures on"
+    " its buttons"
 )
 
 

@@ -26,7 +26,7 @@ Bearbeiten zurückzukehren.
 | **Ende** | | springt ans Ende des laufenden Titels, um zu sehen, was danach kommt |
 | **P** | Pop-up | öffnet das Pop-up-Menü des laufenden Titels, über ihm, oder schließt es |
 
-![Die Simulation: der erste Titel, aus dem Menü gestartet und bei seinem zweiten Kapitel angehalten, mit seinen Kapiteln, den gewählten Spuren und den Tasten der Fernbedienung](../../images/simulation.png)
+![Die Simulation: der erste Titel, aus dem Menü gestartet und bei seinem zweiten Kapitel angehalten, mit seinen Kapiteln, den gewählten Spuren und den Tasten der Fernbedienung](../../images/de/simulation.webp)
 
 ## Was Sie sehen
 

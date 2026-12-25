@@ -23,6 +23,10 @@ destroyed while it runs: the crash of the CI of v0.7.1):
 
 Everything here but the jobs themselves runs in the interface thread, the registry and the cache
 included.
+
+Another loader may run its extractions the same way (:func:`start_job`, :func:`track`): the one of
+the thumbnails of the buttons keeps a queue of keys instead of the latest one
+(:mod:`bdstyler.gui.thumbnail_loader`), and is stopped, joined and counted with these.
 """
 
 from __future__ import annotations
@@ -31,6 +35,8 @@ import functools
 import logging
 import threading
 import weakref
+from collections.abc import Callable
+from typing import Protocol
 
 from PySide6.QtCore import QCoreApplication, QObject, QThread, Signal, Slot
 
@@ -38,7 +44,14 @@ from bdstyler.core.frames import Frame, FrameCache, FrameKey, extract_for_previe
 from bdstyler.i18n import tr
 from bdstyler.tasks import OperationCancelled, ToolError
 
-__all__ = ["FrameLoader", "running_jobs", "shared_cache", "stop_all_jobs"]
+__all__ = [
+    "FrameLoader",
+    "running_jobs",
+    "shared_cache",
+    "start_job",
+    "stop_all_jobs",
+    "track",
+]
 
 _LOG = logging.getLogger(__name__)
 
@@ -80,8 +93,16 @@ class _Job(QThread):
 
 #: The jobs that run (or have ended and are still to be forgotten), oldest first.
 _JOBS: list[_Job] = []
+
+
+class _Stoppable(Protocol):
+    """What :func:`stop_all_jobs` asks of a loader: to want nothing any more."""
+
+    def cancel(self) -> None: ...
+
+
 #: The loaders that are alive.
-_LOADERS: weakref.WeakSet[FrameLoader] = weakref.WeakSet()
+_LOADERS: weakref.WeakSet[_Stoppable] = weakref.WeakSet()
 
 
 def _purge() -> None:
@@ -89,6 +110,29 @@ def _purge() -> None:
     destroy a running thread.
     """
     _JOBS[:] = [job for job in _JOBS if not job.isFinished()]
+
+
+def start_job(key: FrameKey, closed: threading.Event, finished: Callable[[], None]) -> _Job:
+    """Starts the extraction of ``key`` in a thread of its own, registered here until it has
+    ended. ``finished`` (a slot of the loader, which Qt queues to the interface thread and drops
+    with the loader) is called when it has; ``closed`` stops it when set.
+    """
+    _purge()
+    job = _Job(key, closed)
+    job.finished.connect(finished)
+    _JOBS.append(job)
+    job.start()
+    return job
+
+
+def track(loader: _Stoppable) -> None:
+    """Has :func:`stop_all_jobs` call ``loader.cancel()``, and joins the jobs when the application
+    quits (also for a loader that is the first of its application).
+    """
+    _LOADERS.add(loader)
+    app = QCoreApplication.instance()
+    if app is not None:
+        _stop_at_quit(app)
 
 
 def running_jobs() -> int:
@@ -145,10 +189,7 @@ class FrameLoader(QObject):
         self._closed = threading.Event()
         closed = self._closed
         self.destroyed.connect(lambda *_: closed.set())  # no reference to self: it is gone
-        _LOADERS.add(self)
-        app = QCoreApplication.instance()
-        if app is not None:
-            _stop_at_quit(app)
+        track(self)
 
     def is_busy(self) -> bool:
         """An extraction thread still runs (one that has been stopped counts until it ends)."""
@@ -191,12 +232,7 @@ class FrameLoader(QObject):
             self._wanted = None
             self.loaded.emit(key, frame)
         elif self._job is None:
-            _purge()
-            job = _Job(key, self._closed)
-            job.finished.connect(self._on_finished)
-            self._job = job
-            _JOBS.append(job)
-            job.start()
+            self._job = start_job(key, self._closed, self._on_finished)
 
     @Slot()
     def _on_finished(self) -> None:

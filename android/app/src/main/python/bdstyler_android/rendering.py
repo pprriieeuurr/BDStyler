@@ -6,10 +6,11 @@ from pathlib import Path
 
 from bdstyler.raster import menus, subtitles
 
-_FONTS = Path(__file__).with_name("fonts")
+#: Liberation Sans, the font of the menus and of the subtitles drawn on the phone.
+FONTS = Path(__file__).with_name("fonts")
 
-render_menu_assets = partial(menus.render_menu_assets, fonts=_FONTS)
-render_screen = partial(subtitles.render_screen, fonts=_FONTS)
+render_menu_assets = partial(menus.render_menu_assets, fonts=FONTS)
+render_screen = partial(subtitles.render_screen, fonts=FONTS)
 
 #: The one family that the phone draws the subtitles with, whatever the font that the project names
 #: (the project keeps it, and the desktop application draws with it).

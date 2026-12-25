@@ -1,7 +1,7 @@
 # The project file
 
 A `.bdstyler` file is JSON in UTF-8. This page describes each of its fields, as BDStyler writes them
-(schema 8). How the file is saved, read, brought up to date and moved is in
+(schema 11). How the file is saved, read, brought up to date and moved is in
 [Files and settings](../advanced-guide/06-files-and-settings.md).
 
 Conventions:
@@ -23,7 +23,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | text | always `"bdstyler-project"` |
-| `schema_version` | integer | `8`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.1 and the releases before it refuse a schema 8 file, as they would drop the pop-up menus that it may hold when they saved it again: see [the schemas](#the-schemas)) |
+| `schema_version` | integer | `11`. An older file is brought up to date when it opens; a newer one is refused (BDStyler 2.3.0 and the releases before it refuse a schema 11 file, as they would drop the pop-up menus that it may hold when they saved it again: see [the schemas](#the-schemas)) |
 | `app_version` | text | the version of BDStyler that saved it |
 | `saved_in` | text | the folder the project was saved in, to find its files again after a move |
 | `project` | object | the project, below |
@@ -32,7 +32,9 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 
 `schema_version` numbers the format. A release opens a file of its own schema or of an earlier one, bringing it
 up to date as it opens it, and refuses a later one, saying that the file comes from a newer version: saving it
-again would drop what the release does not know.
+again would drop what the release does not know. Releases 2.2.0 to 2.3.0 have one exception: they refuse
+a file of the release candidate 2.2.0rc1 that has a pop-up menu, which they would lose; 2.4.0 opens it and
+keeps the menu ([below](#the-files-of-220rc1)).
 
 | Schema | Written by | What it brought |
 |---|---|---|
@@ -43,33 +45,63 @@ again would drop what the release does not know.
 | 5 | 1.3 and 1.4; 2.0.0b1 and 2.0.0b2 | the deinterlacing of a title and the field order of its video, and with them the video format of the disc, the AC-3 bit rate, the normalization of the loudness, the original sound of a track and the average frame rate of a video |
 | 6 | 1.5 and 1.6 | the look of the subtitles: `subtitle_outline`, `subtitle_margin`, `subtitle_box` and `subtitle_font` for the disc, `color`, `size`, `offset_ms`, `forced` and `keep_styles` for each subtitle track |
 | 6 | 2.0.0b3 only | **another content under the same number**: the effects of the elements and the shapes turned by any angle, without the look of the subtitles ([below](#the-files-of-200b3)) |
-| 7 | 2.0, from 2.0.0rc1, and 2.1 | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the centre of their box, and the look of the subtitles of schema 6 |
-| 8 | 2.2.0, its pre-releases included, and the releases after it | the pop-up menu of a title: `popup` (experimental) |
+| 7 | 2.0, from 2.0.0rc1, and 2.1 | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the center of their box, and the look of the subtitles of schema 6 |
+| 8 | 2.2.0rc1 only | the pop-up menu of a title (`popup`, a menu or `null`), which releases 2.2.0 to 2.3.0 do not have and 2.4.0 reads ([below](#the-files-of-220rc1)) |
+| 9 | 2.2.0 and its fixes | the pictures of the buttons: `image_path` and `image_fit` for a button, `image_path` for each of its three states ([button style](#button-style)); and the mark of the pages of a chapter menu: `chapter_pages` of a menu ([menu](#menu)) |
+| 10 | 2.3.0, and the release candidate 2.4.0rc1 | the shape of a button, `shape` in its [style](#button-style) |
+| 11 | 2.4.0 and after | the pop-up menu of a title: `popup` (experimental) |
 
 Each schema added fields that have a default, so that a file of an earlier schema opens as it was made. Two
 migrations also change what the file holds: from schema 2 to 3, which sets the disc to a BD-25 at the
 standard quality, and from schema 6 to 7, which rewrites the shapes of the menus (see
-[a turned shape](#a-turned-shape)).
+[a turned shape](#a-turned-shape)). The others change nothing: what an earlier file lacks is read with
+its default, such as no pop-up menu, no picture on a button, and rectangles for the buttons.
 
 A release refuses a schema above the one it writes. The releases before 1.5 and the first two betas of 2.0
-refuse a schema 6 file (whichever of the two kinds it is), and every release before 2.0.0rc1, the 1.x
+refuse a schema 6 file (whichever of the two kinds it is), every release before 2.0.0rc1, the 1.x
 releases and the betas of 2.0 alike, refuses a schema 7 file: it would lose the effects of the elements when
-it saved it again. In the same way, 2.1 and every release before it refuse a schema 8 file, which is what
-2.2.0 writes for every project, with a pop-up menu or without. A template (`.bdtemplate`, see
-[Templates](../advanced-guide/05-templates.md)) holds a project and follows the same rules: 2.0 (from
-2.0.0rc1) and 2.1 write them at schema 7, 2.2.0 at schema 8, although a template holds no pop-up menu. An earlier version
-that is given such a template to import refuses it (“created by a more recent version”); in the list of its
-templates, it shows none of those that a later schema wrote, and says nothing.
+it saved it again. And 2.1.3 and the releases before it, and the release candidate 2.2.0rc1, refuse a
+schema 9 file, for the same reason: they would lose the pictures of the buttons when they saved it again,
+and the buttons would be drawn as plain boxes. A project saved by 2.2.0 says schema 9 whether or not a button
+holds a picture, because the number is the one of the release and not of what the project uses. A template
+(`.bdtemplate`, see [Templates](../advanced-guide/05-templates.md)) holds a project and follows the same
+rules: 2.2.0 writes them at schema 9. An earlier version that is given such a template to import refuses it
+(“created by a newer version”); in the list of its templates, it shows none of those that 2.2.0 wrote, and
+says nothing.
+
+Schema 9 is the only change of the format in release 2.2.0 (schema 8 is that of the release candidate, below):
+whatever else that release adds to the file has a default, reads back as it was in a file of schema 7, and is
+written at schema 9 too.
+
+A release that reads no further than schema 9, release 2.2.1 included, refuses a schema 10 file: it would lose
+the shapes of the buttons when it saved it again, and the buttons would be drawn as rectangles. A project saved
+by 2.3.0 says schema 10 whether or not a button has one, and so does a template.
+
+And every release before 2.4.0, 2.3.0, 2.4.0rc1 and 2.2.0rc1 included, refuses a schema 11 file: it would
+lose the pop-up menus when it saved it again. 2.4.0 writes every project and every template at schema 11,
+with a pop-up menu or without.
+
+### The files of 2.2.0rc1
+
+That release candidate gave a title a pop-up menu and wrote schema 8: each title of its files has a `popup`
+key, which is `null` for a title without one, or a menu. Releases 2.2.0 to 2.3.0 do not have the pop-up
+menu: they read such a file when no title has one, and refuse it when one does, as they would drop the menu
+as soon as they saved it again. The number 8 stays the candidate's (the pictures of the buttons are
+schema 9), so that a file of one is not taken for a file of the other. **2.4.0 opens every file of the
+candidate and keeps its pop-up menus**, and writes it at schema 11 when it is saved.
+
+The candidate refuses the files that a newer version saved (“created by a newer version”), and 2.1.3 and
+the releases before it refuse every file of the candidate, with a pop-up menu or without one.
 
 ### The files of 2.0.0b3
 
 That release gave the number 6 to the effects of the elements before release 1.5 took it for the look of the
 subtitles. A file that it saved says schema 6, holds the effects, and has none of the look of the subtitles.
 
-* **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7, or 8 since
-  2.2.0. The migration leaves as they are the shapes that carry `gradient` or `shadow` (2.0.0b3 wrote those
-  fields in every shape, and turned its shapes about their centre as schema 7 does); the look of the
-  subtitles is read with its defaults.
+* **2.0.0rc1 and the releases after it** open it as a schema 6 file and save it as schema 7 (schema 9 from
+  2.2.0, 10 from 2.3.0, 11 from 2.4.0). The migration leaves as they are the shapes that carry `gradient`
+  or `shadow` (2.0.0b3 wrote those fields in every shape, and turned its shapes about their center as
+  schema 7 does); the look of the subtitles is read with its defaults.
 * **1.5 and 1.6** open it too, since it says schema 6, but they know none of the effects: what they save has
   none of them. Nor do they read the rotation as 2.0.0b3 does: a shape turned by `90` or `270` fills its
   `rect` there, as in schema 6 (so it is not the same picture unless its `rect` is a square), and a shape
@@ -126,7 +158,7 @@ subtitles. A file that it saved says schema 6, holds the effects, and has none o
 | `copy_unchecked` | `true`, `false` | `false` | with `"encoding": "remux"`: the video is copied even if it fails the checks of a copy (since 1.4.0); it must still be H.264 with the size, scan type and frame rate of a row of the table, the disc's frame rate being the video's whatever its stream announces, and the compilation stops, with the reason, if the copy cannot be made (since 1.4.1, at once and before anything is written when the disc cannot take the video; otherwise when the clip is examined, which must also start on an IDR picture, or on an I picture that the compilation can make one: since 1.6.0 it makes the first picture of a film cut in an open GOP an IDR picture without re-encoding it). A player may refuse it. It has no effect on a title that is not set to `remux`. An earlier version ignores the field, and drops it when it saves the project |
 | `deinterlace` | `"auto"`, `"off"`, `"on"`, `"fields"` | `"auto"` | what an encoded title does against interlaced video (schema 5): `auto`: the video is deinterlaced when the analysis says it is interlaced; `off`: never, the two fields of each picture are encoded as they come, and a comb shows on the motion; `on`: always, even when the video is flagged progressive, for a file whose flag is wrong; `fields` (experimental, shown as **Native 1080i**: the fields kept from a source, at 25 frames per second, were played in part on one player, the checklist not run; native 1080i at 29.97 and the fields built from the pictures were not tried on a player): the video is written as 1080i, only on a disc at 25 or 29.97 frames per second, either with the fields kept, for a 1920×1080 4:2:0 video of the disc's rate whose analysis says it is interlaced with a known `field_order`, or with the fields built from the pictures, top field first, for a progressive video at twice the rate of the disc (50 on 25, 59.94 or 60 on 29.97); otherwise the title is treated as `auto` and the plan says why. A title asked to be copied as is (`remux`) goes through no filter: with `on` it is encoded instead (or the compilation stops, when the copy is forced); with `auto` or `off` an interlaced video that the copy accepts (1920×1080 at 25 or 29.97 on a disc at that rate) is copied with its fields as they are; with `fields` it is copied too when its video is interlaced (a copy keeps the fields, which is what `fields` asks for) and encoded when it is progressive. A copy that the examination of the clip refuses is encoded as the choice says |
 | `end_action` | [action](#action) | `{"kind": "jump_menu"}` | what happens at the end of the title: back to the main menu by default |
-| `popup` | [menu](#menu) or `null` | `null` | the **pop-up menu** of the title (experimental, since 2.2.0; schema 8, optional: a file without it has none): what the **Pop-up** key of the remote shows over the title while it plays. It is a menu like those of `menus`, with an `id` of its own, but it is not in that list, and no action can lead to it. What a menu does [in this place](#a-pop-up-menu) is not quite the same. Tried on one player |
+| `popup` | [menu](#menu) or `null` | `null` | the **pop-up menu** of the title (experimental, since 2.4.0; schema 11, and schema 8 in the release candidate 2.2.0rc1; optional: a file without it has none): what the **Pop-up** key of the remote shows over the title while it plays. It is a menu like those of `menus`, with an `id` of its own, but it is not in that list, and no action can lead to it. What a menu does [in this place](#a-pop-up-menu) is not quite the same. Tried on one player |
 
 ### chapter
 
@@ -162,7 +194,7 @@ Either a stream of the video (`stream_index`) or a subtitle file (`path`), never
 | `size` | `"small"`, `"normal"`, `"large"`, `null` | `null` | the height of the letters of this track, in place of `subtitle_size` of the disc; `null` is the disc's. The outline, the box padding and the margins are those of the size chosen. Same rules and same version as `color`. Not tried on a player |
 | `offset_ms` | integer | `0` | a time shift of the whole track, in milliseconds: a positive number delays it, a negative one advances it, at most `3600000` either way. It applies to every kind of track on the disc: a subtitle file, a text stream of the video, a DVD or DVB picture track that the disc converts, and a PGS track that it copies. What the shift pushes before the start of the video or after its end is not burned, and the compilation says how many screens that is. `0` shows the track as the file or the video says. Since 1.5.0, schema 6, optional: a file without it is `0`; a value that is not a whole number is refused with its path (`titles[0].subtitle_tracks[1].offset_ms`), and so is a number above an hour either way (the path is then that of the track, `titles[0].subtitle_tracks[1]`, and the message names `offset_ms`). Not tried on a player |
 | `forced` | true / false | `false` | marks every subtitle of the track as a *forced* subtitle: the object of every picture that BDStyler writes for the track carries the forced flag of the Blu-ray subtitle format. It is set when a video is imported from a text or a picture (DVD, DVB) stream that the file says is forced, and when a subtitle file is added whose name has a `forced` word after its title (`film.forced.fr.srt`, `film.fr.forced.srt`, `film.forced.pt-BR.srt`; `The.Forced.Hand.fr.srt` is not). A PGS track that is copied from the video keeps the flags of its own pictures, so the field changes nothing for it and the plan says so (`title.subtitle_forced_ignored`). **Experimental**: whether a player shows a forced track while the subtitles are off depends on the subtitle stream it keeps selected, which BDStyler does not control. Since 1.5.0, schema 6, optional: a file without it is `false`; a value that is not true or false is refused with its path (`titles[0].subtitle_tracks[1].forced`). Never tried on a player |
-| `keep_styles` | true / false | `false` | an ASS or SSA track (a `.ass` or `.ssa` file, or a stream of the video whose codec is `ass` or `ssa`) is drawn with the **colors and the places that its file says** instead of the look of the disc: the color of its styles and of its colour tags, its alignments, its margins and its `\pos` points, all scaled from the picture of the script (`PlayResX` × `PlayResY`) to the picture of the disc, 1920×1080 or 1280×720, and never nearer to an edge than the margins of the disc. The letters are opaque, the outline stays black, and the color chosen for the disc or for the track is not used. Not kept: transparency, outline and shadow colors, fonts and sizes, moves, fades, karaoke, drawings, rotation and scaling. A track of another kind (an SRT or WebVTT file, a text stream that is not ASS, a PGS or a DVD or DVB picture track) has no styles to keep: the choice changes nothing and the plan says so (`title.subtitle_keep_styles_ignored`). **Experimental**: the track is written with a palette of up to 254 colors for each screen, which no player was tried with. Since 1.5.0, schema 6, optional: a file without it is `false`; a value that is not true or false is refused with its path (`titles[0].subtitle_tracks[1].keep_styles`). Never tried on a player |
+| `keep_styles` | true / false | `false` | an ASS or SSA track (a `.ass` or `.ssa` file, or a stream of the video whose codec is `ass` or `ssa`) is drawn with the **colors and the places that its file says** instead of the look of the disc: the color of its styles and of its color tags, its alignments, its margins and its `\pos` points, all scaled from the picture of the script (`PlayResX` × `PlayResY`) to the picture of the disc, 1920×1080 or 1280×720, and never nearer to an edge than the margins of the disc. The letters are opaque, the outline stays black, and the color chosen for the disc or for the track is not used. Not kept: transparency, outline and shadow colors, fonts and sizes, moves, fades, karaoke, drawings, rotation and scaling. A track of another kind (an SRT or WebVTT file, a text stream that is not ASS, a PGS or a DVD or DVB picture track) has no styles to keep: the choice changes nothing and the plan says so (`title.subtitle_keep_styles_ignored`). **Experimental**: the track is written with a palette of up to 254 colors for each screen, which no player was tried with. Since 1.5.0, schema 6, optional: a file without it is `false`; a value that is not true or false is refused with its path (`titles[0].subtitle_tracks[1].keep_styles`). Never tried on a player |
 
 ### media
 
@@ -190,6 +222,33 @@ The analysis of the video by ffprobe, kept so that the project opens without ana
 | `elements` | list of [elements](#elements) | `[]` | what the menu holds, from the back to the front: the last one is drawn over the others |
 | `default_button_id` | id or `null` | `null` | the button selected when the menu shows up; `null`: the first visible button |
 | `guides` | list of [guides](#guides) | `[]` | the guides of the editor, in the order they were drawn (schema 4) |
+| `chapter_pages` | [chapter pages](#chapter-pages) or `null` | `null` | what makes this menu a page of the chapter menu of a title that BDStyler generated (since 2.2.0, schema 9) |
+
+### chapter pages
+
+The mark that BDStyler puts on each page of a chapter menu that it generates (**Generate the chapter menu…**, see
+[Commands](commands.md)): it is how the application finds the pages of a title again to bring them up to date,
+and how the check “the chapters of *title* have changed since the chapter menu was made”
+([the checks](checks.md#menus-and-buttons)) knows which menu to look at. A page is otherwise a menu like any
+other, with its elements and its buttons; the buttons carry no mark, they are told by what they do (play a
+chapter of the title, play the title, go to a menu). Since 2.2.0, in schema 9; a file of schema 7 has no mark and
+reads back as it was.
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `title_id` | id | | the title whose chapters the page lists; it need not exist (see below) |
+| `columns` | integer, 1 to 5 | `3` | the columns of chapter buttons of the grid the page was laid out in |
+| `rows` | integer, 1 to 4 | `2` | the rows of that grid |
+
+The grid is kept because a page of two chapters looks the same in a grid of 2 × 1 and in one of 3 × 2: the
+update lays the pages out in the grid they were made in. A grid outside these ranges is refused when the file is
+read, and the project is not opened. The mark of a page whose title was deleted is kept (the page is then an
+ordinary menu that the update refuses to touch), and a page that has no title yet because it comes from a
+template is not judged until a video is put in the slot.
+
+```json
+"chapter_pages": { "title_id": "191a5292a5f94009b7af22173d5260e5", "columns": 3, "rows": 2 }
+```
 
 ### a pop-up menu
 
@@ -202,7 +261,10 @@ The `popup` of a [title](#title) has the fields of a menu, and these differences
 * `elements`: no two visible buttons may overlap, or the project is refused (`popup.buttons_overlap`).
   Without a visible button, the menu is not on the disc (a warning);
 * the `actions` of its buttons act on the title that is playing, and each button closes the menu
-  ([action](#action)).
+  ([action](#action));
+* the pictures and the shapes of its buttons apply as in the other menus, but a video thumbnail
+  (`thumbnail_title_id`) is not shown: there is no background to show it in, so the play sign is burned in
+  its place, and the checks warn (`popup.button_thumbnail`).
 
 ### guides
 
@@ -274,7 +336,7 @@ opaque shows its outline through.
 | `stroke_color` | color | `"#00000000"` | the color of its outline |
 | `stroke_width` | integer | `0` | the thickness of its outline; `0`: none |
 | `corner_radius` | integer | `0` | rounded corners, for `"rectangle"` and `"speech_bubble"` |
-| `rotation` | integer | `0` | how far the shape is turned about the centre of its `rect`, in degrees, clockwise, from 0 to 359 (schema 7; before: `0`, `90`, `180` or `270`). See [below](#a-turned-shape) |
+| `rotation` | integer | `0` | how far the shape is turned about the center of its `rect`, in degrees, clockwise, from 0 to 359 (schema 7; before: `0`, `90`, `180` or `270`). See [below](#a-turned-shape) |
 | `gradient` | true / false | `false` | `true`: the inside of the shape goes from `fill` to `gradient_color` (schema 7) |
 | `gradient_color` | color | `"#1E3A8ACC"` | the color at the end of the gradient (schema 7) |
 | `gradient_angle` | integer | `90` | the direction of the gradient, in degrees, clockwise, from 0 to 359: `0` from left to right, `90` from top to bottom (schema 7). It is counted from the shape: the gradient turns with it |
@@ -287,13 +349,13 @@ their opacity: a gradient to a transparent color fades out.
 
 #### a turned shape
 
-A shape is made in its `rect`, as if it were not turned, then turned as a whole about the centre of that
+A shape is made in its `rect`, as if it were not turned, then turned as a whole about the center of that
 `rect`. The `rect` itself does not turn: a turned shape may go beyond it, and what goes beyond the menu is
 not drawn.
 
 A shape turned by `90` or `270` covers the box that its `rect` becomes when it is turned with it: `width`
 and `height` exchanged, its corner at `x + (width - height) // 2` and `y + (height - width) // 2` (`//`
-rounds down: the box stays on whole pixels, and its centre moves by half a pixel when the two sides differ
+rounds down: the box stays on whole pixels, and its center moves by half a pixel when the two sides differ
 by an odd number). **That box is the one by which the shape is placed**: the editor keeps it inside the
 menu, snaps it, aligns it and shows its frame. At any other angle, and for every other element, the box
 that places an element is its `rect`. A shadow, the outline of a text and the points of a shape turned by
@@ -313,7 +375,7 @@ rectangle or an ellipse ignored its `rotation`. When such a file opens (the migr
 each shape turned by a quarter gets the `rect` that draws the same picture (the box above, worked out the
 other way), and a rectangle or an ellipse a `rotation` of `0`. A shape that carries `gradient` or `shadow`
 is left as it is: only 2.0.0b3 wrote those fields in a schema 6 file, and it turned its shapes about
-their centre already ([the schemas](#the-schemas)).
+their center already ([the schemas](#the-schemas)).
 
 #### shadow
 
@@ -344,15 +406,26 @@ outline of 50 pixels, offsets of 200, a blur of 50.
 | `style` | [button style](#button-style) | | how it looks in its three states |
 | `navigation` | `{"up", "down", "left", "right"}` | all `null` | the id of the button that each arrow of the remote goes to, in the same menu; `null`: the arrow does nothing |
 | `actions` | list of [actions](#action) | `[]` | what it does when activated: track choices, then one destination (only the first destination is kept) |
-| `thumbnail_title_id` | id or `null` | `null` | a title whose picture the button shows; BDStyler draws a play sign in its place |
-| `thumbnail_time_ms` | integer | `0` | the moment of that title to show |
+| `thumbnail_title_id` | id or `null` | `null` | a title whose picture the button shows (since 2.2.0, experimental: the editor shows it, and the disc has it in the background of the menu). Without a picture that can be taken (a slot, a video that is not analyzed or not found), a button too small, BDStyler draws a play sign in its place. A button of a [pop-up menu](#a-pop-up-menu) shows none |
+| `thumbnail_time_ms` | integer | `0` | the moment of that title to show, in milliseconds, from 0; taken as the picture of the video that shows then (after the end of the video, its last picture) |
 
 #### button style
 
 | Field | Type | Meaning |
 |---|---|---|
 | `normal`, `selected`, `activated` | state style | the button at rest, when the remote is on it, and for a moment when it is pressed. Each: `fill` (color), `border_color` (color), `border_width` (integer), `text_color` (color) |
-| `corner_radius` | integer | rounded corners, `12` by default |
+| `corner_radius` | integer | rounded corners, `12` by default; only a rectangle and a speech bubble have them |
+| `shape` | text | the shape of the button, the same in its three states, since schema 10: `"rectangle"` (the default), or another of the fifteen values of the `shape` of a [shape element](#shape) |
+| `image_path` | path or `null` | a picture for the three states, since 2.2.0 (schema 9). `null` by default: the button is drawn as a box. A state with a picture of its own (below) shows that one instead. Like every path of the file, it is written with `/` and is relative to the folder of the project when the picture is in it or below it |
+| `image_fit` | text | how the picture fills the button, since 2.2.0 (schema 9): `"cover"` (the default: it fills the button and what overflows is cut), `"contain"` (all of it is seen, and the fill of the state shows in the rest of the button) or `"stretch"` (it takes the shape of the button) |
+
+Each of the three states (`normal`, `selected`, `activated`) holds one more field since 2.2.0 (schema 9):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `image_path` | path or `null` | the picture of that state, `null` by default: the state shows the `image_path` of the button, or no picture if it has none |
+
+A file of schema 7 or before has none of the three fields: it opens with a button drawn as a box, as it was.
 
 #### font
 
@@ -401,8 +474,8 @@ shown; the other elements are left out:
 ```json
 {
   "format": "bdstyler-project",
-  "schema_version": 8,
-  "app_version": "2.2.0",
+  "schema_version": 11,
+  "app_version": "2.4.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -456,10 +529,13 @@ shown; the other elements are left out:
               "label": "Close",
               "font": { "family": "Arial", "size": 30, "bold": false, "italic": false },
               "style": {
-                "normal": { "fill": "#FFFFFF1F", "border_color": "#FFFFFF00", "border_width": 0, "text_color": "#FFFFFFFF" },
-                "selected": { "fill": "#C0262DFF", "border_color": "#FFFFFFFF", "border_width": 3, "text_color": "#FFFFFFFF" },
-                "activated": { "fill": "#FFFFFFFF", "border_color": "#C0262DFF", "border_width": 3, "text_color": "#0B1220FF" },
-                "corner_radius": 10
+                "normal": { "fill": "#FFFFFF1F", "border_color": "#FFFFFF00", "border_width": 0, "text_color": "#FFFFFFFF", "image_path": null },
+                "selected": { "fill": "#C0262DFF", "border_color": "#FFFFFFFF", "border_width": 3, "text_color": "#FFFFFFFF", "image_path": null },
+                "activated": { "fill": "#FFFFFFFF", "border_color": "#C0262DFF", "border_width": 3, "text_color": "#0B1220FF", "image_path": null },
+                "corner_radius": 10,
+                "image_path": null,
+                "image_fit": "cover",
+                "shape": "rectangle"
               },
               "navigation": { "up": null, "down": null, "left": null, "right": null },
               "actions": [],
@@ -491,10 +567,13 @@ shown; the other elements are left out:
             "label": "Play",
             "font": { "family": "Arial", "size": 44, "bold": true, "italic": false },
             "style": {
-              "normal": { "fill": "#FFFFFF0F", "border_color": "#FFFFFF40", "border_width": 2, "text_color": "#E5E5E5FF" },
-              "selected": { "fill": "#C0262DFF", "border_color": "#C0262DFF", "border_width": 2, "text_color": "#FFFFFFFF" },
-              "activated": { "fill": "#F2F2F2FF", "border_color": "#F2F2F2FF", "border_width": 2, "text_color": "#0B0B10FF" },
-              "corner_radius": 8
+              "normal": { "fill": "#FFFFFF0F", "border_color": "#FFFFFF40", "border_width": 2, "text_color": "#E5E5E5FF", "image_path": null },
+              "selected": { "fill": "#C0262DFF", "border_color": "#C0262DFF", "border_width": 2, "text_color": "#FFFFFFFF", "image_path": null },
+              "activated": { "fill": "#F2F2F2FF", "border_color": "#F2F2F2FF", "border_width": 2, "text_color": "#0B0B10FF", "image_path": null },
+              "corner_radius": 8,
+              "image_path": null,
+              "image_fit": "cover",
+              "shape": "rectangle"
             },
             "navigation": { "up": null, "down": null, "left": null, "right": null },
             "actions": [

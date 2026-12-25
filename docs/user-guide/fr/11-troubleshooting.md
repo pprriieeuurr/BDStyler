@@ -12,7 +12,7 @@ Cherchez votre problème ci-dessous. S'il n'y est pas, ou si la solution n'aide 
 * Le Contrôle intelligent des applications refuse les programmes non signés sans exception : BDStyler ne
   peut alors fonctionner que depuis son code source.
 
-### macOS dit « Apple n'a pas pu vérifier… »
+### macOS dit « Apple n'a pas pu confirmer… »
 
 Ouvrez **Réglages Système › Confidentialité et sécurité** et cliquez sur **Ouvrir quand même** à côté du
 message qui concerne BDStyler, une fois.
@@ -21,9 +21,13 @@ message qui concerne BDStyler, une fois.
 
 Les vidéos affichent **? non analysé** (un point gris dans le volet de gauche) et la boîte **Compiler le
 disque** dit que ffmpeg est introuvable. Installez ffmpeg, puis indiquez son dossier dans **Fichier ›
-Préférences** et cliquez sur **Vérifier** : les deux lignes doivent commencer par ✓ et dire **avec
-libx264**. Voir [Installer ffmpeg](02-installing.md#installer-ffmpeg). Ensuite, sélectionnez chaque titre
-et cliquez sur **Analyser à nouveau** dans l'onglet **Titre**.
+Préférences** et cliquez sur **Vérifier** : les deux lignes doivent commencer par ✓, et celle de ffmpeg doit
+dire **avec libx264**. Voir [Installer ffmpeg](02-installing.md#installer-ffmpeg). Ensuite, sélectionnez
+chaque titre et cliquez sur **Analyser à nouveau** dans l'onglet **Titre**.
+
+Avant la version 2.1.3 (et, sur les lignes précédentes, avant les versions 2.0.5, 1.6.6, 1.5.7 et 1.4.11),
+BDStyler ne peut pas se servir du ffmpeg de la plupart des systèmes Linux récents,
+même installé (**✗ ffmpeg : a échoué**, avec le code 1 ou 127).
 
 ### L'interface n'est pas dans la bonne langue
 
@@ -38,12 +42,13 @@ calques** ou **Volet des propriétés**.
 
 ### Une vidéo n'est pas analysée
 
-Le titre affiche **? non analysé** (un point gris) : ffprobe n'a pas pu lire le fichier, ou ffmpeg est
-introuvable (voir [plus haut](#ffmpeg-est-introuvable-ou-na-pas-libx264)). La barre d'état a dit pourquoi
-quand la vidéo a été ajoutée. Vérifiez que le fichier s'ouvre dans un lecteur vidéo comme VLC. Si oui,
-réenregistrez-le avec un convertisseur vidéo (du MP4 avec une vidéo H.264 est le plus sûr), puis choisissez
-le fichier converti avec **Remplacer la vidéo…** (dans l'onglet **Titre**, ou d'un clic droit sur le
-titre). Si non, le fichier est abîmé.
+Le titre affiche **? non analysé** (un point gris) : ffprobe n'a pas pu lire le fichier, ou bien ffmpeg est
+introuvable ou ne démarre pas. La barre d'état a dit pourquoi quand la vidéo a été ajoutée. Si aucune de vos
+vidéos n'est analysée, la cause est le plus souvent ffmpeg : voir [plus
+haut](#ffmpeg-est-introuvable-ou-na-pas-libx264). Si les autres vidéos sont bien analysées, vérifiez que ce
+fichier s'ouvre dans un lecteur vidéo comme VLC. Si oui, réenregistrez-le avec un convertisseur vidéo (du
+MP4 avec une vidéo H.264 est le plus sûr), puis choisissez le fichier converti avec **Remplacer la vidéo…**
+(dans l'onglet **Titre**, ou d'un clic droit sur le titre). Si non, le fichier est abîmé.
 
 ### Une vidéo n'a pas de piste vidéo
 
@@ -197,8 +202,10 @@ journal.
 
 **Fichier › Aide** affiche la version de BDStyler et rassemble :
 
-* **Documentation en ligne** (**F1**) : la page de BDStyler sur GitHub, dont la section **Documentation**
-  mène à ce guide.
+* **Documentation en ligne** (**F1**, ou **Cmd+?** sur un Mac) : ce guide sur le
+  [site web de BDStyler](https://pprriieeuurr.github.io/BDStyler/fr/docs/), avec une recherche, dans la langue
+  de l'interface. Jusqu'à la version 2.1.1, c'est la page de BDStyler sur GitHub qui s'ouvre ; elle mène
+  aussi à ce guide.
 * **Dernière version en ligne** : la page de la version la plus récente. Comparez-la avec votre version :
   votre problème est peut-être déjà corrigé.
 * **Signaler un problème…** : la page où l'on signale les problèmes, avec un formulaire à remplir. Il faut

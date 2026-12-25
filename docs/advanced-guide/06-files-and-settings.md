@@ -9,8 +9,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 ```text
 {
   "format": "bdstyler-project",
-  "schema_version": 8,
-  "app_version": "2.2.0",
+  "schema_version": 11,
+  "app_version": "2.4.0",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -30,28 +30,35 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 * **Reading is tolerant**: an unknown field is ignored, and a missing field takes its default value. A field
   of the wrong kind stops the opening, with its exact path in the message, such as
   `menus[0].elements[2].rect.width: integer expected`.
-* **Versions**: `schema_version` 8 is the current one, from 2.2.0. An older project is brought up to date
+* **Versions**: `schema_version` 11 is the current one, from 2.4.0 (2.3 writes 10, 2.2 writes 9). An older
+  project is brought up to date
   when it opens: schema 1 to 2 makes its paths relative (below), schema 2 to 3 adds the disc type and the
   video quality (a BD-25 and the standard quality, what it was made with), schema 3 to 4 adds the guides of
   the menus and the groups of their elements (a project that had none has none), schema 4 to 5 adds the
   deinterlacing of each title (`auto`, what a title without the choice does), schema 5 to 6 adds the look of
   the subtitles (a project that had none gets the look that every disc had), and schema 6 to 7 adds the
   effects of the elements (none of them is on) and changes what the rotation of a shape means: a shape now
-  turns about the centre of its box, so a shape that was turned by a quarter gets the box that draws the
+  turns about the center of its box, so a shape that was turned by a quarter gets the box that draws the
   same picture, and a rectangle or an ellipse, which ignored its rotation, loses it
-  ([the project file](../reference/project-file.md#a-turned-shape)); the menus of an older project are drawn
-  as they were, to the pixel. Schema 7 to 8 adds the pop-up menu of each title (a project that had none has
-  none). A project from a later version of BDStyler is refused, with a message that
-  says so: BDStyler 1.0, which writes schema 3, refuses a schema 4 file the same way, BDStyler 1.1 and 1.2,
-  which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and the first two betas of 2.0, which write schema
-  5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write schema 6, a schema 7 one, and BDStyler 2.0
-  (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 one, rather than
-  open it and drop its guides and groups, the deinterlacing of its titles, the look of its subtitles, the
-  effects of its elements or its pop-up menus when it saves it again, or draw its turned shapes another way.
+  ([the project file](../reference/project-file.md#a-turned-shape)), schema 7 to 9 adds the pictures of
+  the buttons (none: a project that had none has none, and its buttons stay boxes; schema 8 is the number of
+  the release candidate 2.2.0rc1, below), schema 9 to 10 adds the shape of the buttons (all of them
+  rectangles), and schema 10 to 11 adds the pop-up menu of each title (a project that had none has none);
+  the menus of an older project are drawn as they were, to the pixel. A project from a later
+  version of BDStyler is refused, with a message that says so: BDStyler 1.0, which writes schema 3, refuses a
+  schema 4 file the same way, BDStyler 1.1 and 1.2, which write schema 4, a schema 5 one, BDStyler 1.3, 1.4 and
+  the first two betas of 2.0, which write schema 5, a schema 6 one, BDStyler 1.5, 1.6 and 2.0.0b3, which write
+  schema 6, a schema 7 one, BDStyler 2.0 (from 2.0.0rc1) and 2.1, which write schema 7, a schema 8 to 11
+  one, the release candidate 2.2.0rc1, which writes schema 8, a schema 9 to 11 one, BDStyler 2.2, which
+  writes schema 9, a schema 10 or 11 one, and BDStyler 2.3.0, which writes schema 10, a schema 11 one,
+  rather than open it and drop its guides and groups, the
+  deinterlacing of its titles, the look of its subtitles, the effects of its elements, the pictures or the
+  shapes of its buttons or the pop-up menus of its titles when it saves it again, or draw its turned shapes
+  another way.
   * **Schema 6 has two meanings**, because two versions took the number: release 1.5 gave it to the look of
     the subtitles (below) when 2.0.0b3 had already given it to the effects of the elements, which went to
     schema 7 when the two lines met. A shape of a schema 6 file that carries `gradient` or `shadow` was
-    written by 2.0.0b3: the migration to schema 7 leaves it as it is, since it turns about the centre of its
+    written by 2.0.0b3: the migration to schema 7 leaves it as it is, since it turns about the center of its
     box already. **Releases 1.5 and 1.6 open a file of 2.0.0b3** (it says schema 6, which they know)
     **and know none of its effects: they drop them when they save it again**, without a word, so such a file
     is to be opened by 2.0.0rc1 or later, which saves it as schema 7.
@@ -85,12 +92,32 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     that names `offset_ms`. The [reference](../reference/project-file.md#subtitle-track) lists them.
   * **Schema 7** holds the effects of the elements
     ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)), optional fields too: a project
-    without any looks the same. Every file saved by 2.0 (from 2.0.0rc1) or 2.1 says schema 7, whatever the project
-    uses, so that every earlier version refuses it rather than open it and drop the effects.
-  * **Schema 8** (release 2.2.0) holds the pop-up menu of each title (`titles[].popup`, experimental,
+    without any looks the same. Every file saved by 2.0 (from 2.0.0rc1) or 2.1 says schema 7, whatever the
+    project uses, so that every earlier version refuses it rather than open it and drop the effects.
+  * **Schema 8** is the number of the release candidate 2.2.0rc1. It holds the pop-up menu of a title
+    (`titles[].popup`, a menu or `null`), which releases 2.2.0 to 2.3.0 do not have: they open a file of
+    that candidate when no title has a pop-up menu, and **refuse it when one has**, since they would drop the
+    menu when the project was saved again. 2.4.0 opens every file of the candidate and keeps its menus
+    ([the reference](../reference/project-file.md#the-files-of-220rc1)).
+  * **Schema 9** (release 2.2.0) holds the pictures of the buttons, optional fields too: a button of a
+    project that has none is drawn as a box, as before. A button has `style.image_path` (a picture for its
+    three states), `style.image_fit` (`"cover"`, `"contain"` or `"stretch"`, how the picture fills the
+    button) and, in each of its three states, `image_path` (the picture of that state, which wins over the
+    shared one); a path is written like the others of the file, relative to the project when it is in its
+    folder or below it, and is found again, relinked or reported missing with them
+    ([Paths, and moving a project](#paths-and-moving-a-project)). Every file saved by 2.2.0 says schema 9,
+    whatever the project uses, so that every earlier version refuses it rather than open it and drop the
+    pictures. It is the one bump of release 2.2.0: the other fields that release adds are optional with a
+    default, and share it. The [reference](../reference/project-file.md#button-style) lists them.
+  * **Schema 10** holds the shape of the buttons, an optional field too: `style.shape`, `"rectangle"` (the
+    default) or another of the shapes of the decorations, the same in the three states. A button of a
+    project that has none is a rectangle, as before. Every file saved by 2.3.0 says schema 10, whatever the
+    project uses, so that every earlier version, 2.2 included, refuses it rather than open it and drop the
+    shapes.
+  * **Schema 11** (release 2.4.0) holds the pop-up menu of each title (`titles[].popup`, experimental,
     [Menus in depth](04-menus-in-depth.md#pop-up-menus)): a menu written like those of the disc, or `null`,
-    which a file without the field gets. Every file saved by 2.2.0 says schema 8, whatever the project uses,
-    so that every earlier version refuses it rather than open it and drop these menus.
+    which a file without the field gets. Every file saved by 2.4.0 says schema 11, whatever the project
+    uses, so that every earlier version refuses it rather than open it and drop these menus.
 * Identifiers (`id`) are 32 hexadecimal characters, colors are written `#RRGGBBAA` (the last two digits
   are the opacity), times are in milliseconds, positions and sizes in pixels of the menu.
 

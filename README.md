@@ -3,7 +3,9 @@
 ### ⬇️ [Download the latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest)
 
 Installers for Windows, macOS and Linux, and the Android application: the files are under **Assets** on
-that page, and [Download](#download) says which one to take.
+that page, and [Download](#download) says which one to take. The
+**[web site](https://pprriieeuurr.github.io/BDStyler/)** offers the one that fits your computer, with written
+tutorials and the documentation.
 
 [![CI](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml/badge.svg)](https://github.com/pprriieeuurr/BDStyler/actions/workflows/ci.yml)
 
@@ -14,20 +16,28 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.2.0rc1.** The first release candidate of 2.2, to try the **pop-up menu of a title**
-> ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)): the menu that the Pop-up key of the
-> remote shows over the movie. It is **experimental**: **one player has been tried**, where all of it works,
-> the buttons of the chapters only with a correction made after this candidate. The latest stable version is 2.1.0, which made templates
-> able to keep pictures and musics as links to their files
-> ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)) and the command line able to make a
-> project from a template and videos
-> ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)): this version has them too. The discs of
-> both are the same but for the pop-up menus: they are those of 1.6.0, but for the menus that use a graphic
-> effect (an outline, a shadow, a gradient, a turned shape, a translucent image:
-> [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)), and what follows is about them.
-> **A project saved by this version no longer opens in 2.1 or in any earlier version** (the project file is
-> at schema 8). The whole pipeline works and its output is read back by independent software (libbluray,
-> VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
+> **Version 2.4.0.** New since 2.3: a title can have a **pop-up menu**, which the Pop-up key of the remote shows
+> over the movie ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)); it is **experimental**, and one
+> player has shown it. New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
+> **reordered** ([issue 38](https://github.com/pprriieeuurr/BDStyler/issues/38)), **selecting** several items
+> works as one would expect ([issue 39](https://github.com/pprriieeuurr/BDStyler/issues/39)), and a button takes
+> one of fifteen **shapes** ([issue 40](https://github.com/pprriieeuurr/BDStyler/issues/40)).
+> New since 2.1: a button can show a **picture** instead of its rounded box, one for its
+> three states or one for each ([issue 18](https://github.com/pprriieeuurr/BDStyler/issues/18)); a button
+> that shows a title can show a **frame of its video** (**experimental**,
+> [issue 1](https://github.com/pprriieeuurr/BDStyler/issues/1)); and the **pages of the chapter menu** of a
+> title can be made for it ([issue 16](https://github.com/pprriieeuurr/BDStyler/issues/16)).
+> New since 2.0: templates can keep pictures and musics as links to their files
+> ([issue 35](https://github.com/pprriieeuurr/BDStyler/issues/35)), and the command line makes a project from a template and videos
+> ([issue 36](https://github.com/pprriieeuurr/BDStyler/issues/36)).
+> Since 2.0: a new interface (one window in place of the two of 1.x), dark or light as you
+> choose, a window for an Android tablet and the graphic effects of the menus (an outline, a shadow, a gradient, a
+> turned shape, a translucent image: [issue 19](https://github.com/pprriieeuurr/BDStyler/issues/19)):
+> the discs it writes are those of 1.6.0 but for the menus that use an effect, a picture on a button, a
+> frame of a video or a button of another shape, and for the movies with a pop-up menu, and what follows is about
+> them. **A project saved by this version no longer opens in 2.3, in 2.2, in 2.1, in 2.0 or in 1.x** (the project
+> file is at schema 11). The whole pipeline works and its output is read back by independent software
+> (libbluray, VLC), but **only two set-top players have tried it**, an LG BD350 and a Panasonic DP-UB150.
 > On the discs of the release candidate of 1.0.0, the LG passed every test of the qualification checklist
 > but one: a menu with music blacked the screen and lost the button chosen each time its music started
 > again — fixed in 1.0.0, which the Panasonic played without that fault and the LG has not played since.
@@ -46,7 +56,11 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > look of the letters, the time offset and the new subtitle file formats change objects that a disc
 > already has, and were not tried on a player. No disc that uses a forced copy (1.4.0), a chapter on an I
 > picture that is not an IDR picture, a first picture made an IDR picture or a title that starts the disc
-> (1.6.0) has been played either. **No compatibility is promised** with other players: do not
+> (1.6.0) has been played either. What 2.2.0 adds to the menus has not been played either: the pictures on
+> buttons, the frames of a video on buttons (**experimental**) and the generated chapter menus. Nor have the
+> shaped buttons of 2.3.0. The pop-up menu has been shown by the Panasonic (2026-12-23 and 2026-12-25), with discs
+> made before this release was put together; the LG has not tried it.
+> **No compatibility is promised** with other players: do not
 > burn anything counting on it. Burning has been tried on Windows only, with one drive —
 > and what 1.1.0 adds to it (copies, a disc folder, checking a disc) on the simulated burner of the tests
 > only. The applications for Windows and Linux have only been started by the CI (BDStyler was
@@ -54,9 +68,12 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > which the macOS applications are built since 1.2.0; the Macs of the CI run macOS 15, and no macOS 14 has
 > started them yet. The project editor of the Android application has
 > not run on a phone yet, and its tablet window has only been seen once, with the third beta. Please report
-> what goes wrong.
+> what goes wrong. A project of the release candidate
+> [2.2.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.2.0rc1) opens in this version with its pop-up
+> menus ([CHANGELOG](CHANGELOG.md)).
 
-**New to BDStyler?** The [user guide](docs/user-guide/README.md) takes you from installing it to watching
+**New to BDStyler?** The [tutorials](https://pprriieeuurr.github.io/BDStyler/tutorials/) make a whole disc
+with you, picture by picture. The [user guide](docs/user-guide/README.md) takes you from installing it to watching
 your disc, step by step, in [English](docs/user-guide/en/README.md), [français](docs/user-guide/fr/README.md),
 [Deutsch](docs/user-guide/de/README.md), [español](docs/user-guide/es/README.md) and
 [italiano](docs/user-guide/it/README.md). The [advanced guide](docs/advanced-guide/README.md) and the
@@ -109,7 +126,15 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   more or less opaque — drawn into the picture of the menu, in full color (one player has shown some of
   them, not looked at closely yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
   guides and the grid), rulers with guides you drag out of them, alignment and even spacing, grouping, a layers
-  list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), its
+  list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo.
+  Each button takes one of these shapes, a rectangle by default (since 2.3.0; the label keeps the width of
+  a rectangle; no player has shown one yet), and has its three states (normal, selected, activated), which can show
+  **a picture** instead of its plain color (one for the three states or one for each, since 2.2.0; no player
+  has shown one yet, and the qualification disc has a variant for it, `--image-buttons`:
+  [QUALIFICATION](docs/QUALIFICATION.md)), or **a frame of one of your videos** (a title and an instant,
+  taken by ffmpeg and burned in the background of the menu behind a transparent area of the button, since
+  2.2.0, not in a pop-up menu; **experimental**, no player has shown one yet, and the qualification disc has a variant for it,
+  `--thumbnails`: [QUALIFICATION](docs/QUALIFICATION.md)), its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
   choose the audio track or the subtitles. A **simulation mode** lets you try the disc as with a remote
   control: its menus, the movies they start (chapter by chapter, with the tracks chosen), what follows the
@@ -122,7 +147,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   music of a menu again. An **experimental** option: the one player tried plays such a menu, its buttons
   and the tracks that they choose; that the button chosen stays chosen when the music starts again is
   fixed in 1.0.0 and has not been tried there yet.
-* **A pop-up menu for a title** (new in 2.2.0, **experimental, tried on one player**): the Pop-up key
+* **Chapter menus made for you** (since 2.2.0): one command makes the pages of the menu of a title's chapters, a grid of buttons per page with **Previous**, **Back** and **Next**, in the look of your main menu, and brings them up to date when the chapters change (a button of the **Title** tab, and on Android); no player has shown one yet, and the qualification disc has a variant for it, `--chapter-menus`: [QUALIFICATION](docs/QUALIFICATION.md).
+* **A pop-up menu for a title** (new in 2.4.0, **experimental, tried on one player**): the Pop-up key
   of the remote shows it over the movie, which goes on behind it. BDStyler makes it in one click from the
   title — a button for each sound track, subtitle track and chapter where there is a choice, one for the
   main menu and one that closes it —, and you change it like any other menu. A track chosen there changes at
@@ -271,8 +297,8 @@ Python and Qt included:
 | Windows 11 on Arm | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
 | macOS 13 or newer, Apple silicon | `BDStyler-<version>-macos-arm64.dmg` | |
 | macOS 13 or newer, Intel | `BDStyler-<version>-macos-x64.dmg` | |
-| Linux x64: Ubuntu 22.04, Debian 12 or newer (glibc 2.35) | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
-| Linux Arm64: Ubuntu 24.04, Debian 13 or newer (glibc 2.39) | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
+| Linux x64: Ubuntu 22.04 or Debian 12, or newer (glibc 2.35) | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
+| Linux Arm64: Ubuntu 24.04 or Debian 13, or newer (glibc 2.39) | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 
 `SHA256SUMS.txt` gives the SHA-256 sum of each file. **ffmpeg is not included**: install it, built with
 `libx264`, and point to its folder in the Preferences (**File → Preferences**) if it is not on the
@@ -288,11 +314,12 @@ until 2026-12-18, and the 1.0 to 1.3 lines stopped that day. New features only c
   unzip anywhere: start `BDStyler.exe`.
 * **macOS**: open the disk image and drag BDStyler to Applications; `.bdstyler` projects and `.bdtemplate`
   templates then open with it.
-* **Linux**: `sudo apt install ./bdstyler_<version>_amd64.deb` adds BDStyler to the menu and the
-  `bdstyler` and `bdstyler-cli` commands, with ffmpeg (recommended by the package), and tells the file
-  manager that BDStyler opens `.bdstyler` projects and `.bdtemplate` templates. Elsewhere, unpack the
-  archive and start `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your
-  desktop.
+* **Linux**: `sudo apt install ./bdstyler_<version>_amd64.deb ffmpeg` installs ffmpeg and BDStyler, with
+  its entry in the menu and the `bdstyler` and `bdstyler-cli` commands, and tells the file manager that
+  BDStyler opens `.bdstyler` projects and `.bdtemplate` templates. Elsewhere, unpack the archive and start
+  `BDStyler/BDStyler`: it uses the OpenGL, EGL and X11 (or Wayland) libraries of your desktop. Before
+  2.1.3 (on the earlier lines, before 2.0.5, 1.6.6, 1.5.7 and 1.4.11), BDStyler cannot use the ffmpeg of
+  most recent Linux systems.
 * **Android** 8 or newer, arm64 (`BDStyler-<version>-android-arm64.apk`, in the releases since 0.7.0):
   a disc of the videos of the phone, and, from 0.17.0 on, an **editor of `.bdstyler` projects**. For a quick disc, choose up
   to 8 videos and a template, change the name of the disc and the texts of its menus: the phone compiles
@@ -339,10 +366,11 @@ installation. Uninstalling BDStyler leaves that folder in place.
   installs over the previous one.
 
 Each package is built, installed and started (self-test) by the continuous integration on its system; the
-Debian packages are also installed on a clean Debian. Beyond that, the Linux version has not been used by
-anyone yet; the macOS one was reported to work on macOS 13 (2026-12-22). The APK is only built there: the
-same ffmpeg, linked statically, compiles the sample disc of the application in an emulator. The application
-itself has been tried on one phone, before it had an editor.
+Debian packages are also installed on a clean Debian (the x64 one on a clean Ubuntu too), where they
+compile a disc. Beyond that, the Linux version has not been used by anyone yet; the macOS one was reported
+to work on macOS 13 (2026-12-22). The APK is only built there: the same ffmpeg, linked statically, compiles the
+sample disc of the application in an emulator. The application itself has been tried on one phone, before
+it had an editor.
 
 ## Installation from source
 
@@ -428,10 +456,11 @@ where the same commands use `.venv/bin/python`.
 
 ## Getting help
 
-**File → Help** shows the version of BDStyler that you have, and leads to this page (**Online
-documentation**, F1 on Windows and Linux), to the newest release (**Latest version online**: compare its
-version with yours; BDStyler itself never goes on the network), and to the page where a problem is
-reported (**Report a problem…**).
+**File → Help** shows the version of BDStyler that you have, and leads to the documentation on the
+[web site](https://pprriieeuurr.github.io/BDStyler/docs/), in the language of the interface (**Online
+documentation**: F1, or ⌘? on a Mac; up to version 2.1.1, it opens this page), to the newest release
+(**Latest version online**: compare its version with yours; BDStyler itself never goes on the network), and
+to the page where a problem is reported (**Report a problem…**).
 
 * **A project that was not saved**: if BDStyler or the computer stopped while a project had unsaved
   changes, start BDStyler again: it offers the copy it had put aside. **Recover** reopens the project as
@@ -593,7 +622,9 @@ below), on the qualification disc and in the test data.
 `tools/make_screenshots.py`: it makes sample videos and a sample project, photographs the application on
 Qt's “offscreen” platform (no window opens and the system clipboard is untouched), compiles the disc for
 real, burns its image on a drive that exists in memory only (no real drive is asked anything) and
-diagnoses it. The folder given to `--work` appears in three of the images: choose a neutral path.
+diagnoses it. The folder given to `--work` appears in three of the images: choose a neutral path. The user
+guide shows the same images in its own language: `--language fr` (`de`, `es`, `it`) makes those of
+`docs/images/fr/`, from a sample disc in that language.
 
 ```powershell
 .\.venv\Scripts\python tools\make_screenshots.py --work "C:\Movies\Summer Holiday" --clean
@@ -631,6 +662,7 @@ assistant and still await a review by native speakers: corrections are welcome.
 
 | Document | Contents |
 | --- | --- |
+| [Web site](https://pprriieeuurr.github.io/BDStyler/) | The downloads, the tutorials, and the documentation with a search ([how it is made](website/README.md)) |
 | [docs/README.md](docs/README.md) | The home of the documentation |
 | [docs/user-guide/](docs/user-guide/README.md) | The user guide, for everyone, in English, French, German, Spanish and Italian |
 | [docs/advanced-guide/](docs/advanced-guide/README.md) | The advanced guide: what goes on the disc and why, files, command line, checks, burning, limits |

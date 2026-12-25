@@ -1,9 +1,9 @@
-"""Qualification disc whose movie has a pop-up menu (``--popup``, since 2.2.0): the project and the
+"""Qualification disc whose movie has a pop-up menu (``--popup``, since 2.4.0): the project and the
 plan.
 
 The menu is the standard one of a title (``core/standard_popup.py``, which has its own tests), as
 the application makes it: what is checked here is that the disc has that one and no other, on the
-movie and not on the bonus, at the size of the disc, with a button for each thing that checklist S
+movie and not on the bonus, at the size of the disc, with a button for each thing that checklist W
 goes through, and what the option does not go with. The option, the checklist and the judges are in
 ``test_qualification_popup_sheet.py``; the disc is really made in
 ``tests/integration/test_qualification_popup.py``. What a player makes of the menu is told in
@@ -195,6 +195,7 @@ class TestRefusals:
             "look",
             "bitmap",
             "formats",
+            "image buttons",
         ],
     )
     def test_what_it_does_not_go_with(self, tmp_path: Path, option: str) -> None:
@@ -213,6 +214,7 @@ class TestRefusals:
             "look": {"subtitle_look": "low"},
             "bitmap": {"bitmap_subtitles": True},
             "formats": {"subtitle_formats": True},
+            "image buttons": {"image_buttons": True},
         }[option]
         if option in ("interlaced", "fields"):
             made = replace(made, interlaced=tmp_path / "entrelace.mkv")

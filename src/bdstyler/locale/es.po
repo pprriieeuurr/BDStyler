@@ -63,7 +63,7 @@ msgstr "{count} canales"
 
 #: bdstyler/bdmv/audio_chain.py
 msgid "variante du DTS inconnue : analysez de nouveau le fichier"
-msgstr "variante de DTS desconocida: analice de nuevo el archivo"
+msgstr "variante de DTS desconocida: analiza de nuevo el archivo"
 
 #: bdstyler/bdmv/audio_chain.py bdstyler/bdmv/compliance.py
 msgid "DTS Express : réservé aux pistes secondaires"
@@ -123,7 +123,7 @@ msgstr ""
 
 #: bdstyler/bdmv/audio_chain.py
 msgid "profondeur des échantillons inconnue : analysez de nouveau le fichier"
-msgstr "profundidad de las muestras desconocida: analice de nuevo el archivo"
+msgstr "profundidad de las muestras desconocida: analiza de nuevo el archivo"
 
 #: bdstyler/bdmv/audio_chain.py
 #, python-brace-format
@@ -578,7 +578,7 @@ msgid "Menu « {menu} » : durée de {file} inconnue."
 msgstr "Menú «{menu}»: duración de {file} desconocida."
 
 #: bdstyler/bdmv/bdmvkit_writer.py bdstyler/encoders/ffmpeg.py
-#: bdstyler/raster/menus.py
+#: bdstyler/raster/picture_decode.py
 #, python-brace-format
 msgid "« ffmpeg » est introuvable : {hint}."
 msgstr "No se encuentra «ffmpeg»: {hint}."
@@ -1057,7 +1057,7 @@ msgstr "título sin analizar"
 
 #: bdstyler/bdmv/field_coding.py
 msgid "ordre des trames inconnu (analysez de nouveau le fichier)"
-msgstr "orden de los campos desconocido (analice de nuevo el archivo)"
+msgstr "orden de los campos desconocido (analiza de nuevo el archivo)"
 
 #: bdstyler/bdmv/field_coding.py
 #, python-brace-format
@@ -1102,7 +1102,7 @@ msgstr ""
 
 #: bdstyler/bdmv/field_coding.py
 msgid "cadence moyenne de la source inconnue (analysez de nouveau le fichier)"
-msgstr "cadencia media de la fuente desconocida (analice el archivo de nuevo)"
+msgstr "cadencia media de la fuente desconocida (analiza el archivo de nuevo)"
 
 #: bdstyler/bdmv/field_coding.py
 #, python-brace-format
@@ -1996,7 +1996,7 @@ msgstr ""
 "se conserva aproximadamente una imagen de cada {pick} de la fuente, pero la "
 "elección queda en manos del filtro de cadencia (la cadencia media de la "
 "fuente es desconocida) y puede hacerse a saltos desiguales, con posibles "
-"tirones; analice de nuevo el archivo para una elección a intervalos "
+"tirones; analiza de nuevo el archivo para una elección a intervalos "
 "regulares."
 
 #: bdstyler/bdmv/rate_conversion.py
@@ -2588,7 +2588,7 @@ msgid ""
 msgstr ""
 "{failure} No se escribió nada más y la grabadora dice que el disco sigue "
 "virgen, pero en las pruebas un BD-R grabado de nuevo tras un fallo así no se "
-"pudo volver a leer: mejor use un disco nuevo."
+"pudo volver a leer: mejor usa un disco nuevo."
 
 #: bdstyler/burn/engine.py
 #, python-brace-format
@@ -4113,6 +4113,52 @@ msgid_plural "{count} écrans n'ont pas pu être gravés ({causes})"
 msgstr[0] "{count} pantalla no se pudo grabar ({causes})"
 msgstr[1] "{count} pantallas no se pudieron grabar ({causes})"
 
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : l'image « {image} » du bouton « {button} » est introuvable "
+"; le bouton sera gravé sans elle (couleur de fond, bordure et texte)."
+msgstr ""
+"Menú «{menu}»: no se encuentra la imagen «{image}» del botón «{button}»; el "
+"botón se grabará sin ella (color de fondo, borde y texto)."
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid ""
+"« {title} » : l'image « {image} » du bouton « {button} » de son menu pop-up "
+"est introuvable ; le bouton sera gravé sans elle (couleur de fond, bordure "
+"et texte)."
+msgstr ""
+"«{title}»: no se encuentra la imagen «{image}» del botón «{button}» de su "
+"menú emergente; el botón se grabará sin ella (color de fondo, borde y texto)."
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : l'image « {image} » du bouton « {button} » ne peut pas "
+"être lue (fichier abîmé ou format inconnu) ; le bouton sera gravé sans elle "
+"(couleur de fond, bordure et texte)."
+msgstr ""
+"Menú «{menu}»: la imagen «{image}» del botón «{button}» no se puede leer "
+"(archivo dañado o formato desconocido); el botón se grabará sin ella (color "
+"de fondo, borde y texto)."
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid ""
+"« {title} » : l'image « {image} » du bouton « {button} » de son menu pop-up "
+"ne peut pas être lue (fichier abîmé ou format inconnu) ; le bouton sera "
+"gravé sans elle (couleur de fond, bordure et texte)."
+msgstr ""
+"«{title}»: la imagen «{image}» del botón «{button}» de su menú emergente no "
+"se puede leer (archivo dañado o formato desconocido); el botón se grabará "
+"sin ella (color de fondo, borde y texto)."
+
+#: bdstyler/core/button_pictures.py
+#, python-brace-format
+msgid "n° {number}"
+msgstr "n.º {number}"
+
 #: bdstyler/core/chapter_detection.py
 msgid "Images noires"
 msgstr "Fotogramas negros"
@@ -4152,6 +4198,92 @@ msgstr ""
 msgid "Recherche des chapitres dans « {name} »…"
 msgstr "Buscando capítulos en «{name}»…"
 
+#: bdstyler/core/chapter_menus.py
+msgid "Ce titre n'existe pas dans le projet."
+msgstr "Este título no existe en el proyecto."
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid ""
+"« {title} » n'a pas encore de vidéo : choisissez-en une avant de créer ou de "
+"mettre à jour son menu de chapitres."
+msgstr ""
+"«{title}» aún no tiene vídeo: elige uno antes de crear o actualizar su menú "
+"de capítulos."
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid ""
+"Le fichier de « {title} » ne contient pas de vidéo : il ne peut pas avoir de "
+"menu de chapitres."
+msgstr ""
+"El archivo de «{title}» no contiene vídeo: no puede tener un menú de "
+"capítulos."
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid ""
+"« {title} » doit avoir au moins deux chapitres pour avoir un menu de "
+"chapitres : il en a {count}."
+msgstr ""
+"«{title}» necesita al menos dos capítulos para tener un menú de capítulos: "
+"tiene {count}."
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid "« {title} » n'a pas de menu de chapitres à mettre à jour."
+msgstr "«{title}» no tiene ningún menú de capítulos que actualizar."
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid ""
+"« {title} » a déjà un menu de chapitres : mettez-le à jour plutôt que d'en "
+"créer un autre."
+msgstr ""
+"«{title}» ya tiene un menú de capítulos: actualízalo en lugar de crear otro."
+
+#: bdstyler/core/chapter_menus.py
+msgid ""
+"Le projet n'a aucun menu : créez-en un avant de générer le menu de "
+"chapitres, qui doit pouvoir renvoyer vers un menu."
+msgstr ""
+"El proyecto no tiene ningún menú: crea uno antes de generar el menú de "
+"capítulos, que debe poder volver a un menú."
+
+#: bdstyler/core/chapter_menus.py
+msgid "Depuis le début"
+msgstr "Desde el principio"
+
+#: bdstyler/core/chapter_menus.py bdstyler/core/standard_popup.py
+#: bdstyler/core/templates.py bdstyler/gui/title_panel.py
+msgid "Chapitres"
+msgstr "Capítulos"
+
+#: bdstyler/core/chapter_menus.py
+#, python-brace-format
+msgid "Page {number} — {title}"
+msgstr "Página {number} — {title}"
+
+#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
+msgid "Retour"
+msgstr "Volver"
+
+#: bdstyler/core/chapter_menus.py
+msgid "Précédent"
+msgstr "Anterior"
+
+#: bdstyler/core/chapter_menus.py
+msgid "Suivant"
+msgstr "Siguiente"
+
+#: bdstyler/core/chapter_menus.py
+msgid "Le menu vers lequel « Retour » mène n'existe pas."
+msgstr "El menú al que lleva «Volver» no existe."
+
+#: bdstyler/core/chapter_menus.py
+msgid "Le menu dont les pages reprennent le style n'existe pas."
+msgstr "El menú cuyo estilo toman las páginas no existe."
+
 #: bdstyler/core/chapters.py
 #, python-brace-format
 msgid "Timecode invalide : {text!r} (attendu HH:MM:SS.mmm)"
@@ -4173,6 +4305,7 @@ msgstr ""
 
 #: bdstyler/core/chapters.py bdstyler/core/media_import.py
 #: bdstyler/core/slots.py bdstyler/core/templates.py
+#: bdstyler/models/chapter_pages.py
 #, python-brace-format
 msgid "Chapitre {number}"
 msgstr "Capítulo {number}"
@@ -4834,7 +4967,7 @@ msgstr ""
 "debajo de {peak:g} dBTP: el sonido se mide primero entero y luego se escribe "
 "con una ganancia constante, sin tocar su dinámica. Una pista AC-3 que se "
 "copiaría se codifica de nuevo, con una pequeña pérdida; un sonido cuyo "
-"original conserva (DTS, LPCM, AC-3 conservado) nunca se toca, y el disco no "
+"original conservas (DTS, LPCM, AC-3 conservado) nunca se toca, y el disco no "
 "es entonces uniforme para él. La compilación tarda más. Nivel verificado con "
 "una medición por software (ebur128, alrededor de 1 LU), nunca probado en un "
 "reproductor: lo que se oye depende de la mezcla estéreo, del control de "
@@ -5330,7 +5463,7 @@ msgid ""
 "Le son d'origine gardé de « {name} » en prend {rate} : repassez ces pistes "
 "en AC-3 dans le panneau du titre pour laisser plus de place à l'image."
 msgstr ""
-"El sonido original conservado de «{name}» ocupa {rate}: vuelva a poner estas "
+"El sonido original conservado de «{name}» ocupa {rate}: vuelve a poner estas "
 "pistas en AC-3 en el panel del título para dejar más espacio a la imagen."
 
 #: bdstyler/core/pipeline.py
@@ -5894,11 +6027,6 @@ msgstr "Ninguno"
 msgid "Sous-titres"
 msgstr "Subtítulos"
 
-#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
-#: bdstyler/gui/title_panel.py
-msgid "Chapitres"
-msgstr "Capítulos"
-
 #: bdstyler/core/standard_popup.py bdstyler/gui/burn_dialog.py
 #: bdstyler/gui/compile_dialog.py bdstyler/gui/design/dialog.py
 #: bdstyler/gui/diagnosis_dialog.py bdstyler/gui/shell/title_bar.py
@@ -5906,7 +6034,8 @@ msgid "Fermer"
 msgstr "Cerrar"
 
 #: bdstyler/core/standard_popup.py bdstyler/core/templates.py
-#: bdstyler/gui/main_window.py bdstyler/models/project.py
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/main_window.py
+#: bdstyler/models/project.py
 msgid "Menu principal"
 msgstr "Menú principal"
 
@@ -6012,10 +6141,6 @@ msgstr "Reproducir"
 #: bdstyler/core/templates.py
 msgid "CHAPITRES"
 msgstr "CAPÍTULOS"
-
-#: bdstyler/core/templates.py
-msgid "Retour"
-msgstr "Volver"
 
 #: bdstyler/core/templates.py
 #, python-brace-format
@@ -6439,8 +6564,83 @@ msgstr "Un partido, 6 mejores momentos y las entrevistas."
 
 #: bdstyler/core/templates.py
 msgid "Un spectacle en 4 actes et ses coulisses, sur une scène à rideaux."
+msgstr "Un espectáculo en 4 actos y sus bastidores, en un escenario con telón."
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid "{count} extraite"
+msgid_plural "{count} extraites"
+msgstr[0] "{count} extraída"
+msgstr[1] "{count} extraídas"
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid "{count} gardée avec le signe de lecture"
+msgid_plural "{count} gardées avec le signe de lecture"
+msgstr[0] "{count} conservada con el símbolo de reproducción"
+msgstr[1] "{count} conservadas con el símbolo de reproducción"
+
+#: bdstyler/core/thumbnails.py
+msgid "Vignettes vidéo : aucune."
+msgstr "Miniaturas de vídeo: ninguna."
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid "Vignettes vidéo : {counts}."
+msgstr "Miniaturas de vídeo: {counts}."
+
+#: bdstyler/core/thumbnails.py
+msgid "Le bouton est trop petit pour contenir une image."
+msgstr "El botón es demasiado pequeño para contener una imagen."
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid ""
+"La vignette de « {label} » ne peut pas être extraite : {reason} ; le signe "
+"de lecture sera gravé à sa place."
 msgstr ""
-"Un espectáculo en 4 actos y su trastienda, en un escenario con telones."
+"La miniatura de «{label}» no se puede extraer: {reason}; en su lugar se "
+"grabará el símbolo de reproducción."
+
+#: bdstyler/core/thumbnails.py
+msgid ""
+"Vignettes vidéo : fonction expérimentale, jamais essayée sur une platine (le "
+"cadre est gravé dans le fond du menu et la zone du bouton est transparente)."
+msgstr ""
+"Miniaturas de vídeo: función experimental, nunca probada en un reproductor "
+"(la imagen se graba en el fondo del menú y la zona del botón es "
+"transparente)."
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid ""
+"La vignette de « {label} » est prise à {time}, après la dernière image de la "
+"vidéo ({last}) : la dernière image sera gravée."
+msgstr ""
+"La miniatura de «{label}» se toma en {time}, después de la última imagen del "
+"vídeo ({last}): se grabará la última imagen."
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid ""
+"Les autres vignettes de « {name} » ne sont pas essayées : le signe de "
+"lecture sera gravé à leur place."
+msgstr ""
+"No se intentan las demás miniaturas de «{name}»: en su lugar se grabará el "
+"símbolo de reproducción."
+
+#: bdstyler/core/thumbnails.py bdstyler/gui/compile_dialog.py
+msgid "Extraction des vignettes…"
+msgstr "Extrayendo las miniaturas…"
+
+#: bdstyler/core/thumbnails.py
+#, python-brace-format
+msgid ""
+"Les vignettes ne peuvent pas être extraites : {reason} ; le signe de lecture "
+"sera gravé à leur place."
+msgstr ""
+"No se pueden extraer las miniaturas: {reason}; en su lugar se grabará el "
+"símbolo de reproducción."
 
 #: bdstyler/core/tracks.py
 #, python-brace-format
@@ -6971,7 +7171,7 @@ msgstr "&Rehacer"
 msgid "Co&uper"
 msgstr "Cor&tar"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/qt_utils.py
 msgid "&Copier"
 msgstr "&Copiar"
 
@@ -6987,7 +7187,7 @@ msgstr "&Eliminar"
 msgid "&Dupliquer"
 msgstr "D&uplicar"
 
-#: bdstyler/gui/actions.py
+#: bdstyler/gui/actions.py bdstyler/gui/qt_utils.py
 msgid "&Tout sélectionner"
 msgstr "&Seleccionar todo"
 
@@ -7035,12 +7235,24 @@ msgid "&Renommer le menu…"
 msgstr "&Renombrar el menú…"
 
 #: bdstyler/gui/actions.py
+msgid "&Dupliquer le menu"
+msgstr "&Duplicar el menú"
+
+#: bdstyler/gui/actions.py
 msgid "&Supprimer le menu"
 msgstr "&Eliminar el menú"
 
 #: bdstyler/gui/actions.py
 msgid "Définir comme menu &principal"
 msgstr "Establecer como menú &principal"
+
+#: bdstyler/gui/actions.py
+msgid "&Monter le menu"
+msgstr "&Subir el menú"
+
+#: bdstyler/gui/actions.py
+msgid "Descendre le men&u"
+msgstr "&Bajar el menú"
 
 #: bdstyler/gui/actions.py
 msgid "&Texte"
@@ -7131,6 +7343,12 @@ msgstr "Re&nombrar el título…"
 msgid "&Supprimer le titre"
 msgstr "&Eliminar el título"
 
+#: bdstyler/gui/actions.py bdstyler/gui/chapter_menu_actions.py
+#: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/shell/project_menu.py
+#: bdstyler/gui/title_panel.py
+msgid "Générer le menu de chapitres…"
+msgstr "Generar el menú de capítulos…"
+
 #: bdstyler/gui/actions.py bdstyler/gui/shell/project_menu.py
 #: bdstyler/gui/title_panel.py
 msgid "Lire au démarrage du disque"
@@ -7215,7 +7433,7 @@ msgstr "Modo s&imulación (mando a distancia)"
 
 #: bdstyler/gui/actions.py
 msgid ""
-"Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+"Flèches : naviguer · Entrée : valider · Début : Top Menu · Pg préc. / Pg "
 "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
 msgstr ""
 "Flechas: navegar · Intro: validar · Inicio: Top Menu · RePág / AvPág: "
@@ -7794,6 +8012,53 @@ msgstr ""
 "El disco de la grabadora ya no es aquel cuyo borrado aceptaste mientras se "
 "preparaba la imagen: no se ha escrito nada. Vuelve a iniciar la grabación."
 
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Contenir"
+msgstr "Ajustar dentro"
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Remplir (rogner)"
+msgstr "Rellenar (recortar)"
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Étirer"
+msgstr "Estirar"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "Image des trois états"
+msgstr "Imagen de los tres estados"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "(aucune — boîte seule)"
+msgstr "(ninguna — solo caja)"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid ""
+"Une image pour les trois états. Elle est dessinée sur le fond du bouton, "
+"sous sa bordure et son texte."
+msgstr ""
+"Una imagen para los tres estados. Se dibuja sobre el fondo del botón, bajo "
+"su borde y su texto."
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/properties_panel.py
+msgid "Ajustement"
+msgstr "Ajuste"
+
+#: bdstyler/gui/button_picture_rows.py bdstyler/gui/layer_rows.py
+#: bdstyler/gui/main_window.py bdstyler/gui/properties_panel.py
+msgid "Image"
+msgstr "Imagen"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "(celle des trois états)"
+msgstr "(la de los tres estados)"
+
+#: bdstyler/gui/button_picture_rows.py
+msgid "L'image de cet état seul. Vide : l'état montre l'image des trois états."
+msgstr ""
+"La imagen de este estado solamente. Vacío: el estado muestra la imagen de "
+"los tres estados."
+
 #: bdstyler/gui/chapter_editor.py
 msgid "Début"
 msgstr "Inicio"
@@ -7950,6 +8215,153 @@ msgid "des boutons mènent au chapitre {needed}, la vidéo n'en a que {count}"
 msgstr ""
 "hay botones que llevan al capítulo {needed}, el vídeo solo tiene {count}"
 
+#: bdstyler/gui/chapter_menu_actions.py
+msgid "Menu de chapitres"
+msgstr "Menú de capítulos"
+
+#: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid ""
+"Menu de chapitres créé : {count} page. Placez un bouton « Aller à un menu » "
+"vers « {name} »"
+msgid_plural ""
+"Menu de chapitres créé : {count} pages. Placez un bouton « Aller à un menu » "
+"vers « {name} »"
+msgstr[0] ""
+"Menú de capítulos creado: {count} página. Coloca un botón «Ir a un menú» "
+"hacia «{name}»"
+msgstr[1] ""
+"Menú de capítulos creado: {count} páginas. Coloca un botón «Ir a un menú» "
+"hacia «{name}»"
+
+#: bdstyler/gui/chapter_menu_actions.py
+msgid "Le menu de chapitres est déjà à jour"
+msgstr "El menú de capítulos ya está al día"
+
+#: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid "Menu de chapitres mis à jour : {changes}"
+msgstr "Menú de capítulos actualizado: {changes}"
+
+#: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid "{count} page ajoutée"
+msgid_plural "{count} pages ajoutées"
+msgstr[0] "{count} página añadida"
+msgstr[1] "{count} páginas añadidas"
+
+#: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid "{count} page retirée"
+msgid_plural "{count} pages retirées"
+msgstr[0] "{count} página quitada"
+msgstr[1] "{count} páginas quitadas"
+
+#: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid "{count} bouton touché"
+msgid_plural "{count} boutons touchés"
+msgstr[0] "{count} botón modificado"
+msgstr[1] "{count} botones modificados"
+
+#: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/chapter_menu_ops.py
+msgid "Générer le menu de chapitres"
+msgstr "Generar el menú de capítulos"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "Une &image de la vidéo sur chaque bouton (expérimental)"
+msgstr "Una &imagen del vídeo en cada botón (experimental)"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
+"Chaque bouton de chapitre montre l'image de la vidéo au début du chapitre. "
+"Expérimental : pas encore essayé sur un lecteur."
+msgstr ""
+"Cada botón de capítulo muestra la imagen del vídeo al principio de su "
+"capítulo. Experimental: todavía no probado en un reproductor."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Colonnes :"
+msgstr "&Columnas:"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Lignes :"
+msgstr "&Filas:"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Retour mène à :"
+msgstr "El botón &Volver lleva a:"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
+"Le premier chapitre commence après le début de la vidéo : la première page "
+"commence par un bouton « Depuis le début »."
+msgstr ""
+"El primer capítulo empieza después del principio del vídeo: la primera "
+"página empieza con un botón «Desde el principio»."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "&Générer"
+msgstr "&Generar"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
+"Aucun bouton ne mène encore à ce menu : une fois les pages créées, un bouton "
+"« Aller à un menu » vers la première page reste à placer."
+msgstr ""
+"Todavía ningún botón lleva a este menú: una vez creadas las páginas, queda "
+"por colocar un botón «Ir a un menú» hacia la primera página."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"{chapters} chapitres : {count} page, avec {cells} boutons de chapitre au "
+"plus."
+msgid_plural ""
+"{chapters} chapitres : {count} pages, avec {cells} boutons de chapitre au "
+"plus chacune."
+msgstr[0] ""
+"{chapters} capítulos: {count} página, con {cells} botones de capítulo como "
+"máximo."
+msgstr[1] ""
+"{chapters} capítulos: {count} páginas, con {cells} botones de capítulo como "
+"máximo cada una."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"Jusqu'à {count} boutons sur une page : le plus grand nombre essayé sur un "
+"lecteur est {played}, au-delà rien n'est garanti."
+msgstr ""
+"Hasta {count} botones en una página: el mayor número probado en un "
+"reproductor es {played}; más allá no hay garantía."
+
+#: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/chapter_menu_ops.py
+msgid "Mettre à jour le menu de chapitres"
+msgstr "Actualizar el menú de capítulos"
+
+#: bdstyler/gui/chapter_menu_entry.py
+msgid ""
+"Met à jour les boutons de chapitres et de navigation d'après les chapitres "
+"du titre, et ajoute ou retire des pages. Le reste des pages (titres, décors, "
+"fonds, boutons faits à la main) reste comme il est."
+msgstr ""
+"Pone al día los botones de capítulos y de navegación según los capítulos del "
+"título, y añade o quita páginas. El resto de las páginas (encabezados, "
+"decorados, fondos, botones hechos a mano) se queda como está."
+
+#: bdstyler/gui/chapter_menu_entry.py
+msgid "Les chapitres ont changé depuis la création des pages."
+msgstr "Los capítulos han cambiado desde que se crearon las páginas."
+
+#: bdstyler/gui/chapter_menu_entry.py
+msgid ""
+"Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
+"« Précédent », « Suivant » et « Retour » entre les pages."
+msgstr ""
+"Crea las páginas del menú de capítulos del título: un botón por capítulo, "
+"con «Anterior», «Siguiente» y «Volver» entre las páginas."
+
 #: bdstyler/gui/chapter_slider.py
 msgid "Position dans la vidéo"
 msgstr "Posición en el vídeo"
@@ -7960,8 +8372,8 @@ msgid ""
 "suivante : 10 secondes. Ctrl + Page précédente ou suivante : une minute. "
 "Début ou Fin : le début ou la dernière image."
 msgstr ""
-"Flechas: una imagen. Mayús + flechas: un segundo. Re Pág o Av Pág: 10 "
-"segundos. Ctrl + Re Pág o Av Pág: un minuto. Inicio o Fin: el principio o la "
+"Flechas: una imagen. Mayús + flechas: un segundo. RePág o AvPág: 10 "
+"segundos. Ctrl + RePág o AvPág: un minuto. Inicio o Fin: el principio o la "
 "última imagen."
 
 #: bdstyler/gui/commands.py bdstyler/gui/operations.py
@@ -8476,6 +8888,10 @@ msgid "Titre introuvable : {title_id}"
 msgstr "Título no encontrado: {title_id}"
 
 #: bdstyler/gui/document.py
+msgid "L'ordre demandé ne correspond pas aux menus du projet"
+msgstr "El orden solicitado no corresponde a los menús del proyecto"
+
+#: bdstyler/gui/document.py
 msgid "L'ordre demandé ne correspond pas aux éléments du menu"
 msgstr "El orden solicitado no corresponde a los elementos del menú"
 
@@ -8552,7 +8968,7 @@ msgstr "Retroceder diez segundos"
 
 #: bdstyler/gui/frame_preview.py
 msgid "Page suivante"
-msgstr "Av Pág"
+msgstr "AvPág"
 
 #: bdstyler/gui/frame_preview.py
 msgid "Reculer d'une seconde"
@@ -8584,7 +9000,7 @@ msgstr "Avanzar diez segundos"
 
 #: bdstyler/gui/frame_preview.py
 msgid "Page précédente"
-msgstr "Re Pág"
+msgstr "RePág"
 
 #: bdstyler/gui/frame_preview.py
 msgid ""
@@ -8704,11 +9120,6 @@ msgstr "Botón"
 #: bdstyler/gui/operations.py bdstyler/gui/properties_panel.py
 msgid "Texte"
 msgstr "Texto"
-
-#: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
-#: bdstyler/gui/properties_panel.py
-msgid "Image"
-msgstr "Imagen"
 
 #: bdstyler/gui/layer_rows.py bdstyler/gui/main_window.py
 #: bdstyler/gui/properties_panel.py
@@ -9023,7 +9434,7 @@ msgstr "Nombre del título:"
 
 #: bdstyler/gui/main_window.py
 msgid ""
-"F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : "
+"F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : "
 "chapitres · Fin : fin du titre"
 msgstr ""
 "F5: edición · flechas, Intro · Inicio: Top Menu · RePág/AvPág: capítulos · "
@@ -9119,12 +9530,11 @@ msgid "Flèches, Entrée : boutons du menu · P : fermer le menu pop-up"
 msgstr "Flechas, Intro: botones del menú · P: cerrar el menú emergente"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid "Origine : Top Menu"
+msgid "Début : Top Menu"
 msgstr "Inicio: Top Menu"
 
 #: bdstyler/gui/menu_editor/scene.py
-msgid ""
-"Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
+msgid "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Début : Top Menu"
 msgstr "RePág / AvPág: capítulos · Fin: final del título · Inicio: Top Menu"
 
 #: bdstyler/gui/menu_editor/scene.py
@@ -9220,7 +9630,7 @@ msgstr "Bocadillo"
 msgid "Bouton {number}"
 msgstr "Botón {number}"
 
-#: bdstyler/gui/operations.py
+#: bdstyler/gui/operations.py bdstyler/gui/shell/project_menu.py
 msgid "Dupliquer"
 msgstr "Duplicar"
 
@@ -9301,6 +9711,14 @@ msgstr "Convertir al formato del disco"
 #, python-brace-format
 msgid "Menu {number}"
 msgstr "Menú {number}"
+
+#: bdstyler/gui/operations.py
+msgid "Dupliquer le menu"
+msgstr "Duplicar el menú"
+
+#: bdstyler/gui/operations.py
+msgid "Déplacer le menu"
+msgstr "Mover el menú"
 
 #: bdstyler/gui/operations.py bdstyler/gui/title_panel.py
 msgid "Refaire le menu pop-up"
@@ -9790,11 +10208,11 @@ msgstr "Añadir una acción"
 msgid "Supprimer l'action"
 msgstr "Eliminar la acción"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
 msgid "Monter"
 msgstr "Subir"
 
-#: bdstyler/gui/properties_panel.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/shell/project_menu.py
 msgid "Descendre"
 msgstr "Bajar"
 
@@ -9882,6 +10300,10 @@ msgid "Parcourir"
 msgstr "Examinar"
 
 #: bdstyler/gui/properties_panel.py
+msgid "Retirer le fichier"
+msgstr "Quitar el archivo"
+
+#: bdstyler/gui/properties_panel.py
 msgid " px"
 msgstr " px"
 
@@ -9900,7 +10322,7 @@ msgstr ""
 #: bdstyler/gui/properties_panel.py
 #, python-brace-format
 msgid "{width} × {height} (celle du disque)"
-msgstr "{width} × {height} (el del disco)"
+msgstr "{width} × {height} (la del disco)"
 
 #: bdstyler/gui/properties_panel.py
 #, python-brace-format
@@ -9949,24 +10371,8 @@ msgid "Couleur"
 msgstr "Color"
 
 #: bdstyler/gui/properties_panel.py
-msgid "Remplir (rogner)"
-msgstr "Rellenar (recortar)"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Contenir"
-msgstr "Ajustar dentro"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Étirer"
-msgstr "Estirar"
-
-#: bdstyler/gui/properties_panel.py
 msgid "Ajustement du fond"
 msgstr "Ajuste del fondo"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Ajustement"
-msgstr "Ajuste"
 
 #: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Vidéo"
@@ -10182,12 +10588,38 @@ msgid "Vignette vidéo"
 msgstr "Miniatura de vídeo"
 
 #: bdstyler/gui/properties_panel.py
+msgid ""
+"Un menu pop-up ne montre pas l'image d'une vidéo : le signe de lecture est "
+"gravé à sa place. Choisissez « (aucune — texte seul) » pour retirer la "
+"vignette."
+msgstr ""
+"Un menú emergente no muestra la imagen de un vídeo: en su lugar se graba el "
+"símbolo de reproducción. Elige «(ninguna — solo texto)» para quitar la "
+"miniatura."
+
+#: bdstyler/gui/properties_panel.py
+msgid ""
+"Le bouton montre l'image de la vidéo à cet instant ; elle est gravée dans le "
+"fond du menu à la compilation du disque. Expérimental : jamais essayé sur "
+"une platine. Une vidéo introuvable ou illisible laisse le signe de lecture à "
+"sa place."
+msgstr ""
+"El botón muestra la imagen del vídeo en este instante; se graba en el fondo "
+"del menú al compilar el disco. Experimental: nunca probado en un "
+"reproductor. Un vídeo que falta o que no se puede leer deja el símbolo de "
+"reproducción en su lugar."
+
+#: bdstyler/gui/properties_panel.py
 msgid "(aucune — texte seul)"
 msgstr "(ninguna — solo texto)"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Titre source"
 msgstr "Título de origen"
+
+#: bdstyler/gui/properties_panel.py
+msgid "Vignette"
+msgstr "Miniatura"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Choisir sur l'image…"
@@ -10200,10 +10632,6 @@ msgstr "Elige primero el título de origen de la miniatura."
 #: bdstyler/gui/properties_panel.py
 msgid "Ouvre l'image de la vidéo pour choisir l'instant de la vignette."
 msgstr "Abre la imagen del vídeo para elegir el momento de la miniatura."
-
-#: bdstyler/gui/properties_panel.py
-msgid "Vignette"
-msgstr "Miniatura"
 
 #: bdstyler/gui/properties_panel.py
 msgid "(bouton introuvable)"
@@ -11722,6 +12150,44 @@ msgstr ""
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid "{count} chapitre sans bouton"
+msgid_plural "{count} chapitres sans bouton"
+msgstr[0] "{count} capítulo sin botón"
+msgstr[1] "{count} capítulos sin botón"
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid "{count} bouton pour un chapitre qui n'existe plus"
+msgid_plural "{count} boutons pour des chapitres qui n'existent plus"
+msgstr[0] "{count} botón para un capítulo que ya no existe"
+msgstr[1] "{count} botones para capítulos que ya no existen"
+
+#: bdstyler/models/validation.py
+msgid "le bouton « Depuis le début » manque"
+msgstr "falta el botón «Desde el principio»"
+
+#: bdstyler/models/validation.py
+msgid "un bouton « Depuis le début » est en trop"
+msgstr "sobra un botón «Desde el principio»"
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid "{count} bouton ne porte plus le nom de son chapitre"
+msgid_plural "{count} boutons ne portent plus le nom de leur chapitre"
+msgstr[0] "{count} botón ya no lleva el nombre de su capítulo"
+msgstr[1] "{count} botones ya no llevan el nombre de su capítulo"
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"Menu « {menu} » : les chapitres de « {title} » ont changé depuis la création "
+"du menu de chapitres ({what}). Mettre à jour le menu de chapitres."
+msgstr ""
+"Menú «{menu}»: los capítulos de «{title}» han cambiado desde que se creó el "
+"menú de capítulos ({what}). Actualiza el menú de capítulos."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "« {label} » pointe vers un bouton absent de ce menu."
 msgstr "«{label}» apunta a un botón que no está en este menú."
 
@@ -11732,13 +12198,31 @@ msgstr "«{label}» se designa a sí mismo como vecino."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
+msgid "Bouton « {label} »"
+msgstr "Botón «{label}»"
+
+#: bdstyler/models/validation.py
+#, python-brace-format
 msgid "La vignette de « {label} » référence un titre supprimé."
 msgstr "La miniatura de «{label}» hace referencia a un título eliminado."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
-msgid "Bouton « {label} »"
-msgstr "Botón «{label}»"
+msgid ""
+"Le moment de la vignette de « {label} » est à la fin du titre « {title} » ou "
+"après ({time} pour {duration}) : la dernière image sera gravée."
+msgstr ""
+"El momento de la miniatura de «{label}» coincide con el final del título "
+"«{title}» o lo supera ({time} para {duration}): se grabará la última imagen."
+
+#: bdstyler/models/validation.py
+#, python-brace-format
+msgid ""
+"La vignette de « {label} » n'est pas montrée dans un menu pop-up : le signe "
+"de lecture sera gravé à sa place."
+msgstr ""
+"La miniatura de «{label}» no se muestra en un menú emergente: en su lugar se "
+"grabará el símbolo de reproducción."
 
 #: bdstyler/models/validation.py
 #, python-brace-format
@@ -11847,9 +12331,18 @@ msgstr "«{name}» no contiene ningún subtítulo SRT legible."
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan no admitido: {problems}"
 
-#~ msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
+#~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
+#~ msgstr "el menú emergente aún no se admite en un disco 720p"
+
+#, python-brace-format
+#~ msgid ""
+#~ "Ce projet a été enregistré par la version 2.2.0rc1 de BDStyler : son titre « "
+#~ "{title} » a un menu pop-up, que cette version ne connaît pas et perdrait en "
+#~ "enregistrant le projet de nouveau. Ouvrez-le avec la 2.2.0rc1."
 #~ msgstr ""
-#~ "Los enlaces de la plantilla ya no están actualizados: se toman sus copias."
+#~ "Este proyecto fue guardado por la versión 2.2.0rc1 de BDStyler: su título "
+#~ "«{title}» tiene un menú emergente, que esta versión no tiene y perdería si "
+#~ "guardara el proyecto de nuevo. Ábrelo con la 2.2.0rc1."
 
 #~ msgid ""
 #~ "Le modèle garde les menus, avec leurs images et leur musique. Les vidéos, "
@@ -11860,8 +12353,30 @@ msgstr "Plan no admitido: {problems}"
 #~ "los subtítulos y los capítulos no forman parte de ella: cada título se "
 #~ "convierte en un hueco por llenar."
 
-#~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
-#~ msgstr "el menú emergente aún no se admite en un disco 720p"
+#~ msgid ""
+#~ "Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+#~ "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
+#~ msgstr ""
+#~ "Flechas: navegar · Intro: validar · Inicio: Top Menu · RePág / AvPág: "
+#~ "capítulos · Fin: final del título · F5: volver a la edición"
+
+#~ msgid ""
+#~ "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : "
+#~ "chapitres · Fin : fin du titre"
+#~ msgstr ""
+#~ "F5: edición · flechas, Intro · Inicio: Top Menu · RePág/AvPág: capítulos · "
+#~ "Fin: final del título"
+
+#~ msgid "Origine : Top Menu"
+#~ msgstr "Inicio: Top Menu"
+
+#~ msgid ""
+#~ "Pg préc. / Pg suiv. : chapitres · Fin : fin du titre · Origine : Top Menu"
+#~ msgstr "RePág / AvPág: capítulos · Fin: final del título · Inicio: Top Menu"
+
+#~ msgid "Les liens du modèle ne sont plus à jour : ses copies sont prises."
+#~ msgstr ""
+#~ "Los enlaces de la plantilla ya no están actualizados: se toman sus copias."
 
 #~ msgid ""
 #~ "relit un disque déjà gravé et le compare à l'image, sans rien écrire : seuls "

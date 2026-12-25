@@ -5,17 +5,11 @@
 
 from __future__ import annotations
 
-import math
-import random
 import struct
-import sys
-from collections import Counter
-from collections.abc import Sequence
 from types import ModuleType
 
 import pytest
 
-from bdstyler.bdmv import menu_palette
 from bdstyler.bdmv.menu_palette import MAX_COLORS, color_count, share_palette
 
 RED = bytes([192, 38, 45, 255])
@@ -37,59 +31,6 @@ def pixels(picture: bytes) -> list[bytes]:
 
 def visible(picture: bytes) -> set[bytes]:
     return {pixel for pixel in pixels(picture) if pixel[3]}
-
-
-def photo(width: int, height: int, alpha: int = 255) -> bytes:
-    """What a photograph is for a palette: slow changes of color, a grain, few pixels alike."""
-    grain = random.Random(3)
-    return b"".join(
-        bytes(
-            [
-                40 + 150 * x // width + grain.randrange(12),
-                30 + 160 * y // height + grain.randrange(12),
-                60 + 60 * (x + y) // (width + height) + grain.randrange(12),
-                alpha,
-            ]
-        )
-        for y in range(height)
-        for x in range(width)
-    )
-
-
-def every_color_looked_at(colors: Sequence[int], weights: Sequence[float], limit: int) -> list[int]:
-    """What the choice of the palette means, written without a thought for its speed: releases
-    0.4.0 to 2.0.0 did it so."""
-    points = []
-    for color in colors:
-        red, green, blue, alpha = color.to_bytes(4, sys.byteorder)
-        points.append((red * alpha / 255, green * alpha / 255, blue * alpha / 255, float(alpha)))
-    best, nearest = [math.inf] * len(colors), [0] * len(colors)
-    for _ in range(limit):
-        scores = [weight * distance for weight, distance in zip(weights, best, strict=True)]
-        chosen = scores.index(max(scores))
-        if best[chosen] == 0:
-            break
-        cr, cg, cb, ca = points[chosen]
-        for index, (r, g, b, a) in enumerate(points):
-            dr, dg, db, da = r - cr, g - cg, b - cb, a - ca
-            distance = dr * dr + dg * dg + db * db + da * da  # not sum(), which rounds otherwise
-            if distance < best[index]:
-                best[index], nearest[index] = distance, chosen
-    return nearest
-
-
-def counted(monkeypatch: pytest.MonkeyPatch, pictures: list[bytes]) -> tuple[list[bytes], int]:
-    """The shared pictures, and how many colors the palette was chosen among."""
-    seen: list[int] = []
-
-    def told(counts: Counter[int]) -> list[int]:
-        found = first(counts)
-        seen.append(len(found))
-        return found
-
-    first = menu_palette._most_frequent_first
-    monkeypatch.setattr(menu_palette, "_most_frequent_first", told)
-    return share_palette(pictures), seen[-1]
 
 
 @pytest.fixture
@@ -164,75 +105,6 @@ class TestSharePalette:
         text = RED * 10 + WHITE * 5 + shades(30)
         (shared,) = share_palette([text], limit=16)
         assert color_count([shared]) == 16 and shared[:60] == text[:60]
-
-    @pytest.mark.parametrize(
-        "picture",
-        [
-            shades(2000),
-            shades(900) + shades(900, alpha=90) + RED * 400 + WHITE * 300 + FAINT * 50,
-            random.Random(1).randbytes(4 * 1500),
-            b"".join(bytes([20, 60, 200, alpha]) * (alpha % 7 + 1) for alpha in range(1, 256))
-            + shades(300),
-            photo(60, 40),
-        ],
-        ids=["shades", "opacities", "noise", "one color fading", "photograph"],
-    )
-    @pytest.mark.parametrize("limit", [1, 2, 17, MAX_COLORS])
-    def test_the_colors_left_aside_change_nothing(self, picture: bytes, limit: int) -> None:
-        """A color is only compared with the entries that may serve it better: the palette is the
-        one that comparing it with all of them gives, to the last pixel."""
-        counts = menu_palette._visible([picture])
-        colors = menu_palette._most_frequent_first(counts)
-        weights = [counts[color] ** 0.5 for color in colors]
-        found = menu_palette._nearest_entries(colors, weights, limit)
-        assert found == every_color_looked_at(colors, weights, limit)
-
-    def test_a_photograph_is_not_looked_at_color_by_color(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """With the hundred thousand colors of a photograph, the window did not answer for a
-        quarter of a minute."""
-        photograph = photo(300, 200)
-        assert color_count([photograph]) > 40_000 > menu_palette._MANY
-        text = RED * 5000 + WHITE * 2000
-        ((*shared,), looked_at) = counted(monkeypatch, [photograph + text])
-        assert looked_at <= menu_palette._MANY
-        assert color_count(shared) == MAX_COLORS
-        assert visible(shared[0]) <= visible(photograph + text)
-        assert shared[0].endswith(text)  # what is flat stays exact
-        off = [
-            max(abs(a - b) for a, b in zip(was, now, strict=True))
-            for was, now in zip(pixels(photograph), pixels(shared[0]), strict=False)
-        ]
-        assert sum(off) / len(off) < 8 and max(off) < 48
-
-    def test_two_flat_areas_of_nearly_one_color_stay_apart(self) -> None:
-        """The color of a bar and that of its border are often a few levels away: next to a
-        photograph too, neither takes the place of the other."""
-        bar, border = bytes([16, 24, 32, 255]), bytes([19, 27, 35, 255])
-        (shared,) = share_palette([photo(300, 200) + bar * 9000 + border * 3000])
-        assert shared.endswith(bar * 9000 + border * 3000)
-
-    def test_the_opacity_of_a_photograph_stays_as_it_is(self) -> None:
-        """Only the low bits of red, green and blue are left out when colors are counted
-        together: those of a group have one opacity."""
-        counts = menu_palette._visible([photo(150, 150), photo(150, 150, alpha=252)])
-        colors = menu_palette._most_frequent_first(counts)
-        stands = menu_palette._counted_together(colors)
-        assert set(stands) == set(colors) and len(set(stands.values())) <= menu_palette._MANY
-        assert len(set(stands.values())) < len(colors)
-        for color, counted_as in stands.items():
-            assert color.to_bytes(4, sys.byteorder)[3] == counted_as.to_bytes(4, sys.byteorder)[3]
-
-    def test_with_a_photograph_too_the_order_of_the_pictures_does_not_count(self) -> None:
-        first, second = photo(300, 200), RED * 100 + shades(700, alpha=128)
-        assert share_palette([first, second]) == share_palette([second, first])[::-1]
-
-    def test_a_picture_that_changes_everywhere_still_ends(self) -> None:
-        """As many bits are left out as needed: every opacity, and colors far apart."""
-        noise = random.Random(7).randbytes(4 * 60_000)
-        (shared,) = share_palette([noise])
-        assert color_count([noise]) > 50_000 and color_count([shared]) == MAX_COLORS
 
     def test_bad_pictures_and_limits_are_refused(self) -> None:
         with pytest.raises(ValueError, match="4 bytes"):

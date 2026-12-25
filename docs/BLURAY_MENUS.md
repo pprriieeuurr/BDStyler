@@ -25,7 +25,7 @@
 > of 720p, of the rates and of real 1080i says what was played and what was not, and everything stays
 > experimental ([QUALIFICATION.md](QUALIFICATION.md)).
 >
-> **Update of 2026-12-22** (release 2.2.0, issue 13): a title can have a **pop-up menu**, whose stream, clip
+> **Update of 2026-12-22** (issue 13; in release 2.4.0, first in the candidate 2.2.0rc1): a title can have a **pop-up menu**, whose stream, clip
 > and place in the PlayLists BDStyler writes itself: the end of §10.4 says what was read about it, what its
 > bytes are and what judged them.
 >
@@ -434,6 +434,20 @@ still menu with 5 buttons, a menu with 4 buttons, chapters, audio `SET_STREAM`, 
 **statically**); **not tried**: looping animated menu, 12 buttons, thumbnails, subtitles, "Menu" button of
 the remote control.
 
+**Thumbnails** (since 2.2.0, experimental, **not tried on a player yet**): a button cannot hold the picture of a
+video, whose thousands of colours do not fit the 254 of the buttons of a page, and photographs put inside the
+objects of the buttons took 2.3 to 2.5 MB of interactive data where a page of twelve plain boxes, with their
+borders and labels, takes about 0.15 MB (measured). BDStyler therefore burns the frame in the **background** of
+the menu, a full-colour picture that is
+encoded as video, at the place of the button among the elements, and makes the area of the thumbnail
+**exactly transparent** in the three pictures of the button (alpha 0, so that the palette is not touched): the
+player shows the background through the hole, and the disc keeps the sizes of a page of plain boxes. A frame is
+a **compressed** picture of the video (the video of the menu is encoded at a rate of its own), its colours are
+**shifted** by the matrix of the menu encoder (see
+[Compatibility and limits](advanced-guide/10-compatibility-and-limits.md)), and what the player does
+with a button whose area is transparent (its highlight, the selected state) is the open question that only a
+player can answer.
+
 ## 10. Appendix: binary reference as found
 
 > The values come from `bdmvkit`'s code (`hdmv.py`, `igs.py`) — which claims to match libbluray —
@@ -592,7 +606,7 @@ audio track after the first one that a title has, BDStyler keeps that choice the
   player's audio key may have changed it);
 * a title without the track chosen plays its PlayList as it is, with its first track; a disc whose buttons
   choose no audio track after the first is written as before, and so are the titles with one audio track;
-* on a disc whose pop-up menus choose an audio track (release 2.2.0), every title with two or more asks for its
+* on a disc whose pop-up menus choose an audio track (since release 2.4.0), every title with two or more asks for its
   first one when it is the one chosen, whichever others it has, and when it does not have the one chosen: a
   pop-up menu names a track by its place in the PlayList that plays, where the first one may be the second, and
   the player keeps that number (§10.4).
@@ -687,7 +701,7 @@ DTS**; `ICS` at the PTS of the first video frame (126,000), then +1 tick per seg
 `END` 126,017) — see §5 and §11. Image fidelity: after decoding (BT.709) and comparison with the source
 PNGs, maximum error of **8/255** per channel (`ig_reconstruct.py`).
 
-**The pop-up menu of a title: the same stream, preloaded (release 2.2.0, EXPERIMENTAL).** It is an IG stream
+**The pop-up menu of a title: the same stream, preloaded (release 2.4.0, EXPERIMENTAL).** It is an IG stream
 alone in a clip of its own, which the PlayList of the movie names in a *sub-path*. The player reads that clip
 whole before the movie starts (*out of mux*), and shows the menu when the pop-up key is pressed. BDStyler
 writes the stream (`bdmv/popup_stream.py`), the clip and its place in the PlayLists (`bdmv/popup_clip.py`)
@@ -763,10 +777,10 @@ there, and a set-top player never comes to them.
 other at 8,000,000 pixels a second, then the plane is cleared and drawn at 16,000,000 (the rates that
 DiscCraft takes too, **A**).
 
-**Found on a test disc (D)**, made by release 2.2.0 in progress (its composition by the version of 2026-12-23, with
-the relays) from a movie with two sound tracks, three subtitle tracks and four chapters: 12 buttons, 4 relays and 21
-parts, 6 PlayLists (its own, 00001, and the five copies that list a chosen track first, §10.3) and 6 clips, 00006 to
-00011.
+**Found on a test disc (D)**, made as the pop-up menus were being written (its composition by the version of
+2026-12-23, with the relays) from a movie with two sound tracks, three subtitle tracks and four chapters: 12 buttons,
+4 relays and 21 parts, 6 PlayLists (its own, 00001, and the five copies that list a chosen track first, §10.3) and 6
+clips, 00006 to 00011.
 
 *The clip*, `00006.m2ts`: 92,160 bytes, 480 packets, a whole number of aligned units of 32 packets. One
 packet arrives every 1000 ticks of the 27 MHz clock (40.6 Mbit/s).
@@ -871,7 +885,7 @@ which followed no track number before a movie starts (§10.3), follows one durin
    To be called defects only after re-reading the standard (level **C**).
 7. **PTS/DTS compliance of the video and menus with the decoder model** — 🟡 not demonstrated (menus: 1.001 s
    clip in infinite pause; animated loops not tried).
-8. **Pop-up menu shown by one player only** — 🟠 (release 2.2.0) the types of the sub-path and of its clip, the
+8. **Pop-up menu shown by one player only** — 🟠 (release 2.4.0) the types of the sub-path and of its clip, the
    absence of an EP map and the times of the segments follow documents and other programs (§10.4); the Panasonic
    DP-UB150 takes them, the buttons of the chapters and their relays included (2026-12-25), no other player was tried.
    A movie copied in another picture size than the one of the menu (1440 × 1080) was not tried

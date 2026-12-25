@@ -586,7 +586,7 @@ class TestPlayback:
     ) -> None:
         scene = self.start(window)
         assert self.message(window) == (  # the keys of the remote
-            "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+            "F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : chapitres · "
             "Fin : fin du titre"
         )
         scene.keyPressEvent(key(Qt.Key.Key_Return))  # "Lire le film", the default button
@@ -610,7 +610,7 @@ class TestPlayback:
         scene.keyPressEvent(key(Qt.Key.Key_End))
         state = scene.playback()
         assert state is not None and state.screen is Screen.STOPPED
-        assert scene.playback_texts() == ["Lecture arrêtée", "Origine : Top Menu"]
+        assert scene.playback_texts() == ["Lecture arrêtée", "Début : Top Menu"]
         scene.keyPressEvent(key(Qt.Key.Key_Home))
         assert scene.playback() is None and scene.simulation_focus() == "btn-play"
         assert self.message(window) == "Top Menu → menu « Menu principal »"
@@ -681,7 +681,7 @@ class TestPopupPlayback:
     """The pop-up menu of a movie in the simulation: the key P is the "Pop-up" key of the remote."""
 
     KEYS = (
-        "F5 : édition · flèches, Entrée · Origine : Top Menu · Pg préc./suiv. : chapitres · "
+        "F5 : édition · flèches, Entrée · Début : Top Menu · Pg préc./suiv. : chapitres · "
         "Fin : fin du titre"
     )
 
@@ -739,7 +739,7 @@ class TestPopupPlayback:
 
     def test_p_opens_it_over_the_movie_and_closes_it(self, film: Title, window: MainWindow) -> None:
         main = self.film_playing(window)
-        assert main.playback_texts()[-1].endswith("Origine : Top Menu · P : menu pop-up")
+        assert main.playback_texts()[-1].endswith("Début : Top Menu · P : menu pop-up")
         self.press(window, Qt.Key.Key_P)
         popup = self.shown(window)
         assert popup is not main and film.popup is not None

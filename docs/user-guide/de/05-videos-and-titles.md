@@ -73,7 +73,7 @@ Wählen Sie im linken Bereich einen Titel aus: Die Registerkarte **Titel** des B
 zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede Änderung lässt sich mit
 **Strg+Z** rückgängig machen.
 
-![Die Registerkarte Titel: Name, Datei und ihre Analyse, ob der Titel die Disc startet und was an seinem Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/title-panel.png)
+![Die Registerkarte Titel: Name, Datei und ihre Analyse, ob der Titel die Disc startet und was an seinem Ende geschieht, die Kapitel sowie die Ton- und Untertitelspuren](../../images/de/title-panel.webp)
 
 ### Name, Datei und Analyse
 
@@ -259,6 +259,21 @@ man `Stunden:Minuten:Sekunden.Millisekunden`, etwa `00:05:30.000` für fünfeinh
 Zwei Kapitel können nicht zum selben Zeitpunkt beginnen, und keines nach dem Ende des Videos: BDStyler
 lehnt das ab und sagt, warum. Lassen Sie das erste Kapitel bei `00:00:00.000` beginnen, am Anfang des
 Videos, wie Player es erwarten.
+
+Unter der Liste erstellt **Kapitelmenü erzeugen…** (seit 2.2.0) die Seiten eines Menüs mit einer
+Schaltfläche für jedes Kapitel, mit den Schaltflächen **Vorherige**, **Nächste** und **Zurück** zwischen den
+Seiten, damit Sie bei einem Titel mit vielen Kapiteln die Schaltflächen nicht einzeln platzieren müssen. Es
+fragt, wie viele Spalten und Zeilen eine Seite hat (zum Einstieg 3 mal 2, höchstens 5 mal 4), zu welchem
+Menü **Zurück** führt und, als Experiment, ob jede Schaltfläche ein Bild des Videos zeigt; die Seiten werden
+nach Ihrem letzten Menü hinzugefügt, in einem Schritt zum Rückgängigmachen, im Aussehen Ihres Hauptmenüs.
+**Noch führt nichts zu ihnen**: Fügen Sie in dem Menü, in dem Sie sie haben möchten, eine Schaltfläche **Zu
+einem Menü wechseln** zur ersten Seite hinzu ([Schaltflächen](07-buttons.md)). Die Schaltfläche braucht ein
+Video mit mindestens zwei Kapiteln und ein Projekt, das ein Menü hat. Wenn Sie die Kapitel danach ändern,
+heißt dieselbe Schaltfläche **Kapitelmenü aktualisieren**: Sie fügt die Schaltflächen und die Seiten hinzu
+oder nimmt sie weg, die die Kapitel brauchen, und lässt in Ruhe, was Sie an den Seiten geändert haben. Die
+Prüfungen vor der Kompilierung warnen, wenn die Seiten nicht mehr aktuell sind, und derselbe Befehl steht
+im Rechtsklickmenü des Titels, über **Befehl suchen** und auf einem Mac im Menü **Titel** der Menüleiste.
+Diese Seiten wurden noch auf keinem Player ausprobiert ([Menüs](06-menus.md#menüs-verwalten) sagt, was sie sind und was man mit ihnen tut).
 
 #### Kapitel im Bild setzen
 
@@ -478,7 +493,7 @@ Warnungen in ihrem Protokoll, nicht in den Prüfungen davor; ein Ton, der sich n
 bekommt keine Verstärkung, und eine AC-3-Spur, die das Kästchen erneut kodiert, bleibt erneut kodiert.
 
 Der Pegel wurde per Softwaremessung geprüft, auf etwa 1 LU genau, und wurde **noch nicht auf einem Player
-ausprobiert**. [Einzelheiten](../../advanced-guide/02-video-and-audio.md#loudness-normalisation) (auf
+ausprobiert**. [Einzelheiten](../../advanced-guide/02-video-and-audio.md#loudness-normalization) (auf
 Englisch).
 
 ### Untertitel

@@ -2,19 +2,23 @@
 titles and their videos, then the layers of the menu shown, its background last.
 
 A click shows a menu in the editor or a title in the inspector; a right click offers the
-commands of the item, and the panel emits the same requests. Del removes the chosen item and F2
-renames it. The title that starts the disc says so, and so does a menu other than the main one
-when the disc starts on it. The thumbnails are drawn again shortly after their menu changes. The
-layers are the one part of the panel that changes the project itself, through the undo stack; a
-filter shows only those whose kind or name contain a text.
+commands of the item, and the panel emits the same requests. Del removes the chosen item, F2
+renames it and, in the list of the menus, Ctrl+D duplicates the menu and Ctrl with an arrow
+moves it in the list, as a drag of its card does. The title that starts the disc says so, and
+so does a menu other than the main one when the disc starts on it. The thumbnails are drawn
+again shortly after their menu changes. The layers are the one part of the panel that changes
+the project itself, through the undo stack; a filter shows only those whose kind or name
+contain a text.
 """
 
 from __future__ import annotations
 
+import contextlib
 from collections.abc import Sequence
 
 from PySide6.QtCore import (
     QEvent,
+    QMimeData,
     QModelIndex,
     QObject,
     QPersistentModelIndex,
@@ -31,9 +35,13 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QAction,
     QColor,
+    QDragLeaveEvent,
+    QDragMoveEvent,
+    QDropEvent,
     QFocusEvent,
     QFont,
     QKeyEvent,
+    QMouseEvent,
     QPainter,
     QPainterPath,
     QPaintEvent,
@@ -45,6 +53,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
+    QApplication,
     QHBoxLayout,
     QLineEdit,
     QListView,
@@ -78,6 +87,7 @@ from ..layer_rows import Toggle
 from ..layers_panel import LayersPanel
 from ..menu_raster import render_menu_preview
 from ..qt_utils import literal_tooltip, plain_tooltip, to_qcolor
+from ..thumbnail_loader import ThumbnailLoader
 from .project_menu import fill_context_menu
 from .title_bar import ActionButton
 
@@ -94,6 +104,15 @@ _MAIN = Qt.ItemDataRole.UserRole + 6
 _STARTS = Qt.ItemDataRole.UserRole + 7
 #: Id of the card that adds a menu, after the thumbnails.
 NEW_MENU = "+"
+#: The format in which a drag of a card carries the identifier of its menu.
+_MENU_MIME = "application/x-bdstyler-menu"
+#: How many places Ctrl with an arrow takes a menu later in the list (earlier if negative).
+_STEPS: dict[int, int] = {
+    Qt.Key.Key_Up: -1,
+    Qt.Key.Key_Left: -1,
+    Qt.Key.Key_Down: 1,
+    Qt.Key.Key_Right: 1,
+}
 #: Delay (ms) before the thumbnails of changed menus are drawn again.
 _REFRESH_DELAY = 120
 #: Margin of a card of a thumbnail around its picture.
@@ -172,6 +191,40 @@ class _ProjectList(QListWidget):
                 return row
         return -1
 
+    def seen(self, height: int | None = None) -> int:
+        """How much of the current item is in view: 2 all of it, 1 a part, 0 none, or no current
+        item. ``height``: that of the view, before it was resized.
+        """
+        item: QListWidgetItem | None = self.currentItem()
+        if item is None:
+            return 0
+        area = self.visualItemRect(item)
+        bottom = self.viewport().height() if height is None else height
+        if area.top() >= 0 and area.bottom() < bottom:
+            return 2
+        return 1 if area.bottom() >= 0 and area.top() < bottom else 0
+
+    def keep_seen(self, seen: int) -> None:
+        """Scrolls to the current item when a change of the list took it out of view: one that was
+        seen whole is seen whole again, and one that was seen in part is seen again.
+        """
+        item: QListWidgetItem | None = self.currentItem()
+        if item is not None and seen > self.seen():
+            self.scrollToItem(item)
+
+    def doItemsLayout(self) -> None:
+        # The items move when the list is laid out again, as when the panel is widened and more
+        # cards fit in a row: the current one stays in view if it was.
+        seen = self.seen()
+        super().doItemsLayout()
+        self.keep_seen(seen)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        # a view made lower would leave the current item under its bottom edge
+        seen = self.seen(event.oldSize().height()) if event.oldSize().isValid() else 0
+        super().resizeEvent(event)
+        self.keep_seen(seen)
+
     def event(self, event: QEvent) -> bool:
         # Del is also the shortcut that removes the selected elements: in this list, it means
         # the item of the list, and nothing when there is none (after a deletion no item is
@@ -202,9 +255,70 @@ class _ProjectList(QListWidget):
 
 
 class _MenuList(_ProjectList):
-    """The menus of the disc. None is current while the editor shows the pop-up menu of a title,
-    which has no thumbnail.
+    """The list of the menus of the disc: Ctrl+D also duplicates its current one, Ctrl with an
+    arrow takes it earlier or later, and a card dragged to another place takes its menu there.
+    None is current while the editor shows the pop-up menu of a title, which has no thumbnail.
     """
+
+    duplicateRequested = Signal(str)
+    #: A menu asked to go that many places later in the list (earlier if negative).
+    moveRequested = Signal(str, int)
+    #: A menu was dragged to a place of the list: its index once there.
+    movedTo = Signal(str, int)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        #: While a menu is dragged over the list, where the bar shows that it would go: the row of
+        #: a card, and whether the bar is after that card rather than before it; None without a
+        #: drop that would move the menu.
+        self._bar: tuple[int, bool] | None = None
+        #: The menu dropped and its new index, until the drag is over.
+        self._dropped: tuple[str, int] | None = None
+        #: Where the left button went down on the screen, None without it.
+        self._pressed: QPointF | None = None
+
+    @staticmethod
+    def _duplicates(event: QKeyEvent) -> bool:
+        """Whether ``event`` is Ctrl+D (⌘D on a Mac), the key of "Dupliquer"."""
+        return (
+            event.key() == Qt.Key.Key_D and event.modifiers() == Qt.KeyboardModifier.ControlModifier
+        )
+
+    @staticmethod
+    def _step(event: QKeyEvent) -> int:
+        """The places that ``event`` moves the current menu: Ctrl (⌘ on a Mac) with an arrow,
+        0 for any other key.
+        """
+        # macOS says that its arrows are those of the numeric keypad
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if modifiers != Qt.KeyboardModifier.ControlModifier:
+            return 0
+        return _STEPS.get(event.key(), 0)
+
+    def event(self, event: QEvent) -> bool:
+        # Ctrl+D is also the shortcut that duplicates the selected elements: in this list, it
+        # means the menu of the list, and nothing on the card of a new menu or when no menu is
+        # current. It must not duplicate elements of the menu instead. Ctrl with an arrow is
+        # the list's too.
+        if (
+            event.type() == QEvent.Type.ShortcutOverride
+            and isinstance(event, QKeyEvent)
+            and (self._duplicates(event) or self._step(event))
+        ):
+            event.accept()
+            return True
+        return super().event(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if step := self._step(event):
+            # not on to the list, which would only move its focus rectangle or scroll
+            if identifier := self.current_id():
+                self.moveRequested.emit(identifier, step)
+            event.accept()
+        elif not self._duplicates(event):
+            super().keyPressEvent(event)
+        elif identifier := self.current_id():
+            self.duplicateRequested.emit(identifier)
 
     def focusInEvent(self, event: QFocusEvent) -> None:
         """The keyboard comes to the list. Qt then makes its first item current if it has none,
@@ -230,15 +344,145 @@ class _MenuList(_ProjectList):
         super().currentChanged(chosen, before)
         self.viewport().update()  # all of it: the frame comes or goes
 
+    # ------------------------------------------------------------------- drag and drop
+    # Static cards: Qt moves none itself. The default dragEnterEvent refuses files, so that a
+    # video dropped on the list still reaches the window.
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        left = event.button() == Qt.MouseButton.LeftButton
+        self._pressed = event.globalPosition() if left else None
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        # A press on a card seen in part scrolls the list to it, and Qt counts that scroll as a
+        # move of the pointer: a click moved by a pixel started to drag the card. Only the pointer
+        # moved far enough on the screen is passed on while the button is held.
+        if (
+            self._pressed is not None
+            and event.buttons() & Qt.MouseButton.LeftButton
+            and (event.globalPosition() - self._pressed).manhattanLength()
+            < QApplication.startDragDistance()
+        ):
+            return
+        super().mouseMoveEvent(event)
+
+    def mimeTypes(self) -> list[str]:
+        # The format of the list alone: with that of the rows of Qt's item views too, a card
+        # dragged onto the list of layers of another BDStyler would reorder its selected layers
+        return [_MENU_MIME]
+
+    def mimeData(self, items: Sequence[QListWidgetItem]) -> QMimeData:
+        data = super().mimeData(items)  # Qt writes what the card holds in that format: replaced
+        data.setData(_MENU_MIME, _item_id(next(iter(items), None)).encode())
+        return data
+
+    def _dragged(self, event: QDragMoveEvent | QDropEvent) -> str:
+        """The menu of this list that the drag brings, "" for anything else: files, rows of
+        another view or cards of another BDStyler.
+        """
+        if event.source() not in (None, self):  # None: another program, or a synthetic event
+            return ""
+        identifier = bytes(event.mimeData().data(_MENU_MIME).data()).decode()
+        return identifier if self.row_of(identifier) >= 0 else ""
+
+    def _gap_for(self, identifier: str, position: QPoint) -> int | None:
+        """The card before which the menu ``identifier`` dropped at ``position`` (of the
+        viewport) goes: the card under the pointer from its left half, the next one from its
+        right half; after all the menus on the card of a new one and below the cards. None where
+        the menu would not move.
+        """
+        menus = self.count() - 1  # the last card adds a menu
+        gap = menus
+        for row in range(menus):
+            card = self.visualItemRect(self.item(row))
+            if position.y() < card.top() or (
+                position.y() <= card.bottom() and position.x() < card.center().x()
+            ):
+                gap = row
+                break
+        place = self.row_of(identifier)
+        return None if gap in (place, place + 1) else gap
+
+    def _bar_for(self, gap: int | None, position: QPoint) -> tuple[int, bool] | None:
+        """Where the bar shows that the menu goes before the card ``gap`` (:meth:`_gap_for`) while
+        the pointer is at ``position``: before that card, but after the one before it when the
+        pointer is above that card, at the end of a row say, for the next row may not even be on
+        screen (unless the one before is scrolled out of the list); after the last menu when the
+        menu goes after them all.
+        """
+        if gap is None:
+            return None
+        if gap == self.count() - 1:
+            return gap - 1, True
+        if gap and position.y() < self.visualItemRect(self.item(gap)).top():
+            previous = self.visualItemRect(self.item(gap - 1))
+            if previous.center().y() > 0:  # half of it at least, not scrolled out of the list
+                return gap - 1, True
+        return gap, False
+
+    def _show_bar(self, bar: tuple[int, bool] | None) -> None:
+        if bar != self._bar:
+            self._bar = bar
+            self.viewport().update()
+
+    def dragMoveEvent(self, event: QDragMoveEvent) -> None:
+        super().dragMoveEvent(event)  # the scrolling at the edges
+        identifier = self._dragged(event)
+        if not identifier:
+            self._show_bar(None)
+            event.ignore()
+            return
+        event.setDropAction(Qt.DropAction.MoveAction)
+        event.accept()
+        position = event.position().toPoint()
+        self._show_bar(self._bar_for(self._gap_for(identifier, position), position))
+
+    def dragLeaveEvent(self, event: QDragLeaveEvent) -> None:
+        self._show_bar(None)
+        super().dragLeaveEvent(event)
+
+    def dropEvent(self, event: QDropEvent) -> None:
+        # Qt must not move the cards, nor remove them where they were dragged from: the
+        # document is changed, and the cards are made again. That is done once the drag is over.
+        identifier = self._dragged(event)
+        gap = self._gap_for(identifier, event.position().toPoint()) if identifier else None
+        self._show_bar(None)
+        self.stopAutoScroll()  # what Qt does at the end of a drop
+        self.setState(QAbstractItemView.State.NoState)
+        if not identifier:
+            event.ignore()
+            return
+        event.setDropAction(Qt.DropAction.IgnoreAction)
+        event.accept()
+        if gap is not None:
+            # once it is out of the list, the menus after it are one card earlier
+            self._dropped = identifier, gap - 1 if gap > self.row_of(identifier) else gap
+            QTimer.singleShot(0, self, self._apply_drop)
+
+    def _apply_drop(self) -> None:
+        dropped, self._dropped = self._dropped, None
+        if dropped is not None and self.row_of(dropped[0]) >= 0:
+            self.movedTo.emit(*dropped)
+
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        if not self.hasFocus() or self.currentItem() is not None:
+        bar = self._bar
+        if bar is not None and bar[0] >= self.count() - 1:  # its card gone since
+            bar = None
+        framed = self.hasFocus() and self.currentItem() is None
+        if bar is None and not framed:
             return
         painter = QPainter(self.viewport())
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(QColor(current().accent), 1))
-        frame = QRectF(self.viewport().rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        painter.drawRoundedRect(frame, 6, 6)
+        if framed:  # where the keyboard is, no menu being current
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(QPen(QColor(current().accent), 1))
+            frame = QRectF(self.viewport().rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+            painter.drawRoundedRect(frame, 6, 6)
+        if bar is not None:  # a bar where the menu dragged would go, beside a card
+            row, after = bar
+            card = self.visualItemRect(self.item(row))
+            left = card.right() if after else card.left() - 2
+            painter.fillRect(QRect(left, card.top(), 3, card.height()), QColor(current().accent))
+        painter.end()
 
 
 class _MenuDelegate(QStyledItemDelegate):
@@ -582,6 +826,9 @@ class Sidebar(QWidget):
     addMenuRequested = Signal()
     addTitleRequested = Signal()
     renameRequested = Signal(str, str)  # "menu" | "title", identifier
+    duplicateRequested = Signal(str)  # menu identifier
+    moveRequested = Signal(str, int)  # menu identifier, places later in the list of menus
+    movedTo = Signal(str, int)  # menu identifier, its index in the list once moved
     deleteRequested = Signal(str, str)
     setMainMenuRequested = Signal(str)
     analyzeRequested = Signal(str)
@@ -590,6 +837,8 @@ class Sidebar(QWidget):
     startRequested = Signal(str, bool)  # title identifier, whether the disc starts with it
     popupRequested = Signal(str)  # title whose pop-up menu to open, made first if it has none
     popupRemovalRequested = Signal(str)  # title whose pop-up menu to take away
+    #: The chapter menu of this title is to be generated, or updated if it has pages.
+    chapterMenuRequested = Signal(str)
     removeSlotsRequested = Signal()
     titleSelected = Signal(str)
     #: The settings of the background of the menu shown were asked for.
@@ -603,6 +852,12 @@ class Sidebar(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._doc: ProjectDocument | None = None
         self._changed: set[str] = set()  # menus whose thumbnail is out of date
+        self._editor_menu = ""  # the menu of the editor that the list last scrolled to
+        #: The picture of each menu in its card, with what it was drawn from: a list made again
+        #: draws only the menus that are not as they were (``_picture``).
+        self._pictures: dict[str, tuple[tuple[object, ...], QPixmap]] = {}
+        #: Where the pictures of the videos that buttons show come from, if the window has one.
+        self._thumbnails: ThumbnailLoader | None = None
         self._metrics = metrics
         self._thumbnail = _thumbnail_width(metrics, metrics.sidebar_width)
         #: The height that the section of the menus was last given for its cards.
@@ -623,6 +878,12 @@ class Sidebar(QWidget):
         self.menu_list.setResizeMode(QListView.ResizeMode.Adjust)
         self.menu_list.setMovement(QListView.Movement.Static)
         self.menu_list.setSpacing(2)
+        # A card dragged to another place moves its menu (after setMovement, which turns drag
+        # and drop off).
+        self.menu_list.setDragDropMode(QAbstractItemView.DragDropMode.DragDrop)
+        self.menu_list.setDefaultDropAction(Qt.DropAction.MoveAction)
+        self.menu_list.setDropIndicatorShown(False)  # the list draws its own, between cards
+        self.menu_list.viewport().setAcceptDrops(True)  # an icon view refuses drops otherwise
         self._menu_delegate = _MenuDelegate(self._thumbnail, self.menu_list)
         self.menu_list.setItemDelegate(self._menu_delegate)
         menus_heading = _Heading()
@@ -723,6 +984,9 @@ class Sidebar(QWidget):
         self.menu_list.currentItemChanged.connect(self._on_menu_current)
         self.menu_list.deleteRequested.connect(self._delete_menu)
         self.menu_list.renameRequested.connect(self._rename_menu)
+        self.menu_list.duplicateRequested.connect(self.duplicateRequested)
+        self.menu_list.moveRequested.connect(self.moveRequested)
+        self.menu_list.movedTo.connect(self.movedTo)
         self.menu_list.customContextMenuRequested.connect(self._show_menu_context)
         self.video_list.currentItemChanged.connect(self._on_title_current)
         self.video_list.itemClicked.connect(self._on_title_clicked)
@@ -861,6 +1125,8 @@ class Sidebar(QWidget):
     def set_document(self, doc: ProjectDocument | None) -> None:
         self._doc = doc
         self._changed.clear()
+        self._editor_menu = ""
+        self._pictures.clear()
         if doc is not None:
             # Bound methods of this widget: Qt cuts the connections when it is destroyed.
             doc.menuAdded.connect(self._rebuild_menus)
@@ -874,11 +1140,42 @@ class Sidebar(QWidget):
         self._rebuild_menus()
         self._rebuild_titles()
 
-    def _picture(self, menu: Menu) -> QPixmap:
-        ratio = self.devicePixelRatioF()
-        width = self._thumbnail
-        pixmap = QPixmap.fromImage(render_menu_preview(menu, round(width * ratio)))
-        pixmap.setDevicePixelRatio(pixmap.width() / width)
+    def set_thumbnails(self, loader: ThumbnailLoader | None) -> None:
+        """Draws the buttons that show a video with their picture, as ``loader`` has it, and draws
+        again the menus whose pictures it gets (``None``: the play sign).
+        """
+        if self._thumbnails is not None:
+            with contextlib.suppress(RuntimeError, TypeError):
+                self._thumbnails.changed.disconnect(self._on_pictures_changed)
+        self._thumbnails = loader
+        if loader is not None:
+            loader.changed.connect(self._on_pictures_changed)
+
+    def _on_pictures_changed(self, menu_ids: object) -> None:
+        for menu_id in menu_ids if isinstance(menu_ids, tuple) else ():
+            self._on_element_changed(menu_id)
+
+    def _picture(self, menu: Menu, *, fresh: bool = False) -> QPixmap:
+        """The picture of ``menu`` for its card: the one drawn before if the menu, the width and
+        the pictures of its videos are as they were (a menu is drawn in about 12 ms, and a list
+        made again for each of the pages of a chapter menu drew all of them each time), drawn
+        again if ``fresh``: what a menu says it changed has to show whatever the cache holds,
+        as the files it names are not looked at.
+        """
+        pixels = round(self._thumbnail * self.devicePixelRatioF())
+        frames = self._thumbnails.frames_for(menu) if self._thumbnails is not None else None
+        signature = (
+            self._thumbnail,
+            pixels,
+            repr(menu),
+            tuple(sorted((button, id(frame)) for button, frame in (frames or {}).items())),
+        )
+        cached = self._pictures.get(menu.id)
+        if cached is not None and cached[0] == signature and not fresh:
+            return cached[1]
+        pixmap = QPixmap.fromImage(render_menu_preview(menu, pixels, frames=frames))
+        pixmap.setDevicePixelRatio(pixmap.width() / self._thumbnail)
+        self._pictures[menu.id] = (signature, pixmap)
         return pixmap
 
     def _describe_menu(self, item: QListWidgetItem, menu: Menu) -> None:
@@ -915,6 +1212,7 @@ class Sidebar(QWidget):
     def _rebuild_menus(self, *_args: object) -> None:
         current_id = self.menu_list.current_id()
         scrolled = self.menu_list.verticalScrollBar().value()
+        seen = self.menu_list.seen()
         blocker = QSignalBlocker(self.menu_list)
         try:
             self.menu_list.clear()
@@ -922,14 +1220,17 @@ class Sidebar(QWidget):
             for menu in menus:
                 item = QListWidgetItem()
                 item.setData(_ID, menu.id)
-                item.setData(_PICTURE, self._picture(menu))
+                item.setData(_PICTURE, self._picture(menu, fresh=menu.id in self._changed))
                 self._describe_menu(item, menu)
                 self.menu_list.addItem(item)
             card = QListWidgetItem(tr("Nouveau menu"))
             card.setData(_ID, NEW_MENU)
             card.setToolTip(tr("Nouveau menu"))
+            card.setFlags(card.flags() & ~Qt.ItemFlag.ItemIsDragEnabled)  # no menu to move
             self.menu_list.addItem(card)
             self.menus_label.setText(tr("MENUS ({count})").format(count=len(menus)))
+            for gone in self._pictures.keys() - {menu.id for menu in menus}:
+                del self._pictures[gone]
             row = self.menu_list.row_of(current_id) if current_id else -1
             if row >= 0:
                 self.menu_list.setCurrentRow(row)
@@ -938,6 +1239,8 @@ class Sidebar(QWidget):
         self._keep_scroll(self.menu_list, scrolled)
         self._fit_menus()
         self._changed.clear()
+        # A menu removed above the current one moves its card: one that was in view stays so.
+        self.menu_list.keep_seen(seen)
 
     def _on_menu_changed(self, menu_id: str) -> None:
         menu = self._doc.project.get_menu(menu_id) if self._doc is not None else None
@@ -959,19 +1262,34 @@ class Sidebar(QWidget):
             row = self.menu_list.row_of(menu_id)
             if menu is not None and row >= 0:
                 item = self.menu_list.item(row)
-                item.setData(_PICTURE, self._picture(menu))
+                item.setData(_PICTURE, self._picture(menu, fresh=True))
                 self._describe_menu(item, menu)
 
+    def show_menu_card(self, menu_id: str) -> None:
+        """Scrolls the list of menus to the card of ``menu_id``, unless it is in view."""
+        row = self.menu_list.row_of(menu_id)
+        if row >= 0:
+            self.menu_list.scrollToItem(self.menu_list.item(row))
+
     def set_current_menu(self, menu_id: str | None) -> None:
-        """Marks the menu shown in the editor, without asking to open it again."""
+        """Marks the menu shown in the editor, without asking to open it again. The list scrolls
+        to it when another menu comes to the editor; after a change of the project, it stays
+        where the user left it.
+        """
+        bar = self.menu_list.verticalScrollBar()
         blocker = QSignalBlocker(self.menu_list)
         try:
             row = self.menu_list.row_of(menu_id) if menu_id else -1
-            self.menu_list.setCurrentRow(row)
-            if row >= 0:
-                self.menu_list.scrollToItem(self.menu_list.item(row))
-            else:
+            scrolled = bar.value()
+            self.menu_list.setCurrentRow(row)  # Qt scrolls to it when the current item changes
+            if row < 0:  # none, or a pop-up menu: the next menu of the disc is another one
                 self.menu_list.clearSelection()
+                self._editor_menu = ""
+            elif menu_id == self._editor_menu:
+                bar.setValue(scrolled)
+            else:
+                self.menu_list.scrollToItem(self.menu_list.item(row))
+                self._editor_menu = menu_id or ""
         finally:
             blocker.unblock()
 

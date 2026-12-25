@@ -7,12 +7,12 @@ BDStyler is young, and it was tried on little hardware. What follows is all of i
 
 ### On a set-top player
 
-Two players: an **LG BD350** and a **Panasonic DP-UB150**. Of the discs made by BDStyler 2.0, 2.1 and 2.2,
-their pre-releases included, one has been played on a player, the Panasonic (its pop-up menu, below), and no
-compatibility is promised.
+Two players: an **LG BD350** and a **Panasonic DP-UB150**. Of the discs made by BDStyler 2.0 and after, their
+pre-releases included, only two test discs of the pop-up menu have been played, both on the Panasonic
+(below), and no compatibility is promised.
 
 On the **LG BD350**, the qualification discs of release candidate 1.0.0rc1 were played on 2026-12-08;
-BDStyler 1.6.0, 2.0, 2.1 and 2.2 write them in the same way, but for the menus with music (last line) and the PGS tracks
+BDStyler 1.6.0 and 2.0 to 2.4 write them in the same way, but for the menus with music (last line) and the PGS tracks
 that come from a video (see the Panasonic):
 
 | What | Result |
@@ -65,9 +65,9 @@ precision), **not tried on a player**. What a player does with that sound (its o
 No player has played a **disc with a look of its own for its subtitles** (since 1.5.0): a **box behind the
 text** (**experimental**: the picture of each subtitle is bigger, and its black is a partial opacity of the
 stream's palette, two things that no player was tried with), the thick outline, a margin of 60 or 120 pixels
-instead of 72, a colour and a size for one track. The pictures of the written streams were **read back by
+instead of 72, a color and a size for one track. The pictures of the written streams were **read back by
 software** (ffmpeg takes each track out of the clip, `bdmvkit.pgs.decode` reads it): the box, the outline,
-the margin, the colours and the sizes are where the project put them, and the plan says that the box is
+the margin, the colors and the sizes are where the project put them, and the plan says that the box is
 experimental; what a player or a television does with them is not known. A **low** margin (60 pixels, 5.6 %
 of the height) may be cut off by a television that overscans (the title safe area, 54 pixels, is what the
 numbers stay inside with the fonts that BDStyler draws with by default; a font of your own may need more
@@ -84,16 +84,16 @@ holds a turned star, with a gradient and a shadow, and an outlined word. Nothing
 **nobody was asked to look at them closely** (line A4 of the checklist was not run), and no player has shown
 a translucent image.
 
-The **pop-up menu of a title** (since 2.2.0) was played on the **Panasonic DP-UB150** on 2026-12-23: the key
-shows it over the movie, over a paused picture too; its buttons change the sound, change and hide the
-subtitles, open the main menu and close the menu; the tracks chosen are kept. **The buttons of the chapters
-did not work** at first: they closed the menu, and the movie stayed where it was. A set-top player leaves the
-commands of a button when the menu closes, which VLC does not do; the buttons have been corrected, and reach
-their chapter on that player (2026-12-25). The **LG BD350** has not been tried with a pop-up menu. It took the first
-track that a PlayList lists, whatever number a command asked for before the movie started; whether it obeys
-the same command during the movie, which is what a button of a pop-up menu runs, is not known: its buttons
-for the sound and the subtitles may have no effect there. The qualification disc made with `--popup`
-([QUALIFICATION.md](../QUALIFICATION.md), checklist S) is there to try it.
+The **pop-up menu of a title** (since 2.4.0, first in the candidate 2.2.0rc1) was played on the **Panasonic
+DP-UB150** on 2026-12-23: the key shows it over the movie, over a paused picture too; its buttons change the
+sound, change and hide the subtitles, open the main menu and close the menu; the tracks chosen are kept. **The
+buttons of the chapters did not work** at first: they closed the menu, and the movie stayed where it was. A
+set-top player leaves the commands of a button when the menu closes, which VLC does not do; the buttons have
+been corrected, and reach their chapter on that player (2026-12-25). The **LG BD350** has not been tried with a
+pop-up menu. It took the first track that a PlayList lists, whatever number a command asked for before the movie
+started; whether it obeys the same command during the movie, which is what a button of a pop-up menu runs, is
+not known: its buttons for the sound and the subtitles may have no effect there. The qualification disc made
+with `--popup` ([QUALIFICATION.md](../QUALIFICATION.md), checklist W) is there to try it.
 
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
@@ -139,11 +139,10 @@ screen scaled to 150 %); the compile and burn windows were tried in the five lan
 points and in German at 11.25 points. The Windows platform of Qt was also tried on one real screen of 1280 ×
 800 points (150 %), 752 of them usable, where the four windows stay inside the screen (to within a pixel).
 **No real small screen was used**: everything else was seen on simulated screens. On the simulated screen of
-911 × 512 points with the text at 11.25 points, the window of a burn or of a check that has ended is still a
-few pixels too high (see the known problems below). The main window also opens no larger than its screen, its
-frame included, at its first start and when the size that it kept was made on a screen of another size; it was
-checked only from a window of 1280 × 750 pixels up ([Known limits](#known-limits-of-210)). The other
-windows were not changed.
+911 × 512 points, the result of a burn or of a check of a disc that has ended can cover most of the log (see the
+known problems below). The main window also opens no larger than its screen, its frame included, at its first
+start and when the size that it kept was made on a screen of another size; it was checked only from a window of
+1280 × 750 pixels up ([Known limits](#known-limits-of-210)). The other windows were not changed.
 
 ## What BDStyler does not do
 
@@ -168,7 +167,7 @@ windows were not changed.
   was tried above 23.976 played its discs only in part, without the checklist; a **change of speed** (a 25 fps video slowed to 23.976, about 4 % longer, its sound with it),
   which would have to move every chapter, subtitle and duration of the title with it; and the interpolation
   of pictures (`minterpolate`), which took 12 times the length of the video to compute in a measurement and
-  leaves visible artefacts. A disc at 25 and a disc at 29.97 frames per second (1080i with whole pictures) were
+  leaves visible artifacts. A disc at 25 and a disc at 29.97 frames per second (1080i with whole pictures) were
   **played in part on one player** (a Panasonic DP-UB150, 2026-12-11: each disc started and its movie played
   with its subtitles, with no delay; the checklist has not been run). The dropping of a picture in two and the
   real fields built from a video at twice the rate were **not tried on a player**: the qualification disc has a
@@ -233,7 +232,7 @@ windows were not changed.
   floating point samples, or 7.1 at 24 bits. Those tracks are converted to AC-3 and the track says why.
   See [Sound](02-video-and-audio.md#what-becomes-of-each-track).
 * **Normalizing the loudness** (since 1.3.0, off by default,
-  [how it works](02-video-and-audio.md#loudness-normalisation)) brings the sound that BDStyler **encodes** to
+  [how it works](02-video-and-audio.md#loudness-normalization)) brings the sound that BDStyler **encodes** to
   -23 LUFS within about 1 LU, and no more than that. It was **verified by software measurement** (`ebur128`,
   about 1 LU of precision, on the clips of discs written for the tests) and **not tried on a player**. Its limits:
   * **One gain for the whole track.** The gain is constant: the loud and the quiet scenes of a film keep their
@@ -277,7 +276,7 @@ windows were not changed.
   of the PGS format on every picture. **Not tried on a player.** What the flag does is **not known**: a player
   may show a forced track while the subtitles are off, or not, and which subtitle track it keeps selected then
   is not something BDStyler chooses (the navigation is unchanged: only the track **At start** is shown for
-  sure). Measured: ffmpeg's PGS decoder honours the flag (`-forced_subs_only`). Found in a binary, not run:
+  sure). Measured: ffmpeg's PGS decoder honors the flag (`-forced_subs_only`). Found in a binary, not run:
   libbluray 1.3.4 prints *forced_on_flag not implemented*. Not run at all: VLC, ffmpeg's `bluray:` protocol and
   any player. A PGS track copied from a video keeps the flags it has
   ([Subtitles](03-subtitles.md#forced-subtitles), [BLURAY_MENUS.md](../BLURAY_MENUS.md)).
@@ -322,22 +321,132 @@ windows were not changed.
 **The menus**
 
 * 1920 × 1080 (1280 × 720 on a 720p disc, an experiment that was played in part on one player at 50 frames a
-  second, the checklist not run: all the menus of a disc have the size of its video format); one page per menu; no time-out.
+  second, the checklist not run: all the menus of a disc have the size of its video format); one page per menu (the
+  pages of a generated chapter menu are menus of their own, see below); no time-out.
 * No video background yet: the background color is used.
-* No real thumbnail on a button yet: a play sign holds its place.
+* **A video thumbnail on a button** (since 2.2.0), **experimental and not tried on a player yet**: a button
+  shows a picture taken from a video, burned in the **background** of the menu while the area of the button is
+  made transparent in its three pictures ([Menus in depth](04-menus-in-depth.md#the-video-thumbnail-of-a-button)).
+  A button of a pop-up menu shows none: there is no background to burn it in, so the play sign is burned in
+  its place, and the checks say so. What is known of it, and what is not:
+  * **No player was tried with it.** How a player shows a button whose area is fully transparent, in its normal,
+    selected and activated states, is not known. The picture is part of the video of the menu and is
+    **compressed** like the rest of the background, so it is less sharp than the frame it was taken from.
+  * **The colors are not exact.** A source that carries no color tags is read by ffmpeg as BT.601 even in HD:
+    measured on flat bars, (200, 50, 50) comes out as (187, 31, 51), up to 19 levels of difference, where the
+    same pixels tagged BT.709 are within 2. Then the background is converted to video by the menu encoder
+    (`bdmvkit`, which this program does not change) with the BT.601 matrix and tagged BT.709, so that a player
+    that follows the tag shows (200, 50, 50) as (212, 62, 47) (grays are exact). The second shift applies to
+    **every** menu background, not only to thumbnails, and the editor, which shows the picture as it is taken,
+    does not show either.
+  * **No tone mapping.** The picture of an HDR video is taken as its decoder gives it and looks washed out. A
+    video with a rotation tag is turned upright by ffmpeg itself (checked on one file with a 90 degree tag);
+    BDStyler does nothing for it.
+  * **A border wider than 4 pixels moves the picture, the sign and the label.** The box of the picture is cut
+    from the content of the button, inside the widest border of its three states, so a button with a border of
+    5 pixels or more in one state has them a little further in, in all of its states (a button that shows no
+    video is unchanged).
+  * **In a new button, the label takes one line, in smaller letters.** It has what is left under the picture,
+    27 pixels in a button 90 pixels high with the default borders: the 40-pixel letters of a new button are
+    drawn at 22. Where the room is less than 1.6 times as high as the letters drawn (with 40-pixel letters and
+    the default borders, in a button less than 187 pixels high), a label shows one line only, its first:
+    shorten it, or widen the button. In a higher room it wraps as in any button, but two lines show whole only
+    in a button about 255 pixels high with Arial and 300 with Segoe UI: lower, they are cut at the top and the
+    bottom, losing accents and the tails of letters and, near 187 pixels with Segoe UI, much of the second
+    line. A font with tall lines, such as Comic Sans MS, can lose a few pixels of a single line. The chapter
+    menus that BDStyler makes shorten long names with “…”.
+  * **The border is drawn over the picture.** The box is a rectangle of whole pixels, and the border of the state
+    is drawn over it: with a large corner radius and a thick border (typically the selected or activated state),
+    the rounded inner corners of the border cover the corners of the picture, as they do in the editor.
+  * **A thumbnail is part of the background**, which a player cannot highlight: only the border, the fill
+    around the box and the label change with the state of the button.
+  * **A refused compilation has already paid for it.** The pictures are taken before the plan of the disc is
+    checked and the menus are drawn, so a compilation that is then refused has already spent the extraction
+    (about a tenth of a second for a picture of a short local file, more for a long file or a network drive);
+    `validate` says what would keep a picture without extracting anything.
+  * A picture that cannot be taken (ffmpeg missing or failing, a file that is gone, a file that does not answer
+    in 30 seconds) leaves the **play sign** and is said in the warnings, with the count of the pictures taken
+    and kept ([the checks](../reference/checks.md#menus-and-buttons)); it never stops the compilation.
+  * The page of buttons itself stays small: about 0.15 MB of interactive data for a page of twelve buttons,
+    borders and labels included, with thumbnails or with plain boxes (measured), against 2.3 to 2.5 MB when
+    photographs are put inside the objects of the buttons.
 * No sound on the buttons, no animated buttons.
+* **The shape of a button** ([Menus in depth](04-menus-in-depth.md#the-shape-of-a-button)) is **not tried on a
+  player yet**. A button that is not a rectangle still has the box of a rectangle, which is what the remote
+  control moves between, so two boxes that overlap are still two buttons that overlap, and a long label in a
+  narrow shape runs past its outline onto the menu.
+* **A picture on a button** (since 2.2.0), **not tried on a player yet**: a button shows one picture for its
+  three states or one for each, drawn the same way by the editor, by the disc on a computer and by the Android
+  application. On the disc all the buttons of a page share **one palette of 254 colors** and there is **no
+  dithering**: a flat logo is kept as it is as long as the pictures of the menu have 254 colors or fewer
+  together, and a photograph is cut into bands where its colors are smooth, the more visibly the more
+  pictures the menu holds ([Menus in depth](04-menus-in-depth.md#the-palette-of-the-buttons)). A photograph
+  weighs, in the stream of the menu, about half a byte for each pixel of each state (twelve buttons of
+  620 × 110 pixels, a different photograph for each state: 1.1 MB, against 0.14 MB for plain boxes), more with
+  grain, and it is **read back by software only**: where the packets of such a stream sit in the clip of the
+  menu was looked at on that disc (the last of them comes before the time the menu is shown, by the
+  arrival times that BDStyler writes, and they are crowded into a short moment: about 113 Mbit/s over
+  83 ms, where the stream of a disc is 48 Mbit/s), and **no player was tried with any of it**. A picture
+  that is missing or cannot be read is announced before the disc is written and leaves the plain box
+  ([the checks](../reference/checks.md#menus-and-buttons)).
+* **The qualification disc** made with `--image-buttons` ([QUALIFICATION.md](../QUALIFICATION.md), checklist S)
+  has six buttons that try the pictures on a player: a picture for each state, one picture whose border alone
+  changes, a picture with transparent parts on a plate, a smooth picture of more colors than a palette holds,
+  a picture that is not there and a button with none. The software checks read the pictures back from the clip of
+  the menu. Every row of it says **not tried on a player yet**.
+* **The qualification disc** made with `--thumbnails` ([QUALIFICATION.md](../QUALIFICATION.md), checklist T) has five
+  buttons that try a frame of a video on a player: the four buttons of the chapter menu show the movie at their
+  chapter (a band of the color of the chapter across the movie tells the four apart) and "Bonus" of the main menu shows
+  the bonus. The frame is burned in the background of the menu and the area of the button over it is transparent. The
+  software checks read the menus back from the clips and compare each box with the frame cut straight from the video.
+  Every row of it says **not tried on a player yet**.
+* **A chapter menu made by BDStyler** (since 2.2.0), **not tried on a player yet**: **Generate the chapter menu…**
+  makes the pages of a title, a grid of chapter buttons on each, with **Previous**, **Back** and **Next**
+  ([Menus in depth](04-menus-in-depth.md#chapter-menus-made-from-the-chapters-of-a-title)). What is known of it, and
+  what is not:
+  * **No player was tried with it.** A page is an ordinary menu, so what was seen of the other menus applies to
+    it, and nothing more: the largest page a player was tried with has **12 buttons** (the home menu of disc B on the
+    LG BD350), and the largest disc 17 menus and 98 buttons in all
+    ([On a set-top player](#on-a-set-top-player)). A grid of 5 columns by 4 rows makes pages of up to 23 buttons;
+    the dialog warns above 12 and makes them all the same, with no guarantee.
+  * **BDStyler sets no limit on the number of pages.** A title has as many chapters as it is given (a detection
+    gives 999 at the most) and each page is a menu of its own, so a title of hundreds of chapters in a grid of one
+    button makes hundreds of menus: no such disc was made, and none was tried on a player. The library under it
+    (`bdmvkit`) refuses a menu of more than 9999 buttons, which a page of 23 buttons at the most never comes near.
+    A page is the clip of a menu without music: about 80 KB for a page of two chapter buttons on the
+    qualification disc.
+  * **The music of a menu is not copied** to its pages, and **the first page is not linked**: nothing leads to it
+    until you place a button that goes to that menu.
+  * **A page does not follow the chapters by itself.** **Update the chapter menu** brings it up to date when you ask,
+    and the check `menu.chapters_stale` says when it is needed
+    ([the checks](../reference/checks.md#menus-and-buttons)). The grid cannot be changed by an update: delete the
+    pages and generate them again.
+  * **A page of a title that has lost its video**, or of a title that was deleted, cannot be updated: the command
+    says why, and the pages stay as menus.
+  * **The picture of the video on the buttons** is the experiment of the thumbnails, off to start from, with all their
+    limits above; the phone does not make it.
+  * **The phone** makes the pages with a grid of 3 × 2, **Back** to the main menu and the look of the main menu; it has
+    no screen of options (a choice of the grid is for the computer), and the font that cuts the names is its own,
+    Liberation Sans ([Android in depth](11-android.md)).
+* **The qualification disc** made with `--chapter-menus` ([QUALIFICATION.md](../QUALIFICATION.md), checklist U) has
+  the plain disc with its chapter menu replaced by two pages of two chapter buttons each, the four chapters of its
+  movie named by their times: the buttons that play a chapter, the two arrows between the pages, the button that
+  goes back, and the two places that led to the old menu (the main menu and the end of the bonus) leading to the
+  first page. The software checks play the project as a player would, read the written disc back, and compare it
+  with what the sheet says and not with what the project asks. Every row of it says **not tried on a player yet**.
 * Music is experimental.
 * **Pop-up menus are experimental** ([Menus in depth](04-menus-in-depth.md#pop-up-menus)): one player has
   shown one. A title has one at most, on one page, without a background, a music or a time-out. It does
   not show which track is playing, and it does not follow its title when the tracks or the chapters change.
-  Its buttons may not overlap, and they share 254 colors with all that is drawn around them.
+  Its buttons may not overlap, and they share 254 colors with all that is drawn around them. They show no
+  video thumbnail, and pictures and shapes on them have not been tried on a player.
 * On a remote that has one key for both menus (**TOP MENU / POP-UP MENU**), that key opens the pop-up menu
   during a movie that has one: the main menu is then reached through a button of it. The standard pop-up menu
   has that button; one that you draw needs it.
 * A movie that is **copied in another picture size** than the one of the disc (1440 × 1080) has not been
   tried with a pop-up menu, which has the size of the disc: the checks say that a player may not show it.
 * The graphic effects — outline, shadow, gradient, rotation by any angle, opacity — are for texts, images
-  and shapes: a button has none. A gradient is linear, between two colors; a shadow is one color, blurred;
+  and shape elements: a button has none of them, whatever its shape. A gradient is linear, between two colors; a shadow is one color, blurred;
   an image does not turn, and neither does a text
   ([Menus in depth](04-menus-in-depth.md#the-effects-of-the-elements)).
 
@@ -356,10 +465,10 @@ windows were not changed.
 
 ## Known problems of 1.6.0
 
-BDStyler 2.0, 2.1 and 2.2 make the same discs, but for the effects of the menus and, since 2.2.0, the pop-up
-menus, and their **Compile disc** and **Burn the disc** windows, drawn anew, work as those of 1.6.0: these
-problems are theirs too. The widths and heights in pixels and points below were measured on the windows of
-1.6.0, not measured again on those of 2.0.
+BDStyler 2.0 to 2.4 make the same discs, but for the effects of the menus, the pictures, frames and shapes of
+the buttons and, since 2.4.0, the pop-up menus, and their **Compile disc** and **Burn the disc** windows, drawn
+anew, work as those of 1.6.0: these problems are theirs too. The widths and heights in pixels and points below
+were measured on the windows of 1.6.0, not measured again on those of 2.0.
 
 * **The subtitles of 1.5.0 were tried on no player**: the box behind the text, the converted DVD and DVB
   tracks, the forced flag and the kept ASS styles are **experimental**; whether a player shows a forced track while
@@ -388,11 +497,10 @@ problems are theirs too. The widths and heights in pixels and points below were 
   was not measured). On a screen that leaves it less (a 1366 × 768 screen at 150 % leaves 879 points) the
   window is as wide as the screen and the settings scroll sideways, so that the part of the **Subtitles** group
   that is out of view is reached by scrolling ([Screens](#screens)).
-* **On the smallest screens, with large text, the window of a burn or of a check that has ended can still be a
-  few pixels too high**: on a simulated screen of 911 × 512 points with the text at 11.25 points it is 7 px
-  too high after a burn and 27 px after a check, the log being at the five lines that it keeps at the least
-  (the frame of a real window comes on top), so that its bottom buttons can be partly below the screen. At 9
-  points, and on every other screen that was tried, it holds ([Screens](#screens)).
+* **On the smallest screens, the result of a burn or of a check of a disc can hide most of the log**: the window
+  fits the screen, with its buttons in view, but on a screen of 911 × 512 points (a 1366 × 768 screen scaled to
+  150 %) with its taskbar, only about a line of the log, or less with large text, may stay in view under the
+  message of the result, and with large text the figures of the progress can be cut too ([Screens](#screens)).
 * **A forced copy that makes the first picture of a video an IDR picture was tried on no player.** The
   clip is read back by ffmpeg, by libbluray and by the judges of the diagnosis, and a set-top player is
   stricter than a decoder. Most videos coded in CAVLC, a video flagged as interlaced (coded as fields, in
@@ -405,14 +513,16 @@ problems are theirs too. The widths and heights in pixels and points below were 
   during that title, so that a player may let the viewer skip it, and the simulation starts from the menu
   that is open instead of playing it ([Menus in depth](04-menus-in-depth.md)).
 
-## Known limits of 2.2.0
+## Known limits of 2.4.0
 
 * **Pop-up menus were tried on one player** ([above](#on-a-set-top-player)), and in one software player,
-  VLC. In 2.2.0rc1, their buttons for the chapters only close the menu on that player (corrected after it). A disc made without any
-  is the disc that 2.1.0 makes.
+  VLC. In 2.2.0rc1, their buttons for the chapters only close the menu on that player (corrected since). The
+  two discs of those trials were made before 2.4.0 was put together: no disc that it made has been played.
+* **A button of a pop-up menu shows no video thumbnail**: the play sign is burned in its place, and the
+  checks say so. **Pictures and shapes on its buttons** have not been tried on a player.
 * **Their controls** in the window were checked by automated tests and by pictures taken without a screen; on
   **an Android phone or tablet they have never run** ([Android in depth](11-android.md)).
-* **A project saved by 2.2.0 no longer opens in 2.1 or any earlier version**: the project file is at schema 8
+* **A project saved by 2.4.0 no longer opens in 2.3 or any earlier version**: the project file is at schema 11
   ([Files and settings](06-files-and-settings.md#the-project-file)), whether the project has a pop-up menu or
   not. Keep a copy of the projects that you still want to open in another version. The same goes for the
   [templates](05-templates.md#the-bdtemplate-file) that it saves.
@@ -426,6 +536,8 @@ the five languages of the interface, from a window of 1280 × 750 pixels up to o
 **nobody has reported using it for a whole project on a real screen yet**. What was not checked, or is not
 as it should be:
 
+* **Before 2.1.3** (on the earlier lines, before 2.0.5, 1.6.6, 1.5.7 and 1.4.11), BDStyler cannot use the
+  ffmpeg of most recent Linux systems.
 * **What 2.1.0 adds** — the links of templates, `bdstyler-cli templates` and `new`, `burn --saved-settings` —
   is checked by automated tests, and `new` by one run on Linux with ffmpeg; the boxes of **Save as template**
   have not been seen on a real screen, and no player has played a disc made from a project of `new`.
@@ -441,8 +553,9 @@ as it should be:
 * **The title bar that BDStyler draws on Windows** was not used with the mouse (moving, resizing by the
   edges, the Snap Layouts of Windows 11).
 * **The Windows and Linux applications** were only started by the continuous integration (the
-  window was run from its sources on Windows). BDStyler was reported to work on macOS 13
-  ([Systems](#systems)), without a word on the menu bar at the top of the screen, which was not looked at.
+  window was run from its sources on Windows); those of Linux were also tried in containers.
+  BDStyler was reported to work on macOS 13 ([Systems](#systems)), without a word on the menu bar at the top
+  of the screen, which was not looked at.
 * **In a narrow pane**, the description of a track is cut in the tables of the **Title** tab (point at it
   to read it whole, or widen the pane), and the resolution of a menu, in the **Properties** tab, wraps
   onto two lines.
@@ -460,9 +573,17 @@ as it should be:
   closely ([above](#on-a-set-top-player)), and their controls on **an Android phone or tablet have never
   run** (they are compiled and checked by lint). The texts of the effects in English, German, Spanish and
   Italian were not reviewed by a native speaker.
-* **A project saved by 2.0 (2.0.0rc1 and later) no longer opens in 1.x, nor in the betas of 2.0**: the
-  project file is at schema 7 ([the project file](../reference/project-file.md),
-  [Files and settings](06-files-and-settings.md#the-project-file)).
+* **The release candidate 2.2.0rc1 had a pop-up menu, which releases 2.2.0 to 2.3.0 do not have**: they
+  refuse a project of the candidate that has one. 2.4.0 opens those projects and keeps their menus
+  ([the reference](../reference/project-file.md#the-files-of-220rc1)). Do not stay on the candidate: it
+  receives no fix ([SECURITY](../../SECURITY.md#supported-versions)).
+* **A project saved with the shapes of the buttons (schema 10) no longer opens in the releases without
+  them**, 2.2.1 included: they would drop the shapes when they saved it again.
+* **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 9,
+  and 2.0 and 2.1 (2.0.0rc1 to 2.1.3), which write schema 7, and the release candidate 2.2.0rc1, which writes
+  schema 8, refuse it ([the project file](../reference/project-file.md),
+  [Files and settings](06-files-and-settings.md#the-project-file)). The same goes for a project of 2.0
+  (2.0.0rc1 and later) in 1.x and in the betas of 2.0 (schema 7).
   **A project of 2.0.0b3 is to be opened by 2.0.0rc1 or later**: it says schema 6, which releases 1.5 and
   1.6 know, so they open it, but they know none of its effects and drop them when they save it again. Keep a
   copy of the projects that you still want to open in another version.

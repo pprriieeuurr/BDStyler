@@ -26,7 +26,7 @@ per tornare alla modifica.
 | **Fine** | | salta alla fine del titolo in riproduzione, per vedere che cosa viene dopo |
 | **P** | Pop-up | apre il menu a comparsa del titolo in riproduzione, sopra di esso, o lo chiude |
 
-![La simulazione: il primo titolo, avviato dal menu e fermo al suo secondo capitolo, con i suoi capitoli, le tracce scelte e i tasti del telecomando](../../images/simulation.png)
+![La simulazione: il primo titolo, avviato dal menu e fermo al suo secondo capitolo, con i suoi capitoli, le tracce scelte e i tasti del telecomando](../../images/it/simulation.webp)
 
 ## Che cosa vedi
 

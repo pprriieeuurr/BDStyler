@@ -27,7 +27,7 @@ expect. Each message names the title, the menu or the button concerned. The
 The titles of the **Titles & videos** list of the side panel show some problems as you work: the dot before
 each one is green for a video that meets the Blu-ray rules, amber for one that does not (it will be
 converted) or for a copy that you forced, red for a file without a video track or for a forced copy that the
-disc cannot take (the compilation would stop at it) and grey for one not analyzed yet, and a slot still
+disc cannot take (the compilation would stop at it) and gray for one not analyzed yet, and a slot still
 waiting for its video says **(to choose)**. The tooltip of a title says it in words. And the
 [simulation](../user-guide/en/08-trying-the-disc.md) plays the disc as its commands will: the best way to
 check the navigation and the tracks before compiling.
@@ -123,7 +123,7 @@ the LG BD350 plays or shows whatever the number
 
 ### The pop-up menus
 
-When a movie has a [pop-up menu](04-menus-in-depth.md#pop-up-menus) (experimental, since 2.2.0) and the disc
+When a movie has a [pop-up menu](04-menus-in-depth.md#pop-up-menus) (experimental, since 2.4.0) and the disc
 is compared with its project, the judges look for the menu where a player does, and run its buttons:
 
 * **is it there, and whole?** In every PlayList that plays the movie, the menu must be the IG stream of a

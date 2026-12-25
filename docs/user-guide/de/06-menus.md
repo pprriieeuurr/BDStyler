@@ -10,17 +10,64 @@ außer den Schaltflächen, die [ein eigenes Kapitel](07-buttons.md) haben.
   Menüs, im linken Bereich) fügt ein leeres Menü hinzu.
 * Mit einem Rechtsklick auf ein Menü im linken Bereich können Sie es **Öffnen**, **Umbenennen…** oder
   **Löschen** (**F2** und **Entf** benennen das ausgewählte um oder löschen es).
+* **Duplizieren** (seit 2.3.0), im selben Rechtsklickmenü (oder **Strg+D** direkt nach einem Klick auf das Menü
+  im linken Bereich), legt gleich dahinter eine Kopie des Menüs an, mit einer Nummer hinter dem Namen (**Kapitel
+  (2)**). Die Kopie hat alles, was das Menü hat: Hintergrund, Musik, Hilfslinien, Elemente und Gruppen,
+  Schaltflächen, ihre Navigation und die Standardschaltfläche. Eine Schaltfläche, die zum eigenen Menü führt,
+  führt zur Kopie; die anderen Verknüpfungen bleiben, und nichts führt zur Kopie, solange Sie sie nicht für eine
+  Schaltfläche oder für das [Ende eines Titels](05-videos-and-titles.md#wiedergabe) wählen. Das Hauptmenü bleibt
+  dasselbe, und **Strg+Z** nimmt die Kopie wieder weg. Die [Befehlssuche](04-the-window.md#die-titelleiste)
+  findet den Befehl als **Menü duplizieren**. Die Kopie einer Seite eines Kapitelmenüs ist ein gewöhnliches
+  Menü: **Kapitelmenü aktualisieren** lässt sie unverändert.
 * **Als Hauptmenü festlegen**, im selben Rechtsklickmenü, macht es zum **Hauptmenü**: dem Menü, das die
   Disc beim Start zeigt (außer ein Titel startet die Disc: [Videos und
   Titel](05-videos-and-titles.md#wiedergabe)), das die Taste **Top Menu** der Fernbedienung zurückholt und
   zu dem „Zurück zum Hauptmenü“ führt. Das Hauptmenü hat im linken Bereich einen ★. Eine Disc hat immer
   eines: das erste Menü, außer Sie wählen ein anderes.
+* **Die Reihenfolge der Menüs ändern** (seit 2.3.0): Ziehen Sie das Bild eines Menüs im linken Bereich an eine
+  andere Stelle, oder wählen Sie in seinem Rechtsklickmenü **Nach oben** und **Nach unten** (in der
+  [Befehlssuche](04-the-window.md#die-titelleiste): **Menü nach oben** und **Menü nach unten**). Direkt nach
+  einem Klick auf ein Menü im linken Bereich rücken Sie es mit **Strg+↑** oder **Strg+←** um eine Stelle zum
+  Anfang, mit **Strg+↓** oder **Strg+→** um eine Stelle zum Ende. Sonst ändert sich nichts: Das Hauptmenü bleibt
+  dasselbe, jede Schaltfläche führt wie bisher zum selben Ziel, und **Strg+Z** stellt die alte Reihenfolge
+  wieder her. Auf der Disc kommt das Hauptmenü zuerst, dann die anderen in dieser Reihenfolge.
 
 Eine Disc kann beliebig viele Menüs haben: eines für die Kapitel, eines für die Sprachen, eines für die
 Extras … Schaltflächen führen von einem zum anderen.
 
 Das Menü, das die **Pop-up**-Taste der Fernbedienung über einem Film öffnet, ist keines davon: Es gehört zu
 seinem Titel ([weiter unten](#das-pop-up-menü-eines-titels)).
+
+**Die Seiten eines Kapitelmenüs.** Wenn ein Titel viele Kapitel hat, erstellt **Kapitelmenü erzeugen…** (unter
+den Kapiteln auf der Registerkarte **Titel**, [Videos und Titel](05-videos-and-titles.md#kapitel)) die Seiten
+für Sie, seit 2.2.0: Jede ist ein eigenes Menü mit dem Namen „Seite 1 — *Titel*“, „Seite 2 — *Titel*“ … (die
+Nummer steht vorn, damit der linke Bereich, der einen langen Namen an seinem Ende abschneidet, die Seiten
+trotzdem unterscheidet), mit einer Schaltfläche für jedes Kapitel und darunter
+**Vorherige**, **Zurück** und **Nächste**. Es sind Menüs wie die anderen, und Sie können sie öffnen und nach
+Belieben ändern. Was man über sie wissen sollte (noch auf keinem Player ausprobiert):
+
+* Sie werden nach Ihrem letzten Menü hinzugefügt, im Aussehen des Hauptmenüs: sein Hintergrund, seine
+  Schaltflächen und seine Schrift werden kopiert. **Die Musik eines Menüs wird nicht kopiert**, denn jede
+  Seite ist ein eigener Clip.
+* **Nichts führt zur ersten Seite**: Setzen Sie in dem Menü, in dem Sie sie haben möchten, eine Schaltfläche
+  mit der Aktion **Zu einem Menü wechseln** dorthin ([Schaltflächen](07-buttons.md)).
+* Wenn sich die Kapitel ändern, bringt **Kapitelmenü aktualisieren** die Schaltflächen, die BDStyler
+  erstellt hat, auf den neuen Stand, fügt am Ende Seiten hinzu oder nimmt sie weg und lässt Ihre Änderungen
+  in Ruhe: Dekorationen, Texte, Hintergründe, die Schaltflächen, die Sie erstellt haben, und das Menü, zu
+  dem **Zurück** führt. Eine Schaltfläche, die ein Kapitel des Titels abspielt oder zur Seite davor oder
+  danach führt, gilt als von BDStyler erstellt, auch wenn Sie sie selbst erstellt haben, und eine, deren
+  Beschriftung Sie geändert haben, bekommt wieder den Namen ihres Kapitels. Die Zahl der Spalten und Zeilen
+  lässt sich beim Aktualisieren nicht ändern: Löschen Sie die Seiten und erzeugen Sie sie neu.
+* Wenn Sie eine Seite von Hand löschen, erstellt **Kapitelmenü aktualisieren** sie neu, und die
+  Schaltflächen, die zu ihr führten, werden auf die Seiten gerichtet, die bleiben. Eine Schaltfläche von
+  Ihnen, die zu einer Seite führte, die eine Aktualisierung wegnimmt, zeigt danach auf nichts: Richten Sie
+  sie auf eine andere Seite.
+* Wenn Sie den Titel löschen, bleiben seine Seiten, mit Schaltflächen, die ins Leere führen: Löschen Sie sie
+  wie jedes Menü. Eine Vorlage, die Sie aus einem Projekt machen, behält ihre Seiten: Sobald in jedem
+  Platz ein Video ist, bringen Sie sie mit **Kapitelmenü aktualisieren** auf den neuen Stand.
+* Bilder des Videos auf den Schaltflächen sind ein Experiment (das Fenster **Kapitelmenü erzeugen** hat ein
+  Kästchen dafür); eine Schaltfläche einer Seite ist für die **Farbpalette** wie jede andere und ändert ihre
+  Farben mit denen der anderen Menüs.
 
 ## Die Eigenschaften eines Menüs
 
@@ -73,10 +120,11 @@ Die Musik läuft in einer Schleife, solange das Menü angezeigt wird. Eine kurze
 wiederholt, damit sie mindestens fünf Minuten dauert.
 
 > [!WARNING]
-> **Menümusik ist experimentell.** Auf dem einzigen Player, der sie abgespielt hat, wurde der Bildschirm
+> **Menümusik ist experimentell.** Zwei Player haben sie abgespielt. Auf dem ersten wurde der Bildschirm
 > bei jedem Neustart der Musik ein paar Sekunden schwarz, und die Hervorhebung sprang zur ersten
-> Schaltfläche zurück. Version 1.0 ändert, wie die Disc damit umgeht, aber seitdem hat sie kein Player
-> abgespielt. Probieren Sie sie zuerst auf einer wiederbeschreibbaren Disc aus.
+> Schaltfläche zurück. Version 1.0 hat geändert, wie die Disc damit umgeht: Auf dem zweiten, mit einer
+> Disc der Version 1.0, trat weder das eine noch das andere auf; der erste wurde seitdem nicht noch einmal
+> ausprobiert. Probieren Sie sie zuerst auf einer wiederbeschreibbaren Disc aus.
 
 ## Elemente hinzufügen
 
@@ -95,9 +143,16 @@ des Menüs.
 
 ## Auswählen, verschieben, Größe ändern
 
-* **Klicken** Sie auf ein Element, um es auszuwählen. **Strg**+Klick fügt ein Element der Auswahl hinzu
-  oder entfernt es. Ziehen Sie über einen leeren Teil des Menüs, um alle Elemente in einem Rechteck
-  auszuwählen. **Strg+A** wählt alles aus; **Esc** hebt die Auswahl auf.
+* **Klicken** Sie auf ein Element, um es auszuwählen. **Strg**+Klick oder **Umschalt**+Klick fügt ein
+  Element der Auswahl hinzu oder entfernt es. **Strg+A** wählt alles aus, auch gesperrte Elemente; **Esc**
+  hebt die Auswahl auf.
+* **Ziehen Sie ein Rechteck** von einer leeren Stelle des Menüs aus auf, um alle Elemente auszuwählen, die
+  es berührt; mit gedrückter **Strg**- oder **Umschalt**taste kommen sie zur Auswahl hinzu. Das Rechteck
+  kann auch auf einem [gesperrten](#sichtbar-und-gesperrt) Element beginnen, etwa einem Hintergrundbild
+  oder dem Rahmen mancher Vorlagen, und es erfasst keine gesperrten Elemente: **Entf** löscht sie danach also
+  nicht. Die einzige Ausnahme ist ein gesperrtes Element einer [Gruppe](#gruppieren), die auch nicht
+  gesperrte Elemente hat: Es kommt mit seiner Gruppe, wenn das Rechteck eines von diesen berührt, und auf
+  ihm beginnt kein Rechteck.
 * **Ziehen** Sie ein ausgewähltes Element, um es zu verschieben. Die **Pfeiltasten** verschieben es um
   einen Pixel, **Umschalt**+Pfeiltasten um zehn.
 * **Ziehen Sie einen Griff** (die kleinen Quadrate um die Auswahl), um die Größe zu ändern.
@@ -161,8 +216,9 @@ Wählen Sie zwei oder mehr Elemente aus und drücken Sie **Strg+G** (die Schaltf
 Werkzeugleiste oder per Rechtsklick), um sie zu einer **Gruppe** zu machen. Die Elemente einer Gruppe
 werden wie eines behandelt:
 
-* Ein Klick auf eines von ihnen oder ein Rahmen, den Sie über eines ziehen, wählt die ganze Gruppe aus;
-  **Strg**+Klick auf eines von ihnen fügt die ganze Gruppe der Auswahl hinzu oder nimmt sie heraus;
+* Ein Klick auf eines von ihnen oder ein Auswahlrechteck, das ein nicht gesperrtes berührt, wählt die
+  ganze Gruppe aus, gesperrte Elemente eingeschlossen; **Strg**+Klick (oder **Umschalt**+Klick) auf eines
+  von ihnen fügt die ganze Gruppe der Auswahl hinzu oder nimmt sie heraus;
 * Ziehen oder die Pfeiltasten verschieben die Gruppe als Block;
 * die Befehle der Stapelreihenfolge (**In den Vordergrund** …) verschieben die ganze Gruppe und halten
   ihre Elemente beieinander: In eine Gruppe schiebt sich nie ein anderes Element dazwischen;
@@ -445,7 +501,7 @@ Effekte ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), auf Englis
 Ein Titel kann ein eigenes Menü haben, das sich über dem Film öffnet: sein **Pop-up-Menü**, eine
 experimentelle Funktion.
 
-![Das Pop-up-Menü des Titels „Day 1“ im Editor: eine dunkle Leiste mit einer Zeile für den Ton, einer für die Untertitel und einer für die Kapitel, über der grauen Fläche, die für den Film steht](../../images/popup-menu.png)
+![Das Pop-up-Menü des Titels „Tag 1“ im Editor: eine dunkle Leiste mit einer Zeile für den Ton, einer für die Untertitel und einer für die Kapitel, über der grauen Fläche, die für den Film steht](../../images/de/popup-menu.webp)
 
 Seine Befehle stehen beim Titel, nicht in der Liste der Menüs:
 [Videos und Titel](05-videos-and-titles.md#pop-up-menü) sagt, wie Sie es erstellen, öffnen und entfernen. Ist
@@ -479,7 +535,7 @@ Teil des Menüs), listet jede Farbe, die die Menüs verwenden, jeweils mit dem, 
 Vorschau eines Menüs. Wenn Sie „Palette“ in die [Befehlssuche](04-the-window.md#die-titelleiste) eingeben,
 öffnet sie sich ebenfalls.
 
-![Die Farbpalette einer Serie: die drei Farbvarianten ihrer Vorlage, jede Farbe der Menüs mit dem, was sie färbt, und das Hauptmenü in diesen Farben](../../images/color-palette.png)
+![Die Farbpalette einer Serie: die drei Farbvarianten ihrer Vorlage, jede Farbe der Menüs mit dem, was sie färbt, und das Hauptmenü in diesen Farben](../../images/de/color-palette.webp)
 
 * Klicken Sie auf eine Farbe, um sie zu ändern: Sie ändert sich **überall**, wo sie verwendet wird, in
   jedem Menü, und jedes Element behält seine Deckkraft.

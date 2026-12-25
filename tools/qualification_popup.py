@@ -3,7 +3,7 @@
 ``tools/make_qualification_disc.py`` builds a disc whose menus are pages of their own: the movie
 stops when one is shown. With ``--popup`` the movie also has a **pop-up menu**, which the Pop-up key
 of the remote shows over the picture while the movie plays on: a bar with a button for each sound
-track, each subtitle track, "none", each chapter, the main menu and "close" (since 2.2.0,
+track, each subtitle track, "none", each chapter, the main menu and "close" (since 2.4.0,
 experimental, **tried on one player**). It is the menu that BDStyler makes of any title, not
 one drawn for the test, and **the bonus has none** (``bdstyler.core.qualification_popup`` says why).
 
@@ -15,7 +15,7 @@ for the movie, and as many clips that hold nothing but the menu, after those of 
 The software judges are the independent ones of ``bdstyler.diagnostics``, which read the sub-path,
 the clip, the pictures and what each button runs in each of these PlayLists: the sheet gathers what
 they say of the menu in one line, which fails on a disc made without the option. The plan must
-announce the menu as experimental and leave nothing out of it. The sheet adds checklist S of
+announce the menu as experimental and leave nothing out of it. The sheet adds checklist W of
 ``docs/QUALIFICATION.md``. The option goes with ``--video-format 720``, whose picture the menu must
 have the size of, and with no other: the disc is one experiment at a time. The project is
 ``bdstyler.core.qualification``'s.
@@ -53,6 +53,9 @@ NOT_WITH = (
     "subtitle_look",
     "bitmap_subtitles",
     "subtitle_formats",
+    "image_buttons",
+    "thumbnails",
+    "chapter_menus",
 )
 #: Words of the checks of the judge that are about a pop-up menu: each has one of these (the
 #: checks that say "menu" without them are about the menus that are pages of the disc).
@@ -164,9 +167,9 @@ def check_judged(judged: Sequence[semantics.Check], read: Mapping[str, Any]) -> 
 def banner() -> list[str]:
     """What the test sheet says before the checks, for a disc made with ``--popup``."""
     return [
-        "> **Pop-up menu over the movie** (`--popup`, since 2.2.0, experimental, tried on one"
+        "> **Pop-up menu over the movie** (`--popup`, since 2.4.0, experimental, tried on one"
         " player): during the movie, the Pop-up key of the remote shows a bar of buttons over"
         " the picture, which plays on — sound, subtitles, chapters, main menu, close. The bonus has"
-        " none: the key must show nothing there — checklist S at the end.",
+        " none: the key must show nothing there — checklist W at the end.",
         "",
     ]

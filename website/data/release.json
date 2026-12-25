@@ -1,0 +1,86 @@
+{
+ "tag_name": "v2.0.1",
+ "draft": false,
+ "prerelease": false,
+ "published_at": "2026-12-22T20:08:14Z",
+ "assets": [
+  {
+   "name": "BDStyler-2.0.1-android-arm64-ffmpeg-sources.tar",
+   "size": 18421760,
+   "digest": "sha256:c633f0b75b75d995c1f714c0137b923b020edf0fbf904a6e92cee12430eb3970",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/BDStyler-2.0.1-android-arm64-ffmpeg-sources.tar"
+  },
+  {
+   "name": "BDStyler-2.0.1-android-arm64.apk",
+   "size": 47128078,
+   "digest": "sha256:eaeeb4a1c9bb42756aafb28b3a3d0c4d473aeab8745fde0281c9a51a5757895f",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/BDStyler-2.0.1-android-arm64.apk"
+  },
+  {
+   "name": "BDStyler-2.0.1-linux-arm64.tar.gz",
+   "size": 90240349,
+   "digest": "sha256:5e553f68d7f3077b7f9752f05f48990d4d735df60f9b900a14c2bdeb4558108b",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/BDStyler-2.0.1-linux-arm64.tar.gz"
+  },
+  {
+   "name": "BDStyler-2.0.1-linux-x64.tar.gz",
+   "size": 92350900,
+   "digest": "sha256:6418b8028d6be0d0b61c33760f72f2edf2e0e78b3673467435adff8c1da48e8b",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/BDStyler-2.0.1-linux-x64.tar.gz"
+  },
+  {
+   "name": "BDStyler-2.0.1-macos-arm64.dmg",
+   "size": 45966744,
+   "digest": "sha256:8e33139fca373b8812152ee4d901b6cf37934c73554d34a6433cc988b42d3f80",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/BDStyler-2.0.1-macos-arm64.dmg"
+  },
+  {
+   "name": "BDStyler-2.0.1-macos-x64.dmg",
+   "size": 49145439,
+   "digest": "sha256:6a4a0d663565bb8937035d2e64dcab523bb215afe612b28100c6648781d8e2fe",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/BDStyler-2.0.1-macos-x64.dmg"
+  },
+  {
+   "name": "BDStyler-2.0.1-windows-arm64-portable.zip",
+   "size": 44021476,
+   "digest": "sha256:b8ad81f8904e42f6168259612227359b1c32c9bfb668731b2338522b232d838d",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/BDStyler-2.0.1-windows-arm64-portable.zip"
+  },
+  {
+   "name": "BDStyler-2.0.1-windows-arm64-setup.exe",
+   "size": 29540910,
+   "digest": "sha256:e45556f509c136378ddd1202759cc6978355aaf17928cb7608dd1a5a7689528f",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/BDStyler-2.0.1-windows-arm64-setup.exe"
+  },
+  {
+   "name": "BDStyler-2.0.1-windows-x64-portable.zip",
+   "size": 57657289,
+   "digest": "sha256:5f50b80aae84081b61329d328df633851f487d446d4150f0096d4a311fe25f3d",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/BDStyler-2.0.1-windows-x64-portable.zip"
+  },
+  {
+   "name": "BDStyler-2.0.1-windows-x64-setup.exe",
+   "size": 39043723,
+   "digest": "sha256:3bec4b3ff468ef6a960c11c5f2a075f3cae98df1d524f0f5e7266de86e827c63",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/BDStyler-2.0.1-windows-x64-setup.exe"
+  },
+  {
+   "name": "bdstyler_2.0.1_amd64.deb",
+   "size": 65723620,
+   "digest": "sha256:a4fd16adc5b9f77aaec5ea64467766a8916e5a64b8bf758a6f8d8fd47ede7f88",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/bdstyler_2.0.1_amd64.deb"
+  },
+  {
+   "name": "bdstyler_2.0.1_arm64.deb",
+   "size": 61729656,
+   "digest": "sha256:4ef945b4171b3ced9bf8e708882709a7d6be37866e3bbd2d59c5a8310b613506",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/bdstyler_2.0.1_arm64.deb"
+  },
+  {
+   "name": "SHA256SUMS.txt",
+   "size": 1207,
+   "digest": "sha256:7248353337093b799fb967606195573e18ce4f7ee42fc14bfad2a57af1a192a4",
+   "browser_download_url": "https://github.com/pprriieeuurr/BDStyler/releases/download/v2.0.1/SHA256SUMS.txt"
+  }
+ ]
+}

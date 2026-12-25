@@ -1,6 +1,6 @@
 # 4. La finestra
 
-![La finestra di BDStyler: in alto la barra del titolo e la barra degli strumenti, a sinistra i menu, i titoli e i livelli, al centro un menu in modifica e a destra le proprietà del pulsante selezionato](../../images/main-window.png)
+![La finestra di BDStyler: in alto la barra del titolo e la barra degli strumenti, a sinistra i menu, i titoli e i livelli, al centro un menu in modifica e a destra le proprietà del pulsante selezionato](../../images/it/main-window.webp)
 
 BDStyler ha una sola finestra, la stessa su Windows, Linux e macOS (una novità della versione 2.0, che
 sostituisce le due interfacce della versione 1). Dall'alto in basso e da sinistra a destra, la finestra
@@ -58,8 +58,9 @@ spazio a una.
 
 * **Menu**: ogni menu in una piccola immagine numerata, il menu principale con una ★ nell'angolo della sua immagine. Fai
   clic su uno per aprirlo nell'editor; il pulsante **+**, o la miniatura tratteggiata **Nuovo menu**, ne
-  aggiunge uno. Fai clic destro su un menu per aprirlo, rinominarlo o eliminarlo, o per impostarlo come
-  menu principale.
+  aggiunge uno. Trascinane uno in un altro punto per [cambiare l'ordine dei menu](06-menus.md#gestire-i-menu).
+  Fai clic destro su un menu per aprirlo, rinominarlo, duplicarlo, spostarlo o eliminarlo, o per
+  impostarlo come menu principale.
 * **Titoli & video**: una riga per titolo, con un pallino colorato (spiegato in
   [Video e titoli](05-videos-and-titles.md#lanalisi-di-un-video)), qualche parola quando il suo video è da
   convertire, in copia forzata o inutilizzabile, la sua durata e il suo numero di capitoli; il titolo che
@@ -81,11 +82,11 @@ dei titoli**) o solo i livelli (**Riquadro dei livelli**).
 Il menu viene mostrato alla dimensione di un menu Blu-ray, 1920 × 1080 pixel (1280 × 720 su un disco 720p,
 un formato sperimentale), ridotto o ingrandito per
 stare nella finestra: lo zoom cambia la vista, mai il menu. Fai clic su un elemento per selezionarlo;
-**Ctrl**+clic ne seleziona più di uno; trascina su una parte vuota del menu per selezionare tutto ciò che
-sta dentro un rettangolo. Un clic destro apre i comandi che si applicano a ciò che c'è sotto il mouse.
-[I menu](06-menus.md) spiegano tutto ciò che puoi fare qui. Puoi anche trascinare dei file dal tuo gestore
-di file nella finestra: i video diventano titoli, e un'immagine rilasciata sul menu diventa un'immagine del
-menu.
+**Ctrl**+clic o **Maiusc**+clic ne seleziona più di uno; trascina da una parte vuota del menu, o da un
+elemento bloccato, per selezionare gli elementi di un rettangolo. Un clic destro apre i comandi che si
+applicano a ciò che c'è sotto il mouse. [I menu](06-menus.md) spiegano tutto ciò che puoi fare qui. Puoi anche
+trascinare dei file dal tuo gestore di file nella finestra: i video diventano titoli, e un'immagine rilasciata
+sul menu diventa un'immagine del menu.
 
 ## Il riquadro Proprietà
 

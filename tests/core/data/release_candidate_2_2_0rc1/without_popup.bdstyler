@@ -1,0 +1,268 @@
+{
+  "format": "bdstyler-project",
+  "schema_version": 8,
+  "app_version": "2.2.0rc1",
+  "saved_in": "C:/Movies/Summer Holiday",
+  "project": {
+    "name": "Disque",
+    "disc": {
+      "volume_label": "BDSTYLER",
+      "frame_rate": {
+        "numerator": 24000,
+        "denominator": 1001
+      },
+      "video_format": "1080",
+      "disc_type": "bd25",
+      "video_quality": "standard",
+      "ac3_bit_rate": "auto",
+      "normalize_loudness": false,
+      "subtitle_size": "normal",
+      "subtitle_color": "white",
+      "subtitle_outline": "normal",
+      "subtitle_margin": "normal",
+      "subtitle_box": false,
+      "subtitle_font": ""
+    },
+    "titles": [
+      {
+        "id": "6d7f9c1d8f094e059467713d3125ee3d",
+        "name": "Film",
+        "source_path": "film.mkv",
+        "media": {
+          "path": "film.mkv",
+          "container": null,
+          "duration_ms": 360000,
+          "size_bytes": null,
+          "video": {
+            "index": 0,
+            "codec": "h264",
+            "profile": null,
+            "level": null,
+            "width": 1920,
+            "height": 1080,
+            "frame_rate": {
+              "numerator": 24000,
+              "denominator": 1001
+            },
+            "average_frame_rate": null,
+            "scan_type": "progressive",
+            "field_order": null,
+            "bit_rate": null,
+            "pixel_format": null,
+            "display_aspect_ratio": null,
+            "duration_ms": null
+          },
+          "audio": [
+            {
+              "index": 1,
+              "codec": "ac3",
+              "channels": 6,
+              "sample_rate": 48000,
+              "bit_rate": 448000,
+              "language": "fre",
+              "title": "",
+              "profile": null,
+              "bit_depth": null,
+              "channel_layout": null
+            },
+            {
+              "index": 2,
+              "codec": "ac3",
+              "channels": 2,
+              "sample_rate": 48000,
+              "bit_rate": 448000,
+              "language": "eng",
+              "title": "",
+              "profile": null,
+              "bit_depth": null,
+              "channel_layout": null
+            }
+          ],
+          "subtitles": [
+            {
+              "index": 100,
+              "codec": "subrip",
+              "language": "fre",
+              "title": "",
+              "forced": false
+            },
+            {
+              "index": 101,
+              "codec": "subrip",
+              "language": "eng",
+              "title": "",
+              "forced": false
+            }
+          ],
+          "chapters": []
+        },
+        "chapters": [
+          {
+            "time_ms": 0,
+            "name": ""
+          },
+          {
+            "time_ms": 60000,
+            "name": ""
+          },
+          {
+            "time_ms": 120000,
+            "name": ""
+          },
+          {
+            "time_ms": 180000,
+            "name": ""
+          },
+          {
+            "time_ms": 240000,
+            "name": ""
+          }
+        ],
+        "audio_tracks": [
+          {
+            "stream_index": 1,
+            "enabled": true,
+            "language": "fre",
+            "label": "AC-3 5.1 · 448 kb/s · 48 kHz · fre",
+            "default": true,
+            "audio_mode": "auto"
+          },
+          {
+            "stream_index": 2,
+            "enabled": true,
+            "language": "eng",
+            "label": "AC-3 stéréo · 448 kb/s · 48 kHz · eng",
+            "default": false,
+            "audio_mode": "auto"
+          }
+        ],
+        "subtitle_tracks": [
+          {
+            "stream_index": 100,
+            "path": null,
+            "enabled": true,
+            "language": "fre",
+            "label": "SRT · fre",
+            "default": false,
+            "color": null,
+            "size": null,
+            "offset_ms": 0,
+            "forced": false,
+            "keep_styles": false
+          },
+          {
+            "stream_index": 101,
+            "path": null,
+            "enabled": true,
+            "language": "eng",
+            "label": "SRT · eng",
+            "default": false,
+            "color": null,
+            "size": null,
+            "offset_ms": 0,
+            "forced": false,
+            "keep_styles": false
+          }
+        ],
+        "encoding": "auto",
+        "copy_unchecked": false,
+        "deinterlace": "auto",
+        "end_action": {
+          "kind": "jump_menu",
+          "title_id": null,
+          "menu_id": null,
+          "chapter_number": 1,
+          "stream_number": null
+        },
+        "popup": null
+      }
+    ],
+    "menus": [
+      {
+        "id": "59406cacc29e48d8958597167c1e0de8",
+        "name": "Menu principal",
+        "resolution": "1920x1080",
+        "background": {
+          "kind": "color",
+          "color": "#0B1220FF",
+          "image_path": null,
+          "video_path": null,
+          "fit": "cover"
+        },
+        "music": null,
+        "elements": [
+          {
+            "kind": "button",
+            "id": "4dcc0beb73384ef6ab897546c6362eff",
+            "name": "",
+            "rect": {
+              "x": 160,
+              "y": 400,
+              "width": 480,
+              "height": 90
+            },
+            "visible": true,
+            "locked": false,
+            "group_id": null,
+            "label": "Lire",
+            "font": {
+              "family": "Arial",
+              "size": 40,
+              "bold": true,
+              "italic": false
+            },
+            "style": {
+              "normal": {
+                "fill": "#1F2937CC",
+                "border_color": "#4B5563FF",
+                "border_width": 2,
+                "text_color": "#E5E7EBFF"
+              },
+              "selected": {
+                "fill": "#2563EBE6",
+                "border_color": "#FBBF24FF",
+                "border_width": 4,
+                "text_color": "#FFFFFFFF"
+              },
+              "activated": {
+                "fill": "#F59E0BF2",
+                "border_color": "#FFFFFFFF",
+                "border_width": 4,
+                "text_color": "#111827FF"
+              },
+              "corner_radius": 12
+            },
+            "navigation": {
+              "up": null,
+              "down": null,
+              "left": null,
+              "right": null
+            },
+            "actions": [
+              {
+                "kind": "jump_title",
+                "title_id": "6d7f9c1d8f094e059467713d3125ee3d",
+                "menu_id": null,
+                "chapter_number": 1,
+                "stream_number": null
+              }
+            ],
+            "thumbnail_title_id": null,
+            "thumbnail_time_ms": 0
+          }
+        ],
+        "default_button_id": null,
+        "guides": []
+      }
+    ],
+    "top_menu_id": "59406cacc29e48d8958597167c1e0de8",
+    "first_play": {
+      "kind": "jump_menu",
+      "title_id": null,
+      "menu_id": null,
+      "chapter_number": 1,
+      "stream_number": null
+    },
+    "coloring": null
+  }
+}

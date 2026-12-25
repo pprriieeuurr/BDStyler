@@ -21,9 +21,13 @@ BDStyler auf **Dennoch öffnen**, einmal.
 
 Die Videos zeigen **? nicht analysiert** (ein grauer Punkt im linken Bereich), und das Fenster **Disc
 kompilieren** sagt, dass ffmpeg nicht gefunden wird. Installieren Sie ffmpeg, legen Sie dann seinen Ordner
-unter **Datei › Einstellungen** fest und klicken Sie auf **Prüfen**: Beide Zeilen müssen mit ✓ beginnen
-und **mit libx264** sagen. Siehe [ffmpeg installieren](02-installing.md#ffmpeg-installieren). Wählen Sie
-danach jeden Titel aus und klicken Sie auf der Registerkarte **Titel** auf **Erneut analysieren**.
+unter **Datei › Einstellungen** fest und klicken Sie auf **Prüfen**: Beide Zeilen müssen mit ✓ beginnen, und
+in der Zeile von ffmpeg muss **mit libx264** stehen. Siehe [ffmpeg
+installieren](02-installing.md#ffmpeg-installieren). Wählen Sie danach jeden Titel aus und klicken Sie auf
+der Registerkarte **Titel** auf **Erneut analysieren**.
+
+Vor Version 2.1.3 (und in den früheren Versionsreihen vor 2.0.5, 1.6.6, 1.5.7 und 1.4.11) kann BDStyler das ffmpeg der meisten neueren Linux-Systeme nicht verwenden, auch wenn es
+installiert ist (**✗ ffmpeg: fehlgeschlagen**, mit Code 1 oder 127).
 
 ### Die Oberfläche ist in der falschen Sprache
 
@@ -38,12 +42,13 @@ Klicken Sie unten im Fenster auf **Ansicht** und haken Sie **Bereich für Menüs
 
 ### Ein Video ist nicht analysiert
 
-Der Titel zeigt **? nicht analysiert** (ein grauer Punkt): ffprobe konnte die Datei nicht lesen, oder
-ffmpeg wurde nicht gefunden (siehe [oben](#ffmpeg-wird-nicht-gefunden-oder-hat-kein-libx264)). Die
-Statusleiste hat beim Hinzufügen des Videos gesagt, warum. Prüfen Sie, ob sich die Datei in einem
-Videoplayer wie VLC öffnen lässt. Wenn ja, speichern Sie sie mit einem Videokonverter neu (MP4 mit
-H.264-Video ist am sichersten) und wählen Sie dann die umgewandelte Datei mit **Video ersetzen…** (auf der
-Registerkarte **Titel** oder per Rechtsklick auf den Titel). Wenn nein, ist die Datei beschädigt.
+Der Titel zeigt **? nicht analysiert** (ein grauer Punkt): ffprobe konnte die Datei nicht lesen, oder ffmpeg
+wurde nicht gefunden oder startet nicht. Die Statusleiste hat beim Hinzufügen des Videos gesagt, warum. Ist
+keines Ihrer Videos analysiert, liegt es meist an ffmpeg: siehe
+[oben](#ffmpeg-wird-nicht-gefunden-oder-hat-kein-libx264). Sind die anderen analysiert, prüfen Sie, ob sich
+die Datei in einem Videoplayer wie VLC öffnen lässt. Wenn ja, speichern Sie sie mit einem Videokonverter neu
+(MP4 mit H.264-Video ist am sichersten) und wählen Sie dann die umgewandelte Datei mit **Video ersetzen…**
+(auf der Registerkarte **Titel** oder per Rechtsklick auf den Titel). Wenn nein, ist die Datei beschädigt.
 
 ### Ein Video hat keine Videospur
 
@@ -199,7 +204,9 @@ der Probleme gemeldet werden; **Protokollordner öffnen** zeigt das Protokoll.
 
 **Datei › Hilfe** zeigt die Version von BDStyler und fasst zusammen:
 
-* **Online-Dokumentation** (**F1**): die Seite von BDStyler auf GitHub, deren Abschnitt **Documentation** zu
+* **Online-Dokumentation** (**F1**, auf einem Mac **Cmd+?**): dieses Handbuch auf der
+  [Website von BDStyler](https://pprriieeuurr.github.io/BDStyler/de/docs/), mit einem Suchfeld, in der Sprache
+  der Oberfläche. Bis Version 2.1.1 öffnet sich stattdessen die Seite von BDStyler auf GitHub, die auch zu
   diesem Handbuch führt.
 * **Neueste Version online**: die Seite der neuesten Version. Vergleichen Sie sie mit Ihrer Version: Ihr
   Problem ist vielleicht schon behoben.

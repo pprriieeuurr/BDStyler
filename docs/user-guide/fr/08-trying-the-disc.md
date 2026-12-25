@@ -26,7 +26,7 @@ l'édition.
 | **Fin** | | saute à la fin du titre en lecture, pour voir ce qui le suit |
 | **P** | Pop-up | ouvre le menu pop-up du titre en lecture, par-dessus lui, ou le referme |
 
-![La simulation : le premier titre lancé depuis le menu et arrêté à son deuxième chapitre, avec ses chapitres, les pistes choisies et les touches de la télécommande](../../images/simulation.png)
+![La simulation : le premier titre lancé depuis le menu et arrêté à son deuxième chapitre, avec ses chapitres, les pistes choisies et les touches de la télécommande](../../images/fr/simulation.webp)
 
 ## Ce que vous voyez
 

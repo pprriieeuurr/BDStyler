@@ -105,7 +105,7 @@ fun EditorScreen(model: EditorModel, project: ProjectState, busy: Boolean) {
         val kind = if (purpose is Purpose.Relink) purpose.kind else null
         model.purpose = purpose
         when {
-            purpose is Purpose.AddImage || purpose is Purpose.ElementImage ||
+            purpose is Purpose.AddImage || purpose is Purpose.ElementImage || purpose is Purpose.ButtonImage ||
                 purpose is Purpose.BackgroundImage || kind == "image" -> document.launch(arrayOf("image/*"))
             purpose is Purpose.Music || kind == "audio" -> document.launch(arrayOf("audio/*"))
             purpose is Purpose.Subtitle || kind == "subtitle" -> document.launch(arrayOf("*/*"))

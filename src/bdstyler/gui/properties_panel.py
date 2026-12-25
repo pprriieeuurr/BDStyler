@@ -82,6 +82,7 @@ from bdstyler.models.shapes import ROUNDED
 from bdstyler.tasks import ToolError
 
 from . import operations as ops
+from .button_picture_rows import add_shared_rows, add_state_row, fit_options
 from .commands import SetFieldCommand, Target
 from .descriptions import chapter_choices, describe_action, sound_choices, subtitle_choices
 from .design import icons
@@ -95,6 +96,7 @@ from .qt_utils import (
     AUDIO_FILTER,
     IMAGE_FILTER,
     VIDEO_FILTER,
+    BreakableLabel,
     breakable,
     color_swatch_icon,
     from_qcolor,
@@ -1172,7 +1174,19 @@ class PropertiesPanel(QScrollArea):
         self._add_spin(form, tr("Taille"), f"{base}.size", 1, 600)
         self._add_checks(form, ((tr("Gras"), f"{base}.bold"), (tr("Italique"), f"{base}.italic")))
 
-    def _add_path(self, form: QFormLayout, label: str, path: str, file_filter: str) -> QLineEdit:
+    def _add_path(
+        self,
+        form: QFormLayout,
+        label: str,
+        path: str,
+        file_filter: str,
+        *,
+        clearable: bool = False,
+    ) -> QLineEdit:
+        """A row for a file: its path, and the button that opens the file dialog. A field that
+        may hold no file (a picture that a button can do without) has a button that empties it;
+        emptied by hand, it is the same step.
+        """
         host = QWidget()
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
@@ -1195,8 +1209,19 @@ class PropertiesPanel(QScrollArea):
                 edit.setText(chosen)
                 commit()
 
+        def clear() -> None:
+            edit.clear()
+            commit()
+
         edit.editingFinished.connect(commit)
         browse.clicked.connect(lambda _checked=False: choose())
+        if clearable:
+            remove = QToolButton()
+            remove.setText("×")
+            remove.setToolTip(tr("Retirer le fichier"))
+            remove.setProperty("variant", "box")
+            remove.clicked.connect(lambda _checked=False: clear())
+            row.addWidget(remove)
 
         def refresh() -> None:
             if not edit.hasFocus():  # do not overwrite an input in progress
@@ -1514,8 +1539,7 @@ class PropertiesPanel(QScrollArea):
     def _build_menu_music(self) -> None:
         """The music of the menu: a sound file played again and again while the menu is shown."""
         form = self._section(tr("Musique"), "music")
-        name = QLabel()
-        name.setWordWrap(True)
+        name = BreakableLabel()
         host = QWidget()
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
@@ -1803,16 +1827,7 @@ class PropertiesPanel(QScrollArea):
 
     def _add_image_content(self, form: QFormLayout) -> None:
         self._add_path(form, tr("Fichier"), "path", tr(IMAGE_FILTER))
-        self._add_combo(
-            form,
-            tr("Ajustement"),
-            "fit",
-            [
-                (FitMode.CONTAIN, tr("Contenir")),
-                (FitMode.COVER, tr("Remplir (rogner)")),
-                (FitMode.STRETCH, tr("Étirer")),
-            ],
-        )
+        self._add_combo(form, tr("Ajustement"), "fit", fit_options())
 
     def _build_image_style(self) -> None:
         form = self._section(tr("Opacité"), "opacity", "style")
@@ -1884,7 +1899,11 @@ class PropertiesPanel(QScrollArea):
 
     def _build_button(self, button: Button, menu: Menu) -> None:
         self._build_actions(button)
-        self._build_thumbnail(button)
+        # A pop-up menu shows no picture of a video: the section is only there for a button that
+        # has one set already (pasted, or set in the candidate of 2.2.0), to take it away.
+        popup = self._owner() is not None
+        if not popup or button.thumbnail_title_id is not None:
+            self._build_thumbnail(button, popup=popup)
         self._build_button_style()
         self._build_button_navigation(button, menu)
 
@@ -1908,10 +1927,25 @@ class PropertiesPanel(QScrollArea):
             self._add_color(sub, tr("Bordure"), f"{base}.border_color")
             self._add_spin(sub, tr("Épaisseur"), f"{base}.border_width", 0, 50)
             self._add_color(sub, tr("Texte"), f"{base}.text_color")
+            add_state_row(self, sub, state)
             states.addTab(page, tr(_STATE_LABELS[state]))
         look = self._section(tr("Apparence (3 états)"), "appearance", "style")
+        kind = self._add_combo(
+            look,
+            tr("Forme"),
+            "style.shape",
+            [(shape, tr(label)) for shape, label in ops.SHAPE_LABELS.items()],
+        )
+        add_shared_rows(self, look)
         look.addRow(states)
-        self._add_spin(look, tr("Rayon des coins"), "style.corner_radius", 0, 200)
+        radius = self._add_spin(look, tr("Rayon des coins"), "style.corner_radius", 0, 200)
+
+        def follow_shape() -> None:  # only a rectangle and a speech bubble have corners to round
+            radius.setEnabled(self._read("style.shape") in ROUNDED)
+
+        kind.activated.connect(lambda _index: follow_shape())
+        self._refreshers.append(follow_shape)
+        follow_shape()
 
     def _build_button_navigation(self, button: Button, menu: Menu) -> None:
         """The neighbors of the button, for the arrows of the remote control."""
@@ -1950,11 +1984,27 @@ class PropertiesPanel(QScrollArea):
         )
         form.addRow(editor)
 
-    def _build_thumbnail(self, button: Button) -> None:
+    def _build_thumbnail(self, button: Button, *, popup: bool = False) -> None:
+        """The picture of a video on the button. In a pop-up menu (``popup``), which shows none,
+        only the title that was chosen, to set it back to none, and why.
+        """
         assert self._doc is not None
         doc = self._doc
         form = self._section(tr("Vignette vidéo"), "thumbnail")
+        if popup:
+            note = tr(
+                "Un menu pop-up ne montre pas l'image d'une vidéo : le signe de lecture est gravé "
+                "à sa place. Choisissez « (aucune — texte seul) » pour retirer la vignette."
+            )
+        else:
+            note = tr(
+                "Le bouton montre l'image de la vidéo à cet instant ; elle est gravée dans le "
+                "fond du menu à la compilation du disque. Expérimental : jamais essayé sur une "
+                "platine. Une vidéo introuvable ou illisible laisse le signe de lecture à sa place."
+            )
+        self._sections[-1].setToolTip(note)
         title_combo = ValueCombo()
+        title_combo.setToolTip(note)
 
         def fill_titles() -> None:
             options: list[tuple[Any, str]] = [(None, tr("(aucune — texte seul)"))]
@@ -1968,8 +2018,22 @@ class PropertiesPanel(QScrollArea):
         fill_titles()
         self._refreshers.append(fill_titles)
         form.addRow(tr("Titre source"), title_combo)
+
+        def set_title(index: int) -> None:
+            self._push_element(
+                "thumbnail_title_id", title_combo.value_at(index), tr("Vignette"), mergeable=False
+            )
+
+        if popup:
+            title_combo.activated.connect(set_title)
+            said = QLabel(note)  # in sight, not only as a tip: nothing else says it
+            said.setWordWrap(True)
+            said.setProperty("role", "subtle")
+            form.addRow(said)
+            return
         moment = QLineEdit(format_timecode(button.thumbnail_time_ms))
         moment.setPlaceholderText(tr("HH:MM:SS.mmm"))
+        moment.setToolTip(note)
 
         def apply_moment(value: int) -> None:
             self._push_element(
@@ -2024,9 +2088,7 @@ class PropertiesPanel(QScrollArea):
                 dialog.deleteLater()
 
         def choose_title(index: int) -> None:
-            self._push_element(
-                "thumbnail_title_id", title_combo.value_at(index), tr("Vignette"), mergeable=False
-            )
+            set_title(index)
             refresh_choose()  # the panel does not refresh itself for its own change
 
         title_combo.activated.connect(choose_title)

@@ -1,8 +1,7 @@
 # BDStyler documentation
 
 BDStyler makes Blu-ray discs with interactive menus from your videos, on Windows, macOS, Linux and
-Android, and burns them. This documentation describes **BDStyler 2.1**, and the pop-up menu of a title,
-which is new in 2.2.0.
+Android, and burns them. This documentation describes **BDStyler 2.4**.
 
 ## For everyone
 
@@ -17,8 +16,11 @@ player, and assumes nothing. It is written in every language of the application:
 | Español | [Guía del usuario de BDStyler](user-guide/es/README.md) |
 | Italiano | [Guida dell'utente di BDStyler](user-guide/it/README.md) |
 
-In BDStyler, **File** › **Help** › **Online documentation** (**F1**) opens the page of the project, which
-leads here.
+The [web site](https://pprriieeuurr.github.io/BDStyler/docs/) shows the same chapters with a search, next to
+[tutorials](https://pprriieeuurr.github.io/BDStyler/tutorials/) that make a whole disc step by step.
+
+In BDStyler, **File** › **Help** › **Online documentation** (**F1**) opens the documentation on the web site,
+in the language of the interface; up to version 2.1.1, it opens the page of the project, which leads here.
 
 ## For experienced users
 

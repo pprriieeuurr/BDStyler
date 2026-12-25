@@ -73,7 +73,7 @@ después de sustituirlo o de reparar ffmpeg.
 Selecciona un título en el panel izquierdo: la pestaña **Título** del panel Propiedades, a la derecha,
 muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se deshace con **Ctrl+Z**.
 
-![La pestaña Título: el nombre, el archivo y su análisis, si el título inicia el disco y lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/title-panel.png)
+![La pestaña Título: el nombre, el archivo y su análisis, si el título inicia el disco y lo que ocurre al final, los capítulos y las pistas de audio y de subtítulos](../../images/es/title-panel.webp)
 
 ### Nombre, archivo y análisis
 
@@ -257,14 +257,28 @@ Dos capítulos no pueden empezar en el mismo instante, ni después del final del
 dice por qué. Haz que el primer capítulo empiece en `00:00:00.000`, al principio del vídeo, como esperan
 los reproductores.
 
+Bajo la lista, **Generar el menú de capítulos…** (desde la 2.2.0) crea las páginas de un menú con un botón por
+cada capítulo, con botones **Anterior**, **Siguiente** y **Volver** entre las páginas, para que no tengas que
+colocar los botones uno a uno cuando un título tiene muchos capítulos. Pregunta cuántas columnas y filas tiene una
+página (3 por 2 para empezar, como máximo 5 por 4), a qué menú lleva **Volver** y, como experimento, si cada
+botón muestra una imagen del vídeo; las páginas se añaden después de tu último menú, en un solo paso de
+deshacer, con el aspecto de tu menú principal. **Todavía nada lleva a ellas**: añade un botón **Ir a un menú**
+hacia la primera página, en el menú donde la quieras ([Los botones](07-buttons.md)). El botón necesita un vídeo
+con al menos dos capítulos, y un proyecto que tenga un menú. Cuando cambias los capítulos después, el mismo botón
+dice **Actualizar el menú de capítulos**: añade o quita los botones y las páginas que los capítulos necesitan, y
+no toca lo que hayas cambiado en las páginas. Las comprobaciones previas a la compilación avisan cuando las
+páginas están desfasadas, y el mismo comando está en el menú del clic derecho del título, en la búsqueda de
+comandos y, en un Mac, en el menú **Títulos** de la barra de menús. Estas páginas todavía no se han probado en un reproductor
+([Los menús](06-menus.md#gestionar-los-menús) explica qué son y qué hacer con ellas).
+
 #### Colocar los capítulos en la imagen
 
 Encima de la lista, el panel muestra **la imagen del vídeo** en un instante, para que puedas poner un
 capítulo donde empieza una escena en lugar de adivinar su instante.
 
 * Arrastra el control deslizante que hay bajo la imagen, o haz clic en él y usa las teclas: **←** y **→**
-  avanzan o retroceden una imagen, **Mayús + ←** y **Mayús + →** un segundo, **Re Pág** y **Av Pág** diez
-  segundos, **Ctrl + Re Pág** y **Ctrl + Av Pág** un minuto, **Inicio** y **Fin** van a la primera y a la
+  avanzan o retroceden una imagen, **Mayús + ←** y **Mayús + →** un segundo, **RePág** y **AvPág** diez
+  segundos, **Ctrl + RePág** y **Ctrl + AvPág** un minuto, **Inicio** y **Fin** van a la primera y a la
   última imagen. Los botones **−10 s** y **+10 s** a cada lado del control deslizante hacen lo mismo para
   diez segundos, y **−1 s**, **‹**, **›** y **+1 s** debajo de él para un segundo y una imagen.
 * El instante entre los botones es el de la imagen mostrada, con la misma forma que la lista. Siempre es
@@ -463,12 +477,12 @@ pistas:
   su celda y las comprobaciones lo dicen.
 
 Lo que BDStyler solo puede saber una vez medido un sonido (demasiado bajo, o con picos demasiado agudos
-para llegar al nivel, o silencioso e imposible de medir) se dice **durante la compilación**, entre los
-avisos de su registro, no en las comprobaciones previas; un sonido que no se puede medir no recibe ninguna
+para llegar al nivel, o silencioso e imposible de medir) se dice **durante la compilación**, entre las
+advertencias de su registro, no en las comprobaciones previas; un sonido que no se puede medir no recibe ninguna
 ganancia, y una pista AC-3 que la casilla codifica de nuevo sigue codificada de nuevo.
 
 El nivel se verificó con una medición por software, a unos 1 LU, y **todavía no se ha probado en un
-reproductor**. [Detalles](../../advanced-guide/02-video-and-audio.md#loudness-normalisation) (en inglés).
+reproductor**. [Detalles](../../advanced-guide/02-video-and-audio.md#loudness-normalization) (en inglés).
 
 ### Subtítulos
 

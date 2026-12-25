@@ -20,7 +20,8 @@ import itertools
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.page_layout import finish as _finish
+from bdstyler.core.page_layout import grid as _grid
 from bdstyler.core.palette import coloring_of_variants, disc_color_uses
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import tr, tr_noop, trc
@@ -227,27 +228,6 @@ def _button(
         style=copy.deepcopy(style or theme.buttons),
         actions=[action],
     )
-
-
-def _grid(
-    columns: int, rows: int, *, x: int, y: int, width: int, height: int, gap_x: int, gap_y: int
-) -> list[Rect]:
-    """Cells of a grid, row by row."""
-    return [
-        Rect(x + column * (width + gap_x), y + row * (height + gap_y), width, height)
-        for row in range(rows)
-        for column in range(columns)
-    ]
-
-
-def _finish(menu: Menu) -> Menu:
-    """Navigation computed from the layout; the first button is selected on opening."""
-    buttons = menu.buttons()
-    navigation = auto_navigation(buttons)
-    for button in buttons:
-        button.navigation = navigation[button.id]
-    menu.default_button_id = buttons[0].id if buttons else None
-    return menu
 
 
 def _project(titles: list[Title], menus: list[Menu], first_play: Action | None = None) -> Project:

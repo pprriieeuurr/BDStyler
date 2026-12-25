@@ -8,7 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from bdstyler import i18n
 from bdstyler.bdmv import PlanError, compile_project
+from bdstyler.core.chapter_menus import ELLIPSIS, ChapterMenuOptions, chapter_pages
 from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.models import (
     FPS_23_976,
@@ -18,6 +20,7 @@ from bdstyler.models import (
     ActionKind,
     Button,
     Chapter,
+    FontStyle,
     FrameRate,
     ImageElement,
     Issue,
@@ -799,10 +802,12 @@ POPUP_FAULTS: dict[str, tuple[Callable[[Project, Menu], None], str, Severity, st
         Severity.WARNING,
         "a",
     ),
-    "the picture of a title that is gone": (
-        lambda project, menu: setattr(menu.buttons()[0], "thumbnail_title_id", "gone"),
-        "button.thumbnail_title_missing",
-        Severity.ERROR,
+    "the picture of a video": (
+        lambda project, menu: setattr(
+            menu.buttons()[0], "thumbnail_title_id", project.titles[1].id
+        ),
+        "popup.button_thumbnail",
+        Severity.WARNING,
         "a",
     ),
     "a title that is gone": (
@@ -995,3 +1000,433 @@ class TestButtonsTooSmall:
         first, *_ = sample_project.menus[0].buttons()
         first.rect = Rect(100, 100, 100, 6)
         assert "popup.button_small" not in codes(sample_project)
+
+
+class TestTheVideoOfAPopUpButton:
+    """A pop-up menu has no background to show the picture of a video in: its button keeps the play
+    sign, and that is all that is said of the video thumbnail it asks for.
+    """
+
+    CODE = "popup.button_thumbnail"
+
+    def test_what_is_said(self, sample_project: Project) -> None:
+        bonus = sample_project.titles[1]
+        popup_of(sample_project, small("Lire", 0, thumbnail_title_id=bonus.id))
+        (issue,) = found_in_popup(sample_project)
+        assert (issue.severity, issue.code) == (Severity.WARNING, self.CODE)
+        assert (issue.element_id, issue.title_id) == ("Lire", sample_project.titles[0].id)
+        assert issue.message == (
+            "Menu pop-up de « Film » — La vignette de « Lire » n'est pas montrée dans un menu "
+            "pop-up : le signe de lecture sera gravé à sa place."
+        )
+        assert codes(sample_project, Severity.ERROR) == []
+
+    @pytest.mark.parametrize("video", ["a moment past the end", "a title that is gone", "a slot"])
+    def test_whatever_the_title_and_the_moment(self, sample_project: Project, video: str) -> None:
+        """What is checked of the thumbnail of a menu of the disc is not: nothing is taken from
+        the video.
+        """
+        film = sample_project.titles[0]
+        film.media = MediaInfo(path=Path("film.mkv"), duration_ms=60_000)
+        button = small("a", 0, thumbnail_title_id=film.id, thumbnail_time_ms=90_000)
+        if video == "a title that is gone":
+            button.thumbnail_title_id = "gone"
+        elif video == "a slot":
+            film.source_path = None
+        popup_of(sample_project, button)
+        assert [issue.code for issue in found_in_popup(sample_project)] == [self.CODE]
+
+    def test_a_hidden_button_is_not_burned_so_nothing_is_said(
+        self, sample_project: Project
+    ) -> None:
+        popup_of(sample_project, small("a", 0, thumbnail_title_id="gone", visible=False))
+        assert found_in_popup(sample_project) == []
+
+    def test_a_menu_of_the_disc_is_not_told_that(self, sample_project: Project) -> None:
+        popup_of(sample_project, small("a", 0))
+        _button(sample_project).thumbnail_title_id = sample_project.titles[1].id
+        assert self.CODE not in codes(sample_project)
+
+    def test_the_disc_is_made_and_the_plan_carries_the_warning(
+        self, sample_project: Project
+    ) -> None:
+        popup_of(sample_project, small("a", 0, thumbnail_title_id=sample_project.titles[1].id))
+        plan = compile_project(sample_project)
+        assert [w.element_id for w in plan.warnings if w.code == self.CODE] == ["a"]
+
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    def test_the_message_is_translated_with_every_field_filled(
+        self, sample_project: Project, language: None, name: str
+    ) -> None:
+        popup_of(sample_project, small("Lire", 0, thumbnail_title_id=sample_project.titles[1].id))
+        assert i18n.install(name) == name
+        (issue,) = found_in_popup(sample_project)
+        assert "Lire" in issue.message and "signe de lecture" not in issue.message
+        assert "{" not in issue.message and "}" not in issue.message
+
+
+class TestTheInstantOfAThumbnail:
+    """The frame of a button comes from an instant of a title: one past the end of a title whose
+    length is known is told (the disc shows the last picture), and no other case is judged.
+    """
+
+    def button(self, project: Project, title: Title, time_ms: int) -> Button:
+        """The button "Bonus" of the main menu, showing ``title`` at ``time_ms``."""
+        button = project.menus[0].get_button("btn-extras")
+        assert button is not None
+        button.thumbnail_title_id = title.id
+        button.thumbnail_time_ms = time_ms
+        return button
+
+    def lasting(self, project: Project, seconds: int | None) -> Title:
+        """The title "Bonus", analysed as ``seconds`` long (``None``: not analysed)."""
+        title = project.titles[1]
+        title.media = (
+            None
+            if seconds is None
+            else MediaInfo(path=Path("bonus.mp4"), duration_ms=seconds * 1000)
+        )
+        return title
+
+    def beyond(self, project: Project) -> list[Issue]:
+        return [i for i in validate_project(project) if i.code == "button.thumbnail_beyond_end"]
+
+    @pytest.mark.parametrize("time_ms", [60_000, 60_001, 90_000, 36_000_000])
+    def test_an_instant_at_or_past_the_end_is_a_warning(
+        self, sample_project: Project, time_ms: int
+    ) -> None:
+        title = self.lasting(sample_project, 60)
+        button = self.button(sample_project, title, time_ms)
+        (issue,) = self.beyond(sample_project)
+        assert issue.severity is Severity.WARNING
+        assert (issue.menu_id, issue.element_id) == (sample_project.menus[0].id, button.id)
+        assert codes(sample_project, Severity.ERROR) == []
+
+    @pytest.mark.parametrize("time_ms", [0, 1, 30_000, 59_999])
+    def test_an_instant_inside_the_title_is_not(
+        self, sample_project: Project, time_ms: int
+    ) -> None:
+        self.button(sample_project, self.lasting(sample_project, 60), time_ms)
+        assert self.beyond(sample_project) == []
+
+    def test_the_message_names_the_button_the_title_and_both_times(
+        self, sample_project: Project
+    ) -> None:
+        title = self.lasting(sample_project, 60)
+        title.name = "Making-of"
+        self.button(sample_project, title, 90_000)  # the button is labelled "Bonus"
+        (issue,) = self.beyond(sample_project)
+        for text in ("Bonus", "Making-of", "00:01:30.000", "00:01:00.000"):
+            assert text in issue.message
+        assert issue.message.index("Bonus") < issue.message.index("Making-of")
+        assert issue.message.index("00:01:30.000") < issue.message.index("00:01:00.000")
+
+    @pytest.mark.parametrize("name", ["en", "de", "es", "it"])
+    def test_the_message_is_translated_with_every_field_filled(
+        self, sample_project: Project, language: None, name: str
+    ) -> None:
+        self.button(sample_project, self.lasting(sample_project, 60), 90_000)
+        (french,) = self.beyond(sample_project)
+        assert i18n.install(name) == name
+        (issue,) = self.beyond(sample_project)
+        assert issue.message != french.message
+        assert "{" not in issue.message and "}" not in issue.message
+        for text in ("Bonus", "00:01:30.000", "00:01:00.000"):
+            assert text in issue.message
+
+    def test_an_unknown_duration_is_not_judged(self, sample_project: Project) -> None:
+        # None: not analysed yet; 0: the analysis found none (a raw video stream): both mean unknown
+        title = self.lasting(sample_project, None)
+        self.button(sample_project, title, 90_000)
+        assert title.duration_ms is None and self.beyond(sample_project) == []
+        title.media = MediaInfo(path=Path("bonus.h264"), duration_ms=0)
+        assert title.duration_ms == 0 and self.beyond(sample_project) == []
+        title.media = MediaInfo(path=Path("bonus.h264"), duration_ms=1)
+        assert len(self.beyond(sample_project)) == 1
+
+    def test_a_slot_is_never_judged(self, sample_project: Project) -> None:
+        # a title that still waits for its video has no source: whatever is left of an analysis
+        title = self.lasting(sample_project, 60)
+        self.button(sample_project, title, 90_000)
+        title.source_path = None
+        assert self.beyond(sample_project) == []
+        title.media = None
+        assert self.beyond(sample_project) == []
+
+    def test_a_deleted_title_is_still_only_the_error(self, sample_project: Project) -> None:
+        button = self.button(sample_project, self.lasting(sample_project, 60), 90_000)
+        button.thumbnail_title_id = "fantome"
+        found = [(i.severity, i.code) for i in validate_project(sample_project)]
+        assert (Severity.ERROR, "button.thumbnail_title_missing") in found
+        assert "button.thumbnail_beyond_end" not in [code for _, code in found]
+
+    def test_a_hidden_button_is_not_judged(self, sample_project: Project) -> None:
+        # its picture is neither extracted nor burned: there is nothing to be told about it
+        button = self.button(sample_project, self.lasting(sample_project, 60), 90_000)
+        assert len(self.beyond(sample_project)) == 1
+        button.visible = False
+        assert self.beyond(sample_project) == []
+        button.visible = True
+        assert len(self.beyond(sample_project)) == 1
+
+    def test_a_hidden_button_whose_title_is_gone_is_still_the_error(
+        self, sample_project: Project
+    ) -> None:
+        button = self.button(sample_project, self.lasting(sample_project, 60), 90_000)
+        button.thumbnail_title_id, button.visible = "fantome", False
+        found = [(i.severity, i.code) for i in validate_project(sample_project)]
+        assert (Severity.ERROR, "button.thumbnail_title_missing") in found
+
+    @pytest.mark.parametrize("time_ms", [60_000, 90_000])
+    def test_the_message_does_not_say_past_when_the_instant_is_the_end_itself(
+        self, sample_project: Project, language: None, time_ms: int
+    ) -> None:
+        # the instant equal to the duration is the end, not past it: both read "at or after"
+        self.button(sample_project, self.lasting(sample_project, 60), time_ms)
+        (french,) = self.beyond(sample_project)
+        assert "est à la fin du titre" in french.message and "ou après" in french.message
+        assert "dépasse" not in french.message
+        assert i18n.install("en") == "en"
+        (english,) = self.beyond(sample_project)
+        assert "is at or after the end of the title" in english.message
+
+    def test_a_button_without_a_thumbnail_is_not_judged(self, sample_project: Project) -> None:
+        # whatever instant it still holds, and whatever the titles are long
+        for seconds, title in zip((60, 30), sample_project.titles, strict=True):
+            title.media = MediaInfo(path=Path("any.mkv"), duration_ms=seconds * 1000)
+        button = self.button(sample_project, sample_project.titles[1], 90_000)
+        assert len(self.beyond(sample_project)) == 1
+        button.thumbnail_title_id = None
+        assert self.beyond(sample_project) == []
+
+    def test_each_button_is_judged_with_its_own_title_and_instant(
+        self, sample_project: Project
+    ) -> None:
+        film, bonus = sample_project.titles
+        film.media = MediaInfo(path=Path("film.mkv"), duration_ms=3_600_000)
+        bonus.media = MediaInfo(path=Path("bonus.mp4"), duration_ms=60_000)
+        extras, scenes = (
+            sample_project.menus[0].get_button(i) for i in ("btn-extras", "btn-scenes")
+        )
+        play = sample_project.menus[0].get_button("btn-play")
+        assert extras is not None and scenes is not None and play is not None
+        extras.thumbnail_title_id, extras.thumbnail_time_ms = bonus.id, 61_000  # beyond
+        scenes.thumbnail_title_id, scenes.thumbnail_time_ms = film.id, 61_000  # inside
+        play.thumbnail_title_id, play.thumbnail_time_ms = film.id, 3_600_000  # beyond
+        assert sorted(i.element_id or "" for i in self.beyond(sample_project)) == [
+            "btn-extras",
+            "btn-play",
+        ]
+
+    def test_the_disc_is_still_made_and_the_plan_carries_the_warning(
+        self, sample_project: Project
+    ) -> None:
+        button = self.button(sample_project, self.lasting(sample_project, 60), 90_000)
+        plan = compile_project(sample_project)
+        found = [w for w in plan.warnings if w.code == "button.thumbnail_beyond_end"]
+        assert [(w.severity, w.element_id) for w in found] == [(Severity.WARNING, button.id)]
+
+    def test_the_other_error_of_a_thumbnail_is_unchanged(self, sample_project: Project) -> None:
+        mutate_thumbnail(sample_project)
+        (issue,) = [
+            i
+            for i in validate_project(sample_project)
+            if i.code == "button.thumbnail_title_missing"
+        ]
+        assert issue.severity is Severity.ERROR
+        assert (issue.menu_id, issue.element_id) == (sample_project.menus[0].id, "btn-play")
+
+
+class TestChapterPagesAreOutOfDate:
+    """The pages that BDStyler generated for a title no longer list its chapters (issue 16, since
+    2.2.0): a warning on the first page of the set, once, whatever the number of pages.
+    """
+
+    CODE = "menu.chapters_stale"
+
+    @staticmethod
+    def with_pages(chapters: int = 7, options: ChapterMenuOptions | None = None) -> Project:
+        """A project whose film has ``chapters`` chapters, made into pages, a minute apart."""
+        project = Project.new("Pages")
+        film = Title(
+            name="Film",
+            source_path=Path("film.mkv"),
+            chapters=[Chapter(time_ms=60_000 * n) for n in range(chapters)],
+        )
+        project.add_title(film)
+        play = Button(
+            label="Lecture",
+            rect=Rect(160, 400, 400, 90),
+            actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)],
+        )
+        project.menus[0].elements.append(play)
+        project.menus[0].default_button_id = play.id
+        for page in chapter_pages(
+            project, film.id, options, measure=lambda text, font: 10.0 * len(text)
+        ):
+            project.add_menu(page)
+        return project
+
+    def stale(self, project: Project) -> list[Issue]:
+        return [issue for issue in validate_project(project) if issue.code == self.CODE]
+
+    def test_pages_that_match_the_chapters_say_nothing(self) -> None:
+        for chapters in (2, 6, 7, 13):
+            assert self.stale(self.with_pages(chapters)) == []
+
+    def test_a_chapter_that_came_after_the_pages_is_a_warning_on_the_first_page(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters.append(Chapter(time_ms=600_000))
+        (issue,) = self.stale(project)
+        first = project.menus[1]
+        assert issue.severity is Severity.WARNING
+        assert (issue.menu_id, issue.element_id, issue.title_id) == (
+            first.id,
+            None,
+            project.titles[0].id,
+        )
+        assert issue.message == (
+            "Menu « Page 1 — Film » : les chapitres de « Film » ont changé depuis la création du "
+            "menu de chapitres (1 chapitre sans bouton). Mettre à jour le menu de chapitres."
+        )
+
+    def test_it_is_a_warning_the_project_can_still_be_compiled(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters.append(Chapter(time_ms=600_000))
+        assert not [
+            i
+            for i in validate_project(project)
+            if i.severity is Severity.ERROR and i.code == self.CODE
+        ]
+        assert self.CODE in {w.code for w in compile_project(project).warnings}
+
+    def test_one_warning_for_the_set_even_when_every_page_is_stale(self) -> None:
+        project = self.with_pages(13)
+        title = project.titles[0]
+        del title.chapters[3:]
+        pages = [m for m in project.menus if m.chapter_pages]
+        assert len(pages) == 3
+        (issue,) = self.stale(project)
+        assert issue.menu_id == pages[0].id
+        assert "10 boutons pour des chapitres qui n'existent plus" in issue.message
+
+    def test_two_titles_have_each_their_warning(self) -> None:
+        project = self.with_pages(7)
+        other = Title(
+            name="Bonus",
+            source_path=Path("bonus.mkv"),
+            chapters=[Chapter(time_ms=60_000 * n) for n in range(3)],
+        )
+        project.add_title(other)
+        for page in chapter_pages(project, other.id, measure=lambda text, font: 10.0 * len(text)):
+            project.add_menu(page)
+        project.titles[0].chapters.pop()
+        other.chapters.append(Chapter(time_ms=600_000))
+        issues = self.stale(project)
+        assert sorted(i.title_id or "" for i in issues) == sorted([project.titles[0].id, other.id])
+
+    def test_a_renamed_chapter_is_said(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters[2].name = "Le départ"
+        (issue,) = self.stale(project)
+        assert "1 bouton ne porte plus le nom de son chapitre" in issue.message
+
+    def test_a_chapter_named_whose_button_shows_it_whole_or_cut_is_not_out_of_date(self) -> None:
+        project = self.with_pages(7)
+        name = "Une très longue histoire de bouton qui ne tient pas dans sa case"
+        project.titles[0].chapters[1].name = name
+        assert len(self.stale(project)) == 1
+        button = project.menus[1].buttons()[1]
+        button.label = name
+        assert self.stale(project) == []
+        button.label = name[:20].rstrip() + ELLIPSIS  # cut short: what the generator does
+        assert self.stale(project) == []
+        button.label = name[:5] + "x" + ELLIPSIS
+        assert len(self.stale(project)) == 1
+        button.label = ELLIPSIS + name[20:]
+        assert len(self.stale(project)) == 1
+        button.label = name + "!" + ELLIPSIS  # longer than the name is not a cut
+        assert len(self.stale(project)) == 1
+
+    def test_a_name_that_the_user_shortened_by_hand_is_taken_for_a_change(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters[1].name = "Intro"
+        project.menus[1].buttons()[1].label = "Intr"
+        assert len(self.stale(project)) == 1
+
+    def test_the_start_button_is_expected_when_the_first_chapter_comes_after_the_start(
+        self,
+    ) -> None:
+        project = self.with_pages(7)
+        assert self.stale(project) == []
+        project.titles[0].chapters[0].time_ms = 5_000
+        (issue,) = self.stale(project)
+        assert "le bouton « Depuis le début » manque" in issue.message
+
+    def test_a_start_button_that_is_no_longer_needed_is_too_many(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters[0].time_ms = 5_000
+        project.menus[1:] = []
+        for page in chapter_pages(
+            project, project.titles[0].id, measure=lambda t, f: 10.0 * len(t)
+        ):
+            project.add_menu(page)
+        assert self.stale(project) == []
+        project.titles[0].chapters[0].time_ms = 0
+        (issue,) = self.stale(project)
+        assert "un bouton « Depuis le début » est en trop" in issue.message
+
+    def test_several_changes_are_listed_together(self) -> None:
+        project = self.with_pages(7)
+        title = project.titles[0]
+        title.chapters[0].time_ms = 5_000
+        title.chapters[1].name = "Nom"
+        title.chapters.append(Chapter(time_ms=700_000))
+        (issue,) = self.stale(project)
+        assert "le bouton « Depuis le début » manque" in issue.message
+        assert "1 chapitre sans bouton" in issue.message
+        assert "1 bouton ne porte plus le nom de son chapitre" in issue.message
+
+    def test_a_slot_that_waits_for_its_video_is_skipped(self) -> None:
+        project = self.with_pages(7)
+        title = project.titles[0]
+        title.chapters.append(Chapter(time_ms=700_000))
+        title.source_path = None
+        assert self.stale(project) == []
+
+    def test_a_title_that_is_gone_is_left_to_the_other_checks(self) -> None:
+        project = self.with_pages(7)
+        project.titles.clear()
+        assert self.stale(project) == []
+        assert "action.target_missing" in codes(project)
+
+    def test_a_menu_that_is_not_a_chapter_page_is_not_judged(self) -> None:
+        project = self.with_pages(7)
+        project.titles[0].chapters.append(Chapter(time_ms=700_000))
+        for menu in project.menus:
+            menu.chapter_pages = None
+        assert self.stale(project) == []
+
+    def test_an_edit_of_an_unrelated_menu_changes_nothing(self) -> None:
+        project = self.with_pages(7)
+        project.add_menu(Menu(name="Autre"))
+        assert self.stale(project) == []
+
+    def test_a_button_of_the_pages_that_the_user_added_is_not_a_chapter(self) -> None:
+        project = self.with_pages(7)
+        project.menus[1].elements.append(
+            Button(label="Bonus", rect=Rect(160, 960, 300, 60), actions=[])
+        )
+        assert self.stale(project) == []
+
+    def test_the_font_of_the_label_does_not_matter(self) -> None:
+        project = self.with_pages(7)
+        for button in project.menus[1].buttons():
+            button.font = FontStyle(family="Courier", size=20)
+        assert self.stale(project) == []
+
+    def test_the_other_checks_of_the_project_are_unchanged(self) -> None:
+        project = self.with_pages(7)
+        before = codes(project)
+        project.titles[0].chapters.append(Chapter(time_ms=700_000))
+        assert [c for c in codes(project) if c != self.CODE] == before

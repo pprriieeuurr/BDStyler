@@ -28,13 +28,86 @@ La section **Apparence (3 états)** de l'onglet **Style** a un onglet par état,
 * **Bordure** et **Épaisseur** : le cadre autour ;
 * **Texte** : la couleur du libellé.
 
-**Rayon des coins** arrondit les coins, pour les trois états. Pour voir tous les boutons du menu dans un
-état, utilisez **Affichage**, en bas de la fenêtre : **État normal**, **État sélectionné** ou **État
-activé**.
+**Rayon des coins** arrondit les coins d'un rectangle ou d'une bulle de dialogue, pour les trois états
+(voir [La forme d'un bouton](#la-forme-dun-bouton)). Pour voir tous les boutons du menu dans un état,
+utilisez **Affichage**, en bas de la fenêtre : **État normal**, **État sélectionné** ou **État activé**.
 
 > [!TIP]
 > Faites ressortir nettement l'état **Sélectionné** : une autre couleur de fond, ou une bordure épaisse.
 > Sur un téléviseur vu depuis le canapé, un changement discret passe inaperçu.
+
+## La forme d'un bouton
+
+**Forme** (depuis la 2.3.0), en haut de la section **Apparence (3 états)** de l'onglet **Style**, donne à un
+bouton l'une des quinze [formes des décorations](06-menus.md#les-formes) : rectangle (par défaut, comme avant),
+ellipse, triangle, losange, étoile, cœur, flèche, bulle de dialogue et les autres. Un bouton a **une seule forme
+pour ses trois états** : d'un état à l'autre changent les couleurs, la bordure et l'image. Chaque choix est une
+étape pour **Ctrl+Z**.
+
+* Le **fond**, la **bordure** et une [image](#les-images-sur-un-bouton) suivent le contour, et l'image est
+  coupée à ce contour. Une [vignette vidéo](#les-vignettes-vidéo) se place à l'intérieur de la forme, où
+  elle peut être bien plus petite que dans un rectangle, surtout dans une forme étroite comme un triangle ou
+  une croix : agrandissez le bouton pour la voir.
+* Le **libellé** garde la largeur qu'il a dans un rectangle et se place là où la forme laisse le plus de
+  place. Dans une forme qui se resserre, comme un triangle, un losange ou une étoile, un libellé long
+  dépasse du contour, sur le menu : agrandissez le bouton, ou réduisez les lettres.
+* **Rayon des coins** n'arrondit que les coins d'un **rectangle** et d'une **bulle de dialogue** ; il est
+  grisé pour les autres formes.
+* Pour le disque, un bouton reste sa **boîte** entière, le rectangle qui le contient : gardez les boîtes de
+  deux boutons séparées, même quand leurs formes ne se touchent pas.
+* L'application **Android** montre une forme choisie sur l'ordinateur et la conserve, mais ne permet pas
+  d'en choisir une.
+
+Les formes des boutons ne sont **pas encore essayées sur un lecteur**.
+
+## Les images sur un bouton
+
+Au lieu d'une couleur unie, un bouton peut montrer une image : une illustration, une photo,
+une icône. Elle se choisit dans la section **Apparence (3 états)** de l'onglet **Style**, avec les mêmes
+types de fichier qu'une image fixe du menu (PNG, JPEG, BMP, GIF, WebP ou TIFF). Un bouton sans image montre
+sa couleur unie, comme avant.
+
+* **Image des trois états** (au-dessus des onglets des états) : une image pour le bouton, dans ses trois
+  états. **…** choisit le fichier, **×** l'enlève, et le champ accepte aussi un chemin tapé ou collé.
+  Dessous, **Ajustement** dit comment l'image remplit le bouton : **Remplir (rogner)** (le choix par
+  défaut) le couvre et coupe ce qui dépasse, **Contenir** montre toute l'image et laisse le fond autour
+  d'elle, et **Étirer** lui donne la forme du bouton.
+* **Image**, au bas de chaque onglet des états (**Normal**, **Sélectionné**, **Activé**) : une image pour
+  cet état seul, que cet état montre **à la place** de celle des trois états. Laissée vide, l'état montre
+  l'image des trois états, ou aucune s'il n'y en a pas.
+
+Chaque choix, changement ou retrait est une étape pour **Ctrl+Z**. L'image se montre aussitôt dans
+l'éditeur, dans l'état choisi avec **Affichage**, en bas de la fenêtre.
+
+Voici comment elle est dessinée, de l'arrière vers l'avant : la couleur de **Fond** de l'état, l'image, la
+**Bordure**, puis le **libellé**. Donc :
+
+* l'image remplit tout le bouton, bordure comprise, et elle est coupée au contour du bouton (ses coins
+  arrondis, pour un rectangle) ;
+* le **Fond** est la plaque derrière l'image : il se voit là où l'image est transparente, et au travers
+  là où elle est translucide. Pour une image qui doit se suffire, rendez le fond entièrement transparent ;
+* le **libellé** reste par-dessus l'image. Laissez-le vide pour une illustration qui porte son propre
+  texte, ou choisissez une couleur de **Texte** qui se lit sur l'image ;
+* avec une seule image pour les trois états, ce qui distingue les états, c'est ce qui est dessiné par-dessus :
+  un **Fond** translucide, une **Bordure** épaisse d'une couleur nette en **Sélectionné**, la couleur du
+  texte. Ou donnez à l'état **Sélectionné** une image à lui.
+
+> [!WARNING]
+> Une image qui n'est plus là quand le disque est fabriqué (déplacée, supprimée) ou qui ne peut pas être
+> lue laisse la simple boîte dans cet état : le fond, la bordure et le libellé, sans image. La boîte
+> **Compiler le disque** vous en avertit, en nommant le menu, le bouton et le fichier, avant que rien ne soit
+> encodé, et le disque est tout de même fabriqué. Dans l'éditeur, la simple boîte se montre aussitôt.
+
+> [!NOTE]
+> Les boutons d'un menu se partagent **254 couleurs** en tout. Une image faite de quelques aplats les
+> garde ; une photo est réduite aux couleurs qui restent, et peut donc montrer des **bandes** là où elle
+> se fond ; beaucoup de boutons avec beaucoup de photos rendent la réduction plus grossière pour tous.
+> Une image est aussi réduite à la taille du bouton : une très grande photo ne pèse donc pas plus sur le
+> disque qu'une petite. Les images sur les boutons ne sont **pas encore essayées sur un lecteur** :
+> faites d'abord un disque réinscriptible ou un dossier ([Fabriquer le disque](09-making-the-disc.md)), et
+> essayez-le sur votre lecteur.
+
+[Comment l'image est dessinée et écrite sur le disque](../../advanced-guide/04-menus-in-depth.md#the-picture-of-a-button) (en anglais).
 
 ## Ce que fait un bouton : ses actions
 
@@ -89,6 +162,11 @@ différences près :
   une liste, avec leurs noms et leurs instants.
 * **Aller à un menu**, et **Lire un titre** ou **Lire à partir d'un chapitre** quand il s'agit d'un autre
   titre, quittent le film, comme le font les boutons de n'importe quel menu.
+* **Pas d'image d'une vidéo.** Une [vignette vidéo](#les-vignettes-vidéo) est gravée dans le fond d'un menu,
+  et un menu pop-up n'a pas de fond : ses boutons n'ont pas de section **Vignette vidéo**. Un bouton qui a
+  déjà une vignette (copié d'un autre menu, par exemple) montre le signe de lecture, sur le disque aussi, et
+  les vérifications le disent ; choisissez **(aucune — texte seul)** dans **Titre source** pour la retirer.
+  Une [image](#les-images-sur-un-bouton) et une [forme](#la-forme-dun-bouton) y sont comme sur tout bouton.
 
 ## Passer d'un bouton à l'autre : la navigation
 
@@ -112,18 +190,51 @@ n'atteint.
 
 ## Les vignettes vidéo
 
-La section **Vignette vidéo** de l'onglet **Propriétés** peut réserver le haut d'un bouton à une image d'un
-titre (**Titre source**, **Instant**). Aujourd'hui, cette zone montre un signe de lecture, dans l'éditeur et
-sur le disque : prendre l'image dans la vidéo est prévu pour une version ultérieure. Pour une vraie image
-dès maintenant, capturez une image de votre vidéo avec un lecteur vidéo, enregistrez-la en PNG ou en
-JPEG, et ajoutez-la comme **Image** sous le bouton.
+*Expérimental, depuis la 2.2.0 : l'image est gravée dans le menu, et **aucun lecteur ne l'a encore
+montrée**.*
 
-Vous pouvez déjà choisir l'**instant** sur l'image au lieu de le taper : **Choisir sur l'image…**, sous
-l'instant, ouvre l'image du titre source. Parcourez-la comme pour les
-[chapitres](05-videos-and-titles.md#placer-les-chapitres-sur-limage) (curseur, touches, **‹** et **›**),
-ou tapez un instant, puis cliquez sur **Choisir cette image**. Le choix est une étape pour **Ctrl+Z**, et
-l'instant est celui d'une image de la vidéo. Le bouton est grisé, avec la raison dans son infobulle, tant
-que le bouton n'a pas de titre source dont la vidéo a été analysée.
+La section **Vignette vidéo** de l'onglet **Propriétés** réserve le haut d'un bouton à une image d'une
+vidéo : choisissez un **Titre source** et un **Instant**. Le bouton montre alors cette image à la place du
+signe de lecture, dès que BDStyler l'a prise dans la vidéo (un instant, en arrière-plan ; le signe se montre
+entre-temps), dans le menu que vous modifiez et dans les images des menus du volet latéral. Un bouton qui ne
+montre aucune vidéo est dessiné comme avant.
+
+* **Où elle va.** L'image prend les 62 % du haut de l'intérieur du bouton, et le libellé reste dessous.
+  Elle **remplit** sa zone et ce qui dépasse est coupé : un bouton large et bas montre donc une bande de la
+  vidéo, et il faut le rendre plus haut pour en voir plus. Elle suit le contour du bouton (ses coins
+  arrondis, pour un rectangle).
+* **Le libellé** a ce qu'il reste sous l'image. Quand une ligne de ses lettres est plus haute que cela, elles
+  sont dessinées plus petites, aussi grandes que cette place le permet, pour qu'un libellé d'une ligne ne soit
+  pas coupé : les lettres de 40 pixels d'un nouveau bouton, qui fait 90 pixels de haut, sont dessinées à 22. La
+  **Taille** du bouton reste celle que vous avez choisie, et les lettres sont de nouveau dessinées à cette
+  taille quand le bouton est assez haut ou ne montre pas de vidéo. Quand la place sous l'image est inférieure à
+  environ une ligne et demie de ces lettres, comme dans un nouveau bouton, un libellé trop long pour une ligne
+  ne montre que la première : raccourcissez-le, ou élargissez le bouton. Un bouton d'une autre
+  [forme](#la-forme-dun-bouton) a les lettres d'un rectangle de sa taille, et son image leur fait de la place.
+* **L'instant** est celui d'une **image de la vidéo**, comme pour un chapitre : 20 secondes dans une vidéo de
+  23,976 images par seconde, c'est l'image qui se montre à 20,020 s. Après la fin de la vidéo, la dernière
+  image est prise (les vérifications le disent).
+* **Choisir sur l'image…**, sous l'instant, ouvre l'image du titre source. Parcourez-la comme pour les
+  [chapitres](05-videos-and-titles.md#placer-les-chapitres-sur-limage) (curseur, touches, **‹** et **›**),
+  ou tapez un instant, puis cliquez sur **Choisir cette image**. Le choix est une étape pour **Ctrl+Z**. Le
+  bouton est grisé, avec la raison dans son infobulle, tant que le bouton n'a pas de titre source dont la
+  vidéo a été analysée.
+* **Quand elle est prise dans la vidéo.** Pour l'éditeur, dès que le menu est montré ou que le bouton change
+  (quand vous redimensionnez un bouton, BDStyler attend un instant après que vous avez lâché). Pour le disque,
+  quand vous cliquez sur **Compiler** ([Fabriquer le disque](09-making-the-disc.md#compiler)), avant que les
+  menus soient dessinés.
+* **Quand il n'y a pas d'image.** Une vidéo absente, pas encore analysée ou que ffmpeg ne peut pas lire, ou un
+  bouton trop petit pour contenir une image, garde le **signe de lecture**, dans l'éditeur et sur le disque,
+  et les vérifications et le journal disent pourquoi. Un titre qui est un emplacement vide n'a pas d'image
+  non plus.
+* **Sur le disque**, l'image fait partie du **fond** du menu, et la zone du bouton est découpée dans les
+  trois images du bouton pour que le fond apparaisse au travers : l'image est **compressée** avec le menu et
+  ses **couleurs sont légèrement faussées**, davantage avec une vidéo qui ne porte pas d'indications de
+  couleur. L'application **Android** montre le signe dans son éditeur et prend les images quand elle compile.
+  [Les limites](../../advanced-guide/10-compatibility-and-limits.md) sont listées dans le guide avancé (en
+  anglais).
+
+Une image à vous reste possible : ajoutez-la comme **Image** sous le bouton.
 
 ## Les boutons cachés
 

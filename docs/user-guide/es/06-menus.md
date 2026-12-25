@@ -10,17 +10,60 @@ tienen [su propio capítulo](07-buttons.md).
   en el panel izquierdo), añade un menú vacío.
 * Haz clic derecho en un menú del panel izquierdo para **Abrir**, **Renombrar…** o **Eliminar** ese menú
   (**F2** y **Supr** renombran y eliminan el menú seleccionado).
+* **Duplicar** (desde la 2.3.0), en ese mismo menú del clic derecho (o **Ctrl+D** nada más hacer clic en el menú
+  en el panel izquierdo), hace una copia del menú justo después de él, con un número detrás de su nombre
+  (**Capítulos (2)**). La copia tiene todo lo que tiene el menú: fondo, música, guías, elementos y grupos,
+  botones, su navegación y el botón predeterminado. Un botón que lleva a su propio menú lleva a la copia; los
+  demás enlaces no cambian, y nada lleva a la copia hasta que la elijas para un botón o para el [final de un
+  título](05-videos-and-titles.md#reproducción). El menú principal sigue siendo el mismo, y **Ctrl+Z** quita la
+  copia. La [búsqueda de comandos](04-the-window.md#la-barra-de-título) ofrece el comando como **Duplicar el
+  menú**. La copia de una página de un menú de capítulos es un menú corriente: **Actualizar el menú de
+  capítulos** no la toca.
 * **Establecer como menú principal**, en ese mismo menú del clic derecho, lo convierte en el **menú
   principal**: el que el disco muestra al iniciarse (salvo que un título inicie el disco:
   [Vídeos y títulos](05-videos-and-titles.md#reproducción)), el que vuelve a mostrar la tecla **Top
   Menu** del mando y al que lleva «volver al menú principal». El menú principal lleva una ★ en el panel
   izquierdo. Un disco siempre tiene uno: el primer menú, salvo que elijas otro.
+* **Cambiar el orden de los menús** (desde la 2.3.0): arrastra la imagen de un menú a otro sitio en el panel
+  izquierdo, o elige **Subir** y **Bajar** en su menú del clic derecho (**Subir el menú** y **Bajar el menú** en
+  la [búsqueda de comandos](04-the-window.md#la-barra-de-título)). Nada más hacer clic en un menú del panel
+  izquierdo, **Ctrl+↑** o **Ctrl+←** lo acerca un puesto al principio, y **Ctrl+↓** o **Ctrl+→** un puesto al
+  final. Nada más cambia: el menú principal sigue siendo el mismo, cada botón lleva adonde llevaba y **Ctrl+Z**
+  devuelve los menús a su sitio. En el disco, el menú principal va primero y luego los demás en este orden.
 
 Un disco puede tener todos los menús que quieras: uno para los capítulos, otro para los idiomas, otro para
 los extras… Los botones llevan de uno a otro.
 
 El menú que la tecla **Pop-up** del mando abre sobre una película no es uno de estos: pertenece a su título
 ([más abajo](#el-menú-emergente-de-un-título)).
+
+**Las páginas de un menú de capítulos.** Cuando un título tiene muchos capítulos, **Generar el menú de capítulos…**
+(bajo los capítulos, en la pestaña **Título**, [Vídeos y títulos](05-videos-and-titles.md#capítulos)) crea las
+páginas por ti, desde la 2.2.0: cada una es un menú propio, llamado «Página 1 — *Título*», «Página 2 — *Título*»…
+(el número va primero para que el panel izquierdo, que corta un nombre largo por el final, siga distinguiendo las
+páginas), con un botón para cada capítulo y, debajo, **Anterior**, **Volver** y **Siguiente**. Son menús como los
+demás, y puedes abrirlos y cambiarlos como quieras. Lo que conviene saber de ellos (todavía no probados en un
+reproductor):
+
+* Se añaden después de tu último menú, con el aspecto del menú principal: su fondo, sus botones y su fuente,
+  copiados. **La música de un menú no se copia**, porque cada página es un clip propio.
+* **Nada lleva a la primera página**: coloca un botón con la acción **Ir a un menú** hacia ella en el menú donde
+  la quieras ([Los botones](07-buttons.md)).
+* Cuando los capítulos cambian, **Actualizar el menú de capítulos** pone al día los botones que hizo BDStyler,
+  añade o quita páginas al final, y respeta tus cambios: decoraciones, textos, fondos, los botones que hiciste y
+  el menú al que lleva **Volver**. Un botón que reproduce un capítulo del título, o que va a la página anterior o
+  a la siguiente, cuenta como hecho por BDStyler aunque lo hayas hecho tú, y uno cuya etiqueta cambiaste recupera
+  el nombre de su capítulo. El número de columnas y de filas no puede cambiar al actualizar: elimina las páginas
+  y genéralas de nuevo.
+* Si eliminas una página a mano, **Actualizar el menú de capítulos** la rehace, y los botones que llevaban a ella
+  apuntan a las páginas que quedan. Un botón tuyo que llevaba a una página que una actualización quita no apunta
+  después a nada: apúntalo a otra página.
+* Si eliminas el título, sus páginas se quedan, con botones que no llevan a ninguna parte: elimínalas como
+  cualquier menú. Una plantilla que haces a partir de un proyecto conserva sus páginas: cuando haya un vídeo en
+  cada hueco, ponlas al día con **Actualizar el menú de capítulos**.
+* Las imágenes del vídeo en los botones son un experimento (el cuadro de diálogo **Generar** tiene una casilla
+  para ellas); un botón de una página es como cualquier otro para la **Paleta de colores**, que cambia sus colores
+  junto con los de los demás menús.
 
 ## Las propiedades de un menú
 
@@ -70,10 +113,11 @@ La música suena en bucle mientras se muestra el menú. Una música corta se rep
 menos cinco minutos.
 
 > [!WARNING]
-> **La música de los menús es experimental.** En el único reproductor que la ha reproducido, cada vez que
-> la música volvía a empezar la pantalla se ponía negra unos segundos y el resaltado volvía al primer
-> botón. La versión 1.0 cambia la forma en que el disco lo gestiona, pero desde entonces no la ha
-> reproducido ningún reproductor. Pruébala primero en un disco regrabable.
+> **La música de los menús es experimental.** La han reproducido dos reproductores. En el primero, cada vez
+> que la música volvía a empezar la pantalla se ponía negra unos segundos y el resaltado volvía al primer
+> botón. La versión 1.0 cambió la forma en que el disco lo gestiona: en el segundo, con un disco de la
+> versión 1.0, no ocurrió ninguna de las dos cosas; el primero no se ha vuelto a probar. Pruébala primero
+> en un disco regrabable.
 
 ## Añadir elementos
 
@@ -92,9 +136,15 @@ convierte en una imagen del menú.
 
 ## Seleccionar, mover, cambiar el tamaño
 
-* **Haz clic** en un elemento para seleccionarlo. **Ctrl**+clic añade un elemento a la selección, o lo
-  quita. Arrastra sobre una parte vacía del menú para seleccionar todos los elementos de un rectángulo.
-  **Ctrl+A** lo selecciona todo; **Esc** no selecciona nada.
+* **Haz clic** en un elemento para seleccionarlo. **Ctrl**+clic, o **Mayús**+clic, añade un elemento a la
+  selección, o lo quita. **Ctrl+A** lo selecciona todo, elementos bloqueados incluidos; **Esc** no
+  selecciona nada.
+* **Arrastra un rectángulo** desde una parte vacía del menú para seleccionar todos los elementos que
+  toque; con **Ctrl** o **Mayús** pulsada, se añaden a la selección. El rectángulo también puede empezar
+  sobre un elemento [bloqueado](#visible-y-bloqueado), como una imagen de fondo o el marco de algunas
+  plantillas, y no selecciona los elementos bloqueados: **Supr** no los elimina después. La única
+  excepción es un elemento bloqueado de un [grupo](#agrupar) que tiene también elementos sin bloquear: va
+  con su grupo cuando el rectángulo toca uno de ellos, y ningún rectángulo empieza sobre él.
 * **Arrastra** un elemento seleccionado para moverlo. Las **flechas del teclado** lo mueven un píxel,
   **Mayús**+flechas diez.
 * **Arrastra un tirador** (los cuadritos alrededor de la selección) para cambiar su tamaño.
@@ -155,8 +205,9 @@ También puedes arrastrar una fila de la [lista de capas](#capas) al lugar que q
 Selecciona dos elementos o más y pulsa **Ctrl+G** (o el botón **Agrupar** de la barra de herramientas, o
 clic derecho) para hacer de ellos un **grupo**. Los elementos de un grupo se tratan como uno solo:
 
-* un clic en uno de ellos, o un marco dibujado sobre uno de ellos, selecciona todo el grupo; **Ctrl**+clic
-  en uno de ellos añade todo el grupo a la selección, o lo quita de ella;
+* un clic en uno de ellos, o un rectángulo de selección que toque uno no bloqueado, selecciona todo el
+  grupo, elementos bloqueados incluidos; **Ctrl**+clic (o **Mayús**+clic) en uno de ellos añade todo el
+  grupo a la selección, o lo quita de ella;
 * arrastrar o usar las flechas del teclado mueve el grupo como un bloque;
 * los comandos de apilamiento (**Traer al frente**…) mueven todo el grupo y mantienen juntos sus
   elementos: nunca se cuela otro elemento en medio de un grupo;
@@ -421,7 +472,7 @@ tienen efectos así ([Menus in depth](../../advanced-guide/04-menus-in-depth.md)
 Un título puede tener un menú propio que se abre sobre la película: su **menú emergente**, una función
 experimental.
 
-![El menú emergente del título «Day 1» en el editor: una barra oscura con una fila para el sonido, otra para los subtítulos y otra para los capítulos, sobre la pantalla gris que representa la película](../../images/popup-menu.png)
+![El menú emergente del título «Día 1» en el editor: una barra oscura con una fila para el sonido, otra para los subtítulos y otra para los capítulos, sobre la pantalla gris que representa la película](../../images/es/popup-menu.webp)
 
 Sus comandos están en el título, no en la lista de los menús:
 [Vídeos y títulos](05-videos-and-titles.md#menú-emergente) dice cómo crearlo, abrirlo y quitarlo. Una vez
@@ -453,7 +504,7 @@ abierto en el editor, sus textos, imágenes, formas, botones, capas y guías son
 vacía del menú), enumera cada color que usan los menús, cada uno con lo que pinta, y una vista previa de un
 menú. Escribir «paleta» en la [búsqueda de comandos](04-the-window.md#la-barra-de-título) también la abre.
 
-![La paleta de colores de una serie: las tres combinaciones de colores de su plantilla, cada color de los menús con lo que pinta, y el menú principal con esos colores](../../images/color-palette.png)
+![La paleta de colores de una serie: las tres combinaciones de colores de su plantilla, cada color de los menús con lo que pinta, y el menú principal con esos colores](../../images/es/color-palette.webp)
 
 * Haz clic en un color para cambiarlo: cambia **en todas partes** donde se usa, en cada menú, y cada
   elemento conserva su opacidad.

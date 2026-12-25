@@ -1,0 +1,1102 @@
+{
+  "format": "bdstyler-project",
+  "schema_version": 8,
+  "app_version": "2.2.0rc1",
+  "saved_in": "C:/Movies/Summer Holiday",
+  "project": {
+    "name": "Disque",
+    "disc": {
+      "volume_label": "BDSTYLER",
+      "frame_rate": {
+        "numerator": 24000,
+        "denominator": 1001
+      },
+      "video_format": "1080",
+      "disc_type": "bd25",
+      "video_quality": "standard",
+      "ac3_bit_rate": "auto",
+      "normalize_loudness": false,
+      "subtitle_size": "normal",
+      "subtitle_color": "white",
+      "subtitle_outline": "normal",
+      "subtitle_margin": "normal",
+      "subtitle_box": false,
+      "subtitle_font": ""
+    },
+    "titles": [
+      {
+        "id": "af388e1dd78a4454a6c8e72230750d18",
+        "name": "Film",
+        "source_path": "film.mkv",
+        "media": {
+          "path": "film.mkv",
+          "container": null,
+          "duration_ms": 360000,
+          "size_bytes": null,
+          "video": {
+            "index": 0,
+            "codec": "h264",
+            "profile": null,
+            "level": null,
+            "width": 1920,
+            "height": 1080,
+            "frame_rate": {
+              "numerator": 24000,
+              "denominator": 1001
+            },
+            "average_frame_rate": null,
+            "scan_type": "progressive",
+            "field_order": null,
+            "bit_rate": null,
+            "pixel_format": null,
+            "display_aspect_ratio": null,
+            "duration_ms": null
+          },
+          "audio": [
+            {
+              "index": 1,
+              "codec": "ac3",
+              "channels": 6,
+              "sample_rate": 48000,
+              "bit_rate": 448000,
+              "language": "fre",
+              "title": "",
+              "profile": null,
+              "bit_depth": null,
+              "channel_layout": null
+            },
+            {
+              "index": 2,
+              "codec": "ac3",
+              "channels": 2,
+              "sample_rate": 48000,
+              "bit_rate": 448000,
+              "language": "eng",
+              "title": "",
+              "profile": null,
+              "bit_depth": null,
+              "channel_layout": null
+            }
+          ],
+          "subtitles": [
+            {
+              "index": 100,
+              "codec": "subrip",
+              "language": "fre",
+              "title": "",
+              "forced": false
+            },
+            {
+              "index": 101,
+              "codec": "subrip",
+              "language": "eng",
+              "title": "",
+              "forced": false
+            }
+          ],
+          "chapters": []
+        },
+        "chapters": [
+          {
+            "time_ms": 0,
+            "name": ""
+          },
+          {
+            "time_ms": 60000,
+            "name": ""
+          },
+          {
+            "time_ms": 120000,
+            "name": ""
+          },
+          {
+            "time_ms": 180000,
+            "name": ""
+          },
+          {
+            "time_ms": 240000,
+            "name": ""
+          }
+        ],
+        "audio_tracks": [
+          {
+            "stream_index": 1,
+            "enabled": true,
+            "language": "fre",
+            "label": "AC-3 5.1 · 448 kb/s · 48 kHz · fre",
+            "default": true,
+            "audio_mode": "auto"
+          },
+          {
+            "stream_index": 2,
+            "enabled": true,
+            "language": "eng",
+            "label": "AC-3 stéréo · 448 kb/s · 48 kHz · eng",
+            "default": false,
+            "audio_mode": "auto"
+          }
+        ],
+        "subtitle_tracks": [
+          {
+            "stream_index": 100,
+            "path": null,
+            "enabled": true,
+            "language": "fre",
+            "label": "SRT · fre",
+            "default": false,
+            "color": null,
+            "size": null,
+            "offset_ms": 0,
+            "forced": false,
+            "keep_styles": false
+          },
+          {
+            "stream_index": 101,
+            "path": null,
+            "enabled": true,
+            "language": "eng",
+            "label": "SRT · eng",
+            "default": false,
+            "color": null,
+            "size": null,
+            "offset_ms": 0,
+            "forced": false,
+            "keep_styles": false
+          }
+        ],
+        "encoding": "auto",
+        "copy_unchecked": false,
+        "deinterlace": "auto",
+        "end_action": {
+          "kind": "jump_menu",
+          "title_id": null,
+          "menu_id": null,
+          "chapter_number": 1,
+          "stream_number": null
+        },
+        "popup": {
+          "id": "9bcc3536137c407a9a35bfb4045526f6",
+          "name": "Menu pop-up",
+          "resolution": "1920x1080",
+          "background": {
+            "kind": "color",
+            "color": "#0B1220FF",
+            "image_path": null,
+            "video_path": null,
+            "fit": "cover"
+          },
+          "music": null,
+          "elements": [
+            {
+              "kind": "shape",
+              "id": "108fa6e7c7e04af8b6337a516dee11b3",
+              "name": "Décor",
+              "rect": {
+                "x": 96,
+                "y": 688,
+                "width": 1728,
+                "height": 338
+              },
+              "visible": true,
+              "locked": true,
+              "group_id": null,
+              "shape": "rectangle",
+              "fill": "#0B1220D9",
+              "stroke_color": "#00000000",
+              "stroke_width": 0,
+              "corner_radius": 24,
+              "rotation": 0,
+              "gradient": false,
+              "gradient_color": "#1E3A8ACC",
+              "gradient_angle": 90,
+              "shadow": false,
+              "shadow_color": "#00000099",
+              "shadow_dx": 4,
+              "shadow_dy": 4,
+              "shadow_blur": 6
+            },
+            {
+              "kind": "text",
+              "id": "23d90493ffd147dbb2d7f1da6284bc79",
+              "name": "Son",
+              "rect": {
+                "x": 124,
+                "y": 731,
+                "width": 236,
+                "height": 39
+              },
+              "visible": true,
+              "locked": true,
+              "group_id": null,
+              "text": "Son",
+              "font": {
+                "family": "Arial",
+                "size": 28,
+                "bold": false,
+                "italic": false
+              },
+              "color": "#B8C4D6FF",
+              "align": "left",
+              "outline_color": "#000000FF",
+              "outline_width": 0,
+              "shadow": false,
+              "shadow_color": "#00000099",
+              "shadow_dx": 4,
+              "shadow_dy": 4,
+              "shadow_blur": 6
+            },
+            {
+              "kind": "button",
+              "id": "9f042a4b58f54a708612feaae435c685",
+              "name": "",
+              "rect": {
+                "x": 374,
+                "y": 716,
+                "width": 201,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "Français",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "0f5c2a0a84d14bdcb63049e2f4586e3e",
+                "down": "4d7c9f2c09b742fd9f4f8b315ffd8c53",
+                "left": null,
+                "right": "26c0efa0439a491ba9dbf5e0a563d9c5"
+              },
+              "actions": [
+                {
+                  "kind": "set_audio",
+                  "title_id": null,
+                  "menu_id": null,
+                  "chapter_number": 1,
+                  "stream_number": 1
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "button",
+              "id": "26c0efa0439a491ba9dbf5e0a563d9c5",
+              "name": "",
+              "rect": {
+                "x": 589,
+                "y": 716,
+                "width": 182,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "English",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "f4bbec96a6b44888b6a51d548110266a",
+                "down": "25b754f616c847f6bad67459be3d2dda",
+                "left": "9f042a4b58f54a708612feaae435c685",
+                "right": null
+              },
+              "actions": [
+                {
+                  "kind": "set_audio",
+                  "title_id": null,
+                  "menu_id": null,
+                  "chapter_number": 1,
+                  "stream_number": 2
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "text",
+              "id": "0fcf0f7fe9a94339ac6e97902bb7b5fb",
+              "name": "Sous-titres",
+              "rect": {
+                "x": 124,
+                "y": 805,
+                "width": 236,
+                "height": 39
+              },
+              "visible": true,
+              "locked": true,
+              "group_id": null,
+              "text": "Sous-titres",
+              "font": {
+                "family": "Arial",
+                "size": 28,
+                "bold": false,
+                "italic": false
+              },
+              "color": "#B8C4D6FF",
+              "align": "left",
+              "outline_color": "#000000FF",
+              "outline_width": 0,
+              "shadow": false,
+              "shadow_color": "#00000099",
+              "shadow_dx": 4,
+              "shadow_dy": 4,
+              "shadow_blur": 6
+            },
+            {
+              "kind": "button",
+              "id": "4d7c9f2c09b742fd9f4f8b315ffd8c53",
+              "name": "",
+              "rect": {
+                "x": 374,
+                "y": 790,
+                "width": 145,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "Aucun",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "9f042a4b58f54a708612feaae435c685",
+                "down": "351b22321248496aba01b34dbde232c0",
+                "left": null,
+                "right": "25b754f616c847f6bad67459be3d2dda"
+              },
+              "actions": [
+                {
+                  "kind": "set_subtitle",
+                  "title_id": null,
+                  "menu_id": null,
+                  "chapter_number": 1,
+                  "stream_number": null
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "button",
+              "id": "25b754f616c847f6bad67459be3d2dda",
+              "name": "",
+              "rect": {
+                "x": 533,
+                "y": 790,
+                "width": 201,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "Français",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "26c0efa0439a491ba9dbf5e0a563d9c5",
+                "down": "0ba8f461b694466db04b01e5dd9dc86f",
+                "left": "4d7c9f2c09b742fd9f4f8b315ffd8c53",
+                "right": "79fcaa5753b54eee8894cdf5627e403b"
+              },
+              "actions": [
+                {
+                  "kind": "set_subtitle",
+                  "title_id": null,
+                  "menu_id": null,
+                  "chapter_number": 1,
+                  "stream_number": 1
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "button",
+              "id": "79fcaa5753b54eee8894cdf5627e403b",
+              "name": "",
+              "rect": {
+                "x": 748,
+                "y": 790,
+                "width": 182,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "English",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "26c0efa0439a491ba9dbf5e0a563d9c5",
+                "down": "2368074014094a60aa48bead7b94d87c",
+                "left": "25b754f616c847f6bad67459be3d2dda",
+                "right": null
+              },
+              "actions": [
+                {
+                  "kind": "set_subtitle",
+                  "title_id": null,
+                  "menu_id": null,
+                  "chapter_number": 1,
+                  "stream_number": 2
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "text",
+              "id": "b995f0ac1495464a89b94f1ce7e581bf",
+              "name": "Chapitres",
+              "rect": {
+                "x": 124,
+                "y": 879,
+                "width": 236,
+                "height": 39
+              },
+              "visible": true,
+              "locked": true,
+              "group_id": null,
+              "text": "Chapitres",
+              "font": {
+                "family": "Arial",
+                "size": 28,
+                "bold": false,
+                "italic": false
+              },
+              "color": "#B8C4D6FF",
+              "align": "left",
+              "outline_color": "#000000FF",
+              "outline_width": 0,
+              "shadow": false,
+              "shadow_color": "#00000099",
+              "shadow_dx": 4,
+              "shadow_dy": 4,
+              "shadow_blur": 6
+            },
+            {
+              "kind": "button",
+              "id": "351b22321248496aba01b34dbde232c0",
+              "name": "",
+              "rect": {
+                "x": 374,
+                "y": 864,
+                "width": 74,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "1",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "4d7c9f2c09b742fd9f4f8b315ffd8c53",
+                "down": "0f5c2a0a84d14bdcb63049e2f4586e3e",
+                "left": null,
+                "right": "ea78b70bb5e84e9987f72f006613d68d"
+              },
+              "actions": [
+                {
+                  "kind": "play_chapter",
+                  "title_id": "af388e1dd78a4454a6c8e72230750d18",
+                  "menu_id": null,
+                  "chapter_number": 1,
+                  "stream_number": null
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "button",
+              "id": "ea78b70bb5e84e9987f72f006613d68d",
+              "name": "",
+              "rect": {
+                "x": 462,
+                "y": 864,
+                "width": 74,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "2",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "4d7c9f2c09b742fd9f4f8b315ffd8c53",
+                "down": "0f5c2a0a84d14bdcb63049e2f4586e3e",
+                "left": "351b22321248496aba01b34dbde232c0",
+                "right": "9df96ef9d93946c982c8a1a3a99f51c9"
+              },
+              "actions": [
+                {
+                  "kind": "play_chapter",
+                  "title_id": "af388e1dd78a4454a6c8e72230750d18",
+                  "menu_id": null,
+                  "chapter_number": 2,
+                  "stream_number": null
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "button",
+              "id": "9df96ef9d93946c982c8a1a3a99f51c9",
+              "name": "",
+              "rect": {
+                "x": 550,
+                "y": 864,
+                "width": 74,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "3",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "25b754f616c847f6bad67459be3d2dda",
+                "down": "0f5c2a0a84d14bdcb63049e2f4586e3e",
+                "left": "ea78b70bb5e84e9987f72f006613d68d",
+                "right": "0ba8f461b694466db04b01e5dd9dc86f"
+              },
+              "actions": [
+                {
+                  "kind": "play_chapter",
+                  "title_id": "af388e1dd78a4454a6c8e72230750d18",
+                  "menu_id": null,
+                  "chapter_number": 3,
+                  "stream_number": null
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "button",
+              "id": "0ba8f461b694466db04b01e5dd9dc86f",
+              "name": "",
+              "rect": {
+                "x": 638,
+                "y": 864,
+                "width": 74,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "4",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "25b754f616c847f6bad67459be3d2dda",
+                "down": "f4bbec96a6b44888b6a51d548110266a",
+                "left": "9df96ef9d93946c982c8a1a3a99f51c9",
+                "right": "2368074014094a60aa48bead7b94d87c"
+              },
+              "actions": [
+                {
+                  "kind": "play_chapter",
+                  "title_id": "af388e1dd78a4454a6c8e72230750d18",
+                  "menu_id": null,
+                  "chapter_number": 4,
+                  "stream_number": null
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "button",
+              "id": "2368074014094a60aa48bead7b94d87c",
+              "name": "",
+              "rect": {
+                "x": 726,
+                "y": 864,
+                "width": 74,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "5",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "79fcaa5753b54eee8894cdf5627e403b",
+                "down": "f4bbec96a6b44888b6a51d548110266a",
+                "left": "0ba8f461b694466db04b01e5dd9dc86f",
+                "right": null
+              },
+              "actions": [
+                {
+                  "kind": "play_chapter",
+                  "title_id": "af388e1dd78a4454a6c8e72230750d18",
+                  "menu_id": null,
+                  "chapter_number": 5,
+                  "stream_number": null
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "button",
+              "id": "0f5c2a0a84d14bdcb63049e2f4586e3e",
+              "name": "",
+              "rect": {
+                "x": 374,
+                "y": 938,
+                "width": 312,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "Menu principal",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "ea78b70bb5e84e9987f72f006613d68d",
+                "down": "9f042a4b58f54a708612feaae435c685",
+                "left": null,
+                "right": "f4bbec96a6b44888b6a51d548110266a"
+              },
+              "actions": [
+                {
+                  "kind": "jump_menu",
+                  "title_id": null,
+                  "menu_id": null,
+                  "chapter_number": 1,
+                  "stream_number": null
+                }
+              ],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            },
+            {
+              "kind": "button",
+              "id": "f4bbec96a6b44888b6a51d548110266a",
+              "name": "",
+              "rect": {
+                "x": 700,
+                "y": 938,
+                "width": 164,
+                "height": 60
+              },
+              "visible": true,
+              "locked": false,
+              "group_id": null,
+              "label": "Fermer",
+              "font": {
+                "family": "Arial",
+                "size": 30,
+                "bold": false,
+                "italic": false
+              },
+              "style": {
+                "normal": {
+                  "fill": "#FFFFFF1F",
+                  "border_color": "#FFFFFF00",
+                  "border_width": 0,
+                  "text_color": "#FFFFFFFF"
+                },
+                "selected": {
+                  "fill": "#2563EBFF",
+                  "border_color": "#FFFFFFFF",
+                  "border_width": 3,
+                  "text_color": "#FFFFFFFF"
+                },
+                "activated": {
+                  "fill": "#FFFFFFFF",
+                  "border_color": "#2563EBFF",
+                  "border_width": 3,
+                  "text_color": "#0B1220FF"
+                },
+                "corner_radius": 10
+              },
+              "navigation": {
+                "up": "2368074014094a60aa48bead7b94d87c",
+                "down": "26c0efa0439a491ba9dbf5e0a563d9c5",
+                "left": "0f5c2a0a84d14bdcb63049e2f4586e3e",
+                "right": null
+              },
+              "actions": [],
+              "thumbnail_title_id": null,
+              "thumbnail_time_ms": 0
+            }
+          ],
+          "default_button_id": "9f042a4b58f54a708612feaae435c685",
+          "guides": []
+        }
+      }
+    ],
+    "menus": [
+      {
+        "id": "2ac617e1e8114451975bc8a522cb3782",
+        "name": "Menu principal",
+        "resolution": "1920x1080",
+        "background": {
+          "kind": "color",
+          "color": "#0B1220FF",
+          "image_path": null,
+          "video_path": null,
+          "fit": "cover"
+        },
+        "music": null,
+        "elements": [
+          {
+            "kind": "button",
+            "id": "700acde5025f4f1a9004c1cb13d336ac",
+            "name": "",
+            "rect": {
+              "x": 160,
+              "y": 400,
+              "width": 480,
+              "height": 90
+            },
+            "visible": true,
+            "locked": false,
+            "group_id": null,
+            "label": "Lire",
+            "font": {
+              "family": "Arial",
+              "size": 40,
+              "bold": true,
+              "italic": false
+            },
+            "style": {
+              "normal": {
+                "fill": "#1F2937CC",
+                "border_color": "#4B5563FF",
+                "border_width": 2,
+                "text_color": "#E5E7EBFF"
+              },
+              "selected": {
+                "fill": "#2563EBE6",
+                "border_color": "#FBBF24FF",
+                "border_width": 4,
+                "text_color": "#FFFFFFFF"
+              },
+              "activated": {
+                "fill": "#F59E0BF2",
+                "border_color": "#FFFFFFFF",
+                "border_width": 4,
+                "text_color": "#111827FF"
+              },
+              "corner_radius": 12
+            },
+            "navigation": {
+              "up": null,
+              "down": null,
+              "left": null,
+              "right": null
+            },
+            "actions": [
+              {
+                "kind": "jump_title",
+                "title_id": "af388e1dd78a4454a6c8e72230750d18",
+                "menu_id": null,
+                "chapter_number": 1,
+                "stream_number": null
+              }
+            ],
+            "thumbnail_title_id": null,
+            "thumbnail_time_ms": 0
+          }
+        ],
+        "default_button_id": null,
+        "guides": []
+      }
+    ],
+    "top_menu_id": "2ac617e1e8114451975bc8a522cb3782",
+    "first_play": {
+      "kind": "jump_menu",
+      "title_id": null,
+      "menu_id": null,
+      "chapter_number": 1,
+      "stream_number": null
+    },
+    "coloring": null
+  }
+}

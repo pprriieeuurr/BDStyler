@@ -54,7 +54,7 @@ class ProjectDocument(QObject):
     titleAdded = Signal(str)  # title_id
     titleRemoved = Signal(str)
     titleChanged = Signal(str)
-    projectChanged = Signal()  # name, disc settings, main menu, startup
+    projectChanged = Signal()  # name, disc settings, main menu, startup, order of the menus
     # Elements of a menu
     elementAdded = Signal(str, str)  # menu_id, element_id
     elementRemoved = Signal(str, str)
@@ -156,6 +156,15 @@ class ProjectDocument(QObject):
         menu = self.project.remove_menu(menu_id)
         self.menuRemoved.emit(menu_id)
         return menu
+
+    def apply_menu_order(self, order: list[str]) -> None:
+        """Sets the order of the menus (the list of all their identifiers)."""
+        menus = self.project.menus
+        by_id = {menu.id: menu for menu in menus}
+        if set(order) != set(by_id) or len(order) != len(by_id):
+            raise ValueError(tr("L'ordre demandé ne correspond pas aux menus du projet"))
+        menus[:] = [by_id[menu_id] for menu_id in order]  # the same list, the same menus
+        self.projectChanged.emit()
 
     def apply_menu_field(self, menu_id: str, path: str, value: Any) -> None:
         set_by_path(self.require_menu(menu_id), path, value)

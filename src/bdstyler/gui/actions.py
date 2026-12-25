@@ -73,8 +73,11 @@ _ICONS = {
     "act_appearance": "appearance_system",
     "act_new_menu": "menu_new",
     "act_rename_menu": "menu_rename",
+    "act_duplicate_menu": "duplicate",
     "act_delete_menu": "menu_delete",
     "act_set_main": "star",
+    "act_menu_up": "chevron_up",
+    "act_menu_down": "chevron_down",
     "act_add_text": "text",
     "act_add_image": "image",
     "act_add_shape": "shape",
@@ -92,6 +95,7 @@ _ICONS = {
     "act_title_delete": "delete",
     "act_title_start": "play",
     "act_title_popup": "menu",
+    "act_title_chapter_menu": "chapter_menu",
     "act_zoom_in": "zoom_in",
     "act_zoom_out": "zoom_out",
     "act_zoom_fit": "zoom_fit",
@@ -263,8 +267,15 @@ class WindowActions(QMainWindow):
         # Menus
         self.act_new_menu = a(tr("&Nouveau menu"), window.new_menu)
         self.act_rename_menu = a(tr("&Renommer le menu…"), window.rename_menu)
+        # No key of its own: Ctrl+D duplicates the selected elements, and the menu in the list
+        # of the menus only (:class:`~bdstyler.gui.shell.sidebar.Sidebar`).
+        self.act_duplicate_menu = a(tr("&Dupliquer le menu"), window.duplicate_menu)
         self.act_delete_menu = a(tr("&Supprimer le menu"), window.delete_menu)
         self.act_set_main = a(tr("Définir comme menu &principal"), window.set_main_menu)
+        # The menu shown, one place earlier or later in the list. No key of their own either: Ctrl
+        # with an arrow moves a menu in the list of the menus only (as Ctrl+D duplicates it there).
+        self.act_menu_up = a(tr("&Monter le menu"), partial(window.move_menu_by, None, -1))
+        self.act_menu_down = a(tr("Descendre le men&u"), partial(window.move_menu_by, None, 1))
         self.act_add_text = a(
             tr("&Texte"), partial(window.add_element, ElementKind.TEXT), shortcut="T"
         )
@@ -316,6 +327,10 @@ class WindowActions(QMainWindow):
         self.act_title_report = a(tr("&Rapport d'analyse…"), window._report_selected_title)
         self.act_title_rename = a(tr("Re&nommer le titre…"), window._rename_selected_title)
         self.act_title_delete = a(tr("&Supprimer le titre"), window._delete_selected_title)
+        # Its text and its tip are those of ``chapter_menu_entry``, which follow the title shown.
+        self.act_title_chapter_menu = a(
+            tr("Générer le menu de chapitres…"), window._chapter_menu_of_selected_title
+        )
         # Not made by ``a``, which follows ``toggled``: the box shows what the project says, and
         # must not push a command when it is set to it.
         self.act_title_start = QAction(tr("Lire au démarrage du disque"), self)
@@ -394,7 +409,7 @@ class WindowActions(QMainWindow):
             shortcut="F5",
             checkable=True,
             tip=tr(
-                "Flèches : naviguer · Entrée : valider · Origine : Top Menu · Pg préc. / Pg "
+                "Flèches : naviguer · Entrée : valider · Début : Top Menu · Pg préc. / Pg "
                 "suiv. : chapitres · Fin : fin du titre · F5 : revenir à l'édition"
             ),
         )
@@ -625,8 +640,16 @@ class WindowActions(QMainWindow):
 
         menu_menu = bar.addMenu(tr("&Menu"))
         menu_menu.addActions(
-            [self.act_new_menu, self.act_rename_menu, self.act_delete_menu, self.act_set_main]
+            [
+                self.act_new_menu,
+                self.act_rename_menu,
+                self.act_duplicate_menu,
+                self.act_delete_menu,
+                self.act_set_main,
+            ]
         )
+        menu_menu.addSeparator()
+        menu_menu.addActions([self.act_menu_up, self.act_menu_down])
         menu_menu.addSeparator()
         add_menu = menu_menu.addMenu(tr("&Ajouter"))
         add_menu.addActions(
@@ -651,7 +674,9 @@ class WindowActions(QMainWindow):
             ]
         )
         titles_menu.addSeparator()
-        titles_menu.addActions([self.act_title_start, self.act_title_popup])
+        titles_menu.addActions(
+            [self.act_title_chapter_menu, self.act_title_start, self.act_title_popup]
+        )
 
         view_menu = bar.addMenu(tr("&Affichage"))
         view_menu.addActions(

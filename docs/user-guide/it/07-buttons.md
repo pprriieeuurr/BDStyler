@@ -28,13 +28,85 @@ La sezione **Aspetto (3 stati)** della scheda **Stile** ha una scheda per ogni s
 * **Bordo** e **Spessore**: la cornice che lo circonda;
 * **Testo**: il colore dell'etichetta.
 
-**Raggio degli angoli** arrotonda gli angoli, per i tre stati. Per vedere tutti i pulsanti del menu in
-uno stato, usa **Visualizza**, in basso nella finestra: **Stato normale**, **Stato selezionato** o **Stato
-attivato**.
+**Raggio degli angoli** arrotonda gli angoli di un rettangolo o di un fumetto, per i tre stati (vedi
+[La forma di un pulsante](#la-forma-di-un-pulsante)). Per vedere tutti i pulsanti del menu in uno stato, usa
+**Visualizza**, in basso nella finestra: **Stato normale**, **Stato selezionato** o **Stato attivato**.
 
 > [!TIP]
 > Fai in modo che lo stato **Selezionato** si distingua chiaramente: un altro colore di sfondo, o un bordo
 > spesso. Su un televisore visto dal divano, un cambiamento sottile passa inosservato.
+
+## La forma di un pulsante
+
+**Forma** (dalla 2.3.0), in alto nella sezione **Aspetto (3 stati)** della scheda **Stile**, dà a un pulsante
+una delle quindici [forme delle decorazioni](06-menus.md#le-forme): rettangolo (predefinito, come prima),
+ellisse, triangolo, rombo, stella, cuore, freccia, fumetto e le altre. Un pulsante ha **una sola forma per i
+suoi tre stati**: da uno stato all'altro cambiano i colori, il bordo e l'immagine. Ogni scelta è un passo per
+**Ctrl+Z**.
+
+* Lo **sfondo**, il **bordo** e un'[immagine](#le-immagini-su-un-pulsante) seguono il contorno, e l'immagine
+  è tagliata su di esso. Una [miniatura video](#le-miniature-video) sta all'interno della forma, dove può
+  essere molto più piccola che in un rettangolo, soprattutto in una forma stretta come un triangolo o una
+  croce: ingrandisci il pulsante per vederla.
+* L'**etichetta** conserva la larghezza che ha in un rettangolo e si mette dove la forma lascia più spazio.
+  In una forma che si restringe, come un triangolo, un rombo o una stella, un'etichetta lunga sporge dal
+  contorno, sul menu: ingrandisci il pulsante o rimpicciolisci le lettere.
+* **Raggio degli angoli** arrotonda solo gli angoli di un **rettangolo** e di un **fumetto**; è disattivato
+  per le altre forme.
+* Per il disco, un pulsante resta tutto il suo **riquadro**, il rettangolo che lo contiene: tieni separati i
+  riquadri di due pulsanti, anche quando le loro forme non si toccano.
+* L'applicazione **Android** mostra una forma scelta al computer e la conserva, ma non permette di
+  sceglierne una.
+
+Le forme sui pulsanti **non sono ancora state provate su un lettore**.
+
+## Le immagini su un pulsante
+
+Al posto di un colore uniforme, un pulsante può mostrare un'immagine: un'illustrazione, una fotografia,
+un'icona. Si sceglie nella sezione **Aspetto (3 stati)** della scheda **Stile**, con gli stessi tipi di file
+di un'immagine fissa del menu (PNG, JPEG, BMP, GIF, WebP o TIFF). Un pulsante senza immagine mostra il suo
+colore uniforme, come prima.
+
+* **Immagine dei tre stati** (sopra le schede degli stati): un'immagine per il pulsante, nei suoi tre stati.
+  **…** sceglie il file, **×** lo toglie, e il campo accetta anche un percorso digitato o incollato. Sotto,
+  **Adattamento** dice come l'immagine riempie il pulsante: **Riempi (ritaglia)** (il valore predefinito) lo
+  copre e taglia ciò che sborda, **Adatta** mostra l'immagine intera e lascia lo sfondo intorno, e **Allunga**
+  le dà la forma del pulsante.
+* **Immagine**, in fondo a ogni scheda degli stati (**Normale**, **Selezionato**, **Attivato**): un'immagine
+  per quel solo stato, che quello stato mostra **al posto** di quella dei tre stati. Se resta vuota, lo stato
+  mostra l'immagine dei tre stati, o nessuna se non ce n'è.
+
+Ogni scelta, modifica o rimozione vale un solo passo per **Ctrl+Z**. L'immagine compare subito nell'editor,
+nello stato scelto con **Visualizza** in basso nella finestra.
+
+Come viene disegnato, da dietro a davanti: il colore di **Sfondo** dello stato, l'immagine, il **Bordo**, poi
+l'**etichetta**. Quindi:
+
+* l'immagine riempie tutto il pulsante, bordo compreso, ed è tagliata sul contorno del pulsante (i suoi
+  angoli arrotondati, per un rettangolo);
+* lo **Sfondo** è la piastra dietro l'immagine: si vede dove l'immagine è trasparente, e attraverso di essa
+  dove è traslucida. Per un'immagine che deve stare da sola, rendi lo sfondo completamente trasparente;
+* l'**etichetta** resta sopra l'immagine. Lasciala vuota per un'illustrazione che porta il proprio testo,
+  oppure scegli un colore di **Testo** che si legga sull'immagine;
+* con un'immagine sola per i tre stati, ciò che distingue gli stati è ciò che viene disegnato sopra: uno
+  **Sfondo** traslucido, un **Bordo** spesso di un colore ben visibile per **Selezionato**, il colore del
+  testo. Oppure dai allo stato **Selezionato** un'immagine tutta sua.
+
+> [!WARNING]
+> Un'immagine che non c'è più quando si crea il disco (spostata, eliminata) o che non si può leggere lascia
+> il semplice riquadro in quello stato: lo sfondo, il bordo e l'etichetta, senza nessuna immagine. La finestra
+> **Compila il disco** lo segnala, indicando il menu, il pulsante e il file, prima che venga codificato
+> qualsiasi cosa, e il disco viene comunque creato. Nell'editor il semplice riquadro compare subito.
+
+> [!NOTE]
+> I pulsanti di un menu si dividono **254 colori** in tutto. Un'immagine fatta di pochi colori uniformi li
+> mantiene; una fotografia viene ridotta ai colori rimasti, quindi può mostrare delle **bande** dove sfuma,
+> e molti pulsanti con molte fotografie rendono la riduzione più grossolana per tutti. Un'immagine viene
+> inoltre ridotta alla dimensione del pulsante, quindi una fotografia molto grande non pesa sul disco più di
+> una piccola. Le immagini sui pulsanti **non sono ancora state provate su un lettore**: crea prima un disco
+> riscrivibile o una cartella ([Creare il disco](09-making-the-disc.md)), e provalo sul tuo lettore.
+
+[Come viene disegnata l'immagine e scritta sul disco](../../advanced-guide/04-menus-in-depth.md#the-picture-of-a-button).
 
 ## Che cosa fa un pulsante: le sue azioni
 
@@ -89,6 +161,12 @@ qualche differenza:
   elenco, con i loro nomi e i loro istanti.
 * **Vai a un menu**, e **Riproduci un titolo** o **Riproduci da un capitolo** quando si tratta di un altro
   titolo, escono dal film, come fanno i pulsanti di qualsiasi menu.
+* **Niente immagine di un video.** Una [miniatura video](#le-miniature-video) viene masterizzata nello sfondo
+  di un menu, e un menu a comparsa non ha sfondo: i suoi pulsanti non hanno la sezione **Miniatura video**. Un
+  pulsante che ha già una miniatura (copiato da un altro menu, per esempio) mostra il simbolo di riproduzione,
+  anche sul disco, e le verifiche lo dicono; scegli **(nessuna — solo testo)** in **Titolo di origine** per
+  toglierla. Un'[immagine](#le-immagini-su-un-pulsante) e una [forma](#la-forma-di-un-pulsante) funzionano
+  come su qualsiasi pulsante.
 
 ## Passare da un pulsante all'altro: la navigazione
 
@@ -111,18 +189,50 @@ Le verifiche della finestra **Compila il disco** ti avvisano di un pulsante che 
 
 ## Le miniature video
 
-La sezione **Miniatura video** della scheda **Proprietà** può riservare la parte alta di un pulsante a
-un'immagine di un titolo (**Titolo di origine**, **Istante**). Oggi quella zona mostra un simbolo di
-riproduzione, nell'editor e sul disco: prendere l'immagine dal video è previsto per una versione
-successiva. Per avere subito un'immagine vera, cattura un fotogramma del tuo video con un lettore video,
-salvalo come file PNG o JPEG e aggiungilo come **Immagine** sotto il pulsante.
+*Sperimentale, dalla 2.2.0: l'immagine viene masterizzata nel menu, e **nessun lettore l'ha ancora mostrata**.*
 
-Puoi già scegliere l'**istante** sull'immagine invece di digitarlo: **Scegli sull'immagine…**, sotto
-l'istante, apre l'immagine del titolo di origine. Muoviti al suo interno come per i
-[capitoli](05-videos-and-titles.md#collocare-i-capitoli-sullimmagine) (cursore, tasti, **‹** e **›**), oppure
-digita un istante, poi fai clic su **Scegli questa immagine**. La scelta vale un solo passo per **Ctrl+Z**, e
-l'istante è quello di un'immagine del video. Il pulsante è attenuato, con il motivo nel suggerimento, finché
-il pulsante non ha un titolo di origine il cui video è stato analizzato.
+La sezione **Miniatura video** della scheda **Proprietà** riserva la parte alta di un pulsante a
+un'immagine di un video: scegli un **Titolo di origine** e un **Istante**. Il pulsante mostra allora
+quell'immagine al posto del simbolo di riproduzione, non appena BDStyler l'ha presa dal video (un attimo, in
+background; nel frattempo compare il simbolo), nel menu che stai modificando e nelle immagini dei menu nel
+riquadro laterale. Un pulsante che non mostra nessun video viene disegnato come prima.
+
+* **Dove va.** L'immagine occupa il 62 % superiore di ciò che sta dentro il pulsante, e l'etichetta resta
+  sotto. **Riempie** la sua zona e ciò che sborda viene tagliato, quindi un pulsante largo e basso mostra una
+  fascia del video: rendi il pulsante più alto per vederne di più. Segue il contorno del
+  pulsante (i suoi angoli arrotondati, per un rettangolo).
+* **L'etichetta** ha ciò che resta sotto l'immagine. Quando una riga delle sue lettere è più alta di così, le
+  lettere sono disegnate più piccole, grandi quanto quello spazio permette, perché un'etichetta di una riga non
+  venga tagliata: le lettere da 40 pixel di un pulsante nuovo, alto 90 pixel, sono disegnate a 22. La
+  **Dimensione** del pulsante resta quella che hai impostato, e le lettere tornano a essere disegnate a quella
+  dimensione quando il pulsante è abbastanza alto o non mostra un video. Quando sotto l'immagine c'è posto per
+  meno di circa una riga e mezza delle lettere, come in un pulsante nuovo, di un'etichetta troppo lunga per una
+  riga si vede solo la prima: accorciala o allarga il pulsante. Un pulsante di un'altra
+  [forma](#la-forma-di-un-pulsante) ha le lettere di un rettangolo della sua dimensione, e la sua immagine fa
+  loro posto.
+* **L'istante** è quello di un'**immagine del video**, come per un capitolo: 20 secondi in un video di
+  23,976 immagini al secondo sono l'immagine che compare a 20,020 s. Dopo la fine del video, viene presa
+  l'ultima immagine (lo dicono le verifiche).
+* **Scegli sull'immagine…**, sotto l'istante, apre l'immagine del titolo di origine. Muoviti al suo interno
+  come per i [capitoli](05-videos-and-titles.md#collocare-i-capitoli-sullimmagine) (cursore, tasti, **‹** e
+  **›**), oppure digita un istante, poi fai clic su **Scegli questa immagine**. La scelta vale un solo passo
+  per **Ctrl+Z**. Il pulsante è attenuato, con il motivo nel suggerimento, finché il pulsante non ha un titolo
+  di origine il cui video è stato analizzato.
+* **Quando viene presa dal video.** Per l'editor, non appena il menu viene mostrato o il pulsante cambia
+  (quando ridimensioni un pulsante, BDStyler aspetta un attimo dopo che hai lasciato). Per il disco, quando
+  fai clic su **Compila** ([Creare il disco](09-making-the-disc.md#compilare)), prima che i menu vengano
+  disegnati.
+* **Quando non c'è nessuna immagine.** Un video che manca, non ancora analizzato, o che ffmpeg non riesce a
+  leggere, o un pulsante troppo piccolo per contenere un'immagine, mantiene il **simbolo di riproduzione**,
+  nell'editor e sul disco, e le verifiche e il registro dicono perché. Anche un titolo che è uno slot
+  vuoto è senza immagine.
+* **Sul disco** l'immagine fa parte dello **sfondo** del menu, e la zona del pulsante viene ritagliata dalle
+  tre immagini del pulsante, in modo che lo sfondo traspaia: l'immagine viene **compressa** con il menu e i
+  suoi **colori sono leggermente alterati**, di più con un video che non porta indicazioni di colore.
+  L'applicazione **Android** mostra il simbolo nel suo editor e prende le immagini quando compila.
+  [I limiti](../../advanced-guide/10-compatibility-and-limits.md) sono elencati nella guida avanzata.
+
+Una tua immagine fissa resta possibile: aggiungila come **Immagine** sotto il pulsante.
 
 ## I pulsanti nascosti
 

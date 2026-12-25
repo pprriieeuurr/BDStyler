@@ -71,7 +71,7 @@ il file, dopo averlo sostituito o dopo aver sistemato ffmpeg.
 Seleziona un titolo nel riquadro di sinistra: la scheda **Titolo** del riquadro Proprietà, a destra, mostra
 tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica si annulla con **Ctrl+Z**.
 
-![La scheda Titolo: il nome, il file e la sua analisi, se il titolo avvia il disco e che cosa succede alla sua fine, i capitoli e le tracce audio e di sottotitoli](../../images/title-panel.png)
+![La scheda Titolo: il nome, il file e la sua analisi, se il titolo avvia il disco e che cosa succede alla sua fine, i capitoli e le tracce audio e di sottotitoli](../../images/it/title-panel.webp)
 
 ### Nome, file e analisi
 
@@ -254,6 +254,21 @@ scrivono `ore:minuti:secondi.millisecondi`, come `00:05:30.000` per cinque minut
 Due capitoli non possono iniziare nello stesso istante, né dopo la fine del video: BDStyler rifiuta e
 dice perché. Fai iniziare il primo capitolo a `00:00:00.000`, all'inizio del video, come si aspettano i
 lettori.
+
+Sotto l'elenco, **Genera il menu dei capitoli…** (dalla 2.2.0) crea le pagine di un menu con un pulsante per
+ogni capitolo, con i pulsanti **Precedente**, **Successivo** e **Indietro** tra le pagine, così non devi
+posizionare i pulsanti uno per uno quando un titolo ha molti capitoli. Chiede quante colonne e quante righe ha
+una pagina (3 per 2 per cominciare, al massimo 5 per 4), a quale menu porta **Indietro** e, in via
+sperimentale, se ogni pulsante mostra un'immagine del video; le pagine vengono aggiunte dopo il tuo ultimo
+menu, in un solo passo di annullamento, con l'aspetto del tuo menu principale. **Per ora niente porta a
+esse**: aggiungi un pulsante **Vai a un menu** verso la prima pagina, nel menu in cui lo vuoi
+([Pulsanti](07-buttons.md)). Il pulsante richiede un video con almeno due capitoli e un progetto che abbia un
+menu. Quando in seguito cambi i capitoli, lo stesso pulsante diventa **Aggiorna il menu dei capitoli**:
+aggiunge o toglie i pulsanti e le pagine che i capitoli richiedono e lascia stare ciò che hai modificato nelle
+pagine. I controlli prima della compilazione avvisano quando le pagine non sono aggiornate, e lo stesso
+comando si trova nel menu del clic destro del titolo, in **Cerca un comando** e, su un Mac, nel menu **Titoli**
+della barra dei menu. Queste pagine non sono ancora state provate su un lettore ([I menu](06-menus.md#gestire-i-menu) spiega che cosa sono e che
+cosa farne).
 
 #### Collocare i capitoli sull'immagine
 
@@ -469,7 +484,7 @@ può misurare non riceve nessun guadagno, e una traccia AC-3 che la casella codi
 codificata di nuovo.
 
 Il livello è stato verificato con una misura software, entro circa 1 LU, e **non è ancora stato provato su
-un lettore**. [Dettagli](../../advanced-guide/02-video-and-audio.md#loudness-normalisation).
+un lettore**. [Dettagli](../../advanced-guide/02-video-and-audio.md#loudness-normalization).
 
 ### Sottotitoli
 

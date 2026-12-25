@@ -1,0 +1,22 @@
+[
+  {
+    "url": "https://registry.npmjs.org/@fontsource-variable/sofia-sans/-/sofia-sans-5.3.1.tgz",
+    "integrity": "sha512-qjgEQNQ1HWPF43WRbzQ76zElXdy1wOmQTOE/yVR1Ako+O+NFp0cVZcEW6yUqsrSkrmkYHgniJI/ijTKZw9uQsQ==",
+    "files": {
+      "package/files/sofia-sans-latin-wght-normal.woff2": "sofia-sans-latin-wght-normal.woff2",
+      "package/files/sofia-sans-latin-ext-wght-normal.woff2": "sofia-sans-latin-ext-wght-normal.woff2",
+      "package/files/sofia-sans-latin-wght-italic.woff2": "sofia-sans-latin-wght-italic.woff2",
+      "package/files/sofia-sans-latin-ext-wght-italic.woff2": "sofia-sans-latin-ext-wght-italic.woff2",
+      "package/LICENSE": "sofia-sans-LICENSE.txt"
+    }
+  },
+  {
+    "url": "https://registry.npmjs.org/@fontsource-variable/sofia-sans-extra-condensed/-/sofia-sans-extra-condensed-5.3.1.tgz",
+    "integrity": "sha512-+JhyCYCVBTiDXlJFJtPqPlYyGkPWoSfdhKoJn0gHbVdDLvnBlIbbZ8ub2VscyFbbIjjpPmw6iS2oSsBQQTfKxQ==",
+    "files": {
+      "package/files/sofia-sans-extra-condensed-latin-wght-normal.woff2": "sofia-sans-extra-condensed-latin-wght-normal.woff2",
+      "package/files/sofia-sans-extra-condensed-latin-ext-wght-normal.woff2": "sofia-sans-extra-condensed-latin-ext-wght-normal.woff2",
+      "package/LICENSE": "sofia-sans-extra-condensed-LICENSE.txt"
+    }
+  }
+]

@@ -32,6 +32,8 @@ from bdstyler.models import (
     TrackSelection,
 )
 
+from .chapter_menus_support import film, narrow, pages_for, project_of, updated
+
 SRT = "1\n00:00:01,000 --> 00:00:03,000\nBonjour\n"
 
 
@@ -737,3 +739,212 @@ class TestTimeline:
         spans = chapter_spans(self.plan((0.0, 60.0, 120.0), duration))
         edges = [edge for span in spans for edge in span]
         assert edges == pytest.approx([0.0, 1 / 3, 1 / 3, 2 / 3, 2 / 3, 1.0])
+
+
+class TestChapterPages:
+    """The pages of a generated chapter menu (#16), walked with the remote: "Suivant" and
+    "Précédent" go from page to page, a chapter starts where the title says, "Retour" and the Top
+    Menu key lead to the main menu, and "Depuis le début" plays the whole title.
+    """
+
+    @pytest.fixture(params=[10_000, 0], ids=["first chapter at 10 s", "first chapter at 0 s"])
+    def start(self, request: pytest.FixtureRequest) -> int:
+        return int(request.param)
+
+    @pytest.fixture
+    def player(self, start: int, tmp_path: Path) -> Player:
+        """A title of 7 chapters, one every minute, and its two pages after the main menu."""
+        (tmp_path / "music.ac3").write_bytes(b"x")
+        title = film(7, first_ms=start, step_ms=60_000)
+        project = project_of(title, music=tmp_path / "music.ac3")
+        pages_for(project, title)
+        return player_in(project)
+
+    @staticmethod
+    def press(player: Player, label: str) -> Playback:
+        """Activates the button of the menu shown that has this label."""
+        assert player.state.menu is not None
+        found = [button.id for button in player.state.menu.buttons if button.label == label]
+        assert len(found) == 1, (label, [b.label for b in player.state.menu.buttons])
+        return player.activate(found[0])
+
+    @staticmethod
+    def labels(state: Playback) -> list[str]:
+        assert state.menu is not None
+        return [button.label for button in state.menu.buttons]
+
+    @staticmethod
+    def seconds(state: Playback) -> float:
+        """Where the chapter that plays starts in the title, in seconds."""
+        assert state.title is not None
+        return state.title.chapters[state.chapter - 1]
+
+    def test_the_main_menu_is_where_the_player_starts_and_the_pages_follow(
+        self, player: Player
+    ) -> None:
+        assert player.state.menu is not None and player.state.menu.name == "Menu principal"
+        assert [menu.name for menu in player.plan.menus] == [
+            "Menu principal",
+            "Page 1 — Film",
+            "Page 2 — Film",
+        ]
+
+    def test_next_leads_to_the_second_page_and_previous_back_to_the_first(
+        self, player: Player
+    ) -> None:
+        player.show_menu(player.plan.menus[1].source_id)
+        state = self.press(player, "Suivant")
+        assert state.screen is Screen.MENU and state.menu is not None
+        assert state.menu.name == "Page 2 — Film" and state.entered
+        assert "Suivant" not in self.labels(state) and "Précédent" in self.labels(state)
+        state = self.press(player, "Précédent")
+        assert state.menu is not None and state.menu.name == "Page 1 — Film"
+        assert "Précédent" not in self.labels(state)
+
+    def test_a_chapter_of_the_first_page_starts_where_it_says(
+        self, player: Player, start: int
+    ) -> None:
+        player.show_menu(player.plan.menus[1].source_id)
+        state = self.press(player, "Chapitre 1")
+        assert state.screen is Screen.MOVIE
+        assert self.seconds(state) == start / 1000
+        assert state.message.endswith(f"chapitre {state.chapter}")
+        player.show_menu(player.plan.menus[1].source_id)
+        assert self.seconds(self.press(player, "Chapitre 3")) == (start + 2 * 60_000) / 1000
+
+    def test_the_first_chapter_of_the_second_page_is_the_sixth_of_the_title(
+        self, player: Player, start: int
+    ) -> None:
+        player.show_menu(player.plan.menus[1].source_id)
+        self.press(player, "Suivant")
+        # the first page holds the start of the title (if it needs one) and five chapters, or six
+        user_chapter = 6 if start else 7
+        state = self.press(player, f"Chapitre {user_chapter}")
+        assert state.screen is Screen.MOVIE and state.title is not None
+        assert self.seconds(state) == (start + (user_chapter - 1) * 60_000) / 1000
+        # the plan numbers the chapter that it adds at 0 s: the user's chapter 6 is its chapter 7
+        assert state.chapter == user_chapter + (1 if start else 0)
+        # the duration of the file is unknown here: the chapters share the bar equally
+        count = len(state.title.chapters)
+        assert chapter_spans(state.title)[state.chapter - 1] == (
+            (state.chapter - 1) / count,
+            state.chapter / count,
+        )
+
+    def test_the_last_chapter_is_the_last_one_of_the_disc(self, player: Player) -> None:
+        player.show_menu(player.plan.menus[2].source_id)
+        state = self.press(player, "Chapitre 7")
+        assert state.title is not None and state.chapter == len(state.title.chapters)
+
+    def test_every_chapter_button_plays_its_own_chapter(self, player: Player, start: int) -> None:
+        times = []
+        for index in (1, 2):
+            for number in range(1, 8):
+                player.show_menu(player.plan.menus[index].source_id)
+                if f"Chapitre {number}" in self.labels(player.state):
+                    times.append(self.seconds(self.press(player, f"Chapitre {number}")))
+        assert times == [(start + 60_000 * n) / 1000 for n in range(7)]
+
+    def test_back_leads_to_the_main_menu_from_both_pages(self, player: Player) -> None:
+        for index in (1, 2):
+            player.show_menu(player.plan.menus[index].source_id)
+            state = self.press(player, "Retour")
+            assert state.screen is Screen.MENU and state.menu is not None
+            assert state.menu.name == "Menu principal"
+
+    def test_the_top_menu_key_in_a_chapter_leads_to_the_main_menu(self, player: Player) -> None:
+        player.show_menu(player.plan.menus[2].source_id)
+        self.press(player, "Chapitre 7")
+        state = player.top_menu()
+        assert state.screen is Screen.MENU and state.menu is not None
+        assert state.menu.name == "Menu principal"
+
+    def test_from_the_start_plays_the_title_from_its_beginning(
+        self, player: Player, start: int
+    ) -> None:
+        player.show_menu(player.plan.menus[1].source_id)
+        if not start:
+            assert "Depuis le début" not in self.labels(player.state)
+            return
+        state = self.press(player, "Depuis le début")
+        assert state.screen is Screen.MOVIE and state.chapter == 1
+        assert self.seconds(state) == 0.0
+
+    def test_the_previous_chapter_key_goes_back_across_the_pages(
+        self, player: Player, start: int
+    ) -> None:
+        """Chapters are those of the title, whatever the page they were chosen from."""
+        player.show_menu(player.plan.menus[2].source_id)
+        first = self.seconds(self.press(player, "Chapitre 6" if start else "Chapitre 7"))
+        assert first - self.seconds(player.previous_chapter()) == 60.0
+
+
+class TestChapterPagesAfterAnUpdate:
+    """The pages that an update added or took away (#16) are walked like pages that were made so:
+    the page that comes is reached with "Suivant" from the one before, and "Précédent" returns.
+    """
+
+    @pytest.fixture
+    def project(self, tmp_path: Path) -> Project:
+        """Twelve chapters on two pages, then three more: a third page is added."""
+        (tmp_path / "music.ac3").write_bytes(b"x")
+        title = film(12, step_ms=60_000)
+        project = project_of(title, music=tmp_path / "music.ac3")
+        pages_for(project, title, measure=narrow)
+        last = max(chapter.time_ms for chapter in title.chapters)
+        title.chapters += [Chapter(time_ms=last + 60_000 * n) for n in (1, 2, 3)]
+        updated(project, title)
+        return project
+
+    @staticmethod
+    def press(player: Player, label: str) -> Playback:
+        assert player.state.menu is not None
+        found = [b.id for b in player.state.menu.buttons if b.label == label]
+        assert len(found) == 1, (label, [b.label for b in player.state.menu.buttons])
+        return player.activate(found[0])
+
+    def test_the_menu_has_three_pages_after_the_main_one(self, project: Project) -> None:
+        player = player_in(project)
+        assert [menu.name for menu in player.plan.menus] == [
+            "Menu principal",
+            "Page 1 — Film",
+            "Page 2 — Film",
+            "Page 3 — Film",
+        ]
+
+    def test_the_player_walks_from_the_second_page_to_the_new_third_one_and_back(
+        self, project: Project
+    ) -> None:
+        player = player_in(project, menu=2)
+        assert player.state.menu is not None and player.state.menu.name == "Page 2 — Film"
+        state = self.press(player, "Suivant")
+        assert state.menu is not None and state.menu.name == "Page 3 — Film"
+        assert [b.label for b in state.menu.buttons] == [
+            "Chapitre 13",
+            "Chapitre 14",
+            "Chapitre 15",
+            "Précédent",
+            "Retour",
+        ]
+        state = self.press(player, "Précédent")
+        assert state.menu is not None and state.menu.name == "Page 2 — Film"
+        assert "Suivant" in [b.label for b in state.menu.buttons]
+
+    def test_a_chapter_of_the_new_page_plays_where_it_says(self, project: Project) -> None:
+        player = player_in(project, menu=3)
+        state = self.press(player, "Chapitre 14")
+        assert state.screen is Screen.MOVIE and state.title is not None
+        assert state.chapter == 14
+        assert state.title.chapters[13] == 13 * 60.0
+
+    def test_back_from_the_new_page_leads_to_the_main_menu(self, project: Project) -> None:
+        player = player_in(project, menu=3)
+        state = self.press(player, "Retour")
+        assert state.menu is not None and state.menu.name == "Menu principal"
+
+    def test_the_second_page_no_longer_ends_the_set(self, project: Project) -> None:
+        player = player_in(project, menu=2)
+        menu = player.state.menu
+        assert menu is not None
+        arrows = [b.label for b in menu.buttons if b.label in ("Suivant", "Précédent")]
+        assert arrows == ["Précédent", "Suivant"]

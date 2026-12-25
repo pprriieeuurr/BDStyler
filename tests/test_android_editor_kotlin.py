@@ -1706,6 +1706,91 @@ def test_each_value_of_the_state_of_an_element_is_read_from_the_key_of_its_name(
                 assert re.fullmatch(rf'element\.\w+\("{key}"\)', read), f"{kind}.{name}: {read}"
 
 
+def test_each_key_of_the_style_of_a_button_and_of_its_states_is_read(
+    bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The picture of a button, as the application reads it, is made of every key that the core
+    says of the style and of each state: the one that the states share, how it is fitted, whether
+    its file is missing, and the picture of each state alone.
+    """
+    monkeypatch.setattr(media_import, "probe_media", probe)
+    answers = rich_answers(bridge, tmp_path)
+    elements = [element for menu in answers["state"]["menus"] for element in menu["elements"]]
+    buttons = [element for element in elements if element["kind"] == "button"]
+    state = dict(sources())["EditorState.kt"]
+    parsed = function(state, "parseElement")
+    read = {
+        receiver: set(re.findall(rf'\b{receiver}\.\w+\("(\w+)"', parsed))
+        for receiver in ("style", "look")
+    }
+    looks = ("normal", "selected", "activated")
+    written_style = merged([button["style"] for button in buttons]) - set(looks)
+    written_look = merged([button["style"][each] for button in buttons for each in looks])
+    assert read["style"] - set(looks) == written_style
+    assert read["look"] == written_look
+    assert {"image_path", "image_fit", "image_missing"} <= written_style
+    assert {"image_path", "image_missing"} <= written_look
+
+
+def test_each_value_of_the_look_of_a_button_is_read_from_the_key_of_its_name() -> None:
+    """Two paths, or two switches, given for each other compile: the picture of a state would
+    show as the one of the three states, or a missing file as one that is there.
+    """
+    state = dict(sources())["EditorState.kt"]
+    parsed = function(state, "parseElement")
+    [look] = made(state, parsed, "LookState")
+    assert list(look) == declared(state, "LookState")
+    for name, read in look.items():
+        key = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", name).lower()
+        assert re.fullmatch(rf'look\.\w+\("{key}"\)', read), f"{name}: {read}"
+    for name, getter in (
+        ("imagePath", "stringOrNull"),
+        ("imageFit", "getString"),
+        ("imageMissing", "getBoolean"),
+    ):
+        key = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", name).lower()
+        assert f'{name} = style.{getter}("{key}")' in parsed, name
+
+
+def test_the_picture_of_a_button_is_chosen_among_the_files_of_the_phone(
+    editor: ModuleType,
+) -> None:
+    """The picture of the three states, or of one state, is picked as an image of the phone and
+    set as the field of the same name of the button: a field that the editor takes, which the
+    rows of the properties set when it is taken off.
+    """
+    text = dict(sources())
+    editor_kt, screen = text["Editor.kt"], text["EditorScreen.kt"]
+    assert (
+        "data class ButtonImage(val menuId: String, val elementId: String, val state: String)"
+        in (editor_kt)
+    )
+    choosing = block(screen, "val choose: (Purpose) -> Unit =")
+    images = choosing.split('document.launch(arrayOf("image/*"))')[0]
+    assert "purpose is Purpose.ButtonImage" in images
+    assert 'arrayOf("audio/*")' not in images and 'arrayOf("*/*")' not in images
+    picked = block(editor_kt, "fun picked(")
+    branch_of_picture = picked[picked.index("is Purpose.ButtonImage") :]
+    branch_of_picture = branch_of_picture[: branch_of_picture.index("is Purpose.BackgroundImage")]
+    assert 'edit(\n                        "set_element"' in branch_of_picture
+    fields = set(re.findall(r'"(style(?:\.\$\{purpose\.state\})?\.image_path)"', branch_of_picture))
+    assert fields == {"style.image_path", "style.${purpose.state}.image_path"}
+    taken = editor._ELEMENT_FIELDS[Button]
+    assert "style.image_path" in taken
+    assert {f"style.{state}.image_path" for state in ("normal", "selected", "activated")} <= taken
+    properties = text["Properties.kt"]
+    for field in ("style.image_path", "style.image_fit", "style.$state.image_path"):
+        assert f'set("{field}"' in properties, field
+    asked = {
+        name: re.findall(r"Purpose\.ButtonImage\(([^)]*)\)", function(properties, name))
+        for name in ("ButtonPictureFields", "ButtonStatePictureField")
+    }
+    assert asked == {
+        "ButtonPictureFields": ['menu.id, element.id, ""'],  # the three states
+        "ButtonStatePictureField": ["menu.id, element.id, state"],  # the state shown
+    }
+
+
 def refreshing() -> str:
     """The body of ``refreshPictures`` of Editor.kt, which asks the core for the pictures of the
     menu shown.
@@ -3262,3 +3347,94 @@ def test_the_settings_of_a_subtitle_track_have_the_whole_width_under_its_row() -
     ):
         assert track.index(setting, row) > settings, setting
     assert track.count("Modifier.weight(1f)") == 1  # nothing else is left to share the width
+
+
+# --------------------------------------------------------------------------- #
+# The chapter menu of a title (issue 16)
+# --------------------------------------------------------------------------- #
+CHAPTER_MENU_TEXTS = (
+    "chapter_menu_generate",
+    "chapter_menu_update",
+    "chapter_menu_generate_hint",
+    "chapter_menu_update_hint",
+)
+
+
+def test_the_titles_screen_reads_the_chapter_menu_that_the_core_says(
+    bridge: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(media_import, "probe_media", probe)
+    state = dict(sources())["EditorState.kt"]
+    assert declared(state, "TitleState").count("chapterMenuPages") == 1
+    assert declared(state, "TitleState").count("chapterMenuReason") == 1
+    parsed = function(state, "parseTitle")
+    assert 'chapterMenuPages = title.getInt("chapter_menu_pages")' in parsed
+    assert 'chapterMenuReason = title.getString("chapter_menu_reason")' in parsed
+
+    def edit(operation: str, **values: Any) -> dict[str, Any]:
+        return json.loads(bridge.editor_edit(operation, json.dumps(values), ""))
+
+    bridge.editor_new("movie", "")
+    video = tmp_path / "film.mkv"
+    video.write_bytes(b"x")
+    [slot] = json.loads(bridge.editor_state())["state"]["titles"]
+    assert slot["chapter_menu_pages"] == 0 and isinstance(slot["chapter_menu_reason"], str)
+    assert slot["chapter_menu_reason"] != ""  # a slot has no video: the reason says so
+    done = edit("add_videos", paths=[str(video)])
+    [title] = done["state"]["titles"]
+    assert title["chapter_menu_pages"] == 0 and title["chapter_menu_reason"] == ""
+
+    # the operations are asked as Kotlin asks them, and the answer is what the screen shows
+    made = edit("generate_chapter_menu", title_id=title["id"])
+    assert made["error"] is None and len(made["result"]["menu_ids"]) == 1
+    [title] = made["state"]["titles"]
+    assert title["chapter_menu_pages"] == 1 and title["chapter_menu_reason"] == ""
+    again = edit("generate_chapter_menu", title_id=title["id"])
+    assert again["error"] and again["state"]["titles"][0]["chapter_menu_pages"] == 1
+    updated = edit("update_chapter_menu", title_id=title["id"])
+    assert updated["error"] is None and updated["result"] is None
+
+
+def test_the_button_of_the_chapter_menu_is_in_the_chapters_of_the_phone_and_the_tablet() -> None:
+    text = dict(sources())
+    chapters = function(text["TitlesTab.kt"], "Chapters")
+    update = 'model.edit("update_chapter_menu", "title_id" to title.id)'
+    generate = 'model.edit("generate_chapter_menu", "title_id" to title.id)'
+    # the pages that exist are updated, and the others generated (each a call that is written out),
+    # by a button that is off for as long as the core gives a reason
+    updating = chapters.index("title.chapterMenuPages > 0")
+    assert updating < chapters.index(update) < chapters.index("} else {", chapters.index(update))
+    assert chapters.index("} else {", chapters.index(update)) < chapters.index(generate)
+    for call in (update, generate):
+        assert f"TextButton(onClick = {{ {call} }}, enabled = menuReady)" in chapters
+    assert "val menuReady = title.chapterMenuReason.isEmpty()" in chapters
+    # what is said under the button is the reason that the button is off, else what it does
+    assert "Text(title.chapterMenuReason.ifEmpty { menuHint }" in chapters
+    for name in CHAPTER_MENU_TEXTS:
+        assert f"R.string.{name}" in chapters
+    # the phone shows the chapters of a title in its Titles screen, the tablet in its inspector
+    assert "Chapters(editor, title)" in text["TitlesTab.kt"]
+    assert "Chapters(editor, title, titled = false)" in text["InspectorTabs.kt"]
+
+
+@pytest.mark.parametrize(
+    ("folder", "player"),
+    [
+        ("values", "player"),
+        ("values-fr", "platine"),
+        ("values-de", "Player"),
+        ("values-es", "reproductor"),
+        ("values-it", "lettore"),
+    ],
+)
+def test_the_texts_of_the_chapter_menu_are_there_in_every_language(
+    folder: str, player: str
+) -> None:
+    found = texts(folder)
+    for name in CHAPTER_MENU_TEXTS:
+        [text] = found[name]
+        assert text and placeholders(text) == []
+        if folder != "values-fr":  # no French left in a language that is not French
+            assert not re.search(r"[çâêîôûëïÿœæ]| :", text), name
+    # the text that offers the pages says that they were not tried on a player
+    assert player in found["chapter_menu_generate_hint"][0]

@@ -144,6 +144,7 @@ from bdstyler.burn.system_tool import (
     find_burn_tool,
     handed_over,
     missing_tool_hint,
+    restore_library_path,
     start_burn,
 )
 from bdstyler.core import diagnosis, quick_disc
@@ -157,6 +158,7 @@ from bdstyler.core.folder_image import (
     least_image_size,
     left_message,
 )
+from bdstyler.core.frames import extract_for_preview
 from bdstyler.core.media_import import Analysis, analyze
 from bdstyler.core.pipeline import (
     CompileSettings,
@@ -182,6 +184,12 @@ from bdstyler.core.project_io import (
 from bdstyler.core.settings import Settings, SettingsStore, config_dir
 from bdstyler.core.slots import empty_slots, natural_order
 from bdstyler.core.templates import Template, templates
+from bdstyler.core.thumbnails import (
+    ThumbnailBatch,
+    extract_thumbnails,
+    wanted_thumbnails,
+    with_frames,
+)
 from bdstyler.core.user_templates import (
     TemplateError,
     TemplateStore,
@@ -256,6 +264,7 @@ def main(argv: Sequence[str] | None = None, *, settings: SettingsStore | None = 
 
     ``settings``: the Preferences to use (by default, those of the user).
     """
+    restore_library_path()  # before ffmpeg or any other program is started
     store = SettingsStore.default() if settings is None else settings
     store.apply()  # ffmpeg folder
     i18n.install(i18n.choose_language(store.settings.language, _system_languages()))
@@ -833,11 +842,19 @@ def _compile(args: argparse.Namespace) -> int:
     stop = threading.Event()
     try:
         with _stopped_by_ctrl_c(stop):
+            # The pictures of the videos that buttons show, before the menus are drawn: the
+            # renderer never runs ffmpeg. A compilation that is refused afterwards has paid for
+            # them; ``validate`` says what would refuse it without extracting anything.
+            batch = _thumbnails(project, stop)
             try:
                 job = prepare(
                     project,
                     settings,
-                    render_assets=render_menu_assets,
+                    render_assets=(
+                        render_menu_assets
+                        if batch is None
+                        else with_frames(render_menu_assets, batch)
+                    ),
                     writer=writer,
                     iso_backend=None if settings.iso_path is None else default_iso_backend(),
                     render_subtitles=render_screen,
@@ -849,15 +866,20 @@ def _compile(args: argparse.Namespace) -> int:
                     print(tr("Erreur : {error}").format(error=problem))
                 return PROBLEMS
             bound = job.size_bound
-            for warning in (*job.warnings, *check_space(settings, bound)):
+            found = () if batch is None else batch.warnings
+            for warning in (*job.warnings, *found, *check_space(settings, bound)):
                 print(tr("Avertissement : {warning}").format(warning=warning))
+            if batch is not None:
+                print(batch.log_line())
             if not settings.draft:  # a draft is encoded as such: its note said so
                 print(video_outlook(job.plan, job.video_rates))
             if bound is not None:
                 print(size_outlook(bound, job.plan)[1])
             sys.stdout.flush()  # seen before the long encode, even through a pipe
             report = execute(job, progress=_Progress(sys.stderr), cancel=stop.is_set)
-    except KeyboardInterrupt:  # a second Ctrl+C: the compilation cleaned up, then gave way
+    except (KeyboardInterrupt, OperationCancelled):
+        # a second Ctrl+C: the compilation cleaned up, then gave way; or the first one, which
+        # stopped the pictures of the videos (nothing was made yet)
         print(tr("Compilation annulée."))
         return INTERRUPTED
     for warning in report.warnings:
@@ -867,6 +889,17 @@ def _compile(args: argparse.Namespace) -> int:
     if stop.is_set() or report.outcome is Outcome.CANCELLED:
         return INTERRUPTED
     return SUCCESS if report.outcome is Outcome.SUCCEEDED else PROBLEMS
+
+
+def _thumbnails(project: Project, stop: threading.Event) -> ThumbnailBatch | None:
+    """The pictures of the videos that buttons show, got one at a time with their progress on the
+    error output; ``None`` when no button shows one (the compilation is what it always was).
+    ``OperationCancelled``: Ctrl+C was pressed.
+    """
+    if not wanted_thumbnails(project):
+        return None
+    context = TaskContext(progress=_Progress(sys.stderr), cancel=stop.is_set)
+    return extract_thumbnails(project, extract=extract_for_preview, context=context)
 
 
 def _start_qt() -> object:

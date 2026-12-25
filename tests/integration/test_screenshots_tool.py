@@ -17,7 +17,7 @@ import pytest
 
 TOOL = Path(__file__).resolve().parents[2] / "tools" / "make_screenshots.py"
 QUICK = ("main-window", "title-panel", "popup-menu", "start-page", "simulation")
-PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+PNG_SIGNATURE, WEBP_SIGNATURE = b"\x89PNG\r\n\x1a\n", b"RIFF"
 
 
 def run_tool(*args: str, timeout: int) -> subprocess.CompletedProcess[str]:
@@ -31,19 +31,28 @@ def run_tool(*args: str, timeout: int) -> subprocess.CompletedProcess[str]:
 @pytest.mark.integration
 @pytest.mark.slow
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg required")
-def test_the_quick_images_are_made(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("language", "project", "suffix", "signature"),
+    [
+        ("en", "Summer Holiday", ".png", PNG_SIGNATURE),
+        ("de", "Sommerurlaub", ".webp", WEBP_SIGNATURE),
+    ],
+)
+def test_the_quick_images_are_made(
+    tmp_path: Path, language: str, project: str, suffix: str, signature: bytes
+) -> None:
     work, out = tmp_path / "work", tmp_path / "images"
     done = run_tool(
         "--work", str(work), "--out", str(out), "--scale", "1", "--only", ",".join(QUICK),
-        timeout=900,
+        "--language", language, timeout=900,
     )  # fmt: skip
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-2000:]
-    assert sorted(path.name for path in out.iterdir()) == sorted(f"{name}.png" for name in QUICK)
+    assert sorted(path.name for path in out.iterdir()) == sorted(name + suffix for name in QUICK)
     for path in out.iterdir():
         data = path.read_bytes()
-        assert data.startswith(PNG_SIGNATURE), path.name
+        assert data.startswith(signature), path.name
         assert len(data) > 10_000, f"{path.name} looks empty ({len(data)} bytes)"
-    assert (work / "Summer Holiday.bdstyler").is_file()
+    assert (work / f"{project}.bdstyler").is_file()
 
 
 def test_a_folder_that_is_not_empty_is_refused(tmp_path: Path) -> None:

@@ -30,6 +30,7 @@ from bdstyler.core.disc_choices import (
     SUBTITLE_SIZE,
     VIDEO_QUALITY,
 )
+from bdstyler.core.palette import color_uses
 from bdstyler.core.pipeline import Outcome
 from bdstyler.core.project_io import (
     ProjectFormatError,
@@ -49,10 +50,12 @@ from bdstyler.models import (
     FPS_50,
     FPS_59_94,
     Ac3BitRate,
+    Action,
     ActionKind,
     AudioMode,
     AudioStreamInfo,
     BackgroundKind,
+    Button,
     ButtonState,
     Deinterlace,
     Direction,
@@ -1208,6 +1211,24 @@ def test_the_look_of_a_button_given_to_the_others(
     assert element_of(session, other, "btn-ch1")["style"]["normal"]["fill"] == "#123456FF"
 
 
+def test_the_shape_of_a_button_goes_with_its_look(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    """The shape is chosen on the computer (issue #40): the phone keeps it, and gives it with the
+    rest of the look of the button.
+    """
+    play = sample_project.menus[0].get_button("btn-play")
+    assert play is not None
+    play.style.shape = ShapeKind.STAR
+    session = editor.Editor(sample_project)
+    menu_id = sample_project.menus[0].id
+    session.apply("copy_style", {"menu_id": menu_id, "element_id": "btn-play"})
+    saved = project_to_dict(session.project)["project"]["menus"]  # what the phone writes
+    looks = {e["id"]: e["style"] for menu in saved for e in menu["elements"] if "style" in e}
+    assert looks["btn-extras"]["shape"] == "star"
+    assert looks["btn-ch1"]["shape"] == "rectangle"  # a button of the other menu
+
+
 def test_the_menus(editor: ModuleType, sample_project: Project) -> None:
     session = editor.Editor(sample_project)
     main, chapters = (menu.id for menu in sample_project.menus)
@@ -1232,6 +1253,48 @@ def test_the_menus(editor: ModuleType, sample_project: Project) -> None:
     assert session.state()["top_menu_id"] == main
     with pytest.raises(KeyError):
         session.apply("set_menu", {"menu_id": copy, "field": "name", "value": "Gone"})
+
+
+def test_a_duplicated_menu_jumps_to_itself_and_does_not_become_the_main_menu(
+    editor: ModuleType, sample_project: Project
+) -> None:
+    main, chapters = sample_project.menus
+    again = Button(id="btn-again", actions=[Action(kind=ActionKind.JUMP_MENU, menu_id=chapters.id)])
+    chapters.elements.append(again)
+    sample_project.top_menu_id = None  # the first menu is the main one
+    session = editor.Editor(sample_project)
+    copy = session.apply("duplicate_menu", {"menu_id": chapters.id})["menu_id"]
+    assert session.project.get_menu(copy).buttons()[-1].actions[0].menu_id == copy
+    assert session.project.top_menu_id == main.id
+    third = session.apply("duplicate_menu", {"menu_id": copy})["menu_id"]
+    assert session.project.get_menu(third).name == "Chapitres (3)"
+    session.undo()
+    session.undo()
+    assert session.project.top_menu_id is None
+    assert [menu.id for menu in session.project.menus] == [main.id, chapters.id]
+
+
+@pytest.mark.parametrize("recorded", [True, False])
+def test_a_duplicated_menu_follows_the_variants_of_its_template(
+    editor: ModuleType, recorded: bool
+) -> None:
+    # in this template, a copy whose colors are not recorded takes other ones in one variant
+    project = build_template("sport")
+    assert project.coloring is not None
+    variants = list(project.coloring.variants)
+    if not recorded:  # made by a version that recorded no colors: found again at opening
+        project.coloring = None
+    session = editor.Editor(project)
+    source = session.project.menus[0].id
+    copy = session.apply("duplicate_menu", {"menu_id": source})["menu_id"]
+
+    def painted(menu_id: str) -> list[tuple[str, str]]:
+        return [(u.field, u.color) for u in color_uses(session.project) if u.menu_id == menu_id]
+
+    first = painted(source)
+    for variant in variants[1:]:
+        session.apply("use_variant", {"variant": variant})
+        assert painted(copy) == painted(source) != first
 
 
 # --------------------------------------------------------------------------- #

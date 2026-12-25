@@ -2,19 +2,23 @@
 
 Those of the pop-up menu of a title too: its background is transparent, with nothing in the places
 of its buttons, and what it shows behind a button is in the pictures of that button
-(``gui/menu_raster.py`` says why).
+(``gui/menu_raster.py`` says why). Having no background, it shows no picture of a video: such a
+button keeps the play sign.
 
 Each element is drawn as ``gui/painting.py`` draws it: see there what it looks like. What the
 effects of an element add to it (a shadow, an outline, a gradient) is worked out by
 :mod:`bdstyler.core.effects`, for both. ffmpeg reads the pictures that the menus contain.
+
+A button that shows a video is given the picture of its video, extracted beforehand (never here),
+by the caller: the picture goes into the background of the menu, where the button is, and the
+same area of the three pictures of the button is made transparent (since 2.2.0, experimental);
+a button that has no picture keeps the play sign.
 """
 
 from __future__ import annotations
 
 import math
 import re
-import shutil
-import subprocess
 from collections.abc import Sequence
 from pathlib import Path
 from typing import NamedTuple
@@ -22,7 +26,19 @@ from typing import NamedTuple
 from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan, MenuPlan
 from bdstyler.core import effects
-from bdstyler.encoders.tools import TOOL_HINT
+from bdstyler.core.thumbnail_area import (
+    MenuFrames,
+    ProjectFrames,
+    frame_box,
+    frames_of,
+    label_font,
+    label_for,
+    layout_of,
+    one_line_label,
+    one_line_text,
+    widest_border,
+)
+from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.i18n import tr
 from bdstyler.models import (
     BLACK,
@@ -46,40 +62,70 @@ from bdstyler.models.shapes import (
     box_drawing,
     box_outline,
     box_stroke_fits,
+    button_figure,
     drawing,
+    label_box,
     quarter_box,
 )
-from bdstyler.tasks import BackendUnavailableError
 
 from . import RasterError
-from .canvas import Box, Canvas, Cover, Polygon, png
-from .fonts import read_face
+from .canvas import Box, Canvas, Cover, Polygon, clipped, png
+from .fonts import Face, read_face
+from .picture_decode import Decoded, decode
+from .thumbnails import lay_frame
 
 __all__ = ["draw_button", "draw_element", "render_menu_assets"]
 
 #: Where Qt cuts a line: after spaces, after a hyphen (or one of a few signs) inside a word, around
 #: a dash.
 _CUTS = re.compile(r"(?<=[ \t])(?=[^ \t])|(?<=\w[-/!?…|])(?=[^\W\d])|(?<=[–—])(?=[^ \t])|(?=—)")
-#: The filters of ffmpeg that fit a picture to a frame.
-_FITS = {
-    FitMode.STRETCH: "scale={w}:{h}",
-    FitMode.COVER: "scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}",
-    FitMode.CONTAIN: "scale={w}:{h}:force_original_aspect_ratio=decrease,"
-    "pad={w}:{h}:-1:-1:color=black@0",
-}
+
+
+def _lines(face: Face, text: str, size: float, width: float) -> list[str]:
+    """The lines of ``text``, cut where Qt cuts them, no wider than ``width`` but for a word that
+    is wider alone.
+    """
+    lines: list[str] = []
+    for paragraph in text.split("\n"):
+        lines.append("")
+        for piece in _CUTS.split(paragraph):
+            longer = lines[-1] + piece
+            if lines[-1] and face.place(longer.rstrip(), size)[1] > width:
+                lines.append(piece)
+            else:
+                lines[-1] = longer
+    return lines
+
+
 #: The share of the free room that stays at the left of a line.
 _ALIGNMENTS = {TextAlign.LEFT: 0.0, TextAlign.CENTER: 0.5, TextAlign.RIGHT: 1.0}
 
 
 def render_menu_assets(
-    project: Project, plan: DiscPlan, directory: Path, fonts: Path
+    project: Project,
+    plan: DiscPlan,
+    directory: Path,
+    fonts: Path,
+    *,
+    frames: ProjectFrames | None = None,
 ) -> list[Path]:
     """Writes into ``directory`` all the pictures that ``plan`` names; returns the written files.
 
     ``plan`` must have been compiled from the *current* state of ``project``: if a menu or a
     button has disappeared or changed size since, :class:`RasterError` asks to recompile.
+
+    A picture that several buttons or menus show, at the same size, is read once for this call
+    (:mod:`bdstyler.raster.picture_decode`).
+
+    ``frames``: the picture of the video of some buttons, by the id of their menu and of the
+    button, each one of the size of its box (:func:`~bdstyler.core.thumbnail_area.frame_box`).
+    Such a button has its picture laid in the background of its menu and a transparent hole where
+    it is in each of its three pictures; one that has none (or that has one of another size)
+    keeps the play sign. Without ``frames`` every picture is what it always was. A button of a
+    pop-up menu is never given one: that menu has no background to hold it.
     """
     written: list[Path] = []
+    pictures_read: Decoded = {}
 
     def save(name: str, pixels: bytes, width: int, height: int) -> None:
         path = directory / name
@@ -95,17 +141,18 @@ def render_menu_assets(
 
     for menu_plan in plan.menus:
         menu = _unchanged(project, menu_plan)
-        save(menu_plan.background, _background(menu, fonts).rgb(), *menu.size)
-        save_shared(_states(menu, menu_plan, fonts))
+        shown = frames_of(frames, menu.id, (button.id for button in menu_plan.buttons))
+        save(menu_plan.background, _background(menu, fonts, pictures_read, shown).rgb(), *menu.size)
+        save_shared(_states(menu, menu_plan, fonts, pictures_read, shown=shown))
     for title in plan.titles:
         if title.popup is None:
             continue
         menu = _unchanged(project, title.popup)
-        panel = _panel(menu, fonts)
-        states = _states(menu, title.popup, fonts, panel)
-        for button_plan in title.popup.buttons:
+        panel = _panel(menu, fonts, pictures_read)
+        states = _states(menu, title.popup, fonts, pictures_read, panel=panel)
+        for button_plan in title.popup.buttons:  # its own pictures hold what the panel has there
             rect = button_plan.rect
-            panel.clear(rect.x, rect.y, rect.width, rect.height)
+            panel.erase((rect.x, rect.y, rect.right, rect.bottom))
         save_shared([(title.popup.background, panel), *states])
     return written
 
@@ -131,39 +178,67 @@ def _unchanged(project: Project, menu_plan: MenuPlan) -> Menu:
 
 
 def _states(
-    menu: Menu, menu_plan: MenuPlan, fonts: Path, panel: Canvas | None = None
+    menu: Menu,
+    menu_plan: MenuPlan,
+    fonts: Path,
+    read: Decoded,
+    *,
+    panel: Canvas | None = None,
+    shown: MenuFrames | None = None,
 ) -> list[tuple[str, Canvas]]:
     """The three pictures of each button, by their names in the plan; ``panel``: what a pop-up menu
-    shows behind them.
+    shows behind them; ``shown``: the pictures of videos that are in the background of a menu of
+    the disc, where their buttons have a hole.
     """
-    return [
-        (button_plan.images.for_state(state), _button(button, state, fonts, panel))
-        for button_plan in menu_plan.buttons
-        if (button := menu.get_button(button_plan.id)) is not None
-        for state in ButtonState
-    ]
+    states: list[tuple[str, Canvas]] = []
+    for button_plan in menu_plan.buttons:
+        button = menu.get_button(button_plan.id)
+        if button is None:  # never: ``_unchanged`` refuses such a plan
+            continue
+        hole = shown is not None and frame_box(button, shown.get(button.id)) is not None
+        states += [
+            (
+                button_plan.images.for_state(state),
+                _button(button, state, fonts, read, panel=panel, hole=hole),
+            )
+            for state in ButtonState
+        ]
+    return states
 
 
-def _background(menu: Menu, fonts: Path) -> _Painter:
-    """The color and the picture of the menu, then its visible elements, except the buttons."""
-    painter = _Painter(*menu.size, fonts)
+def _background(
+    menu: Menu, fonts: Path, read: Decoded | None = None, frames: MenuFrames | None = None
+) -> _Painter:
+    """The color and the picture of the menu, then its visible elements, the buttons only by the
+    picture of their video (``frames``, by the id of the button) where they have one, each at its
+    place among the others: what is over a button in the editor stays over its picture.
+    """
+    painter = _Painter(*menu.size, fonts, read)
     screen = _Area(0, 0, *menu.size)
     painter.box(screen, BLACK)  # a translucent color is composed over black
     painter.box(screen, menu.background.color)
     if menu.background.kind is BackgroundKind.IMAGE:
         painter.image(screen, menu.background.image_path, menu.background.fit)
-    return _around(painter, menu)
+    return _around(painter, menu, frames)
 
 
-def _panel(menu: Menu, fonts: Path) -> _Painter:
+def _panel(menu: Menu, fonts: Path, read: Decoded | None = None) -> _Painter:
     """The visible elements of a pop-up menu, except the buttons, on a transparent picture."""
-    return _around(_Painter(*menu.size, fonts), menu)
+    return _around(_Painter(*menu.size, fonts, read), menu)
 
 
-def _around(painter: _Painter, menu: Menu) -> _Painter:
-    """``painter`` with the visible elements of the menu, except the buttons."""
+def _around(painter: _Painter, menu: Menu, frames: MenuFrames | None = None) -> _Painter:
+    """``painter`` with the visible elements of the menu; a button is there only by the picture of
+    its video, if ``frames`` (by the id of the button) has one for it, at its place among them.
+    """
     for element in menu.elements:
-        if isinstance(element, Button) or not element.visible:
+        if not element.visible:
+            continue
+        if isinstance(element, Button):
+            frame = frames.get(element.id) if frames else None
+            if frame is not None and (box := frame_box(element, frame)) is not None:
+                outline, _ = _button_outlines(element, widest_border(element.style))
+                lay_frame(painter, frame, box, outline, element.rect.x, element.rect.y)
             continue
         area = _Area(element.rect.x, element.rect.y, element.rect.right, element.rect.bottom)
         _element(painter, element, area)
@@ -210,35 +285,102 @@ def draw_element(element: TextElement | ShapeElement, fonts: Path) -> Canvas:
     return painter
 
 
-def draw_button(button: Button, state: ButtonState, fonts: Path) -> Canvas:
-    """A button in ``state``, at its size, as the disc shows it."""
-    return _button(button, state, fonts)
+def draw_button(
+    button: Button,
+    state: ButtonState,
+    fonts: Path,
+    read: Decoded | None = None,
+    *,
+    frame: Frame | None = None,
+    hole: bool = False,
+) -> Canvas:
+    """A button in ``state``, at its size, as the disc shows it.
+
+    ``read``: the pictures already read by ffmpeg for what is drawn with this one, and where it
+    puts those it reads (:data:`~bdstyler.raster.picture_decode.Decoded`); none are kept without.
+
+    ``frame``: the picture of the video of a button that shows one, drawn in its place instead of
+    the play sign (what an editor shows); ``hole``: that place is made transparent instead (what
+    the disc has, the picture being in its background). Not both. Neither: the play sign.
+    """
+    return _button(button, state, fonts, read, frame=frame, hole=hole)
 
 
 def _button(
-    button: Button, state: ButtonState, fonts: Path, panel: Canvas | None = None
+    button: Button,
+    state: ButtonState,
+    fonts: Path,
+    read: Decoded | None = None,
+    *,
+    panel: Canvas | None = None,
+    frame: Frame | None = None,
+    hole: bool = False,
 ) -> _Painter:
-    """A button in ``state``, at its size, over what ``panel`` shows in its place."""
+    """The fill of the state, the picture of the button in it, what a video has in its box, the
+    border, then the label: the border is over the picture, which is over the fill, and a picture
+    that cannot be read leaves the plain box.
+
+    What a video has in its box is its picture, if ``frame`` is the one for the box (cut to the
+    outline of the fill of the button with the widest border of its states), else a hole if
+    ``hole``, else the play sign, which is drawn over the border as it always was.
+
+    In a pop-up menu all of it is drawn over what ``panel`` shows in the place of the button.
+    """
+    if frame is not None and hole:
+        raise ValueError("a button shows the picture of its video or a hole in its place, not both")
     style = button.style.for_state(state)
-    painter = _Painter(button.rect.width, button.rect.height, fonts)
+    painter = _Painter(button.rect.width, button.rect.height, fonts, read)
     if panel is not None:
         painter.copy(panel, button.rect.x, button.rect.y)
     area = _Area(0, 0, painter.width, painter.height)
-    radius = button.style.corner_radius
-    painter.box(area, style.fill, radius, style.border_color, style.border_width)
-    padding = max(8.0, style.border_width + 4.0)
-    content = area.inset(padding, padding / 2)
-    if button.thumbnail_title_id is not None:  # a video: the sign that plays it
-        video = content._replace(bottom=content.top + content.height * 0.62)
-        painter.box(video, "#0000008C", 6)
-        x, y = (video.left + video.right) / 2, (video.top + video.bottom) / 2
-        size = min(video.width, video.height) * 0.3
-        left = x - size * 0.4
-        triangle = [(left, y - size / 2), (left, y + size / 2), (left + size, y)]
-        painter.fill([triangle], RGBA(255, 255, 255, 210))
-        content = content._replace(top=video.bottom + 4)
-    painter.text(content, button.label, button.font, style.text_color, 0.5, 0.5)
+    inside, ring = _button_outlines(button, style.border_width)
+    painter.fill(inside, RGBA.from_hex(style.fill))
+    picture = button.style.image_for(state)
+    if picture is not None:
+        painter.image(area, picture, button.style.image_fit, clip=inside)
+    layout = layout_of(button)
+    shown = False  # the picture of the video, or its hole, is where the sign would be
+    if layout is not None and layout.box is not None:
+        if frame is not None and (box := frame_box(button, frame)) is not None:
+            outline, _ = _button_outlines(button, widest_border(button.style))
+            lay_frame(painter, frame, box, outline)
+            shown = True
+        elif hole:
+            painter.erase(layout.box)
+            shown = True
+    if ring:
+        painter.fill(ring, RGBA.from_hex(style.border_color))
+    font = label_font(button)
+    one_line = one_line_label(button)
+    label = one_line_text(button.label) if one_line else button.label
+    if layout is None:
+        padding = max(8.0, style.border_width + 4.0)
+        taken = painter.text_height(button.label, font, area.width - 2 * padding)
+        widest = painter.text_width(button.label, font, area.width - 2 * padding)
+        placed = label_box(button.style.shape, area.width, area.height, padding, taken, widest)
+        content = _Area(*placed)
+    else:
+        if not shown:
+            painter.sign(_Area(*layout.sign))
+        # taller than counted if the font takes more, so that a shape does not cut the label
+        taken = painter.text_height(label, font, layout.label.width, one_line)
+        widest = painter.text_width(label, font, layout.label.width, one_line)
+        content = _Area(*label_for(button, layout, taken, widest))
+    painter.text(content, label, font, style.text_color, 0.5, 0.5, one_line=one_line)
     return painter
+
+
+def _button_outlines(button: Button, stroke: int) -> tuple[list[Polygon], list[Polygon]]:
+    """What :meth:`_Painter.box_shape` gives, for a button of any shape, from its corner: the
+    outlines of its fill, which goes to the middle of a border ``stroke`` wide, and those of that
+    border.
+    """
+    style, rect = button.style, button.rect
+    if style.shape is ShapeKind.RECTANGLE:
+        area = _Area(0, 0, rect.width, rect.height)
+        return _Painter.box_shape(area, style.corner_radius, stroke)
+    made = button_figure(style.shape, rect.width, rect.height, style.corner_radius, stroke)
+    return [list(made.area)], [list(part) for part in made.ring]
 
 
 class _Area(NamedTuple):
@@ -270,9 +412,10 @@ def _placed(outline: Sequence[Point], area: _Area) -> Polygon:
 class _Painter(Canvas):
     """Draws what the menus are made of."""
 
-    def __init__(self, width: int, height: int, fonts: Path) -> None:
+    def __init__(self, width: int, height: int, fonts: Path, read: Decoded | None = None) -> None:
         super().__init__(width, height)
         self._fonts = fonts
+        self._read = read
 
     def box(
         self,
@@ -288,18 +431,39 @@ class _Painter(Canvas):
         A border that fits well, as nearly all do, is what its two edges leave between them,
         each one the middle of the border moved by half of it; any other one takes more.
         """
+        inside, ring = self.box_shape(area, radius, thickness)
+        self.fill(inside, RGBA.from_hex(color))
+        if ring:
+            self.fill(ring, RGBA.from_hex(border))
+
+    @staticmethod
+    def box_shape(
+        area: _Area, radius: float, thickness: int
+    ) -> tuple[list[Polygon], list[Polygon]]:
+        """The outlines of what :meth:`box` fills with its color (the inside, which goes to the
+        middle of the border), and with its border (the ring, none without a border): so that a
+        picture can be laid between them.
+        """
         if thickness and not box_stroke_fits(area.width, area.height, radius, thickness):
             inside, ring = box_drawing(*area, radius, thickness)
-            self.fill([inside], RGBA.from_hex(color))
-            if ring:
-                self.fill(ring, RGBA.from_hex(border))
-            return
+            return [inside], ring
         half = thickness / 2
         edge = area.inset(half, half)  # the middle of the border: the color goes that far
-        self.fill([box_outline(*edge, radius)], RGBA.from_hex(color))
+        ring = []
         if thickness:
             ring = [box_outline(*edge, radius, half), box_outline(*edge, radius, -half)[::-1]]
-            self.fill(ring, RGBA.from_hex(border))
+        return [box_outline(*edge, radius)], ring
+
+    def sign(self, area: _Area) -> None:
+        """The sign that plays a video, where its picture is not: a dark rounded box with a
+        triangle in it.
+        """
+        self.box(area, "#0000008C", 6)
+        x, y = (area.left + area.right) / 2, (area.top + area.bottom) / 2
+        size = min(area.width, area.height) * 0.3
+        left = x - size * 0.4
+        triangle = [(left, y - size / 2), (left, y + size / 2), (left + size, y)]
+        self.fill([triangle], RGBA(255, 255, 255, 210))
 
     def shape(self, area: _Area, element: ShapeElement) -> None:
         """The shape of an element whose box is the area, turned about the middle of that box,
@@ -361,30 +525,57 @@ class _Painter(Canvas):
             self.paste(layer.pixels, layer.width, left + layer.x, top + layer.y)
 
     def text(
-        self, area: _Area, text: str, font: FontStyle, color: str, across: float, down: float
+        self,
+        area: _Area,
+        text: str,
+        font: FontStyle,
+        color: str,
+        across: float,
+        down: float,
+        one_line: bool = False,
     ) -> None:
         """Lines of text as wide as the area; ``across`` and ``down``: the share of the free room
-        that stays at the left of each line, and above the first one.
+        that stays at the left of each line, and above the first one. ``one_line``: only the first
+        line.
         """
-        letters, box = self.letters(area, text, font, across, down)
+        letters, box = self.letters(area, text, font, across, down, one_line)
         self.fill(letters, RGBA.from_hex(color), box)
 
+    def text_height(
+        self, text: str, font: FontStyle, width: float, one_line: bool = False
+    ) -> float:
+        """What the lines of ``text`` take once wrapped to ``width``, as :meth:`letters` lays them
+        out.
+        """
+        face = read_face(self._fonts, font.bold, font.italic)
+        height = face.ascent(font.size) + face.descent(font.size)
+        lines = _lines(face, text, font.size, width)[: 1 if one_line else None]
+        return height + math.ceil(height) * (len(lines) - 1)
+
+    def text_width(self, text: str, font: FontStyle, width: float, one_line: bool = False) -> float:
+        """How wide the widest line of ``text`` is once wrapped to ``width``, as :meth:`letters`
+        lays them out.
+        """
+        face = read_face(self._fonts, font.bold, font.italic)
+        lines = _lines(face, text, font.size, width)[: 1 if one_line else None]
+        return max(face.place(line.rstrip(), font.size)[1] for line in lines)
+
     def letters(
-        self, area: _Area, text: str, font: FontStyle, across: float, down: float
+        self,
+        area: _Area,
+        text: str,
+        font: FontStyle,
+        across: float,
+        down: float,
+        one_line: bool = False,
     ) -> tuple[list[Polygon], Box | None]:
         """The outlines of the letters of a text laid out in the area (see :meth:`text`), and the
         box that cuts them when they do not fit in it.
         """
         face = read_face(self._fonts, font.bold, font.italic)
-        lines: list[str] = []
-        for paragraph in text.split("\n"):
-            lines.append("")
-            for piece in _CUTS.split(paragraph):
-                longer = lines[-1] + piece
-                if lines[-1] and face.place(longer.rstrip(), font.size)[1] > area.width:
-                    lines.append(piece)
-                else:
-                    lines[-1] = longer
+        lines = _lines(face, text, font.size, area.width)
+        if one_line:
+            del lines[1:]
         ascent = face.ascent(font.size)
         height = ascent + face.descent(font.size)
         pitch = math.ceil(height)
@@ -401,26 +592,26 @@ class _Painter(Canvas):
                 polygons += face.polygons(glyph, font.size, left + x, round(top + ascent))
         return polygons, None if fits else area.pixels()
 
-    def image(self, area: _Area, path: Path | None, fit: FitMode, opacity: int = 100) -> bool:
-        """A picture fitted to the area, at ``opacity`` percent; ``False`` if it cannot be read."""
-        if path is None or not path.is_file():
-            return False
-        ffmpeg = shutil.which("ffmpeg")
-        if ffmpeg is None:
-            raise BackendUnavailableError(
-                tr("« ffmpeg » est introuvable : {hint}.").format(hint=tr(TOOL_HINT))
-            )
+    def image(
+        self,
+        area: _Area,
+        path: Path | None,
+        fit: FitMode,
+        opacity: int = 100,
+        clip: list[Polygon] | None = None,
+    ) -> bool:
+        """A picture fitted to the area, at ``opacity`` percent, and, if ``clip`` is given, only
+        where it is inside these outlines, with their smooth edges; ``False`` if it cannot be
+        read.
+        """
         left, top, right, bottom = area.pixels()
-        filters = f"format=gbrap,premultiply=inplace=1,{_FITS[fit]}"
-        command = [
-            ffmpeg, "-v", "error", "-nostdin", "-noautorotate", "-i", str(path),
-            "-vf", filters.format(w=right - left, h=bottom - top), "-frames:v", "1",
-            "-f", "rawvideo", "-pix_fmt", "rgba", "-",
-        ]  # fmt: skip
-        done = subprocess.run(command, capture_output=True, check=False)
-        if done.returncode:
+        pixels = decode(path, fit, right - left, bottom - top, self._read)
+        if pixels is None:
             return False
-        self.paste(effects.faded(done.stdout, opacity), right - left, left, top)
+        pixels = effects.faded(pixels, opacity)
+        if clip is not None:
+            pixels = clipped(pixels, right - left, clip, left, top)
+        self.paste(pixels, right - left, left, top)
         return True
 
     def missing(self, area: _Area, path: Path | None) -> None:

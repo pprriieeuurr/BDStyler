@@ -151,7 +151,7 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
   recordings, DVDs) when it is converted.
   * **Automatic (from the analysis)**: the video is deinterlaced if the analysis says that it is
     interlaced, and left as it is otherwise. Keep this. A film that was telecined (24 pictures a second
-    spread over 29.97) is not recognised. A video made of whole pictures that was recorded as if it were
+    spread over 29.97) is not recognized. A video made of whole pictures that was recorded as if it were
     interlaced (some camcorders and television files do this, "PsF") is deinterlaced too, for nothing:
     choose **Do not deinterlace** for it.
   * **Do not deinterlace**: the video is converted as it is; an interlaced one keeps thin horizontal
@@ -240,6 +240,19 @@ The list of chapters, each with its start time and an optional name. Times are w
 Two chapters cannot start at the same time, nor after the end of the video: BDStyler refuses and says
 why. Start the first chapter at `00:00:00.000`, the beginning of the video, as players expect.
 
+Under the list, **Generate the chapter menu…** (since 2.2.0) makes the pages of a menu with one button for each
+chapter, with **Previous**, **Next** and **Back** buttons between the pages, so that you do not have to place the
+buttons one by one when a title has many chapters. It asks how many columns and rows a page has (3 by 2 to start from,
+at most 5 by 4), which menu **Back** leads to, and, as an experiment, whether each button shows a picture of the
+video; the pages are added after your last menu, in one undo step, with the look of your main menu. **Nothing leads
+to them yet**: add a **Go to a menu** button toward the first page, in the menu where you want it
+([Buttons](07-buttons.md)). The button needs a video with at least two chapters, and a project that has a menu. When
+you change the chapters afterwards, the same button reads **Update the chapter menu**: it adds or takes away the
+buttons and the pages that the chapters need, and leaves alone what you changed in the pages. The checks before the
+compilation warn when the pages are out of date, and the same command is in the right-click menu of the title, in the command
+search and, on a Mac, in the **Titles** menu of the menu bar. These pages have not been tried on a player yet
+([Menus](06-menus.md#managing-the-menus) tells what they are, and what to do with them).
+
 #### Placing chapters on the picture
 
 Above the list, the pane shows **the picture of the video** at an instant, so that you can put a chapter
@@ -280,7 +293,7 @@ could not read a picture. The chapters can still be typed in as before.
 #### Detecting chapters from the picture and the sound
 
 **Detect** looks for the places where a sequence ends, in the video itself, instead of cutting it into
-equal parts: the black picture of a fade, the silence between two programmes, the cut from one scene to
+equal parts: the black picture of a fade, the silence between two programs, the cut from one scene to
 another. It suits a television recording, where the advertising breaks are a few black pictures and a
 moment of silence, and a film that is cut into sequences by fades. It is under **Use the file's
 chapters**, with three settings:
@@ -328,7 +341,7 @@ changed.
   a file with no video); if the file has gone since, the message under the table says so when you click.
 * **Silences** and **Black and silence** need an audio track in the file.
 * A video that **changes in the middle**, in the size of its picture or in the layout of its sound (two
-  recordings joined, a film in 5.1 and its adverts in stereo), is read to the end: what is found before
+  recordings joined, a film in 5.1 and its commercials in stereo), is read to the end: what is found before
   and after the change is kept, and a black picture or a silence that goes across it counts once (so do
   two that are less than a second apart). Two things are missed: a cut of the picture at the very instant the size changes, and a black picture or a
   silence that the change cuts into two parts that are both shorter than the least duration of the
@@ -436,7 +449,7 @@ log, not in the checks before it; a sound that cannot be measured gets no gain, 
 encodes again stays encoded again.
 
 The level was verified by software measurement, within about 1 LU, and has **not been tried on a player
-yet**. [Details](../../advanced-guide/02-video-and-audio.md#loudness-normalisation).
+yet**. [Details](../../advanced-guide/02-video-and-audio.md#loudness-normalization).
 
 ### Subtitles
 

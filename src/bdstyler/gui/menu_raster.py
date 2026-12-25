@@ -11,13 +11,18 @@ Rasterization choices:
   buttons, flattened in stacking order (an IG stream only carries buttons); opaque PNG;
 * each **button** = three RGBA images (normal, selected, activated) of the exact size of the
   button, drawn by ``paint_button``; hidden buttons are absent from the plan;
+* the picture of a **video** that a button shows (extracted beforehand: nothing here runs ffmpeg)
+  is laid in the background, where the button is, and the same area of the three pictures of the
+  button is made transparent: the picture is in the menu video, so it takes none of the 254
+  colors of the buttons (experimental, since 2.2.0);
 * the buttons of a menu share **one palette** on the disc (254 colors):
   :func:`~bdstyler.bdmv.menu_palette.share_palette` chooses it here, the flat areas exact, so
   that the writer keeps the pictures as they are instead of dropping bits of every channel;
 * the **pop-up menu** of a title has no background but the movie, and a player shows the picture
   of a button *in place* of what the menu has there, not over it. Its background is a transparent
   picture of its other elements, with nothing in the places of the buttons, and the pictures
-  of a button hold what the menu shows behind it; all of them share the palette of the menu;
+  of a button hold what the menu shows behind it; all of them share the palette of the menu.
+  Having no background, it shows no picture of a video: such a button keeps the play sign;
 * text antialiased in **gray** on every system: everything is painted in
   :data:`~bdstyler.gui.qt_utils.RASTER_FORMAT`, never in a format where Qt uses ClearType
   under Windows (blue and orange edges, made for a computer screen).
@@ -28,7 +33,7 @@ and a ``QGuiApplication`` is needed (fonts, paint engine).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt
@@ -36,11 +41,14 @@ from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
 from bdstyler.bdmv.menu_palette import share_palette
 from bdstyler.bdmv.plan import DiscPlan, MenuPlan
+from bdstyler.core.thumbnail_area import MenuFrames, ProjectFrames, frame_box, frames_of
+from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.i18n import tr
 from bdstyler.models import BackgroundKind, Button, ButtonState, Menu, Project
 
 from .painting import draw_pixmap_fitted, paint_button, paint_element, paint_movie_place
 from .qt_utils import RASTER_FORMAT, load_pixmap, to_qcolor
+from .thumbnail_painting import paint_frame
 
 __all__ = [
     "RasterError",
@@ -56,8 +64,11 @@ class RasterError(RuntimeError):
     """Rasterization impossible (no Qt application, modified project, write refused)."""
 
 
-def render_background(menu: Menu) -> QImage:
-    """Opaque background of the menu: color, image, then the visible non-button elements."""
+def render_background(menu: Menu, *, frames: MenuFrames | None = None) -> QImage:
+    """Opaque background of the menu: color, image, then the visible elements. A button is there
+    only by the picture of its video, if ``frames`` (by the id of the button) has one for it, at
+    its place among the others: what is over the button stays over its picture.
+    """
     width, height = menu.size
     image = QImage(width, height, RASTER_FORMAT)
     painter = QPainter(image)
@@ -70,7 +81,7 @@ def render_background(menu: Menu) -> QImage:
         pixmap = load_pixmap(background.image_path)
         if pixmap is not None:
             draw_pixmap_fitted(painter, pixmap, QRectF(0, 0, width, height), background.fit)
-    _paint_around(painter, menu)
+    _paint_around(painter, menu, frames)
     painter.end()
     return image.convertToFormat(QImage.Format.Format_RGB32)  # opaque: no alpha channel
 
@@ -98,20 +109,43 @@ def _over_the_movie(menu: Menu) -> QImage:
     return image.convertToFormat(QImage.Format.Format_RGB32)
 
 
-def _paint_around(painter: QPainter, menu: Menu) -> None:
-    """Paints the visible elements of the menu, except the buttons."""
+def _paint_around(painter: QPainter, menu: Menu, frames: MenuFrames | None = None) -> None:
+    """Paints the visible elements of the menu; a button only by the picture of its video, if
+    ``frames`` (by the id of the button) has one for it.
+    """
     for element in menu.elements:
-        if isinstance(element, Button) or not element.visible:
+        if not element.visible:
             continue
         painter.save()
         painter.translate(element.rect.x, element.rect.y)
-        paint_element(painter, element)
+        if isinstance(element, Button):
+            _paint_video(painter, element, frames)
+        else:
+            paint_element(painter, element)
         painter.restore()
 
 
-def render_button(button: Button, state: ButtonState, panel: QImage | None = None) -> QImage:
+def _paint_video(painter: QPainter, button: Button, frames: MenuFrames | None) -> None:
+    """The picture of the video of ``button``, in its box, if ``frames`` has the one for it."""
+    frame = frames.get(button.id) if frames else None
+    box = frame_box(button, frame)
+    if frame is not None and box is not None:
+        paint_frame(painter, button, frame, box)
+
+
+def render_button(
+    button: Button,
+    state: ButtonState,
+    panel: QImage | None = None,
+    *,
+    frame: Frame | None = None,
+    hole: bool = False,
+) -> QImage:
     """RGBA image (straight alpha) of the size of the button, in the requested state; in a pop-up
     menu, over what its ``panel`` (:func:`render_panel`) shows in its place.
+
+    The area of a video: the play sign, or its picture ``frame``, or, with ``hole``, nothing
+    (what the disc has, the picture being in the background); see ``paint_button``.
     """
     if panel is None:
         image = QImage(button.rect.width, button.rect.height, RASTER_FORMAT)
@@ -119,15 +153,27 @@ def render_button(button: Button, state: ButtonState, panel: QImage | None = Non
     else:
         image = panel.copy(button.rect.x, button.rect.y, button.rect.width, button.rect.height)
     painter = QPainter(image)
-    paint_button(painter, button, state)
-    painter.end()
+    try:
+        paint_button(painter, button, state, frame=frame, hole=hole)
+    finally:
+        painter.end()  # a painter that is still on a picture when it goes takes the process down
     return image.convertToFormat(QImage.Format.Format_ARGB32)
 
 
-def render_menu_preview(menu: Menu, width: int | None = None, *, popup: bool = False) -> QImage:
+def render_menu_preview(
+    menu: Menu,
+    width: int | None = None,
+    *,
+    popup: bool = False,
+    frames: Mapping[str, Frame] | None = None,
+) -> QImage:
     """The whole menu as it shows on the screen: background, then the visible buttons, the
     default one selected; scaled down to ``width`` pixels if given (the templates' previews). A
     ``popup`` menu has the place of the movie behind it, as in the editor.
+
+    ``frames``: the pictures of the videos that buttons show, by the id of the button, which are
+    drawn in their buttons instead of the play sign. Only those that the caller has: this never
+    asks for one. A ``popup`` menu draws none, as the disc has none for it.
     """
     image = _over_the_movie(menu) if popup else render_background(menu)
     default = menu.default_button()
@@ -136,18 +182,30 @@ def render_menu_preview(menu: Menu, width: int | None = None, *, popup: bool = F
         if button.visible:
             selected = default is not None and button.id == default.id
             state = ButtonState.SELECTED if selected else ButtonState.NORMAL
-            painter.drawImage(button.rect.x, button.rect.y, render_button(button, state))
+            frame = frames.get(button.id) if frames and not popup else None
+            painter.drawImage(
+                button.rect.x, button.rect.y, render_button(button, state, frame=frame)
+            )
     painter.end()
     if width is None or width >= image.width():
         return image
     return image.scaledToWidth(width, Qt.TransformationMode.SmoothTransformation)
 
 
-def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> list[Path]:
+def render_menu_assets(
+    project: Project, plan: DiscPlan, directory: Path, *, frames: ProjectFrames | None = None
+) -> list[Path]:
     """Writes into ``directory`` all the images that ``plan`` names; returns the written files.
 
     ``plan`` must have been compiled from the *current* state of ``project``: if a menu or a
     button has disappeared or changed size since, :class:`RasterError` asks to recompile.
+
+    ``frames``: the picture of the video of some buttons, by the id of their menu and of the
+    button, each one of the size of its box (:func:`~bdstyler.core.thumbnail_area.frame_box`).
+    Such a button has its picture in the background of its menu and a transparent hole where it
+    is in each of its three pictures; one that has none (or one of another size) keeps the play
+    sign. Without ``frames`` every picture is what it always was. A button of a pop-up menu is
+    never given one: that menu has no background to hold it.
     """
     if QGuiApplication.instance() is None:
         raise RasterError(tr("La rasterisation nécessite une QGuiApplication (polices, dessin)."))
@@ -161,8 +219,9 @@ def render_menu_assets(project: Project, plan: DiscPlan, directory: Path) -> lis
 
     for menu_plan in plan.menus:
         menu = _unchanged(project, menu_plan)
-        _save(render_background(menu), directory / menu_plan.background, written)
-        save_shared(_states(menu, menu_plan))
+        shown = frames_of(frames, menu.id, (button.id for button in menu_plan.buttons))
+        _save(render_background(menu, frames=shown), directory / menu_plan.background, written)
+        save_shared(_states(menu, menu_plan, shown=shown))
     for title in plan.titles:
         if title.popup is None:
             continue
@@ -195,17 +254,27 @@ def _unchanged(project: Project, menu_plan: MenuPlan) -> Menu:
 
 
 def _states(
-    menu: Menu, menu_plan: MenuPlan, panel: QImage | None = None
+    menu: Menu,
+    menu_plan: MenuPlan,
+    panel: QImage | None = None,
+    *,
+    shown: MenuFrames | None = None,
 ) -> list[tuple[str, QImage]]:
     """The three images of each button, by their names in the plan; ``panel``: what a pop-up menu
-    shows behind them.
+    shows behind them; ``shown``: the pictures of videos that are in the background of a menu of
+    the disc, where their buttons have a hole.
     """
-    return [
-        (button_plan.images.for_state(state), render_button(button, state, panel))
-        for button_plan in menu_plan.buttons
-        if (button := menu.get_button(button_plan.id)) is not None
-        for state in ButtonState
-    ]
+    states: list[tuple[str, QImage]] = []
+    for button_plan in menu_plan.buttons:
+        button = menu.get_button(button_plan.id)
+        if button is None:  # never: ``_unchanged`` refuses such a plan
+            continue
+        hole = shown is not None and frame_box(button, shown.get(button.id)) is not None
+        states += [
+            (button_plan.images.for_state(state), render_button(button, state, panel, hole=hole))
+            for state in ButtonState
+        ]
+    return states
 
 
 def _clear(panel: QImage, menu_plan: MenuPlan) -> None:

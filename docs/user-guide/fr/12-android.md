@@ -52,9 +52,17 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
   * **Menus** : touchez un élément pour le sélectionner, faites-le glisser pour le déplacer, faites
     glisser son coin pour le redimensionner. Ajoutez des textes, des images, des formes et des boutons ;
     réglez leurs couleurs, les actions des boutons et leur navigation ; le fond et la musique du menu ;
-    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal. Les effets d'un texte,
-    d'une image et d'une forme se règlent ici aussi, avec les mêmes champs et les mêmes limites que sur
-    un ordinateur : **Contour**, **Ombre**, **Opacité**, **Rotation** et **Dégradé** (voir
+    ajoutez, dupliquez ou supprimez des menus, et choisissez le menu principal.
+    Un bouton peut montrer une image ([Les boutons](07-buttons.md#les-images-sur-un-bouton)) : dans son
+    **Apparence**, **Image des trois états** avec son **Ajustement**, et **Image de cet état** pour l'état
+    choisi au-dessus ; **Choisir…** prend une image du téléphone et **Retirer** l'enlève. Une image qui
+    manque est dite sous son nom, et **Donner cette apparence aux boutons du menu** emporte les images avec
+    les couleurs. Une image qui manque ou qui ne peut pas être lue laisse la simple boîte pour ce bouton,
+    dans l'éditeur et sur le disque, comme sur un ordinateur ; un disque dont l'image est là mais que
+    l'application ne peut pas dessiner parce que ffmpeg manque n'est pas fabriqué, comme pour toute autre
+    image d'un menu.
+    Les effets d'un texte, d'une image et d'une forme se règlent ici aussi, avec les mêmes champs et les
+    mêmes limites que sur un ordinateur : **Contour**, **Ombre**, **Opacité**, **Rotation** et **Dégradé** (voir
     [Les menus](06-menus.md#les-textes)). Le menu est dessiné avec eux. Les boutons **−** et **+** d'un
     angle font le tour : de 345 à 0, et de 0 à 345. Les deux décalages d'une ombre peuvent être
     négatifs : leurs champs ouvrent donc le clavier des lettres, où le signe moins se trouve parmi les
@@ -70,9 +78,13 @@ La partie **Projets** ouvre les mêmes projets `.bdstyler` que l'ordinateur, ou 
     ou est plus long que le menu, et après que l'élément a été modifié autrement que par ce champ, par
     exemple en le faisant glisser. Si vous touchez le nombre ou annulez une modification, ces limites sont
     reprises à partir de l'endroit où se trouve alors l'élément.
-  * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des
-    chapitres automatiques, ou ceux du fichier), ses pistes audio et ses sous-titres, et ce qui se passe à
-    sa fin. Son menu pop-up est [plus bas](#le-menu-pop-up-dun-titre).
+  * **Titres** : ajoutez des vidéos, choisissez la vidéo d'un titre, réglez ses chapitres (aussi des chapitres
+    automatiques, ou ceux du fichier), les pages de son menu de chapitres (**Générer le menu de chapitres**,
+    puis **Mettre à jour le menu de chapitres** quand les chapitres changent : des pages de 3 colonnes sur 2
+    lignes, **Retour** au menu principal, l'aspect du menu principal, pas d'image de la vidéo ; voir [Les
+    menus](06-menus.md#gérer-les-menus), les pages n'ont pas encore été essayées sur un lecteur, et rien ne mène
+    à la première avant que vous ajoutiez un bouton **Aller à un menu** vers elle), ses pistes audio et ses
+    sous-titres, et ce qui se passe à sa fin. Son menu pop-up est [plus bas](#le-menu-pop-up-dun-titre).
     Sous chaque piste de sous-titres dessinée à partir d'un texte (un fichier de sous-titres, une
     piste texte de la vidéo), **Couleur des lettres** et **Taille des lettres** lui donnent un aspect à
     elle au lieu de celui du disque (depuis la 1.5.0) ; une piste en images copiée garde les images
@@ -123,7 +135,7 @@ redimensionnez, est celui de sa boîte avant qu'elle tourne.
 
 ### Le menu pop-up d'un titre
 
-Un titre peut avoir un **menu pop-up** (depuis la 2.2.0, expérimental) : le menu que la touche **Pop-up** de
+Un titre peut avoir un **menu pop-up** (depuis la 2.4.0, expérimental) : le menu que la touche **Pop-up** de
 la télécommande ouvre par-dessus le film pendant sa lecture
 ([Vidéos et titres](05-videos-and-titles.md#menu-pop-up)). Le téléphone fait le même que l'ordinateur.
 
@@ -145,9 +157,10 @@ la télécommande ouvre par-dessus le film pendant sa lecture
   le projet sur un ordinateur ([Essayer le disque à l'écran](08-trying-the-disc.md)).
 
 > [!WARNING]
-> Rien de tout cela n'a encore été essayé sur un téléphone, sur une tablette ni sur un lecteur. Et un projet
-> enregistré par cette version de BDStyler, avec ou sans menu pop-up, ne peut plus être ouvert par la version
-> 2.1 ni par les précédentes, sur un téléphone comme sur un ordinateur : mettez BDStyler à jour sur chacun.
+> Rien de tout cela n'a encore été essayé sur un téléphone ni sur une tablette, et un seul lecteur a montré un
+> menu pop-up, fait sur un ordinateur. Et un projet enregistré par cette version de BDStyler, avec ou sans
+> menu pop-up, ne peut plus être ouvert par la version 2.3 ni par les précédentes, sur un téléphone comme sur
+> un ordinateur : mettez BDStyler à jour sur chacun.
 
 ## Sur une tablette
 

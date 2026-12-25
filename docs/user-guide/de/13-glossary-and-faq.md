@@ -92,6 +92,7 @@
   die Sprache, die Untertitel oder das Kapitel zu ändern (experimentell). Siehe
   [Videos und Titel](05-videos-and-titles.md#pop-up-menü).
 * **Projekt**: Ihre Arbeit in BDStyler, in einer `.bdstyler`-Datei gespeichert.
+* **Rohling**: eine leere Disc, BD-R oder BD-RE (siehe [Welche Disc kaufen?](10-burning.md#welche-disc-kaufen)).
 * **Schaltfläche**: ein Element eines Menüs, das der Zuschauer hervorheben und bestätigen kann.
 * **Sicherheitsbereiche**: die Teile des Bildes, die jeder Fernseher zeigt; ihre Ränder können
   abgeschnitten werden.
@@ -104,7 +105,7 @@
   deckend, und der Text kommt den Rändern nie näher als die Ränder der Disc. Siehe [Videos und
   Titel](05-videos-and-titles.md#untertitel).
 * **Titel**: ein Video der Disc.
-* **Tonspur**: eine Tonspur eines Titels (eine Sprache, ein Kommentar).
+* **Tonspur**: eine der Tonfassungen eines Titels (eine Sprache, ein Kommentar).
 * **Top Menu**: die Taste der Fernbedienung, die das Hauptmenü zurückholt.
 * **UDF**: das Dateisystem von Blu-ray-Discs (Version 2.50), das im ISO-Abbild steckt.
 * **Untertitelspur**: ein Satz Untertitel eines Titels.
@@ -291,7 +292,7 @@ Nein. Die Befehle unter **Hilfe** öffnen Seiten in Ihrem Browser, das ist alles
 
 ### Meine Videos sind in 4K oder haben 60 Bilder pro Sekunde: Kann ich sie verwenden?
 
-Ja: Sie werden in Full HD mit der Bildrate der Disc umgewandelt, 23,976 Bilder pro Sekunde, es sei denn,
+Ja: BDStyler wandelt sie in Full HD um, mit der Bildrate der Disc: 23,976 Bilder pro Sekunde, es sei denn,
 Sie wählen eine andere. Das Bild bleibt scharf; schnelle Bewegungen können etwas weniger flüssig wirken
 als im Original. Bei Videos mit 30 oder 60 Bildern pro Sekunde (oder 25 oder 50) wählen Sie im Fenster
 **Disc kompilieren** bei **Bildrate** 29.97 (oder 25); das Fenster schlägt die Bildrate vor, die zu Ihren

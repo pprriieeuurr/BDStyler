@@ -36,7 +36,7 @@ the [user guide](../user-guide/en/12-android.md).
 | **Save as…** | File view | Ctrl+Shift+S |
 | **Save as template…**: keep these menus as a template, to reuse and share | File view | |
 | The project at a glance, **Open the project folder** | File view › **Info** | |
-| **Compile disc…**: encode the movies, write the disc folder and, if asked, the ISO image; the dialog also sets the **video format of the disc** (1080, or 720p, experimental: the menus are converted with it in one undo step) and the **frame rate of the disc** (23.976, 25 or 29.97 on a 1080 disc; 23.976, 50 or 59.94 on a 720p one; the command line has `--frame-rate`, see [the command line](../advanced-guide/07-command-line.md#another-frame-rate-for-one-command), and `--video-format 720` for a 1280 × 720 disc, see [the video format of one command](../advanced-guide/07-command-line.md#another-video-format-for-one-command-experimental)) and the **AC-3 bit rate** (automatic, or 192 to 640 kbit/s for the sound that is encoded; the command line has no option for it, nor for the choice of the original sound of a track, an experimental choice of the **Title** tab: both are settings of the project file, `disc.ac3_bit_rate` and `audio_mode`, which the command line reads, see [the AC-3 bit rate](../advanced-guide/02-video-and-audio.md#the-ac-3-bit-rate)) and the box **Normalize the volume (EBU R128, -23 LUFS)** (since 1.3.0, off by default: every sound that is encoded is brought to the same level, a Dolby Digital track that would be copied is encoded again, a sound that is kept is not touched; the command line has no option for it either: `disc.normalize_loudness` of the project file, which it reads, see [loudness normalisation](../advanced-guide/02-video-and-audio.md#loudness-normalisation)) and the **look of the subtitles** drawn from a text, in the **Subtitles** group with its preview (size, color, outline, margin, the box behind the text, experimental, and the font; since 1.5.0, the last four: `validate` and `compile` have no option for them either (`new` sets the size and the color of a project that it makes), they are `disc.subtitle_*` of the project file, which it reads, and it announces a font that the machine lacks, see [the look of the subtitles](../advanced-guide/07-command-line.md#the-look-of-the-subtitles-has-no-option-for-one-command)) | **Compile** in the toolbar; File view (also on **Info**) | Ctrl+Shift+B |
+| **Compile disc…**: encode the movies, write the disc folder and, if asked, the ISO image; the dialog also sets the **video format of the disc** (1080, or 720p, experimental: the menus are converted with it in one undo step) and the **frame rate of the disc** (23.976, 25 or 29.97 on a 1080 disc; 23.976, 50 or 59.94 on a 720p one; the command line has `--frame-rate`, see [the command line](../advanced-guide/07-command-line.md#another-frame-rate-for-one-command), and `--video-format 720` for a 1280 × 720 disc, see [the video format of one command](../advanced-guide/07-command-line.md#another-video-format-for-one-command-experimental)) and the **AC-3 bit rate** (automatic, or 192 to 640 kbit/s for the sound that is encoded; the command line has no option for it, nor for the choice of the original sound of a track, an experimental choice of the **Title** tab: both are settings of the project file, `disc.ac3_bit_rate` and `audio_mode`, which the command line reads, see [the AC-3 bit rate](../advanced-guide/02-video-and-audio.md#the-ac-3-bit-rate)) and the box **Normalize the volume (EBU R128, -23 LUFS)** (since 1.3.0, off by default: every sound that is encoded is brought to the same level, a Dolby Digital track that would be copied is encoded again, a sound that is kept is not touched; the command line has no option for it either: `disc.normalize_loudness` of the project file, which it reads, see [loudness normalization](../advanced-guide/02-video-and-audio.md#loudness-normalization)) and the **look of the subtitles** drawn from a text, in the **Subtitles** group with its preview (size, color, outline, margin, the box behind the text, experimental, and the font; since 1.5.0, the last four: `validate` and `compile` have no option for them either (`new` sets the size and the color of a project that it makes), they are `disc.subtitle_*` of the project file, which it reads, and it announces a font that the machine lacks, see [the look of the subtitles](../advanced-guide/07-command-line.md#the-look-of-the-subtitles-has-no-option-for-one-command)). When a button shows a **video thumbnail** (since 2.2.0, experimental), the dialog first takes the pictures, one at a time, in a step of its own (**Extracting the thumbnails…**) that the **Cancel** button stops before anything is written, and then draws the menus with them; a picture that cannot be taken leaves the play sign and is said in the log; the command line does the same, with its progress on the error output ([video thumbnails](../advanced-guide/07-command-line.md#video-thumbnails-experimental)) | **Compile** in the toolbar; File view (also on **Info**) | Ctrl+Shift+B |
 | **Disc type** and **Video quality**, without opening the dialog | a click on the size gauge of the toolbar | |
 | What keeps the disc from being made: the **Blu-ray check**, and its **Details** | **Properties** tab, **Info**, with nothing selected on the menu | |
 | **Burn an ISO image…** on a BD-R or a BD-RE | **Burn** in the toolbar; File view | |
@@ -68,11 +68,15 @@ another menu, another project or another window of BDStyler.
 | Move the selection by 1 pixel, by 10 pixels | the keyboard | the arrows; Shift+the arrows |
 | Clear the selection | the keyboard | Esc |
 
-With the mouse: a click selects an item (the whole group, if it is in one), a frame drawn around items
-selects them, **Ctrl**+click adds an item to the selection or takes it out of it; a drag moves the selection,
-the handles resize it; a double-click on an item puts the cursor in its main field of the **Properties** tab
-(the text of a text or a button) and, on an item of a group, picks it out of the group until the selection
-changes. **Ctrl**+the wheel zooms around the mouse; the middle button moves the view.
+With the mouse: a click selects an item (the whole group, if it is in one), a rectangle drawn over items
+selects them, **Ctrl**+click or **Shift**+click adds an item to the selection or takes it out of it, and a
+rectangle drawn with either key held adds to the selection. A rectangle can also start on a locked item,
+unless its group has items that are not locked, and does not pick up locked items, but for those of a group,
+which come with their group when the rectangle touches an item of it that is not locked. A drag moves the
+selection, the handles resize it; a double-click
+on an item puts the cursor in its main field of the **Properties** tab (the text of a text or a button) and,
+on an item of a group, picks it out of the group until the selection changes. **Ctrl**+the wheel zooms around
+the mouse; the middle button moves the view.
 
 ## Layers
 
@@ -96,6 +100,8 @@ panel. Each of its changes to the items is one step of **Undo**.
 | **New menu** | **New menu** in the toolbar; the **+** of the **MENUS** heading; the **New menu** card under the menus; right-click there (**Add menu**) | |
 | Open a menu | a click on its picture in the side panel; right-click › **Open** | |
 | **Rename menu…** | right-click on the picture (**Rename…**); the **Name** field of the **Properties** tab | F2 on the picture |
+| **Duplicate menu**: a copy right after it, with all that it holds (background, music, guides, items, groups, navigation and default button); a button that leads to its own menu leads to the copy, and the main menu stays the same | right-click on the picture (**Duplicate**); the search | Ctrl+D on the picture |
+| **Move menu up**, **Move menu down**: the menu one place earlier or later in the list; the main menu stays the same, and no button leads anywhere else (on the disc, the main menu is numbered first, then the others in the order of the list) | drag its picture to another place; right-click on the picture (**Move up**, **Move down**); the search | Ctrl+↑ or Ctrl+←, Ctrl+↓ or Ctrl+→ on the picture |
 | **Delete menu** | right-click on the picture (**Delete**) | Delete or Backspace on the picture |
 | **Set as main menu**: the menu the disc starts on (unless a title starts it), and **Top Menu** (a ★ marks it) | right-click on the picture | |
 | Add a **Text** | **Text** in the toolbar | T |
@@ -111,8 +117,8 @@ The music of a menu, its background, the actions of its buttons and everything e
 are set in the pane on the right.
 
 The pop-up menu of a title is not in the list of the menus: it opens from its title (below). It is edited
-with the same commands, but it has no name, no background and no music of its own, and cannot be the main
-menu.
+with the same commands, but it has no name, no background and no music of its own, is not duplicated,
+reordered or renamed, and cannot be the main menu.
 
 ## Titles
 
@@ -125,8 +131,9 @@ menu.
 | **Analysis report…**: what ffprobe found in the file | **Report…** in the **Title** tab; right-click on the title | |
 | **Rename the title…** | the **Name** field of the **Title** tab; right-click (**Rename…**) | F2 on the title |
 | **Delete title** | right-click (**Delete**) | Delete or Backspace on the title |
+| **Generate the chapter menu…** (since 2.2.0, not tried on a player yet): the pages of a menu with one button per chapter of the title, in a grid of 3 columns by 2 rows by default (up to 5 by 4), with **Previous**, **Next** and **Back** buttons between the pages; the dialog also sets the menu that **Back** leads to and, as an experiment, a picture of the video on each button. All the pages are added in one undo step, and nothing leads to them yet: a button with the action **Go to a menu** toward the first page is still to be placed. Once the pages exist, the same command reads **Update the chapter menu**: it adds, removes and renames the chapter buttons, and adds or removes pages, as the chapters changed, in one undo step, without asking anything. The command cannot be used on an empty slot, on a title with fewer than two chapters, or in a project that has no menu at all; the button and the entry say why | the button under the chapters in the **Title** tab; right-click on the title; the command search; on a Mac, the **Titles** menu of the menu bar | |
 | **Play when the disc starts**: a box; the disc begins with this title, before any menu (one title at a time; unticked, the disc starts on the main menu) | the **Playback** section of the **Title** tab; right-click on the title | |
-| **Create the pop-up menu**, called **Edit the pop-up menu** once the title has one: the menu that the **Pop-up** key of the remote shows over the title (experimental, since 2.2.0; see [Pop-up menu](../user-guide/en/05-videos-and-titles.md#pop-up-menu)) | the **Pop-up menu** section of the **Title** tab; right-click on the title; the search | |
+| **Create the pop-up menu**, called **Edit the pop-up menu** once the title has one: the menu that the **Pop-up** key of the remote shows over the title (experimental, since 2.4.0; see [Pop-up menu](../user-guide/en/05-videos-and-titles.md#pop-up-menu)) | the **Pop-up menu** section of the **Title** tab; right-click on the title; the search | |
 | **Make the pop-up menu again**: the ready-made menu, from the tracks and the chapters that the title has now | the **Pop-up menu** section of the **Title** tab, when the title has one | |
 | **Remove the pop-up menu** | the **Pop-up menu** section of the **Title** tab; right-click on the title | |
 
@@ -163,7 +170,7 @@ its subtitle tracks, and the command line has no option for them: they are `offs
 
 | Command | Where | Shortcut |
 |---|---|---|
-| **Online documentation** | File view › **Help** | F1 (⌘? on a Mac) |
+| **Online documentation**: the documentation on the [web site](https://pprriieeuurr.github.io/BDStyler/docs/), in the language of the interface (up to 2.1.1, the page of the project) | File view › **Help** | F1 (⌘? on a Mac) |
 | **Latest version online**, to compare with yours | File view › **Help** | |
 | **Report a problem…**: the page of the project where to describe it; nothing is sent by itself | File view › **Help** | |
 | **Open the log folder**: the files to attach to a report | File view › **Help** | |
@@ -177,7 +184,7 @@ its subtitle tracks, and the command line has no option for them: they are `offs
 | ↑ ↓ ← → | the arrows: move between the buttons |
 | Enter, Space | **OK**: activate the selected button |
 | Home | **Top Menu** |
-| P | **Pop-up**: opens the pop-up menu of the title that is playing, or closes it (since 2.2.0) |
+| P | **Pop-up**: opens the pop-up menu of the title that is playing, or closes it (since 2.4.0) |
 | Page Down, Page Up | next chapter, previous chapter |
 | End | the end of the title: what the disc does when it ends |
 | F5 | leave the simulation |

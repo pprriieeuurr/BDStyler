@@ -7,7 +7,9 @@ the 1.2 line). Since 1.0.0:
 
 * the **latest line** (that of the latest stable version) receives the fixes and everything new;
 * a **beta** or a **release candidate** (2.0.0rc1) is not a line: the next one, or the first release of
-  its version (2.0.0), replaces it, and it receives no patch release;
+  its version (2.0.0), replaces it, and it receives no patch release. 2.2.0rc1, whose pop-up menu releases
+  2.2.0 to 2.3.0 did not have, is replaced by 2.4.0, which opens its projects and keeps their menus; 2.4.0
+  replaces 2.4.0rc1 too, although the Polish of that candidate is not in it (it comes in a later release);
 * **each earlier line keeps receiving fixes for one week after the publication of the version that
   follows it**, a minor one included (the 1.4 line: one week after 1.5.0 is published). A fix made for a
   newer version, a security fix first, is applied to every line still maintained, in a patch release of
@@ -18,12 +20,14 @@ the 1.2 line). Since 1.0.0:
 
 | Line | Latest release | Fixes until |
 |---|---|---|
-| 2.2 | 2.2.0rc1 | a release candidate: replaced by the next one, or by 2.2.0 |
-| 2.1 | 2.1.0 | one week after the publication of 2.2.0 (a beta or a release candidate does not count) |
-| 2.0 | 2.0.1 | 2026-12-29 (2.1.0 was published on 2026-12-22) |
-| 1.6 | 1.6.3 | 2026-12-29 (2.0.0 was published on 2026-12-22) |
-| 1.5 | 1.5.4 | 2026-12-25 (1.6.0 was published on 2026-12-18) |
-| 1.4 | 1.4.8 | 2026-12-25 (1.5.0 was published on 2026-12-18) |
+| 2.4 | 2.4.0 | one week after the publication of the version that follows it (a beta or a release candidate does not count) |
+| 2.3 | 2.3.0 | 2027-01-02 (2.4.0 was published on 2026-12-26) |
+| 2.2 | 2.2.2 | 2026-12-31 (2.3.0 was published on 2026-12-24) |
+| 2.1 | 2.1.5 | 2026-12-31 (2.2.0 was published on 2026-12-24) |
+| 2.0 | 2.0.6 | 2026-12-30 (2.1.0 was published on 2026-12-23) |
+| 1.6 | 1.6.8 | 2026-12-29 (2.0.0 was published on 2026-12-22) |
+| 1.5 | 1.5.9 | 2026-12-25 (1.6.0 was published on 2026-12-18) |
+| 1.4 | 1.4.13 | 2026-12-25 (1.5.0 was published on 2026-12-18) |
 | 1.3 | 1.3.4 | 2026-12-18 (1.4.0 was published on 2026-12-13) |
 | 1.2 | 1.2.6 | 2026-12-18 (1.3.0 was published on 2026-12-12) |
 | 1.1 | 1.1.8 | 2026-12-18 (1.2.0 was published on 2026-12-11) |

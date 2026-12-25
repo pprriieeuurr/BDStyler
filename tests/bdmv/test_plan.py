@@ -17,6 +17,7 @@ from bdstyler.bdmv.plan import (
     plan_from_json,
     plan_to_json,
 )
+from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.models import (
     Action,
     ActionKind,
@@ -28,6 +29,7 @@ from bdstyler.models import (
     DiscType,
     EncodingMode,
     MediaInfo,
+    Menu,
     MenuMusic,
     Project,
     Rect,
@@ -37,6 +39,8 @@ from bdstyler.models import (
     TrackSelection,
     VideoQuality,
 )
+
+from ..core.chapter_menus_support import film, narrow, pages_for, project_of, updated
 
 
 def codes(plan: DiscPlan) -> set[str]:
@@ -581,3 +585,189 @@ class TestMenuMusic:
         sample_project.menus[0].music = MenuMusic(path=music, duration_ms=95_500)
         plan = compile_project(sample_project)
         assert plan_from_json(plan_to_json(plan)) == plan
+
+
+class TestGeneratedChapterMenus:
+    """The pages of a generated chapter menu (#16) are ordinary menus for the plan: numbered after
+    the others, their buttons aimed at the chapters and the pages, and no warning of their own.
+    """
+
+    @pytest.fixture(params=[0, 10_000], ids=["chapter at the start", "chapter after the start"])
+    def paged(self, request: pytest.FixtureRequest, tmp_path: Path) -> tuple[Project, list[Menu]]:
+        (tmp_path / "music.ac3").write_bytes(b"x")
+        title = film(7, first_ms=request.param, step_ms=60_000)
+        project = project_of(title, music=tmp_path / "music.ac3")
+        return project, pages_for(project, title)
+
+    @staticmethod
+    def offset(project: Project) -> int:
+        """What the plan adds to the number of a chapter: 1 for the one it makes at 0 s."""
+        return 0 if project.titles[0].chapters[0].time_ms == 0 else 1
+
+    @staticmethod
+    def jumps(plan: DiscPlan, menu: int) -> dict[str, Destination | None]:
+        return {button.label: button.jump for button in plan.menus[menu].buttons}
+
+    def test_the_pages_are_menus_of_the_plan_after_the_main_one(
+        self, paged: tuple[Project, list[Menu]]
+    ) -> None:
+        project, pages = paged
+        plan = compile_project(project)
+        assert [menu.source_id for menu in plan.menus] == [
+            project.menus[0].id,
+            *[page.id for page in pages],
+        ]
+        assert [(menu.number, menu.slug) for menu in plan.menus] == [
+            (1, "m1"),
+            (2, "m2"),
+            (3, "m3"),
+        ]
+        assert [menu.name for menu in plan.menus[1:]] == [page.name for page in pages]
+        assert plan.first_play == plan.top_menu == Destination.to_menu(1)
+
+    def test_a_chapter_button_aims_at_its_chapter_of_the_disc(
+        self, paged: tuple[Project, list[Menu]]
+    ) -> None:
+        """The button of the chapter n of the title plays the chapter n + 1 of the disc when the
+        plan has added a chapter at 0 s before the first one.
+        """
+        project, _ = paged
+        shift = self.offset(project)
+        plan = compile_project(project)
+        found = [
+            button.jump
+            for menu in plan.menus[1:]
+            for button in menu.buttons
+            if button.label.startswith("Chapitre")
+        ]
+        assert found == [Destination.to_chapter(1, n + shift) for n in range(1, 8)]
+        assert len(plan.titles[0].chapters) == 7 + shift
+        assert found[-1] == Destination.to_chapter(1, len(plan.titles[0].chapters))
+
+    def test_the_start_button_plays_the_title(self, paged: tuple[Project, list[Menu]]) -> None:
+        project, _ = paged
+        plan = compile_project(project)
+        first = self.jumps(plan, 1)
+        if self.offset(project):
+            assert first["Depuis le début"] == Destination.to_title(1)
+        else:
+            assert "Depuis le début" not in first
+        assert "Depuis le début" not in self.jumps(plan, 2)  # the second page has no such button
+
+    def test_the_arrows_aim_at_the_neighbor_pages_and_back_at_the_main_menu(
+        self, paged: tuple[Project, list[Menu]]
+    ) -> None:
+        project, _ = paged
+        plan = compile_project(project)
+        first, second = self.jumps(plan, 1), self.jumps(plan, 2)
+        assert first["Suivant"] == Destination.to_menu(3) and "Précédent" not in first
+        assert second["Précédent"] == Destination.to_menu(2) and "Suivant" not in second
+        assert first["Retour"] == second["Retour"] == Destination.to_menu(1)
+
+    def test_back_aims_at_the_menu_that_was_chosen(self, tmp_path: Path) -> None:
+        (tmp_path / "music.ac3").write_bytes(b"x")
+        title = film(7, step_ms=60_000)
+        project = project_of(title, extra_menus=1, music=tmp_path / "music.ac3")
+        bonus = project.menus[1]
+        pages_for(project, title, ChapterMenuOptions(back_menu_id=bonus.id))
+        plan = compile_project(project)
+        for index in (2, 3):  # menus 3 and 4: the pages come after the bonus menu
+            assert self.jumps(plan, index)["Retour"] == Destination.to_menu(2)
+
+    def test_the_pages_have_no_music_and_the_first_chapter_is_selected(
+        self, paged: tuple[Project, list[Menu]]
+    ) -> None:
+        project, pages = paged
+        plan = compile_project(project)
+        assert plan.menus[0].music is not None
+        for menu, page in zip(plan.menus[1:], pages, strict=True):
+            assert menu.music is None and menu.music_s is None
+            assert menu.default_button == page.default_button_id
+
+    def test_they_add_no_warning_to_the_plan(self, paged: tuple[Project, list[Menu]]) -> None:
+        project, pages = paged
+        with_pages = compile_project(project)
+        for page in pages:
+            project.menus.remove(page)
+        without = compile_project(project)
+        assert sorted(w.code for w in with_pages.warnings) == sorted(
+            w.code for w in without.warnings
+        )
+        assert with_pages.warnings == without.warnings
+
+    def test_the_plan_goes_through_its_json(self, paged: tuple[Project, list[Menu]]) -> None:
+        plan = compile_project(paged[0])
+        assert plan_from_json(plan_to_json(plan)) == plan
+
+
+class TestUpdatedChapterMenus:
+    """The pages that an update changed are, for the plan, the pages that a fresh generation makes:
+    the jumps of the page that was added, of the one that got a button, of the neighbors.
+    """
+
+    @pytest.fixture
+    def grown(self, tmp_path: Path) -> Project:
+        """Twelve chapters on two pages, a minute apart; three more are added and the pages are
+        updated: a third page comes.
+        """
+        (tmp_path / "music.ac3").write_bytes(b"x")
+        title = film(12, step_ms=60_000)
+        project = project_of(title, music=tmp_path / "music.ac3")
+        pages_for(project, title, measure=narrow)
+        last = max(chapter.time_ms for chapter in title.chapters)
+        title.chapters += [Chapter(time_ms=last + 60_000 * n) for n in (1, 2, 3)]
+        updated(project, title)
+        return project
+
+    @staticmethod
+    def jumps(plan: DiscPlan, menu: int) -> dict[str, Destination | None]:
+        return {button.label: button.jump for button in plan.menus[menu].buttons}
+
+    def test_the_new_page_is_a_menu_of_the_plan_with_its_chapters(self, grown: Project) -> None:
+        plan = compile_project(grown)
+        assert [m.name for m in plan.menus] == [
+            "Menu principal",
+            "Page 1 — Film",
+            "Page 2 — Film",
+            "Page 3 — Film",
+        ]
+        jumps = self.jumps(plan, 3)
+        assert [jumps[f"Chapitre {n}"] for n in (13, 14, 15)] == [
+            Destination.to_chapter(1, n) for n in (13, 14, 15)
+        ]
+        assert len(plan.titles[0].chapters) == 15
+
+    def test_the_second_page_leads_to_the_new_one_and_the_new_one_back(
+        self, grown: Project
+    ) -> None:
+        plan = compile_project(grown)
+        assert self.jumps(plan, 2)["Suivant"] == Destination.to_menu(4)
+        assert self.jumps(plan, 3)["Précédent"] == Destination.to_menu(3)
+        assert "Suivant" not in self.jumps(plan, 3)
+        assert self.jumps(plan, 3)["Retour"] == Destination.to_menu(1)
+
+    def test_the_plan_is_that_of_the_pages_generated_again(self, grown: Project) -> None:
+        title = grown.titles[0]
+        fresh = project_of(title, music=grown.menus[0].music.path)  # type: ignore[union-attr]
+        pages_for(fresh, title, measure=narrow)
+
+        def shape(plan: DiscPlan) -> list[tuple[str, list[tuple[str, Destination | None, Rect]]]]:
+            return [(m.name, [(b.label, b.jump, b.rect) for b in m.buttons]) for m in plan.menus]
+
+        assert shape(compile_project(grown)) == shape(compile_project(fresh))
+
+    def test_a_plan_made_after_the_update_carries_no_chapter_warning(self, grown: Project) -> None:
+        plan = compile_project(grown)
+        assert "menu.chapters_stale" not in {w.code for w in plan.warnings}
+
+    def test_the_plan_of_pages_that_are_out_of_date_carries_the_warning(
+        self, tmp_path: Path
+    ) -> None:
+        (tmp_path / "music.ac3").write_bytes(b"x")
+        title = film(7, step_ms=60_000)
+        project = project_of(title, music=tmp_path / "music.ac3")
+        pages_for(project, title, measure=narrow)
+        title.chapters.append(Chapter(time_ms=600_000))
+        plan = compile_project(project)
+        (warning,) = [w for w in plan.warnings if w.code == "menu.chapters_stale"]
+        assert warning.menu_id == project.menus[1].id and warning.title_id == title.id

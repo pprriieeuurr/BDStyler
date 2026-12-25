@@ -5,11 +5,11 @@ concert…) and you would like a **Blu-ray disc** that a living-room player read
 designed. You do not need to know how a Blu-ray works inside: the guide explains each word the first
 time it comes up, and the [glossary](13-glossary-and-faq.md#glossary) gathers them all.
 
-The guide follows **BDStyler 2.1**, whose window, new in 2.0, is the same on Windows, Linux and macOS
+The guide follows **BDStyler 2.4**, whose window, new in 2.0, is the same on Windows, Linux and macOS
 ([the window](04-the-window.md) shows its parts). Version 2.1 makes the same discs as version 1.6, but
 for the effects of the menus (outlines, shadows, gradients, turned shapes, translucent images)
 ([how to get it](02-installing.md#downloading-bdstyler)). The
-[pop-up menu of a title](05-videos-and-titles.md#pop-up-menu) is new in 2.2.0 (experimental).
+[pop-up menu of a title](05-videos-and-titles.md#pop-up-menu) is new in 2.4.0 (experimental).
 
 > [!IMPORTANT]
 > BDStyler is young. Its discs are checked by independent software, but **only two set-top players have

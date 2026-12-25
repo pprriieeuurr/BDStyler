@@ -14,8 +14,8 @@ Ouvrez la [dernière version](https://github.com/pprriieeuurr/BDStyler/releases/
 | Windows 11 sur Arm (PC Snapdragon…) | `BDStyler-<version>-windows-arm64-setup.exe` | `BDStyler-<version>-windows-arm64-portable.zip` |
 | Mac à puce Apple (M1 et suivantes), macOS 13 ou plus récent | `BDStyler-<version>-macos-arm64.dmg` | |
 | Mac à processeur Intel, macOS 13 ou plus récent | `BDStyler-<version>-macos-x64.dmg` | |
-| Linux x64 : Ubuntu 22.04, Debian 12 ou plus récent | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
-| Linux Arm64 : Ubuntu 24.04, Debian 13 ou plus récent | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
+| Linux x64 : Ubuntu 22.04 ou Debian 12, ou plus récent | `bdstyler_<version>_amd64.deb` | `BDStyler-<version>-linux-x64.tar.gz` |
+| Linux Arm64 : Ubuntu 24.04 ou Debian 13, ou plus récent | `bdstyler_<version>_arm64.deb` | `BDStyler-<version>-linux-arm64.tar.gz` |
 | Android 8 ou plus récent (arm64) | `BDStyler-<version>-android-arm64.apk` | voir [BDStyler sur Android](12-android.md) |
 
 `<version>` est le numéro de la version, comme `1.0.0` ou `2.0.0b1` (que le nom du paquet Debian écrit
@@ -54,7 +54,7 @@ source](../../../README.md#installation-from-source) (en anglais), ce qui demand
 ## macOS
 
 Ouvrez le fichier `.dmg` et faites glisser **BDStyler** dans **Applications**. À la première ouverture,
-macOS refuse (« Apple n'a pas pu vérifier… ») : ouvrez **Réglages Système › Confidentialité et
+macOS refuse (« Apple n'a pas pu confirmer… ») : ouvrez **Réglages Système › Confidentialité et
 sécurité**, descendez jusqu'au message qui concerne BDStyler et cliquez sur **Ouvrir quand même**. Vous
 ne le faites qu'une fois.
 
@@ -63,15 +63,18 @@ ne le faites qu'une fois.
 **Debian, Ubuntu et leurs dérivées** : dans un terminal, dans le dossier du fichier téléchargé :
 
 ```bash
-sudo apt install ./bdstyler_1.0.0_amd64.deb
+sudo apt install ./bdstyler_1.0.0_amd64.deb ffmpeg
 ```
 
-Cela ajoute BDStyler au menu des applications, les commandes `bdstyler` et `bdstyler-cli`, et ffmpeg (que
-le paquet recommande). Votre gestionnaire de fichiers ouvre ensuite les fichiers `.bdstyler` et
+Cela installe BDStyler, avec son entrée dans le menu des applications, les commandes `bdstyler` et
+`bdstyler-cli`, et ffmpeg. Votre gestionnaire de fichiers ouvre ensuite les fichiers `.bdstyler` et
 `.bdtemplate` avec BDStyler.
 
 **Autres distributions** : décompressez l'archive `.tar.gz` et lancez `BDStyler/BDStyler`. Il utilise les
 bibliothèques graphiques de votre bureau (OpenGL, EGL, X11 ou Wayland).
+
+Avant la version 2.1.3 (et, sur les lignes précédentes, avant les versions 2.0.5, 1.6.6, 1.5.7 et 1.4.11),
+BDStyler ne peut pas se servir du ffmpeg de la plupart des systèmes Linux récents.
 
 ## Installer ffmpeg
 
@@ -101,13 +104,14 @@ du dossier, **Cmd+Maj+G** permet de taper le chemin.
 
 ### Sous Linux
 
-Le paquet Debian de BDStyler l'installe. Sinon : `sudo apt install ffmpeg`, ou le paquet de votre
-distribution.
+La commande donnée plus haut, dans la section [Linux](#linux), installe ffmpeg avec BDStyler. Sinon :
+`sudo apt install ffmpeg`, ou le paquet de votre distribution. Sous Fedora, prenez le [ffmpeg complet de RPM
+Fusion](https://rpmfusion.org/Howto/Multimedia) : le paquet de Fedora, `ffmpeg-free`, n'a pas libx264.
 
 ### Indiquer à BDStyler où est ffmpeg
 
-Si ffmpeg est « dans le PATH » (la liste des dossiers où le système cherche les programmes, ce dont winget,
-apt et le paquet Debian s'occupent), BDStyler le trouve tout seul. Sinon, ou pour en être sûr :
+Si ffmpeg est « dans le PATH » (la liste des dossiers où le système cherche les programmes, ce dont winget
+et apt s'occupent), BDStyler le trouve tout seul. Sinon, ou pour en être sûr :
 
 1. Lancez BDStyler et ouvrez **Fichier › Préférences**.
 2. Sous **Dossier de ffmpeg et ffprobe**, cliquez sur **Parcourir…** et choisissez le dossier qui contient

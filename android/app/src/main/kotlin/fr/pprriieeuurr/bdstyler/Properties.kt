@@ -242,8 +242,12 @@ fun ElementProperties(editor: EditorContext, menu: MenuState, element: ElementSt
             SectionTitle(stringResource(R.string.button_navigation))
             ButtonNavigationFields(editor, menu, element, content)
 
-            SectionTitle(stringResource(R.string.button_thumbnail))
-            ButtonThumbnailFields(editor, content, sync, set)
+            // a pop-up menu shows no picture of a video: the section is only there to take one away
+            val popup = editor.project.popupOwner(menu.id) != null
+            if (!popup || content.thumbnailTitleId != null) {
+                SectionTitle(stringResource(R.string.button_thumbnail))
+                ButtonThumbnailFields(editor, content, sync, set, popup)
+            }
         }
     }
 
@@ -628,6 +632,7 @@ internal fun ButtonLookFields(
         { set("style.corner_radius", it, "radius-${element.id}") },
         step = 2,
     )
+    ButtonPictureFields(editor, menu, element, button, set)
     // The state edited is the one the menu shows.
     val state by model.buttonState.collectAsState()
     ChoiceField(
@@ -651,6 +656,7 @@ internal fun ButtonLookFields(
         sync to state,
         { set("style.$state.border_width", it, "border-${element.id}-$state") },
     )
+    ButtonStatePictureField(editor, menu, element, state, look, set)
     Column {
         TextButton(onClick = { model.edit("copy_style", "menu_id" to menu.id, "element_id" to element.id) }) {
             Text(stringResource(R.string.button_copy_menu))
@@ -660,6 +666,55 @@ internal fun ButtonLookFields(
         }) {
             Text(stringResource(R.string.button_copy_project))
         }
+    }
+}
+
+/** The picture that a button shows in its three states and how it fits the button; without one,
+ * the button is its box alone. A file that is missing is said, the button is then drawn without it. */
+@Composable
+internal fun ButtonPictureFields(
+    editor: EditorContext,
+    menu: MenuState,
+    element: ElementState,
+    button: ElementContent.Push,
+    set: FieldSetter,
+) {
+    FileProperty(
+        stringResource(R.string.button_picture),
+        button.imagePath,
+        choose = { editor.choose(Purpose.ButtonImage(menu.id, element.id, "")) },
+        remove = if (button.imagePath != null) ({ set("style.image_path", "", "") }) else null,
+    )
+    if (button.imageMissing) ErrorText(stringResource(R.string.property_missing_file))
+    ChoiceField(
+        stringResource(R.string.property_fit),
+        editor.choices.list("fits"),
+        button.imageFit,
+        { set("style.image_fit", it, "") },
+    )
+}
+
+/** The picture of one state of a button, which that state shows in place of the one that the three
+ * states share. */
+@Composable
+internal fun ButtonStatePictureField(
+    editor: EditorContext,
+    menu: MenuState,
+    element: ElementState,
+    state: String,
+    look: LookState,
+    set: FieldSetter,
+) {
+    FileProperty(
+        stringResource(R.string.button_picture_state),
+        look.imagePath,
+        choose = { editor.choose(Purpose.ButtonImage(menu.id, element.id, state)) },
+        remove = if (look.imagePath != null) ({ set("style.$state.image_path", "", "") }) else null,
+    )
+    if (look.imageMissing) {
+        ErrorText(stringResource(R.string.property_missing_file))
+    } else if (look.imagePath == null) {
+        Text(stringResource(R.string.button_picture_state_hint), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -691,9 +746,16 @@ internal fun ButtonNavigationFields(
     }
 }
 
-/** The frame of a title shown in the button, and the instant it is taken at. */
+/** The frame of a title shown in the button, and the instant it is taken at; in a pop-up menu
+ * ([popup]), which shows no picture, the title alone, to take it away. */
 @Composable
-internal fun ButtonThumbnailFields(editor: EditorContext, button: ElementContent.Push, sync: Any, set: FieldSetter) {
+internal fun ButtonThumbnailFields(
+    editor: EditorContext,
+    button: ElementContent.Push,
+    sync: Any,
+    set: FieldSetter,
+    popup: Boolean,
+) {
     ChoiceField(
         stringResource(R.string.button_thumbnail_title),
         listOf(Choice("", stringResource(R.string.button_no_thumbnail))) +
@@ -701,7 +763,7 @@ internal fun ButtonThumbnailFields(editor: EditorContext, button: ElementContent
         button.thumbnailTitleId.orEmpty(),
         { set("thumbnail_title_id", it, "") },
     )
-    if (button.thumbnailTitleId != null) {
+    if (!popup && button.thumbnailTitleId != null) {
         FinishedTextField(stringResource(R.string.button_thumbnail_time), button.thumbnailTime, sync) {
             set("thumbnail_time", it, "")
         }

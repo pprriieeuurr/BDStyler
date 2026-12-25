@@ -41,7 +41,7 @@ degli strumenti (**Masterizza un'immagine ISO…**) o con **File › Masterizza 
 masterizzare un'immagine fatta in precedenza. Per masterizzare una cartella del disco invece di
 un'immagine, vedi [Masterizzare una cartella](#masterizzare-una-cartella).
 
-![La finestra Masterizza il disco durante la scrittura: il masterizzatore e il suo BD-R vergine, la velocità, la verifica e l'espulsione, l'avanzamento e il registro](../../images/burn-dialog.png)
+![La finestra Masterizza il disco durante la scrittura: il masterizzatore e il suo BD-R vergine, la velocità, la verifica e l'espulsione, l'avanzamento e il registro](../../images/it/burn-dialog.webp)
 
 * **Immagine**: l'immagine ISO da masterizzare, e la sua dimensione.
 * **Masterizzatore**: i masterizzatori del computer. **Aggiorna** li cerca di nuovo, per esempio dopo

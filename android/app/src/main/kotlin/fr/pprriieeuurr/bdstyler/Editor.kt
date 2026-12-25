@@ -51,6 +51,10 @@ sealed interface Purpose {
 
     data class ElementImage(val menuId: String, val elementId: String) : Purpose
 
+    /** The picture of a button: that of its `state` alone, or, if `state` is empty, the one that
+     * its three states share. */
+    data class ButtonImage(val menuId: String, val elementId: String, val state: String) : Purpose
+
     data class BackgroundImage(val menuId: String) : Purpose
 
     data class Music(val menuId: String) : Purpose
@@ -651,6 +655,16 @@ class EditorModel(application: Application) : AndroidViewModel(application) {
                     "field" to "path",
                     "value" to path,
                 )
+                is Purpose.ButtonImage -> {
+                    val field = if (purpose.state.isEmpty()) "style.image_path" else "style.${purpose.state}.image_path"
+                    edit(
+                        "set_element",
+                        "menu_id" to purpose.menuId,
+                        "element_id" to purpose.elementId,
+                        "field" to field,
+                        "value" to path,
+                    )
+                }
                 is Purpose.BackgroundImage -> edit(
                     "set_menu",
                     "menu_id" to purpose.menuId,

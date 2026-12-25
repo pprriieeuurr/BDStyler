@@ -70,8 +70,8 @@ choose them at each disc. They are saved when a burn starts, with your other
 [preferences](../../advanced-guide/06-files-and-settings.md#preferences-settingsjson), on this computer
 (never in the project).
 
-* If that burner is not plugged in today, the dialog picks the first one and does not forget the
-  memory: it is replaced only when you burn with another burner.
+* If that burner is not plugged in today, the dialog picks the first one but still remembers yours:
+  your choice is replaced only when you burn with another burner.
 * A speed that the disc does not offer shows as **Automatic**, and is asked again as soon as a disc offers
   it.
 * **Verify the disc after the burn** is *not* remembered: it is ticked every time. A BD-R is written once,
@@ -101,8 +101,8 @@ burns the same image again on a new disc.
 ### Why 2×
 
 Burners announce speeds of 4×, 6× or more. With the burner and the discs that BDStyler was tried with,
-the top speed (6×) closed discs badly, and three BD-R asked to burn at 4× were refused at their very first
-sector and lost. Since version 1.0, BDStyler therefore burns at 2× at most, unless you choose another
+the top speed (6×) closed discs badly, and at 4×, three BD-Rs were refused at their very first sector and
+lost. Since version 1.0, BDStyler therefore burns at 2× at most, unless you choose another
 speed. Choose a higher one only if you know that your discs and your burner handle it.
 
 ## Burning several copies
@@ -116,7 +116,7 @@ and the log notes each of them. At the end the dialog says **3 copies burned.**
 If the burner could not open its tray, the dialog says **Take out the burned disc, then insert the next
 one** instead: take the disc out by hand.
 
-While it waits, the **Burn copy 2 of 3** button is grey and the **Stop the series** button gives up the
+While it waits, the **Burn copy 2 of 3** button is gray and the **Stop the series** button gives up the
 copies that are left (the ones already burned are good). Closing the dialog does the same, without any
 question, as nothing is being written.
 
@@ -157,7 +157,7 @@ The other rules of a series:
   remembered.
 * **Verify a disc** is not offered while the series waits for its next disc.
 * **macOS**: the system does not say what the disc is, so BDStyler cannot see that it was changed. **Copies**
-  is grey there: burn the discs one by one, with **Burn another disc**.
+  is gray there: burn the discs one by one, with **Burn another disc**.
 * This has been tried on the simulated burner only, not on a real one.
 
 From the command line, [`bdstyler-cli burn --copies`](../../advanced-guide/07-command-line.md#--copies-several-discs-in-a-row)
@@ -172,10 +172,10 @@ a disc, days later, in another burner, or when you burned without ticking **Veri
 burn**.
 
 The button is available when the dialog holds an **ISO image** and the burner holds a disc that has
-something on it: a BD-R that was burned, or a BD-RE that is not empty. Otherwise it is grey, and its tooltip
+something on it: a BD-R that was burned, or a BD-RE that is not empty. Otherwise it is gray, and its tooltip
 says why:
 
-| What the burner holds | Why the button is grey |
+| What the burner holds | Why the button is gray |
 |---|---|
 | a blank disc | there is nothing to check |
 | no disc, or a disc that is not ready yet | put the disc in, or wait: the burner is looking at it |
@@ -226,7 +226,7 @@ What to know:
 * **What the check proves.** The read-back compares the disc with *that image*: it proves the burn, as for
   an image. Images that BDStyler writes from the same folder at different times are not identical (each
   carries the time it was made, to the second), so the folder cannot be compared again with a disc
-  afterwards, and **a disc burned from a folder cannot be checked later**: **Verify a disc** is grey for
+  afterwards, and **a disc burned from a folder cannot be checked later**: **Verify a disc** is gray for
   a folder, and
   `bdstyler-cli burn --verify-only` takes an image. To keep the means of checking a disc later, compile
   with its ISO image and keep the image.

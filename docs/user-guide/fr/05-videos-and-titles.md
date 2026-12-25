@@ -74,7 +74,7 @@ remplacé ou que vous avez réparé ffmpeg.
 Sélectionnez un titre dans le volet de gauche : l'onglet **Titre** du volet Propriétés, à droite, montre
 tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement s'annule avec **Ctrl+Z**.
 
-![L'onglet Titre : le nom, le fichier et son analyse, si le titre démarre le disque et ce qui se passe à sa fin, les chapitres, et les pistes audio et de sous-titres](../../images/title-panel.png)
+![L'onglet Titre : le nom, le fichier et son analyse, si le titre démarre le disque et ce qui se passe à sa fin, les chapitres, et les pistes audio et de sous-titres](../../images/fr/title-panel.webp)
 
 ### Nom, fichier et analyse
 
@@ -255,6 +255,22 @@ La liste des chapitres, chacun avec son instant de début et un nom facultatif. 
 Deux chapitres ne peuvent pas commencer au même instant, ni après la fin de la vidéo : BDStyler refuse et
 dit pourquoi. Faites commencer le premier chapitre à `00:00:00.000`, au début de la vidéo, comme les
 lecteurs s'y attendent.
+
+Sous la liste, **Générer le menu de chapitres…** (depuis la 2.2.0) fabrique les pages d'un menu avec un bouton
+pour chaque chapitre, et des boutons **Précédent**, **Suivant** et **Retour** entre les pages, pour que vous
+n'ayez pas à placer les boutons un par un quand un titre a beaucoup de chapitres. Il demande combien de colonnes
+et de lignes a une page (3 sur 2 pour commencer, 5 sur 4 au plus), vers quel menu **Retour** ramène, et, à titre
+d'expérience, si chaque bouton montre une image de la vidéo ; les pages sont ajoutées après votre dernier menu,
+en une seule étape pour **Ctrl+Z**, avec l'aspect de votre menu principal. **Rien ne mène encore à elles** :
+ajoutez un bouton **Aller à un menu** vers la première page, dans le menu où vous la voulez
+([Les boutons](07-buttons.md)). Le bouton demande une vidéo qui a au moins deux chapitres, et un projet qui a
+un menu. Quand vous changez ensuite les chapitres, le même bouton devient **Mettre à jour le menu de chapitres** :
+il ajoute ou retire les boutons et les pages dont les chapitres ont besoin, et laisse en paix ce que vous avez
+changé dans les pages. Les vérifications avant la compilation avertissent quand les pages ne sont plus à jour, et
+la même commande se trouve dans le menu du clic droit du titre, dans la recherche de commande et, sur un Mac,
+dans le menu **Titres** de la barre de menus.
+Ces pages n'ont pas encore été essayées sur un lecteur
+([Les menus](06-menus.md#gérer-les-menus) dit ce qu'elles sont, et que faire d'elles).
 
 #### Placer les chapitres sur l'image
 
@@ -465,7 +481,7 @@ avertissements de son journal, et non dans les vérifications qui la précèdent
 être mesuré ne reçoit aucun gain, et une piste AC-3 que la case encode à nouveau reste encodée à nouveau.
 
 Le niveau a été vérifié par une mesure logicielle, à environ 1 LU près, et **n'a pas encore été essayé
-sur un lecteur**. [Détails](../../advanced-guide/02-video-and-audio.md#loudness-normalisation) (en
+sur un lecteur**. [Détails](../../advanced-guide/02-video-and-audio.md#loudness-normalization) (en
 anglais).
 
 ### Sous-titres

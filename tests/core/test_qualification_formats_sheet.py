@@ -731,7 +731,7 @@ class TestGrid:
         text = GRID.read_text(encoding="utf-8")
         before = " ".join(text.split("<!-- grille -->")[0].split())
         assert (
-            "G to Q and S" in before
+            "G to Q" in before
             and "**Q** the one of a disc whose movie has four subtitle files" in before
         )
         assert (

@@ -87,9 +87,13 @@ class Project:
     #: one bump of release 1.5.0: the other fields it adds, all with a default, reuse it, such as
     #: the outline and the margin of the subtitles of the disc); 7: the graphic effects of the menu
     #: elements (outline and shadow of a text, opacity of an image, gradient and shadow of a shape)
-    #: and shapes turned by any angle, about the centre of their box; 8: the pop-up menu of a
-    #: title.
-    SCHEMA_VERSION: ClassVar[int] = 8
+    #: and shapes turned by any angle, about the centre of their box; 8: the pop-up menu of a title,
+    #: which the release candidate 2.2.0rc1 wrote (its number stays taken, so that a file of that
+    #: candidate is not taken for one of release 2.2.0); 9: the pictures of the buttons (the one
+    #: bump of release 2.2.0: the other fields that release adds, all with a default, reuse it);
+    #: 10: the shape of the buttons; 11: the pop-up menu of a title, in a release (2.4.0): a file
+    #: of schema 8 keeps its pop-up menus.
+    SCHEMA_VERSION: ClassVar[int] = 11
 
     name: str = "Nouveau projet"
     disc: DiscSettings = field(default_factory=DiscSettings)

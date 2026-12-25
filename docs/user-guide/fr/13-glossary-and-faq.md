@@ -144,7 +144,7 @@ C'est le but, mais on ne peut pas encore le promettre : deux lecteurs seulement 
 Panasonic DP-UB150) ont lu les disques de BDStyler jusqu'ici. Les disques suivent les règles du Blu-ray et sont vérifiés par des logiciels
 indépendants. Essayez un disque sur votre lecteur avant d'en graver beaucoup, et dites ce que vous voyez.
 
-### Combien de vidéo tient sur un disque ?
+### Combien d'heures de vidéo tiennent sur un disque ?
 
 Cela dépend des vidéos. En **Qualité standard**, BDStyler estime la taille avant de compiler et la mesure
 à la fin ; la **jauge de taille** montre l'estimation pendant que vous travaillez. Avec **Ajustée au

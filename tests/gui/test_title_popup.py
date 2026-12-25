@@ -35,7 +35,7 @@ from bdstyler.gui import operations as ops
 from bdstyler.gui.design.tokens import current
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.gui.properties_panel import ActionsEditor
+from bdstyler.gui.properties_panel import ActionsEditor, ValueCombo
 from bdstyler.gui.shell.inspector import PROPERTIES, STYLE, TITLE
 from bdstyler.gui.shell.sidebar import _DETAIL, _title_detail
 from bdstyler.gui.title_panel import TitlePanel
@@ -745,6 +745,9 @@ class TestTheWindow:
             window.act_bg_image,
             window.act_rename_menu,
             window.act_set_main,
+            window.act_duplicate_menu,  # one per title, and no place among the menus of the disc
+            window.act_menu_up,
+            window.act_menu_down,
         )
         assert not any(action.isEnabled() for action in refused)
         offered = (window.act_add_text, window.act_add_button, window.act_delete_menu)
@@ -753,6 +756,8 @@ class TestTheWindow:
         window.choose_background_image()
         window.set_background(color="#112233")
         window.rename_menu()
+        window.duplicate_menu()
+        window.move_menu_by(None, 1)
         window.set_main_menu(popup_of(film).id)
         assert doc.undo_stack.count() == steps and doc.project.top_menu_id == main.id
         assert popup_of(film).background.kind is BackgroundKind.COLOR
@@ -934,6 +939,34 @@ class TestItsProperties:
         assert not editor._closes.isHidden()
         window.open_menu(window.document.project.menus[0].id)
         assert self.select(window, "Bonus")._closes.isHidden()  # a menu of the disc stays shown
+
+    def test_a_button_has_the_thumbnail_section_only_to_take_one_away(
+        self, window: MainWindow
+    ) -> None:
+        """A pop-up menu shows no picture of a video. A button that has one all the same (pasted
+        from a menu of the disc) says so, and lets it be set back to none.
+        """
+        doc = window.document
+        film = doc.project.titles[0]
+        window.edit_title_popup(film.id)
+        popup = popup_of(film)
+        first, second = popup.buttons()[:2]
+        doc.apply_element_field(popup.id, second.id, "thumbnail_title_id", film.id)
+        self.select(window, first.label)
+        assert "Vignette vidéo" not in self.sections(window)
+        self.select(window, second.label)
+        [box] = [
+            section.box
+            for section in window._props._sections
+            if section.box.title() == "Vignette vidéo"
+        ]
+        assert any("ne montre pas l'image" in line.text() for line in box.findChildren(QLabel))
+        assert box.findChildren(QLineEdit) == []  # no instant: the menu shows no picture
+        [combo] = box.findChildren(ValueCombo)
+        combo.setCurrentIndex(0)
+        combo.activated.emit(0)
+        assert second.thumbnail_title_id is None
+        assert doc.undo_stack.undoText() == "Vignette"
 
 
 # --------------------------------------------------------------------------- #

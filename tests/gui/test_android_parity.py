@@ -31,7 +31,10 @@ from bdstyler.core.disc_choices import (
 from bdstyler.core.disc_start import title_start
 from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.subtitle_look import font_note
+from bdstyler.core.templates import build_template
 from bdstyler.gui import operations as ops
+from bdstyler.gui.chapter_menu_entry import chapter_menu_entry
+from bdstyler.gui.chapter_menu_ops import generate_chapter_menu, update_chapter_menu
 from bdstyler.gui.commands import SetFieldCommand
 from bdstyler.gui.disc_combos import RateChoice
 from bdstyler.gui.document import ProjectDocument
@@ -50,6 +53,7 @@ from bdstyler.models import (
     Deinterlace,
     DiscSettings,
     ElementKind,
+    FitMode,
     Guide,
     GuideOrientation,
     ImageElement,
@@ -67,8 +71,11 @@ from bdstyler.models import (
     TextElement,
     VideoFormat,
     VideoStreamInfo,
+    pages_of,
     to_jsonable,
 )
+
+from ..core.chapter_menus_support import anonymous, film, liberation, pages_for, project_of
 
 ANDROID_PYTHON = Path(__file__).resolve().parents[2] / "android" / "app" / "src" / "main" / "python"
 
@@ -722,6 +729,53 @@ def test_the_groups_of_a_duplicated_menu_are_those_of_a_duplicated_selection(
     assert sorted(group for group in set(shape[0]) if group) == ["group 0", "group 1"]
 
 
+def without_random_ids(project: Project) -> Any:
+    """``project`` as written, each identifier of a menu, an element or a group replaced by what
+    it names first, the coloring included ("identifier:field").
+    """
+    ranks: dict[str, str] = {}
+    for number, menu in enumerate(project.menus):
+        ranks[menu.id] = f"menu {number}"
+        for rank, element in enumerate(menu.elements):
+            ranks.setdefault(element.id, f"element {number}.{rank}")
+            if element.group_id is not None:
+                ranks.setdefault(element.group_id, f"group {number}.{rank}")
+
+    def ranked(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {key: ranked(each) for key, each in value.items()}
+        if isinstance(value, list):
+            return [ranked(each) for each in value]
+        if not isinstance(value, str):
+            return value
+        owner, colon, field = value.partition(":")
+        if colon and owner in ranks:
+            return f"{ranks[owner]}:{field}"
+        return ranks.get(value, value)
+
+    return ranked(to_jsonable(project))
+
+
+@pytest.mark.parametrize("made", ["sample", "template"])
+def test_a_menu_duplicated_on_the_phone_and_on_the_computer_is_the_same(
+    qapp: QApplication, editor: ModuleType, grouped: Project, made: str
+) -> None:
+    if made == "sample":  # groups, a button that jumps to its menu, no main menu named
+        project = grouped
+        back = Action(kind=ActionKind.JUMP_MENU, menu_id=project.menus[0].id)
+        project.menus[0].elements[-1].actions.append(back)
+        project.top_menu_id = None
+    else:  # the colors of a template, which a version before 2.0 did not record
+        project = build_template("movie")
+        project.coloring = None
+    phone = editor.Editor(copy.deepcopy(project))
+    computer = ProjectDocument(project)
+    source = project.menus[0].id
+    ops.duplicate_menu(computer, source)
+    phone.apply("duplicate_menu", {"menu_id": source})
+    assert without_random_ids(phone.project) == without_random_ids(computer.project)
+
+
 # --------------------------------------------------------------------------- #
 # The choices of a title: the list of the panel and the one of the phone are one table
 # --------------------------------------------------------------------------- #
@@ -1214,6 +1268,46 @@ def test_the_font_chosen_on_the_desktop_is_kept_by_the_phone_and_reported_as_mis
     assert phone == desktop is not None and "Arial" in phone
 
 
+def test_the_pictures_of_a_button_are_set_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, doc: ProjectDocument, sample_project: Project, tmp_path: Path
+) -> None:
+    """The panel pushes the path and the fit as the model holds them; the phone is given the text
+    that its screens write, and the project that results is the same, step by step and undone.
+    """
+    menu_id = sample_project.menus[0].id
+    session = editor.Editor(copy.deepcopy(sample_project))
+    shared, own = tmp_path / "shared.png", tmp_path / "own.png"
+    steps: list[tuple[str, Any, Any]] = [
+        ("style.image_path", shared, shared.as_posix()),
+        ("style.image_fit", FitMode.CONTAIN, "contain"),
+        ("style.selected.image_path", own, own.as_posix()),
+        ("style.normal.image_path", shared, shared.as_posix()),
+        ("style.activated.image_path", own, own.as_posix()),
+        ("style.selected.image_path", None, ""),
+        ("style.image_path", None, ""),
+    ]
+    for field, desktop, phone in steps:
+        doc.undo_stack.push(
+            SetFieldCommand.for_element(doc, menu_id, "btn-play", field, desktop, "x")
+        )
+        session.apply(
+            "set_element",
+            {"menu_id": menu_id, "element_id": "btn-play", "field": field, "value": phone},
+        )
+        assert session.project == doc.project, field
+    for _ in steps:
+        doc.undo_stack.undo()
+        session.undo()
+        assert session.project == doc.project
+    assert session.project == sample_project
+    for _ in steps:
+        doc.undo_stack.redo()
+        session.redo()
+    assert session.project == doc.project
+    button = session.project.menus[0].get_button("btn-play")
+    assert button is not None and button.style.image_fit is FitMode.CONTAIN
+
+
 def test_the_box_is_set_on_the_phone_as_on_the_desktop(
     editor: ModuleType, sample_project: Project
 ) -> None:
@@ -1432,3 +1526,73 @@ def test_a_title_deleted_takes_its_pop_up_menu_with_it_as_on_the_desktop(
     doc.undo_stack.undo()
     session.undo()
     assert session.project == doc.project == sample_project
+
+
+# --------------------------------------------------------------------------- #
+# The chapter menu of a title: made, updated and undone on the phone as on the desktop
+# --------------------------------------------------------------------------- #
+def test_the_chapter_menu_is_made_and_updated_on_the_phone_as_on_the_desktop(
+    editor: ModuleType, bundled_fonts: Path
+) -> None:
+    names = ["Introduction", "A name too long for the button that has to hold it, really", "Fin"]
+    title = film(13, names=names, first_ms=5_000, duration_ms=1_000_000)
+    project = project_of(title)
+    doc = ProjectDocument(copy.deepcopy(project))
+    session = editor.Editor(copy.deepcopy(project))
+    measure = liberation(bundled_fonts)
+
+    # the pages: the same ones, with the same font to cut the labels
+    generate_chapter_menu(doc, title.id, measure=measure)
+    session.apply("generate_chapter_menu", {"title_id": title.id})
+    assert anonymous(to_jsonable(session.project)) == anonymous(to_jsonable(doc.project))
+    made = copy.deepcopy(session.project)
+
+    # the chapters change: an update does the same to the pages
+    ops.add_chapter(doc, title.id, 700_000)
+    session.apply("add_chapter", {"title_id": title.id, "time": "00:11:40.000"})
+    ops.delete_chapters(doc, title.id, [3])
+    session.apply("delete_chapter", {"title_id": title.id, "index": 3})
+    ops.update_chapter(doc, title.id, 1, name="Renamed")
+    session.apply("edit_chapter", {"title_id": title.id, "index": 1, "name": "Renamed"})
+    before = anonymous(to_jsonable(doc.project))
+    assert before == anonymous(to_jsonable(session.project))
+    update_chapter_menu(doc, title.id, measure=measure)
+    session.apply("update_chapter_menu", {"title_id": title.id})
+    assert before != anonymous(to_jsonable(doc.project))  # something was done
+    assert anonymous(to_jsonable(session.project)) == anonymous(to_jsonable(doc.project))
+
+    # and each is one step of the history, on the phone as on the computer
+    session.undo()
+    assert anonymous(to_jsonable(session.project)) == before
+    session.undo()
+    session.undo()
+    session.undo()
+    assert session.project == made
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    ["ready", "slot", "one chapter", "pages", "pages of a slot", "pages of one chapter", "no menu"],
+)
+def test_the_titles_screen_and_the_title_panel_offer_the_same_chapter_menu(
+    editor: ModuleType, scenario: str
+) -> None:
+    title = film(1 if scenario == "one chapter" else 7, source=scenario != "slot")
+    project = project_of(title)
+    if scenario.startswith("pages"):
+        pages_for(project, title)
+        if scenario == "pages of a slot":
+            title.source_path = None
+        if scenario == "pages of one chapter":
+            title.chapters = title.chapters[:1]
+    if scenario == "no menu":
+        project.menus.clear()
+        project.top_menu_id = None
+    [shown] = editor.Editor(project).state()["titles"]
+    entry = chapter_menu_entry(project, title.id)
+
+    assert entry is not None
+    assert shown["chapter_menu_pages"] == len(pages_of(project, title.id))
+    assert (shown["chapter_menu_pages"] > 0) is entry.updating
+    assert shown["chapter_menu_reason"] == (entry.reason or "")
+    assert (shown["chapter_menu_reason"] == "") is entry.enabled

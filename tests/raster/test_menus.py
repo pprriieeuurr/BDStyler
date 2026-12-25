@@ -14,7 +14,9 @@ from bdstyler.bdmv.menu_palette import MAX_COLORS, color_count
 from bdstyler.bdmv.plan import compile_project
 from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.templates import build_template
+from bdstyler.core.thumbnail_area import ProjectFrames, layout_of
 from bdstyler.core.video_format import apply_video_format
+from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.gui import menu_raster
 from bdstyler.models import (
     RGBA,
@@ -45,6 +47,9 @@ from bdstyler.models import (
 from bdstyler.raster import RasterError, menus
 from bdstyler.tasks import BackendUnavailableError
 
+from .picture_support import flat as flat_picture
+from .picture_support import style_of
+
 #: The same picture drawn by Qt, then without it.
 Pair = tuple[QImage, QImage]
 NEEDS_FFMPEG = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg required")
@@ -65,11 +70,15 @@ def project_with(*elements: MenuElement, background: Background | None = None) -
     return project
 
 
-def draw(project: Project, folder: Path, fonts: Path) -> list[Pair]:
-    """The pictures of the menus: the background first, then the three of each button."""
+def draw(
+    project: Project, folder: Path, fonts: Path, *, frames: ProjectFrames | None = None
+) -> list[Pair]:
+    """The pictures of the menus: the background first, then the three of each button; ``frames``:
+    the pictures of the videos that the buttons show, which both renderers are given.
+    """
     plan = compile_project(project)
-    theirs = menu_raster.render_menu_assets(project, plan, folder / "qt")
-    ours = menus.render_menu_assets(project, plan, folder / "ours", fonts)
+    theirs = menu_raster.render_menu_assets(project, plan, folder / "qt", frames=frames)
+    ours = menus.render_menu_assets(project, plan, folder / "ours", fonts, frames=frames)
     names = [path.relative_to(folder / "qt") for path in theirs]
     assert [path.relative_to(folder / "ours") for path in ours] == names
     pairs = [(QImage(str(qt)), QImage(str(our))) for qt, our in zip(theirs, ours, strict=True)]
@@ -510,3 +519,92 @@ def test_a_popup_menu_changed_after_compilation_is_refused(tmp_path: Path, fonts
     project.titles[0].popup = None
     with pytest.raises(RasterError, match="Menu pop-up de « Film »"):
         menus.render_menu_assets(project, plan, tmp_path, fonts)
+
+
+def popup_of_every_kind(folder: Path) -> tuple[Project, Button]:
+    """A project whose pop-up menu has, on its bar, a button in the shape of an ellipse, one that
+    shows a picture and one that shows the video of the film (given with it).
+    """
+    picture = flat_picture(folder / "picture.png", 200, 100, "#FF00FF")
+    look = style_of("#112233", shape=ShapeKind.ELLIPSE)
+    shaped = Button(label="", rect=Rect(100, 850, 300, 120), style=look)
+    pictured = Button(label="", rect=Rect(500, 850, 300, 120), style=style_of(image_path=picture))
+    video = Button(label="", rect=Rect(900, 850, 300, 120), style=style_of("#112233"))
+    project = with_popup(ShapeElement(rect=BAR, fill="#204060"), shaped, pictured, video)
+    video.thumbnail_title_id = project.titles[0].id
+    return project, video
+
+
+def green_frame(width: int, height: int) -> Frame:
+    """The picture of a video, of one color."""
+    return Frame(width, height, bytes((0, 255, 0, 255)) * (width * height))
+
+
+@pytest.mark.usefixtures("fake_ffmpeg")
+def test_the_shapes_and_pictures_of_the_buttons_of_a_popup_menu_are_over_its_panel(
+    tmp_path: Path, fonts: Path
+) -> None:
+    """Outside the outline of such a button, its three pictures hold what the panel has there; both
+    renderers draw them alike.
+    """
+    project, _video = popup_of_every_kind(tmp_path)
+    panel, *states = popup_pictures(project, tmp_path / "menu", fonts)
+    assert len(states) == 3 * 3
+    assert difference(panel, 1) < 0.01
+    for number, pair in enumerate(states):
+        assert difference(pair, 8) < 0.02, number
+    for pair in states[:6]:  # the ellipse, then the picture: their corners are the bar
+        for image in pair:
+            assert image.pixelColor(0, 0).getRgb() == (0x20, 0x40, 0x60, 255)
+    for pair in states[3:6]:
+        for image in pair:
+            assert image.pixelColor(150, 60).getRgb() == (255, 0, 255, 255)
+
+
+@pytest.mark.usefixtures("fake_ffmpeg")
+def test_a_button_of_a_popup_menu_keeps_the_play_sign_of_its_video(
+    tmp_path: Path, fonts: Path
+) -> None:
+    """The menu has no background to hold the picture of a video: given one, neither renderer
+    draws it, and neither makes a hole for it.
+    """
+    project, video = popup_of_every_kind(tmp_path)
+    popup, layout = project.titles[0].popup, layout_of(video)
+    assert popup is not None and layout is not None
+    assert layout.box is not None and layout.size is not None
+    frames = {(popup.id, video.id): green_frame(*layout.size)}
+    bare = popup_pictures(project, tmp_path / "bare", fonts)
+    framed = draw(project, tmp_path / "framed", fonts, frames=frames)[-len(bare) :]
+    for before, after in zip(bare, framed, strict=True):
+        assert [rgba(image) for image in after] == [rgba(image) for image in before]
+    left, top, right, bottom = layout.box
+    for pair in bare[-3:]:  # the three pictures of the button of the video
+        for image in pair:
+            middle = image.pixelColor((left + right) // 2, (top + bottom) // 2)
+            assert middle.alpha() == 255 and middle.lightness() > 150  # the triangle of the sign
+
+
+def test_a_menu_of_the_disc_keeps_the_picture_of_its_video_beside_a_popup_menu(
+    tmp_path: Path, fonts: Path
+) -> None:
+    """The picture is in the background of the menu of the disc and its button has a hole there,
+    in a project whose film has a pop-up menu too.
+    """
+    close = flat(Rect(300, 900, 600, 90), "#FF0000")
+    project = with_popup(ShapeElement(rect=BAR, fill="#204060"), close)
+    menu = project.menus[0]
+    (button,) = menu.buttons()
+    button.thumbnail_title_id = project.titles[0].id
+    layout = layout_of(button)
+    assert layout is not None and layout.box is not None and layout.size is not None
+    frames = {(menu.id, button.id): green_frame(*layout.size)}
+    pictures = draw(project, tmp_path, fonts, frames=frames)
+    assert len(pictures) == (1 + 3) + (1 + 3)  # the menu of the disc, then the pop-up menu
+    background, *states = pictures[:4]
+    left, top, right, bottom = layout.box
+    x, y = (left + right) // 2, (top + bottom) // 2
+    for image in background:
+        assert image.pixelColor(button.rect.x + x, button.rect.y + y).getRgb() == (0, 255, 0, 255)
+    for pair in states:
+        for image in pair:
+            assert image.pixelColor(x, y).alpha() == 0

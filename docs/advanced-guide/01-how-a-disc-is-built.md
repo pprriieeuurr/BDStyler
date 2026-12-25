@@ -83,7 +83,7 @@ signed.
   main menu; on a disc without a menu, it plays the first movie.
 
 These menus are *always-on* menus, each in a title of its own. A movie can have a *pop-up* menu too
-(experimental, since 2.2.0): the **Pop-up Menu** key of the remote shows it over the movie. It is not a
+(experimental, since 2.4.0): the **Pop-up Menu** key of the remote shows it over the movie. It is not a
 title of the disc, but a small clip that the PlayList of the movie names
 ([below](#pop-up-menus-experimental)). During a movie that has none, that key has nothing to show.
 
@@ -154,7 +154,7 @@ chosen last (PSR 10). This correction, made in 1.0.0, has not been played on tha
 
 ### Pop-up menus (experimental)
 
-The **pop-up menu** of a title (since 2.2.0) is an IG stream alone in **a clip of its own**, and the PlayList
+The **pop-up menu** of a title (since 2.4.0) is an IG stream alone in **a clip of its own**, and the PlayList
 of the movie names that clip in a *sub-path* (type 3, the one of pop-up menus). The player reads the whole
 clip **before the movie starts** and keeps the menu in its memory — the format calls such a menu *preloaded*,
 or *out of mux* —; the key of the remote then shows it over the movie, from the first second to the last.

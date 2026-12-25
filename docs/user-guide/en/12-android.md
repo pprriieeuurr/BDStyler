@@ -49,6 +49,13 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
   * **Menus**: touch an item to select it, drag it to move it, drag its corner to resize it. Add texts,
     images, shapes and buttons; set their colors, the actions of the buttons and their navigation; the
     background and the music of the menu; add, duplicate or delete menus, and choose the main menu.
+    A button can show a picture ([Buttons](07-buttons.md#pictures-on-a-button)): in its **Look**, **Picture of
+    the three states** with its **Scaling**, and **Picture of this state** for the state chosen above it;
+    **Choose…** takes a picture of the phone and **Remove** takes it off. A picture that is missing is said
+    under its name, and **Give this look to the buttons** carries the pictures with the colors. A
+    picture that is missing or that cannot be read leaves the plain box for that button, in the editor and on
+    the disc, as on a computer; a disc whose picture is there but that the application cannot draw because
+    ffmpeg is missing is not made, as for any other picture of a menu.
     The effects of a text, an image and a shape are set here too, with the same fields and the same
     limits as on a computer: **Outline**, **Shadow**, **Opacity**, **Rotation** and **Gradient** (see
     [Menus](06-menus.md#texts)). The menu is drawn with them. The **−** and **+** buttons of an angle go
@@ -66,8 +73,11 @@ The **Projects** part opens the same `.bdstyler` projects as the computer, or ma
     a drag. If you touch the number or undo a change, these limits are taken again from where the item
     stands then.
   * **Titles**: add videos, choose the video of a title, set its chapters (also automatic chapters, or
-    those of the file), its audio tracks and subtitles, and what happens at its end. Its pop-up menu is
-    [below](#the-pop-up-menu-of-a-title). Under each subtitle
+    those of the file), the pages of its chapter menu (**Generate the chapter menu**, then **Update the chapter menu**
+    when the chapters change: pages of 3 columns by 2 rows, **Back** to the main menu, the look of the main menu, no
+    picture of the video; see [Menus](06-menus.md#managing-the-menus), the pages are not tried on a player yet, and
+    nothing leads to the first one until you add a **Go to a menu** button toward it), its audio tracks and subtitles,
+    and what happens at its end. Its pop-up menu is [below](#the-pop-up-menu-of-a-title). Under each subtitle
     track that is drawn from a text (a subtitle file, a text track of the video), **Letter color** and **Letter
     size** give it a look of its own instead of the disc's (since 1.5.0); a copied picture track keeps the
     pictures it has, and a note says so. **Offset (ms)** moves the whole track in time, for any track that
@@ -114,7 +124,7 @@ the frame around it, the one that you drag and resize, is that of its box before
 
 ### The pop-up menu of a title
 
-A title can have a **pop-up menu** (since 2.2.0, experimental): the menu that the **Pop-up** key of the
+A title can have a **pop-up menu** (since 2.4.0, experimental): the menu that the **Pop-up** key of the
 remote opens over the film while it plays ([Videos and titles](05-videos-and-titles.md#pop-up-menu)). The
 phone makes the same one as the computer.
 
@@ -135,9 +145,10 @@ phone makes the same one as the computer.
   computer ([Trying your disc on the screen](08-trying-the-disc.md)).
 
 > [!WARNING]
-> Nothing of this has been tried on a phone, on a tablet or on a player yet. And a project saved by this
-> version of BDStyler, with a pop-up menu or without one, can no longer be opened by version 2.1 or older, on
-> a phone or on a computer: update BDStyler on each of them.
+> Nothing of this has been tried on a phone or on a tablet yet, and only one player has shown a pop-up menu,
+> one made on a computer. And a project saved by this version of BDStyler, with a pop-up menu or without one,
+> can no longer be opened by version 2.3 or older, on a phone or on a computer: update BDStyler on each of
+> them.
 
 ## On a tablet
 

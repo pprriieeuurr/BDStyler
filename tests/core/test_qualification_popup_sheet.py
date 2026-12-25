@@ -1,4 +1,4 @@
-"""The option ``--popup``, checklist S of ``docs/QUALIFICATION.md`` against the menu that the disc
+"""The option ``--popup``, checklist W of ``docs/QUALIFICATION.md`` against the menu that the disc
 has, the other places of the document that speak of it, and the parts of
 ``tools/qualification_popup.py`` that need no ffmpeg.
 
@@ -6,7 +6,7 @@ The project and the plan are in ``test_qualification_popup.py``; the disc is rea
 by the judges, in ``tests/integration/test_qualification_popup.py``. The checklist tells which keys
 of the remote to press: they are followed here in the menu of the plan, arrow by arrow, so that
 nobody is sent to the wrong button in front of a player. What a player does is only said as a
-sentence: one player went through it, and the chapters are to be tried again.
+sentence: one player went through it, its chapter buttons since they were corrected.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GRID = ROOT / "docs" / "QUALIFICATION.md"
 JUDGES = ROOT / "src" / "bdstyler" / "diagnostics"
 FLAGS = ("copy", "music", "interlaced", "fields", "keep-audio", "loudness", "bitmap-subtitles",
-         "subtitle-formats")  # fmt: skip
+         "subtitle-formats", "image-buttons", "thumbnails", "chapter-menus")  # fmt: skip
 ROWS = 18
 
 
@@ -295,8 +295,8 @@ class TestConstants:
     def test_the_banner_of_the_sheet(self, tool: ModuleType) -> None:
         banner = tool.banner()
         text = " ".join(banner)
-        for wanted in ("`--popup`", "since 2.2.0", "experimental", "tried on one player",
-                       "Pop-up key", "The bonus has none", "checklist S"):  # fmt: skip
+        for wanted in ("`--popup`", "since 2.4.0", "experimental", "tried on one player",
+                       "Pop-up key", "The bonus has none", "checklist W"):  # fmt: skip
             assert wanted in text, wanted
         assert banner[-1] == ""  # a blank line before what follows
 
@@ -335,23 +335,23 @@ def sections(sheet: str) -> list[str]:
 
 
 class TestTheMainScript:
-    def test_the_sheet_of_the_disc_has_its_banner_and_checklist_s_after_the_grid(
+    def test_the_sheet_of_the_disc_has_its_banner_and_checklist_w_after_the_grid(
         self, main: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         text = sheet_of(main, tmp_path, monkeypatch, popup=True)
         assert "**Pop-up menu over the movie** (`--popup`" in text
-        assert sections(text) == ["A", "B", "C", "D", "E", "F", "S"]
+        assert sections(text) == ["A", "B", "C", "D", "E", "F", "W"]
         assert text.index("**Pop-up menu over the movie**") < text.index("| Item | Value |")
-        rows = [line.split(" | ")[0] for line in text.splitlines() if re.match(r"\| S\d", line)]
-        assert rows == [f"| S{k}" for k in range(1, ROWS + 1)]
+        rows = [line.split(" | ")[0] for line in text.splitlines() if re.match(r"\| W\d", line)]
+        assert rows == [f"| W{k}" for k in range(1, ROWS + 1)]
         assert "| Button | Keys, from the bar just opened |" in text  # the keys are in the sheet
 
     def test_a_720p_disc_with_the_menu_has_both_banners_and_both_checklists(
         self, main: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         text = sheet_of(main, tmp_path, monkeypatch, popup=True, video720=True)
-        assert "`--video-format 720`, experimental" in text and "(`--popup`, since 2.2.0" in text
-        assert sections(text) == ["A", "B", "C", "D", "E", "F", "L", "S"]
+        assert "`--video-format 720`, experimental" in text and "(`--popup`, since 2.4.0" in text
+        assert sections(text) == ["A", "B", "C", "D", "E", "F", "L", "W"]
 
     def test_the_usual_sheet_has_none_of_it(
         self, main: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -362,12 +362,12 @@ class TestTheMainScript:
 
     def test_the_usage_of_the_script_says_what_goes_together(self, main: ModuleType) -> None:
         text = " ".join((main.__doc__ or "").split())
-        assert "| --popup [--video-format 720]]" in text
-        assert "``--popup``: the movie has the pop-up menu" in text and "checklist S)" in text
+        assert "| --popup [--video-format 720] |" in text
+        assert "``--popup``: the movie has the pop-up menu" in text and "checklist W)" in text
 
 
 # --------------------------------------------------------------------------- #
-# The checklist S
+# The checklist W
 # --------------------------------------------------------------------------- #
 def block() -> str:
     text = GRID.read_text(encoding="utf-8")
@@ -378,7 +378,7 @@ def rows() -> dict[str, list[str]]:
     """The cells of each row of the checklist, by its number."""
     found = {}
     for line in block().splitlines():
-        if re.match(r"\| S\d+ \|", line):
+        if re.match(r"\| W\d+ \|", line):
             cells = [cell.strip() for cell in line.split("|")[1:-1]]
             found[cells[0]] = cells
     return found
@@ -452,9 +452,9 @@ class TestTheKeys:
         subtitles."""
         popup = popup_of(plan)
         kinds = {
-            "S5": ["sound"], "S6": ["sound"], "S7": ["subtitles"] * 2,
-            "S8": ["sound", "no subtitles"], "S9": ["subtitles", *["chapter"] * 3],
-            "S12": ["main menu", "sound", "sound", *["subtitles"] * 3, "chapter"],
+            "W5": ["sound"], "W6": ["sound"], "W7": ["subtitles"] * 2,
+            "W8": ["sound", "no subtitles"], "W9": ["subtitles", *["chapter"] * 3],
+            "W12": ["main menu", "sound", "sound", *["subtitles"] * 3, "chapter"],
         }  # fmt: skip
         for number, wanted in kinds.items():
             keys = re.findall(r'"[^"]+" \(([→←↓↑ ]*)OK\)', rows()[number][1])
@@ -463,7 +463,7 @@ class TestTheKeys:
     def test_the_round_of_every_button_goes_through_the_names_that_the_row_expects(
         self, plan: DiscPlan
     ) -> None:
-        _, do, expected, *_ = rows()["S2"]
+        _, do, expected, *_ = rows()["W2"]
         popup = popup_of(plan)
         passed = walk(popup, "".join(re.findall("[→←↓↑]", do)))
         assert [button.label for button in passed] == re.findall('"([^"]+)"', expected)
@@ -500,57 +500,52 @@ class TestGrid:
         text = GRID.read_text(encoding="utf-8")
         start, end = text.index("<!-- popup -->"), text.index("<!-- /popup -->")
         assert text.index("### R. ") < start < end < text.index("## 4. After the trials")
-        assert "### S. " in text[start:end]
+        assert "### W. " in text[start:end]
 
     def test_every_row_says_what_was_tried_on_a_player(self) -> None:
-        """One player did it all but the chapters, whose buttons have changed since."""
-        others = {
-            "S9": "corrected since, not tried again yet",
-            "S12": "Tried on one player, but for the chapter (§5)",
-            "S15": "Tried on one player, but for the chapter (§5)",
-        }
-        lines = [line for line in block().splitlines() if re.match(r"\| S\d+ \|", line)]
-        assert list(rows()) == [f"S{k}" for k in range(1, ROWS + 1)] and len(lines) == ROWS
-        for line, (number, cells) in zip(lines, rows().items(), strict=True):
+        """One player did it all, the chapters with the buttons corrected since its first play."""
+        lines = [line for line in block().splitlines() if re.match(r"\| W\d+ \|", line)]
+        assert list(rows()) == [f"W{k}" for k in range(1, ROWS + 1)] and len(lines) == ROWS
+        for line, cells in zip(lines, rows().values(), strict=True):
             assert line.count("|") == 7, line  # six cells, like the other tables
-            assert cells[3].endswith(others.get(number, "Tried on one player (§5)")), line
+            assert cells[3].endswith("Tried on one player (§5)"), line
             assert cells[4:] == ["", ""], line
-        # the rows that press a chapter are those that say so
+        # the rows that press a chapter, those of the buttons that were corrected (§5)
         pressed = [
             number
             for number, (_, do, *_) in rows().items()
             if re.search(r'chapter "\d" \([→←↓↑ ]+OK\)', do)
         ]
-        assert pressed == list(others)
+        assert pressed == ["W9", "W12", "W15"]
         assert "**tried on one player**" in block() and "**experimental**" in block()
 
     def test_the_rows_go_through_what_the_menu_must_do(self) -> None:
         for number, words in {
-            "S1": ("The movie goes on", "440 Hz", "Nothing flickers", "no time-out"),
-            "S2": ("Do not press OK",),
-            "S3": ("The Pop-up key again", "The movie never stops"),
-            "S4": ("Nothing else changes", "shows the bar again"),
-            "S5": ("880 Hz", "does not start again", "without subtitles"),
-            "S6": ("440 Hz again", "If S5 failed", "**Audio** key"),
-            "S7": ("EN #k", "DE Nr. k", "FR n° k", "No subtitle at all"),
-            "S8": ("the subtitles still there", "no subtitles any more"),
-            "S9": (
+            "W1": ("The movie goes on", "440 Hz", "Nothing flickers", "no time-out"),
+            "W2": ("Do not press OK",),
+            "W3": ("The Pop-up key again", "The movie never stops"),
+            "W4": ("Nothing else changes", "shows the bar again"),
+            "W5": ("880 Hz", "does not start again", "without subtitles"),
+            "W6": ("440 Hz again", "If W5 failed", "**Audio** key"),
+            "W7": ("EN #k", "DE Nr. k", "FR n° k", "No subtitle at all"),
+            "W8": ("the subtitles still there", "no subtitles any more"),
+            "W9": (
                 "CHAPITRE 3 / 4",
                 "0:02:00",
                 "The bar closes each time",
                 "The tracks stay",
-                "if S5 to S8 failed",
+                "if W5 to W8 failed",
                 "the bar that stays",
             ),
-            "S10": ("The main menu",),
-            "S11": ("Lire le film", "880 Hz", "DE Nr. k", "even if S5 to S9 gave", "registers"),
-            "S12": ("Film en VO sous-titrée", "440 Hz", "whatever the button", "copy"),
-            "S13": ("as soon as the picture", "⏭", "at the first press"),
-            "S14": ("Pause", "Note", "Play"),
-            "S15": ("At 4:00", "nothing of the bar stays"),
-            "S16": ("Bonus", "No bar", "660 Hz"),
-            "S17": ("the name of the key", "Disc Menu", "the bar open"),
-            "S18": ("firmware",),
+            "W10": ("The main menu",),
+            "W11": ("Lire le film", "880 Hz", "DE Nr. k", "even if W5 to W9 gave", "registers"),
+            "W12": ("Film en VO sous-titrée", "440 Hz", "whatever the button", "copy"),
+            "W13": ("as soon as the picture", "⏭", "at the first press"),
+            "W14": ("Pause", "Note", "Play"),
+            "W15": ("At 4:00", "nothing of the bar stays"),
+            "W16": ("Bonus", "No bar", "660 Hz"),
+            "W17": ("the name of the key", "Disc Menu", "the bar open"),
+            "W18": ("firmware",),
         }.items():
             row = " ".join(rows()[number])
             for wanted in words:
@@ -573,11 +568,11 @@ class TestGrid:
     def test_the_three_answers_of_a_player_are_told_apart(self) -> None:
         text = " ".join(block().split())
         assert "Three answers to tell apart" in text
-        assert "S5 to S8 are made to tell the three answers apart" in text
+        assert "W5 to W8 are made to tell the three answers apart" in text
         for answer in ("the right track", "the wrong one", "nothing"):
             assert f"**{answer}**" in text, answer
         assert "LG BD350" in text and "is not known" in text
-        after = GRID.read_text(encoding="utf-8").split("* **S1 to S18**")[1]
+        after = GRID.read_text(encoding="utf-8").split("* **W1 to W18**")[1]
         meanings = " ".join(after.split("* **I1, I2**")[0].split())
         for answer in ("*the right track*:", "*The wrong track*", "*Nothing*:"):
             assert answer in meanings, answer
@@ -587,8 +582,8 @@ class TestGrid:
         PlayList that lists them first: a player that ignores the buttons seems to obey them."""
         text = " ".join(block().split())
         assert q.FULL.film_seconds == 240
-        assert "**The movie lasts 4 minutes: do S1 to S8 in one play of it.**" in text
-        assert "eject and reinsert the disc, play the movie again and start again at S5" in text
+        assert "**The movie lasts 4 minutes: do W1 to W8 in one play of it.**" in text
+        assert "eject and reinsert the disc, play the movie again and start again at W5" in text
 
 
 class TestTheOtherPartsOfTheDocument:
@@ -598,9 +593,9 @@ class TestTheOtherPartsOfTheDocument:
         text = " ".join(GRID.read_text(encoding="utf-8").split("<!-- grille -->")[0].split())
         paragraph = text.split("`--popup` makes")[1].split("## 2. Burning")[0]
         for wanted in ("tried on one player", "experimental", "The bonus has none",
-                       "popup.experimental", "checklist S", "without `--draft`",
+                       "popup.experimental", "checklist W", "without `--draft`",
                        "out\\qualification-popup", "`--popup` goes with `--video-format 720`",
-                       "both checklists, L and S", "not what a player shows"):  # fmt: skip
+                       "both checklists, L and W", "not what a player shows"):  # fmt: skip
             assert wanted in paragraph, wanted
         refused = paragraph.split("and with no other option:")[1].split("are refused")[0]
         assert re.findall(r"`--([a-z-]+)`", refused) == [
@@ -610,17 +605,19 @@ class TestTheOtherPartsOfTheDocument:
     def test_the_checklists_before_the_grid_point_at_it(self) -> None:
         text = GRID.read_text(encoding="utf-8")
         before = " ".join(text.split("<!-- grille -->")[0].split())
-        assert "G to Q and S (a 720p disc with a pop-up menu holds two, L and S)" in before
-        assert "**S** is the one of a disc whose movie has a pop-up menu (`--popup`" in before
+        assert (
+            "G to Q and S to U, and W (a 720p disc with a pop-up menu holds two, L and W)" in before
+        )
+        assert "**W** the one of a disc whose movie has a pop-up menu (`--popup`" in before
         landmarks = " ".join(text.split("### A. Recognition")[0].split())
-        assert "made with `--popup`" in landmarks and "(section S)" in landmarks
+        assert "made with `--popup`" in landmarks and "(section W)" in landmarks
 
     def test_the_part_after_the_trials_says_what_to_look_at_first(self) -> None:
         text = GRID.read_text(encoding="utf-8")
-        assert f"* **S1 to S{ROWS}** (`--popup` disc)" in text
-        assert text.index("* **Q1 to Q7**") < text.index("* **S1 to S") < text.index("* **I1, I2**")
-        paragraph = " ".join(text.split("* **S1 to S")[1].split("* **I1, I2**")[0].split())
-        rows_named = [f"**S{k}" for k in (1, 2, 9, 11, 12, 13)]
+        assert f"* **W1 to W{ROWS}** (`--popup` disc)" in text
+        assert text.index("* **U1 to U7") < text.index("* **W1 to W") < text.index("* **I1, I2**")
+        paragraph = " ".join(text.split("* **W1 to W")[1].split("* **I1, I2**")[0].split())
+        rows_named = [f"**W{k}" for k in (1, 2, 9, 11, 12, 13)]
         said = ["every menu key of the remote", "the size of the movie's picture", "PSR 2"]
         for wanted in (*said, "right all the same", "stays experimental", *rows_named):
             assert wanted in paragraph, wanted
@@ -643,7 +640,7 @@ class TestTheOtherPartsOfTheDocument:
     def test_the_guide_sends_whoever_has_a_player_to_this_checklist(self) -> None:
         path = ROOT / "docs" / "advanced-guide" / "10-compatibility-and-limits.md"
         guide = " ".join(path.read_text(encoding="utf-8").split())
-        assert "`--popup`" in guide and "checklist S" in guide
+        assert "`--popup`" in guide and "checklist W" in guide
 
     def test_the_architecture_names_the_files_of_the_disc(self) -> None:
         text = " ".join((ROOT / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8").split())
