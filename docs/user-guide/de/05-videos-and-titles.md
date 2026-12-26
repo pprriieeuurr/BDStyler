@@ -131,7 +131,8 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
     Ein Video, das die Prüfungen nicht besteht, lässt sich trotzdem kopieren: Haken Sie **Kopie erzwingen
     (auf eigenes Risiko)** an, unter der Einstellung **Video** (das Kästchen ist verfügbar, solange der
     Titel auf **Ohne Neukodierung kopieren** steht). Nur was die Disc deklariert, zählt noch: H.264 sowie
-    Größe, Abtastart und Bildrate eines der Formate oben. Der Titel zeigt dann **⚠ erzwungene Kopie** neben
+    Größe, Abtastart und Bildrate eines der Formate oben (mit einer Ausnahme außerhalb der Norm, siehe
+    unten). Der Titel zeigt dann **⚠ erzwungene Kopie** neben
     **Analyse**, und in der Liste **Titel & Videos** hat er einen bernsteinfarbenen Punkt und dieselben
     Worte hinter seinem Namen. Kann die Disc das Video nicht so übernehmen (ein 720p-Video auf einer
     1080-Disc zum Beispiel) oder verlangt der Titel, es umzuwandeln (**Immer Deinterlacing**), zeigt der
@@ -144,6 +145,18 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
     sich nicht zu einem IDR-Bild machen lässt). Ohne das Kästchen wird ein Video, das diese Prüfung ablehnt,
     kodiert; der Bericht der Kompilierung sagt es und sagt auch, wann das Anhaken des Kästchens die Kopie
     behalten hätte. **Keine erzwungene Kopie wurde auf einem Player ausprobiert.**
+
+    **1080p mit 50 oder 59,94 Bildern pro Sekunde (experimentell, außerhalb der Blu-ray-Norm).** Viele Kameras
+    zeichnen progressives H.264 in 1920 × 1080 mit 50 oder 59,94 Bildern pro Sekunde auf (oft als
+    `.MTS`-Dateien). Blu-ray kennt bei diesen Bildraten kein 1080p, ein solches Video wird deshalb normalerweise
+    umgewandelt. Mit **Kopie erzwingen** kommt es so, wie es ist, auf eine **1080**-Disc, egal welche Bildrate
+    die Disc hat. Das Video muss H.264 sein (Profil Main oder High, 4:2:0 mit 8 Bit, höchstens Level 4.2),
+    1920 × 1080, progressiv, mit konstant 50 oder 59,94 Bildern pro Sekunde (genau 60 ist nicht möglich).
+    Nur die Dateien dieses Titels deklarieren das; die Menüs und die anderen Titel behalten Format und
+    Bildrate der Disc. Die Prüfungen der Kompilierung weisen darauf hin, und der Bericht des Titels sagt,
+    dass es außerhalb der Norm liegt. **Kein Player wurde mit einer solchen Disc ausprobiert, und Ihrer könnte die Wiedergabe verweigern**:
+    Probieren Sie eine auf einer wiederbeschreibbaren Disc (BD-RE), bevor Sie mehrere brennen. Eine
+    720p-Disc nimmt es nicht.
 
     Ein Video, das mit einem I-Bild beginnt, das kein IDR-Bild ist (ein mitten in einer Bildgruppe
     geschnittener Film, wie ihn ein Werkzeug hinterlässt, das ohne Kodierung schneidet), kann eine Disc so

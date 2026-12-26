@@ -132,7 +132,7 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
     Un vídeo que no pasa las comprobaciones se puede copiar igualmente: marca **Forzar copia (por tu cuenta y riesgo)**,
     bajo el ajuste **Vídeo** (la casilla está disponible mientras el título esté en **Copiar sin
     recodificar**). Solo cuenta lo que el disco declara: H.264, el tamaño, el tipo de barrido y la velocidad
-    de imagen de uno de los formatos de arriba. El título
+    de imagen de uno de los formatos de arriba (con una excepción fuera de la norma, descrita más abajo). El título
     muestra entonces **⚠ copia forzada** junto a **Análisis**, y en la lista **Títulos y vídeos**
     tiene un punto ámbar y las mismas palabras después de su nombre. Si el disco no puede aceptar el
     vídeo tal cual (un vídeo de 720p en un disco de 1080, por ejemplo) o el título pide convertirlo
@@ -145,6 +145,18 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
     misma imagen clave, una primera imagen que no puede pasar a ser IDR). Sin la casilla, un vídeo que este
     examen rechaza se recodifica; el informe de la compilación lo dice, y dice también cuándo marcar la
     casilla habría conservado la copia. **Ninguna copia forzada se ha probado en un reproductor.**
+
+    **1080p a 50 o 59,94 imágenes por segundo (experimental, fuera de la norma Blu-ray).** Muchas cámaras
+    graban H.264 progresivo de 1920 × 1080 a 50 o 59,94 imágenes por segundo (a menudo como archivos `.MTS`).
+    Blu-ray no tiene 1080p a esas velocidades, así que un vídeo así normalmente se convierte. Con **Forzar
+    copia** pasa tal cual a un disco **1080**, sea cual sea la velocidad del disco. El vídeo debe ser H.264
+    (perfil Main o High, 4:2:0 de 8 bits, nivel 4.2 como máximo), de 1920 × 1080, progresivo, a una velocidad
+    constante de 50 o 59,94 imágenes por segundo (las 60 exactas no son posibles). Solo los archivos de ese
+    título lo declaran; los menús y los demás títulos conservan el formato y la velocidad del disco. Las
+    comprobaciones de la compilación lo avisan, y el informe del título dice que está fuera de la norma.
+    **Ningún reproductor se ha
+    probado con un disco así, y el tuyo puede negarse a reproducirlo**: prueba uno en un disco regrabable
+    (BD-RE) antes de grabar varios. Un disco 720p no lo admite.
 
     Un vídeo que empieza con una imagen I que no es una imagen IDR (una película cortada en mitad de un
     grupo de imágenes, como la deja una herramienta que corta sin codificar) no puede iniciar un disco tal

@@ -50,7 +50,9 @@ Estos ajustes se guardan con el proyecto.
   cadencia del cine), **25** o **29,97**; en un disco 720p, **23,976**, **50** o **59,94**. La lista
   sigue al formato de vídeo. Elige la velocidad de la mayoría de tus vídeos: un vídeo a otra velocidad se
   convierte, lo que repite o se salta imágenes, y las comprobaciones dicen cuántas para cada título (en un
-  disco 720p, un vídeo a 25 o 29,97 pasa a 50 o 59,94, con cada imagen dos veces). Bajo la lista,
+  disco 720p, un vídeo a 25 o 29,97 pasa a 50 o 59,94, con cada imagen dos veces). Una excepción: un vídeo
+  1080p a 50 o 59,94 cuya copia fuerzas ([Vídeos y títulos](05-videos-and-titles.md#reproducción)) no se
+  convierte. Bajo la lista,
   BDStyler indica la velocidad que conviene a tus vídeos cuando no es la elegida (un vídeo a 50 o 60
   imágenes por segundo cuenta como uno a 25 o 30), con un botón para usarla. BDStyler nunca cambia la
   velocidad por sí solo, salvo cuando cambias el formato de vídeo del disco: entonces toma la de la misma

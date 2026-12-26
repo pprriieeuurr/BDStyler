@@ -388,8 +388,11 @@
   are 4:3), 1080i at 25 and 29.97 on a disc at that rate (frames, MBAFF or flagged interlaced, whose fields
   are kept as the source has them; field pictures are refused), and 1280×720 progressive at 23.976, 50 and
   59.94 on a 720 disc of that rate. A disc declares one format, so a video of another format or rate is
-  encoded, never mixed in. Its clip, once copied, is read picture by picture (`bdmv/h264.py`: SPS, VUI, HRD,
-  slice headers) and judged against the rules x264 follows for a Blu-ray, as the row gives them
+  encoded, never mixed in; the one exception is a forced copy of a 1920×1080 progressive video at 50 or
+  59.94 (`copy_rules.OFF_STANDARD_RULES`, experimental, outside the standard, tried on no player): the clip
+  information and the PlayList of its title declare 1080p at its rate (`bdmv/off_standard.py`), and
+  `index.bdmv`, the menus and the other titles keep the disc's. The clip of a copy, once made, is read
+  picture by picture (`bdmv/h264.py`: SPS, VUI, HRD, slice headers) and judged against the rules x264 follows for a Blu-ray, as the row gives them
   (`bdmv/video_copy.py`); its chapters move onto its key pictures (an IDR picture, or the I picture that opens a GOP
   of an open-GOP video when it carries a recovery point SEI message and the parameter sets; a copy made a second
   time, the sets repeated, when only that keeps two chapters apart), and a refused copy is re-encoded as its title
@@ -924,6 +927,9 @@ BDStyler/
 │  │  ├─ copy_rules.py               ✅ what a copy accepts: one table, a row for each format, rate and scan type (size, shape of the
 │  │  │                                 pixels, references, slices, key pictures…), read by the analysis, the examination of the clip,
 │  │  │                                 the plan, the report and the qualification tool — a leaf: no Qt, no bdmvkit
+│  │  ├─ off_standard.py             ✅ a forced copy beyond the standard (1080p at 50 or 59.94) in the library: its codes put into
+│  │  │                                 `bdmvkit`'s table of formats while the disc is written, and the codes of the disc written back into
+│  │  │                                 `index.bdmv` — no Qt
 │  │  ├─ h264.py                     ✅ H.264 read for a copy: NAL units, SPS (with the numbering of the pictures) and VUI (HRD), PPS, slice headers (field pictures), the head of an access unit (delimiter, parameter sets and whether they are the ones that the first slice names, a set written twice, recovery point SEI)
 │  │  ├─ h264_headers.py             ✅ a whole slice header read and written again with other numbers (frame_num, order of display, marking, reference lists), the SEI messages that carry numbers; the slice data is never touched — no Qt, no ffmpeg
 │  │  ├─ idr_start.py                ✅ the first picture of a copied video made an IDR picture without encoding it again: the planner of the new numbers, the rewriting of the clip in one pass in constant memory, the check by decoding — for the forced copy (#33; called by `bdmvkit_writer._start_on_idr`)

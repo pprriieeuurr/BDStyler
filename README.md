@@ -234,7 +234,9 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   copied if **Force the copy (at your own risk)** is ticked in the **Title** pane, and a film that starts in the
   middle of a group of pictures (it does not start on an IDR picture) then has its first picture made an IDR
   picture, without encoding anything again; what cannot be proved is refused. None of this has been tried on a
-  player.
+  player. A forced copy also takes a 1920×1080 progressive video at 50 or 59.94 pictures a second (level 4.2 at
+  most) onto a 1080 disc: this is **outside the Blu-ray standard**, was tried on no player either, and a player
+  may refuse to play it.
 * **Diagnose a disc** (**File → Diagnose a disc**, or the button that a successful compilation shows): a
   disc folder or an ISO image is read back by the independent judges of BDStyler — the files of a folder
   checked with one another or compared with the open project, the UDF structures of an image —, then

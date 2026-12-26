@@ -132,7 +132,8 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
     Une vidéo qui échoue aux vérifications peut être copiée malgré tout : cochez **Forcer la copie (à vos
     risques)**, sous le réglage **Vidéo** (la case est disponible quand le titre est réglé sur **Copier sans
     ré-encoder**). Seul ce que le disque déclare compte encore : le H.264, la taille, le type de balayage et
-    la cadence de l'un des formats ci-dessus. Le titre affiche alors **⚠ copie forcée** à côté d'**Analyse**,
+    la cadence de l'un des formats ci-dessus (avec une exception, hors norme, décrite plus bas). Le titre
+    affiche alors **⚠ copie forcée** à côté d'**Analyse**,
     et, dans la liste **Titres & vidéos**, il a un point ambre et les mêmes mots après son nom. Si le disque
     ne peut pas prendre la vidéo telle quelle (une vidéo 720p sur un disque 1080, par exemple) ou si le titre
     demande qu'elle soit convertie (**Toujours désentrelacer**), le titre affiche **✗ copie forcée
@@ -144,6 +145,18 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
     même image clé, première image qui ne peut pas devenir une image IDR). Sans la case, une vidéo que cet
     examen refuse est ré-encodée ; le rapport de la compilation le dit, et dit aussi quand cocher la case
     aurait gardé la copie. **Aucune copie forcée n'a été essayée sur une platine.**
+
+    **1080p à 50 ou 59,94 images par seconde (expérimental, hors de la norme Blu-ray).** Beaucoup de caméras
+    enregistrent du H.264 1920 × 1080 progressif à 50 ou 59,94 images par seconde (souvent en fichiers
+    `.MTS`). Le Blu-ray n'a pas de 1080p à ces cadences : une telle vidéo est donc normalement convertie.
+    Avec **Forcer la copie**, elle va telle quelle sur un disque **1080**, quelle que soit la cadence du
+    disque. La vidéo doit être en H.264 (profil Main ou High, 4:2:0 sur 8 bits, niveau 4.2 au plus), en
+    1920 × 1080, progressive, à une cadence constante de 50 ou 59,94 images par seconde (le 60 exact n'est
+    pas possible). Seuls les fichiers de ce titre le déclarent ; les menus et les autres titres gardent le
+    format et la cadence du disque. Les vérifications de la compilation le signalent, et le rapport du titre
+    dit que c'est hors norme. **Aucune platine n'a été essayée avec un tel disque, et la vôtre peut refuser de le lire** :
+    essayez-en un sur un disque réinscriptible (BD-RE) avant d'en graver plusieurs. Un disque 720p ne le
+    prend pas.
 
     Une vidéo qui commence par une image I qui n'est pas une image IDR (un film coupé au milieu d'un
     groupe d'images, comme le laisse un outil qui coupe sans encoder) ne peut pas démarrer un disque telle

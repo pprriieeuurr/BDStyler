@@ -129,7 +129,8 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
     Un video che non supera i controlli può essere copiato comunque: seleziona **Forza la copia (a proprio
     rischio)**, sotto l'impostazione **Video** (la casella è disponibile finché il titolo è su **Copia senza
     ricodificare**). Conta solo ciò che il disco dichiara: H.264, la dimensione, il tipo di scansione e la
-    frequenza di fotogrammi di uno dei formati sopra. Il titolo mostra allora **⚠ copia forzata** accanto ad
+    frequenza di fotogrammi di uno dei formati sopra (con un'eccezione fuori standard, descritta più sotto). Il
+    titolo mostra allora **⚠ copia forzata** accanto ad
     **Analisi**, e nell'elenco **Titoli & video** ha un pallino ambra e le stesse parole dopo il suo nome. Se
     il disco non può accettare il video così com'è (un video 720p su un disco 1080, per esempio) o il titolo
     chiede di convertirlo (**Deinterlacciare sempre**), il titolo mostra **✗ copia forzata impossibile** negli
@@ -142,6 +143,17 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
     questo esame rifiuta viene ricodificato; il rapporto della compilazione lo dice, e dice anche quando
     selezionare la casella avrebbe mantenuto la copia. **Nessuna copia forzata è stata provata su un
     lettore.**
+
+    **1080p a 50 o 59,94 fotogrammi al secondo (sperimentale, fuori dallo standard Blu-ray).** Molte
+    videocamere registrano H.264 progressivo 1920 × 1080 a 50 o 59,94 fotogrammi al secondo (spesso come file
+    `.MTS`). Il Blu-ray non prevede il 1080p a queste frequenze, perciò un video del genere viene normalmente
+    convertito. Con **Forza la copia** va così com'è su un disco **1080**, qualunque sia la frequenza del
+    disco. Il video deve essere H.264 (profilo Main o High, 4:2:0 a 8 bit, livello 4.2 al massimo),
+    1920 × 1080, progressivo, a una frequenza costante di 50 o 59,94 fotogrammi al secondo (i 60 esatti non
+    sono possibili). Solo i file di quel titolo lo dichiarano; i menu e gli altri titoli mantengono il formato
+    e la frequenza del disco. Le verifiche della compilazione lo segnalano, e il rapporto del titolo dice
+    che è fuori standard. **Nessun lettore è stato provato con un disco così, e il tuo può rifiutarsi di riprodurlo**: provane uno
+    su un disco riscrivibile (BD-RE) prima di masterizzarne diversi. Un disco 720p non lo accetta.
 
     Un video che inizia con un'immagine I che non è un'immagine IDR (un film tagliato nel mezzo di un
     gruppo di immagini, come lo lascia uno strumento che taglia senza codificare) non può avviare un disco

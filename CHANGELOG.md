@@ -13,6 +13,19 @@ warning of the [README](README.md)).
 
 ## Unreleased
 
+### Added
+
+* **A 1080p video at 50 or 59.94 pictures a second can be copied onto a 1080 disc without re-encoding it**
+  (experimental, **outside the Blu-ray standard**, tried on no player): set the title to **Copy without
+  re-encoding** and tick **Force the copy (at your own risk)**. Many cameras record such `.MTS` files,
+  1920 × 1080 H.264 High at level 4.2, and Blu-ray has no 1080p at these rates. The video must be Main or High
+  profile, level 4.2 at most, 4:2:0 in 8 bits, progressive, and at a constant 50 or 59.94 pictures a second
+  (exactly 60 is not possible); those are still checked, from the analysis and on the copied clip. The files of
+  that title declare it (format 1080p, rate code 6 or 7); `index.bdmv`, the menus and the other titles keep the
+  format and the rate of the disc. The plan warns of each such title, and a player may refuse the title, or the
+  disc. Nothing changes for a project that does not force the copy of such a video, and no project file
+  changes.
+
 ### Fixed
 
 * **Menus in Kodi.** The menus of a disc that BDStyler wrote did not work in Kodi 21: a disc whose first menu

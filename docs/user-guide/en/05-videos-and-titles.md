@@ -121,7 +121,8 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     A video that fails the checks can be copied all the same: tick **Force the copy (at your own risk)**,
     under the **Video** setting (the box is available while the title is set to **Copy without
     re-encoding**). Only what the disc declares still counts: H.264, the size, the scan type and the frame
-    rate of one of the formats above. The title then reads
+    rate of one of the formats above (with one exception, outside the standard, described below). The title then
+    reads
     **⚠ forced copy** next to **Analysis**, and in the **Titles & videos** list it has an amber dot and the
     same words after its name. If the disc cannot take the video as it is (a 720p video on a 1080 disc, for
     example) or if the title asks for it to be converted (**Always deinterlace**), the title reads
@@ -133,6 +134,16 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     first picture that cannot be made an IDR one). Without the box, a video that this examination refuses is
     encoded; the report of the compilation says so, and says when ticking the box would have kept the copy.
     **No forced copy has been tried on a player.**
+
+    **1080p at 50 or 59.94 pictures a second (experimental, outside the Blu-ray standard).** Many cameras
+    record 1920 × 1080 progressive H.264 at 50 or 59.94 pictures a second (often as `.MTS` files). Blu-ray has
+    no 1080p at these rates, so such a video is normally converted. With **Force the copy** it goes as it is
+    onto a **1080** disc instead, whatever the frame rate of the disc. The video must be H.264 (Main or High
+    profile, 8-bit 4:2:0, level 4.2 at most), 1920 × 1080, progressive, at a constant 50 or 59.94 pictures a
+    second (exactly 60 is not possible). Only the files of that title declare it; the menus and the other
+    titles keep the format and the frame rate of the disc. The checks of the compilation warn about it, and
+    the report of the title says that it is outside the standard. **No player has been tried with such a disc, and yours may refuse to
+    play it**: try one on a rewritable disc (BD-RE) before you burn several. A 720p disc does not take it.
 
     A video that starts on an I picture that is not an IDR picture (a film cut in the middle of a group of
     pictures, as a tool that cuts without encoding leaves it) cannot start a disc as it is. A forced copy
