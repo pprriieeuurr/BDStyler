@@ -15,13 +15,14 @@ The ``apply_*`` methods record nothing in the undo stack: use the commands or
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtGui import QUndoStack
+from PySide6.QtGui import QUndoCommand, QUndoStack
 from shiboken6 import isValid
 
 from bdstyler.i18n import tr
@@ -41,6 +42,57 @@ def set_by_path(obj: Any, path: str, value: Any) -> None:
     for part in parents:
         obj = getattr(obj, part)
     setattr(obj, last, value)
+
+
+class _UndoStack(QUndoStack):
+    """A stack that takes nothing in while it undoes or redoes a step.
+
+    A field that loses the focus because of what an undo or a redo changes (the row or the element
+    it was for goes away, the inspector turns to another page) writes what was typed in it then.
+    Taken in at once, that write would delete the steps from the one under way on, that one
+    included (the application ended without a word on Redo), or would be applied after the index
+    had moved, as a change that no Undo takes back. What is pushed meanwhile is taken in once the
+    step is done.
+    """
+
+    def __init__(self, parent: QObject) -> None:
+        super().__init__(parent)
+        self._stepping = False
+        self._late: list[Callable[[], None]] = []
+
+    def undo(self) -> None:
+        self._step(super().undo)
+
+    def redo(self) -> None:
+        self._step(super().redo)
+
+    def push(self, cmd: QUndoCommand) -> None:
+        if self._stepping:
+            self._late.append(partial(super().push, cmd))
+        else:
+            super().push(cmd)
+
+    def beginMacro(self, text: str) -> None:
+        if self._stepping:
+            self._late.append(partial(super().beginMacro, text))
+        else:
+            super().beginMacro(text)
+
+    def endMacro(self) -> None:
+        if self._stepping:
+            self._late.append(super().endMacro)
+        else:
+            super().endMacro()
+
+    def _step(self, step: Callable[[], None]) -> None:
+        self._stepping = True
+        try:
+            step()
+        finally:
+            self._stepping = False
+            late, self._late = self._late, []
+            for write in late:
+                write()
 
 
 class ProjectDocument(QObject):
@@ -73,7 +125,7 @@ class ProjectDocument(QObject):
         super().__init__(parent)
         self.project: Project = project if project is not None else Project.new()
         self._path = path
-        self.undo_stack = QUndoStack(self)
+        self.undo_stack = _UndoStack(self)
         self.undo_stack.setUndoLimit(500)
         self.undo_stack.cleanChanged.connect(self._on_clean_changed)
 
