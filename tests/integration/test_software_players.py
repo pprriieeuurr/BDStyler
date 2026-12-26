@@ -5,6 +5,8 @@ through FFmpeg, as Kodi does.
   for an MP3 track, and Kodi waited for that sound (``bdmv/psi.py``).
 * No sound starts before the first picture of its clip: libbluray drops what does, and FFmpeg
   then read 5 MB ahead to know the packets that libbluray renames (``bdmv/early_sound.py``).
+* Every packet of a menu announces its length: a large drawing of a button (much text in large
+  letters) made packets of unbounded length, which libbluray drops (``bdmv/bounded_graphics.py``).
 
 The disc is read by the independent reader of ``bdstyler.diagnostics`` and by ffprobe. This does
 not prove that a player plays it: nothing here runs on one.
@@ -13,6 +15,7 @@ not prove that a player plays it: nothing here runs on one.
 from __future__ import annotations
 
 import json
+import random
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -117,6 +120,18 @@ def disc_of_two_menus(root: Path) -> Project:
     return project
 
 
+def disc_of_one_movie(root: Path) -> Project:
+    """A movie with a sound, and a main menu of one button."""
+    project = Project.new("Grande image")
+    project.disc.frame_rate = FPS_23_976
+    source = movie(root / "film.mkv", 4, (440,))
+    film = Title(name="Film", source_path=source, media=probe_media(source))
+    project.add_title(film)
+    play = Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
+    project.menus[0].elements.append(play_button("Lire", 0, play))
+    return project
+
+
 def write_disc(project: Project, folder: Path) -> Written:
     """Compiles ``project`` in draft into ``folder``, as the interface does."""
     from bdstyler.gui.menu_raster import render_menu_assets
@@ -191,6 +206,28 @@ class TestTheClipsOfTheMenus:
             entries = ffprobe(path, "-show_entries", "stream=id,codec_type")["streams"]
             streams = {s["id"]: s["codec_type"] for s in entries}
             assert streams["0x1400"] == "data", streams
+
+
+class TestLargePictures:
+    def test_every_packet_of_a_menu_announces_its_length(
+        self, tmp_path: Path, qapp: QApplication
+    ) -> None:
+        from bdstyler.bdmv.pes_check import unbounded_pes
+
+        # the text of a button that fills the screen, which run-length coding does not shorten
+        # much: each state of the button is > 200 KiB
+        letters = random.Random(1)
+        words = ["".join(letters.choices("abcdefghijklmnopqrstuvwxyz", k=5)) for _ in range(160)]
+        project = disc_of_one_movie(tmp_path)
+        button = project.menus[0].buttons()[0]
+        button.label = " ".join(words)
+        button.rect = Rect(60, 40, 1800, 1000)
+        disc = write_disc(project, tmp_path / "disc")
+        clips = menu_clips(disc)
+        assert clips
+        for path in clips:
+            assert unbounded_pes(path) == [], path.name
+            assert path.stat().st_size > 600_000  # the three pictures are in the clip
 
 
 class TestTheSound:
