@@ -16,7 +16,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.4.0.** New since 2.3: a title can have a **pop-up menu**, which the Pop-up key of the remote shows
+> **Version 2.4.1.** It fixes a Redo that could close the application and values that came back after an
+> Undo ([CHANGELOG](CHANGELOG.md)). New since 2.3: a title can have a **pop-up menu**, which the Pop-up key of the remote shows
 > over the movie ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)); it is **experimental**, and one
 > player has shown it. The templates use it, with the shapes, the effects and the frames of the videos, and four
 > templates are new: no disc made from them has been played yet. New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus

@@ -7,8 +7,8 @@ the 1.2 line). Since 1.0.0:
 
 * the **latest line** (that of the latest stable version) receives the fixes and everything new;
 * a **beta** or a **release candidate** (2.0.0rc1) is not a line: the next one, or the first release of
-  its version (2.0.0), replaces it, and it receives no patch release. 2.2.0rc1, whose pop-up menu releases
-  2.2.0 to 2.3.0 did not have, is replaced by 2.4.0, which opens its projects and keeps their menus; 2.4.0
+  its version (2.0.0), replaces it, and it receives no patch release. 2.2.0rc1, whose pop-up menu the releases
+  of 2.2 and 2.3 did not have, is replaced by 2.4.0, which opens its projects and keeps their menus; 2.4.0
   replaces 2.4.0rc1 too, although the Polish of that candidate is not in it (it comes in a later release);
 * **each earlier line keeps receiving fixes for one week after the publication of the version that
   follows it**, a minor one included (the 1.4 line: one week after 1.5.0 is published). A fix made for a
@@ -20,7 +20,7 @@ the 1.2 line). Since 1.0.0:
 
 | Line | Latest release | Fixes until |
 |---|---|---|
-| 2.4 | 2.4.0 | one week after the publication of the version that follows it (a beta or a release candidate does not count) |
+| 2.4 | 2.4.1 | one week after the publication of the version that follows it (a beta or a release candidate does not count) |
 | 2.3 | 2.3.0 | 2027-01-02 (2.4.0 was published on 2026-12-26) |
 | 2.2 | 2.2.2 | 2026-12-31 (2.3.0 was published on 2026-12-24) |
 | 2.1 | 2.1.5 | 2026-12-31 (2.2.0 was published on 2026-12-24) |
