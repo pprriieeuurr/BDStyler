@@ -1852,6 +1852,11 @@ msgstr ""
 "Button “{label}”: only the first destination is kept (a disc button makes a "
 "single jump)."
 
+#: bdstyler/bdmv/psi.py
+#, python-brace-format
+msgid "{name} : la table des programmes (PMT) ne peut pas déclarer le menu"
+msgstr "{name}: the program table (PMT) cannot declare the menu"
+
 #: bdstyler/bdmv/rate_conversion.py
 msgid ""
 "chaque image du disque montre l'image de la source la plus proche dans le "
