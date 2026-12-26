@@ -122,8 +122,8 @@ not have.
 **If you used 2.2.0rc1**: 2.4.0 replaces it and opens its projects with their pop-up menus. Compile them
 again: on the Panasonic, the chapter buttons of a disc made by the candidate only close the menu. Their menus
 have neither the buttons of the other videos nor **From the start**, and do not follow their titles: **Make
-the pop-up menu again** on each title gives them both. 2.4.0 also
-has what releases 2.1.1 to 2.3.0 brought (see their notes below).
+the pop-up menu again** on each title gives them both. 2.4.0 also has what releases 2.1.1 to 2.3.0 brought
+(see [their releases](https://github.com/pprriieeuurr/BDStyler/releases)).
 
 **If you used 2.4.0rc1 for its Polish**: 2.4.0 has none of it (no Polish interface, nor the fixes for the
 letter **ł** and for Polish subtitle files), and installing it replaces the candidate. Keep the candidate if

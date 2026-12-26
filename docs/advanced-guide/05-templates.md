@@ -63,8 +63,9 @@ list.
   buttons is computed again. A page of videos, or of chapters, that has none of them left, and nothing but
   buttons to other menus, goes too, with the buttons that showed it, unless a menu or a video could no
   longer be reached without it, or a menu would be left without any button. A button that showed such a
-  page and also chooses a sound or subtitle track stays, and shows the main menu instead. The pop-up menus
-  that you have not changed lose the buttons of the removed videos.
+  page and also chooses a sound or subtitle track stays, and shows the main menu instead. The pop-up menus,
+  changed or not, lose the buttons that led to what was removed; one left without any button is not put on the
+  disc (the checks say so).
 * The simulation plays a slot as a movie of a single chapter.
 
 ## Colors
