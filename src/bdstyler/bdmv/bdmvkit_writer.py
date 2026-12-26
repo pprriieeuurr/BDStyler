@@ -110,6 +110,8 @@ in step 3, without progress: about a quarter of its length on the development ma
 
 Writing the folder (step 3: encoding the menus, reading the clips) remains a blocking call of
 ``bdmvkit`` for a 1080 disc: a cancellation requested during this step takes effect at its end.
+It reads the program map table of each clip whole, that of a movie with many tracks running over
+several packets (:mod:`bdstyler.bdmv.program_map`).
 
 A 720 disc (``DiscPlan.video_format``, **experimental**, never tried on a player): ``bdmvkit``
 0.8.0 writes it only below its ``Disc`` façade, which is 1080 only. This module fills the façade
@@ -172,6 +174,7 @@ from bdstyler.bdmv.plan import (
     forced_copy_hint,
     forced_copy_impossible,
 )
+from bdstyler.bdmv.program_map import whole_program_maps
 from bdstyler.bdmv.psi import PsiError, declare_menu_streams
 from bdstyler.bdmv.stream_memory import remembered_streams
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
@@ -1158,7 +1161,12 @@ class BdmvkitWriter:
             later.report(writing, _ENCODE_SHARE)
             try:
                 # bdmvkit's navigation and graphics, completed; the PlayLists it adds come after
-                with kept_selection(), bounded_graphics(), remembered_streams(out_dir):
+                with (
+                    kept_selection(),
+                    whole_program_maps(),
+                    bounded_graphics(),
+                    remembered_streams(out_dir),
+                ):
                     disc_720.write_disc(
                         disc,
                         plan,
