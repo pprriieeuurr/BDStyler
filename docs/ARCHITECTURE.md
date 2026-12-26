@@ -418,6 +418,15 @@
   blacked the screen and lost the selection each time the music started again; the fix of 1.0.0 has not
   been played yet. The audio track chosen by a button, which a player may check against the one sound
   track of such a menu, is kept by the disc since 0.17.1 and set again when the movie starts.
+* **Software players** (Kodi 21, whose libbluray and FFmpeg read the clips): three complements, seen with
+  Kodi 21.3 on Windows only. The IG stream of a menu is declared as data in the PMT of its clip
+  (`bdmv/psi.py`): FFmpeg knows no codec of that stream type, took it for MP3 and waited for it. A sound
+  that starts just before the first picture (the 256 samples that an AC-3 encoder puts first) is delayed to
+  start with it (`bdmv/early_sound.py`), in the pass of the ATS: libbluray renames the packets that start
+  before the PlayItem, and FFmpeg read far ahead to know them, so that a button of a menu with music acted
+  about 90 s late. The pictures of the buttons are cut into segments that fit a PES packet of announced
+  length (`bdmv/bounded_graphics.py`, `bdmvkit` completed while a disc is written): libbluray drops the
+  others, and a button with a large picture was missing.
 * **Pop-up menu of a title** (`Title.popup`, since 2.4.0, issue 13, **EXPERIMENTAL**): a menu that the
   Pop-up key of the remote shows over the movie, which goes on behind it. The "Pop-up menu" group of the
   "Title" panel and the right-click menu of a title make the standard one (`core/standard_popup.py`: on a
@@ -888,6 +897,9 @@ BDStyler/
 │  │  ├─ popup_clip.py               ✅ its clip (transport stream), the information of that clip, and its place in a PlayList (sub-path,
 │  │  │                                 stream table); pure, from bytes
 │  │  ├─ ats.py                      ✅ ATS rewritten from the PCRs (streamed, idempotent)
+│  │  ├─ early_sound.py              ✅ a sound that starts just before the first picture delayed to start with it, in the pass of the ATS
+│  │  ├─ psi.py                      ✅ the CRC of the PSI sections, and the IG stream of a menu declared as data in the PMT of its clip
+│  │  ├─ bounded_graphics.py         ✅ the pictures of the menus cut to fit packets of announced length: bdmvkit completed while a disc is written
 │  │  ├─ disc_format.py              ✅ what the plan says of the video format of the disc: the warning that comes with a 720
 │  │  │                                 disc (experimental, tried in part on one player at 50 fps only) — no Qt, no bdmvkit
 │  │  ├─ pgs.py                      ✅ PGS subtitle stream (.sup) from images: palette, RLE, compositions, DTS
