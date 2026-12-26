@@ -78,6 +78,9 @@ class ChapterMenuActions:
         if options is None:
             return
         pages = generate_chapter_menu(doc, title_id, options)
+        if options.standalone:
+            self._announce_disc_menu(doc, len(pages))
+            return
         first = doc.project.get_menu(pages[0])  # shown: the only page that gets a tab
         assert first is not None
         # What the user has to do is the part that must be read: the status bar leaves a message
@@ -92,6 +95,19 @@ class ChapterMenuActions:
             "« {name} »",
             len(pages),
         ).format(count=len(pages), name=first.name)
+        self.statusBar().showMessage(self._with_undo_advice(message), 20000)
+
+    def _announce_disc_menu(self, doc: ProjectDocument, count: int) -> None:
+        """What was made when the pages are the disc's menu: nothing is left to do, and the main
+        menu is the first page of the series, which may be that of another title.
+        """
+        main = doc.project.main_menu()
+        assert main is not None
+        message = trn(
+            "Menu de chapitres créé : {count} page. Menu principal du disque : « {name} »",
+            "Menu de chapitres créé : {count} pages. Menu principal du disque : « {name} »",
+            count,
+        ).format(count=count, name=main.name)
         self.statusBar().showMessage(self._with_undo_advice(message), 20000)
 
     def _update_chapter_menu(self, doc: ProjectDocument, title_id: str) -> None:

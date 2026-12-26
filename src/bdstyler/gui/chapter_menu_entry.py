@@ -55,7 +55,8 @@ class ChapterMenuEntry:
             return tip
         return tr(
             "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
-            "« Précédent », « Suivant » et « Retour » entre les pages."
+            "« Précédent » et « Suivant » entre les pages, et « Retour » vers un menu, sauf si "
+            "les pages sont le menu du disque."
         )
 
 
@@ -67,6 +68,7 @@ def chapter_menu_entry(project: Project, title_id: str) -> ChapterMenuEntry | No
     if title is None:
         return None
     updating = bool(pages_of(project, title_id))
-    reason = refusal(project, title_id, replacing=updating)
+    # a project without a menu is not refused: the pages can be the disc's menu
+    reason = refusal(project, title_id, replacing=updating, standalone=True)
     stale = updating and reason is None and bool(staleness(project, title))
     return ChapterMenuEntry(updating, reason, stale)

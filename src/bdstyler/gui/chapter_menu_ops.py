@@ -18,9 +18,10 @@ from dataclasses import dataclass
 from PySide6.QtGui import QFontMetricsF
 
 from bdstyler.core.chapter_menu_update import ChapterMenuUpdate, PageEdit, plan_update
-from bdstyler.core.chapter_menus import ChapterMenuOptions, TextMeasure, chapter_pages
+from bdstyler.core.chapter_menus import ChapterMenuOptions, TextMeasure
+from bdstyler.core.chapter_series import SeriesRemoval, plan_generation
 from bdstyler.i18n import tr
-from bdstyler.models import FontStyle
+from bdstyler.models import Action, FontStyle
 
 from .commands import (
     AddElementCommand,
@@ -35,6 +36,7 @@ from .painting import make_font
 __all__ = [
     "ChapterMenuReport",
     "generate_chapter_menu",
+    "push_series_removal",
     "qt_measure",
     "update_chapter_menu",
 ]
@@ -76,16 +78,60 @@ def generate_chapter_menu(
     undo step; returns their identifiers, in order.
 
     ``options``: the grid, the menu that "Retour" leads to, the menu that the pages take their
-    look from, and whether the buttons show the video (:class:`ChapterMenuOptions`).
+    look from, whether the buttons show the video, and whether the pages are the disc's menu
+    (:class:`ChapterMenuOptions`): they then join the pages of the other titles of the series,
+    the first page of the series becomes the main menu, and an empty main menu goes
+    (:func:`~bdstyler.core.chapter_series.plan_generation`), all in the same step.
     ``ChapterMenuError`` (a ``ValueError``) if the title cannot have a chapter menu, or has one
     already: nothing was pushed then. ``measure``: how wide a text is, which cuts the labels that
     are too long (Qt's, by default).
     """
-    pages = chapter_pages(doc.project, title_id, options, measure=measure or qt_measure())
-    with doc.macro(tr("Générer le menu de chapitres")):
-        for page in pages:
+    plan = plan_generation(doc.project, title_id, options, measure=measure or qt_measure())
+    text = tr("Générer le menu de chapitres")
+    with doc.macro(text):
+        for page in plan.pages:
             doc.undo_stack.push(AddMenuCommand(doc, page))
-    return [page.id for page in pages]
+        _push_outcome(doc, plan.edits, plan.end_actions, plan.first_play, plan.top_menu_id, text)
+        if plan.remove_menu_id is not None:
+            doc.undo_stack.push(RemoveMenuCommand(doc, plan.remove_menu_id))
+    return [page.id for page in plan.pages]
+
+
+def push_series_removal(doc: ProjectDocument, removal: SeriesRemoval, text: str) -> None:
+    """The commands of what joins the chapter pages of a series around the pages of titles that
+    are removed (:func:`~bdstyler.core.chapter_series.plan_series_removal`), and what moves the
+    main menu, the ends of the titles and the start of the disc away from them. To be pushed in
+    a macro, before the commands that remove the titles and the pages.
+    """
+    _push_outcome(
+        doc, removal.edits, removal.end_actions, removal.first_play, removal.top_menu_id, text
+    )
+
+
+def _push_outcome(
+    doc: ProjectDocument,
+    edits: tuple[PageEdit, ...],
+    end_actions: tuple[tuple[str, Action], ...],
+    first_play: Action | None,
+    top_menu_id: str | None,
+    text: str,
+) -> None:
+    """The commands of the changes of a plan of a series to the menus that stay and to the
+    disc.
+    """
+    for edit in edits:
+        _push_edit(doc, edit, text)
+    commands = [
+        SetFieldCommand.for_title(doc, title_id, "end_action", action, text)
+        for title_id, action in end_actions
+    ]
+    if first_play is not None:
+        commands.append(SetFieldCommand.for_project(doc, "first_play", first_play, text))
+    if top_menu_id is not None:
+        commands.append(SetFieldCommand.for_project(doc, "top_menu_id", top_menu_id, text))
+    for command in commands:
+        if not command.changes_nothing:
+            doc.undo_stack.push(command)
 
 
 def update_chapter_menu(
@@ -101,13 +147,14 @@ def update_chapter_menu(
     report = _report(plan)
     if plan.is_empty:
         return report
-    with doc.macro(tr("Mettre à jour le menu de chapitres")):
+    text = tr("Mettre à jour le menu de chapitres")
+    with doc.macro(text):
         for menu_id in plan.remove_pages:
             doc.undo_stack.push(RemoveMenuCommand(doc, menu_id))
         for index, page in plan.add_pages:
             doc.undo_stack.push(AddMenuCommand(doc, copy.deepcopy(page), index))
         for edit in plan.edits:
-            _push_edit(doc, edit)
+            _push_edit(doc, edit, text)
     return report
 
 
@@ -120,12 +167,11 @@ def _report(plan: ChapterMenuUpdate) -> ChapterMenuReport:
     )
 
 
-def _push_edit(doc: ProjectDocument, edit: PageEdit) -> None:
-    """The commands of what changes in a page that stays, each made once the one before it is
+def _push_edit(doc: ProjectDocument, edit: PageEdit, text: str) -> None:
+    """The commands of what changes in a menu that stays, each made once the one before it is
     done: what it records to give back is then what is there.
     """
     stack, menu_id = doc.undo_stack, edit.menu_id
-    text = tr("Mettre à jour le menu de chapitres")
     if edit.remove:
         stack.push(RemoveElementsCommand(doc, menu_id, edit.remove))
     for index, button in edit.add:

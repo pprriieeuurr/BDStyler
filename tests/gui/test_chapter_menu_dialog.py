@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication, QCheckBox, QDialog, QLabel, QWidget
 
 from bdstyler import i18n
 from bdstyler.core.chapter_menus import ChapterMenuOptions
+from bdstyler.core.chapter_series import apply_generation, plan_generation
 from bdstyler.gui import screen_fit
 from bdstyler.gui.chapter_menu_dialog import PLAYED_BUTTONS, ChapterMenuDialog, most_buttons
 from bdstyler.gui.document import ProjectDocument
@@ -26,6 +27,8 @@ from ..core.chapter_menus_support import film, project_of
 
 Make = Callable[..., ChapterMenuDialog]
 LANGUAGES = i18n.available_languages()
+#: The entry of "Retour mène à" for pages that are the disc's menu.
+NONE = "Aucun : les pages sont le menu du disque"
 
 
 def world(chapters: int = 13, *, first_ms: int = 0, extra_menus: int = 0) -> tuple[Project, Title]:
@@ -89,7 +92,7 @@ class TestWhatItOffers:
         dialog = ChapterMenuDialog(project, title)
         try:
             listed = [dialog.back.itemText(i) for i in range(dialog.back.count())]
-            assert listed == ["Menu principal", *[menu.name for menu in project.menus]]
+            assert listed == ["Menu principal", *[menu.name for menu in project.menus], NONE]
             assert [menu.name for menu in project.menus] == ["Menu principal", "Menu 2", "Menu 3"]
         finally:
             shiboken6.delete(dialog)
@@ -122,6 +125,87 @@ class TestWhatItOffers:
 
     def test_it_has_no_choice_of_the_menu_to_take_the_look_from(self, make: Make) -> None:
         assert make().options().style_from is None
+
+
+def stand_alone(dialog: ChapterMenuDialog) -> ChapterMenuDialog:
+    """``dialog`` with the pages that are the disc's menu chosen."""
+    dialog.back.setCurrentIndex(dialog.back.count() - 1)
+    assert dialog.standalone
+    return dialog
+
+
+class TestPagesThatAreTheDiscsMenu:
+    def test_the_choice_gives_stand_alone_pages(self, make: Make) -> None:
+        dialog = stand_alone(make(13))
+        assert dialog.back.currentText() == NONE
+        assert dialog.options() == ChapterMenuOptions(standalone=True)
+
+    def test_it_is_chosen_to_start_with_when_the_main_menu_is_a_chapter_page(
+        self, qapp: QApplication
+    ) -> None:
+        first, second = film(7, name="A"), film(7, name="B")
+        project = project_of(first, second)
+        apply_generation(
+            project, plan_generation(project, first.id, ChapterMenuOptions(standalone=True))
+        )
+        dialog = ChapterMenuDialog(project, second)
+        try:
+            assert dialog.back.currentText() == NONE
+            assert dialog.options() == ChapterMenuOptions(standalone=True)
+            assert not dialog.kept_menu.isVisibleTo(dialog)
+        finally:
+            shiboken6.delete(dialog)
+
+    def test_it_says_that_the_main_menu_stays_and_that_nothing_will_lead_to_it(
+        self, make: Make
+    ) -> None:
+        dialog = shown(make(13))
+        assert not seen(dialog, dialog.kept_menu)
+        stand_alone(dialog)
+        assert seen(dialog, dialog.kept_menu)
+        assert "« Menu principal »" in dialog.kept_menu.text()
+        assert "plus rien n'y mènera" in dialog.kept_menu.text()
+        assert "aucun bouton n'est à placer" in dialog.notes.text()
+        dialog.back.setCurrentIndex(0)
+        assert not seen(dialog, dialog.kept_menu)
+        assert "Aucun bouton ne mène encore" in dialog.notes.text()
+
+    def test_an_empty_main_menu_is_not_warned_about(self, qapp: QApplication) -> None:
+        title = film(13)
+        project = Project.new()  # its main menu is empty: it goes
+        project.add_title(title)
+        dialog = shown(ChapterMenuDialog(project, title))
+        try:
+            stand_alone(dialog)
+            assert not seen(dialog, dialog.kept_menu)
+        finally:
+            shiboken6.delete(dialog)
+
+    def test_a_project_without_a_menu_offers_only_the_disc_menu(self, qapp: QApplication) -> None:
+        title = film(13)
+        project = project_of(title)
+        project.menus.clear()
+        project.top_menu_id = None
+        dialog = ChapterMenuDialog(project, title)
+        try:
+            assert [dialog.back.itemText(i) for i in range(dialog.back.count())] == [NONE]
+            assert dialog.options() == ChapterMenuOptions(standalone=True)
+        finally:
+            shiboken6.delete(dialog)
+
+    def test_the_warning_counts_no_retour(self, make: Make) -> None:
+        dialog = shown(make(40))
+        dialog.columns.setValue(3)
+        dialog.rows.setValue(4)  # 12 chapter buttons, "Précédent" and "Suivant": 14
+        stand_alone(dialog)
+        assert seen(dialog, dialog.warning) and "14 boutons" in dialog.warning.text()
+
+    def test_most_buttons_counts_what_the_pages_have(self) -> None:
+        assert most_buttons(4, 6, back=False) == 4
+        assert most_buttons(7, 6, back=False) == 7  # 6 and "Suivant"
+        assert most_buttons(13, 6, back=False) == 8  # the middle page: 6 and the two
+        assert most_buttons(4, 6, back=False, before=True) == 5  # "Précédent" to another title
+        assert most_buttons(4, 6, back=False, before=True, after=True) == 6
 
 
 class TestWhatItSays:
@@ -313,6 +397,31 @@ class TestOnASmallScreen:
         for widget in (dialog.columns, dialog.rows, dialog.back, dialog.thumbnails):
             assert inside(widget, dialog), widget
             assert widget.height() >= widget.minimumSizeHint().height(), widget  # not squeezed
+
+    @pytest.mark.parametrize("name", LANGUAGES)
+    def test_the_pages_that_are_the_disc_menu_fit_in_every_language(
+        self,
+        make: Make,
+        language: None,
+        on_screen: Callable[[QRect], None],
+        name: str,
+    ) -> None:
+        i18n.install(name)
+        small = QRect(0, 0, 1024, 536)
+        on_screen(small)
+        dialog = shown(make(13, first_ms=4_000))
+        dialog.columns.setValue(5)
+        dialog.rows.setValue(4)
+        stand_alone(dialog)  # the warnings and both notes: the most the dialog says
+        for _ in range(5):
+            QApplication.processEvents()
+        allowed = screen_fit.room(small)
+        assert dialog.width() <= allowed.width() and dialog.height() <= allowed.height()
+        assert dialog.minimumSizeHint().height() <= allowed.height()
+        labels = (dialog.summary, dialog.warning, dialog.kept_menu, dialog.start_note, dialog.notes)
+        for label in labels:
+            assert seen(dialog, label), label.text()
+            assert label.heightForWidth(label.width()) <= label.height(), label.text()
 
     @pytest.mark.parametrize("name", LANGUAGES)
     def test_the_dialog_grows_when_the_warning_comes(
