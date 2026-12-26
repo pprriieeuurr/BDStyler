@@ -36,7 +36,7 @@ from bdstyler.bdmv.compliance import (
     describe_subtitle,
     subtitle_format,
 )
-from bdstyler.bdmv.copy_rules import describe_copy
+from bdstyler.bdmv.copy_rules import describe_copy, off_standard_rule
 from bdstyler.bdmv.field_coding import (
     field_coding_for,
     field_coding_problems,
@@ -275,11 +275,31 @@ def suggest_disc_frame_rate(
     titles: Iterable[Title], video_format: VideoFormat = VideoFormat.HD_1080
 ) -> FrameRate | None:
     """What :func:`disc_frame_rate` says of the videos of ``titles`` (the slots without a video,
-    the titles not analyzed and the files without a picture count for nothing); ``None`` when
-    none says its frame rate: there is nothing to suggest.
+    the titles not analyzed and the files without a picture count for nothing, and so does a
+    copy beyond the standard that the user forces, which keeps its own rate whatever the disc's);
+    ``None`` when none says its frame rate: there is nothing to suggest.
     """
     return _suited_rate(
-        _video_rates(t.media for t in titles if t.source_path is not None), video_format
+        _video_rates(
+            t.media
+            for t in titles
+            if t.source_path is not None and not _keeps_its_rate(t, video_format)
+        ),
+        video_format,
+    )
+
+
+def _keeps_its_rate(title: Title, video_format: VideoFormat) -> bool:
+    """Whether the video of ``title`` is copied beyond the standard, the user forcing it: it is
+    then declared at its own rate (:data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`), and
+    another rate of the disc would change nothing of it.
+    """
+    video = title.media.video if title.media is not None else None
+    return (
+        video is not None
+        and title.encoding is EncodingMode.REMUX
+        and title.copy_unchecked
+        and off_standard_rule(video, video_format) is not None
     )
 
 

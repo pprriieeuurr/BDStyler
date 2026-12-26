@@ -21,6 +21,7 @@ from bdstyler.models import (
     FPS_50,
     FPS_59_94,
     AudioStreamInfo,
+    EncodingMode,
     FrameRate,
     MediaInfo,
     Project,
@@ -192,6 +193,23 @@ class TestTheSuggestionOfTheDesktop:
             title(FPS_25, 10_000, source=False),  # a slot never counts, whatever it holds
         ]
         assert suggest_disc_frame_rate(titles) == FPS_29_97
+
+    def test_a_copy_beyond_the_standard_that_is_forced_does_not_count(self) -> None:
+        """A camera's 1080p50 whose copy is forced is declared at 50 whatever the disc: the
+        suggestion is that of the other videos, not of the longest one.
+        """
+        camera = title(FPS_50, 900)
+        camera.encoding, camera.copy_unchecked = EncodingMode.REMUX, True
+        film = title(FPS_23_976, 300)
+        assert suggest_disc_frame_rate([camera, film]) == FPS_23_976
+        assert suggest_disc_frame_rate([camera]) is None  # no other video to go by
+        camera.copy_unchecked = False  # converted to the rate of the disc: it counts
+        assert suggest_disc_frame_rate([camera, film]) == FPS_25
+        camera.copy_unchecked, camera.encoding = True, EncodingMode.TRANSCODE
+        assert suggest_disc_frame_rate([camera, film]) == FPS_25  # the box has no meaning
+        # on a 720p disc nothing goes beyond the standard: the camera counts, at 50 there
+        camera.encoding = EncodingMode.REMUX
+        assert suggest_disc_frame_rate([camera, film], VideoFormat.HD_720) == FPS_50
 
     def test_unlike_the_phone_it_never_invents_a_rate(self) -> None:
         # the quick disc of the phone says 23.976 when nothing is known; the desktop keeps the
