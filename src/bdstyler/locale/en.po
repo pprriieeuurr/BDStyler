@@ -746,6 +746,11 @@ msgstr "Inconsistent numbering: title {planned} → {written}"
 msgid "Correction des ATS impossible pour {name} : {error}"
 msgstr "Cannot correct the ATS of {name}: {error}"
 
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "vidéo tournée de {degrees}°, qu'une copie ne redresse pas"
+msgstr "video rotated by {degrees}°, which a copy cannot turn upright"
+
 #: bdstyler/bdmv/compliance.py
 msgid "texte MP4"
 msgstr "MP4 text"
@@ -2398,6 +2403,13 @@ msgid ""
 "cadence variable : {average} i/s en moyenne dans la copie, {rate} annoncées"
 msgstr ""
 "variable frame rate: {average} fps on average in the copy, {rate} announced"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"débit de {rate:.1f} Mbit/s en moyenne dans la copie ({limit:.1f} au plus)"
+msgstr ""
+"bit rate of {rate:.1f} Mbit/s on average in the copy ({limit:.1f} at most)"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format

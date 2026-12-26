@@ -653,6 +653,11 @@ msgstr ""
 msgid "Correction des ATS impossible pour {name} : {error}"
 msgstr ""
 
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid "vidéo tournée de {degrees}°, qu'une copie ne redresse pas"
+msgstr ""
+
 #: bdstyler/bdmv/compliance.py
 msgid "texte MP4"
 msgstr ""
@@ -2091,6 +2096,12 @@ msgstr ""
 #, python-brace-format
 msgid ""
 "cadence variable : {average} i/s en moyenne dans la copie, {rate} annoncées"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"débit de {rate:.1f} Mbit/s en moyenne dans la copie ({limit:.1f} au plus)"
 msgstr ""
 
 #: bdstyler/bdmv/video_copy.py
