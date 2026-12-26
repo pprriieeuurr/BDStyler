@@ -1815,6 +1815,11 @@ msgstr ""
 msgid "« {name} » n'a pas été analysé : l'audio sera encodé en AC-3 stéréo."
 msgstr "«{name}» no se ha analizado: el audio se codificará en AC-3 estéreo."
 
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid "plus de {max_audio_tracks} pistes audio : les suivantes sont ignorées."
+msgstr "más de {max_audio_tracks} pistas de audio: las siguientes se ignoran."
+
 #: bdstyler/bdmv/plan.py bdstyler/core/media_import.py
 msgid "un disque AVCHD ne porte pas de DTS"
 msgstr "un disco AVCHD no admite DTS"
@@ -12232,6 +12237,15 @@ msgid "Arrêter la lecture"
 msgstr "Detener la reproducción"
 
 #: bdstyler/gui/title_panel.py
+msgid "ignorée"
+msgstr "ignorada"
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Un titre du disque a au plus {count} pistes audio."
+msgstr "Un título del disco tiene como máximo {count} pistas de audio."
+
+#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Graver le flux #{stream_index}"
 msgstr "Grabar el flujo #{stream_index}"
@@ -12249,16 +12263,17 @@ msgid "Aucun sous-titre"
 msgstr "Ningún subtítulo"
 
 #: bdstyler/gui/title_panel.py
-msgid "ignorée"
-msgstr "ignorada"
-
-#: bdstyler/gui/title_panel.py
 msgid ""
 "Ce format n'est pas gravé (XSUB, fichier de sous-titres inconnu, piste "
 "inconnue ou PGS d'une autre taille d'image)."
 msgstr ""
 "Este formato no se graba (XSUB, archivo de subtítulos desconocido, pista "
 "desconocida o PGS de otro tamaño de imagen)."
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Un titre du disque a au plus {count} pistes de sous-titres."
+msgstr "Un título del disco tiene como máximo {count} pistas de subtítulos."
 
 #: bdstyler/gui/title_panel.py
 #, python-brace-format

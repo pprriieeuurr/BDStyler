@@ -446,7 +446,8 @@ tutte:
 * **Audio della traccia selezionata**, sotto la tabella: che cosa fa il disco dell'audio della traccia che
   hai selezionato (vedi sotto).
 
-Un video senza audio riceve una traccia muta: ogni titolo Blu-ray deve averne una.
+Un video senza audio riceve una traccia muta: ogni titolo Blu-ray deve averne una. Un disco contiene al
+massimo 32 tracce audio per titolo: le tracce selezionate oltre la trentaduesima vengono escluse.
 
 #### L'audio di una traccia: convertito, oppure l'originale
 

@@ -19,7 +19,13 @@ from pathlib import Path
 import pytest
 
 from bdstyler import i18n
-from bdstyler.bdmv.plan import DestinationKind, MenuPlan, TitlePlan, compile_project
+from bdstyler.bdmv.plan import (
+    MAX_AUDIO_TRACKS,
+    DestinationKind,
+    MenuPlan,
+    TitlePlan,
+    compile_project,
+)
 from bdstyler.bdmv.popup_stream import MAX_GROUPS, PopupButton, PopupPictures, page_of, parts_around
 from bdstyler.core.languages import language_label
 from bdstyler.core.palette import popup_accent
@@ -348,6 +354,11 @@ class TestTheNamesOfTheTracks:
         title.media.subtitles[0].forced = True  # as the file says; then unchecked by hand
         assert [track.forced for track in title.subtitle_tracks] == [False, False]
         assert self.names(title, "Sous-titres") == ["Français (1)", "Français (2)"]
+
+    def test_no_button_chooses_a_sound_beyond_what_a_title_holds(self) -> None:
+        title = film([("fre", 6)] * (MAX_AUDIO_TRACKS + 2))
+        buttons = rows(standard_popup(disc_of(title), title))["Son"]
+        assert [number for _, number in asked(buttons)] == list(range(1, MAX_AUDIO_TRACKS + 1))
 
     def test_sounds_of_one_language_are_told_by_their_channels(self) -> None:
         title = film([("fre", 6), ("fre", 2), ("eng", 6)])
