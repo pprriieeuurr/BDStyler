@@ -5,6 +5,9 @@ through FFmpeg, as Kodi does.
   for an MP3 track, and Kodi waited for that sound (``bdmv/psi.py``).
 * No sound starts before the first picture of its clip: libbluray drops what does, and FFmpeg
   then read 5 MB ahead to know the packets that libbluray renames (``bdmv/early_sound.py``).
+* Every packet of a menu announces its length: the large picture of a button (here a large one
+  full of text) made packets of unbounded length, which libbluray drops
+  (``bdmv/bounded_graphics.py``).
 
 The disc is read by the independent reader of ``bdstyler.diagnostics`` and by ffprobe. This does
 not prove that a player plays it: nothing here runs on one.
@@ -22,6 +25,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
+from bdstyler.bdmv.pes_check import unbounded_pes
 from bdstyler.core.pipeline import CompileSettings, Outcome, execute, prepare
 from bdstyler.core.tracks import subtitle_file_track
 from bdstyler.diagnostics import bdparse
@@ -34,6 +38,7 @@ from bdstyler.models import (
     ActionKind,
     Button,
     Chapter,
+    FontStyle,
     Project,
     Rect,
     Title,
@@ -159,6 +164,25 @@ class TestTheClipsOfTheMenus:
             entries = ffprobe(path, "-show_entries", "stream=id,codec_type")["streams"]
             streams = {s["id"]: s["codec_type"] for s in entries}
             assert streams["0x1400"] == "data", streams
+
+
+class TestLargePictures:
+    def test_every_packet_of_a_menu_announces_its_length(
+        self, tmp_path: Path, qapp: QApplication
+    ) -> None:
+        # a button shows no picture of its own here: what makes its object long is a paragraph
+        # on a large button, whose edges of letters run-length coding does not shorten
+        project = disc_of_one_movie(tmp_path)
+        button = project.menus[0].buttons()[0]
+        button.label = "Les coulisses du film, des entretiens et des scènes coupées. " * 60
+        button.font = FontStyle(size=24)
+        button.rect = Rect(160, 90, 1600, 900)
+        streams = write_disc(project, tmp_path / "disc")
+        clips = menu_clips(streams)
+        assert clips
+        for path in clips:
+            assert unbounded_pes(path) == [], path.name
+            assert path.stat().st_size > 600_000  # the three pictures are in the clip
 
 
 class TestTheSound:
