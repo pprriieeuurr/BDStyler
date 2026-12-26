@@ -208,6 +208,9 @@ start and when the size that it kept was made on a screen of another size; it wa
 * By default every track on the disc is AC-3 (Dolby Digital), 5.1 at most, and a DTS, TrueHD or other
   lossless track is turned into AC-3, at the **AC-3 bit rate** of the disc (192 or 448 kbit/s unless you
   choose another, up to 640).
+* 32 sound tracks per title at most, the most that a Blu-ray title holds: the checked tracks after the
+  thirty-second are left out, with a warning before anything is encoded. A title with that many tracks was
+  **not tried on a player**.
 * **Keeping the original sound of a track is experimental and has been tried on one player only.** The choice
   **Original sound (experimental)** copies a DTS or DTS-HD track and writes a lossless one as LPCM. A DTS 5.1
   and a 24-bit LPCM 5.1 track played on a Panasonic DP-UB150, and **DTS-HD Master Audio could not be tried at

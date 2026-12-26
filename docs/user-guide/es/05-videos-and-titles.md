@@ -353,7 +353,9 @@ enumera todas:
 * **Sonido de la pista seleccionada**, bajo la tabla: lo que hace el disco con el sonido de la pista que
   has seleccionado (ver más abajo).
 
-Un vídeo sin sonido recibe una pista silenciosa: todo título Blu-ray debe tener una.
+Un vídeo sin sonido recibe una pista silenciosa: todo título Blu-ray debe tener una. Un disco contiene
+como máximo 32 pistas de audio por título: las pistas marcadas a partir de la trigésima tercera se dejan
+fuera.
 
 #### El sonido de una pista: convertido, o el original
 
