@@ -72,9 +72,13 @@ REPORT_VERSION = 2  # 2: BDStyler catalogs, "languages" field
 #: the list covers each import of ``src/``.
 DISC_MODULES = (
     "bdmvkit",
+    "bdmvkit.disc",
     "bdmvkit.encode",
+    "bdmvkit.errors",
     "bdmvkit.formats",
     "bdmvkit.hdmv",
+    "bdmvkit.igs",
+    "bdmvkit.m2ts",
     "bdmvkit.nav",
     "bdmvkit.pgs",
     "bdmvkit.program",

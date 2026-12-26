@@ -805,6 +805,7 @@ def read_m2ts(path: Path, *, progress: Callable[[int], None] | None = None) -> d
     first_ats = last_ats = 0
     pmt_pid: int | None = None
     pmt: dict[str, Any] | None = None
+    pmt_section: bytearray | None = None  # the packets of the PMT gathered so far
     pat_crc_ok: bool | None = None
     pes: dict[int, bytearray] = {}
     pes_stamps: dict[int, tuple[int | None, int | None]] = {}
@@ -877,8 +878,17 @@ def read_m2ts(path: Path, *, progress: Callable[[int], None] | None = None) -> d
                     section[3 + length - 4 : 3 + length], "big"
                 )
                 pmt_pid = _program_pid(section[8 : 3 + length - 4])
-            elif pmt_pid is not None and pid == pmt_pid and unit_start and pmt is None:
-                pmt = parse_pmt(_psi_section(payload, f"{path.name}: PMT"))
+            elif pmt_pid is not None and pid == pmt_pid and pmt is None:
+                # the table of a movie with many tracks runs into the next packets of its PID
+                if unit_start:
+                    pmt_section = bytearray(_psi_section(payload, f"{path.name}: PMT"))
+                elif pmt_section is not None:
+                    pmt_section += payload
+                if pmt_section is None or len(pmt_section) < 3 + (
+                    (pmt_section[1] & 0xF) << 8 | pmt_section[2]
+                ):
+                    continue
+                pmt = parse_pmt(bytes(pmt_section))
                 for stream in pmt["streams"]:
                     stream_type, stream_pid = int(stream["type"], 16), int(stream["pid"], 16)
                     if stream_type == 0x1B and video_pid is None:

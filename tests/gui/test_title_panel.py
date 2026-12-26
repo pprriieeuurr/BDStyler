@@ -13,6 +13,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from bdstyler import i18n
+from bdstyler.bdmv.plan import MAX_AUDIO_TRACKS, MAX_SUBTITLE_TRACKS
 from bdstyler.core import media_import
 from bdstyler.core.chapters import ChapterError
 from bdstyler.core.tracks import TrackError
@@ -33,6 +34,7 @@ from bdstyler.models import (
     Project,
     SourceChapter,
     SubtitleStreamInfo,
+    SubtitleTrack,
     Title,
     VideoStreamInfo,
 )
@@ -344,6 +346,25 @@ class TestTracksAndPlayback:
         item.setText("GER")
         qapp.processEvents()
         assert film.audio_tracks[1].language == "ger" and panel.audio_tracks.message.text() == ""
+
+    def test_the_tracks_beyond_what_a_title_holds_are_ignored(
+        self, doc: ProjectDocument, film: Title
+    ) -> None:
+        assert film.media is not None
+        film.media.audio = [
+            AudioStreamInfo(index=index, codec="ac3") for index in range(1, MAX_AUDIO_TRACKS + 2)
+        ]
+        film.audio_tracks = media_import.audio_tracks_for(film.media)
+        film.subtitle_tracks = [
+            SubtitleTrack(path=Path(f"{number}.srt")) for number in range(MAX_SUBTITLE_TRACKS + 1)
+        ]
+        panel = TitlePanel()
+        panel.set_context(doc, film.id)
+        assert audio_cell(panel, MAX_AUDIO_TRACKS - 1, 3).startswith(f"{MAX_AUDIO_TRACKS} · ")
+        assert audio_cell(panel, MAX_AUDIO_TRACKS, 3) == "ignorée"
+        cells = [panel.subtitle_tracks.table.item(row, 3) for row in (31, 32)]
+        last, beyond = (cell.text() for cell in cells if cell is not None)
+        assert last.startswith(f"{MAX_SUBTITLE_TRACKS} · ") and beyond == "ignorée"
 
     def test_renaming_merges_keystrokes(
         self, panel: TitlePanel, doc: ProjectDocument, film: Title
