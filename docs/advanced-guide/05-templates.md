@@ -93,7 +93,7 @@ assets/music1.mp3
 {
   "format": "bdstyler-template",
   "format_version": 1,
-  "app_version": "2.0.6",
+  "app_version": "2.0.7",
   "name": "My wedding",
   "description": "Our wedding menus, in ivory.",
   "schema_version": 7,

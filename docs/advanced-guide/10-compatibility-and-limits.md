@@ -77,9 +77,11 @@ is drawn with the usual font and the compilation says so, and the phone draws ev
 Sans. The disc made with the qualification tool does not judge the font.
 
 The **graphic effects of the menu elements** (an outline, a shadow, a gradient, a shape turned by any
-angle, a translucent image) came after these trials: **no player has shown a menu that has one**. They are
-part of the background picture of the menu, which both players showed, but no disc played there held such
-an element. The qualification disc now carries two, with a line of its checklist for them (A4).
+angle, a translucent image) came after these trials. They are part of the background picture of the menu,
+and **one player has since shown some of them**, the **Panasonic DP-UB150**, on 2026-12-23, on a disc with
+a pop-up menu: nothing odd was reported, but nobody was asked to look at them closely, and no player has
+shown a translucent image. The qualification disc now carries two elements with effects, with a line of its
+checklist for them (A4).
 
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
@@ -413,7 +415,7 @@ as it should be:
   tested, but its gestures were never seen, nor a whole project edited on one, nor this version
   ([The tablet window](11-android.md#the-tablet-window-20)).
 * **The graphic effects** (an outline, a shadow, a gradient, a turned shape, a translucent image) are
-  tested, and their pictures were looked at, but **no player has shown a menu that has one**, and their
+  tested, and their pictures were looked at, but **one player only has shown some of them**, not looked at closely, and their
   controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
   texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
 * **A project saved by 2.0 (2.0.0rc1 and later) no longer opens in 1.x, nor in the betas of 2.0**: the

@@ -864,7 +864,8 @@ itself (A2, F1).
   that drew the disc. The same fault in the editor: the drawing of the effects (`core/effects.py`,
   `gui/painting.py`). A clean editor and a faulty player: the encoding of the picture as the video of the
   menu clip, which `bdmvkit` does (a clip of one second whose last picture is held), or the player's own
-  scaling of the picture. No player has shown these effects yet.
+  scaling of the picture. One player has since shown some of them, the Panasonic DP-UB150, on
+  2026-12-23, on a disc with a pop-up menu: nothing odd was reported, but A4 was not run there.
 * **C1** (stutters, freezes): ATS fix (`bdmv/ats.py`).
 * **B1 to B4, C13, C14, D1 to D5**: navigation commands (HDMV objects written by `bdmvkit`).
 * **E1 to E3**: the registers that keep the tracks chosen, and the commands that each title adds to apply

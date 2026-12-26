@@ -14,7 +14,7 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.0.6, of the 2.0 line**, which only receives the fixes of the later versions, until
+> **Version 2.0.7, of the 2.0 line**, which only receives the fixes of the later versions, until
 > 2026-12-30 ([SECURITY](SECURITY.md)): the
 > [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
 > 2.0 brought a new interface (one window in place of the two of 1.x), dark or light as you
@@ -101,8 +101,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
 * **WYSIWYG menu editor** (1920×1080, or 1280×720 on a 720p disc): text, images, shapes (fifteen, from the rectangle to the heart, the
   star or the speech bubble) and buttons; **graphic effects** for what is not a button — an outline around
   a text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, an image
-  more or less opaque — drawn into the picture of the menu, in full color (no player has shown a menu
-  with them yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
+  more or less opaque — drawn into the picture of the menu, in full color (one player has shown some of
+  them, not looked at closely yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
   guides and the grid), rulers with guides you drag out of them, alignment and even spacing, grouping, a layers
   list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo. Each button has its three states (normal, selected, activated), its
   remote-control navigation (manual or automatic) and its actions: play a title or a chapter, go to a menu,
