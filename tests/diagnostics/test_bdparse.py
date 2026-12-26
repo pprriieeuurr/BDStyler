@@ -554,6 +554,19 @@ class TestClip:
         path.write_bytes(data)
         return bdparse.read_m2ts(path)
 
+    def test_a_table_of_two_packets_is_read_whole(self, tmp_path: Path) -> None:
+        """The table of a movie with many tracks runs into the next packet of its PID."""
+        sounds = [(0x81, 0x1100 + number) for number in range(12)]
+        subtitles = [(0x90, 0x1200 + number) for number in range(24)]
+        data = b"\x00" + pmt_section([(0x1B, 0x1011), *sounds, *subtitles])
+        assert 184 < len(data) <= 2 * 184
+        first = source_packet(0x0100, data[:184])
+        second = bytes(4) + b"\x47\x01\x00\x11" + data[184:].ljust(184, b"\xff")  # goes on
+        tables = source_packet(0, b"\x00" + pat_section(0x0100)) + first + second
+        info = self.read(tmp_path, tables)
+        assert info["pmt"]["crc_ok"] and len(info["pmt"]["streams"]) == 37
+        assert info["video_pid"] == "0x1011"
+
     def test_tables_and_segments_of_the_ig_stream(self, tmp_path: Path) -> None:
         palette = segment(0x14, bytes([0, 0]) + bytes([1, 16, 128, 128, 255]))
         info = self.read(tmp_path, TABLES + ig_packet(palette + segment(0x80, b"")))
