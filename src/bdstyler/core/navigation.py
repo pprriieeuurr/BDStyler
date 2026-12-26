@@ -36,6 +36,10 @@ def auto_navigation(buttons: Sequence[Button]) -> dict[str, Navigation]:
     that minimizes ``distance + 2 × lateral offset`` is kept. On a tie, the first one in the list
     wins (deterministic result). A direction without a candidate stays empty: the key then does
     not move the selection.
+
+    Left and right stay on the row: a button whose center is within half the height of this one
+    wins over any other, however near. Geometry alone went from "Previous" up to a chapter button,
+    or from a chapter button down to "Back", while a button was beside it.
     """
     centers = {button.id: button.rect.center for button in buttons}
     result: dict[str, Navigation] = {}
@@ -43,8 +47,9 @@ def auto_navigation(buttons: Sequence[Button]) -> dict[str, Navigation]:
         navigation = Navigation()
         sx, sy = centers[source.id]
         for direction in Direction:
+            sideways = direction in (Direction.LEFT, Direction.RIGHT)
             best_id: str | None = None
-            best_score = math.inf
+            best_score = (True, math.inf)  # (off the row, weighted distance)
             for candidate in buttons:
                 if candidate.id == source.id:
                     continue
@@ -52,7 +57,8 @@ def auto_navigation(buttons: Sequence[Button]) -> dict[str, Navigation]:
                 along, across = _decompose(direction, cx - sx, cy - sy)
                 if along <= 0:
                     continue
-                score = along + ACROSS_WEIGHT * across
+                off_row = not sideways or across > source.rect.height / 2
+                score = (off_row, along + ACROSS_WEIGHT * across)
                 if score < best_score:
                     best_score = score
                     best_id = candidate.id

@@ -36,6 +36,14 @@ warning of the [README](README.md)).
   a title or an empty slot takes its pages away and joins those around it. No new project schema. Not tried on a
   player.
 
+### Changed
+
+* **The arrows computed from the positions of the buttons stay on the row.** **Left** and **Right** now go to a
+  button at the same height when there is one, however far: in chapter menus, they could go up from
+  **Previous** to a chapter button, or down from a chapter button to **Back**, while a button was beside it. A
+  project keeps its arrows until **Compute the menu navigation** or an update of its chapter menu computes them
+  again.
+
 ### Fixed
 
 * **Menus in Kodi.** The menus of a disc that BDStyler wrote did not work in Kodi 21: a disc whose first menu

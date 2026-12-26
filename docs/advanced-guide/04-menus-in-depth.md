@@ -302,7 +302,9 @@ file), or none: that arrow then does nothing.
 search) computes them from the positions of the buttons, as DVDStyler does: for each arrow, among the
 buttons whose center lies on that side of the button's center, it takes the one that minimizes *the
 distance in that direction + 2 × the sideways offset*: a well-aligned button wins over a
-slightly closer one that is offset. On a tie, the first button of the list wins. A side without any button
+slightly closer one that is offset. **Left** and **Right** stay on the row: a button whose center is
+within half the button's height wins over any other, so that **Right** goes from **Previous** to **Next**
+rather than up to a chapter button. On a tie, the first button of the list wins. A side without any button
 stays empty: no wrap-around from the last button to the first, which you can add by hand.
 
 When the menu opens, the **Default button** is selected (the first button if none is chosen, or if the
