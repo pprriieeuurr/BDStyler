@@ -10,8 +10,10 @@ on a menu with music, whose clip is slow (a few hundred kbit/s), that is about 1
 a button acted only once the player had caught up.
 
 A sound that starts at most :data:`MAX_EARLY` before the first picture is delayed to start with
-it, which no ear hears. One that starts earlier keeps its times, those of its source: delaying
-it would put it out of sync with the pictures.
+it, which no ear hears. :data:`MAX_EARLY` covers that priming and hardly more: a sound that starts
+earlier keeps its times, those of its source (the lead of a camera's sound, or the pictures that
+a copy cut in an open GOP leaves out), for delaying it would move the whole track against the
+pictures.
 
 Only the time stamps of the PES headers change, in place: the clip keeps its size and its packets.
 """
@@ -25,8 +27,9 @@ from bdstyler.bdmv.ats import PACKET_SIZE
 
 __all__ = ["MAX_EARLY", "delay_sound", "early_sound"]
 
-#: The most that a sound is delayed, in ticks of 90 kHz: 50 ms.
-MAX_EARLY = 4_500
+#: The most that a sound is delayed, in ticks of 90 kHz: the priming of an AC-3 encoder, 480, and
+#: a margin (under 7 ms in all).
+MAX_EARLY = 600
 #: The PIDs of the pictures and of the sounds of the clips that BDStyler writes.
 _PICTURES = 0x1011
 _SOUNDS = range(0x1100, 0x1120)
