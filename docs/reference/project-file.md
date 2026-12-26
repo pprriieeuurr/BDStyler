@@ -32,7 +32,7 @@ Changing the file by hand is for what the interface does not show yet; keep a co
 
 `schema_version` numbers the format. A release opens a file of its own schema or of an earlier one, bringing it
 up to date as it opens it, and refuses a later one, saying that the file comes from a newer version: saving it
-again would drop what the release does not know. Releases 2.2.0 to 2.3.0 have one exception: they refuse
+again would drop what the release does not know. The releases of 2.2 and 2.3 have one exception: they refuse
 a file of the release candidate 2.2.0rc1 that has a pop-up menu, which they would lose; 2.4.0 opens it and
 keeps the menu ([below](#the-files-of-220rc1)).
 
@@ -46,7 +46,7 @@ keeps the menu ([below](#the-files-of-220rc1)).
 | 6 | 1.5 and 1.6 | the look of the subtitles: `subtitle_outline`, `subtitle_margin`, `subtitle_box` and `subtitle_font` for the disc, `color`, `size`, `offset_ms`, `forced` and `keep_styles` for each subtitle track |
 | 6 | 2.0.0b3 only | **another content under the same number**: the effects of the elements and the shapes turned by any angle, without the look of the subtitles ([below](#the-files-of-200b3)) |
 | 7 | 2.0, from 2.0.0rc1, and 2.1 | the effects of the elements (the outline and the shadow of a text, the opacity of an image, the gradient and the shadow of a shape), the shapes turned by any angle about the center of their box, and the look of the subtitles of schema 6 |
-| 8 | 2.2.0rc1 only | the pop-up menu of a title (`popup`, a menu or `null`), which releases 2.2.0 to 2.3.0 do not have and 2.4.0 reads ([below](#the-files-of-220rc1)) |
+| 8 | 2.2.0rc1 only | the pop-up menu of a title (`popup`, a menu or `null`), which the releases of 2.2 and 2.3 do not have and 2.4.0 reads ([below](#the-files-of-220rc1)) |
 | 9 | 2.2.0 and its fixes | the pictures of the buttons: `image_path` and `image_fit` for a button, `image_path` for each of its three states ([button style](#button-style)); and the mark of the pages of a chapter menu: `chapter_pages` of a menu ([menu](#menu)) |
 | 10 | 2.3.0, and the release candidate 2.4.0rc1 | the shape of a button, `shape` in its [style](#button-style) |
 | 11 | 2.4.0 and after | the pop-up menu of a title: `popup` (experimental) |
@@ -84,7 +84,7 @@ with a pop-up menu or without.
 ### The files of 2.2.0rc1
 
 That release candidate gave a title a pop-up menu and wrote schema 8: each title of its files has a `popup`
-key, which is `null` for a title without one, or a menu. Releases 2.2.0 to 2.3.0 do not have the pop-up
+key, which is `null` for a title without one, or a menu. The releases of 2.2 and 2.3 do not have the pop-up
 menu: they read such a file when no title has one, and refuse it when one does, as they would drop the menu
 as soon as they saved it again. The number 8 stays the candidate's (the pictures of the buttons are
 schema 9), so that a file of one is not taken for a file of the other. **2.4.0 opens every file of the
@@ -475,7 +475,7 @@ shown; the other elements are left out:
 {
   "format": "bdstyler-project",
   "schema_version": 11,
-  "app_version": "2.4.0",
+  "app_version": "2.4.1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",

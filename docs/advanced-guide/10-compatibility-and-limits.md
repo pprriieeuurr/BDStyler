@@ -574,7 +574,7 @@ as it should be:
   closely ([above](#on-a-set-top-player)), and their controls on **an Android phone or tablet have never
   run** (they are compiled and checked by lint). The texts of the effects in English, German, Spanish and
   Italian were not reviewed by a native speaker.
-* **The release candidate 2.2.0rc1 had a pop-up menu, which releases 2.2.0 to 2.3.0 do not have**: they
+* **The release candidate 2.2.0rc1 had a pop-up menu, which the releases of 2.2 and 2.3 do not have**: they
   refuse a project of the candidate that has one. 2.4.0 opens those projects and keeps their menus
   ([the reference](../reference/project-file.md#the-files-of-220rc1)). Do not stay on the candidate: it
   receives no fix ([SECURITY](../../SECURITY.md#supported-versions)).

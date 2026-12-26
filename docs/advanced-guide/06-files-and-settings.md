@@ -10,7 +10,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 {
   "format": "bdstyler-project",
   "schema_version": 11,
-  "app_version": "2.4.0",
+  "app_version": "2.4.1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -95,7 +95,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     without any looks the same. Every file saved by 2.0 (from 2.0.0rc1) or 2.1 says schema 7, whatever the
     project uses, so that every earlier version refuses it rather than open it and drop the effects.
   * **Schema 8** is the number of the release candidate 2.2.0rc1. It holds the pop-up menu of a title
-    (`titles[].popup`, a menu or `null`), which releases 2.2.0 to 2.3.0 do not have: they open a file of
+    (`titles[].popup`, a menu or `null`), which the releases of 2.2 and 2.3 do not have: they open a file of
     that candidate when no title has a pop-up menu, and **refuse it when one has**, since they would drop the
     menu when the project was saved again. 2.4.0 opens every file of the candidate and keeps its menus
     ([the reference](../reference/project-file.md#the-files-of-220rc1)).
