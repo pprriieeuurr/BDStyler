@@ -19,9 +19,14 @@ warning of the [README](README.md)).
   had no music stayed behind the busy dialog, and a viewer reported a chapter page that kept the buttons of
   the main menu on the screen, its buttons not reachable. FFmpeg, which Kodi uses to read the clips, took the
   menu of a clip for an MP3 sound track and waited for it. The clips of the menus now declare it as data,
-  which changes nothing else of the disc. Checked with a copy of Kodi 21.3 on Windows; not tried on a set-top
-  player, nor with Kodi on Android. **Compile the disc again** to have the correction: the project does not
-  change.
+  which changes nothing else of the disc.
+* **Buttons of a menu with music in Kodi.** They acted only after a minute and a half. The sound of every
+  movie and menu started 5 ms before its pictures, as an AC-3 encoder writes it, and libbluray, which Kodi
+  reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read far
+  ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
+
+  Both corrections were checked with a copy of Kodi 21.3 on Windows; not tried on a set-top player, nor with
+  Kodi on Android. **Compile the disc again** to have them: the project does not change.
 
 ## 2.4.0 — 2026-12-26
 
