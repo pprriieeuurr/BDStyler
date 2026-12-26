@@ -25,7 +25,11 @@ warning of the [README](README.md)).
   reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read far
   ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
 
-  Both corrections were checked with a copy of Kodi 21.3 on Windows; not tried on a set-top player, nor with
+* **Large pictures of menu buttons.** A button that showed a large picture, a photo for instance, could be
+  missing in Kodi: its graphics were written in packets too long to announce their length, which libbluray
+  drops, and which a set-top player may refuse too. They are now cut to fit.
+
+  These corrections were checked with a copy of Kodi 21.3 on Windows; not tried on a set-top player, nor with
   Kodi on Android. **Compile the disc again** to have them: the project does not change.
 
 ## 2.4.0 — 2026-12-26
