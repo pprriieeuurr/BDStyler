@@ -1888,6 +1888,11 @@ msgstr ""
 "Pulsante «{label}»: viene mantenuta solo la prima destinazione (un pulsante "
 "del disco fa un solo salto)."
 
+#: bdstyler/bdmv/psi.py
+#, python-brace-format
+msgid "{name} : la table des programmes (PMT) ne peut pas déclarer le menu"
+msgstr "{name}: la tabella dei programmi (PMT) non può dichiarare il menu"
+
 #: bdstyler/bdmv/rate_conversion.py
 msgid ""
 "chaque image du disque montre l'image de la source la plus proche dans le "
