@@ -128,6 +128,16 @@ class SetFieldCommand(QUndoCommand):
         undoes nothing, and a saved project would be marked as modified."""
         return bool(self._old == self._new)
 
+    def has_target(self) -> bool:
+        """Whether what it writes in is still there: a field left while a step is undone or
+        redone may have been written for what that step removes, and is then dropped.
+        """
+        try:
+            self._object()
+        except KeyError:
+            return False
+        return True
+
     # -- QUndoCommand --------------------------------------------------------
     def _object(self) -> Any:
         target = self._target
