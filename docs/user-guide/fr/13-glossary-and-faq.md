@@ -25,7 +25,8 @@
 * **Bouton par défaut** : le bouton en surbrillance quand un menu apparaît.
 * **Cadence** : le nombre d'images par seconde d'une vidéo. Un disque BDStyler a une seule cadence,
   23,976 sauf si vous choisissez 25 ou 29,97 dans la boîte **Compiler le disque** ; une vidéo à une autre
-  cadence est convertie. Voir [Fabriquer le disque](09-making-the-disc.md#encodage).
+  cadence est convertie, sauf la copie forcée d'un 1080p à 50 ou 59,94, hors de la norme
+  ([Vidéos et titres](05-videos-and-titles.md#lecture)). Voir [Fabriquer le disque](09-making-the-disc.md#encodage).
 * **Chapitre** : un point d'un titre où le spectateur peut sauter.
 * **Coloris** : l'un des trois jeux de couleurs d'un modèle.
 * **Compiler** : fabriquer le disque sur le disque dur : convertir les vidéos, dessiner les menus et les

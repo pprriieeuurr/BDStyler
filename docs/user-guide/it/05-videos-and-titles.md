@@ -150,7 +150,11 @@ tutto ciò che lo riguarda, in sezioni che si possono ripiegare. Ogni modifica s
     convertito. Con **Forza la copia** va così com'è su un disco **1080**, qualunque sia la frequenza del
     disco. Il video deve essere H.264 (profilo Main o High, 4:2:0 a 8 bit, livello 4.2 al massimo),
     1920 × 1080, progressivo, a una frequenza costante di 50 o 59,94 fotogrammi al secondo (i 60 esatti non
-    sono possibili). Solo i file di quel titolo lo dichiarano; i menu e gli altri titoli mantengono il formato
+    sono possibili). Inoltre non deve superare in media i 40 Mbit/s di video (i file di alcune fotocamere ne
+    hanno 50 e più) né essere un video che il suo file chiede di ruotare, come quello girato con un telefono
+    tenuto in verticale: una copia non raddrizza le immagini. In entrambi i casi la compilazione si
+    interrompe: lascia la casella non spuntata e un video del genere viene convertito. Solo i file di quel titolo lo
+    dichiarano; i menu e gli altri titoli mantengono il formato
     e la frequenza del disco. Le verifiche della compilazione lo segnalano, e il rapporto del titolo dice
     che è fuori standard. **Nessun lettore è stato provato con un disco così, e il tuo può rifiutarsi di riprodurlo**: provane uno
     su un disco riscrivibile (BD-RE) prima di masterizzarne diversi. Un disco 720p non lo accetta.
@@ -618,7 +622,9 @@ perché.
 * **Fotogrammi al secondo**: un disco di BDStyler ha una sola frequenza per tutti i suoi titoli, 23,976
   fotogrammi al secondo (la cadenza del cinema), a meno che tu non scelga 25 o 29,97 con **Fotogrammi**
   nella finestra **Compila il disco** ([Creare il disco](09-making-the-disc.md#codifica)), che propone
-  anche la frequenza che si adatta ai tuoi video. Su un disco **720p** le frequenze sono invece 23,976, 50
+  anche la frequenza che si adatta ai tuoi video. Un'eccezione: un video 1080p a 50 o 59,94 la cui copia è
+  forzata, fuori dallo standard, conserva la sua frequenza (vedi [Riproduzione](#riproduzione)). Su un
+  disco **720p** le frequenze sono invece 23,976, 50
   e 59,94 (vedi sotto). I video registrati a un'altra frequenza (la maggior parte dei telefoni e delle
   videocamere gira a 25, 30, 50 o 60 fotogrammi al secondo) vengono convertiti: alcuni fotogrammi vengono
   ripetuti o saltati, il che può rendere certi movimenti un po' a scatti. La velocità non cambia, e

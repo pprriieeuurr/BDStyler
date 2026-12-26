@@ -20,7 +20,10 @@ warning of the [README](README.md)).
   re-encoding** and tick **Force the copy (at your own risk)**. Many cameras record such `.MTS` files,
   1920 × 1080 H.264 High at level 4.2, and Blu-ray has no 1080p at these rates. The video must be Main or High
   profile, level 4.2 at most, 4:2:0 in 8 bits, progressive, and at a constant 50 or 59.94 pictures a second
-  (exactly 60 is not possible); those are still checked, from the analysis and on the copied clip. The files of
+  (exactly 60 is not possible); those are still checked, from the analysis and on the copied clip, and so is
+  the room of the video: on average no more than 40 Mbit/s (less beside a heavy sound that is kept), where some
+  cameras record 50 and more. A video that its file says to turn (a phone held upright) is refused too, and the
+  **Compile disc** dialog does not count such a title when it suggests a frame rate for the disc. The files of
   that title declare it (format 1080p, rate code 6 or 7); `index.bdmv`, the menus and the other titles keep the
   format and the rate of the disc. The plan warns of each such title, and a player may refuse the title, or the
   disc. Nothing changes for a project that does not force the copy of such a video, and no project file

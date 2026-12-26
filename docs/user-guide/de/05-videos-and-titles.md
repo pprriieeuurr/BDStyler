@@ -152,6 +152,10 @@ zeigt alles, was ihn betrifft, in Abschnitten, die Sie einklappen können. Jede 
     umgewandelt. Mit **Kopie erzwingen** kommt es so, wie es ist, auf eine **1080**-Disc, egal welche Bildrate
     die Disc hat. Das Video muss H.264 sein (Profil Main oder High, 4:2:0 mit 8 Bit, höchstens Level 4.2),
     1920 × 1080, progressiv, mit konstant 50 oder 59,94 Bildern pro Sekunde (genau 60 ist nicht möglich).
+    Es darf außerdem im Schnitt nicht mehr als 40 Mbit/s Video haben (die Dateien mancher Kameras haben 50 und
+    mehr) und darf kein Video sein, das laut seiner Datei gedreht gezeigt werden soll, wie ein mit dem
+    hochkant gehaltenen Telefon gefilmtes: Eine Kopie dreht die Bilder nicht. In beiden Fällen bricht die
+    Kompilierung ab: Lassen Sie den Haken weg, und ein solches Video wird umgewandelt.
     Nur die Dateien dieses Titels deklarieren das; die Menüs und die anderen Titel behalten Format und
     Bildrate der Disc. Die Prüfungen der Kompilierung weisen darauf hin, und der Bericht des Titels sagt,
     dass es außerhalb der Norm liegt. **Kein Player wurde mit einer solchen Disc ausprobiert, und Ihrer könnte die Wiedergabe verweigern**:
@@ -631,7 +635,9 @@ Bildgröße. Die Tabelle markiert sie mit **ignoriert**, und ihr Tooltip sagt, w
 * **Bildrate**: Eine BDStyler-Disc hat eine Bildrate für alle ihre Titel, 23,976 Bilder pro Sekunde (die
   Bildrate des Kinos), es sei denn, Sie wählen mit **Bildrate** im Fenster **Disc kompilieren** 25 oder
   29,97 ([Die Disc erstellen](09-making-the-disc.md#kodierung)); das Fenster schlägt auch die Bildrate
-  vor, die zu Ihren Videos passt. Auf einer **720p**-Disc sind die Bildraten stattdessen 23,976, 50 und
+  vor, die zu Ihren Videos passt. Eine Ausnahme: Ein 1080p-Video mit 50 oder 59,94, dessen Kopie erzwungen
+  wird, außerhalb der Norm, behält seine eigene Bildrate (siehe [Wiedergabe](#wiedergabe)). Auf einer
+  **720p**-Disc sind die Bildraten stattdessen 23,976, 50 und
   59,94 (siehe unten). Videos mit einer anderen Bildrate (die meisten Telefone und Kameras filmen mit 25,
   30, 50 oder 60 Bildern pro Sekunde) werden umgewandelt: Bilder werden wiederholt oder ausgelassen, was
   manche Bewegungen etwas ruckeln lassen kann. Die Geschwindigkeit ändert sich nicht, und der Ton, die

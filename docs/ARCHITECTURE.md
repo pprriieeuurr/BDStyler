@@ -391,7 +391,10 @@
   encoded, never mixed in; the one exception is a forced copy of a 1920×1080 progressive video at 50 or
   59.94 (`copy_rules.OFF_STANDARD_RULES`, experimental, outside the standard, tried on no player): the clip
   information and the PlayList of its title declare 1080p at its rate (`bdmv/off_standard.py`), and
-  `index.bdmv`, the menus and the other titles keep the disc's. The clip of a copy, once made, is read
+  `index.bdmv`, the menus and the other titles keep the disc's. Such a title is refused when its video takes
+  more than the stream of a disc leaves it (40 Mbit/s on average), or when its file says to turn it (a copy
+  cannot), and it counts for nothing in the suggestion of a disc rate (`core/media_import.py`). The clip of a
+  copy, once made, is read
   picture by picture (`bdmv/h264.py`: SPS, VUI, HRD, slice headers) and judged against the rules x264 follows for a Blu-ray, as the row gives them
   (`bdmv/video_copy.py`); its chapters move onto its key pictures (an IDR picture, or the I picture that opens a GOP
   of an open-GOP video when it carries a recovery point SEI message and the parameter sets; a copy made a second
@@ -532,12 +535,14 @@
 a music that starts again from a chosen point, a pop-up menu with several pages, a time-out or a mark on the
 track that plays, real 1080i beyond what `bdmv/field_coding.py` accepts (an interlaced source at 23.976, of another size or in 4:2:2 is deinterlaced instead, a progressive one at another rate than twice the disc's is converted as before; nothing of it is tried on a player). **Frame rates, left
 out**: a change of speed (a PAL speed-up would take the sound, the chapters and the subtitles with it), the interpolation of pictures
-(`minterpolate=mci` took 23.9 s for 2 s of 1080p25, measured, ffmpeg 6.1.1), a **rate per title**. (A 1280×720 disc, issue #3, is no longer in this list: it is written, as an experimental
+(`minterpolate=mci` took 23.9 s for 2 s of 1080p25, measured, ffmpeg 6.1.1), a **rate per title**
+(but for the forced copy of 1080p at 50 or 59.94 above, beyond the standard). (A 1280×720 disc, issue #3, is no longer in this list: it is written, as an experimental
 format played in part on one player at 50 images a second only; see the decision row on the 720 disc.) The per-title rate is **not implemented, by choice, and not for want of the library**: `bdmvkit` 0.8.0
 writes it for the 1080 rates (measured: a first title at 25 and a second at 23.976 give an index that declares 1080i25, a clip
 information of 1080i25 for the first and of 1080p23.976 for the second, two PlayLists); what is missing is the evidence that a player
 renegotiates its HDMI mode between two titles (none was tried: every disc that a player has read had one rate for all its titles) and
-the work on BDStyler's side (plan, writer, diagnostics and the interface, which holds one rate per disc). What the player does on that
+the work on BDStyler's side (plan, writer, diagnostics and the interface, which holds one rate per disc;
+only the forced copy above has a rate of its own, which the plan and the writer carry for it alone). What the player does on that
 renegotiation is **unknown**. Writing the folder with `bdmvkit` (menu encoding, clip reading) remains a
 blocking call: a cancellation requested during that step takes effect at its end.
 Limits of the writer, reported before anything is written by `BdmvkitWriter.unsupported`: the `Disc`

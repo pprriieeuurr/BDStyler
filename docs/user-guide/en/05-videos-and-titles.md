@@ -140,7 +140,10 @@ about it, in sections that you can fold. Every change can be undone with **Ctrl+
     no 1080p at these rates, so such a video is normally converted. With **Force the copy** it goes as it is
     onto a **1080** disc instead, whatever the frame rate of the disc. The video must be H.264 (Main or High
     profile, 8-bit 4:2:0, level 4.2 at most), 1920 × 1080, progressive, at a constant 50 or 59.94 pictures a
-    second (exactly 60 is not possible). Only the files of that title declare it; the menus and the other
+    second (exactly 60 is not possible). It must also take no more than 40 Mbit/s of video on average (the
+    files of some cameras take 50 and more) and must not be a video that its file says to turn, as one filmed
+    with a phone held upright is: a copy cannot turn the pictures. In both cases the compilation stops: leave
+    the box unticked and such a video is converted. Only the files of that title declare it; the menus and the other
     titles keep the format and the frame rate of the disc. The checks of the compilation warn about it, and
     the report of the title says that it is outside the standard. **No player has been tried with such a disc, and yours may refuse to
     play it**: try one on a rewritable disc (BD-RE) before you burn several. A 720p disc does not take it.
@@ -570,7 +573,9 @@ file that is not a subtitle file (SRT, ASS, SSA or WebVTT), and Blu-ray subtitle
 * **Frame rate**: a BDStyler disc has one frame rate for all its titles, 23.976 frames per second (the
   rate of cinema) unless you choose 25 or 29.97 with **Frame rate** in the **Compile disc** dialog
   ([Making the disc](09-making-the-disc.md#encoding)), which also suggests the rate that suits your
-  videos. On a **720p** disc the rates are 23.976, 50 and 59.94 instead (see below). Videos filmed at
+  videos. One exception: a 1080p video at 50 or 59.94 whose copy is forced, outside the standard, keeps its
+  own rate (see [Playback](#playback)). On a **720p** disc the rates are 23.976, 50 and 59.94 instead (see
+  below). Videos filmed at
   another rate (most phones and cameras shoot at 25, 30, 50 or 60 frames per second) are converted:
   frames are repeated or left out, which can make some movements slightly jerky. The speed does not
   change, and the sound, the chapters and the subtitles stay in place. The checks of the dialog say so

@@ -768,12 +768,20 @@ forced is never copied this way, and a 720p disc does not take it.
   coding), Main or High profile, level 4.2 at most, 4:2:0 in 8 bits, and a constant rate of 50 or 59.94 (the
   analysis compares the average rate with the announced one, the examination of the clip the times of its
   pictures, within 2 %). Exactly 60 is refused: the format has no rate code for it.
-  The other checks of a copy (reference frames, HRD and bit rate, slices, key pictures) are skipped, as for any
-  forced copy, and the warning of the writer lists what the clip went without.
+  The other checks of a copy (reference frames, the peak rate and buffer that the stream announces, slices, key
+  pictures) are skipped, as for any forced copy, and the warning of the writer lists what the clip went without.
+* The video takes on average no more than what the stream of a disc leaves it: 40 Mbit/s, less beside a heavy
+  sound that is kept (the clip information declares 48 Mbit/s for the whole stream). The analysis refuses a
+  video whose bit rate it knows to be higher; the clip that is copied is measured too, for a `.MTS` file says
+  no rate.
+* A video that its file says to turn (a phone held upright, or upside down) is refused when the disc is
+  written: a copy cannot turn its pictures, encoding does.
 * The clip information file and the PlayList of the title declare 1080p (format 6) and rate 6 (50) or 7
   (59.94), and so does the video of its pop-up menu. `index.bdmv` keeps the codes of the disc, as the other
   titles and the menus do; the library that writes the disc would otherwise take those of the first title, so
   `bdmv/off_standard.py` writes the codes of the disc back into it, and into its copy in `BDMV/BACKUP`.
+* The suggestion of a frame rate for the disc (the **Compile disc** dialog) leaves such a title out: its copy
+  is at its own rate whatever the disc's.
 * The plan warns of each such title (`title.video_off_standard`), and the analysis report says "outside the
   standard" after the format.
 

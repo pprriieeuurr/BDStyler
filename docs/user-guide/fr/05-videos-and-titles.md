@@ -152,7 +152,11 @@ tout ce qui le concerne, en sections que vous pouvez replier. Chaque changement 
     Avec **Forcer la copie**, elle va telle quelle sur un disque **1080**, quelle que soit la cadence du
     disque. La vidéo doit être en H.264 (profil Main ou High, 4:2:0 sur 8 bits, niveau 4.2 au plus), en
     1920 × 1080, progressive, à une cadence constante de 50 ou 59,94 images par seconde (le 60 exact n'est
-    pas possible). Seuls les fichiers de ce titre le déclarent ; les menus et les autres titres gardent le
+    pas possible). Elle ne doit pas non plus dépasser 40 Mbit/s de vidéo en moyenne (les fichiers de
+    certains appareils en ont 50 et plus), ni être une vidéo que son fichier demande de tourner, comme celle
+    d'un téléphone tenu à la verticale : une copie ne redresse pas les images. Dans un cas comme dans
+    l'autre, la compilation s'arrête : laissez la case décochée et une telle vidéo est convertie. Seuls les
+    fichiers de ce titre le déclarent ; les menus et les autres titres gardent le
     format et la cadence du disque. Les vérifications de la compilation le signalent, et le rapport du titre
     dit que c'est hors norme. **Aucune platine n'a été essayée avec un tel disque, et la vôtre peut refuser de le lire** :
     essayez-en un sur un disque réinscriptible (BD-RE) avant d'en graver plusieurs. Un disque 720p ne le
@@ -619,7 +623,9 @@ infobulle dit pourquoi.
 * **Cadence** : un disque BDStyler a une seule cadence pour tous ses titres, 23,976 images par seconde (la
   cadence du cinéma), sauf si vous choisissez 25 ou 29,97 avec **Cadence** dans la boîte **Compiler le
   disque** ([Fabriquer le disque](09-making-the-disc.md#encodage)), qui propose aussi la cadence qui
-  convient à vos vidéos. Sur un disque **720p**, les cadences sont 23,976, 50 et 59,94 à la place (voir
+  convient à vos vidéos. Une exception : une vidéo 1080p à 50 ou 59,94 dont la copie est forcée, hors de la
+  norme, garde sa propre cadence (voir [Lecture](#lecture)). Sur un disque **720p**, les cadences sont
+  23,976, 50 et 59,94 à la place (voir
   plus bas). Les vidéos filmées à une autre cadence (la plupart des téléphones et des caméras filment à 25,
   30, 50 ou 60 images par seconde) sont converties : des images sont répétées ou sautées, ce qui peut
   rendre certains mouvements un peu saccadés. La vitesse ne change pas, et le son, les chapitres et les

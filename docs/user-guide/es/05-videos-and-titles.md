@@ -151,7 +151,11 @@ muestra todo lo que le afecta, en secciones que puedes plegar. Cada cambio se de
     Blu-ray no tiene 1080p a esas velocidades, así que un vídeo así normalmente se convierte. Con **Forzar
     copia** pasa tal cual a un disco **1080**, sea cual sea la velocidad del disco. El vídeo debe ser H.264
     (perfil Main o High, 4:2:0 de 8 bits, nivel 4.2 como máximo), de 1920 × 1080, progresivo, a una velocidad
-    constante de 50 o 59,94 imágenes por segundo (las 60 exactas no son posibles). Solo los archivos de ese
+    constante de 50 o 59,94 imágenes por segundo (las 60 exactas no son posibles). Tampoco puede superar de
+    media los 40 Mbit/s de vídeo (los archivos de algunas cámaras llevan 50 o más) ni ser un vídeo que su
+    archivo pida girar, como el grabado con un teléfono sostenido en vertical: una copia no endereza las
+    imágenes. En ambos casos la compilación se detiene: deja la casilla sin marcar y ese vídeo se convierte.
+    Solo los archivos de ese
     título lo declaran; los menús y los demás títulos conservan el formato y la velocidad del disco. Las
     comprobaciones de la compilación lo avisan, y el informe del título dice que está fuera de la norma.
     **Ningún reproductor se ha
@@ -615,7 +619,9 @@ para otro tamaño de imagen. La tabla los marca como **ignorada**, y su informac
 * **Fotogramas por segundo**: un disco de BDStyler tiene una sola velocidad de imagen para todos sus
   títulos, 23,976 imágenes por segundo (la cadencia del cine), salvo que elijas 25 o 29,97 con
   **Fotogramas** en la ventana **Compilar el disco** ([Crear el disco](09-making-the-disc.md#codificación)),
-  que también sugiere la velocidad que conviene a tus vídeos. En un disco **720p** las velocidades son
+  que también sugiere la velocidad que conviene a tus vídeos. Una excepción: un vídeo 1080p a 50 o 59,94
+  cuya copia se fuerza, fuera de la norma, conserva su propia velocidad (ver [Reproducción](#reproducción)).
+  En un disco **720p** las velocidades son
   23,976, 50 y 59,94 (ver más abajo). Los vídeos grabados a otra velocidad (la mayoría de los teléfonos y
   cámaras graban a 25, 30, 50 o 60 imágenes por segundo) se convierten: se repiten o se saltan imágenes, lo
   que puede hacer que algunos movimientos se vean un poco entrecortados. La velocidad no cambia, y el

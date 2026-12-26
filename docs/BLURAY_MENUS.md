@@ -410,8 +410,9 @@ specification**):
   test keeps every row to a rate that `bdmvkit` declares); 1440×1080 interlaced; any video of a format other than the
   disc's, or at another rate than the disc's (one exception, below).
 * **Beyond the standard** (`copy_rules.OFF_STANDARD_RULES`, experimental, tried on no player): a **forced** copy takes
-  1920×1080 progressive at 50 or 59.94 (H.264, Main or High, level ≤ 4.2, 4:2:0 in 8 bits, at a constant rate) onto a
-  1080 disc, whatever its rate. Blu-ray has no such format: the clip information file, the PlayList and the pop-up
+  1920×1080 progressive at 50 or 59.94 (H.264, Main or High, level ≤ 4.2, 4:2:0 in 8 bits, at a constant rate, at
+  40 Mbit/s of video at most on average, not turned by its file) onto a 1080 disc, whatever its rate. Blu-ray has
+  no such format: the clip information file, the PlayList and the pop-up
   video of the title declare video format 6 with rate code 6 (`0x66`) or 7 (`0x67`), and `index.bdmv`, the menus and
   the other titles keep the codes of the disc (`bdmv/off_standard.py`: `bdmvkit` has no such entry in
   `formats.FORMATS`, so it is completed while the disc is written, and the codes of the index are written back).

@@ -160,8 +160,12 @@ start and when the size that it kept was made on a screen of another size; it wa
   disc, experimental); a video at another rate is
   converted by repeating or dropping pictures, with no interpolation between pictures
   ([how](02-video-and-audio.md#how-a-video-at-another-frame-rate-is-converted)): the checks and the
-  analysis report give the numbers. A video that is not at the rate of the disc cannot be copied as it is.
-  **Not offered, on purpose:** a disc that mixes rates (23.976 films next to 25 or 29.97 fps videos): the
+  analysis report give the numbers. A video that is not at the rate of the disc cannot be copied as it is,
+  but for one exception, outside the standard and experimental: a forced copy of 1080p at 50 or 59.94
+  ([how](02-video-and-audio.md#1080p-at-50-and-5994-beyond-the-standard-experimental)), declared at its own
+  rate on its title only.
+  **Not offered, on purpose:** videos encoded at different rates on one disc (23.976 films next to 25 or
+  29.97 fps videos): the
   library that writes the disc could declare a rate for each title among those three, but nothing says that a
   player changes its HDMI mode between a menu and a title without a black screen, and the one player that
   was tried above 23.976 played its discs only in part, without the checklist; a **change of speed** (a 25 fps video slowed to 23.976, about 4 % longer, its sound with it),

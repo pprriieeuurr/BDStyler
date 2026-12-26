@@ -42,7 +42,8 @@
   conservato nel progetto.
 * **Fotogrammi al secondo**: il numero di immagini al secondo di un video. Un disco di BDStyler ha una sola
   frequenza, 23,976 a meno che tu non scelga 25 o 29,97 nella finestra **Compila il disco**; un video a
-  un'altra frequenza viene convertito. Vedi [Creare il disco](09-making-the-disc.md#codifica).
+  un'altra frequenza viene convertito, salvo la copia forzata di un 1080p a 50 o 59,94, fuori dallo standard
+  ([Video e titoli](05-videos-and-titles.md#riproduzione)). Vedi [Creare il disco](09-making-the-disc.md#codifica).
 * **Full HD**: un'immagine di 1920 × 1080 pixel.
 * **Guida**: una linea attraverso un menu che trascini fuori da un righello, per allineare gli elementi: si
   agganciano a essa. È solo un aiuto dell'editor e non viene masterizzata. Vedi [Righelli e
