@@ -18,7 +18,6 @@ from __future__ import annotations
 import copy
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +44,25 @@ def set_by_path(obj: Any, path: str, value: Any) -> None:
     setattr(obj, last, value)
 
 
+def _still_wanted(
+    late: list[QUndoCommand | str | None],
+) -> list[QUndoCommand | str | None]:
+    """What was held back, without the writes for what the step removed nor the groups of which
+    nothing is left (:class:`_UndoStack`; a text begins a group, ``None`` ends it).
+    """
+    kept: list[QUndoCommand | str | None] = []
+    for entry in late:
+        if isinstance(entry, QUndoCommand):
+            has_target = getattr(entry, "has_target", None)
+            if has_target is not None and not has_target():
+                continue
+        elif entry is None and kept and isinstance(kept[-1], str):
+            kept.pop()
+            continue
+        kept.append(entry)
+    return kept
+
+
 class _UndoStack(QUndoStack):
     """A stack that takes nothing in while it undoes or redoes a step.
 
@@ -53,13 +71,14 @@ class _UndoStack(QUndoStack):
     Taken in at once, that write would delete the steps from the one under way on, that one
     included (the application ended without a word on Redo), or would be applied after the index
     had moved, as a change that no Undo takes back. What is pushed meanwhile is taken in once the
-    step is done.
+    step is done, but for the writes in what the step removed: they would raise, which leaves a
+    group open and the stack unusable.
     """
 
     def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
         self._stepping = False
-        self._late: list[Callable[[], None]] = []
+        self._late: list[QUndoCommand | str | None] = []  # see _still_wanted
 
     def undo(self) -> None:
         self._step(super().undo)
@@ -69,19 +88,19 @@ class _UndoStack(QUndoStack):
 
     def push(self, cmd: QUndoCommand) -> None:
         if self._stepping:
-            self._late.append(partial(super().push, cmd))
+            self._late.append(cmd)
         else:
             super().push(cmd)
 
     def beginMacro(self, text: str) -> None:
         if self._stepping:
-            self._late.append(partial(super().beginMacro, text))
+            self._late.append(text)
         else:
             super().beginMacro(text)
 
     def endMacro(self) -> None:
         if self._stepping:
-            self._late.append(super().endMacro)
+            self._late.append(None)
         else:
             super().endMacro()
 
@@ -92,8 +111,13 @@ class _UndoStack(QUndoStack):
         finally:
             self._stepping = False
             late, self._late = self._late, []
-            for write in late:
-                write()
+            for entry in _still_wanted(late):
+                if entry is None:
+                    super().endMacro()
+                elif isinstance(entry, str):
+                    super().beginMacro(entry)
+                else:
+                    super().push(entry)
 
 
 class ProjectDocument(QObject):

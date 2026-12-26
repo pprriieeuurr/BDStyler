@@ -15,11 +15,18 @@ import pytest
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit
 
+from bdstyler.core.chapter_menus import ChapterMenuOptions
 from bdstyler.gui import operations as ops
-from bdstyler.gui.commands import SetFieldCommand
+from bdstyler.gui.chapter_menu_ops import generate_chapter_menu
+from bdstyler.gui.commands import (
+    RemoveElementsCommand,
+    RemoveMenuCommand,
+    RemoveTitleCommand,
+    SetFieldCommand,
+)
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.models import Project, TextElement, Title
+from bdstyler.models import MediaInfo, Project, TextElement, Title, VideoStreamInfo
 
 
 def once(signal: Any, write: Callable[[], None]) -> None:
@@ -68,6 +75,57 @@ def test_what_is_written_while_a_step_is_under_way_comes_after_it(
     assert menu.name == before and stack.isClean()
 
 
+@pytest.mark.parametrize("grouped", [False, True], ids=["step", "group"])
+@pytest.mark.parametrize("target", ["element", "menu", "title"])
+def test_what_is_written_in_what_the_step_removes_is_dropped(
+    target: str,
+    grouped: bool,
+    qapp: QApplication,
+    sample_project: Project,
+    raised: list[BaseException],
+) -> None:
+    """A field left at the first command of a step, written for what the next one removes: taken
+    in after the step, it raised, in the middle of a group that then stayed open."""
+    doc = ProjectDocument(sample_project)
+    main, other = doc.project.menus
+    film = doc.project.titles[0]
+    stack = doc.undo_stack
+    removal = {
+        "element": lambda: RemoveElementsCommand(doc, main.id, ["btn-scenes"]),
+        "menu": lambda: RemoveMenuCommand(doc, other.id),
+        "title": lambda: RemoveTitleCommand(doc, film.id),
+    }[target]
+    command = {
+        "element": lambda: SetFieldCommand.for_element(
+            doc, main.id, "btn-scenes", "label", "Tard", "Renommer"
+        ),
+        "menu": lambda: SetFieldCommand.for_menu(doc, other.id, "name", "Tard", "Renommer"),
+        "title": lambda: SetFieldCommand.for_title(doc, film.id, "name", "Tard", "Renommer"),
+    }[target]
+
+    def write() -> None:
+        if grouped:
+            with doc.macro("Renommer"):
+                stack.push(command())
+        else:
+            stack.push(command())
+
+    with doc.macro("Supprimer"):
+        stack.push(RemoveElementsCommand(doc, main.id, [main.elements[0].id]))
+        stack.push(removal())
+    stack.undo()
+
+    once(doc.elementRemoved, write)
+    stack.redo()
+
+    assert raised == []
+    assert stack.count() == stack.index() == 1  # nothing came after it, not even an empty group
+    stack.undo()
+    assert stack.isClean()
+    rename(doc, other.id, "Après")  # the history takes in what is done next
+    assert stack.count() == stack.index() == 1 and not stack.isClean()
+
+
 # -- the fields of the window that lose the focus during an undo or a redo --------------------
 @pytest.fixture
 def raised(monkeypatch: pytest.MonkeyPatch) -> list[BaseException]:
@@ -99,13 +157,15 @@ def select_all_of_the_menu(window: MainWindow) -> None:
     QApplication.processEvents()
 
 
-def type_a_chapter_name(window: MainWindow, title: Title, row: int, text: str) -> None:
-    """Opens the cell of the name of a chapter in the panel of the title, and types in it
-    without entering."""
+def type_a_chapter_name(
+    window: MainWindow, title: Title, row: int, text: str, *, column: int = 1
+) -> None:
+    """Opens a cell of a chapter in the panel of the title (that of its name; ``column`` 0:
+    of its start), and types in it without entering."""
     window.show_title(title.id)
     QApplication.processEvents()
     table = window._title_panel.chapters.table
-    table.editItem(table.item(row, 1))
+    table.editItem(table.item(row, column))
     editor = QApplication.focusWidget()
     assert isinstance(editor, QLineEdit)
     editor.selectAll()
@@ -180,3 +240,41 @@ def test_a_redo_that_removes_a_title_with_a_popup_menu_drops_the_cell_still_open
     assert doc.project.get_title(film.id) is None
     assert doc.undo_stack.count() == doc.undo_stack.index() == 2
     assert raised == []
+
+
+def test_an_undo_that_takes_away_a_button_whose_picture_follows_the_chapter_typed(
+    window: MainWindow, raised: list[BaseException]
+) -> None:
+    """The start of a chapter moves the pictures of the buttons too, in one group; for a button
+    that the undo takes away, there is nothing to move: written, the move raised, the group stayed
+    open, and Undo and Redo were dead."""
+    doc = window.document
+    film = doc.project.titles[0]
+    video = VideoStreamInfo(codec="h264", width=1920, height=1080)
+    film.media = MediaInfo(path=film.source_path, duration_ms=1_800_000, video=video)
+    [page_id] = generate_chapter_menu(doc, film.id, ChapterMenuOptions(thumbnails=True))
+    doc.undo_stack.clear()
+    doc.undo_stack.setClean()
+    page = doc.project.get_menu(page_id)
+    assert page is not None
+    kept = [button for button in page.buttons() if button.thumbnail_title_id == film.id]
+    assert len(kept) == 2
+    window.open_menu(page_id)
+    scene = window.current_scene()
+    assert scene is not None
+    scene.select_ids([button.id for button in kept])
+    QApplication.processEvents()
+    window.act_duplicate.trigger()
+    QApplication.processEvents()
+    type_a_chapter_name(window, film, 0, "00:00:30.000", column=0)
+
+    window._undo()  # the copies go: the panel of the title with them
+    QApplication.processEvents()
+
+    stack = doc.undo_stack
+    assert raised == []
+    assert [chapter.time_ms for chapter in film.chapters] == [30_000, 600_000]
+    assert sorted(button.thumbnail_time_ms for button in kept) == [31_000, 601_000]
+    assert stack.canUndo() and stack.count() == stack.index() == 1
+    stack.undo()
+    assert [chapter.time_ms for chapter in film.chapters] == [0, 600_000] and stack.isClean()
