@@ -18,7 +18,12 @@ from PySide6.QtWidgets import QApplication, QLineEdit
 
 from bdstyler.core.settings import SettingsStore
 from bdstyler.gui import operations as ops
-from bdstyler.gui.commands import SetFieldCommand
+from bdstyler.gui.commands import (
+    RemoveElementsCommand,
+    RemoveMenuCommand,
+    RemoveTitleCommand,
+    SetFieldCommand,
+)
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.modern.window import ModernWindow
 from bdstyler.models import Project, TextElement, Title
@@ -70,6 +75,57 @@ def test_what_is_written_while_a_step_is_under_way_comes_after_it(
     assert menu.name == before and stack.isClean()
 
 
+@pytest.mark.parametrize("grouped", [False, True], ids=["step", "group"])
+@pytest.mark.parametrize("target", ["element", "menu", "title"])
+def test_what_is_written_in_what_the_step_removes_is_dropped(
+    target: str,
+    grouped: bool,
+    qapp: QApplication,
+    sample_project: Project,
+    raised: list[BaseException],
+) -> None:
+    """A field left at the first command of a step, written for what the next one removes: taken
+    in after the step, it raised, in the middle of a group that then stayed open."""
+    doc = ProjectDocument(sample_project)
+    main, other = doc.project.menus
+    film = doc.project.titles[0]
+    stack = doc.undo_stack
+    removal = {
+        "element": lambda: RemoveElementsCommand(doc, main.id, ["btn-scenes"]),
+        "menu": lambda: RemoveMenuCommand(doc, other.id),
+        "title": lambda: RemoveTitleCommand(doc, film.id),
+    }[target]
+    command = {
+        "element": lambda: SetFieldCommand.for_element(
+            doc, main.id, "btn-scenes", "label", "Tard", "Renommer"
+        ),
+        "menu": lambda: SetFieldCommand.for_menu(doc, other.id, "name", "Tard", "Renommer"),
+        "title": lambda: SetFieldCommand.for_title(doc, film.id, "name", "Tard", "Renommer"),
+    }[target]
+
+    def write() -> None:
+        if grouped:
+            with doc.macro("Renommer"):
+                stack.push(command())
+        else:
+            stack.push(command())
+
+    with doc.macro("Supprimer"):
+        stack.push(RemoveElementsCommand(doc, main.id, [main.elements[0].id]))
+        stack.push(removal())
+    stack.undo()
+
+    once(doc.elementRemoved, write)
+    stack.redo()
+
+    assert raised == []
+    assert stack.count() == stack.index() == 1  # nothing came after it, not even an empty group
+    stack.undo()
+    assert stack.isClean()
+    rename(doc, other.id, "Après")  # the history takes in what is done next
+    assert stack.count() == stack.index() == 1 and not stack.isClean()
+
+
 # -- the fields of the window that lose the focus during an undo or a redo --------------------
 @pytest.fixture
 def raised(monkeypatch: pytest.MonkeyPatch) -> list[BaseException]:
@@ -103,13 +159,15 @@ def select_all_of_the_menu(window: ModernWindow) -> None:
     QApplication.processEvents()
 
 
-def type_a_chapter_name(window: ModernWindow, title: Title, row: int, text: str) -> None:
-    """Opens the cell of the name of a chapter in the panel of the title, and types in it
-    without entering."""
+def type_a_chapter_name(
+    window: ModernWindow, title: Title, row: int, text: str, *, column: int = 1
+) -> None:
+    """Opens a cell of a chapter in the panel of the title (that of its name; ``column`` 0:
+    of its start), and types in it without entering."""
     window.show_title(title.id)
     QApplication.processEvents()
     table = window._title_panel.chapters.table
-    table.editItem(table.item(row, 1))
+    table.editItem(table.item(row, column))
     editor = QApplication.focusWidget()
     assert isinstance(editor, QLineEdit)
     editor.selectAll()
