@@ -87,10 +87,10 @@ Spanish and Italian have not been reviewed by a native speaker.
 * **The messages of the checks** call an element that has no name by what it shows (the label of a button,
   the first line of a text, the file of an image), as the lists of the window do, instead of “Button” or
   “TextElement”; the names that they list are quoted as the language of the interface does.
-* **Remove the empty slots** also removes a page of videos that has none left, and nothing but buttons to
-  other menus, with the buttons that showed it, unless a menu or a video could no longer be reached without
-  it. A button that showed it and also chooses a sound or subtitle track stays, and shows the main menu
-  instead.
+* **Remove the empty slots** also removes a page of videos, or of chapters, that has none left and nothing
+  but buttons to other menus, with the buttons that showed it, unless a menu or a video could no longer be
+  reached without it, or a menu would be left without any button. A button that showed it and also chooses
+  a sound or subtitle track stays, and shows the main menu instead.
 
 ### Known limits
 
