@@ -37,10 +37,10 @@ import copy
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from bdstyler.core.menu_scaling import scaled_menu
+from bdstyler.core.menu_scaling import ratio, scale_rect_by_edges, scaled_menu
 from bdstyler.core.page_layout import finish, grid
 from bdstyler.core.thumbnail_area import fitting_size, label_room, thumbnail_layout
-from bdstyler.i18n import tr
+from bdstyler.i18n import tr, tr_noop
 from bdstyler.models import (
     ELLIPSIS,
     MAX_COLUMNS,
@@ -63,6 +63,7 @@ from bdstyler.models import (
     chapter_labels,
     needs_from_start,
     pages_of,
+    written_as,
 )
 from bdstyler.models.base import check_range
 
@@ -80,6 +81,8 @@ __all__ = [
     "elide_label",
     "estimated_width",
     "link_button",
+    "link_rect",
+    "link_words",
     "look_of",
     "page_name",
     "refusal",
@@ -402,14 +405,36 @@ def _navigation_button(look: Look, label: str, x: int, action: Action) -> Button
     )
 
 
+#: The words of the two arrows, marked apart so that those of a project made in another language
+#: are still known (:func:`link_words`).
+_PREVIOUS_WORDS = tr_noop("Précédent")
+_NEXT_WORDS = tr_noop("Suivant")
+
+
 def link_button(look: Look, role: Role, target: str | None) -> Button:
     """The button "Précédent" (``Role.PREVIOUS``) or "Suivant" (``Role.NEXT``) of a page, in 1080
     coordinates, as the generator makes it; it leads to the menu ``target``.
     """
     action = Action(kind=ActionKind.JUMP_MENU, menu_id=target)
     if role is Role.PREVIOUS:
-        return _navigation_button(look, tr("Précédent"), _PREVIOUS_X, action)
-    return _navigation_button(look, tr("Suivant"), _NEXT_X, action)
+        return _navigation_button(look, tr(_PREVIOUS_WORDS), _PREVIOUS_X, action)
+    return _navigation_button(look, tr(_NEXT_WORDS), _NEXT_X, action)
+
+
+def link_rect(role: Role, resolution: MenuResolution) -> Rect:
+    """Where the generator puts "Précédent" (``Role.PREVIOUS``) or "Suivant" (``Role.NEXT``) on a
+    page of the size ``resolution``.
+    """
+    x = _PREVIOUS_X if role is Role.PREVIOUS else _NEXT_X
+    rect = Rect(x, _NAV_Y, _NAV_WIDTH, _NAV_HEIGHT)
+    return scale_rect_by_edges(rect, ratio(MenuResolution.HD_1080, resolution))
+
+
+def link_words(role: Role) -> frozenset[str]:
+    """What the generator writes on "Précédent" (``Role.PREVIOUS``) or "Suivant"
+    (``Role.NEXT``), in any language of the interface.
+    """
+    return frozenset(written_as(_PREVIOUS_WORDS if role is Role.PREVIOUS else _NEXT_WORDS))
 
 
 def _page(

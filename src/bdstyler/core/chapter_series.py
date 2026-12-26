@@ -5,9 +5,14 @@ of the disc. "Précédent" and "Suivant" lead from page to page of a title and, 
 pages, cross to the titles before and after: the last page of a title leads to the first page of
 the next one, and back. The first page of the series is the main menu.
 
-Nothing is recorded beyond the buttons. A title is part of the series when no button of its pages
-goes back, when it holds the main menu, or when a link of its pages leads to a title that is part
-of it; the titles are taken in the order of the project when pages are made.
+Nothing is recorded beyond the buttons, which :class:`SeriesLinks` reads. A link that crosses is
+at most one button at each end of the pages of a title: the one where the generator puts
+"Précédent" or "Suivant", or with those words, that leads to the end of the pages of the
+neighbor in the series, or to one that leads back (titles put in another order since). The other
+buttons that lead to another title are the user's: nothing moves them or takes them away. A
+title is part of the series when no button of its pages goes back, when it holds the main menu,
+or when it is linked both ways to such a title; the titles are taken in the order of the project
+when pages are made.
 
 :func:`plan_generation` makes the pages of a title and says what the pages of the other titles,
 the main menu and the start of the disc become; :func:`plan_series_removal` says which pages go
@@ -28,6 +33,8 @@ from bdstyler.core.chapter_menus import (
     TextMeasure,
     chapter_pages,
     link_button,
+    link_rect,
+    link_words,
     look_of,
     refusal,
 )
@@ -50,13 +57,13 @@ from bdstyler.models import (
 
 __all__ = [
     "ChapterMenuGeneration",
+    "SeriesLinks",
     "SeriesRemoval",
     "apply_generation",
     "apply_series_removal",
     "crosses",
     "has_back",
     "is_blank_menu",
-    "is_standalone",
     "link_role",
     "page_sets",
     "plan_generation",
@@ -68,6 +75,10 @@ __all__ = [
 _LINKS = (Role.PREVIOUS, Role.NEXT)
 _GRID = (Role.CHAPTER, Role.FROM_START)
 _TITLE_KINDS = (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER)
+
+#: How far, in pixels, a link may be from where the generator puts it and still be there (a menu
+#: taken to another size and back moves an edge by a pixel).
+_NEAR = 2
 
 
 # --------------------------------------------------------------------------- #
@@ -109,75 +120,274 @@ def crosses(project: Project, page: Menu, button: Button) -> bool:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class _Candidate:
+    """A button at an end of the pages of a title that may be the link of the series there."""
+
+    rank: int  # how much it looks like the generator's (:func:`_rank`): the lower, the more
+    button_id: str
+    other: str  # the title that it leads to
+    worded: bool  # it has the words of the generator
+
+
+class SeriesLinks:
+    """Which buttons of the chapter pages of a project are the links of the chapter menus, and
+    which titles make the series: read once from the project as it is, for a plan to ask.
+
+    A jump to another page of the same title is a link (:func:`~bdstyler.models.button_role`). A
+    jump to another title is one only when it is the link of the series at an end of the pages of
+    a title: from the first page to the last page of the title before, from the last page to the
+    first page of the title after. It must look like the generator's (at its place, or with its
+    words "Précédent" or "Suivant") and lead to the neighbor in the series, or to a title whose own
+    link leads back to it, which tells titles that were put in another order since. Every other
+    button that leads to another title is the user's: no plan moves it or takes it away.
+
+    In a series, a link to a page that was deleted is told the same way: it looks like the
+    generator's, and no other button of its kind that looks so leads anywhere. Elsewhere it is
+    told by its place, as :func:`~bdstyler.models.button_role` does.
+
+    The pages left by a title that was removed (a button of the user's was on them) stay in the
+    series: their links are those that lead both ways.
+    """
+
+    def __init__(self, project: Project) -> None:
+        self.project = project
+        #: The pages of each title that has some (:func:`page_sets`).
+        self.sets = page_sets(project)
+        titles = {title.id for title in project.titles}
+        removed = dict.fromkeys(
+            menu.chapter_pages.title_id
+            for menu in project.menus
+            if menu.chapter_pages is not None and menu.chapter_pages.title_id not in titles
+        )
+        #: With those, the pages that titles removed from the project have left.
+        self.all_sets = self.sets | {
+            title_id: reading_order(pages_of(project, title_id)) for title_id in removed
+        }
+        self._left = set(removed)
+        self._ends = {
+            (title_id, role): self._candidates(title_id, role)
+            for title_id in self.all_sets
+            for role in _LINKS
+        }
+        #: The titles of the series, in the order of the project (:func:`series_members`).
+        self.members = self._members()
+        self._crossing = self._crossing_links()
+        self._lost = self._lost_links()
+
+    def role(self, page: Menu, button: Button) -> Role | None:
+        """``Role.PREVIOUS`` or ``Role.NEXT`` if ``button`` of the chapter page ``page`` is a link
+        of the chapter menus; ``None`` for every other button.
+        """
+        role = self._direction(page, button)
+        if role is None:
+            return None
+        key = (page.id, button.id)
+        if crosses(self.project, page, button):
+            return role if key in self._crossing else None
+        assert page.chapter_pages is not None
+        if (
+            page.chapter_pages.title_id in self.members
+            and self.project.get_menu(button.actions[0].menu_id) is None
+        ):
+            return role if key in self._lost else None
+        return role
+
+    def neighbors(self, title_id: str) -> tuple[Menu | None, Menu | None]:
+        """:func:`series_neighbors` of the title ``title_id``."""
+        members = {*self.members, title_id}
+        order = [title.id for title in self.project.titles if title.id in members]
+        index = order.index(title_id)
+        before = self.sets[order[index - 1]][-1] if index > 0 else None
+        after = self.sets[order[index + 1]][0] if index + 1 < len(order) else None
+        return before, after
+
+    def is_standalone(self, title_id: str) -> bool:
+        """Whether the pages of the title are the disc's menu, so that the pages that an update
+        adds get no button that goes back: none of its pages has one, or it is part of the series
+        and one of its pages has none (a button that the user added on a page, which leads to
+        another menu, counts as one that goes back).
+        """
+        pages = self.sets.get(title_id, [])
+        if not has_back(self.project, pages):
+            return True
+        return title_id in self.members and any(
+            not has_back(self.project, [page]) for page in pages
+        )
+
+    def _direction(self, page: Menu, button: Button) -> Role | None:
+        """``Role.PREVIOUS`` or ``Role.NEXT`` if ``button`` goes to a page before or after, by
+        what it does or, for another title and a deleted page, by where it is.
+        """
+        found = button_role(self.project, page, button)
+        return found[0] if found is not None and found[0] in _LINKS else None
+
+    def _candidates(self, title_id: str, role: Role) -> list[_Candidate]:
+        """The buttons at the end of the pages of ``title_id`` that may be its link of ``role``:
+        the best first.
+        """
+        page = self.all_sets[title_id][0 if role is Role.PREVIOUS else -1]
+        found: list[_Candidate] = []
+        for button in page.buttons():
+            if not crosses(self.project, page, button) or self._direction(page, button) is not role:
+                continue
+            target = self.project.get_menu(button.actions[0].menu_id)
+            assert target is not None and target.chapter_pages is not None
+            other = target.chapter_pages.title_id
+            end = self.all_sets[other][-1 if role is Role.PREVIOUS else 0]
+            rank = _rank(page, button, role)
+            if target.id == end.id and rank is not None:
+                found.append(_Candidate(rank, button.id, other, button.label in link_words(role)))
+        return sorted(found, key=lambda candidate: candidate.rank)
+
+    def _answered(self, title_id: str, role: Role, candidate: _Candidate) -> bool:
+        """Whether the title that ``candidate`` leads to has a link back, one of the two at least
+        with the words of the generator: two buttons of the user's that answer each other are not
+        a series.
+        """
+        back = Role.NEXT if role is Role.PREVIOUS else Role.PREVIOUS
+        return any(
+            link.other == title_id and (link.worded or candidate.worded)
+            for link in self._ends[candidate.other, back]
+        )
+
+    def _members(self) -> list[str]:
+        start = {t for t, pages in self.sets.items() if not has_back(self.project, pages)}
+        main = self.project.main_menu()
+        if main is not None and main.chapter_pages is not None:
+            start.add(main.chapter_pages.title_id)
+        joined: dict[str, set[str]] = {title_id: set() for title_id in self.sets}
+        for (title_id, role), candidates in self._ends.items():
+            for candidate in candidates:
+                if (
+                    title_id in joined
+                    and candidate.other in joined
+                    and self._answered(title_id, role, candidate)
+                ):
+                    joined[title_id].add(candidate.other)
+                    joined[candidate.other].add(title_id)
+        found: set[str] = set()
+        todo = [title_id for title_id in start if title_id in self.sets]
+        while todo:
+            title_id = todo.pop()
+            if title_id not in found:
+                found.add(title_id)
+                todo.extend(joined[title_id])
+        return [title_id for title_id in self.sets if title_id in found]
+
+    def _crossing_links(self) -> set[tuple[str, str]]:
+        """The links that cross to another title, by (page, button)."""
+        place = {title_id: index for index, title_id in enumerate(self.members)}
+        # The titles that each one leads on to, where the two answer each other.
+        onward: dict[str, set[str]] = {}
+        for (title_id, role), candidates in self._ends.items():
+            for candidate in candidates:
+                if self._answered(title_id, role, candidate):
+                    first, second = _in_reading_order(title_id, candidate.other, role)
+                    onward.setdefault(first, set()).add(second)
+        found: set[tuple[str, str]] = set()
+        for title_id in [*self.members, *self._left]:
+            for role in _LINKS:
+                for candidate in self._ends[title_id, role]:
+                    if title_id in place and candidate.other in place:
+                        first, second = _in_reading_order(title_id, candidate.other, role)
+                        if place[second] != place[first] + 1:
+                            # Not the neighbor: a title that was put elsewhere since, but not a
+                            # button that leads back round, which is a loop of the user's.
+                            if not self._answered(title_id, role, candidate):
+                                continue
+                            if place[first] > place[second] and _reaches(onward, second, first):
+                                continue
+                    elif not (
+                        {title_id, candidate.other} & self._left
+                        and self._answered(title_id, role, candidate)
+                    ):
+                        continue  # pages that a removed title left: only their links both ways
+                    page = self.all_sets[title_id][0 if role is Role.PREVIOUS else -1]
+                    found.add((page.id, candidate.button_id))
+                    break
+        return found
+
+    def _lost_links(self) -> set[tuple[str, str]]:
+        """In the series, the links to a page that was deleted, by (page, button)."""
+        found: set[tuple[str, str]] = set()
+        for title_id in self.members:
+            for page in self.sets[title_id]:
+                leading: set[Role] = set()
+                lost: dict[Role, tuple[int, str]] = {}
+                for button in page.buttons():
+                    role = self._direction(page, button)
+                    if role is None:
+                        continue
+                    rank = _rank(page, button, role)
+                    if crosses(self.project, page, button):
+                        if (page.id, button.id) in self._crossing:
+                            leading.add(role)
+                    elif self.project.get_menu(button.actions[0].menu_id) is not None:
+                        if rank is not None:  # not a button of the user's to another page
+                            leading.add(role)
+                    elif rank is not None and (role not in lost or rank < lost[role][0]):
+                        lost[role] = (rank, button.id)
+                found |= {
+                    (page.id, button_id) for r, (_, button_id) in lost.items() if r not in leading
+                }
+        return found
+
+
+def _rank(page: Menu, button: Button, role: Role) -> int | None:
+    """How much ``button`` of ``page`` looks like the link of ``role`` that the generator makes:
+    0 where it puts it and with its words, 1 where it puts it, 2 with its words; ``None``: neither.
+    """
+    rect, made = button.rect, link_rect(role, page.resolution)
+    placed = all(
+        abs(here - there) <= _NEAR
+        for here, there in (
+            (rect.x, made.x),
+            (rect.y, made.y),
+            (rect.width, made.width),
+            (rect.height, made.height),
+        )
+    )
+    if button.label in link_words(role):
+        return 0 if placed else 2
+    return 1 if placed else None
+
+
+def _in_reading_order(title_id: str, other: str, role: Role) -> tuple[str, str]:
+    """The two titles that a link joins, the one that is read first given first: ``role`` is that
+    of the button of ``title_id`` that leads to ``other``.
+    """
+    return (title_id, other) if role is Role.NEXT else (other, title_id)
+
+
+def _reaches(onward: Mapping[str, set[str]], start: str, goal: str) -> bool:
+    """Whether the links of ``onward`` lead from ``start`` to ``goal``."""
+    seen: set[str] = set()
+    todo = [start]
+    while todo:
+        title_id = todo.pop()
+        if title_id == goal:
+            return True
+        if title_id not in seen:
+            seen.add(title_id)
+            todo.extend(onward.get(title_id, ()))
+    return False
+
+
 def link_role(project: Project, page: Menu, button: Button) -> Role | None:
     """``Role.PREVIOUS`` or ``Role.NEXT`` if ``button`` of the chapter page ``page`` is a link of
-    the chapter menus: to another page of the same title (or to a page that was deleted), or, in a
-    series, from the first page of a title to the last page of another one and from its last page
-    to the first page of another one. ``None`` for every other button: a jump to another title's
-    pages from elsewhere is a button of the user's, which nothing moves.
+    the chapter menus, ``None`` for every other button (:meth:`SeriesLinks.role`, which a caller
+    that asks about many buttons uses directly).
     """
-    found = button_role(project, page, button)
-    if found is None or found[0] not in _LINKS:
-        return None
-    role = found[0]
-    if not crosses(project, page, button):
-        return role
-    target = project.get_menu(button.actions[0].menu_id)
-    assert page.chapter_pages is not None and target is not None
-    assert target.chapter_pages is not None
-    own = reading_order(pages_of(project, page.chapter_pages.title_id))
-    other = reading_order(pages_of(project, target.chapter_pages.title_id))
-    if not own:
-        return None
-    if role is Role.PREVIOUS:
-        return role if page.id == own[0].id and target.id == other[-1].id else None
-    return role if page.id == own[-1].id and target.id == other[0].id else None
+    return SeriesLinks(project).role(page, button)
 
 
 def series_members(project: Project) -> list[str]:
     """The titles (ids, in the order of the project) whose chapter pages make the series: those
     whose pages have no button that goes back, the one whose page is the main menu, and those
-    that a link of one of these leads to or from.
+    linked both ways to one of these.
     """
-    sets = page_sets(project)
-    start = {title_id for title_id, pages in sets.items() if not has_back(project, pages)}
-    main = project.main_menu()
-    if main is not None and main.chapter_pages is not None:
-        start.add(main.chapter_pages.title_id)
-    joined: dict[str, set[str]] = {title_id: set() for title_id in sets}
-    for title_id, pages in sets.items():
-        for page in (pages[0], pages[-1]):
-            for button in page.buttons():
-                if link_role(project, page, button) is None or not crosses(project, page, button):
-                    continue
-                target = project.get_menu(button.actions[0].menu_id)
-                assert target is not None and target.chapter_pages is not None
-                other = target.chapter_pages.title_id
-                if other in joined:
-                    joined[title_id].add(other)
-                    joined[other].add(title_id)
-    found: set[str] = set()
-    todo = [title_id for title_id in start if title_id in sets]
-    while todo:
-        title_id = todo.pop()
-        if title_id not in found:
-            found.add(title_id)
-            todo.extend(joined[title_id])
-    return [title_id for title_id in sets if title_id in found]
-
-
-def is_standalone(project: Project, title_id: str) -> bool:
-    """Whether the pages of the title are the disc's menu, so that the pages that an update adds
-    get no button that goes back: none of its pages has one, or it is part of the series and one
-    of its pages has none (a button that the user added on a page, which leads to another menu,
-    counts as one that goes back).
-    """
-    pages = pages_of(project, title_id)
-    if not has_back(project, pages):
-        return True
-    return title_id in series_members(project) and any(
-        not has_back(project, [page]) for page in pages
-    )
+    return SeriesLinks(project).members
 
 
 def series_neighbors(project: Project, title_id: str) -> tuple[Menu | None, Menu | None]:
@@ -185,13 +395,7 @@ def series_neighbors(project: Project, title_id: str) -> tuple[Menu | None, Menu
     to in the series: the last page of the title of the series before it and the first page of the
     one after it, in the order of the titles (``None`` where there is none).
     """
-    sets = page_sets(project)
-    members = {*series_members(project), title_id}
-    order = [title.id for title in project.titles if title.id in members]
-    index = order.index(title_id)
-    before = sets[order[index - 1]][-1] if index > 0 else None
-    after = sets[order[index + 1]][0] if index + 1 < len(order) else None
-    return before, after
+    return SeriesLinks(project).neighbors(title_id)
 
 
 def is_blank_menu(menu: Menu) -> bool:
@@ -249,7 +453,8 @@ def plan_generation(
     reason = refusal(project, title_id, standalone=True)
     if reason is not None:
         raise ChapterMenuError(reason)
-    before, after = series_neighbors(project, title_id)
+    series = SeriesLinks(project)
+    before, after = series.neighbors(title_id)
     pages = chapter_pages(
         project,
         title_id,
@@ -259,8 +464,8 @@ def plan_generation(
         after=after.id if after is not None else None,
     )
 
-    sets = page_sets(project)
-    members = {*series_members(project), title_id}
+    sets = series.sets
+    members = {*series.members, title_id}
     order = [title.id for title in project.titles if title.id in members]
     ends = {key: (sets[key][0].id, sets[key][-1].id) for key in order if key != title_id}
     ends[title_id] = (pages[0].id, pages[-1].id)
@@ -270,8 +475,8 @@ def plan_generation(
             continue
         earlier = ends[order[index - 1]][1] if index > 0 else None
         later = ends[order[index + 1]][0] if index + 1 < len(order) else None
-        _join(project, sets[key], Role.PREVIOUS, earlier, changed)
-        _join(project, sets[key], Role.NEXT, later, changed)
+        _join(series, sets[key], Role.PREVIOUS, earlier, changed)
+        _join(series, sets[key], Role.NEXT, later, changed)
 
     main = project.main_menu()
     replaced = main if main is not None and main.chapter_pages is None else None
@@ -309,7 +514,7 @@ def apply_generation(project: Project, plan: ChapterMenuGeneration) -> None:
 
 
 def _join(
-    project: Project,
+    series: SeriesLinks,
     pages: list[Menu],
     role: Role,
     target: str | None,
@@ -319,9 +524,10 @@ def _join(
     to ``target``: a button is added where there is none, and the one there is taken away where
     there is no page to go to (``None``).
     """
+    project = series.project
     original = pages[0] if role is Role.PREVIOUS else pages[-1]
     page = changed.get(original.id) or copy.deepcopy(original)
-    links = {b.id for b in original.buttons() if link_role(project, original, b) is role}
+    links = {b.id for b in original.buttons() if series.role(original, b) is role}
     if target is None:
         page.elements = [element for element in page.elements if element.id not in links]
     elif links:
@@ -329,7 +535,7 @@ def _join(
             if button.id in links:
                 button.actions[0].menu_id = target
     else:
-        button = _new_link(project, pages, page, role, target)
+        button = _new_link(series, pages, page, role, target)
         if role is Role.PREVIOUS:  # before "Retour" and "Suivant", where the generator puts it
             index = next(
                 (
@@ -347,7 +553,9 @@ def _join(
     changed[original.id] = page
 
 
-def _new_link(project: Project, pages: list[Menu], page: Menu, role: Role, target: str) -> Button:
+def _new_link(
+    series: SeriesLinks, pages: list[Menu], page: Menu, role: Role, target: str
+) -> Button:
     """The button of ``role`` that the page ``page`` of a title gets: where the generator puts it,
     with the look of the link of that kind that the pages of the title have (and its text), else
     of their other link, else of the buttons of the page.
@@ -360,7 +568,7 @@ def _new_link(project: Project, pages: list[Menu], page: Menu, role: Role, targe
         (other, button, found)
         for other in pages
         for button in other.buttons()
-        if (found := link_role(project, other, button)) is not None
+        if (found := series.role(other, button)) is not None
     ]
     same = next((link for link in links if link[2] is role), None)
     donor = same or next(iter(links), None)
@@ -423,11 +631,12 @@ def plan_series_removal(project: Project, removed: Collection[str]) -> SeriesRem
     button of the user's is on one (it stays in the series then); the links of the pages around
     them join the titles before and after; if the main menu goes, the first page that is left takes
     its place; the titles and the start of the disc that showed a page that goes show the main menu,
-    and when no menu at all is left, the start of the disc plays the first title that stays.
+    and when no menu at all is left, the start of the disc plays the first title that stays. A
+    button of the user's that showed a page that goes is left as it is, without a destination.
     """
     removed = set(removed)
-    sets = page_sets(project)
-    members = series_members(project)
+    series = SeriesLinks(project)
+    sets, members = series.sets, series.members
     leaving: set[str] = set()
     kept: list[str] = []
     for title_id in members:
@@ -435,7 +644,7 @@ def plan_series_removal(project: Project, removed: Collection[str]) -> SeriesRem
             continue
         for page in sets[title_id]:
             only = all(
-                _leads_to(button, removed) or link_role(project, page, button) is not None
+                _leads_to(button, removed) or series.role(page, button) is not None
                 for button in page.buttons()
             )
             if only:
@@ -446,10 +655,10 @@ def plan_series_removal(project: Project, removed: Collection[str]) -> SeriesRem
         return SeriesRemoval(kept=tuple(kept))
 
     changed: dict[str, Menu] = {}
-    for pages in sets.values():
+    for pages in series.all_sets.values():
         for page in pages:
             if page.id not in leaving:
-                _route_around(project, page, leaving, changed)
+                _route_around(series, page, leaving, changed)
 
     main = project.main_menu()
     top = None
@@ -503,17 +712,17 @@ def _leads_to(button: Button, removed: set[str]) -> bool:
 
 
 def _route_around(
-    project: Project, page: Menu, leaving: set[str], changed: dict[str, Menu]
+    series: SeriesLinks, page: Menu, leaving: set[str], changed: dict[str, Menu]
 ) -> None:
     """The links of ``page`` that lead to a page that goes lead to the next one that stays, or are
     taken away where there is none (the end of the series).
     """
     copied: Menu | None = None
     for button in page.buttons():
-        role = link_role(project, page, button)
+        role = series.role(page, button)
         if role is None or button.actions[0].menu_id not in leaving:
             continue
-        target = _beyond(project, button.actions[0].menu_id, role, leaving)
+        target = _beyond(series, button.actions[0].menu_id, role, leaving)
         copied = copied or copy.deepcopy(page)
         if target is None or target == page.id:
             copied.elements = [e for e in copied.elements if e.id != button.id]
@@ -525,10 +734,11 @@ def _route_around(
         changed[page.id] = copied
 
 
-def _beyond(project: Project, start: str | None, role: Role, leaving: set[str]) -> str | None:
+def _beyond(series: SeriesLinks, start: str | None, role: Role, leaving: set[str]) -> str | None:
     """The page reached from ``start`` with the links of ``role`` through the pages that go;
     ``None`` if there is none.
     """
+    project = series.project
     seen: set[str] = set()
     current = start
     while current is not None and current in leaving and current not in seen:
@@ -539,7 +749,7 @@ def _beyond(project: Project, start: str | None, role: Role, leaving: set[str]) 
             (
                 button.actions[0].menu_id
                 for button in page.buttons()
-                if link_role(project, page, button) is role
+                if series.role(page, button) is role
             ),
             None,
         )

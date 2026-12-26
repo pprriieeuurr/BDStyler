@@ -117,6 +117,22 @@ def jump(menu: Menu | None = None) -> Action:
     return Action(kind=ActionKind.JUMP_MENU, menu_id=menu.id if menu is not None else None)
 
 
+def shortcut(label: str, target: Menu, x: int, y: int = 60) -> Button:
+    """A button that the user added, which shows ``target``: at the top of the page unless ``y``
+    is that of the generator's row of navigation (830, with 160 and 1460 for its two arrows).
+    """
+    return Button(label=label, rect=Rect(x, y, 300, 90), actions=[jump(target)])
+
+
+def shown(project: Project, page: Menu) -> list[tuple[str, str]]:
+    """What the buttons of ``page`` that show a menu are called, and where they lead."""
+    return [
+        (button.label, where(project, button.actions[0].menu_id))
+        for button in page.buttons()
+        if button.actions[0].kind is ActionKind.JUMP_MENU
+    ]
+
+
 class TestASingleTitle:
     def test_a_few_chapters_make_one_page_with_no_navigation(self) -> None:
         project, [title] = disc(4)
@@ -237,6 +253,132 @@ class TestSeveralTitles:
         assert links(project, b) == [(None, None)]
         assert where(project, project.top_menu_id) == "B1"
 
+    def test_a_button_to_pages_with_retour_does_not_take_them_into_the_series(self) -> None:
+        project, [a, b, c] = disc(4, 4, 4)
+        generate(project, a)
+        generate(project, b, options=ChapterMenuOptions())
+        first = pages(project, a)[0]
+        # where the generator puts "Suivant", which the button does not make it a link
+        first.elements.append(shortcut("Bonus", pages(project, b)[0], 1460, 830))
+        assert series_members(project) == [a.id]
+        generate(project, c)
+        assert series_members(project) == [a.id, c.id]
+        assert links(project, a) == [(None, "C1")]
+        assert links(project, b) == [(None, None)]
+        assert ("Bonus", "B1") in shown(project, first)
+        assert errors(project) == []
+
+    def test_pages_with_retour_that_are_the_main_menu_are_in_the_series(self) -> None:
+        project, [a, b] = disc(4, 4)
+        generate(project, a, options=ChapterMenuOptions())
+        project.top_menu_id = pages(project, a)[0].id
+        generate(project, b)
+        assert series_members(project) == [a.id, b.id]
+        assert links(project, a) == [(None, "B1")]
+        assert where(project, project.top_menu_id) == "A1"
+
+
+class TestButtonsOfTheUser:
+    """A button that the user added on a page of the series, which leads to another title, is not a
+    link of the series, even at the end of the pages: nothing moves it or takes it away.
+    """
+
+    def series(self) -> tuple[Project, list[Title]]:
+        """Three films of one page each, and on their pages buttons of the user's to other films:
+        "Film C" on the right of A and "Film B" on its left, "Film A" on the left of C.
+        """
+        project, [a, b, c, d] = disc(4, 4, 4, 4)
+        generate(project, a, b, c)
+        first, last = pages(project, a)[0], pages(project, c)[0]
+        first.elements += [
+            shortcut("Film C", last, 1460),
+            shortcut("Film B", pages(project, b)[0], 160),
+        ]
+        last.elements.append(shortcut("Film A", first, 160))
+        return project, [a, b, c, d]
+
+    def test_they_are_not_links(self) -> None:
+        project, [a, b, c, _] = self.series()
+        assert links(project, a) == [(None, "B1")]
+        assert links(project, b) == [("A1", "C1")]
+        assert links(project, c) == [("B1", None)]
+
+    def test_the_update_of_up_to_date_pages_has_nothing_to_do(self) -> None:
+        project, [a, b, c, _] = self.series()
+        for title in (a, b, c):
+            assert updated(project, title).is_empty
+
+    def test_the_pages_of_another_title_leave_them_as_they_are(self) -> None:
+        project, [a, _, c, d] = self.series()
+        generate(project, d)
+        assert shown(project, pages(project, a)[0]) == [
+            ("Suivant", "B1"),
+            ("Film C", "C1"),
+            ("Film B", "B1"),
+        ]
+        assert ("Film A", "A1") in shown(project, pages(project, c)[0])
+        assert links(project, c) == [("B1", "D1")]
+        assert errors(project) == []
+
+    def test_removing_a_title_does_not_aim_them_elsewhere(self) -> None:
+        project, [a, b, c, _] = self.series()
+        first = pages(project, a)[0]
+        gone = pages(project, b)[0]
+        removal = plan_series_removal(project, {b.id})
+        apply_series_removal(project, removal)
+        project.remove_title(b.id)
+        assert removal.pages == (gone.id,)
+        assert links(project, a) == [(None, "C1")]
+        assert links(project, c) == [("A1", None)]
+        # "Film B" has no destination now: the check of the project says so
+        assert [x.actions for x in first.buttons() if x.label == "Film B"] == [[jump(gone)]]
+        assert ("Film C", "C1") in shown(project, first)
+        assert ("Film A", "A1") in shown(project, pages(project, c)[0])
+        assert "action.target_missing" in errors(project)
+
+    def test_one_on_an_end_page_stays_on_its_page_as_pages_come(self) -> None:
+        project, [a, b, c] = disc(9, 4, 4)
+        generate(project, a, b, c)
+        second = pages(project, a)[1]
+        second.elements.append(shortcut("Vers C", pages(project, c)[0], 1460))
+        a.chapters = movie("A", 14).chapters
+        updated(project, a)
+        assert links(project, a) == [(None, "A2"), ("A1", "A3"), ("A2", "B1")]
+        assert ("Vers C", "C1") in shown(project, pages(project, a)[1])
+        assert [label for label, _ in shown(project, pages(project, a)[2])] == [
+            "Précédent",
+            "Suivant",
+        ]
+        assert errors(project) == []
+
+    def test_a_loop_from_the_last_title_to_the_first_is_the_users(self) -> None:
+        project, [a, b, c, d] = disc(4, 4, 4, 4)
+        generate(project, a, b, c)
+        first, last = pages(project, a)[0], pages(project, c)[0]
+        # with the words and at the places of the generator, both ways
+        last.elements.append(shortcut("Suivant", first, 1460, 830))
+        first.elements.append(shortcut("Précédent", last, 160, 830))
+        assert links(project, a) == [(None, "B1")]
+        assert links(project, c) == [("B1", None)]
+        assert updated(project, a).is_empty and updated(project, c).is_empty
+        generate(project, d)
+        assert ("Précédent", "C1") in shown(project, first)
+        assert ("Suivant", "A1") in shown(project, last)
+        assert links(project, c) == [("B1", "D1")]
+
+    def test_one_whose_menu_was_deleted_is_left_for_the_check_to_report(self) -> None:
+        project, [a, b] = disc(4, 4)
+        generate(project, a, b)
+        bonus = Menu(name="Bonus")
+        project.add_menu(bonus)
+        last = pages(project, b)[0]
+        own = shortcut("Bonus", bonus, 1460)  # at the right, where a lost "Suivant" would be
+        last.elements.append(own)
+        project.remove_menu(bonus.id)
+        assert updated(project, b).is_empty
+        assert own.actions == [jump(bonus)]
+        assert "action.target_missing" in errors(project)
+
 
 class TestUpdate:
     def series(self) -> tuple[Project, list[Title]]:
@@ -331,6 +473,61 @@ class TestUpdate:
         updated(project, c)
         assert own.actions == [jump(pages(project, a)[0])]
         assert links(project, b) == [("A2", "C1")]
+
+    def test_a_button_of_the_user_within_a_title_does_not_stop_the_repair(self) -> None:
+        project, [a, b] = disc(14, 3)
+        generate(project, a, b)
+        first, second, third = pages(project, a)
+        own = shortcut("Fin", third, 1460)  # the last page of the same title: a link of its kind
+        first.elements.append(own)
+        project.remove_menu(second.id)  # "Suivant" of the first page leads nowhere
+        updated(project, a)
+        assert "action.target_missing" not in errors(project)
+        [arrow] = [button for button in first.buttons() if button.label == "Suivant"]
+        assert arrow.actions == [jump(pages(project, a)[1])]
+
+    def test_pages_with_retour_keep_the_buttons_to_other_titles_as_the_users(self) -> None:
+        project, [a, b] = disc(4, 4)
+        generate(project, a, b, options=ChapterMenuOptions())
+        first, second = pages(project, a)[0], pages(project, b)[0]
+        # at the places of the generator, as a project of 2.2.0 to 2.4.0 may have them
+        first.elements.append(shortcut("Film B", second, 1460, 830))
+        second.elements.append(shortcut("Film A", first, 1460, 830))
+        assert updated(project, a).is_empty and updated(project, b).is_empty
+        assert links(project, a) == [(None, None)]
+        a.chapters = movie("A", 9).chapters
+        updated(project, a)
+        assert links(project, a) == [(None, "A2"), ("A1", None)]
+        assert ("Film B", "B1") in shown(project, pages(project, a)[0])
+        assert ("Film A", "A1") in shown(project, second)
+        assert errors(project) == []
+
+    def test_a_button_on_the_left_of_pages_with_retour_brings_no_links(self) -> None:
+        project, [a, b] = disc(4, 4)
+        generate(project, a, b, options=ChapterMenuOptions())
+        second = pages(project, b)[0]
+        second.elements.append(shortcut("Film A", pages(project, a)[0], 160, 830))
+        a.chapters = movie("A", 9).chapters
+        updated(project, a)
+        assert links(project, a) == [(None, "A2"), ("A1", None)]
+        assert ("Film A", "A1") in shown(project, second)
+
+    def test_titles_put_in_another_order_keep_their_links(self) -> None:
+        project, [a, b, c, d] = disc(9, 4, 4, 4)
+        generate(project, a, b, c)
+        project.titles = [c, b, a, d]
+        a.chapters = movie("A", 14).chapters
+        updated(project, a)
+        assert links(project, a) == [(None, "A2"), ("A1", "A3"), ("A2", "B1")]
+        assert links(project, b) == [("A3", "C1")]
+        assert errors(project) == []
+        # the pages made next follow the new order
+        generate(project, d)
+        assert links(project, c) == [(None, "B1")]
+        assert links(project, b) == [("C1", "A1")]
+        assert links(project, a) == [("B1", "A2"), ("A1", "A3"), ("A2", "D1")]
+        assert links(project, d) == [("A3", None)]
+        assert errors(project) == []
 
 
 class TestRemoval:

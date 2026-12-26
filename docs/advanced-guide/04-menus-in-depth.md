@@ -392,8 +392,9 @@ and says why ([Commands](../reference/commands.md)).
 does what a generated button does, that is when its only action plays a chapter of the title, plays the title, or
 goes to a menu. A button that you make yourself with one of these actions on such a page counts as generated, and one
 with another action (or with two) is yours. A copy of a page (**Duplicate menu**) does not carry the mark: an update
-leaves it alone. A button that goes to a page of **another** title counts as **Previous** when it is in the left third
-of the page, as **Next** in the right third, and as the button that goes back in the middle.
+leaves it alone. A button that goes to a page of **another** title is yours, unless it is a link of
+[a series](#chapter-pages-as-the-discs-menu); in the middle of the page it counts as a button that goes back, as any
+button to a menu does.
 
 **When the chapters change**, the same command reads **Update the chapter menu** and the check
 `menu.chapters_stale` says that the pages are out of date ([the checks](../reference/checks.md#menus-and-buttons);
@@ -409,7 +410,8 @@ generator would lay them out now, kept to the generated buttons:
 * **the links across titles** of [a series](#chapter-pages-as-the-discs-menu) stay: the **Next** of the last page
   moves, with its label and its look, to the page that is last once the update is done, and the links of the other
   titles that led into these pages follow; no **Back** is added to pages that have none (the update of the phone does
-  the same);
+  the same). Only the links of the series move: a button of yours that leads to another title stays as it is, where
+  it is, and on pages with **Back** all of them do;
 * **what stays as it is**: the decorations, the texts and the heading, the background, the music, the guides, the
   name of every page, the buttons you made, the button that goes back (its target is the choice of whoever generated
   the pages, so an update never rewrites it) and the look of every button that stays;
@@ -435,7 +437,9 @@ Some things the update does not do, or does in a particular way:
   led to is gone: at the left of the page it is the link to the page before, at the right the link to the page
   after, and a button in the middle is the button that goes back (its target is not the update's to change). A button
   of yours with such a target, at the left or the right of a page, is therefore taken for a link as well (and taken
-  away on the first or the last page, where there is no page to go to).
+  away on the first or the last page, where there is no page to go to). On pages that are the disc's menu it is taken
+  for a link only where BDStyler puts **Previous** or **Next**, or with those words, and if no other link of the kind
+  leads anywhere.
   The links of the pages that stay are aimed at their neighbors as they are now, the chapters of the page that went
   fall to the pages that follow and to the page that is made at the end, and the page that comes is named with the
   next number that no menu of the project has in its name yet, so that the pages stay told apart (an update never
@@ -468,14 +472,21 @@ then needs none: the pages take the look of a new menu). With that choice:
 * all of it is one step of **Ctrl+Z**.
 
 Nothing more is written in the project: the series is read from the buttons. A title is part of it when none of its
-pages has a button that goes back, when one of its pages is the main menu, or when a link leads from its pages to such
-a title, or back from one. The update of a chapter menu keeps these links (above).
+pages has a button that goes back, when one of its pages is the main menu, or when it is linked both ways to such a
+title: a button on your own pages that leads there does not make them part of it. The link from a title to the next is
+one button at each end of its pages: the one where BDStyler puts **Previous** or **Next**, or with those words, that
+leads to the title before or after in the series (or, if the order of the titles was changed since, to a title whose
+own link leads back). Every other button that leads to another title is yours: nothing moves it or takes it away, and a
+link that you both move and rename counts as yours from then on. The update of a chapter menu keeps the links of the
+series (above).
 
 **Removing titles.** Deleting a title of the series deletes its pages with it, joins the pages around them, and keeps
 the main menu and the start of the disc on a menu that is left; **Remove the empty slots**, and `bdstyler-cli new`, do
 the same. A page that holds a button of yours that does not play the removed title stays, and stays in the series. The
-pages of a title that have a **Back** button stay, as before. On the phone, removing a title does not join the pages
-around it.
+pages of a title that have a **Back** button stay, as before. A button of yours that showed a page that is deleted with
+a title has no destination then (the check `action.target_missing` says it); **Remove the empty slots** takes such a
+button away with the page, as one that plays a slot. On the phone, removing a title does not join the pages around
+it.
 
 ## Music
 

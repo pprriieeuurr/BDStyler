@@ -33,8 +33,10 @@ that the generator made:
   title that cross to the pages of another title stay. The one of the last page moves with it: the
   button itself, with its label and its look, goes to the page that is last once the update is done,
   and the page that was last gets a link to the next page of the title. The links of the other
-  titles that led into these pages lead into them as they are then. Pages that have no button that
-  goes back get none.
+  titles that led into these pages lead into them as they are then. Which buttons those links are
+  is what :class:`~bdstyler.core.chapter_series.SeriesLinks` says: every other button that leads
+  to another title is the user's, and stays as it is, as all of them do on pages with "Retour"
+  buttons. Pages that have no button that goes back get none.
 
 The label of a button is cut with the ``measure`` that the caller gives, as the generator does.
 """
@@ -59,14 +61,7 @@ from bdstyler.core.chapter_menus import (
     refusal,
     room,
 )
-from bdstyler.core.chapter_series import (
-    crosses,
-    is_standalone,
-    link_role,
-    page_sets,
-    series_members,
-    series_neighbors,
-)
+from bdstyler.core.chapter_series import SeriesLinks, crosses
 from bdstyler.core.disc_start import start_after_menu_removal
 from bdstyler.core.menu_scaling import scaled_menu
 from bdstyler.core.page_edit import FieldChange, PageEdit, apply_edit, edit_of, settle_arrows
@@ -163,13 +158,18 @@ class _Planner:
         self.pages = reading_order(pages_of(project, title.id))
         marker = self.pages[0].chapter_pages
         assert marker is not None
+        #: Which buttons are the links of the chapter menus, on these pages and on the others.
+        self.series = SeriesLinks(project)
         self.role: dict[tuple[str, str], tuple[Role, int | None]] = {}
         for page in self.pages:
             for button in page.buttons():
                 found = button_role(project, page, button)
                 if found is None:
                     continue
-                if crosses(project, page, button) and link_role(project, page, button) is None:
+                if (
+                    found[0] in (Role.PREVIOUS, Role.NEXT)
+                    and self.series.role(page, button) is None
+                ):
                     found = (Role.BACK, None)  # a button of the user's, which no link moves
                 self.role[page.id, button.id] = found
         #: The pages of other titles that the first and the last page lead to, in a series.
@@ -197,7 +197,7 @@ class _Planner:
             columns=marker.columns,
             rows=marker.rows,
             thumbnails=self.shows,
-            standalone=is_standalone(project, title.id),
+            standalone=self.series.is_standalone(title.id),
         )
         self.look = look_of(scaled_menu(self.pages[-1], MenuResolution.HD_1080))
         self.drafts: dict[MenuResolution, list[Draft]] = {}
@@ -212,8 +212,8 @@ class _Planner:
         first, last = self.pages[0], self.pages[-1]
         before = self._leading_from(first, Role.PREVIOUS) or self._leading_to(first, Role.NEXT)
         after = self._leading_from(last, Role.NEXT) or self._leading_to(last, Role.PREVIOUS)
-        if (before is None or after is None) and self.title.id in series_members(self.project):
-            earlier, later = series_neighbors(self.project, self.title.id)
+        if (before is None or after is None) and self.title.id in self.series.members:
+            earlier, later = self.series.neighbors(self.title.id)
             if before is None and earlier is not None and self._dangles(earlier, Role.NEXT):
                 before = earlier.id
             if after is None and later is not None and self._dangles(later, Role.PREVIOUS):
@@ -226,22 +226,21 @@ class _Planner:
             (
                 button.actions[0].menu_id
                 for button in page.buttons()
-                if crosses(self.project, page, button)
-                and link_role(self.project, page, button) is role
+                if crosses(self.project, page, button) and self.series.role(page, button) is role
             ),
             None,
         )
 
     def _leading_to(self, page: Menu, role: Role) -> str | None:
         """The end of the pages of another title whose link of ``role`` leads to ``page``."""
-        for pages in page_sets(self.project).values():
+        for pages in self.series.all_sets.values():
             end = pages[-1] if role is Role.NEXT else pages[0]
             for button in end.buttons():
                 if (
                     button.actions
                     and button.actions[0].menu_id == page.id
                     and crosses(self.project, end, button)
-                    and link_role(self.project, end, button) is role
+                    and self.series.role(end, button) is role
                 ):
                     return end.id
         return None
@@ -249,7 +248,7 @@ class _Planner:
     def _dangles(self, page: Menu, role: Role) -> bool:
         """Whether the link of ``role`` of ``page`` leads to a page that was deleted."""
         return any(
-            link_role(self.project, page, button) is role
+            self.series.role(page, button) is role
             and self.project.get_menu(button.actions[0].menu_id) is None
             for button in page.buttons()
         )
@@ -261,7 +260,7 @@ class _Planner:
         """
         going = {page.id for page in self.pages[len(ids) :]}
         edits = []
-        for title_id, pages in page_sets(self.project).items():
+        for title_id, pages in self.series.all_sets.items():
             if title_id == self.title.id:
                 continue
             changed: dict[str, Menu] = {}
@@ -270,8 +269,7 @@ class _Planner:
                 (pages[0], Role.PREVIOUS, self.pages[-1].id, ids[-1], self.after),
             ):
                 for button in end.buttons():
-                    found = button_role(self.project, end, button)
-                    if found is None or found[0] is not role:
+                    if self.series.role(end, button) is not role:
                         continue
                     target = button.actions[0].menu_id
                     lost = neighbor == end.id and self.project.get_menu(target) is None

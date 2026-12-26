@@ -19,7 +19,10 @@ The pages of several titles can be joined into one series, the disc's menu
 (:mod:`bdstyler.core.chapter_series`): "Précédent" and "Suivant" then also cross to the pages of
 another title. Nothing records it either: a jump to a page of another title counts as a link to
 the page before or after by its place, at the left or the right of the page, and as the button
-that goes back in the middle.
+that goes back in the middle. Which of these buttons are the links of the series, and so may be
+moved or taken away by an update, is narrower
+(:class:`~bdstyler.core.chapter_series.SeriesLinks`): the other buttons that lead to another
+title are the user's.
 
 A page of the set that the user deleted by hand (the ordinary command that deletes a menu) leaves
 the buttons that led to it aimed at a menu that is not there. Such a button is the link to the page
@@ -64,6 +67,7 @@ __all__ = [
     "pages_of",
     "reading_order",
     "staleness",
+    "written_as",
 ]
 
 #: The widest and the tallest grid of chapter buttons that a page holds.
@@ -249,33 +253,41 @@ def chapter_labels(title: Title) -> list[str]:
 
 
 @functools.cache
-def _other_unnamed() -> tuple[str, ...]:
-    """The text of the label of an unnamed chapter in every language that has a catalog: read
-    once, from the catalogs that ship with the package, when a label is not in the language of the
-    interface.
+def _in_other_languages(message: str) -> tuple[str, ...]:
+    """``message`` in every language that has a catalog: read once, from the catalogs that ship
+    with the package, when a text is not in the language of the interface.
     """
     texts = []
     for language in available_languages():
         if language == SOURCE_LANGUAGE:
             continue
         try:
-            texts.append(load_catalog(language).gettext(_UNNAMED))
+            texts.append(load_catalog(language).gettext(message))
         except (OSError, ValueError):  # a catalog that cannot be read says nothing
             continue
     return tuple(texts)
 
 
+def written_as(message: str) -> Iterator[str]:
+    """What an interface may have written for the source text ``message``: the text as the
+    interface writes it now, then as the source has it, then in every other language (a project
+    made in one language is opened in another).
+    """
+    yield tr(message)
+    yield message
+    yield from _in_other_languages(message)
+
+
 def _whole_labels(name: str, number: int) -> Iterator[str]:
     """What the button of chapter ``number``, whose name is ``name``, may show, whole: the name;
     for a chapter without one, "Chapitre n" as the interface writes it, then in every other
-    language (a project made in one language is opened in another: its buttons are no older for
-    that).
+    language (its buttons are no older for having been made in another).
     """
     if name:
         yield name
         return
     seen = set()
-    for text in (tr(_UNNAMED), _UNNAMED, *_other_unnamed()):
+    for text in written_as(_UNNAMED):
         label = text.format(number=number)
         if label not in seen:
             seen.add(label)
