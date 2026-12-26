@@ -186,6 +186,26 @@ class TestAutoNavigation:
         assert auto_navigation([source, beside, below])["s"].right == "beside"
         assert auto_navigation([source, below])["s"].right == "below"
 
+    def test_the_rows_leave_no_button_out_of_the_arrows(self) -> None:
+        # "chapters" between two rows of two buttons: on the rows, left and right would pass it
+        # by, and no other arrow leads there
+        buttons = [
+            _button("a", 160, 350, 300, 96),
+            _button("b", 1460, 350, 300, 96),
+            _button("all", 160, 800, 300, 96),
+            _button("bonus", 1460, 800, 300, 96),
+            _button("chapters", 810, 650, 300, 96),
+        ]
+        nav = auto_navigation(buttons)
+        assert nav["all"].right == "chapters"  # geometry alone, for the whole menu
+        for button in buttons:
+            seen, todo = {button.id}, [button.id]
+            while todo:
+                new = [target for target in nav[todo.pop()].targets() if target not in seen]
+                seen.update(new)
+                todo.extend(new)
+            assert seen == {"a", "b", "all", "bonus", "chapters"}
+
     def test_result_covers_every_button_and_is_deterministic(self) -> None:
         buttons = [_button(str(i), 100 * (i % 3), 150 * (i // 3)) for i in range(7)]
         first = auto_navigation(buttons)

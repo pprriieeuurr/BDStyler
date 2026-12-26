@@ -39,7 +39,30 @@ def auto_navigation(buttons: Sequence[Button]) -> dict[str, Navigation]:
 
     Left and right stay on the row: a button whose center is within half the height of this one
     wins over any other, however near. Geometry alone went from "Previous" up to a chapter button,
-    or from a chapter button down to "Back", while a button was beside it.
+    or from a chapter button down to "Back", while a button was beside it. In a menu where the rows
+    would put out of the arrows' reach a button that geometry alone reaches (one between two rows,
+    say), geometry alone is kept for the whole menu.
+    """
+    on_rows = _neighbors(buttons, rows=True)
+    plain = _neighbors(buttons, rows=False)
+    keeps = all(_reached(plain, start) <= _reached(on_rows, start) for start in on_rows)
+    return on_rows if keeps else plain
+
+
+def _reached(navigation: dict[str, Navigation], start: str) -> set[str]:
+    """The buttons that the arrows lead to from ``start``, itself included."""
+    seen, todo = {start}, [start]
+    while todo:
+        for target in navigation[todo.pop()].targets():
+            if target not in seen:
+                seen.add(target)
+                todo.append(target)
+    return seen
+
+
+def _neighbors(buttons: Sequence[Button], *, rows: bool) -> dict[str, Navigation]:
+    """For each button, the nearest one that way; with ``rows``, left and right take one of the
+    row first.
     """
     centers = {button.id: button.rect.center for button in buttons}
     result: dict[str, Navigation] = {}
@@ -47,7 +70,7 @@ def auto_navigation(buttons: Sequence[Button]) -> dict[str, Navigation]:
         navigation = Navigation()
         sx, sy = centers[source.id]
         for direction in Direction:
-            sideways = direction in (Direction.LEFT, Direction.RIGHT)
+            sideways = rows and direction in (Direction.LEFT, Direction.RIGHT)
             best_id: str | None = None
             best_score = (True, math.inf)  # (off the row, weighted distance)
             for candidate in buttons:
