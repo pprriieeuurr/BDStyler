@@ -147,6 +147,16 @@ class TestAClipWithoutAMenu:
         assert declare_menu_streams(path) == 0
         assert len(reads) == 1
 
+    def test_a_movie_whose_pmt_runs_over_its_packet_is_left_as_it_is(self, tmp_path: Path) -> None:
+        # many sounds and subtitles: the section goes on in the next packet of its PID
+        section = pmt_section(entry(0x1B, VIDEO), *[entry(0x81, AUDIO + n, AC3) for n in range(16)])
+        assert len(section) > 183
+        first = packet(PMT_PID, section[:183])
+        path = clip(tmp_path / "00001.m2ts", first, OTHER)
+        original = path.read_bytes()
+        assert declare_menu_streams(path) == 0
+        assert path.read_bytes() == original
+
     def test_a_clip_without_tables_is_no_menu(self, tmp_path: Path) -> None:
         path = clip(tmp_path / "00001.m2ts", OTHER, OTHER)
         assert declare_menu_streams(path) == 0
@@ -162,7 +172,7 @@ class TestAPmtThatCannotSayIt:
         with pytest.raises(PsiError, match=r"00001\.m2ts : la table des programmes"):
             declare_menu_streams(path)
 
-    def test_a_section_cut_short(self, tmp_path: Path) -> None:
-        path = clip(tmp_path / "00001.m2ts", packet(PMT_PID, b"\x02\xb0\xff"))
+    def test_a_section_too_short_to_be_a_pmt(self, tmp_path: Path) -> None:
+        path = clip(tmp_path / "00001.m2ts", packet(PMT_PID, b"\x02\xb0\x05\x00\x01\xc1\x00\x00"))
         with pytest.raises(PsiError, match="PMT"):
             declare_menu_streams(path)
