@@ -285,16 +285,26 @@ los reproductores.
 Bajo la lista, **Generar el menú de capítulos…** (desde la 2.2.0) crea las páginas de un menú con un botón por
 cada capítulo, con botones **Anterior**, **Siguiente** y **Volver** entre las páginas, para que no tengas que
 colocar los botones uno a uno cuando un título tiene muchos capítulos. Pregunta cuántas columnas y filas tiene una
-página (3 por 2 para empezar, como máximo 5 por 4), a qué menú lleva **Volver** y, como experimento, si cada
-botón muestra una imagen del vídeo; las páginas se añaden después de tu último menú, en un solo paso de
-deshacer, con el aspecto de tu menú principal. **Todavía nada lleva a ellas**: añade un botón **Ir a un menú**
-hacia la primera página, en el menú donde la quieras ([Los botones](07-buttons.md)). El botón necesita un vídeo
-con al menos dos capítulos, y un proyecto que tenga un menú. Cuando cambias los capítulos después, el mismo botón
-dice **Actualizar el menú de capítulos**: añade o quita los botones y las páginas que los capítulos necesitan, y
-no toca lo que hayas cambiado en las páginas. Las comprobaciones previas a la compilación avisan cuando las
-páginas están desfasadas, y el mismo comando está en el menú del clic derecho del título, en la búsqueda de
-comandos y, en un Mac, en el menú **Títulos** de la barra de menús. Estas páginas todavía no se han probado en un reproductor
+página (3 por 2 para empezar, como máximo 5 por 4), a qué menú lleva **Volver** (o ninguno: véase justo debajo)
+y, como experimento, si cada botón muestra una imagen del vídeo; las páginas se añaden después de tu último menú,
+en un solo paso de deshacer, con el aspecto de tu menú principal. **Con Volver, todavía nada lleva a ellas**:
+añade un botón **Ir a un menú** hacia la primera página, en el menú donde la quieras ([Los botones](07-buttons.md)).
+El botón necesita un vídeo con al menos dos capítulos; las páginas con **Volver** necesitan además un proyecto que
+tenga un menú. Cuando cambias los capítulos después, el mismo botón dice **Actualizar el menú de capítulos**:
+añade o quita los botones y las páginas que los capítulos necesitan, y no toca lo que hayas cambiado en las
+páginas. Las comprobaciones previas a la compilación avisan cuando las páginas están desfasadas, y el mismo comando
+está en el menú del clic derecho del título, en la búsqueda de comandos y, en un Mac, en el menú **Títulos** de la
+barra de menús. Estas páginas todavía no se han probado en un reproductor
 ([Los menús](06-menus.md#gestionar-los-menús) explica qué son y qué hacer con ellas).
+
+**Páginas de capítulos como menú del disco.** En un ordenador, la lista **El botón Volver lleva a** ofrece también
+**Ninguno: las páginas son el menú del disco** (ya elegido cuando tu menú principal es una página de un menú de
+capítulos). Elígelo cuando el disco no necesite otro menú: las páginas no tienen entonces **Volver**, la primera
+pasa a ser el menú principal y no hay ningún botón que colocar. Haz lo mismo con otros títulos y sus páginas
+forman una sola serie, en el orden de los títulos: **Siguiente**, en la última página de un título, lleva a la
+primera página del título que sigue, y **Anterior** vuelve atrás. Un título con pocos capítulos da una sola página,
+sin botones de navegación. Un menú principal vacío, como el de un proyecto nuevo, se elimina; uno con contenido se
+queda, pero ya nada lleva a él.
 
 #### Colocar los capítulos en la imagen
 

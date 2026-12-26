@@ -285,18 +285,26 @@ lecteurs s'y attendent.
 Sous la liste, **Générer le menu de chapitres…** (depuis la 2.2.0) fabrique les pages d'un menu avec un bouton
 pour chaque chapitre, et des boutons **Précédent**, **Suivant** et **Retour** entre les pages, pour que vous
 n'ayez pas à placer les boutons un par un quand un titre a beaucoup de chapitres. Il demande combien de colonnes
-et de lignes a une page (3 sur 2 pour commencer, 5 sur 4 au plus), vers quel menu **Retour** ramène, et, à titre
-d'expérience, si chaque bouton montre une image de la vidéo ; les pages sont ajoutées après votre dernier menu,
-en une seule étape pour **Ctrl+Z**, avec l'aspect de votre menu principal. **Rien ne mène encore à elles** :
-ajoutez un bouton **Aller à un menu** vers la première page, dans le menu où vous la voulez
-([Les boutons](07-buttons.md)). Le bouton demande une vidéo qui a au moins deux chapitres, et un projet qui a
-un menu. Quand vous changez ensuite les chapitres, le même bouton devient **Mettre à jour le menu de chapitres** :
-il ajoute ou retire les boutons et les pages dont les chapitres ont besoin, et laisse en paix ce que vous avez
-changé dans les pages. Les vérifications avant la compilation avertissent quand les pages ne sont plus à jour, et
-la même commande se trouve dans le menu du clic droit du titre, dans la recherche de commande et, sur un Mac,
-dans le menu **Titres** de la barre de menus.
-Ces pages n'ont pas encore été essayées sur un lecteur
-([Les menus](06-menus.md#gérer-les-menus) dit ce qu'elles sont, et que faire d'elles).
+et de lignes a une page (3 sur 2 pour commencer, 5 sur 4 au plus), vers quel menu **Retour** ramène (ou aucun :
+voir juste après), et, à titre d'expérience, si chaque bouton montre une image de la vidéo ; les pages sont ajoutées
+après votre dernier menu, en une seule étape pour **Ctrl+Z**, avec l'aspect de votre menu principal. **Avec un
+Retour, rien ne mène encore à elles** : ajoutez un bouton **Aller à un menu** vers la première page, dans le menu où
+vous la voulez ([Les boutons](07-buttons.md)). Le bouton demande une vidéo qui a au moins deux chapitres ; des pages
+avec **Retour** demandent aussi un projet qui a un menu. Quand vous changez ensuite les chapitres, le même bouton
+devient **Mettre à jour le menu de chapitres** : il ajoute ou retire les boutons et les pages dont les chapitres ont
+besoin, et laisse en paix ce que vous avez changé dans les pages. Les vérifications avant la compilation avertissent
+quand les pages ne sont plus à jour, et la même commande se trouve dans le menu du clic droit du titre, dans la
+recherche de commande et, sur un Mac, dans le menu **Titres** de la barre de menus. Ces pages n'ont pas encore été
+essayées sur un lecteur ([Les menus](06-menus.md#gérer-les-menus) dit ce qu'elles sont, et que faire d'elles).
+
+**Des pages de chapitres comme menu du disque.** Sur un ordinateur, la liste **Retour mène à** propose aussi
+**Aucun : les pages sont le menu du disque** (déjà choisi quand votre menu principal est une page d'un menu de
+chapitres). Prenez-le quand le disque n'a pas besoin d'un autre menu : les pages n'ont alors pas de **Retour**, la
+première devient le menu principal, et il n'y a aucun bouton à placer. Faites de même pour d'autres titres et leurs
+pages forment une seule suite, dans l'ordre des titres : **Suivant**, sur la dernière page d'un titre, mène à la
+première page du titre qui suit, et **Précédent** en revient. Un titre qui a peu de chapitres fait une seule page,
+sans boutons de navigation. Un menu principal vide, comme celui d'un nouveau projet, est retiré ; un menu qui
+contient quelque chose reste, mais plus rien n'y mène.
 
 #### Placer les chapitres sur l'image
 

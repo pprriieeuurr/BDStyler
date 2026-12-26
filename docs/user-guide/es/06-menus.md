@@ -41,14 +41,15 @@ El menú que la tecla **Pop-up** del mando abre sobre una película no es uno de
 (bajo los capítulos, en la pestaña **Título**, [Vídeos y títulos](05-videos-and-titles.md#capítulos)) crea las
 páginas por ti, desde la 2.2.0: cada una es un menú propio, llamado «Página 1 — *Título*», «Página 2 — *Título*»…
 (el número va primero para que el panel izquierdo, que corta un nombre largo por el final, siga distinguiendo las
-páginas), con un botón para cada capítulo y, debajo, **Anterior**, **Volver** y **Siguiente**. Son menús como los
-demás, y puedes abrirlos y cambiarlos como quieras. Lo que conviene saber de ellos (todavía no probados en un
-reproductor):
+páginas), con un botón para cada capítulo y, debajo, **Anterior**, **Volver** y **Siguiente** (sin **Volver**
+cuando las páginas son el menú del disco). Son menús como los demás, y puedes abrirlos y cambiarlos como quieras.
+Lo que conviene saber de ellos (todavía no probados en un reproductor):
 
 * Se añaden después de tu último menú, con el aspecto del menú principal: su fondo, sus botones y su fuente,
   copiados. **La música de un menú no se copia**, porque cada página es un clip propio.
-* **Nada lleva a la primera página**: coloca un botón con la acción **Ir a un menú** hacia ella en el menú donde
-  la quieras ([Los botones](07-buttons.md)).
+* **Con Volver, nada lleva a la primera página**: coloca un botón con la acción **Ir a un menú** hacia ella en el
+  menú donde la quieras ([Los botones](07-buttons.md)). Con páginas que son el menú del disco no hay nada que
+  colocar: la primera es el menú principal ([Vídeos y títulos](05-videos-and-titles.md#capítulos)).
 * Cuando los capítulos cambian, **Actualizar el menú de capítulos** pone al día los botones que hizo BDStyler,
   añade o quita páginas al final, y respeta tus cambios: decoraciones, textos, fondos, los botones que hiciste y
   el menú al que lleva **Volver**. Un botón que reproduce un capítulo del título, o que va a la página anterior o
@@ -59,8 +60,10 @@ reproductor):
   apuntan a las páginas que quedan. Un botón tuyo que llevaba a una página que una actualización quita no apunta
   después a nada: apúntalo a otra página.
 * Si eliminas el título, sus páginas se quedan, con botones que no llevan a ninguna parte: elimínalas como
-  cualquier menú. Una plantilla que haces a partir de un proyecto conserva sus páginas: cuando haya un vídeo en
-  cada hueco, ponlas al día con **Actualizar el menú de capítulos**.
+  cualquier menú. Las páginas que son el menú del disco, en cambio, se van con su título, y las páginas de
+  alrededor se unen (una página a la que añadiste un botón que lleva a otro sitio se queda). Una plantilla que
+  haces a partir de un proyecto conserva sus páginas: cuando haya un vídeo en cada hueco, ponlas al día con
+  **Actualizar el menú de capítulos**.
 * Las imágenes del vídeo en los botones son un experimento (el cuadro de diálogo **Generar** tiene una casilla
   para ellas); un botón de una página es como cualquier otro para la **Paleta de colores**, que cambia sus colores
   junto con los de los demás menús.

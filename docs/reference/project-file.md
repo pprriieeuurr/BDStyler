@@ -231,8 +231,10 @@ The mark that BDStyler puts on each page of a chapter menu that it generates (**
 and how the check “the chapters of *title* have changed since the chapter menu was made”
 ([the checks](checks.md#menus-and-buttons)) knows which menu to look at. A page is otherwise a menu like any
 other, with its elements and its buttons; the buttons carry no mark, they are told by what they do (play a
-chapter of the title, play the title, go to a menu). Since 2.2.0, in schema 9; a file of schema 7 has no mark and
-reads back as it was.
+chapter of the title, play the title, go to a menu: a jump to a page of another title counts as the link to the page
+before or after by its place on the page). Since 2.2.0, in schema 9; a file of schema 7 has no mark and
+reads back as it was. [Chapter pages that are the disc's menu](../advanced-guide/04-menus-in-depth.md#chapter-pages-as-the-discs-menu)
+have no field of their own: their series is read from their buttons.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|

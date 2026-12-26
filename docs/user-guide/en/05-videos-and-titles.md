@@ -265,15 +265,24 @@ why. Start the first chapter at `00:00:00.000`, the beginning of the video, as p
 Under the list, **Generate the chapter menu…** (since 2.2.0) makes the pages of a menu with one button for each
 chapter, with **Previous**, **Next** and **Back** buttons between the pages, so that you do not have to place the
 buttons one by one when a title has many chapters. It asks how many columns and rows a page has (3 by 2 to start from,
-at most 5 by 4), which menu **Back** leads to, and, as an experiment, whether each button shows a picture of the
-video; the pages are added after your last menu, in one undo step, with the look of your main menu. **Nothing leads
-to them yet**: add a **Go to a menu** button toward the first page, in the menu where you want it
-([Buttons](07-buttons.md)). The button needs a video with at least two chapters, and a project that has a menu. When
-you change the chapters afterwards, the same button reads **Update the chapter menu**: it adds or takes away the
-buttons and the pages that the chapters need, and leaves alone what you changed in the pages. The checks before the
-compilation warn when the pages are out of date, and the same command is in the right-click menu of the title, in the command
-search and, on a Mac, in the **Titles** menu of the menu bar. These pages have not been tried on a player yet
-([Menus](06-menus.md#managing-the-menus) tells what they are, and what to do with them).
+at most 5 by 4), which menu **Back** leads to (or none: see just below), and, as an experiment, whether each button
+shows a picture of the video; the pages are added after your last menu, in one undo step, with the look of your main
+menu. **With a Back button, nothing leads to them yet**: add a **Go to a menu** button toward the first page, in the
+menu where you want it ([Buttons](07-buttons.md)). The button needs a video with at least two chapters; pages with a
+**Back** button also need a project that has a menu. When you change the chapters afterwards, the same button reads
+**Update the chapter menu**: it adds or takes away the buttons and the pages that the chapters need, and leaves alone
+what you changed in the pages. The checks before the compilation warn when the pages are out of date, and the same
+command is in the right-click menu of the title, in the command search and, on a Mac, in the **Titles** menu of the
+menu bar. These pages have not been tried on a player yet ([Menus](06-menus.md#managing-the-menus) tells what they
+are, and what to do with them).
+
+**Chapter pages as the disc's menu.** On a computer, the list **Back button leads to** also offers
+**None: the pages are the disc's menu** (already chosen when your main menu is a page of a chapter menu). Choose it
+when the disc needs no other menu: the pages then have no **Back**, the first one becomes the main menu, and there is
+no button to place. Do the same for other titles and their pages join one series, in the order of the titles:
+**Next** on the last page of a title goes to the first page of the next one, and **Previous** comes back. A title
+with few chapters makes a single page, with no button of navigation. An empty main menu, like that of a new project,
+is removed; one with something on it stays, but nothing leads to it any more.
 
 #### Placing chapters on the picture
 

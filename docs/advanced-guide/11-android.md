@@ -303,7 +303,10 @@ pages have the choices that the dialog of the computer starts from and the phone
 They go after the last menu of the project, and **nothing leads to the first one** until a **Go to a menu** button is
 added by hand in the **Menus** tab. A chapter menu made on a computer, with another grid or with pictures of the
 video, is updated on the phone in the grid it was made in (the mark of its pages holds it) and keeps its pictures of
-the video, as the update of the computer does. None of it has been tried on a phone, and the pages are **not tried on
+the video, as the update of the computer does. Pages made on a computer to be
+[the disc's menu](04-menus-in-depth.md#chapter-pages-as-the-discs-menu) keep their links from title to title when
+they are updated on the phone, and get no **Back**; the phone cannot make such pages, and removing a title on the
+phone does not join the pages around it. None of it has been tried on a phone, and the pages are **not tried on
 a player yet**.
 
 > [!WARNING]

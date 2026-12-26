@@ -347,14 +347,16 @@ of it is not simulated.
 the title and the **Titles** menu of the menu bar; on Android, the **Titles** tab) makes the pages of the menu
 that lists the chapters of a title, in one undo step. Nothing is computed by the disc: each page is an ordinary
 menu, one interactive page in a clip of its own, and the disc has no command that the other menus do not have.
-The title needs its video and at least two chapters, and the project needs a menu to go back to. The
-reference lists what is refused and says why ([Commands](../reference/commands.md)).
+The title needs its video and at least two chapters, and pages with a **Back** button need a menu to go back to
+([pages that are the disc's menu](#chapter-pages-as-the-discs-menu) need none). The reference lists what is refused
+and says why ([Commands](../reference/commands.md)).
 
 * **The grid.** Each page holds a grid of chapter buttons: 3 columns by 2 rows to start from, from 1 to 5
   columns and from 1 to 4 rows. The chapters fill the pages in order and the last page may be less full.
   Under the grid a row has **Previous** (from the second page), **Back** and **Next** (until the last
-  page); the pages lead to each other and nowhere else, whatever the grid is. A page therefore holds the cells of
-  the grid (the chapters, and **From the start** where there is one) plus one to three buttons of navigation.
+  page); the pages of a title lead to each other and nowhere else, whatever the grid is. A page therefore holds
+  the cells of the grid (the chapters, and **From the start** where there is one) plus one to three buttons of
+  navigation; pages that are the disc's menu have no **Back** ([below](#chapter-pages-as-the-discs-menu)).
   The dialog warns about a page that holds more than 12 buttons, the largest number a player was tried with (the
   home menu of disc B on the LG BD350, [On a set-top player](10-compatibility-and-limits.md#on-a-set-top-player));
   the pages are made all the same.
@@ -377,9 +379,10 @@ reference lists what is refused and says why ([Commands](../reference/commands.m
 * **The pictures of the video on the buttons** are an experiment of the dialog, off to start from, which
   needs the video thumbnails of [the video thumbnail of a button](#the-video-thumbnail-of-a-button) and shares all their
   limits, none of them tried on a player. The phone makes none.
-* **Nothing leads to the first page** until you add it: a **Go to a menu** button toward it is still to be placed
-  on the menu you want, and the dialog says so, then the status bar names the page to aim at. The pages go after
-  the last menu of the project, never first, so that they cannot become the main menu.
+* **With a Back button, nothing leads to the first page** until you add it: a **Go to a menu** button toward it
+  is still to be placed on the menu you want, and the dialog says so, then the status bar names the page to aim at.
+  The pages go after the last menu of the project, never first, so that they cannot become the main menu by their
+  place.
 * **The name of a page** is “Page *n* — *Title*” (“Seite”, “Página”, “Pagina” in the other languages of the
   interface), the number first: the cards of the panel on the left, the tabs and the choice of a menu cut a long
   name at its end, and names that began with the title would read the same. An update never renames a page.
@@ -389,7 +392,8 @@ reference lists what is refused and says why ([Commands](../reference/commands.m
 does what a generated button does, that is when its only action plays a chapter of the title, plays the title, or
 goes to a menu. A button that you make yourself with one of these actions on such a page counts as generated, and one
 with another action (or with two) is yours. A copy of a page (**Duplicate menu**) does not carry the mark: an update
-leaves it alone.
+leaves it alone. A button that goes to a page of **another** title counts as **Previous** when it is in the left third
+of the page, as **Next** in the right third, and as the button that goes back in the middle.
 
 **When the chapters change**, the same command reads **Update the chapter menu** and the check
 `menu.chapters_stale` says that the pages are out of date ([the checks](../reference/checks.md#menus-and-buttons);
@@ -402,6 +406,10 @@ generator would lay them out now, kept to the generated buttons:
 * pages are added after the last one, or taken away from the end, and the links between them are made again; the
   pages are taken in the order of the chapters they play, so that moving them in the list of menus changes neither
   what each one lists nor where its links lead;
+* **the links across titles** of [a series](#chapter-pages-as-the-discs-menu) stay: the **Next** of the last page
+  moves, with its label and its look, to the page that is last once the update is done, and the links of the other
+  titles that led into these pages follow; no **Back** is added to pages that have none (the update of the phone does
+  the same);
 * **what stays as it is**: the decorations, the texts and the heading, the background, the music, the guides, the
   name of every page, the buttons you made, the button that goes back (its target is the choice of whoever generated
   the pages, so an update never rewrites it) and the look of every button that stays;
@@ -417,7 +425,8 @@ Some things the update does not do, or does in a particular way:
 * **The grid does not change on update.** To use another one, delete the pages and generate them again.
 * **A title that is deleted leaves its pages**, whose buttons then point at nothing: their own check stops the
   compilation, button by button ([Actions](#actions)), the update refuses (the title is not there) and
-  `menu.chapters_stale` does not judge them. Delete the pages as you delete any menu.
+  `menu.chapters_stale` does not judge them. Delete the pages as you delete any menu. Pages that are the disc's menu
+  are the exception on a computer ([below](#chapter-pages-as-the-discs-menu)).
 * **Removing chapters can leave a page with no button** if you also took the buttons away by hand: the
   check `menu.no_buttons` says it. When the last chapters of a page are removed, the page is taken away.
 * **A page that you deleted by hand is made again.** The ordinary command that deletes a menu leaves the buttons
@@ -437,6 +446,36 @@ Some things the update does not do, or does in a particular way:
 * **A template made from a project with chapter pages keeps them**, and its titles become slots. The pages are not
   judged while the slot waits for a video (the check skips them); the update, asked once a video is in the slot,
   brings them up to the chapters of that video.
+
+### Chapter pages as the disc's menu
+
+A disc can be made of chapter pages alone, with no main menu of its own. On a computer (the phone has no such choice),
+the list **Back button leads to** of the dialog also offers **None: the pages are the disc's menu**. It is chosen
+already when the main menu is a generated chapter page, and it is the only choice in a project that has no menu (which
+then needs none: the pages take the look of a new menu). With that choice:
+
+* the pages have no **Back**. A title whose chapters fill one page makes a page with no button of navigation at all;
+* the pages of the titles that have such pages make **one series**, in the order of the titles of the project at the
+  time the pages are made: **Next** on the last page of a title leads to the first page of the next title of the
+  series, and **Previous** on the first page of a title leads to the last page of the one before. Pages made for a
+  title that comes between two others are put between them. Changing the order of the titles changes no link until
+  the pages of another title are generated, which links the whole series in the order of the titles again; an
+  update keeps the links as they are;
+* **the first page of the series becomes the main menu**. A main menu with nothing on it (no element, no music, the
+  default background: that of a new project) is removed, and the buttons, the ends of playback and the start of the
+  disc that named it show the main menu instead. A main menu with something on it is kept, but nothing leads to it
+  any more, and the dialog says so;
+* all of it is one step of **Ctrl+Z**.
+
+Nothing more is written in the project: the series is read from the buttons. A title is part of it when none of its
+pages has a button that goes back, when one of its pages is the main menu, or when a link leads from its pages to such
+a title, or back from one. The update of a chapter menu keeps these links (above).
+
+**Removing titles.** Deleting a title of the series deletes its pages with it, joins the pages around them, and keeps
+the main menu and the start of the disc on a menu that is left; **Remove the empty slots**, and `bdstyler-cli new`, do
+the same. A page that holds a button of yours that does not play the removed title stays, and stays in the series. The
+pages of a title that have a **Back** button stay, as before. On the phone, removing a title does not join the pages
+around it.
 
 ## Music
 

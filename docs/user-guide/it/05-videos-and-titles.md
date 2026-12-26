@@ -282,17 +282,26 @@ lettori.
 Sotto l'elenco, **Genera il menu dei capitoli…** (dalla 2.2.0) crea le pagine di un menu con un pulsante per
 ogni capitolo, con i pulsanti **Precedente**, **Successivo** e **Indietro** tra le pagine, così non devi
 posizionare i pulsanti uno per uno quando un titolo ha molti capitoli. Chiede quante colonne e quante righe ha
-una pagina (3 per 2 per cominciare, al massimo 5 per 4), a quale menu porta **Indietro** e, in via
-sperimentale, se ogni pulsante mostra un'immagine del video; le pagine vengono aggiunte dopo il tuo ultimo
-menu, in un solo passo di annullamento, con l'aspetto del tuo menu principale. **Per ora niente porta a
-esse**: aggiungi un pulsante **Vai a un menu** verso la prima pagina, nel menu in cui lo vuoi
-([Pulsanti](07-buttons.md)). Il pulsante richiede un video con almeno due capitoli e un progetto che abbia un
-menu. Quando in seguito cambi i capitoli, lo stesso pulsante diventa **Aggiorna il menu dei capitoli**:
-aggiunge o toglie i pulsanti e le pagine che i capitoli richiedono e lascia stare ciò che hai modificato nelle
-pagine. I controlli prima della compilazione avvisano quando le pagine non sono aggiornate, e lo stesso
-comando si trova nel menu del clic destro del titolo, in **Cerca un comando** e, su un Mac, nel menu **Titoli**
-della barra dei menu. Queste pagine non sono ancora state provate su un lettore ([I menu](06-menus.md#gestire-i-menu) spiega che cosa sono e che
-cosa farne).
+una pagina (3 per 2 per cominciare, al massimo 5 per 4), a quale menu porta **Indietro** (o nessuno: vedi
+subito sotto) e, in via sperimentale, se ogni pulsante mostra un'immagine del video; le pagine vengono aggiunte
+dopo il tuo ultimo menu, in un solo passo di annullamento, con l'aspetto del tuo menu principale. **Con
+Indietro, per ora niente porta a esse**: aggiungi un pulsante **Vai a un menu** verso la prima pagina, nel menu in
+cui lo vuoi ([Pulsanti](07-buttons.md)). Il pulsante richiede un video con almeno due capitoli; le pagine con
+**Indietro** richiedono anche un progetto che abbia un menu. Quando in seguito cambi i capitoli, lo stesso
+pulsante diventa **Aggiorna il menu dei capitoli**: aggiunge o toglie i pulsanti e le pagine che i capitoli
+richiedono e lascia stare ciò che hai modificato nelle pagine. I controlli prima della compilazione avvisano
+quando le pagine non sono aggiornate, e lo stesso comando si trova nel menu del clic destro del titolo, in
+**Cerca un comando** e, su un Mac, nel menu **Titoli** della barra dei menu. Queste pagine non sono ancora state
+provate su un lettore ([I menu](06-menus.md#gestire-i-menu) spiega che cosa sono e che cosa farne).
+
+**Pagine dei capitoli come menu del disco.** Su un computer, l'elenco **Indietro porta a** offre anche
+**Nessuno: le pagine sono il menu del disco** (già scelto quando il tuo menu principale è una pagina di un menu
+dei capitoli). Sceglilo quando il disco non ha bisogno di un altro menu: le pagine non hanno allora **Indietro**,
+la prima diventa il menu principale e non c'è nessun pulsante da mettere. Fai lo stesso con altri titoli e le
+loro pagine formano un'unica serie, nell'ordine dei titoli: **Successivo**, sull'ultima pagina di un titolo,
+porta alla prima pagina del titolo che segue, e **Precedente** torna indietro. Un titolo con pochi capitoli dà
+una sola pagina, senza pulsanti di navigazione. Un menu principale vuoto, come quello di un progetto nuovo, viene
+tolto; uno che contiene qualcosa resta, ma niente vi porta più.
 
 #### Collocare i capitoli sull'immagine
 

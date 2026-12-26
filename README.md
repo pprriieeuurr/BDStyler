@@ -151,7 +151,7 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   music of a menu again. An **experimental** option: the one player tried plays such a menu, its buttons
   and the tracks that they choose; that the button chosen stays chosen when the music starts again is
   fixed in 1.0.0 and has not been tried there yet.
-* **Chapter menus made for you** (since 2.2.0): one command makes the pages of the menu of a title's chapters, a grid of buttons per page with **Previous**, **Back** and **Next**, in the look of your main menu, and brings them up to date when the chapters change (a button of the **Title** tab, and on Android); no player has shown one yet, and the qualification disc has a variant for it, `--chapter-menus`: [QUALIFICATION](docs/QUALIFICATION.md).
+* **Chapter menus made for you** (since 2.2.0): one command makes the pages of the menu of a title's chapters, a grid of buttons per page with **Previous**, **Back** and **Next**, in the look of your main menu, and brings them up to date when the chapters change (a button of the **Title** tab, and on Android); no player has shown one yet, and the qualification disc has a variant for it, `--chapter-menus`: [QUALIFICATION](docs/QUALIFICATION.md). On a computer, they can also be the disc's only menu, without a main menu: **Previous** and **Next** then cross from title to title.
 * **A pop-up menu for a title** (new in 2.4.0, **experimental, tried on one player**): the Pop-up key
   of the remote shows it over the movie, which goes on behind it. BDStyler makes it in one click from the
   title — a button for each sound track, subtitle track and chapter where there is a choice, one for each of

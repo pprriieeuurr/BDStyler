@@ -290,16 +290,27 @@ Unter der Liste erstellt **Kapitelmenü erzeugen…** (seit 2.2.0) die Seiten ei
 Schaltfläche für jedes Kapitel, mit den Schaltflächen **Vorherige**, **Nächste** und **Zurück** zwischen den
 Seiten, damit Sie bei einem Titel mit vielen Kapiteln die Schaltflächen nicht einzeln platzieren müssen. Es
 fragt, wie viele Spalten und Zeilen eine Seite hat (zum Einstieg 3 mal 2, höchstens 5 mal 4), zu welchem
-Menü **Zurück** führt und, als Experiment, ob jede Schaltfläche ein Bild des Videos zeigt; die Seiten werden
-nach Ihrem letzten Menü hinzugefügt, in einem Schritt zum Rückgängigmachen, im Aussehen Ihres Hauptmenüs.
-**Noch führt nichts zu ihnen**: Fügen Sie in dem Menü, in dem Sie sie haben möchten, eine Schaltfläche **Zu
-einem Menü wechseln** zur ersten Seite hinzu ([Schaltflächen](07-buttons.md)). Die Schaltfläche braucht ein
-Video mit mindestens zwei Kapiteln und ein Projekt, das ein Menü hat. Wenn Sie die Kapitel danach ändern,
-heißt dieselbe Schaltfläche **Kapitelmenü aktualisieren**: Sie fügt die Schaltflächen und die Seiten hinzu
-oder nimmt sie weg, die die Kapitel brauchen, und lässt in Ruhe, was Sie an den Seiten geändert haben. Die
+Menü **Zurück** führt (oder zu keinem: siehe gleich unten) und, als Experiment, ob jede Schaltfläche ein Bild
+des Videos zeigt; die Seiten werden nach Ihrem letzten Menü hinzugefügt, in einem Schritt zum
+Rückgängigmachen, im Aussehen Ihres Hauptmenüs. **Mit Zurück führt noch nichts zu ihnen**: Fügen Sie in dem
+Menü, in dem Sie sie haben möchten, eine Schaltfläche **Zu einem Menü wechseln** zur ersten Seite hinzu
+([Schaltflächen](07-buttons.md)). Die Schaltfläche braucht ein Video mit mindestens zwei Kapiteln; Seiten mit
+**Zurück** brauchen außerdem ein Projekt, das ein Menü hat. Wenn Sie die Kapitel danach ändern, heißt
+dieselbe Schaltfläche **Kapitelmenü aktualisieren**: Sie fügt die Schaltflächen und die Seiten hinzu oder
+nimmt sie weg, die die Kapitel brauchen, und lässt in Ruhe, was Sie an den Seiten geändert haben. Die
 Prüfungen vor der Kompilierung warnen, wenn die Seiten nicht mehr aktuell sind, und derselbe Befehl steht
 im Rechtsklickmenü des Titels, über **Befehl suchen** und auf einem Mac im Menü **Titel** der Menüleiste.
-Diese Seiten wurden noch auf keinem Player ausprobiert ([Menüs](06-menus.md#menüs-verwalten) sagt, was sie sind und was man mit ihnen tut).
+Diese Seiten wurden noch auf keinem Player ausprobiert ([Menüs](06-menus.md#menüs-verwalten) sagt, was sie
+sind und was man mit ihnen tut).
+
+**Kapitelseiten als Menü der Disc.** Auf einem Computer bietet die Liste **Zurück führt zu** auch **Keines:
+Die Seiten sind das Menü der Disc** an (schon ausgewählt, wenn Ihr Hauptmenü eine Seite eines Kapitelmenüs
+ist). Wählen Sie das, wenn die Disc kein anderes Menü braucht: Die Seiten haben dann kein **Zurück**, die
+erste wird das Hauptmenü, und es ist keine Schaltfläche zu platzieren. Machen Sie dasselbe für weitere Titel,
+und ihre Seiten bilden eine einzige Folge in der Reihenfolge der Titel: **Nächste** auf der letzten Seite
+eines Titels führt zur ersten Seite des folgenden Titels, und **Vorherige** führt zurück. Ein Titel mit
+wenigen Kapiteln ergibt eine einzige Seite ohne Schaltflächen zum Blättern. Ein leeres Hauptmenü, wie das
+eines neuen Projekts, wird entfernt; eines mit Inhalt bleibt, aber nichts führt mehr dorthin.
 
 #### Kapitel im Bild setzen
 

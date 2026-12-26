@@ -411,8 +411,9 @@ start and when the size that it kept was made on a screen of another size; it wa
   Every row of it says **not tried on a player yet**.
 * **A chapter menu made by BDStyler** (since 2.2.0), **not tried on a player yet**: **Generate the chapter menu…**
   makes the pages of a title, a grid of chapter buttons on each, with **Previous**, **Back** and **Next**
-  ([Menus in depth](04-menus-in-depth.md#chapter-menus-made-from-the-chapters-of-a-title)). What is known of it, and
-  what is not:
+  ([Menus in depth](04-menus-in-depth.md#chapter-menus-made-from-the-chapters-of-a-title); without **Back** when the
+  pages are [the disc's menu](04-menus-in-depth.md#chapter-pages-as-the-discs-menu), which no player has shown
+  either). What is known of it, and what is not:
   * **No player was tried with it.** A page is an ordinary menu, so what was seen of the other menus applies to
     it, and nothing more: the largest page a player was tried with has **12 buttons** (the home menu of disc B on the
     LG BD350), and the largest disc 17 menus and 98 buttons in all
@@ -424,8 +425,9 @@ start and when the size that it kept was made on a screen of another size; it wa
     (`bdmvkit`) refuses a menu of more than 9999 buttons, which a page of 23 buttons at the most never comes near.
     A page is the clip of a menu without music: about 80 KB for a page of two chapter buttons on the
     qualification disc.
-  * **The music of a menu is not copied** to its pages, and **the first page is not linked**: nothing leads to it
-    until you place a button that goes to that menu.
+  * **The music of a menu is not copied** to its pages, and **the first page is not linked** when the pages have a
+    **Back** button: nothing leads to it until you place a button that goes to that menu (pages that are the disc's
+    menu start the disc).
   * **A page does not follow the chapters by itself.** **Update the chapter menu** brings it up to date when you ask,
     and the check `menu.chapters_stale` says when it is needed
     ([the checks](../reference/checks.md#menus-and-buttons)). The grid cannot be changed by an update: delete the
@@ -435,8 +437,8 @@ start and when the size that it kept was made on a screen of another size; it wa
   * **The picture of the video on the buttons** is the experiment of the thumbnails, off to start from, with all their
     limits above; the phone does not make it.
   * **The phone** makes the pages with a grid of 3 × 2, **Back** to the main menu and the look of the main menu; it has
-    no screen of options (a choice of the grid is for the computer), and the font that cuts the names is its own,
-    Liberation Sans ([Android in depth](11-android.md)).
+    no screen of options (a choice of the grid, or of pages that are the disc's menu, is for the computer), and the
+    font that cuts the names is its own, Liberation Sans ([Android in depth](11-android.md)).
 * **The qualification disc** made with `--chapter-menus` ([QUALIFICATION.md](../QUALIFICATION.md), checklist U) has
   the plain disc with its chapter menu replaced by two pages of two chapter buttons each, the four chapters of its
   movie named by their times: the buttons that play a chapter, the two arrows between the pages, the button that
