@@ -629,6 +629,17 @@ class TestWhatIsSaid:
         read = output(capsys)
         assert (read["removed_chapter_buttons"], read["warnings"]) == (4, [])
 
+    def test_what_was_replaced_on_a_page_that_went(
+        self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """One video in the double feature: the chapters of the second film go, page and all."""
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "double-feature", "--json"]
+        replaced = ["--text", "14=Suite", "--background", "3=back.png", "--background"]
+        replaced += ["2=back.png", "--music", "Chapitres du film 2=song.mp3"]
+        assert new(run_cli, *args, *replaced) == cli.SUCCESS
+        told = [warning.partition(" : ")[0] for warning in output(capsys)["warnings"]]
+        assert told == ["« 14 »", "« 3 »", "« Chapitres du film 2 »"]
+
     def test_a_project_that_cannot_be_compiled_yet(
         self,
         run_cli: Run,

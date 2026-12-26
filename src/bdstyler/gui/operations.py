@@ -787,8 +787,9 @@ def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
 
     The titles that went on to a removed one go on to what followed it, the disc starts on the
     main menu if it started a removed title, the menus left with nothing but buttons to other menus
-    go with the buttons that showed them, and the navigation of the menus that lost buttons is
-    computed again from their layout. Returns what was removed (nothing if no empty slot).
+    go with the buttons that showed them (those that also choose a track show the main menu
+    instead), and the navigation of the menus that lost buttons is computed again from their layout.
+    Returns what was removed (nothing if no empty slot).
     """
     removal = plan_slot_removal(doc.project)
     if not removal.titles:
@@ -802,6 +803,10 @@ def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
                 SetFieldCommand.for_element(
                     doc, menu_id, button_id, "thumbnail_title_id", None, text
                 )
+            )
+        for (menu_id, button_id), actions in removal.actions.items():
+            doc.undo_stack.push(
+                SetFieldCommand.for_element(doc, menu_id, button_id, "actions", actions, text)
             )
         for title_id, action in removal.end_actions.items():
             doc.undo_stack.push(

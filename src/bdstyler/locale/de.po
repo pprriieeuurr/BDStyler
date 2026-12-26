@@ -10528,6 +10528,10 @@ msgstr ""
 "gemeinsam zu verwalten."
 
 #: bdstyler/gui/properties_panel.py
+msgid "Actions du bouton"
+msgstr "Aktionen der Schaltfläche"
+
+#: bdstyler/gui/properties_panel.py
 msgid "Cet élément n'a pas de navigation : seuls les boutons en ont."
 msgstr "Dieses Element hat keine Navigation: Nur Schaltflächen haben eine."
 
@@ -10837,10 +10841,6 @@ msgstr "Beim Öffnen des Menüs ausgewählt"
 #: bdstyler/gui/properties_panel.py
 msgid "Actions à la validation"
 msgstr "Aktionen beim Bestätigen"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Actions du bouton"
-msgstr "Aktionen der Schaltfläche"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Vignette vidéo"

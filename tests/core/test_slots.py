@@ -15,11 +15,13 @@ from bdstyler.core.slots import (
     is_slot,
     moments_following,
     natural_order,
+    picture_following_actions,
     plan_slot_removal,
     set_moments,
     thumbnail_moments,
     video_fields,
 )
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.templates import build_template
 from bdstyler.models import (
     FPS_23_976,
@@ -519,6 +521,76 @@ class TestMenusLeftWithoutAVideo:
         assert removal.menus == []
         assert removal.buttons == {page.id: ["film"], sub.id: ["bonus"]}
 
+    def test_a_button_that_also_chooses_a_track_stays_and_shows_the_main_menu(self) -> None:
+        empty, film = Title(name="Making of"), Title(name="Film", source_path=Path("f.mkv"))
+        main, sound, extras = (Menu(name=name) for name in ("Home", "Sound", "Extras"))
+        main.elements = [plays("film", film), link("sound", sound.id)]
+        track = Action(kind=ActionKind.SET_AUDIO, stream_number=2)
+        page = Action(kind=ActionKind.JUMP_MENU, menu_id=extras.id)
+        sound.elements = [Button(id="english", actions=[track, page]), link("back", None)]
+        extras.elements = [plays("video", empty), link("back", None)]
+        project = Project(titles=[film, empty], menus=[main, sound, extras])
+        removal = plan_slot_removal(project)
+        assert removal.menus == [extras.id]
+        assert removal.buttons == {}
+        assert removal.actions == {
+            (sound.id, "english"): [track, Action(kind=ActionKind.JUMP_MENU)]
+        }
+
+    def test_a_disc_makes_only_the_first_jump_of_a_button(self) -> None:
+        empty = Title(name="Bonus")
+        film, clip = (Title(name=n, source_path=Path(f"{n}.mkv")) for n in ("Film", "Clip"))
+        main, gallery, extras = (Menu(name=name) for name in ("Home", "Gallery", "Extras"))
+        start = Action(kind=ActionKind.JUMP_TITLE, title_id=clip.id)
+        shows = Action(kind=ActionKind.JUMP_MENU, menu_id=extras.id)
+        main.elements = [Button(id="clip", actions=[start, shows])]
+        extras.elements = [plays("bonus", empty), link("back", None)]
+        project = Project(titles=[clip, empty], menus=[main, extras])
+        removal = plan_slot_removal(project)
+        assert removal.menus == [extras.id]
+        assert removal.actions == {(main.id, "clip"): [start]}  # the jump ignored is left out
+        # nor is the jump that a disc ignores a way to a page
+        behind = Action(kind=ActionKind.JUMP_MENU, menu_id=gallery.id)
+        main.elements = [
+            Button(
+                id="film", actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=film.id), behind]
+            ),
+            link("extras", extras.id),
+        ]
+        extras.elements = [plays("bonus", empty), link("gallery", gallery.id)]
+        gallery.elements = [link("back", None)]
+        project = Project(titles=[film, empty], menus=[main, gallery, extras])
+        assert plan_slot_removal(project).menus == []
+
+    def test_the_videos_of_a_standard_pop_up_menu_are_ways(self) -> None:
+        empty = Title(name="Bonus")
+        film, clip = (Title(name=n, source_path=Path(f"{n}.mkv")) for n in ("Film", "Clip"))
+        main, gallery, extras = (Menu(name=name) for name in ("Home", "Gallery", "Extras"))
+        main.elements = [plays("film", film)]
+        extras.elements = [plays("bonus", empty), link("gallery", gallery.id)]
+        gallery.elements = [link("back", None)]
+        clip.end_action = Action(kind=ActionKind.JUMP_MENU, menu_id=extras.id)
+        project = Project(titles=[film, clip, empty], menus=[main, gallery, extras])
+        film.popup = standard_popup(project, film)
+        assert clip.id in {
+            action.title_id for button in film.popup.buttons() for action in button.actions
+        }
+        removal = plan_slot_removal(project)
+        assert removal.menus == []  # the gallery is reached through the clip and its page only
+
+    def test_of_the_pages_shown_the_one_with_a_button_is_kept(self) -> None:
+        first, second, film = Title(name="1"), Title(name="2"), Title(name="Film")
+        film.source_path = Path("film.mkv")
+        main, empty, other = (Menu(name=name) for name in ("Home", "Empty", "Other"))
+        main.elements = [link("empty", empty.id), link("other", other.id)]
+        empty.elements = [plays("video", first)]
+        other.elements = [plays("video", second), link("back", None)]
+        project = Project(titles=[film, first, second], menus=[main, empty, other])
+        project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=film.id)
+        removal = plan_slot_removal(project)
+        assert removal.menus == [empty.id]
+        assert removal.buttons == {main.id: ["empty"], other.id: ["video"]}
+
 
 class TestThumbnailMoments:
     """Where the buttons of a template take their picture once their video is chosen."""
@@ -592,6 +664,49 @@ class TestThumbnailMoments:
             "Chapitre 6": 151_000,
         }
         assert self.followed(project, title, name="Film") == {}
+
+    def test_after_a_failed_analysis_the_next_video_gives_them(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        assign(project, title, Analysis(Path("x.mkv"), None))  # no longer a slot, not known
+        cards = self.cards(project, title, analysis("film.mkv", chapters=6))
+        assert [card.thumbnail_time_ms for card in cards.values()] == [
+            n * 60_000 + 1000 for n in range(6)
+        ]
+        cards["Chapitre 4"].thumbnail_time_ms = 77_000  # chosen by hand
+        failed = Analysis(Path("b.mkv"), None)
+        cards = self.cards(project, title, failed)  # the moments made for the film are given back
+        assert [card.thumbnail_time_ms for card in cards.values()] == [0, 0, 0, 77_000, 0, 0]
+        cards = self.cards(project, title, analysis("c.mkv", duration_ms=420_000, chapters=6))
+        assert [card.thumbnail_time_ms for card in cards.values()] == [
+            1000,
+            61_000,
+            121_000,
+            77_000,
+            241_000,
+            301_000,
+        ]
+
+    def test_a_card_given_another_chapter_or_video_takes_its_picture(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        other = Title(name="Bonus")
+        project.titles.append(other)
+        cards = self.cards(project, title, analysis("film.mkv", chapters=6))
+        assign(project, other, analysis("bonus.mkv", duration_ms=300_000))
+        card = cards["Chapitre 2"]
+        fifth = Action(kind=ActionKind.PLAY_CHAPTER, title_id=title.id, chapter_number=5)
+        assert picture_following_actions(project, card, [fifth]) == {"thumbnail_time_ms": 241_000}
+        bonus = Action(kind=ActionKind.JUMP_TITLE, title_id=other.id)
+        assert picture_following_actions(project, card, [bonus]) == {
+            "thumbnail_title_id": other.id,
+            "thumbnail_time_ms": 30_000,
+        }
+        card.thumbnail_title_id = other.id  # a picture of another video than the one played
+        card.thumbnail_time_ms = 30_000
+        assert picture_following_actions(project, card, [fifth]) == {}
+        card.thumbnail_title_id, card.thumbnail_time_ms = title.id, 12_345  # chosen by hand
+        assert picture_following_actions(project, card, [fifth]) == {}
 
     def test_a_video_analyzed_again_shorter_keeps_them_within_it(self) -> None:
         project = build_template("movie")

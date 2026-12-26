@@ -31,6 +31,7 @@ from bdstyler.core.templates import (
     Template,
     _Look,
     _Theme,
+    build_template,
     get_template,
     infer_coloring,
     templates,
@@ -518,10 +519,42 @@ def test_no_coloring_is_found_once_a_color_of_the_menus_is_not_that_of_the_templ
     assert infer_coloring(project) is not None  # as the template built it again
 
 
+@pytest.mark.parametrize("key", ["movie", "concert", "show"])
+def test_the_coloring_of_a_project_made_before_a_template_switched_effects_on(key: str) -> None:
+    """Versions before 2.4.0 built these templates without effects: a project of theirs that its
+    user decorated since is still found."""
+    project = build_template(key)
+    for menu in project.menus:
+        for element in menu.elements:
+            if isinstance(element, TextElement):
+                element.shadow, element.outline_width = False, 0
+            elif isinstance(element, ShapeElement):
+                element.shadow = element.gradient = False
+    recorded, project.coloring = project.coloring, None
+    assert recorded is not None
+    # decorated where the template switches an effect on now, in a color of its own
+    decorated = 0
+    for mine_menu, now_menu in zip(project.menus, build_template(key).menus, strict=True):
+        for mine, now in zip(mine_menu.elements, now_menu.elements, strict=True):
+            if isinstance(now, TextElement) and (now.shadow or now.outline_width):
+                assert isinstance(mine, TextElement)
+                mine.shadow, mine.shadow_color = True, OWN + "80"
+                mine.outline_width, mine.outline_color = 4, OWN + "FF"
+                decorated += 1
+            elif isinstance(now, ShapeElement) and (now.shadow or now.gradient):
+                assert isinstance(mine, ShapeElement)
+                mine.gradient, mine.gradient_color = True, OWN + "FF"
+                decorated += 1
+    assert decorated
+    found = infer_coloring(project)
+    assert found is not None and (found.template, found.variants) == (key, recorded.variants)
+    assert not [slot for slot in found.slots if slot.current == OWN]  # the user's own stays
+
+
 def test_an_effect_that_a_template_switches_on_is_compared_while_the_project_has_it_on(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """No template of the catalog builds an effect switched on: one that would."""
+    """A made-up template that switches effects on, as some of the catalog do."""
     template = made_up("made-up", glowing)
     monkeypatch.setattr("bdstyler.core.templates.templates", lambda: [template])
     project = template.build("red")

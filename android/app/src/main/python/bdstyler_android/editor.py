@@ -93,6 +93,7 @@ from bdstyler.core.slots import (
     empty_slots,
     moments_following,
     natural_order,
+    picture_following_actions,
     set_moments,
     thumbnail_moments,
     video_fields,
@@ -961,7 +962,11 @@ class Editor:
     def op_set_actions(
         self, menu_id: str, element_id: str, actions: Sequence[Mapping[str, Any]]
     ) -> None:
-        self._button(menu_id, element_id).actions = [self._action(action) for action in actions]
+        button = self._button(menu_id, element_id)
+        given = [self._action(action) for action in actions]
+        for field, value in picture_following_actions(self.project, button, given).items():
+            setattr(button, field, value)
+        button.actions = given
 
     def op_set_navigation(
         self, menu_id: str, element_id: str, direction: str, target: str = ""

@@ -1438,6 +1438,30 @@ class TestRemovingTheEmptySlotThatStartsTheDisc:
         assert doc.project.first_play == title_start(intro.id)
 
 
+def test_removing_the_empty_slots_keeps_a_button_that_chooses_a_track(
+    doc: ProjectDocument,
+) -> None:
+    empty = Title(name="Making of")
+    doc.project.add_title(empty)
+    extras = ops.add_menu(doc, "Extras")
+    video = Button(actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=empty.id)])
+    doc.require_menu(extras).elements.append(video)
+    track = Action(kind=ActionKind.SET_AUDIO, stream_number=1)
+    button = require_button(doc, main_menu_id(doc), "btn-scenes")
+    button.actions = [track, Action(kind=ActionKind.JUMP_MENU, menu_id=extras)]
+    before = list(button.actions)
+    steps = doc.undo_stack.count()
+    removal = ops.remove_empty_slots(doc)
+    assert removal.menus == [extras]
+    assert button.actions == [track, Action(kind=ActionKind.JUMP_MENU)]
+    assert doc.undo_stack.count() == steps + 1
+    doc.undo_stack.undo()
+    assert button.actions == before
+    assert doc.project.get_menu(extras) is not None
+    doc.undo_stack.redo()
+    assert button.actions == [track, Action(kind=ActionKind.JUMP_MENU)]
+
+
 class TestDetectedChapters:
     """``detect_chapter_title``: what a detection found replaces the chapters, in one step."""
 

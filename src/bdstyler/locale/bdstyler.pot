@@ -9443,6 +9443,10 @@ msgid ""
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py
+msgid "Actions du bouton"
+msgstr ""
+
+#: bdstyler/gui/properties_panel.py
 msgid "Cet élément n'a pas de navigation : seuls les boutons en ont."
 msgstr ""
 
@@ -9742,10 +9746,6 @@ msgstr ""
 
 #: bdstyler/gui/properties_panel.py
 msgid "Actions à la validation"
-msgstr ""
-
-#: bdstyler/gui/properties_panel.py
-msgid "Actions du bouton"
 msgstr ""
 
 #: bdstyler/gui/properties_panel.py

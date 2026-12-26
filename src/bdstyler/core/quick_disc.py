@@ -242,7 +242,8 @@ def apply_changes(
     whether a picture can be read). ``linked``: the file that each copy of a linked picture
     stands for (:meth:`~bdstyler.core.user_templates.TemplateStore.linked_files`), by whose name
     it is named. Returns, for each text and then each picture changed, its reference and the
-    identifiers of the elements that it named.
+    identifiers of the elements that it named; then, for each menu named for a background or a
+    music, its reference and its identifier.
     """
     linked = linked or {}
     pictures, texts = picture_items(project), text_items(project)
@@ -259,6 +260,11 @@ def apply_changes(
     new_pictures, named_pictures = _resolved(changes.pictures, pictures, file_name)
     backgrounds = _by_menu(project, changes.backgrounds)
     musics = _by_menu(project, changes.musics)
+    named_menus = dict.fromkeys(
+        (reference, tuple(menu.id for menu in find_menus(project, reference)))
+        for reference, _path in (*changes.backgrounds, *changes.musics)
+        if reference
+    )
     # every file given is checked, even one that every menu named replaces with another
     files = [path for _reference, path in (*changes.pictures, *changes.backgrounds)]
     for path in dict.fromkeys(files):
@@ -275,7 +281,7 @@ def apply_changes(
         if menu.id in musics:
             sound = sounds[musics[menu.id]]
             menu.music = MenuMusic(path=sound.path, duration_ms=sound.duration_ms)
-    return [*named_texts, *named_pictures]
+    return [*named_texts, *named_pictures, *named_menus]
 
 
 def _resolved(
@@ -404,7 +410,8 @@ def remove_empty_slots(project: Project) -> None:
     """The titles without a video and the buttons that led to them are removed, as by "Remove
     the empty slots" of the desktop application (``gui.operations.remove_empty_slots``): what went
     on to a removed title goes on to what followed it, the pages left without any of their videos
-    go too (:func:`~bdstyler.core.slots.plan_slot_removal`), and the menus that lost buttons get
+    go too, with the buttons that showed them (those that also choose a track show the main menu
+    instead, :func:`~bdstyler.core.slots.plan_slot_removal`), and the menus that lost buttons get
     their navigation computed again.
     """
     with popups_follow(project):
@@ -422,6 +429,10 @@ def _remove(project: Project, removal: SlotRemoval) -> None:
         button = _menu(project, menu_id).get_button(button_id)
         if button is not None:
             button.thumbnail_title_id = None
+    for (menu_id, button_id), actions in removal.actions.items():
+        button = _menu(project, menu_id).get_button(button_id)
+        if button is not None:
+            button.actions = actions
     for title_id, action in removal.end_actions.items():
         title = project.get_title(title_id)
         if title is not None:

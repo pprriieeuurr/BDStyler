@@ -1700,6 +1700,11 @@ def test_the_pictures_of_the_chapter_cards_follow_the_chapters(
     assert pictures() == [n * 60_000 + 1000 for n in range(6)]
     session.apply("edit_chapter", {"title_id": film, "index": 1, "time": "00:00:30"})
     assert pictures()[1] == 31_000
+    menu = session.project.menus[1]
+    [card] = [button for button in menu.buttons() if button.label == "Chapitre 2"]
+    fifth = {"kind": "play_chapter", "title_id": film, "chapter_number": 5}
+    session.apply("set_actions", {"menu_id": menu.id, "element_id": card.id, "actions": [fifth]})
+    assert pictures()[1] == 241_000
 
 
 def test_the_pop_up_menus_follow_and_the_cards_show_their_video(

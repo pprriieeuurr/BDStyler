@@ -10307,6 +10307,10 @@ msgstr ""
 "Use the “Arrange” tools of the toolbar to manage them together."
 
 #: bdstyler/gui/properties_panel.py
+msgid "Actions du bouton"
+msgstr "Button actions"
+
+#: bdstyler/gui/properties_panel.py
 msgid "Cet élément n'a pas de navigation : seuls les boutons en ont."
 msgstr "This item has no navigation: only buttons do."
 
@@ -10613,10 +10617,6 @@ msgstr "Selected when the menu opens"
 #: bdstyler/gui/properties_panel.py
 msgid "Actions à la validation"
 msgstr "Actions on activation"
-
-#: bdstyler/gui/properties_panel.py
-msgid "Actions du bouton"
-msgstr "Button actions"
 
 #: bdstyler/gui/properties_panel.py
 msgid "Vignette vidéo"

@@ -57,6 +57,7 @@ from bdstyler.core import media_import
 from bdstyler.core.chapters import format_timecode, parse_timecode
 from bdstyler.core.frames import availability
 from bdstyler.core.palette import palette_of
+from bdstyler.core.slots import picture_following_actions
 from bdstyler.i18n import tr, tr_noop, trn
 from bdstyler.models import (
     RGBA,
@@ -976,6 +977,31 @@ class PropertiesPanel(QScrollArea):
             self._doc, self._menu_id, self._ids[0], path, value, text, mergeable=mergeable
         )
         self._push(command)
+
+    def _push_actions(self, actions: list[Action]) -> None:
+        """Gives the selected button these actions, and its video picture what follows them
+        (:func:`~bdstyler.core.slots.picture_following_actions`), in one undo step.
+        """
+        text = tr("Actions du bouton")
+        button = self._element()
+        if self._doc is None or self._menu_id is None or not isinstance(button, Button):
+            return
+        following = picture_following_actions(self._doc.project, button, actions)
+        if not following:
+            self._push_element("actions", actions, text, mergeable=False)
+            return
+        self._pushing = True
+        try:
+            with self._doc.macro(text):
+                for field, value in {"actions": actions, **following}.items():
+                    self._doc.undo_stack.push(
+                        SetFieldCommand.for_element(
+                            self._doc, self._menu_id, button.id, field, value, text
+                        )
+                    )
+        finally:
+            self._pushing = False
+        self.refresh()
 
     def _push_menu(self, path: str, value: Any, text: str, *, mergeable: bool = False) -> None:
         if self._doc is None or self._menu_id is None:
@@ -1977,11 +2003,7 @@ class PropertiesPanel(QScrollArea):
         form = self._section(tr("Actions à la validation"), "actions")
         editor = ActionsEditor()
         editor.set_data(button.actions, doc.project, self._owner())
-        editor.changed.connect(
-            lambda actions: self._push_element(
-                "actions", actions, tr("Actions du bouton"), mergeable=False
-            )
-        )
+        editor.changed.connect(self._push_actions)
         self._refreshers.append(
             lambda: editor.set_data(self._read("actions"), doc.project, self._owner())
         )

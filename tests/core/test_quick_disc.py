@@ -23,6 +23,7 @@ from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
+    Action,
     ActionKind,
     AudioStreamInfo,
     BackgroundKind,
@@ -440,6 +441,21 @@ def test_removing_the_empty_slots_makes_the_pop_ups_again() -> None:
     ]
     assert others == [second.name]
     assert set(standard_titles(project)) == {first.id, second.id}
+
+
+def test_removing_the_empty_slots_keeps_the_buttons_that_choose_a_track() -> None:
+    project = build_template("double-feature")
+    first = project.titles[0]
+    first.source_path = Path("first.mkv")
+    main, _chapters, other = project.menus
+    track = Action(kind=ActionKind.SET_AUDIO, stream_number=1)
+    page = Action(kind=ActionKind.JUMP_MENU, menu_id=other.id)
+    button = next(b for b in main.buttons() if page in b.actions)
+    button.actions = [track, page]
+    quick_disc.remove_empty_slots(project)
+    assert other not in project.menus
+    assert button in main.buttons()
+    assert button.actions == [track, Action(kind=ActionKind.JUMP_MENU)]
 
 
 @pytest.mark.parametrize("key", [each.key for each in templates() if each.key != BLANK])

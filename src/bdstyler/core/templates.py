@@ -1830,7 +1830,8 @@ def infer_coloring(project: Project) -> Coloring | None:
     The color of an effect that is switched off, in the project or in what the template builds,
     is no color of the menus (:attr:`~bdstyler.core.palette.ColorUse.idle`): the template gives
     none there, or the project shows none, and whatever the field holds is not compared. Neither are
-    the pop-up menus of the titles, which no template draws.
+    the pop-up menus of the titles, which no template draws. The effects that templates switch on
+    since 2.4.0 (:data:`_EFFECTS_SINCE_2_4`) are also tried switched off, as they were before.
     """
     wanted = disc_color_uses(project)
 
@@ -1841,13 +1842,34 @@ def infer_coloring(project: Project) -> Coloring | None:
             for mine, theirs in zip(wanted, given, strict=True)
         )
 
-    for template in templates():
-        keys = [look.key for look in template.looks]
-        if len(keys) < 2:
-            continue
-        builds = [template.builder(look.theme) for look in template.looks]
-        for chosen, build in enumerate(builds):
-            if painted_alike(build):
-                builds[chosen] = project  # its own identifiers
-                return coloring_of_variants(template.key, keys, builds, chosen)
+    for before_2_4 in (False, True):
+        for template in templates():
+            keys = [look.key for look in template.looks]
+            if len(keys) < 2 or (before_2_4 and template.key not in _EFFECTS_SINCE_2_4):
+                continue
+            builds = [template.builder(look.theme) for look in template.looks]
+            if before_2_4:
+                builds = [_without_effects(build) for build in builds]
+            for chosen, build in enumerate(builds):
+                if painted_alike(build):
+                    builds[chosen] = project  # its own identifiers
+                    return coloring_of_variants(template.key, keys, builds, chosen)
     return None
+
+
+#: The templates that switch effects on since 2.4.0, those of the versions before having none: a
+#: project that they made has one on only where its user put it.
+_EFFECTS_SINCE_2_4 = frozenset({"movie", "concert", "show"})
+
+
+def _without_effects(project: Project) -> Project:
+    """``project``, its effects switched off: the menus of a template as the versions before
+    2.4.0 built them, for their colors.
+    """
+    for menu in project.menus:
+        for element in menu.elements:
+            if isinstance(element, TextElement):
+                element.shadow, element.outline_width = False, 0
+            elif isinstance(element, ShapeElement):
+                element.shadow = element.gradient = False
+    return project

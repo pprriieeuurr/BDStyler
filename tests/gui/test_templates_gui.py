@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import shiboken6
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtTest import QTest
@@ -28,10 +29,12 @@ from bdstyler.gui.design.tokens import current as theme
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
 from bdstyler.gui.menu_raster import render_menu_preview
+from bdstyler.gui.properties_panel import ActionsEditor, PropertiesPanel
 from bdstyler.gui.shell.file_view import HOME, NEW, FileView
 from bdstyler.gui.shell.sidebar import _DETAIL, _SLOT, _SYMBOL
 from bdstyler.models import (
     FPS_23_976,
+    Action,
     ActionKind,
     AudioStreamInfo,
     MediaInfo,
@@ -413,6 +416,28 @@ class TestFillingSlots:
         shorter.duration_ms = 420_000  # analyzed again, shorter: chapter 6 starts past its end
         ops.apply_analysis(doc, film.id, shorter)
         assert max(pictures()[:5]) < 420_000 and pictures()[:5] == first[:5]
+
+    def test_the_picture_of_a_card_follows_the_chapter_that_it_is_given(
+        self, qapp: QApplication
+    ) -> None:
+        doc = ProjectDocument(build_template("movie"))
+        film = doc.project.titles[0]
+        path = Path("film.mkv")
+        ops.assign_video(doc, film.id, media_import.Analysis(path, conformant(path)))
+        menu = doc.project.menus[1]
+        [card] = [b for b in menu.buttons() if b.label == "Chapitre 2"]
+        panel = PropertiesPanel()
+        doc.elementChanged.connect(panel.on_element_changed)
+        panel.set_context(doc, menu.id, [card.id])
+        editor = panel.findChild(ActionsEditor)
+        assert editor is not None
+        before = snapshot(doc.project)
+        fifth = Action(kind=ActionKind.PLAY_CHAPTER, title_id=film.id, chapter_number=5)
+        editor.changed.emit([fifth])
+        assert (card.actions, card.thumbnail_time_ms) == ([fifth], 401_000)
+        doc.undo_stack.undo()  # a single step
+        assert snapshot(doc.project) == before
+        shiboken6.delete(panel)
 
     def test_chapter_buttons_beyond_the_video_are_reported(
         self, qapp: QApplication, monkeypatch: pytest.MonkeyPatch

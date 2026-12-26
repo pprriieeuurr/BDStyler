@@ -209,6 +209,8 @@ from bdstyler.models import (
     FrameRate,
     ImageElement,
     MediaInfo,
+    Menu,
+    MenuElement,
     Project,
     SubtitleColor,
     SubtitleSize,
@@ -1269,9 +1271,9 @@ def _new(args: argparse.Namespace) -> int:
             project.disc.subtitle_size = SubtitleSize(args.subtitle_size)
         if args.subtitle_color is not None:
             project.disc.subtitle_color = SubtitleColor(args.subtitle_color)
-        before = _buttons(project)
+        before = _contents(project)
         titles = quick_disc.fill_slots(project, analyses)
-        kept = _buttons(project)
+        kept = _contents(project)
         gone = {identifier for identifier in before if identifier not in kept}
         if frame_rate is not None:
             project.disc.frame_rate = frame_rate
@@ -1302,7 +1304,10 @@ def _new(args: argparse.Namespace) -> int:
         project,
         list(zip(titles, ordered, strict=True)),
         removed=len(slots) - len(videos),
-        chapters=sum(_asks_chapter(before[identifier], filled) for identifier in gone),
+        chapters=sum(
+            isinstance(each := before[identifier], Button) and _asks_chapter(each, filled)
+            for identifier in gone
+        ),
         warnings=warnings,
         errors=assess(project, writer=default_writer()).errors,
         reordered=ordered != videos,
@@ -1336,8 +1341,11 @@ def _check_writable(args: argparse.Namespace) -> None:
             ) from None
 
 
-def _buttons(project: Project) -> dict[str, Button]:
-    return {button.id: button for menu in project.menus for button in menu.buttons()}
+def _contents(project: Project) -> dict[str, Menu | MenuElement]:
+    """The menus of the disc and what they hold, by identifier."""
+    found: dict[str, Menu | MenuElement] = {menu.id: menu for menu in project.menus}
+    found |= {element.id: element for menu in project.menus for element in menu.elements}
+    return found
 
 
 def _asks_chapter(button: Button, titles: set[str]) -> bool:
