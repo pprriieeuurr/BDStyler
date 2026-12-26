@@ -459,7 +459,8 @@ listet sie alle:
 * **Ton der ausgewählten Spur**, unter der Tabelle: was die Disc mit dem Ton der ausgewählten Spur
   macht (siehe unten).
 
-Ein Video ohne Ton erhält eine stumme Spur: Jeder Blu-ray-Titel braucht eine.
+Ein Video ohne Ton erhält eine stumme Spur: Jeder Blu-ray-Titel braucht eine. Eine Disc enthält höchstens
+32 Tonspuren pro Titel: Angehakte Spuren nach der zweiunddreißigsten werden weggelassen.
 
 #### Der Ton einer Spur: umgewandelt oder das Original
 

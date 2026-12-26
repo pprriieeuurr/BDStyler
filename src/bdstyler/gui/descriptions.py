@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from bdstyler.bdmv.audio_chain import layout_name
 from bdstyler.bdmv.plan import (
+    MAX_AUDIO_TRACKS,
     MAX_SUBTITLE_TRACKS,
     SubtitleSource,
     audio_plan_for,
@@ -94,7 +95,7 @@ def sound_choices(project: Project, title: Title) -> list[tuple[int, str]]:
     choices: list[tuple[int, str]] = []
     for track in title.audio_tracks:
         index = track.stream_index
-        if (number := numbers.get(index)) is None:
+        if (number := numbers.get(index)) is None or number > MAX_AUDIO_TRACKS:
             continue
         channels = ""
         if (stream := streams.get(index)) is not None:
