@@ -16,6 +16,7 @@ from typing import TypeVar
 
 from bdstyler.core.media_import import Analysis, disc_frame_rate, menu_music
 from bdstyler.core.navigation import auto_navigation
+from bdstyler.core.page_edit import apply_edit
 from bdstyler.core.slots import (
     SlotRemoval,
     empty_slots,
@@ -368,12 +369,14 @@ def _music(path: Path) -> MenuMusic:
 # --------------------------------------------------------------------------- #
 # Its videos
 # --------------------------------------------------------------------------- #
-def fill_slots(project: Project, analyses: Sequence[Analysis]) -> list[Title]:
+def fill_slots(
+    project: Project, analyses: Sequence[Analysis], *, relink_series: bool = False
+) -> list[Title]:
     """The empty slots of ``project`` play the videos of ``analyses``, in this order; the slots
     left empty are removed, with the buttons that led to them, and so are the buttons that ask a
     video for a chapter that it does not have (:func:`remove_missing_chapters`). The disc takes
-    the frame rate of the videos. Returns the titles filled; ``ValueError`` without any video, or
-    for more videos than there are slots.
+    the frame rate of the videos. ``relink_series``: see :func:`remove_empty_slots`. Returns the
+    titles filled; ``ValueError`` without any video, or for more videos than there are slots.
     """
     slots = empty_slots(project)
     if not analyses or len(analyses) > len(slots):
@@ -385,7 +388,7 @@ def fill_slots(project: Project, analyses: Sequence[Analysis]) -> list[Title]:
             set_moments(project, thumbnail_moments(project, slot, fields))
             for name, value in fields.items():
                 setattr(slot, name, value)
-        remove_empty_slots(project)
+        remove_empty_slots(project, relink_series=relink_series)
     remove_missing_chapters(project)
     project.disc.frame_rate = disc_frame_rate(analyses, project.disc.video_format)
     return filled
@@ -406,19 +409,24 @@ def add_subtitles(title: Title, paths: Sequence[Path]) -> None:
             title.subtitle_tracks.append(subtitle_file_track(path))
 
 
-def remove_empty_slots(project: Project) -> None:
+def remove_empty_slots(project: Project, *, relink_series: bool = False) -> None:
     """The titles without a video and the buttons that led to them are removed, as by "Remove
     the empty slots" of the desktop application (``gui.operations.remove_empty_slots``): what went
     on to a removed title goes on to what followed it, the pages left without any of their videos
     go too, with the buttons that showed them (those that also choose a track show the main menu
     instead, :func:`~bdstyler.core.slots.plan_slot_removal`), and the menus that lost buttons get
-    their navigation computed again.
+    their navigation computed again. ``relink_series``: the chapter pages of an empty slot that
+    are part of a series go too, and the pages around them are joined.
     """
     with popups_follow(project):
-        _remove(project, plan_slot_removal(project))
+        _remove(project, plan_slot_removal(project, relink_series=relink_series))
 
 
 def _remove(project: Project, removal: SlotRemoval) -> None:
+    for edit in removal.relinks:
+        apply_edit(_menu(project, edit.menu_id), edit)
+    if removal.top_menu_id is not None:
+        project.top_menu_id = removal.top_menu_id
     for menu_id, button_ids in removal.buttons.items():
         menu = _menu(project, menu_id)
         gone = set(button_ids)
@@ -442,6 +450,8 @@ def _remove(project: Project, removal: SlotRemoval) -> None:
     for title_id in removal.titles:
         project.remove_title(title_id)
     project.menus = [menu for menu in project.menus if menu.id not in removal.menus]
+    if project.top_menu_id in removal.menus:
+        project.top_menu_id = project.menus[0].id if project.menus else None
     for menu_id in removal.buttons:
         navigate_again(_menu(project, menu_id))
 

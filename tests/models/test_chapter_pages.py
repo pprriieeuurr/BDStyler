@@ -119,12 +119,27 @@ class TestTheRoleOfAButton:
         assert button_role(project, three, button(show(one))) == (Role.PREVIOUS, None)
 
     def test_any_other_jump_to_a_menu_is_back(self, project: Project, film: Title) -> None:
-        main, one, two, _ = project.menus
+        main, _, two, _ = project.menus
         for action in (show(), show(main), show(two)):  # nothing: the main menu, another, itself
             assert button_role(project, two, button(action)) == (Role.BACK, None)
-        other_pages = page(Title(name="Autre"), "ailleurs")
-        project.menus.append(other_pages)  # a page of another set is not a page of this one
-        assert button_role(project, one, button(show(other_pages))) == (Role.BACK, None)
+
+    @pytest.mark.parametrize(
+        ("x", "role"),
+        [
+            (160, Role.PREVIOUS),  # the left third of the page
+            (1460, Role.NEXT),  # the right third
+            (810, Role.BACK),  # the middle, where "Retour" is
+        ],
+    )
+    def test_a_jump_to_a_page_of_another_title_counts_by_its_place(
+        self, project: Project, x: int, role: Role
+    ) -> None:
+        other = page(Title(name="Autre"), "ailleurs")
+        project.menus.append(other)  # a page of another set is not a page of this one
+        for own in project.menus[1:4]:
+            link = button(show(other))
+            link.rect = Rect(x, 830, 300, 90)
+            assert button_role(project, own, link) == (role, None)
 
     @pytest.mark.parametrize(
         ("x", "role"),

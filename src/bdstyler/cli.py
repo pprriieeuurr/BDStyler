@@ -1272,7 +1272,7 @@ def _new(args: argparse.Namespace) -> int:
         if args.subtitle_color is not None:
             project.disc.subtitle_color = SubtitleColor(args.subtitle_color)
         before = _contents(project)
-        titles = quick_disc.fill_slots(project, analyses)
+        titles = quick_disc.fill_slots(project, analyses, relink_series=True)
         kept = _contents(project)
         gone = {identifier for identifier in before if identifier not in kept}
         if frame_rate is not None:
