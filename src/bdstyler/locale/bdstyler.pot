@@ -408,6 +408,13 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"« {name} » : une vidéo à {rate} i/s n'est écrite que par une copie forcée, "
+"sur un disque 1080"
+msgstr ""
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
 "d'un disque en porte {total:g})"
 msgstr ""
@@ -714,6 +721,16 @@ msgstr ""
 msgid "cadence de {rate} i/s, celle du disque est de {disc} i/s"
 msgstr ""
 
+#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "niveau {level} ({maximum} au plus)"
+msgstr ""
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "cadence variable : {average} i/s en moyenne, {rate} annoncées"
+msgstr ""
+
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "forme de l'image non indiquée ({expected} attendu)"
@@ -805,6 +822,11 @@ msgstr ""
 #: bdstyler/bdmv/copy_rules.py
 #, python-brace-format
 msgid "{shape} à {rates} i/s"
+msgstr ""
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{format}, hors norme"
 msgstr ""
 
 #: bdstyler/bdmv/copy_rules.py
@@ -1489,6 +1511,16 @@ msgid ""
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — "
+"expérimental, à vos risques : les contrôles des images de référence, du HRD, "
+"des tranches et des images clés sont ignorés, une platine peut la refuser. "
+"Ses chapitres iront sur les images clés les plus proches ; deux chapitres "
+"sur la même image clé arrêteront la compilation."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "Si la vidéo commence par une image I qui n'est pas une image IDR, cette "
 "image devient une image IDR sans ré-encodage (les images qui la précèdent à "
@@ -1502,6 +1534,15 @@ msgstr ""
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
 msgid "Contrôles de l'analyse ignorés : {reasons}."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : hors de la norme Blu-ray, qui n'a pas de 1080p à {rate} i/s. "
+"Les fichiers de ce titre le déclarent quand même ; les menus et les autres "
+"titres gardent le format et la cadence du disque. Des platines peuvent "
+"refuser de le lire : expérimental, jamais essayé sur une platine."
 msgstr ""
 
 #: bdstyler/bdmv/plan.py
@@ -1989,16 +2030,6 @@ msgstr ""
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "niveau {level} ({maximum} au plus)"
-msgstr ""
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
-msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
-msgstr ""
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
 msgid "{count} images de référence ({maximum} au plus)"
 msgstr ""
 
@@ -2049,6 +2080,17 @@ msgstr[1] ""
 
 #: bdstyler/bdmv/video_copy.py
 msgid "elle diffère de la première par autre chose que les jeux de paramètres"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
+msgstr ""
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"cadence variable : {average} i/s en moyenne dans la copie, {rate} annoncées"
 msgstr ""
 
 #: bdstyler/bdmv/video_copy.py
@@ -10645,7 +10687,9 @@ msgstr ""
 #: bdstyler/gui/title_panel.py
 msgid ""
 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
-"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
+"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque, "
+"sauf pour une vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque "
+"1080, hors de la norme Blu-ray."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py

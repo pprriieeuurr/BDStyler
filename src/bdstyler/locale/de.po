@@ -475,6 +475,15 @@ msgstr "{popup}: {width}×{height}, aber die Bilder der Disc haben {frame}"
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"« {name} » : une vidéo à {rate} i/s n'est écrite que par une copie forcée, "
+"sur un disque 1080"
+msgstr ""
+"„{name}“: Ein Video mit {rate} fps wird nur als erzwungene Kopie auf eine "
+"1080-Disc geschrieben"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
 "d'un disque en porte {total:g})"
 msgstr ""
@@ -816,6 +825,16 @@ msgstr "Bildrate {rate} {scan} bei {width}×{height} nicht zulässig"
 msgid "cadence de {rate} i/s, celle du disque est de {disc} i/s"
 msgstr "Bildrate {rate} fps, die der Disc ist {disc} fps"
 
+#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "niveau {level} ({maximum} au plus)"
+msgstr "Level {level} (höchstens {maximum})"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "cadence variable : {average} i/s en moyenne, {rate} annoncées"
+msgstr "variable Bildrate: im Mittel {average} fps, angekündigt {rate}"
+
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "forme de l'image non indiquée ({expected} attendu)"
@@ -912,6 +931,11 @@ msgstr "unbekannte Dauer"
 #, python-brace-format
 msgid "{shape} à {rates} i/s"
 msgstr "{shape} bei {rates} fps"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{format}, hors norme"
+msgstr "{format}, außerhalb der Norm"
 
 #: bdstyler/bdmv/copy_rules.py
 msgid "entrelacé"
@@ -1677,6 +1701,21 @@ msgstr ""
 "auf demselben Schlüsselbild brechen die Kompilierung ab."
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — "
+"expérimental, à vos risques : les contrôles des images de référence, du HRD, "
+"des tranches et des images clés sont ignorés, une platine peut la refuser. "
+"Ses chapitres iront sur les images clés les plus proches ; deux chapitres "
+"sur la même image clé arrêteront la compilation."
+msgstr ""
+"„{title}“: erzwungene Kopie des Videos, ohne Neukodierung ({format}) — "
+"experimentell, auf eigenes Risiko: Die Prüfungen von Referenzbildern, HRD, "
+"Slices und Schlüsselbildern entfallen, ein Player kann es ablehnen. Seine "
+"Kapitel kommen auf die nächstgelegenen Schlüsselbilder; zwei Kapitel auf "
+"demselben Schlüsselbild brechen die Kompilierung ab."
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "Si la vidéo commence par une image I qui n'est pas une image IDR, cette "
 "image devient une image IDR sans ré-encodage (les images qui la précèdent à "
@@ -1695,6 +1734,19 @@ msgstr "Die Halbbilder der Quelle bleiben erhalten."
 #, python-brace-format
 msgid "Contrôles de l'analyse ignorés : {reasons}."
 msgstr "Übergangene Prüfungen der Analyse: {reasons}."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : hors de la norme Blu-ray, qui n'a pas de 1080p à {rate} i/s. "
+"Les fichiers de ce titre le déclarent quand même ; les menus et les autres "
+"titres gardent le format et la cadence du disque. Des platines peuvent "
+"refuser de le lire : expérimental, jamais essayé sur une platine."
+msgstr ""
+"„{title}“: außerhalb der Blu-ray-Norm, die kein 1080p mit {rate} fps kennt. "
+"Die Dateien dieses Titels deklarieren es trotzdem; die Menüs und die anderen "
+"Titel behalten Format und Bildrate der Disc. Player können die Wiedergabe "
+"verweigern: experimentell, nie auf einem Player getestet."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -2333,16 +2385,6 @@ msgstr "beginnt nicht mit einem IDR-Bild"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "niveau {level} ({maximum} au plus)"
-msgstr "Level {level} (höchstens {maximum})"
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
-msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
-msgstr "Abtastung {chroma} mit {bits} Bit (4:2:0 mit 8 Bit erwartet)"
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
 msgid "{count} images de référence ({maximum} au plus)"
 msgstr "{count} Referenzbilder (höchstens {maximum})"
 
@@ -2400,6 +2442,18 @@ msgstr[1] ""
 #: bdstyler/bdmv/video_copy.py
 msgid "elle diffère de la première par autre chose que les jeux de paramètres"
 msgstr "sie unterscheidet sich von der ersten in mehr als den Parametersätzen"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
+msgstr "Abtastung {chroma} mit {bits} Bit (4:2:0 mit 8 Bit erwartet)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"cadence variable : {average} i/s en moyenne dans la copie, {rate} annoncées"
+msgstr ""
+"variable Bildrate: im Mittel {average} fps in der Kopie, angekündigt {rate}"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -11827,11 +11881,14 @@ msgstr ""
 #: bdstyler/gui/title_panel.py
 msgid ""
 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
-"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
+"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque, "
+"sauf pour une vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque "
+"1080, hors de la norme Blu-ray."
 msgstr ""
 "Kopiert das Video auch dann, wenn es die Prüfungen nicht besteht: Ein Player "
 "kann es ablehnen. Codec, Größe, Abtastart und Bildrate müssen weiterhin die "
-"der Disc sein."
+"der Disc sein, außer bei einem progressiven 1920×1080-Video mit 50 oder "
+"59.94 fps auf einer 1080-Disc, das außerhalb der Blu-ray-Norm liegt."
 
 #: bdstyler/gui/title_panel.py
 msgid "À la fin"
@@ -12620,6 +12677,14 @@ msgstr "„{name}“ enthält keine lesbaren SRT-Untertitel."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Plan nicht unterstützt: {problems}"
+
+#~ msgid ""
+#~ "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
+#~ "refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
+#~ msgstr ""
+#~ "Kopiert das Video auch dann, wenn es die Prüfungen nicht besteht: Ein Player "
+#~ "kann es ablehnen. Codec, Größe, Abtastart und Bildrate müssen weiterhin die "
+#~ "der Disc sein."
 
 #~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
 #~ msgstr "das Popup-Menü wird auf einer 720p-Disc noch nicht unterstützt"

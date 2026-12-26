@@ -474,6 +474,15 @@ msgstr ""
 #: bdstyler/bdmv/bdmvkit_writer.py
 #, python-brace-format
 msgid ""
+"« {name} » : une vidéo à {rate} i/s n'est écrite que par une copie forcée, "
+"sur un disque 1080"
+msgstr ""
+"«{name}»: un video a {rate} fps viene scritto solo come copia forzata, su un "
+"disco 1080"
+
+#: bdstyler/bdmv/bdmvkit_writer.py
+#, python-brace-format
+msgid ""
 "« {name} » : le son gardé laisse moins de {rate:g} Mbit/s à l'image (le flux "
 "d'un disque en porte {total:g})"
 msgstr ""
@@ -812,6 +821,16 @@ msgstr "frequenza fotogrammi {rate} {scan} non ammessa in {width}×{height}"
 msgid "cadence de {rate} i/s, celle du disque est de {disc} i/s"
 msgstr "frequenza di {rate} fps, quella del disco è di {disc} fps"
 
+#: bdstyler/bdmv/compliance.py bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "niveau {level} ({maximum} au plus)"
+msgstr "livello {level} (al massimo {maximum})"
+
+#: bdstyler/bdmv/compliance.py
+#, python-brace-format
+msgid "cadence variable : {average} i/s en moyenne, {rate} annoncées"
+msgstr "frequenza variabile: {average} fps in media, {rate} annunciati"
+
 #: bdstyler/bdmv/compliance.py
 #, python-brace-format
 msgid "forme de l'image non indiquée ({expected} attendu)"
@@ -907,6 +926,11 @@ msgstr "durata sconosciuta"
 #, python-brace-format
 msgid "{shape} à {rates} i/s"
 msgstr "{shape} a {rates} fps"
+
+#: bdstyler/bdmv/copy_rules.py
+#, python-brace-format
+msgid "{format}, hors norme"
+msgstr "{format}, fuori standard"
 
 #: bdstyler/bdmv/copy_rules.py
 msgid "entrelacé"
@@ -1672,6 +1696,21 @@ msgstr ""
 "capitoli sulla stessa immagine chiave interromperanno la compilazione."
 
 #: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — "
+"expérimental, à vos risques : les contrôles des images de référence, du HRD, "
+"des tranches et des images clés sont ignorés, une platine peut la refuser. "
+"Ses chapitres iront sur les images clés les plus proches ; deux chapitres "
+"sur la même image clé arrêteront la compilation."
+msgstr ""
+"«{title}»: copia forzata del video, senza ricodifica ({format}) — "
+"sperimentale, a proprio rischio: i controlli di immagini di riferimento, "
+"HRD, slice e immagini chiave vengono ignorati e un lettore può rifiutarla. I "
+"suoi capitoli andranno sulle immagini chiave più vicine; due capitoli sulla "
+"stessa immagine chiave interromperanno la compilazione."
+
+#: bdstyler/bdmv/plan.py
 msgid ""
 "Si la vidéo commence par une image I qui n'est pas une image IDR, cette "
 "image devient une image IDR sans ré-encodage (les images qui la précèdent à "
@@ -1690,6 +1729,19 @@ msgstr "I campi della sorgente vengono mantenuti."
 #, python-brace-format
 msgid "Contrôles de l'analyse ignorés : {reasons}."
 msgstr "Controlli dell'analisi ignorati: {reasons}."
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
+msgid ""
+"« {title} » : hors de la norme Blu-ray, qui n'a pas de 1080p à {rate} i/s. "
+"Les fichiers de ce titre le déclarent quand même ; les menus et les autres "
+"titres gardent le format et la cadence du disque. Des platines peuvent "
+"refuser de le lire : expérimental, jamais essayé sur une platine."
+msgstr ""
+"«{title}»: fuori dallo standard Blu-ray, che non prevede il 1080p a {rate} "
+"fps. I file di questo titolo lo dichiarano comunque; i menu e gli altri "
+"titoli mantengono il formato e la frequenza del disco. Alcuni lettori "
+"possono rifiutarsi di riprodurlo: sperimentale, mai provato su un lettore."
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
@@ -2322,16 +2374,6 @@ msgstr "non inizia con un'immagine IDR"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
-msgid "niveau {level} ({maximum} au plus)"
-msgstr "livello {level} (al massimo {maximum})"
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
-msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
-msgstr "campionamento {chroma} a {bits} bit (previsto 4:2:0 a 8 bit)"
-
-#: bdstyler/bdmv/video_copy.py
-#, python-brace-format
 msgid "{count} images de référence ({maximum} au plus)"
 msgstr "{count} immagini di riferimento (al massimo {maximum})"
 
@@ -2387,6 +2429,18 @@ msgstr[1] ""
 msgid "elle diffère de la première par autre chose que les jeux de paramètres"
 msgstr ""
 "differisce dalla prima per qualcosa di diverso dagli insiemi di parametri"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid "échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)"
+msgstr "campionamento {chroma} a {bits} bit (previsto 4:2:0 a 8 bit)"
+
+#: bdstyler/bdmv/video_copy.py
+#, python-brace-format
+msgid ""
+"cadence variable : {average} i/s en moyenne dans la copie, {rate} annoncées"
+msgstr ""
+"frequenza variabile: {average} fps in media nella copia, {rate} annunciati"
 
 #: bdstyler/bdmv/video_copy.py
 #, python-brace-format
@@ -11734,10 +11788,14 @@ msgstr ""
 #: bdstyler/gui/title_panel.py
 msgid ""
 "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
-"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
+"refuser. Codec, taille, balayage et cadence doivent rester ceux du disque, "
+"sauf pour une vidéo 1920×1080 progressive à 50 ou 59.94 i/s sur un disque "
+"1080, hors de la norme Blu-ray."
 msgstr ""
 "Copia il video anche se non supera i controlli: un lettore può rifiutarlo. "
-"Codec, dimensioni, scansione e frequenza devono restare quelli del disco."
+"Codec, dimensioni, scansione e frequenza devono restare quelli del disco, "
+"tranne per un video 1920×1080 progressivo a 50 o 59.94 fps su un disco 1080, "
+"fuori dallo standard Blu-ray."
 
 #: bdstyler/gui/title_panel.py
 msgid "À la fin"
@@ -12513,6 +12571,13 @@ msgstr "«{name}» non contiene alcun sottotitolo SRT leggibile."
 #, python-brace-format
 msgid "Plan non pris en charge : {problems}"
 msgstr "Piano non supportato: {problems}"
+
+#~ msgid ""
+#~ "Copie la vidéo même si elle échoue aux contrôles : une platine peut la "
+#~ "refuser. Codec, taille, balayage et cadence doivent rester ceux du disque."
+#~ msgstr ""
+#~ "Copia il video anche se non supera i controlli: un lettore può rifiutarlo. "
+#~ "Codec, dimensioni, scansione e frequenza devono restare quelli del disco."
 
 #~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
 #~ msgstr "il menu a comparsa non è ancora supportato su un disco 720p"
