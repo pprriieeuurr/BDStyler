@@ -16,7 +16,10 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 ![BDStyler main window: the toolbar with the disc gauge; on the left the menu, the six titles and the layers; in the middle the main menu of a series being edited; on the right the properties of the selected “Play all” button](docs/images/main-window.png)
 
 > [!WARNING]
-> **Version 2.3.0.** New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
+> **Version 2.3.1, of the 2.3 line**, which only receives the fixes of the later versions, until
+> 2027-01-02 ([SECURITY](SECURITY.md)): the
+> [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) has what was added since.
+> New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
 > **reordered** ([issue 38](https://github.com/pprriieeuurr/BDStyler/issues/38)), **selecting** several items
 > works as one would expect ([issue 39](https://github.com/pprriieeuurr/BDStyler/issues/39)), and a button takes
 > one of fifteen **shapes** ([issue 40](https://github.com/pprriieeuurr/BDStyler/issues/40)).
@@ -64,9 +67,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > which the macOS applications are built since 1.2.0; the Macs of the CI run macOS 15, and no macOS 14 has
 > started them yet. The project editor of the Android application has
 > not run on a phone yet, and its tablet window has only been seen once, with the third beta. Please report
-> what goes wrong. **2.2.0 and later have no pop-up menu**: keep
-> [2.2.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.2.0rc1) for the projects that have one,
-> and do not install a later version over it ([CHANGELOG](CHANGELOG.md)).
+> what goes wrong. **The releases of 2.3 have no pop-up menu**:
+> 2.4.0 and later have it, and open the projects of 2.2.0rc1 ([CHANGELOG](CHANGELOG.md)).
 
 **New to BDStyler?** The [tutorials](https://pprriieeuurr.github.io/BDStyler/tutorials/) make a whole disc
 with you, picture by picture. The [user guide](docs/user-guide/README.md) takes you from installing it to watching
@@ -119,8 +121,8 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
 * **WYSIWYG menu editor** (1920×1080, or 1280×720 on a 720p disc): text, images, shapes (fifteen, from the rectangle to the heart, the
   star or the speech bubble) and buttons; **graphic effects** for what is not a button — an outline around
   a text, a shadow under a text or a shape, a gradient in a shape, a shape turned by any angle, an image
-  more or less opaque — drawn into the picture of the menu, in full color (no player has shown a menu
-  with them yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
+  more or less opaque — drawn into the picture of the menu, in full color (one player has shown some of
+  them, not looked at closely yet); moving, resizing, snapping (to the other items, the frame, the safe areas, the
   guides and the grid), rulers with guides you drag out of them, alignment and even spacing, grouping, a layers
   list (hide, lock, rename, reorder), copy and paste (from one menu or project to another), zoom, undo/redo.
   Each button takes one of these shapes, a rectangle by default (since 2.3.0; the label keeps the width of

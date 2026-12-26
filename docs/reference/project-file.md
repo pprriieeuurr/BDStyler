@@ -89,10 +89,11 @@ a file of one is not taken for a file of the other, and a file of the candidate 
 * **No title has a pop-up menu** (every `popup` is `null`, as the candidate writes it, or the key is
   missing): the file opens as a file of schema 7 does, and the `popup` keys are not read. Saved again, it
   says the current schema, without them.
-* **A title has a pop-up menu** (a `popup` that is anything but `null`): the file is refused, and the message
-  names that title and the candidate, since opening it would drop the menu as soon as the project was saved
-  again. **Open it with 2.2.0rc1**, which keeps it. A template that the candidate makes keeps no pop-up
-  menu, so it opens; one edited by hand that has one is refused in the same way.
+* **A title has a pop-up menu** (a `popup` that is anything but `null`): the file is refused, and
+  the message names that title and the candidate, since opening it would drop the menu as soon as
+  the project was saved again. **Open it with 2.2.0rc1**, which keeps it; 2.4.0 and later open it
+  too, with its pop-up menus. A template that the candidate makes keeps no pop-up menu, so it opens;
+  one edited by hand that has one is refused in the same way.
 
 A file saved by 2.2.0 does not open in the candidate (“created by a newer version”), and 2.1.3 and the releases
 before it refuse every file of the candidate, with a pop-up menu or without one.
@@ -457,7 +458,7 @@ A menu of the "Movie" template, with one of its buttons; the other elements are 
 {
   "format": "bdstyler-project",
   "schema_version": 10,
-  "app_version": "2.3.0",
+  "app_version": "2.3.1",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",

@@ -91,9 +91,10 @@ code, for the painter of the computer and for the one of the Android application
 ([ARCHITECTURE](../ARCHITECTURE.md)). A menu without any effect is drawn exactly as before them, to the
 pixel.
 
-The background picture is then encoded as video like any other. **No player has shown a menu with these
-effects yet**: how a set-top player shows a soft shadow or a gradient once encoded is what test A4 of
-[QUALIFICATION.md](../QUALIFICATION.md) looks at.
+The background picture is then encoded as video like any other. **One player has shown a menu with
+some of these effects, and nobody has looked at them closely**: how a set-top player shows a soft
+shadow or a gradient once encoded is what test A4 of [QUALIFICATION.md](../QUALIFICATION.md) looks
+at.
 
 ## A menu in the other format
 

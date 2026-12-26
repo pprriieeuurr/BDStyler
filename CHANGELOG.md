@@ -11,6 +11,35 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## 2.3.1 — 2026-12-26
+
+Fixes of 2.4.1. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+What a field writes when its entry ends (Enter, or the field left): the values typed in the panel of
+a title, the instant of a video thumbnail, the file of an image, the picture files of a button and
+the background of a menu.
+
+* **The application could close on Redo, without a word**, when a value typed without Enter was
+  written while the step was redone. It did, for instance, with the picture or video file of a
+  menu's background (a redo that changed that menu), the instant of a thumbnail or the file of an
+  image or of a button's picture (a redo that removed a menu), and, in the panel of a title, a
+  chapter's name or time, the language of a track or the offset of a subtitle (a redo that removed
+  one of several elements selected in the menu). What no recovery copy held yet was lost.
+* **On Undo, such a write left the typed value in a project marked as saved**, where no Undo took it
+  back. A value written while a step is undone or redone now comes after it, as a step of its own,
+  and is dropped if the step removed what it was typed for.
+* **An undone value could come back.** The instant of a thumbnail, typed and entered, then undone
+  with the field still selected, was written again when the field was left, and the redo was lost.
+  The file of an image or of a button's picture, or the background of a menu, chosen with “…”, could
+  come back too if its field was selected again before the Undo. The field of an image or of a
+  button's picture also went on showing the undone file.
+* **A value typed but not entered could go to another element or menu**, or end in an unexpected
+  error, in the instant field and those file fields, when the selection changed while the field was
+  still selected (an element duplicated or added from the toolbar, another menu opened). It now goes
+  to the element or menu it was typed for, and is dropped if that one is gone.
+
 ## 2.3.0 — 2026-12-24
 
 **2.3.0 has no pop-up menu either.** The release candidate
