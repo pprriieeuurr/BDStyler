@@ -89,8 +89,15 @@ from bdstyler.core.project_io import (
     project_to_dict,
     save_project,
 )
-from bdstyler.core.slots import empty_slots, natural_order, video_fields
-from bdstyler.core.standard_popup import standard_popup
+from bdstyler.core.slots import (
+    empty_slots,
+    moments_following,
+    natural_order,
+    set_moments,
+    thumbnail_moments,
+    video_fields,
+)
+from bdstyler.core.standard_popup import popups_follow, standard_popup, standard_titles
 from bdstyler.core.subtitle_choices import SUBTITLE_TRACK_COLORS, SUBTITLE_TRACK_SIZES
 from bdstyler.core.templates import build_template, get_template, infer_coloring, templates
 from bdstyler.core.tracks import (
@@ -122,6 +129,7 @@ from bdstyler.models import (
     BackgroundKind,
     Button,
     ButtonState,
+    Chapter,
     Coloring,
     Deinterlace,
     Direction,
@@ -414,7 +422,8 @@ class Editor:
         shape = self._shape()
         self._run = self._undo[-1][1] if merge and merge == self._merge and self._undo else None
         try:
-            result = method(**arguments)
+            with popups_follow(self.project, before[1]):  # the standard pop-up menus follow
+                result = method(**arguments)
         except BaseException:
             self.project = before[1]
             raise
@@ -964,12 +973,28 @@ class Editor:
         button.navigation = replace(button.navigation, **{way: target or None})
 
     def op_copy_style(self, menu_id: str, element_id: str, everywhere: bool = False) -> None:
-        """Gives the other buttons of the menu, or of the project, the look of this one."""
+        """Gives the other buttons of the menu, or of the project, the look of this one. Given to
+        the whole project, the standard pop-up menus only take its colors: their sizes and their
+        font fit their rows, and they go on following their titles.
+        """
         source = self._button(menu_id, element_id)
         menus = self.project.every_menu() if everywhere else [self._menu(menu_id)]
+        colors_only: set[str] = set()
+        if everywhere:
+            for title_id in standard_titles(self.project):
+                popup = self._title(title_id).popup
+                if popup is not None:
+                    colors_only.add(popup.id)
         for menu in menus:
             for button in menu.buttons():
-                if button.id != source.id:
+                if button.id == source.id:
+                    continue
+                if menu.id in colors_only:
+                    for state in ButtonState:
+                        given, kept = source.style.for_state(state), button.style.for_state(state)
+                        kept.fill, kept.border_color = given.fill, given.border_color
+                        kept.text_color = given.text_color
+                else:
                     button.style = copy.deepcopy(source.style)
                     button.font = copy.deepcopy(source.font)
 
@@ -997,7 +1022,9 @@ class Editor:
         return title
 
     def _assign(self, title: Title, analysis: media_import.Analysis) -> None:
-        for name, value in video_fields(self.project, title, analysis).items():
+        fields = video_fields(self.project, title, analysis)
+        set_moments(self.project, thumbnail_moments(self.project, title, fields))
+        for name, value in fields.items():
             setattr(title, name, value)
 
     def op_add_videos(self, paths: Sequence[str]) -> dict[str, Any]:
@@ -1051,24 +1078,33 @@ class Editor:
     def op_remove_empty_slots(self) -> None:
         films_disc.remove_empty_slots(self.project)
 
+    def _set_chapters(self, title: Title, chapters: list[Chapter]) -> None:
+        """Gives the title these chapters, the pictures of the cards moved along
+        (:func:`bdstyler.core.slots.moments_following`).
+        """
+        set_moments(self.project, moments_following(self.project, title, {"chapters": chapters}))
+        title.chapters = chapters
+
     def op_add_chapter(self, title_id: str, time: str = "") -> None:
         title = self._title(title_id)
         duration = _duration(title)
         when = parse_timecode(time) if time else next_chapter_time(title.chapters, duration)
-        title.chapters, _ = insert_chapter(title.chapters, when, "", duration_ms=duration)
+        chapters, _ = insert_chapter(title.chapters, when, "", duration_ms=duration)
+        self._set_chapters(title, chapters)
 
     def op_edit_chapter(
         self, title_id: str, index: int, time: str = "", name: str | None = None
     ) -> None:
         title = self._title(title_id)
         when = parse_timecode(time) if time else None
-        title.chapters, _ = edit_chapter(
+        chapters, _ = edit_chapter(
             title.chapters, int(index), time_ms=when, name=name, duration_ms=_duration(title)
         )
+        self._set_chapters(title, chapters)
 
     def op_delete_chapter(self, title_id: str, index: int) -> None:
         title = self._title(title_id)
-        title.chapters = remove_chapters(title.chapters, [int(index)])
+        self._set_chapters(title, remove_chapters(title.chapters, [int(index)]))
 
     def op_auto_chapters(self, title_id: str, minutes: float) -> None:
         title = self._title(title_id)
@@ -1077,13 +1113,13 @@ class Editor:
             raise EditError(
                 tr("Durée inconnue : analysez la vidéo avant le chapitrage automatique.")
             )
-        title.chapters = auto_chapters(duration, float(minutes))
+        self._set_chapters(title, auto_chapters(duration, float(minutes)))
 
     def op_import_chapters(self, title_id: str) -> None:
         title = self._title(title_id)
         if title.media is None or not title.media.chapters:
             raise EditError(tr("Le fichier vidéo ne contient aucun chapitre."))
-        title.chapters = media_import.chapters_for(title.media)
+        self._set_chapters(title, media_import.chapters_for(title.media))
 
     def op_generate_chapter_menu(self, title_id: str) -> dict[str, list[str]]:
         """Adds the pages of the chapter menu of the title after the last menu (a button for each

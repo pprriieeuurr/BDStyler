@@ -131,7 +131,8 @@ class TestTheOperations:
         identifier = ops.add_popup(doc, film.id)
         popup = popup_of(film)
         assert popup.id == identifier and doc.project.popup_owner(identifier) is film
-        assert labels(popup) == ["1", "2", "Menu principal", "Fermer"]  # its two chapters
+        # its two chapters, the other video, then the last row
+        assert labels(popup) == ["1", "2", "Bonus", "Menu principal", "Depuis le début", "Fermer"]
         assert popup not in doc.project.menus
         assert doc.undo_stack.count() == 1
         assert doc.undo_stack.undoText() == "Créer le menu pop-up"
@@ -150,7 +151,8 @@ class TestTheOperations:
         identifier = ops.add_popup(doc, film.id)
         again = popup_of(film)
         assert again is not first and again.id == identifier != first.id
-        assert labels(again) == ["1", "2", "3", "Menu principal", "Fermer"]
+        assert labels(again)[:4] == ["1", "2", "3", "Bonus"]
+        assert labels(again)[4:] == ["Menu principal", "Depuis le début", "Fermer"]
         assert doc.undo_stack.count() == 2
         assert doc.undo_stack.undoText() == "Refaire le menu pop-up"
         doc.undo_stack.undo()
@@ -295,7 +297,7 @@ class TestTheSection:
     ) -> None:
         ops.add_popup(doc, film.id)
         assert panel.popup_label.text() == (
-            "4 boutons, que la touche Pop-up de la télécommande affiche sur le film."
+            "6 boutons, que la touche Pop-up de la télécommande affiche sur le film."
         )
         assert buttons_shown(panel) == [
             "Modifier le menu pop-up",
@@ -386,7 +388,7 @@ class TestTheSection:
         assert reads == []
         ops.delete_elements(doc, popup.id, [popup.buttons()[0].id])
         assert set(reads) == {"the section"}
-        assert panel.popup_label.text().startswith("3 boutons")
+        assert panel.popup_label.text().startswith("5 boutons")
 
     @pytest.mark.parametrize("name", i18n.available_languages())
     def test_nothing_of_it_is_cut_in_the_narrowest_panel(
@@ -449,6 +451,21 @@ def on_the_canvas(window: MainWindow) -> str:
 
 
 class TestTheWindow:
+    def test_a_name_is_typed_while_its_buttons_of_a_pop_up_menu_are_selected(
+        self, window: MainWindow
+    ) -> None:
+        film, bonus = window.document.project.titles
+        window.show_title(film.id)
+        window._title_panel.popup_button.click()  # the menu, made and shown
+        scene = window.current_scene()
+        assert scene is not None
+        scene.select_ids([button.id for button in popup_of(film).buttons()])
+        window.show_title(bonus.id)
+        name = window._title_panel.name_edit
+        name.selectAll()
+        QTest.keyClicks(name, "Making")
+        assert bonus.name == "Making" and window._format_pane.current == TITLE
+
     def test_it_is_made_from_the_panel_and_shown_with_its_properties(
         self, window: MainWindow
     ) -> None:
@@ -779,11 +796,12 @@ class TestTheWindow:
         field.textEdited.emit("Retour au film")
         assert labels(popup)[-1] == "Retour au film"
         window.act_delete.trigger()
-        assert labels(popup) == ["1", "2", "Menu principal"]
-        assert window._title_panel.popup_label.text().startswith("3 boutons")
+        kept = ["1", "2", "Bonus", "Menu principal", "Depuis le début"]
+        assert labels(popup) == kept
+        assert window._title_panel.popup_label.text().startswith("5 boutons")
         for _ in range(3):
             window.act_undo.trigger()
-        assert labels(popup) == ["1", "2", "Menu principal", "Fermer"]
+        assert labels(popup) == [*kept, "Fermer"]
 
     def test_the_selection_of_its_canvas_keeps_the_tab_of_the_inspector(
         self, window: MainWindow
@@ -815,9 +833,10 @@ class TestTheWindow:
         bonus = window.document.project.titles[1]
         window.edit_title_popup(bonus.id)
         popup = popup_of(bonus)
-        assert labels(popup) == ["Menu principal", "Fermer"]
+        assert labels(popup) == ["Film", "Menu principal", "Depuis le début", "Fermer"]
         kinds = [[action.kind for action in button.actions] for button in popup.buttons()]
-        assert kinds == [[ActionKind.JUMP_MENU], []]
+        jump = ActionKind.JUMP_TITLE
+        assert kinds == [[jump], [ActionKind.JUMP_MENU], [jump], []]
 
     def test_an_identifier_that_is_gone_does_nothing(self, window: MainWindow) -> None:
         for ask in (window.edit_title_popup, window.make_title_popup, window.remove_title_popup):

@@ -1681,6 +1681,59 @@ def test_the_chapters(editor: ModuleType, tmp_path: Path, ffprobe: None) -> None
     assert len(chapters()) == 2
 
 
+def test_the_pictures_of_the_chapter_cards_follow_the_chapters(
+    editor: ModuleType, tmp_path: Path, ffprobe: None
+) -> None:
+    session = editor.Editor.new("movie")
+    film = session.state()["titles"][0]["id"]  # the slot of the movie
+    session.apply("add_videos", {"paths": [touch(tmp_path / "a.mkv").as_posix()]})
+
+    def pictures() -> list[int]:
+        return [
+            button.thumbnail_time_ms
+            for menu in session.project.menus
+            for button in menu.buttons()
+            if button.thumbnail_title_id == film
+        ]
+
+    session.apply("auto_chapters", {"title_id": film, "minutes": 1})
+    assert pictures() == [n * 60_000 + 1000 for n in range(6)]
+    session.apply("edit_chapter", {"title_id": film, "index": 1, "time": "00:00:30"})
+    assert pictures()[1] == 31_000
+
+
+def test_the_pop_up_menus_follow_and_the_cards_show_their_video(
+    editor: ModuleType, tmp_path: Path, ffprobe: None
+) -> None:
+    session = editor.Editor.new("movie-bonuses")
+    film, bonus = (title["id"] for title in session.state()["titles"][:2])
+    name = session.state()["titles"][1]["name"]
+
+    def popup() -> Menu:
+        return session.project.get_title(film).popup
+
+    def listed() -> list[str]:
+        return [
+            button.label
+            for button in popup().buttons()
+            if button.actions and button.actions[0].title_id == bonus
+        ]
+
+    session.apply("set_title", {"title_id": bonus, "field": "name", "value": "Making of"})
+    assert listed() == ["Making of"]
+    session.undo()
+    assert listed() == [name]
+    session.apply("assign_video", {"title_id": film, "path": touch(tmp_path / "a.mkv").as_posix()})
+    assert "Son" in [each.text for each in popup().elements if isinstance(each, TextElement)]
+    cards = [
+        button
+        for menu in session.project.menus
+        for button in menu.buttons()
+        if button.thumbnail_title_id == film
+    ]
+    assert cards and all(card.thumbnail_time_ms > 0 for card in cards)
+
+
 def test_no_chapters_without_the_analysis(editor: ModuleType) -> None:
     session = editor.Editor.new("movie")
     slot = session.state()["titles"][0]["id"]

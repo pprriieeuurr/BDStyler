@@ -16,7 +16,15 @@ from typing import TypeVar
 
 from bdstyler.core.media_import import Analysis, disc_frame_rate, menu_music
 from bdstyler.core.navigation import auto_navigation
-from bdstyler.core.slots import empty_slots, plan_slot_removal, video_fields
+from bdstyler.core.slots import (
+    SlotRemoval,
+    empty_slots,
+    plan_slot_removal,
+    set_moments,
+    thumbnail_moments,
+    video_fields,
+)
+from bdstyler.core.standard_popup import popups_follow
 from bdstyler.core.templates import Template, get_template
 from bdstyler.core.tracks import subtitle_file_track
 from bdstyler.core.user_templates import (
@@ -365,10 +373,13 @@ def fill_slots(project: Project, analyses: Sequence[Analysis]) -> list[Title]:
     if not analyses or len(analyses) > len(slots):
         raise ValueError(f"{len(slots)} videos at most, not {len(analyses)}")
     filled = slots[: len(analyses)]
-    for slot, analysis in zip(filled, analyses, strict=True):
-        for name, value in video_fields(project, slot, analysis).items():
-            setattr(slot, name, value)
-    remove_empty_slots(project)
+    with popups_follow(project):
+        for slot, analysis in zip(filled, analyses, strict=True):
+            fields = video_fields(project, slot, analysis)
+            set_moments(project, thumbnail_moments(project, slot, fields))
+            for name, value in fields.items():
+                setattr(slot, name, value)
+        remove_empty_slots(project)
     remove_missing_chapters(project)
     project.disc.frame_rate = disc_frame_rate(analyses, project.disc.video_format)
     return filled
@@ -392,10 +403,15 @@ def add_subtitles(title: Title, paths: Sequence[Path]) -> None:
 def remove_empty_slots(project: Project) -> None:
     """The titles without a video and the buttons that led to them are removed, as by "Remove
     the empty slots" of the desktop application (``gui.operations.remove_empty_slots``): what went
-    on to a removed title goes on to what followed it, and the menus that lost buttons get their
-    navigation computed again.
+    on to a removed title goes on to what followed it, the pages left without any of their videos
+    go too (:func:`~bdstyler.core.slots.plan_slot_removal`), and the menus that lost buttons get
+    their navigation computed again.
     """
-    removal = plan_slot_removal(project)
+    with popups_follow(project):
+        _remove(project, plan_slot_removal(project))
+
+
+def _remove(project: Project, removal: SlotRemoval) -> None:
     for menu_id, button_ids in removal.buttons.items():
         menu = _menu(project, menu_id)
         gone = set(button_ids)
@@ -414,6 +430,7 @@ def remove_empty_slots(project: Project) -> None:
         project.first_play = removal.first_play
     for title_id in removal.titles:
         project.remove_title(title_id)
+    project.menus = [menu for menu in project.menus if menu.id not in removal.menus]
     for menu_id in removal.buttons:
         navigate_again(_menu(project, menu_id))
 

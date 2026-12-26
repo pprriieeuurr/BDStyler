@@ -15,7 +15,8 @@ from __future__ import annotations
 import copy
 import re
 import unicodedata
-from collections.abc import Iterator, Sequence
+from collections import deque
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -26,22 +27,30 @@ from bdstyler.core.media_import import (
     chapters_for,
     subtitle_tracks_for,
 )
+from bdstyler.core.standard_popup import standard_titles
 from bdstyler.i18n import tr
-from bdstyler.models import Action, ActionKind, Button, Chapter, Project, Title
+from bdstyler.models import Action, ActionKind, Button, Chapter, Menu, Project, Title
 
 __all__ = [
     "SlotRemoval",
+    "automatic_moments",
     "chapters_needed",
     "empty_slots",
     "even_chapters",
     "is_slot",
+    "moments_following",
     "natural_order",
     "plan_slot_removal",
+    "set_moments",
+    "thumbnail_moments",
     "video_fields",
 ]
 
 #: Shortest chapter made to match the chapter buttons of a menu.
 _MIN_CHAPTER_MS = 1000
+
+#: How far into a chapter the picture of its button is taken: past the black of a first picture.
+_PAST_THE_START_MS = 1000
 
 _TITLE_KINDS = (ActionKind.JUMP_TITLE, ActionKind.PLAY_CHAPTER)
 
@@ -153,14 +162,125 @@ def video_fields(project: Project, title: Title, analysis: Analysis) -> dict[str
     return fields
 
 
+def thumbnail_moments(
+    project: Project, title: Title, fields: Mapping[str, Any]
+) -> list[tuple[str, str, int]]:
+    """Where the buttons that show the video of ``title`` take their picture once it plays the
+    video of ``fields`` (:func:`video_fields`): (menu, button, time).
+
+    The first picture of a video is often black, so a button that nobody gave a moment takes it
+    elsewhere (:func:`automatic_moments`). Nobody gave one to a button at 0 of a slot, nor, when
+    a video takes the place of another, to a button still at the moment that was made for the
+    other one. The other moments stay, and nothing changes if the duration is not known.
+    """
+    info = fields.get("media")
+    if info is None or not info.duration_ms:
+        return []
+    before = {} if is_slot(title) else automatic_moments(project, title)
+    after = _moments(project, title.id, fields.get("chapters", []), info.duration_ms)
+    found: list[tuple[str, str, int]] = []
+    for menu in project.menus:
+        for button in menu.buttons():
+            key = (menu.id, button.id)
+            if key not in after:
+                continue
+            now = button.thumbnail_time_ms
+            automatic = (now == 0 and is_slot(title)) or (now != 0 and now == before.get(key))
+            automatic = automatic or now >= info.duration_ms  # past the end of the new video
+            if automatic and now != after[key]:
+                found.append((*key, after[key]))
+    return found
+
+
+def moments_following(
+    project: Project, title: Title, fields: Mapping[str, Any]
+) -> list[tuple[str, str, int]]:
+    """Where the buttons that show the video of ``title`` take their picture once it has the
+    ``fields`` given (its chapters changed, or its video analyzed again): (menu, button, time).
+
+    Those still at the moment made for what it has now follow to the one made for what it will
+    have, as do those past the end of a video that became shorter, and those at 0 of a video
+    whose duration was not known; the moments that were chosen stay.
+    """
+    media = fields.get("media", title.media)
+    if media is None or not media.duration_ms:
+        return []
+    known = title.media is not None and bool(title.media.duration_ms)
+    before = automatic_moments(project, title)
+    after = _moments(project, title.id, fields.get("chapters", title.chapters), media.duration_ms)
+    found: list[tuple[str, str, int]] = []
+    for menu in project.menus:
+        for button in menu.buttons():
+            key = (menu.id, button.id)
+            if key not in after:
+                continue
+            now = button.thumbnail_time_ms
+            automatic = now == before.get(key) or (now == 0 and not known)
+            if (automatic or now >= media.duration_ms) and now != after[key]:
+                found.append((*key, after[key]))
+    return found
+
+
+def automatic_moments(project: Project, title: Title) -> dict[tuple[str, str], int]:
+    """The moment that each button showing the video of ``title`` takes when nobody gives it one:
+    a little after the start of the chapter that it plays, otherwise a tenth of the way through
+    the video, by (menu, button). Nothing for a title without a video of known duration.
+    """
+    media = title.media
+    if media is None or not media.duration_ms:
+        return {}
+    return _moments(project, title.id, title.chapters, media.duration_ms)
+
+
+def _moments(
+    project: Project, title_id: str, chapters: Sequence[Chapter], duration: int
+) -> dict[tuple[str, str], int]:
+    """:func:`automatic_moments` of a video of this duration and these chapters."""
+    starts = sorted(chapter.time_ms for chapter in chapters)
+    ends = [*starts[1:], duration]
+    found: dict[tuple[str, str], int] = {}
+    for menu in project.menus:
+        for button in menu.buttons():
+            if button.thumbnail_title_id != title_id:
+                continue
+            number = next(
+                (
+                    action.chapter_number
+                    for action in button.actions
+                    if action.kind is ActionKind.PLAY_CHAPTER and action.title_id == title_id
+                ),
+                0,
+            )
+            if 1 <= number <= len(starts):
+                start, end = starts[number - 1], ends[number - 1]
+                time = start + max(0, min(_PAST_THE_START_MS, (end - start) // 2))
+            else:
+                time = duration // 10
+            found[(menu.id, button.id)] = time
+    return found
+
+
+def set_moments(project: Project, moments: Sequence[tuple[str, str, int]]) -> None:
+    """Sets on the buttons the moments of :func:`thumbnail_moments`."""
+    for menu_id, button_id, time in moments:
+        menu = project.get_menu(menu_id)
+        button = menu.get_button(button_id) if menu is not None else None
+        if button is not None:
+            button.thumbnail_time_ms = time
+
+
 @dataclass(slots=True)
 class SlotRemoval:
     """What removing the empty slots changes; see :func:`plan_slot_removal`."""
 
     #: Titles without a video, to remove.
     titles: list[str] = field(default_factory=list)
-    #: Buttons that lead to one of them, to remove, by menu.
+    #: Buttons that lead to one of them, or to a menu of ``menus``, to remove, by menu.
     buttons: dict[str, list[str]] = field(default_factory=dict)
+    #: Menus to remove: the pages of videos, or of chapters, that have none left and keep nothing
+    #: but buttons to other menus, unless something would be out of reach without them, or a menu
+    #: left without any button.
+    menus: list[str] = field(default_factory=list)
     #: Buttons kept whose video thumbnail came from one of them: (menu, button).
     thumbnails: list[tuple[str, str]] = field(default_factory=list)
     #: New end of playback of the titles kept that went on to a removed title.
@@ -201,8 +321,13 @@ def plan_slot_removal(project: Project) -> SlotRemoval:
     removed = set(removal.titles)
     if not removed:
         return removal
-    # the pop-up menu of a title goes with it
-    popups = [t.popup for t in project.titles if t.popup is not None and t.id not in removed]
+    # the pop-up menu of a title goes with it; the standard ones are made again
+    standard = standard_titles(project)  # by title; the language is not needed here
+    popups = [
+        t.popup
+        for t in project.titles
+        if t.popup is not None and t.id not in removed and t.id not in standard
+    ]
     for menu in [*project.menus, *popups]:
         gone = [button.id for button in menu.buttons() if _leads_to(button, removed)]
         if gone:
@@ -212,12 +337,19 @@ def plan_slot_removal(project: Project) -> SlotRemoval:
             for button in menu.buttons()
             if button.id not in gone and button.thumbnail_title_id in removed
         ]
+    removal.menus = _emptied_menus(project, removal.buttons, popups, removed)
+    emptied = set(removal.menus)
+    removal.thumbnails = [
+        (menu_id, button_id)
+        for menu_id, button_id in removal.thumbnails
+        if menu_id not in emptied and button_id not in removal.buttons.get(menu_id, ())
+    ]
     for title in project.titles:
         if title.id not in removed:
-            action = _skipping(project, title.end_action, removed)
+            action = _leaving(_skipping(project, title.end_action, removed), emptied)
             if action != title.end_action:
                 removal.end_actions[title.id] = action
-    first_play = _skipping(project, project.first_play, removed)
+    first_play = _leaving(_skipping(project, project.first_play, removed), emptied)
     if first_play != project.first_play:
         if first_play.kind not in _DESTINATION_KINDS:
             # The plan makes a stop of it and bdmvkit writes a jump to the first title for a
@@ -225,6 +357,132 @@ def plan_slot_removal(project: Project) -> SlotRemoval:
             first_play = _start_that_goes_somewhere(project, removed, first_play)
         removal.first_play = first_play
     return removal
+
+
+def _emptied_menus(
+    project: Project, buttons: dict[str, list[str]], popups: Sequence[Menu], removed: set[str]
+) -> list[str]:
+    """The menus to remove: the pages that lost the buttons of videos of their own and keep nothing
+    but buttons to other menus, the main menu aside, unless they are needed (:func:`_needed`). The
+    buttons that show one of them are added to ``buttons``, and those of these menus are taken out
+    of it: they go whole.
+    """
+    main = project.main_menu()
+    going = {
+        menu.id
+        for menu in project.menus
+        if menu is not main
+        and menu.id in buttons
+        and all(_only_shows_a_menu(b) for b in menu.buttons() if b.id not in buttons[menu.id])
+    }
+    while kept := _needed(project, buttons, popups, removed, going):
+        going -= kept
+    for menu in [*project.menus, *popups]:
+        leading = [
+            b.id
+            for b in menu.buttons()
+            if b.id not in buttons.get(menu.id, ()) and any(_shows(b, each) for each in going)
+        ]
+        if leading and menu.id not in going:
+            buttons.setdefault(menu.id, []).extend(leading)
+    for menu_id in going:
+        buttons.pop(menu_id, None)
+    return [menu.id for menu in project.menus if menu.id in going]
+
+
+def _needed(
+    project: Project,
+    buttons: Mapping[str, Sequence[str]],
+    popups: Sequence[Menu],
+    removed: set[str],
+    going: set[str],
+) -> set[str]:
+    """Those of ``going``, menus about to be removed, that must stay: without them, a menu that is
+    kept would lose its last button, which a disc menu needs, or a menu or a video that can be
+    reached would no longer be.
+    """
+    needed: set[str] = set()
+    for menu in project.menus:
+        if menu.id in going:
+            continue
+        out = set(buttons.get(menu.id, ()))
+        left = [b for b in menu.buttons() if b.visible and b.id not in out]
+        if left and all(any(_shows(b, each) for each in going) for b in left):
+            needed |= {each for each in going for b in left if _shows(b, each)}
+    before = _ways(project, buttons, popups, removed, set())
+    after = _ways(project, buttons, popups, removed, going)
+    for node in before:
+        if node not in after and node not in going:
+            step: str | None = node
+            while step is not None:
+                if step in going:
+                    needed.add(step)
+                step = before[step]
+    return needed
+
+
+def _ways(
+    project: Project,
+    buttons: Mapping[str, Sequence[str]],
+    popups: Sequence[Menu],
+    removed: set[str],
+    without: set[str],
+) -> dict[str, str | None]:
+    """Each menu and each video reached once the buttons of ``buttons``, the videos of
+    ``removed`` and the menus of ``without`` are gone, with the one that it is first reached from
+    (``None``: the disc starts there, or it is the main menu). Through the buttons that show, the
+    ends of the videos reached and their pop-up menus of ``popups``, which their author made: a
+    standard one, made again, leads to every video.
+    """
+    main = project.main_menu()
+    main_id = main.id if main is not None else None
+    menus = {menu.id: menu for menu in project.menus}
+    titles = {title.id: title for title in project.titles if title.id not in removed}
+    made = {popup.id for popup in popups}
+
+    def destination(action: Action) -> str | None:
+        if action.kind is ActionKind.JUMP_MENU:
+            return action.menu_id or main_id
+        return action.title_id if action.kind in _TITLE_KINDS else None
+
+    def pressed(menu: Menu) -> list[Action]:
+        out = set(buttons.get(menu.id, ()))
+        return [a for b in menu.buttons() if b.visible and b.id not in out for a in b.actions]
+
+    found: dict[str, str | None] = {}
+    start = destination(_skipping(project, project.first_play, removed))
+    todo: deque[tuple[str | None, str | None]] = deque([(main_id, None), (start, None)])
+    while todo:
+        node, source = todo.popleft()
+        if node is None or node in found or node in without:
+            continue
+        if node in menus:
+            actions = pressed(menus[node])
+        elif node in titles:
+            title = titles[node]
+            actions = [_skipping(project, title.end_action, removed)]
+            if title.popup is not None and title.popup.id in made:
+                actions += pressed(title.popup)
+        else:
+            continue
+        found[node] = source
+        todo.extend((destination(action), node) for action in actions)
+    return found
+
+
+def _only_shows_a_menu(button: Button) -> bool:
+    return bool(button.actions) and all(a.kind is ActionKind.JUMP_MENU for a in button.actions)
+
+
+def _shows(button: Button, menu_id: str) -> bool:
+    return any(a.kind is ActionKind.JUMP_MENU and a.menu_id == menu_id for a in button.actions)
+
+
+def _leaving(action: Action, emptied: set[str]) -> Action:
+    """``action``, or the main menu if it shows a menu that goes."""
+    if action.kind is ActionKind.JUMP_MENU and action.menu_id in emptied:
+        return Action(kind=ActionKind.JUMP_MENU)
+    return action
 
 
 def _start_that_goes_somewhere(project: Project, removed: set[str], start: Action) -> Action:

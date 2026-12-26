@@ -383,6 +383,37 @@ class TestFillingSlots:
         window.document.undo_stack.undo()
         assert film.source_path is None and film.chapters == []
 
+    def test_the_pictures_of_the_chapter_cards_follow_the_chapters(
+        self, qapp: QApplication
+    ) -> None:
+        doc = ProjectDocument(build_template("movie"))
+        film = doc.project.titles[0]
+        path = Path("film.mkv")
+        ops.assign_video(doc, film.id, media_import.Analysis(path, conformant(path)))
+
+        def pictures() -> list[int]:
+            return [
+                button.thumbnail_time_ms
+                for menu in doc.project.menus
+                for button in menu.buttons()
+                if button.thumbnail_title_id == film.id
+            ]
+
+        first = pictures()
+        assert first == [n * 100_000 + 1000 for n in range(6)]  # six chapters of 100 s
+        before = snapshot(doc.project)
+        ops.update_chapter(doc, film.id, 1, time_ms=30_000)
+        assert pictures() == [first[0], 31_000, *first[2:]]
+        doc.undo_stack.undo()  # a single step
+        assert snapshot(doc.project) == before
+        ops.auto_chapter_title(doc, film.id, 1)  # one a minute
+        assert pictures() == [n * 60_000 + 1000 for n in range(6)]
+        doc.undo_stack.undo()
+        shorter = conformant(path)
+        shorter.duration_ms = 420_000  # analyzed again, shorter: chapter 6 starts past its end
+        ops.apply_analysis(doc, film.id, shorter)
+        assert max(pictures()[:5]) < 420_000 and pictures()[:5] == first[:5]
+
     def test_chapter_buttons_beyond_the_video_are_reported(
         self, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -448,6 +479,18 @@ class TestRemovingSlots:
         ]
         assert menu.default_button() is menu.buttons()[0]
 
+    def test_a_page_left_without_a_video_goes_too(self, qapp: QApplication) -> None:
+        window = window_on(qapp, "double-feature")
+        window.add_title_paths([Path("film.mkv")])
+        before = snapshot(window.document.project)
+        window.remove_empty_slots()
+        project = window.document.project
+        assert [menu.name for menu in project.menus] == ["Menu principal", "Chapitres du film 1"]
+        assert [i for i in validate_project(project) if i.severity is Severity.ERROR] == []
+        assert "1 menu resté sans vidéo" in window.statusBar().currentMessage()
+        window.document.undo_stack.undo()  # a single step
+        assert snapshot(window.document.project) == before
+
     def test_a_menu_can_lose_all_its_buttons(self, qapp: QApplication) -> None:
         window = window_on(qapp, "direct-play")
         project = window.document.project
@@ -476,7 +519,7 @@ class TestTreeAndPanel:
         rows = title_rows(window)
         assert [row.data(_SYMBOL) for row in rows] == ["✓", "○", "○", "○"]
         assert [bool(row.data(_SLOT)) for row in rows] == [False, True, True, True]
-        assert rows[1].data(_DETAIL) == "(à choisir)" != rows[0].data(_DETAIL)
+        assert rows[1].data(_DETAIL) == "menu pop-up · (à choisir)" != rows[0].data(_DETAIL)
         assert "Emplacement libre" in rows[1].toolTip()
         # the dot: what is ready, then the next slot to fill, then the others
         colors = theme()
@@ -525,9 +568,10 @@ def test_menu_preview_shows_the_default_button_selected(qapp: QApplication) -> N
     small = render_menu_preview(menu, 480)
     assert (small.width(), small.height()) == (480, 270)
     first, second = menu.buttons()[:2]  # the first one is the default: coral when selected
-    inside = first.rect.x + 30, first.rect.y + 10
-    assert full.pixelColor(*inside).name() == "#e07a5f"
-    assert full.pixelColor(second.rect.x + 30, second.rect.y + 10).name() != "#e07a5f"
+    inside = 40, first.rect.height - 8  # under the picture that the card shows
+    assert full.pixelColor(first.rect.x + inside[0], first.rect.y + inside[1]).name() == "#e07a5f"
+    second_inside = full.pixelColor(second.rect.x + inside[0], second.rect.y + inside[1])
+    assert second_inside.name() != "#e07a5f"
 
 
 def test_a_template_opens_unmodified(qapp: QApplication) -> None:

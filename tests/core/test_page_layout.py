@@ -18,7 +18,7 @@ def cells(columns: int, rows: int) -> list[Rect]:
 
 
 class TestGrid:
-    def test_the_cells_of_the_chapter_menu_of_the_templates(self) -> None:
+    def test_the_cells_of_a_generated_chapter_page(self) -> None:
         assert cells(3, 2) == [
             Rect(160, 320, 480, 150),
             Rect(720, 320, 480, 150),
@@ -106,5 +106,7 @@ class TestTheTemplatesUseThem:
     def test_the_chapter_menu_of_a_template_is_laid_out_by_the_grid(self) -> None:
         film = templates.get_template("movie").build("gold")
         chapters = film.menus[1]
-        assert [b.rect for b in chapters.buttons()[:6]] == cells(3, 2)
+        # its own cells, high enough for the picture of each chapter
+        pictures = grid(3, 2, x=240, y=250, width=440, height=300, gap_x=60, gap_y=30)
+        assert [b.rect for b in chapters.buttons()[:6]] == pictures
         assert chapters.default_button_id == chapters.buttons()[0].id

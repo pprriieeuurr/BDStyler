@@ -45,13 +45,20 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import Final, NamedTuple, Protocol
 
 from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.models import Button, ButtonState, ButtonStyle, FontStyle, ShapeKind
-from bdstyler.models.shapes import content_box, inside_middle, shifted_toward
+from bdstyler.models.shapes import (
+    ROUNDED,
+    box_outline,
+    button_figure,
+    content_box,
+    inside_middle,
+    shifted_toward,
+)
 
 __all__ = [
     "LINE_HEIGHT",
@@ -62,6 +69,7 @@ __all__ = [
     "MenuFrames",
     "ProjectFrames",
     "ThumbnailLayout",
+    "estimated_width",
     "fitting_size",
     "frame_box",
     "frame_fits",
@@ -72,6 +80,7 @@ __all__ = [
     "label_room",
     "layout_of",
     "one_line_label",
+    "sign_is_cut",
     "thumbnail_layout",
     "widest_border",
 ]
@@ -195,6 +204,38 @@ def widest_border(style: ButtonStyle) -> int:
     return max(style.for_state(state).border_width for state in ButtonState)
 
 
+def sign_is_cut(button: Button, sign: Area) -> bool:
+    """Whether the play sign, in the box ``sign``, goes beyond the round corners of ``button`` (a
+    card rounded like a pill, a speech bubble with wide corners), past the edge of its fill under
+    its widest border: both renderers then cut the sign to that edge and draw it under the border,
+    as they do with a picture.
+    """
+    style, width, height = button.style, button.rect.width, button.rect.height
+    border = widest_border(style)
+    # the content box of any other shape, in which the sign is, is inside its edge
+    if style.shape not in ROUNDED or style.corner_radius <= 0 or border >= min(width, height):
+        return False
+    if sign.right <= sign.left or sign.bottom <= sign.top:
+        return False
+    if style.shape is ShapeKind.RECTANGLE:
+        half = border / 2
+        edge = box_outline(half, half, width - half, height - half, style.corner_radius)
+    else:
+        edge = list(button_figure(style.shape, width, height, style.corner_radius, border).area)
+    # the sign has round corners of its own, of 6 pixels
+    drawn = box_outline(sign.left + 0.25, sign.top + 0.25, sign.right - 0.25, sign.bottom - 0.25, 6)
+    return not all(_inside(x, y, edge) for x, y in drawn)
+
+
+def _inside(x: float, y: float, outline: Sequence[tuple[float, float]]) -> bool:
+    """Whether the point is inside the closed ``outline`` (the even-odd rule)."""
+    inside = False
+    for (x0, y0), (x1, y1) in zip(outline, [*outline[1:], outline[0]], strict=True):
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            inside = not inside
+    return inside
+
+
 def thumbnail_layout(width: int, height: int, style: ButtonStyle) -> ThumbnailLayout:
     """The layout of a button of ``width`` x ``height`` pixels with the look ``style``.
 
@@ -233,6 +274,11 @@ def _letter_width(letter: str) -> float:
     if unicodedata.east_asian_width(letter) in ("W", "F"):
         return 1.0
     return 0.8 if letter.isupper() or letter in "w&" else 0.65
+
+
+def estimated_width(text: str, size: float) -> float:
+    """About how wide ``text`` is in a line, in pixels, at ``size`` (see :func:`_letter_width`)."""
+    return sum(map(_letter_width, text)) * size
 
 
 def _lines_of(text: str, size: float, width: float) -> int:

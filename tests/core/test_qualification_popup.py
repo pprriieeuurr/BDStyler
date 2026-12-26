@@ -92,12 +92,13 @@ class TestTheMenu:
     ) -> None:
         menu = menu_of(disc(sources))
         captions = [each.text for each in menu.elements if isinstance(each, TextElement)]
-        assert captions == ["Son", "Sous-titres", "Chapitres"]
+        assert captions == ["Son", "Sous-titres", "Chapitres", "Vidéos"]
         assert [button.label for button in menu.buttons()] == [
             "Français", "English",
             "Aucun", "Français", "English", "Deutsch",
             "1", "2", "3", "4",
-            "Menu principal", "Fermer",
+            "Bonus",
+            "Menu principal", "Depuis le début", "Fermer",
         ]  # fmt: skip
         assert menu.default_button_id == menu.buttons()[0].id
 
@@ -111,7 +112,9 @@ class TestTheMenu:
         assert found[:2] == [(1, None, None), (2, None, None)]
         assert found[2:6] == [(None, 0, None), (None, 1, None), (None, 2, None), (None, 3, None)]
         assert found[10:] == [
+            (None, None, (DestinationKind.TITLE, plan.titles[1].number)),
             (None, None, (DestinationKind.MENU, main.number)),
+            (None, None, (DestinationKind.TITLE, film.number)),  # from the start
             (None, None, None),  # "Fermer": every button closes the menu, this one does no more
         ]
         chapters = [each.jump for each in popup_of(plan).buttons[6:10]]
@@ -236,6 +239,7 @@ class TestRefusals:
         del film.chapters[2:]
         popups.configure(project)
         assert [button.label for button in menu_of(project).buttons()] == [
-            "Aucun", "Français", "English", "Deutsch", "1", "2", "Menu principal", "Fermer",
+            "Aucun", "Français", "English", "Deutsch", "1", "2", "Bonus",
+            "Menu principal", "Depuis le début", "Fermer",
         ]  # fmt: skip
         assert project.titles[1].popup is None

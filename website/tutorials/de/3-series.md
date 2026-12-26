@@ -36,7 +36,7 @@ Doppelklicken Sie auf den Titel der Serie und ersetzen Sie rechts im Feld **Inha
 Am schnellsten geht es, wenn Sie eine Schaltfläche kopieren, die schon richtig aussieht.
 
 1. Klicken Sie auf **Alle abspielen** und drücken Sie **Strg+D**: Eine Kopie erscheint, leicht versetzt.
-2. Geben Sie auf der Registerkarte **Eigenschaften** ihre Position ein: **X** 580 und dasselbe **Y** wie bei der ersten, 350. Jetzt stehen beide Schaltflächen auf einer Linie.
+2. Geben Sie auf der Registerkarte **Eigenschaften** ihre Position ein: **X** 640 und dasselbe **Y** wie bei der ersten, 290. Jetzt stehen beide Schaltflächen auf einer Linie.
 3. Geben Sie unter **Beschriftung** „Making-of“ ein.
 4. Unter **Aktionen beim Bestätigen** spielt die Kopie noch die erste Folge ab. Wählen Sie direkt darunter bei **Titel** das „Making-of“.
 

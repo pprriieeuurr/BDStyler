@@ -183,6 +183,7 @@ from bdstyler.core.project_io import (
 )
 from bdstyler.core.settings import Settings, SettingsStore, config_dir
 from bdstyler.core.slots import empty_slots, natural_order
+from bdstyler.core.standard_popup import popups_follow
 from bdstyler.core.templates import Template, templates
 from bdstyler.core.thumbnails import (
     ThumbnailBatch,
@@ -1274,8 +1275,9 @@ def _new(args: argparse.Namespace) -> int:
         gone = {identifier for identifier in before if identifier not in kept}
         if frame_rate is not None:
             project.disc.frame_rate = frame_rate
-        for title, video in zip(titles, ordered, strict=True):
-            quick_disc.add_subtitles(title, subtitles.get(video, []))
+        with popups_follow(project):
+            for title, video in zip(titles, ordered, strict=True):
+                quick_disc.add_subtitles(title, subtitles.get(video, []))
     except (quick_disc.QuickDiscError, TemplateError) as exc:
         raise _Unusable(str(exc)) from exc
     try:

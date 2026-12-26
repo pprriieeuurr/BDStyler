@@ -11,13 +11,16 @@ live model.
 from __future__ import annotations
 
 import copy
-from collections.abc import Hashable, Sequence
+import pickle
+from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from PySide6.QtGui import QUndoCommand
 
 from bdstyler.core.disc_start import start_after_menu_removal, start_after_title_removal
+from bdstyler.core.standard_popup import remade_popups, standard_titles
 from bdstyler.i18n import tr
 from bdstyler.models import Action, Guide, Menu, MenuElement, Navigation, Title
 
@@ -25,6 +28,128 @@ from .document import ProjectDocument, get_by_path
 
 #: Merge identifier of the "mergeable" :class:`SetFieldCommand` (repeated typing, arrows).
 MERGE_ID = 0x424453
+
+#: The fields of a title that its standard pop-up menu, or that of another title, is made of.
+_IN_POPUPS = frozenset(
+    {"name", "source_path", "media", "audio_tracks", "subtitle_tracks", "chapters"}
+)
+#: The settings of the disc that they are made of too. The format is changed by
+#: ``operations.set_video_format``, which has them made again itself.
+_DISC_IN_POPUPS = frozenset({"disc.normalize_loudness"})
+
+#: The elements of a pop-up menu and its button selected.
+_Contents = tuple[list[MenuElement], str | None]
+
+
+class _PopupsFollow:
+    """The pop-up menus that were the standard ones, made again after a command that changes what
+    they are made of, and as they were once it is undone (:mod:`bdstyler.core.standard_popup`).
+    Each menu stays the same object: the view that shows one goes on showing it.
+    """
+
+    def __init__(self, doc: ProjectDocument, standard: Mapping[str, str] | None = None) -> None:
+        self._doc = doc
+        #: The titles whose menu is the standard one before the change, with its language
+        #: (:func:`~bdstyler.core.standard_popup.standard_titles`); so are they after it. ``None``:
+        #: not worked out yet, the first :meth:`redo` does.
+        self.standard = standard
+        #: By title, what its menu had and what it has; ``None``: not worked out yet.
+        self._swapped: dict[str, tuple[_Contents, _Contents]] | None = None
+
+    def redo(self, change: Callable[[], None]) -> None:
+        if self._swapped is None:
+            if self.standard is None:
+                self.standard = standard_titles(self._doc.project)
+            change()
+            self._swapped = {}
+            for title_id, new in remade_popups(self._doc.project, self.standard).items():
+                old = self._doc.require_title(title_id).popup
+                assert old is not None
+                # A copy: the model goes on changing in place the elements that it keeps. Through
+                # pickle, in half the time of copy.deepcopy: this runs as a name is typed.
+                self._swapped[title_id] = (
+                    (pickle.loads(pickle.dumps(old.elements)), old.default_button_id),
+                    (new.elements, new.default_button_id),
+                )
+        else:
+            change()
+        for title_id, (_, (elements, default)) in self._swapped.items():
+            self._doc.apply_popup_elements(title_id, elements, default)
+
+    def undo(self, change: Callable[[], None]) -> None:
+        assert self._swapped is not None
+        change()
+        for title_id, ((elements, default), _) in self._swapped.items():
+            self._doc.apply_popup_elements(title_id, elements, default)
+
+    def merge(self, later: _PopupsFollow) -> None:
+        """Takes in what a later command did to the menus."""
+        assert self._swapped is not None and later._swapped is not None
+        for title_id, (old, new) in later._swapped.items():
+            self._swapped[title_id] = (self._swapped.get(title_id, (old, new))[0], new)
+
+
+class _NoFollow:
+    """A command that leaves the pop-up menus alone: they are not made of what it changes, or a
+    macro makes them again once for all its commands (:func:`following_popups`).
+    """
+
+    standard: Mapping[str, str] | None = None
+
+    def redo(self, change: Callable[[], None]) -> None:
+        change()
+
+    def undo(self, change: Callable[[], None]) -> None:
+        change()
+
+    def merge(self, later: _PopupsFollow | _NoFollow) -> None:
+        pass
+
+
+def _follow(
+    doc: ProjectDocument, concerned: bool = True, standard: Mapping[str, str] | None = None
+) -> _PopupsFollow | _NoFollow:
+    """What a command keeps of the pop-up menus; ``concerned``: it changes what they are made
+    of.
+    """
+    if not concerned or doc.popups_deferred:
+        return _NoFollow()
+    return _PopupsFollow(doc, standard)
+
+
+class FollowPopupsCommand(QUndoCommand):
+    """The last step of a macro that changes what the pop-up menus are made of
+    (:func:`following_popups`): it makes the standard ones again, once.
+    """
+
+    def __init__(self, popups: _PopupsFollow) -> None:
+        super().__init__(tr("Menu pop-up"))
+        self._popups = popups
+
+    def redo(self) -> None:
+        self._popups.redo(lambda: None)
+
+    def undo(self) -> None:
+        self._popups.undo(lambda: None)
+
+
+@contextmanager
+def following_popups(doc: ProjectDocument) -> Iterator[None]:
+    """Around the commands of a macro that change several things that pop-up menus are made of (a
+    video given to a title, videos added, the format of the disc): they do not make the menus
+    again one by one, a last command makes the standard ones again, once. Inside another such
+    block, nothing more.
+    """
+    if doc.popups_deferred:
+        yield
+        return
+    popups = _PopupsFollow(doc, standard_titles(doc.project))  # as before the macro
+    doc.popups_deferred = True
+    try:
+        yield
+    finally:
+        doc.popups_deferred = False
+    doc.undo_stack.push(FollowPopupsCommand(popups))
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,6 +190,27 @@ class SetFieldCommand(QUndoCommand):
         self._merge_key = merge_key
         self._old = copy.deepcopy(get_by_path(self._object(), field))
         self._new = copy.deepcopy(new_value)
+        concerned = (target.kind == "title" and field.split(".")[0] in _IN_POPUPS) or (
+            target.kind == "project" and field in _DISC_IN_POPUPS
+        )
+        self._popups = _follow(doc, concerned, self._standard_before() if concerned else None)
+
+    def _standard_before(self) -> Mapping[str, str] | None:
+        """The standard pop-up menus as the change just made to the same field left them: typing
+        a name goes on without working them out at each letter.
+        """
+        stack = self._doc.undo_stack
+        previous = stack.command(stack.index() - 1)
+        if (
+            self._mergeable
+            and isinstance(previous, SetFieldCommand)
+            and previous._mergeable
+            and previous._target == self._target
+            and previous._field == self._field
+            and previous._merge_key == self._merge_key
+        ):
+            return previous._popups.standard
+        return None
 
     # -- factories -----------------------------------------------------------
     @classmethod
@@ -152,10 +298,10 @@ class SetFieldCommand(QUndoCommand):
             self._doc.apply_project_field(self._field, value)
 
     def redo(self) -> None:
-        self._write(self._new)
+        self._popups.redo(lambda: self._write(self._new))
 
     def undo(self) -> None:
-        self._write(self._old)
+        self._popups.undo(lambda: self._write(self._old))
 
     def id(self) -> int:
         return MERGE_ID if self._mergeable else -1
@@ -170,6 +316,8 @@ class SetFieldCommand(QUndoCommand):
         ):
             return False
         self._new = other._new  # the original old value is kept for undo
+        if isinstance(self._popups, _PopupsFollow) and isinstance(other._popups, _PopupsFollow):
+            self._popups.merge(other._popups)
         self.setText(other.text())
         return True
 
@@ -324,12 +472,20 @@ class AddMenuCommand(QUndoCommand):
         self._menu = menu
         self._index = index
         self._old_top: str | None = None
+        # the pop-up menus have a button to the main menu once there is one
+        self._popups = _follow(doc, not doc.project.menus)
 
     def redo(self) -> None:
+        self._popups.redo(self._insert)
+
+    def _insert(self) -> None:
         self._old_top = self._doc.project.top_menu_id
         self._doc.apply_insert_menu(self._menu, self._index)
 
     def undo(self) -> None:
+        self._popups.undo(self._take_back)
+
+    def _take_back(self) -> None:
         self._doc.apply_remove_menu(self._menu.id)
         self._doc.apply_project_field("top_menu_id", self._old_top)
 
@@ -356,8 +512,13 @@ class RemoveMenuCommand(QUndoCommand):
         self._index = 0
         self._old_top: str | None = None
         self._old_start: Action | None = None
+        # the pop-up menus lose their button to the main menu with the last one
+        self._popups = _follow(doc, len(doc.project.menus) == 1)
 
     def redo(self) -> None:
+        self._popups.redo(self._remove)
+
+    def _remove(self) -> None:
         project = self._doc.project
         self._index = next(i for i, menu in enumerate(project.menus) if menu.id == self._menu_id)
         self._old_top = project.top_menu_id
@@ -371,6 +532,9 @@ class RemoveMenuCommand(QUndoCommand):
             self._doc.apply_project_field("top_menu_id", replacement)
 
     def undo(self) -> None:
+        self._popups.undo(self._restore)
+
+    def _restore(self) -> None:
         assert self._menu is not None
         self._doc.apply_insert_menu(self._menu, self._index)
         self._doc.apply_project_field("top_menu_id", self._old_top)
@@ -384,11 +548,15 @@ class AddTitleCommand(QUndoCommand):
         self._doc = doc
         self._title = title
         self._index = index
+        self._popups = _follow(doc)
 
     def redo(self) -> None:
-        self._doc.apply_insert_title(self._title, self._index)
+        self._popups.redo(lambda: self._doc.apply_insert_title(self._title, self._index))
 
     def undo(self) -> None:
+        self._popups.undo(self._take_back)
+
+    def _take_back(self) -> None:
         self._doc.apply_remove_title(self._title.id)
 
 
@@ -425,8 +593,12 @@ class RemoveTitleCommand(QUndoCommand):
         self._title: Title | None = None
         self._index = 0
         self._old_start: Action | None = None
+        self._popups = _follow(doc)
 
     def redo(self) -> None:
+        self._popups.redo(self._remove)
+
+    def _remove(self) -> None:
         project = self._doc.project
         titles = project.titles
         self._index = next(i for i, title in enumerate(titles) if title.id == self._title_id)
@@ -437,6 +609,9 @@ class RemoveTitleCommand(QUndoCommand):
         self._title = self._doc.apply_remove_title(self._title_id)
 
     def undo(self) -> None:
+        self._popups.undo(self._restore)
+
+    def _restore(self) -> None:
         assert self._title is not None
         self._doc.apply_insert_title(self._title, self._index)
         if self._old_start is not None:

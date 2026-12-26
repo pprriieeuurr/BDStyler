@@ -129,7 +129,22 @@ class TestTheDisc:
         film, bonus = plan.titles
         assert (film.name, bonus.name) == (q.FILM_NAME, q.BONUS_NAME)
         assert film.popup is not None and bonus.popup is None
-        assert len(film.popup.buttons) == 12
+        assert [button.label for button in film.popup.buttons] == [
+            "Français",
+            "English",
+            "Aucun",
+            "Français",
+            "English",
+            "Deutsch",
+            "1",
+            "2",
+            "3",
+            "4",
+            q.BONUS_NAME,
+            "Menu principal",
+            "Depuis le début",
+            "Fermer",
+        ]
         assert (film.popup.width, film.popup.height) == (1920, 1080)
 
     def test_the_line_of_the_sheet_fails_when_the_menu_is_not_what_it_should_be(

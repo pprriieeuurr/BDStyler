@@ -15,6 +15,7 @@ The ``apply_*`` methods record nothing in the undo stack: use the commands or
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -76,6 +77,12 @@ class ProjectDocument(QObject):
         self._path = path
         self.undo_stack = QUndoStack(self)
         self.undo_stack.setUndoLimit(500)
+        #: A macro makes the pop-up menus again once for all its commands
+        #: (:func:`~bdstyler.gui.commands.following_popups`).
+        self.popups_deferred = False
+        #: While a pop-up menu made again tells of its elements: ``menuChanged`` follows, so that
+        #: what rebuilds a whole list from them does it once (:meth:`apply_popup_elements`).
+        self.replacing_elements = False
         self.undo_stack.cleanChanged.connect(self._on_clean_changed)
 
     # -- file -------------------------------------------------------------
@@ -223,6 +230,38 @@ class ProjectDocument(QObject):
     def apply_title_field(self, title_id: str, path: str, value: Any) -> None:
         set_by_path(self.require_title(title_id), path, value)
         self.titleChanged.emit(title_id)
+
+    def apply_popup_elements(
+        self, title_id: str, elements: Sequence[MenuElement], default_button_id: str | None
+    ) -> None:
+        """Gives the pop-up menu of the title other elements, the menu staying the one that it
+        is: a view that shows it goes on showing it. An element that is as it was stays the object
+        that it is, and nothing is said of it: a name typed tells of the buttons that change. The
+        others come in as copies: what is given stays the caller's, unchanged.
+        """
+        menu = self.require_title(title_id).popup
+        assert menu is not None
+        before = {element.id: element for element in menu.elements}
+        after = [
+            old if (old := before.get(new.id)) == new else copy.deepcopy(new) for new in elements
+        ]
+        kept = {element.id for element in after if before.get(element.id) is element}
+        gone = [element_id for element_id in before if element_id not in kept]
+        came = [element.id for element in after if element.id not in kept]
+        same_order = [element.id for element in after] == list(before)
+        if same_order and not gone and not came and menu.default_button_id == default_button_id:
+            return
+        menu.elements = after
+        menu.default_button_id = default_button_id
+        self.replacing_elements = True
+        try:
+            for element_id in gone:
+                self.elementRemoved.emit(menu.id, element_id)
+            for element_id in came:
+                self.elementAdded.emit(menu.id, element_id)
+        finally:
+            self.replacing_elements = False
+        self.menuChanged.emit(menu.id)
 
     def apply_title_popup(self, title_id: str, popup: Menu | None) -> None:
         """Gives the title this pop-up menu, in place of the one it had (``None``: no more)."""

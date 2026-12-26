@@ -207,7 +207,7 @@ lead = "Los vídeos de una boda, un viaje, un concierto, una serie. Solo les fal
 text = "BDStyler hace ese disco. Tú añades los vídeos, diseñas los menús con el ratón y enlazas los botones. El programa convierte los vídeos, crea el Blu-ray, lo graba y lo vuelve a leer para comprobarlo. Todo se hace en tu ordenador, y es gratis."
 window = "La ventana: tus menús a la izquierda, el que tienes abierto en el centro y los ajustes del botón a la derecha."
 window_alt = "La ventana de BDStyler, con el menú «Verano en Bretaña» en pleno diseño"
-templates = "Once plantillas, para no empezar nunca de cero."
+templates = "Quince plantillas, para no empezar nunca de cero."
 templates_alt = "La página de BDStyler donde se elige una plantilla"
 simulation = "La simulación, antes de grabar."
 simulation_alt = "El menú tal como lo mostrará el reproductor, con un botón seleccionado"
@@ -254,7 +254,7 @@ text = "Con una grabadora de Blu-ray (una de DVD no sirve), en un BD-R o un BD-R
 
 [home.shelf]
 title = "En el estante"
-text = "Once plantillas, cada una en tres combinaciones de colores. Los menús, los botones y la navegación están listos: añade tus vídeos y ocuparán los huecos que los esperan."
+text = "Quince plantillas, cada una en tres combinaciones de colores. Los menús, los botones y la navegación están listos: añade tus vídeos y ocuparán los huecos que los esperan."
 button = "Ver las plantillas"
 
 [home.viewer]
@@ -412,19 +412,19 @@ previous = ["Las versiones anteriores", "Siguen en la página de versiones de Gi
 
 # ------------------------------------------------------------------ the templates page
 [templates]
-title = "Plantillas de BDStyler: once menús de Blu-ray, en tres colores"
-description = "Película, serie, boda, viaje, concierto, deporte… Once discos Blu-ray ya preparados, con los menús y los botones enlazados: añade tus vídeos, cambia los textos y los colores, y graba."
-heading = "Once\nplantillas,\ncada una en\ntres colores"
+title = "Plantillas de BDStyler: quince menús de Blu-ray, en tres colores"
+description = "Película, serie, boda, viaje, concierto, deporte… Quince discos Blu-ray ya preparados, con los menús y los botones enlazados: añade tus vídeos, cambia los textos y los colores, y graba."
+heading = "Quince\nplantillas,\ncada una en\ntres colores"
 text = "Los menús, los botones y la navegación están listos: añade tus vídeos y ocuparán los huecos que los esperan. Puedes cambiar los textos, las formas y los colores cuando quieras, y añadir imágenes."
 choose = "Elige una combinación de colores para verla en grande."
 picture_alt = "El menú principal de la plantilla {template}, combinación {scheme}"
-films = ["Cine", "Una película con sus capítulos y sus extras, o una temporada entera."]
-family = ["Familia", "Las fiestas, las vacaciones, la boda y lo que filmaste entre una cosa y otra."]
+films = ["Cine", "Una película con sus capítulos y sus extras, dos películas, una temporada entera o una docena de vídeos."]
+family = ["Familia", "Las fiestas, las vacaciones, la boda, la Navidad, el bebé y lo que filmaste entre una cosa y otra."]
 stage = ["En directo", "Un concierto, una obra de teatro, un partido: lo que un club o una compañía quiere conservar."]
 empty_box = "Proyecto vacío"
 empty = ["O empieza\nde cero", "El proyecto vacío: un menú principal y nada más. El fondo, los textos y los botones los pones tú."]
 share = ["Comparte\nlas tuyas", "Guarda un proyecto como plantilla y comparte su archivo. ¿Te han enviado una plantilla? Suéltala en la ventana y se añade a las tuyas. [El tutorial](tutorial:share-a-template)"]
-end = "La tuya será\nla duodécima"
+end = "La tuya será\nla decimosexta"
 
 [templates.list.movie]
 name = "Película"
@@ -446,6 +446,16 @@ name = "Serie"
 text = "Seis episodios y «Reproducir todo»: cada episodio da paso al siguiente."
 schemes = ["Verde azulado", "Ámbar", "Violeta"]
 
+[templates.list.double-feature]
+name = "Sesión doble"
+text = "Dos películas una al lado de la otra, cada una con su menú de capítulos."
+schemes = ["Terciopelo", "Azul noche", "Blanco y negro"]
+
+[templates.list.gallery]
+name = "Galería"
+text = "Doce vídeos en dos páginas de fichas, una para cada uno."
+schemes = ["Grafito", "Océano", "Papel"]
+
 [templates.list.wedding]
 name = "Boda"
 text = "La ceremonia, el cóctel, el banquete y la fiesta, uno tras otro."
@@ -461,9 +471,19 @@ name = "Viaje"
 text = "Un viaje en cuatro etapas, una tras otra, a lo largo de una ruta."
 schemes = ["Arena", "Océano", "Bosque"]
 
+[templates.list.christmas]
+name = "Navidad"
+text = "Cuatro momentos de la Navidad, de la Nochebuena a las felicitaciones."
+schemes = ["Abeto", "Nieve", "Rojo y oro"]
+
+[templates.list.baby]
+name = "Bebé"
+text = "Un primer año en cuatro vídeos, uno tras otro."
+schemes = ["Nube", "Rosa suave", "Menta"]
+
 [templates.list.memories]
 name = "Recuerdos"
-text = "Ocho vídeos y grandes formas redondas; después de cada vídeo, vuelve el menú."
+text = "Ocho vídeos en fichas; después de cada uno, vuelve el menú."
 schemes = ["Coral", "Océano", "Noche de verano"]
 
 [templates.list.concert]

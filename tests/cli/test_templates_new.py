@@ -22,6 +22,7 @@ from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.core import media_import, user_templates
 from bdstyler.core.project_io import load_project
 from bdstyler.core.slots import empty_slots
+from bdstyler.core.standard_popup import standard_titles
 from bdstyler.core.templates import build_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate
 from bdstyler.encoders.ffprobe import ProbeError
@@ -30,6 +31,7 @@ from bdstyler.models import (
     FPS_25,
     AudioStreamInfo,
     BackgroundKind,
+    Button,
     DiscType,
     ImageElement,
     MediaInfo,
@@ -380,6 +382,16 @@ class TestNew:
         assert [len(title.subtitle_tracks) for title in project.titles] == [0, 1]
         assert project.titles[1].subtitle_tracks[0].path == folder / "sub.fr.srt"
 
+    def test_the_pop_up_menu_offers_the_subtitle_file(self, run_cli: Run, folder: Path) -> None:
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "series"]
+        args += ["--subtitles", "Episode 1.mkv=sub.fr.srt"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        project = project_at(folder)
+        (title,) = project.titles
+        assert title.popup is not None and title.id in standard_titles(project)
+        captions = [each.text for each in title.popup.elements if isinstance(each, TextElement)]
+        assert "Sous-titres" in captions
+
     def test_subtitles_of_videos_of_the_same_name(
         self, run_cli: Run, folder: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
@@ -626,9 +638,10 @@ class TestWhatIsSaid:
     ) -> None:
         project = build_template("movie-bonuses")
         extras = project.menus[2]
-        extras.elements = [e for e in extras.elements if getattr(e, "label", "") != "Retour"]
-        store.add(project, "Sans retour")
-        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "Sans retour"]
+        extras.elements = [e for e in extras.elements if not isinstance(e, Button)]
+        extras.default_button_id = None
+        store.add(project, "Sans bouton")
+        args = ["disc.bdstyler", "Episode 1.mkv", "--template", "Sans bouton"]
         assert new(run_cli, *args) == cli.SUCCESS
         out = capsys.readouterr().out
         assert "Avertissement : le projet ne peut pas encore être compilé : " in out

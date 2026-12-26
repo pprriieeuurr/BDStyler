@@ -258,7 +258,7 @@ def series(stage: Stage) -> None:
     choose(window, [everything])
     window.duplicate_selection()
     copy = main.get_element(window.current_scene().selected_ids()[0])
-    _place(window, copy, 580, everything.rect.y, everything.rect.width, everything.rect.height)
+    _place(window, copy, 640, everything.rect.y, everything.rect.width, everything.rect.height)
     write(window, copy, "label", words["extra"])
     extra = window.document.project.titles[-1]
     write(window, copy, "actions", [_action("JUMP_TITLE", title_id=extra.id)])

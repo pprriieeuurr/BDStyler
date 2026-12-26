@@ -1,4 +1,4 @@
-"""The templates: eleven of them, whose three color schemes are chosen like the discs of a bin."""
+"""The templates: fifteen of them, whose three color schemes are chosen like the discs of a bin."""
 
 from __future__ import annotations
 
@@ -19,16 +19,38 @@ SCHEMES = {
     "concert": (("neon", "#FF2BD6"), ("electric", "#F5D90A"), ("embers", "#F97316")),
     "show": (("red-curtain", "#A81A2A"), ("blue-stage", "#2A3C9E"), ("black-gold", "#D9A92E")),
     "sport": (("pitch", "#1B6B3A"), ("red", "#A3141C"), ("blue", "#1B3A8C")),
+    "double-feature": (
+        ("velvet", "#5A101A"),
+        ("blue-night", "#1B2A5E"),
+        ("black-white", "#141414"),
+    ),
+    "gallery": (("graphite", "#22242C"), ("ocean", "#0C3342"), ("paper", "#F5F2EA")),
+    "christmas": (("fir", "#1F5C36"), ("snow", "#A9DBFF"), ("red-gold", "#7A1018")),
+    "baby": (("cloud", "#A9C9F5"), ("rose", "#F4A9BD"), ("mint", "#9ED9BE")),
 }
 #: The bins, and how each template is laid out in them.
 BINS = (
     (
         "films",
-        (("movie", "trio"), ("movie-bonuses", "trio"), ("direct-play", "trio"), ("series", "trio")),
+        (
+            ("movie", "trio"),
+            ("movie-bonuses", "trio"),
+            ("direct-play", "trio"),
+            ("series", "trio"),
+            ("double-feature", "trio"),
+            ("gallery", "trio"),
+        ),
     ),
     (
         "family",
-        (("wedding", "large"), ("birthday", "trio"), ("travel", "trio"), ("memories", "band")),
+        (
+            ("wedding", "large"),
+            ("birthday", "trio"),
+            ("travel", "trio"),
+            ("christmas", "trio"),
+            ("baby", "trio"),
+            ("memories", "band"),
+        ),
     ),
     ("stage", (("concert", "band"), ("show", "trio"), ("sport", "trio"))),
 )

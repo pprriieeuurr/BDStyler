@@ -16,7 +16,7 @@ import pytest
 
 from bdstyler import i18n
 from bdstyler.core.project_io import load_project
-from bdstyler.core.standard_popup import standard_popup
+from bdstyler.core.standard_popup import standard_popup, standard_titles
 from bdstyler.models import (
     Action,
     ActionKind,
@@ -93,14 +93,16 @@ class TestMaking:
             *("Français", "English"),
             *("Aucun", "Français"),
             *("1", "2"),
-            *("Menu principal", "Fermer"),
+            *("Menu principal", "Depuis le début", "Fermer"),
         ]
-        # a sound, a chapter of this title, the main menu; and the last one only closes the menu
-        sound, *_, chapter, main, close = buttons(made)
+        # a sound, a chapter of this title, the main menu, the start; the last one only closes
+        sound, *_, chapter, main, start, close = buttons(made)
         assert [action["kind"] for action in sound["actions"]] == ["set_audio"]
         [action] = chapter["actions"]
         assert (action["title_id"], action["chapter_number"]) == (session.film, 2)
         assert [action["kind"] for action in main["actions"]] == ["jump_menu"]
+        [again] = start["actions"]
+        assert (again["kind"], again["title_id"]) == ("jump_title", session.film)
         assert close["actions"] == []
         # it belongs to its title: the menus of the disc are those that there were
         assert session.state()["menus"] == before["menus"]
@@ -141,7 +143,7 @@ class TestMaking:
         assert labels(popup(session)) == [
             *("Aucun", "Français"),
             *("1", "2", "3"),
-            *("Menu principal", "Fermer"),
+            *("Menu principal", "Depuis le début", "Fermer"),
         ]
         assert not {each["id"] for each in changed["elements"]} & {
             each["id"] for each in popup(session)["elements"]
@@ -182,10 +184,11 @@ class TestMaking:
     ) -> None:
         make(session)
         i18n.install("en")
-        assert labels(popup(session))[-2:] == ["Menu principal", "Fermer"]  # as it was made
+        made = ["Menu principal", "Depuis le début", "Fermer"]
+        assert labels(popup(session))[-3:] == made  # as it was made
         make(session)
         assert labels(popup(session))[:2] == ["Français", "English"]  # as each language says it
-        assert labels(popup(session))[-2] == i18n.tr("Menu principal") != "Menu principal"
+        assert labels(popup(session))[-3] == i18n.tr("Menu principal") != "Menu principal"
 
 
 class TestEditing:
@@ -274,6 +277,24 @@ class TestEditing:
         session.apply("copy_style", there)
         assert buttons(popup(session))[0]["style"]["normal"]["fill"] == "#654321FF"
         assert buttons(session.state()["menus"][0])[0]["style"]["normal"]["fill"] == "#123456FF"
+
+    def test_the_look_given_to_the_whole_project_leaves_the_standard_menus_following(
+        self, session: Any
+    ) -> None:
+        """They take the colors only: their sizes fit their rows."""
+        [disc_menu] = session.state()["menus"]
+        play = added(session, disc_menu["id"], kind="button")
+        make(session)
+        where = {"menu_id": disc_menu["id"], "element_id": play}
+        session.apply("set_element", {**where, "field": "style.corner_radius", "value": 40})
+        session.apply("set_element", {**where, "field": "style.normal.fill", "value": "#123456"})
+        radius = buttons(popup(session))[0]["style"]["corner_radius"]
+        session.apply("copy_style", {**where, "everywhere": True})
+        given = buttons(popup(session))
+        assert {each["style"]["normal"]["fill"] for each in given} == {"#123456FF"}
+        assert given[0]["style"]["corner_radius"] == radius
+        title = session.project.titles[0]
+        assert title.id in standard_titles(session.project)
 
     def test_a_color_replaced_everywhere(self, session: Any) -> None:
         make(session)

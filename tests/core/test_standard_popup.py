@@ -12,6 +12,7 @@ from __future__ import annotations
 import copy
 import re
 from collections.abc import Callable, Iterable, Sequence
+from dataclasses import replace
 from itertools import combinations, pairwise, product
 from pathlib import Path
 
@@ -23,14 +24,23 @@ from bdstyler.bdmv.popup_stream import MAX_GROUPS, PopupButton, PopupPictures, p
 from bdstyler.core.languages import language_label
 from bdstyler.core.palette import popup_accent
 from bdstyler.core.project_io import project_from_dict, project_to_dict
-from bdstyler.core.standard_popup import MAX_CHAPTERS, standard_popup
+from bdstyler.core.standard_popup import (
+    MAX_CHAPTERS,
+    popups_follow,
+    remade_popups,
+    standard_popup,
+    standard_titles,
+)
 from bdstyler.core.templates import BLANK, Template, templates
+from bdstyler.core.video_format import apply_video_format
 from bdstyler.models import (
     Action,
     ActionKind,
     AudioMode,
     Button,
     Chapter,
+    Guide,
+    GuideOrientation,
     Menu,
     MenuResolution,
     Project,
@@ -139,17 +149,19 @@ class TestWhatItOffers:
     def test_nothing_to_choose_leaves_the_main_menu_and_the_way_out(self) -> None:
         popup = standard_popup(disc_of(title := film()), title)
         assert rows(popup) == {"": popup.buttons()}
-        assert labels(popup.buttons()) == ["Menu principal", "Fermer"]
+        assert labels(popup.buttons()) == ["Menu principal", "Depuis le début", "Fermer"]
         assert [button.actions for button in popup.buttons()] == [
             [Action(kind=ActionKind.JUMP_MENU)],
+            [Action(kind=ActionKind.JUMP_TITLE, title_id=title.id)],
             [],  # every button closes the menu: this one does nothing else
         ]
+        assert popup.default_button() is popup.buttons()[0]
 
     def test_a_disc_without_a_menu_has_no_way_to_it(self) -> None:
         project = disc_of(title := film([("fre", 6), ("eng", 2)]), menu=False)
         popup = popup_on(project, title)
-        assert labels(rows(popup)[""]) == ["Fermer"]
-        assert labels(popup.buttons()) == ["Français", "English", "Fermer"]
+        assert labels(rows(popup)[""]) == ["Depuis le début", "Fermer"]
+        assert labels(popup.buttons()) == ["Français", "English", "Depuis le début", "Fermer"]
         assert validate_project(project) == []
 
     def test_its_buttons_have_no_name_but_their_label(self) -> None:
@@ -157,7 +169,7 @@ class TestWhatItOffers:
         the lists and the messages. A name would go on saying "Français"."""
         title = film([("fre", 6), ("eng", 2)], ("fre",), 12)
         buttons = standard_popup(disc_of(title), title).buttons()
-        assert len(buttons) == 18 and {button.name for button in buttons} == {""}
+        assert len(buttons) == 19 and {button.name for button in buttons} == {""}
 
     def test_the_rows_in_their_order_with_their_captions(self) -> None:
         title = film([("fre", 6), ("eng", 2)], ("fre", "jpn"), 3)
@@ -166,7 +178,7 @@ class TestWhatItOffers:
             "Son": ["Français", "English"],
             "Sous-titres": ["Aucun", "Français", "Japonais"],
             "Chapitres": ["1", "2", "3"],
-            "": ["Menu principal", "Fermer"],
+            "": ["Menu principal", "Depuis le début", "Fermer"],
         }
         assert list(rows(popup)) == ["Son", "Sous-titres", "Chapitres", ""]
 
@@ -222,7 +234,8 @@ class TestWhatItOffers:
         i18n.install(code)
         title = film([("fre", 6), ("eng", 2)], ("fre",), 2)
         found = labels(standard_popup(disc_of(title), title).buttons())
-        assert {i18n.tr(text) for text in ("Aucun", "Menu principal", "Fermer")} < set(found)
+        texts = ("Aucun", "Menu principal", "Depuis le début", "Fermer")
+        assert {i18n.tr(text) for text in texts} < set(found)
         assert found[0] == "Français"  # a language says its own name
 
 
@@ -485,6 +498,16 @@ class TestWhereItIs:
 
 
 class TestAMenuThatWouldBeTooHigh:
+    def test_the_videos_give_their_place_before_the_tracks(self) -> None:
+        project = disc_of(film([("fre", 6)], LANGUAGES))
+        for number in range(20):
+            extra = film()
+            extra.name = f"Une longue vidéo de vacances {number}"
+            project.add_title(extra)
+        found = rows(standard_popup(project, project.titles[0]))
+        assert len(found["Sous-titres"]) == len(LANGUAGES) + 1  # every track, and "Aucun"
+        assert 0 < len(found["Vidéos"]) < 20
+
     def test_the_chapters_give_their_place_first(self) -> None:
         """The keys of the remote go through the chapters: the tracks keep their buttons."""
         title = film([(each, 6) for each in LANGUAGES[:12]], LANGUAGES, 60)
@@ -493,7 +516,7 @@ class TestAMenuThatWouldBeTooHigh:
         chapters = labels(found["Chapitres"])
         assert 1 < len(chapters) < 60  # the first ones, a full line of them at least
         assert chapters == [str(number) for number in range(1, len(chapters) + 1)]
-        assert labels(found[""]) == ["Menu principal", "Fermer"]
+        assert labels(found[""]) == ["Menu principal", "Depuis le début", "Fermer"]
 
     def test_then_the_last_tracks_of_the_longest_row(self) -> None:
         title = _every_forced(film([("ind", 6), ("eng", 2)], ["ind"] * 32, 60))
@@ -502,12 +525,12 @@ class TestAMenuThatWouldBeTooHigh:
         numbers = [number for _, number in asked(found["Sous-titres"])]
         assert numbers[0] is None and 16 < len(numbers) < 33
         assert numbers[1:] == list(range(1, len(numbers)))  # the first ones, none left out
-        assert len(found["Chapitres"]) > 1 and len(found[""]) == 2
+        assert len(found["Chapitres"]) > 1 and len(found[""]) == 3
 
     def test_a_disc_that_fits_loses_nothing(self) -> None:
         title = film([("fre", 6), ("eng", 6)], LANGUAGES, 60)
         found = rows(standard_popup(disc_of(title), title))
-        assert [len(row) for row in found.values()] == [2, 33, 60, 2]
+        assert [len(row) for row in found.values()] == [2, 33, 60, 3]
 
     @EVERY_FORMAT
     @pytest.mark.parametrize("name", ["all that a title can have", "the most buttons"])
@@ -655,3 +678,315 @@ class TestMakingIt:
             assert bool(element.name) is element.locked
             assert element.visible
         assert popup.elements[0] is bar_of(popup)  # under everything
+
+
+class TestOpening:
+    def test_with_only_the_videos_to_choose_it_opens_on_the_main_menu(self) -> None:
+        project = disc_of(film())
+        extra = film()
+        extra.name = "Bonus"
+        project.add_title(extra)
+        popup = standard_popup(project, project.titles[0])
+        assert list(rows(popup)) == ["Vidéos", ""]
+        opened = popup.get_button(popup.default_button_id or "")
+        assert opened is not None and opened.label == "Menu principal"
+
+
+class TestKeptUpToDate:
+    """A pop-up menu that nobody has edited follows its title and the other videos of the disc."""
+
+    def disc(self) -> Project:
+        """A film and a bonus on a disc with a main menu, each with its standard pop-up menu."""
+        project = disc_of(film([("fre", 6), ("eng", 2)], ("fre",), 3))
+        bonus = film()
+        bonus.name = "Bonus"
+        project.add_title(bonus)
+        for title in project.titles:
+            popup_on(project, title)
+        return project
+
+    def videos(self, popup: Menu) -> list[str]:
+        return labels(rows(popup).get("Vidéos", []))
+
+    def test_a_menu_made_as_it_is_counts_as_standard_whatever_its_identifiers(self) -> None:
+        project = self.disc()
+        film_, bonus = project.titles
+        assert set(standard_titles(project)) == {film_.id, bonus.id}
+        for button in film_.popup.buttons():  # type: ignore[union-attr]
+            button.id = button.id[::-1]
+        assert film_.id not in standard_titles(project)  # the neighbors name the old ones
+        popup_on(project, film_)
+        assert set(standard_titles(project)) == {film_.id, bonus.id}
+
+    def test_a_title_without_a_menu_is_not_standard(self) -> None:
+        project = self.disc()
+        project.titles[1].popup = None
+        assert set(standard_titles(project)) == {project.titles[0].id}
+
+    def test_an_edited_menu_is_left_to_its_author(self) -> None:
+        project = self.disc()
+        film_ = project.titles[0]
+        edited = film_.popup
+        assert edited is not None
+        edited.buttons()[0].label = "VF"
+        before = copy.deepcopy(edited)
+        assert film_.id not in standard_titles(project)
+        with popups_follow(project):
+            film_.name = "Nouveau nom"
+        assert film_.popup == before
+
+    def test_it_follows_the_name_of_a_video_of_the_disc(self) -> None:
+        project = self.disc()
+        film_, bonus = project.titles
+        menu_id = film_.popup.id  # type: ignore[union-attr]
+        assert self.videos(film_.popup) == ["Bonus"]  # type: ignore[arg-type]
+        with popups_follow(project):
+            bonus.name = "Making of"
+        assert film_.popup is not None and film_.popup.id == menu_id
+        assert self.videos(film_.popup) == ["Making of"]
+        assert set(standard_titles(project)) == {film_.id, bonus.id}
+
+    def test_it_follows_the_tracks_and_the_chapters(self) -> None:
+        project = self.disc()
+        film_ = project.titles[0]
+        with popups_follow(project):
+            film_.audio_tracks[1].enabled = False
+            del film_.chapters[1:]
+        popup = film_.popup
+        assert popup is not None
+        found = rows(popup)
+        assert "Son" not in found and "Chapitres" not in found
+        assert labels(found[""]) == ["Menu principal", "Depuis le début", "Fermer"]
+
+    def test_it_follows_the_chapters_alone(self) -> None:
+        project = self.disc()
+        film_ = project.titles[0]
+        with popups_follow(project):
+            film_.chapters.append(Chapter(time_ms=200_000))
+        assert film_.popup is not None
+        assert labels(rows(film_.popup)["Chapitres"]) == ["1", "2", "3", "4"]
+
+    def test_long_names_are_cut_and_equal_ones_numbered(self) -> None:
+        project = self.disc()
+        film_, bonus = project.titles
+        bonus.name = "Making of " * 8
+        other = film()
+        other.name = bonus.name
+        project.add_title(other)
+        first, second = self.videos(popup_on(project, film_))
+        assert len(first) < len(bonus.name) and first.endswith("\u2026 (1)")
+        assert second == first.removesuffix("(1)") + "(2)"
+        bonus.name = other.name = "Bonus"
+        assert self.videos(popup_on(project, film_)) == ["Bonus (1)", "Bonus (2)"]
+
+    def test_each_button_keeps_its_own_colors(self) -> None:
+        project = self.disc()
+        film_ = project.titles[0]
+
+        def what(button: Button) -> tuple[object, ...]:
+            return tuple(
+                (a.kind, a.title_id, a.chapter_number, a.stream_number) for a in button.actions
+            )
+
+        def painted(popup: Menu) -> dict[tuple[object, ...], list[str]]:
+            return {
+                what(button): [
+                    color
+                    for state in (
+                        button.style.normal,
+                        button.style.selected,
+                        button.style.activated,
+                    )
+                    for color in (state.fill, state.border_color, state.text_color)
+                ]
+                for button in popup.buttons()
+            }
+
+        assert film_.popup is not None
+        for number, button in enumerate(film_.popup.buttons()):
+            states = (button.style.normal, button.style.selected, button.style.activated)
+            for at, state in enumerate(states):
+                state.fill = state.border_color = state.text_color = f"#{number:02X}{at:02X}00FF"
+        before = painted(film_.popup)
+        with popups_follow(project):
+            extra = film()
+            extra.name = "Coulisses"
+            project.add_title(extra)
+        assert film_.popup is not None and self.videos(film_.popup) == ["Bonus", "Coulisses"]
+        after = painted(film_.popup)
+        assert {key: after[key] for key in before} == before
+
+    def test_it_follows_the_leveling_of_the_sound_and_a_new_analysis(self) -> None:
+        project = disc_of(film([("fre", 6), ("fre", 1)]))  # leveled, the mono is made stereo
+        (film_,) = project.titles
+        popup_on(project, film_)
+        for change in (
+            lambda: setattr(project.disc, "normalize_loudness", True),
+            lambda: setattr(film_, "media", film([("fre", 6), ("fre", 6)]).media),
+        ):
+            assert film_.popup is not None
+            before = labels(rows(film_.popup)["Son"])
+            with popups_follow(project):
+                change()
+            assert labels(rows(film_.popup)["Son"]) != before
+            assert set(standard_titles(project)) == {film_.id}
+
+    def test_a_video_that_arrives_or_leaves(self) -> None:
+        project = self.disc()
+        film_ = project.titles[0]
+        with popups_follow(project):
+            extra = film()
+            extra.name = "Coulisses"
+            project.add_title(extra)
+        assert self.videos(film_.popup) == ["Bonus", "Coulisses"]  # type: ignore[arg-type]
+        with popups_follow(project):
+            del project.titles[1]
+        assert self.videos(film_.popup) == ["Coulisses"]  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize(
+        "formats",
+        [
+            (VideoFormat.HD_720, VideoFormat.HD_1080),  # there and back: some edges move by a pixel
+            (VideoFormat.HD_720,),
+        ],
+    )
+    def test_it_still_follows_once_the_disc_has_changed_its_format(
+        self, formats: tuple[VideoFormat, ...]
+    ) -> None:
+        project = self.disc()
+        film_, bonus = project.titles
+        for video_format in formats:
+            apply_video_format(project, video_format)
+        assert set(standard_titles(project)) == {film_.id, bonus.id}
+        with popups_follow(project):
+            bonus.name = "Making of"
+        popup = film_.popup
+        assert popup is not None and self.videos(popup) == ["Making of"]
+        assert without_identifiers(popup) == without_identifiers(standard_popup(project, film_))
+
+    def test_a_menu_that_was_edited_stays_edited_after_a_change_of_format(self) -> None:
+        project = self.disc()
+        film_ = project.titles[0]
+        popup = film_.popup
+        assert popup is not None
+        popup.buttons()[0].rect = replace(popup.buttons()[0].rect, x=popup.buttons()[0].rect.x + 4)
+        apply_video_format(project, VideoFormat.HD_720)
+        apply_video_format(project, VideoFormat.HD_1080)
+        assert film_.id not in standard_titles(project)
+
+    def test_colors_changed_by_hand_stay(self) -> None:
+        project = self.disc()
+        film_, bonus = project.titles
+        popup = film_.popup
+        assert popup is not None
+        bar_of(popup).fill = "#123456CC"
+        for button in popup.buttons():
+            button.style.selected.fill = "#FF0000FF"
+        assert film_.id in standard_titles(project)  # colors are not what makes a menu standard
+        with popups_follow(project):
+            bonus.name = "Making of"
+        popup = film_.popup
+        assert popup is not None and self.videos(popup) == ["Making of"]
+        assert bar_of(popup).fill == "#123456CC"
+        assert {button.style.selected.fill for button in popup.buttons()} == {"#FF0000FF"}
+
+    def test_the_captions_keep_the_color_of_their_row(self) -> None:
+        """Rows that come or go move the captions, not their colors."""
+        project = self.disc()
+        film_ = project.titles[0]
+        popup = film_.popup
+        assert popup is not None
+        captions = {e.text: e for e in popup.elements if isinstance(e, TextElement)}
+        captions["Vidéos"].color = "#FF0000FF"
+        with popups_follow(project):
+            del film_.audio_tracks[1:]  # the row "Son" goes, those below move up
+        popup = film_.popup
+        assert popup is not None
+        colors = {e.text: e.color for e in popup.elements if isinstance(e, TextElement)}
+        assert "Son" not in colors and colors["Vidéos"] == "#FF0000FF"
+        assert colors["Chapitres"] != "#FF0000FF"
+
+    def test_the_guides_and_the_identifiers_of_what_stays_are_kept(self) -> None:
+        project = self.disc()
+        film_, bonus = project.titles
+        popup = film_.popup
+        assert popup is not None
+        popup.guides = [Guide(orientation=GuideOrientation.VERTICAL, position=960)]
+        ids = {button.label: button.id for button in popup.buttons()}
+        default = popup.default_button_id
+        with popups_follow(project):
+            bonus.name = "Making of"
+        popup = film_.popup
+        assert popup is not None and self.videos(popup) == ["Making of"]
+        assert popup.guides == [Guide(orientation=GuideOrientation.VERTICAL, position=960)]
+        kept = {button.label: button.id for button in popup.buttons()}
+        assert kept.pop("Making of") == ids.pop("Bonus") and kept == ids
+        assert popup.default_button_id == default
+        known = {button.id for button in popup.buttons()}
+        for button in popup.buttons():
+            assert set(button.navigation.targets()) <= known
+
+    def test_a_video_without_a_name_is_numbered_by_its_place_on_the_disc(self) -> None:
+        project = self.disc()
+        film_, bonus = project.titles
+        for _ in range(2):
+            extra = film()
+            extra.name = ""
+            project.add_title(extra)
+        bonus.name = ""
+        popup_on(project, film_)
+        assert self.videos(film_.popup) == ["Vidéo 2", "Vidéo 3", "Vidéo 4"]  # type: ignore[arg-type]
+
+    def test_a_copy_of_before_serves_to_find_the_standard_menus(self) -> None:
+        project = self.disc()
+        film_, bonus = project.titles
+        edited = bonus.popup
+        assert edited is not None
+        edited.buttons()[-1].label = "OK"
+        with popups_follow(project, copy.deepcopy(project)):
+            bonus.name = "Making of"
+            film_.name = "Nouveau nom"
+        assert bonus.popup is edited  # not the standard one: left to its author
+        assert film_.popup is not None and self.videos(film_.popup) == ["Making of"]
+
+    def test_nothing_changed_leaves_the_very_same_menus(self) -> None:
+        project = self.disc()
+        kept = [title.popup for title in project.titles]
+        with popups_follow(project):
+            project.name = "Autre"
+        assert [title.popup for title in project.titles] == kept
+        assert [id(title.popup) for title in project.titles] == [id(each) for each in kept]
+
+    def test_only_what_differs_is_remade(self) -> None:
+        project = self.disc()
+        film_, bonus = project.titles
+        standard = standard_titles(project)
+        assert standard == {film_.id: "fr", bonus.id: "fr"}
+        assert remade_popups(project, standard) == {}
+        bonus.name = "Making of"
+        made = remade_popups(project, standard)
+        assert set(made) == {film_.id}  # the bonus itself does not name its own name
+        assert made[film_.id].id == film_.popup.id  # type: ignore[union-attr]
+
+    def test_the_rows_after_a_video_is_removed_are_those_of_a_disc_without_it(self) -> None:
+        project = self.disc()
+        film_ = project.titles[0]
+        with popups_follow(project):
+            del project.titles[1]
+        popup = film_.popup
+        assert popup is not None and "Vidéos" not in rows(popup)
+        assert without_identifiers(popup) == without_identifiers(standard_popup(project, film_))
+
+    @pytest.mark.usefixtures("language")
+    def test_a_menu_made_in_another_language_still_follows_and_stays_in_it(self) -> None:
+        i18n.install("fr")
+        project = self.disc()
+        i18n.install("en")
+        film_, bonus = project.titles
+        assert standard_titles(project) == {film_.id: "fr", bonus.id: "fr"}
+        with popups_follow(project):
+            bonus.name = "Making of"
+        popup = film_.popup
+        assert popup is not None and self.videos(popup) == ["Making of"]
+        assert labels(rows(popup)[""]) == ["Menu principal", "Depuis le début", "Fermer"]
+        assert i18n.current_language() == "en"  # the interface keeps its own

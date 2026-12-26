@@ -36,6 +36,7 @@ from bdstyler.core.thumbnail_area import (
     layout_of,
     one_line_label,
     one_line_text,
+    sign_is_cut,
     widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
@@ -348,6 +349,12 @@ def _button(
         elif hole:
             painter.erase(layout.box)
             shown = True
+    # beyond the round corners of the button, the play sign is cut and goes under the border, as
+    # a picture does
+    cut = layout is not None and not shown and sign_is_cut(button, layout.sign)
+    if layout is not None and cut:
+        within, _ = _button_outlines(button, widest_border(button.style))
+        painter.sign(_Area(*layout.sign), within)
     if ring:
         painter.fill(ring, RGBA.from_hex(style.border_color))
     font = label_font(button)
@@ -360,7 +367,7 @@ def _button(
         placed = label_box(button.style.shape, area.width, area.height, padding, taken, widest)
         content = _Area(*placed)
     else:
-        if not shown:
+        if not shown and not cut:
             painter.sign(_Area(*layout.sign))
         # taller than counted if the font takes more, so that a shape does not cut the label
         taken = painter.text_height(label, font, layout.label.width, one_line)
@@ -454,10 +461,19 @@ class _Painter(Canvas):
             ring = [box_outline(*edge, radius, half), box_outline(*edge, radius, -half)[::-1]]
         return [box_outline(*edge, radius)], ring
 
-    def sign(self, area: _Area) -> None:
+    def sign(self, area: _Area, within: list[Polygon] | None = None) -> None:
         """The sign that plays a video, where its picture is not: a dark rounded box with a
-        triangle in it.
+        triangle in it; cut to the outline ``within``, if given.
         """
+        if within is None:
+            self._draw_sign(area)
+            return
+        layer = _Painter(self.width, self.height, self._fonts, self._read)
+        layer._draw_sign(area)
+        cut = clipped(layer.premultiplied(), self.width, within, 0, 0)
+        self.paste(cut, self.width, 0, 0)
+
+    def _draw_sign(self, area: _Area) -> None:
         self.box(area, "#0000008C", 6)
         x, y = (area.left + area.right) / 2, (area.top + area.bottom) / 2
         size = min(area.width, area.height) * 0.3

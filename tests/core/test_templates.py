@@ -14,8 +14,9 @@ from bdstyler.core.media_import import Analysis
 from bdstyler.core.palette import color_uses
 from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.core.slots import chapters_needed, empty_slots, video_fields
-from bdstyler.core.standard_popup import standard_popup
+from bdstyler.core.standard_popup import popups_follow, standard_popup, standard_titles
 from bdstyler.core.templates import BLANK, build_template, get_template, templates
+from bdstyler.i18n import in_language
 from bdstyler.models import (
     FPS_23_976,
     ActionKind,
@@ -125,6 +126,10 @@ class TestCatalog:
             "travel",
             "sport",
             "show",
+            "double-feature",
+            "gallery",
+            "christmas",
+            "baby",
         ]
         names = [template.name for template in templates()]
         assert len(set(names)) == len(names)
@@ -225,6 +230,8 @@ def test_every_title_can_have_its_standard_popup(key: str, video_format: VideoFo
     what is always said, and the disc has the menus.
     """
     project = fill(build_template(key, None, video_format))
+    for title in project.titles:
+        title.popup = None
     before = {warning.code for warning in compile_project(project).warnings}
     for title in project.titles:
         title.popup = standard_popup(project, title)
@@ -238,13 +245,54 @@ def test_every_title_can_have_its_standard_popup(key: str, video_format: VideoFo
     assert {issue.code for issue in validate_project(empty)} == {"title.no_source"}
 
 
+@pytest.mark.parametrize(("key", "variant"), VARIANTS)
+def test_every_title_has_its_standard_popup(key: str, variant: str) -> None:
+    project = build_template(key, variant)
+    assert set(standard_titles(project)) == {title.id for title in project.titles}
+    with popups_follow(project):
+        fill(project)
+    assert set(standard_titles(project)) == {title.id for title in project.titles}
+
+
+#: The buttons of each template that show a picture of the video that they play; the others that
+#: play one are words ("Play", "Play all"…).
+CARDS = {
+    "movie": 6, "movie-bonuses": 7, "series": 6, "memories": 8, "direct-play": 0, "concert": 0,
+    "wedding": 4, "birthday": 4, "travel": 4, "sport": 6, "show": 4, "double-feature": 14,
+    "gallery": 12, "christmas": 4, "baby": 4,
+}  # fmt: skip
+
+
+def test_the_cards_of_the_templates_show_their_video() -> None:
+    assert set(CARDS) == set(FILLED)
+    for key, count in CARDS.items():
+        buttons = [button for menu in build_template(key).menus for button in menu.buttons()]
+        assert sum(button.thumbnail_title_id is not None for button in buttons) == count, key
+
+
+def test_a_video_button_of_a_template_shows_the_video_it_plays() -> None:
+    for key in FILLED:
+        for menu in build_template(key).menus:
+            for button in menu.buttons():
+                if button.thumbnail_title_id is not None:
+                    assert button.actions[0].title_id == button.thumbnail_title_id
+
+
+def test_the_pages_of_the_gallery_are_turned_by_words_not_by_keys() -> None:
+    """ "Page suivante" alone is also the key "Page Down" of the keyboard."""
+    with in_language("en"):
+        gallery = build_template("gallery")
+    labels = {button.label for menu in gallery.menus for button in menu.buttons()}
+    assert {"Next page", "Previous page"} <= labels
+
+
 def test_direct_play_starts_the_movie() -> None:
     project = build_template("direct-play")
     assert project.first_play.kind is ActionKind.JUMP_TITLE
     assert project.first_play.title_id == project.titles[0].id
 
 
-@pytest.mark.parametrize("key", ["series", "wedding", "travel"])
+@pytest.mark.parametrize("key", ["series", "wedding", "travel", "baby"])
 def test_the_titles_follow_one_another_then_the_menu(key: str) -> None:
     titles = build_template(key).titles
     for title, following in itertools.pairwise(titles):

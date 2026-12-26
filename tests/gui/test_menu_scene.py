@@ -492,6 +492,20 @@ class TestThePopupMenuOfATitle:
         player.show_popup(popup.document.project.titles[0].id)
         return player
 
+    def test_the_focus_leaves_a_button_that_goes(
+        self, doc: ProjectDocument, popup: MenuScene
+    ) -> None:
+        """A menu made again while it is simulated: the default button has the focus once the one
+        that had it is gone."""
+        popup.set_simulation(True)
+        popup.keyPressEvent(key_event(Qt.Key.Key_Down))
+        assert popup.simulation_focus() == self.buttons(popup)["Bonus"]
+        ops.delete_title(doc, doc.project.titles[1].id)
+        menu = popup.menu()
+        assert menu is not None and "Bonus" not in self.buttons(popup)
+        default = menu.default_button()
+        assert default is not None and popup.simulation_focus() == default.id
+
     def test_it_is_edited_as_the_menus_of_the_disc(
         self, doc: ProjectDocument, scene: MenuScene, popup: MenuScene
     ) -> None:

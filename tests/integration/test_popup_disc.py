@@ -178,15 +178,19 @@ class TestThreeMovies:
         assert len(orders) == 6  # each choice has a PlayList that lists it first
 
     def test_where_the_buttons_lead(self, popup_disc: PopupDisc) -> None:
-        """The chapters of the movie are marks of the PlayList that plays. Elsewhere, the movie
-        ends: the title of the main menu comes after those of the three movies."""
+        """The chapters of the movie are marks of the PlayList that plays, and so is "From the
+        start". Elsewhere, the movie ends: the other two movies, and the main menu, whose title
+        comes after those of the three movies."""
         groups = groups_of(popup_disc, 1, 1)
         went = [
             Player().press(groups[button.id]).went
             for button in popup_disc.popup(1).buttons
             if button.audio is None and button.subtitle is None
         ]
-        assert went == [("mark", 0), ("mark", 1), ("mark", 2), ("title", 4), None]
+        chapters = [("mark", 0), ("mark", 1), ("mark", 2)]
+        videos = [("title", 2), ("title", 3)]  # « Bonus » and « Court »
+        # the main menu, from the start, close
+        assert went == [*chapters, *videos, ("title", 4), ("mark", 0), None]
         buttons = popup_disc.popup(2).buttons
         assert "Caché" not in [button.label for button in buttons]
         groups = groups_of(popup_disc, 2, 2)

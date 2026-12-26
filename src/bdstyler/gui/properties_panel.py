@@ -899,8 +899,11 @@ class PropertiesPanel(QScrollArea):
 
     def on_elements_listed(self, menu_id: str, _element_id: str = "") -> None:
         """An element joined or left the menu while the form stays (an undo, a redo, a change
-        from the layers): the lists of buttons and the count of the form follow."""
-        if not self._pushing and menu_id == self._menu_id and self._doc is not None:
+        from the layers): the lists of buttons and the count of the form follow. Not for each
+        element of a pop-up menu made again, whose ``menuChanged`` follows."""
+        if self._pushing or menu_id != self._menu_id or self._doc is None:
+            return
+        if not self._doc.replacing_elements:
             self._refresh_menu_lists()
 
     def on_menu_changed(self, menu_id: str) -> None:

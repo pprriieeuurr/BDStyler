@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from bdstyler.core.effects import drawn_box, has_underlay
 from bdstyler.core.project_io import project_from_dict, project_to_dict
 from bdstyler.core.templates import build_template, templates
 from bdstyler.models import (
@@ -60,10 +61,15 @@ def test_every_element_of_every_template_has_its_picture(preview: ModuleType, ke
             picture = found[element.id]
             assert "error" not in picture, picture
             width, height = element.rect.width, element.rect.height
-            assert (picture["width"], picture["height"]) == (width, height)
-            assert (picture["left"], picture["top"]) == (0, 0)  # no effect: nothing but its box
             assert (picture["box_width"], picture["box_height"]) == (width, height)
-            assert len(pictures.pixels(picture["key"])) == 4 * width * height
+            # A shadow or an outline goes around the box; without one, the picture is the box.
+            left, top, right, bottom = drawn_box(element)
+            assert (picture["left"], picture["top"]) == (left, top)
+            assert (picture["width"], picture["height"]) == (right - left, bottom - top)
+            if not has_underlay(element):
+                assert (left, top, right, bottom) == (0, 0, width, height)
+            size = 4 * picture["width"] * picture["height"]
+            assert len(pictures.pixels(picture["key"])) == size
 
 
 @pytest.mark.parametrize(

@@ -207,7 +207,7 @@ lead = "Videos von einer Hochzeit, einer Reise, einem Konzert, einer Serie. Was 
 text = "Diese Disc macht BDStyler. Sie fügen die Videos hinzu, gestalten die Menüs mit der Maus und verknüpfen die Schaltflächen. Das Programm wandelt die Videos um, erstellt die Blu-ray, brennt sie und liest sie zur Prüfung zurück. Alles geschieht auf Ihrem Computer, und es kostet nichts."
 window = "Das Fenster: links Ihre Menüs, in der Mitte das geöffnete, rechts die Einstellungen der Schaltfläche."
 window_alt = "Das Fenster von BDStyler, in dem gerade das Menü „Sommer in der Bretagne“ entsteht"
-templates = "Elf Vorlagen, damit Sie nie bei null anfangen müssen."
+templates = "Fünfzehn Vorlagen, damit Sie nie bei null anfangen müssen."
 templates_alt = "Die Seite von BDStyler, auf der Sie eine Vorlage wählen"
 simulation = "Die Simulation, vor dem Brennen."
 simulation_alt = "Das Menü, wie der Player es zeigen wird; eine Schaltfläche ist ausgewählt"
@@ -254,7 +254,7 @@ text = "Mit einem Blu-ray-Brenner (ein DVD-Brenner genügt nicht), auf eine BD-R
 
 [home.shelf]
 title = "Im Regal"
-text = "Elf Vorlagen in je drei Farbvarianten. Menüs, Schaltflächen und Navigation sind fertig: Sie fügen Ihre Videos hinzu, und jedes findet seinen Platz."
+text = "Fünfzehn Vorlagen in je drei Farbvarianten. Menüs, Schaltflächen und Navigation sind fertig: Sie fügen Ihre Videos hinzu, und jedes findet seinen Platz."
 button = "Vorlagen ansehen"
 
 [home.viewer]
@@ -412,19 +412,19 @@ previous = ["Die früheren Versionen", "Auch sie bleiben auf GitHub, mit ihren V
 
 # ------------------------------------------------------------------ the templates page
 [templates]
-title = "BDStyler-Vorlagen: elf Blu-ray-Menüs in je drei Farbvarianten"
-description = "Film, Serie, Hochzeit, Reise, Konzert, Sport … Elf fertige Blu-rays, deren Menüs und Schaltflächen schon verknüpft sind: Fügen Sie Ihre Videos hinzu, ändern Sie Texte und Farben, und brennen Sie die Disc."
-heading = "Elf\nVorlagen\nin je drei\nVarianten."
+title = "BDStyler-Vorlagen: fünfzehn Blu-ray-Menüs in je drei Farbvarianten"
+description = "Film, Serie, Hochzeit, Reise, Konzert, Sport … Fünfzehn fertige Blu-rays, deren Menüs und Schaltflächen schon verknüpft sind: Fügen Sie Ihre Videos hinzu, ändern Sie Texte und Farben, und brennen Sie die Disc."
+heading = "Fünfzehn\nVorlagen\nin je drei\nVarianten."
 text = "Menüs, Schaltflächen und Navigation sind fertig: Sie fügen Ihre Videos hinzu, und jedes findet seinen Platz. Texte, Formen und Farben können Sie jederzeit ändern, und auch Bilder lassen sich hinzufügen."
 choose = "Wählen Sie eine Farbvariante, um sie größer zu sehen."
 picture_alt = "Das Hauptmenü der Vorlage „{template}“, Farbvariante „{scheme}“"
-films = ["Filme", "Ein Film mit Kapiteln und Extras oder eine ganze Staffel."]
-family = ["Familie", "Feste, Ferien, die Hochzeit und alles, was dazwischen gefilmt wurde."]
+films = ["Filme", "Ein Film mit Kapiteln und Extras, zwei Filme, eine ganze Staffel oder ein Dutzend Videos."]
+family = ["Familie", "Feste, Ferien, die Hochzeit, Weihnachten, das Baby und alles, was dazwischen gefilmt wurde."]
 stage = ["Bühne & Sport", "Ein Konzert, ein Theaterstück, ein Spiel: was ein Verein oder eine Theatergruppe aufheben möchte."]
 empty_box = "Leeres Projekt"
 empty = ["Oder ganz\nvon vorn", "Das leere Projekt: ein Hauptmenü, und nichts darauf. Hintergrund, Texte und Schaltflächen kommen von Ihnen."]
 share = ["Teilen Sie\nIhre eigene", "Speichern Sie ein Projekt als Vorlage und geben Sie dann die Datei weiter. Eine Vorlage, die Ihnen jemand geschickt hat, fügen Sie hinzu, indem Sie sie auf das Fenster ziehen. [Das Tutorial](tutorial:share-a-template)"]
-end = "Ihre wird\ndie zwölfte."
+end = "Ihre wird\ndie sechzehnte."
 
 [templates.list.movie]
 name = "Film"
@@ -446,6 +446,16 @@ name = "Serie"
 text = "Sechs Folgen und „Alle abspielen“: Nach jeder Folge startet die nächste."
 schemes = ["Petrol", "Bernstein", "Violett"]
 
+[templates.list.double-feature]
+name = "Doppelvorstellung"
+text = "Zwei Filme nebeneinander, jeder mit seinem eigenen Kapitelmenü."
+schemes = ["Samt", "Nachtblau", "Schwarzweiß"]
+
+[templates.list.gallery]
+name = "Galerie"
+text = "Zwölf Videos auf zwei Seiten mit Karten, für jedes eine."
+schemes = ["Graphit", "Ozean", "Papier"]
+
 [templates.list.wedding]
 name = "Hochzeit"
 text = "Trauung, Sektempfang, Essen und Feier, eins nach dem anderen."
@@ -461,9 +471,19 @@ name = "Reise"
 text = "Eine Reise entlang einer Route: vier Etappen, eine nach der anderen."
 schemes = ["Sand", "Ozean", "Wald"]
 
+[templates.list.christmas]
+name = "Weihnachten"
+text = "Vier Momente von Weihnachten, vom Heiligabend bis zu den Grüßen."
+schemes = ["Tanne", "Schnee", "Rot und Gold"]
+
+[templates.list.baby]
+name = "Baby"
+text = "Ein erstes Jahr in vier Videos, eins nach dem anderen."
+schemes = ["Wolke", "Zartrosa", "Minze"]
+
 [templates.list.memories]
 name = "Erinnerungen"
-text = "Acht Videos und große runde Formen; nach jedem Video erscheint wieder das Menü."
+text = "Acht Videos auf Karten; nach jedem Video kommt das Menü zurück."
 schemes = ["Koralle", "Ozean", "Sommernacht"]
 
 [templates.list.concert]

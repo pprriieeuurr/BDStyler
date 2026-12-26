@@ -26,8 +26,11 @@ import gettext
 import io
 import re
 import struct
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 __all__ = [
@@ -45,6 +48,7 @@ __all__ = [
     "format_decimal",
     "format_size",
     "header_fields",
+    "in_language",
     "install",
     "join_list",
     "language_name",
@@ -401,6 +405,11 @@ class _State:
 
 _state = _State()
 
+#: The language of :func:`in_language` in this thread or task, and its texts.
+_override: ContextVar[tuple[str, gettext.NullTranslations] | None] = ContextVar(
+    "bdstyler_language", default=None
+)
+
 
 def install(language: str | None, directory: Path = LOCALE_DIR) -> str:
     """Uses ``language`` for all marked texts; returns the effective language.
@@ -422,26 +431,63 @@ def install(language: str | None, directory: Path = LOCALE_DIR) -> str:
 
 
 def current_language() -> str:
-    """Language of the texts at the moment (:func:`install`)."""
-    return _state.language
+    """Language of the texts at the moment (:func:`install`, :func:`in_language`)."""
+    found = _override.get()
+    return _state.language if found is None else found[0]
+
+
+@contextmanager
+def in_language(language: str) -> Iterator[None]:
+    """Within the block, the texts of this thread or task are in ``language`` (the source
+    language, or one with a catalog: else as at the moment), and the language of the rest of the
+    application is not changed.
+    """
+    if language == current_language():
+        yield
+        return
+    translations: gettext.NullTranslations
+    if language == SOURCE_LANGUAGE:
+        translations = SourceTranslations()
+    else:
+        try:
+            translations = _cached_catalog(language)
+        except (OSError, ValueError):
+            yield
+            return
+    token = _override.set((language, translations))
+    try:
+        yield
+    finally:
+        _override.reset(token)
+
+
+@lru_cache(maxsize=8)
+def _cached_catalog(language: str) -> gettext.GNUTranslations:
+    """:func:`load_catalog` of the interface, read once: parsing a catalog takes a while."""
+    return load_catalog(language)
+
+
+def _translations() -> gettext.NullTranslations:
+    found = _override.get()
+    return _state.translations if found is None else found[1]
 
 
 # --------------------------------------------------------------------------- marking
 def tr(message: str) -> str:
     """``message`` in the language of the interface."""
-    return _state.translations.gettext(message)
+    return _translations().gettext(message)
 
 
 def trn(singular: str, plural: str, count: int) -> str:
     """The text that agrees with ``count`` (``count`` remains to be formatted in the result)."""
-    return _state.translations.ngettext(singular, plural, count)
+    return _translations().ngettext(singular, plural, count)
 
 
 def trc(context: str, message: str) -> str:
     """``message`` translated in ``context``, which distinguishes it from a homonym ("Titre" of a
     movie or of a menu…).
     """
-    return _state.translations.pgettext(context, message)
+    return _translations().pgettext(context, message)
 
 
 def tr_noop(message: str) -> str:

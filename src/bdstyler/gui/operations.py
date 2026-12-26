@@ -29,7 +29,14 @@ from bdstyler.core.menu_copies import coloring_with_copy, copy_menu, copy_name
 from bdstyler.core.menu_scaling import MenuChange, scaling_changes
 from bdstyler.core.navigation import auto_navigation
 from bdstyler.core.palette import Change
-from bdstyler.core.slots import SlotRemoval, empty_slots, plan_slot_removal, video_fields
+from bdstyler.core.slots import (
+    SlotRemoval,
+    empty_slots,
+    moments_following,
+    plan_slot_removal,
+    thumbnail_moments,
+    video_fields,
+)
 from bdstyler.core.standard_popup import standard_popup
 from bdstyler.core.templates import infer_coloring
 from bdstyler.core.tracks import (
@@ -86,6 +93,7 @@ from .commands import (
     SetFieldCommand,
     SetGuidesCommand,
     SetTitlePopupCommand,
+    following_popups,
 )
 from .document import ProjectDocument
 
@@ -553,7 +561,7 @@ def set_video_format(doc: ProjectDocument, video_format: VideoFormat) -> FormatC
     if change.empty:
         return None
     text = setting("video_format").heading
-    with doc.macro(text):
+    with doc.macro(text), following_popups(doc):
         doc.undo_stack.push(
             SetFieldCommand.for_project(doc, "disc.video_format", video_format, text)
         )
@@ -706,8 +714,11 @@ def apply_analysis(doc: ProjectDocument, title_id: str, info: MediaInfo) -> list
     """Updates a title after a new analysis, in a single undo step; returns the changed fields
     (the user's choices that are still valid are kept).
     """
-    fields = refreshed_fields(doc.require_title(title_id), info)
-    with doc.macro(tr("Analyser le titre")):
+    title = doc.require_title(title_id)
+    fields = refreshed_fields(title, info)
+    moments = moments_following(doc.project, title, fields)
+    with doc.macro(tr("Analyser le titre")), following_popups(doc):
+        _push_moments(doc, moments, tr("Analyser le titre"))
         for field, value in fields.items():
             doc.undo_stack.push(
                 SetFieldCommand.for_title(doc, title_id, field, value, tr("Analyser le titre"))
@@ -743,9 +754,12 @@ def assign_video(doc: ProjectDocument, title_id: str, analysis: Analysis) -> Non
     the buttons that lead to it stay; tracks and chapters follow the video
     (:func:`bdstyler.core.slots.video_fields`).
     """
-    fields = video_fields(doc.project, doc.require_title(title_id), analysis)
+    title = doc.require_title(title_id)
+    fields = video_fields(doc.project, title, analysis)
+    moments = thumbnail_moments(doc.project, title, fields)
     text = tr("Choisir la vidéo")
-    with doc.macro(text):
+    with doc.macro(text), following_popups(doc):
+        _push_moments(doc, moments, text)
         for field, value in fields.items():
             doc.undo_stack.push(SetFieldCommand.for_title(doc, title_id, field, value, text))
 
@@ -757,7 +771,7 @@ def add_videos(doc: ProjectDocument, analyses: Sequence[Analysis]) -> tuple[list
     free = [title.id for title in empty_slots(doc.project)]
     filled: list[str] = []
     added: list[str] = []
-    with doc.macro(tr("Ajouter des vidéos")):
+    with doc.macro(tr("Ajouter des vidéos")), following_popups(doc):
         for analysis in analyses:
             if len(filled) < len(free):
                 slot = free[len(filled)]
@@ -772,14 +786,15 @@ def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
     """Removes the titles without a video and the buttons that lead to them, in one undo step.
 
     The titles that went on to a removed one go on to what followed it, the disc starts on the
-    main menu if it started a removed title, and the navigation of the menus that lost buttons
-    is computed again from their layout. Returns what was removed (nothing if no empty slot).
+    main menu if it started a removed title, the menus left with nothing but buttons to other menus
+    go with the buttons that showed them, and the navigation of the menus that lost buttons is
+    computed again from their layout. Returns what was removed (nothing if no empty slot).
     """
     removal = plan_slot_removal(doc.project)
     if not removal.titles:
         return removal
     text = tr("Retirer les emplacements vides")
-    with doc.macro(text):
+    with doc.macro(text), following_popups(doc):
         for menu_id, button_ids in removal.buttons.items():
             doc.undo_stack.push(RemoveElementsCommand(doc, menu_id, button_ids, text))
         for menu_id, button_id in removal.thumbnails:
@@ -798,6 +813,8 @@ def remove_empty_slots(doc: ProjectDocument) -> SlotRemoval:
             )
         for title_id in removal.titles:
             doc.undo_stack.push(RemoveTitleCommand(doc, title_id))
+        for menu_id in removal.menus:
+            doc.undo_stack.push(RemoveMenuCommand(doc, menu_id))
         for menu_id in removal.buttons:
             apply_auto_navigation(doc, menu_id)
             menu = doc.require_menu(menu_id)
@@ -823,7 +840,25 @@ def _push_title(
     command = SetFieldCommand.for_title(
         doc, title_id, field, value, text, mergeable=mergeable, merge_key=merge_key
     )
-    doc.undo_stack.push(command)
+    moments = (
+        moments_following(doc.project, doc.require_title(title_id), {field: value})
+        if field == "chapters"
+        else []
+    )
+    if not moments:
+        doc.undo_stack.push(command)
+        return
+    with doc.macro(text):
+        _push_moments(doc, moments, text)
+        doc.undo_stack.push(command)
+
+
+def _push_moments(doc: ProjectDocument, moments: Sequence[tuple[str, str, int]], text: str) -> None:
+    """Gives the buttons the moments of their pictures (:mod:`bdstyler.core.slots`)."""
+    for menu_id, button_id, time in moments:
+        doc.undo_stack.push(
+            SetFieldCommand.for_element(doc, menu_id, button_id, "thumbnail_time_ms", time, text)
+        )
 
 
 def _duration(title: Title) -> int | None:

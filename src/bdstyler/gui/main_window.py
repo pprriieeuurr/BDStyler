@@ -1069,7 +1069,8 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         if self._alive() and isinstance(scene, MenuScene) and scene is self.current_scene():
             self._sync_panels()
             self._update_actions()
-            if scene.selected_ids():
+            # not while a pop-up menu is made again as a name is typed: the field keeps the focus
+            if scene.selected_ids() and not self.document.replacing_elements:
                 self._format_pane.show_selection()
 
     def _on_edit_requested(self, _element_id: str) -> None:
@@ -2118,6 +2119,13 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
                     count=removal.button_count
                 ),
             )
+        if removal.menus:
+            menus = trn(
+                "{count} menu resté sans vidéo",
+                "{count} menus restés sans vidéo",
+                len(removal.menus),
+            ).format(count=len(removal.menus))
+            message = tr("{message}, ainsi que {menus}").format(message=message, menus=menus)
         self.statusBar().showMessage(self._with_undo_advice(message), 10000)
 
     def _with_undo_advice(self, message: str) -> str:

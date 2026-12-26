@@ -11,16 +11,19 @@ from pathlib import Path
 
 import pytest
 
+from bdstyler.bdmv.plan import compile_project
 from bdstyler.core import media_import, quick_disc, user_templates
 from bdstyler.core.media_import import Analysis
 from bdstyler.core.quick_disc import Changes, QuickDiscError
 from bdstyler.core.slots import empty_slots, natural_order
-from bdstyler.core.templates import build_template, get_template
+from bdstyler.core.standard_popup import standard_titles
+from bdstyler.core.templates import BLANK, build_template, get_template, templates
 from bdstyler.core.user_templates import TemplateStore, UserTemplate
 from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
+    ActionKind,
     AudioStreamInfo,
     BackgroundKind,
     Button,
@@ -400,6 +403,66 @@ class TestVideos:
         with pytest.raises(QuickDiscError, match=message):
             quick_disc.add_subtitles(title, [path])
         assert title.subtitle_tracks == []
+
+
+def test_a_quick_disc_keeps_its_pop_ups_and_card_pictures_up_to_date(tmp_path: Path) -> None:
+    project = build_template("movie")
+    found = analysis(tmp_path / "film.mkv")
+    assert found.info is not None
+    found.info.audio = [
+        AudioStreamInfo(index=1, codec="ac3", channels=6, language="fre"),
+        AudioStreamInfo(index=2, codec="ac3", channels=2, language="eng"),
+    ]
+    [film] = quick_disc.fill_slots(project, [found])
+    assert film.popup is not None and film.id in standard_titles(project)
+    captions = [each.text for each in film.popup.elements if isinstance(each, TextElement)]
+    assert captions == ["Son", "Chapitres"]  # the tracks and the chapters of the video
+    times = [
+        button.thumbnail_time_ms
+        for menu in project.menus
+        for button in menu.buttons()
+        if button.thumbnail_title_id == film.id
+    ]
+    assert times and all(times)  # no card shows the black of the first picture
+
+
+def test_removing_the_empty_slots_makes_the_pop_ups_again() -> None:
+    project = build_template("series")
+    first, second = project.titles[:2]
+    for title in (first, second):
+        title.source_path = Path(f"{title.name}.mkv")
+    quick_disc.remove_empty_slots(project)
+    assert first.popup is not None
+    others = [
+        button.label
+        for button in first.popup.buttons()
+        if button.actions and button.actions[0].title_id not in (None, first.id)
+    ]
+    assert others == [second.name]
+    assert set(standard_titles(project)) == {first.id, second.id}
+
+
+@pytest.mark.parametrize("key", [each.key for each in templates() if each.key != BLANK])
+def test_any_number_of_videos_leaves_no_menu_without_one(key: str) -> None:
+    """The pages and the chapter menus that would only lead elsewhere go, with the buttons that
+    showed them; the disc is accepted."""
+    for count in range(1, len(build_template(key).titles) + 1):
+        project = build_template(key)
+        quick_disc.fill_slots(project, [analysis(Path(f"v{n}.mkv")) for n in range(count)])
+        main = project.main_menu()
+        for menu in project.menus:
+            if menu is not main and menu.buttons():
+                assert any(
+                    action.kind is not ActionKind.JUMP_MENU
+                    for button in menu.buttons()
+                    for action in button.actions
+                ), (count, menu.name)
+        shown = {menu.id for menu in project.menus}
+        for menu in project.every_menu():
+            for button in menu.buttons():
+                for action in button.actions:
+                    assert action.menu_id is None or action.menu_id in shown, (count, button.label)
+        compile_project(project)
 
 
 class TestTexts:

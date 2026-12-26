@@ -38,9 +38,11 @@ from bdstyler.models import (
     ButtonStyle,
     FontStyle,
     Rect,
+    ShapeKind,
     StateStyle,
     VideoFormat,
 )
+from bdstyler.models.shapes import content_box
 
 
 def style_with(*borders: int) -> ButtonStyle:
@@ -57,15 +59,19 @@ def style_with(*borders: int) -> ButtonStyle:
 DEFAULT = ButtonStyle()
 
 
-def drawn_today(width: int, height: int, border: int) -> tuple[Area, float, float]:
+def drawn_today(
+    width: int, height: int, border: int, shape: ShapeKind = ShapeKind.RECTANGLE
+) -> tuple[Area, float, float]:
     """What both painters of 2.0 work out for a button with the border of the state that they
-    draw, written out here as they write it: the padding, the content inside it, the top 62 %
-    of the content for the sign, and the label from 4 pixels under it to the bottom of the
-    content. Returns the sign, the top and the bottom of the label.
+    draw, written out here as they write it: the padding, the content inside it (inside the
+    content box of another shape than a rectangle), the top 62 % of the content for the sign,
+    and the label from 4 pixels under it to the bottom of the content. Returns the sign, the top
+    and the bottom of the label.
     """
     padding = max(8.0, border + 4.0)
-    left, top = padding, padding / 2
-    right, bottom = width - padding, height - padding / 2
+    inner_left, inner_top, inner_right, inner_bottom = content_box(shape, width, height)
+    left, top = inner_left + padding, inner_top + padding / 2
+    right, bottom = inner_right - padding, inner_bottom - padding / 2
     sign_bottom = top + (bottom - top) * 0.62
     return Area(left, top, right, sign_bottom), sign_bottom + 4, bottom
 
@@ -107,7 +113,7 @@ def every_look() -> list[tuple[str, str, VideoFormat]]:
 class TestNothingMovesForTheTemplates:
     """The padding that a button takes comes from the widest of its three borders, which is the
     padding of the state it is drawn in as long as that stays within 4 pixels: so the buttons of
-    every template, and of the new project, are laid out exactly as they were drawn.
+    every template, and of the new project, are laid out exactly as they are drawn.
     """
 
     @pytest.mark.parametrize(("key", "variant", "video_format"), every_look())
@@ -121,9 +127,8 @@ class TestNothingMovesForTheTemplates:
             width, height = button.rect.width, button.rect.height
             layout = thumbnail_layout(width, height, button.style)
             for state in ButtonState:
-                sign, label_top, bottom = drawn_today(
-                    width, height, button.style.for_state(state).border_width
-                )
+                border = button.style.for_state(state).border_width
+                sign, label_top, bottom = drawn_today(width, height, border, button.style.shape)
                 assert layout.sign == sign, (button.label, state)
                 assert layout.label_top == label_top, (button.label, state)
                 assert layout.label.bottom == bottom, (button.label, state)

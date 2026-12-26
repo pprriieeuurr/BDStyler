@@ -37,7 +37,7 @@ GRID = ROOT / "docs" / "QUALIFICATION.md"
 JUDGES = ROOT / "src" / "bdstyler" / "diagnostics"
 FLAGS = ("copy", "music", "interlaced", "fields", "keep-audio", "loudness", "bitmap-subtitles",
          "subtitle-formats", "image-buttons", "thumbnails", "chapter-menus")  # fmt: skip
-ROWS = 18
+ROWS = 20
 
 
 @pytest.fixture
@@ -420,6 +420,8 @@ def subject(button: ButtonPlan) -> str:
         return "subtitles" if button.subtitle else "no subtitles"
     if button.jump is None:
         return "close"
+    if button.jump.kind is DestinationKind.TITLE:
+        return "from the start" if button.jump.number == 1 else "video"
     return "main menu" if button.jump.kind is DestinationKind.MENU else "chapter"
 
 
@@ -479,8 +481,8 @@ class TestTheKeys:
         captions = [each.text for each in menu.elements if isinstance(each, TextElement)]
         for name in captions:
             assert f'"{name}" (' in text, name
-        assert len({button.rect.y for button in menu.buttons()}) == 4 and "four lines" in text
-        assert len(menu.buttons()) == 12 and "twelve buttons" in text
+        assert len({button.rect.y for button in menu.buttons()}) == 5 and "five lines" in text
+        assert len(menu.buttons()) == 14 and "fourteen buttons" in text
         assert menu.buttons()[0].style.selected.border_color == "#FFFFFFFF"
         assert "(blue, with a white frame)" in text
 
@@ -503,12 +505,15 @@ class TestGrid:
         assert "### W. " in text[start:end]
 
     def test_every_row_says_what_was_tried_on_a_player(self) -> None:
-        """One player did it all, the chapters with the buttons corrected since its first play."""
+        """One player did W1 to W18, the chapters with the buttons corrected since its first play;
+        the last two rows, of buttons that the menu has had since, nobody has tried."""
         lines = [line for line in block().splitlines() if re.match(r"\| W\d+ \|", line)]
         assert list(rows()) == [f"W{k}" for k in range(1, ROWS + 1)] and len(lines) == ROWS
         for line, cells in zip(lines, rows().values(), strict=True):
             assert line.count("|") == 7, line  # six cells, like the other tables
-            assert cells[3].endswith("Tried on one player (§5)"), line
+            untried = int(cells[0][1:]) > 18
+            said = "Not tried on any player yet" if untried else "Tried on one player (§5)"
+            assert cells[3].endswith(said), line
             assert cells[4:] == ["", ""], line
         # the rows that press a chapter, those of the buttons that were corrected (§5)
         pressed = [
@@ -572,7 +577,7 @@ class TestGrid:
         for answer in ("the right track", "the wrong one", "nothing"):
             assert f"**{answer}**" in text, answer
         assert "LG BD350" in text and "is not known" in text
-        after = GRID.read_text(encoding="utf-8").split("* **W1 to W18**")[1]
+        after = GRID.read_text(encoding="utf-8").split(f"* **W1 to W{ROWS}**")[1]
         meanings = " ".join(after.split("* **I1, I2**")[0].split())
         for answer in ("*the right track*:", "*The wrong track*", "*Nothing*:"):
             assert answer in meanings, answer

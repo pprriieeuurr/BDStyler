@@ -819,7 +819,8 @@ def popup_texts(qapp: QApplication, project: Project, monkeypatch: pytest.Monkey
     popup, scene = movie.popup, window.current_scene()
     assert popup is not None and scene is not None
     kinds = {b.actions[0].kind if b.actions else ActionKind.NONE: b.id for b in popup.buttons()}
-    assert len(kinds) == 5  # a sound, subtitles, a chapter, the main menu, the one that closes it
+    # a sound, subtitles, a chapter, the main menu, from the start, the one that closes it
+    assert len(kinds) == 6
     for button_id in kinds.values():
         scene.select_ids([button_id])
         look()
@@ -1083,7 +1084,8 @@ def test_a_template_in_the_window_is_in_english(qapp: QApplication, english: Non
     seen = texts(window)
     message = window.statusBar().currentMessage()
     assert message.startswith("Template “Movie and extras”: 4 video slots to fill.")
-    assert {"Extra 1", "(to choose)", "Choose the video…"} <= set(seen)
+    parts = {part for text in seen for part in text.split(" · ")}  # "pop-up menu · (to choose)"
+    assert {"Extra 1", "(to choose)", "Choose the video…"} <= parts
     assert french_leftovers(seen) == []
     close(window)
 

@@ -213,6 +213,7 @@ def test_the_buttons_of_a_menu_share_one_palette_their_flat_areas_exact(
     project = build_template("series")  # two button styles, seven buttons: many shades
     for number, title in enumerate(project.titles, 1):
         title.source_path = Path(f"episode{number}.mkv")
+        title.popup = None  # a pop-up menu has a palette of its own
     _, *states = draw(project, tmp_path, fonts)
     ours = [our.convertToFormat(QImage.Format.Format_RGBA8888) for _, our in states]
     assert color_count([bytes(image.constBits()) for image in ours]) <= MAX_COLORS

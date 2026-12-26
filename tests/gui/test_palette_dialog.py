@@ -38,6 +38,13 @@ def series(variant: str = "teal") -> Project:
     return get_template("series").build(variant)
 
 
+def without_popups(project: Project) -> Project:
+    """``project`` with its menu alone: the titles of a template have pop-up menus."""
+    for title in project.titles:
+        title.popup = None
+    return project
+
+
 def dialog_for(project: Project) -> PaletteDialog:
     coloring = project.coloring or infer_coloring(project)
     return PaletteDialog(project, coloring=coloring)
@@ -125,11 +132,12 @@ class TestDialog:
         assert not dialog.is_changed()
 
     def test_the_menu_previewed_is_chosen_in_a_list(self, qapp: QApplication) -> None:
-        project = get_template("movie").build()  # two menus
+        project = get_template("movie").build()  # two menus and the pop-up menu of the film
         dialog = dialog_for(project)
         assert not dialog.menu_combo.isHidden()
         assert [dialog.menu_combo.itemText(i) for i in range(dialog.menu_combo.count())] == [
-            menu.name for menu in project.menus
+            *(menu.name for menu in project.menus),
+            "Menu pop-up de « Film »",
         ]
         before = dialog.preview.pixmap().toImage()
         dialog.menu_combo.setCurrentIndex(1)
@@ -194,7 +202,7 @@ class TestPopupMenus:
     @pytest.fixture
     def project(self) -> Project:
         """A disc with one menu, whose first title has the standard pop-up menu."""
-        project = series()
+        project = without_popups(series())
         title = project.titles[0]
         title.name = "Le départ"
         title.popup = standard_popup(project, title)
@@ -211,7 +219,8 @@ class TestPopupMenus:
     def test_they_follow_the_menus_of_the_disc_in_the_list(
         self, qapp: QApplication, project: Project
     ) -> None:
-        assert dialog_for(series()).menu_combo.isHidden()  # one menu: nothing to choose
+        one = without_popups(series())
+        assert dialog_for(one).menu_combo.isHidden()  # one menu: nothing to choose
         dialog = dialog_for(project)
         combo = dialog.menu_combo
         assert not combo.isHidden()

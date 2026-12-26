@@ -13,8 +13,11 @@ from bdstyler.core.slots import (
     empty_slots,
     even_chapters,
     is_slot,
+    moments_following,
     natural_order,
     plan_slot_removal,
+    set_moments,
+    thumbnail_moments,
     video_fields,
 )
 from bdstyler.core.templates import build_template
@@ -24,12 +27,14 @@ from bdstyler.models import (
     ActionKind,
     AudioStreamInfo,
     Button,
+    Chapter,
     MediaInfo,
     Menu,
     Project,
     Rect,
     SourceChapter,
     SubtitleTrack,
+    TextElement,
     Title,
     VideoStreamInfo,
 )
@@ -65,6 +70,16 @@ def analysis(name: str, **kwargs: int) -> Analysis:
 def assign(project: Project, title: Title, found: Analysis) -> None:
     for field, value in video_fields(project, title, found).items():
         setattr(title, field, value)
+
+
+def link(name: str, menu_id: str | None) -> Button:
+    """A button that shows a menu (``None``: the main one), its name for identifier."""
+    return Button(id=name, label=name, actions=[Action(kind=ActionKind.JUMP_MENU, menu_id=menu_id)])
+
+
+def plays(name: str, title: Title) -> Button:
+    """A button that plays a video, its name for identifier."""
+    return Button(id=name, actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=title.id)])
 
 
 def popup_of(title: Title, **actions: Action) -> Menu:
@@ -385,3 +400,234 @@ class TestRemoval:
         assert popup.buttons()
         removal = plan_slot_removal(project)
         assert set(removal.buttons) == {project.menus[0].id} and removal.thumbnails == []
+
+
+class TestMenusLeftWithoutAVideo:
+    """A page of videos or of chapters that has none left goes with the buttons that show it."""
+
+    def test_the_chapters_of_the_second_film_of_a_double_feature(self) -> None:
+        project = build_template("double-feature")
+        assign(project, project.titles[0], analysis("film.mkv", chapters=6))
+        removal = plan_slot_removal(project)
+        main, _first, second = project.menus
+        assert removal.menus == [second.id]
+        leading = [b for b in main.buttons() if b.actions[0].menu_id == second.id]
+        assert leading and leading[0].id in removal.buttons[main.id]
+        assert second.id not in removal.buttons
+        assert all(menu != second.id for menu, _ in removal.thumbnails)
+
+    @pytest.mark.parametrize(("count", "pages"), [(3, 1), (6, 1), (7, 2), (12, 2)])
+    def test_the_pages_of_the_gallery(self, count: int, pages: int) -> None:
+        project = build_template("gallery")
+        for title in project.titles[:count]:
+            assign(project, title, analysis("video.mkv"))
+        removal = plan_slot_removal(project)
+        assert len(project.menus) - len(removal.menus) == pages
+
+    def test_a_menu_that_is_the_only_way_to_another_one_stays(self) -> None:
+        empty = Title(name="Making of")
+        project = Project(titles=[empty])
+        main, extras, photos = (Menu(name=name) for name in ("Home", "Extras", "Photos"))
+        main.elements = [link("extras", extras.id)]
+        extras.elements = [
+            link("photos", photos.id),
+            link("home", None),
+            Button(id="video", actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=empty.id)]),
+        ]
+        photos.elements = [link("back", extras.id)]
+        project.menus = [main, extras, photos]
+        removal = plan_slot_removal(project)
+        assert removal.menus == []
+        assert removal.buttons == {extras.id: ["video"]}
+        main.elements.append(link("photos-too", photos.id))  # now the photos have another way
+        assert plan_slot_removal(project).menus == []  # their only button leads back to it
+        photos.elements.append(link("home-from-photos", None))
+        removal = plan_slot_removal(project)
+        assert removal.menus == [extras.id]
+        assert removal.buttons == {main.id: ["extras"], photos.id: ["back"]}
+
+    def test_a_page_between_two_stays_while_the_next_one_keeps_its_videos(self) -> None:
+        empty, kept = Title(name="1"), Title(name="2", source_path=Path("2.mkv"))
+        project = Project(titles=[empty, kept])
+        first, second, third = (Menu(name=name) for name in ("1", "2", "3"))
+        first.elements = [
+            link("next", second.id),
+            Button(id="video", actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=kept.id)]),
+        ]
+        second.elements = [
+            link("previous", first.id),
+            link("next", third.id),
+            Button(id="video", actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=empty.id)]),
+        ]
+        third.elements = [
+            link("previous", second.id),
+            Button(id="video", actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=kept.id)]),
+        ]
+        project.menus = [first, second, third]
+        assert plan_slot_removal(project).menus == []
+        third.elements[-1] = Button(
+            id="video", actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=empty.id)]
+        )
+        assert plan_slot_removal(project).menus == [second.id, third.id]
+        first.elements.append(
+            Button(id="gone", actions=[Action(kind=ActionKind.JUMP_TITLE, title_id=empty.id)])
+        )
+        assert plan_slot_removal(project).menus == [second.id, third.id]  # it keeps "video"
+        del first.elements[-2]  # the first page without another video: the button to the second
+        assert plan_slot_removal(project).menus == [third.id]
+        del first.elements[-1]  # without a video at all: the button to the second stays
+        assert plan_slot_removal(project).menus == [third.id]
+
+    def test_the_end_of_a_video_behind_the_page_is_no_other_way(self) -> None:
+        empty = Title(name="Bonus")
+        film, clip = (Title(name=n, source_path=Path(f"{n}.mkv")) for n in ("Film", "Clip"))
+        main, extras, behind = (Menu(name=name) for name in ("Home", "Extras", "Behind"))
+        main.elements = [plays("film", film), link("extras", extras.id)]
+        extras.elements = [plays("bonus", empty), link("behind", behind.id), link("back", None)]
+        behind.elements = [plays("clip", clip), link("back", extras.id)]
+        clip.end_action = Action(kind=ActionKind.JUMP_MENU, menu_id=behind.id)
+        project = Project(titles=[film, empty, clip], menus=[main, extras, behind])
+        assert plan_slot_removal(project).menus == []  # the videos behind would be lost
+        hidden = link("hidden", behind.id)
+        hidden.visible = False
+        main.elements.append(hidden)  # not on the disc: no way either
+        assert plan_slot_removal(project).menus == []
+        hidden.visible = True
+        assert plan_slot_removal(project).menus == [extras.id]
+
+    def test_a_page_that_never_had_a_video_stays(self) -> None:
+        empty, film = Title(name="Making of"), Title(name="Film", source_path=Path("f.mkv"))
+        main, credits, making = (Menu(name=name) for name in ("Home", "Credits", "Making"))
+        main.elements = [plays("film", film), link("credits", credits.id)]
+        credits.elements = [TextElement(text="Cast"), link("making", making.id), link("back", None)]
+        making.elements = [plays("video", empty), link("back", credits.id)]
+        project = Project(titles=[film, empty], menus=[main, credits, making])
+        removal = plan_slot_removal(project)
+        assert removal.menus == [making.id]
+        assert removal.buttons == {credits.id: ["making"]}
+
+    def test_a_page_that_would_be_left_without_a_button_keeps_its_link(self) -> None:
+        intro = Title(name="Intro", source_path=Path("intro.mkv"))
+        film, bonus = Title(name="Film"), Title(name="Bonus")
+        main, page, sub = (Menu(name=name) for name in ("Home", "Page", "Sub"))
+        main.elements = [link("enter", page.id)]
+        page.elements = [plays("film", film), link("more", sub.id)]
+        sub.elements = [plays("bonus", bonus), link("back", page.id)]
+        project = Project(titles=[intro, film, bonus], menus=[main, page, sub])
+        project.first_play = Action(kind=ActionKind.JUMP_TITLE, title_id=intro.id)
+        removal = plan_slot_removal(project)
+        assert removal.menus == []
+        assert removal.buttons == {page.id: ["film"], sub.id: ["bonus"]}
+
+
+class TestThumbnailMoments:
+    """Where the buttons of a template take their picture once their video is chosen."""
+
+    def moments(self, project: Project, title: Title, found: Analysis) -> dict[str, int]:
+        fields = video_fields(project, title, found)
+        return {
+            project.get_menu(menu).get_button(button).label: time  # type: ignore[union-attr]
+            for menu, button, time in thumbnail_moments(project, title, fields)
+        }
+
+    def test_a_chapter_button_takes_it_after_the_start_of_its_chapter(self) -> None:
+        project = build_template("movie")
+        found = self.moments(project, project.titles[0], analysis("film.mkv", chapters=6))
+        assert found == {f"Chapitre {n}": (n - 1) * 60_000 + 1000 for n in range(1, 7)}
+
+    def test_a_whole_video_takes_it_a_tenth_of_the_way_through(self) -> None:
+        project = build_template("baby")
+        first = project.titles[0]
+        found = self.moments(project, first, analysis("a.mkv"))
+        assert list(found.values()) == [60_000]
+
+    def test_a_very_short_chapter_is_not_left_behind(self) -> None:
+        project = build_template("movie")
+        path = Path("film.mkv")
+        media = video(path, duration_ms=9_000)
+        media.chapters = [SourceChapter(time_ms=n * 1_200) for n in range(6)]
+        found = self.moments(project, project.titles[0], Analysis(path, media))
+        assert found["Chapitre 1"] == 600 and found["Chapitre 5"] == 5_400
+
+    def test_a_moment_that_was_chosen_stays(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        cards = [b for m in project.menus for b in m.buttons() if b.thumbnail_title_id]
+        cards[2].thumbnail_time_ms = 5_000
+        found = self.moments(project, title, analysis("film.mkv", chapters=6))
+        assert cards[2].label not in found and len(found) == len(cards) - 1
+
+    def test_nothing_without_a_known_duration_or_for_a_video_like_the_one_before(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        failed = Analysis(Path("film.mkv"), None)
+        assert self.moments(project, title, failed) == {}
+        found = video_fields(project, title, analysis("film.mkv", chapters=6))
+        set_moments(project, thumbnail_moments(project, title, found))
+        assign(project, title, analysis("film.mkv", chapters=6))
+        assert self.moments(project, title, analysis("other.mkv", chapters=6)) == {}
+
+    def cards(self, project: Project, title: Title, found: Analysis) -> dict[str, Button]:
+        """The cards of the movie template by label, their pictures taken once it has ``found``."""
+        set_moments(project, thumbnail_moments(project, title, video_fields(project, title, found)))
+        assign(project, title, found)
+        return {b.label: b for m in project.menus for b in m.buttons() if b.thumbnail_title_id}
+
+    def followed(self, project: Project, title: Title, **fields: object) -> dict[str, int]:
+        return {
+            project.get_menu(menu).get_button(button).label: time  # type: ignore[union-attr]
+            for menu, button, time in moments_following(project, title, fields)
+        }
+
+    def test_they_follow_the_chapters_but_for_the_chosen_ones(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        cards = self.cards(project, title, analysis("film.mkv", chapters=6))
+        cards["Chapitre 4"].thumbnail_time_ms = 77_000  # chosen by hand
+        chapters = [Chapter(time_ms=n * 30_000) for n in range(6)]
+        assert self.followed(project, title, chapters=chapters) == {
+            "Chapitre 2": 31_000,
+            "Chapitre 3": 61_000,
+            "Chapitre 5": 121_000,
+            "Chapitre 6": 151_000,
+        }
+        assert self.followed(project, title, name="Film") == {}
+
+    def test_a_video_analyzed_again_shorter_keeps_them_within_it(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        cards = self.cards(project, title, analysis("film.mkv", chapters=6))
+        cards["Chapitre 4"].thumbnail_time_ms = 500_000  # chosen, past the end of 400 s
+        shorter = video(Path("film.mkv"), duration_ms=400_000)
+        assert self.followed(project, title, media=shorter) == {"Chapitre 4": 181_000}
+
+    def test_a_video_whose_duration_becomes_known_gives_them(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        assign(project, title, Analysis(Path("film.mkv"), None))  # its analysis failed
+        found = video(Path("film.mkv"), chapters=6)
+        chapters = [Chapter(time_ms=n * 60_000) for n in range(6)]
+        assert self.followed(project, title, media=found, chapters=chapters) == {
+            f"Chapitre {n}": (n - 1) * 60_000 + 1000 for n in range(1, 7)
+        }
+
+    def test_a_moment_past_the_end_of_another_video_is_given_again(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        assign(project, title, analysis("film.mkv", chapters=6))
+        card = next(b for m in project.menus for b in m.buttons() if b.thumbnail_title_id)
+        card.thumbnail_time_ms = 400_000  # chosen, but past the end of a video of 5 minutes
+        found = self.moments(project, title, analysis("short.mkv", duration_ms=300_000))
+        assert found[card.label] < 300_000
+
+    def test_another_video_gives_again_the_moments_made_for_the_first(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        first = video_fields(project, title, analysis("a.mkv", chapters=6))
+        set_moments(project, thumbnail_moments(project, title, first))
+        assign(project, title, analysis("a.mkv", chapters=6))
+        cards = {b.label: b for m in project.menus for b in m.buttons() if b.thumbnail_title_id}
+        cards["Chapitre 4"].thumbnail_time_ms = 77_000  # chosen by hand
+        found = self.moments(project, title, analysis("b.mkv", duration_ms=120_000, chapters=2))
+        # the first two chapters of both videos start at the same times
+        assert found == {f"Chapitre {n}": 12_000 for n in (3, 5, 6)}

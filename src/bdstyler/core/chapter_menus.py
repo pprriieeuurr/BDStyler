@@ -93,7 +93,8 @@ TextMeasure = Callable[[str, FontStyle], float]
 _HEADING = Rect(160, 80, 1600, 130)
 _HEADING_SIZE = 72
 #: The room of the grid, below the heading and above the row of navigation buttons: the cells
-#: of the 3 x 2 grid are those of the "Chapitres" menu of the templates.
+#: of the 3 x 2 grid are those that the "Chapitres" menu of the templates had before its buttons
+#: showed pictures (2.4.0).
 _AREA_LEFT, _AREA_WIDTH = 160, 1600
 _AREA_TOP, _AREA_HEIGHT = 320, 480
 _GAP_Y = 40

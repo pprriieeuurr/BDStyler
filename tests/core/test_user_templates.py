@@ -19,6 +19,7 @@ import pytest
 import bdstyler.models as models
 from bdstyler.core import user_templates
 from bdstyler.core.locations import project_paths
+from bdstyler.core.slots import set_moments
 from bdstyler.core.templates import get_template
 from bdstyler.core.user_templates import (
     FILE_EXTENSION,
@@ -45,6 +46,7 @@ from bdstyler.models import (
     Chapter,
     EncodingMode,
     ImageElement,
+    MediaInfo,
     Menu,
     MenuMusic,
     Project,
@@ -129,6 +131,28 @@ def zipped(path: Path, entries: dict[str, bytes]) -> Path:
 # --------------------------------------------------------------------------- #
 # What a template keeps
 # --------------------------------------------------------------------------- #
+def test_a_template_takes_again_from_the_next_videos_the_moments_made_for_these() -> None:
+    project = get_template("gallery").build()
+    title = project.titles[0]
+    title.source_path = Path("videos/one.mkv")
+    title.media = MediaInfo(path=title.source_path, duration_ms=600_000)
+    cards = [b for m in project.menus for b in m.buttons() if b.thumbnail_title_id == title.id]
+    set_moments(project, [(project.menus[0].id, cards[0].id, 60_000)])
+    project.titles[1].source_path = Path("videos/two.mkv")
+    project.titles[1].media = MediaInfo(path=project.titles[1].source_path, duration_ms=600_000)
+    second = next(
+        b
+        for m in project.menus
+        for b in m.buttons()
+        if b.thumbnail_title_id == project.titles[1].id
+    )
+    second.thumbnail_time_ms = 5_000  # chosen by hand
+    kept = template_project(project)
+    moments = {b.id: b.thumbnail_time_ms for m in kept.menus for b in m.buttons()}
+    assert moments[cards[0].id] == 0 and moments[second.id] == 5_000
+    assert project.menus[0].get_button(cards[0].id).thumbnail_time_ms == 60_000  # type: ignore[union-attr]
+
+
 def test_a_template_keeps_the_menus_and_empty_slots(files: dict[str, Path]) -> None:
     project = holiday(files)
     kept = template_project(project)

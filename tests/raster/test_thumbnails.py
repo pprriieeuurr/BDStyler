@@ -15,7 +15,7 @@ import pytest
 
 from bdstyler.core.thumbnail_area import layout_of
 from bdstyler.encoders.ffmpeg import Frame
-from bdstyler.models import Button, ButtonState, Menu, Rect, ShapeElement
+from bdstyler.models import Button, ButtonState, Menu, Rect, ShapeElement, ShapeKind
 from bdstyler.raster import menus
 from bdstyler.raster.canvas import Canvas
 from bdstyler.raster.thumbnails import opaque
@@ -325,6 +325,38 @@ class TestTheHoleInTheButton:
         without = menus.draw_button(without_video(button), ButtonState.SELECTED, bundled_fonts)
         at = 4 * (4 * with_sign.width + 10)
         assert with_sign.premultiplied()[at : at + 4] != without.premultiplied()[at : at + 4]
+
+    def test_the_sign_does_not_go_beyond_the_round_corners_of_a_card(
+        self, bundled_fonts: Path
+    ) -> None:
+        button = video_button(Rect(0, 0, 440, 300), radius=60)
+        layout = layout_of(button)
+        assert layout is not None
+        with_sign = menus.draw_button(button, ButtonState.NORMAL, bundled_fonts)
+        without = menus.draw_button(without_video(button), ButtonState.NORMAL, bundled_fonts)
+        corner = 4 * (int(layout.sign.top + 1) * with_sign.width + int(layout.sign.left + 1))
+        assert with_sign.premultiplied()[corner : corner + 4] == bytes(4)  # outside the card
+        assert without.premultiplied()[corner : corner + 4] == bytes(4)
+        middle = 4 * (int(layout.sign.top + 1) * with_sign.width + with_sign.width // 2)
+        assert with_sign.premultiplied()[middle : middle + 4] != bytes(4)  # the sign is there
+
+    @pytest.mark.parametrize(
+        ("rect", "shape", "radius"),
+        [
+            (Rect(0, 0, 200, 46), ShapeKind.RECTANGLE, 100),  # corners wider than high
+            (Rect(0, 0, 440, 300), ShapeKind.SPEECH_BUBBLE, 200),
+        ],
+    )
+    def test_the_sign_stays_inside_wide_round_corners(
+        self, bundled_fonts: Path, rect: Rect, shape: ShapeKind, radius: int
+    ) -> None:
+        look = thick(2)
+        look.shape, look.corner_radius = shape, radius
+        button = video_button(rect, style=look)
+        with_sign = menus.draw_button(button, ButtonState.NORMAL, bundled_fonts).premultiplied()
+        without = menus.draw_button(without_video(button), ButtonState.NORMAL, bundled_fonts)
+        empty = [at for at in range(3, len(with_sign), 4) if without.premultiplied()[at] == 0]
+        assert empty and max(with_sign[at] for at in empty) <= 40  # the softened edge aside
 
     @pytest.mark.parametrize("width", [14, 15])
     def test_a_button_without_a_box_or_without_a_video_has_no_hole_even_if_asked(

@@ -483,9 +483,13 @@ def test_the_coloring_is_found_whatever_the_colors_of_the_effects_that_the_templ
         recorded, project.coloring = project.coloring, None
         assert recorded is not None
         assert not any(OWN in color for slot in recorded.slots for color in slot.colors)
-        text = next(e for e in project.menus[0].elements if isinstance(e, TextElement))
-        shape = next(e for e in project.menus[0].elements if isinstance(e, ShapeElement))
-        assert text.outline_width == 0 and not text.shadow and not shape.gradient
+        elements = [e for menu in project.menus for e in menu.elements]
+        text = next(
+            e
+            for e in elements
+            if isinstance(e, TextElement) and not e.shadow and not e.outline_width
+        )
+        shape = next(e for e in elements if isinstance(e, ShapeElement) and not e.gradient)
         text.outline_color = shape.gradient_color = OWN + "FF"  # both still switched off
         text.shadow, text.shadow_color = True, OWN + "80"  # switched on, in a color of no slot
         assert infer_coloring(project) == recorded, variant.key

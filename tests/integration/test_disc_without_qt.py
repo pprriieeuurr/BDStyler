@@ -107,8 +107,8 @@ def test_a_disc_compiled_without_qt_passes_the_judges(tmp_path: Path) -> None:
     assert semantics.failures(checks) == []
     texts = [check.text for check in checks]
     assert "title 1: 1 subtitle track(s) in the MPLS (expected 1)" in texts
-    # no subtitles, those of the film, the main menu, and closing it
-    assert "pop-up menu of title 1: 4 buttons (expected 4)" in texts
+    # no subtitles, those of the film, the main menu, from the start, and closing it
+    assert "pop-up menu of title 1: 5 buttons (expected 5)" in texts
 
 
 def test_the_loudness_modules_import_without_qt() -> None:

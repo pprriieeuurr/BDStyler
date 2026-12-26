@@ -83,6 +83,10 @@ def test_the_templates_that_take_videos(films_disc: ModuleType) -> None:
         "travel": 4,
         "sport": 2,
         "show": 2,
+        "double-feature": 2,
+        "gallery": 12,
+        "christmas": 4,
+        "baby": 4,
     }  # the empty project takes none
 
 

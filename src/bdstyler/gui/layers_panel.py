@@ -465,6 +465,8 @@ class LayersPanel(QTreeWidget):
                 self._apply(item, each)
 
     def _on_structure_changed(self, menu_id: str, _element_id: str) -> None:
+        if self._doc is not None and self._doc.replacing_elements:
+            return  # a pop-up menu made again: its menuChanged follows
         scene = self._live_scene()
         if scene is not None and menu_id == scene.menu_id:
             self._refresh()

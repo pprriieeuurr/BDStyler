@@ -20,7 +20,7 @@ from bdstyler.core.chapter_menus import (
     refusal,
 )
 from bdstyler.core.menu_scaling import scaled_menu
-from bdstyler.core.templates import get_template
+from bdstyler.core.page_layout import grid
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.i18n import tr
 from bdstyler.models import (
@@ -359,12 +359,12 @@ class TestAValidProject:
         if grid[1] > 1:
             assert cells[grid[0]].y - cells[0].bottom == 40
 
-    def test_the_cells_of_the_grid_are_those_of_the_chapter_menu_of_the_templates(self) -> None:
-        template = get_template("movie").build().menus[1]
+    def test_a_page_of_six_is_three_by_two_below_the_heading(self) -> None:
         title = film(6)
         (page,) = chapter_pages(project_of(title), title.id)
-        assert [b.rect for b in chapter_buttons(page)] == [b.rect for b in template.buttons()[:6]]
-        assert named(page, "Retour").rect == named(template, "Retour").rect
+        cells = grid(3, 2, x=160, y=320, width=480, height=150, gap_x=80, gap_y=40)
+        assert [b.rect for b in chapter_buttons(page)] == cells
+        assert named(page, "Retour").rect == Rect(810, 830, 300, 90)
 
     def test_a_disc_of_720_gets_pages_of_720(self) -> None:
         title = film(13, first_ms=5000)

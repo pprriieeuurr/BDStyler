@@ -39,7 +39,7 @@ Double-cliquez sur le titre de la série et, à droite, remplacez le texte de **
 Le plus rapide est de copier un bouton qui a déjà la bonne allure.
 
 1. Cliquez sur **Tout lire**, puis appuyez sur **Ctrl+D** : une copie apparaît, un peu décalée.
-2. Dans l'onglet **Propriétés**, tapez sa position : **X** 580, et **Y** 350, comme le premier. Les deux boutons sont maintenant alignés.
+2. Dans l'onglet **Propriétés**, tapez sa position : **X** 640, et **Y** 290, comme le premier. Les deux boutons sont maintenant alignés.
 3. Dans **Libellé**, tapez « Making of ».
 4. Sous **Actions à la validation**, la copie lit encore le premier épisode. Juste en dessous, dans **Titre**, choisissez « Making of ».
 

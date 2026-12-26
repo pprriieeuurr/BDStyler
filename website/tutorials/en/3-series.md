@@ -36,7 +36,7 @@ Double-click the title of the series and, on the right, replace the text in **Co
 The quickest way is to copy a button that looks right.
 
 1. Click **Play all**, then press **Ctrl+D**: a copy appears, slightly to the side.
-2. On the **Properties** tab, type its position: **X** 580, and the same **Y** as the first one, 350. The two buttons are now in line.
+2. On the **Properties** tab, type its position: **X** 640, and the same **Y** as the first one, 290. The two buttons are now in line.
 3. In **Label**, type “Making of”.
 4. Under **Actions on activation**, the copy still plays the first episode. Just below, in **Title**, choose “Making of”.
 

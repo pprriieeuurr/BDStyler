@@ -25,7 +25,7 @@ Steps:
 3. **screenshots** of the project reopened in the application: ``main-window.png``,
    ``title-panel.png`` (with the picture of the title, once ffmpeg has extracted it),
    ``color-palette.png`` (its colors and the variants of its template),
-   ``popup-menu.png`` (the pop-up menu made for ``Day 1``, in the editor, and then undone),
+   ``popup-menu.png`` (the pop-up menu of ``Day 1``, in the editor),
    ``start-page.png`` (the templates, in the File view) and ``simulation.png``;
 4. a **real compilation** (encoding, ``BDMV/`` folder, ISO image) in the dialog of the
    application, photographed when it ends (``compile-dialog.png``); then the burn of that image
@@ -67,6 +67,7 @@ from bdstyler.burn.simulator import SimulatedDrive
 from bdstyler.core.pipeline import Outcome
 from bdstyler.core.project_io import FILE_EXTENSION
 from bdstyler.core.settings import SettingsStore
+from bdstyler.core.standard_popup import popups_follow
 from bdstyler.core.templates import build_template
 from bdstyler.core.user_templates import TemplateStore
 from bdstyler.gui import screen_fit
@@ -305,9 +306,10 @@ def sample_project(sample: Sample) -> Project:
     project.name = sample.name
     project.disc.volume_label = sample.volume
     renamed: dict[str, str] = {}  # the old name of a title -> its new one
-    for title, name in zip(project.titles, sample.days, strict=True):
-        renamed[title.name] = name
-        title.name = name
+    with popups_follow(project):  # their buttons to the other videos take the new names
+        for title, name in zip(project.titles, sample.days, strict=True):
+            renamed[title.name] = name
+            title.name = name
     main = project.main_menu()
     if main is None:
         raise ScreenshotError("the template has no main menu")
@@ -444,7 +446,24 @@ def select_button(window: MainWindow, label: str) -> Button:
     return button
 
 
+def wait_for_thumbnails(app: QApplication, window: MainWindow) -> None:
+    """Waits for the pictures of the videos that the buttons of the main menu show: ffmpeg
+    extracts them one after the other."""
+    menu = window.document.project.main_menu()
+    if menu is None:
+        raise ScreenshotError("the project has no main menu")
+    count = sum(button.thumbnail_title_id is not None for button in menu.buttons())
+    loader = window._thumbnails
+    wait_until(
+        app, lambda: len(loader.frames_for(menu)) == count, "the pictures of the videos", 120
+    )
+    # the panel of the menus draws its pictures again a moment after they arrive
+    timer = window._navigation._timer
+    wait_until(app, lambda: not timer.isActive(), "the pictures of the panel of the menus", 30)
+
+
 def shoot_window(shooter: Shooter, window: MainWindow, wanted: set[str]) -> None:
+    wait_for_thumbnails(shooter.app, window)
     if "main-window" in wanted:
         select_button(window, tr("Tout lire"))
         window.statusBar().clearMessage()
@@ -484,7 +503,7 @@ def shoot_window(shooter: Shooter, window: MainWindow, wanted: set[str]) -> None
 
 def shoot_popup(shooter: Shooter, window: MainWindow) -> None:
     """The pop-up menu that BDStyler makes for the first day, in the editor, the button of its
-    second subtitles selected. It is then undone: the other images show a project without one."""
+    second subtitles selected. The main menu is opened again after it."""
     document = window.document
     title = document.project.titles[0]
     window.edit_title_popup(title.id)
@@ -501,7 +520,9 @@ def shoot_popup(shooter: Shooter, window: MainWindow) -> None:
     )
     window.statusBar().clearMessage()
     shooter.shoot(window, "popup-menu")
-    document.undo_stack.undo()
+    main = document.project.main_menu()
+    if main is not None:
+        window.open_menu(main.id)
     settle(shooter.app)
 
 

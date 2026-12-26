@@ -36,7 +36,7 @@ Fai doppio clic sul titolo della serie e, a destra, sostituisci il testo di **Co
 Il modo più rapido è copiare un pulsante che ha già l'aspetto giusto.
 
 1. Fai clic su **Riproduci tutto**, poi premi **Ctrl+D**: compare una copia, un po' spostata.
-2. Nella scheda **Proprietà**, scrivi la sua posizione: **X** 580, e **Y** 350, come il primo. Ora i due pulsanti sono allineati.
+2. Nella scheda **Proprietà**, scrivi la sua posizione: **X** 640, e **Y** 290, come il primo. Ora i due pulsanti sono allineati.
 3. In **Etichetta** scrivi «Making of».
 4. In **Azioni alla conferma**, la copia riproduce ancora il primo episodio. Subito sotto, in **Titolo**, scegli «Making of».
 

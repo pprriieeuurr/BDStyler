@@ -305,7 +305,8 @@ class MenuScene(QGraphicsScene):
         element = menu.get_element(element_id)
         if element is not None:
             self._add_item_for(element)
-            self._restack()
+            if not self._doc.replacing_elements:  # menuChanged, which follows, restacks once
+                self._restack()
 
     def _on_element_removed(self, menu_id: str, element_id: str) -> None:
         if menu_id != self._menu_id:
@@ -333,6 +334,8 @@ class MenuScene(QGraphicsScene):
         for item in self._items.values():
             item.sync_from_model()
         self._restack()
+        if self._sim_focus is not None and menu.get_element(self._sim_focus) is None:
+            self.restart_simulation()  # the button that had the focus is gone
         self.update()
 
     def _on_guides_changed(self, menu_id: str) -> None:

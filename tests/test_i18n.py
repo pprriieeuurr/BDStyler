@@ -9,6 +9,7 @@ import importlib.util
 import io
 import re
 import sys
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
@@ -466,3 +467,21 @@ def test_a_dropped_picture_is_rimossa_in_italian_and_not_eliminata() -> None:
         if "elimin" in translation
     ]
     assert wrong == []
+
+
+@pytest.mark.usefixtures("language")
+def test_in_language_translates_for_one_block_and_one_thread() -> None:
+    i18n.install("fr")
+    seen: list[str] = []
+    with i18n.in_language("en"):
+        assert (i18n.tr("Fermer"), i18n.current_language()) == ("Close", "en")
+        thread = threading.Thread(target=lambda: seen.append(i18n.tr("Fermer")))
+        thread.start()
+        thread.join()
+        with i18n.in_language("fr"):
+            assert i18n.tr("Fermer") == "Fermer"
+        assert i18n.tr("Fermer") == "Close"
+    assert (i18n.tr("Fermer"), i18n.current_language()) == ("Fermer", "fr")
+    assert seen == ["Fermer"]
+    with i18n.in_language("xx"):  # no such catalog: nothing changes
+        assert i18n.tr("Fermer") == "Fermer"

@@ -220,7 +220,7 @@ lead = "Videos of a wedding, a trip, a concert, a series. All they lack is a dis
 text = "BDStyler makes that disc. You add the videos, draw the menus with the mouse and link the buttons. It converts the videos, makes the Blu-ray, burns it and reads it back to check it. Everything happens on your computer, and the program is free."
 window = "The window: your menus on the left, the open one in the middle, the settings of the button on the right."
 window_alt = "The BDStyler window, with the “Summer in Brittany” menu being drawn"
-templates = "Eleven templates, so that you never start from nothing."
+templates = "Fifteen templates, so that you never start from nothing."
 templates_alt = "The BDStyler page where you choose a template"
 simulation = "The simulation, before you burn."
 simulation_alt = "The menu as the player will show it, one button selected"
@@ -267,7 +267,7 @@ text = "With a Blu-ray burner (a DVD burner cannot do it), on a BD-R or a BD-RE.
 
 [home.shelf]
 title = "On the shelf"
-text = "Eleven templates, three color schemes each. Menus, buttons and navigation are ready: add your videos, and they fill the places kept for them."
+text = "Fifteen templates, three color schemes each. Menus, buttons and navigation are ready: add your videos, and they fill the places kept for them."
 button = "See the templates"
 
 [home.viewer]
@@ -425,19 +425,19 @@ previous = ["The previous versions", "They stay on the GitHub releases page, wit
 
 # ------------------------------------------------------------------ the templates page
 [templates]
-title = "BDStyler templates: eleven Blu-ray menus, three color schemes each"
-description = "Film, series, wedding, travel, concert, sport… Eleven ready-made Blu-ray discs whose menus and buttons are already linked: add your videos, change the texts and the colors, burn."
-heading = "Eleven\ntemplates,\nthree looks\neach."
+title = "BDStyler templates: fifteen Blu-ray menus, three color schemes each"
+description = "Film, series, wedding, travel, concert, sport… Fifteen ready-made Blu-ray discs whose menus and buttons are already linked: add your videos, change the texts and the colors, burn."
+heading = "Fifteen\ntemplates,\nthree looks\neach."
 text = "Menus, buttons and navigation are ready: add your videos, and they fill the places kept for them. Texts, shapes and colors can be changed at any time, and you can add pictures."
 choose = "Choose a color scheme to see it larger."
 picture_alt = "The main menu of the {template} template, {scheme} color scheme"
-films = ["Films", "A film with its chapters and extras, or a whole season."]
-family = ["Family", "Parties, holidays, the wedding, and what was filmed in between."]
+films = ["Films", "A film with its chapters and extras, two films, a whole season or a dozen videos."]
+family = ["Family", "Parties, holidays, the wedding, Christmas, the baby, and what was filmed in between."]
 stage = ["Stage & sport", "A concert, a play, a match: what a club or a theater company wants to keep."]
 empty_box = "Empty project"
 empty = ["Or start\nblank", "The empty project: a main menu, and nothing on it. The background, the texts and the buttons are yours."]
 share = ["And share\nyours", "Save a project as a template, then share its file. To add a template that someone sent you, drop it on the window. [The tutorial](tutorial:share-a-template)"]
-end = "Yours will be\nthe twelfth."
+end = "Yours will be\nthe sixteenth."
 
 [templates.list.movie]
 name = "Movie"
@@ -459,6 +459,16 @@ name = "Series"
 text = "Six episodes and “Play all”: each episode leads to the next."
 schemes = ["Teal", "Amber", "Purple"]
 
+[templates.list.double-feature]
+name = "Double feature"
+text = "Two films side by side, each with its own menu of chapters."
+schemes = ["Velvet", "Midnight blue", "Black and white"]
+
+[templates.list.gallery]
+name = "Gallery"
+text = "Twelve videos on two pages of cards, one card for each."
+schemes = ["Graphite", "Ocean", "Paper"]
+
 [templates.list.wedding]
 name = "Wedding"
 text = "The ceremony, the reception, the dinner and the party, one after the other."
@@ -474,9 +484,19 @@ name = "Travel"
 text = "A trip in four stages along a route, one after the other."
 schemes = ["Sand", "Ocean", "Forest"]
 
+[templates.list.christmas]
+name = "Christmas"
+text = "Four moments of Christmas, from the eve to the best wishes."
+schemes = ["Fir tree", "Snow", "Red and gold"]
+
+[templates.list.baby]
+name = "Baby"
+text = "A first year in four videos, one after the other."
+schemes = ["Cloud", "Soft pink", "Mint"]
+
 [templates.list.memories]
 name = "Memories"
-text = "Eight videos and large round shapes; after each video, the menu comes back."
+text = "Eight videos on cards; after each video, the menu comes back."
 schemes = ["Coral", "Ocean", "Summer night"]
 
 [templates.list.concert]

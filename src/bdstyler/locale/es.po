@@ -4250,7 +4250,7 @@ msgstr ""
 "El proyecto no tiene ningún menú: crea uno antes de generar el menú de "
 "capítulos, que debe poder volver a un menú."
 
-#: bdstyler/core/chapter_menus.py
+#: bdstyler/core/chapter_menus.py bdstyler/core/standard_popup.py
 msgid "Depuis le début"
 msgstr "Desde el principio"
 
@@ -6004,8 +6004,8 @@ msgstr "Imagen ilegible: {path}"
 msgid "Préférences non enregistrées ({path}) : {error}"
 msgstr "Preferencias no guardadas ({path}): {error}"
 
-#: bdstyler/core/standard_popup.py bdstyler/gui/properties_panel.py
-#: bdstyler/gui/title_panel.py
+#: bdstyler/core/standard_popup.py bdstyler/gui/commands.py
+#: bdstyler/gui/properties_panel.py bdstyler/gui/title_panel.py
 msgid "Menu pop-up"
 msgstr "Menú emergente"
 
@@ -6027,6 +6027,10 @@ msgstr "Ninguno"
 msgid "Sous-titres"
 msgstr "Subtítulos"
 
+#: bdstyler/core/standard_popup.py
+msgid "Vidéos"
+msgstr "Vídeos"
+
 #: bdstyler/core/standard_popup.py bdstyler/gui/burn_dialog.py
 #: bdstyler/gui/compile_dialog.py bdstyler/gui/design/dialog.py
 #: bdstyler/gui/diagnosis_dialog.py bdstyler/gui/shell/title_bar.py
@@ -6038,6 +6042,11 @@ msgstr "Cerrar"
 #: bdstyler/models/project.py
 msgid "Menu principal"
 msgstr "Menú principal"
+
+#: bdstyler/core/standard_popup.py bdstyler/core/templates.py
+#, python-brace-format
+msgid "Vidéo {number}"
+msgstr "Vídeo {number}"
 
 #: bdstyler/core/standard_popup.py
 #, python-brace-format
@@ -6165,21 +6174,16 @@ msgid "Épisode {number}"
 msgstr "Episodio {number}"
 
 #: bdstyler/core/templates.py
+msgid "Tout lire"
+msgstr "Reproducir todo"
+
+#: bdstyler/core/templates.py
 msgid "Saison 1"
 msgstr "Temporada 1"
 
 #: bdstyler/core/templates.py
 msgid "Titre de la série"
 msgstr "Título de la serie"
-
-#: bdstyler/core/templates.py
-msgid "Tout lire"
-msgstr "Reproducir todo"
-
-#: bdstyler/core/templates.py
-#, python-brace-format
-msgid "Vidéo {number}"
-msgstr "Vídeo {number}"
 
 #: bdstyler/core/templates.py
 msgid "Nos souvenirs"
@@ -6345,6 +6349,79 @@ msgstr "Ver el espectáculo"
 msgid "Acte {number}"
 msgstr "Acto {number}"
 
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Film {number}"
+msgstr "Película {number}"
+
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Chapitres du film {number}"
+msgstr "Capítulos de la película {number}"
+
+#: bdstyler/core/templates.py
+msgid "Double programme"
+msgstr "Sesión doble"
+
+#: bdstyler/core/templates.py
+#, python-brace-format
+msgid "Page {number}"
+msgstr "Página {number}"
+
+#: bdstyler/core/templates.py
+msgctxt "bouton de menu"
+msgid "Page suivante"
+msgstr "Página siguiente"
+
+#: bdstyler/core/templates.py
+msgctxt "bouton de menu"
+msgid "Page précédente"
+msgstr "Página anterior"
+
+#: bdstyler/core/templates.py
+msgid "Ma galerie"
+msgstr "Mi galería"
+
+#: bdstyler/core/templates.py
+msgid "Le réveillon"
+msgstr "La Nochebuena"
+
+#: bdstyler/core/templates.py
+msgid "Les vœux"
+msgstr "Las felicitaciones"
+
+#: bdstyler/core/templates.py
+msgid "Joyeux Noël !"
+msgstr "¡Feliz Navidad!"
+
+#: bdstyler/core/templates.py
+msgid "Les fêtes en famille"
+msgstr "Las fiestas en familia"
+
+#: bdstyler/core/templates.py
+msgid "Les premiers jours"
+msgstr "Los primeros días"
+
+#: bdstyler/core/templates.py
+msgid "Les premiers sourires"
+msgstr "Las primeras sonrisas"
+
+#: bdstyler/core/templates.py
+msgid "Les premiers pas"
+msgstr "Los primeros pasos"
+
+#: bdstyler/core/templates.py
+msgid "Le premier anniversaire"
+msgstr "El primer cumpleaños"
+
+#: bdstyler/core/templates.py
+msgid "Notre bébé"
+msgstr "Nuestro bebé"
+
+#: bdstyler/core/templates.py
+msgid "Prénom, sa première année"
+msgstr "Nombre, su primer año"
+
 #: bdstyler/core/templates.py bdstyler/gui/design/accent.py
 msgid "Rouge"
 msgstr "Rojo"
@@ -6466,6 +6543,46 @@ msgid "Noir et or"
 msgstr "Negro y oro"
 
 #: bdstyler/core/templates.py
+msgid "Velours"
+msgstr "Terciopelo"
+
+#: bdstyler/core/templates.py
+msgid "Noir et blanc"
+msgstr "Blanco y negro"
+
+#: bdstyler/core/templates.py bdstyler/gui/design/accent.py
+msgid "Graphite"
+msgstr "Grafito"
+
+#: bdstyler/core/templates.py
+msgid "Papier"
+msgstr "Papel"
+
+#: bdstyler/core/templates.py
+msgid "Sapin"
+msgstr "Abeto"
+
+#: bdstyler/core/templates.py
+msgid "Neige"
+msgstr "Nieve"
+
+#: bdstyler/core/templates.py
+msgid "Rouge et or"
+msgstr "Rojo y oro"
+
+#: bdstyler/core/templates.py
+msgid "Nuage"
+msgstr "Nube"
+
+#: bdstyler/core/templates.py
+msgid "Rose tendre"
+msgstr "Rosa suave"
+
+#: bdstyler/core/templates.py
+msgid "Menthe"
+msgstr "Menta"
+
+#: bdstyler/core/templates.py
 msgid "Projet vide"
 msgstr "Proyecto vacío"
 
@@ -6565,6 +6682,37 @@ msgstr "Un partido, 6 mejores momentos y las entrevistas."
 #: bdstyler/core/templates.py
 msgid "Un spectacle en 4 actes et ses coulisses, sur une scène à rideaux."
 msgstr "Un espectáculo en 4 actos y sus bastidores, en un escenario con telón."
+
+#: bdstyler/core/templates.py
+msgid "Deux films côte à côte, chacun avec ses 6 chapitres en vignettes."
+msgstr ""
+"Dos películas una junto a otra, cada una con sus 6 capítulos en miniaturas."
+
+#: bdstyler/core/templates.py
+msgid "Galerie"
+msgstr "Galería"
+
+#: bdstyler/core/templates.py
+msgid "12 vidéos en vignettes sur deux pages ; chacune revient à sa page."
+msgstr "12 vídeos en miniaturas en dos páginas; cada uno vuelve a su página."
+
+#: bdstyler/core/templates.py
+msgid "Noël"
+msgstr "Navidad"
+
+#: bdstyler/core/templates.py
+msgid ""
+"4 moments des fêtes, avec un sapin et de la neige ; chacun revient au menu."
+msgstr ""
+"4 momentos de las fiestas, con un abeto y nieve; cada uno vuelve al menú."
+
+#: bdstyler/core/templates.py
+msgid "Bébé"
+msgstr "Bebé"
+
+#: bdstyler/core/templates.py
+msgid "La première année d'un enfant en 4 moments, qui s'enchaînent."
+msgstr "El primer año de un niño en 4 momentos que se encadenan."
 
 #: bdstyler/core/thumbnails.py
 #, python-brace-format
@@ -8724,10 +8872,6 @@ msgid "Orange"
 msgstr "Naranja"
 
 #: bdstyler/gui/design/accent.py
-msgid "Graphite"
-msgstr "Grafito"
-
-#: bdstyler/gui/design/accent.py
 msgid "Couleur principale"
 msgstr "Color principal"
 
@@ -9392,6 +9536,18 @@ msgid "{count} bouton"
 msgid_plural "{count} boutons"
 msgstr[0] "{count} botón"
 msgstr[1] "{count} botones"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "{count} menu resté sans vidéo"
+msgid_plural "{count} menus restés sans vidéo"
+msgstr[0] "{count} menú sin vídeo"
+msgstr[1] "{count} menús sin vídeo"
+
+#: bdstyler/gui/main_window.py
+#, python-brace-format
+msgid "{message}, ainsi que {menus}"
+msgstr "{message}, así como {menus}"
 
 #: bdstyler/gui/main_window.py
 #, python-brace-format
@@ -12636,9 +12792,6 @@ msgstr "Plan no admitido: {problems}"
 
 #~ msgid "Organiser"
 #~ msgstr "Organizar"
-
-#~ msgid "Vidéos"
-#~ msgstr "Vídeos"
 
 #~ msgid "Titre sélectionné"
 #~ msgstr "Título seleccionado"

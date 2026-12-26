@@ -36,7 +36,7 @@ Haz doble clic en el título de la serie y, a la derecha, escribe el tuyo en **C
 Lo más rápido es copiar un botón que ya tenga el aspecto que buscas.
 
 1. Haz clic en **Reproducir todo** y pulsa **Ctrl+D**: aparece una copia, un poco desplazada.
-2. En la pestaña **Propiedades**, escribe su posición: **X** 580 y la misma **Y** que el primero, 350. Los dos botones quedan alineados.
+2. En la pestaña **Propiedades**, escribe su posición: **X** 640 y la misma **Y** que el primero, 290. Los dos botones quedan alineados.
 3. En **Etiqueta**, escribe «Tras las cámaras».
 4. En **Acciones al validar**, la copia todavía reproduce el primer episodio. Justo debajo, en **Título**, elige «Tras las cámaras».
 

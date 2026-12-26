@@ -45,6 +45,7 @@ from typing import IO, Any
 
 from bdstyler.core import project_io, template_links
 from bdstyler.core.locations import project_paths
+from bdstyler.core.slots import automatic_moments
 from bdstyler.core.templates import Variant
 from bdstyler.core.video_format import apply_video_format
 from bdstyler.encoders.ffprobe import ProbeError, probe_sound
@@ -148,9 +149,16 @@ def template_project(project: Project) -> Project:
     variants of a template; of the settings of the disc, only its video format (the size of its
     menus) and the look of the subtitles. A video background becomes a solid color, and a picture
     that a background does not show is left out. So are the pop-up menus: their buttons are the
-    tracks and the chapters of a video that the template does not have.
+    tracks and the chapters of a video that the template does not have. A button that takes its
+    picture at the moment made for that video takes it again from the next one.
     """
     kept = copy.deepcopy(project)
+    for title in project.titles:
+        for (menu_id, button_id), time in automatic_moments(project, title).items():
+            menu = kept.get_menu(menu_id)
+            button = menu.get_button(button_id) if menu is not None else None
+            if button is not None and button.thumbnail_time_ms == time:
+                button.thumbnail_time_ms = 0
     kept.name = ""  # a project made from it is named as usual
     kept.disc = DiscSettings(
         video_format=project.disc.video_format,

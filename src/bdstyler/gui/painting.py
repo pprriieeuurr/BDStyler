@@ -48,6 +48,8 @@ from bdstyler.core.thumbnail_area import (
     layout_of,
     one_line_label,
     one_line_text,
+    sign_is_cut,
+    widest_border,
 )
 from bdstyler.encoders.ffmpeg import Frame
 from bdstyler.i18n import tr
@@ -647,6 +649,17 @@ def paint_button(
         elif hole:
             punch_hole(painter, layout.box)
             shown = True
+    # beyond the round corners of the button, the play sign is cut and goes under the border, as
+    # a picture does
+    cut = layout is not None and not shown and sign_is_cut(button, layout.sign)
+    if layout is not None and cut:
+        sign = layout.sign
+        painter.save()
+        painter.setClipPath(
+            fill_outline(button, widest_border(button.style)), Qt.ClipOperation.IntersectClip
+        )
+        _paint_thumbnail_placeholder(painter, QRectF(sign.left, sign.top, sign.width, sign.height))
+        painter.restore()
     if style.border_width > 0:
         if shape is ShapeKind.RECTANGLE:
             painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -669,7 +682,7 @@ def paint_button(
         left, top, right, bottom = placed
         label_area = QRectF(left, top, right - left, bottom - top)
     else:
-        if not shown:  # drawn over the border, as it always was
+        if not shown and not cut:  # drawn over the border, as it always was
             sign = layout.sign
             _paint_thumbnail_placeholder(
                 painter, QRectF(sign.left, sign.top, sign.width, sign.height)
