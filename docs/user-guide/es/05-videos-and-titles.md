@@ -302,9 +302,13 @@ barra de menús. Estas páginas todavía no se han probado en un reproductor
 capítulos). Elígelo cuando el disco no necesite otro menú: las páginas no tienen entonces **Volver**, la primera
 pasa a ser el menú principal y no hay ningún botón que colocar. Haz lo mismo con otros títulos y sus páginas
 forman una sola serie, en el orden de los títulos: **Siguiente**, en la última página de un título, lleva a la
-primera página del título que sigue, y **Anterior** vuelve atrás. Un título con pocos capítulos da una sola página,
-sin botones de navegación. Un menú principal vacío, como el de un proyecto nuevo, se elimina; uno con contenido se
-queda, pero ya nada lleva a él.
+primera página del título que sigue, y **Anterior** vuelve atrás. Un título con pocos capítulos da una sola página;
+solo tiene **Anterior** o **Siguiente** cuando hay otros títulos en la serie. Un menú principal vacío, como
+el de un proyecto nuevo, se elimina; uno con contenido se queda, pero ya nada lleva a él. Un título que ya tiene
+páginas de capítulos ofrece en su lugar **Actualizar el menú de capítulos**, que conserva su **Volver**: elimina
+esas páginas, genéralas de nuevo como arriba y solo después elimina tu antiguo menú principal, cuyo aspecto copian
+las páginas nuevas. Si el ajuste **Al final** de un título, o un botón de un menú conservado, llevaba a uno de los
+menús eliminados, elige de nuevo su destino: las comprobaciones de **Compilar el disco** lo señalan.
 
 #### Colocar los capítulos en la imagen
 

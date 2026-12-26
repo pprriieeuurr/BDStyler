@@ -302,9 +302,14 @@ essayées sur un lecteur ([Les menus](06-menus.md#gérer-les-menus) dit ce qu'el
 chapitres). Prenez-le quand le disque n'a pas besoin d'un autre menu : les pages n'ont alors pas de **Retour**, la
 première devient le menu principal, et il n'y a aucun bouton à placer. Faites de même pour d'autres titres et leurs
 pages forment une seule suite, dans l'ordre des titres : **Suivant**, sur la dernière page d'un titre, mène à la
-première page du titre qui suit, et **Précédent** en revient. Un titre qui a peu de chapitres fait une seule page,
-sans boutons de navigation. Un menu principal vide, comme celui d'un nouveau projet, est retiré ; un menu qui
-contient quelque chose reste, mais plus rien n'y mène.
+première page du titre qui suit, et **Précédent** en revient. Un titre qui a peu de chapitres fait une seule page ;
+elle n'a de **Précédent** ou de **Suivant** que si d'autres titres font partie de la suite. Un menu principal vide, comme celui
+d'un nouveau projet, est retiré ; un menu qui contient quelque chose reste, mais plus rien n'y mène. Un titre qui a
+déjà des pages de chapitres propose plutôt **Mettre à jour le menu de chapitres**, qui garde leur **Retour** :
+supprimez ces pages, refaites-les comme ci-dessus, et seulement ensuite supprimez votre ancien menu principal, dont
+les nouvelles pages copient l'allure. Si le réglage **À la fin** d'un titre, ou un bouton d'un menu gardé, menait à
+l'un des menus supprimés, choisissez à nouveau sa destination : les vérifications de **Compiler le disque** le
+signalent.
 
 #### Placer les chapitres sur l'image
 

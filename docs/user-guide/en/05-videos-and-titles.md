@@ -281,8 +281,12 @@ are, and what to do with them).
 when the disc needs no other menu: the pages then have no **Back**, the first one becomes the main menu, and there is
 no button to place. Do the same for other titles and their pages join one series, in the order of the titles:
 **Next** on the last page of a title goes to the first page of the next one, and **Previous** comes back. A title
-with few chapters makes a single page, with no button of navigation. An empty main menu, like that of a new project,
-is removed; one with something on it stays, but nothing leads to it any more.
+with few chapters makes a single page; it has **Previous** or **Next** only when other titles are in the series.
+An empty main menu, like that of a new project, is removed; one with something on it stays, but nothing leads
+to it any more. A title that already has chapter pages offers **Update the chapter menu** instead, which keeps
+their **Back**: delete those pages, generate them again as above, and only then delete your old main menu, whose
+look the new pages copy. If a title's **At the end**, or a button of a menu you kept, led to one of the menus you
+deleted, choose its target again: the checks of **Compile disc** name it.
 
 #### Placing chapters on the picture
 

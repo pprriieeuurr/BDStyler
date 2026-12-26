@@ -309,8 +309,13 @@ ist). Wählen Sie das, wenn die Disc kein anderes Menü braucht: Die Seiten habe
 erste wird das Hauptmenü, und es ist keine Schaltfläche zu platzieren. Machen Sie dasselbe für weitere Titel,
 und ihre Seiten bilden eine einzige Folge in der Reihenfolge der Titel: **Nächste** auf der letzten Seite
 eines Titels führt zur ersten Seite des folgenden Titels, und **Vorherige** führt zurück. Ein Titel mit
-wenigen Kapiteln ergibt eine einzige Seite ohne Schaltflächen zum Blättern. Ein leeres Hauptmenü, wie das
-eines neuen Projekts, wird entfernt; eines mit Inhalt bleibt, aber nichts führt mehr dorthin.
+wenigen Kapiteln ergibt eine einzige Seite; **Vorherige** oder **Nächste** hat sie nur, wenn die Folge noch
+andere Titel enthält. Ein leeres Hauptmenü, wie das eines neuen Projekts, wird entfernt; eines mit
+Inhalt bleibt, aber nichts führt mehr dorthin. Ein Titel, der schon Kapitelseiten hat, bietet stattdessen
+**Kapitelmenü aktualisieren** an, das ihr **Zurück** behält: Löschen Sie diese Seiten, erzeugen Sie sie wie
+oben neu, und löschen Sie erst danach Ihr altes Hauptmenü, dessen Aussehen die neuen Seiten übernehmen.
+Führte **Am Ende** eines Titels oder eine Schaltfläche eines behaltenen Menüs zu einem der gelöschten Menüs,
+wählen Sie das Ziel neu: Die Prüfungen von **Disc kompilieren** nennen es.
 
 #### Kapitel im Bild setzen
 

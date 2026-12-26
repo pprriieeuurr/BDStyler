@@ -26,7 +26,7 @@ warning of the [README](README.md)).
   **Compile disc** dialog does not count such a title when it suggests a frame rate for the disc. The files of
   that title declare it (format 1080p, rate code 6 or 7); `index.bdmv`, the menus and the other titles keep the
   format and the rate of the disc. The plan warns of each such title, and a player may refuse the title, or the
-  disc. Nothing changes for a project that does not force the copy of such a video, and no project file
+  disc. A project that does not force the copy of such a video converts it as before, and no project file
   changes.
 * **Chapter pages can be the disc's menu, without a main menu** (on a computer). In **Generate the chapter
   menu…**, **Back button leads to** also offers **None: the pages are the disc's menu**: the pages have no
@@ -40,11 +40,15 @@ warning of the [README](README.md)).
 
 * **The arrows computed from the positions of the buttons stay on the row.** **Left** and **Right** now go to a
   button at the same height when there is one, however far: in chapter menus, they could go up from
-  **Previous** to a chapter button, or down from a chapter button to **Back**, while a button was beside it. A
+  **Previous** to a chapter button, or down from a chapter button to **Back**, while a button was beside it. In a
+  menu where this would leave a button that the arrows cannot reach, the arrows are computed as before. A
   project keeps its arrows until **Compute the menu navigation** or an update of its chapter menu computes them
   again.
 
 ### Fixed
+
+* **The room of a forced copy.** A forced copy above 40 Mbit/s now counts at its own rate in the room that the
+  disc takes. It counted at 40 at most, so a disc could be said to fit that did not.
 
 * **Menus in Kodi.** The menus of a disc that BDStyler wrote did not work in Kodi 21: a disc whose first menu
   had no music stayed behind the busy dialog, and a viewer reported a chapter page that kept the buttons of

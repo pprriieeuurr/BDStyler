@@ -303,9 +303,11 @@ search) computes them from the positions of the buttons, as DVDStyler does: for 
 buttons whose center lies on that side of the button's center, it takes the one that minimizes *the
 distance in that direction + 2 × the sideways offset*: a well-aligned button wins over a
 slightly closer one that is offset. **Left** and **Right** stay on the row: a button whose center is
-within half the button's height wins over any other, so that **Right** goes from **Previous** to **Next**
-rather than up to a chapter button. On a tie, the first button of the list wins. A side without any button
-stays empty: no wrap-around from the last button to the first, which you can add by hand.
+within half the button's height wins over any other, so that **Right** goes from **Previous** to **Back**
+(to **Next** on a page without **Back**) rather than up to a chapter button. In a menu where that would
+leave a button that the arrows cannot reach, such as one between two rows, distance and offset alone
+decide, for the whole menu. On a tie, the first button of the list wins. A side without any button stays
+empty: no wrap-around from the last button to the first, which you can add by hand.
 
 When the menu opens, the **Default button** is selected (the first button if none is chosen, or if the
 chosen one is hidden). In a menu with music, the button chosen last stays selected when the music starts
@@ -460,7 +462,11 @@ the list **Back button leads to** of the dialog also offers **None: the pages ar
 already when the main menu is a generated chapter page, and it is the only choice in a project that has no menu (which
 then needs none: the pages take the look of a new menu). With that choice:
 
-* the pages have no **Back**. A title whose chapters fill one page makes a page with no button of navigation at all;
+* the pages have no **Back**. A title whose chapters fill one page makes a single page, which has **Previous** or
+  **Next** only when other titles are in the series. A title that already has chapter pages offers **Update the
+  chapter menu**, which keeps their **Back**: to turn them into the disc's menu, delete them, generate them again,
+  and only then delete the old main menu, whose look the new pages copy (if a title's **At the end**, or a button of a
+  menu you kept, led to one of the deleted menus, choose its target again: the checks of **Compile disc** name it);
 * the pages of the titles that have such pages make **one series**, in the order of the titles of the project at the
   time the pages are made: **Next** on the last page of a title leads to the first page of the next title of the
   series, and **Previous** on the first page of a title leads to the last page of the one before. Pages made for a

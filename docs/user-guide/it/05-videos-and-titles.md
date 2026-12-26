@@ -300,8 +300,13 @@ dei capitoli). Sceglilo quando il disco non ha bisogno di un altro menu: le pagi
 la prima diventa il menu principale e non c'è nessun pulsante da mettere. Fai lo stesso con altri titoli e le
 loro pagine formano un'unica serie, nell'ordine dei titoli: **Successivo**, sull'ultima pagina di un titolo,
 porta alla prima pagina del titolo che segue, e **Precedente** torna indietro. Un titolo con pochi capitoli dà
-una sola pagina, senza pulsanti di navigazione. Un menu principale vuoto, come quello di un progetto nuovo, viene
-tolto; uno che contiene qualcosa resta, ma niente vi porta più.
+una sola pagina; ha **Precedente** o **Successivo** solo quando la serie comprende altri titoli. Un menu
+principale vuoto, come quello di un progetto nuovo, viene tolto; uno che contiene qualcosa resta, ma niente vi
+porta più. Un titolo che ha già delle pagine dei capitoli propone invece **Aggiorna il menu dei capitoli**, che
+mantiene il loro **Indietro**: elimina quelle pagine, generale di nuovo come sopra e solo dopo elimina il tuo
+vecchio menu principale, di cui le nuove pagine copiano l'aspetto. Se l'impostazione **Alla fine** di un titolo, o
+un pulsante di un menu conservato, portava a uno dei menu eliminati, scegli di nuovo la sua destinazione: le
+verifiche di **Compila il disco** lo segnalano.
 
 #### Collocare i capitoli sull'immagine
 
