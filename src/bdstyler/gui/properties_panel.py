@@ -20,7 +20,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QRectF, QSignalBlocker, QSize, Qt, Signal
+from PySide6.QtCore import QRectF, QSignalBlocker, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPaintEvent, QPen, QUndoCommand
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -145,6 +145,41 @@ def _quiet(widget: QWidget, setter: Callable[..., Any], *args: Any) -> None:
         setter(*args)
     finally:
         blocker.unblock()
+
+
+def _file_of(entry: str) -> Path | None:
+    """The file that a path field names; ``None`` for an empty field."""
+    entry = entry.strip()
+    return Path(entry) if entry else None
+
+
+class _ValueEdit(QLineEdit):
+    """The field of a value that is written when its entry ends. It knows the text it was given
+    to show: only another one was entered, and is written. A field that merely shows a value
+    must not write it back, which would undo an Undo.
+    """
+
+    def __init__(self, value: str) -> None:
+        super().__init__(value)
+        self._shown = self.text()  # as Qt holds it, which may differ
+
+    def show_value(self, value: str) -> None:
+        """Shows a value of the project. A text being entered (the field has the focus and holds
+        another text than the one it was given) is left there.
+        """
+        if self.hasFocus() and self.text() != self._shown:
+            return
+        if self.text() != value:
+            _quiet(self, self.setText, value)
+        self._shown = self.text()
+
+    def take_entry(self) -> str | None:
+        """The text entered, to be written once; ``None`` when nothing was."""
+        entry = self.text()
+        if entry == self._shown:
+            return None
+        self._shown = entry
+        return entry
 
 
 def _restyle(widget: QWidget) -> None:
@@ -741,6 +776,9 @@ class PropertiesPanel(QScrollArea):
         self._refreshers: list[Callable[[], None]] = []
         self._primary_field: QWidget | None = None
         self._pushing = False  # true while the panel itself pushes a command
+        # What writes the entry under way of each field written when its entry ends: run when
+        # the form is taken down
+        self._entries: list[Callable[[], None]] = []
         self._tab = "properties"
         self._sections: list[FormSection] = []
         self._folded: set[str] = set()  # the sections folded, kept from a form to the next
@@ -913,10 +951,19 @@ class PropertiesPanel(QScrollArea):
 
     # -------------------------------------------------------------- construction
     def _clear(self) -> None:
+        # A text being entered in a field bound by ``_bind_entry`` is written to what the form
+        # was made for. Nothing else is written through a form taken down: hiding a field moves
+        # the focus away from it, when the selection may already be another one, or an undo be
+        # under way.
+        entries, self._entries = self._entries, []
+        for leave in entries:
+            leave()
         while self._layout.count():
             item = self._layout.takeAt(0)
             widget = item.widget() if item is not None else None
             if widget is not None:
+                for part in (widget, *widget.findChildren(QWidget)):
+                    part.blockSignals(True)
                 # Hidden first: a form replaced in the turn of the event loop that built it (an
                 # element added, then selected) still has its "show" to come, and would be shown
                 # without a parent — as a window of its own — until it is deleted.
@@ -967,6 +1014,88 @@ class PropertiesPanel(QScrollArea):
         if self._tab == "navigation":
             return tr("Cet élément n'a pas de navigation : seuls les boutons en ont.")
         return tr("Cet élément n'a pas de réglages de style.")
+
+    # -- fields written when their entry ends -------------------------------------
+    def _bind_entry(
+        self,
+        edit: _ValueEdit,
+        step: Callable[[str], SetFieldCommand | None],
+        entered: Callable[[], None] | None = None,
+    ) -> Callable[[], None]:
+        """Writes what is entered in ``edit`` when its entry ends: Enter, the focus leaving it,
+        or its form taken down under it (:meth:`_clear`). ``step`` makes the undo step from the
+        text, for what the form was made for; ``entered`` then shows the field again. Gives back
+        what ends the entry, for a text put in the field by other means (a file chosen).
+        """
+        doc = self._doc
+
+        def finished() -> None:
+            entry = edit.take_entry()
+            if entry is None:
+                return
+            command = step(entry)
+            if command is not None:
+                self._push(command)
+            if entered is not None:
+                entered()
+
+        def leave() -> None:
+            entry = edit.take_entry()
+            if entry is not None:
+                # Once the change that takes the form down is over: a step is not pushed into an
+                # undo or a redo under way.
+                QTimer.singleShot(0, self, partial(self._write_left_entry, doc, step, entry))
+
+        edit.editingFinished.connect(finished)
+        self._entries.append(leave)
+        return finished
+
+    def _write_left_entry(
+        self,
+        doc: ProjectDocument | None,
+        step: Callable[[str], SetFieldCommand | None],
+        entry: str,
+    ) -> None:
+        """Writes what was entered in a field whose form was taken down before the entry ended."""
+        if doc is None or doc is not self._doc:
+            return  # another project is open
+        command = step(entry)
+        if command is not None and not command.changes_nothing:
+            doc.undo_stack.push(command)  # not ``_push``: the form shown now follows the change
+
+    def _element_step(
+        self, path: str, label: str, parse: Callable[[str], Any]
+    ) -> Callable[[str], SetFieldCommand | None]:
+        """Makes, from the text entered in a field of the element shown, the step that gives that
+        element the value: none once the element is gone, or for a text that ``parse`` refuses
+        with a ``ValueError``.
+        """
+        doc, menu_id, element_id = self._doc, self._menu_id, self._ids[0]
+
+        def step(entry: str) -> SetFieldCommand | None:
+            if doc is None or menu_id is None:
+                return None
+            menu = doc.project.get_menu(menu_id)
+            if menu is None or menu.get_element(element_id) is None:
+                return None  # removed since
+            try:
+                value = parse(entry)
+            except ValueError:
+                return None
+            return SetFieldCommand.for_element(doc, menu_id, element_id, path, value, label)
+
+        return step
+
+    def _menu_step(self, path: str, label: str) -> Callable[[str], SetFieldCommand | None]:
+        """:meth:`_element_step` for a file field of the menu shown."""
+        doc, menu_id = self._doc, self._menu_id
+
+        def step(entry: str) -> SetFieldCommand | None:
+            if doc is None or menu_id is None or doc.project.get_menu(menu_id) is None:
+                return None
+            return SetFieldCommand.for_menu(doc, menu_id, path, _file_of(entry), label)
+
+        return step
 
     # -- widgets bound to an element field ---------------------------------------
     def _add_line(
@@ -1109,7 +1238,7 @@ class PropertiesPanel(QScrollArea):
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
-        edit = QLineEdit(str(self._read(path) or ""))
+        edit = _ValueEdit(str(self._read(path) or ""))
         browse = QToolButton()
         browse.setText("…")
         browse.setToolTip(tr("Parcourir"))
@@ -1117,21 +1246,18 @@ class PropertiesPanel(QScrollArea):
         row.addWidget(edit, 1)
         row.addWidget(browse)
 
-        def commit() -> None:
-            text = edit.text().strip()
-            self._push_element(path, Path(text) if text else None, label, mergeable=False)
+        finished = self._bind_entry(edit, self._element_step(path, label, _file_of))
 
         def choose() -> None:
             chosen, _ = QFileDialog.getOpenFileName(self, label, edit.text(), file_filter)
             if chosen:
                 edit.setText(chosen)
-                commit()
+                finished()
 
         def clear() -> None:
             edit.clear()
-            commit()
+            finished()
 
-        edit.editingFinished.connect(commit)
         browse.clicked.connect(lambda _checked=False: choose())
         if clearable:
             remove = QToolButton()
@@ -1142,8 +1268,7 @@ class PropertiesPanel(QScrollArea):
             row.addWidget(remove)
 
         def refresh() -> None:
-            if not edit.hasFocus():  # do not overwrite an input in progress
-                _quiet(edit, edit.setText, str(self._read(path) or ""))
+            edit.show_value(str(self._read(path) or ""))
 
         self._refreshers.append(refresh)
         form.addRow(label, host)
@@ -1594,7 +1719,7 @@ class PropertiesPanel(QScrollArea):
         row = QHBoxLayout(host)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(6)
-        edit = QLineEdit(str(self._read_menu(path) or ""))
+        edit = _ValueEdit(str(self._read_menu(path) or ""))
         browse = QToolButton()
         browse.setText("…")
         browse.setToolTip(tr("Parcourir"))
@@ -1602,17 +1727,14 @@ class PropertiesPanel(QScrollArea):
         row.addWidget(edit, 1)
         row.addWidget(browse)
 
-        def commit() -> None:
-            text = edit.text().strip()
-            self._push_menu(path, Path(text) if text else None, label)
+        finished = self._bind_entry(edit, self._menu_step(path, label))
 
         def choose() -> None:
             chosen, _ = QFileDialog.getOpenFileName(self, label, edit.text(), file_filter)
             if chosen:
                 edit.setText(chosen)
-                commit()
+                finished()
 
-        edit.editingFinished.connect(commit)
         browse.clicked.connect(lambda _checked=False: choose())
         form.addRow(label, host)
         return host
@@ -1893,7 +2015,7 @@ class PropertiesPanel(QScrollArea):
         fill_titles()
         self._refreshers.append(fill_titles)
         form.addRow(tr("Titre source"), title_combo)
-        moment = QLineEdit(format_timecode(button.thumbnail_time_ms))
+        moment = _ValueEdit(format_timecode(button.thumbnail_time_ms))
         moment.setPlaceholderText(tr("HH:MM:SS.mmm"))
         moment.setToolTip(note)
 
@@ -1901,23 +2023,14 @@ class PropertiesPanel(QScrollArea):
             self._push_element(
                 "thumbnail_time_ms", value, tr("Instant de la vignette"), mergeable=False
             )
-            _quiet(moment, moment.setText, format_timecode(value))
+            show_moment()
 
-        def commit_moment() -> None:
-            try:
-                value = parse_timecode(moment.text())
-            except ValueError:
-                _quiet(moment, moment.setText, format_timecode(self._read("thumbnail_time_ms")))
-                return
-            apply_moment(value)
+        def show_moment() -> None:
+            moment.show_value(format_timecode(self._read("thumbnail_time_ms")))
 
-        moment.editingFinished.connect(commit_moment)
-
-        def refresh_moment() -> None:
-            if not moment.hasFocus():  # do not overwrite an input in progress
-                _quiet(moment, moment.setText, format_timecode(self._read("thumbnail_time_ms")))
-
-        self._refreshers.append(refresh_moment)
+        step = self._element_step("thumbnail_time_ms", tr("Instant de la vignette"), parse_timecode)
+        self._bind_entry(moment, step, show_moment)
+        self._refreshers.append(show_moment)
 
         choose = QPushButton(tr("Choisir sur l'image…"))
 
