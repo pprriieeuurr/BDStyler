@@ -16,7 +16,9 @@ Steps of :meth:`BdmvkitWriter.write`:
 3. adding the movies and the menus to ``bdmvkit.Disc``, then writing the folder (playlists,
    clip infos, ``index.bdmv``, ``MovieObject.bdmv``, IG streams of the menus);
 4. **ATS correction** of each clip (:mod:`bdstyler.bdmv.ats`): ffmpeg writes arrival time
-   stamps unrelated to time.
+   stamps unrelated to time; the clips of the menus also have their IG stream declared as data
+   in their PMT (:mod:`bdstyler.bdmv.psi`), without which Kodi waits for a sound that never
+   comes.
 
 Step 2 does not call ``bdmvkit.encode.encode_clip`` (a blocking ``subprocess.run``, without
 progress): :func:`_clip_command` builds **the same command** — same filters, x264 settings and
@@ -177,6 +179,7 @@ from bdstyler.bdmv.popup import (
     write_popups,
 )
 from bdstyler.bdmv.popup_stream import PopupPage
+from bdstyler.bdmv.psi import PsiError, declare_menu_streams
 from bdstyler.bdmv.stream_memory import Relisted, remembered_streams
 from bdstyler.bdmv.video_chain import coding_args, picture_graph, square_pixels
 from bdstyler.bdmv.video_copy import (
@@ -2111,12 +2114,15 @@ class BdmvkitWriter:
             )
             try:
                 rewrite_ats(clip, context=sub)
+                declare_menu_streams(clip)  # or FFmpeg, in Kodi, takes a menu for a sound
             except AtsError as exc:
                 raise BackendError(
                     tr("Correction des ATS impossible pour {name} : {error}").format(
                         name=clip.name, error=exc
                     )
                 ) from exc
+            except PsiError as exc:
+                raise BackendError(str(exc)) from exc
         return clips
 
     # ------------------------------------------------------------------ analysis

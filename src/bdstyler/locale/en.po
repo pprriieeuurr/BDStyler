@@ -1955,6 +1955,11 @@ msgstr ""
 msgid "trop de boutons pour un menu pop-up"
 msgstr "too many buttons for a pop-up menu"
 
+#: bdstyler/bdmv/psi.py
+#, python-brace-format
+msgid "{name} : la table des programmes (PMT) ne peut pas déclarer le menu"
+msgstr "{name}: the program table (PMT) cannot declare the menu"
+
 #: bdstyler/bdmv/rate_conversion.py
 msgid ""
 "chaque image du disque montre l'image de la source la plus proche dans le "
