@@ -20,6 +20,8 @@ from PySide6.QtGui import QColor, QImage
 from bdstyler import cli
 from bdstyler.bdmv.bdmvkit_writer import BdmvkitWriter
 from bdstyler.core import media_import, user_templates
+from bdstyler.core.chapter_menus import ChapterMenuOptions
+from bdstyler.core.chapter_series import apply_generation, plan_generation
 from bdstyler.core.project_io import load_project
 from bdstyler.core.slots import empty_slots
 from bdstyler.core.standard_popup import standard_titles
@@ -29,21 +31,28 @@ from bdstyler.encoders.ffprobe import ProbeError
 from bdstyler.models import (
     FPS_23_976,
     FPS_25,
+    Action,
+    ActionKind,
     AudioStreamInfo,
     BackgroundKind,
     Button,
+    Chapter,
     DiscType,
     ImageElement,
     MediaInfo,
+    Menu,
     MenuMusic,
     Project,
+    Rect,
     SourceChapter,
     SubtitleColor,
     SubtitleSize,
     TextElement,
+    Title,
     VideoFormat,
     VideoQuality,
     VideoStreamInfo,
+    pages_of,
 )
 
 Run = Callable[..., int]
@@ -639,6 +648,49 @@ class TestWhatIsSaid:
         assert new(run_cli, *args, *replaced) == cli.SUCCESS
         told = [warning.partition(" : ")[0] for warning in output(capsys)["warnings"]]
         assert told == ["« 14 »", "« 3 »", "« Chapitres du film 2 »"]
+
+    def test_a_menu_whose_only_button_led_to_the_chapter_pages_of_a_slot(
+        self,
+        run_cli: Run,
+        folder: Path,
+        store: TemplateStore,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """The pages of an empty slot that are part of a series go whatever happens: a menu of the
+        user's with nothing but a button to one of them goes with them, and the disc compiles.
+        """
+        project = Project.new("Films")
+        films = [
+            Title(
+                name=name,
+                source_path=folder / "Episode 1.mkv",
+                chapters=[Chapter(time_ms=number * 1000) for number in range(3)],
+            )
+            for name in "ABC"
+        ]
+        for title in films:
+            project.add_title(title)
+        alone = ChapterMenuOptions(standalone=True)
+        for title in films:
+            apply_generation(project, plan_generation(project, title.id, alone))
+        [last] = pages_of(project, films[2].id)
+        to_last = Action(kind=ActionKind.JUMP_MENU, menu_id=last.id)
+        button = Button(label="Chapitres de C", rect=Rect(760, 650, 400, 96), actions=[to_last])
+        bonus = Menu(name="Bonus", elements=[button])
+        project.add_menu(bonus)
+        [first] = pages_of(project, films[0].id)
+        to_bonus = Action(kind=ActionKind.JUMP_MENU, menu_id=bonus.id)
+        first.elements.append(
+            Button(label="Bonus", rect=Rect(760, 40, 400, 96), actions=[to_bonus])
+        )
+        for title in films:
+            title.source_path = None
+        store.add(project, "Trois films")
+        videos = ["Episode 1.mkv", "Episode 2.mkv"]
+        args = ["disc.bdstyler", *videos, "--template", "Trois films"]
+        assert new(run_cli, *args) == cli.SUCCESS
+        assert "ne peut pas encore être compilé" not in capsys.readouterr().out
+        assert "Bonus" not in [menu.name for menu in project_at(folder).menus]
 
     def test_a_project_that_cannot_be_compiled_yet(
         self,

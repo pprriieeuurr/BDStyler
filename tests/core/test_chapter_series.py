@@ -645,6 +645,54 @@ class TestRemovingTheEmptySlots:
         assert removal.relinks == [] and removal.top_menu_id is None
         assert removal.menus == []  # as before: the pages of the slot are the way to those of C
 
+    def bonus_series(self) -> tuple[Project, list[Title], Menu]:
+        """The films A, B and C of one page each, and a menu of the user's that the page of A shows,
+        whose only button shows the page of C, which is a slot.
+        """
+        project, [a, b, c] = disc(4, 4, 4)
+        generate(project, a, b, c)
+        button = Button(
+            label="Chapitres de C",
+            rect=Rect(760, 650, 400, 96),
+            actions=[jump(pages(project, c)[0])],
+        )
+        bonus = Menu(name="Bonus", elements=[button])
+        project.add_menu(bonus)
+        pages(project, a)[0].elements.append(shortcut("Bonus", bonus, 760))
+        c.source_path = None
+        return project, [a, b, c], bonus
+
+    def test_a_menu_whose_only_button_led_to_the_pages_goes_with_them(self) -> None:
+        project, [a, b, _], bonus = self.bonus_series()
+        remove_empty_slots(project, relink_series=True)
+        assert project.get_menu(bonus.id) is None
+        assert shown(project, pages(project, a)[0]) == [("Suivant", "B1")]  # not "Bonus"
+        assert links(project, b) == [("A1", None)]
+        assert errors(project) == []
+
+    def test_the_main_menu_keeps_its_button_which_plays_a_video_instead(self) -> None:
+        project, [a, _, _], bonus = self.bonus_series()
+        project.top_menu_id = bonus.id
+        remove_empty_slots(project, relink_series=True)
+        assert project.main_menu() is bonus
+        assert [x.actions for x in bonus.buttons()] == [[title_start(a.id)]]
+        assert errors(project) == []
+
+    def test_a_page_kept_for_a_button_leads_to_the_main_menu_instead(self) -> None:
+        project, [a, b, c] = disc(4, 4, 4)
+        generate(project, b, c)
+        button = Button(label="Lecture", rect=Rect(760, 650, 400, 96), actions=[title_start(a.id)])
+        home = Menu(name="Accueil", elements=[button])
+        project.add_menu(home)
+        project.top_menu_id = home.id
+        page = pages(project, b)[0]
+        page.elements.append(shortcut("Vers C", pages(project, c)[0], 760))
+        b.source_path = c.source_path = None
+        remove_empty_slots(project, relink_series=True)
+        assert project.get_menu(page.id) is page
+        assert [x.actions for x in page.buttons()] == [[jump()]]
+        assert errors(project) == []
+
 
 class TestTheDisc:
     def test_it_compiles_and_the_menu_key_shows_the_first_page(self) -> None:

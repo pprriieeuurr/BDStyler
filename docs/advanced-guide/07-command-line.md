@@ -148,14 +148,15 @@ text is looked for as it is written, then without regard to capitals: every text
 replaced. A reference that names nothing, a file that cannot be used, two files for one menu or an element
 changed twice stops the command, and nothing is written.
 
-The chapter pages of an empty slot that are the disc's menu go with it, and the pages around them are joined ([Menus
-in depth](04-menus-in-depth.md#chapter-pages-as-the-discs-menu)). The chapter buttons whose video has no such
-chapter are removed with the empty slots, and the command says how many. A page of videos that has none left, and
-nothing but buttons to other menus, goes too, unless a menu or a video could no longer be reached without it; a
-button to it that also chooses a sound or subtitle track stays, and shows the main menu. The command says too when
-what a `--text` or a `--picture` replaced, or the menu of a `--background` or a `--music`, was removed. If the
-project cannot be compiled yet (a menu left without a button, for instance), it is written all the same and the
-command says why.
+The chapter pages of an empty slot that are the disc's menu go with it, and the pages around them are joined; a menu
+whose only buttons led to them goes too, the main menu aside
+([Menus in depth](04-menus-in-depth.md#chapter-pages-as-the-discs-menu)). The
+chapter buttons whose video has no such chapter are removed with the empty slots, and the command says how many. A
+page of videos that has none left, and nothing but buttons to other menus, goes too, unless a menu or a video could no
+longer be reached without it; a button to it that also chooses a sound or subtitle track stays, and shows the main
+menu. The command says too when what a `--text` or a `--picture` replaced, or the menu of a `--background` or a
+`--music`, was removed. If the project cannot be compiled yet (a menu left without a button, for instance), it is
+written all the same and the command says why.
 
 With `--json`, the result is an object with `project`, `template` (`key`, `name`), `name`, `titles` (`name`,
 `video`), `removed_slots`, `removed_chapter_buttons`, `frame_rate`, `warnings` and `errors` (why it cannot be

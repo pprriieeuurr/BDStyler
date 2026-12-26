@@ -485,8 +485,9 @@ the main menu and the start of the disc on a menu that is left; **Remove the emp
 the same. A page that holds a button of yours that does not play the removed title stays, and stays in the series. The
 pages of a title that have a **Back** button stay, as before. A button of yours that showed a page that is deleted with
 a title has no destination then (the check `action.target_missing` says it); **Remove the empty slots** takes such a
-button away with the page, as one that plays a slot. On the phone, removing a title does not join the pages around
-it.
+button away with the page, as one that plays a slot, and a menu left with no button goes too (the main menu, or a page
+that stays for a button of yours, keeps it: it then plays the first video kept, or shows the main menu). On the phone,
+removing a title does not join the pages around it.
 
 ## Music
 

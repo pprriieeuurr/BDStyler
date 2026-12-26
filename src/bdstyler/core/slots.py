@@ -340,11 +340,13 @@ class SlotRemoval:
     buttons: dict[str, list[str]] = field(default_factory=dict)
     #: Menus to remove: the pages of videos, or of chapters, that have none left and keep nothing
     #: but buttons to other menus, unless something would be out of reach without them, or a menu
-    #: left without any button.
+    #: left without any button; with ``relink_series``, also a menu whose every button led to the
+    #: pages of a series that go.
     menus: list[str] = field(default_factory=list)
     #: New actions of the buttons kept that showed a removed menu, by (menu, button): the main menu
     #: takes its place where the button also chooses a sound or subtitle track, and nothing does
-    #: where a disc never showed it, the button jumping somewhere else first.
+    #: where a disc never showed it, the button jumping somewhere else first. A menu that cannot go
+    #: and whose every button led to the pages of a series that go gets another destination.
     actions: dict[tuple[str, str], list[Action]] = field(default_factory=dict)
     #: Buttons kept whose video thumbnail came from one of them: (menu, button).
     thumbnails: list[tuple[str, str]] = field(default_factory=list)
@@ -471,9 +473,11 @@ def _emptied_menus(
     """The menus to remove: the pages that lost the buttons of videos of their own and keep nothing
     but buttons to other menus, the main menu aside, unless they are needed (:func:`_needed`). The
     pages of a series that go whatever happens are ``forced``, those of a series that hold a
-    button of the user's and stay ``kept``. The buttons that go with one of the menus are added to
-    ``buttons``, and those of these menus are taken out of it: they go whole. Returns also the new
-    actions of the other buttons that showed one of them, by (menu, button).
+    button of the user's and stay ``kept``. A menu that would be left without a button, all of
+    them leading to pages that go, goes too; the main menu and the pages of ``kept`` stay, and
+    their buttons lead elsewhere (:func:`_instead`). The buttons that go with one of the menus are
+    added to ``buttons``, and those of these menus are taken out of it: they go whole. Returns also
+    the new actions of the other buttons that showed one of them, by (menu, button).
     """
     main = project.main_menu()
     going = {
@@ -486,16 +490,29 @@ def _emptied_menus(
     } | forced
     while needed := _needed(project, buttons, removed, going) - forced:
         going -= needed
+    # A disc refuses a menu without a button, and the pages of ``forced`` cannot be kept for it.
+    # (Without them, no menu is left so: _needed keeps what one would be shown.)
+    held = kept | ({main.id} if main is not None else set())
+    while stranded := {
+        menu.id
+        for menu in project.menus
+        if menu.id not in going and menu.id not in held and _stranded(menu, buttons, going)
+    }:
+        going |= stranded
     changed: dict[tuple[str, str], list[Action]] = {}
     for menu in [*project.menus, *popups]:
         if menu.id in going:
             continue
+        holding = menu.id in held and _stranded(menu, buttons, going)
         leading: list[str] = []
         for button in menu.buttons():
             if button.id in buttons.get(menu.id, ()):
                 continue
             if _goes(button, going):
-                leading.append(button.id)
+                if holding:
+                    changed[menu.id, button.id] = [_instead(project, menu, removed)]
+                else:
+                    leading.append(button.id)
             elif any(_shows(button, each) for each in going):
                 changed[menu.id, button.id] = _without(button, going)
         if leading:
@@ -520,9 +537,9 @@ def _needed(
     for menu in project.menus:
         if menu.id in going:
             continue
-        out = set(buttons.get(menu.id, ()))
-        left = [b for b in menu.buttons() if b.visible and b.id not in out]
-        if left and all(_goes(b, going) for b in left):
+        if _stranded(menu, buttons, going):
+            out = set(buttons.get(menu.id, ()))
+            left = [b for b in menu.buttons() if b.visible and b.id not in out]
             jumps = [jump.menu_id for b in left if (jump := _first_jump(b)) is not None]
             shown = {each for each in going if each in jumps}
             # those with a button of their own, if any: a disc refuses a menu without one
@@ -543,6 +560,26 @@ def _needed(
                     needed.add(step)
                 step = before[step]
     return needed
+
+
+def _stranded(menu: Menu, buttons: Mapping[str, Sequence[str]], going: set[str]) -> bool:
+    """Whether every button of ``menu`` that stays would go with the menus of ``going``, leaving it
+    without one that shows (those of ``buttons`` go already).
+    """
+    out = set(buttons.get(menu.id, ()))
+    left = [b for b in menu.buttons() if b.visible and b.id not in out]
+    return bool(left) and all(_goes(b, going) for b in left)
+
+
+def _instead(project: Project, menu: Menu, removed: set[str]) -> Action:
+    """Where a button of ``menu``, which cannot go, leads instead of to a page that goes: the main
+    menu, and for the main menu itself the first video that is kept, where there is one.
+    """
+    if menu is project.main_menu():
+        for title in project.titles:
+            if title.id not in removed:
+                return Action(kind=ActionKind.JUMP_TITLE, title_id=title.id)
+    return Action(kind=ActionKind.JUMP_MENU)
 
 
 def _ways(
