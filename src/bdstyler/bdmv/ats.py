@@ -155,9 +155,16 @@ def ats_values(points: Sequence[PcrPoint], total: int) -> Iterator[int]:
 # Pass 2: rewrite the headers
 # --------------------------------------------------------------------------- #
 def rewrite_ats(
-    source: Path, destination: Path | None = None, *, context: TaskContext | None = None
+    source: Path,
+    destination: Path | None = None,
+    *,
+    context: TaskContext | None = None,
+    patch: Callable[[bytearray], None] | None = None,
 ) -> AtsReport:
     """Rewrites the ATS of ``source`` (in place if ``destination`` is omitted or identical).
+
+    ``patch``: another change made in the same pass, to the packets as they are read, which keeps
+    their number (:mod:`bdstyler.bdmv.early_sound`).
 
     A cancellation (``context.cancel``) leaves a partially rewritten file: running the operation
     again fixes it, since it is idempotent.
@@ -181,6 +188,8 @@ def rewrite_ats(
                 raise AtsError(
                     tr("{name} a changé de taille pendant la lecture").format(name=source.name)
                 )
+            if patch is not None:
+                patch(buffer)
             for slot, ats in enumerate(islice(values, count)):
                 offset = slot * PACKET_SIZE
                 # keep the 2 copy_permission_indicator bits (high bits of the 1st byte)
