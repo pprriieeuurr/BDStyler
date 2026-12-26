@@ -1528,6 +1528,11 @@ msgstr ""
 
 #: bdstyler/bdmv/plan.py
 #, python-brace-format
+msgid "plus de {max_audio_tracks} pistes audio : les suivantes sont ignorées."
+msgstr ""
+
+#: bdstyler/bdmv/plan.py
+#, python-brace-format
 msgid ""
 "« {name} » n'est pas un fichier de sous-titres reconnu (SRT, ASS, SSA ou "
 "WebVTT) : piste de sous-titres ignorée."
@@ -9976,6 +9981,15 @@ msgid "Arrêter la lecture"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
+msgid "ignorée"
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Un titre du disque a au plus {count} pistes audio."
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
 #, python-brace-format
 msgid "Graver le flux #{stream_index}"
 msgstr ""
@@ -9993,13 +10007,14 @@ msgid "Aucun sous-titre"
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
-msgid "ignorée"
-msgstr ""
-
-#: bdstyler/gui/title_panel.py
 msgid ""
 "Ce format n'est pas gravé (XSUB, fichier de sous-titres inconnu, piste "
 "inconnue ou PGS d'une autre taille d'image)."
+msgstr ""
+
+#: bdstyler/gui/title_panel.py
+#, python-brace-format
+msgid "Un titre du disque a au plus {count} pistes de sous-titres."
 msgstr ""
 
 #: bdstyler/gui/title_panel.py
