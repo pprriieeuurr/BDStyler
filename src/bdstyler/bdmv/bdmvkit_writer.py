@@ -1126,7 +1126,8 @@ class BdmvkitWriter:
         a copy too: its examination holds it to it), or at its average rate when the video is
         fitted to the disc (the reserve of the disc takes the encoder missing it; a copy at its
         own), its sound at the rate of its codec, plus room for the menus (with music: for as
-        long as it lasts) and the navigation files.
+        long as it lasts) and the navigation files. A forced copy, which the examination does not
+        hold to the peak, counts at the rate that the analysis gives it when that is more.
         """
         if _durations(plan) is None:
             return None
@@ -1136,7 +1137,12 @@ class BdmvkitWriter:
         for number, title in enumerate(plan.titles):
             if title.duration_s is None:
                 return None
-            video = _max_video_bps(title) if rates is None else rates[number]
+            if rates is not None:
+                video = rates[number]
+            else:
+                video = _max_video_bps(title)
+                if title.copy_unchecked:  # its video keeps the rate of its source
+                    video = max(video, title.copy_bps or 0)
             bits = (video + _other_bps(title)) * title.duration_s + _VBV_BITS
             total += math.ceil(bits / 8 * _MUX_OVERHEAD) + _TITLE_FILES_BYTES
         return total
