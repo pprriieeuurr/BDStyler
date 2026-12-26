@@ -95,7 +95,8 @@ class TestWhatStartsEarly:
         )
         assert early_sound(path) == {AUDIO: 480}
 
-    @pytest.mark.parametrize("ahead", [0, -480, MAX_EARLY + 1])
+    # 3 600 ticks: the 40 ms by which the sound of a source may lead its pictures
+    @pytest.mark.parametrize("ahead", [0, -480, MAX_EARLY + 1, 3_600])
     def test_a_sound_that_starts_with_or_after_the_picture_or_much_before_it_stays(
         self, tmp_path: Path, ahead: int
     ) -> None:
