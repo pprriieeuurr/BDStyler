@@ -78,7 +78,15 @@ class _UndoStack(QUndoStack):
     def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
         self._stepping = False
+        self._pushing = 0  # commands being taken in, one inside another
         self._late: list[QUndoCommand | str | None] = []  # see _still_wanted
+
+    @property
+    def busy(self) -> bool:
+        """Whether a step is under way, being undone, redone or taken in: the project is
+        being changed, and what the step before it found no longer holds.
+        """
+        return self._stepping or self._pushing > 0
 
     def undo(self) -> None:
         self._step(super().undo)
@@ -89,8 +97,12 @@ class _UndoStack(QUndoStack):
     def push(self, cmd: QUndoCommand) -> None:
         if self._stepping:
             self._late.append(cmd)
-        else:
+            return
+        self._pushing += 1
+        try:
             super().push(cmd)
+        finally:
+            self._pushing -= 1
 
     def beginMacro(self, text: str) -> None:
         if self._stepping:
@@ -117,7 +129,7 @@ class _UndoStack(QUndoStack):
                 elif isinstance(entry, str):
                     super().beginMacro(entry)
                 else:
-                    super().push(entry)
+                    self.push(entry)
 
 
 class ProjectDocument(QObject):

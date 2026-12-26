@@ -16,6 +16,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit
 
 from bdstyler.core.chapter_menus import ChapterMenuOptions
+from bdstyler.core.standard_popup import standard_popup
 from bdstyler.gui import operations as ops
 from bdstyler.gui.chapter_menu_ops import generate_chapter_menu
 from bdstyler.gui.commands import (
@@ -26,7 +27,15 @@ from bdstyler.gui.commands import (
 )
 from bdstyler.gui.document import ProjectDocument
 from bdstyler.gui.main_window import MainWindow
-from bdstyler.models import MediaInfo, Project, TextElement, Title, VideoStreamInfo
+from bdstyler.models import (
+    MediaInfo,
+    Project,
+    SubtitleTrack,
+    TextElement,
+    Title,
+    VideoStreamInfo,
+    to_jsonable,
+)
 
 
 def once(signal: Any, write: Callable[[], None]) -> None:
@@ -124,6 +133,46 @@ def test_what_is_written_in_what_the_step_removes_is_dropped(
     assert stack.isClean()
     rename(doc, other.id, "Après")  # the history takes in what is done next
     assert stack.count() == stack.index() == 1 and not stack.isClean()
+
+
+@pytest.mark.parametrize("way", ["delete", "redo"])
+def test_a_delay_written_as_buttons_of_a_popup_menu_go_does_not_bring_them_back(
+    way: str, qapp: QApplication, sample_project: Project, raised: list[BaseException]
+) -> None:
+    """A delay still typed is written while a step takes buttons of the pop-up menu away (Delete,
+    or the redo of it). It took that menu for the standard one still, as the delay written before
+    had found it, and made it again: the buttons came back."""
+    film = sample_project.titles[0]
+    film.subtitle_tracks = [SubtitleTrack(stream_index=3, language="fre")]
+    film.popup = standard_popup(sample_project, film)
+    popup_id, gone = film.popup.id, [button.id for button in film.popup.buttons()][-2:]
+    left = len(film.popup.elements) - len(gone)
+    doc = ProjectDocument(sample_project)
+    stack = doc.undo_stack
+    start = to_jsonable(doc.project)
+    ops.set_subtitle_track_offset(doc, film.id, 0, 500, mergeable=True)
+
+    def delete() -> None:
+        ops.delete_elements(doc, popup_id, gone)
+
+    def write() -> None:
+        ops.set_subtitle_track_offset(doc, film.id, 0, 700, mergeable=True)
+
+    if way == "redo":
+        delete()
+        stack.undo()
+        once(doc.elementRemoved, write)
+        stack.redo()
+    else:
+        once(doc.elementRemoved, write)
+        delete()
+
+    assert len(doc.require_menu(popup_id).elements) == left  # made again, it had one more
+    assert doc.require_title(film.id).subtitle_tracks[0].offset_ms == 700
+    assert raised == []
+    while stack.canUndo():
+        stack.undo()
+    assert to_jsonable(doc.project) == start and stack.isClean()
 
 
 # -- the fields of the window that lose the focus during an undo or a redo --------------------
