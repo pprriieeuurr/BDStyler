@@ -65,7 +65,11 @@ def _declared(packet: bytes) -> tuple[bytes, bool]:
     if len(section) < 3 or section[0] != 2:
         raise PsiError("PMT")
     whole = 3 + ((section[1] & 0x0F) << 8 | section[2])
-    if whole < 16 or whole > len(section):  # not all of it is in this packet
+    # A section that runs over its packet lists a movie with many tracks: the PMT of the clip of a
+    # menu (a picture, the menu, a sound at most) holds in one, or bdmvkit does not write it.
+    if whole > len(section):
+        return packet, False
+    if whole < 16:
         raise PsiError("PMT")
     section = section[:whole]
 
