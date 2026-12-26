@@ -30,6 +30,9 @@ MAX_EARLY = 4_500
 #: The PIDs of the pictures and of the sounds of the clips that BDStyler writes.
 _PICTURES = 0x1011
 _SOUNDS = range(0x1100, 0x1120)
+#: Of the second byte of a transport packet: whether a PES may start in it (payload_unit_start)
+#: with a PID of 0x11xx, that of the sounds.
+_SOUND_STARTS = bytes(int(byte & 0x5F == 0x51) for byte in range(256))
 #: Where the first packet of each stream is looked for: the start of the clip (32 MiB).
 _START = 32 * 1024 * 1024 // PACKET_SIZE * PACKET_SIZE
 _STAMPS = 1 << 33  # PTS and DTS count modulo this
@@ -101,13 +104,19 @@ def early_sound(clip: Path) -> dict[int, int]:
 
 
 def delay_sound(data: bytearray, delays: Mapping[int, int]) -> None:
-    """Delays, in place, the PTS and DTS of the PES headers of the streams of ``delays`` in the
-    source packets of ``data``.
+    """Delays, in place, the PTS and DTS of the PES headers of the streams of ``delays`` (PIDs of
+    sounds) in the source packets of ``data``.
     """
-    for at in range(0, len(data) - PACKET_SIZE + 1, PACKET_SIZE):
+    # a whole movie goes through here: only the packets where a PES of a sound may start are read
+    starts = bytes(data[5::PACKET_SIZE]).translate(_SOUND_STARTS)
+    index = starts.find(1)
+    while index >= 0:
+        at = index * PACKET_SIZE
+        if at + PACKET_SIZE > len(data):
+            break
         delay = delays.get(_pid(data, at))
-        if delay is None or (header := _header(data, at)) is None:
-            continue
-        _write_stamp(data, header + 9, _stamp(data, header + 9) + delay)
-        if data[header + 7] & 0x40 and header + 19 <= at + PACKET_SIZE:
-            _write_stamp(data, header + 14, _stamp(data, header + 14) + delay)
+        if delay is not None and (header := _header(data, at)) is not None:
+            _write_stamp(data, header + 9, _stamp(data, header + 9) + delay)
+            if data[header + 7] & 0x40 and header + 19 <= at + PACKET_SIZE:
+                _write_stamp(data, header + 14, _stamp(data, header + 14) + delay)
+        index = starts.find(1, index + 1)
