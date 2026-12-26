@@ -11,6 +11,18 @@ Before 1.0.0, BDStyler was **pre-alpha**: a minor release could change what a pr
 projects are migrated when they are opened). No compatibility with set-top players is promised (see the
 warning of the [README](README.md)).
 
+## Unreleased
+
+### Fixed
+
+* **Menus in Kodi.** The menus of a disc that BDStyler wrote did not work in Kodi 21: a disc whose first menu
+  had no music stayed behind the busy dialog, and a viewer reported a chapter page that kept the buttons of
+  the main menu on the screen, its buttons not reachable. FFmpeg, which Kodi uses to read the clips, took the
+  menu of a clip for an MP3 sound track and waited for it. The clips of the menus now declare it as data,
+  which changes nothing else of the disc. Checked with a copy of Kodi 21.3 on Windows; not tried on a set-top
+  player, nor with Kodi on Android. **Compile the disc again** to have the correction: the project does not
+  change.
+
 ## 2.4.0 — 2026-12-26
 
 **A title can have a pop-up menu** ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)): the menu
