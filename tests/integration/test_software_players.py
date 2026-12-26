@@ -5,6 +5,8 @@ through FFmpeg, as Kodi does.
   for an MP3 track, and Kodi waited for that sound (``bdmv/psi.py``).
 * No sound starts before the first picture of its clip: libbluray drops what does, and FFmpeg
   then read 5 MB ahead to know the packets that libbluray renames (``bdmv/early_sound.py``).
+* Every packet of a menu announces its length: a large picture of a button made packets of
+  unbounded length, which libbluray drops (``bdmv/bounded_graphics.py``).
 
 The disc is read by the independent reader of ``bdstyler.diagnostics`` and by ffprobe. This does
 not prove that a player plays it: nothing here runs on one.
@@ -162,6 +164,25 @@ class TestTheClipsOfTheMenus:
             entries = ffprobe(path, "-show_entries", "stream=id,codec_type")["streams"]
             found = {s["id"]: s["codec_type"] for s in entries}
             assert found["0x1400"] == "data", found
+
+
+class TestLargePictures:
+    def test_every_packet_of_a_menu_announces_its_length(
+        self, tmp_path: Path, qapp: QApplication
+    ) -> None:
+        from bdstyler.bdmv.pes_check import unbounded_pes
+
+        project = disc_of(tmp_path, ("Film",))
+        button = project.menus[0].buttons()[0]
+        # small letters all over a large button: run-length coding does not shorten their edges
+        button.rect = Rect(160, 90, 1600, 900)
+        button.label = "Chapitre " * 200
+        button.font.size = 30
+        clips = menu_clips(write_disc(project, tmp_path / "disc"))
+        assert clips
+        for path in clips:
+            assert unbounded_pes(path) == [], path.name
+            assert path.stat().st_size > 300_000  # the three pictures are in the clip
 
 
 class TestTheSound:
