@@ -1903,6 +1903,27 @@ class TestCopyEstimates:
         )
         assert copied == BdmvkitWriter().size_bound(encoded)  # refused, it is encoded
 
+    def test_a_forced_copy_takes_the_room_that_its_video_takes(self, prepared: Prepared) -> None:
+        """Nothing holds a forced copy to the peak: a video heavier than that counts for what it
+        is, or the disc would be said to fit a BD-25 that it does not.
+        """
+        plan = dataclasses.replace(
+            self.plan(prepared, 60_000_000), video_quality=VideoQuality.STANDARD
+        )
+        film, bonus = plan.titles
+
+        def bound(**changes: Any) -> int:
+            titles = (dataclasses.replace(film, **changes), bonus)
+            found = BdmvkitWriter().size_bound(dataclasses.replace(plan, titles=titles))
+            assert found is not None
+            return found
+
+        at_the_peak = bound()  # not forced: the examination holds it to the peak
+        more = (60_000_000 - 40_000_000) * 7200 / 8 * bdmvkit_writer._MUX_OVERHEAD
+        assert bound(copy_unchecked=True) - at_the_peak == pytest.approx(more, abs=2)
+        assert bound(copy_unchecked=True, copy_bps=20_000_000) == at_the_peak
+        assert bound(copy_unchecked=True, copy_bps=None) == at_the_peak
+
 
 class TestMenuMusic:
     """A menu with music: the sound file goes to bdmvkit, which makes the clip of the menu as
