@@ -52,7 +52,13 @@ from bdstyler.bdmv.compliance import (
     skipped_by_forcing,
     subtitle_format,
 )
-from bdstyler.bdmv.copy_rules import describe_copy, describe_disc, rule_on_some_disc
+from bdstyler.bdmv.copy_rules import (
+    CopyRule,
+    describe_copy,
+    describe_disc,
+    off_standard_rule,
+    rule_on_some_disc,
+)
 from bdstyler.bdmv.disc_format import format_note
 from bdstyler.bdmv.field_coding import (
     disc_note,
@@ -334,6 +340,11 @@ class TitlePlan:
     #: Average rate of the copied video according to the analysis (bit/s; ``None``: unknown, or
     #: not copied): what it takes of the disc.
     copy_bps: int | None = None
+    #: EXPERIMENTAL: the rate that the clip and the PlayList of the title declare where it is not
+    #: the disc's: that of a forced copy beyond the standard, a 1080p video at 50 or 59.94
+    #: (:data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`). ``None``: the disc's, as for every
+    #: other title; see :meth:`DiscPlan.rate_of`.
+    video_rate: FrameRate | None = None
     #: The video is deinterlaced (``bwdif``) before it is fitted to the disc frame, whatever it
     #: is made of (see :func:`deinterlace_for`). Never together with ``field_coding``. A copied
     #: video goes through no filter: with ``copy_video`` this, ``field_coding`` and
@@ -349,7 +360,7 @@ class TitlePlan:
     #: EXPERIMENTAL: the fields of ``field_coding`` are not those of the source but are built
     #: from its pictures, a progressive video at twice the rate of the disc (see
     #: :func:`~bdstyler.bdmv.field_coding.fields_built`). Only with ``field_coding``, and never
-    #: with ``copy_video`` (a copy takes the rate of the disc, not twice it).
+    #: with ``copy_video`` (a copy keeps the pictures that its source has).
     fields_built: bool = False
     #: One picture in ``frame_pick`` of the video is kept, before the picture is brought to the
     #: rate of the disc (2: a progressive video at twice that rate, see
@@ -462,6 +473,12 @@ class DiscPlan:
     def frame_size(self) -> tuple[int, int]:
         """Width and height of the pictures of the disc."""
         return self.video_format.size
+
+    def rate_of(self, title: TitlePlan) -> FrameRate:
+        """The rate of the pictures of ``title`` on the disc: the disc's, or its own
+        (``TitlePlan.video_rate``, a copy beyond the standard).
+        """
+        return title.video_rate or self.frame_rate
 
     def menu_title_number(self, menu_number: int) -> int:
         """*BD title* number of menu ``menu_number``: the movies first, then the menus."""
@@ -605,6 +622,7 @@ def compile_project(project: Project, *, slots: bool = False) -> DiscPlan:
                 copy_video=copy,
                 copy_unchecked=copy and title.copy_unchecked,
                 copy_bps=_copy_bps(title) if copy else None,
+                video_rate=_own_rate(title, copy, video_format),
                 deinterlace=deinterlaced,
                 field_coding=fields,
                 fields_built=built,
@@ -1008,7 +1026,10 @@ def _video_copy(
     video = title.media.video if title.media is not None else None
     assert video is not None  # an analysis that finds nothing against the copy has the video
     if title.copy_unchecked:
-        return True, [_forced_copy_issue(title, video, video_format)]
+        issues = [_forced_copy_issue(title, video, video_format)]
+        if (beyond := off_standard_rule(video, video_format)) is not None:
+            issues.append(_off_standard_issue(title, beyond))
+        return True, issues
     if video.scan_type is ScanType.INTERLACED:
         message = tr(
             "« {title} » : vidéo copiée sans ré-encodage ({format}) — expérimental, à vérifier sur "
@@ -1074,15 +1095,25 @@ def forced_copy_impossible(name: str, reasons: Sequence[str]) -> str:
 def _forced_copy_issue(title: Title, video: VideoStreamInfo, video_format: VideoFormat) -> Issue:
     """What the user must know of a copy that they forced: which checks it skips (those that the
     analysis would have made are named), and that the copy goes through or stops the compilation,
-    never to an encoding the user did not want (:meth:`BdmvkitWriter._build_disc`).
+    never to an encoding the user did not want (:meth:`BdmvkitWriter._build_disc`). A copy beyond
+    the standard keeps the check of its level, which the message does not say is skipped.
     """
-    message = tr(
-        "« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — expérimental, à "
-        "vos risques : les contrôles du niveau, des images de référence, du HRD, des tranches et "
-        "des images clés sont ignorés, une platine peut la refuser. Ses chapitres iront sur les "
-        "images clés les plus proches ; deux chapitres sur la même image clé arrêteront la "
-        "compilation."
-    )
+    if off_standard_rule(video, video_format) is None:
+        message = tr(
+            "« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — expérimental, à "
+            "vos risques : les contrôles du niveau, des images de référence, du HRD, des tranches "
+            "et des images clés sont ignorés, une platine peut la refuser. Ses chapitres iront sur "
+            "les images clés les plus proches ; deux chapitres sur la même image clé arrêteront la "
+            "compilation."
+        )
+    else:
+        message = tr(
+            "« {title} » : copie forcée de la vidéo, sans ré-encodage ({format}) — expérimental, à "
+            "vos risques : les contrôles des images de référence, du HRD, des tranches et des "
+            "images clés sont ignorés, une platine peut la refuser. Ses chapitres iront sur les "
+            "images clés les plus proches ; deux chapitres sur la même image clé arrêteront la "
+            "compilation."
+        )
     text = message.format(title=title.name, format=describe_copy(video, video_format))
     # what the analysis cannot see (it reads no picture): the compilation does it, or refuses
     text += " " + tr(
@@ -1098,6 +1129,31 @@ def _forced_copy_issue(title: Title, video: VideoStreamInfo, video_format: Video
             reasons=join_list(ignored)
         )
     return Issue(Severity.WARNING, "title.video_copied", text, title_id=title.id)
+
+
+def _off_standard_issue(title: Title, rule: CopyRule) -> Issue:
+    """That a forced copy takes the disc beyond the standard (``rule``, one of
+    :data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`): said on its own, for it is not a check
+    that is skipped but a format that no disc has.
+    """
+    text = tr(
+        "« {title} » : hors de la norme Blu-ray, qui n'a pas de 1080p à {rate} i/s. Les fichiers "
+        "de ce titre le déclarent quand même ; les menus et les autres titres gardent le format "
+        "et la cadence du disque. Des platines peuvent refuser de le lire : expérimental, jamais "
+        "essayé sur une platine."
+    ).format(title=title.name, rate=rule.rate.label)
+    return Issue(Severity.WARNING, "title.video_off_standard", text, title_id=title.id)
+
+
+def _own_rate(title: Title, copied: bool, video_format: VideoFormat) -> FrameRate | None:
+    """The rate that the files of ``title`` declare where it is not the disc's: that of a forced
+    copy beyond the standard (``TitlePlan.video_rate``); ``None``: the disc's.
+    """
+    video = title.media.video if title.media is not None else None
+    if not (copied and title.copy_unchecked) or video is None:
+        return None
+    rule = off_standard_rule(video, video_format)
+    return rule.rate if rule is not None else None
 
 
 def _copy_bps(title: Title) -> int | None:

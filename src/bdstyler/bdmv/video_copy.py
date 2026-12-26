@@ -28,6 +28,11 @@ x264's Blu-ray settings as bdmvkit and BDStyler write them and from knowledge of
 (docs/BLURAY_MENUS.md §8), not from the specification: a copy stays **experimental** until a
 player has played it, and only 1080p at 23.976 has (docs/QUALIFICATION.md, G1 to G3).
 
+A forced copy beyond the standard, 1080p at 50 or 59.94 pictures a second
+(:data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`), keeps what the files of the title say of
+it, which no disc does: Main or High at level 4.2 at most, 4:2:0 in 8 bits, progressive coding and
+pictures at that rate, on average, over the whole clip.
+
 The chapters cannot become key pictures where the project places them, as an encoding makes
 them: :func:`align_chapters` moves each one onto the nearest key picture that a decoder can start
 from — an IDR picture, or the I picture that opens a GOP without being one (an open GOP, which
@@ -54,7 +59,7 @@ from bdstyler.bdmv.copy_rules import (
     CopyRule,
     admitted_formats,
     describe_sizes,
-    rule_for,
+    off_standard_rules,
     rules_for,
 )
 from bdstyler.bdmv.h264 import (
@@ -69,6 +74,7 @@ from bdstyler.bdmv.h264 import (
     parse_slice_start,
     parse_sps,
 )
+from bdstyler.bdmv.rate_conversion import steady
 from bdstyler.i18n import tr, trn
 from bdstyler.models import FrameRate, ScanType, VideoFormat
 from bdstyler.tasks import TaskContext
@@ -283,6 +289,7 @@ def copy_problems(
     video_format: VideoFormat = VideoFormat.HD_1080,
     unchecked: bool = False,
     idr_start: bool = False,
+    off_standard: bool = False,
 ) -> list[str]:
     """Why the video of ``scan`` cannot go as it is onto a disc of ``video_format`` at
     ``frame_rate``, in words; empty if it can. The size, the pixels, the coding and the limits of
@@ -298,7 +305,10 @@ def copy_problems(
     disc declares its own rate, and a player follows the timestamps of the transport stream.
     ``idr_start``: a clip that does not start on an IDR picture is no reason to report here: the
     caller makes its first picture one (:mod:`bdstyler.bdmv.idr_start`, a forced copy) or says
-    why it cannot, in words of its own.
+    why it cannot, in words of its own. ``off_standard``: the title is declared beyond the
+    standard: ``frame_rate`` is its own rate, 50 or 59.94, the rows are those of
+    :data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`, and even a forced copy is held to what
+    the files of the title say of it (:func:`_beyond_problems`).
     """
     sps = scan.sps
     if not scan.pictures:
@@ -308,40 +318,27 @@ def copy_problems(
             return [tr("aucun jeu de paramètres de séquence (SPS)")]
         error = scan.sps_error
         return [tr("jeu de paramètres de séquence illisible : {error}").format(error=error)]
-    rows = rules_for(video_format, frame_rate)
+    rows = (off_standard_rules if off_standard else rules_for)(video_format, frame_rate)
     if not rows:
         return [
             tr("aucun format copiable à {rate} i/s sur ce disque (admis : {formats})").format(
                 rate=frame_rate.label, formats=admitted_formats(video_format)
             )
         ]
-    rule = rule_for(video_format, frame_rate, (sps.width, sps.height))
+    rule = next((each for each in rows if each.size == (sps.width, sps.height)), None)
+    row = rule or rows[0]  # a size that has no row is judged by the first for the rest
     if unchecked:
         # the marks of the chapters are on key pictures, the first at the start of the clip: a clip
         # that starts on another picture would have more marks, or fewer, than the plan has chapters
         declared_problems = [] if rule is not None else [_size_problem(sps, rows)]
+        if off_standard:  # what the files of the title say of it is checked
+            declared_problems += _beyond_problems(scan, sps, row, frame_rate)
         if not scan.starts_with_idr and not idr_start:
             declared_problems.append(tr("ne commence pas par une image IDR"))
         return declared_problems
-    row = rule or rows[0]  # a size that has no row is judged by the first for the rest
     rate = sps.frame_rate
     declared = Fraction(frame_rate.numerator, frame_rate.denominator)
-    problems: list[str] = []
-    if sps.profile_idc not in _PROFILES:
-        problems.append(tr("profil {profile} non admis").format(profile=sps.profile))
-    if sps.level_idc > row.max_level_idc:
-        problems.append(
-            tr("niveau {level} ({maximum} au plus)").format(
-                level=sps.level, maximum=_level(row.max_level_idc)
-            )
-        )
-    if (sps.chroma_format_idc, sps.bit_depth_luma, sps.bit_depth_chroma) != (1, 8, 8):
-        problems.append(
-            tr("échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)").format(
-                chroma=_CHROMA_NAMES.get(sps.chroma_format_idc, str(sps.chroma_format_idc)),
-                bits=max(sps.bit_depth_luma, sps.bit_depth_chroma),
-            )
-        )
+    problems = _stream_problems(sps, row)
     if rule is None:
         problems.append(_size_problem(sps, rows))
     else:
@@ -530,6 +527,59 @@ def _announced_rate(rate: Fraction) -> str:
         return FrameRate(rate.numerator, rate.denominator).label
     except ValueError:
         return f"{float(rate):.3f}"
+
+
+def _stream_problems(sps: Sps, rule: CopyRule) -> list[str]:
+    """The profile, the level and the sampling that the SPS announces, against the row."""
+    problems: list[str] = []
+    if sps.profile_idc not in _PROFILES:
+        problems.append(tr("profil {profile} non admis").format(profile=sps.profile))
+    if sps.level_idc > rule.max_level_idc:
+        problems.append(
+            tr("niveau {level} ({maximum} au plus)").format(
+                level=sps.level, maximum=_level(rule.max_level_idc)
+            )
+        )
+    if (sps.chroma_format_idc, sps.bit_depth_luma, sps.bit_depth_chroma) != (1, 8, 8):
+        problems.append(
+            tr("échantillonnage {chroma} en {bits} bits (4:2:0 en 8 bits attendu)").format(
+                chroma=_CHROMA_NAMES.get(sps.chroma_format_idc, str(sps.chroma_format_idc)),
+                bits=max(sps.bit_depth_luma, sps.bit_depth_chroma),
+            )
+        )
+    return problems
+
+
+def _beyond_problems(scan: VideoScan, sps: Sps, rule: CopyRule, frame_rate: FrameRate) -> list[str]:
+    """What stops a forced copy beyond the standard (``rule``, one of
+    :data:`~bdstyler.bdmv.copy_rules.OFF_STANDARD_RULES`): its clip is declared at a format that no
+    disc has, so what that says is checked in the stream itself, the profile, the level, the
+    sampling, progressive coding and the pictures at the rate declared. A forced copy of a format
+    of the standard goes without all of this; this one keeps it.
+    """
+    problems = _stream_problems(sps, rule) + _coding_problems(sps, rule)
+    if (uneven := _uneven_rate(scan, frame_rate)) is not None:
+        problems.append(uneven)
+    return problems
+
+
+def _uneven_rate(scan: VideoScan, frame_rate: FrameRate) -> str | None:
+    """Why the pictures of the clip are not ``frame_rate`` a second on average, from their first
+    to their last time: a variable-rate video (a phone's, a screen recording) or one with stretches
+    left out, which the declaration of the clip would not be true of. ``None``: they are, or the
+    clip does not say when its pictures are shown.
+    """
+    if scan.pictures < 2 or scan.first_pts is None or scan.last_pts is None:
+        return None
+    span = scan.last_pts - scan.first_pts
+    if span <= 0:
+        return None
+    average = (scan.pictures - 1) * _TICKS / span
+    if steady(average, frame_rate.value):
+        return None
+    return tr("cadence variable : {average} i/s en moyenne dans la copie, {rate} annoncées").format(
+        average=f"{average:.2f}", rate=frame_rate.label
+    )
 
 
 def _pixel_problems(sps: Sps, rule: CopyRule) -> list[str]:
