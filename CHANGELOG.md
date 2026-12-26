@@ -10,6 +10,35 @@ page: `https://github.com/pprriieeuurr/BDStyler/releases/tag/v<version>`. Versio
 they are opened). No compatibility with set-top players is promised (see the warning of the
 [README](README.md)).
 
+## 1.6.9 — 2026-12-26
+
+Fixes of 2.4.1. The project file and the `.bdtemplate` file do not change.
+
+### Fixed
+
+What a field writes when its entry ends (Enter, or the field left): the values typed in the panel of
+a title, the instant of a video thumbnail, the file of an image and the background of a menu.
+
+* **The application could close on Redo, without a word**, when a value typed without Enter was
+  written while the step was redone. It did, for instance, with the picture or video file of a
+  menu's background (a redo that changed that menu), the instant of a thumbnail or the file of an
+  image (a redo that removed a menu), and, in the panel of a title, a chapter's name or time, the
+  language of a track or the offset of a subtitle (a redo that removed one of several elements
+  selected in the menu; this last case in the modern interface only). What no recovery copy held yet
+  was lost.
+* **On Undo, such a write left the typed value in a project marked as saved**, where no Undo took it
+  back. A value written while a step is undone or redone now comes after it, as a step of its own,
+  and is dropped if the step removed what it was typed for.
+* **An undone value could come back.** The instant of a thumbnail, typed and entered, then undone
+  with the field still selected, was written again when the field was left, and the redo was lost.
+  The file of an image or the background of a menu, chosen with “…”, could come back too if its
+  field was selected again before the Undo. The field of an image also went on showing the undone
+  file.
+* **A value typed but not entered could go to another element or menu**, or end in an unexpected
+  error, in those three fields, when the selection changed while the field was still selected (an
+  element duplicated or added from the toolbar, another menu opened). It now goes to the element or
+  menu it was typed for, and is dropped if that one is gone.
+
 ## 1.6.8 — 2026-12-24
 
 One fix of 2.3.0. The project file and the `.bdtemplate` file do not change.
@@ -1450,7 +1479,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-168)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-169)).
 
 ## 1.2.1 — 2026-12-11
 
@@ -1769,7 +1798,7 @@ On Android:
 
 **Left**: in the menu editor of the phone, what such a border has beyond the box of its element is not
 shown; the compiled disc has it
-([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-168)).
+([Compatibility and limits](docs/advanced-guide/10-compatibility-and-limits.md#known-problems-of-169)).
 
 ## 1.1.3 — 2026-12-11
 
