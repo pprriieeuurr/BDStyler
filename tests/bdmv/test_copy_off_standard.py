@@ -347,12 +347,18 @@ class TestThePlan:
         (issue,) = stopped.value.issues
         assert issue.code == "title.copy_forced_refused" and reason in issue.message
 
-    def test_a_720_disc_does_not_take_it(self, sample_project: Project) -> None:
+    @pytest.mark.parametrize(("level", "advised"), [("4.2", True), ("5.0", False)])
+    def test_a_720_disc_does_not_take_it_and_says_which_disc_does(
+        self, sample_project: Project, level: str, advised: bool
+    ) -> None:
         apply_video_format(sample_project, HD_720)
         sample_project.disc.frame_rate = FPS_50
-        forced_film(sample_project)
-        with pytest.raises(PlanError):
+        forced_film(sample_project, level=level)
+        with pytest.raises(PlanError) as stopped:
             compile_project(sample_project)
+        (issue,) = stopped.value.issues
+        hint = "il faut un disque 1080p, à régler dans la fenêtre de compilation"
+        assert (hint in issue.message) is advised
 
 
 class TestTheDeclarationsOfBdmvkit:

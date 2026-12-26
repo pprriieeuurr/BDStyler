@@ -958,7 +958,8 @@ def copy_refusals(
 
     A video that is the format of another disc than the project's (a 1280×720 video at 50
     pictures a second wants a 720p disc at 50, which is not the 1080 disc that a new project
-    has) is told which disc takes it, last: it is what the user has to change.
+    has) is told which disc takes it, last: it is what the user has to change. So is a forced
+    video beyond the standard on a 720 disc, which a 1080 disc takes.
     """
     media = title.media
     video = media.video if media is not None else None
@@ -979,22 +980,27 @@ def copy_refusals(
     ):  # asked for, and only an encoding makes the fields of a video that has none
         reasons.append(tr("1080i natif demandé"))
     if reasons and video is not None:
-        reasons.extend(_other_disc(video, disc_rate, video_format))
+        reasons.extend(_other_disc(video, disc_rate, video_format, forced))
     return reasons
 
 
 def _other_disc(
-    video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat
+    video: VideoStreamInfo, disc_rate: FrameRate | None, video_format: VideoFormat, forced: bool
 ) -> list[str]:
     """What to say to a user whose video is the format of a disc that is not the project's: which
-    disc takes it, as its settings say it (nothing: no disc takes it, or this one does).
+    disc takes it, as its settings say it (nothing: no disc takes it, or this one does). A video
+    beyond the standard whose copy is ``forced`` is told of the 1080 disc that takes it, whatever
+    its rate, when the analysis finds nothing else against it.
     """
+    text = tr("il faut un disque {disc}, à régler dans la fenêtre de compilation")
     rule = rule_on_some_disc(video)
     if rule is None:
+        other = VideoFormat.HD_1080
+        if forced and video_format is not other and not check_copy(video, None, other, True):
+            return [text.format(disc="1080p")]
         return []
     if rule.video_format is video_format and (disc_rate is None or rule.rate == disc_rate):
         return []
-    text = tr("il faut un disque {disc}, à régler dans la fenêtre de compilation")
     return [text.format(disc=describe_disc(rule))]
 
 

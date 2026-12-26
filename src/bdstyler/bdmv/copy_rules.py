@@ -42,8 +42,10 @@ The rest of what the copy asks of a stream does not depend on the format and sta
 **Beyond the standard** (:data:`OFF_STANDARD_RULES`): 1080p at 50 and 59.94 pictures a second,
 level 4.2 at most, which cameras and phones record and the standard has no place for (it has 720p
 at those rates, and 1080i at 25 and 29.97). Only a copy that the user forces may take them: they
-are not rows of :data:`COPY_RULES`, so no check lists them among the formats of a disc and no disc
-is advised for them. Their clip and their PlayList declare 1080p and their own rate; the other
+are not rows of :data:`COPY_RULES`, so no check lists them among the formats of a disc (a forced
+copy of one onto a 720 disc is told that a 1080 disc takes it,
+:func:`~bdstyler.bdmv.plan.copy_refusals`). Their clip and their PlayList declare 1080p and their
+own rate; the other
 titles, the menus and the index of the disc keep the disc's (:mod:`bdstyler.bdmv.off_standard`).
 Nothing was tried on a player.
 """
