@@ -37,7 +37,8 @@ background —: no picture to carry along, and everything stays editable. The la
 * on the cards of many of them, a **frame of the video** that the card plays (a
   [video thumbnail](../user-guide/en/07-buttons.md#video-thumbnails), **experimental**). When the card's title
   gets its video, the frame is chosen in it: a tenth of the way through, or, for a chapter, a second after the
-  chapter starts. It then follows its chapter if you move it, unless you have chosen the frame yourself;
+  chapter starts. It then follows its chapter if you move it, or takes the frame of what the card plays once
+  you give it another chapter or video, unless you have chosen the frame yourself;
 * a ready-made **[pop-up menu](../user-guide/en/05-videos-and-titles.md#pop-up-menu)** for each of their
   titles (**experimental**), which the Pop-up key of the remote shows over the movie. It follows the videos put
   in the slots, as long as you change nothing in it but its colors.
@@ -61,8 +62,9 @@ list.
   or on the first title that is kept on a disc without menus), and the navigation of the menus that lost
   buttons is computed again. A page of videos, or of chapters, that has none of them left, and nothing but
   buttons to other menus, goes too, with the buttons that showed it, unless a menu or a video could no
-  longer be reached without it, or a menu would be left without any button. The pop-up menus that you have
-  not changed lose the buttons of the removed videos.
+  longer be reached without it, or a menu would be left without any button. A button that showed such a
+  page and also chooses a sound or subtitle track stays, and shows the main menu instead. The pop-up menus
+  that you have not changed lose the buttons of the removed videos.
 * The simulation plays a slot as a movie of a single chapter.
 
 ## Colors

@@ -134,7 +134,7 @@ Klicken Sie in der Werkzeugleiste auf **Kompilieren** (oder drücken Sie **Strg+
 * **Video**: Behalten Sie **Standardqualität (CRF 19)**.
 * **Prüfungen**: Lesen Sie diese Liste. Eine rot mit ✗ markierte Zeile blockiert die Disc und sagt,
   warum; ⚠ ist eine Warnung, die Sie lesen sollten, ✓ eine gute Nachricht.
-  [Die Disc erstellen](09-making-the-disc.md#die-prüfungen) erklärt jeden Fall. Mit einer Vorlage sagen
+  [Die Disc erstellen](09-making-the-disc.md#die-prüfungen) erklärt jeden Fall. Mit dieser Vorlage sagen
   zwei ⚠-Zeilen, dass die Pop-up-Menüs und die Bilder der Videos in den Schaltflächen experimentell sind:
   Das ist zu erwarten, und es gibt nichts zu beheben.
 

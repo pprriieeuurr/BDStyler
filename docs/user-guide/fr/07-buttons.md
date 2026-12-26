@@ -217,7 +217,8 @@ montre aucune vidéo est dessiné comme avant.
   image est prise (les vérifications le disent).
 * **Sur les cartes des modèles**, l'image est choisie quand leur titre reçoit sa vidéo (au dixième de
   la durée, ou une seconde après le début de leur chapitre), et suit leur chapitre si vous le déplacez,
-  sauf si vous avez choisi l'image vous-même.
+  ou prend l'image de ce que la carte lit quand vous lui donnez un autre chapitre ou une autre vidéo, sauf
+  si vous avez choisi l'image vous-même.
 * **Choisir sur l'image…**, sous l'instant, ouvre l'image du titre source. Parcourez-la comme pour les
   [chapitres](05-videos-and-titles.md#placer-les-chapitres-sur-limage) (curseur, touches, **‹** et **›**),
   ou tapez un instant, puis cliquez sur **Choisir cette image**. Le choix est une étape pour **Ctrl+Z**. Le

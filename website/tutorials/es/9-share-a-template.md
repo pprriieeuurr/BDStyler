@@ -23,7 +23,7 @@ Todos los años, la escuela de danza filma su gala. Los menús se dibujaron una 
 
 ![La plantilla recibe su nombre, su descripción y los nombres de sus huecos](share-a-template-save)
 
-La plantilla conserva los menús con sus imágenes y su música, los botones y lo que hacen, lo que sigue a cada vídeo y el aspecto de los subtítulos. No conserva los vídeos, ni sus capítulos, ni sus subtítulos, ni los demás ajustes del disco.
+La plantilla conserva los menús con sus imágenes y su música, los botones y lo que hacen, lo que sigue a cada vídeo y el aspecto de los subtítulos. No conserva los vídeos, ni sus capítulos, ni sus subtítulos, ni sus menús emergentes, ni los demás ajustes del disco.
 
 > [!TIP]
 > ¿Hay una imagen de los menús que cambia con cada disco, como el cartel de cada gala? A partir de la versión 2.1, marca su casilla en **Imágenes y música**, en la misma ventana: cada proyecto nuevo lee entonces el propio archivo, tal como esté cuando crees el disco. La plantilla guarda también una copia, por si falta el archivo.

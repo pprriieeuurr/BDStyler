@@ -23,7 +23,7 @@ Chaque année, l'école de danse filme son gala. Les menus ont été dessinés u
 
 ![Le modèle reçoit son nom, sa description et le nom de ses emplacements](share-a-template-save)
 
-Le modèle garde les menus avec leurs images et leur musique, les boutons et ce qu'ils font, ce qui suit chaque vidéo, et l'aspect des sous-titres. Il ne garde pas les vidéos, leurs chapitres, leurs sous-titres ni les autres réglages du disque.
+Le modèle garde les menus avec leurs images et leur musique, les boutons et ce qu'ils font, ce qui suit chaque vidéo, et l'aspect des sous-titres. Il ne garde pas les vidéos, leurs chapitres, leurs sous-titres, leurs menus pop-up ni les autres réglages du disque.
 
 > [!TIP]
 > Une image des menus change à chaque disque, comme l'affiche de chaque gala ? À partir de la version 2.1, cochez sa case sous **Images et musique**, dans la même fenêtre : chaque nouveau projet lit alors le fichier lui-même, tel qu'il est quand vous fabriquez le disque. Le modèle en garde aussi une copie, au cas où le fichier manquerait.

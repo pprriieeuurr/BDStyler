@@ -131,7 +131,7 @@ Haz clic en **Compilar** en la barra de herramientas (o pulsa **Ctrl+Mayús+B**)
 * **Vídeo**: deja **Calidad estándar (CRF 19)**.
 * **Comprobaciones**: lee esta lista. Una línea marcada con ✗, en rojo, bloquea el disco y dice por qué;
   ⚠ es una advertencia que conviene leer, ✓ una buena noticia.
-  [Crear el disco](09-making-the-disc.md#las-comprobaciones) explica cada caso. Con una plantilla, dos
+  [Crear el disco](09-making-the-disc.md#las-comprobaciones) explica cada caso. Con esta plantilla, dos
   líneas ⚠ dicen que los menús emergentes y las imágenes de los vídeos en los botones son experimentales:
   es lo esperado y no hay nada que corregir.
 

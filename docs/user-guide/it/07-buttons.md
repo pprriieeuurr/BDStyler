@@ -216,7 +216,8 @@ riquadro laterale. Un pulsante che non mostra nessun video viene disegnato come 
   l'ultima immagine (lo dicono le verifiche).
 * **Sulle schede dei modelli**, l'immagine viene scelta quando il loro titolo riceve il video (a un
   decimo della durata, o un secondo dopo l'inizio del loro capitolo), e segue il loro capitolo se lo
-  sposti, a meno che tu non abbia scelto l'immagine.
+  sposti, oppure prende l'immagine di ciò che la scheda riproduce quando le dai un altro capitolo o un altro
+  video, a meno che tu non abbia scelto l'immagine.
 * **Scegli sull'immagine…**, sotto l'istante, apre l'immagine del titolo di origine. Muoviti al suo interno
   come per i [capitoli](05-videos-and-titles.md#collocare-i-capitoli-sullimmagine) (cursore, tasti, **‹** e
   **›**), oppure digita un istante, poi fai clic su **Scegli questa immagine**. La scelta vale un solo passo

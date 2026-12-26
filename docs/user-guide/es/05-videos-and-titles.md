@@ -30,7 +30,8 @@ convierten en títulos nuevos, al final de la lista.
 * **Quitar los huecos vacíos**, un botón del encabezado **Títulos y vídeos** que aparece mientras haya
   alguno vacío, quita cada título que todavía no tiene vídeo, y los botones que llevaban a él, así como
   una página de vídeos que se queda sin ninguno (salvo si sin ella ya no se pudiera llegar a algún menú o
-  vídeo). Lo que venía
+  vídeo); un botón que llevaba a una página así y que además elige una pista de audio o de subtítulos se
+  conserva y lleva al menú principal. Lo que venía
   después se vuelve a enlazar: en una serie de seis episodios de los que has llenado cuatro, el episodio 4
   vuelve entonces al menú en lugar de pasar a un episodio 5 vacío.
 * **Eliminar**, en el menú que abre un clic derecho sobre un título (o la tecla **Supr**), elimina ese

@@ -23,7 +23,7 @@ Jedes Jahr filmt die Tanzschule ihre Gala. Die Menüs wurden einmal gestaltet, s
 
 ![Die Vorlage bekommt ihren Namen, ihre Beschreibung und die Namen ihrer Platzhalter](share-a-template-save)
 
-Die Vorlage behält die Menüs mit ihren Bildern und ihrer Musik, die Schaltflächen und was sie tun, was nach jedem Video kommt und das Aussehen der Untertitel. Nicht dazu gehören die Videos, ihre Kapitel, ihre Untertitel und die übrigen Einstellungen der Disc.
+Die Vorlage behält die Menüs mit ihren Bildern und ihrer Musik, die Schaltflächen und was sie tun, was nach jedem Video kommt und das Aussehen der Untertitel. Nicht dazu gehören die Videos, ihre Kapitel, ihre Untertitel, ihre Pop-up-Menüs und die übrigen Einstellungen der Disc.
 
 > [!TIP]
 > Ändert sich ein Bild der Menüs mit jeder Disc, etwa das Plakat jeder Gala? Ab Version 2.1 setzen Sie dafür im selben Fenster unter **Bilder und Musik** das Häkchen bei diesem Bild: Jedes neue Projekt liest dann die Datei selbst, so wie sie ist, wenn Sie die Disc erstellen. Die Vorlage behält trotzdem eine Kopie, falls die Datei einmal fehlt.

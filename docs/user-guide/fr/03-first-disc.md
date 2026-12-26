@@ -133,7 +133,7 @@ disque** s'ouvre :
 * **Vidéo** : gardez **Qualité standard (CRF 19)**.
 * **Vérifications** : lisez cette liste. Une ligne marquée ✗, en rouge, bloque le disque et dit pourquoi ;
   ⚠ est un avertissement à lire, ✓ une bonne nouvelle. [Fabriquer le disque](09-making-the-disc.md#les-vérifications)
-  explique chaque cas. Avec un modèle, deux lignes ⚠ disent que les menus pop-up et les images des vidéos
+  explique chaque cas. Avec ce modèle, deux lignes ⚠ disent que les menus pop-up et les images des vidéos
   dans les boutons sont expérimentaux : c'est attendu, il n'y a rien à corriger.
 
 Cliquez sur **Compiler**. La barre montre l'avancement, l'étape en cours, le temps écoulé et le temps

@@ -549,8 +549,8 @@ menu**, when the disc has one, **From the start** and **Close**:
   [color schemes](../user-guide/en/06-menus.md#colors-of-the-whole-project), and the bar stays dark.
 
 It is made from the title and the disc as they are at that moment, and **follows them as long as nothing in it
-is changed but its colors**: tracks checked, unchecked or moved, chapters added, another video, another name,
-a video added to the disc or removed from it make it again, with the colors that it has (in the language in
+is changed but its colors**: tracks checked, unchecked or moved, chapters added, another video file, or
+another video of the disc added, removed or renamed, make it again, with the colors that it has (in the language in
 which it was made, after a change of the disc format too). A menu changed otherwise stays as it is, and an
 update of the chapter menu does not touch it; **Make the pop-up menu again** starts from the title once more,
 and forgets what was changed by hand.

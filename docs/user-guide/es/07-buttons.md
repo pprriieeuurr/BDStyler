@@ -216,7 +216,8 @@ panel lateral. Un botón que no muestra ningún vídeo se dibuja como antes.
   última imagen (las comprobaciones lo dicen).
 * **En las tarjetas de las plantillas**, la imagen se elige cuando su título recibe su vídeo (a una
   décima parte de la duración, o un segundo después del inicio de su capítulo), y sigue a su capítulo si
-  lo mueves, salvo que hayas elegido la imagen tú mismo.
+  lo mueves, o toma la imagen de lo que reproduce la tarjeta cuando le das otro capítulo u otro vídeo, salvo
+  que hayas elegido la imagen tú mismo.
 * **Elegir en la imagen…**, bajo el momento, abre la imagen del título de origen. Muévete por ella como en
   los [capítulos](05-videos-and-titles.md#colocar-los-capítulos-en-la-imagen) (control deslizante, teclas,
   **‹** y **›**), o escribe un instante, y luego haz clic en **Elegir esta imagen**. La elección es un paso

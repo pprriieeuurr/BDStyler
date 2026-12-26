@@ -23,7 +23,7 @@ Ogni anno la scuola di danza filma il suo saggio. I menu sono stati disegnati un
 
 ![Il modello riceve il suo nome, la sua descrizione e i nomi dei suoi slot](share-a-template-save)
 
-Il modello conserva i menu con le loro immagini e la loro musica, i pulsanti e quello che fanno, ciò che segue ogni video, e l'aspetto dei sottotitoli. Non conserva i video, i loro capitoli, i loro sottotitoli, né le altre impostazioni del disco.
+Il modello conserva i menu con le loro immagini e la loro musica, i pulsanti e quello che fanno, ciò che segue ogni video, e l'aspetto dei sottotitoli. Non conserva i video, i loro capitoli, i loro sottotitoli, i loro menu a comparsa, né le altre impostazioni del disco.
 
 > [!TIP]
 > C'è un'immagine dei menu che cambia a ogni disco, come la locandina di ogni saggio? A partire dalla versione 2.1, puoi spuntare la sua casella in **Immagini e musica**, nella stessa finestra: così ogni nuovo progetto legge il file originale, com'è nel momento in cui crei il disco. Il modello ne conserva comunque una copia, nel caso in cui il file non si trovi più.

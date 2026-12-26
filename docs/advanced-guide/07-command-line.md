@@ -150,8 +150,9 @@ changed twice stops the command, and nothing is written.
 
 The chapter buttons whose video has no such chapter are removed with the empty slots, and the command says how
 many. A page of videos that has none left, and nothing but buttons to other menus, goes too, unless a menu or
-a video could no longer be reached without it. The command says too when what a `--text` or a `--picture`
-replaced was removed. If the project cannot be compiled yet (a menu left without a button, for instance), it
+a video could no longer be reached without it; a button to it that also chooses a sound or subtitle track
+stays, and shows the main menu. The command says too when what a `--text` or a `--picture` replaced, or the
+menu of a `--background` or a `--music`, was removed. If the project cannot be compiled yet (a menu left without a button, for instance), it
 is written all the same and the command says why.
 
 With `--json`, the result is an object with `project`, `template` (`key`, `name`), `name`, `titles` (`name`,

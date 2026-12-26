@@ -30,7 +30,8 @@ Benennen Sie Ihre Dateien in der gewünschten Reihenfolge, oder füllen Sie die 
 * **Leere Platzhalter entfernen**, eine Schaltfläche in der Kopfzeile **Titel & Videos**, die erscheint,
   solange manche leer sind, entfernt jeden Titel, der noch kein Video hat, und die Schaltflächen, die zu
   ihm führten, sowie eine Seite mit Videos, auf der keines mehr ist (außer ohne sie wäre ein Menü oder ein
-  Video nicht mehr erreichbar). Was danach
+  Video nicht mehr erreichbar); eine Schaltfläche, die zu einer solchen Seite führte und außerdem eine Ton-
+  oder Untertitelspur wählt, bleibt und führt zum Hauptmenü. Was danach
   kam, wird neu verbunden: In einer Serie mit sechs Folgen, von denen Sie vier
   gefüllt haben, kehrt Folge 4 dann zum Menü zurück, statt zu einer leeren Folge 5 weiterzuspringen.
 * **Löschen**, im Menü eines Rechtsklicks auf einen Titel (oder die Taste **Entf**), löscht diesen Titel.
@@ -232,7 +233,7 @@ ohne Pop-up-Menü tut die Taste nichts.
   anders ist, und [Schaltflächen](07-buttons.md#im-pop-up-menü-eines-titels), was seine Schaltflächen tun.
 * **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle. Das ist selten nötig: Solange
   Sie im Menü nur die Farben geändert haben, folgt es dem Titel von selbst (seinen Spuren, seinen Kapiteln,
-  seinem Video, seinem Namen und den Videos, die der Disc hinzugefügt oder von ihr entfernt werden). Ein
+  seinem Video und den anderen Videos der Disc, die hinzugefügt, entfernt oder umbenannt werden). Ein
   Menü, das Sie auf andere Weise geändert haben, bleibt, wie Sie es gelassen haben: Neu erstellen bringt es
   auf den neuesten Stand, und was Sie darin geändert haben, geht verloren (**Strg+Z** holt es zurück).
 * **Pop-up-Menü entfernen** nimmt es dem Titel weg, sobald Sie bestätigt haben.

@@ -210,7 +210,8 @@ drawn as before.
   checks say so).
 * **On the cards of the templates**, the frame is chosen when their title gets its video (a tenth of
   the way through, or a second after the start of their chapter), and follows their chapter if you move
-  it, unless you have chosen the frame yourself.
+  it, or takes the picture of what the card plays once you give it another chapter or video, unless you have
+  chosen the frame yourself.
 * **Choose on the picture…**, under the time, opens the picture of the source title. Move through it as in
   the [chapters](05-videos-and-titles.md#placing-chapters-on-the-picture) (slider, keys, **‹** and **›**),
   or type a time, then click **Choose this picture**. The choice is one step for **Ctrl+Z**. The button is

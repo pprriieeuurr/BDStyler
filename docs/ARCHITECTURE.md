@@ -56,7 +56,8 @@
   second after the start of its chapter (`thumbnail_moments`); the frame follows its chapter when the
   chapters change, unless it was chosen by hand (`moments_following`). "Remove the empty slots" takes out the titles still without a video and the buttons
   that lead to them, the pages of videos left without any and with nothing but buttons to other menus
-  (unless something could no longer be reached without one, or a menu would be left without a button),
+  (unless something could no longer be reached without one, or a menu would be left without a button;
+  a button that also chooses a sound or subtitle track stays and shows the main menu instead),
   sends what followed them on (next episode kept, menu), and computes the navigation again; one undo
   step for each of these. A slot is tolerated in a draft (warning, chapter buttons not
   checked yet) but blocks compilation.
@@ -1412,7 +1413,7 @@ without DTS (QUALIFICATION §5); nothing is proven for the others (SPIKE_BDMVKIT
 
 ## 7. Quality and tests
 
-* `pytest`: **28901 tests** without a display, **65 of them slow** (`--run-slow`) — models (and the
+* `pytest`: **30966 tests** without a display, **69 of them slow** (`--run-slow`) — models (and the
   bounds of what they hold; the outlines of every shape, upright and at each quarter turn: filling its
   box, clockwise, the stroke inside; turned by any other angle: the same points, turned), serialization
   (pinpointed errors, tuples, numbers out of all proportion

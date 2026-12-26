@@ -42,8 +42,8 @@ Spanish and Italian have not been reviewed by a native speaker.
   **From the start** and **Close**, on a dark, translucent bar at the bottom of the picture. It then opens in
   the editor like any menu: its texts, images, shapes and buttons, their three states, their pictures and
   shapes, the navigation, the colors. **As long as nothing in it is changed but its colors, it follows the
-  title by itself**: its tracks, its chapters, its video, its name, and the videos added to the disc or
-  removed from it. **Make the pop-up menu again** starts from the title once more, **Remove the pop-up menu**
+  title by itself**: its tracks, its chapters, its video, and the other videos of the disc: added, removed or
+  renamed. **Make the pop-up menu again** starts from the title once more, **Remove the pop-up menu**
   takes it away; each is one undo step. A pop-up menu stays with its title: it is not duplicated, reordered,
   renamed or made the main menu.
 * **What its buttons do**: a sound track or subtitles change at once in the movie that is playing, and the
@@ -78,7 +78,8 @@ Spanish and Italian have not been reviewed by a native speaker.
 
 * **The templates** now draw shapes and effects (shadows, gradients, outlines), many of their buttons are
   cards that show **a frame of the video** they play (chosen when the card gets its video; a chapter card's
-  follows its chapter when you move them, unless you have chosen another), and every video of
+  follows its chapter when you move them, or takes the picture of what the card plays once you give it
+  another, unless you have chosen another frame), and every video of
   theirs has its **ready-made pop-up menu**, which follows the videos put in the slots. All of this is
   **experimental**: the checks say so for the frames and for the pop-up menus when such a disc is compiled,
   and each can be taken off (**Remove the pop-up menu** on a title; **(none — text only)** under **Source
@@ -88,7 +89,8 @@ Spanish and Italian have not been reviewed by a native speaker.
   “TextElement”; the names that they list are quoted as the language of the interface does.
 * **Remove the empty slots** also removes a page of videos that has none left, and nothing but buttons to
   other menus, with the buttons that showed it, unless a menu or a video could no longer be reached without
-  it.
+  it. A button that showed it and also chooses a sound or subtitle track stays, and shows the main menu
+  instead.
 
 ### Known limits
 

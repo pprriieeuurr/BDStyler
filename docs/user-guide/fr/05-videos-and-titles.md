@@ -30,7 +30,8 @@ vidéos en trop deviennent de nouveaux titres, en fin de liste.
 * **Retirer les emplacements vides**, un bouton de l'en-tête **Titres & vidéos** qui s'affiche tant que
   certains sont vides, retire chaque titre encore sans vidéo, et les boutons qui y menaient, ainsi qu'une
   page de vidéos qui n'en a plus aucune (sauf si, sans elle, un menu ou une vidéo ne serait plus
-  accessible). Ce qui venait
+  accessible) ; un bouton qui menait à une telle page et qui choisit aussi une piste audio ou de
+  sous-titres reste, et mène au menu principal. Ce qui venait
   après est raccordé : dans une série de six épisodes dont vous avez rempli quatre, l'épisode 4 revient
   alors au menu au lieu d'enchaîner sur un épisode 5 vide.
 * **Supprimer**, dans le menu d'un clic droit sur un titre (ou la touche **Suppr**), supprime ce titre.
@@ -228,7 +229,7 @@ un titre qui n'en a pas, la touche ne fait rien.
   différent, et [Les boutons](07-buttons.md#dans-le-menu-pop-up-dun-titre) ce que font ses boutons.
 * **Refaire le menu pop-up** en met un nouveau, tout prêt, à sa place. Il sert rarement : tant que vous
   n'avez changé que les couleurs du menu, il suit le titre de lui-même (ses pistes, ses chapitres, sa
-  vidéo, son nom, et les vidéos ajoutées au disque ou retirées). Un menu que vous avez changé autrement
+  vidéo, et les autres vidéos du disque : ajoutées, retirées ou renommées). Un menu que vous avez changé autrement
   reste comme vous l'avez laissé : le refaire le met à jour, et ce que vous y avez changé est perdu
   (**Ctrl+Z** le fait revenir).
 * **Retirer le menu pop-up** l'enlève du titre, une fois que vous avez confirmé.

@@ -28,8 +28,9 @@ of the list.
 
 * **Remove the empty slots**, a button of the **Titles & videos** heading that shows while some are empty,
   takes out every title still without a video, and the buttons that led to them, as well as a page of videos
-  that has none left (unless a menu or a video could no longer be reached without it). What came after them is
-  joined up: in a series of six episodes where you filled four, episode 4 then goes back to the menu
+  that has none left (unless a menu or a video could no longer be reached without it); a button that showed
+  such a page and also chooses a sound or subtitle track stays, and shows the main menu. What came after them
+  is joined up: in a series of six episodes where you filled four, episode 4 then goes back to the menu
   instead of going on to an empty episode 5.
 * **Delete**, in the menu of a right-click on a title (or the **Del** key), removes that title. Buttons that
   led to it are left without a destination: their action reads **Play a title (not found)** in the
@@ -213,7 +214,7 @@ saves a trip back to the main menu. Each title has its own; during a title witho
   different in it, and [Buttons](07-buttons.md#in-the-pop-up-menu-of-a-title) what its buttons do.
 * **Make the pop-up menu again** puts a new ready-made one in its place. You seldom need it: as long as you
   have changed nothing in the menu but its colors, it follows the title by itself (its tracks, its
-  chapters, its video, its name, and the videos added to the disc or removed from it). A menu that you
+  chapters, its video, and the other videos of the disc: added, removed or renamed). A menu that you
   changed otherwise stays as you left it: making it again brings it up to date, and what you changed in it
   is lost (**Ctrl+Z** brings it back).
 * **Remove the pop-up menu** takes it away from the title, once you have confirmed.

@@ -234,7 +234,8 @@ gezeichnet.
   das letzte Bild genommen (die Prüfungen sagen es).
 * **Auf den Karten der Vorlagen** wird das Bild gewählt, wenn ihr Titel sein Video bekommt (bei einem
   Zehntel der Dauer oder eine Sekunde nach dem Beginn ihres Kapitels), und es folgt ihrem Kapitel, wenn
-  Sie es verschieben, außer Sie haben das Bild selbst gewählt.
+  Sie es verschieben, oder es zeigt, wenn Sie der Karte ein anderes Kapitel oder Video geben, das Bild
+  davon, außer Sie haben das Bild selbst gewählt.
 * **Auf dem Bild wählen…** unter dem Zeitpunkt öffnet das Bild des Quelltitels. Bewegen Sie sich darin wie
   bei den [Kapiteln](05-videos-and-titles.md#kapitel-im-bild-setzen) (Schieberegler, Tasten, **‹** und
   **›**), oder geben Sie einen Zeitpunkt ein, und klicken Sie dann auf **Dieses Bild wählen**. Die Wahl

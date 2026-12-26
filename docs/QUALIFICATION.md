@@ -1370,7 +1370,7 @@ that line and that button.
   closes the bar all the same. *A chapter button that is gone, or does nothing, the second time*: the relay did not put it back.
   **W11** wrong with W5 to W8 right: the registers and the copies of the PlayList (`bdmv/stream_memory.py`). **W12** wrong with W5 to W8
   right: the place of a track in a copy (`_place`). **W13**: a long black screen before the movie is the player reading the
-  clip of the menu (90 KB); a bar that only comes after some seconds, a player that reads it late. **W14** is not a failure
+  clip of the menu (about 120 KB); a bar that only comes after some seconds, a player that reads it late. **W14** is not a failure
   either way. **W15, W16**: a bar that stays on the main menu or shows on the bonus is one that the player keeps from the
   PlayList before. **W19, W20**: a link to the first mark and a jump to another movie, by the ways that W9 and W10 try: a failure
   there that W9 and W10 do not have is in what `core/standard_popup.py` asks of these two buttons.

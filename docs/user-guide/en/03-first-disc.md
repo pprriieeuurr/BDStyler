@@ -123,7 +123,7 @@ Click **Compile** in the toolbar (or press **Ctrl+Shift+B**). The **Compile disc
 * **Disc**: **BD-25** for a disc of 25 GB, the usual one; **BD-50** for 50 GB.
 * **Video**: keep **Standard quality (CRF 19)**.
 * **Checks**: read this list. A line marked ✗, in red, blocks the disc and says why; ⚠ is a warning to
-  read, ✓ is good news. [Making the disc](09-making-the-disc.md#the-checks) explains each kind. With a
+  read, ✓ is good news. [Making the disc](09-making-the-disc.md#the-checks) explains each kind. With this
   template, two ⚠ lines say that the pop-up menus and the pictures of the videos in the buttons are
   experimental: this is expected, and there is nothing to fix.
 

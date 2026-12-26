@@ -130,7 +130,7 @@ Fai clic su **Compila** nella barra degli strumenti (o premi **Ctrl+Maiusc+B**).
 * **Video**: lascia **Qualità standard (CRF 19)**.
 * **Verifiche**: leggi questo elenco. Una riga segnata con ✗, in rosso, blocca il disco e dice perché; ⚠
   è un avviso da leggere, ✓ una buona notizia. [Creare il disco](09-making-the-disc.md#le-verifiche)
-  spiega ogni caso. Con un modello, due righe ⚠ dicono che i menu a comparsa e le immagini dei video nei
+  spiega ogni caso. Con questo modello, due righe ⚠ dicono che i menu a comparsa e le immagini dei video nei
   pulsanti sono sperimentali: è previsto, e non c'è niente da correggere.
 
 Fai clic su **Compila**. La barra mostra l'avanzamento, il passaggio in corso, il tempo trascorso e il

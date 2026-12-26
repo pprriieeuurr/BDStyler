@@ -23,7 +23,7 @@ Every year, the dance school films its gala. The menus were drawn once; from now
 
 ![The template is given its name, its description and the names of its slots](share-a-template-save)
 
-The template keeps the menus with their pictures and their music, the buttons and what they do, what follows each video, and the look of the subtitles. It does not keep the videos, their chapters, their subtitles or the other settings of the disc.
+The template keeps the menus with their pictures and their music, the buttons and what they do, what follows each video, and the look of the subtitles. It does not keep the videos, their chapters, their subtitles, their pop-up menus or the other settings of the disc.
 
 > [!TIP]
 > Does a picture of the menus change with every disc, like the poster of each gala? From version 2.1 on, tick its box under **Pictures and music**, in the same window: each new project then reads the file itself, as it is when you make the disc. The template keeps a copy as well, in case the file is missing.

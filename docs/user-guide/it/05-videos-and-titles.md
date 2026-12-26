@@ -29,7 +29,8 @@ titoli, in fondo all'elenco.
 * **Rimuovi gli slot vuoti**, un pulsante dell'intestazione **Titoli & video** che compare finché ce ne
   sono di vuoti, rimuove ogni titolo che non ha ancora un video, e i pulsanti che portavano a esso, come pure
   una pagina di video a cui non ne resta nessuno (a meno che senza di essa un menu o un video non sarebbe
-  più raggiungibile). Ciò che
+  più raggiungibile); un pulsante che portava a una pagina del genere e che sceglie anche una traccia audio o
+  di sottotitoli resta, e porta al menu principale. Ciò che
   veniva dopo viene ricollegato: in una serie di sei episodi di cui ne hai riempiti quattro, l'episodio 4
   torna allora al menu invece di passare a un episodio 5 vuoto.
 * **Elimina**, nel menu che si apre con un clic destro su un titolo (o il tasto **Canc**), elimina quel
@@ -227,8 +228,8 @@ l'ha, il tasto non fa niente.
   cosa ha di diverso, e [I pulsanti](07-buttons.md#nel-menu-a-comparsa-di-un-titolo) che cosa fanno i suoi
   pulsanti.
 * **Rifai il menu a comparsa** ne mette uno nuovo, già pronto, al suo posto. Serve di rado: finché nel menu
-  hai cambiato solo i colori, segue il titolo da sé (le sue tracce, i suoi capitoli, il suo video, il suo
-  nome, e i video aggiunti al disco o rimossi). Un menu che hai modificato in altro modo resta come l'hai
+  hai cambiato solo i colori, segue il titolo da sé (le sue tracce, i suoi capitoli, il suo video, e gli
+  altri video del disco, aggiunti, rimossi o rinominati). Un menu che hai modificato in altro modo resta come l'hai
   lasciato: rifarlo lo aggiorna, e ciò che vi avevi modificato si perde (**Ctrl+Z** lo fa tornare).
 * **Rimuovi il menu a comparsa** lo toglie al titolo, una volta che hai confermato.
 
