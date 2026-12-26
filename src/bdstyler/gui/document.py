@@ -64,21 +64,34 @@ def _still_wanted(
 
 
 class _UndoStack(QUndoStack):
-    """A stack that takes nothing in while it undoes or redoes a step.
+    """A stack that takes nothing in while it undoes or redoes a step, nor while it takes in a
+    command that changes a pop-up menu.
 
-    A field that loses the focus because of what an undo or a redo changes (the row or the element
-    it was for goes away, the inspector turns to another page) writes what was typed in it then.
-    Taken in at once, that write would delete the steps from the one under way on, that one
-    included (the application ended without a word on Redo), or would be applied after the index
-    had moved, as a change that no Undo takes back. What is pushed meanwhile is taken in once the
-    step is done, but for the writes in what the step removed: they would raise, which leaves a
-    group open and the stack unusable.
+    A field that loses the focus because of what a step changes (the row or the element it was
+    for goes away, the inspector turns to another page) writes what was typed in it then. Taken in
+    at once during an undo or a redo, that write would delete the steps from the one under way on,
+    that one included (the application ended without a word on Redo), or would be applied after the
+    index had moved, as a change that no Undo takes back. Half way through a change of a pop-up
+    menu, it could find a menu that looks like the standard one and make it again, after which Undo
+    no longer gave it back as it was. What is pushed meanwhile is taken in once the step is done,
+    but for the writes in what the step removed: they would raise, which leaves a group open and
+    the stack unusable.
     """
 
     def __init__(self, parent: QObject) -> None:
         super().__init__(parent)
         self._stepping = False
+        self._pushing = 0  # commands being taken in, one inside another
+        #: Set by the document: the command being taken in changes a pop-up menu.
+        self.popup_changing = False
         self._late: list[QUndoCommand | str | None] = []  # see _still_wanted
+
+    @property
+    def busy(self) -> bool:
+        """Whether a step is under way, being undone, redone or taken in: what the step before it
+        found may no longer hold.
+        """
+        return self._stepping or self._pushing > 0
 
     def undo(self) -> None:
         self._step(super().undo)
@@ -87,22 +100,34 @@ class _UndoStack(QUndoStack):
         self._step(super().redo)
 
     def push(self, cmd: QUndoCommand) -> None:
-        if self._stepping:
+        if self._holding():
             self._late.append(cmd)
-        else:
+            return
+        if not self._pushing:
+            self.popup_changing = False
+        self._pushing += 1
+        try:
             super().push(cmd)
+        finally:
+            self._pushing -= 1
+            if not self._pushing:
+                self._take_late()
 
     def beginMacro(self, text: str) -> None:
-        if self._stepping:
+        if self._holding():
             self._late.append(text)
         else:
             super().beginMacro(text)
 
     def endMacro(self) -> None:
-        if self._stepping:
+        if self._holding():
             self._late.append(None)
         else:
             super().endMacro()
+
+    def _holding(self) -> bool:
+        """Whether what is pushed now waits for the step under way."""
+        return self._stepping or (self._pushing > 0 and self.popup_changing)
 
     def _step(self, step: Callable[[], None]) -> None:
         self._stepping = True
@@ -110,14 +135,19 @@ class _UndoStack(QUndoStack):
             step()
         finally:
             self._stepping = False
-            late, self._late = self._late, []
-            for entry in _still_wanted(late):
-                if entry is None:
-                    super().endMacro()
-                elif isinstance(entry, str):
-                    super().beginMacro(entry)
-                else:
-                    super().push(entry)
+            self._take_late()
+
+    def _take_late(self) -> None:
+        """Takes in what was held back."""
+        self.popup_changing = False
+        late, self._late = self._late, []
+        for entry in _still_wanted(late):
+            if entry is None:
+                super().endMacro()
+            elif isinstance(entry, str):
+                super().beginMacro(entry)
+            else:
+                self.push(entry)
 
 
 class ProjectDocument(QObject):
@@ -224,6 +254,11 @@ class ProjectDocument(QObject):
             raise KeyError(tr("Titre introuvable : {title_id}").format(title_id=title_id))
         return title
 
+    def _menu_changes(self, menu_id: str) -> None:
+        """Tells the stack when the menu about to change is a pop-up menu (:class:`_UndoStack`)."""
+        if self.project.popup_owner(menu_id) is not None:
+            self.undo_stack.popup_changing = True
+
     # -- mutations: project --------------------------------------------------
     def apply_project_field(self, path: str, value: Any) -> None:
         set_by_path(self.project, path, value)
@@ -250,11 +285,13 @@ class ProjectDocument(QObject):
         self.projectChanged.emit()
 
     def apply_menu_field(self, menu_id: str, path: str, value: Any) -> None:
+        self._menu_changes(menu_id)
         set_by_path(self.require_menu(menu_id), path, value)
         self.menuChanged.emit(menu_id)
 
     def apply_set_order(self, menu_id: str, order: list[str]) -> None:
         """Sets the stacking order (list of identifiers, from the back to the foreground)."""
+        self._menu_changes(menu_id)
         menu = self.require_menu(menu_id)
         by_id = {element.id: element for element in menu.elements}
         if set(order) != set(by_id) or len(order) != len(by_id):
@@ -273,11 +310,13 @@ class ProjectDocument(QObject):
     def apply_insert_element(
         self, menu_id: str, element: MenuElement, index: int | None = None
     ) -> None:
+        self._menu_changes(menu_id)
         menu = self.require_menu(menu_id)
         menu.elements.insert(len(menu.elements) if index is None else index, element)
         self.elementAdded.emit(menu_id, element.id)
 
     def apply_remove_element(self, menu_id: str, element_id: str) -> tuple[MenuElement, int]:
+        self._menu_changes(menu_id)
         menu = self.require_menu(menu_id)
         index = menu.index_of(element_id)
         element = menu.elements.pop(index)
@@ -285,6 +324,7 @@ class ProjectDocument(QObject):
         return element, index
 
     def apply_element_field(self, menu_id: str, element_id: str, path: str, value: Any) -> None:
+        self._menu_changes(menu_id)
         set_by_path(self.require_element(menu_id, element_id), path, value)
         self.elementChanged.emit(menu_id, element_id)
 
@@ -327,6 +367,7 @@ class ProjectDocument(QObject):
         same_order = [element.id for element in after] == list(before)
         if same_order and not gone and not came and menu.default_button_id == default_button_id:
             return
+        self.undo_stack.popup_changing = True
         menu.elements = after
         menu.default_button_id = default_button_id
         self.replacing_elements = True
@@ -342,6 +383,7 @@ class ProjectDocument(QObject):
     def apply_title_popup(self, title_id: str, popup: Menu | None) -> None:
         """Gives the title this pop-up menu, in place of the one it had (``None``: no more)."""
         title = self.require_title(title_id)
+        self.undo_stack.popup_changing = True
         replaced, title.popup = title.popup, popup
         if replaced is not None:
             self.menuRemoved.emit(replaced.id)

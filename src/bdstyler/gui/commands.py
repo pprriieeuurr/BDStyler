@@ -197,9 +197,13 @@ class SetFieldCommand(QUndoCommand):
 
     def _standard_before(self) -> Mapping[str, str] | None:
         """The standard pop-up menus as the change just made to the same field left them: typing
-        a name goes on without working them out at each letter.
+        a name goes on without working them out at each letter. Not for what is written while
+        a step is under way (a field left as buttons of one of those menus go): that step is
+        changing them.
         """
         stack = self._doc.undo_stack
+        if stack.busy:
+            return None
         previous = stack.command(stack.index() - 1)
         if (
             self._mergeable
