@@ -16,9 +16,10 @@ Steps of :meth:`BdmvkitWriter.write`:
 3. adding the movies and the menus to ``bdmvkit.Disc``, then writing the folder (playlists,
    clip infos, ``index.bdmv``, ``MovieObject.bdmv``, IG streams of the menus);
 4. **ATS correction** of each clip (:mod:`bdstyler.bdmv.ats`): ffmpeg writes arrival time
-   stamps unrelated to time; the clips of the menus also have their IG stream declared as data
-   in their PMT (:mod:`bdstyler.bdmv.psi`), without which Kodi waits for a sound that never
-   comes.
+   stamps unrelated to time. In the same pass, a sound that starts just before the first picture
+   is delayed to start with it (:mod:`bdstyler.bdmv.early_sound`), or libbluray drops its start;
+   then the clips of the menus have their IG stream declared as data in their PMT
+   (:mod:`bdstyler.bdmv.psi`), without which Kodi waits for a sound that never comes.
 
 Step 2 does not call ``bdmvkit.encode.encode_clip`` (a blocking ``subprocess.run``, without
 progress): :func:`_clip_command` builds **the same command** — same filters, x264 settings and
@@ -148,6 +149,7 @@ from bdstyler.bdmv.audio_chain import (
     lpcm_args,
 )
 from bdstyler.bdmv.backend import WriteOptions, WriteResult
+from bdstyler.bdmv.early_sound import delay_sound, early_sound
 from bdstyler.bdmv.idr_start import (
     IdrStartRefused,
     IdrStartResult,
@@ -2113,7 +2115,9 @@ class BdmvkitWriter:
                 _DISC_SHARE + span * (position + 1) / len(clips),
             )
             try:
-                rewrite_ats(clip, context=sub)
+                delays = early_sound(clip)  # or libbluray drops the start of the sound
+                patch = partial(delay_sound, delays=delays) if delays else None
+                rewrite_ats(clip, context=sub, patch=patch)
                 declare_menu_streams(clip)  # or FFmpeg, in Kodi, takes a menu for a sound
             except AtsError as exc:
                 raise BackendError(
