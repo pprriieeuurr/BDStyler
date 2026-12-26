@@ -1654,6 +1654,11 @@ msgid ""
 "disque ne fait qu'un saut)."
 msgstr ""
 
+#: bdstyler/bdmv/psi.py
+#, python-brace-format
+msgid "{name} : la table des programmes (PMT) ne peut pas déclarer le menu"
+msgstr ""
+
 #: bdstyler/bdmv/rate_conversion.py
 msgid ""
 "chaque image du disque montre l'image de la source la plus proche dans le "
