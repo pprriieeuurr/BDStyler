@@ -16,7 +16,8 @@ Four stages, testable separately:
 
 What is collected: container, duration, size; the first video stream that is not a cover
 image; each audio stream (codec, variant — "DTS-HD MA"… —, channels, sample rate, bitrate,
-language); each subtitle stream; the file's chapters.
+language); each subtitle stream; the file's chapters. The rotation that a phone writes in a video
+is not collected: :func:`probe_rotation` asks for it, for the one copy that cannot turn pictures.
 """
 
 from __future__ import annotations
@@ -48,9 +49,11 @@ __all__ = [
     "ProbeError",
     "find_ffprobe",
     "parse_probe",
+    "parse_rotation",
     "parse_timing",
     "probe_command",
     "probe_media",
+    "probe_rotation",
     "probe_sound",
     "run_probe",
     "timing_command",
@@ -184,6 +187,18 @@ def run_probe(
     return done.stdout
 
 
+def probe_rotation(
+    path: Path, stream: int, *, ffprobe: str | None = None, timeout: float = 60.0
+) -> int:
+    """The rotation, in degrees, that ``path`` asks its players to give the video stream
+    ``stream`` (its index in the file): what a phone writes in a video that it records upright or
+    upside down. FFmpeg turns the pictures when it encodes them; a copy takes them as they are.
+
+    Raises as :func:`run_probe`, and :class:`ProbeError` for an answer that it cannot read.
+    """
+    return parse_rotation(run_probe(path, ffprobe=ffprobe, timeout=timeout), stream, path)
+
+
 def probe_sound(path: Path, *, ffprobe: str | None = None, timeout: float = 60.0) -> MediaInfo:
     """:func:`probe_media` of the music of a menu: a file that only looks like a sound, such as a
     playlist or a manifest of streaming, is refused (:class:`ProbeError`) instead of being
@@ -305,8 +320,8 @@ def _measure_timing(
         return None
 
 
-def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
-    """JSON answer of ``ffprobe -show_format -show_streams -show_chapters`` → ``MediaInfo``."""
+def _answer(data: str | Mapping[str, Any], path: Path) -> Mapping[str, Any]:
+    """ffprobe's JSON answer about ``path``, read; :class:`ProbeError` if it is not one."""
     if isinstance(data, str):
         try:
             payload: Any = json.loads(data)
@@ -320,6 +335,37 @@ def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
         raise ProbeError(
             tr("Réponse de ffprobe inattendue pour « {name} ».").format(name=path.name)
         )
+    return payload
+
+
+def parse_rotation(data: str | Mapping[str, Any], stream: int, path: Path) -> int:
+    """The rotation that ffprobe's answer (:func:`run_probe`) gives stream ``stream``, from -180
+    to 179 degrees, 0 when it gives none: the display matrix among its side data, as FFmpeg 5
+    and later print it, else the ``rotate`` tag that older versions wrote.
+    """
+    found = next(
+        (
+            entry
+            for entry in _answer(data, path).get("streams") or []
+            if isinstance(entry, Mapping) and _int(entry.get("index")) == stream
+        ),
+        None,
+    )
+    if found is None:
+        return 0
+    given = [
+        _float(entry.get("rotation"))
+        for entry in found.get("side_data_list") or []
+        if isinstance(entry, Mapping)
+    ]
+    given.append(_float(_tags(found).get("rotate")))
+    degrees = next((value for value in given if value is not None), 0.0)
+    return (round(degrees) + 180) % 360 - 180
+
+
+def parse_probe(data: str | Mapping[str, Any], path: Path) -> MediaInfo:
+    """JSON answer of ``ffprobe -show_format -show_streams -show_chapters`` → ``MediaInfo``."""
+    payload = _answer(data, path)
     fmt = _mapping(payload.get("format"))
     streams = [s for s in payload.get("streams") or [] if isinstance(s, Mapping)]
     video = next(

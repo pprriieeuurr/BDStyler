@@ -272,3 +272,28 @@ def test_a_camera_clip_too_heavy_for_a_disc_stops_the_compilation(
     assert report.outcome is Outcome.FAILED
     assert "la copie forcée de la vidéo est impossible (débit de " in report.message
     assert "Mbit/s en moyenne dans la copie (40.0 au plus)" in report.message
+
+
+def test_a_video_recorded_upright_is_not_copied(tmp_path: Path, qapp: QApplication) -> None:
+    """A phone held upright writes pictures lying on their side and asks its players to turn
+    them: encoding them turns them, a copy of them onto the disc would not.
+    """
+    assert FFMPEG is not None
+    lying = camera_file(tmp_path / "lying.MTS", (50, 1), seconds=2)
+    upright = tmp_path / "upright.mp4"
+    command = [
+        FFMPEG, "-hide_banner", "-nostdin", "-v", "error", "-y",
+        "-display_rotation", "90", "-i", str(lying), "-c", "copy", str(upright),
+    ]  # fmt: skip
+    subprocess.run(command, check=True, timeout=600)
+    title = forced(title_of("Europe", upright, 1, (0,)))
+    job = prepare(
+        project_of_titles(title),
+        CompileSettings(tmp_path / "disc", None, draft=True),
+        render_assets=render_menu_assets,
+        writer=BdmvkitWriter(),
+        render_subtitles=render_screen,
+    )
+    report = execute(job)
+    assert report.outcome is Outcome.FAILED
+    assert "vidéo tournée de 90°, qu'une copie ne redresse pas" in report.message

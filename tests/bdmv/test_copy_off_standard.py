@@ -495,6 +495,31 @@ class TestTheWriter:
         with pytest.raises(BackendError, match=r"débit de 50\.0 Mbit/s en moyenne"):
             self.write(plan, prepared)
 
+    @pytest.mark.parametrize("degrees", [90, -90, -180])
+    def test_a_video_to_be_turned_is_not_copied(
+        self, fake_kit: SimpleNamespace, prepared: Prepared, plan: DiscPlan, degrees: int
+    ) -> None:
+        """A phone held upright: encoded, its pictures are turned; a copy would show them lying
+        on their side. Nothing is converted nor written when the copy is refused.
+        """
+        fake_kit.rotations["film.mkv"] = degrees
+        match = f"vidéo tournée de {abs(degrees)}°, qu'une copie ne redresse pas"
+        with pytest.raises(BackendError, match=match):
+            self.write(plan, prepared)
+        assert not fake_kit.encodes and not FakeDisc.instances
+
+    def test_only_a_copy_beyond_the_standard_looks_at_the_rotation(
+        self,
+        fake_kit: SimpleNamespace,
+        prepared: Prepared,
+        plan: DiscPlan,
+        table: dict[tuple[int, int], tuple[int, int]],
+        indexed: list[tuple[int, int]],
+    ) -> None:
+        fake_kit.rotations["bonus.mkv"] = 90  # encoded: FFmpeg turns it
+        self.write(plan, prepared)
+        assert [title["fps"] for title in FakeDisc.instances[0].titles] == [(50, 1), (24000, 1001)]
+
     def test_a_rate_of_its_own_is_only_for_a_forced_copy_on_a_1080_disc(
         self, fake_kit: SimpleNamespace, plan: DiscPlan
     ) -> None:

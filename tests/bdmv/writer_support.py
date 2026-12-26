@@ -180,6 +180,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
         extractions=[],  # commands that extract the PGS tracks of a source
         extracted=PGS_OF_THE_SOURCE,  # what ffmpeg finds in each of them
         extraction_error=None,
+        rotations={},  # by file name: the rotation that the file asks its players for
     )
 
     def run_ffmpeg(
@@ -221,6 +222,9 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     def probe(self: BdmvkitWriter, source: Path) -> MediaInfo:
         info = state.media.get(source.name)
         return info if info is not None else media(source, seconds=600.0)
+
+    def rotation(self: BdmvkitWriter, source: Path, stream: int) -> int:
+        return state.rotations.get(source.name, 0)
 
     kit = ModuleType("bdmvkit")
     kit.Disc = FakeDisc  # type: ignore[attr-defined]
@@ -269,6 +273,7 @@ def fake_kit(monkeypatch: pytest.MonkeyPatch, build_m2ts: BuildClip) -> SimpleNa
     monkeypatch.setattr(bdmvkit_writer, "run_ffmpeg", run_ffmpeg)
     monkeypatch.setattr(BdmvkitWriter, "_probe", probe)
     monkeypatch.setattr(BdmvkitWriter, "_probe_sound", probe)
+    monkeypatch.setattr(BdmvkitWriter, "_rotation", rotation)
     return state
 
 
