@@ -4389,10 +4389,6 @@ msgstr "Kapitel"
 msgid "Page {number} — {title}"
 msgstr "Seite {number} — {title}"
 
-#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
-msgid "Retour"
-msgstr "Zurück"
-
 #: bdstyler/core/chapter_menus.py
 msgid "Précédent"
 msgstr "Vorherige"
@@ -4400,6 +4396,10 @@ msgstr "Vorherige"
 #: bdstyler/core/chapter_menus.py
 msgid "Suivant"
 msgstr "Nächste"
+
+#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
+msgid "Retour"
+msgstr "Zurück"
 
 #: bdstyler/core/chapter_menus.py
 msgid "Le menu vers lequel « Retour » mène n'existe pas."
@@ -8541,6 +8541,15 @@ msgstr[1] ""
 "einem Menü wechseln“ zu „{name}“"
 
 #: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid ""
+"Menu de chapitres créé : {count} page. Menu principal du disque : « {name} »"
+msgid_plural ""
+"Menu de chapitres créé : {count} pages. Menu principal du disque : « {name} »"
+msgstr[0] "Kapitelmenü erstellt: {count} Seite. Hauptmenü der Disc: „{name}“"
+msgstr[1] "Kapitelmenü erstellt: {count} Seiten. Hauptmenü der Disc: „{name}“"
+
+#: bdstyler/gui/chapter_menu_actions.py
 msgid "Le menu de chapitres est déjà à jour"
 msgstr "Das Kapitelmenü ist schon aktuell"
 
@@ -8573,6 +8582,10 @@ msgstr[1] "{count} Schaltflächen geändert"
 #: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/chapter_menu_ops.py
 msgid "Générer le menu de chapitres"
 msgstr "Kapitelmenü erzeugen"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "Aucun : les pages sont le menu du disque"
+msgstr "Keines: Die Seiten sind das Menü der Disc"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid "Une &image de la vidéo sur chaque bouton (expérimental)"
@@ -8612,6 +8625,16 @@ msgstr "&Erzeugen"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid ""
+"La première page, dans l'ordre des titres, devient le menu principal du "
+"disque : aucun bouton n'est à placer. Les pages de plusieurs titres "
+"s'enchaînent avec « Précédent » et « Suivant »."
+msgstr ""
+"Die erste Seite in der Reihenfolge der Titel wird das Hauptmenü der Disc: Es "
+"ist keine Schaltfläche zu platzieren. Die Seiten mehrerer Titel schließen "
+"mit „Vorherige“ und „Nächste“ aneinander an."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
 "Aucun bouton ne mène encore à ce menu : une fois les pages créées, un bouton "
 "« Aller à un menu » vers la première page reste à placer."
 msgstr ""
@@ -8643,6 +8666,15 @@ msgstr ""
 "Bis zu {count} Schaltflächen auf einer Seite: Die größte auf einem Player "
 "ausprobierte Anzahl ist {played}, darüber hinaus ist nichts garantiert."
 
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"Le menu principal actuel, « {name} », est conservé, mais plus rien n'y "
+"mènera."
+msgstr ""
+"Das bisherige Hauptmenü „{name}“ bleibt erhalten, aber nichts führt mehr "
+"dorthin."
+
 #: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/chapter_menu_ops.py
 msgid "Mettre à jour le menu de chapitres"
 msgstr "Kapitelmenü aktualisieren"
@@ -8665,10 +8697,12 @@ msgstr "Die Kapitel haben sich seit dem Erstellen der Seiten geändert."
 #: bdstyler/gui/chapter_menu_entry.py
 msgid ""
 "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
-"« Précédent », « Suivant » et « Retour » entre les pages."
+"« Précédent » et « Suivant » entre les pages, et « Retour » vers un menu, "
+"sauf si les pages sont le menu du disque."
 msgstr ""
 "Erstellt die Seiten des Kapitelmenüs des Titels: eine Schaltfläche pro "
-"Kapitel, mit „Vorherige“, „Nächste“ und „Zurück“ zwischen den Seiten."
+"Kapitel, mit „Vorherige“ und „Nächste“ zwischen den Seiten und „Zurück“ zu "
+"einem Menü, außer wenn die Seiten das Menü der Disc sind."
 
 #: bdstyler/gui/chapter_slider.py
 msgid "Position dans la vidéo"
@@ -8705,7 +8739,7 @@ msgstr "Menü löschen"
 msgid "Ajouter un titre"
 msgstr "Titel hinzufügen"
 
-#: bdstyler/gui/commands.py
+#: bdstyler/gui/commands.py bdstyler/gui/operations.py
 msgid "Supprimer le titre"
 msgstr "Titel löschen"
 
@@ -12698,6 +12732,13 @@ msgstr "Plan nicht unterstützt: {problems}"
 #~ "Kopiert das Video auch dann, wenn es die Prüfungen nicht besteht: Ein Player "
 #~ "kann es ablehnen. Codec, Größe, Abtastart und Bildrate müssen weiterhin die "
 #~ "der Disc sein."
+
+#~ msgid ""
+#~ "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
+#~ "« Précédent », « Suivant » et « Retour » entre les pages."
+#~ msgstr ""
+#~ "Erstellt die Seiten des Kapitelmenüs des Titels: eine Schaltfläche pro "
+#~ "Kapitel, mit „Vorherige“, „Nächste“ und „Zurück“ zwischen den Seiten."
 
 #~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
 #~ msgstr "das Popup-Menü wird auf einer 720p-Disc noch nicht unterstützt"

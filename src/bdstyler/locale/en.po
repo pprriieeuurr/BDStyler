@@ -4276,10 +4276,6 @@ msgstr "Chapters"
 msgid "Page {number} — {title}"
 msgstr "Page {number} — {title}"
 
-#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
-msgid "Retour"
-msgstr "Back"
-
 #: bdstyler/core/chapter_menus.py
 msgid "Précédent"
 msgstr "Previous"
@@ -4287,6 +4283,10 @@ msgstr "Previous"
 #: bdstyler/core/chapter_menus.py
 msgid "Suivant"
 msgstr "Next"
+
+#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
+msgid "Retour"
+msgstr "Back"
 
 #: bdstyler/core/chapter_menus.py
 msgid "Le menu vers lequel « Retour » mène n'existe pas."
@@ -8352,6 +8352,15 @@ msgstr[1] ""
 "to “{name}”"
 
 #: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid ""
+"Menu de chapitres créé : {count} page. Menu principal du disque : « {name} »"
+msgid_plural ""
+"Menu de chapitres créé : {count} pages. Menu principal du disque : « {name} »"
+msgstr[0] "Chapter menu created: {count} page. The disc's main menu: “{name}”"
+msgstr[1] "Chapter menu created: {count} pages. The disc's main menu: “{name}”"
+
+#: bdstyler/gui/chapter_menu_actions.py
 msgid "Le menu de chapitres est déjà à jour"
 msgstr "The chapter menu is already up to date"
 
@@ -8384,6 +8393,10 @@ msgstr[1] "{count} buttons changed"
 #: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/chapter_menu_ops.py
 msgid "Générer le menu de chapitres"
 msgstr "Generate the chapter menu"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "Aucun : les pages sont le menu du disque"
+msgstr "None: the pages are the disc's menu"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid "Une &image de la vidéo sur chaque bouton (expérimental)"
@@ -8423,6 +8436,16 @@ msgstr "&Generate"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid ""
+"La première page, dans l'ordre des titres, devient le menu principal du "
+"disque : aucun bouton n'est à placer. Les pages de plusieurs titres "
+"s'enchaînent avec « Précédent » et « Suivant »."
+msgstr ""
+"The first page, in the order of the titles, becomes the disc's main menu: "
+"there is no button to place. The pages of several titles lead on from one "
+"another with “Previous” and “Next”."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
 "Aucun bouton ne mène encore à ce menu : une fois les pages créées, un bouton "
 "« Aller à un menu » vers la première page reste à placer."
 msgstr ""
@@ -8452,6 +8475,15 @@ msgstr ""
 "Up to {count} buttons on a page: the largest number tried on a player is "
 "{played}; beyond that nothing is guaranteed."
 
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"Le menu principal actuel, « {name} », est conservé, mais plus rien n'y "
+"mènera."
+msgstr ""
+"The current main menu, “{name}”, is kept, but nothing will lead to it any "
+"more."
+
 #: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/chapter_menu_ops.py
 msgid "Mettre à jour le menu de chapitres"
 msgstr "Update the chapter menu"
@@ -8473,10 +8505,12 @@ msgstr "The chapters changed since the pages were made."
 #: bdstyler/gui/chapter_menu_entry.py
 msgid ""
 "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
-"« Précédent », « Suivant » et « Retour » entre les pages."
+"« Précédent » et « Suivant » entre les pages, et « Retour » vers un menu, "
+"sauf si les pages sont le menu du disque."
 msgstr ""
 "Creates the pages of the chapter menu of the title: one button per chapter, "
-"with “Previous”, “Next” and “Back” between the pages."
+"with “Previous” and “Next” between the pages and “Back” to a menu, unless "
+"the pages are the disc's menu."
 
 #: bdstyler/gui/chapter_slider.py
 msgid "Position dans la vidéo"
@@ -8513,7 +8547,7 @@ msgstr "Delete menu"
 msgid "Ajouter un titre"
 msgstr "Add title"
 
-#: bdstyler/gui/commands.py
+#: bdstyler/gui/commands.py bdstyler/gui/operations.py
 msgid "Supprimer le titre"
 msgstr "Delete title"
 
@@ -12427,6 +12461,13 @@ msgstr "Plan not supported: {problems}"
 #~ msgstr ""
 #~ "Copies the video even if it fails the checks: a player may refuse it. Codec, "
 #~ "size, scan type and rate must still be those of the disc."
+
+#~ msgid ""
+#~ "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
+#~ "« Précédent », « Suivant » et « Retour » entre les pages."
+#~ msgstr ""
+#~ "Creates the pages of the chapter menu of the title: one button per chapter, "
+#~ "with “Previous”, “Next” and “Back” between the pages."
 
 #~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
 #~ msgstr "the pop-up menu is not supported yet on a 720p disc"

@@ -4335,10 +4335,6 @@ msgstr "Capítulos"
 msgid "Page {number} — {title}"
 msgstr "Página {number} — {title}"
 
-#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
-msgid "Retour"
-msgstr "Volver"
-
 #: bdstyler/core/chapter_menus.py
 msgid "Précédent"
 msgstr "Anterior"
@@ -4346,6 +4342,10 @@ msgstr "Anterior"
 #: bdstyler/core/chapter_menus.py
 msgid "Suivant"
 msgstr "Siguiente"
+
+#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
+msgid "Retour"
+msgstr "Volver"
 
 #: bdstyler/core/chapter_menus.py
 msgid "Le menu vers lequel « Retour » mène n'existe pas."
@@ -8454,6 +8454,17 @@ msgstr[1] ""
 "hacia «{name}»"
 
 #: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid ""
+"Menu de chapitres créé : {count} page. Menu principal du disque : « {name} »"
+msgid_plural ""
+"Menu de chapitres créé : {count} pages. Menu principal du disque : « {name} »"
+msgstr[0] ""
+"Menú de capítulos creado: {count} página. Menú principal del disco: «{name}»"
+msgstr[1] ""
+"Menú de capítulos creado: {count} páginas. Menú principal del disco: «{name}»"
+
+#: bdstyler/gui/chapter_menu_actions.py
 msgid "Le menu de chapitres est déjà à jour"
 msgstr "El menú de capítulos ya está al día"
 
@@ -8486,6 +8497,10 @@ msgstr[1] "{count} botones modificados"
 #: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/chapter_menu_ops.py
 msgid "Générer le menu de chapitres"
 msgstr "Generar el menú de capítulos"
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "Aucun : les pages sont le menu du disque"
+msgstr "Ninguno: las páginas son el menú del disco"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid "Une &image de la vidéo sur chaque bouton (expérimental)"
@@ -8525,6 +8540,16 @@ msgstr "&Generar"
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid ""
+"La première page, dans l'ordre des titres, devient le menu principal du "
+"disque : aucun bouton n'est à placer. Les pages de plusieurs titres "
+"s'enchaînent avec « Précédent » et « Suivant »."
+msgstr ""
+"La primera página, según el orden de los títulos, pasa a ser el menú "
+"principal del disco: no hay que colocar ningún botón. Las páginas de varios "
+"títulos se encadenan con «Anterior» y «Siguiente»."
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
 "Aucun bouton ne mène encore à ce menu : une fois les pages créées, un bouton "
 "« Aller à un menu » vers la première page reste à placer."
 msgstr ""
@@ -8555,6 +8580,14 @@ msgstr ""
 "Hasta {count} botones en una página: el mayor número probado en un "
 "reproductor es {played}; más allá no hay garantía."
 
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"Le menu principal actuel, « {name} », est conservé, mais plus rien n'y "
+"mènera."
+msgstr ""
+"El menú principal actual, «{name}», se conserva, pero ya nada llevará a él."
+
 #: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/chapter_menu_ops.py
 msgid "Mettre à jour le menu de chapitres"
 msgstr "Actualizar el menú de capítulos"
@@ -8576,10 +8609,12 @@ msgstr "Los capítulos han cambiado desde que se crearon las páginas."
 #: bdstyler/gui/chapter_menu_entry.py
 msgid ""
 "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
-"« Précédent », « Suivant » et « Retour » entre les pages."
+"« Précédent » et « Suivant » entre les pages, et « Retour » vers un menu, "
+"sauf si les pages sont le menu du disque."
 msgstr ""
 "Crea las páginas del menú de capítulos del título: un botón por capítulo, "
-"con «Anterior», «Siguiente» y «Volver» entre las páginas."
+"con «Anterior» y «Siguiente» entre las páginas y «Volver» a un menú, salvo "
+"si las páginas son el menú del disco."
 
 #: bdstyler/gui/chapter_slider.py
 msgid "Position dans la vidéo"
@@ -8616,7 +8651,7 @@ msgstr "Eliminar el menú"
 msgid "Ajouter un titre"
 msgstr "Añadir título"
 
-#: bdstyler/gui/commands.py
+#: bdstyler/gui/commands.py bdstyler/gui/operations.py
 msgid "Supprimer le titre"
 msgstr "Eliminar el título"
 
@@ -12568,6 +12603,13 @@ msgstr "Plan no admitido: {problems}"
 #~ "Copia el vídeo aunque no supere los controles: un reproductor puede "
 #~ "rechazarlo. Códec, tamaño, tipo de barrido y cadencia deben seguir siendo "
 #~ "los del disco."
+
+#~ msgid ""
+#~ "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
+#~ "« Précédent », « Suivant » et « Retour » entre les pages."
+#~ msgstr ""
+#~ "Crea las páginas del menú de capítulos del título: un botón por capítulo, "
+#~ "con «Anterior», «Siguiente» y «Volver» entre las páginas."
 
 #~ msgid "le menu surgissant n'est pas encore géré sur un disque 720p"
 #~ msgstr "el menú emergente aún no se admite en un disco 720p"

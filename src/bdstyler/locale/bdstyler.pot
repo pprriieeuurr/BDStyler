@@ -3783,16 +3783,16 @@ msgstr ""
 msgid "Page {number} — {title}"
 msgstr ""
 
-#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
-msgid "Retour"
-msgstr ""
-
 #: bdstyler/core/chapter_menus.py
 msgid "Précédent"
 msgstr ""
 
 #: bdstyler/core/chapter_menus.py
 msgid "Suivant"
+msgstr ""
+
+#: bdstyler/core/chapter_menus.py bdstyler/core/templates.py
+msgid "Retour"
 msgstr ""
 
 #: bdstyler/core/chapter_menus.py
@@ -7578,6 +7578,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: bdstyler/gui/chapter_menu_actions.py
+#, python-brace-format
+msgid ""
+"Menu de chapitres créé : {count} page. Menu principal du disque : « {name} »"
+msgid_plural ""
+"Menu de chapitres créé : {count} pages. Menu principal du disque : « {name} »"
+msgstr[0] ""
+msgstr[1] ""
+
+#: bdstyler/gui/chapter_menu_actions.py
 msgid "Le menu de chapitres est déjà à jour"
 msgstr ""
 
@@ -7609,6 +7618,10 @@ msgstr[1] ""
 
 #: bdstyler/gui/chapter_menu_dialog.py bdstyler/gui/chapter_menu_ops.py
 msgid "Générer le menu de chapitres"
+msgstr ""
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid "Aucun : les pages sont le menu du disque"
 msgstr ""
 
 #: bdstyler/gui/chapter_menu_dialog.py
@@ -7645,6 +7658,13 @@ msgstr ""
 
 #: bdstyler/gui/chapter_menu_dialog.py
 msgid ""
+"La première page, dans l'ordre des titres, devient le menu principal du "
+"disque : aucun bouton n'est à placer. Les pages de plusieurs titres "
+"s'enchaînent avec « Précédent » et « Suivant »."
+msgstr ""
+
+#: bdstyler/gui/chapter_menu_dialog.py
+msgid ""
 "Aucun bouton ne mène encore à ce menu : une fois les pages créées, un bouton "
 "« Aller à un menu » vers la première page reste à placer."
 msgstr ""
@@ -7667,6 +7687,13 @@ msgid ""
 "lecteur est {played}, au-delà rien n'est garanti."
 msgstr ""
 
+#: bdstyler/gui/chapter_menu_dialog.py
+#, python-brace-format
+msgid ""
+"Le menu principal actuel, « {name} », est conservé, mais plus rien n'y "
+"mènera."
+msgstr ""
+
 #: bdstyler/gui/chapter_menu_entry.py bdstyler/gui/chapter_menu_ops.py
 msgid "Mettre à jour le menu de chapitres"
 msgstr ""
@@ -7685,7 +7712,8 @@ msgstr ""
 #: bdstyler/gui/chapter_menu_entry.py
 msgid ""
 "Crée les pages du menu de chapitres du titre : un bouton par chapitre, avec "
-"« Précédent », « Suivant » et « Retour » entre les pages."
+"« Précédent » et « Suivant » entre les pages, et « Retour » vers un menu, "
+"sauf si les pages sont le menu du disque."
 msgstr ""
 
 #: bdstyler/gui/chapter_slider.py
@@ -7720,7 +7748,7 @@ msgstr ""
 msgid "Ajouter un titre"
 msgstr ""
 
-#: bdstyler/gui/commands.py
+#: bdstyler/gui/commands.py bdstyler/gui/operations.py
 msgid "Supprimer le titre"
 msgstr ""
 
