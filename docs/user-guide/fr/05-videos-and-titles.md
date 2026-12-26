@@ -469,7 +469,9 @@ tableau les liste toutes :
 * **Son de la piste sélectionnée**, sous le tableau : ce que le disque fait du son de la piste que vous
   avez sélectionnée (voir ci-dessous).
 
-Une vidéo sans son reçoit une piste silencieuse : tout titre Blu-ray doit en avoir une.
+Une vidéo sans son reçoit une piste silencieuse : tout titre Blu-ray doit en avoir une. Un disque
+contient au plus 32 pistes audio par titre : les pistes cochées au-delà de la trente-deuxième sont
+laissées de côté.
 
 #### Le son d'une piste : converti, ou l'original
 
