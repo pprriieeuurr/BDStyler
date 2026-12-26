@@ -530,6 +530,101 @@ class TestUpdate:
         assert errors(project) == []
 
 
+class TestTitlesMovedThenAPageDeleted:
+    """On the phone, which can put the titles in another order and delete a page: the update then
+    finds the title whose link led to the deleted page, not the neighbor of the new order.
+    """
+
+    def check_reachable(self, project: Project) -> None:
+        main = project.main_menu()
+        assert main is not None
+        seen, todo = {main.id}, [main]
+        while todo:
+            for button in todo.pop().buttons():
+                for action in button.actions:
+                    target = project.get_menu(action.menu_id)
+                    if action.kind is ActionKind.JUMP_MENU and target and target.id not in seen:
+                        seen.add(target.id)
+                        todo.append(target)
+        assert seen == {menu.id for menu in project.menus}
+
+    def test_the_last_page_of_the_first_title_comes_back(self) -> None:
+        project, [a, b, c] = disc(7, 6, 6)
+        generate(project, a, b, c)
+        project.titles = [b, c, a]
+        project.remove_menu(pages(project, a)[1].id)
+        for title in (a, b, c):
+            updated(project, title)
+        assert links(project, a) == [(None, "A2"), ("A1", "B1")]
+        assert links(project, b) == [("A2", "C1")]
+        assert errors(project) == []
+        self.check_reachable(project)
+
+    def test_a_dead_link_to_the_page_of_a_third_title_is_not_taken(self) -> None:
+        project, [a, b, c] = disc(3, 12, 11)
+        generate(project, a, b, c)
+        project.titles = [b, a, c]
+        # "Suivant" of B's last page and "Précédent" of C's second page led there: it was C's
+        project.remove_menu(pages(project, c)[0].id)
+        for title in (a, c, b):
+            updated(project, title)
+        assert links(project, a) == [(None, "B1")]
+        assert links(project, b) == [("A1", "B2"), ("B1", "C1")]
+        assert links(project, c) == [("B2", "C2"), ("C1", None)]
+        assert errors(project) == []
+        self.check_reachable(project)
+
+    def check_labels(self, project: Project) -> None:
+        for page in project.menus:
+            labels = [button.label for button in page.buttons()]
+            assert len(labels) == len(set(labels)), (where(project, page.id), labels)
+
+    def test_no_link_that_closes_a_loop_is_made(self) -> None:
+        project, [a, b, c] = disc(7, 7, 7)
+        generate(project, a, b, c)
+        project.titles = [b, c, a]
+        for gone in (pages(project, a)[0], pages(project, b)[0]):
+            project.remove_menu(gone.id)
+        project.top_menu_id = project.menus[0].id  # the main menu went: as the applications do
+        for title in (b, c, a):
+            updated(project, title)
+        assert links(project, a) == [(None, "A2"), ("A1", "B1")]
+        assert links(project, b) == [("A2", "B2"), ("B1", "C1")]
+        assert links(project, c) == [("B2", "C2"), ("C1", None)]
+        self.check_labels(project)
+        assert errors(project) == []
+        self.check_reachable(project)
+
+    def test_a_dead_button_of_the_user_does_not_close_a_loop(self) -> None:
+        project, [a, b, c] = disc(7, 7, 7)
+        generate(project, a, b, c)
+        last = pages(project, c)[1]
+        # where the generator puts "Précédent", to go round to the end of the disc
+        pages(project, a)[0].elements.append(shortcut("Précédent", last, 160, 830))
+        project.remove_menu(last.id)
+        for title in (c, b, a):
+            updated(project, title)
+        c.chapters = movie("C", 13).chapters
+        updated(project, c)
+        self.check_labels(project)
+        assert links(project, c) == [("B2", "C2"), ("C1", "C3"), ("C2", None)]
+        assert errors(project) == []
+        self.check_reachable(project)
+
+    def test_three_pages_deleted_leave_every_title_reachable(self) -> None:
+        project, [a, b, c] = disc(7, 7, 7)
+        generate(project, a, b, c)
+        project.titles = [b, a, c]
+        gone = [pages(project, a)[1], pages(project, b)[0], pages(project, c)[0]]
+        for page in gone:
+            project.remove_menu(page.id)
+        for title in (a, b, c):
+            updated(project, title)
+        self.check_labels(project)
+        assert errors(project) == []
+        self.check_reachable(project)
+
+
 class TestRemoval:
     def removed(self, project: Project, title: Title) -> None:
         """``title`` removed from the project, with what goes with it, as the desktop does."""

@@ -207,7 +207,10 @@ class _Planner:
     def _neighbors(self) -> tuple[str | None, str | None]:
         """The pages of other titles that the first and the last page lead to: those that they
         lead to now; else those whose links lead to them; else, for a title of the series, the
-        pages next to them that a page that was deleted left with a link that leads nowhere.
+        pages next to them that a page that was deleted left with a link that leads nowhere, and
+        that no third title led to; else those whose link led to a page that these pages have lost
+        too (the titles were put in another order since); else the pages next to them with such a
+        link. None of the last three is taken if it would close a loop of links.
         """
         first, last = self.pages[0], self.pages[-1]
         before = self._leading_from(first, Role.PREVIOUS) or self._leading_to(first, Role.NEXT)
@@ -215,9 +218,16 @@ class _Planner:
         if (before is None or after is None) and self.title.id in self.series.members:
             earlier, later = self.series.neighbors(self.title.id)
             if before is None and earlier is not None and self._dangles(earlier, Role.NEXT):
-                before = earlier.id
+                before = self._unlooped(earlier.id, Role.PREVIOUS, after)
             if after is None and later is not None and self._dangles(later, Role.PREVIOUS):
-                after = later.id
+                after = self._unlooped(later.id, Role.NEXT, before)
+            lost = {target for page in self.pages for target in self._dead_links(page)}
+            before = before or self._led_into(lost, Role.NEXT, after)
+            after = after or self._led_into(lost, Role.PREVIOUS, before)
+            if before is None and earlier is not None and self._dead_links(earlier, Role.NEXT):
+                before = self._unlooped(earlier.id, Role.PREVIOUS, after)
+            if after is None and later is not None and self._dead_links(later, Role.PREVIOUS):
+                after = self._unlooped(later.id, Role.NEXT, before)
         return before, after
 
     def _leading_from(self, page: Menu, role: Role) -> str | None:
@@ -245,13 +255,60 @@ class _Planner:
                     return end.id
         return None
 
-    def _dangles(self, page: Menu, role: Role) -> bool:
-        """Whether the link of ``role`` of ``page`` leads to a page that was deleted."""
-        return any(
-            self.series.role(page, button) is role
-            and self.project.get_menu(button.actions[0].menu_id) is None
+    def _title_of(self, page_id: str) -> str:
+        page = self.project.get_menu(page_id)
+        assert page is not None and page.chapter_pages is not None
+        return page.chapter_pages.title_id
+
+    def _unlooped(self, page_id: str, role: Role, other: str | None) -> str | None:
+        """``page_id``, taken as the page before (``Role.PREVIOUS``) or after (``Role.NEXT``) with
+        the page ``other`` on the other side; ``None`` if that would close a loop of links.
+        """
+        found = self._title_of(page_id)
+        ends = [self.title.id] + ([self._title_of(other)] if other is not None else [])
+        if role is Role.PREVIOUS:
+            looped = any(self.series.leads(end, found) for end in ends)
+        else:
+            looped = any(self.series.leads(found, end) for end in ends)
+        return None if looped else page_id
+
+    def _dead_links(self, page: Menu, role: Role | None = None) -> set[str]:
+        """The deleted pages that the links of ``page`` (those of ``role``, if given) lead to."""
+        return {
+            target
             for button in page.buttons()
+            if (found := self.series.role(page, button)) is not None
+            and (role is None or found is role)
+            and (target := button.actions[0].menu_id) is not None
+            and self.project.get_menu(target) is None
+        }
+
+    def _dangles(self, page: Menu, role: Role) -> bool:
+        """Whether the link of ``role`` of ``page`` leads to a deleted page, and no link of a
+        third title leads there: that page was then one of this title, or of the title of ``page``.
+        """
+        gone = self._dead_links(page, role)
+        assert page.chapter_pages is not None
+        two = (self.title.id, page.chapter_pages.title_id)
+        return bool(gone) and not any(
+            gone & self._dead_links(other)
+            for title_id, pages in self.series.sets.items()
+            if title_id not in two
+            for other in pages
         )
+
+    def _led_into(self, lost: set[str], role: Role, other: str | None) -> str | None:
+        """The end of the pages of another title whose link of ``role`` leads to one of the deleted
+        pages ``lost``, with the page ``other`` on the other side (:meth:`_unlooped`).
+        """
+        side = Role.PREVIOUS if role is Role.NEXT else Role.NEXT
+        for title_id, pages in self.series.sets.items():
+            if title_id == self.title.id:
+                continue
+            end = pages[-1] if role is Role.NEXT else pages[0]
+            if lost & self._dead_links(end, role) and self._unlooped(end.id, side, other):
+                return end.id
+        return None
 
     def _incoming(self, ids: list[str]) -> list[PageEdit]:
         """The links of the pages of the other titles that led into these pages lead into them as

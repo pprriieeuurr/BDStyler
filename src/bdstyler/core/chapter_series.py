@@ -202,6 +202,10 @@ class SeriesLinks:
         after = self.sets[order[index + 1]][0] if index + 1 < len(order) else None
         return before, after
 
+    def leads(self, start: str, goal: str) -> bool:
+        """Whether links that answer each other lead from the title ``start`` on to ``goal``."""
+        return _reaches(self._onward, start, goal)
+
     def is_standalone(self, title_id: str) -> bool:
         """Whether the pages of the title are the disc's menu, so that the pages that an update
         adds get no button that goes back: none of its pages has one, or it is part of the series
@@ -285,6 +289,7 @@ class SeriesLinks:
                 if self._answered(title_id, role, candidate):
                     first, second = _in_reading_order(title_id, candidate.other, role)
                     onward.setdefault(first, set()).add(second)
+        self._onward = onward
         found: set[tuple[str, str]] = set()
         for title_id in [*self.members, *self._left]:
             for role in _LINKS:
