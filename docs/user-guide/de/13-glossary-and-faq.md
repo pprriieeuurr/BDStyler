@@ -89,7 +89,7 @@
   Bild-Untertitel von DVDs und Fernsehaufnahmen darin um (experimentell).
 * **Platzhalter**: ein Titel einer Vorlage, der auf sein Video wartet.
 * **Pop-up-Menü**: ein Menü, das die **Pop-up**-Taste der Fernbedienung über einem laufenden Titel öffnet, um
-  die Sprache, die Untertitel oder das Kapitel zu ändern (experimentell). Siehe
+  die Sprache, die Untertitel, das Kapitel oder das Video zu wechseln (experimentell). Siehe
   [Videos und Titel](05-videos-and-titles.md#pop-up-menü).
 * **Projekt**: Ihre Arbeit in BDStyler, in einer `.bdstyler`-Datei gespeichert.
 * **Rohling**: eine leere Disc, BD-R oder BD-RE (siehe [Welche Disc kaufen?](10-burning.md#welche-disc-kaufen)).

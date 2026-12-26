@@ -83,7 +83,7 @@
   recommande pour un programme). Voir [Fabriquer le disque](09-making-the-disc.md#encodage).
 * **Menu** : un écran du disque avec des boutons.
 * **Menu pop-up** : un menu que la touche **Pop-up** de la télécommande ouvre par-dessus un titre pendant sa
-  lecture, pour changer la langue, les sous-titres ou le chapitre (expérimental). Voir
+  lecture, pour changer la langue, les sous-titres, le chapitre ou la vidéo (expérimental). Voir
   [Vidéos et titres](05-videos-and-titles.md#menu-pop-up).
 * **Menu principal** : le menu affiché au démarrage du disque (sauf si un titre le démarre) et quand le
   spectateur appuie sur **Top Menu**.

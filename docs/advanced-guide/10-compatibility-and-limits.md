@@ -437,7 +437,8 @@ start and when the size that it kept was made on a screen of another size; it wa
 * Music is experimental.
 * **Pop-up menus are experimental** ([Menus in depth](04-menus-in-depth.md#pop-up-menus)): one player has
   shown one. A title has one at most, on one page, without a background, a music or a time-out. It does
-  not show which track is playing, and it does not follow its title when the tracks or the chapters change.
+  not show which track is playing, and one that was changed by hand (beyond its colors) no longer follows
+  its title when the tracks or the chapters change.
   Its buttons may not overlap, and they share 254 colors with all that is drawn around them. They show no
   video thumbnail, and pictures and shapes on them have not been tried on a player.
 * On a remote that has one key for both menus (**TOP MENU / POP-UP MENU**), that key opens the pop-up menu

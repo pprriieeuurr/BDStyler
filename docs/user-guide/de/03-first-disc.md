@@ -19,7 +19,7 @@ volle). Die folgenden Kapitel beschreiben jeden Schritt genauer.
 Starten Sie BDStyler. Seine [Ansicht Datei](04-the-window.md#die-ansicht-datei) öffnet sich auf der Seite
 **Start**, die die ersten Vorlagen und Ihre letzten Projekte zeigt.
 
-![Die Seite Neu der Ansicht Datei: das leere Projekt und die elf Vorlagen, von denen eine mit ihren drei Farbvarianten ausgewählt ist](../../images/de/start-page.webp)
+![Die Seite Neu der Ansicht Datei: das leere Projekt und die fünfzehn Vorlagen, von denen eine mit ihren drei Farbvarianten ausgewählt ist](../../images/de/start-page.webp)
 
 * Klicken Sie auf der Seite **Start** auf **Film**: Das Projekt wird sofort angelegt, in den üblichen
   Farben der Vorlage.
@@ -134,7 +134,9 @@ Klicken Sie in der Werkzeugleiste auf **Kompilieren** (oder drücken Sie **Strg+
 * **Video**: Behalten Sie **Standardqualität (CRF 19)**.
 * **Prüfungen**: Lesen Sie diese Liste. Eine rot mit ✗ markierte Zeile blockiert die Disc und sagt,
   warum; ⚠ ist eine Warnung, die Sie lesen sollten, ✓ eine gute Nachricht.
-  [Die Disc erstellen](09-making-the-disc.md#die-prüfungen) erklärt jeden Fall.
+  [Die Disc erstellen](09-making-the-disc.md#die-prüfungen) erklärt jeden Fall. Mit einer Vorlage sagen
+  zwei ⚠-Zeilen, dass die Pop-up-Menüs und die Bilder der Videos in den Schaltflächen experimentell sind:
+  Das ist zu erwarten, und es gibt nichts zu beheben.
 
 Klicken Sie auf **Kompilieren**. Der Balken zeigt den Fortschritt, den aktuellen Schritt, die vergangene
 und die verbleibende Zeit. Sie können Ihren Computer währenddessen weiter benutzen. **Kompilierung

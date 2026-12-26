@@ -15,7 +15,7 @@ warning of the [README](README.md)).
 
 **A title can have a pop-up menu** ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)): the menu
 that the **Pop-up** key of the remote shows over the movie, which goes on behind it, to change the sound or
-the subtitles, to reach a chapter or to go back to the main menu. It is **experimental**. It was first
+the subtitles, to reach a chapter or another video, or to go back to the main menu. It is **experimental**. It was first
 published in the release candidate
 [2.2.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.2.0rc1); releases 2.2.0 to 2.3.0 did not
 have it, and **a project of that candidate opens in this release with its pop-up menus**. A project saved by
@@ -24,22 +24,27 @@ have it, and **a project of that candidate opens in this release with its pop-up
 candidate [2.4.0rc1](https://github.com/pprriieeuurr/BDStyler/releases/tag/v2.4.0rc1) is not in it**: it
 comes in a later release.
 
+**The templates use what the editor gained since they were drawn**: the shapes, the effects, the frames of the
+videos in the buttons and the pop-up menus, and there are **four new ones**.
+
 **One player has shown a pop-up menu, the Panasonic DP-UB150**, with discs made before this release was put
 together: on 2026-12-23 with the candidate, where everything passed but the buttons of the chapters, and on
 2026-12-25 with those buttons corrected, which reached their chapter. The LG BD350 has not been tried. This
-release itself has not been tried on a player or a burner, what is new in the Android application has not been
-run on a device, and the new texts in English, German, Spanish and Italian have not been reviewed by a native
-speaker.
+release itself has not been tried on a player or a burner, no disc made from its templates has been played,
+what is new in the Android application has not been run on a device, and the new texts in English, German,
+Spanish and Italian have not been reviewed by a native speaker.
 
 ### Added
 
 * **The pop-up menu of a title** (experimental). **Create the pop-up menu**, in the **Title** tab or with a
-  right click on a title, makes it from the tracks and the chapters that the title has: a row of buttons for
-  the sound tracks, one for the subtitles (**None** first), one for the chapters, then **Main menu** and
-  **Close**, on a dark, translucent bar at the bottom of the picture. It then opens in the editor like any
-  menu: its texts, images, shapes and buttons, their three states, their pictures and shapes, the navigation,
-  the colors. **Make the pop-up menu again** starts from the title once more, **Remove the pop-up menu** takes
-  it away; each is one undo step. A pop-up menu stays with its title: it is not duplicated, reordered,
+  right click on a title, makes it from the title and the disc: a row of buttons for the sound tracks, one
+  for the subtitles (**None** first), one for the chapters, one for the other videos, then **Main menu**,
+  **From the start** and **Close**, on a dark, translucent bar at the bottom of the picture. It then opens in
+  the editor like any menu: its texts, images, shapes and buttons, their three states, their pictures and
+  shapes, the navigation, the colors. **As long as nothing in it is changed but its colors, it follows the
+  title by itself**: its tracks, its chapters, its video, its name, and the videos added to the disc or
+  removed from it. **Make the pop-up menu again** starts from the title once more, **Remove the pop-up menu**
+  takes it away; each is one undo step. A pop-up menu stays with its title: it is not duplicated, reordered,
   renamed or made the main menu.
 * **What its buttons do**: a sound track or subtitles change at once in the movie that is playing, and the
   disc remembers the choice for the titles that follow; a chapter of the same movie is reached without
@@ -47,7 +52,7 @@ speaker.
   one without an action does only that.
 * **The simulation has the Pop-up key**: `P` shows the pop-up menu of the movie that is playing, and closes
   it. Started from a pop-up menu, the simulation begins with its movie, the menu open.
-* **On the disc**, the menu is in a small clip of its own (about 60 kB for the standard menu of 7 buttons,
+* **On the disc**, the menu is in a small clip of its own (about 60 kB for a menu of 7 buttons,
   500 kB for one of 76), which the player reads before the movie starts. The movie itself is not touched: a
   video that is copied stays the copy that it is. It works on a 1080 disc and on a 720p one, and the disc
   gauge counts it.
@@ -65,21 +70,38 @@ speaker.
   title. It has no simulation, as before.
 * **The qualification disc has a variant for it**, `--popup`, with a sheet of its own (W of
   [QUALIFICATION](docs/QUALIFICATION.md)).
+* **Four templates**: **Double feature** (two movies, each with its chapters), **Gallery** (twelve videos on two
+  pages), **Christmas** and **Baby** (the first year), each in three color schemes; fifteen with the eleven
+  that were there.
 
 ### Changed
 
+* **The templates** now draw shapes and effects (shadows, gradients, outlines), many of their buttons are
+  cards that show **a frame of the video** they play (chosen when the card gets its video; a chapter card's
+  follows its chapter when you move them, unless you have chosen another), and every video of
+  theirs has its **ready-made pop-up menu**, which follows the videos put in the slots. All of this is
+  **experimental**: the checks say so for the frames and for the pop-up menus when such a disc is compiled,
+  and each can be taken off (**Remove the pop-up menu** on a title; **(none — text only)** under **Source
+  title** on a card). A project made from a template by an earlier version is not changed.
 * **The messages of the checks** call an element that has no name by what it shows (the label of a button,
   the first line of a text, the file of an image), as the lists of the window do, instead of “Button” or
   “TextElement”; the names that they list are quoted as the language of the interface does.
+* **Remove the empty slots** also removes a page of videos that has none left, and nothing but buttons to
+  other menus, with the buttons that showed it, unless a menu or a video could no longer be reached without
+  it.
 
 ### Known limits
 
-* A pop-up menu has one page and no time-out, does not show which track is playing, and does not follow its
-  title when the tracks or the chapters change. All that it shows shares 254 colors: a photograph in it loses
-  some of its shades.
+* A project made from a template before 0.14.0, in which you switched on a shadow or an outline that the
+  template now draws itself, may no longer be offered the color schemes of the template.
+* A pop-up menu has one page and no time-out, and does not show which track is playing. One that you changed
+  (beyond its colors) no longer follows its title: **Make the pop-up menu again** brings it up to date, and
+  your changes are lost. All that it shows shares 254 colors: a photograph in it loses some of its shades.
 * **A button of a pop-up menu shows no video thumbnail**: there is no background to draw the frame in, so the
   play sign is burned in its place, and the checks say so.
 * **Pictures and shapes on the buttons of a pop-up menu have not been tried on a player.**
+* With several dozen videos, typing the name of one is slow: the pop-up menus that name it are made again at
+  each letter.
 * On a remote that has **one key for both menus** (TOP MENU / POP-UP MENU), that key opens the pop-up menu
   during a movie that has one: the main menu is then reached through the **Main menu** button. A menu that you
   draw yourself needs one.
@@ -98,7 +120,9 @@ template keeps no pop-up menu: its buttons are the tracks and the chapters of a 
 not have.
 
 **If you used 2.2.0rc1**: 2.4.0 replaces it and opens its projects with their pop-up menus. Compile them
-again: on the Panasonic, the chapter buttons of a disc made by the candidate only close the menu. 2.4.0 also
+again: on the Panasonic, the chapter buttons of a disc made by the candidate only close the menu. Their menus
+have neither the buttons of the other videos nor **From the start**, and do not follow their titles: **Make
+the pop-up menu again** on each title gives them both. 2.4.0 also
 has what releases 2.1.1 to 2.3.0 brought (see their notes below).
 
 **If you used 2.4.0rc1 for its Polish**: 2.4.0 has none of it (no Polish interface, nor the fixes for the

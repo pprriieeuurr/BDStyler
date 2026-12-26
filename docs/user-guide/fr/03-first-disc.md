@@ -18,7 +18,7 @@ détaillent chaque étape.
 Lancez BDStyler. Sa [vue Fichier](04-the-window.md#la-vue-fichier) s'ouvre sur la page **Accueil**, qui
 montre les premiers modèles et vos projets récents.
 
-![La page Nouveau de la vue Fichier : le projet vide et les onze modèles, dont l'un est sélectionné avec ses trois coloris](../../images/fr/start-page.webp)
+![La page Nouveau de la vue Fichier : le projet vide et les quinze modèles, dont l'un est sélectionné avec ses trois coloris](../../images/fr/start-page.webp)
 
 * Cliquez sur **Film** dans la page **Accueil** : le projet est créé tout de suite, dans les couleurs
   habituelles du modèle.
@@ -133,7 +133,8 @@ disque** s'ouvre :
 * **Vidéo** : gardez **Qualité standard (CRF 19)**.
 * **Vérifications** : lisez cette liste. Une ligne marquée ✗, en rouge, bloque le disque et dit pourquoi ;
   ⚠ est un avertissement à lire, ✓ une bonne nouvelle. [Fabriquer le disque](09-making-the-disc.md#les-vérifications)
-  explique chaque cas.
+  explique chaque cas. Avec un modèle, deux lignes ⚠ disent que les menus pop-up et les images des vidéos
+  dans les boutons sont expérimentaux : c'est attendu, il n'y a rien à corriger.
 
 Cliquez sur **Compiler**. La barre montre l'avancement, l'étape en cours, le temps écoulé et le temps
 restant. Vous pouvez continuer à utiliser votre ordinateur pendant ce temps. **Annuler la compilation**

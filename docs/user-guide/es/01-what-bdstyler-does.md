@@ -69,7 +69,7 @@ las reúne todas.
 * **Pista de audio** y **pista de subtítulos**: un título puede llevar varias bandas sonoras (español,
   inglés…) y varios subtítulos. El espectador los elige con el mando o con botones de menú.
 * **Plantilla**: un proyecto ya hecho: menús ya diseñados, con botones ya enlazados a títulos que esperan
-  tus vídeos. BDStyler ofrece once, cada una en tres combinaciones de colores.
+  tus vídeos. BDStyler ofrece quince, cada una en tres combinaciones de colores.
 * **Compilar**: crear el disco: convertir los vídeos, dibujar los menús y escribir los archivos del disco
   en tu disco duro. Lleva tiempo, tanto como duran los vídeos o más.
 * **Carpeta del disco** e **imagen ISO**: lo que produce la compilación. La carpeta del disco contiene una

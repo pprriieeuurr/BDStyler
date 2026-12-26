@@ -836,6 +836,8 @@ SubPath:
 | "Close" | `POPUP_OFF` |
 | chapter 3 of the movie (button 8) | `ENABLE_BUTTON 35`; `LINK_MK 2`, where a set-top player stops; `ENABLE_BUTTON 8`; `POPUP_OFF` |
 | its relay (button 35) | `ENABLE_BUTTON 8`; `POPUP_OFF` |
+| "From the start" | as a chapter, with `LINK_MK 0` |
+| another video | `JUMP_TITLE` to it |
 | subtitle track 2 | `SET_STREAM 0x0000C002`; `MOVE GPR[100], 2`; `POPUP_OFF` |
 | no subtitles | `SET_STREAM 0`; `MOVE GPR[100], 0x1000`; `POPUP_OFF` |
 | sound track 2, the movie having subtitles | `GE PSR2, 0x80000000`; `SET_STREAM 0x80024000`; `LT PSR2, 0x80000000`; `SET_STREAM 0x80020000`; `MOVE GPR[102], 2`; `POPUP_OFF` |

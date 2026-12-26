@@ -18,7 +18,8 @@ an ISO image, and burn it on a BD-R or a BD-RE.
 > [!WARNING]
 > **Version 2.4.0.** New since 2.3: a title can have a **pop-up menu**, which the Pop-up key of the remote shows
 > over the movie ([issue 13](https://github.com/pprriieeuurr/BDStyler/issues/13)); it is **experimental**, and one
-> player has shown it. New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
+> player has shown it. The templates use it, with the shapes, the effects and the frames of the videos, and four
+> templates are new: no disc made from them has been played yet. New since 2.2: a menu can be **duplicated** ([issue 37](https://github.com/pprriieeuurr/BDStyler/issues/37)) and the menus
 > **reordered** ([issue 38](https://github.com/pprriieeuurr/BDStyler/issues/38)), **selecting** several items
 > works as one would expect ([issue 39](https://github.com/pprriieeuurr/BDStyler/issues/39)), and a button takes
 > one of fifteen **shapes** ([issue 40](https://github.com/pprriieeuurr/BDStyler/issues/40)).
@@ -105,11 +106,14 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
   system back); on macOS, the commands are also in the menu bar at the top of the screen.
 * **Ready-made templates** at startup (and with **File → New**): a movie and its chapters, a
   movie and its extras, a series whose episodes follow one another, a collection of memories, a disc that
-  starts the movie right away, a concert cut into songs, a wedding, a birthday, a trip, a match, a show —
-  or an empty project. Each one comes in **three colorings**, previewed before you choose. Their buttons
-  already lead to **video slots**: add your videos and they fill the slots in the order of their names
-  (“Episode 2” before “Episode 10”), without touching the menus; a chapter menu gets its chapters, spread
-  over a video that has none. Unused slots go away in one click, with their buttons.
+  starts the movie right away, a concert cut into songs, a wedding, a birthday, a trip, a match, a show,
+  a double feature, a gallery of videos, Christmas, a baby's first year — or an empty project. Each one
+  comes in **three colorings**, previewed before you choose. Their buttons already lead to **video slots**:
+  add your videos and they fill the slots in the order of their names (“Episode 2” before “Episode 10”),
+  without touching the menus; a chapter menu gets its chapters, spread over a video that has none. Unused
+  slots go away in one click, with their buttons. Since 2.4.0, their menus use the shapes, the effects and,
+  on the cards of many of them, a frame of the video that a card plays, and every video of theirs gets a
+  pop-up menu: all **experimental** (see above), and each can be taken off.
 * **Colors that can change at any time**: the **color palette** (**Style** tab, with nothing selected in the
   menu) lists the colors that the menus show, each one with what it paints; change one and it changes
   everywhere it is used. A project made from a template switches between its three colorings, previewed,
@@ -150,10 +154,11 @@ your disc, step by step, in [English](docs/user-guide/en/README.md), [français]
 * **Chapter menus made for you** (since 2.2.0): one command makes the pages of the menu of a title's chapters, a grid of buttons per page with **Previous**, **Back** and **Next**, in the look of your main menu, and brings them up to date when the chapters change (a button of the **Title** tab, and on Android); no player has shown one yet, and the qualification disc has a variant for it, `--chapter-menus`: [QUALIFICATION](docs/QUALIFICATION.md).
 * **A pop-up menu for a title** (new in 2.4.0, **experimental, tried on one player**): the Pop-up key
   of the remote shows it over the movie, which goes on behind it. BDStyler makes it in one click from the
-  title — a button for each sound track, subtitle track and chapter where there is a choice, one for the
-  main menu and one that closes it —, and you change it like any other menu. A track chosen there changes at
-  once and stays chosen for the titles that follow, a chapter is reached without starting the movie again,
-  and every button closes the menu. The simulation shows it (key `P`). BDStyler's own judges read such a disc
+  title — a button for each sound track, subtitle track and chapter where there is a choice, one for each of
+  the other videos, then the main menu, one that plays the title from the start and one that closes it —,
+  and you change it like any other menu; a menu that you leave as it is, its colors aside, follows its title
+  by itself. A track chosen there changes at once and stays chosen for the titles that follow, a chapter is
+  reached without starting the movie again, and every button closes the menu. The simulation shows it (key `P`). BDStyler's own judges read such a disc
   back and VLC played it; the [qualification disc](docs/QUALIFICATION.md) has a variant to try it on a
   player, `--popup`.
 * **Titles**: video import and analysis (`ffprobe`), Blu-ray compliance of each stream (✓ compliant,
@@ -407,7 +412,7 @@ where the same commands use `.venv/bin/python`.
    titles, on the left, to choose its video alone; **Remove the empty slots**, above that list, takes out
    the slots left over and the buttons that lead to them.
 
-   ![The templates in the File view: an empty project and eleven templates, the “Series” one selected with what it holds and its three colorings, and the button that imports a template](docs/images/start-page.png)
+   ![The templates in the File view: an empty project and fifteen templates, the “Series” one selected with what it holds and its three colorings, and the button that imports a template](docs/images/start-page.png)
 
 2. Click a title in the list on the left: the **Title** tab on the right sets its chapters, audio tracks
    and subtitles, and makes its pop-up menu.

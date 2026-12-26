@@ -138,11 +138,12 @@ telecomando apre sopra il film mentre viene riprodotto
 ([Video e titoli](05-videos-and-titles.md#menu-a-comparsa)). Il telefono fa lo stesso menu del computer.
 
 * Nella scheda **Titoli**, sotto i sottotitoli del titolo, **Crea il menu a comparsa** fa un menu già pronto
-  dalle tracce e dai capitoli del titolo, e lo apre nella scheda **Menu**. **Modifica il menu a comparsa**
+  dalle tracce e dai capitoli del titolo e dagli altri video, e lo apre nella scheda **Menu**. **Modifica il menu a comparsa**
   apre quello che il titolo ha già.
-* **Rifai il menu a comparsa** ne mette uno nuovo, già pronto, al suo posto: fallo dopo aver cambiato le
-  tracce o i capitoli del titolo, che il menu non segue. Ciò che hai modificato a mano si perde. **Rimuovi il
-  menu a comparsa** lo toglie al titolo. Nessuno dei due chiede conferma: **Annulla** fa tornare il menu.
+* **Rifai il menu a comparsa** ne mette uno nuovo, già pronto, al suo posto. Serve di rado: finché nel menu
+  hai cambiato solo i colori, segue il titolo da sé, come sul computer. Ciò che hai modificato in altro modo
+  si perde quando lo rifai. **Rimuovi il menu a comparsa** lo toglie al titolo. Nessuno dei due chiede
+  conferma: **Annulla** fa tornare il menu.
 * Nella scheda **Menu**, l'elenco dei menu lo ha dopo gli altri, come **Menu a comparsa di “Film”**. Si
   modifica come loro, sopra un'immagine del film, o un grigio scuro quando il telefono non ne ha da mostrare;
   questo non viene mai masterizzato. Non ha un nome da dare, né sfondo né musica. Non si può duplicare né

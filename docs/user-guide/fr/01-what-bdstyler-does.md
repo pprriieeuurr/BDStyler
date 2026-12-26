@@ -70,7 +70,7 @@ les rassemble tous.
   anglais…) et plusieurs sous-titres. Le spectateur les choisit avec la télécommande ou avec des boutons
   de menu.
 * **Modèle** : un projet tout prêt : des menus déjà dessinés, avec des boutons déjà reliés à des titres
-  qui attendent vos vidéos. BDStyler en propose onze, chacun en trois coloris.
+  qui attendent vos vidéos. BDStyler en propose quinze, chacun en trois coloris.
 * **Compiler** : fabriquer le disque : convertir les vidéos, dessiner les menus et écrire les fichiers du
   disque sur votre disque dur. Cela prend du temps, autant que durent les vidéos, ou plus.
 * **Dossier du disque** et **image ISO** : ce que produit la compilation. Le dossier du disque contient un

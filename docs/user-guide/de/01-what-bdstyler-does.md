@@ -70,7 +70,7 @@ Diese Wörter begegnen Ihnen in BDStyler und in diesem Handbuch. Das
 * **Tonspur** und **Untertitelspur**: Ein Titel kann mehrere Tonspuren (Deutsch, Englisch …) und mehrere
   Untertitel tragen. Der Zuschauer wählt sie mit der Fernbedienung oder mit Menüschaltflächen.
 * **Vorlage**: ein fertiges Projekt: bereits gestaltete Menüs, mit Schaltflächen, die schon mit Titeln
-  verknüpft sind, die auf Ihre Videos warten. BDStyler bietet elf davon, jede in drei Farbvarianten.
+  verknüpft sind, die auf Ihre Videos warten. BDStyler bietet fünfzehn davon, jede in drei Farbvarianten.
 * **Kompilieren**: die Disc erstellen: die Videos umwandeln, die Menüs zeichnen und die Dateien der Disc
   auf Ihre Festplatte schreiben. Das dauert, so lange wie die Videos, oder länger.
 * **Disc-Ordner** und **ISO-Abbild**: das Ergebnis des Kompilierens. Der Disc-Ordner enthält einen

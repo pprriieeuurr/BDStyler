@@ -41,10 +41,10 @@
   menu bar; macOS keeps one at the top of the screen.
 * **Templates and video slots** (`core/templates.py`, `core/slots.py`, `gui/shell/file_view.py`,
   `gui/template_gallery.py`): at startup without a project to open (the Home page of the File view, which
-  shows the first of them and leads to all) and with "New" (its New page), eleven templates are offered
+  shows the first of them and leads to all) and with "New" (its New page), fifteen templates are offered
   besides the empty project — movie and chapters, movie and extras, series whose episodes follow one
   another, memories, direct play (the movie starts the disc), concert cut into songs, wedding, birthday,
-  travel, sport, show —, each with its own layout, shown as a preview of its main menu, and in three
+  travel, sport, show, double feature, gallery, Christmas, baby —, each with its own layout, shown as a preview of its main menu, and in three
   **variants** (the same menus in other colors, previewed with what the chosen template holds); the Home
   page lists the recent projects too.
   Their buttons lead to **slots**: titles without a video yet. "Add videos" fills them first, in the
@@ -52,9 +52,13 @@
   of the inspector, double click on a slot) gives one slot its video, or replaces the video of a title,
   which keeps its name, its end of playback and the buttons that lead to it. A video without chapters
   gets as many chapters, spread evenly, as the chapter buttons need; the real chapters of a video are
-  never replaced. "Remove the empty slots" takes out the titles still without a video and the buttons
-  that lead to them, sends what followed them on (next episode kept, menu), and computes the navigation
-  again; one undo step for each of these. A slot is tolerated in a draft (warning, chapter buttons not
+  never replaced. The cards that show a frame take it in the video once it is chosen, a chapter card a
+  second after the start of its chapter (`thumbnail_moments`); the frame follows its chapter when the
+  chapters change, unless it was chosen by hand (`moments_following`). "Remove the empty slots" takes out the titles still without a video and the buttons
+  that lead to them, the pages of videos left without any and with nothing but buttons to other menus
+  (unless something could no longer be reached without one, or a menu would be left without a button),
+  sends what followed them on (next episode kept, menu), and computes the navigation again; one undo
+  step for each of these. A slot is tolerated in a draft (warning, chapter buttons not
   checked yet) but blocks compilation.
 * **Color palette** (`core/palette.py`, `models/coloring.py`, `gui/palette_dialog.py`; "Style" tab of
   the inspector): the colors that the menus show, without their opacities, each one with
@@ -416,9 +420,12 @@
 * **Pop-up menu of a title** (`Title.popup`, since 2.4.0, issue 13, **EXPERIMENTAL**): a menu that the
   Pop-up key of the remote shows over the movie, which goes on behind it. The "Pop-up menu" group of the
   "Title" panel and the right-click menu of a title make the standard one (`core/standard_popup.py`: on a
-  dark bar, a row for the sound tracks, one for the subtitles, one for the chapters, then "Main menu" and
-  "Close"), open it in the editor and remove it; the group also makes it again, from the title as it has
-  become. It is then edited like the other menus — the same canvas, elements, buttons and undo steps — but
+  dark bar, a row for the sound tracks, one for the subtitles, one for the chapters, one for the other videos,
+  then "Main menu", "From the start" and "Close"), open it in the editor and remove it; the group also makes it
+  again, from the title as it has become. A menu that nobody has edited, its colors aside, follows its title and
+  the other videos by itself (`standard_titles` recognizes it, in any language of the interface and after a
+  change of the disc format; `popups_follow` around a change of the titles, and in the editor the commands
+  that change them). It is then edited like the other menus — the same canvas, elements, buttons and undo steps — but
   for what it cannot have: a background and a music (the movie is behind it), a name of its own, the place of
   the main menu, buttons that overlap (the checks stop on them), and it cannot be duplicated or moved in the
   list of the menus. Its buttons take pictures and shapes like the others (composited over the panel by
@@ -720,7 +727,9 @@ BDStyler/
 │  │  ├─ slots.py                    ✅ video slots: a video for a slot, chapters for its buttons, removal (a start left without destination goes to the main menu)
 │  │  ├─ disc_start.py               ✅ what the disc plays first (`first_play`): the title or the menu that it leads to, the usual start, and the start that a removed title or menu leaves; no Qt
 │  │  ├─ standard_popup.py           ✅ the standard pop-up menu of a title (since 2.4.0, experimental): a button for each sound track,
-│  │  │                                 subtitle track and chapter that the disc will hold, the main menu, "close", and the arrows; no Qt
+│  │  │                                 subtitle track and chapter that the disc will hold, for each other video, the main menu, "from the
+│  │  │                                 start", "close", and the arrows; a menu not edited is made again when what it is made of
+│  │  │                                 changes; no Qt
 │  │  ├─ palette.py                  ✅ colors of the menus: what paints them, replacing one, a variant
 │  │  ├─ effects.py                  ✅ what the effects of an element add to it, for both renderers: masks spread and
 │  │  │                                 blurred, shadow and outline layers, the bands of a gradient, how far they reach
@@ -1284,7 +1293,7 @@ bdmv.idr_start ─▶ bdmv.h264, bdmv.h264_headers, bdmv.video_copy (the PID onl
 | **One clip of a pop-up menu for each set of PlayLists whose buttons run the same** (`bdmv/popup.py: popup_files`) | A button names a track by its place in the stream table of the PlayList that plays, and the copies that list a chosen track first (the row above) have their tracks in other places: a button that asked for "track 2" in all of them would give another language after a choice. So its command is made for each PlayList of the movie, while the registers keep the number of the track on the disc, and the PlayLists whose buttons run the same share a clip. The judges run the buttons in each PlayList and compare what comes out. Whether the LG BD350, for which these copies exist, follows a track number asked for during the movie is not known. |
 | **What a pop-up menu shows around its buttons is cut into buttons that do nothing** (`bdmv/popup_stream.py: parts_around`) | A player draws nothing of an IG stream but buttons, and two buttons shown together may not overlap: the panel and the captions cannot be one picture under the others. They are cut into rectangles that go around the buttons, each one a button with the same picture in its three states, without a command or a number, that no arrow leads to; what is behind a button is drawn into its own pictures. The cut goes from one side to the other wherever it can, so that rows of buttons give few pieces (21 for the 12 buttons of the standard menu of a movie with two sound tracks, three subtitle tracks and four chapters). A page has 255 groups of buttons at most, and BDStyler allows 16 MiB of decoded pictures, the memory that players are said to have: a menu that needs more is refused before anything is encoded. All of them share the 254 colors of the page. |
 | **Two buttons, one behind the other, for a chapter of the movie that plays** (`bdmv/popup_stream.py: Program`, `bdmv/popup.py`) | Such a button jumps to a mark and closes the menu, and a set-top player leaves the commands of a button at either of the two: with the end of the menu first, as in 2.2.0rc1, a Panasonic DP-UB150 closed the menu and never jumped (2026-12-23, QUALIFICATION §5). VLC and libbluray run both, so that neither they nor the judge, which followed them, had said a word. The way out is the one of the studios' authoring guide: the button enables a second one of its group, then jumps; that one, with the same pictures and out of reach of the keys, runs by itself, puts the first back and closes the menu. In VLC it may never run, when a key or the mouse selects another button before the disc is read again: the first has the same two commands after its jump, where VLC goes on and a set-top player never comes. A jump to a movie object that starts the movie again at the chapter would have needed one button only, but the movie would start again, and its tracks would be those kept by the disc and not those of the keys of the remote. The judge now stops where a set-top player does, then goes on as VLC does, and wants the same end of both. |
-| **The standard pop-up menu is made once from its title, and is then the user's** (`core/standard_popup.py`) | A menu that followed its title would undo what the user moved, renamed or took away, or need a rule for each of these cases. "Make the pop-up menu again" starts from the title once more, in one undo step. It has a button for each track that the disc will hold, by the numbers that the plan gives (`audio_plan_for`, `subtitle_source_for`), and as many lines as the picture and the format have room for. The color of its selected button is that of the main menu, or blue where that one would be lost on the dark bar (`core/palette.py: popup_accent`), and follows the color schemes. |
+| **A standard pop-up menu follows its title until it is edited** (`core/standard_popup.py`, `gui/commands.py`) | Made once, it would keep the buttons of a track, a chapter or a video that is gone, and the templates, which give one to every video before the videos are known, would be wrong. Followed at all times, it would undo what the user moved, renamed or took away. So: a menu equal to what the standard one would be now, its colors and guides aside (`standard_titles`), is made again after a change of what it is made of, keeping its colors, guides and element identities; any other is left alone. "Make the pop-up menu again" starts from the title once more, in one undo step. It has a button for each track that the disc will hold, by the numbers that the plan gives (`audio_plan_for`, `subtitle_source_for`), and as many lines as the picture and the format have room for. The color of its selected button is that of the main menu, or blue where that one would be lost on the dark bar (`core/palette.py: popup_accent`), and follows the color schemes. |
 | **Navigation traps reported, not hidden** | The disc keeps the *number* of a subtitle track, not its language, and a "Choose audio track" without subtitles turns them off in libbluray: the plan says so button by button (`action.subtitle_track_missing`, `action.subtitle_track_differs`, `action.audio_clears_subtitles`) rather than promising what the disc will not do. |
 | **A simulator in `core/`, on the plan** (`core/playback.py`) | The simulation plays the `DiscPlan` that the writer receives, following the commands that `bdmvkit` writes (`bdmvkit.nav`): a button sets its tracks then makes its jump; a movie starts with its own subtitles, then with those chosen in the menus if it has that track; the audio track stays from one movie to the next; at its end, its end action, or the stop; "Top Menu" goes to the main menu (to the first movie on a disc without a menu). Without Qt, it is tested on its own; the scene only draws what it says, and the main window gives it the keys. It shows what the disc **asks**, not what a given player makes of it: on the player of the qualification, the tracks chosen by a button just before a jump were not those shown (case D1 of `docs/QUALIFICATION.md`), until the disc listed them first (0.16.1, 0.17.1). A title of a template still without its video plays as a movie of one chapter (`compile_project(..., slots=True)`, for the simulation only); a disc that cannot be made for another reason is simulated as before, its menus only, and the status bar says why. The player is made again after any change of the project. It starts from the menu that is open: it never plays the First Playback of the project. From the pop-up menu of a title (since 2.2.0), it starts with that movie, its menu open; the Pop-up key shows and closes the menu of the movie that plays, whose buttons change its tracks at once and reach its chapters without starting it again. |
 | **Empty output required; hidden work folder *inside* the output** | We never write into a folder that already contains something. Encoded clips are created on the same volume as the disc (instant move into `BDMV/STREAM`, no duplicate of tens of GiB) and the work folder is deleted at the end, unless the caller provided it. |

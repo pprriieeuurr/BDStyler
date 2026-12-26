@@ -18,7 +18,7 @@ siguientes detallan cada paso.
 Inicia BDStyler. Su [vista Archivo](04-the-window.md#la-vista-archivo) se abre en la página **Inicio**, que
 muestra las primeras plantillas y tus proyectos recientes.
 
-![La página Nuevo de la vista Archivo: el proyecto vacío y las once plantillas, una de ellas seleccionada con sus tres combinaciones de colores](../../images/es/start-page.webp)
+![La página Nuevo de la vista Archivo: el proyecto vacío y las quince plantillas, una de ellas seleccionada con sus tres combinaciones de colores](../../images/es/start-page.webp)
 
 * Haz clic en **Película** en la página **Inicio**: el proyecto se crea al momento, con los colores
   habituales de la plantilla.
@@ -131,7 +131,9 @@ Haz clic en **Compilar** en la barra de herramientas (o pulsa **Ctrl+Mayús+B**)
 * **Vídeo**: deja **Calidad estándar (CRF 19)**.
 * **Comprobaciones**: lee esta lista. Una línea marcada con ✗, en rojo, bloquea el disco y dice por qué;
   ⚠ es una advertencia que conviene leer, ✓ una buena noticia.
-  [Crear el disco](09-making-the-disc.md#las-comprobaciones) explica cada caso.
+  [Crear el disco](09-making-the-disc.md#las-comprobaciones) explica cada caso. Con una plantilla, dos
+  líneas ⚠ dicen que los menús emergentes y las imágenes de los vídeos en los botones son experimentales:
+  es lo esperado y no hay nada que corregir.
 
 Haz clic en **Compilar**. La barra muestra el avance, el paso en curso, el tiempo transcurrido y el tiempo
 restante. Mientras tanto puedes seguir usando tu ordenador. **Cancelar la compilación** lo detiene todo y

@@ -29,7 +29,9 @@ Benennen Sie Ihre Dateien in der gewünschten Reihenfolge, oder füllen Sie die 
 
 * **Leere Platzhalter entfernen**, eine Schaltfläche in der Kopfzeile **Titel & Videos**, die erscheint,
   solange manche leer sind, entfernt jeden Titel, der noch kein Video hat, und die Schaltflächen, die zu
-  ihm führten. Was danach kam, wird neu verbunden: In einer Serie mit sechs Folgen, von denen Sie vier
+  ihm führten, sowie eine Seite mit Videos, auf der keines mehr ist (außer ohne sie wäre ein Menü oder ein
+  Video nicht mehr erreichbar). Was danach
+  kam, wird neu verbunden: In einer Serie mit sechs Folgen, von denen Sie vier
   gefüllt haben, kehrt Folge 4 dann zum Menü zurück, statt zu einer leeren Folge 5 weiterzuspringen.
 * **Löschen**, im Menü eines Rechtsklicks auf einen Titel (oder die Taste **Entf**), löscht diesen Titel.
   Die Schaltflächen, die zu ihm führten, bleiben ohne Ziel: Ihre Aktion lautet auf der Registerkarte
@@ -219,14 +221,20 @@ ohne Pop-up-Menü tut die Taste nichts.
     Schaltfläche je Spur;
   * einer Zeile für die **Kapitel**, wenn der Titel mehr als eines hat: eine Schaltfläche je Kapitel, mit
     seiner Nummer (höchstens die ersten 60);
-  * **Hauptmenü**, wenn die Disc ein Menü hat, und **Schließen**.
+  * einer Zeile für die **Videos**, wenn die Disc noch andere hat: eine Schaltfläche je Video, mit seinem
+    Namen (ein langer wird gekürzt);
+  * **Hauptmenü**, wenn die Disc ein Menü hat, **Von Anfang an**, das den Titel noch einmal von vorn
+    abspielt, und **Schließen**.
+
+  Wenn nicht für alle Platz ist, haben die letzten Kapitel oder Videos keine Schaltfläche.
 * **Pop-up-Menü bearbeiten**, das an die Stelle der ersten Schaltfläche tritt, öffnet das Menü des Titels im
   Editor. Es wird wie die anderen geändert: [Menüs](06-menus.md#das-pop-up-menü-eines-titels) sagt, was daran
   anders ist, und [Schaltflächen](07-buttons.md#im-pop-up-menü-eines-titels), was seine Schaltflächen tun.
-* **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle. Tun Sie das, nachdem Sie Spuren
-  an- oder abgewählt oder umgeordnet, die Kapitel geändert oder das Video ersetzt haben: Das Menü folgt dem
-  Titel nicht, und seine Schaltflächen bleiben, wie sie waren. Was Sie darin von Hand geändert haben, geht
-  verloren (**Strg+Z** holt es zurück).
+* **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle. Das ist selten nötig: Solange
+  Sie im Menü nur die Farben geändert haben, folgt es dem Titel von selbst (seinen Spuren, seinen Kapiteln,
+  seinem Video, seinem Namen und den Videos, die der Disc hinzugefügt oder von ihr entfernt werden). Ein
+  Menü, das Sie auf andere Weise geändert haben, bleibt, wie Sie es gelassen haben: Neu erstellen bringt es
+  auf den neuesten Stand, und was Sie darin geändert haben, geht verloren (**Strg+Z** holt es zurück).
 * **Pop-up-Menü entfernen** nimmt es dem Titel weg, sobald Sie bestätigt haben.
 
 Auch das Rechtsklickmenü eines Titels, im linken Bereich, erstellt, bearbeitet und entfernt sein Pop-up-Menü,

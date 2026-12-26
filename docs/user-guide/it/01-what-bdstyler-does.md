@@ -69,7 +69,7 @@ le raccoglie tutte.
 * **Traccia audio** e **traccia di sottotitoli**: un titolo può contenere più colonne sonore (italiano,
   inglese…) e più sottotitoli. Lo spettatore li sceglie con il telecomando o con i pulsanti di un menu.
 * **Modello**: un progetto già pronto: menu già disegnati, con pulsanti già collegati a titoli che
-  aspettano i tuoi video. BDStyler ne offre undici, ciascuno in tre combinazioni di colori.
+  aspettano i tuoi video. BDStyler ne offre quindici, ciascuno in tre combinazioni di colori.
 * **Compilare**: creare il disco: convertire i video, disegnare i menu e scrivere i file del disco sul tuo
   disco fisso. Richiede tempo, quanto durano i video o di più.
 * **Cartella del disco** e **immagine ISO**: ciò che produce la compilazione. La cartella del disco

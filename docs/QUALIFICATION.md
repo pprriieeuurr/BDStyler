@@ -403,7 +403,8 @@ page after, or with a chapter button on a page that is not the first.
 `--popup` makes **the same disc, whose movie has a pop-up menu** (since 2.4.0, **experimental**, **tried on one player**,
 §5): while the movie plays, the Pop-up key of the remote shows a bar of buttons over the picture, and the movie goes on.
 It is the menu that BDStyler makes of any title, not one drawn for the test: two sounds, three subtitle tracks and
-"Aucun" (none), four chapters, "Menu principal" (main menu) and "Fermer" (close), twelve buttons in all. **The bonus has
+"Aucun" (none), four chapters, "Bonus" (the other video of the disc), "Menu principal" (main menu), "Depuis le début"
+(from the start) and "Fermer" (close), fourteen buttons in all. **The bonus has
 none**: a movie without a pop-up menu, on a disc that has one, is a case of its own. The menu is not mixed with the movie:
 it is alone in a small clip, which the player reads whole before the movie starts and which each PlayList of the movie
 names. This disc has six of them: that of the movie, and the five copies that list first the tracks that a button can
@@ -1078,8 +1079,9 @@ build such a disc; but for the buttons changed here, that disc is the one of sec
 
 On these discs the movie "Film d'essai" has a **pop-up menu** (since 2.4.0, **experimental**, **tried on one player**, a
 Panasonic DP-UB150; §5): during the movie, the Pop-up key of the remote shows a dark, translucent bar at the bottom of the
-picture, and **the movie goes on behind it**. The bar has four lines: "Son" (sound), "Sous-titres" (subtitles), "Chapitres"
-(chapters) and a last one without a name. **OK on any button closes the bar.** It opens with "Français" of the line "Son" selected (blue, with a white frame);
+picture, and **the movie goes on behind it**. The bar has five lines: "Son" (sound), "Sous-titres" (subtitles), "Chapitres"
+(chapters), "Vidéos" (the other videos of the disc: here the bonus) and a last one without a name. **OK on any button closes
+the bar.** It opens with "Français" of the line "Son" selected (blue, with a white frame);
 the keys below start from there. If the selection is somewhere else when the bar opens, note it, and go to the button by eye.
 
 | Button | Keys, from the bar just opened | What OK does, the movie going on |
@@ -1094,8 +1096,10 @@ the keys below start from there. If the selection is somewhere else when the bar
 | "2" (chapter) | ↓ ↓ → | time ≈ 1:00 |
 | "3" (chapter) | ↓ ↓ → → | time ≈ 2:00 |
 | "4" (chapter) | ↓ ↓ → → → | time ≈ 3:00 |
+| "Bonus" (video) | ↑ ↑ | the bonus, from its start |
 | "Menu principal" (main menu) | ↑ | the main menu |
-| "Fermer" (close) | ↑ → | nothing but closing the bar |
+| "Depuis le début" (from the start) | ↑ → | the movie again from 0:00 |
+| "Fermer" (close) | ↑ → → | nothing but closing the bar |
 
 A subtitle shows every 10 s (0:05, 0:15, 0:25…) and stays 4 s, at the bottom of the picture, **behind the bar**: after a choice
 of subtitles, let the bar close and wait for the next one, 10 s at most, before judging. The movie starts without subtitles.
@@ -1113,14 +1117,16 @@ again at W5.
 
 Do the rows in this order, after A to F; on a player that has already played another disc of this tool, this section can be done
 alone. If time is short, W1 to W11 say the most. Verified by software on the written disc (§1); **tried on one player** (§5),
-with discs made before release 2.4.0: its chapter buttons pass there since they were corrected.
+with discs made before release 2.4.0: its chapter buttons pass there since they were corrected. Those discs had neither the
+line "Vidéos" nor "Depuis le début": **W19 and W20 have not been tried on any player**, nor what W1 and W2 say of
+that line and that button.
 
 | No. | Do | Expected result | What it tests | OK / KO | Notes |
 | --- | --- | --- | --- | --- | --- |
-| W1 | Eject and reinsert the disc (the tracks chosen before are then forgotten), then "Lire le film". When the time burned in the picture passes 0:10, press the Pop-up key and leave the bar on the screen for 30 s. That key is called POP-UP MENU, TOP MENU / POP-UP MENU or TITLE / POP-UP, depending on the remote; if none of them shows the bar, try every menu key | The bar shows at once, whole, its four lines and its twelve buttons readable, "Français" of "Son" selected. **The movie goes on**: the picture moves behind the bar, the time keeps counting, the 440 Hz tone does not stop. Nothing flickers, and the bar stays: it has no time-out | the menu read before the movie (a stream alone in its clip, which the PlayList names in a sub-path) and shown by the key. Tried on one player (§5) | | |
-| W2 | In the bar: → ←, then ↓ → → →, then ↓ ← ← ←, then ↓ →, then ↓, then ↑. Do not press OK | The selection goes to "English", "Français" (sound); "Aucun", "Français", "English", "Deutsch" (subtitles); "4", "3", "2", "1" (chapters); "Menu principal", "Fermer"; then from the last line to the first, "English" (sound), and back to "Fermer". Moving changes neither the sound nor the subtitles | the neighbors of the buttons on every line, from the last line to the first and back. Tried on one player (§5) | | |
+| W1 | Eject and reinsert the disc (the tracks chosen before are then forgotten), then "Lire le film". When the time burned in the picture passes 0:10, press the Pop-up key and leave the bar on the screen for 30 s. That key is called POP-UP MENU, TOP MENU / POP-UP MENU or TITLE / POP-UP, depending on the remote; if none of them shows the bar, try every menu key | The bar shows at once, whole, its five lines and its fourteen buttons readable, "Français" of "Son" selected. **The movie goes on**: the picture moves behind the bar, the time keeps counting, the 440 Hz tone does not stop. Nothing flickers, and the bar stays: it has no time-out | the menu read before the movie (a stream alone in its clip, which the PlayList names in a sub-path) and shown by the key. The bar tried had four lines: the line "Vidéos" and "Depuis le début" have not been on a player. Tried on one player (§5) | | |
+| W2 | In the bar: → ←, then ↓ → → →, then ↓ ← ← ←, then ↓, then ↓ → →, then ↓, then ↑. Do not press OK | The selection goes to "English", "Français" (sound); "Aucun", "Français", "English", "Deutsch" (subtitles); "4", "3", "2", "1" (chapters); "Bonus" (videos); "Menu principal", "Depuis le début", "Fermer"; then from the last line to the first, "English" (sound), and back to "Menu principal". Moving changes neither the sound nor the subtitles | the neighbors of the buttons on every line, from the last line to the first and back. The moves through "Vidéos" and "Depuis le début" have not been on a player. Tried on one player (§5) | | |
 | W3 | The Pop-up key again; then once more | The bar goes at once and nothing of it stays on the picture; then it shows again, "Français" of "Son" selected. The movie never stops | the key closes the menu that it opened; the button selected first. Tried on one player (§5) | | |
-| W4 | "Fermer" (↑ → OK), then the Pop-up key | The bar goes ("Fermer" may turn white for a moment). **Nothing else changes**: the 440 Hz, no subtitles, the time going on. The key shows the bar again | a button that only closes the menu (`POPUP_OFF`). Tried on one player (§5) | | |
+| W4 | "Fermer" (↑ → → OK), then the Pop-up key | The bar goes ("Fermer" may turn white for a moment). **Nothing else changes**: the 440 Hz, no subtitles, the time going on. The key shows the bar again | a button that only closes the menu (`POPUP_OFF`). Tried on one player (§5) | | |
 | W5 | **Sound**: "English" (→ OK) | 880 Hz with beeps, **the movie going on from where it is** (the time does not start again from 0:00), still without subtitles. If you still hear 440 Hz, the answer is "nothing" or "the wrong track": W6 says which | a sound track chosen during the movie (`SET_STREAM` with a number, sent by a button of the pop-up menu). Tried on one player (§5) | | |
 | W6 | If W5 left the 440 Hz, first change to the 880 Hz with the **Audio** key of the remote. Then sound "Français" (OK) | 440 Hz again, the movie going on. **If W5 failed**: 440 Hz here means that the player obeys the button but takes the first track of the list; still 880 Hz, that it does not obey at all | the same, back to the first track; what W5 alone cannot say. Tried on one player (§5) | | |
 | W7 | **Subtitles**: "English" (↓ → → OK), wait for a subtitle; then "Deutsch" (↓ → → → OK), wait for one | "EN #k — due at m:ss", then "DE Nr. k — erwartet um m:ss", each at the time that it says; the sound does not change. **"FR n° k" both times**: the player shows the first track of the list, whatever the button. **No subtitle at all**: it does not obey | a subtitle track chosen during the movie. Tried on one player (§5) | | |
@@ -1135,6 +1141,8 @@ with discs made before release 2.4.0: its chapter buttons pass there since they 
 | W16 | **The bonus has no pop-up menu**: "Bonus", then the Pop-up key during the bonus | **No bar.** The bonus goes on with its 660 Hz (the player may say that the key does nothing here); a key that is also the Top Menu key brings the main menu instead, as on any disc | a movie without a pop-up menu on a disc that has one: nothing of the menu of the movie played before. Tried on one player (§5) | | |
 | W17 | **The keys**: write the name of the key that shows the bar during the movie. If the remote has another menu key (Disc Menu, Title, Top Menu…), press it during the movie, the bar closed, then the bar open | Free text. The other key should bring the main menu (C13), whether the bar is open or not | what each remote calls the Pop-up key: some have a key of its own, others one key for both menus. Tried on one player (§5) | | |
 | W18 | Say which player, which firmware and which television you used, and anything odd: a bar that comes late, in two steps or without its colours, a black screen, a sound that cuts, a key that does nothing | free text | what a player does with a pop-up menu that BDStyler makes. Tried on one player (§5) | | |
+| W19 | **From the start**: "Lire le film", let the time pass 0:30, then "Depuis le début" (↑ → OK) | The movie starts again at 0:00 ("CHAPITRE 1 / 4"), the tracks kept, and the bar closes | a link to the first mark of the movie, then the end of the menu, by the same relay as a chapter. Not tried on any player yet | | |
+| W20 | **Another video from the bar**: during the movie, "Bonus" (↑ ↑ OK), then the Pop-up key during the bonus, then let it end | The bonus plays from its start (660 Hz), with no bar there (W16); at its end the "Chapitres" menu shows (D4) | a jump to another video from the pop-up menu. Not tried on any player yet | | |
 <!-- /popup -->
 
 ## 4. After the trials
@@ -1332,7 +1340,7 @@ with discs made before release 2.4.0: its chapter buttons pass there since they 
   **U4** and **U6** (a chapter button that starts the movie at the wrong chapter) point at the chapter of the button, as
   section D does. Until U1 to U7 pass on a player, the chapter menus of several pages stay "not tried on a player yet" in
   every text that describes them.
-* **W1 to W18** (`--popup` disc): the menu was read back in every PlayList of the movie before burning (what carries it, its
+* **W1 to W20** (`--popup` disc): the menu was read back in every PlayList of the movie before burning (what carries it, its
   stream, its pictures, what each button runs: `diagnostics/popup.py`, `diagnostics/semantics.py`), so a failure says first
   what the player does with it. **W1, no bar at all**: try every menu key of the remote first (W17). Then the size: of the
   failures reported for the discs of other tools, a menu that does not have the size of the movie's picture is the best known
@@ -1364,7 +1372,9 @@ with discs made before release 2.4.0: its chapter buttons pass there since they 
   right: the place of a track in a copy (`_place`). **W13**: a long black screen before the movie is the player reading the
   clip of the menu (90 KB); a bar that only comes after some seconds, a player that reads it late. **W14** is not a failure
   either way. **W15, W16**: a bar that stays on the main menu or shows on the bonus is one that the player keeps from the
-  PlayList before. Until W1 to W18 pass on a player, the chapters included, the pop-up menu stays experimental in every text that
+  PlayList before. **W19, W20**: a link to the first mark and a jump to another movie, by the ways that W9 and W10 try: a failure
+  there that W9 and W10 do not have is in what `core/standard_popup.py` asks of these two buttons.
+  Until W1 to W20 pass on a player, the chapters included, the pop-up menu stays experimental in every text that
   describes it.
 * **I1, I2** (`--interlaced` disc): teeth on the edges of the bar mean that the picture holds two fields
   of different times. The software check on the clip (`idet`) says before burning that it does not, so

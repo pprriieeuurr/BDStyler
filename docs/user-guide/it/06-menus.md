@@ -474,7 +474,7 @@ colori pieni; i pulsanti non hanno effetti simili
 Un titolo può avere un menu tutto suo che si apre sopra il film: il suo **menu a comparsa**, una funzione
 sperimentale.
 
-![Il menu a comparsa del titolo «Giorno 1» nell'editor: una barra scura con una riga per l'audio, una per i sottotitoli e una per i capitoli, sopra lo schermo grigio che sta al posto del film](../../images/it/popup-menu.webp)
+![Il menu a comparsa del titolo «Giorno 1» nell'editor: una barra scura con una riga per l'audio, una per i sottotitoli, una per i capitoli e una per gli altri video, sopra lo schermo grigio che sta al posto del film](../../images/it/popup-menu.webp)
 
 I suoi comandi sono sul titolo, non nell'elenco dei menu:
 [Video e titoli](05-videos-and-titles.md#menu-a-comparsa) dice come crearlo, aprirlo e rimuoverlo. Una volta

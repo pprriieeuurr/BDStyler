@@ -28,7 +28,9 @@ vidéos en trop deviennent de nouveaux titres, en fin de liste.
 ### Retirer ce qui ne sert pas
 
 * **Retirer les emplacements vides**, un bouton de l'en-tête **Titres & vidéos** qui s'affiche tant que
-  certains sont vides, retire chaque titre encore sans vidéo, et les boutons qui y menaient. Ce qui venait
+  certains sont vides, retire chaque titre encore sans vidéo, et les boutons qui y menaient, ainsi qu'une
+  page de vidéos qui n'en a plus aucune (sauf si, sans elle, un menu ou une vidéo ne serait plus
+  accessible). Ce qui venait
   après est raccordé : dans une série de six épisodes dont vous avez rempli quatre, l'épisode 4 revient
   alors au menu au lieu d'enchaîner sur un épisode 5 vide.
 * **Supprimer**, dans le menu d'un clic droit sur un titre (ou la touche **Suppr**), supprime ce titre.
@@ -215,14 +217,20 @@ un titre qui n'en a pas, la touche ne fait rien.
   * une ligne pour les **sous-titres**, si le titre en a sur le disque : **Aucun**, puis un bouton par piste ;
   * une ligne pour les **chapitres**, si le titre en a plus d'un : un bouton par chapitre, avec son numéro
     (les 60 premiers au plus) ;
-  * **Menu principal**, si le disque a un menu, et **Fermer**.
+  * une ligne pour les **vidéos**, si le disque en a d'autres : un bouton par vidéo, à son nom (coupé s'il
+    est trop long) ;
+  * **Menu principal**, si le disque a un menu, **Depuis le début**, qui relit le titre à partir de son
+    début, et **Fermer**.
+
+  Quand la place manque, les derniers chapitres ou les dernières vidéos n'ont pas de bouton.
 * **Modifier le menu pop-up**, qui prend la place du premier bouton, ouvre le menu du titre dans l'éditeur. Il
   se modifie comme les autres : [Les menus](06-menus.md#le-menu-pop-up-dun-titre) dit ce qu'il a de
   différent, et [Les boutons](07-buttons.md#dans-le-menu-pop-up-dun-titre) ce que font ses boutons.
-* **Refaire le menu pop-up** en met un nouveau, tout prêt, à sa place. Faites-le après avoir coché, décoché ou
-  réordonné des pistes, changé les chapitres ou remplacé la vidéo : le menu ne suit pas le titre, et ses
-  boutons restent comme ils étaient. Ce que vous y avez changé à la main est perdu (**Ctrl+Z** le fait
-  revenir).
+* **Refaire le menu pop-up** en met un nouveau, tout prêt, à sa place. Il sert rarement : tant que vous
+  n'avez changé que les couleurs du menu, il suit le titre de lui-même (ses pistes, ses chapitres, sa
+  vidéo, son nom, et les vidéos ajoutées au disque ou retirées). Un menu que vous avez changé autrement
+  reste comme vous l'avez laissé : le refaire le met à jour, et ce que vous y avez changé est perdu
+  (**Ctrl+Z** le fait revenir).
 * **Retirer le menu pop-up** l'enlève du titre, une fois que vous avez confirmé.
 
 Le menu du clic droit sur un titre, dans le volet de gauche, crée, modifie et retire lui aussi son menu

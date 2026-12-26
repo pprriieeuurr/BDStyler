@@ -27,7 +27,8 @@ of the list.
 ### Removing what you do not need
 
 * **Remove the empty slots**, a button of the **Titles & videos** heading that shows while some are empty,
-  takes out every title still without a video, and the buttons that led to them. What came after them is
+  takes out every title still without a video, and the buttons that led to them, as well as a page of videos
+  that has none left (unless a menu or a video could no longer be reached without it). What came after them is
   joined up: in a series of six episodes where you filled four, episode 4 then goes back to the menu
   instead of going on to an empty episode 5.
 * **Delete**, in the menu of a right-click on a title (or the **Del** key), removes that title. Buttons that
@@ -199,16 +200,22 @@ saves a trip back to the main menu. Each title has its own; during a title witho
   of the picture, which holds:
   * a row for the **sound**, if the title has more than one audio track on the disc: a button per track,
     named by its language;
-  * a row for the **subtitles**, if the title has any on the disc: **None**, then a button per track;
+  * a row for the **subtitles**, if the title has any on the disc: “None”, then a button per track;
   * a row for the **chapters**, if the title has more than one: a button per chapter, by its number (the first
     60 at most);
-  * **Main menu**, if the disc has a menu, and **Close**.
+  * a row for the **videos**, if the disc has other ones: a button per video, by its name (a long one is cut);
+  * **Main menu**, if the disc has a menu, **From the start**, which plays the title again from its
+    beginning, and **Close**.
+
+  When there is not room for them all, the last chapters or videos have no button.
 * **Edit the pop-up menu**, which takes the place of the first button, opens the menu of the title in the
   editor. It is changed like the others: [Menus](06-menus.md#the-pop-up-menu-of-a-title) says what is
   different in it, and [Buttons](07-buttons.md#in-the-pop-up-menu-of-a-title) what its buttons do.
-* **Make the pop-up menu again** puts a new ready-made one in its place. Do it after you tick, untick or
-  reorder tracks, change the chapters or replace the video: the menu does not follow the title, and its
-  buttons stay as they were. What you changed in it by hand is lost (**Ctrl+Z** brings it back).
+* **Make the pop-up menu again** puts a new ready-made one in its place. You seldom need it: as long as you
+  have changed nothing in the menu but its colors, it follows the title by itself (its tracks, its
+  chapters, its video, its name, and the videos added to the disc or removed from it). A menu that you
+  changed otherwise stays as you left it: making it again brings it up to date, and what you changed in it
+  is lost (**Ctrl+Z** brings it back).
 * **Remove the pop-up menu** takes it away from the title, once you have confirmed.
 
 The right-click menu of a title, in the left pane, also creates, edits and removes its pop-up menu, and the

@@ -158,7 +158,8 @@ algunas diferencias:
   títulos que se inicien después, como más arriba. Si el título ya no tiene esa pista, el botón deja el
   sonido o los subtítulos como están, y las comprobaciones lo dicen.
 * **Reproducir desde un capítulo** del mismo título va a él sin volver a iniciar la película. Los capítulos
-  también están en una lista, con sus nombres y sus instantes.
+  también están en una lista, con sus nombres y sus instantes. **Reproducir un título** del mismo título
+  vuelve a su principio, también sin salir de la película (**Desde el principio** en el menú ya preparado).
 * **Ir a un menú**, y **Reproducir un título** o **Reproducir desde un capítulo** cuando se trata de otro
   título, salen de la película, como hacen los botones de cualquier menú.
 * **Sin imagen de un vídeo.** Una [miniatura de vídeo](#las-miniaturas-de-vídeo) se graba en el fondo de un
@@ -213,6 +214,9 @@ panel lateral. Un botón que no muestra ningún vídeo se dibuja como antes.
 * **El momento** es el de una **imagen del vídeo**, como en un capítulo: 20 segundos en un vídeo de 23,976
   imágenes por segundo es la imagen que se muestra a los 20,020 s. Después del final del vídeo se toma la
   última imagen (las comprobaciones lo dicen).
+* **En las tarjetas de las plantillas**, la imagen se elige cuando su título recibe su vídeo (a una
+  décima parte de la duración, o un segundo después del inicio de su capítulo), y sigue a su capítulo si
+  lo mueves, salvo que hayas elegido la imagen tú mismo.
 * **Elegir en la imagen…**, bajo el momento, abre la imagen del título de origen. Muévete por ella como en
   los [capítulos](05-videos-and-titles.md#colocar-los-capítulos-en-la-imagen) (control deslizante, teclas,
   **‹** y **›**), o escribe un instante, y luego haz clic en **Elegir esta imagen**. La elección es un paso

@@ -71,7 +71,7 @@ has them all.
   them with the remote or with menu buttons.
 
 * **Template**: A ready-made project: menus already designed, with buttons already linked to titles that wait for your
-  videos. BDStyler offers eleven of them, each in three color schemes.
+  videos. BDStyler offers fifteen of them, each in three color schemes.
 
 * **Compile**: Make the disc: convert the videos, draw the menus and write the files of the disc on your hard disk. It
   takes a while, as long as the videos last or more.

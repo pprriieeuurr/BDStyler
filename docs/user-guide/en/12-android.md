@@ -129,11 +129,12 @@ remote opens over the film while it plays ([Videos and titles](05-videos-and-tit
 phone makes the same one as the computer.
 
 * In the **Titles** tab, under the subtitles of the title, **Create the pop-up menu** makes a ready-made menu
-  from the tracks and the chapters of the title, and opens it in the **Menus** tab. **Edit the pop-up menu**
+  from the tracks and the chapters of the title and from the other videos, and opens it in the **Menus** tab. **Edit the pop-up menu**
   opens the one that the title already has.
-* **Make the pop-up menu again** puts a new ready-made one in its place: do it after you change the tracks or
-  the chapters of the title, which the menu does not follow. What you changed in it by hand is lost.
-  **Remove the pop-up menu** takes it away. Neither asks you to confirm: **Undo** brings the menu back.
+* **Make the pop-up menu again** puts a new ready-made one in its place. You seldom need it: as long as you
+  have changed nothing in the menu but its colors, it follows the title by itself, as on the computer. What
+  you changed otherwise is lost when you make it again. **Remove the pop-up menu** takes it away. Neither
+  asks you to confirm: **Undo** brings the menu back.
 * In the **Menus** tab, the list of the menus has it after the others, as **Pop-up menu of “Film”**. It is
   edited like them, over a picture of the film, or a dark gray when the phone has none to show; this is never
   burned. It has no name to give, no background and no music. It cannot be duplicated or made the main menu,

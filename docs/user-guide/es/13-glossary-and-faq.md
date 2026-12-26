@@ -82,7 +82,7 @@
   llenarse el disco. Consulta [El medidor de tamaño](04-the-window.md#el-medidor-de-tamaño).
 * **Menú**: una pantalla del disco con botones.
 * **Menú emergente**: un menú que la tecla **Pop-up** del mando abre sobre un título mientras se reproduce,
-  para cambiar el idioma, los subtítulos o el capítulo (experimental). Consulta
+  para cambiar el idioma, los subtítulos, el capítulo o el vídeo (experimental). Consulta
   [Vídeos y títulos](05-videos-and-titles.md#menú-emergente).
 * **Menú principal**: el menú que se muestra al iniciar el disco (salvo que lo inicie un título) y cuando
   el espectador pulsa **Top Menu**.

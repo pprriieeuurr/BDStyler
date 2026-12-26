@@ -24,9 +24,23 @@ its usual look.
 | **Travel** (`travel`) | Main menu (5) | Stop 1 to 4, each one going on to the next | Sand, Ocean, Forest |
 | **Sport** (`sport`) | Main menu (3), Highlights (7) | Match: 6 highlights; Interviews | Stadium, Red, Blue |
 | **Show** (`show`) | Main menu (6) | Show: 4 acts; Backstage | Red curtain, Stage blue, Black and gold |
+| **Double feature** (`double-feature`) | Main menu (4), Chapters of movie 1 (7), Chapters of movie 2 (7) | Movie 1, Movie 2: 6 chapters each | Velvet, Midnight blue, Black and white |
+| **Gallery** (`gallery`) | Main menu (7), Page 2 (7) | Video 1 to 12 | Graphite, Ocean, Paper |
+| **Christmas** (`christmas`) | Main menu (4) | Christmas Eve, The presents, The dinner, Best wishes | Fir tree, Snow, Red and gold |
+| **Baby** (`baby`) | Main menu (5) | The first days, smiles, steps and birthday, each one going on to the next; **Play all** | Cloud, Soft pink, Mint |
 
 Everything in them is drawn with the elements of the editor — texts, shapes and buttons on a solid
-background —: no picture to carry along, and everything stays editable.
+background —: no picture to carry along, and everything stays editable. The last four templates are new in
+2.4.0, and since then the templates use what the editor gained:
+
+* shapes and effects on many of their items (experimental on a player, like the rest of them);
+* on the cards of many of them, a **frame of the video** that the card plays (a
+  [video thumbnail](../user-guide/en/07-buttons.md#video-thumbnails), **experimental**). When the card's title
+  gets its video, the frame is chosen in it: a tenth of the way through, or, for a chapter, a second after the
+  chapter starts. It then follows its chapter if you move it, unless you have chosen the frame yourself;
+* a ready-made **[pop-up menu](../user-guide/en/05-videos-and-titles.md#pop-up-menu)** for each of their
+  titles (**experimental**), which the Pop-up key of the remote shows over the movie. It follows the videos put
+  in the slots, as long as you change nothing in it but its colors.
 
 ## Slots
 
@@ -36,7 +50,8 @@ list.
 * Videos added to the project fill the free slots first, in the order of the project, then become new
   titles. **Choose the video…** on a slot gives it one in particular.
 * When a slot gets its video, its name, its end of playback and the buttons that lead to it stay; its
-  tracks and chapters come from the video.
+  tracks and chapters come from the video, and its pop-up menu, unless you have changed it, is made from
+  them.
 * A template whose menu has chapter buttons needs that many chapters: a video without chapters gets that
   many, spread evenly over its length. The chapters of a video are never replaced.
 * A slot left empty stops the compilation. **Remove the empty slots** (the button of the **TITLES &
@@ -44,7 +59,10 @@ list.
   **Ctrl+Z** undoes: the titles that went on to a removed one go on to what followed it, the disc that
   started on a removed title starts on what that title went on to (where it went nowhere: on the main menu,
   or on the first title that is kept on a disc without menus), and the navigation of the menus that lost
-  buttons is computed again.
+  buttons is computed again. A page of videos, or of chapters, that has none of them left, and nothing but
+  buttons to other menus, goes too, with the buttons that showed it, unless a menu or a video could no
+  longer be reached without it, or a menu would be left without any button. The pop-up menus that you have
+  not changed lose the buttons of the removed videos.
 * The simulation plays a slot as a movie of a single chapter.
 
 ## Colors
@@ -78,7 +96,8 @@ What a template keeps:
 
 What it does not keep: the videos, the subtitles, the chapters, the
 [pop-up menus](04-menus-in-depth.md#pop-up-menus) of the titles (their buttons are the tracks and the
-chapters of videos that the template does not have), and the other settings of the disc.
+chapters of videos that the template does not have), even the ready-made ones of BDStyler's templates, and
+the other settings of the disc.
 
 ### Linked pictures and musics
 

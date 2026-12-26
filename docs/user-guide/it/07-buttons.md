@@ -158,7 +158,8 @@ qualche differenza:
   avviati in seguito, come sopra. Se il titolo non ha più quella traccia, il pulsante lascia l'audio o i
   sottotitoli come sono, e le verifiche lo dicono.
 * **Riproduci da un capitolo** dello stesso titolo ci va senza riavviare il film. Anche i capitoli sono in un
-  elenco, con i loro nomi e i loro istanti.
+  elenco, con i loro nomi e i loro istanti. **Riproduci un titolo** dello stesso titolo torna al suo inizio,
+  anche in questo caso senza uscire dal film (**Dall'inizio** nel menu già pronto).
 * **Vai a un menu**, e **Riproduci un titolo** o **Riproduci da un capitolo** quando si tratta di un altro
   titolo, escono dal film, come fanno i pulsanti di qualsiasi menu.
 * **Niente immagine di un video.** Una [miniatura video](#le-miniature-video) viene masterizzata nello sfondo
@@ -213,6 +214,9 @@ riquadro laterale. Un pulsante che non mostra nessun video viene disegnato come 
 * **L'istante** è quello di un'**immagine del video**, come per un capitolo: 20 secondi in un video di
   23,976 immagini al secondo sono l'immagine che compare a 20,020 s. Dopo la fine del video, viene presa
   l'ultima immagine (lo dicono le verifiche).
+* **Sulle schede dei modelli**, l'immagine viene scelta quando il loro titolo riceve il video (a un
+  decimo della durata, o un secondo dopo l'inizio del loro capitolo), e segue il loro capitolo se lo
+  sposti, a meno che tu non abbia scelto l'immagine.
 * **Scegli sull'immagine…**, sotto l'istante, apre l'immagine del titolo di origine. Muoviti al suo interno
   come per i [capitoli](05-videos-and-titles.md#collocare-i-capitoli-sullimmagine) (cursore, tasti, **‹** e
   **›**), oppure digita un istante, poi fai clic su **Scegli questa immagine**. La scelta vale un solo passo

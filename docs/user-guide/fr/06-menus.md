@@ -481,7 +481,7 @@ couleurs ; les boutons n'ont pas de tels effets
 Un titre peut avoir un menu à lui, qui s'ouvre par-dessus le film : son **menu pop-up**, une fonction
 expérimentale.
 
-![Le menu pop-up du titre « Jour 1 » dans l'éditeur : une barre sombre avec une ligne pour le son, une pour les sous-titres et une pour les chapitres, sur l'écran gris qui tient la place du film](../../images/fr/popup-menu.webp)
+![Le menu pop-up du titre « Jour 1 » dans l'éditeur : une barre sombre avec une ligne pour le son, une pour les sous-titres, une pour les chapitres et une pour les autres vidéos, sur l'écran gris qui tient la place du film](../../images/fr/popup-menu.webp)
 
 Ses commandes sont sur le titre, pas dans la liste des menus :
 [Vidéos et titres](05-videos-and-titles.md#menu-pop-up) dit comment le créer, l'ouvrir et le retirer. Une fois

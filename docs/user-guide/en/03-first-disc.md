@@ -17,7 +17,7 @@ disc, up to an hour or more for a full one). The following chapters explain each
 Start BDStyler. Its [File view](04-the-window.md#the-file-view) opens on the **Home** page, which shows the
 first templates and your recent projects.
 
-![The New page of the File view: the empty project and the eleven templates, one of them selected with its three color schemes](../../images/start-page.png)
+![The New page of the File view: the empty project and the fifteen templates, one of them selected with its three color schemes](../../images/start-page.png)
 
 * Click **Movie** on the **Home** page: the project is created at once, in the usual colors of the
   template.
@@ -123,7 +123,9 @@ Click **Compile** in the toolbar (or press **Ctrl+Shift+B**). The **Compile disc
 * **Disc**: **BD-25** for a disc of 25 GB, the usual one; **BD-50** for 50 GB.
 * **Video**: keep **Standard quality (CRF 19)**.
 * **Checks**: read this list. A line marked ✗, in red, blocks the disc and says why; ⚠ is a warning to
-  read, ✓ is good news. [Making the disc](09-making-the-disc.md#the-checks) explains each kind.
+  read, ✓ is good news. [Making the disc](09-making-the-disc.md#the-checks) explains each kind. With a
+  template, two ⚠ lines say that the pop-up menus and the pictures of the videos in the buttons are
+  experimental: this is expected, and there is nothing to fix.
 
 Click **Compile**. The bar shows the progress, the current step, the time spent and the time left.
 You can keep using your computer meanwhile. **Cancel compilation** stops everything and deletes what was

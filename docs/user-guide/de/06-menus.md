@@ -501,7 +501,7 @@ Effekte ([Menus in depth](../../advanced-guide/04-menus-in-depth.md), auf Englis
 Ein Titel kann ein eigenes Menü haben, das sich über dem Film öffnet: sein **Pop-up-Menü**, eine
 experimentelle Funktion.
 
-![Das Pop-up-Menü des Titels „Tag 1“ im Editor: eine dunkle Leiste mit einer Zeile für den Ton, einer für die Untertitel und einer für die Kapitel, über der grauen Fläche, die für den Film steht](../../images/de/popup-menu.webp)
+![Das Pop-up-Menü des Titels „Tag 1“ im Editor: eine dunkle Leiste mit einer Zeile für den Ton, einer für die Untertitel, einer für die Kapitel und einer für die anderen Videos, über der grauen Fläche, die für den Film steht](../../images/de/popup-menu.webp)
 
 Seine Befehle stehen beim Titel, nicht in der Liste der Menüs:
 [Videos und Titel](05-videos-and-titles.md#pop-up-menü) sagt, wie Sie es erstellen, öffnen und entfernen. Ist

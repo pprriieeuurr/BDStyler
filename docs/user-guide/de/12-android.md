@@ -143,12 +143,12 @@ Fernbedienung über dem laufenden Film öffnet ([Videos und Titel](05-videos-and
 Telefon macht dasselbe wie der Computer.
 
 * Auf der Registerkarte **Titel**, unter den Untertiteln des Titels, macht **Pop-up-Menü erstellen** aus den
-  Spuren und den Kapiteln des Titels ein fertiges Menü und öffnet es auf der Registerkarte **Menüs**.
+  Spuren und den Kapiteln des Titels und aus den anderen Videos ein fertiges Menü und öffnet es auf der Registerkarte **Menüs**.
   **Pop-up-Menü bearbeiten** öffnet das, das der Titel schon hat.
-* **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle: Tun Sie das, nachdem Sie die
-  Spuren oder die Kapitel des Titels geändert haben, denn das Menü folgt ihnen nicht. Was Sie darin von Hand
-  geändert haben, geht verloren. **Pop-up-Menü entfernen** nimmt es weg. Beide fragen nicht nach:
-  **Rückgängig** holt das Menü zurück.
+* **Pop-up-Menü neu erstellen** setzt ein neues fertiges Menü an seine Stelle. Das ist selten nötig: Solange
+  Sie im Menü nur die Farben geändert haben, folgt es dem Titel von selbst, wie am Computer. Was Sie sonst
+  daran geändert haben, geht beim Neuerstellen verloren. **Pop-up-Menü entfernen** nimmt es weg. Beide fragen
+  nicht nach: **Rückgängig** holt das Menü zurück.
 * Auf der Registerkarte **Menüs** steht es in der Liste der Menüs nach den anderen, als **Pop-up-Menü von
   „Film“**. Es wird bearbeitet wie sie, über einem Bild des Films oder einem dunklen Grau, wenn das Telefon
   keines zu zeigen hat; gebrannt wird das nie. Es bekommt keinen Namen, keinen Hintergrund und keine Musik. Es

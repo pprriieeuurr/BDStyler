@@ -28,7 +28,9 @@ convierten en títulos nuevos, al final de la lista.
 ### Quitar lo que no necesitas
 
 * **Quitar los huecos vacíos**, un botón del encabezado **Títulos y vídeos** que aparece mientras haya
-  alguno vacío, quita cada título que todavía no tiene vídeo, y los botones que llevaban a él. Lo que venía
+  alguno vacío, quita cada título que todavía no tiene vídeo, y los botones que llevaban a él, así como
+  una página de vídeos que se queda sin ninguno (salvo si sin ella ya no se pudiera llegar a algún menú o
+  vídeo). Lo que venía
   después se vuelve a enlazar: en una serie de seis episodios de los que has llenado cuatro, el episodio 4
   vuelve entonces al menú en lugar de pasar a un episodio 5 vacío.
 * **Eliminar**, en el menú que abre un clic derecho sobre un título (o la tecla **Supr**), elimina ese
@@ -217,14 +219,20 @@ que no lo tiene, la tecla no hace nada.
     pista;
   * una fila para los **capítulos**, si el título tiene más de uno: un botón por capítulo, con su número (los
     60 primeros como mucho);
-  * **Menú principal**, si el disco tiene un menú, y **Cerrar**.
+  * una fila para los **vídeos**, si el disco tiene otros: un botón por vídeo, con su nombre (si es largo,
+    se corta);
+  * **Menú principal**, si el disco tiene un menú, **Desde el principio**, que vuelve a reproducir el
+    título desde el comienzo, y **Cerrar**.
+
+  Cuando no caben todos, los últimos capítulos o vídeos se quedan sin botón.
 * **Editar el menú emergente**, que ocupa el lugar del primer botón, abre el menú del título en el editor. Se
   cambia como los demás: [Los menús](06-menus.md#el-menú-emergente-de-un-título) dice qué tiene de diferente,
   y [Los botones](07-buttons.md#en-el-menú-emergente-de-un-título), lo que hacen sus botones.
-* **Volver a crear el menú emergente** pone uno nuevo, ya preparado, en su lugar. Hazlo después de marcar,
-  desmarcar o reordenar pistas, de cambiar los capítulos o de sustituir el vídeo: el menú no sigue al título,
-  y sus botones se quedan como estaban. Lo que hayas cambiado en él a mano se pierde (**Ctrl+Z** lo
-  recupera).
+* **Volver a crear el menú emergente** pone uno nuevo, ya preparado, en su lugar. Rara vez hace falta:
+  mientras en el menú no hayas cambiado más que los colores, sigue solo al título (sus pistas, sus
+  capítulos, su vídeo, su nombre, y los vídeos que se añaden al disco o se quitan). Un menú que hayas
+  cambiado de otra manera se queda como lo dejaste: volver a crearlo lo pone al día, y lo que hayas cambiado
+  en él se pierde (**Ctrl+Z** lo recupera).
 * **Quitar el menú emergente** se lo quita al título, una vez que lo has confirmado.
 
 El menú del clic derecho sobre un título, en el panel izquierdo, también crea, edita y quita su menú

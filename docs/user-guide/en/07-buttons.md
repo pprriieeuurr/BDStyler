@@ -154,7 +154,8 @@ differences:
   titles started afterwards, as above. If the title no longer has that track, the button leaves the sound or
   the subtitles as they are, and the checks say so.
 * **Play from a chapter** of the same title goes there without starting the film again. The chapters are in a
-  list too, with their names and their times.
+  list too, with their names and their times. **Play a title** of the same title goes back to its beginning,
+  without leaving the film either (**From the start** in the ready-made menu).
 * **Go to a menu**, and **Play a title** or **Play from a chapter** when it is another title, leave the film,
   as the buttons of any menu do.
 * **No picture of a video.** A [video thumbnail](#video-thumbnails) is burned into the background of a menu,
@@ -207,6 +208,9 @@ drawn as before.
 * **The time** is that of a **picture of the video**, as for a chapter: 20 seconds in a video of 23.976 pictures a
   second is the picture that shows at 20.020 s. After the end of the video, the last picture is taken (the
   checks say so).
+* **On the cards of the templates**, the frame is chosen when their title gets its video (a tenth of
+  the way through, or a second after the start of their chapter), and follows their chapter if you move
+  it, unless you have chosen the frame yourself.
 * **Choose on the picture…**, under the time, opens the picture of the source title. Move through it as in
   the [chapters](05-videos-and-titles.md#placing-chapters-on-the-picture) (slider, keys, **‹** and **›**),
   or type a time, then click **Choose this picture**. The choice is one step for **Ctrl+Z**. The button is

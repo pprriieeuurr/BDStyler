@@ -530,26 +530,30 @@ What its buttons do:
 
 **The standard menu**, which **Create the pop-up menu** makes, is a dark, translucent bar at the bottom of
 the picture, inside the part that every television shows. Its rows hold the sound tracks (when the title has
-two or more), the subtitles (**None** first, when it has any), the chapters (when it has two or more, 60 at
-most), then **Main menu**, when the disc has one, and **Close**:
+two or more), the subtitles (“None” first, when it has any), the chapters (when it has two or more, 60 at
+most), the other videos of the disc (a button per video, by its name, cut where it is too long), then **Main
+menu**, when the disc has one, **From the start** and **Close**:
 
 * a button has the name of the language of its track, written in that language, or in the one of the interface
   when that language is not written in the Latin alphabet; two tracks of the same language are told apart by
   the channels that the sound has on the disc (`5.1`, `2.0`), by “(forced)”, or by a number;
 * only the tracks that the disc will hold have a button, by their numbers in the **On disc** column;
 * a long row goes on with a second line. The picture has room for 12 lines, and the format for 115 buttons on
-  them: a title that would need more has no button for its last chapters, then for the last tracks of its
-  longest row. The keys of the remote still go through all of them;
+  them: a title that would need more has no button for its last chapters or videos (the longer of the two
+  rows gives first), then for the last tracks of its longest row. The keys of the remote still go through all
+  of the chapters and tracks;
 * the arrows go along a row, and up and down to the nearest button of the next line, from the first line to
   the last one too: **Main menu** is one key away from the button that is selected first;
 * the button selected has the color that the default button of the main menu takes when it is selected, or
   blue if that color would be lost on the bar; it follows the
   [color schemes](../user-guide/en/06-menus.md#colors-of-the-whole-project), and the bar stays dark.
 
-It is made **from the title as it is at that moment**, and does not follow it afterwards: tracks checked,
-unchecked or moved, chapters added or another video leave its buttons as they were, and an update of the
-chapter menu does not touch it. **Make the pop-up menu again** starts from the title once more, and forgets
-what was changed by hand.
+It is made from the title and the disc as they are at that moment, and **follows them as long as nothing in it
+is changed but its colors**: tracks checked, unchecked or moved, chapters added, another video, another name,
+a video added to the disc or removed from it make it again, with the colors that it has (in the language in
+which it was made, after a change of the disc format too). A menu changed otherwise stays as it is, and an
+update of the chapter menu does not touch it; **Make the pop-up menu again** starts from the title once more,
+and forgets what was changed by hand.
 
 **Room**: the clip of a standard menu takes from about 60 kB (7 buttons) to 500 kB (76 buttons), once for each
 PlayList of the movie that needs its own, which is nearly every pair of a sound and a subtitle track. The size

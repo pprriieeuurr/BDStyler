@@ -170,7 +170,9 @@ einigen Unterschieden:
   gestarteten Titel erhalten, wie oben. Hat der Titel diese Spur nicht mehr, lässt die Schaltfläche den Ton
   oder die Untertitel, wie sie sind, und die Prüfungen sagen es.
 * **Ab einem Kapitel abspielen** geht bei demselben Titel dorthin, ohne den Film neu zu starten. Auch die
-  Kapitel stehen in einer Liste, mit ihren Namen und ihren Zeitpunkten.
+  Kapitel stehen in einer Liste, mit ihren Namen und ihren Zeitpunkten. **Titel abspielen** bei demselben
+  Titel kehrt an seinen Anfang zurück, ebenfalls ohne den Film zu verlassen (**Von Anfang an** im fertigen
+  Menü).
 * **Zu einem Menü wechseln** sowie **Titel abspielen** oder **Ab einem Kapitel abspielen** bei einem anderen
   Titel verlassen den Film, wie es die Schaltflächen eines jeden Menüs tun.
 * **Kein Bild eines Videos.** Eine [Video-Miniatur](#video-miniaturen) wird in den Hintergrund eines Menüs
@@ -230,6 +232,9 @@ gezeichnet.
 * **Der Zeitpunkt** ist der eines **Bildes des Videos**, wie bei einem Kapitel: 20 Sekunden in einem Video
   mit 23,976 Bildern pro Sekunde sind das Bild, das bei 20,020 s erscheint. Nach dem Ende des Videos wird
   das letzte Bild genommen (die Prüfungen sagen es).
+* **Auf den Karten der Vorlagen** wird das Bild gewählt, wenn ihr Titel sein Video bekommt (bei einem
+  Zehntel der Dauer oder eine Sekunde nach dem Beginn ihres Kapitels), und es folgt ihrem Kapitel, wenn
+  Sie es verschieben, außer Sie haben das Bild selbst gewählt.
 * **Auf dem Bild wählen…** unter dem Zeitpunkt öffnet das Bild des Quelltitels. Bewegen Sie sich darin wie
   bei den [Kapiteln](05-videos-and-titles.md#kapitel-im-bild-setzen) (Schieberegler, Tasten, **‹** und
   **›**), oder geben Sie einen Zeitpunkt ein, und klicken Sie dann auf **Dieses Bild wählen**. Die Wahl

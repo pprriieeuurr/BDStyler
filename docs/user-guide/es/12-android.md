@@ -137,13 +137,12 @@ del mando a distancia abre sobre la película mientras se reproduce
 ([Vídeos y títulos](05-videos-and-titles.md#menú-emergente)). El teléfono hace el mismo que el ordenador.
 
 * En la pestaña **Títulos**, bajo los subtítulos del título, **Crear el menú emergente** hace un menú ya
-  preparado a partir de las pistas y los capítulos del título, y lo abre en la pestaña **Menús**. **Editar el
+  preparado a partir de las pistas y los capítulos del título y de los demás vídeos, y lo abre en la pestaña **Menús**. **Editar el
   menú emergente** abre el que el título ya tiene.
-* **Volver a crear el menú emergente** pone uno nuevo, ya preparado, en su lugar: hazlo después de cambiar
-  las pistas o los capítulos del título, a los que el menú no sigue. Lo que hayas cambiado en él a mano se
-  pierde.
-  **Quitar el menú emergente** se lo quita al título. Ninguno de los dos pide confirmación: **Deshacer**
-  recupera el menú.
+* **Volver a crear el menú emergente** pone uno nuevo, ya preparado, en su lugar. Rara vez hace falta:
+  mientras en el menú no hayas cambiado más que los colores, sigue solo al título, como en el ordenador. Lo
+  que hayas cambiado de otra manera se pierde al volver a crearlo. **Quitar el menú emergente** se lo quita al
+  título. Ninguno de los dos pide confirmación: **Deshacer** recupera el menú.
 * En la pestaña **Menús**, la lista de los menús lo tiene después de los demás, como **Menú emergente de
   «Película»**. Se edita como ellos, sobre una imagen de la película, o un gris oscuro cuando el teléfono no
   tiene ninguna que mostrar; eso nunca se graba. No se le pone nombre, ni fondo ni música. No se puede

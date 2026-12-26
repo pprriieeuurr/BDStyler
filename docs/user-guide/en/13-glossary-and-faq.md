@@ -84,7 +84,7 @@
 * **PGS**: the picture format of Blu-ray subtitles. BDStyler draws text subtitles into PGS, and converts the
   picture subtitles of DVDs and TV recordings to it (experimental).
 * **Pop-up menu**: a menu that the **Pop-up** key of the remote opens over a title while it plays, to change
-  the language, the subtitles or the chapter (experimental). See
+  the language, the subtitles, the chapter or the video (experimental). See
   [Videos and titles](05-videos-and-titles.md#pop-up-menu).
 * **Project**: your work in BDStyler, saved in a `.bdstyler` file.
 * **Safe areas**: the parts of the picture that every television shows; their edges may be cut off.

@@ -159,7 +159,8 @@ différences près :
   retenu pour les titres lancés ensuite, comme plus haut. Si le titre n'a plus cette piste, le bouton laisse
   le son ou les sous-titres comme ils sont, et les vérifications le disent.
 * **Lire à partir d'un chapitre** du même titre y va sans relancer le film. Les chapitres sont eux aussi dans
-  une liste, avec leurs noms et leurs instants.
+  une liste, avec leurs noms et leurs instants. **Lire un titre** du même titre revient à son début, sans
+  quitter le film non plus (**Depuis le début** dans le menu tout prêt).
 * **Aller à un menu**, et **Lire un titre** ou **Lire à partir d'un chapitre** quand il s'agit d'un autre
   titre, quittent le film, comme le font les boutons de n'importe quel menu.
 * **Pas d'image d'une vidéo.** Une [vignette vidéo](#les-vignettes-vidéo) est gravée dans le fond d'un menu,
@@ -214,6 +215,9 @@ montre aucune vidéo est dessiné comme avant.
 * **L'instant** est celui d'une **image de la vidéo**, comme pour un chapitre : 20 secondes dans une vidéo de
   23,976 images par seconde, c'est l'image qui se montre à 20,020 s. Après la fin de la vidéo, la dernière
   image est prise (les vérifications le disent).
+* **Sur les cartes des modèles**, l'image est choisie quand leur titre reçoit sa vidéo (au dixième de
+  la durée, ou une seconde après le début de leur chapitre), et suit leur chapitre si vous le déplacez,
+  sauf si vous avez choisi l'image vous-même.
 * **Choisir sur l'image…**, sous l'instant, ouvre l'image du titre source. Parcourez-la comme pour les
   [chapitres](05-videos-and-titles.md#placer-les-chapitres-sur-limage) (curseur, touches, **‹** et **›**),
   ou tapez un instant, puis cliquez sur **Choisir cette image**. Le choix est une étape pour **Ctrl+Z**. Le

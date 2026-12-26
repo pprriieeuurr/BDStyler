@@ -27,7 +27,9 @@ titoli, in fondo all'elenco.
 ### Rimuovere ciò che non serve
 
 * **Rimuovi gli slot vuoti**, un pulsante dell'intestazione **Titoli & video** che compare finché ce ne
-  sono di vuoti, rimuove ogni titolo che non ha ancora un video, e i pulsanti che portavano a esso. Ciò che
+  sono di vuoti, rimuove ogni titolo che non ha ancora un video, e i pulsanti che portavano a esso, come pure
+  una pagina di video a cui non ne resta nessuno (a meno che senza di essa un menu o un video non sarebbe
+  più raggiungibile). Ciò che
   veniva dopo viene ricollegato: in una serie di sei episodi di cui ne hai riempiti quattro, l'episodio 4
   torna allora al menu invece di passare a un episodio 5 vuoto.
 * **Elimina**, nel menu che si apre con un clic destro su un titolo (o il tasto **Canc**), elimina quel
@@ -214,15 +216,20 @@ l'ha, il tasto non fa niente.
   * una riga per i **sottotitoli**, se il titolo ne ha sul disco: **Nessuno**, poi un pulsante per traccia;
   * una riga per i **capitoli**, se il titolo ne ha più di uno: un pulsante per capitolo, con il suo numero
     (i primi 60 al massimo);
-  * **Menu principale**, se il disco ha un menu, e **Chiudi**.
+  * una riga per i **video**, se il disco ne ha altri: un pulsante per video, con il suo nome (se è lungo,
+    viene tagliato);
+  * **Menu principale**, se il disco ha un menu, **Dall'inizio**, che riproduce di nuovo il titolo dal
+    principio, e **Chiudi**.
+
+  Quando non c'è posto per tutti, gli ultimi capitoli o video restano senza pulsante.
 * **Modifica il menu a comparsa**, che prende il posto del primo pulsante, apre il menu del titolo
   nell'editor. Si modifica come gli altri: [I menu](06-menus.md#il-menu-a-comparsa-di-un-titolo) dice che
   cosa ha di diverso, e [I pulsanti](07-buttons.md#nel-menu-a-comparsa-di-un-titolo) che cosa fanno i suoi
   pulsanti.
-* **Rifai il menu a comparsa** ne mette uno nuovo, già pronto, al suo posto. Fallo dopo aver spuntato, tolto
-  la spunta o riordinato delle tracce, cambiato i capitoli o sostituito il video: il menu non segue il
-  titolo, e i suoi pulsanti restano com'erano. Ciò che hai modificato a mano si perde (**Ctrl+Z** lo fa
-  tornare).
+* **Rifai il menu a comparsa** ne mette uno nuovo, già pronto, al suo posto. Serve di rado: finché nel menu
+  hai cambiato solo i colori, segue il titolo da sé (le sue tracce, i suoi capitoli, il suo video, il suo
+  nome, e i video aggiunti al disco o rimossi). Un menu che hai modificato in altro modo resta come l'hai
+  lasciato: rifarlo lo aggiorna, e ciò che vi avevi modificato si perde (**Ctrl+Z** lo fa tornare).
 * **Rimuovi il menu a comparsa** lo toglie al titolo, una volta che hai confermato.
 
 Anche il menu del clic destro su un titolo, nel riquadro di sinistra, crea, modifica e rimuove il suo menu a

@@ -77,7 +77,7 @@
 * **Masterizzare**: scrivere un'immagine ISO su un disco vergine. **Masterizzatore**: l'unità che lo fa.
 * **Menu**: una schermata del disco con dei pulsanti.
 * **Menu a comparsa**: un menu che il tasto **Pop-up** del telecomando apre sopra un titolo mentre viene
-  riprodotto, per cambiare la lingua, i sottotitoli o il capitolo (sperimentale). Vedi
+  riprodotto, per cambiare la lingua, i sottotitoli, il capitolo o il video (sperimentale). Vedi
   [Video e titoli](05-videos-and-titles.md#menu-a-comparsa).
 * **Menu principale**: il menu mostrato all'avvio del disco (a meno che lo avvii un titolo) e quando lo
   spettatore preme **Top Menu**.

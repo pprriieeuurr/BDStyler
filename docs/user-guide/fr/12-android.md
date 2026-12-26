@@ -140,12 +140,12 @@ la télécommande ouvre par-dessus le film pendant sa lecture
 ([Vidéos et titres](05-videos-and-titles.md#menu-pop-up)). Le téléphone fait le même que l'ordinateur.
 
 * Dans l'onglet **Titres**, sous les sous-titres du titre, **Créer le menu pop-up** fait un menu tout prêt à
-  partir des pistes et des chapitres du titre, et l'ouvre dans l'onglet **Menus**. **Modifier le menu
+  partir des pistes et des chapitres du titre et des autres vidéos, et l'ouvre dans l'onglet **Menus**. **Modifier le menu
   pop-up** ouvre celui que le titre a déjà.
-* **Refaire le menu pop-up** en met un nouveau, tout prêt, à sa place : faites-le après avoir changé les
-  pistes ou les chapitres du titre, que le menu ne suit pas. Ce que vous y avez changé à la main est perdu.
-  **Retirer le menu pop-up** l'enlève. Aucun des deux ne demande de confirmation : **Annuler** fait revenir
-  le menu.
+* **Refaire le menu pop-up** en met un nouveau, tout prêt, à sa place. Il sert rarement : tant que vous
+  n'avez changé que les couleurs du menu, il suit le titre de lui-même, comme sur l'ordinateur. Ce que vous y
+  avez changé d'autre est perdu quand vous le refaites. **Retirer le menu pop-up** l'enlève. Aucun des deux ne
+  demande de confirmation : **Annuler** fait revenir le menu.
 * Dans l'onglet **Menus**, la liste des menus le donne après les autres, sous le nom de **Menu pop-up de
   « Film »**. Il se modifie comme eux, par-dessus une image du film, ou un gris foncé quand le téléphone n'en
   a pas à montrer ; cela n'est jamais gravé. Il n'a pas de nom à donner, ni fond ni musique. Il ne peut être
