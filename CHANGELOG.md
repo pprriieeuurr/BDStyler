@@ -28,6 +28,13 @@ warning of the [README](README.md)).
   format and the rate of the disc. The plan warns of each such title, and a player may refuse the title, or the
   disc. Nothing changes for a project that does not force the copy of such a video, and no project file
   changes.
+* **Chapter pages can be the disc's menu, without a main menu** (on a computer). In **Generate the chapter
+  menu…**, **Back button leads to** also offers **None: the pages are the disc's menu**: the pages have no
+  **Back**, the first one becomes the main menu, and an empty main menu (that of a new project) is removed. Pages
+  made this way for several titles make one series, in the order of the titles: **Next** and **Previous** cross
+  from a title to the next and back. **Update the chapter menu** keeps these links (the phone's too), and removing
+  a title or an empty slot takes its pages away and joins those around it. No new project schema. Not tried on a
+  player.
 
 ### Fixed
 
@@ -40,7 +47,6 @@ warning of the [README](README.md)).
   movie and menu started 5 ms before its pictures, as an AC-3 encoder writes it, and libbluray, which Kodi
   reads discs with, drops the packet of sound that starts before them (the first 0.1 s): FFmpeg then read far
   ahead to make sense of what remained of it. Such a sound is now delayed by those few milliseconds.
-
 * **Large pictures of menu buttons.** A button that showed a large picture, a photo for instance, could be
   missing in Kodi: its graphics were written in packets too long to announce their length, which libbluray
   drops, and which a set-top player may refuse too. They are now cut to fit.
