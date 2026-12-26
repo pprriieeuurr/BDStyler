@@ -417,6 +417,28 @@ class TestFillingSlots:
         ops.apply_analysis(doc, film.id, shorter)
         assert max(pictures()[:5]) < 420_000 and pictures()[:5] == first[:5]
 
+    def test_the_arrow_of_a_card_chapter_can_be_held(
+        self, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        doc = ProjectDocument(build_template("movie"))
+        film = doc.project.titles[0]
+        path = Path("film.mkv")
+        ops.assign_video(doc, film.id, media_import.Analysis(path, conformant(path)))
+        menu = doc.project.menus[1]
+        [card] = [b for b in menu.buttons() if b.label == "Chapitre 2"]
+        panel = PropertiesPanel()
+        doc.elementChanged.connect(panel.on_element_changed)
+        panel.set_context(doc, menu.id, [card.id])
+        editor = panel.findChild(ActionsEditor)
+        assert editor is not None
+        ranges: list[tuple[int, int]] = []
+        # a range set again, even the same one, stops the arrow of the spin box repeating
+        monkeypatch.setattr(editor._number, "setRange", lambda *r: ranges.append(r))
+        editor._number.setValue(3)  # a step of the arrow; the picture follows
+        assert (card.actions[0].chapter_number, card.thumbnail_time_ms) == (3, 201_000)
+        assert ranges == []
+        shiboken6.delete(panel)
+
     def test_the_picture_of_a_card_follows_the_chapter_that_it_is_given(
         self, qapp: QApplication
     ) -> None:
@@ -512,7 +534,10 @@ class TestRemovingSlots:
         project = window.document.project
         assert [menu.name for menu in project.menus] == ["Menu principal", "Chapitres du film 1"]
         assert [i for i in validate_project(project) if i.severity is Severity.ERROR] == []
-        assert "1 menu resté sans vidéo" in window.statusBar().currentMessage()
+        message = window.statusBar().currentMessage()
+        # seven buttons led to the second film and its chapters, those of the page included
+        assert "avec 7 boutons qui y menaient" in message
+        assert "1 menu resté sans vidéo" in message
         window.document.undo_stack.undo()  # a single step
         assert snapshot(window.document.project) == before
 

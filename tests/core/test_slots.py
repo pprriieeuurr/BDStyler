@@ -21,7 +21,7 @@ from bdstyler.core.slots import (
     thumbnail_moments,
     video_fields,
 )
-from bdstyler.core.standard_popup import standard_popup
+from bdstyler.core.standard_popup import popups_follow, standard_popup
 from bdstyler.core.templates import build_template
 from bdstyler.models import (
     FPS_23_976,
@@ -418,6 +418,14 @@ class TestMenusLeftWithoutAVideo:
         assert second.id not in removal.buttons
         assert all(menu != second.id for menu, _ in removal.thumbnails)
 
+    def test_the_buttons_that_led_to_the_slots_are_counted_with_those_of_a_page(self) -> None:
+        project = build_template("movie-bonuses")
+        with popups_follow(project):  # as the application: the pop-up menu stays standard
+            assign(project, project.titles[0], analysis("film.mkv", chapters=6))
+        removal = plan_slot_removal(project)
+        # the three bonus videos; their page goes with the button that showed it, "Bonus"
+        assert removal.menus and removal.led_count == 3 and removal.button_count == 1
+
     @pytest.mark.parametrize(("count", "pages"), [(3, 1), (6, 1), (7, 2), (12, 2)])
     def test_the_pages_of_the_gallery(self, count: int, pages: int) -> None:
         project = build_template("gallery")
@@ -707,6 +715,41 @@ class TestThumbnailMoments:
         assert picture_following_actions(project, card, [fifth]) == {}
         card.thumbnail_title_id, card.thumbnail_time_ms = title.id, 12_345  # chosen by hand
         assert picture_following_actions(project, card, [fifth]) == {}
+
+    def test_a_card_that_played_nothing_takes_the_picture_of_the_video_it_is_given(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        other = Title(name="Bonus")
+        project.titles.append(other)
+        cards = self.cards(project, title, analysis("film.mkv", chapters=6))
+        assign(project, other, analysis("bonus.mkv", duration_ms=300_000))
+        card = cards["Chapitre 2"]
+        link = [Action(kind=ActionKind.JUMP_MENU)]
+        for field, value in picture_following_actions(project, card, link).items():
+            setattr(card, field, value)
+        card.actions = link
+        assert (card.thumbnail_title_id, card.thumbnail_time_ms) == (title.id, 60_000)
+        bonus = [Action(kind=ActionKind.JUMP_TITLE, title_id=other.id)]
+        assert picture_following_actions(project, card, bonus) == {
+            "thumbnail_title_id": other.id,
+            "thumbnail_time_ms": 30_000,
+        }
+
+    def test_the_picture_of_a_deleted_video_gives_way_to_that_of_the_one_given(self) -> None:
+        project = build_template("movie")
+        title = project.titles[0]
+        other = Title(name="Bonus")
+        project.titles.append(other)
+        cards = self.cards(project, title, analysis("film.mkv", chapters=6))
+        assign(project, other, analysis("bonus.mkv", duration_ms=300_000))
+        project.titles.remove(title)
+        card = cards["Chapitre 2"]
+        bonus = [Action(kind=ActionKind.JUMP_TITLE, title_id=other.id)]
+        assert picture_following_actions(project, card, bonus) == {
+            "thumbnail_title_id": other.id,
+            "thumbnail_time_ms": 30_000,
+        }
+        assert picture_following_actions(project, card, [Action(kind=ActionKind.JUMP_MENU)]) == {}
 
     def test_a_video_analyzed_again_shorter_keeps_them_within_it(self) -> None:
         project = build_template("movie")

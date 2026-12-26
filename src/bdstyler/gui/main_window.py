@@ -2112,11 +2112,11 @@ class MainWindow(ChromeMixin, TemplateFiles, ArrangeActions, GuideActions, Chapt
         message = trn(
             "{count} emplacement vide retiré", "{count} emplacements vides retirés", slots
         ).format(count=slots)
-        if removal.button_count:
+        if removal.led_count:
             message = tr("{slots}, avec {buttons} qui y menaient").format(
                 slots=message,
-                buttons=trn("{count} bouton", "{count} boutons", removal.button_count).format(
-                    count=removal.button_count
+                buttons=trn("{count} bouton", "{count} boutons", removal.led_count).format(
+                    count=removal.led_count
                 ),
             )
         if removal.menus:

@@ -247,22 +247,26 @@ def picture_following_actions(
 ) -> dict[str, Any]:
     """The fields of the video picture of ``button`` that follow its new ``actions``: a picture at
     the moment made for what the button played takes the one made for what it will play, and shows
-    the video that it will play if it showed the one that it played. Nothing for a button without
-    a video picture, or whose moment was chosen.
+    the video that it will play if it showed the one that it played, or if the button played none.
+    The picture of a video that was deleted gives way to that of the one that the button will
+    play. Nothing for a button without a video picture, or whose moment was chosen.
     """
     shown = button.thumbnail_title_id
-    title = project.get_title(shown) if shown is not None else None
-    if title is None:
+    if shown is None:
         return {}
+    title = project.get_title(shown)
+    played, now = _played(button.actions), _played(actions)
+    new = project.get_title(now) if now is not None else None
+    if title is None:  # the video was deleted: its moment means nothing for another one
+        if new is None or played not in (None, shown):
+            return {}
+        return {"thumbnail_title_id": new.id, "thumbnail_time_ms": _moment_of(actions, new)}
     if button.thumbnail_time_ms != _moment_of(button.actions, title):
         return {}
     fields: dict[str, Any] = {}
-    now = _played(actions)
-    if _played(button.actions) == title.id and now is not None and now != title.id:
-        other = project.get_title(now)
-        if other is not None:
-            title = other
-            fields["thumbnail_title_id"] = title.id
+    if new is not None and new.id != title.id and played in (None, title.id):
+        title = new
+        fields["thumbnail_title_id"] = title.id
     time = _moment_of(actions, title)
     if time != button.thumbnail_time_ms:
         fields["thumbnail_time_ms"] = time
@@ -346,6 +350,8 @@ class SlotRemoval:
     end_actions: dict[str, Action] = field(default_factory=dict)
     #: New startup of the disc if it started a removed title, otherwise ``None``.
     first_play: Action | None = None
+    #: How many buttons led to one of ``titles``, those on a removed menu included.
+    led_count: int = 0
 
     @property
     def button_count(self) -> int:
@@ -391,6 +397,7 @@ def plan_slot_removal(project: Project) -> SlotRemoval:
         gone = [button.id for button in menu.buttons() if _leads_to(button, removed)]
         if gone:
             removal.buttons[menu.id] = gone
+            removal.led_count += len(gone)
         removal.thumbnails += [
             (menu.id, button.id)
             for button in menu.buttons()

@@ -671,13 +671,13 @@ class ActionsEditor(QWidget):
         self._number.setSpecialValueText("")
         if kind is ActionKind.PLAY_CHAPTER:
             name, value = tr("Chapitre"), action.chapter_number
-            self._number.setRange(1, 999)
+            self._set_number_range(1, 999)
         elif kind is ActionKind.SET_AUDIO:
             name, value = tr("Piste audio"), action.stream_number or 1
-            self._number.setRange(1, 32)
+            self._set_number_range(1, 32)
         else:
             name, value = tr("Sous-titres"), action.stream_number or 0
-            self._number.setRange(0, 32)
+            self._set_number_range(0, 32)
             self._number.setSpecialValueText(tr("Désactivés"))
         if choices:
             if all(number != value for number, _ in choices):
@@ -688,6 +688,11 @@ class ActionsEditor(QWidget):
         else:
             self._number_label.setText(name)
             self._number.setValue(value)
+
+    def _set_number_range(self, low: int, high: int) -> None:
+        # set again while an arrow is held, even unchanged, a range stops the arrow repeating
+        if (self._number.minimum(), self._number.maximum()) != (low, high):
+            self._number.setRange(low, high)
 
     def _choices(self, action: Action) -> list[tuple[int, str]]:
         """What the number of the action can designate, each with its name. Nothing: the number is
