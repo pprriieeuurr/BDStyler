@@ -10,7 +10,7 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
 {
   "format": "bdstyler-project",
   "schema_version": 9,
-  "app_version": "2.2.2",
+  "app_version": "2.2.3",
   "saved_in": "C:/Movies/Summer Holiday",
   "project": {
     "name": "Summer Holiday",
@@ -94,8 +94,8 @@ it uses (videos, pictures, subtitles, music): it refers to them by their paths.
     pop-up menu of a title (`titles[].popup`, a menu or `null`), which release 2.2.0 does not have: 2.2.0 opens a
     file of that candidate as a file of schema 7 when no title has a pop-up menu, and **refuses it when a title
     has one**, with a message that names the title and the candidate, since it would drop the menu when the
-    project was saved again. Open that project with 2.2.0rc1, which keeps it
-    ([the reference](../reference/project-file.md#the-files-of-220rc1)).
+    project was saved again. Open that project with 2.2.0rc1, which keeps it; 2.4.0 and later open it
+    too, with its pop-up menus ([the reference](../reference/project-file.md#the-files-of-220rc1)).
   * **Schema 9** (release 2.2.0) holds the pictures of the buttons, optional fields too: a button of a
     project that has none is drawn as a box, as before. A button has `style.image_path` (a picture for its
     three states), `style.image_fit` (`"cover"`, `"contain"` or `"stretch"`, how the picture fills the

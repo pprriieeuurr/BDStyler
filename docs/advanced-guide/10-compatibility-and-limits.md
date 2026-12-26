@@ -77,9 +77,11 @@ is drawn with the usual font and the compilation says so, and the phone draws ev
 Sans. The disc made with the qualification tool does not judge the font.
 
 The **graphic effects of the menu elements** (an outline, a shadow, a gradient, a shape turned by any
-angle, a translucent image) came after these trials: **no player has shown a menu that has one**. They are
-part of the background picture of the menu, which both players showed, but no disc played there held such
-an element. The qualification disc now carries two, with a line of its checklist for them (A4).
+angle, a translucent image) came after these trials. They are part of the background picture of the menu,
+and **one player has since shown some of them**, the **Panasonic DP-UB150**, on 2026-12-23, on a disc with
+a pop-up menu: nothing odd was reported, but nobody was asked to look at them closely, and no player has
+shown a translucent image. The qualification disc now carries two elements with effects, with a line of its
+checklist for them (A4).
 
 Other players were not tried: if you try yours, tell the project how it went
 ([CONTRIBUTING.md](../../CONTRIBUTING.md)).
@@ -523,18 +525,16 @@ as it should be:
   tested, but its gestures were never seen, nor a whole project edited on one, nor this version
   ([The tablet window](11-android.md#the-tablet-window-20)).
 * **The graphic effects** (an outline, a shadow, a gradient, a turned shape, a translucent image) are
-  tested, and their pictures were looked at, but **no player has shown a menu that has one**, and their
+  tested, and their pictures were looked at, but **one player only has shown some of them**, not looked at closely, and their
   controls on **an Android phone or tablet have never run** (they are compiled and checked by lint). The
   texts of the effects in English, German, Spanish and Italian were not reviewed by a native speaker.
 * **The releases of 2.2 have no pop-up menu, which the release candidate 2.2.0rc1 had.** A project of the
   candidate opens in them as long as no title has a pop-up menu, and is refused when one has (the menu
-  would be dropped the next time the project was saved): **keep 2.2.0rc1 to open those**, and do not
-  install one of them over it, since the installers replace it (a portable version replaces nothing:
-  unzip it in a folder of its own). The candidate was made from 2.1.0: it has none of the fixes of 2.1.1
-  to 2.1.3, the one for Linux included, and it receives no fix at all
-  ([SECURITY](../../SECURITY.md#supported-versions)). A project saved by one of them does not open in
-  it.
-  The pop-up menu comes back in a later release.
+  would be dropped the next time the project was saved). **2.4.0 and later have the pop-up menu** and open
+  those projects, keeping their menus: use the
+  [latest release](https://github.com/pprriieeuurr/BDStyler/releases/latest) for them, not the candidate,
+  which receives no fix ([SECURITY](../../SECURITY.md#supported-versions)). A project saved by 2.4.0 or
+  later does not open in 2.2.
 * **A project saved by 2.2.0 no longer opens in the releases before it**: the project file is at schema 9,
   and 2.0 and 2.1 (2.0.0rc1 to 2.1.3), which write schema 7, and the release candidate 2.2.0rc1, which writes
   schema 8, refuse it ([the project file](../reference/project-file.md),
