@@ -76,6 +76,7 @@ DISC_MODULES = (
     "bdmvkit.formats",
     "bdmvkit.hdmv",
     "bdmvkit.nav",
+    "bdmvkit.pgs",
     "bdmvkit.program",
     "udfkit",
     "udfkit.bluray",
